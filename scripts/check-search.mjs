@@ -31,6 +31,7 @@ import { htmlProblems, problemsHtml } from '../app/src/inject-lint.js';
 import { nearPages, editDistance, wordsOf, missingSearchHtml } from '../app/src/missing-search.js';
 import { missingModel } from '../app/src/page-missing.js';
 import { rowKeys, rowMatches, printSheetHtml } from '../app/src/shortcuts-os.js';
+import { comboOf, rowsWithCombo, freeText } from '../app/src/shortcuts-catch.js';
 import { filterSteps, agoText } from '../app/src/history-filter.js';
 import { alertKind } from '../app/src/md-alerts.js';
 import { markdownHtml } from '../app/src/markdown.js';
@@ -384,6 +385,20 @@ for (const [what, ok] of [
     ["'⌘d' on a Mac finds Duplicate", rows.filter((r) => rowMatches(r, '⌘d', 'mac')).map((r) => r.label).join() === 'Duplicate'],
     ["printSheetHtml(rows, 'win') holds every group's name, Windows in its heading, and no 'ks-search' or button", groups.every((g) => page.includes(`<h2>${g}</h2>`)) && page.includes('<h1>Keyboard Shortcuts (Windows)</h1>') && !page.includes('ks-search') && !page.includes('<button') && !page.includes('<input')],
   ]) { total++; if (!ok) errors.push(`Shortcuts for either system: ${what}`); }
+  // Shortcut catch (shortcuts-catch.js, ours): Press keys turns a keydown into the row's keys; a lone modifier is none;
+  // the rows with exactly those keys, or the words that say no shortcut uses them.
+  const names = (combo, on) => rowsWithCombo(rows, combo, on).map((r) => r.label).join();
+  for (const [what, ok] of [
+    ["comboOf({ metaKey, shiftKey, code: 'KeyD' }, 'mac') is 'Mod+Shift+D'", comboOf({ metaKey: true, shiftKey: true, code: 'KeyD', key: 'D' }, 'mac') === 'Mod+Shift+D'],
+    ["comboOf({ ctrlKey, code: 'KeyC' }, 'win') is 'Mod+C'", comboOf({ ctrlKey: true, code: 'KeyC', key: 'c' }, 'win') === 'Mod+C'],
+    ["comboOf({ ctrlKey, code: 'KeyG' }, 'mac') is 'Ctrl+G'", comboOf({ ctrlKey: true, code: 'KeyG', key: 'g' }, 'mac') === 'Ctrl+G'],
+    ["comboOf({ shiftKey, key: 'Shift' }, 'mac') is null", comboOf({ shiftKey: true, key: 'Shift', code: 'ShiftLeft' }, 'mac') === null],
+    ["rowsWithCombo(SHORTCUTS, 'Mod+D', 'mac') names Duplicate", names('Mod+D', 'mac') === 'Duplicate'],
+    ["Ctrl+D on Windows finds Duplicate", names(comboOf({ ctrlKey: true, code: 'KeyD', key: 'd' }, 'win'), 'win') === 'Duplicate'],
+    ["Cmd+Alt+5 finds Heading 1 to 4; Shift+/ finds This sheet", names('Mod+Alt+5', 'mac') === 'Heading 1 to 4' && names('Shift+/', 'mac') === 'This sheet'],
+    ["rowsWithCombo(SHORTCUTS, 'Mod+Shift+J', 'mac') is []", rowsWithCombo(rows, 'Mod+Shift+J', 'mac').length === 0],
+    ["freeText('Mod+Shift+J', 'mac') says 'No shortcut uses ⌘⇧J'", freeText('Mod+Shift+J', 'mac') === 'No shortcut uses ⌘⇧J' && freeText('Mod+Shift+J', 'win') === 'No shortcut uses Ctrl+Shift+J'],
+  ]) { total++; if (!ok) errors.push(`Shortcut catch: ${what}`); }
 }
 // The Undo history's Filter box (history-filter.js, ours): every typed word in the step's name, any case, from the whole
 // list with each step's place; an empty box keeps all; each row's time rounded down.
