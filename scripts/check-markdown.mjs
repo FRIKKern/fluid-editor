@@ -26,6 +26,7 @@ import { QUOTE_LINK_SCRIPT } from '../app/src/quote-link.js';
 import { mdBrokenAnchors, mdAnchorCount, mdAnchorRowsHtml } from '../app/src/md-anchor-check.js';
 import { labelCells, TABLE_CARDS_CSS } from '../app/src/table-cards.js';
 import { headingFixOf, fixHeadingHtml, fixAllPlan, applyHeadingFixes } from '../app/src/page-check-fix.js';
+import { countWords, countLine, charsLine, blockCountHtml } from '../app/src/text-count.js';
 
 const F = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T10MD.json', import.meta.url)));
 let bad = 0, n = 0;
@@ -459,6 +460,20 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
   }
+}
+// The text bar count (text-count.js): words as the page language splits them, the selection's share, the characters.
+for (const [name, ok, seen] of [
+  ['text bar count: three words', countWords('Fresh bread, daily.', 'en') === 3, countWords('Fresh bread, daily.', 'en')],
+  ['text bar count: blank is none', countWords('  ', 'en') === 0, countWords('  ', 'en')],
+  ['text bar count: Japanese is more than one word', countWords('東京の天気', 'ja') > 1, countWords('東京の天気', 'ja')],
+  ['text bar count: the block line', countLine(142, 0) === '142 words', countLine(142, 0)],
+  ['text bar count: a selection', countLine(142, 12) === '12 of 142 words', countLine(142, 12)],
+  ['text bar count: one word', countLine(1, 0) === '1 word', countLine(1, 0)],
+  ['text bar count: characters', charsLine('a b') === '3 characters, 2 without spaces', charsLine('a b')],
+  ['text bar count: the span', blockCountHtml('Fresh bread, daily.\n', '', 'en') === '<span class="tx-count" aria-live="polite" title="19 characters, 17 without spaces">3 words</span>', blockCountHtml('Fresh bread, daily.\n', '', 'en')],
+]) {
+  n++;
+  if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
 }
 if (bad) { console.error(`Markdown: ${bad} of ${n} wrong`); process.exit(1); }
 console.log(`Markdown: ${n} of ${n} match`);

@@ -102,6 +102,7 @@ import { convert, convertTargets, convertMenuHtml } from './convert-block.js';
 import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
+import { blockCountHtml } from './text-count.js';
 import { currentList, setListMarker, setListAccent, listMarkerCss } from './list-markers.js';
 import { addSectionPanelHtml, blankSection } from './add-section.js'; import { templateSection, templateName } from './section-templates.js'; import { starterModel, starterListHtml } from './page-starters.js'; import { keepOwnStarter, removeOwnStarter } from './page-own-starters.js'; import { sectionTrash } from './section-trash.js'; import { loadOtherPages } from './page-sections.js';
 import { savedSections, writeSaved, removeSavedKeep, restoreSaved, savedRename, savedSearch, savedTileKeys, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
@@ -6974,13 +6975,15 @@ function textSwatches() {
   if (!v) return fmt.TEXT_COLORS;
   return fmt.TEXT_COLORS.map(([l, k]) => [l, k, `rgb(${hslToRgb(v[PALETTE_VARS.indexOf(k)]).join(', ')})`]);
 }
+// The words selected inside the block being written, '' when none (the text bar's count, text-count.js).
+const selectedIn = (ce) => { const sel = win.getSelection(); return sel?.rangeCount && !sel.isCollapsed && ce.contains(sel.getRangeAt(0).commonAncestorContainer) ? sel.toString() : ''; };
 function renderTextBar() {
   if (editing) txPreview.end(); // a redraw is a pick, a close or a new selection: the previewed words go back first
   if (!editing || editing.soft || editing.barGone || document.body.classList.contains('is-preview')) { textBar.hidden = true; textMenu = null; return; }
   // A bar button holding the focus keeps it through the redraw: a style picked from the keyboard moves the selection, and
   // the selectionchange that follows draws the bar again after text-menu-keys.js gave Text Style the focus (ours, J14).
   const kept = textBar.contains(document.activeElement) && document.activeElement.matches('.tx-row button[data-fmt]') ? document.activeElement.dataset.fmt : null;
-  textBar.innerHTML = textBarHtml(fmt.currentStyle(editing.ce, win.getSelection()), textMenu, textMenu === 'color' ? currentColorKey() : null, textMenu === 'color' ? customColor : null, toggleStates(editing.ce, win.getSelection(), editing.strikeNext), textMenu === 'color' ? textSwatches() : undefined, currentList(editing.ce, win.getSelection()));
+  textBar.innerHTML = textBarHtml(fmt.currentStyle(editing.ce, win.getSelection()), textMenu, textMenu === 'color' ? currentColorKey() : null, textMenu === 'color' ? customColor : null, toggleStates(editing.ce, win.getSelection(), editing.strikeNext), textMenu === 'color' ? textSwatches() : undefined, currentList(editing.ce, win.getSelection()), blockCountHtml(editing.ce.innerText, selectedIn(editing.ce), model.lang || 'en'));
   if (kept) textBar.querySelector(`.tx-row button[data-fmt="${kept}"]`)?.focus({ preventScroll: true });
   paintCustomColor();
   // The color popover is centred under its button, 6px below it (TEXTCOLOR.json).
