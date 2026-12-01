@@ -390,7 +390,7 @@ function editorHtml(f, n) {
   const top = line('Label', 'label', tile === 'X' ? 'X' : tile, plainLabel(f.label));
   const description = `${cap('Description')}<textarea class="bp-socf bp-ff-area" rows="1" aria-label="Description" data-ff-field="description" placeholder="Add description">${e(f.description || '')}</textarea>`;
   const placeholder = line('Placeholder', 'placeholder', 'Add placeholder text', f.placeholder);
-  let rows;
+  let rows, ours = '';
   if (k === 'break') return breakViewHtml(f, line, actions(n));
   if (k === 'name') {
     const one = (i, t) => {
@@ -415,11 +415,14 @@ function editorHtml(f, n) {
   } else if (k === 'phone' || k === 'address' || k === 'date' || k === 'time' || k === 'x') {
     rows = required(f);
   } else {
-    rows = `${placeholder}${limitRowHtml(f, line)}${k === 'number' ? numberRowsHtml(f, line) : ''}${required(f)}`;
+    rows = `${placeholder}${required(f)}`;
+    // Ours (Character Limit, Number's bounds) go under Duplicate and Delete, so the oracle's rows keep their places
+    // (FORMFIELDS.json: Required at 348, Duplicate and Delete at 400).
+    ours = `${limitRowHtml(f, line)}${k === 'number' ? numberRowsHtml(f, line) : ''}`;
     // The form's first Email carries the sign-up row and verification (types.default:Email).
     if (k === 'email' && (f.signup != null || f.signupOff != null)) rows += `<div class="bp-ff-note">This email address will be stored in <span class="bp-ff-u">Contacts</span> as the contact for the form submission.</div>${swi('signup', f.signup != null, 'Email Signup')}<div class="bp-ff-note">Allow form submitters to sign up for your marketing emails. Subscribers will be automatically stored in <span class="bp-ff-u">Contacts</span>.</div>${cap('Verification')}${swi('confirm', false, 'Send confirmation email', true)}`;
   }
-  return `${top}${description}${rows}${actions(n)}`;
+  return `${top}${description}${rows}${actions(n)}${ours}`;
 }
 // The Field Type list in the view's head, for a kind with others like it: the kind's icon over a native list.
 function kindListHtml(f) {
