@@ -11,6 +11,7 @@ import { headerFixedCss, scrollBackState } from '../app/src/header-fixed.js';
 import { shadowCss } from '../app/src/button-shadow.js';
 import { cssProblems } from '../app/src/css-lint.js';
 import { checkoutOf, checkoutHref, buyRowHtml } from '../app/src/product-buy.js';
+import { warmPixel } from '../app/src/image-warmth.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -80,6 +81,17 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!row.includes('<a class="product-buy" href="https://buy.example.com/abc?quantity=1">Buy now</a>') || row.includes('tabindex="-1"') || !row.includes('increase-button')) throw new Error(`buyRowHtml gives ${row}`);
 }
 
+// Edit image's Warmth and Tint (image-warmth.js): 0 leaves a pixel alone, Warmth moves red up and blue down, black stays
+// black, white keeps its blue when cooled, and Tint below 0 lifts green.
+{
+  const at = (...a) => warmPixel(...a).map((v) => Math.round(v));
+  if (JSON.stringify(at(128, 128, 128, 0, 0)) !== '[128,128,128]') throw new Error(`warmPixel at 0 gives ${at(128, 128, 128, 0, 0)}`);
+  const w = at(128, 128, 128, 100, 0);
+  if (!(w[0] > 128 && w[1] === 128 && w[2] < 128)) throw new Error(`warmPixel Warmth 100 on grey gives ${w}`);
+  if (JSON.stringify(at(0, 0, 0, 100, 0)) !== '[0,0,0]') throw new Error(`warmPixel Warmth 100 on black gives ${at(0, 0, 0, 100, 0)}`);
+  if (at(255, 255, 255, -100, 0)[2] !== 255) throw new Error(`warmPixel Warmth -100 on white gives ${at(255, 255, 255, -100, 0)}`);
+  if (!(at(100, 100, 100, 0, -100)[1] > 100)) throw new Error(`warmPixel Tint -100 gives ${at(100, 100, 100, 0, -100)}`);
+}
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
 if (!F.rules.length) throw new Error('fixtures/design.json is empty');
 const collapse = (s) => s.replace(/\s+/g, ' ').trim();

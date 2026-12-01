@@ -25,6 +25,8 @@ const ICON = {
   Blur: '<circle cx="12" cy="12" r="8" fill="#888" stroke="#ccc" stroke-width="2"/>',
   Highlights: '<circle cx="12" cy="12" r="8"/><path d="M12 7h6M12 10h8M12 14h8M12 17h6"/>',
   Shadows: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/><path d="M12 8h7M12 12h8M12 16h7"/>',
+  Warmth: '<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M12 9v7"/>',
+  Tint: '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/><path d="M12 9v11"/>',
 };
 const CROP_ROWS = [
   ['Original', 11, 130, 40], ['2:3', 11, 176, 44], ['3:4', 11, 225, 44], ['4:5', 11, 275, 44], ['9:16', 11, 324, 44], ['Custom', 11, 374, 40],
@@ -34,7 +36,8 @@ const CROP_ACTS = [
   ['Flip X', 11, 452, '<path d="M12 4v16M3 7l6 5-6 5zM21 7l-6 5 6 5z"/>', 'flipX'], ['Flip Y', 171, 452, '<path d="M4 12h16M7 3l5 6 5-6zM7 21l5-6 5 6z"/>', 'flipY'],
   ['-90°', 11, 502, '<path d="M5 5v5h5M5.5 10a8 8 0 1 1-.5 4"/>', 'left'], ['90°', 171, 502, '<path d="M19 5v5h-5M18.5 10a8 8 0 1 0 .5 4"/>', 'right'],
 ];
-const RESET_TOP = { adjust: 707, crop: 589 };
+// Adjust's Reset sits under its last row: the oracle's 707 under Shadows, 77 lower for each row after it (Warmth, Tint).
+const RESET_TOP = { adjust: 707 + 77 * (ADJUST.length - 7), crop: 589 };
 const fill = (min, max, v) => { const at = (x) => ((x - min) / (max - min)) * 100, z = at(Math.max(min, Math.min(max, 0))); return `--from:${Math.min(z, at(v))}%;--to:${Math.max(z, at(v))}%`; };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 

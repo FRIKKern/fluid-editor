@@ -99,12 +99,14 @@ add('Tabs', JSON.stringify(oracleTabs.map((t) => t[0])) === JSON.stringify(F.bar
 add('markup: its tab (ours) sits left of Adjust', bar.tabs[0]?.[0] === 'Markup' && near([bar.tabs[0][1]], [F.bar.tabCentres[0] - 44]), JSON.stringify(bar.tabs[0]));
 add('Adjust: the picture', near(bar.pic, [312, 89, 655, 877], 2.5), JSON.stringify(bar.pic));
 const rows = R(`[...E.querySelectorAll('.ie-row')].map((r) => { const i = r.querySelector('input[type=range]'), q = B(i), l = B(r.querySelector('span')); return [i.getAttribute('aria-label'), +i.min, +i.max, l[1], q[0], q[1], q[3]]; })`);
-add('Adjust: seven rows', JSON.stringify(rows.map((r) => r.slice(0, 3))) === JSON.stringify(F.adjust.rows.map((r) => r.slice(0, 3))), JSON.stringify(rows));
-add('Adjust: row tops', rows.every((r, i) => Math.abs(r[3] - F.adjust.rows[i][3]) <= 1 && Math.abs(r[4] - F.adjust.range[0]) <= 2 && r[6] === F.adjust.range[2]), JSON.stringify(rows));
+// The oracle's seven rows, then ours: Warmth and Tint after Shadows, 77 apart like the rest, and Reset 154 lower.
+const adjustRows = [...F.adjust.rows, ['Warmth', -100, 100, 680], ['Tint', -100, 100, 757]];
+add('Adjust: the seven rows, then Warmth and Tint (ours)', JSON.stringify(rows.map((r) => r.slice(0, 3))) === JSON.stringify(adjustRows.map((r) => r.slice(0, 3))), JSON.stringify(rows));
+add('Adjust: row tops', rows.length === adjustRows.length && rows.every((r, i) => Math.abs(r[3] - adjustRows[i][3]) <= 1 && Math.abs(r[4] - F.adjust.range[0]) <= 2 && r[6] === F.adjust.range[2]), JSON.stringify(rows));
 add('Reset is off, Undo and Redo off', JSON.stringify(state()) === '{"undo":false,"redo":false,"reset":false}', JSON.stringify(state()));
 const histNames = () => R(`[E.querySelector('[data-ie="undo"]'), E.querySelector('[data-ie="redo"]')].map((b) => b.getAttribute('aria-label') + '|' + b.title)`);
 add('With nothing to undo the buttons read Undo and Redo', JSON.stringify(histNames()) === '["Undo|Undo","Redo|Redo"]', JSON.stringify(histNames()));
-add('Reset box', near(R(`B(E.querySelector('[data-ie="reset"]'))`), F.adjust.reset), JSON.stringify(R(`B(E.querySelector('[data-ie="reset"]'))`)));
+add('Reset box, under Tint', near(R(`B(E.querySelector('[data-ie="reset"]'))`), [F.adjust.reset[0], F.adjust.reset[1] + 154, F.adjust.reset[2], F.adjust.reset[3]]), JSON.stringify(R(`B(E.querySelector('[data-ie="reset"]'))`)));
 add('Picture drawn', near(pixel(0.25, 0.25), [0xc0, 0x40, 0x30], 3), JSON.stringify(pixel(0.25, 0.25)));
 // histogram: on Adjust it is drawn from the painted pixels, so Brightness +50 moves its mean up; one undo puts it back.
 const histMean = () => R(`(() => { const h = E.querySelector('canvas.ie-histo'); return h ? +h.dataset.mean : null; })()`);
@@ -144,7 +146,13 @@ await set('input[type=range][aria-label="Blur"]', 50);
 add('Blur softens the edge between colours', (() => { const m = pixel(0.5, 0.25); return m[2] > 80 && m[0] > 80; })(), JSON.stringify(pixel(0.5, 0.25)));
 await press(`E.querySelector('[data-ie="reset"]')`, 300);
 const cleared = R(`[...E.querySelectorAll('.ie-row input[type=range]')].map((i) => +i.value)`);
-add('Reset clears the sliders, and stays on the undo list', cleared.length === F.adjust.rows.length && cleared.every((v) => v === 0) && state().undo && !state().reset, `${JSON.stringify(cleared)} ${JSON.stringify(state())}`);
+add('Reset clears the sliders, and stays on the undo list', cleared.length === adjustRows.length && cleared.every((v) => v === 0) && state().undo && !state().reset, `${JSON.stringify(cleared)} ${JSON.stringify(state())}`);
+// Warmth (ours): 100 moves red up and blue down by up to a fifth of their room, green stays; Reset puts it back.
+await set('input[type=range][aria-label="Warmth"]', 100);
+const warmed = pixel(0.25, 0.25);
+add('Warmth 100 warms the picture: red up, blue down, green kept', warmed[0] >= 0xc0 + 8 && warmed[2] <= 0x30 - 6 && Math.abs(warmed[1] - 0x40) <= 3, JSON.stringify(warmed));
+await press(`E.querySelector('[data-ie="reset"]')`, 300);
+add('Reset puts Warmth back to 0', R(`+E.querySelector('input[type=range][aria-label="Warmth"]').value`) === 0 && near(pixel(0.25, 0.25), [0xc0, 0x40, 0x30], 3), JSON.stringify(pixel(0.25, 0.25)));
 evalJs(S, `(() => { const f = document.querySelector('#image-editor input[type=text][aria-label="Contrast"]'); f.value = '500'; f.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(300);
 add('A field keeps to its range', R(`+E.querySelector('input[type=range][aria-label="Contrast"]').value`) === 100);
 const field = (n) => R(`E.querySelector('input[type=text][aria-label="${n}"]').value`);
