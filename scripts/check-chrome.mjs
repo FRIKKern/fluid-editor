@@ -34,6 +34,8 @@ import { previewModel, previewHtml } from '../app/src/promo-preview.js';
 import { qualifies, countVisit } from '../app/src/promo-visits.js';
 import { PROMO_SCRIPT, promoOf } from '../app/src/promo-popup.js';
 import { MAP_ZOOM_SCRIPT } from '../app/src/map-zoom.js';
+import { hoursNote, profileLines, foldLine, extrasOf } from '../app/src/contact-extras.js';
+import { vcard } from '../app/src/contact-card.js';
 import { revertBlock, revertable } from '../app/src/block-revert.js';
 import { diffSections, boxPressable } from '../app/src/changes-view.js';
 import { deskWidthName, tabletSideways } from '../app/src/tablet-width.js';
@@ -605,6 +607,23 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (opened() !== '2' || items[1].btn.attrs['aria-expanded'] !== 'true' || items[0].btn.attrs['aria-expanded'] !== 'false') errors.push(`restoreState of { open: ['block-a1:2'] }: want item 2 alone open, got '${opened()}'`);
   try { restoreState(page, { open: ['block-gone:1'] }); } catch (e) { errors.push(`restoreState naming block-gone threw ${e.message}`); }
   if (opened() !== '2') errors.push(`restoreState of { open: ['block-gone:1'] } changed the page: open now '${opened()}'`);
+}
+// A published Map's Save contact also carries the site's hours, Social Links profiles and the map link (contact-extras.js,
+// ours): the hours as one NOTE, a profile as X-SOCIALPROFILE, a long line folded at 75 octets, every line under 76.
+{
+  const note = hoursNote([{ days: 'Mon-Fri', open: '09:00', close: '17:00' }, { days: 'Sat', open: '10:00', close: '14:00' }]);
+  if (note !== 'Mon-Fri 9-17, Sat 10-14') errors.push(`hoursNote: want 'Mon-Fri 9-17, Sat 10-14', got '${note}'`);
+  const pl = profileLines([{ url: 'https://x.com/site' }]);
+  if (JSON.stringify(pl) !== JSON.stringify(['X-SOCIALPROFILE;TYPE=x:https://x.com/site'])) errors.push(`profileLines of x.com: got ${JSON.stringify(pl)}`);
+  const fl = foldLine('a'.repeat(100));
+  if (fl.length !== 2 || fl[0].length !== 75 || !fl[1].startsWith(' ') || fl.join('').length !== 101) errors.push(`foldLine of 100 octets: want 2 lines, the second starting with a space, got ${JSON.stringify(fl)}`);
+  const ex = extrasOf({ infoBar: { hours: ['9am-5pm', '9am-5pm', '9am-5pm', '9am-5pm', '9am-5pm', '10am-2pm', 'Closed'] }, socialLinks: [{ url: 'tel:+4712345678' }, { url: 'https://instagram.com/kafe' }, { url: 'https://kafe.no' }, { url: 'https://x.com/hid', hidden: true }] });
+  const card = vcard({ name: 'Kafé', street: '1 Main St', ...ex, mapUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent('Kafé, 1 Main St, Oslo, Norway')}` });
+  const lines = card.split('\r\n');
+  if (!card.includes('NOTE:Mon-Fri 9-17') || !card.includes('NOTE:Mon-Fri 9-17\\, Sat 10-14') || !card.includes('X-SOCIALPROFILE;TYPE=instagram:https://instagram.com/kafe')
+    || !card.includes('URL:https://kafe.no') || card.includes('hid') || !card.includes('item1.X-ABLabel:Map') || !card.endsWith('END:VCARD\r\n')
+    || lines.some((l) => Buffer.byteLength(l) > 75)) errors.push(`vcard with hours and profiles: got ${JSON.stringify(card)}`);
+  if (vcard({ name: 'Kafé' }).includes('NOTE') || vcard({ name: 'Kafé' }).includes('X-SOCIALPROFILE')) errors.push('vcard with no hours or profiles writes NOTE or X-SOCIALPROFILE');
 }
 if (errors.length) {
   console.error(errors.join('\n'));

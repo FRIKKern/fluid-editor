@@ -6,7 +6,8 @@
 // menu takes Up, Down, Home, End, Enter, and Escape back to its button. A press beside the card, Escape or its close button
 // folds it away. placeMap (map-pan.js) moves the card with the pin. With every field empty the map is as before.
 // Save contact, beside Get directions, saves <Business Name>.vcf (contact-card.js): the name, the address split into
-// street, city, region, postcode and country, the Social Links' phone and email, and the page's address.
+// street, city, region, postcode and country, the Social Links' phone and email, the page's address, then the site's hours,
+// the other Social Links profiles and the Google Maps directions link (contact-extras.js).
 // With a Business Name and the site's Hours set, a line under the address reads Open now or Closed with the next time,
 // and an Hours button opens the week, today marked (map-hours.js); the line follows the clock each minute while open.
 //
@@ -19,6 +20,7 @@
 import { vcard, vcardName } from './contact-card.js';
 import { socialKind } from './social-networks.js';
 import { mapHoursHtml, siteHours, MAP_HOURS_TEXT } from './map-hours.js';
+import { extrasOf, CONTACT_EXTRAS_TEXT } from './contact-extras.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const placeOf = (b) => {
@@ -26,6 +28,7 @@ export const placeOf = (b) => {
   return { name: f('mapName'), lines: [f('mapAddress'), f('mapCity'), f('mapCountry')].filter(Boolean) };
 };
 const hasPlace = (p) => !!(p.name || p.lines.length);
+const directionsUrl = (p) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([p.name, ...p.lines].filter(Boolean).join(', '))}`;
 
 // The panel's 'City, State, Zip Code' row split at commas: the first piece the city, a last piece holding a digit the
 // postcode, anything between the state ('New York, NY, 10014'; 'Oslo, 0150').
@@ -38,7 +41,8 @@ export function cityParts(text) {
   return out;
 }
 
-// What Save contact writes: the place's fields and the first shown phone and email in the site's Social Links.
+// What Save contact writes: the place's fields, the first shown phone and email in the site's Social Links, and (extrasOf)
+// the site's hours, the other profiles and the card's Google Maps directions link.
 export function contactOf(b, model) {
   const f = (k) => String(b[k] ?? '').trim(), c = cityParts(f('mapCity'));
   const out = { name: f('mapName'), street: f('mapAddress'), city: c.addressLocality || '', region: c.addressRegion || '', postcode: c.postalCode || '', country: f('mapCountry') };
@@ -47,7 +51,9 @@ export function contactOf(b, model) {
     if (k?.net === 'phone' && !out.phone) out.phone = k.name;
     if (k?.net === 'email' && !out.email) out.email = k.name;
   }
-  return out;
+  const p = placeOf(b);
+  if (hasPlace(p)) out.mapUrl = directionsUrl(p);
+  return { ...out, ...extrasOf(model) };
 }
 
 // The attributes the map's box takes: role and name. A box holding a button is a group, not an image.
@@ -63,7 +69,7 @@ export function mapPinHtml(b, live, pinSvg, model) {
   if (!live || !hasPlace(p)) return pinSvg;
   const id = `fe-map-card-${esc(b.id)}`, label = esc(p.name || p.lines[0]);
   const to = encodeURIComponent([p.name, ...p.lines].filter(Boolean).join(', '));
-  const services = [['google', 'Google Maps', `https://www.google.com/maps/dir/?api=1&destination=${to}`],
+  const services = [['google', 'Google Maps', directionsUrl(p)],
     ['apple', 'Apple Maps', `https://maps.apple.com/?daddr=${to}`], ['osm', 'OpenStreetMap', `https://www.openstreetmap.org/directions?to=${to}`]];
   const items = services.map(([k, name, href]) => `<li role="none"><a role="menuitem" tabindex="-1" data-svc="${k}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${name}</a></li>`).join('');
   return `<button type="button" class="fe-map-pin" aria-label="${label}" aria-expanded="false" aria-controls="${id}">${pinSvg.replace(' class="fe-map-pin"', '')}</button>`
@@ -184,4 +190,4 @@ export function bindMapPlace(doc, vcard, hoursLine) {
   });
 }
 // Appended to MAP_PAN_SCRIPT (map-pan.js): the function as text, so the published page needs no module.
-export const MAP_PLACE_SCRIPT = `(() => { ${MAP_HOURS_TEXT} (${bindMapPlace})(document, ${vcard}, hoursLine); })();`;
+export const MAP_PLACE_SCRIPT = `(() => { ${MAP_HOURS_TEXT} ${CONTACT_EXTRAS_TEXT} (${bindMapPlace})(document, ${vcard}, hoursLine); })();`;
