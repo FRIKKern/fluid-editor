@@ -1,0 +1,52 @@
+import { foldsOf, fullOf, realOf, foldReplace } from './code-fold.js';
+
+// Cmd+] and Cmd+[ (Ctrl on other systems) in a Code or Markdown block's editor, in the panel and in the Code Editor view:
+// two spaces more, or up to two fewer, at the start of each line the selection touches (or the caret's line). Ours, not
+// read on the oracle. Tab is left alone: it moves the focus, as the view's focus trap needs.
+const FIELD = '#block-panel .bp-code textarea[data-content="code"], #block-panel .bp-code textarea[data-content="markdown"], #code-modal .bp-code textarea[data-content="code"], #code-modal .bp-code textarea[data-content="markdown"]';
+const STEP = '  ';
+
+// The text and selection after the change. A selection ending at a line's very start leaves that line out; the
+// selection keeps covering the same lines.
+export function indentLines(v, s, e, out) {
+  const last = e > s && v[e - 1] === '\n' ? e - 1 : e;
+  const from = s ? v.lastIndexOf('\n', s - 1) + 1 : 0;
+  let to = v.indexOf('\n', last);
+  if (to < 0) to = v.length;
+  const lines = v.slice(from, to).split('\n');
+  const cut = lines.map((l) => (out ? Math.min(STEP.length, /^ */.exec(l)[0].length) : 0));
+  const next = lines.map((l, i) => (out ? l.slice(cut[i]) : STEP + l));
+  const move = (p) => {
+    if (p < from) return p;
+    let at = from, shift = 0;
+    for (const [i, l] of lines.entries()) {
+      if (p <= at + l.length) { const col = p - at; return at + shift + (out ? Math.max(0, col - cut[i]) : col + STEP.length); }
+      shift += next[i].length - l.length;
+      at += l.length + 1;
+    }
+    return p + shift;
+  };
+  return { value: v.slice(0, from) + next.join('\n') + v.slice(to), start: move(s), end: move(e) };
+}
+
+// Written as an edit of the field, so its input runs as typing does: a pause ends one step of the page's undo.
+function write(f, r, dir) {
+  if (foldsOf(f)) { foldReplace(f, r); f.dispatchEvent(new Event('input', { bubbles: true })); return; }
+  const v = f.value;
+  let a = 0, b = v.length, c = r.value.length;
+  while (a < b && a < c && v[a] === r.value[a]) a++;
+  while (b > a && c > a && v[b - 1] === r.value[c - 1]) { b--; c--; }
+  f.setSelectionRange(a, b);
+  if (c > a) document.execCommand('insertText', false, r.value.slice(a, c)); else document.execCommand('delete');
+  f.setSelectionRange(r.start, r.end, dir);
+}
+
+// On the document, before the view's own keys: the view stops every key at itself.
+document.addEventListener('keydown', (e) => {
+  const f = e.target.matches?.(FIELD) ? e.target : null;
+  const way = e.key === ']' || e.code === 'BracketRight' ? 'in' : e.key === '[' || e.code === 'BracketLeft' ? 'out' : null;
+  if (!f || !way || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+  e.preventDefault(); e.stopPropagation();
+  const r = indentLines(fullOf(f), realOf(f, f.selectionStart), realOf(f, f.selectionEnd), way === 'out');
+  if (r.value !== fullOf(f)) write(f, r, f.selectionDirection);
+}, true);

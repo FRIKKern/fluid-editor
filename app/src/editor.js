@@ -58,7 +58,7 @@ import { sectionChromeKeys, isChromeKey } from './chrome-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, phoneMenuPlace } from './phone-overrides.js';
 import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, formView, setFormView, bindPhonePrefix } from './form-fields.js';
-
+import './code-keys.js';
 import { keyFor } from './model-key.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { bindPageFile, fileName, saveFile } from './page-file.js';

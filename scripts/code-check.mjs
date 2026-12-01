@@ -505,6 +505,25 @@ add('Undo after Bold', mdVal() === line('undo after bold', MD7), JSON.stringify(
 await pressBar('Undo'); await pause(250);
 add('Undo takes the typing next', mdVal() === line('undo twice', MD7), JSON.stringify(mdVal()));
 
+// Cmd+] and Cmd+[ indent and outdent the selected lines (code-keys.js, ours): one step of the page's undo after the pause.
+{
+  const ci = fresh('code', `html: '',`);
+  await setText(CODE_FIELD, 'a\nb'); await pause(600);
+  const selCode = () => evalJs(S, `(() => { const f = document.querySelector('#block-panel ${CODE_FIELD}'); f.focus(); f.select(); return 'true'; })()`);
+  const codeNow = () => evalJs(S, `(() => JSON.stringify({ value: document.querySelector('#block-panel ${CODE_FIELD}').value, html: fe.model.sections[1].blocks.find((x) => x.id === '${ci}').html, sel: [document.querySelector('#block-panel ${CODE_FIELD}').selectionStart, document.querySelector('#block-panel ${CODE_FIELD}').selectionEnd] }))()`);
+  selCode(); await key('Meta+]');
+  const ind = codeNow();
+  add('Cmd+] indents the selected lines', ind.value === '  a\n  b' && ind.html === '  a\n  b' && ind.sel.join() === '2,7', JSON.stringify(ind));
+  await key('Meta+[');
+  const outd = codeNow();
+  add('Cmd+[ outdents them', outd.value === 'a\nb' && outd.html === 'a\nb' && outd.sel.join() === '0,3', JSON.stringify(outd));
+  await key('Meta+]'); await pause(600);
+  const back = evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return JSON.stringify({ html: fe.model.sections[1].blocks.find((x) => x.id === '${ci}').html, value: document.querySelector('#block-panel ${CODE_FIELD}')?.value }); })()`);
+  add('One undo takes the indent back', back.html === 'a\nb' && (back.value ?? 'a\nb') === 'a\nb', JSON.stringify(back));
+  await freshMd(); await setMd('a\nb'); selAll(); await key('Meta+]');
+  add('Cmd+] in a Markdown block', mdVal() === '  a\n  b', JSON.stringify(mdVal()));
+}
+
 if (FULL) { // a double-click, and the Code Editor view by real keys
 // Double-click, and the Code Editor view (CAP-T10MD3.json).
 evalJs(S, `(async () => { fe.select(null); await new Promise((r) => setTimeout(r, 200)); const d = document.getElementById('site-frame').contentDocument; d.querySelector('.fe-block[data-block-id="${mu}"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`); await pause(350);
