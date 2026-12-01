@@ -24,6 +24,7 @@ import { formatFor, fileEnding } from '../app/src/image-format.js';
 import { warmPixel } from '../app/src/image-warmth.js';
 import { presetOf, savePreset, applyPreset, readPresets } from '../app/src/image-presets.js';
 import { applyColor, startState, filterPixel } from '../app/src/image-edit.js';
+import { SOCIAL_SIZES, socialBox, socialNote, socialOut } from '../app/src/crop-social.js';
 import { FILTER_ORDER } from '../app/src/image-filters.js';
 import { MORE_FILTERS } from '../app/src/image-filters-more.js';
 import { layoutOf, modal, layoutCss } from '../app/src/promo-layouts.js';
@@ -396,6 +397,22 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (sameSiteLink('https://b.test/', 'https://a.test/') !== false) throw new Error('sameSiteLink fades a link to another site');
   if (sameSiteLink('#team', 'https://a.test/') !== false) throw new Error('sameSiteLink fades a #section on the same page');
   if (!siteStylesHead(undefined).includes('@view-transition')) throw new Error('siteStylesHead(undefined) has no @view-transition');
+}
+
+// Crop's Social sizes (crop-social.js): a pick's frame has the network's shape in pixels, and the line under the size
+// speaks only when the crop is smaller than the size it saves at.
+{
+  const of = (n) => SOCIAL_SIZES.find((s) => s.name === n), post = of('Instagram post'), x = of('X header');
+  const b = socialBox(post, 4000, 3000), shape = (b[2] * 4000) / (b[3] * 3000);
+  if (Math.abs(shape - 0.8) > 0.01) throw new Error(`socialBox(Instagram post, 4000 x 3000) is ${shape} wide over high, not 0.8`);
+  if (b[0] < 0 || b[1] < 0 || b[0] + b[2] > 1 + 1e-9 || b[1] + b[3] > 1 + 1e-9) throw new Error(`socialBox(Instagram post) leaves the picture: ${b}`);
+  const xb = socialBox(x, 1500, 1500), xs = (xb[2] * 1500) / (xb[3] * 1500);
+  if (Math.abs(xs - 3) > 0.01) throw new Error(`socialBox(X header, 1500 x 1500) is ${xs} wide over high, not 3`);
+  const edge = socialBox(post, 4000, 3000, [0, 0.5]);
+  if (edge[0] !== 0) throw new Error(`socialBox with the focal point at the left edge starts at ${edge[0]}, not 0`);
+  if (!socialNote(post, [820, 1025]).includes('will be saved at 820 x 1025')) throw new Error(`socialNote(Instagram post, 820 x 1025) is '${socialNote(post, [820, 1025])}'`);
+  if (socialNote(post, [2000, 2500]) !== '') throw new Error(`socialNote(Instagram post, 2000 x 2500) is '${socialNote(post, [2000, 2500])}', not empty`);
+  if (socialOut(post, [2000, 2500]).join(' x ') !== '1080 x 1350') throw new Error(`socialOut(Instagram post, 2000 x 2500) is ${socialOut(post, [2000, 2500])}`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
