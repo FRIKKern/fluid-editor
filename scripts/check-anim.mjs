@@ -27,6 +27,8 @@ import { frameTime, frameKey, frameSize } from '../app/src/video-scrub.js';
 import { shouldDock, dockHtml, AUDIO_DOCK_SCRIPT } from '../app/src/audio-dock.js';
 import { frameLooksBlank, nextTry, POSTER_TIMES, VIDEO_POSTER_SCRIPT } from '../app/src/video-poster.js';
 import { VIDEO_VIEW_SCRIPT } from '../app/src/video-view.js';
+import { nearestCorner, cornerPlace, cornerStep, CORNERS } from '../app/src/video-mini-drag.js';
+import { VIDEO_MINI_SCRIPT } from '../app/src/video-mini.js';
 import { hideOnScroll, bindInfoHide } from '../app/src/info-bar-hide.js';
 import { swingAt, SWING_MS } from '../app/src/compare-hint.js';
 import { IMAGE_COMPARE_SCRIPT } from '../app/src/image-compare.js';
@@ -242,6 +244,16 @@ is(`swingAt(0.75) is between 30 and 40 (${swingAt(0.75)})`, swingAt(0.75) > 30 &
 for (let i = 0; i <= 20; i++) is(`swingAt(${i / 20}) stays within 30 and 70 (${swingAt(i / 20)})`, swingAt(i / 20) >= 30 && swingAt(i / 20) <= 70);
 is(`SWING_MS is 1200 (${SWING_MS})`, SWING_MS === 1200);
 is('IMAGE_COMPARE_SCRIPT holds bindCompareHint and parses', (() => { try { new Function(IMAGE_COMPARE_SCRIPT); return IMAGE_COMPARE_SCRIPT.includes('bindCompareHint'); } catch { return false; } })());
+
+// The published video's corner player is dragged to the nearest corner (video-mini-drag.js): 16 px in, past the bars.
+is(`nearestCorner(100, 80, 1280, 800) is top-left (${nearestCorner(100, 80, 1280, 800)})`, nearestCorner(100, 80, 1280, 800) === 'top-left');
+is(`nearestCorner(1200, 700, 1280, 800) is bottom-right (${nearestCorner(1200, 700, 1280, 800)})`, nearestCorner(1200, 700, 1280, 800) === 'bottom-right');
+const placed = cornerPlace('bottom-right', { w: 320, h: 180 }, { w: 1280, h: 800 }, { bottom: 60 });
+is(`320×180 at the bottom right of 1280×800, 60 px clear below, is at 944, 544 (${JSON.stringify(placed)})`, JSON.stringify(placed) === '{"x":944,"y":544}');
+is(`Alt+ArrowUp from bottom-left is top-left (${cornerStep('bottom-left', 'ArrowUp')})`, cornerStep('bottom-left', 'ArrowUp') === 'top-left');
+is(`Alt+ArrowRight from top-left is top-right, Alt+ArrowRight there stays (${cornerStep('top-left', 'ArrowRight')})`, cornerStep('top-left', 'ArrowRight') === 'top-right' && cornerStep('top-right', 'ArrowRight') === 'top-right');
+is(`CORNERS are the four corners (${CORNERS})`, CORNERS.length === 4 && CORNERS.every((c) => nearestCorner(c.endsWith('left') ? 0 : 99, c.startsWith('top') ? 0 : 99, 100, 100) === c));
+is('the corner player script holds bindMiniDrag, parses, and the page runs it', (() => { try { new Function(VIDEO_MINI_SCRIPT); return VIDEO_MINI_SCRIPT.includes('bindMiniDrag') && VIDEO_VIEW_SCRIPT.includes(VIDEO_MINI_SCRIPT); } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
