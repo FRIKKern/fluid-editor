@@ -27,6 +27,8 @@ import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
 import { linkIssues, anchorsOf } from '../app/src/check-links.js';
 import { DEMO } from '../app/src/demo-data.js';
+import { blockSelector, sectionSelector, ruleAt } from '../app/src/css-pick.js';
+import { customCssHtml } from '../app/src/custom-css.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
 import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
@@ -683,6 +685,16 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// Custom CSS's Pick a block (css-pick.js, ours): a block's and a section's selectors as the published page carries their ids;
+// the rule goes on lines of its own at the caret, the caret on its empty line; the view shows the button.
+{
+  if (blockSelector('a1b2') !== '#block-a1b2') errors.push(`blockSelector('a1b2'): want '#block-a1b2', got ${blockSelector('a1b2')}`);
+  if (sectionSelector('s9') !== 'section[data-section-id="s9"]') errors.push(`sectionSelector('s9'): want 'section[data-section-id="s9"]', got ${sectionSelector('s9')}`);
+  const r = ruleAt('p{}', 3, '#block-x'), want = 'p{}\n#block-x {\n  \n}';
+  if (r.value !== want || r.value.slice(0, r.caret) !== 'p{}\n#block-x {\n  ' || r.value.slice(r.caret) !== '\n}') errors.push(`ruleAt('p{}', 3, '#block-x'): want ${JSON.stringify(want)} with the caret on the empty line, got ${JSON.stringify(r)}`);
+  const view = customCssHtml(DEMO.siteStyles);
+  if (!view.includes('Pick a block') || !view.includes('data-css-pick')) errors.push('customCssHtml of the demo styles: want a Pick a block button');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
