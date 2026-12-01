@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { sectionCss, renderBlock, renderSection, renderPage, renderFooter, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml, standinHtml } from '../app/src/render.js';
 import { listTarget } from '../app/src/newsletter-send-to.js';
-import { sendTargetOf, mailtoBody, trapHtml, looksLikeBot, formPayload, formSendAttrs } from '../app/src/form-send-to.js';
+import { sendTargetOf, mailtoBody, trapHtml, looksLikeBot, formPayload, formSendAttrs, formStorageHtml } from '../app/src/form-send-to.js';
 import { pageLang } from '../app/src/page-seo.js';
 import { demoModel } from '../app/src/demo.js';
 import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
@@ -986,7 +986,15 @@ const fsRows = [
   [sendTargetOf({ sendTo: 'service', sendAddress: 'http://x.test' }), { error: 'Use an address starting with https://' }],
   [sendTargetOf({ sendTo: 'service', sendAddress: 'https://x.test/f/1' }), { action: 'https://x.test/f/1' }],
   [sendTargetOf({}), null],
-  [mailtoBody('Contact', [['Name', 'Ada'], ['Email', 'a@x.io']]), 'mailto:?subject=Contact&body=Name%3A%20Ada%0AEmail%3A%20a%40x.io'],
+  [mailtoBody('Contact', [['Name', 'Ada'], ['Email', 'a@x.io']], 'owner@example.com'), 'mailto:owner%40example.com?subject=Contact&body=Name%3A%20Ada%0AEmail%3A%20a%40x.io'],
+  [sendTargetOf({ sendTo: 'email', sendEmail: ' owner@example.com ' }), { mailto: 'owner@example.com' }],
+  [sendTargetOf({ sendTo: 'email' }), { error: 'Use an email address, like name@example.com' }],
+  [sendTargetOf({ sendTo: 'email', sendEmail: 'owner at example' }), { error: 'Use an email address, like name@example.com' }],
+  [formSendAttrs({ sendTo: 'email' }), ''],
+  [restoreEmail(/data-send-to="([^"]*)"/.exec(formSendAttrs({ sendTo: 'email', sendEmail: 'owner@example.com' }))?.[1]), 'owner@example.com'],
+  [formSendAttrs({ sendTo: 'email', sendEmail: 'owner@example.com' }).includes('owner@'), false],
+  [[formStorageHtml({ sendTo: 'email' }), formStorageHtml({ sendTo: 'service', sendAddress: 'http://x.test' })].map((h) => h.includes('aria-invalid="true"')), [true, true]],
+  [formStorageHtml({ sendTo: 'email', sendEmail: 'owner@example.com' }).includes('aria-invalid'), false],
   [['name="_gotcha"', 'tabindex="-1"', 'autocomplete="off"'].every((a) => trapHtml().includes(a)), true],
   [looksLikeBot({ trap: '', ms: 1200 }), true],
   [looksLikeBot({ trap: '', ms: 5000 }), false],
@@ -996,7 +1004,7 @@ const fsRows = [
   [formSendAttrs({ sendTo: 'service', sendAddress: 'http://x.test' }), ''],
 ];
 const fsOk = fsRows.every(([got, want]) => JSON.stringify(got) === JSON.stringify(want));
-console.log(`A Form's Send to: https:// only, a mailto: of its answers, and a trap and fill time that drop bots: ${fsOk ? 'yes' : `NO ${JSON.stringify(fsRows.filter(([g, w]) => JSON.stringify(g) !== JSON.stringify(w)))}`}`);
+console.log(`A Form's Send to: https:// only, a mailto: of its answers to the address set (none refused), and a trap and fill time that drop bots: ${fsOk ? 'yes' : `NO ${JSON.stringify(fsRows.filter(([g, w]) => JSON.stringify(g) !== JSON.stringify(w)))}`}`);
 if (!fsOk) process.exitCode = 1;
 
 // Email addresses on the published page (email-guard.js, ours): a mailto: href and an address in the text are written
