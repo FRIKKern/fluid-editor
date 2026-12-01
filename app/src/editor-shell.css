@@ -854,6 +854,8 @@ body.styles-open .bar { padding-right: 24px; }
 .ss-tr:has(+ .ss-group) { margin-bottom: 0; }
 .ss-tr-aa { position: absolute; left: 38px; top: 8px; font-size: 16px; line-height: 28px; }
 .ss-tr-n { position: absolute; left: 0; width: 296px; top: 14px; text-align: center; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; }
+.ss-tr-mark { position: absolute; right: 12px; top: 14px; display: flex; align-items: center; gap: 4px; font-size: 10px; line-height: 16px; font-weight: 500; }
+.ss-tr-mark i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .ss-bcards { margin-top: 45px; display: flex; flex-direction: column; gap: 11px; }
 .ss-bcard { display: block; position: relative; width: 276px; height: 104px; padding: 0; border: 0; border-radius: 3px; background: #f2f2f2; color: inherit; font: inherit; cursor: pointer; }
 .ss-bcard-n { position: absolute; left: 11px; top: 11px; margin: 0; }

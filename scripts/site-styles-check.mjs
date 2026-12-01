@@ -228,6 +228,25 @@ const linkBefore = linkRead({});
 const linkAfter = linkRead({ 'Light 1': { [ROW_NAMES.indexOf('Heading Links')]: { role: 'accent', a: 1 } } });
 add('Theme rows: Heading Links colours a heading\'s link', linkBefore.h2a !== linkAfter.accent && linkAfter.h2a === linkAfter.accent && linkAfter.h2 === linkBefore.h2 && linkAfter.pa === linkBefore.pa, `before ${JSON.stringify(linkBefore)}, after ${JSON.stringify(linkAfter)}`);
 
+// The Colors view's changed marks (ours): two rows of Dark 1 changed in Edit Color Theme put '2 changed' on Dark 1's
+// chip back in Colors, Light 1's chip has no mark, and Reset Color Theme on Dark 1 takes the mark away.
+await openView('Colors');
+const chipRead = `(() => { const c = (n) => { const e = document.querySelector('#site-styles .ss-tr[data-ss-theme="' + n + '"]'); return { mark: e.querySelector('.ss-tr-mark')?.textContent || '', label: e.getAttribute('aria-label') || '' }; }; return JSON.stringify({ view: !!document.querySelector('#site-styles .ss-palette'), dark: c('Dark 1'), light: c('Light 1') }); })()`;
+evalJs(S, `(() => { document.querySelector('#site-styles .ss-tr[data-ss-theme="Dark 1"]').click(); return 'true'; })()`); await pause(300);
+for (const i of [0, 1]) {
+  evalJs(S, `(() => { document.querySelector('#site-styles .ss-theme-row[data-ss-row="${i}"]').click(); return 'true'; })()`); await pause(250);
+  evalJs(S, `(() => { document.querySelector('#ss-dot-pop input[data-dot-role]:not(:checked)').click(); return 'true'; })()`); await pause(250);
+}
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-back]').click(); return 'true'; })()`); await pause(300);
+const marks0 = evalJs(S, chipRead);
+add('Colors: Dark 1 reads 2 changed, Light 1 has no mark', marks0.view && marks0.dark.mark === '2 changed' && marks0.dark.label.endsWith('with 2 changed rows') && marks0.light.mark === '' && marks0.light.label === '', JSON.stringify(marks0));
+evalJs(S, `(() => { document.querySelector('#site-styles .ss-tr[data-ss-theme="Dark 1"]').click(); return 'true'; })()`); await pause(300);
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-theme-reset]').click(); return 'true'; })()`); await pause(250);
+evalJs(S, `(() => { document.getElementById('ss-confirm-reset').click(); return 'true'; })()`); await pause(300);
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-back]').click(); return 'true'; })()`); await pause(300);
+const marks1 = evalJs(S, chipRead);
+add('Colors: Reset Color Theme on Dark 1 takes its mark away', marks1.view && marks1.dark.mark === '' && marks1.dark.label === '', JSON.stringify(marks1));
+
 // The font list's Recently Used group (ours): Georgia, Verdana and then Times New Roman picked for Headings leave Times
 // In Use, so Paragraphs' list shows Verdana then Georgia under Recently Used; typed words in the search box hide the group.
 await openView('Fonts');

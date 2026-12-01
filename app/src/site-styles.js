@@ -128,7 +128,7 @@ function subHtml(view, styles, font, opts) {
     let n = 0;
     const rows = ROW_GROUPS.map(([t, names]) => { const start = n; n += names.length; const hits = names.map((name, k) => [name, start + k]).filter(([name, i]) => shown(name, i)); return hits.length ? `<h3 class="ss-group ss-theme-h">${t}</h3>${hits.map(([name, i]) => `<button type="button" class="ss-dis ss-theme-row" data-ss-row="${i}" aria-label="${name}"><span class="ss-dis-l">${name}</span><i class="ss-dot" style="background:${dot(rowValue(styles, picked, r.name, i))}"></i></button>`).join('')}` : ''; }).join('') || '<p class="ss-rf-none">No matching rows</p>';
     const filter = `<div class="ss-rf"><input type="text" class="ss-rf-q" aria-label="Search rows" placeholder="Search rows" value="${(opts.rowQuery || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"><span class="ss-rf-l">Changed</span><button type="button" role="switch" class="ss-toggle${opts.rowChanged ? ' is-on' : ''}" aria-label="Changed" aria-checked="${!!opts.rowChanged}" data-ss-row-changed><i></i></button></div>`;
-    const tr = (t) => `<button type="button" class="ss-tr${t.name === r.name ? ' is-now' : ''}" data-ss-theme="${t.name}" style="background:${t.bg};color:${t.ink}"><span class="ss-tr-aa">Aa</span><span class="ss-tr-n">${t.name}</span></button>`;
+    const tr = (t) => themeChip(styles, t, t.name === r.name ? ' is-now' : '');
     const list = opts.themeList ? `<div class="ss-tr-list"><div class="ss-group">Color themes on this page</div>${opts.themeRows.filter((t) => t.used).map(tr).join('')}<div class="ss-group ss-group-2">Other color themes</div>${opts.themeRows.filter((t) => !t.used).map(tr).join('')}</div>` : '';
     return `<p class="ss-theme-help ss-theme-help-rows">Changes you make will affect all sections that use this color theme.</p>${filter}<button type="button" class="ss-tr ss-tr-now" data-ss-theme-list aria-expanded="${!!opts.themeList}" style="background:${r.bg};color:${r.ink}"><span class="ss-tr-aa">Aa</span><span class="ss-tr-n">${r.name}</span>${svg(CHEV_DOWN)}</button>${list}
     ${rows}<button type="button" class="ss-theme-reset ss-theme-reset-rows" data-ss-theme-reset>Reset Color Theme</button>`;
@@ -192,6 +192,14 @@ export function siteStylesHtml(styles, view = null, rows = [], opts = {}) {
     <button type="button" class="ss-misc" data-ss-view="Miscellaneous">Miscellaneous${svg(CHEV)}</button>`;
 }
 
+// A color theme's chip (ours): a theme with rows changed in Edit Color Theme carries a dot and 'N changed', and says so.
+function themeChip(styles, t, cls = '') {
+  const n = Object.keys(styles?.themeRows?.[t.name] || {}).length;
+  const mark = n ? `<span class="ss-tr-mark"><i></i>${n} changed</span>` : '';
+  const label = n ? ` aria-label="${t.name} with ${n} changed ${n === 1 ? 'row' : 'rows'}"` : '';
+  return `<button type="button" class="ss-tr${cls}" data-ss-theme="${t.name}"${label} style="background:${t.bg};color:${t.ink}"><span class="ss-tr-aa">Aa</span><span class="ss-tr-n">${t.name}</span>${mark}</button>`;
+}
+
 // The five views (parity/findings/SITESTYLES2.json, disclosures).
 const disRow = (label, value = '', to = '') => `<button type="button" class="ss-dis"${to ? ` data-ss-view="${to}"` : ' data-unbuilt'}><span class="ss-dis-l">${label}</span>${value ? `<span class="ss-dis-v">${value}</span>` : ''}${svg(CHEV)}</button>`;
 const reset = (label, attrs, cls = '') => `<button type="button" class="ss-reset ${cls}" ${attrs}>${label}</button>`;
@@ -210,7 +218,7 @@ function viewHtml(view, { styles, font, colors, bg, ink, btnStyle, rows, opts })
     ${reset('Reset Font Pack', 'data-ss-reset="font"', 'ss-reset-fonts')}`;
   }
   if (view === 'Colors') {
-    const tr = (r) => `<button type="button" class="ss-tr" data-ss-theme="${r.name}" style="background:${r.bg};color:${r.ink}"><span class="ss-tr-aa">Aa</span><span class="ss-tr-n">${r.name}</span></button>`;
+    const tr = (r) => themeChip(styles, r);
     return `<button type="button" class="ss-palette" data-ss-view="EditPalette" aria-label="Edit Palette"><span class="ss-strip ss-strip-palette">${colors.map((c) => `<span style="background:${c}"></span>`).join('')}</span></button>
     ${disRow('Edit Palette', '', 'EditPalette')}
     <div class="ss-sub"><span>Section color themes</span><button type="button" class="ss-help" aria-label="Colors help" data-ss-help>${svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>', 20)}</button>${opts?.help ? '<div class="ss-tip" role="tooltip">Your palette is used to create 10 unique color themes that can be applied to your sections.</div>' : ''}</div>
