@@ -6,10 +6,12 @@
 // page takes the list away. Only page.html binds this: an exported file has no other pages to read.
 import { renderPage } from './render.js';
 import { visibleSections } from './section-hide.js';
+import { hitsIn } from './search-stem.js';
 
 const SKIP = 'script, style, textarea, select, template, noscript, [hidden], .search-block';
 
-// How many times the needle shows in a page's sections, text node by text node, as find() marks them.
+// How many times the needle shows in a page's sections, text node by text node, as find() marks them (its other forms too,
+// in the shown page's language: search-stem.js).
 export function countOnPage(model, needle, doc = document) {
   const out = doc.implementation.createHTMLDocument('');
   out.body.innerHTML = renderPage(visibleSections(model));
@@ -17,8 +19,7 @@ export function countOnPage(model, needle, doc = document) {
   let n = 0;
   for (let t = walker.nextNode(); t; t = walker.nextNode()) {
     if (t.parentElement?.closest(SKIP)) continue;
-    const text = t.nodeValue.toLowerCase();
-    for (let k = text.indexOf(needle); k >= 0; k = text.indexOf(needle, k + needle.length)) n++;
+    n += hitsIn(t.nodeValue, needle, doc.documentElement?.lang).length;
   }
   return n;
 }

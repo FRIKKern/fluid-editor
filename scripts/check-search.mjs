@@ -41,6 +41,7 @@ import { tableMarkdown, alertMarkdown, detailsMarkdown } from '../app/src/md-exp
 import { htmlMarkdown } from '../app/src/export-markdown.js';
 import { quotesFor, QUOTE_SETS } from '../app/src/smart-quotes.js';
 import { smartEdit } from '../app/src/text-smartpunct.js';
+import { stemOf, formsMatch, quotedExact, hitsIn } from '../app/src/search-stem.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -462,6 +463,24 @@ for (const [what, ok] of [
     ["smartEdit('don', \"'\", 'fr').text is '’'", smartEdit('don', "'", 'fr')?.text === '’'],
     ["smartEdit('', '\"') is still the English '“'", smartEdit('', '"')?.text === '“'],
   ]) { total++; if (!ok) errors.push(`Smart quotes by language: ${what}`); }
+}
+// A published Search Field finds a word's other forms in the page's language (search-stem.js; ours): plurals and common
+// endings fold together, words under three letters are never stemmed, a quoted word matches exactly only, and the exact
+// matches come first, then the other forms, each the whole found word.
+{
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const [what, ok] of [
+    ["stemOf('shoes', 'en') equals stemOf('shoe', 'en')", stemOf('shoes', 'en') === stemOf('shoe', 'en')],
+    ["stemOf('booking', 'en') equals stemOf('booked', 'en')", stemOf('booking', 'en') === stemOf('booked', 'en')],
+    ["stemOf('cities', 'en') equals stemOf('city', 'en')", stemOf('cities', 'en') === stemOf('city', 'en')],
+    ["formsMatch('book', 'bookings', 'en') is true", formsMatch('book', 'bookings', 'en') === true],
+    ["formsMatch('at', 'atlas', 'en') is false (under three letters)", formsMatch('at', 'atlas', 'en') === false],
+    ["formsMatch('bil', 'bilene', 'nb') is true", formsMatch('bil', 'bilene', 'nb') === true],
+    ["formsMatch('book', 'bookings', 'fr') is false (no stems for French)", formsMatch('book', 'bookings', 'fr') === false],
+    ["quotedExact('\"book\" hours') gives { exact: ['book'], loose: ['hours'] }", same(quotedExact('"book" hours'), { exact: ['book'], loose: ['hours'] })],
+    ["hitsIn('Shoes, a shoe', 'shoe', 'en') is the shoe first, then the whole of Shoes", same(hitsIn('Shoes, a shoe', 'shoe', 'en'), [{ at: 9, length: 4, exact: true }, { at: 0, length: 5, exact: false }])],
+    ["hitsIn('bookings', '\"book\"', 'en') is the four letters only", same(hitsIn('bookings', '"book"', 'en'), [{ at: 0, length: 4, exact: true }])],
+  ]) { total++; if (!ok) errors.push(`Search Field word forms: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

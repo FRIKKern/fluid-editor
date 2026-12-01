@@ -10,6 +10,7 @@ import { exportHtml, escapeHtml } from './render.js';
 import { MOTION_SCRIPT } from './animations.js';
 import { fileOf } from './export-preview.js';
 import { bindSearchPages } from './search-pages.js';
+import { hitsIn, searchStem } from './search-stem.js';
 import { fileName, saveFile } from './page-file.js';
 import { embedFonts, fontsNote } from './export-fonts.js';
 import { shrinkNote } from './export-shrink.js';
@@ -40,19 +41,19 @@ function switchPages(doc, win) {
   show(routeNow() ?? '', false);
 }
 
-// Runs in the file, after switchPages: a Search Field's 'Also on' list counts the words in each other page's main.
+// Runs in the file, after switchPages: a Search Field's 'Also on' list counts the words in each other page's main, their
+// other forms too (search-stem.js, its source carried in as hitsIn).
 const SKIP = 'script, style, textarea, select, template, noscript, .search-block';
 function countIn(main, needle) {
   const walker = main.ownerDocument.createTreeWalker(main, 4 /* SHOW_TEXT */);
   let n = 0;
   for (let t = walker.nextNode(); t; t = walker.nextNode()) {
     if (t.parentElement?.closest(SKIP)) continue;
-    const text = t.nodeValue.toLowerCase();
-    for (let k = text.indexOf(needle); k >= 0; k = text.indexOf(needle, k + needle.length)) n++;
+    n += hitsIn(t.nodeValue, needle, main.ownerDocument.documentElement.lang).length;
   }
   return n;
 }
-const SEARCH_SCRIPT = `(() => { const SKIP = ${JSON.stringify(SKIP)}; const countOnPage = ${countIn};
+const SEARCH_SCRIPT = `(() => { const SKIP = ${JSON.stringify(SKIP)}; const { hitsIn } = (${searchStem})(); const countOnPage = ${countIn};
 const mains = () => [...document.querySelectorAll('main[data-page]:not([data-missing])')];
 const pages = { [Symbol.iterator]: () => mains().filter((m) => m.hidden).map((m) => ({ name: m.dataset.page, label: m.dataset.label })).values() };
 (${bindSearchPages})(document, { pages, modelOf: (name) => mains().find((m) => m.dataset.page === name), hrefOf: (name) => '#/' + name });
