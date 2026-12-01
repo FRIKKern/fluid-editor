@@ -64,6 +64,9 @@ import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
+import { hoursNote, profileLines, foldLine, contactExtrasOf } from '../app/src/contact-extras.js';
+import { vcard } from '../app/src/contact-card.js';
+import { MAP_PLACE_SCRIPT } from '../app/src/map-place.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -683,6 +686,23 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// A published Map's Save contact, its further lines (contact-extras.js, ours): the hours as one NOTE, a profile typed by
+// its network, a line folded at 75 octets, the site's hours and profiles read off the model, and the script still parses.
+{
+  const note = hoursNote([{ days: 'Mon-Fri', open: '09:00', close: '17:00' }, { days: 'Sat', open: '10:00', close: '14:00' }]);
+  if (note !== 'Mon-Fri 9-17, Sat 10-14') errors.push(`hoursNote of Mon-Fri 09:00-17:00 and Sat 10:00-14:00: want 'Mon-Fri 9-17, Sat 10-14', got ${JSON.stringify(note)}`);
+  const prof = profileLines([{ url: 'https://x.com/site' }]);
+  if (JSON.stringify(prof) !== '["X-SOCIALPROFILE;TYPE=x:https://x.com/site"]') errors.push(`profileLines of https://x.com/site: want ['X-SOCIALPROFILE;TYPE=x:https://x.com/site'], got ${JSON.stringify(prof)}`);
+  const folded = foldLine(`NOTE:${'a'.repeat(95)}`).split('\r\n');
+  if (folded.length !== 2 || !folded[1].startsWith(' ') || folded[0].length !== 75 || folded.join('').replace(/^(.{75}) /, '$1') !== `NOTE:${'a'.repeat(95)}`) errors.push(`foldLine of a 100-octet line: want two lines, the second starting with a space, got ${JSON.stringify(folded)}`);
+  const vc = vcard({ name: 'Harbor Cafe', hours: [{ days: 'Mon-Fri', open: '09:00', close: '17:00' }], profiles: [{ url: 'https://x.com/site', net: 'x' }], map: 'https://www.google.com/maps/dir/?api=1&destination=Harbor%20Cafe' });
+  if (!vc.includes('NOTE:Mon-Fri 9-17') || !vc.includes('\r\nX-SOCIALPROFILE;TYPE=x:https://x.com/site\r\n') || !vc.includes('URL;TYPE=map:') || !vc.endsWith('END:VCARD\r\n')) errors.push(`vcard of a contact with hours, a profile and a map link: want NOTE:Mon-Fri 9-17, its X-SOCIALPROFILE and URL;TYPE=map lines, got ${JSON.stringify(vc)}`);
+  if (vcard({ name: 'Harbor Cafe' }).includes('NOTE:')) errors.push('vcard of a contact without hours: want no NOTE line');
+  const ex = contactExtrasOf({ infoBar: { hours: ['9am-5pm', '9am-5pm', '9am-5pm', '9am-5pm', '9am-5pm', '10am-2pm', 'Closed'] }, socialLinks: [{ url: 'https://x.com/site' }, { url: 'tel:+4712345678' }, { url: 'https://example.com/', hidden: true }] });
+  if (hoursNote(ex.hours) !== 'Mon-Fri 9-17, Sat 10-14' || JSON.stringify(profileLines(ex.profiles)) !== '["X-SOCIALPROFILE;TYPE=x:https://x.com/site"]') errors.push(`contactExtrasOf of a site open Mon-Fri 9am-5pm and Sat 10am-2pm with an X link: want those hours and that profile, got ${JSON.stringify(ex)}`);
+  if (JSON.stringify(contactExtrasOf({})) !== '{}') errors.push(`contactExtrasOf of a site without hours or links: want {}, got ${JSON.stringify(contactExtrasOf({}))}`);
+  try { new Function(MAP_PLACE_SCRIPT); } catch (e) { errors.push(`MAP_PLACE_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));

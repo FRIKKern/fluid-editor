@@ -1,9 +1,13 @@
 // A published Map card's Save contact (ours; map-place.js): the place as a vCard 3.0, saved as <Business Name>.vcf. The
 // Business Name is FN and ORG; the address is ADR (street, city, region, postcode, country); the Social Links' phone and
 // email are TEL and EMAIL; the page's address is URL. Backslashes, commas, semicolons and line breaks are escaped as
-// vCard asks. Lines end CRLF. Runs as text on the published page too (MAP_PLACE_SCRIPT), so it uses nothing outside it.
+// vCard asks. The site's hours, social profiles and the map link follow (contact-extras.js). Lines end CRLF, folded at
+// 75 octets. Runs as text on the published page too (MAP_PLACE_SCRIPT, beside CONTACT_EXTRAS_TEXT), so it uses nothing
+// outside them.
 //
-//   BEGIN:VCARD  VERSION:3.0  N:;;;;  FN:  ORG:  ADR:;;street;city;region;postcode;country  TEL:  EMAIL:  URL:  END:VCARD
+//   BEGIN:VCARD  VERSION:3.0  N:;;;;  FN:  ORG:  ADR:;;street;city;region;postcode;country  TEL:  EMAIL:  URL:
+//   NOTE:  X-SOCIALPROFILE;TYPE=net:  URL;TYPE=map:  END:VCARD
+import { extraLines, foldLine } from './contact-extras.js';
 
 export const vcard = (c) => {
   const e = (s) => String(s ?? '').trim().replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/[,;]/g, (x) => `\\${x}`);
@@ -14,8 +18,8 @@ export const vcard = (c) => {
   if (c.phone) rows.push(`TEL:${e(c.phone)}`);
   if (c.email) rows.push(`EMAIL:${e(c.email)}`);
   if (c.url) rows.push(`URL:${e(c.url)}`);
-  rows.push('END:VCARD');
-  return `${rows.join('\r\n')}\r\n`;
+  rows.push(...extraLines(c), 'END:VCARD');
+  return `${rows.map(foldLine).join('\r\n')}\r\n`;
 };
 
 // The file's name: the Business Name (else the first address line), less what a file name cannot hold.
