@@ -345,6 +345,33 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF draft offer: ${name}: ${JSON.stringify({ savedArea, moved, offered, restored, undone, again, discarded })}`); results.push({ name: `draft offer: ${name}`, same: !!ok }); }
 }
+// Undo outlives a reload of the tab (undo-keep.js; ours): two named steps on the demo (a real ArrowDown, Cmd+D), Save and a
+// reload give both back, named; one Cmd+Z takes the copy away. Save again and another tab's Save of a different model before
+// the reload: the page opens as that model, and the kept steps are dropped.
+{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const read = () => evalJs(S, `(() => JSON.stringify({ can: fe.canUndo, depth: fe.undoDepth, blocks: fe.model.sections[0].blocks.length, title: document.getElementById('undo').title }))()`);
+  const focusFirst = () => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const s = fe.model.sections[0], id = s.blocks[0].id; fe.select(s.id, id); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="' + id + '"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  const start = read();
+  await focusFirst();
+  browser(S, 'press', 'ArrowDown'); await pause(300);
+  browser(S, 'press', 'Meta+d'); await pause(400); const made = read();
+  browser(S, 'click', '#save'); await pause(300);
+  reload(S); waitFor(S, '(() => !!window.fe)()', 20); await pause(800); const back = read();
+  evalJs(S, `(() => { document.getElementById('site-frame').focus(); return 1; })()`);
+  browser(S, 'press', 'Meta+z'); await pause(400); const undone = read();
+  browser(S, 'click', '#save'); await pause(300);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); m.sections[0].blocks[0].layout.desktop.area[1]++; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 1; })()`);
+  reload(S); waitFor(S, '(() => !!window.fe)()', 20); await pause(800); const other = read();
+  evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return '1'; })()`); // the next case opens a fresh editor
+  const steps = [
+    ['two named steps are made', start.depth === 0 && made.depth === 2 && made.blocks === start.blocks + 1],
+    ['after Save and a reload Undo is on with both steps, the top one named', back.can && back.depth === 2 && back.blocks === made.blocks && back.title !== 'Undo'],
+    ['one Cmd+Z takes the copy away', undone.depth === 1 && undone.blocks === start.blocks],
+    ['a page another tab saved since opens with no kept steps', other.depth === 0 && !other.can],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo after reload: ${name}: ${JSON.stringify({ start, made, back, undone, other })}`); results.push({ name: `undo after reload: ${name}`, same: !!ok }); }
+}
 // The editor reopens in the view it was left in (model-key.js; ours, the oracle keeps its view per session): a real press
 // on Mobile, then a reload, opens Mobile with the phone-wide frame; a stored 'x' opens Desktop.
 { goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);

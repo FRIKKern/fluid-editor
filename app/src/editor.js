@@ -89,7 +89,7 @@ import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimL
 import { newField, changeFieldKind, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, optionMenuHtml, optionMenuAct, OPTION_MENU_LABELS, pasteOptions, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js';
-import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js';
+import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo } from './undo-keep.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { bindPageFile, fileName, saveFile } from './page-file.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindPageList } from './page-list.js'; import { openPageSettings } from './page-settings.js'; import { bindExportSite } from './export-site.js'; import { bindSectionOutline, sectionName } from './section-outline.js';
 const $ = (id) => document.getElementById(id);
@@ -122,6 +122,8 @@ let gesture = null; // move or resize session
 let pressFresh = false;
 const undoStack = [];
 const redoStack = [];
+// A reload of the tab gives the newest undo steps back while the page opens as the model they lead to (undo-keep.js).
+const keepSteps = () => keepUndo(keyFor(page), () => ({ modelJson: JSON.stringify(model), stack: undoStack }));
 // Each Undo and Redo that ran: an arrow key on a Scrolling block's range after one starts a step of its own (scrolling-panel.js).
 let undoRuns = 0;
 const notes = [];
@@ -182,6 +184,7 @@ function commit(before, label, force = false, base = before, placed = null) {
   redoStack.length = 0;
   followPhoneRows(base, placed, foot, alone);
   keepDraft(keyFor(page), JSON.stringify(model), savedJson); // a closed tab offers it back (draft-keep.js)
+  keepSteps();
   note(label);
   updateUi();
 }
@@ -356,6 +359,7 @@ function undo(button = false) {
   syncLayouts();
   revealUndone(now);
   keepDraft(keyFor(page), JSON.stringify(model), savedJson); // undone to the saved page: no draft (draft-keep.js)
+  keepSteps();
   if (ed || bare) select(null); else backToField(held);
 }
 function redo() {
@@ -369,7 +373,7 @@ function redo() {
   undoStack.push(JSON.stringify(model)); keepLabel('undo', undoStack, labelOf('redo', redoStack));
   const had = new Set(model.sections.flatMap((o) => o.blocks.map((x) => x.id)));
   const json = redoStack.pop();
-  model = JSON.parse(json); keepDraft(keyFor(page), json, savedJson); // draft-keep.js
+  model = JSON.parse(json); keepDraft(keyFor(page), json, savedJson); keepSteps(); // draft-keep.js, undo-keep.js
   // A rule S hold undone comes back with its Redo and falls when let go (CAP-R2HOLDVIEWUNDO-A/B.json E: held 1/2/7/15, Cmd+Z
   // 1/2/7/10, Cmd+Shift+Z 1/2/7/15, Escape 1/2/5/15).
   if (holdUndone?.json === json) { unsettled = holdUndone.hold; holdUndone = null; }
@@ -7178,7 +7182,7 @@ function followHeight(input) {
   if (input.type !== 'range') { heightBefore ??= before; return; }
   // A step of its own, with no redraw of the panel under the held slider: it redraws on let go.
   pushStep(undoStack, before, `Section ${s.id} customHeight set to ${n}`);
-  redoStack.length = 0;
+  redoStack.length = 0; keepSteps();
   note(`Section ${s.id} customHeight set to ${n}`);
   $('undo').disabled = false;
   nameSteps($('undo'), $('redo'), undoStack, redoStack);
@@ -9341,7 +9345,7 @@ savesMenu({ button: $('save'), key: keyFor(page), off: () => !!editing || !!gest
     if (JSON.stringify(m) === before) { note('That save is the page already'); updateUi(); return; }
     select(null); model = m; ruleForget(); renderAll();
     pushStep(undoStack, before, label); redoStack.length = 0;
-    keepDraft(keyFor(page), JSON.stringify(model), savedJson); // draft-keep.js
+    keepDraft(keyFor(page), JSON.stringify(model), savedJson); keepSteps(); // draft-keep.js, undo-keep.js
     note(label); updateUi();
   } });
 $('exit-discard').addEventListener('click', () => { model = JSON.parse(savedJson); clearDraft(keyFor(page)); leave(); });
@@ -9574,8 +9578,12 @@ function boot() {
     if (e.target.closest('a')) e.preventDefault(); else if (e.target.closest('[data-empty-add]')) openAddSection(null, true, e.target.closest('[data-empty-add]')); // appended: no section to place it by
   });
   renderAll(); setBp(viewToReopen(page)); // a reload reopens the view the page was left in, as a press on it (model-key.js)
+  // A reload that opens the page as the model its kept undo steps lead to gives them back, names and all (undo-keep.js).
+  const keptSteps = keptUndo(keyFor(page), JSON.stringify(model));
+  for (const [entry, name] of keptSteps) pushStep(undoStack, entry, name);
+  if (keptSteps.length) updateUi();
   // Changes a closed tab left unsaved come back with Restore as one undo step: Cmd+Z goes back to the saved page (draft-keep.js).
-  offerDraft(keyFor(page), savedJson, (m) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); select(null); model = m; ruleForget(); renderAll(); pushStep(undoStack, before, 'Restored unsaved changes'); redoStack.length = 0; note('Restored unsaved changes'); updateUi(); });
+  offerDraft(keyFor(page), savedJson, (m) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); select(null); model = m; ruleForget(); renderAll(); pushStep(undoStack, before, 'Restored unsaved changes'); redoStack.length = 0; keepSteps(); note('Restored unsaved changes'); updateUi(); });
   // Expose state for automated checks (cmux / Playwright).
   // Replay mode (?replay) always hides the inspector so the canvas width matches the oracle frame.
   if (new URLSearchParams(location.search).has('replay')) document.body.classList.add('is-replay');
@@ -9602,6 +9610,7 @@ function boot() {
       tabOfType.clear(); // as a fresh browser: no tab remembered
       undoStack.length = 0;
       redoStack.length = 0;
+      keepSteps(); // an empty history keeps nothing (undo-keep.js)
       sel = null;
       stored = null;
       scrolledMove = null;

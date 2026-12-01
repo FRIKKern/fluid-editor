@@ -17,8 +17,12 @@ export function pushStep(stack, entry, label) {
 }
 
 export function labelOf(side, stack) {
-  const kept = names[side][stack.length - 1];
-  return kept && kept.entry === stack.at(-1) ? kept.label : '';
+  return undoLabelAt(stack, stack.length - 1, side);
+}
+// The name of the step at place i on the stack, '' when it has none (undo-keep.js keeps each with its name).
+export function undoLabelAt(stack, i, side = 'undo') {
+  const kept = names[side][i];
+  return kept && kept.entry === stack[i] ? kept.label : '';
 }
 
 // typing: the name of the text step an open text edit would undo first, else nothing.
