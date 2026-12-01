@@ -901,6 +901,26 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
   add('Post-Submit HTML: runs once after a send, not on load (page.html)', !!page && page.before === undefined && page.after === 1 && page.thanks, JSON.stringify(page));
   add('Post-Submit HTML: runs once after a send, not on load (exported file)', !!file && file.before === undefined && file.after === 1 && file.thanks, JSON.stringify(file));
 }
+// Keep a copy (ours; app/src/form-copy.js): on page.html?saved form 'Contact' filled with Name 'Ana' and Message 'Hi'
+// and sent shows 'Keep a copy' under its Thank you; Download's file is 'Contact - <date>.txt' holding 'Name: Ana' and
+// 'Message: Hi'. A form set to redirect, sent in a frame (so it stays put), shows no 'Keep a copy'.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { sessionStorage.clear(); const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 60, mobile: 60 }; const at = (area) => ({ area, z: 1, justify: 'flex-start', align: 'flex-start' }); s.blocks = [{ id: 'kc1', type: 'form', button: 'Send', formName: 'Contact', fields: [{ kind: 'text', label: 'Name' }, { kind: 'textarea', label: 'Message' }], layout: { desktop: at([1, 2, 25, 20]), mobile: at([1, 2, 25, 12]) } }, { id: 'kc2', type: 'form', button: 'Send', formName: 'Away', fields: [{ kind: 'text', label: 'Name' }], post: { redirect: true, href: 'https://example.com/' }, layout: { desktop: at([26, 2, 50, 20]), mobile: at([26, 2, 50, 12]) } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const kc = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('#block-kc1 .fe-form'); if (!f) return JSON.stringify(null); const type = (c, v) => { c.value = v; c.dispatchEvent(new Event('input', { bubbles: true })); }; type(f.querySelector('input[type=text]'), 'Ana'); type(f.querySelector('textarea'), 'Hi'); f.querySelector('.form-submit').click(); await sleep(${FORM_SENDING_MS + 150});
+    const line = f.parentNode.querySelector('.form-copy'), out = { line: line ? line.textContent : null, shown: !!line && line.getClientRects().length > 0 };
+    const click = HTMLAnchorElement.prototype.click; let got = null; HTMLAnchorElement.prototype.click = function () { got = { name: this.download, href: this.href }; }; line?.querySelector('.form-copy-download')?.click(); HTMLAnchorElement.prototype.click = click;
+    if (got) { out.name = got.name; out.text = await (await fetch(got.href)).text(); }
+    const x = document.createElement('iframe'); x.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; const done = new Promise((res) => { x.onload = res; }); x.src = location.href; document.body.append(x); await done; await sleep(1500);
+    const g = x.contentDocument.querySelector('#block-kc2 .fe-form'); if (g) { type(g.querySelector('input[type=text]'), 'Bo'); g.querySelector('.form-submit').click(); await sleep(${FORM_SENDING_MS + 150}); out.away = { sent: g.parentNode.classList.contains('is-submitted'), copy: !!g.parentNode.querySelector('.form-copy') }; } x.remove();
+    return JSON.stringify(out); })()`);
+  const K = kc || {};
+  add('Keep a copy: a sent form offers its answers as a .txt',
+    !!kc && K.shown && /^Keep a copy\s*Download\s*Print$/.test(K.line) && /^Contact - \d{4}-\d\d-\d\d\.txt$/.test(K.name || '')
+    && /^Contact\n/.test(K.text || '') && K.text.includes('Name: Ana') && K.text.includes('Message: Hi') && K.text.includes('Sent: '), JSON.stringify(kc));
+  add('Keep a copy: none on a form set to redirect', K.away?.sent === true && K.away.copy === false, JSON.stringify(K.away));
+}
 // A link to #form-<id> opens that form's popup (ours, inferred; app/src/form-popup-link.js): on page.html?saved a Text
 // link to #form-fm1 shows Lightbox form fm1's popup with the focus on its first field and no # in the address; Back
 // closes it and stays on the page with the focus on the link; opened again, Escape closes it and goes back over its
