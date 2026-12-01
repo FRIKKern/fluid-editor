@@ -666,6 +666,26 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   add('type scale: Heading 2 set to 3 by hand shows None', sc3.sizes[1] === 3 && sc3.scale === 'None', JSON.stringify(sc3));
 }
 
+// spacing guide (ours): Page Width with the focus draws two dashed lines on the canvas at the content's edges with the
+// width between them; they go with the focus and are never in the published page.
+{
+  const { contentBox } = await import('../app/src/ss-spacing-guide.js');
+  const { renderPage } = await import('../app/src/render.js');
+  await openView('Misc');
+  browser(S, 'click', '[data-ss-view="Spacing"]'); await pause(300);
+  const sgRead = `(() => { const d = document.querySelector('iframe').contentDocument, xs = [...d.querySelectorAll('.fe-space-guide')].map((e) => e.getBoundingClientRect().left);
+    return JSON.stringify({ vw: d.defaultView.innerWidth, xs, label: d.querySelector('.fe-space-guide-label')?.textContent ?? null, pe: d.getElementById('fe-space-guides') ? getComputedStyle(d.getElementById('fe-space-guides')).pointerEvents : null }); })()`;
+  evalJs(S, `(() => { const r = document.querySelector('#site-styles input[type="range"][data-ss-set="space.width"]'); r.focus(); r.value = '1000'; r.dispatchEvent(new Event('input', { bubbles: true })); return 'true'; })()`); await pause(200);
+  const sg1 = evalJs(S, sgRead), want = Math.round(contentBox(sg1.vw, 1000, 4).width);
+  add('spacing guide: focused Page Width 1000 draws two lines its width apart', sg1.xs.length === 2 && Math.abs(Math.abs(sg1.xs[1] - sg1.xs[0]) - want) <= 1 && sg1.pe === 'none', JSON.stringify({ sg1, want }));
+  add('spacing guide: the label reads the width', sg1.label === `${want}px`, JSON.stringify(sg1));
+  evalJs(S, `(() => { document.querySelector('#site-styles input[type="range"][data-ss-set="space.width"]').blur(); return 'true'; })()`); await pause(200);
+  const sg2 = evalJs(S, sgRead);
+  add('spacing guide: blurring the slider takes the lines away', sg2.xs.length === 0 && sg2.label === null, JSON.stringify(sg2));
+  const html = renderPage(evalJs(S, `JSON.stringify(fe.model)`));
+  add('spacing guide: the published page holds no guide', typeof html === 'string' && html.length > 0 && !html.includes('fe-space-guide'), String(html.length));
+}
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

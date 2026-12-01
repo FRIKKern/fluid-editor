@@ -74,6 +74,7 @@ import { addSectionPanelHtml, blankSection } from './add-section.js'; import { s
 import { savedSections, writeSaved, removeSavedKeep, restoreSaved, savedRename, savedSearch, savedTileKeys, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
 import { openSaveName } from './save-section-name.js'; import { openPositionBox, areaFrom, fieldsOf } from './block-position.js'; import { sectionOfBlocks } from './group-save.js';
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
+import { bindSpacingGuide } from './ss-spacing-guide.js';
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
 import { formColor } from './form-colors.js';
@@ -8800,6 +8801,7 @@ siteStyles.addEventListener('keydown', (e) => {
 bindSsListKeys(siteStyles, { close: () => { ssSelect = null; renderSsPanel(); } });
 // A value box's arrows step it by its slider's step, one undo step a press; the redraw gives the focus back to the box.
 siteStyles.addEventListener('keydown', (e) => { const k = slideKey(e); if (!k) return; e.preventDefault(); e.stopPropagation(); if (k.to !== k.now) setSsValue(k.path, k.to); siteStyles.querySelector(`.ss-slide > input[type="text"][data-ss-set="${k.path}"]`)?.focus(); });
+bindSpacingGuide(siteStyles, () => doc); // Page Width and Site Margin draw the content's edges on the canvas (ss-spacing-guide.js)
 // The font list (U12, CAP-U12FONTLIST.json). It lives outside the panel, so a pick's redraw keeps its place.
 const fontList = $('ss-font-list');
 function closeFontList() {
