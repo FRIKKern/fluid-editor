@@ -58,6 +58,8 @@ import { columnsCss, columnsRows } from '../app/src/text-columns.js';
 import { dropStyleCss, dropPalette } from '../app/src/drop-cap-style.js';
 import { dropCapCss, dropCapRows } from '../app/src/drop-cap.js';
 import { stripTimes, nearestIndex, frameStep } from '../app/src/frame-strip.js';
+import { stepFromHash, stepHash } from '../app/src/form-step-history.js';
+import { FORM_STEPS_SCRIPT } from '../app/src/form-steps.js';
 
 // Export tries pictures as WebP (export-webp.js): the smaller data: address wins either way round; a canvas that hands back
 // PNG for 'image/webp' cannot write it; the note names the count and the bytes, and shrinkNote carries it.
@@ -502,6 +504,16 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (!css.includes(boxed) || !css.includes('initial-letter: 3')) throw new Error(`dropCapCss of a Boxed drop cap gives ${css}`);
   if (dropCapCss({ type: 'text', id: 'dc', design: { dropCap: true } }, null).includes('background')) throw new Error('a Plain drop cap draws a box');
   if (!dropCapRows({ dropCap: true, dropStyle: 'outlined' }).includes('data-dset="dropStyle" data-v="outlined" aria-label="Outlined style"')) throw new Error('the Design rows lack Style');
+}
+
+// A stepped form's steps in the history (form-step-history.js): the address #form-<id>&step=n names a step of that form
+// only, a bad step is 1; the page's script parses and carries bindStepHistory.
+{
+  const got = [stepFromHash('#form-f1&step=2', 'f1'), stepFromHash('#form-f1', 'f1'), stepFromHash('#form-f2&step=3', 'f1'), stepFromHash('#form-f1&step=x', 'f1')];
+  if (JSON.stringify(got) !== '[2,1,null,1]') throw new Error(`stepFromHash gives ${JSON.stringify(got)}`);
+  if (stepHash('f1', 3) !== '#form-f1&step=3') throw new Error(`stepHash gives ${stepHash('f1', 3)}`);
+  new Function(FORM_STEPS_SCRIPT); // throws on a syntax error
+  if (!FORM_STEPS_SCRIPT.includes('bindStepHistory')) throw new Error('FORM_STEPS_SCRIPT lacks bindStepHistory');
 }
 
 // Pick a frame's strip and frame keys (frame-strip.js): eight times in the middle of even steps, none for no length; the
