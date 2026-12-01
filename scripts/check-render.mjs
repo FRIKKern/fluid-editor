@@ -55,6 +55,7 @@ import { promoCodeOf } from '../app/src/promo-code.js';
 import { readingStats, statsLine } from '../app/src/page-stats.js';
 import { phoneProblem, PHONE_CHECK_SCRIPT } from '../app/src/phone-check.js';
 import { FORM_ERRORS_SCRIPT } from '../app/src/form-errors.js';
+import { altRows, altListHtml } from '../app/src/alt-list.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -1069,6 +1070,26 @@ const phRows = [
 const phOk = phRows.every(([got, want]) => got === want);
 console.log(`A Phone number is checked against its country's digit count, and the page's form script runs it: ${phOk ? 'yes' : `NO ${JSON.stringify(phRows.filter(([g, w]) => g !== w))}`}`);
 if (!phOk) process.exitCode = 1;
+
+// Alt Text list (alt-list.js, ours): every Image with a picture, the ones with no alt text first; a decorative one is not
+// missing; an Image with no picture is left out; one alt box per row holding the picture's alt text.
+const atModel = { sections: [
+  { id: 's1', name: 'Top', blocks: [{ id: 'door', type: 'image', src: 'door.png', alt: 'Door', layout: { desktop: { area: [1, 1, 3, 3] } } }, { id: 'none', type: 'image', layout: { desktop: { area: [4, 1, 6, 3] } } }] },
+  { id: 's2', name: 'Bottom', blocks: [{ id: 'a', type: 'image', src: 'a.png', layout: { desktop: { area: [1, 1, 3, 3] } } }, { id: 'deco', type: 'image', src: 'b.png', decorative: true, layout: { desktop: { area: [4, 1, 6, 3] } } }] }] };
+const atRows = altRows(atModel, () => ''), atHtml = altListHtml(atRows);
+const atChecks = [
+  [atRows.map((r) => r.bid).join(), 'a,door,deco'],
+  [atRows[0].missing, true],
+  [atRows[0].where, 'Bottom'],
+  [atRows[1].missing, false],
+  [atRows[2].missing, false],
+  [atRows[2].decorative, true],
+  [(atHtml.match(/<input type="text"/g) || []).length, 3],
+  [/<input type="text"[^>]*value="Door"/.test(atHtml.split('<li').filter(Boolean)[1]), true],
+];
+const atOk = atChecks.every(([got, want]) => got === want);
+console.log(`Alt Text list: every picture with an alt box, the ones without alt text first, a decorative one not missing: ${atOk ? 'yes' : `NO ${JSON.stringify(atChecks.filter(([g, w]) => g !== w))}`}`);
+if (!atOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

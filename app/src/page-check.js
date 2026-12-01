@@ -97,7 +97,7 @@ export function pageIssues(model, words, { doc, win, blockEl, pages = pageNames(
 
 export const isCheckKey = (e) => (e.metaKey || e.ctrlKey) && e.altKey && !e.shiftKey && e.code === 'KeyK';
 
-// menu: #dev-pop; frame: the canvas iframe; ed: { model(), words, blockEl(bid), busy(), fix(row) }.
+// menu: #dev-pop; frame: the canvas iframe; ed: { model(), words, blockEl(bid), busy(), fix(row), fillAlt() }.
 export function bindPageCheck(menu, frame, ed) {
   const toggle = document.getElementById('dev-toggle');
   const item = document.createElement('button');
@@ -117,7 +117,8 @@ export function bindPageCheck(menu, frame, ed) {
     rows = pageIssues(ed.model(), ed.words, { doc: d, win: frame?.contentWindow, blockEl: ed.blockEl });
     panel.querySelector('.page-check-count').textContent = rows.length ? `${rows.length} ${rows.length === 1 ? 'issue' : 'issues'}` : 'No issues found';
     const phone = rows.findIndex((r) => r.view === 'mobile');
-    list.innerHTML = rows.map((r, i) => `${i === phone ? '<li class="page-check-group" role="presentation"><h3>Phones</h3></li>' : ''}<li><button type="button" class="page-check-row" data-row="${i}"><span class="page-check-what">${esc(r.what)}</span><span class="page-check-where">${r.bid ? `${esc(r.block)} in ` : ''}${esc(r.where)}</span></button></li>`).join('');
+    const alt = ed.fillAlt ? rows.findIndex((r) => r.what === 'Picture without alt text') : -1; // Fill all opens Alt Text (alt-list.js)
+    list.innerHTML = rows.map((r, i) => `${i === phone ? '<li class="page-check-group" role="presentation"><h3>Phones</h3></li>' : ''}<li><button type="button" class="page-check-row" data-row="${i}"><span class="page-check-what">${esc(r.what)}</span><span class="page-check-where">${r.bid ? `${esc(r.block)} in ` : ''}${esc(r.where)}</span></button>${i === alt ? '<button type="button" class="page-check-fill" data-fill-alt>Fill all</button>' : ''}</li>`).join('');
   }
   function open() {
     if (!menu.hidden) { menu.hidden = true; toggle?.setAttribute('aria-expanded', 'false'); }
@@ -133,7 +134,7 @@ export function bindPageCheck(menu, frame, ed) {
   }
   item.addEventListener('click', open);
   panel.querySelector('.page-check-close').addEventListener('click', close);
-  list.addEventListener('click', (e) => { const b = e.target.closest('[data-row]'); const r = b && rows[Number(b.dataset.row)]; if (r?.bid) ed.fix(r); else if (r) frame?.contentDocument?.querySelector(`section[data-section-id="${r.sid}"]`)?.scrollIntoView({ block: 'start' }); });
+  list.addEventListener('click', (e) => { if (e.target.closest('[data-fill-alt]')) { close(); ed.fillAlt(); return; } const b = e.target.closest('[data-row]'); const r = b && rows[Number(b.dataset.row)]; if (r?.bid) ed.fix(r); else if (r) frame?.contentDocument?.querySelector(`section[data-section-id="${r.sid}"]`)?.scrollIntoView({ block: 'start' }); });
   panel.addEventListener('keydown', (e) => {
     e.stopPropagation(); // the panel's keys are its own
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }

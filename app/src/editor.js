@@ -152,6 +152,7 @@ import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { bindSectionDrag } from './section-drag.js';
 import { blockFind, isFindKey } from './find-blocks.js'; import { siteFind, takeFind } from './find-pages.js';
 import { bindPageCheck } from './page-check.js';
+import { bindAltList } from './alt-list.js';
 import { revealChange } from './undo-reveal.js';
 import { addOnly, onlyIn, ONLY_LABEL } from './phone-only.js';
 import { holdPanelPaging } from './panel-keys.js';
@@ -281,6 +282,7 @@ let sectionOutline = null; // the top bar's Sections list (section-outline.js), 
 let sectionMulti = null; // sections picked together with Shift (section-multi.js)
 let pageMap = null; // the strip at the canvas's right edge (page-map.js), drawn again on each update, scroll and reflow
 let pageCheck = null; // Check Page (page-check.js), drawn again on each update
+let altList = null; // Alt Text (alt-list.js), drawn again on each update
 // A block in the section, or a child of a stack there (picked from Layers, S3).
 const B = (sid, bid) => { for (const b of S(sid).blocks) { if (b.id === bid) return b; const k = b.children?.find((c) => c.id === bid); if (k) return k; } return undefined; };
 // The section holding a block, so a locked section holds its blocks (section-lock.js).
@@ -7765,6 +7767,7 @@ function updateUi() {
   sectionOutline?.refresh();
   pageMap?.draw();
   pageCheck?.refresh();
+  altList?.refresh();
 }
 
 function renderPanel() {
@@ -9141,7 +9144,10 @@ const findBar = blockFind(stage, {
   },
 });
 // Check Page (page-check.js): a row selects its block, brings it into view and opens the panel tab that fixes it.
-pageCheck = bindPageCheck($('dev-pop'), frame, { model: () => model, words: blockWords, blockEl, busy: () => !!gesture || document.body.classList.contains('is-preview'), fix: (r) => { const b = S(r.sid) && B(r.sid, r.bid); if (!b) return; if (editing) finishTextEdit(); if (r.view && r.view !== bp) setBp(r.view); select({ sid: r.sid, bid: r.bid }); if (blockEl(r.bid) && keepSectionInView(blockEl(r.bid), frame.contentWindow)) placeChrome(); placeToolbar(); if (!r.tab) { frame.focus({ preventScroll: true }); blockEl(r.bid)?.focus({ preventScroll: true }); return; } openEdit(b); designTab = r.tab; updateUi(); (blockPanel.querySelector(r.field) || blockPanel).focus({ preventScroll: true }); } });
+pageCheck = bindPageCheck($('dev-pop'), frame, { model: () => model, words: blockWords, blockEl, busy: () => !!gesture || document.body.classList.contains('is-preview'), fillAlt: () => altList?.open(), fix: (r) => { const b = S(r.sid) && B(r.sid, r.bid); if (!b) return; if (editing) finishTextEdit(); if (r.view && r.view !== bp) setBp(r.view); select({ sid: r.sid, bid: r.bid }); if (blockEl(r.bid) && keepSectionInView(blockEl(r.bid), frame.contentWindow)) placeChrome(); placeToolbar(); if (!r.tab) { frame.focus({ preventScroll: true }); blockEl(r.bid)?.focus({ preventScroll: true }); return; } openEdit(b); designTab = r.tab; updateUi(); (blockPanel.querySelector(r.field) || blockPanel).focus({ preventScroll: true }); } });
+altList = bindAltList($('dev-pop'), { model: () => model, words: blockWords, busy: () => !!gesture || document.body.classList.contains('is-preview'),
+  change: (sid, bid, alt) => { const b = S(sid) && B(sid, bid); if (!b || b.type !== 'image') return; const before = JSON.stringify(model); b.alt = alt; if (alt !== ' ') delete b.decorative; renderSectionDom(sid); commit(before, 'Image alt text changed'); },
+  select: (sid, bid) => { if (!(S(sid) && B(sid, bid))) return; if (editing) finishTextEdit(); select({ sid, bid }); blockEl(bid)?.scrollIntoView({ block: 'center' }); } });
 // The Sections list (section-outline.js): a row's move takes the section to any place in one undo step, as Move Up and
 // Move Down do one place at a time, and brings it into view outlined; a press on a row shows its section the same way.
 const showSection = (sid) => {
