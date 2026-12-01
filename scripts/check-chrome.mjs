@@ -35,6 +35,8 @@ import { linkIssues, anchorsOf } from '../app/src/check-links.js';
 import { weightIssues } from '../app/src/check-weight.js';
 import { keptTrash, keepTrash } from '../app/src/trash-keep.js';
 import { DEMO } from '../app/src/demo-data.js';
+import { contentsEntries, contentsHtml } from '../app/src/print-contents.js';
+import { printSiteHtml } from '../app/src/print-site.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
 import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
@@ -920,6 +922,20 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (!html.includes('>ok<') || !html.includes('>2 h<')) errors.push(`note replies: repliesHtml want 'ok' and '2 h', got ${html}`);
   const r = { note: 'y', noteReplies: [{ text: 'z', at: 0 }] };
   if (setNote(r, '') !== 'Resolved note' || 'noteReplies' in r) errors.push(`note replies: Resolve want the replies gone too, got ${JSON.stringify(r)}`);
+}
+// Print Site's contents sheet (print-contents.js): each page in order with its id and first headings from its Text blocks;
+// the sheet links each id; a site of one page prints no sheet, a site of two does.
+{
+  const models = [{ title: 'Home', sections: [{ blocks: [{ type: 'text', html: '<h1>Welcome</h1><h2>Work</h2>' }] }] }, { title: 'About', sections: [] }];
+  const entries = contentsEntries(models);
+  const want = [{ title: 'Home', id: 'print-1', heads: ['Welcome', 'Work'] }, { title: 'About', id: 'print-2', heads: [] }];
+  if (JSON.stringify(entries) !== JSON.stringify(want)) errors.push(`print contents: contentsEntries want ${JSON.stringify(want)}, got ${JSON.stringify(entries)}`);
+  const sheet = contentsHtml(entries, { title: 'Site' }, '1 December 2026');
+  if (!sheet.includes('href="#print-1"') || !sheet.includes('href="#print-2"')) errors.push(`print contents: contentsHtml want links to #print-1 and #print-2, got ${sheet}`);
+  const bare = [{ title: 'Home', sections: [] }, { title: 'About', sections: [] }]; // drawn whole: no blocks to draw
+  if (printSiteHtml(bare.slice(0, 1), '').includes('fe-print-contents')) errors.push('print contents: a site of one page wants no contents sheet');
+  const two = printSiteHtml(bare, '');
+  if (!two.includes('<nav class="fe-print-contents"') || !two.includes('id="print-2"')) errors.push('print contents: a site of two pages wants the sheet first and each page section its id');
 }
 if (errors.length) {
   console.error(errors.join('\n'));

@@ -575,7 +575,7 @@ if (!oneOk) process.exitCode = 1;
 const { printSiteHtml } = await import('../app/src/print-site.js');
 const hiddenPrint = { ...base, id: 'hp', hidden: true, blocks: [{ id: 'hpt', type: 'text', html: '<p>Kept off paper 41</p>', layout }] };
 const printOut = printSiteHtml(allPages.map((m, i) => (i === 1 ? { ...m, sections: [...m.sections, hiddenPrint] } : m)), siteCss);
-const printTitles = [...printOut.matchAll(/<section class="fe-print-page">\s*<h1 class="fe-print-title">([^<]*)<\/h1>/g)].map((m) => m[1]);
+const printTitles = [...printOut.matchAll(/<section class="fe-print-page"[^>]*>\s*<h1 class="fe-print-title">([^<]*)<\/h1>/g)].map((m) => m[1]);
 const printOk = printOut.split('class="fe-print-page"').length - 1 === 5 && JSON.stringify(printTitles) === JSON.stringify(sitePages().map((p) => p.title))
   && /\.fe-print-page\s*\{[^}]*break-before:\s*page/.test(printOut) && !printOut.includes('Kept off paper 41')
   && printSiteHtml([{ ...allPages[1], sections: [{ ...hiddenPrint, hidden: false }] }], siteCss).includes('Kept off paper 41');
