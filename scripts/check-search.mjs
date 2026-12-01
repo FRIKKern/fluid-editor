@@ -40,6 +40,7 @@ import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.j
 import { tableMarkdown, alertMarkdown, detailsMarkdown } from '../app/src/md-export-text.js';
 import { htmlMarkdown } from '../app/src/export-markdown.js';
 import { quotesFor, QUOTE_SETS } from '../app/src/smart-quotes.js';
+import { findable, revealFor } from '../app/src/find-reveal.js';
 import { smartEdit } from '../app/src/text-smartpunct.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
@@ -462,6 +463,18 @@ for (const [what, ok] of [
     ["smartEdit('don', \"'\", 'fr').text is '’'", smartEdit('don', "'", 'fr')?.text === '’'],
     ["smartEdit('', '\"') is still the English '“'", smartEdit('', '"')?.text === '“'],
   ]) { total++; if (!ok) errors.push(`Smart quotes by language: ${what}`); }
+}
+// The browser's Find opens the closed part that holds its match (find-reveal.js, ours): a shut accordion item's title is
+// pressed, Read more unfolds, a hidden menu's tab is shown; shut parts are hidden="until-found".
+{
+  for (const [what, ok] of [
+    ["revealFor({ kind: 'accordion', open: false }) is 'press'", revealFor({ kind: 'accordion', open: false }) === 'press'],
+    ["revealFor({ kind: 'accordion', open: true }) is null", revealFor({ kind: 'accordion', open: true }) === null],
+    ["revealFor({ kind: 'readmore', open: false }) is 'unfold'", revealFor({ kind: 'readmore', open: false }) === 'unfold'],
+    ["revealFor({ kind: 'menu', shown: false }) is 'tab'", revealFor({ kind: 'menu', shown: false }) === 'tab'],
+    ["findable({ hidden: true, kind: 'accordion' }) is 'until-found'", findable({ hidden: true, kind: 'accordion' }) === 'until-found'],
+    ["findable({ hidden: false, kind: 'accordion' }) is null", findable({ hidden: false, kind: 'accordion' }) === null],
+  ]) { total++; if (!ok) errors.push(`Find reveals closed parts: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
