@@ -24,6 +24,7 @@ import { fileName } from '../app/src/page-file.js';
 import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
+import { tapSize } from '../app/src/phone-tap.js';
 import { DEMO } from '../app/src/demo-data.js';
 import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
@@ -315,8 +316,24 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (got !== want) errors.push(`phoneIssues: want ${want}, got ${got}`);
   const layered = { ...sec, blocks: [sec.blocks[0], { ...sec.blocks[1], ...at([2, 1, 4, 9], [2, 2, 3, 12]) }] };
   if (phoneIssues({ sections: [layered] }, () => '').length) errors.push('phoneIssues: two blocks that overlap on desktop too are a layer, not a phone problem');
-  const demo = phoneIssues(DEMO, () => '');
-  if (demo.length) errors.push(`phoneIssues on the demo: want no rows, got ${demo.map((r) => `${r.bid} ${r.what}`).join('; ')}`);
+  // The demo's one-row Social Links (24 px high on phones) is its only row: too small to tap.
+  const demo = phoneIssues(DEMO, () => '', 375).map((r) => `${r.bid} ${r.what}`).join('; ');
+  if (demo !== '27bbe12ff290dc052639 Too small to tap on phones (330 x 24 px)') errors.push(`phoneIssues on the demo: want only the Social Links too small to tap, got ${demo}`);
+}
+// Check Page's tap rows (phone-tap.js, ours): a Button on 1 phone column and 1 row is too small to tap at the picked width
+// (375 when none is picked); over 4 columns and 2 rows, or hidden, no row; a full-width Button at 375 is over 300 wide.
+{ const btn = (area, more = {}) => ({ id: 'b1', type: 'button', label: 'Go', layout: { mobile: { area, ...more }, desktop: { area: [1, 2, 3, 8] } } });
+  const sec = (b) => ({ id: 's1', name: 'Taps', gap: 11, rows: { mobile: 6, desktop: 6 }, blocks: [b] });
+  const what = (b) => phoneIssues({ sections: [sec(b)] }, () => '').map((r) => `${r.what} ${r.view}`).join('; ');
+  const one = what(btn([1, 2, 2, 3]));
+  if (!/^Too small to tap on phones \(\d+ x 24 px\) mobile$/.test(one)) errors.push(`tap rows: a Button on 1 column and 1 row wants 'Too small to tap on phones', got '${one}'`);
+  if (what(btn([1, 2, 3, 6]))) errors.push(`tap rows: a Button over 4 columns and 2 rows wants no row, got '${what(btn([1, 2, 3, 6]))}'`);
+  if (what(btn([1, 2, 2, 3], { hidden: true }))) errors.push(`tap rows: a hidden Button wants no row, got '${what(btn([1, 2, 2, 3], { hidden: true }))}'`);
+  const full = tapSize(btn([1, 2, 3, 10]), sec(null), 375);
+  if (!full || full.w < 300) errors.push(`tapSize: a full-width Button at 375 wants at least 300 wide, got ${JSON.stringify(full)}`);
+  const pair = { ...sec(null), gap: 4, blocks: [{ ...btn([1, 2, 3, 6]), id: 'b1' }, { ...btn([1, 6, 3, 10]), id: 'b2' }] };
+  const close = phoneIssues({ sections: [pair] }, () => '', 375).map((r) => `${r.bid} ${r.what}`).join('; ');
+  if (close !== 'b2 Too close to Button 1 to tap') errors.push(`tap rows: two Buttons 4 px apart want 'b2 Too close to Button 1 to tap', got '${close}'`);
 }
 // Page Settings' SEO Title (page-seo-title.js, ours): empty, the Title — the site's name; set, its own words. The box sits
 // under Title, named SEO Title, with a 'n / 60' counter; the search preview cuts it past 60 characters.
