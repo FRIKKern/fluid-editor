@@ -118,6 +118,7 @@ body:not(.is-preview) .fluid-engine.is-editing .vp-play, body:not(.is-preview) .
 /* Preview mode: no editor outlines, handles or grab cursors in the canvas. */
 body.is-preview .fluid-engine.is-editing .fe-block { cursor: default; }
 body.is-preview .fe-indicator, body.is-preview .fe-grid-row, body.is-preview .fe-label { display: none; }
+body.is-preview .fe-note-tab, body.is-preview .fe-note-box { display: none; } /* Notes (block-notes.js) */
 
 /* A group selection (X8): thin outlines on the members, one outline with handles around all. */
 /* The label pill (U3). The box takes the pointer even when it does not show. */

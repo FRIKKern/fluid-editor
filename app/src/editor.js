@@ -142,6 +142,7 @@ import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-ke
 import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { openPageSettings } from './page-settings.js'; import { openCookieBanner } from './cookie-banner.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles } from './export-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { bindPageMap } from './page-map.js';
+import { bindNotes, isNoteKey, setNote } from './block-notes.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -610,6 +611,7 @@ function drawLabels(sid) {
   }
   phoneNums.draw([sid]); // Phone order (phone-numbers.js): each shown block's place in the phone's order, Mobile view only
   changes.redraw([sid]); // Changes (changes-view.js): the rings of what differs from the last Save, in this view
+  blockNotes.draw(sid); // Notes (block-notes.js): a yellow tab on each block with a note, and the open note's box
 }
 
 // Hover (U3): the same two rings as a selection, under it (10000 + z, Z5), with the block's pill.
@@ -1233,6 +1235,12 @@ const hiddenShow = bindShowHidden({ sections: () => model.sections, view: () => 
 // Changes (changes-view.js): the blocks that differ from the last Save, ringed; Revert Section on the chrome puts one section back.
 const changes = bindChanges({ saved: () => savedJson, sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null),
   preview: () => document.body.classList.contains('is-preview'), button: $('changes-toggle'), changed: () => placeChrome() });
+// Notes (block-notes.js): words for the editors kept with a block as b.note, never published; each change one undo step.
+const blockNotes = bindNotes({ model: () => model, block: (sid, bid) => S(sid) && B(sid, bid), fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null),
+  area: (b) => (lay(b) && !lay(b).hidden ? lay(b).area : null), name: (sid, bid) => (B(sid, bid) ? layerLabel(B(sid, bid)) : ''), sectionName: (sid) => sectionName(S(sid), blockWords),
+  selected: () => (sel ? { sid: sel.sid, bid: sel.bid } : null), preview: () => document.body.classList.contains('is-preview'), button: $('notes-toggle'),
+  reveal: (sid, bid) => { if (editing) finishTextEdit(); select({ sid, bid }); blockEl(bid)?.scrollIntoView({ block: 'center' }); },
+  change: (sid, bid, text) => { const b = S(sid) && B(sid, bid); if (!b) return; const before = JSON.stringify(model), label = setNote(b, text); if (!label) return; renderSectionDom(sid); commit(before, label); } });
 // The section as at the last Save, blocks and look, as one undo step; the other sections stay. A saved block now in another
 // section stays there, so no id is on the page twice. Its phone places are the saved ones: the phone order does not run on it.
 function revertSection(sid) {
@@ -2251,6 +2259,8 @@ function onKey(e) {
   if (sel && !gesture && !inField && !e.target.closest?.('[contenteditable="true"]') && !document.body.classList.contains('is-preview') && runPropsKey(e, { sel, hasProps: () => bp !== 'mobile' && !NO_PROPERTIES.has(tileName(B(sel.sid, sel.bid))), hasClip: () => !!transformClip, copy: copyTransforms, paste: pasteTransforms, hide: (sid, ids) => hideBlocks(sid, ids, 'mobile'), model: () => JSON.stringify(model), render: renderSectionDom, commit, say: (t) => { note(t); sayProps(t); } })) return;
   // Alt+J joins two or more selected Texts into the first picked (text-split.js).
   if (sel?.more?.length && !gesture && !inField && isJoinKey(e) && !document.body.classList.contains('is-preview') && joinTexts()) { e.preventDefault(); return; }
+  // Alt+Shift+C opens the selected block's note (block-notes.js).
+  if (sel && !editing && !gesture && !inField && isNoteKey(e) && !e.target.closest?.('[contenteditable="true"]') && !document.body.classList.contains('is-preview')) { e.preventDefault(); blockNotes.open(sel.sid, sel.bid); return; }
   // Cmd+Shift+L locks the selection, or unlocks it (block-lock.js).
   if (sel && !gesture && !inField && isLockKey(e) && !document.body.classList.contains('is-preview')) { e.preventDefault(); lockBlocks(sel.sid, [sel.bid, ...(sel.more || [])]); return; }
   // Cmd+Shift+V pastes the block clip in place (paste-place.js); like Cmd+V it lets the paste event decide first.
@@ -7279,6 +7289,7 @@ function updateUi() {
   renderBlockPanel();
   placeToolbar();
   changes.refresh(); // Changes: the rings follow every step and clear on Save (changes-view.js)
+  blockNotes.refresh(); // the Notes list follows every step (block-notes.js)
   placeChrome();
   placePhoneLines();
   sectionOutline?.refresh();

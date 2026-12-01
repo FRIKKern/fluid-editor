@@ -2202,6 +2202,42 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF changes: ${name}: ${JSON.stringify(v)}`); results.push({ name: `changes: ${name}`, same: !!ok }); }
 }
+// Notes (block-notes.js, ours): on the demo a Text is selected and Alt+Shift+C opens its note box; 'Check prices' and Enter
+// keep it as the block's note, with a yellow tab at its top right corner. The Notes list has one row, naming that block; Export
+// HTML holds no 'Check prices'. The row's Resolve removes the note and the tab in one undo step; one fe.undo() brings it back.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop'); await sleep(200);
+    const s = fe.model.sections.find((o) => o.blocks.some((b) => b.type === 'text' && !b.layout.desktop.hidden)), t = s && s.blocks.find((b) => b.type === 'text' && !b.layout.desktop.hidden);
+    if (!t) return JSON.stringify({ none: true });
+    const sid = s.id, bid = t.id, f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+    fe.select(sid, bid); await sleep(200);
+    d.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Ç', code: 'KeyC', altKey: true, shiftKey: true, bubbles: true, cancelable: true })); await sleep(200);
+    const ta = d.querySelector('.fe-note-box[data-for="' + bid + '"] textarea'), boxed = !!ta && d.activeElement === ta;
+    if (ta) { ta.value = 'Check prices'; ta.dispatchEvent(new W.Event('input', { bubbles: true })); ta.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true })); }
+    await sleep(300);
+    const blk = () => fe.model.sections.find((o) => o.id === sid).blocks.find((b) => b.id === bid), tabOf = () => d.querySelector('.fe-note-tab[data-for="' + bid + '"]');
+    const note = blk().note ?? null, tab = tabOf(), el = d.querySelector('.fe-block[data-block-id="' + bid + '"]');
+    const tr = tab?.getBoundingClientRect(), br = el?.getBoundingClientRect(), corner = !!tr && !!br && Math.abs(tr.right - br.right) <= 12 && Math.abs(tr.top - br.top) <= 12;
+    document.getElementById('notes-toggle').click(); await sleep(200);
+    const rows = [...document.querySelectorAll('#notes-list .notes-row')], row = rows[0], named = row?.querySelector('.notes-row-name')?.textContent || '';
+    const { exportHtml } = await import('./src/render.js'), exported = exportHtml(fe.model, '').includes('Check prices');
+    const depth = fe.undoDepth; row?.querySelector('[data-note-resolve]')?.click(); await sleep(300);
+    const resolved = { note: blk().note ?? null, tab: !!tabOf(), steps: fe.undoDepth - depth, rows: document.querySelectorAll('#notes-list .notes-row').length };
+    fe.undo(); await sleep(300); const back = blk().note ?? null;
+    return JSON.stringify({ bid, boxed, note, tab: !!tab, corner, rows: rows.length, rowBid: row?.dataset.bid, named, exported, resolved, back }); })()`);
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
+  const v = typeof r === 'string' ? JSON.parse(r) : r;
+  const steps = [
+    ['Alt+Shift+C on a selected Text opens its note box, focused', v.boxed],
+    ["'Check prices' and Enter: the block's note is 'Check prices'", v.note === 'Check prices'],
+    ['a note tab shows at its top right corner', v.tab && v.corner],
+    ['the Notes list has one row, naming the block', v.rows === 1 && v.rowBid === v.bid && v.named.trim().length > 0],
+    ["Export HTML holds no 'Check prices'", v.exported === false],
+    ['Resolve: no note, no tab, one undo step', v.resolved?.note === null && !v.resolved.tab && v.resolved.steps === 1 && v.resolved.rows === 0],
+    ['one fe.undo() brings the note back', v.back === 'Check prices'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF notes: ${name}: ${JSON.stringify(v)}`); results.push({ name: `notes: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);
