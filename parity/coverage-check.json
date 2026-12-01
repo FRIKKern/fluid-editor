@@ -2429,6 +2429,20 @@
    ]
   },
   {
+   "where": "Chart > Design",
+   "name": "Goal",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Design",
+   "name": "Goal Label",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
    "where": "Chart > Import / Export",
    "name": "OPEN .CSV FILE",
    "kinds": [
@@ -2604,6 +2618,20 @@
   {
    "where": "Chart phone > Design",
    "name": "Value suffix",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Design",
+   "name": "Goal",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Design",
+   "name": "Goal Label",
    "kinds": [
     "field"
    ]

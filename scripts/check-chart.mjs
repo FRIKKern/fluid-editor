@@ -5,7 +5,7 @@
 // picked ones: Values Last, Highest and lowest, Highest), Value prefix and
 // suffix go on every number a visitor reads, and a Line Chart's
 // Line, Points and Fill rows draw steps, a monotone curve, hidden points and a shaded area, and X and Y Axis Titles sit along
-// their axes, and Axis Start and Axis End set the value axis. The renders run in a worker, so an axis that never ends
+// their axes, Axis Start and Axis End set the value axis, and a Goal draws its dashed line. The renders run in a worker, so an axis that never ends
 // fails on a timeout instead of hanging the chain.
 // Usage: node scripts/check-chart.mjs
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
@@ -362,6 +362,23 @@ if (isMainThread) {
   const refused = [gridEditKey(key('Backspace'), 0, 1, three), gridEditKey(key('Backspace', { shiftKey: true }), 1, 0, three), gridEditKey(key('Backspace'), 1, 1, two2), gridEditKey(key('Backspace', { shiftKey: true }), 1, 1, two2)];
   is(`remove: never the header row, the label column, the last row or the last series (${j(refused)})`, refused.every((x) => x && x.data === null));
   is('insert: a plain Enter, Cmd+D and Alt+ArrowRight are not these keys', gridEditKey({ key: 'Enter' }, 1, 1, three) === null && gridEditKey(key('d'), 1, 1, three) === null && gridEditKey({ key: 'ArrowRight', altKey: true }, 1, 1, three) === null);
+
+  // chart goal (chart-goal.js): Goal draws a dashed line at its value with its label and the chart's unit; the value axis grows
+  // to hold it; empty or not a number draws none; a Pie draws none and greys the rows.
+  const { goalOf, axisWithGoal, goalLineSvg, goalRows } = await import('../app/src/chart-goal.js');
+  is(`goal: goalOf reads 250 and the default label (${j(goalOf({ chartGoal: '250' }))})`, j(goalOf({ chartGoal: '250' })) === j({ value: 250, label: 'Goal' }));
+  is('goal: no Goal, or one not a number, is null', goalOf({}) === null && goalOf({ chartGoal: 'x' }) === null && goalOf({ chartGoal: '  ' }) === null);
+  is('goal: the axis holds the goal', Math.max(...axisWithGoal([200], { value: 250 })) === 250 && Math.max(...axisWithGoal([300], { value: 250 })) === 300 && j(axisWithGoal([300], null)) === j([300]));
+  const goalSvg = goalLineSvg(40, 30, 500, { value: 250, label: 'Goal' }, { prefix: '$', suffix: '' });
+  is(`goal: the line is dashed and reads Goal $250 (${goalSvg})`, goalSvg.includes('stroke-dasharray') && goalSvg.includes('>Goal $250<') && goalSvg.includes('M30 40H500'));
+  const goalRowsData = [['Label', 'A'], ['a', '100'], ['b', '200']], goalBar = render({ chartData: goalRowsData, chartGoal: '250', chartPrefix: '$' });
+  const goalTicks = [...goalBar.matchAll(/text-anchor="end" class="fe-chart-text">\$?([^<]*)</g)].map((m) => Number(m[1]));
+  is(`goal: a Bar Chart with Goal 250 draws the line (class fe-chart-goal)`, /<path [^>]*class="fe-chart-goal"/.test(goalBar) && goalBar.includes('Goal $250'));
+  is(`goal: the Bar Chart's axis grows past 250 (${goalTicks.join(', ')})`, goalTicks.at(-1) > 250);
+  is('goal: the plot names the goal', /aria-label="[^"]*; Goal \$250"/.test(goalBar));
+  is('goal: a Line Chart and a flipped Bar Chart draw it too', /class="fe-chart-goal"/.test(render({ chartType: 'Line Chart', chartData: goalRowsData, chartGoal: '250' })) && /class="fe-chart-goal"/.test(render({ chartFlip: true, chartData: goalRowsData, chartGoal: '250' })));
+  is('goal: a Pie draws none and greys its Goal rows', !/fe-chart-goal/.test(render({ chartType: 'Pie Chart', chartGoal: '250' })) && goalRows({ type: 'Pie Chart' }).every((r) => r.out) && goalRows({ type: 'Bar Chart' }).every((r) => !r.out));
+  is('goal: an empty Goal draws none', !/fe-chart-goal/.test(render({ chartData: goalRowsData })));
 
   parentPort.postMessage({ fails, total, lines });
 }

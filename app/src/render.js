@@ -35,6 +35,7 @@ import { withUnit, unitHtml } from './chart-units.js';
 import { valueMarks } from './chart-values.js';
 import { axisTitleBox, axisTitlesOf, axisTitlesSaid, axisTitlesSvg } from './chart-axis-titles.js';
 import { axisRange, hasAxisRange } from './chart-y-range.js';
+import { goalOf, axisWithGoal, goalLineSvg, goalDescription, darkestOf } from './chart-goal.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { MAP_PAN_SCRIPT, placeMap } from './map-pan.js';
@@ -397,10 +398,12 @@ function chartHtml(b) {
   // line each, a legend item each, in the palette's order (the oracle's canvas marks aren't read; inferred from its picture).
   const c = chartOf(b), pal = CHART_PALETTES[c.palette], names = c.data[0].slice(1), ns = Math.max(1, names.length);
   const all = c.data.slice(1).map((r) => Array.from({ length: ns }, (_, k) => Number(r[k + 1]) || 0)), rows = c.data.slice(1).map((r, n) => [r[0], all[n][0]]);
+  // A Goal (chart-goal.js) is one more value the value axis holds; a Pie has none.
+  const goal = c.type === 'Pie Chart' ? null : goalOf(b), fit = axisWithGoal(all.flat(), goal);
   // Flipped, the axes swap: a band per series under its name, a bar per row in the row's colour (CAP-T12CHARTSERIES.json flip3,
   // CAP-T12CHARTLEGEND2.json flip2, CAP-T12CHARTASK.json legflip). Its value axis ticks every 50 in those shots, values up to 250
   // and 300, where the upright one ticks every 100: half the upright step. Its end, a step past the top value as upright, is inferred.
-  const max = Math.max(1, ...all.flat()), step = 10 ** Math.floor(Math.log10(max)) / (c.flip ? 2 : 1), top = +((Math.floor(max / step) + 1) * step).toPrecision(12);
+  const max = Math.max(1, ...fit), step = 10 ** Math.floor(Math.log10(max)) / (c.flip ? 2 : 1), top = +((Math.floor(max / step) + 1) * step).toPrecision(12);
   const groups = c.flip ? names.map((nm, k) => [nm, all.map((r) => r[k])]) : rows.map(([l], n) => [l, all[n]]), per = Math.max(1, groups[0]?.[1].length ?? 1);
   // A Line Chart's plot is its own box, wider and taller than a Bar's, its points on the band lines: the first on the axis, the
   // last on the right edge (CAP-T12LINECHART.json line1 and line3 shots, by pixel: 352 by 184 from 48.5, 16.5 in the picture).
@@ -411,7 +414,7 @@ function chartHtml(b) {
   // even split into at most 7 steps of 1, 2, 4, 5 or 8 times a power of 10 that both ends sit on, the end moving up by u until
   // one works. Bars keep ours: the frozen rule missed D, H and I and the older bar3 there.
   // Axis Start and Axis End (chart-y-range.js) set either chart's axis; empty, a Bar Chart keeps ours from 0.
-  const [base, end, by] = line || hasAxisRange(c) ? axisRange(all.flat(), c.yStart, c.yEnd) : [0, top, step], floor = Math.max(0, base);
+  const [base, end, by] = line || hasAxisRange(c) ? axisRange(fit, c.yStart, c.yEnd) : [0, top, step], floor = Math.max(0, base);
   const y = (v) => B - ((B - T) * (v - base)) / (end - base), band = (R - L) / Math.max(1, groups.length), px = (n) => (groups.length > 1 ? L + ((R - L) * n) / (groups.length - 1) : (L + R) / 2);
   const ticks = Array.from({ length: Math.floor((end - base) / by + 1e-6) + 1 }, (_, n) => +(base + n * by).toPrecision(12));
   // A Bar Chart's lines (CAP-T12CHARTCELLS3.json headplus shot, CAP-T12CHARTCELLS.json P1 shot, by pixel): a faint grid at each
@@ -472,6 +475,8 @@ function chartHtml(b) {
   }
   // Show Values writes each mark's value on the chart (chart-values.js); off, the chart is drawn as before.
   marks += valueMarks(c, { T, y, floor, groups, barAt, px, rows: rows.map(([, v]) => v) });
+  // The Goal line goes over the marks, so a bar past it doesn't hide it.
+  if (goal && goal.value >= base && goal.value <= end) marks += goalLineSvg(y(goal.value), L, R, goal, c, darkestOf(pal));
   // Flipped, the legend names the rows in their colours, and a one-series chart has none (CAP-T12CHARTSERIES.json, CAP-T12CHARTLEGEND2.json:
   // two and three series, the switch on; CAP-T12CHARTASK.json, CAP-T12CHARTLOOK.json: one series).
   // A Pie's slices are its rows, so its legend names the rows whatever Flip is set to (inferred: one item per slice in its colour).
@@ -482,7 +487,7 @@ function chartHtml(b) {
   // Tab reaches the plot; on the published page its arrow keys step through the marks (chart-keys.js).
   // A Pie names each row's value and its share, as its slices do ('Pie Chart: New York 150 (27%), ...').
   const said = c.data.slice(1).map((r, n) => (pie ? `${r[0] || ''} ${withUnit(fullNumber(rows[n][1]), c)}${slices[n] ? ` (${slices[n].share}%)` : ''}` : `${r[0] || ''} ${ns > 1 ? all[n].map((v, k) => `${names[k] || ''} ${withUnit(fullNumber(v), c)}`).join(' ') : withUnit(fullNumber(all[n][0]), c)}`).trim()).join(', ');
-  const kind = `${c.type}${c.title ? `, ${c.title}` : ''}`, name = `${kind}${axisTitlesSaid(c)}${said ? `: ${said}` : ''}`;
+  const kind = `${c.type}${c.title ? `, ${c.title}` : ''}`, name = `${kind}${axisTitlesSaid(c)}${said ? `: ${said}` : ''}${goalDescription(goal, c)}`;
   // Published (liveView off), the rows as typed wait in a template for the Show data button (chart-table.js): the header is the
   // series' names, each row starts with its label, the title is its caption. The canvas and Preview keep the chart alone.
   // data-rows holds the rows as typed, for the table's Download CSV and Copy table.
