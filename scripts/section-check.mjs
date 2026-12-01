@@ -570,6 +570,46 @@ const anchorCopy = [];
   anchorCopy.push({ ok, ...r });
   console.log('Anchor copy'.padEnd(12), ok ? 'match' : `DIFF want Duplicate Section to give the copy 'about-2' then 'about-3' with a keeping 'about', a saved copy added as 'about-4', and one id 'about' on the published page; ours ${JSON.stringify(r)}`);
 }
+// A section's own name (ours, section-name.js): on the demo, F2 on the Sections list's second row and 'Pricing' with Enter
+// names the second section in one undo step; its row, its chrome's label and Save Section's box read 'Pricing'; one Undo
+// takes the name away. Named again and saved, page.html?saved holds no more 'Pricing' than the demo saved unnamed.
+const ownName = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); await pause(2500);
+  const pricing = () => evalJs(S, `(() => JSON.stringify({ n: document.documentElement.outerHTML.split('Pricing').length - 1, sections: document.querySelectorAll('section[data-section-id]').length }))()`);
+  const load = `const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const d = await import('./src/demo.js'); fe.load(d.demoModel()); await sleep(400);
+    const D = document.getElementById('site-frame').contentDocument, sid = fe.model.sections[1].id, tog = document.getElementById('sections-toggle');
+    const row = () => document.querySelector('#section-outline .so-row[data-sid="' + sid + '"]');
+    const name = async (text) => { tog.click(); await sleep(200); row().focus(); row().dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true, cancelable: true })); await sleep(100);
+      const box = document.activeElement, isBox = !!box?.classList.contains('so-name-box'); if (isBox) { box.value = text; box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); } await sleep(250); return isBox; };`;
+  const base = evalJs(S, `(async () => { ${load} document.getElementById('save').click(); await sleep(300); return JSON.stringify({ dirty: fe.isDirty() }); })()`);
+  await pause(1500); goto(S, `${BASE}/page.html?saved`); await pause(2200); const before = pricing();
+  goto(S, `${BASE}/index.html`); await pause(2500);
+  const ed = evalJs(S, `(async () => { ${load}
+    const hover = () => { const el = D.querySelector('section[data-section-id="' + sid + '"]'); el.scrollIntoView({ block: 'center', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) el.querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); };
+    const depth = fe.undoDepth, box = await name('Pricing');
+    const out = { box, steps: fe.undoDepth - depth, name: fe.model.sections[1].name ?? null, row: row()?.querySelector('.so-name')?.textContent ?? null, focus: document.activeElement === row() };
+    row()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(150);
+    hover(); await sleep(250); out.label = document.querySelector('#section-chrome .sc-name')?.textContent ?? null;
+    document.querySelector('#section-chrome [data-sc="save"]')?.click(); await sleep(200);
+    const i = document.querySelector('[role=dialog][aria-label="Save Section"] input'); out.saveName = i?.value ?? null;
+    i?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(150);
+    fe.undo(); await sleep(300); out.undone = fe.model.sections[1].name ?? null;
+    tog.click(); await sleep(200); out.rowUndone = row()?.querySelector('.so-name')?.textContent ?? null; tog.click(); await sleep(150);
+    hover(); await sleep(250); out.labelUndone = document.querySelector('#section-chrome .sc-name')?.textContent ?? null;
+    out.again = await name('Pricing') && fe.model.sections[1].name === 'Pricing';
+    document.getElementById('save').click(); await sleep(300); out.saved = !fe.isDirty();
+    return JSON.stringify(out); })()`);
+  await pause(1500); goto(S, `${BASE}/page.html?saved`); await pause(2200); const after = pricing();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const r = { base, ...ed, before, after };
+  const ok = r.box && r.steps === 1 && r.name === 'Pricing' && r.row === 'Pricing' && r.focus && r.label === 'Pricing' && r.saveName === 'Pricing'
+    && r.undone === null && !!r.rowUndone && r.rowUndone !== 'Pricing' && r.labelUndone === null && r.again && r.saved
+    && before.sections > 1 && after.sections === before.sections && after.n === before.n;
+  n++; if (!ok) bad++;
+  ownName.push({ ok, ...r });
+  console.log('Own name'.padEnd(12), ok ? 'match' : `DIFF want F2 and 'Pricing' with Enter to name the second section in one step, its row, label and Save Section box reading it, one Undo taking it away, and the published page no richer in 'Pricing'; ours ${JSON.stringify(r)}`);
+}
 // Hide on Mobile (ours, not read on the oracle: section-view-hide.js). Sections 'a' and 'b'; in Mobile view Edit Section on b,
 // Hide on Mobile on: b.hideMobile, b's canvas section tagged in Mobile view and not in Desktop, one undo step that clears it.
 // On again and saved: page.html?saved shows a only at 375 px wide and both at 1280 px.
@@ -840,5 +880,5 @@ const gradientBg = [];
   console.log('Gradient bg'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
 }
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, ownName, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

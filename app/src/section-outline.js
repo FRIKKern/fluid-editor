@@ -8,11 +8,13 @@
 // hover and focus, kept while hidden; ArrowRight reaches it, ArrowLeft goes back) switches that flag as Edit Section's
 // switch does, one undo step (toggleHidden(sid)), the focus staying on the eye.
 // One hidden on mobile or desktop only (section-view-hide.js) is tagged so, its name kept.
+// A section given its own name (section-name.js: F2 or a double-click on its row) goes by it here and in every list.
 import { viewHideTag } from './section-view-hide.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // A stack's blocks count too; entities read as text; a no-break space stays (Save Section's name).
 export function sectionName(s, words) {
+  if (s.name) return s.name;
   const html = s.blocks.flatMap((b) => [b, ...(b.children || [])]).map(words).join(' ');
   const text = new DOMParser().parseFromString(html, 'text/html').body.textContent.replace(/[ \t\n\r\f]+/g, ' ').trim();
   return text ? text.split(' ').slice(0, 5).join(' ') : 'Blank section';
@@ -37,7 +39,7 @@ export function bindSectionOutline(button, list, { sections, words, move, show, 
     if (focusSid !== undefined) ((onEye && row?.querySelector('.so-eye')) || row || rows()[0] || button).focus({ preventScroll: true });
   };
   const refresh = () => {
-    if (list.hidden || drag) return;
+    if (list.hidden || drag || list.querySelector('.so-name-box')) return; // a name being typed stays (section-name.js)
     const a = document.activeElement, inList = list.contains(a);
     draw(inList ? a.closest('.so-row')?.dataset.sid : undefined, inList && a.classList.contains('so-eye'));
   };
