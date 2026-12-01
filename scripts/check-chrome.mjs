@@ -64,6 +64,9 @@ import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
+import { hoursRows, hoursNote, profileLines, foldLine, contactExtras } from '../app/src/contact-extras.js';
+import { vcard } from '../app/src/contact-card.js';
+import { MAP_PLACE_SCRIPT } from '../app/src/map-place.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -683,6 +686,22 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// A published Map's Save contact extras (contact-extras.js, ours): the hours as one NOTE, a known network as
+// X-SOCIALPROFILE, a 100-octet line folded in two, and the vCard holding the NOTE.
+{
+  const week = [{ days: 'Mon-Fri', open: '09:00', close: '17:00' }, { days: 'Sat', open: '10:00', close: '14:00' }];
+  const rows = hoursRows(['9am-5pm', '9am-5pm', '9am-5pm', '9am-5pm', '9am-5pm', '10am-2pm', 'Closed']);
+  if (JSON.stringify(rows) !== JSON.stringify(week)) errors.push(`hoursRows of Mon-Fri 9am-5pm, Sat 10am-2pm: want ${JSON.stringify(week)}, got ${JSON.stringify(rows)}`);
+  if (hoursNote(week) !== 'Mon-Fri 9-17, Sat 10-14') errors.push(`hoursNote: want 'Mon-Fri 9-17, Sat 10-14', got ${JSON.stringify(hoursNote(week))}`);
+  const prof = profileLines([{ url: 'https://x.com/site' }, { url: 'https://ex.test/' }, { url: 'tel:+4712' }]);
+  if (JSON.stringify(prof) !== JSON.stringify(['X-SOCIALPROFILE;TYPE=x:https://x.com/site', 'URL:https://ex.test/'])) errors.push(`profileLines of x.com, ex.test and a tel: link: want the X profile and a URL, got ${JSON.stringify(prof)}`);
+  const fold = foldLine('a'.repeat(100));
+  if (fold.length !== 2 || fold[0].length !== 75 || !fold[1].startsWith(' ') || fold.join('').length !== 101) errors.push(`foldLine of a 100-octet line: want 75 octets and a second line starting with a space, got ${JSON.stringify(fold)}`);
+  const vc = vcard({ name: 'Cafe', hours: week, links: [{ url: 'https://x.com/site' }], map: 'https://maps.test/?q=Cafe' }, { lines: contactExtras, fold: foldLine });
+  if (!vc.includes('\r\nNOTE:Mon-Fri 9-17\\, Sat 10-14\r\n') || !vc.includes('X-SOCIALPROFILE;TYPE=x:https://x.com/site\r\n') || !vc.includes('URL;TYPE=map:https://maps.test/?q=Cafe\r\n') || !vc.endsWith('END:VCARD\r\n')) errors.push(`vcard of a contact with hours, an X profile and a map link: want NOTE:Mon-Fri 9-17, the profile and the map URL, got ${JSON.stringify(vc)}`);
+  if (vcard({ name: 'Cafe' }, { lines: contactExtras, fold: foldLine }).includes('NOTE')) errors.push('vcard of a contact without hours: want no NOTE');
+  try { new Function(MAP_PLACE_SCRIPT); } catch (e) { errors.push(`MAP_PLACE_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));
