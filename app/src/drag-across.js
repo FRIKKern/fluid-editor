@@ -1,0 +1,84 @@
+// A block or a group held in a desktop move and let go over another section's grid lands in that section. Ours, not
+// read on the oracle. While held there, that section shows its hover outline and a target ring at the cell under the
+// held block's top left, kept inside the columns as a dropped picture is (picture-drop.js); its rows grow to hold it.
+// An Alt drag (a copy) and the Mobile view keep today's rule: the block stays in its own section.
+import { LAST_LINE } from './render.js';
+import { dropCell, placeArea } from './picture-drop.js';
+import { closeUp, followNewBlock } from './phone-order.js';
+
+const SECTION = 'section.page-section[data-section-id]';
+const OUTLINE = 'rgb(72, 148, 255)'; // the section chrome's hover outline (editor-shell.css .sc-outline)
+
+// The other section under the pointer, with where each held block lands there, or null. Draws the outline and the ring
+// there, and hides the own section's ring meanwhile. g: the move gesture; measure(fe): the grid's measure (editor.js).
+export function heldAcross(doc, g, e, view, measure) {
+  const sec = view === 'desktop' && !g.alt ? doc.elementsFromPoint(e.clientX, e.clientY).map((el) => el.closest?.(SECTION)).find(Boolean) : null;
+  const fe = sec && sec.dataset.sectionId !== g.sid ? sec.querySelector('.fluid-engine') : null;
+  const q = fe?.getBoundingClientRect();
+  if (!fe || e.clientX < q.left || e.clientX >= q.right || e.clientY < q.top || e.clientY >= q.bottom) { clearAcross(doc, g); return null; }
+  const m = measure(fe);
+  const held = [[g.bid, g.orig], ...g.more.map((o) => [o.id, o.orig])];
+  const box = [0, 1, 2, 3].map((k) => (k < 2 ? Math.min : Math.max)(...held.map(([, a]) => a[k])));
+  // The cell under the held block's top left; the group's box keeps the held block's place in it.
+  const [row, col] = dropCell(m, e.clientX - g.grabX, e.clientY - g.grabY);
+  const to = placeArea([row - (g.orig[0] - box[0]), col - (g.orig[1] - box[1])], box, LAST_LINE.desktop, Infinity);
+  const dr = to[0] - box[0], dc = to[1] - box[1];
+  const sid = sec.dataset.sectionId;
+  if (g.across && g.across.sid !== sid) clearAcross(doc, g);
+  let ring = fe.querySelector(':scope > .fe-across-ring');
+  if (!ring) {
+    ring = doc.createElement('div');
+    ring.className = 'fe-marks fe-transform-indicator fe-across-ring';
+    ring.innerHTML = '<i class="fe-marks-in"></i>';
+    fe.style.gridAutoRows = `${m.rowMin}px`; // rows below the section's own, for a ring that reaches past them
+    fe.append(ring);
+  }
+  ring.style.gridArea = to.join(' / ');
+  let line = doc.querySelector('.fe-across-outline');
+  if (!line) {
+    line = doc.createElement('div');
+    line.className = 'fe-across-outline';
+    Object.assign(line.style, { position: 'fixed', boxSizing: 'border-box', border: `3px solid ${OUTLINE}`, pointerEvents: 'none', zIndex: '2147483000' });
+    doc.body.append(line);
+  }
+  const r = sec.getBoundingClientRect();
+  Object.assign(line.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  if (g.tind) g.tind.style.visibility = 'hidden';
+  g.across = { sid, areas: new Map(held.map(([id, a]) => [id, [a[0] + dr, a[1] + dc, a[2] + dr, a[3] + dc]])) };
+  return g.across;
+}
+
+// The outline and the ring go, and the own ring comes back.
+export function clearAcross(doc, g) {
+  doc.querySelector('.fe-across-outline')?.remove();
+  for (const el of doc.querySelectorAll('.fe-across-ring')) { el.parentElement.style.gridAutoRows = ''; el.remove(); }
+  if (g?.tind) g.tind.style.visibility = '';
+  if (g) g.across = null;
+}
+
+// The let go: the held blocks leave `from` and land in `to` on g.across's areas, on top of its blocks, their phone places
+// at the end of its phone stack (or where followNewBlock puts them, while it follows the desktop). False when a held
+// block is not one of the section's own (a stack's child), and nothing changes. The commit closes up a phone stack that
+// follows the desktop (editor.js phoneFollowsMove); a saved section's is closed up here.
+export function landAcross(g, from, to) {
+  const blocks = [g.bid, ...g.more.map((o) => o.id)].map((id) => from.blocks.find((b) => b.id === id));
+  if (blocks.some((b) => !b)) return false;
+  const gone = blocks.map((b) => b.layout.mobile.area);
+  from.blocks.splice(0, from.blocks.length, ...from.blocks.filter((b) => !blocks.includes(b)));
+  if (from.phoneFollows == null) closeUp(from, gone);
+  const top = (name) => Math.max(0, ...to.blocks.map((b) => b.layout[name].z || 0));
+  let zd = top('desktop'), zm = top('mobile'), end = Math.max(1, ...to.blocks.map((b) => b.layout.mobile.area[2]));
+  for (const b of [...blocks].sort((p, q) => (p.layout.desktop.z || 0) - (q.layout.desktop.z || 0))) {
+    const d = b.layout.desktop, p = b.layout.mobile, h = p.area[2] - p.area[0];
+    d.area = [...g.across.areas.get(b.id)];
+    d.z = ++zd;
+    p.z = ++zm;
+    p.area = [end, p.area[1], end + h, p.area[3]];
+    end += h;
+    if (to.phoneFollows) followNewBlock(to, b);
+    to.blocks.push(b);
+  }
+  to.rows.desktop = Math.max(to.rows.desktop, ...to.blocks.map((b) => b.layout.desktop.area[2] - 1));
+  to.rows.mobile = Math.max(to.rows.mobile, ...to.blocks.map((b) => b.layout.mobile.area[2] - 1));
+  return true;
+}

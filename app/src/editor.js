@@ -65,7 +65,7 @@ import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveI
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { downloadPicture } from './image-download.js';
 import { recentBlocks } from './recent-blocks.js';
-import { bindPictureDrop } from './picture-drop.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { guardLeave } from './leave-guard.js';
+import { bindPictureDrop } from './picture-drop.js'; import { heldAcross, clearAcross, landAcross } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { guardLeave } from './leave-guard.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { blockFind, isFindKey } from './find-blocks.js';
@@ -1278,6 +1278,7 @@ function onUp(e) {
   const s = S(g.sid);
   const b = B(g.sid, g.bid);
   if (g.type === 'move' && g.alt) { dropDragCopies(g); return; }
+  if (g.type === 'move' && g.across && landAcross(g, s, S(g.across.sid))) { dropAcross(g); return; }
   lay(b).area = g.target;
   for (const o of g.more || []) if (o.target && o.target[0] >= 1 && o.target[1] >= 1 && o.target[3] <= LAST_LINE[bp]) lay(B(g.sid, o.id)).area = o.target;
   growRows(s);
@@ -1323,6 +1324,15 @@ function onUp(e) {
   // drop's own unselecting (CAP-SINGLEAGAIN.json f3, CAP-ONEROWHANDLE.json: 1 row at the drop, 2 and a section row more after Escape).
   if (g.type === 'resize' && b.type === 'text' && /^(se|sw|ne|nw)$/.test(g.dir) && g.target[3] - g.target[1] < g.orig[3] - g.orig[1]) unsettled = { sid: s.id, bid: b.id, bp };
   commit(g.before, `${g.type === 'move' ? 'Moved' : 'Resized'} ${g.bid} to ${g.target.join('/')}`, true);
+}
+// Let go over another section: the blocks are there now (drag-across.js), selected there, one undo step.
+function dropAcross(g) {
+  const to = g.across.sid;
+  endGesture();
+  renderSectionDom(g.sid);
+  renderSectionDom(to);
+  select({ sid: to, bid: g.bid, ...(g.more.length ? { more: g.more.map((o) => o.id) } : {}) });
+  commit(g.before, `Moved ${g.bid} to another section`, true);
 }
 // An Alt drag let go: the blocks stay where they were and their copies land where the drag left them (drag-copy.js).
 function dropDragCopies(g) {
@@ -1553,6 +1563,7 @@ function beginMove(e) {
 
 function updateMove(e) {
   const g = gesture;
+  heldAcross(doc, g, e, bp, measure); // over another section's grid: its outline and ring, for a let go there (drag-across.js)
   const fe = feEl(g.sid);
   const m = g.m;
   const top = fe.getBoundingClientRect().top;
@@ -1865,6 +1876,7 @@ function endGesture() {
   const g = gesture;
   gesture = null;
   if (!g || g.type === 'pending') return;
+  clearAcross(doc, g);
   const fe = feEl(g.sid);
   fe.dataset.gridIsVisible = 'false';
   fe.style.gridAutoRows = '';
