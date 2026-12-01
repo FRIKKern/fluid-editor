@@ -1082,6 +1082,10 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .as-grid.is-small { grid-template-columns: repeat(3, 268px); }
 .as-grid.is-medium { grid-template-columns: repeat(2, 414px); }
 .as-grid.is-large { grid-template-columns: 849px; }
+/* Add a Section's search (addsec-search.js, ours): the found tiles under their category names, where the tiles stand. */
+.as-hits { position: absolute; left: 358px; top: 141px; right: 33px; bottom: 24px; overflow-y: auto; padding-top: 0; }
+.as-hits .as-grid { position: static; margin-bottom: 28px; }
+.as-hit-cat { margin: 0 0 12px; font-size: 16px; line-height: 22px; font-weight: 500; color: #0e0e0e; }
 .as-tile { background: #f2f2f2; border-radius: 4px; }
 .as-tile-wide { aspect-ratio: 414 / 309; }
 .as-tile-tall { aspect-ratio: 414 / 400; }

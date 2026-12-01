@@ -111,7 +111,7 @@ export function savedTileKeys(panel, rename) {
   });
 }
 // The tile in the next row down (or up) whose middle is nearest this one's: rows and columns read from the drawn boxes.
-function tileAcross(tiles, at, down) {
+export function tileAcross(tiles, at, down) {
   const a = at.getBoundingClientRect(), mid = (q) => q.left + q.width / 2;
   const rows = tiles.map((t) => [t, t.getBoundingClientRect()]).filter(([, q]) => (down ? q.top >= a.bottom - 1 : q.bottom <= a.top + 1));
   if (!rows.length) return null;
