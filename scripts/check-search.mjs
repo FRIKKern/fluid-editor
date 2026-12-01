@@ -6,6 +6,7 @@ import { fontListHtml } from '../app/src/font-list.js';
 import { SEARCH_WORDS } from '../app/src/search-words.js';
 import { nearTypes } from '../app/src/add-block-fuzzy.js';
 import { siteFindRows } from '../app/src/find-pages.js';
+import { matchAt, loadCase } from '../app/src/find-case.js';
 import { words } from '../app/src/section-layouts.js';
 import { styleRowHits } from '../app/src/ss-search.js';
 import { pagerLinks, pagerHtml } from '../app/src/page-pager.js';
@@ -65,7 +66,18 @@ for (const [what, ok] of [
   ['hours: one row, About, count 2, its snippet holds the words', JSON.stringify(rowsFor('hours').map((r) => [r.name, r.title, r.count])) === '[["about","About",2]]' && /hours/i.test(rowsFor('hours')[0]?.snippet || '')],
   ['an empty query gives no rows', rowsFor('').length === 0 && rowsFor('   ').length === 0],
   ['HOURS finds what hours finds', JSON.stringify(rowsFor('HOURS')) === JSON.stringify(rowsFor('hours'))],
+  ['Whole Word: hour finds no page (hours only), Match Case: Hours finds About once', rowsFor('hour').length === 1 && siteFindRows(sitePagesToFind, 'hour', words, { wordOn: true }).length === 0 && siteFindRows(sitePagesToFind, 'Hours', words, { caseOn: true })[0]?.count === 1],
 ]) { total++; if (!ok) errors.push(`Find All pages: ${what}`); }
+// Find's Match Case and Whole Word (find-case.js, ours): matchAt gives each place the words start, as the switches say;
+// a storage that throws keeps both off.
+const at = (t, q, how) => JSON.stringify(matchAt(t, q, how));
+for (const [what, ok] of [
+  ["'art' in 'Start the art', both off: [2, 10]", at('Start the art', 'art', {}) === '[2,10]'],
+  ["Whole Word: only the word, [10]", at('Start the art', 'art', { wordOn: true }) === '[10]'],
+  ["Match Case: 'art' in 'Art and art', [8]", at('Art and art', 'art', { caseOn: true }) === '[8]'],
+  ["Whole Word past an accented letter: 'café' in 'é café', [2]", at('é café', 'café', { wordOn: true }) === '[2]'],
+  ['a storage that throws: both off', JSON.stringify(loadCase({ getItem() { throw new Error('no'); } })) === '{"caseOn":false,"wordOn":false}'],
+]) { total++; if (!ok) errors.push(`Find Match Case and Whole Word: ${what}`); }
 // Site Styles' Search styles (ss-search.js, ours): a row by its name, with the views that lead to it; every word must be in
 // the name; any case; nothing typed or nothing found gives no hits.
 const hitPaths = (q) => styleRowHits(q).map((h) => h.path);
