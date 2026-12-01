@@ -1304,6 +1304,42 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF print all: ${name}: ${JSON.stringify({ before, r, after })}`); results.push({ name: `print all: ${name}`, same: !!ok }); }
 }
+// Scripts off (noscript.js, ours): Export HTML of a page with a three-item accordion, a two-menu Menu, an On Appear shape below
+// the fold and a video, opened with scripts off, shows every description, both menus, the shape at opacity 1 and the video
+// with the browser's controls and without its own Play button. Opened with scripts on (a data: page, so only what needs no
+// storage is read), the items are closed, one menu shows and the video's browser controls are off. Headless Chrome only.
+{ const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
+  const sec = (i, blocks) => ({ id: `ns${i}`, theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 30, mobile: 30 }, blocks });
+  const REST = ['100%', '0°', '100%', '100%', '0px', '0px', '0°', '0°'], START = ['0%', '0°', '100%', '100%', '0px', '40px', '0°', '0°'];
+  const appear = { trigger: 'appear', preset: 'custom', ease: 'Out', duration: '0.4s', delay: '0s', when: 'Block', screen: '0%', edge: 'Top', start: START, end: REST };
+  const page = { version: 1, title: 'No scripts', header: { title: 'No scripts', nav: [], actions: [] }, sections: [
+    sec(0, [{ id: 'nsa', type: 'accordion', items: [1, 2, 3].map((n) => ({ title: `Item ${n}`, description: `Answer ${n}` })), layout: at([1, 2, 12, 12]) }]),
+    sec(1, [{ id: 'nsm', type: 'shape', label: 'Menu', layout: at([1, 2, 30, 12]) }, { id: 'nsv', type: 'video', video: { src: 'https://example.com/v.mp4', autoPlay: false }, layout: at([1, 14, 12, 24]) }]),
+    sec(2, [{ id: 'nsp', type: 'shape', label: 'Appear', fill: '#ccc', layout: at([1, 2, 6, 8]), animations: [appear] }])] };
+  viewport(S, 1280, 800);
+  goto(S, `${BASE}/index.html`); waitFor(S, `(() => document.readyState === 'complete')()`, 20);
+  const made = evalJs(S, `(async () => { const { exportHtml } = await import('./src/render.js'), css = await (await fetch('src/site.css')).text();
+    return JSON.stringify({ html: exportHtml(${JSON.stringify(page)}, css) }); })()`);
+  const url = `data:text/html;charset=utf-8;base64,${Buffer.from(made?.html || '').toString('base64')}`;
+  const js = `(() => { const v = document.querySelector('#page video'), play = document.querySelector('#page .vp-play'), p = document.querySelector('.fe-block[data-block-id="nsp"]');
+    return JSON.stringify({ tabs: !!document.querySelector('.menu-block [role="tablist"]'),
+      desc: [...document.querySelectorAll('#page .accordion-item__description')].map((d) => Math.round(d.getBoundingClientRect().height)),
+      menus: [...document.querySelectorAll('#page .menu-block .menus > .menu')].map((x) => { const e = x.querySelector('.menu-item-title'); return !!e && e.getBoundingClientRect().height > 0; }),
+      op: p ? getComputedStyle(p).opacity : null, controls: v ? v.controls : null, play: play ? getComputedStyle(play).display : null }); })()`;
+  const off = String(S).startsWith('cdp:') && made?.html ? JSON.parse(cdp(S, { op: 'noscript', url, js })) : null;
+  goto(S, url); await pause(500);
+  const on = evalJs(S, js);
+  goto(S, `${BASE}/index.html`); // off the data: page, whose storage the next case would need
+  const steps = [
+    ['the page opened with scripts off (the Menu tabs were not upgraded; headless Chrome only)', !!off && off.tabs === false],
+    ['all 3 accordion descriptions show', !!off && off.desc.length === 3 && off.desc.every((x) => x > 0)],
+    ['both menus show', !!off && off.menus.join() === 'true,true'],
+    ['the On Appear block shows at opacity 1', off?.op === '1'],
+    ["the video shows the browser's controls and not its own Play button", off?.controls === true && off.play === 'none'],
+    ['with scripts on the items are closed, one menu shows and the browser controls are off', !!on && on.desc.length === 3 && on.desc.every((x) => x === 0) && on.menus.join() === 'true,false' && on.controls === false && on.play !== 'none'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF scripts off: ${name}: ${JSON.stringify({ off, on })}`); results.push({ name: `scripts off: ${name}`, same: !!ok }); }
+}
 // A pasted frame fits its block (embed-fit.js, site.css; ours): on page.html?saved at 375 wide an Embed block's
 // <iframe width="560" height="315"> is no wider than its block, 315/560 as tall as it is wide (±1), and the page has no sideways scroll.
 { const KEY = 'fluid-editor:model:v2';

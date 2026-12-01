@@ -239,6 +239,15 @@ const seoOk = seoPage.startsWith('<!doctype html>\n<html lang="ar" dir="rtl">') 
 console.log(`Export carries Hide from Search Engines and the page's Language: ${seoOk ? 'yes' : `NO ${seoPage.slice(0, 60)}`}`);
 if (!seoOk) process.exitCode = 1;
 
+// Scripts off (noscript.js, ours): the export's <head> holds one <noscript><style> that opens the accordion items; a video
+// with its own Play button is written with the browser's controls too, and the export's first script takes them off.
+const nsPage = exportHtml({ header: { title: 'x' }, title: 'x', sections: [{ ...base, blocks: [{ id: 'nsv', layout, type: 'video', video: { src: 'https://example.com/v.mp4' } }] }] }, '');
+const nsHead = nsPage.slice(0, nsPage.indexOf('</head>'));
+const nsOk = nsPage.split('<noscript><style>').length === 2 && nsHead.includes('<noscript><style>') && nsHead.includes('.accordion-item__dropdown { display: block !important')
+  && /<video controls data-noscript-controls src="https:\/\/example\.com\/v\.mp4"/.test(nsPage) && nsPage.includes("<script>for (const v of document.querySelectorAll('video[data-noscript-controls]'))");
+console.log(`Export reads with scripts off (one <noscript><style>, video controls): ${nsOk ? 'yes' : 'NO'}`);
+if (!nsOk) process.exitCode = 1;
+
 // Export puts an uploaded (blob:) video in the file as a data: address of its own type; one that cannot be read is left
 // out with no src and listed; an https video and the model itself stay as they were.
 const mediaModel = () => ({ sections: [{ ...base, blocks: [{ id: 'up', layout, type: 'video', video: { src: 'blob:x', name: 'clip.mp4' } }, { id: 'web', layout, type: 'video', video: { src: 'https://example.com/v.mp4' } }] }] });

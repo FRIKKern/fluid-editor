@@ -8,6 +8,7 @@ import { infoBarHtml } from './info-bar.js';
 import { announcementHtml, ANNOUNCEMENT_SCRIPT } from './announcement-bar.js';
 import { soundcloudHtml } from './soundcloud-block.js';
 import { siteStylesHead } from './site-style-packs.js';
+import { NOSCRIPT_HEAD, nativeControls, NATIVE_CONTROLS_OFF_SCRIPT } from './noscript.js';
 import { withInjection } from './code-injection.js';
 import { shapeById } from './shapes.js';
 import { gradientCss, gradientSvg } from './shape-gradient.js';
@@ -1409,18 +1410,20 @@ ${pageMetaHtml(model)}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400&display=swap">
 <style>${siteCss}</style>
 ${siteStylesHead(model.siteStyles)}
+${NOSCRIPT_HEAD}
 </head>
 <body${siteAnimAttr(model.siteStyles)}>
 <a class="skip-link" href="#page">Skip to content</a>
 ${announcementHtml(model)}
 ${renderHeader(model.header, headerTheme(model), slug)}
 <main id="page" tabindex="-1">
-${renderPage(model)}
+${nativeControls(renderPage(model))}
 </main>
-${renderFooter(model)}
+${nativeControls(renderFooter(model))}
 ${cookieBannerHtml(model)}
 ${promoPopupHtml(model, true)}
 ${infoBarHtml(model.infoBar, true)}
+<script>${NATIVE_CONTROLS_OFF_SCRIPT}</script>
 <script>${HEADER_SCRIPT}
 ${MENU_SCRIPT}
 ${ACCORDION_SCRIPT}
