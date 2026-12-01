@@ -6,7 +6,7 @@
 // Runs in npm run check.
 import { readFileSync } from 'node:fs';
 import { markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
-import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence } from '../app/src/markdown-edit.js';
+import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle } from '../app/src/markdown-edit.js';
 import { linkValue } from '../app/src/link-kinds.js';
 import { safeHref, socialKind, socialHtml, renderSection, standinHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
@@ -164,7 +164,7 @@ for (const [name, clip] of [['one line', 'one\ttwo'], ['no tab', 'one\ntwo'], ['
   if (mdPasteTable('', 0, 0, clip) !== null) { bad++; console.error(`mdPasteTable with ${name}: ${JSON.stringify(mdPasteTable('', 0, 0, clip))}`); }
 }
 // Cmd+E: a selection in backticks, out again right inside a span, a longer run around a tick, a pair round a caret.
-// Cmd+Alt+C: the touched lines between ``` lines, and back; the reader draws them as code.
+// Cmd+Alt+C: the touched lines between ``` lines, and back; the reader draws them as code. A task box press flips its line.
 const fenced = mdFence('one\ntwo', 0, 7);
 for (const [name, got, want] of [
   ['mdCode wraps', mdCode('a b c', 2, 3), { value: 'a `b` c', start: 3, end: 4 }],
@@ -174,6 +174,9 @@ for (const [name, got, want] of [
   ['mdFence', fenced, { value: '```\none\ntwo\n```', start: 4, end: 11 }],
   ['mdFence back', mdFence(fenced.value, 4, 11), { value: 'one\ntwo', start: 0, end: 7 }],
   ['mdFence on an empty line', mdFence('a\n\nb', 2, 2), { value: 'a\n```\n\n```\nb', start: 6, end: 6 }],
+  // A task box pressed in the Preview: box k is the k-th task line outside fences, and a press flips it.
+  ['task toggle', mdTaskToggle('- [ ] a\n```\n- [ ] b\n```\n- [x] c', 1), '- [ ] a\n```\n- [ ] b\n```\n- [ ] c'],
+  ['task toggle back', mdTaskToggle('- [ ] a\n```\n- [ ] b\n```\n- [ ] c', 0), '- [x] a\n```\n- [ ] b\n```\n- [ ] c'],
 ]) {
   n++;
   if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.error(`${name}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); }

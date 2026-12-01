@@ -4,6 +4,8 @@
 import { markdownParts } from './markdown.js';
 import { fullOf, realOf, lineOf, showRange } from './code-fold.js';
 import { offsetOf } from './code-goto.js';
+import { mdTaskToggle } from './markdown-edit.js';
+import { write } from './code-keys.js';
 
 const SWITCH = 'input[data-md-preview]';
 export const mdPreviewSwitchHtml = () => '<label class="code-modal-preview-switch"><span>Preview</span><span class="sp-switch"><input type="checkbox" aria-label="Preview" data-md-preview><span aria-hidden="true"></span></span></label>';
@@ -22,6 +24,21 @@ function paint(box) {
     if (WEB.test(a.getAttribute('href').trim())) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
     else a.removeAttribute('target');
   }
+  // The reader draws each task item's box disabled, as the page shows it; here, in the Preview only, a box can be pressed.
+  for (const b of pane.querySelectorAll(TASK_BOX)) { b.disabled = false; b.dataset.mdTask = ''; }
+}
+// A task item's box: the reader puts it first in its item, or first in the item's paragraph.
+const TASK_BOX = 'li > input[type="checkbox"]:first-child, li > p:first-child > input[type="checkbox"]:first-child';
+// A press on box k writes [x] or [ ] into the k-th task line of the source, as one edit of the field, so one undo takes
+// it back; the caret stays where it was, and the field's input event draws the Preview again.
+function tick(box, input) {
+  const pane = box.querySelector('.code-modal-preview'), f = box.querySelector('.bp-code textarea[data-content="markdown"]');
+  if (!pane || !f) return;
+  const k = [...pane.querySelectorAll('input[data-md-task]')].indexOf(input), full = fullOf(f), value = mdTaskToggle(full, k);
+  if (k < 0 || value === full) return;
+  const start = realOf(f, f.selectionStart), end = realOf(f, f.selectionEnd), dir = f.selectionDirection;
+  f.focus({ preventScroll: true });
+  write(f, { value, start, end }, dir);
 }
 // The block a source line belongs to: the last one the reader makes of the text up to and with that line.
 function blockOf(full, line) {
@@ -131,11 +148,13 @@ if (typeof document !== 'undefined') {
     const a = e.target.closest?.('#code-modal .code-modal-preview a[href]');
     if (a && !WEB.test(a.getAttribute('href').trim())) e.preventDefault();
   });
-  // A press on a drawn block puts the source's caret on its line; a link keeps its own press, and a selection made to
-  // copy words moves nothing.
+  // A press on a drawn block puts the source's caret on its line; a link keeps its own press, a task box ticks its line,
+  // and a selection made to copy words moves nothing.
   document.addEventListener('click', (e) => {
     const pane = e.target.closest?.('#code-modal .code-modal-box.is-preview .code-modal-preview');
     if (!pane || e.target.closest('a[href]') || e.button) return;
+    // A task box flips its own line and leaves the caret alone.
+    if (e.target.matches('input[data-md-task]')) { e.preventDefault(); tick(pane.closest('.code-modal-box'), e.target); return; }
     const sel = getSelection();
     if (sel && !sel.isCollapsed && pane.contains(sel.anchorNode)) return;
     const box = pane.closest('.code-modal-box'), f = box.querySelector('.bp-code textarea[data-content="markdown"]');
