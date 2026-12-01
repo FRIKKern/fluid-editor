@@ -4091,7 +4091,47 @@ shapePop.addEventListener('pointerdown', (e) => {
   step(e);
 });
 for (const t of ['mousedown']) shapePop.addEventListener(t, (e) => e.stopPropagation());
-shapePop.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') closeShapePop(); });
+// The Custom map and hue handles from the keyboard (J14): Left and Right move saturation, Up and Down brightness, by 1 percent, and
+// the hue by 1 degree; 10 with Shift. Each key is one undo step, and Cmd+Z on a handle takes it back with the focus kept there.
+function nudgeCustom(handle, key, big) {
+  const u = shapeUi, k = u.custom, isMap = !!handle.closest('.sh-map'), n = big ? 10 : 1, d = { ArrowLeft: -n, ArrowRight: n, ArrowUp: n, ArrowDown: -n }[key];
+  const pct = (x) => Math.max(0, Math.min(100, Math.round(x * 100) + d)) / 100;
+  if (isMap && (key === 'ArrowLeft' || key === 'ArrowRight')) k.s = pct(k.s);
+  else if (isMap) k.v = pct(k.v);
+  else if (key === 'ArrowLeft' || key === 'ArrowRight') k.h = Math.max(0, Math.min(360, Math.round(k.h) + d));
+  else return;
+  k.hex = hsvToHex(k);
+  const before = JSON.stringify(model);
+  if (u.section) {
+    writeSecColor(u, colorCss({ rgb: rgbOf(k.hex), a: colorParts(secColorOf(u)).a }));
+    renderSectionDom(u.sid);
+    commit(before, 'Section color changed');
+    renderShapePop();
+    if (editSid) renderSectionPanel();
+  } else {
+    const b = B(sel.sid, sel.bid);
+    writeShapeColor(b, u.kind, colorCss({ rgb: rgbOf(k.hex), a: colorParts(shapeColorOf(b, u.kind)).a }));
+    renderSectionDom(sel.sid);
+    commit(before, `${u.kind} changed`);
+    renderShapePop();
+    renderBlockPanel();
+  }
+}
+const CUSTOM_HANDLE = '.sh-map > [role="slider"], .sh-hue > [role="slider"]';
+shapePop.addEventListener('keydown', (e) => {
+  const handle = e.target.closest?.(CUSTOM_HANDLE), which = handle && (handle.closest('.sh-map') ? '.sh-map > [role="slider"]' : '.sh-hue > [role="slider"]');
+  const live = handle && shapeUi?.custom && (shapeUi.section || sel);
+  if (live && (e.metaKey || e.ctrlKey) && !e.altKey && e.code === 'KeyZ') {
+    e.preventDefault(); e.stopPropagation();
+    if (gesture || document.body.classList.contains('is-preview')) return;
+    if (e.shiftKey) redo(); else undo();
+    if (shapeUi?.custom && (shapeUi.section || sel)) { renderShapePop(); if (shapeUi.section) { if (editSid) renderSectionPanel(); } else renderBlockPanel(); shapePop.querySelector(which)?.focus(); }
+    return;
+  }
+  e.stopPropagation();
+  if (live && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.startsWith('Arrow')) { e.preventDefault(); nudgeCustom(handle, e.key, e.shiftKey); shapePop.querySelector(which)?.focus(); return; }
+  if (e.key === 'Escape') closeShapePop();
+});
 document.addEventListener('mousedown', (e) => { if (shapeUi && !shapePop.contains(e.target) && !e.target.closest('[data-shape-act], [data-acc-menu], [data-ff-menu], [data-sp-color], [data-image-sel], [data-appear]')) closeShapePop(); }, true);
 // Button and image Content tabs: the text and the link (parity/findings/BUTTONEDIT.json). The
 // text is one undo step when the field is left; each link change is one step.
