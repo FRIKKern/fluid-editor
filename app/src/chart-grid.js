@@ -1,7 +1,9 @@
 // Chart's data grid: a block of cells copied from a spreadsheet (tab-separated lines) pasted into a cell fills the grid
 // from that cell rightward and downward, growing rows and series as needed (pasteCells), as one undo step. Text with no
-// tab and no line break pastes into the cell as typing does.
+// tab and no line break pastes into the cell as typing does. An HTML table on the clipboard (a web page, a document) of
+// more than one cell, a Markdown table or two or more semicolon-separated lines are read as rows first (chart-import-tables.js).
 import { pasteCells } from './dialogs.js';
+import { readHtmlTable, readTableText, tableKindOf } from './chart-import-tables.js';
 import { seriesStats, statsHtml, shareOf } from './chart-stats.js';
 import { bindChartGridRange } from './chart-range.js';
 import { fillKey } from './chart-fill.js';
@@ -10,12 +12,14 @@ import { fillKey } from './chart-fill.js';
 export function bindChartGridPaste(dialogEl, read, write) {
   dialogEl.addEventListener('paste', (e) => {
     const cell = e.target.closest?.('[data-dl-cell]'), text = e.clipboardData?.getData('text/plain') ?? '';
-    if (!cell || !/[\t\n]/.test(text.replace(/\r?\n$/, ''))) return;
+    const html = cell && /<table[\s>]/i.test(e.clipboardData?.getData('text/html') ?? '') ? readHtmlTable(e.clipboardData.getData('text/html')) : [];
+    const kind = tableKindOf(text), block = html.length > 1 || html[0]?.length > 1 ? html : (kind === 'markdown' || kind === 'semicolon') && /\n/.test(text.trim()) ? readTableText(text, kind) : text;
+    if (!cell || (block === text && !/[\t\n]/.test(text.replace(/\r?\n$/, '')))) return;
     const data = read();
     if (!data) return;
     e.preventDefault();
     const at = cell.dataset.dlCell;
-    write(pasteCells(data, at.split(',').map(Number), text));
+    write(pasteCells(data, at.split(',').map(Number), block));
     dialogEl.querySelector(`[data-dl-cell="${at}"]`)?.focus({ preventScroll: true });
   });
 }
