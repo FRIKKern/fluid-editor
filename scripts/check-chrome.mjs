@@ -60,6 +60,8 @@ import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
 import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
+import { swipeStep, edgeFades, namesSaid } from '../app/src/menu-swipe.js';
+import { MENU_TABS_SCRIPT } from '../app/src/menu-tabs.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -617,6 +619,17 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const away = resetPlan(fake({ step: '2', redirect: '/thanks' }));
   if (away !== null) errors.push(`resetPlan of a form with data-redirect: want null, got ${JSON.stringify(away)}`);
   try { new Function(SEND_ANOTHER_SCRIPT); } catch (e) { errors.push(`SEND_ANOTHER_SCRIPT does not parse: ${e.message}`); }
+}
+// A published Menu block's names scroll sideways and a swipe across the items shows the next menu (menu-swipe.js, ours).
+{
+  for (const [dx, dy, want] of [[-80, 10, 1], [70, -20, -1], [-40, 5, 0], [-80, 90, 0]]) {
+    if (swipeStep(dx, dy) !== want) errors.push(`swipeStep(${dx}, ${dy}): want ${want}, got ${swipeStep(dx, dy)}`);
+  }
+  const f = edgeFades(0, 300, 600);
+  if (JSON.stringify(f) !== '{"left":false,"right":true}') errors.push(`edgeFades(0, 300, 600): want { left: false, right: true }, got ${JSON.stringify(f)}`);
+  if (namesSaid('Dinner', 2, 5) !== 'Dinner, 3 of 5') errors.push(`namesSaid('Dinner', 2, 5): want 'Dinner, 3 of 5', got '${namesSaid('Dinner', 2, 5)}'`);
+  try { new Function(MENU_TABS_SCRIPT); } catch (e) { errors.push(`MENU_TABS_SCRIPT does not parse: ${e.message}`); }
+  if (!MENU_TABS_SCRIPT.includes('bindMenuSwipe(doc, show)')) errors.push('MENU_TABS_SCRIPT does not run bindMenuSwipe');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
