@@ -36,6 +36,7 @@ import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { hoursLine, openingHoursSpec } from '../app/src/map-hours.js';
 import { mapPinHtml, MAP_PLACE_SCRIPT } from '../app/src/map-place.js';
 import { faqSchema } from '../app/src/faq-schema.js';
+import { menuSchema } from '../app/src/menu-event-schema.js';
 import { keepSiteCode, withSiteCode } from '../app/src/code-injection.js';
 import { pageIconHtml } from '../app/src/page-icon.js';
 import { shareTagsHtml } from '../app/src/share-tags.js';
@@ -756,6 +757,19 @@ const faqOk = JSON.stringify(faqSchema([faqAcc])) === JSON.stringify(faqWant) &&
   && !pageSchemaHtml({ title: 'Studio', sections: [{ ...base, hidden: true, blocks: [faqAcc] }] }).includes('FAQPage');
 console.log(`An FAQ accordion's items reach search engines as questions and answers: ${faqOk ? 'yes' : `NO ${JSON.stringify(faqSchema([faqAcc]))}`}`);
 if (!faqOk) process.exitCode = 1;
+
+// A Menu block and an Add to calendar Button reach search engines as a Menu and an Event (menu-event-schema.js): the item's
+// name without its mark, its price, its diet; a hidden section's blocks are left out.
+const meMenu = { id: 'mm', layout, type: 'shape', label: 'Menu', sp: { mnText: 'Mains\n===\nMargherita (V)\nTomato, basil\n$12' } };
+const meBtn = { id: 'mb', layout, type: 'button', label: 'Add', href: 'event:Launch?start=2026-03-12T19%3A00%3A00Z&location=Oslo' };
+const meGraph = (hidden) => schemaGraph(pageSchemaHtml({ title: 'Studio', sections: [{ ...base, hidden, blocks: [meMenu, meBtn] }] }));
+const meFirst = (n) => (n?.hasMenuItem?.[0] || meFirst(n?.hasMenuSection?.[0]));
+const meItem = meFirst(meGraph(false).find((n) => n['@type'] === 'Menu')), meEvent = meGraph(false).find((n) => n['@type'] === 'Event');
+const meOk = meItem?.name === 'Margherita' && meItem.offers?.price === '12' && meItem.offers.priceCurrency === 'USD' && meItem.suitableForDiet === 'https://schema.org/VegetarianDiet'
+  && meEvent?.name === 'Launch' && meEvent.startDate === '2026-03-12T19:00:00Z' && meEvent.location?.name === 'Oslo'
+  && !meGraph(true).some((n) => n['@type'] === 'Menu' || n['@type'] === 'Event') && menuSchema([{ ...meMenu, sp: { mnText: '' } }]).length === 0;
+console.log(`A Menu block and an Add to calendar link reach search engines as a Menu and an Event: ${meOk ? 'yes' : `NO ${JSON.stringify(meGraph(false).slice(2))}`}`);
+if (!meOk) process.exitCode = 1;
 
 // The published page can go on a phone's Home Screen (page-icon.js): a data: manifest named after the site title, opening
 // standalone with the tab icon at 192 and 512, the first section's background as the browser bar's colour, and iOS's title.
