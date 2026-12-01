@@ -235,6 +235,34 @@ browser(S, 'press', 'Meta+z'); await pause(300);
 const swap2 = evalJs(S, swapRead);
 add('Swap Light and Dark: one Cmd+Z puts all five back', JSON.stringify(swap2.five) === JSON.stringify(swap0.five) && swap2.bg === swap0.bg && swap2.depth === swap0.depth, `before ${JSON.stringify(swap0)}, after the undo ${JSON.stringify(swap2)}`);
 
+// Palette shuffle (ours): shufflePalette with a seeded rand gives the same five twice, Dark on Light at 7:1 or more and Accent
+// on Light at 3:1 or more. In the page, Shuffle changes all five swatches in one undo step, Shift+press keeps the Accent,
+// and one Cmd+Z after the plain press puts the five back.
+{
+  const { shufflePalette } = await import('../app/src/site-palette.js');
+  const { contrast } = await import('../app/src/color-math.js');
+  const seeded = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const base = { white: '0,0%,100%', lightAccent: '0,0%,90%', accent: '210,60%,40%', darkAccent: '0,0%,20%', black: '0,0%,0%' };
+  const a = shufflePalette(base, seeded(7)), b = shufflePalette(base, seeded(7));
+  add('palette shuffle: a seeded rand gives the same five twice', !!a && JSON.stringify(a) === JSON.stringify(b) && Object.keys(a).length === 5, JSON.stringify({ a, b }));
+  add('palette shuffle: Dark on Light 7:1, Accent on Light 3:1', !!a && contrast(a.black, a.white) >= 7 && contrast(a.accent, a.white) >= 3, JSON.stringify(a));
+  const k = shufflePalette(base, seeded(11), true);
+  add('palette shuffle: keepAccent keeps the Accent', k?.accent === base.accent, JSON.stringify(k));
+  const shufRead = `(() => JSON.stringify({ five: [...document.querySelectorAll('#site-styles [data-pal-swatch]')].map((b) => b.getAttribute('aria-label')), depth: fe.undoDepth }))()`;
+  const press = async (shift) => { evalJs(S, `(() => { document.querySelector('#site-styles [data-pal-shuffle]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: ${shift} })); return 'true'; })()`); await pause(300); };
+  const sh0 = evalJs(S, shufRead);
+  await press(false);
+  const sh1 = evalJs(S, shufRead);
+  add('palette shuffle: Shuffle changes all five swatches in one undo step', sh1.five.length === 5 && sh1.five.every((l, i) => l !== sh0.five[i]) && sh1.depth === sh0.depth + 1, `before ${JSON.stringify(sh0)}, after ${JSON.stringify(sh1)}`);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const sh2 = evalJs(S, shufRead);
+  add('palette shuffle: one Cmd+Z puts the five back', JSON.stringify(sh2.five) === JSON.stringify(sh0.five) && sh2.depth === sh0.depth, `before ${JSON.stringify(sh0)}, after the undo ${JSON.stringify(sh2)}`);
+  await press(true);
+  const sh3 = evalJs(S, shufRead);
+  add('palette shuffle: Shift+press keeps the Accent swatch', sh3.five[2] === sh0.five[2] && sh3.depth === sh0.depth + 1, `before ${JSON.stringify(sh0)}, after ${JSON.stringify(sh3)}`);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+}
+
 // Paste a palette (ours): five colours make the palette by lightness and saturation; one colour is no palette. Pasted into
 // Edit Palette's Hex box, the five swatches take them as one undo step.
 {
