@@ -5,6 +5,7 @@
 // part; one that fits takes nothing. Below 768 px a wide Markdown table shows its rows as cards instead (table-cards.js).
 // The check runs when the page is drawn, redrawn and resized. The editor never runs this.
 import { TABLE_CARDS_CSS } from './table-cards.js';
+import { CONTACT_LINKS_SCRIPT } from './contact-links.js';
 
 export function bindPageA11y(doc, cardsCss) {
   const win = doc.defaultView;
@@ -77,4 +78,5 @@ export function bindPageA11y(doc, cardsCss) {
   // A redraw of the page (page.html draws a newer Save in place) brings new blocks.
   new win.MutationObserver(later).observe(doc.body, { childList: true, subtree: true });
 }
-export const PAGE_A11Y_SCRIPT = `(${bindPageA11y})(document, ${JSON.stringify(TABLE_CARDS_CSS)});`;
+// Phone and email links offer Call or Copy on a computer (contact-links.js).
+export const PAGE_A11Y_SCRIPT = `(${bindPageA11y})(document, ${JSON.stringify(TABLE_CARDS_CSS)});\n${CONTACT_LINKS_SCRIPT}`;
