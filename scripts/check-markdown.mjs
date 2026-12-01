@@ -14,6 +14,7 @@ import { htmlToMarkdown, mdPasteRich } from '../app/src/md-html-paste.js';
 import { expandAbbr, abbrEdit } from '../app/src/code-abbr.js';
 import { safeHref, socialKind, socialHtml, renderSection, standinHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
+import { xIntent } from '../app/src/quote-share.js';
 
 const F = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T10MD.json', import.meta.url)));
 let bad = 0, n = 0;
@@ -256,6 +257,21 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['expandAbbr void tag', expandAbbr('img') === '<img src="" alt="">', expandAbbr('img')],
     ['expandAbbr not an abbreviation', expandAbbr('ul>>li') === null && expandAbbr('li*51') === null && expandAbbr('p+') === null, null],
     ['abbreviation on an indented line, caret in the first li', ab.value === '<div>\n  <ul>\n    <li></li>\n    <li></li>\n  </ul>' && ab.start === 21 && ab.end === 21, ab],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// Share Quote (quote-share.js): X's post box with the quote and source, cut to 280 letters; the row under the source.
+{
+  const x = xIntent('Make it simple.', 'Ada', 'https://a.co/p');
+  const long = decodeURIComponent(/text=([^&]*)/.exec(xIntent('a'.repeat(400), 'Ada', 'https://a.co/p'))[1]);
+  const html = standinHtml({ id: 'q', standin: 'quote', quoteShare: true }), off = standinHtml({ id: 'q', standin: 'quote' });
+  for (const [name, ok, seen] of [
+    ['xIntent quote and source', x === 'https://x.com/intent/post?text=%E2%80%9CMake%20it%20simple.%E2%80%9D%20%E2%80%94%20Ada&url=https%3A%2F%2Fa.co%2Fp', x],
+    ['xIntent long quote cut to 280 with an ellipsis', Array.from(long).length <= 280 && long.endsWith('…'), long.length],
+    ['Share Quote row: Share on X and the Copy link button', html.includes('aria-label="Share on X"') && /<button[^>]*>(?:(?!<\/button>).)*Copy link(?:(?!<\/button>).)*<\/button>/.test(html) && html.includes('rel="noopener noreferrer"'), html],
+    ['Share Quote off draws no row', !off.includes('fe-quote-share'), off],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }

@@ -51,6 +51,7 @@ import { CHART_KEYS_SCRIPT } from './chart-keys.js';
 import { CHART_MOTION_SCRIPT } from './chart-motion.js';
 import { appearAttr, QUOTE_APPEAR_SCRIPT } from './quote-appear.js';
 import { quoteStyleAttrs } from './quote-style.js';
+import { quoteShareHtml, QUOTE_SHARE_SCRIPT } from './quote-share.js';
 import { pieSlices } from './pie-slices.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { slidesBgHtml, BG_SLIDES_SCRIPT } from './section-bg-slides.js';
@@ -551,7 +552,7 @@ const STANDIN = {
   quote: (b) => {
     const q = quoteOf(b), lines = (t) => escapeHtml(t).replace(/\n/g, '<br>');
     const st = quoteStyleAttrs(b); // Style: Large marks, Side bar or Card (quote-style.js); Plain adds nothing
-    return `<figure class="sqs-quote-block-contents${st.cls}"${st.style}${appearAttr(b)}><blockquote><span>“</span>${lines(q.quote)}<span>”</span></blockquote>${q.source ? `<figcaption class="source">— ${escapeHtml(q.source)}</figcaption>` : ''}</figure>`;
+    return `<figure class="sqs-quote-block-contents${st.cls}"${st.style}${appearAttr(b)}><blockquote><span>“</span>${lines(q.quote)}<span>”</span></blockquote>${q.source ? `<figcaption class="source">— ${escapeHtml(q.source)}</figcaption>` : ''}${quoteShareHtml({ ...b, ...q }, '', !!liveView)}</figure>`;
   },
   newsletter: (b) => newsletterHtml(b),
   chart: (b) => chartHtml(b),
@@ -1468,6 +1469,7 @@ ${TABLE_COPY_SCRIPT}
 ${MENU_TABS_SCRIPT}
 ${SEARCH_FIND_SCRIPT}
 ${QUOTE_LINK_SCRIPT}
+${QUOTE_SHARE_SCRIPT}
 ${SEARCH_PREVIEW_SCRIPT}
 ${ARCHIVE_PICKER_SCRIPT}
 ${AUDIO_SCRIPT}
