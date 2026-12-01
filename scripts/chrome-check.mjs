@@ -1460,6 +1460,24 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF quote link: ${name}: ${JSON.stringify(r)}`); results.push({ name: `quote link: ${name}`, same: !!ok }); }
 }
+// Plain-text addresses become links (text-autolink.js, ours): on page.html a Text 'Mail a@b.co' gets one
+// a[href="mailto:a@b.co"]; a Text already linking it gets no second link.
+{ viewport(S, 1280, 800);
+  goto(S, `${BASE}/page.html`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(300);
+  const r = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+    const host = document.querySelector('main#page .sqs-block-html .sqs-html-content');
+    if (!host) return JSON.stringify({ host: false });
+    const plain = document.createElement('p'); plain.textContent = 'Mail a@b.co';
+    const linked = document.createElement('p'); linked.innerHTML = 'Mail <a href="mailto:a@b.co">a@b.co</a>';
+    host.append(plain, linked); await sleep(200);
+    const a = plain.querySelectorAll('a[href="mailto:a@b.co"]');
+    return JSON.stringify({ host: true, plain: a.length, text: plain.textContent, linked: linked.querySelectorAll('a').length, blank: a[0]?.target || '' }); })()`);
+  const steps = [
+    ["a Text 'Mail a@b.co' gets one a[href=\"mailto:a@b.co\"] and keeps its words", r.host && r.plain === 1 && r.text === 'Mail a@b.co' && r.blank === ''],
+    ['a Text already linking it gets no second link', r.linked === 1],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF text autolink: ${name}: ${JSON.stringify(r)}`); results.push({ name: `text autolink: ${name}`, same: !!ok }); }
+}
 // The Undo history (step-labels.js, ours): three named steps (a keyboard move, Cmd+D, Cmd+Shift+H); a right press on Undo
 // lists them newest first, the keys move and Escape gives the focus back; the third row undoes all three, and three Redos
 // walk forward to the hidden block again.
