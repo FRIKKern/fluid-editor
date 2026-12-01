@@ -816,6 +816,38 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF focus rings: ${name}: ${JSON.stringify({ focalKey, focalMouse, pillKey })}`); results.push({ name: `focus rings: ${name}`, same: !!ok }); }
 }
+// Saved tiles from the keyboard (saved-sections.js, ours): three saved sections A, B, C; on A's tile ArrowRight goes to B,
+// End to C; F2 opens C's rename box holding C, Escape gives the focus back to C's tile; Delete removes C with the Removed
+// note and the focus on B's tile.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const opened = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const entry = (k) => ({ id: 'saved' + k, name: k, section: { id: 'x' + k, theme: '', height: 'small', valign: 'top', gap: 11, rows: { desktop: 8, mobile: 2 }, blocks: [] } });
+    localStorage.setItem('fe-saved-sections', JSON.stringify(['A', 'B', 'C'].map(entry)));
+    const f = document.getElementById('site-frame'), sec = f.contentDocument.querySelectorAll('section.page-section')[0]; f.contentWindow.scrollTo(0, 0); await sleep(200);
+    const q = sec.getBoundingClientRect(); sec.dispatchEvent(new f.contentWindow.PointerEvent('pointermove', { bubbles: true, clientX: q.left + 500, clientY: q.bottom - 40 })); await sleep(200);
+    ([...document.querySelectorAll('#section-chrome [data-sc="add-section-below"]')].find((b) => b.getBoundingClientRect().width > 0) || document.querySelector('#section-chrome [data-sc="add-section-below"]'))?.click(); await sleep(250);
+    const P = document.getElementById('add-section-panel'); P.querySelector('[data-as-cat="Saved"]')?.click(); await sleep(250);
+    P.querySelector('[data-as-saved="savedA"]')?.focus(); await sleep(100); return JSON.stringify(!P.hidden); })()`);
+  const read = () => evalJs(S, `(() => { const P = document.getElementById('add-section-panel'), a = document.activeElement, box = P.querySelector('[data-as-rename-input]');
+    return JSON.stringify({ focus: a?.dataset?.asSaved || (a?.dataset?.asRenameInput != null ? 'box:' + a.dataset.asRenameInput : a?.tagName), box: box ? box.value : null,
+      tiles: P.querySelectorAll('.as-saved-tile').length, note: P.querySelector('.as-saved-undo span')?.textContent || null }); })()`);
+  const start = read();
+  browser(S, 'press', 'ArrowRight'); await pause(150); const right = read();
+  browser(S, 'press', 'End'); await pause(150); const end = read();
+  browser(S, 'press', 'F2'); await pause(200); const f2 = read();
+  browser(S, 'press', 'Escape'); await pause(200); const escaped = read();
+  browser(S, 'press', 'Delete'); await pause(300); const removed = read();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['Saved opens with the focus on A\'s tile', !!opened && start.focus === 'savedA' && start.tiles === 3],
+    ['ArrowRight puts the focus on B', right.focus === 'savedB'],
+    ['End puts the focus on C', end.focus === 'savedC'],
+    ['F2 opens C\'s rename box holding C, with the focus', f2.focus === 'box:savedC' && f2.box === 'C'],
+    ['Escape gives the focus back to C\'s tile', escaped.focus === 'savedC' && escaped.box === null],
+    ['Delete leaves two tiles, the Removed note and the focus on B', removed.tiles === 2 && removed.note === 'Removed C' && removed.focus === 'savedB'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF saved tile keys: ${name}: ${JSON.stringify({ start, right, end, f2, escaped, removed })}`); results.push({ name: `saved tile keys: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);

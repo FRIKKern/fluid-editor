@@ -56,23 +56,24 @@ export const endRename = (id, value, key, store) => key !== 'Escape' && renameSa
 // One tile's name is a text box at a time; its id is rename.id. Only the name part of the tile is redrawn, so
 // a press away on Remove, Close or a category still lands on its button.
 export function savedRename(panel, store) {
-  const r = { id: null };
+  const r = { id: null, back: false };
   const entry = (id) => savedSections(store).find((x) => x?.id === id && Array.isArray(x?.section?.blocks));
-  r.start = (id) => {
+  // back: the rename came from F2 on the tile, so its end gives the focus to the tile, else to Rename.
+  r.start = (id, back = false) => {
     const at = panel.querySelector(`[data-as-saved="${CSS.escape(id)}"]`), x = entry(id);
     if (!at || !x) return;
-    r.id = id;
+    r.id = id; r.back = back;
     at.outerHTML = savedAddHtml(x, true);
     const f = panel.querySelector('[data-as-rename-input]');
     f.focus(); f.select();
   };
   const finish = (input, key) => {
-    const id = r.id;
-    r.id = null;
+    const id = r.id, back = r.back;
+    r.id = null; r.back = false;
     endRename(id, input.value, key, store);
     const x = entry(id), at = input.closest('.as-saved-add');
     if (x && at?.isConnected) at.outerHTML = savedAddHtml(x, false);
-    if (key) panel.querySelector(`[data-as-rename="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+    if (key) panel.querySelector(`[data-as-${back ? 'saved' : 'rename'}="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
   };
   // Caught on the way down: the panel's Escape must not close it, and the editor sees no key typed here.
   panel.addEventListener('keydown', (e) => {
@@ -82,6 +83,41 @@ export function savedRename(panel, store) {
   }, true);
   panel.addEventListener('focusout', (e) => { if (r.id && e.target.matches?.('[data-as-rename-input]')) finish(e.target); });
   return r;
+}
+
+// Saved's tiles from the keyboard (ours): on a tile's add button, ArrowLeft and ArrowRight go to the tile before or after,
+// ArrowUp and ArrowDown to the nearest tile in the row above or below as the grid draws them, Home and End to the first and
+// last. Delete or Backspace presses the tile's Remove (its Undo note) and gives the focus to the tile now in its place; F2
+// opens its rename box, whose Enter or Escape gives the focus back to the tile. Enter adds, as the button's press does.
+export function savedTileKeys(panel, rename) {
+  panel.addEventListener('keydown', (e) => {
+    const at = e.target.closest?.('[data-as-saved]');
+    if (!at || e.metaKey || e.ctrlKey || e.altKey) return;
+    const tiles = [...panel.querySelectorAll('[data-as-saved]')], i = tiles.indexOf(at), k = e.key;
+    if (k === 'F2') { e.preventDefault(); rename.start(at.dataset.asSaved, true); return; }
+    if (k === 'Delete' || k === 'Backspace') {
+      e.preventDefault();
+      const next = (tiles[i + 1] || tiles[i - 1])?.dataset.asSaved;
+      at.closest('.as-saved-tile')?.querySelector('[data-as-unsave]')?.click();
+      const to = next && panel.querySelector(`[data-as-saved="${CSS.escape(next)}"]`);
+      (to || panel.querySelector('[data-as-undo]'))?.focus({ preventScroll: true });
+      return;
+    }
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(k)) return;
+    e.preventDefault();
+    const to = k === 'ArrowLeft' ? tiles[i - 1] : k === 'ArrowRight' ? tiles[i + 1] : k === 'Home' ? tiles[0] : k === 'End' ? tiles.at(-1)
+      : tileAcross(tiles, at, k === 'ArrowDown');
+    to?.focus();
+  });
+}
+// The tile in the next row down (or up) whose middle is nearest this one's: rows and columns read from the drawn boxes.
+function tileAcross(tiles, at, down) {
+  const a = at.getBoundingClientRect(), mid = (q) => q.left + q.width / 2;
+  const rows = tiles.map((t) => [t, t.getBoundingClientRect()]).filter(([, q]) => (down ? q.top >= a.bottom - 1 : q.bottom <= a.top + 1));
+  if (!rows.length) return null;
+  const top = (down ? Math.min : Math.max)(...rows.map(([, q]) => q.top));
+  const near = (q) => Math.abs(mid(q) - mid(a));
+  return rows.filter(([, q]) => Math.abs(q.top - top) < 1).reduce((b, c) => (near(c[1]) < near(b[1]) ? c : b))[0];
 }
 
 // Saved's search box keeps its own text and caret here, so a redraw of the panel (a Remove, an Undo, a Rename's
