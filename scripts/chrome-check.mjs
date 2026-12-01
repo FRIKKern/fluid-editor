@@ -1137,6 +1137,43 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF cookie banner: ${name}: ${JSON.stringify({ first, accepted, again })}`); results.push({ name: `cookie banner: ${name}`, same: !!ok }); }
 }
+// Listen (page-listen.js, ours): on page.html?saved with listen: true and a stubbed speechSynthesis that records what it is
+// given, pressing Listen speaks the first heading first and marks it; Next marks and speaks the next sentence; Escape on
+// the bar stops and unmarks. With listen off the page has no Listen button.
+{ const KEY = 'fluid-editor:model:v2';
+  const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
+  const page = (listen) => ({ version: 1, title: 'Listen', ...(listen ? { listen: true } : {}), header: { title: 'Listen', nav: [], actions: [] }, sections: [
+    { id: 'ls0', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 20, mobile: 20 }, blocks: [
+      { id: 'lst', type: 'text', html: '<h2>Hear this page</h2><p>One sentence here. Two sentence there.</p>', layout: at([1, 2, 10, 12]) }] }] });
+  const open = async (listen) => { viewport(S, 1280, 800); evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page(listen)))}); return '1'; })()`);
+    goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(500); };
+  await open(true);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)), said = [];
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speak: (u) => said.push(u.text), cancel() {}, pause() {}, resume() {}, getVoices: () => [] } });
+    window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+    const b = document.querySelector('#page .page-section .fe-listen-start'), button = !!b;
+    b?.click(); await sleep(100);
+    const marks = () => [...document.querySelectorAll('mark.fe-listen')].map((m) => m.textContent).join('|');
+    const first = { said: said[0], mark: marks(), inH2: !!document.querySelector('h2 mark.fe-listen'), bar: !!document.querySelector('.fe-listen-bar') };
+    document.querySelector('.fe-listen-bar [data-listen="next"]')?.click(); await sleep(100);
+    const next = { said: said[1], mark: marks() };
+    document.querySelector('.fe-listen-bar [data-listen="pause"]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(100);
+    const stopped = { bar: !!document.querySelector('.fe-listen-bar'), mark: marks(), h2: document.querySelector('h2')?.textContent };
+    return JSON.stringify({ button, first, next, stopped }); })()`);
+  const v = typeof r === 'string' ? JSON.parse(r) : r;
+  await open(false);
+  const off = evalJs(S, `(() => String(!!document.querySelector('.fe-listen-start')))()`);
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['with listen on, the first section has a Listen button', v.button],
+    ["a press speaks the first heading's text first", v.first.said === 'Hear this page' && v.first.bar],
+    ["the first mark covers that heading's text", v.first.mark === 'Hear this page' && v.first.inH2],
+    ['Next marks and speaks the next sentence', v.next.said === 'One sentence here.' && v.next.mark === 'One sentence here.'],
+    ['Escape on the bar stops: no bar, no mark, the words as they were', !v.stopped.bar && v.stopped.mark === '' && v.stopped.h2 === 'Hear this page'],
+    ['with listen off there is no Listen button', String(off) === 'false'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF listen: ${name}: ${JSON.stringify({ v, off })}`); results.push({ name: `listen: ${name}`, same: !!ok }); }
+}
 // Print shows what was not scrolled to or opened (site.css @media print, ours): a Bar Chart in the third section, not scrolled
 // to, prints drawn (first bar none or scale 1); a three-item accordion, all closed, prints every description; a two-menu Menu
 // prints both menus. With print off again the chart still waits and the items are closed. Headless Chrome only.

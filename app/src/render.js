@@ -66,6 +66,7 @@ import { visibleSections } from './section-hide.js';
 import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
 import { columnsCss } from './text-columns.js';
 import { dropCapCss } from './drop-cap.js';
+import { LISTEN_SCRIPT } from './page-listen.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
 // Column lines: 1 is the left edge of the left gutter track,
@@ -1410,7 +1411,8 @@ ${SCALED_TEXT_SCRIPT}
 (${bindPhonePrefix})(document);
 (${bindFormDraft})(document);
 (() => { ${IMAGE_EFFECT_SCRIPT} })();
-${IMAGE_EFFECT_PAUSE_SCRIPT}${announcementHtml(model) ? `
+${IMAGE_EFFECT_PAUSE_SCRIPT}${model.listen ? `
+${LISTEN_SCRIPT}` : ''}${announcementHtml(model) ? `
 ${ANNOUNCEMENT_SCRIPT}` : ''}${cookieGated(model) ? `
 ${COOKIE_BANNER_SCRIPT}` : ''}${motionScript(model)}${siteAnimStyle(model.siteStyles) ? `
 ${SITE_ANIM_SCRIPT}` : ''}</script>

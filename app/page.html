@@ -56,6 +56,7 @@ import { keyFor } from './src/model-key.js';
 import { readSavedPage, fillPictures } from './src/picture-store.js';
 import { withSiteFooter, FOOTER_KEY } from './src/site-footer.js';
 import { announcementHtml, bindAnnouncement, withSiteAnnouncement, ANNOUNCE_KEY } from './src/announcement-bar.js';
+import { listenPage } from './src/page-listen.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
 import { bindEditLink } from './src/page-edit-link.js';
 import { SCALED_TEXT_SCRIPT } from './src/scaled-text.js';
@@ -98,6 +99,7 @@ const draw = () => {
   document.getElementById('footer-sections')?.remove();
   document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(visibleSections(model)));
   document.querySelector('.fe-cookie-ui')?.remove(); document.body.insertAdjacentHTML('beforeend', cookieBannerHtml(model)); bindCookieBanner(document); // the Cookie Banner, and frames that wait for it
+  listenPage(document, !!model.listen); // the Listen button at the top of the first section, when Page Settings has it on (page-listen.js)
   // A link to / or /<slug> of an imported page opens that page here; /contact alone is a missing file.
   // A form's After Submit redirect is its data-redirect, which its submit reads, so it follows too.
   for (const [el, attr] of [...document.querySelectorAll('a[href^="/"]')].map((a) => [a, 'href']).concat([...document.querySelectorAll('form[data-redirect^="/"]')].map((f) => [f, 'data-redirect']))) {
