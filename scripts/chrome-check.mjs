@@ -231,6 +231,36 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF toolbar keys: ${name}: ${JSON.stringify({ before, first, second, left, last, round, esc })}`); results.push({ name: `toolbar keys: ${name}`, same: !!ok }); }
 }
+// F6 and Shift+F6 go round the editor's regions: top bar, canvas, the open panel, the block toolbar, skipping what is not
+// shown (J14; ours, not read on the oracle: region-keys.js). With a Text's Edit panel open its toolbar is hidden. Real key presses.
+{ const read = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, a = document.activeElement, tb = document.getElementById('block-toolbar'), p = document.getElementById('block-panel'), top = document.querySelector('header.bar');
+    const topFirst = [...top.querySelectorAll('button:not([disabled])')].find((x) => x.getClientRects().length && !x.closest('[hidden]'));
+    return JSON.stringify({ focus: tb.contains(a) ? 'tb:' + a.dataset.tb : p.contains(a) ? 'panel' : a === topFirst ? 'top:first' : top.contains(a) ? 'top:' + a.id : a === f ? 'frame:' + (d.activeElement?.dataset?.blockId || d.activeElement?.tagName) : a?.tagName,
+      first: [...tb.querySelectorAll('button[data-tb]')].find((x) => !x.classList.contains('is-off') && x.getClientRects().length)?.dataset.tb, panel: !p.hidden, bar: !tb.hidden,
+      said: document.querySelector('.region-say')?.textContent || '' }); })()`);
+  const focusBlock = `const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="t"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100);`;
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 't', type: 'text', html: '<p>keys</p>', layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] }); await sleep(250);
+    fe.select('s', 't'); await sleep(200); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(300); ${focusBlock} return 1; })()`);
+  const before = read();
+  const press = async (k) => { browser(S, 'press', k); await pause(200); return read(); };
+  const panel = await press('F6'), top = await press('F6'), block = await press('F6'), again = await press('F6'), back = await press('Shift+F6');
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.select(null); await sleep(100); fe.select('s', 't'); await sleep(200); ${focusBlock} return 1; })()`);
+  const closed = read(), bar = await press('F6'), round = await press('F6');
+  evalJs(S, `(() => { fe.select(null); return 1; })()`);
+  const steps = [
+    ['the Edit panel open, the focus on the block', before.panel && before.focus === 'frame:t'],
+    ['F6 from the block: inside the block panel, read out', panel.focus === 'panel' && panel.said === 'Edit panel'],
+    ['F6: the top bar\'s first button (the toolbar is hidden with the panel open)', top.focus === 'top:first' && top.said === 'Top bar'],
+    ['F6: the selected block', block.focus === 'frame:t' && block.said === 'Canvas'],
+    ['F6: inside the block panel again', again.focus === 'panel'],
+    ['Shift+F6: back on the selected block', back.focus === 'frame:t'],
+    ['the panel closed, the block selected with its toolbar', !closed.panel && closed.bar && closed.focus === 'frame:t'],
+    ['F6 from the block: the toolbar\'s first button', bar.focus === 'tb:' + bar.first && bar.said === 'Block toolbar'],
+    ['F6 from the toolbar: the top bar, no panel shown', round.focus === 'top:first'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF region keys: ${name}: ${JSON.stringify({ before, panel, top, block, again, back, closed, bar, round })}`); results.push({ name: `region keys: ${name}`, same: !!ok }); }
+}
 // Download Page File gives the model as JSON; Open Page File with an edited copy shows the edit as one undo step, unsaved,
 // and Cmd+Z puts the old page back; a file holding {} is refused and changes nothing (page-file.js; ours, not on the oracle).
 { const block = (html) => ({ id: 't', type: 'text', html, layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });

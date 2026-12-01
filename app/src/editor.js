@@ -106,7 +106,7 @@ import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveI
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { bindLightboxMorph } from './lightbox-morph.js'; import { bindLightboxGallery } from './lightbox-gallery.js'; import { bindLightboxCaption } from './lightbox-caption.js'; import { downloadPicture } from './image-download.js'; import { needsAlt, bindAltHint } from './alt-hint.js';
 import { recentBlocks } from './recent-blocks.js'; import { isPickUnder, pickUnder, blocksUnder, bindPickList } from './pick-under.js';
-import { bindPictureDrop } from './picture-drop.js'; import { bindTextDrop } from './text-drop.js'; import { bindLinkDrop } from './link-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross, moveAcross, acrossKey, keyAreas } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { dblClickAct, editTab, firstControl } from './dblclick-edit.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js'; import { bindAutoSave } from './auto-save.js';
+import { bindPictureDrop } from './picture-drop.js'; import { bindTextDrop } from './text-drop.js'; import { bindLinkDrop } from './link-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross, moveAcross, acrossKey, keyAreas } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { dblClickAct, editTab, firstControl } from './dblclick-edit.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js'; import { bindAutoSave } from './auto-save.js'; import { regionKeys } from './region-keys.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { bindHandleFit, fitArea } from './handle-fit.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
@@ -10581,6 +10581,32 @@ phonePeek = bindPhonePeek({ stage, toggle: $('phone-peek-toggle'), model: () => 
     requestAnimationFrame(() => requestAnimationFrame(() => { (pick ? blockEl(bid) : sectionEl(sid))?.scrollIntoView({ block: pick ? 'center' : 'start' }); placeChrome(); if (pick) drawSelection(); }));
   } });
 document.addEventListener('keydown', onKey);
+// F6 and Shift+F6: the top bar, the canvas, the open panel and the block toolbar, round (region-keys.js). Before onKey, so a Text
+// being written keeps its edit open.
+const regionPanels = [[blockPanel, 'Edit panel'], [sectionPanel, 'Edit Section'], [siteStyles, 'Site Styles'], [layersPanel, 'Layers'], [addMenu, 'Add Block']];
+const enterCanvas = () => {
+  frame.focus({ preventScroll: true });
+  if (editing?.ce?.isConnected) { editing.ce.focus({ preventScroll: true }); return; }
+  const b = sel && blockEl(sel.bid);
+  if (b) { if (!b.hasAttribute('tabindex')) b.tabIndex = -1; b.focus({ preventScroll: true }); return; }
+  const s = !document.body.classList.contains('is-preview') && model.sections.find((x) => sectionEl(x.id) && sectionEditable(model, x.id));
+  if (s) chromeKeys.open(s.id, true);
+};
+const regionKeysOf = regionKeys({ doc: document,
+  leave: (name) => { if (name === 'canvas' && chromeKeys.sid()) { chromeKeys.forget(); placeChrome(); } },
+  regions: () => {
+    const [p, label] = regionPanels.find(([el]) => !el.hidden && el.getClientRects().length) || [];
+    const text = editing && !editing.soft && toolbar.hidden && !textBar.hidden;
+    return [
+      { name: 'top', label: 'Top bar', el: document.querySelector('header.bar'), shown: true },
+      { name: 'canvas', label: 'Canvas', el: frame, owns: (a) => chrome.contains(a), shown: true, enter: enterCanvas },
+      { name: 'panel', label, el: p, shown: !!p },
+      text ? { name: 'toolbar', label: 'Text toolbar', el: textBar, shown: true, enter: () => textKeys.open() }
+        : { name: 'toolbar', label: 'Block toolbar', el: toolbar, shown: !!sel && !toolbar.hidden, enter: () => barKeys.open() },
+    ];
+  } });
+const regionKey = (e) => { regionKeysOf.key(e); };
+document.addEventListener('keydown', regionKey, true);
 
 // ---------- boot ----------
 // An empty Text shows its hint in the editor: added, left, selected, in an edit, on the phone, and it goes on
@@ -10679,6 +10705,7 @@ function boot() {
   bindHandleFit(doc, { lone: () => (sel && !sel.more?.length && !parentStack(sel.sid, sel.bid) && !document.body.classList.contains('is-preview') ? { sid: sel.sid, bid: sel.bid } : null), fit: fitByHandle }); // before onDblClick: a handle's double-click fits (handle-fit.js)
   doc.addEventListener('dblclick', onDblClick);
   bindPhoneEmpty(doc, phoneEmptyAct); // the Mobile view's notes in a section with nothing to show (phone-empty.js)
+  doc.addEventListener('keydown', regionKey, true); // F6 from the canvas (region-keys.js)
   doc.addEventListener('keydown', onKey); doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('is-preview')) setPreview(false); }); // a press on the previewed page moves keys here
   doc.addEventListener('click', (e) => {
     if (e.target.closest('a')) { e.preventDefault(); if (document.body.classList.contains('is-preview')) previewLinks.press(e.target.closest('a')); } else if (e.target.closest('[data-empty-add]')) openAddSection(null, true, e.target.closest('[data-empty-add]')); // appended: no section to place it by
