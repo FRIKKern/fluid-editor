@@ -68,7 +68,7 @@ import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, d
 import './code-keys.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { bindPageRename } from './page-rename.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -6307,7 +6307,7 @@ function updateUi() {
   $('save').disabled = !isDirty();
   // The oracle's status line stays "Page · Published" with unsaved changes; only Save
   // turns on (parity/findings/EXIT.json).
-  $('page-state').textContent = document.body.classList.contains('is-preview') ? 'Previewing' : 'Page · Published';
+  $('page-state').textContent = document.body.classList.contains('is-preview') ? 'Previewing' : 'Page · Published'; showPageName();
   renderPanel();
   if (editSid) renderSectionPanel();
   renderBlockPanel();
@@ -6347,7 +6347,7 @@ function renderPanel() {
 // Add Block (U5, T13): each type lands at the top left of the section with the size
 // the oracle gives it (parity/findings/T13.json). On phones it is full content width, and its
 // place in the stack goes by size (CAP-NEWORDER*.json).
-const pageTitle = () => document.querySelector('.page-name')?.textContent.trim() || 'Page';
+const pageTitle = () => model?.title || 'Page', showPageName = bindPageRename(document.querySelector('.page-name'), { title: pageTitle, rename: (t) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.title = t; commit(before, 'Renamed the page'); } }); // page-rename.js
 const STANDIN_TYPES = ['Quote', 'Newsletter', 'Chart', 'SoundCloud', 'Flickr', 'Instagram']; // their content follows the width (STANDINS.json)
 // The stand-ins with a phone height of their own: PHONE_HEIGHTS in render.js.
 const PHONE_ROW = 24; // a phone row's least height, as render.js draws the grid

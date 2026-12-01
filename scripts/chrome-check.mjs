@@ -311,6 +311,32 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone menu: ${name}: ${JSON.stringify({ opened, back, round, fromLast, esc })}`); results.push({ name: `phone menu: ${name}`, same: !!ok }); }
 }
+// The page name renames the page (page-rename.js, ours): a press opens a box, Enter keeps 'Studio' as the title, Cmd+Z gives
+// the old name back, and Escape mid-rename keeps it. An empty name is refused.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const read = () => evalJs(S, `(() => { const n = document.querySelector('.page-name'); return JSON.stringify({ name: n.textContent.trim(), shown: !n.hidden, title: fe.model.title, box: !!document.querySelector('.page-name-box') }); })()`);
+  const type = (text) => evalJs(S, `(() => { const b = document.querySelector('.page-name-box'); if (!b) return '0'; b.value = ${JSON.stringify(text)}; b.dispatchEvent(new Event('input', { bubbles: true })); return '1'; })()`);
+  const old = read();
+  browser(S, 'click', '.page-name'); await pause(200);
+  const opened = read();
+  type('Studio'); browser(S, 'press', 'Enter'); await pause(300);
+  const renamed = read();
+  browser(S, 'press', 'Meta+z'); await pause(400);
+  const undone = read();
+  browser(S, 'click', '.page-name'); await pause(200); type('Draft'); browser(S, 'press', 'Escape'); await pause(300);
+  const escaped = read();
+  browser(S, 'click', '.page-name'); await pause(200); type('   '); browser(S, 'press', 'Enter'); await pause(300);
+  const empty = read();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['a press opens the box', opened.box && !opened.shown],
+    ['Enter keeps Studio as the name and the title', renamed.name === 'Studio' && renamed.title === 'Studio' && !renamed.box && renamed.shown],
+    ['Cmd+Z gives the old name back', undone.name === old.name && undone.title === old.title && old.name === 'How Fluid Engine works'],
+    ['Escape mid-rename keeps the name', escaped.name === old.name && escaped.title === old.title && !escaped.box],
+    ['an empty name is refused', empty.name === old.name && empty.title === old.title && !empty.box],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page rename: ${name}: ${JSON.stringify({ old, opened, renamed, undone, escaped, empty })}`); results.push({ name: `page rename: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);
