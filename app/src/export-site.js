@@ -133,12 +133,14 @@ export async function siteExport(open, current) {
 // read(): the open model, any open edit closed first. current: the open page's name (null for the demo).
 // told(text): the editor's own note of what happened. The press first asks for the site's address (export-sitemap.js):
 // Cancel writes nothing; with an address the zip also holds sitemap.xml and robots.txt and each page names its address.
-export function bindExportSite({ read, current, told }) {
+// check(open), when given, looks the site over first and resolves false to stop (export-check.js).
+export function bindExportSite({ read, current, told, check }) {
   const button = document.getElementById('export-site');
   button.addEventListener('click', async () => {
     const open = read(); // the words still in the edit go in the file
     const address = await askSiteAddress({ back: button });
     if (address === null) return;
+    if (check && !(await check(open))) return;
     const { files: pages, saved, shrunk, sum } = await siteExport(open, current);
     const files = address ? withSitemap(pages, address, sitePages().map(({ name }) => name)) : pages;
     const zip = zipFiles(files);

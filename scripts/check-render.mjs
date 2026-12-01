@@ -24,6 +24,7 @@ import { ASSIGN_GROUPS } from '../app/src/assign-names.js';
 import { textHighlightCss } from '../app/src/text-highlight.js';
 import { visibleSections } from '../app/src/section-hide.js';
 import { embedMedia } from '../app/src/export-media.js';
+import { exportProblems } from '../app/src/export-check.js';
 import { shrinkPictures } from '../app/src/export-shrink.js';
 import { embedFonts } from '../app/src/export-fonts.js';
 import { embedPlayer } from '../app/src/embed-players.js';
@@ -769,6 +770,22 @@ const alOk = JSON.stringify(alHits.map((h) => h.href)) === '["tel:+4712345678","
   && autoLinks('From 1999 to 2024, 2010 - 2020, on 01.05.2024, for €1 234 567 or 12345678').length === 0;
 console.log(`Plain-text phones, emails and web addresses become links: ${alOk ? 'yes' : `NO ${JSON.stringify(alHits)}`}`);
 if (!alOk) process.exitCode = 1;
+
+// Export's check (export-check.js): a Button to a page the site lacks, an #anchor no section has and a lost blob: picture
+// are named, three in all; '/about#team' with a 'team' section on About is not; the demo, its pages all there, has none.
+{
+  const sec = (blocks, extra = {}) => ({ id: 's1', blocks, ...extra });
+  const page = { sections: [sec([{ id: 'b1', type: 'button', label: 'Book', href: '/pricing' }, { id: 't1', type: 'text', html: '<p><a href="#nowhere">Go</a> and <a href="/about#team">team</a></p>' }, { id: 'i1', type: 'image', src: 'blob:x', alt: 'Cat' }])] };
+  const about = { sections: [sec([], { anchor: 'team' })] };
+  const lostRead = async () => { throw new Error('gone'); };
+  const xcGot = await exportProblems([{ name: null, title: 'Home', model: page }, { name: 'about', title: 'About', model: about }], lostRead, [null]);
+  const xcDemo = await exportProblems(sitePages().map((p) => ({ ...p, model: p.name ? { sections: [] } : demoModel() })), lostRead, [null]);
+  const xcOk = xcGot.length === 3 && xcGot.some((p) => p.what.includes('/pricing') && p.where.includes('Button "Book"') && p.bid === 'b1')
+    && xcGot.some((p) => p.what.includes('#nowhere') && p.bid === 't1') && xcGot.some((p) => p.where.includes('Image') && p.bid === 'i1' && /picture/.test(p.what))
+    && !xcGot.some((p) => p.what.includes('/about')) && xcDemo.length === 0;
+  console.log(`Export's check names a missing page, a missing anchor and a lost picture, and nothing on the demo: ${xcOk ? 'yes' : `NO ${JSON.stringify([xcGot, xcDemo])}`}`);
+  if (!xcOk) process.exitCode = 1;
+}
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

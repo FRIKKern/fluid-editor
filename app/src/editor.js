@@ -28,6 +28,7 @@ import { isPlaceKey, PLACE_STEP } from './paste-place.js';
 import { isLockKey, anyLocked, toggleLocked, lockHeldKey, blocksStack, dragIds, sayLocked, phoneMoveHeld, LOCK_ICON, LOCK_NOTE } from './block-lock.js';
 import { setSectionOf, toggleSectionLock, SECTION_LOCK_NOTE } from './section-lock.js';
 import { openImageEditor } from './image-editor.js';
+import { checkBeforeExport } from './export-check.js';
 import { copyEffect, effectClipMenuHtml, liveEffectTiles, pastedEffect } from './effect-panel.js';
 import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, isEffectDefault, paintEffectTiles, shuffleEffect } from './image-effects.js';
 import { bindPreviewScripts } from './preview-scripts.js';
@@ -10945,6 +10946,7 @@ $('reset').addEventListener('click', () => replacePage(startModel(), page ? 'Res
 const watchPageDrop = bindPageFile({ read: () => { if (editing) finishTextEdit(); return model; }, replace: (next) => replacePage(next, 'Opened a page file'), told: (t) => { note(t); updateUi(); } });
 $('export').addEventListener('click', async () => {
   if (editing) finishTextEdit(); // The words still in the edit go in the file
+  if (!(await checkBeforeExport({ open: model, current: page, show: showProblem, back: $('export') }))) return; // broken links, lost pictures (export-check.js)
   const css = await (await fetch('src/site.css')).text();
   // An uploaded video goes in the file as a data: address; one the tab no longer holds is left out and named (export-media.js).
   const { model: media, left } = await embedMedia(model, (src) => fetch(src).then((r) => r.blob()));
@@ -10967,7 +10969,18 @@ $('export-zip').addEventListener('click', async () => {
   note(`Exported ${saveFile(zipFiles(files), fileName(model.title, 'zip'), 'application/zip')} with ${files.length - 1} picture${files.length === 2 ? '' : 's'}${fontsNote(fonts)}${leftOutNote(left)}`);
   updateUi();
 });
-bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // export-site.js
+bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); }, check: (open) => checkBeforeExport({ open, current: page, whole: true, show: showProblem, back: $('export-site') }) }); // export-site.js
+// Show on a row of the export check: the block on this page is selected with its panel open (a section background opens
+// Edit Section); a row of another page opens that page with ?section and ?block, which the start below follows.
+function showAt(sid, bid) {
+  if (!S(sid)) return;
+  sectionEl(sid)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  if (bid && B(sid, bid)) { select({ sid, bid }); previewReturn.openEdit(bid, { tab: designTab, dlgTab }); } else previewReturn.openSection(sid, sectionTab);
+}
+function showProblem(p) {
+  if ((p.page ?? null) === (page ?? null)) return showAt(p.sid, p.bid);
+  goPage(`${pageHref(p.page)}${p.page ? '&' : '?'}section=${encodeURIComponent(p.sid)}${p.bid ? `&block=${encodeURIComponent(p.bid)}` : ''}`);
+}
 bindPrintSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // print-site.js
 bindExportPreview({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // export-preview.js
 
@@ -11224,7 +11237,7 @@ function boot() {
   setMark(JSON.stringify(model), keptSteps.here); // marks come back with their steps (history-marks.js)
   if (keptSteps.undo.length || keptSteps.redo.length) updateUi();
   // Changes a closed tab left unsaved come back with Restore as one undo step: Cmd+Z goes back to the saved page (draft-keep.js).
-  { const at = new URLSearchParams(location.search).get('section'); if (at && S(at)) requestAnimationFrame(() => requestAnimationFrame(() => sectionEl(at)?.scrollIntoView({ block: 'start', behavior: 'instant' }))); } // ?section=id, from a published page's Edit button (page-edit-link.js)
+  { const q = new URLSearchParams(location.search), at = q.get('section'), bid = q.get('block'); if (at && S(at)) requestAnimationFrame(() => requestAnimationFrame(() => (q.has('block') ? showAt(at, bid) : sectionEl(at)?.scrollIntoView({ block: 'start', behavior: 'instant' })))); } // ?section=id, from a published page's Edit button (page-edit-link.js); with &block=id, from the export check's Show
   offerDraft(keyFor(page), savedJson, (m) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); select(null); model = m; ruleForget(); renderAll(); pushStep(undoStack, before, 'Restored unsaved changes'); redoStack.length = 0; keepSteps(); note('Restored unsaved changes'); updateUi(); });
   // Expose state for automated checks (cmux / Playwright).
   // Replay mode (?replay) always hides the inspector so the canvas width matches the oracle frame.
