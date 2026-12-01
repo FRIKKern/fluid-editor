@@ -44,6 +44,7 @@ import { dateRowsHtml, dateLimits, dateError, writeDateBound } from '../app/src/
 import { formFieldHtml } from '../app/src/form-fields.js';
 import { transcriptLines, transcriptHtml } from '../app/src/audio-transcript.js';
 import { standinContentHtml } from '../app/src/standin-panels.js';
+import { pixelSize, badgeText } from '../app/src/badge-pixels.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -453,6 +454,14 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const want of ['Sale', 'role="dialog"', 'data-preview']) if (!html.includes(want)) errors.push(`previewHtml of 'Sale' with an email sign-up has no ${want}`);
   if (/ hidden data-after=|<script|onsubmit=/.test(html)) errors.push('previewHtml: the preview is hidden, or its sign-up can send');
   if (!/<button[^>]*class="fe-promo-close"[^>]*aria-label="Close"/.test(previewHtml({ title: '' }, 'mobile'))) errors.push('previewHtml of an empty title has no Close button');
+}
+// The size badge's words (badge-pixels.js, ours): the grid size, then the ring's box in whole pixels, then for a move its place.
+{
+  if (JSON.stringify(pixelSize({ width: 480.4, height: 215.6 })) !== '[480,216]') errors.push(`pixelSize({ width: 480.4, height: 215.6 }): want [480, 216], got ${JSON.stringify(pixelSize({ width: 480.4, height: 215.6 }))}`);
+  const t = [2, 7, 5, 13], resize = badgeText(t, false, [480, 216]), move = badgeText(t, true, [480, 216]);
+  if (resize !== '6 × 3 · 480 × 216 px') errors.push(`badgeText of a resize: want '6 × 3 · 480 × 216 px', got '${resize}'`);
+  if (!move.includes('col 6, row 2') || !move.includes('480 × 216 px')) errors.push(`badgeText of a move: want '480 × 216 px' and 'col 6, row 2', got '${move}'`);
+  if (badgeText(t, false, null) !== '6 × 3' || badgeText(t, true, null) !== '6 × 3 · col 6, row 2') errors.push(`badgeText with no pixels: want '6 × 3' and '6 × 3 · col 6, row 2', got '${badgeText(t, false, null)}' and '${badgeText(t, true, null)}'`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
