@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { renderSection } from '../app/src/render.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/T11.json', import.meta.url)));
@@ -38,6 +39,30 @@ add('Line: 1px rule', nearAll(line.hr, F.line.hr), line.hr);
 add('Line: rule in the section ink', line.bg === line.ink, `${line.bg} ${line.ink}`);
 add('Line: Design and Animation tabs', tabs().join() === F.line.tabs.join(), tabs());
 add('Line: Design has transforms alone', q(`return JSON.stringify(!panel.querySelector('input[data-design="background"]') && !!panel.querySelector('input[data-design="opacity"]'));`));
+
+// Line style (line-style.js): a 4px Line, Dashed draws dashes of 12 and gaps of 8, Dotted with Round ends round dots 4 apart,
+// Solid as before; each pick one undo step; the published page's section draws the same.
+q(`const next = JSON.parse(JSON.stringify(fe.model)); next.sections[1].blocks.find((x) => x.id === '${id}').thickness = 4; fe.load(next); await sleep(300); fe.select(next.sections[1].id, '${id}'); await sleep(200); document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(250); return 'true';`);
+tab('Design');
+const stroke = () => q(`const l = block('${id}').querySelector('.fe-line line'), hr = block('${id}').querySelector('hr'); return JSON.stringify(l ? { dash: l.getAttribute('stroke-dasharray') || '', cap: l.getAttribute('stroke-linecap'), width: l.getAttribute('stroke-width') } : { hr: !!hr });`);
+const lineSet = (k, v) => click(`panel.querySelector('[data-line-set="${k}"][data-v="${v}"]')`, 300);
+const pubLine = () => { const s = q(`return JSON.stringify(fe.model.sections[1]);`); const h = renderSection(s, { sections: [] }); const i = h.indexOf(`id="block-${id}"`), j = i < 0 ? -1 : h.indexOf('</svg>', i), m = j < 0 ? '' : h.slice(i, j); return m ? { dash: (m.match(/stroke-dasharray="([^"]*)"/) || [])[1] || '', cap: (m.match(/stroke-linecap="([^"]*)"/) || [])[1] } : null; };
+add('Line style: Style and Ends rows', q(`return JSON.stringify(['lineStyle:solid', 'lineStyle:dashed', 'lineStyle:dotted', 'lineEnds:square', 'lineEnds:round'].every((k) => { const [a, v] = k.split(':'); return !!panel.querySelector('[data-line-set="' + a + '"][data-v="' + v + '"]'); }));`));
+lineSet('lineStyle', 'dashed');
+const dashed = stroke(), pubDashed = pubLine();
+add('Line style: Dashed 4px draws dashes of 12, gaps of 8', dashed.dash === '12 8' && dashed.cap === 'butt' && dashed.width === '4', JSON.stringify(dashed));
+add('Line style: published Dashed matches', pubDashed?.dash === '12 8' && pubDashed.cap === 'butt', JSON.stringify(pubDashed));
+lineSet('lineStyle', 'dotted'); lineSet('lineEnds', 'round');
+const dotted = stroke(), pubDotted = pubLine();
+add('Line style: Dotted Round draws round dots 4 apart', dotted.dash === '0 8' && dotted.cap === 'round', JSON.stringify(dotted));
+add('Line style: published Dotted Round matches', pubDotted?.dash === '0 8' && pubDotted.cap === 'round', JSON.stringify(pubDotted));
+q(`fe.undo(); await sleep(250); return 'true';`);
+const lsUndone = stroke();
+add('Line style: one undo takes Round off alone', lsUndone.dash === '4 4' && lsUndone.cap === 'butt', JSON.stringify(lsUndone));
+lineSet('lineStyle', 'solid'); lineSet('lineEnds', 'square');
+q(`const next = JSON.parse(JSON.stringify(fe.model)); delete next.sections[1].blocks.find((x) => x.id === '${id}').thickness; fe.load(next); await sleep(300); return 'true';`);
+const solid = stroke();
+add('Line style: Solid draws the 1px rule as before', solid.hr === true && !q(`const b = fe.model.sections[1].blocks.find((x) => x.id === '${id}'); return JSON.stringify(!!(b.lineStyle || b.lineEnds));`), JSON.stringify(solid));
 
 // Social Links
 ({ id } = await fresh('Social Links'));

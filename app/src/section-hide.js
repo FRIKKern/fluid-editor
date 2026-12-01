@@ -2,9 +2,11 @@
 // drawn faded with a Hidden tag on its outline (editor-frame.css), but page.html and Export HTML leave it out, and its
 // anchor with it. Duplicate Section and Save Section copy the flag with the rest of the section.
 
-// The model the published page draws: every section not hidden. A page whose sections are all hidden publishes empty.
-export const visibleSections = (model) => (model.sections || []).some((s) => s.hidden)
-  ? { ...model, sections: model.sections.filter((s) => !s.hidden) }
+// The model the published page draws: every section not hidden, the site footer's too. A page whose sections are all
+// hidden publishes empty; a footer whose sections are all hidden draws no <footer>. Nothing hidden: the same model.
+const shown = (list) => (list || []).filter((s) => !s.hidden);
+export const visibleSections = (model) => [...(model.sections || []), ...(model.footer || [])].some((s) => s.hidden)
+  ? { ...model, sections: shown(model.sections), ...(model.footer ? { footer: shown(model.footer) } : {}) }
   : model;
 
 // The last row of Edit Section's Design tab: one switch, one undo step (editor.js onSectionChange, act "hidden").

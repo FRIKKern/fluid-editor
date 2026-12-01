@@ -8,7 +8,8 @@ const canvas = (text) => { const c = new Array(text.length); return { text, c, a
 function toLines(p) {
   const out = [];
   let html = '', run = '', cls;
-  const flush = () => { if (run) html += cls ? `<span class="${cls}">${esc(run)}</span>` : esc(run); run = ''; };
+  // A hex colour's underline is drawn in that colour (code-colors.js).
+  const flush = () => { if (run) { const col = cls && /\bc-col-([\da-f]+)/i.exec(cls); html += cls ? `<span class="${cls}"${col ? ` style="text-decoration-color: #${col[1]}"` : ''}>${esc(run)}</span>` : esc(run); } run = ''; };
   for (let i = 0; i <= p.text.length; i++) {
     if (i === p.text.length || p.text[i] === '\n') { flush(); out.push(html); html = ''; cls = undefined; continue; }
     if (p.c[i] !== cls) { flush(); cls = p.c[i]; }
@@ -62,7 +63,7 @@ function markCss(p, from, to) {
       const c = s[i];
       if (s.startsWith('/*', i)) comment();
       else if (c === '"' || c === "'") string(c);
-      else if (c === '#') { const m = /^#[\w-]*/.exec(s.slice(i, stop)); p.add(i, i + m[0].length, 'c-num'); i += m[0].length; }
+      else if (c === '#') { const m = /^#[\w-]*/.exec(s.slice(i, stop)), hex = /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(m[0]); p.add(i, i + m[0].length, hex ? `c-num c-col c-col-${m[0].slice(1)}` : 'c-num'); i += m[0].length; }
       else if (c === '!') { const m = /^![\w-]*/.exec(s.slice(i, stop)); p.add(i, i + m[0].length, 'c-kw'); i += m[0].length; }
       else if (/\d/.test(c) || (c === '.' && /\d/.test(s[i + 1] || ''))) { const m = /^[\d.]+(%|[a-z]*)/i.exec(s.slice(i, stop)); p.add(i, i + m[0].length - m[1].length, 'c-num'); p.add(i + m[0].length - m[1].length, i + m[0].length, 'c-kw'); i += m[0].length; }
       else if (/[a-z_-]/i.test(c)) { const m = /^[\w-]+/.exec(s.slice(i, stop)); p.add(i, i + m[0].length, 'c-atom'); i += m[0].length; }

@@ -235,6 +235,34 @@ browser(S, 'press', 'Meta+z'); await pause(300);
 const swap2 = evalJs(S, swapRead);
 add('Swap Light and Dark: one Cmd+Z puts all five back', JSON.stringify(swap2.five) === JSON.stringify(swap0.five) && swap2.bg === swap0.bg && swap2.depth === swap0.depth, `before ${JSON.stringify(swap0)}, after the undo ${JSON.stringify(swap2)}`);
 
+// Palette shuffle (ours): shufflePalette with a seeded rand gives the same five twice, Dark on Light at 7:1 or more and Accent
+// on Light at 3:1 or more. In the page, Shuffle changes all five swatches in one undo step, Shift+press keeps the Accent,
+// and one Cmd+Z after the plain press puts the five back.
+{
+  const { shufflePalette } = await import('../app/src/site-palette.js');
+  const { contrast } = await import('../app/src/color-math.js');
+  const seeded = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const base = { white: '0,0%,100%', lightAccent: '0,0%,90%', accent: '210,60%,40%', darkAccent: '0,0%,20%', black: '0,0%,0%' };
+  const a = shufflePalette(base, seeded(7)), b = shufflePalette(base, seeded(7));
+  add('palette shuffle: a seeded rand gives the same five twice', !!a && JSON.stringify(a) === JSON.stringify(b) && Object.keys(a).length === 5, JSON.stringify({ a, b }));
+  add('palette shuffle: Dark on Light 7:1, Accent on Light 3:1', !!a && contrast(a.black, a.white) >= 7 && contrast(a.accent, a.white) >= 3, JSON.stringify(a));
+  const k = shufflePalette(base, seeded(11), true);
+  add('palette shuffle: keepAccent keeps the Accent', k?.accent === base.accent, JSON.stringify(k));
+  const shufRead = `(() => JSON.stringify({ five: [...document.querySelectorAll('#site-styles [data-pal-swatch]')].map((b) => b.getAttribute('aria-label')), depth: fe.undoDepth }))()`;
+  const press = async (shift) => { evalJs(S, `(() => { document.querySelector('#site-styles [data-pal-shuffle]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: ${shift} })); return 'true'; })()`); await pause(300); };
+  const sh0 = evalJs(S, shufRead);
+  await press(false);
+  const sh1 = evalJs(S, shufRead);
+  add('palette shuffle: Shuffle changes all five swatches in one undo step', sh1.five.length === 5 && sh1.five.every((l, i) => l !== sh0.five[i]) && sh1.depth === sh0.depth + 1, `before ${JSON.stringify(sh0)}, after ${JSON.stringify(sh1)}`);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const sh2 = evalJs(S, shufRead);
+  add('palette shuffle: one Cmd+Z puts the five back', JSON.stringify(sh2.five) === JSON.stringify(sh0.five) && sh2.depth === sh0.depth, `before ${JSON.stringify(sh0)}, after the undo ${JSON.stringify(sh2)}`);
+  await press(true);
+  const sh3 = evalJs(S, shufRead);
+  add('palette shuffle: Shift+press keeps the Accent swatch', sh3.five[2] === sh0.five[2] && sh3.depth === sh0.depth + 1, `before ${JSON.stringify(sh0)}, after ${JSON.stringify(sh3)}`);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+}
+
 // Paste a palette (ours): five colours make the palette by lightness and saturation; one colour is no palette. Pasted into
 // Edit Palette's Hex box, the five swatches take them as one undo step.
 {
@@ -376,6 +404,26 @@ browser(S, 'fill', '#ss-font-list input', 'a'); await pause(300);
 const recent1 = evalJs(S, recentRead);
 add('Font list: searching hides Recently Used', !recent1.head, JSON.stringify(recent1));
 
+// font pairs (ours): Headings set to Libre Baskerville puts 'Pairs with Libre Baskerville' in Paragraphs' list, holding
+// Almarai, the paragraph font its pack gives it; a press on that row sets the Paragraphs row to Almarai.
+const { pairsFor } = await import('../app/src/font-pairs.js');
+const pairs0 = pairsFor({ type: { h: { family: 'Libre Baskerville' } } }, 'p');
+add('Font pairs: pairsFor gives Almarai for Libre Baskerville', pairs0.with === 'Libre Baskerville' && pairs0.fonts.includes('Almarai'), JSON.stringify(pairs0));
+await openView('Fonts');
+browser(S, 'click', '[data-ss-view="Headings"]'); await pause(300);
+browser(S, 'click', '[data-ss-fontrow="h"]'); await pause(300);
+evalJs(S, `(() => { document.querySelector('#ss-font-list [aria-label="Libre Baskerville"]').click(); return 'true'; })()`); await pause(200);
+browser(S, 'click', '[data-ss-fontrow="h"]'); await pause(200);
+browser(S, 'click', '[data-ss-back]'); await pause(300);
+browser(S, 'click', '[data-ss-view="Paragraphs"]'); await pause(300);
+browser(S, 'click', '[data-ss-fontrow="p"]'); await pause(300);
+const pairsRead = `(() => { const h = [...document.querySelectorAll('#ss-font-list h3.ss-fl-h')].find((e) => e.textContent === 'Pairs with Libre Baskerville'); const rows = []; for (let e = h?.nextElementSibling; e && e.matches('.ss-fl-row'); e = e.nextElementSibling) rows.push(e.getAttribute('aria-label')); return JSON.stringify({ head: !!h, rows, row: document.querySelector('#site-styles [data-ss-fontrow="p"]')?.textContent || '' }); })()`;
+const pairs1 = evalJs(S, pairsRead);
+add('Font pairs: Paragraphs list holds Pairs with Libre Baskerville, Almarai', pairs1.head && pairs1.rows.includes('Almarai'), JSON.stringify(pairs1));
+evalJs(S, `(() => { const h = [...document.querySelectorAll('#ss-font-list h3.ss-fl-h')].find((e) => e.textContent === 'Pairs with Libre Baskerville'); let e = h?.nextElementSibling; while (e && e.matches('.ss-fl-row') && e.getAttribute('aria-label') !== 'Almarai') e = e.nextElementSibling; e?.click(); return 'true'; })()`); await pause(300);
+const pairs2 = evalJs(S, pairsRead);
+add('Font pairs: a press on Almarai sets the Paragraphs row', pairs2.row === 'Almarai', JSON.stringify(pairs2));
+
 // The font list's keys (ours): 'geor' in Headings' search box, then ArrowDown and Enter, picks Georgia, keeps the list open
 // with the focus on Georgia's row, and ArrowUp from that first row puts the focus back in the search box.
 await openView('Fonts');
@@ -512,6 +560,225 @@ add('Custom font: its row picks it and the page draws it from @font-face', own3.
 evalJs(S, `(() => { document.querySelector('#ss-font-list [data-ss-font-remove="My Sans Bold"]').click(); return 'true'; })()`); await pause(300);
 const own4 = evalJs(S, `(() => ${ownRead})()`);
 add('Custom font: Remove takes it out in one step and the row falls back', !own4.fonts.length && own4.family === '' && own4.depth === own3.depth + 1 && !own4.face, JSON.stringify(own4));
+
+// Saved palettes (ours): Save current palette adds a Saved row holding the five as they stand; after a preset, a press on the
+// saved row puts those five back and one undo gives the preset's; Remove leaves no Saved row; a saved row outlives a reload.
+const openPalette = async () => { browser(S, 'click', '[data-ss-view="EditPalette"]'); await pause(300); browser(S, 'click', '[data-pal-tab="Presets"]'); await pause(200); };
+const palRead = `JSON.stringify({ five: Object.fromEntries([...document.querySelectorAll('.ss-swatch')].map((b) => [b.dataset.palSwatch, getComputedStyle(b).backgroundColor])), saved: [...document.querySelectorAll('[data-pal-saved]')].map((r) => [...r.querySelectorAll('.ss-strip span')].map((e) => getComputedStyle(e).backgroundColor).join(' ')), current: document.querySelectorAll('.ss-pal-saved.is-on').length, presets: document.querySelectorAll('.ss-pal-row').length, head: !!document.querySelector('.ss-pal-saved-h') })`;
+const fiveStr = (r) => ['white', 'lightAccent', 'accent', 'darkAccent', 'black'].map((k) => r.five[k]).join(' ');
+await openView('Colors'); await openPalette();
+const sp0 = evalJs(S, `(() => ${palRead})()`);
+evalJs(S, `(() => { document.querySelector('[data-pal-save]').click(); return 'true'; })()`); await pause(300);
+const sp1 = evalJs(S, `(() => ${palRead})()`);
+add('Saved palette: Save adds a Saved row with the five, marked current', !sp0.saved.length && sp1.saved.length === 1 && sp1.saved[0] === fiveStr(sp0) && sp1.current === 1 && sp1.presets === sp0.presets, JSON.stringify({ sp0, sp1 }));
+evalJs(S, `(() => { document.querySelector('#site-styles [aria-label="Palette with accent #209D50"]').click(); return 'true'; })()`); await pause(300);
+const sp2 = evalJs(S, `(() => ${palRead})()`);
+evalJs(S, `(() => { document.querySelector('[data-pal-saved="0"]').click(); return 'true'; })()`); await pause(300);
+const sp3 = evalJs(S, `(() => ${palRead})()`);
+add('Saved palette: its press after a preset puts the saved five back', fiveStr(sp2) !== fiveStr(sp0) && sp2.current === 0 && fiveStr(sp3) === fiveStr(sp0) && sp3.current === 1, JSON.stringify({ sp2, sp3 }));
+evalJs(S, `(() => { fe.undo(); return 'true'; })()`); await pause(300);
+const sp4 = evalJs(S, `(() => ${palRead})()`);
+add('Saved palette: one undo gives the preset\'s palette back', fiveStr(sp4) === fiveStr(sp2), JSON.stringify({ sp2, sp4 }));
+goto(S, `${BASE}/index.html`); await pause(1500);
+browser(S, 'click', '#site-styles-toggle'); await pause(300);
+browser(S, 'click', '[aria-label="Open Colors style disclosure"]'); await pause(300);
+await openPalette();
+const sp5 = evalJs(S, `(() => ${palRead})()`);
+add('Saved palette: a reload keeps the saved row', sp5.saved.length === 1 && sp5.saved[0] === sp1.saved[0], JSON.stringify(sp5));
+evalJs(S, `(() => { document.querySelector('[data-pal-saved-rm="0"]').click(); return 'true'; })()`); await pause(300);
+const sp6 = evalJs(S, `(() => ${palRead})()`);
+add('Saved palette: Remove leaves no Saved row', !sp6.saved.length && !sp6.head, JSON.stringify(sp6));
+
+// Pack preview (pack-preview.js; ours): 300 ms on the second palette tile draws its accent on the canvas with the model
+// unchanged and no undo step; moving off puts the old accent back; a press stores that palette and one undo restores the old.
+goto(S, `${BASE}/index.html`); await pause(800);
+evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
+goto(S, `${BASE}/index.html`); await pause(1500);
+browser(S, 'click', '#site-styles-toggle'); await pause(300);
+browser(S, 'click', '[data-ss-pop="Colors"]'); await pause(300);
+const pv = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const accent = () => getComputedStyle(document.querySelector('iframe').contentDocument.documentElement).getPropertyValue('--accent-hsl').trim();
+  const styles = () => JSON.stringify(fe.model.siteStyles ?? null);
+  const t = document.querySelectorAll('#ss-popover button[data-ss-pick="palette"]')[1], id = t.dataset.v;
+  const r0 = { accent: accent(), styles: styles(), depth: fe.undoDepth };
+  t.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); await sleep(300);
+  const r1 = { accent: accent(), styles: styles(), depth: fe.undoDepth };
+  t.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: document.body })); await sleep(100);
+  const r2 = { accent: accent(), styles: styles() };
+  document.querySelectorAll('#ss-popover button[data-ss-pick="palette"]')[1].click(); await sleep(300);
+  const r3 = { accent: accent(), palette: fe.model.siteStyles?.palette, depth: fe.undoDepth };
+  fe.undo(); await sleep(300);
+  const r4 = { accent: accent(), styles: styles() };
+  return JSON.stringify({ id, r0, r1, r2, r3, r4 }); })()`);
+add('Pack preview: hovering a palette tile draws its accent, model and undo unchanged', pv.r1.accent !== pv.r0.accent && pv.r1.accent === pv.r3.accent && pv.r1.styles === pv.r0.styles && pv.r1.depth === pv.r0.depth, JSON.stringify(pv));
+add('Pack preview: moving off puts the old accent back', pv.r2.accent === pv.r0.accent && pv.r2.styles === pv.r0.styles, JSON.stringify(pv));
+add('Pack preview: a press stores the palette in one undo step, one undo restores the old', pv.r3.palette === pv.id && pv.r3.depth === pv.r0.depth + 1 && pv.r4.styles === pv.r0.styles && pv.r4.accent === pv.r0.accent, JSON.stringify(pv));
+
+// List keys (ss-list-keys.js; ours): Enter on Weight opens it with the focus on the current weight; ArrowDown then Enter stores
+// the next and gives the focus back to Weight; '7' in the open list goes to 700. A button type's Padding picks by ArrowRight.
+await openView('Fonts');
+browser(S, 'click', '[data-ss-view="Headings"]'); await pause(300);
+const lkFocus = `JSON.stringify({ sel: document.activeElement?.dataset.ssSelect || '', v: document.activeElement?.dataset.v || '', on: document.activeElement?.getAttribute('aria-selected'), now: document.querySelector('[data-ss-select="type.h.weight"]')?.textContent.trim(), stored: String(fe.model.siteStyles?.type?.h?.weight ?? '') })`;
+evalJs(S, `(() => { document.querySelector('[data-ss-select="type.h.weight"]').focus(); return 'true'; })()`);
+browser(S, 'press', 'Enter'); await pause(200);
+const lk1 = evalJs(S, `(() => ${lkFocus})()`);
+add('List keys: Enter on Weight focuses the current weight', lk1.v !== '' && lk1.on === 'true' && lk1.v === lk1.now, JSON.stringify(lk1));
+browser(S, 'press', 'ArrowDown'); await pause(100);
+browser(S, 'press', 'Enter'); await pause(300);
+const lk2 = evalJs(S, `(() => ${lkFocus})()`), lkNext = String(Number(lk1.v) === 900 ? 100 : Number(lk1.v) + 100);
+add('List keys: ArrowDown then Enter stores the next weight, the focus on Weight', lk2.stored === lkNext && lk2.sel === 'type.h.weight', JSON.stringify({ lk1, lk2 }));
+browser(S, 'press', 'Enter'); await pause(200);
+browser(S, 'press', '7'); await pause(100);
+const lk3 = evalJs(S, `(() => ${lkFocus})()`);
+add('List keys: typing 7 in the open Weight list focuses 700', lk3.v === '700', JSON.stringify(lk3));
+browser(S, 'press', 'Escape'); await pause(200);
+await openView('Buttons');
+browser(S, 'click', '[data-ss-view="ButtonTier"][data-ss-tier="primary"]'); await pause(300);
+const lkPad = evalJs(S, `(() => { const g = document.querySelector('#site-styles [role="radiogroup"][aria-label="Padding"]'), items = [...g.querySelectorAll('button')], at = items.findIndex((b) => b.getAttribute('aria-checked') === 'true');
+  items[at].focus(); return JSON.stringify({ next: items[(at + 1) % items.length].dataset.v, stops: items.filter((b) => b.tabIndex === 0).length }); })()`);
+browser(S, 'press', 'ArrowRight'); await pause(300);
+const lk4 = evalJs(S, `(() => JSON.stringify({ pad: fe.model.siteStyles?.buttons?.primary?.pad ?? '', focus: document.activeElement?.dataset.v || '' }))()`);
+add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop', lk4.pad === lkPad.next && lk4.focus === lkPad.next && lkPad.stops === 1, JSON.stringify({ lkPad, lk4 }));
+
+// type scale (ours): Headings' Scale list keeps Heading 4 and sets Heading 3, 2 and 1 by the ratio, its square and cube,
+// rounded to 0.1 rem, as one undo step; a hand change of one size shows None again.
+{
+  const { scaled } = await import('../app/src/type-scale.js');
+  const want = { s3: 2.1, s2: 2.8, s1: 3.8 }, got = scaled(1.6, 1.333);
+  add('type scale: scaled(1.6, 1.333) is 2.1, 2.8, 3.8', JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got));
+  await openView('Fonts');
+  browser(S, 'click', '[data-ss-view="Headings"]'); await pause(300);
+  const scRead = `(() => { const P = document.getElementById('site-styles'), f = document.querySelector('iframe'), h1 = f.contentDocument.querySelector('h1');
+    return JSON.stringify({ sizes: [1, 2, 3, 4].map((n) => Math.round(Number(P.querySelector('input[type="range"][data-ss-set="type.h.s' + n + '"]')?.value) * 10) / 10), scale: P.querySelector('[data-ss-select="type.h.scale"]')?.textContent.trim() ?? null, h1: h1 ? parseFloat(f.contentWindow.getComputedStyle(h1).fontSize) : null, depth: fe.undoDepth }); })()`;
+  const sc0 = evalJs(S, scRead);
+  browser(S, 'click', '[data-ss-select="type.h.scale"]'); await pause(200);
+  browser(S, 'click', '[data-ss-set="type.h.scale"][data-v="Perfect Fourth (1.333)"]'); await pause(300);
+  const sc1 = evalJs(S, scRead);
+  add('type scale: Perfect Fourth sets Heading 1 to 3 to 3.8, 2.8, 2.1 in one undo step', JSON.stringify(sc0.sizes) === '[4,3.5,2.5,1.6]' && JSON.stringify(sc1.sizes) === '[3.8,2.8,2.1,1.6]' && sc1.scale === 'Perfect Fourth (1.333)' && sc1.depth === sc0.depth + 1, JSON.stringify({ sc0, sc1 }));
+  add('type scale: a page h1 follows Heading 1', sc0.h1 > 0 && sc1.h1 > 0 && Math.abs(sc1.h1 / sc0.h1 - 3.8 / 4) < 0.02, JSON.stringify({ before: sc0.h1, after: sc1.h1 }));
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const sc2 = evalJs(S, scRead);
+  add('type scale: one Cmd+Z gives 4, 3.5, 2.5 back', JSON.stringify(sc2.sizes) === '[4,3.5,2.5,1.6]' && sc2.scale === 'None' && sc2.depth === sc0.depth, JSON.stringify(sc2));
+  browser(S, 'click', '[data-ss-select="type.h.scale"]'); await pause(200);
+  browser(S, 'click', '[data-ss-set="type.h.scale"][data-v="Perfect Fourth (1.333)"]'); await pause(300);
+  evalJs(S, `(() => { const b = document.querySelector('#site-styles .ss-slide > input[type="text"][data-ss-set="type.h.s2"]'); b.value = '3rem'; b.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(300);
+  const sc3 = evalJs(S, scRead);
+  add('type scale: Heading 2 set to 3 by hand shows None', sc3.sizes[1] === 3 && sc3.scale === 'None', JSON.stringify(sc3));
+}
+
+// spacing guide (ours): Page Width with the focus draws two dashed lines on the canvas at the content's edges with the
+// width between them; they go with the focus and are never in the published page.
+{
+  const { contentBox } = await import('../app/src/ss-spacing-guide.js');
+  await openView('Misc');
+  browser(S, 'click', '[data-ss-view="Spacing"]'); await pause(300);
+  const sgRead = `(() => { const d = document.querySelector('iframe').contentDocument, xs = [...d.querySelectorAll('.fe-space-guide')].map((e) => e.getBoundingClientRect().left);
+    return JSON.stringify({ vw: d.defaultView.innerWidth, xs, label: d.querySelector('.fe-space-guide-label')?.textContent ?? null, pe: d.getElementById('fe-space-guides') ? getComputedStyle(d.getElementById('fe-space-guides')).pointerEvents : null }); })()`;
+  evalJs(S, `(() => { const r = document.querySelector('#site-styles input[type="range"][data-ss-set="space.width"]'); r.focus(); r.value = '1000'; r.dispatchEvent(new Event('input', { bubbles: true })); return 'true'; })()`); await pause(200);
+  const sg1 = evalJs(S, sgRead), want = Math.round(contentBox(sg1.vw, 1000, 4).width);
+  add('spacing guide: focused Page Width 1000 draws two lines its width apart', sg1.xs.length === 2 && Math.abs(Math.abs(sg1.xs[1] - sg1.xs[0]) - want) <= 1 && sg1.pe === 'none', JSON.stringify({ sg1, want }));
+  add('spacing guide: the label reads the width', sg1.label === `${want}px`, JSON.stringify(sg1));
+  // The page as Export writes it, taken in the editor while the lines are on the canvas (they never enter the model).
+  const sgPub = evalJs(S, `(async () => { const { exportHtml } = await import('./src/render.js'); const html = exportHtml(fe.model, '');
+    return JSON.stringify({ drawn: document.querySelector('iframe').contentDocument.querySelectorAll('.fe-space-guide').length, len: html.length, guide: html.includes('fe-space-guide') }); })()`);
+  add('spacing guide: the published page holds no guide', sgPub.drawn === 2 && sgPub.len > 0 && !sgPub.guide, JSON.stringify(sgPub));
+  evalJs(S, `(() => { document.querySelector('#site-styles input[type="range"][data-ss-set="space.width"]').blur(); return 'true'; })()`); await pause(200);
+  const sg2 = evalJs(S, sgRead);
+  add('spacing guide: blurring the slider takes the lines away', sg2.xs.length === 0 && sg2.label === null, JSON.stringify(sg2));
+}
+
+// animation sample (ours): pointing at a style in Animations plays it on the view's sample card at the picked speed, and
+// back to still after the style's time; Slow plays longer than Fast; pointing writes nothing to the site's styles.
+{
+  const { SPEED } = await import('../app/src/site-anim.js');
+  await openView('Misc');
+  browser(S, 'click', '[data-ss-view="Animations"]'); await pause(300);
+  const pickAnim = async (sel) => { evalJs(S, `(() => { document.querySelector('#site-styles ${sel}').click(); return 'true'; })()`); await pause(300); };
+  await pickAnim('input[data-ss-set="anim.style"][data-v="Fade"]');
+  // Point at Slide, then read the card's transform at `at` ms after.
+  const point = (at) => evalJs(S, `(async () => { const lab = document.querySelector('#site-styles input[data-ss-set="anim.style"][data-v="Slide"]').closest('.ss-radio');
+    lab.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); const t0 = performance.now(); await new Promise((r) => setTimeout(r, ${at}));
+    const card = document.querySelector('#site-styles .ss-anim-card');
+    return JSON.stringify({ tf: card ? getComputedStyle(card).transform : null, ms: Math.round(performance.now() - t0) }); })()`);
+  await pickAnim('.ss-speed[data-v="Medium"]');
+  const was = evalJs(S, `JSON.stringify(fe.model.siteStyles ?? null)`);
+  const an1 = point(50), an2 = point(SPEED.Medium * 1000 + 200);
+  const now = evalJs(S, `JSON.stringify(fe.model.siteStyles ?? null)`);
+  add('animation sample: pointing at Slide moves the card within 100 ms', an1.tf && an1.tf !== 'none' && an1.ms < 100, JSON.stringify(an1));
+  add('animation sample: still again after the style\'s time plus 200 ms', an2.tf === 'none', JSON.stringify(an2));
+  add('animation sample: pointing leaves the site styles as they were', now === was && JSON.parse(now)?.anim?.style === 'Fade', JSON.stringify({ was, now }));
+  const at = Math.round((SPEED.Fast + SPEED.Slow) * 500); // after Fast ends, before Slow does
+  await pickAnim('.ss-speed[data-v="Slow"]');
+  const slow = point(at);
+  await pickAnim('.ss-speed[data-v="Fast"]');
+  const fast = point(at);
+  add('animation sample: Slow plays longer than Fast', slow.tf !== 'none' && fast.tf === 'none', JSON.stringify({ at, slow, fast }));
+}
+
+// link styles (ours): Site Styles > Links sets how a Text block's link looks: Underline On hover takes the line away until
+// a hover, Thickness 3 draws it 3px; a Button keeps its own decoration; each change is one Cmd+Z; the published page has it.
+{
+  const { renderPage } = await import('../app/src/render.js');
+  goto(S, `${BASE}/index.html`); await pause(800);
+  evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
+  goto(S, `${BASE}/index.html`); await pause(1500);
+  browser(S, 'click', '#site-styles-toggle'); await pause(300);
+  browser(S, 'click', '.ss-links-row'); await pause(300);
+  // A Text block's link and a Button, added to the canvas for each read; the hover rule is the sheet rule whose selector,
+  // without :hover, takes the link.
+  const lsRead = `(() => { const f = document.querySelector('iframe'), d = f.contentDocument, W = f.contentWindow, s = d.createElement('section');
+    s.className = 'page-section'; s.dataset.sectionTheme = 'light'; s.style.cssText = 'position:absolute;left:-9999px';
+    s.innerHTML = '<div class="sqs-block html-block sqs-block-html"><div class="sqs-html-content"><p>Text <a href="#">link</a></p></div></div><div class="sqs-block button-block sqs-block-button"><a class="sqs-block-button-element" href="#">Button</a></div>';
+    d.querySelector('#page').append(s); const a = s.querySelector('p a'), b = s.querySelector('.sqs-block-button-element'), c = W.getComputedStyle(a), cb = W.getComputedStyle(b);
+    let hover = null; for (const sh of d.styleSheets) { let rules; try { rules = sh.cssRules; } catch { continue; } for (const r of rules) { if (!r.selectorText?.includes(':hover') || !r.style.textDecorationLine) continue; const plain = r.selectorText.split(',').filter((x) => x.includes(':hover')).map((x) => x.replace(':hover', '')).join(','); if (a.matches(plain)) hover = r.style.textDecorationLine; } }
+    const r = { line: c.textDecorationLine, thick: c.textDecorationThickness, hover, btn: cb.textDecorationLine + ' ' + cb.textDecorationThickness, title: document.querySelector('#site-styles .ss-title')?.textContent, depth: fe.undoDepth };
+    s.remove(); return JSON.stringify(r); })()`;
+  const ls0 = evalJs(S, lsRead);
+  browser(S, 'click', '[data-ss-select="links.underline"]'); await pause(200);
+  browser(S, 'click', '[data-ss-set="links.underline"][data-v="On hover"]'); await pause(300);
+  const ls1 = evalJs(S, lsRead);
+  add('link styles: the Links view opens from Site Styles', ls0.title === 'Links', JSON.stringify(ls0));
+  add('link styles: Underline On hover takes the line away, a hover puts it back', ls0.line === 'underline' && ls1.line === 'none' && ls1.hover === 'underline' && ls1.depth === ls0.depth + 1, JSON.stringify({ ls0, ls1 }));
+  evalJs(S, `(() => { const b = document.querySelector('#site-styles .ss-slide > input[type="text"][data-ss-set="links.thick"]'); b.value = '3px'; b.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(300);
+  const ls2 = evalJs(S, lsRead);
+  add('link styles: Thickness 3 draws the line 3px', ls2.thick === '3px' && ls2.depth === ls1.depth + 1, JSON.stringify(ls2));
+  add('link styles: a Button keeps its decoration', ls2.btn === ls0.btn, JSON.stringify({ before: ls0.btn, after: ls2.btn }));
+  const lsHtml = renderPage(evalJs(S, `JSON.stringify(fe.model)`));
+  add('link styles: the published page has the link look', typeof lsHtml === 'string' && lsHtml.includes('text-decoration-thickness: 3px') && lsHtml.includes('a:not(.sqs-block-button-element):hover'), String(lsHtml?.length));
+  evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`); // Cmd+Z in the value box would undo its text
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const ls3 = evalJs(S, lsRead);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const ls4 = evalJs(S, lsRead);
+  add('link styles: one Cmd+Z per change', ls3.thick === ls1.thick && ls3.line === 'none' && ls4.line === 'underline' && ls4.depth === ls0.depth, JSON.stringify({ ls3, ls4 }));
+}
+
+// Custom CSS (custom-css.js, ours): the view's box holds the site's own CSS, written after the site's styles. Typed and let go,
+// a canvas h1 takes it, one undo step, and one Cmd+Z takes it back; the published page has it; '</style' cannot end its element.
+{
+  const { exportHtml } = await import('../app/src/render.js');
+  goto(S, `${BASE}/index.html`); await pause(800);
+  evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
+  goto(S, `${BASE}/index.html`); await pause(1500);
+  browser(S, 'click', '#site-styles-toggle'); await pause(300);
+  browser(S, 'click', '.ss-css-row'); await pause(300);
+  const ccRead = `(() => { const f = document.querySelector('iframe'), h1 = f.contentDocument.querySelector('h1');
+    return JSON.stringify({ ls: h1 ? f.contentWindow.getComputedStyle(h1).letterSpacing : null, depth: fe.undoDepth, css: fe.model.siteStyles?.css ?? null, title: document.querySelector('#site-styles .ss-title')?.textContent, painted: !!document.querySelector('#site-styles .bp-code[data-lang="css"] .bp-code-hl span') }); })()`;
+  const cc0 = evalJs(S, ccRead);
+  evalJs(S, `(async () => { const t = document.querySelector('#site-styles textarea[data-ss-css]'); t.focus(); t.value = 'h1 { letter-spacing: 7px; }'; t.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 500)); t.blur(); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+  const cc1 = evalJs(S, ccRead);
+  add('custom css: the view opens from Site Styles, coloured as CSS', cc0.title === 'Custom CSS' && cc1.painted, JSON.stringify({ cc0, cc1 }));
+  add('custom css: a typed rule reaches the canvas, one undo step', cc0.ls !== '7px' && cc1.ls === '7px' && cc1.depth === cc0.depth + 1 && cc1.css === 'h1 { letter-spacing: 7px; }', JSON.stringify({ cc0, cc1 }));
+  const ccHtml = exportHtml(evalJs(S, `JSON.stringify(fe.model)`), '');
+  add('custom css: the published page holds the rule after the site styles', typeof ccHtml === 'string' && /data-fe-custom-css>h1 \{ letter-spacing: 7px; \}<\/style>/.test(ccHtml), String(ccHtml?.length));
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const cc2 = evalJs(S, ccRead);
+  add('custom css: one Cmd+Z takes it back', cc2.ls === cc0.ls && cc2.css === null && cc2.depth === cc0.depth, JSON.stringify(cc2));
+  const shut = (css) => { const head = siteStylesHead({ css }), own = head.slice(head.indexOf('data-fe-custom-css>')), ends = [...own.matchAll(/<\/style/gi)]; return head.includes('data-fe-custom-css>') && ends.length === 1 && own.endsWith('</style>') && ends[0].index === own.length - 8; };
+  add("custom css: '</style' in any case cannot end the style element", shut('</style><b>x') && shut('h1{}</STYLE ><b>x') && shut('a{}</Style'), siteStylesHead({ css: '</style><b>x' }));
+  const big = 'a{}'.repeat(40000);
+  add('custom css: a box over 100 KB writes nothing', !siteStylesHead({ css: big }).includes('data-fe-custom-css'), String(big.length));
+}
 
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);

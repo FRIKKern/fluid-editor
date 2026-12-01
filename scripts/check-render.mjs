@@ -4,14 +4,33 @@
 // Usage: node scripts/check-render.mjs [--verbose]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { sectionCss, renderSection, renderPage, renderHeader, exportHtml, setLiveView, socialKind, socialHtml } from '../app/src/render.js';
+import { sectionCss, renderSection, renderPage, renderFooter, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml } from '../app/src/render.js';
+import { pageLang } from '../app/src/page-seo.js';
 import { demoModel } from '../app/src/demo.js';
 import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
+import { exportFiles } from '../app/src/export-pictures.js';
+import { missingModel } from '../app/src/page-missing.js';
+import { sitePages } from '../app/src/page-list.js';
 import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
+import { chapterTimes, hashTime } from '../app/src/video-chapters.js';
 import { themeRowsCss, ROW_GROUPS } from '../app/src/theme-rows.js';
 import { siteStylesCss } from '../app/src/site-style-packs.js';
+import { tierCss } from '../app/src/button-tiers.js';
+import { formCss } from '../app/src/form-rows.js';
+import { assignCss } from '../app/src/assign-styles.js';
+import { ASSIGN_GROUPS } from '../app/src/assign-names.js';
+import { textHighlightCss } from '../app/src/text-highlight.js';
 import { visibleSections } from '../app/src/section-hide.js';
+import { embedMedia } from '../app/src/export-media.js';
+import { shrinkPictures } from '../app/src/export-shrink.js';
+import { embedFonts } from '../app/src/export-fonts.js';
+import { embedPlayer } from '../app/src/embed-players.js';
+import { pageSchemaHtml } from '../app/src/page-schema.js';
+import { pageIconHtml } from '../app/src/page-icon.js';
+import { pageMarkdown } from '../app/src/export-markdown.js';
+import { soundcloudPlayer } from '../app/src/soundcloud-block.js';
+import { vcard } from '../app/src/contact-card.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -97,6 +116,18 @@ const lazyOk = lazyParts.length === lazyModel.sections.length && /<img [^>]*src=
 console.log(`Pictures below the first section load lazily: ${lazyOk ? 'yes' : 'NO'}`);
 if (!lazyOk) process.exitCode = 1;
 
+// The site footer is below the page's sections, so its pictures load lazily too; the editor canvas (liveView) loads them.
+const footPic = { ...base, blocks: [{ id: 'foot-pic', layout, type: 'image', alt: '', src: 'https://e/f.jpg' }] };
+const footModel = { sections: [{ ...base, blocks: [{ id: 'top-pic', layout, type: 'image', alt: '', src: 'https://e/t.jpg' }] }], footer: [footPic] };
+const footHtml = exportHtml(footModel, '');
+const footImg = footHtml.match(/<img [^>]*src="https:\/\/e\/f\.jpg"[^>]*>/)?.[0] ?? '', topImg = footHtml.match(/<img [^>]*src="https:\/\/e\/t\.jpg"[^>]*>/)?.[0] ?? '';
+setLiveView('desktop');
+const footLive = renderFooter(footModel).match(/<img [^>]*src="https:\/\/e\/f\.jpg"[^>]*>/)?.[0] ?? '';
+setLiveView(null);
+const footOk = footImg.includes('loading="lazy"') && topImg && !topImg.includes('loading=') && footLive && !footLive.includes('loading=');
+console.log(`The site footer's pictures load as the visitor scrolls near: ${footOk ? 'yes' : `NO ${footImg} | ${topImg} | ${footLive}`}`);
+if (!footOk) process.exitCode = 1;
+
 // A section picture's focal point crops it at every size, and its overlay lays a tint over it (section-bg-look.js);
 // without them the picture draws with no style and no overlay.
 const bgLook = (extra) => renderSection({ ...base, bgImage: 'bg.png', ...extra }, { sections: [] });
@@ -108,6 +139,15 @@ const bgLookOk = /style="[^"]*object-position: 20% 80%/.test(lookImg) && /opacit
   && plainImg !== '' && !plainImg.includes('style=') && !plainHtml.includes('section-background-overlay');
 console.log(`Section picture keeps its focal point and overlay: ${bgLookOk ? 'yes' : 'NO'}`);
 if (!bgLookOk) process.exitCode = 1;
+
+// A phone focal point rides beside the desktop one as --bg-pos-m, read by site.css under 768 pixels; without one none is written.
+const phoneImg = bgLook({ bgFocal: [0.2, 0.8], bgFocalMobile: [0.7, 0.3] }).match(/<img class="section-background-image"[^>]*>/)?.[0] || '';
+const deskOnlyImg = bgLook({ bgFocal: [0.2, 0.8] }).match(/<img class="section-background-image"[^>]*>/)?.[0] || '';
+const phoneCss = readFileSync(new URL('../app/src/site.css', import.meta.url), 'utf8');
+const bgPhoneOk = /style="[^"]*object-position: 20% 80%;[^"]*--bg-pos-m: 70% 30%;/.test(phoneImg) && !deskOnlyImg.includes('--bg-pos-m')
+  && /@media \(max-width: 767px\) \{[^}]*\.section-background-image[^{]*\{[^}]*object-position: var\(--bg-pos-m\)/.test(phoneCss);
+console.log(`Section picture crops around its phone focal point under 768 pixels: ${bgPhoneOk ? 'yes' : 'NO'}`);
+if (!bgPhoneOk) process.exitCode = 1;
 
 // Each imported page saves on its own: no name is the demo's key, a page name a key of its own, an odd name none.
 const keysOk = keyFor() === KEY && keyFor('home') !== KEY && keyFor('home') !== keyFor('about') && keyFor('../x') === null;
@@ -186,6 +226,62 @@ const metaOk = metaOf(exportHtml(demoModel(), '')) === demoCut
 console.log(`Exported page carries a meta description: ${metaOk ? 'yes' : `NO ${JSON.stringify(metaOf(exportHtml(demoModel(), '')))}`}`);
 if (!metaOk) process.exitCode = 1;
 
+// Page Settings' Hide from Search Engines puts robots noindex in the file, and its Language sets <html lang>, with
+// dir="rtl" for Arabic and Hebrew; the plain demo stays lang="en" with no robots tag; an unknown code is English.
+const seoPage = exportHtml({ ...demoModel(), hideFromSearch: true, lang: 'ar' }, ''), plainPage = exportHtml(demoModel(), '');
+const seoOk = seoPage.startsWith('<!doctype html>\n<html lang="ar" dir="rtl">') && seoPage.includes('name="robots" content="noindex"')
+  && plainPage.includes('<html lang="en">') && !plainPage.includes('name="robots"') && pageLang({ lang: 'xx' }) === 'en';
+console.log(`Export carries Hide from Search Engines and the page's Language: ${seoOk ? 'yes' : `NO ${seoPage.slice(0, 60)}`}`);
+if (!seoOk) process.exitCode = 1;
+
+// Export puts an uploaded (blob:) video in the file as a data: address of its own type; one that cannot be read is left
+// out with no src and listed; an https video and the model itself stay as they were.
+const mediaModel = () => ({ sections: [{ ...base, blocks: [{ id: 'up', layout, type: 'video', video: { src: 'blob:x', name: 'clip.mp4' } }, { id: 'web', layout, type: 'video', video: { src: 'https://example.com/v.mp4' } }] }] });
+const mediaIn = mediaModel(), mediaWas = JSON.stringify(mediaIn);
+const mediaGood = await embedMedia(mediaIn, async () => new Blob(['abc'], { type: 'video/mp4' }));
+const mediaBad = await embedMedia(mediaIn, () => Promise.reject(new Error('gone')));
+const vidOf = (m, id) => m.sections[0].blocks.find((b) => b.id === id).video;
+const mediaOk = vidOf(mediaGood.model, 'up').src === 'data:video/mp4;base64,YWJj' && mediaGood.left.length === 0
+  && !('src' in vidOf(mediaBad.model, 'up')) && mediaBad.left.length === 1
+  && vidOf(mediaGood.model, 'web').src === 'https://example.com/v.mp4' && vidOf(mediaBad.model, 'web').src === 'https://example.com/v.mp4'
+  && JSON.stringify(mediaIn) === mediaWas;
+console.log(`Export puts an uploaded video in the file: ${mediaOk ? 'yes' : `NO ${JSON.stringify([mediaGood, mediaBad])}`}`);
+if (!mediaOk) process.exitCode = 1;
+
+// Export shrinks a large data: picture: a 3000x2000 one of 2 MB goes in as the redraw's 300 KB; a 500x400 one of 40 KB,
+// an https one, and one whose redraw comes back larger stay as they were; the model itself is untouched.
+const picOf = (bytes) => `data:image/jpeg;base64,${'A'.repeat(Math.ceil(bytes / 3) * 4 - (3 - (bytes % 3 || 3)))}${'='.repeat(3 - (bytes % 3 || 3))}`;
+const bigPic = picOf(2000000), smallPic = picOf(40000), redrawn = picOf(300000), widths = new Map([[bigPic, 3000], [smallPic, 500]]);
+const shrinkModel = (src) => ({ sections: [{ ...base, blocks: [{ id: 'p', layout, type: 'image', src }] }] });
+const fakeRedraw = (out) => async (src) => ({ width: widths.get(src), shrink: async () => out });
+const picIn = shrinkModel(bigPic), picWas = JSON.stringify(picIn), srcOf = (r) => r.model.sections[0].blocks[0].src;
+const picBig = await shrinkPictures(picIn, fakeRedraw(redrawn)), picSmall = await shrinkPictures(shrinkModel(smallPic), fakeRedraw(picOf(100)));
+const picWeb = await shrinkPictures(shrinkModel('https://example.com/a.jpg'), fakeRedraw(redrawn)), picWorse = await shrinkPictures(shrinkModel(bigPic), fakeRedraw(picOf(2100000)));
+const shrinkOk = srcOf(picBig) === redrawn && picBig.count === 1 && picBig.before === 2000000 && picBig.after === 300000
+  && srcOf(picSmall) === smallPic && picSmall.count === 0 && srcOf(picWeb) === 'https://example.com/a.jpg' && picWeb.count === 0
+  && srcOf(picWorse) === bigPic && picWorse.count === 0 && JSON.stringify(picIn) === picWas;
+console.log(`Export shrinks a large data: picture and leaves the rest: ${shrinkOk ? 'yes' : `NO ${JSON.stringify([picBig, picSmall, picWeb, picWorse].map((r) => [srcOf(r).length, r.count, r.before, r.after]))}`}`);
+if (!shrinkOk) process.exitCode = 1;
+
+// Export puts the page's fonts in the file: a font-service link becomes its Latin @font-face rules with each font file as
+// a data: address; with the service unreachable the link stays and its family is named.
+const fontPage = '<head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400&display=swap"><style>p{}</style></head>';
+const fontSheet = '/* latin-ext */\n@font-face { font-family: "Poppins"; src: url(https://x/z.woff2) format("woff2"); }\n'
+  + '/* latin */\n@font-face { font-family: "Poppins"; font-weight: 400; src: url(https://x/a.woff2) format("woff2"); }\n'
+  + '/* latin */\n@font-face { font-family: "Poppins"; font-weight: 500; src: url(https://x/b.woff2) format("woff2"); }\n';
+const fakeGet = async (url) => (url.startsWith('https://fonts.googleapis.com/')
+  ? { ok: true, text: async () => fontSheet }
+  : { ok: true, arrayBuffer: async () => new Uint8Array([0, 1, 2, 3]).buffer });
+const fontsGood = await embedFonts(fontPage, fakeGet);
+const fontsBad = await embedFonts(fontPage, () => Promise.reject(new Error('offline')));
+const faces = fontsGood.html.match(/@font-face\s*\{[^}]*\}/g) || [];
+const fontsOk = !/<link[^>]*googleapis/.test(fontsGood.html) && faces.length === 2
+  && faces.every((f) => /src: url\(data:font\/woff2;base64,AAECAw==\)/.test(f)) && !fontsGood.html.includes('https://x/')
+  && JSON.stringify(fontsGood.left) === '[]' && JSON.stringify(fontsGood.fonts) === '["Poppins"]'
+  && fontsBad.html === fontPage && JSON.stringify(fontsBad.left) === '["Poppins"]' && fontsBad.fonts.length === 0;
+console.log(`Export puts the page's fonts in the file: ${fontsOk ? 'yes' : `NO ${JSON.stringify([fontsGood, fontsBad])}`}`);
+if (!fontsOk) process.exitCode = 1;
+
 // Export's page carries a tab icon from the site title: one data: SVG icon holding Y for Your Site Title. The first Image
 // block's address picture becomes og:image with a large-picture card; a page whose only picture is data: gets neither.
 const iconHtml = exportHtml(demoModel(), ''), icons = iconHtml.match(/<link rel="icon" href="([^"]*)">/g) || [];
@@ -230,18 +326,81 @@ const overlayRowsOk = /<div class="sqs-block image-block[^"]*image-lightbox" [^>
 console.log(`Light Overlay and the Lightbox, Image Overlay and Menu Overlay rows reach the page: ${overlayRowsOk ? 'yes' : `NO ${JSON.stringify([lbCss, ovCss, menuCss])}`}`);
 if (!overlayRowsOk) process.exitCode = 1;
 
-// Light 1's Newsletter Block rows (found inside that group, not the first row of the name) colour its Newsletters' parts;
+// Light 1's Newsletter Block rows (found inside that group, not a later group's row of the same name) colour its Newsletters' parts;
 // the "on Background" twin holds for a Newsletter whose Background is on; an unchanged theme writes no Newsletter rule.
 const nlRow = (name, v) => themeRowsCss({ themeRows: { 'Light 1': { [rowAt('Newsletter Block', name)]: v } } });
 const nlTitle = nlRow('Title Color', { rgb: [10, 20, 30], a: 1 }), nlButton = nlRow('Button Background Color', red), nlOnBg = nlRow('Button Background Color on Background', red);
-const newsletterRowsOk = rowAt('Newsletter Block', 'Title Color') !== ROW_GROUPS.flatMap(([, r]) => r).indexOf('Title Color')
+const otherTitles = ['Summary Block', 'Content Link Block'].map((g) => themeRowsCss({ themeRows: { 'Light 1': { [rowAt(g, 'Title Color')]: red } } }));
+const newsletterRowsOk = otherTitles.every((css) => !/\.newsletter-form-header-title/.test(css))
   && /\.page-section\[data-section-theme="light"\] \.newsletter-form-header-title[^{]*\{ color: rgba\(10, 20, 30, 1\); \}/.test(nlTitle)
   && /\.page-section\[data-section-theme="light"\] \.newsletter-form-button[^{]*\{ background: rgba\(255, 0, 0, 1\); \}/.test(nlButton)
   && /\.page-section\[data-section-theme="light"\] \.newsletter-block\.sqs-background-enabled \.newsletter-form-button[^{]*\{ background: rgba\(255, 0, 0, 1\); \}/.test(nlOnBg)
   && !/\.page-section\[data-section-theme="light"\] \.newsletter-form-button/.test(nlOnBg)
   && !/newsletter/.test(themeRowsCss({ themeRows: { 'Light 1': {} } }) + themeRowsCss({}));
-console.log(`Edit Color Theme's Newsletter Block rows colour the Newsletter: ${newsletterRowsOk ? 'yes' : `NO ${JSON.stringify([nlTitle, nlButton, nlOnBg])}`}`);
+console.log(`Edit Color Theme's Newsletter Block rows colour the Newsletter: ${newsletterRowsOk ? 'yes' : `NO ${JSON.stringify([nlTitle, nlButton, nlOnBg, ...otherTitles])}`}`);
 if (!newsletterRowsOk) process.exitCode = 1;
+
+// Site Styles' Forms reach the Newsletter: its fields take the form fields' rule (shape, fill), its focus ring, and Sign Up the form button's
+// colour rows; with Forms untouched nothing is written, so the Newsletter keeps its own look.
+const nlForms = { forms: { shape: 'Rounded Rectangle', fill: true, colors: { 'Light 1': { 'Button Background': 'accent' } } } };
+const nlFormCss = formCss(nlForms), nlSiteCss = siteStylesCss(nlForms);
+const nlFieldRule = nlFormCss.split('\n').find((l) => l.split(' { ')[0].split(', ').includes('.newsletter-form .field-element') && l.includes('border-radius: 6.4px;')) || '';
+const nlFormsOk = nlFieldRule.includes('background: hsla(var(--ff-bg), calc(1 * var(--ff-bg-a, 1)));')
+  && nlFormCss.includes('.newsletter-form .field-element:focus { border-color: var(--form-ring);')
+  && /\.fe-form, \.newsletter-form \{ --ff-bg/.test(nlFormCss)
+  && formCss({}) === ''
+  && /\.page-section\[data-section-theme="light"\] \.fe-form \.form-submit[^{]*\.page-section\[data-section-theme="light"\] \.newsletter-form-button \{ background-color: hsla\(var\(--accent-hsl\), 1\); \}/.test(nlSiteCss);
+console.log(`Site Styles' Forms reach the Newsletter's fields, focus and Sign Up: ${nlFormsOk ? 'yes' : `NO ${JSON.stringify([nlFieldRule, nlFormCss.slice(0, 600)])}`}`);
+if (!nlFormsOk) process.exitCode = 1;
+
+// Light 1's Text group rows reach a Text block with Background on: Background Color is the theme's --text-bg, each
+// "on Background" row colours that kind of text inside it and its links; an unchanged theme writes none of these.
+const cream = { rgb: [250, 240, 230], a: 1 }, txRow = (group, name) => themeRowsCss({ themeRows: { 'Light 1': { [rowAt(group, name)]: cream } } });
+const txBg = txRow('Text', 'Background Color'), txH2 = txRow('Text', 'Heading 2 on Background'), txLink = txRow('Links', 'Text Links on Background');
+const textBgRowsOk = /\.page-section\[data-section-theme="light"\][^{]*\{[^}]*--text-bg: rgba\(250, 240, 230, 1\)/.test(txBg)
+  && /\.page-section\[data-section-theme="light"\] \.sqs-block-html\.sqs-background-enabled h2 \{ color: rgba\(250, 240, 230, 1\); \}/.test(txH2)
+  && /\.page-section\[data-section-theme="light"\] \.sqs-block-html\.sqs-background-enabled a \{ color: rgba\(250, 240, 230, 1\); \}/.test(txLink)
+  && !/--text-bg|--text-stroke|sqs-background-enabled|sqsrte-text-highlight/.test(themeRowsCss({ themeRows: { 'Light 1': {} } }) + themeRowsCss({}));
+console.log(`Edit Color Theme's Text background rows reach a Text block with Background on: ${textBgRowsOk ? 'yes' : `NO ${JSON.stringify([txBg, txH2, txLink])}`}`);
+if (!textBgRowsOk) process.exitCode = 1;
+
+// Text Highlight draws in every theme: each of the ten has a rule for its sections' highlighted words, coloured by its
+// Text Highlight row from the table (Light 1's is safeDarkAccent at 1); a changed row recolours it; the site styles carry it.
+const hlRule = (css, key) => [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].find(([, sel]) => sel.split(',').map((x) => x.trim()).includes(`.page-section[data-section-theme="${key}"] .sqsrte-text-highlight`))?.[2] || '';
+const hlKeys = ['white', 'white-bold', 'light', 'light-bold', 'bright-inverse', 'bright', 'dark', 'dark-bold', 'black', 'black-bold'];
+const hlDefault = textHighlightCss({}), hlYellow = textHighlightCss({ themeRows: { 'Light 1': { [rowAt('Text', 'Text Highlight')]: { rgb: [255, 255, 0], a: 1 } } } });
+const highlightOk = hlKeys.every((k) => /background-image:[^;]*hsla\(var\(--\w+-hsl\), [\d.]+\)/.test(hlRule(hlDefault, k)) && /box-decoration-break: clone/.test(hlRule(hlDefault, k)))
+  && hlRule(hlDefault, 'light').includes('hsla(var(--safeDarkAccent-hsl), 1)')
+  && hlRule(hlYellow, 'light').includes('rgba(255, 255, 0, 1)') && !hlRule(hlYellow, 'dark').includes('rgba(255, 255, 0')
+  && /\.sqs-block-html\.sqs-background-enabled \.sqsrte-text-highlight/.test(hlDefault) && siteStylesCss({}).includes(hlDefault);
+console.log(`Text Highlight draws in each theme's Text Highlight colour: ${highlightOk ? 'yes' : `NO ${JSON.stringify([hlRule(hlDefault, 'light'), hlRule(hlYellow, 'light')])}`}`);
+if (!highlightOk) process.exitCode = 1;
+
+// Dark 1's Line, Menu, Quote, Scrolling and Shape rows (each found inside its group) colour those blocks' parts in its sections.
+const dkRed = { rgb: [200, 0, 0], a: 1 }, dkRow = (group, name) => themeRowsCss({ themeRows: { 'Dark 1': { [rowAt(group, name)]: dkRed } } });
+const dk = '\\.page-section\\[data-section-theme="dark"\\] ', dkC = 'rgba\\(200, 0, 0, 1\\)';
+const dkLine = dkRow('Line Block', 'Line Color'), dkPrice = dkRow('Menu Block', 'Menu Item Price'), dkSource = dkRow('Quote Block', 'Source');
+const dkScroll = dkRow('Scrolling', 'Heading Color'), dkShape = dkRow('Shape Block', 'Background Color');
+const blockRowsOk = new RegExp(`${dk}\\.sqs-block-horizontalrule hr \\{ background: ${dkC}; \\}`).test(dkLine)
+  && new RegExp(`${dk}\\.menu-item-price-bottom \\{ color: ${dkC}; \\}`).test(dkPrice)
+  && new RegExp(`${dk}\\.sqs-quote-block-contents \\.source \\{ color: ${dkC}; \\}`).test(dkSource)
+  && new RegExp(`${dk}\\.marquee:not\\(\\.is-paragraph\\) \\.marquee-svg-text \\{ fill: ${dkC}; \\}`).test(dkScroll)
+  && new RegExp(`--shape-theme-fill: ${dkC}`).test(dkShape)
+  && !/horizontalrule|menu-item|quote-block|marquee|--shape-theme|--social/.test(themeRowsCss({ themeRows: { 'Dark 1': {} } }));
+console.log(`Edit Color Theme's Line, Menu, Quote, Scrolling and Shape rows colour those blocks: ${blockRowsOk ? 'yes' : `NO ${JSON.stringify([dkLine, dkPrice, dkSource, dkScroll, dkShape])}`}`);
+if (!blockRowsOk) process.exitCode = 1;
+
+// A block with Background or Stroke on and no colour of its own takes its type's Background Color and Stroke Color rows
+// (each found inside its group) for the section's theme; an unchanged theme sets neither, so it stays white and black.
+const accCss = renderSection({ ...base, blocks: [{ id: 'acc', layout, type: 'accordion', items: [], design: { background: true } }] }, { sections: [] });
+const surf = { rgb: [1, 2, 3], a: 1 }, surfRow = (group, name) => themeRowsCss({ themeRows: { 'Dark 1': { [rowAt(group, name)]: surf } } });
+const accBg = surfRow('Accordion Block', 'Background Color'), stackStroke = surfRow('Stack', 'Stroke Color');
+const surfaceRowsOk = accCss.includes('background-color: var(--block-bg, rgb(255, 255, 255))')
+  && /\.page-section\[data-section-theme="dark"\] \.sqs-block-accordion \{ --block-bg: rgba\(1, 2, 3, 1\); \}/.test(accBg)
+  && /\.page-section\[data-section-theme="dark"\] \.stack-block \{ --block-stroke: rgba\(1, 2, 3, 1\); \}/.test(stackStroke)
+  && !/--block-bg|--block-stroke/.test(themeRowsCss({ themeRows: { 'Dark 1': {} } }) + themeRowsCss({}) + surfRow('Text', 'Background Color'));
+console.log(`Edit Color Theme's block Background and Stroke rows colour blocks with Background or Stroke on: ${surfaceRowsOk ? 'yes' : `NO ${JSON.stringify([accCss.match(/background-color:[^;]*/)?.[0], accBg, stackStroke])}`}`);
+if (!surfaceRowsOk) process.exitCode = 1;
 
 // A form's First Input Highlight rests under reduced motion: wave, double and glow draw a still ring, their animations off.
 const siteCss = readFileSync(new URL('../app/src/site.css', import.meta.url), 'utf8');
@@ -259,13 +418,60 @@ const { PAGE: aboutPage } = await import('../app/src/pages/about.js');
 const siteOut = siteFiles([demoModel(), { header: demoModel().header, ...aboutPage }], siteCss);
 const zip = zipFiles([{ name: 'a.txt', text: 'hi' }, { name: 'b.txt', text: '' }]), zv = new DataView(zip.buffer);
 const zipEnd = zip.length - 22;
-const siteZipOk = JSON.stringify(siteOut.map((f) => f.name)) === JSON.stringify(['how-fluid-engine-works.html', 'about.html'])
-  && siteOut.every((f) => f.text.startsWith('<!doctype html>'))
+const siteZipOk = JSON.stringify(siteOut.map((f) => f.name)) === JSON.stringify(['how-fluid-engine-works.html', 'about.html', 'site.css', 'site.js'])
+  && siteOut.filter((f) => f.name.endsWith('.html')).every((f) => f.text.startsWith('<!doctype html>'))
   && [0x50, 0x4b, 0x03, 0x04].every((b, i) => zip[i] === b)
   && zv.getUint32(zipEnd, true) === 0x06054b50 && zv.getUint16(zipEnd + 8, true) === 2 && zv.getUint16(zipEnd + 10, true) === 2
   && zv.getUint32(14, true) === 0xd8932aac && crc32(new TextEncoder().encode('hi')) === 0xd8932aac;
 console.log(`Export Site zips every page as .html: ${siteZipOk ? 'yes' : `NO ${JSON.stringify(siteOut.map((f) => f.name))}`}`);
 if (!siteZipOk) process.exitCode = 1;
+
+// Each exported page marks its own header link aria-current (page.html does it by slug); the header theme follows the
+// first section shown, not a hidden one, as on page.html.
+const { PAGE: contactPage } = await import('../app/src/pages/contact.js');
+const ownOut = siteFiles([{ header: demoModel().header, ...aboutPage }, { header: demoModel().header, ...contactPage }], siteCss, ['about', 'contact']);
+const currentHrefs = ownOut.map((f) => [...f.text.matchAll(/<a class="header-nav-item" href="([^"]*)" aria-current="page"/g)].map((m) => m[1]).join(' '));
+const hiddenFirst = { sections: [{ theme: 'theme-dark', hidden: true, blocks: [] }, { theme: 'theme-light', blocks: [] }] };
+const ownLinkOk = JSON.stringify(currentHrefs) === JSON.stringify(['/about', '/contact']) && headerTheme(visibleSections(hiddenFirst)) === 'light';
+console.log(`Export Site marks each page's own header link and the header follows the first shown section: ${ownLinkOk ? 'yes' : `NO ${JSON.stringify(currentHrefs)} ${headerTheme(visibleSections(hiddenFirst))}`}`);
+if (!ownLinkOk) process.exitCode = 1;
+
+// Export HTML with pictures (.zip): an Image's data: picture becomes images/<Alternate Filename> beside the page, which
+// points at it; Export HTML of the About page opened as about marks its own header link.
+const picFiles = exportFiles({ sections: [{ ...base, blocks: [{ id: 'xp1', layout, type: 'image', src: 'data:image/webp;base64,AAAA', filename: 'team photo' }] }] }, '');
+const aboutOwn = exportHtml({ header: demoModel().header, ...aboutPage }, '', 'about');
+const picZipOk = JSON.stringify(picFiles.map((f) => f.name)) === JSON.stringify(['page.html', 'images/team-photo.webp'])
+  && /<img src="images\/team-photo\.webp"/.test(picFiles[0].text) && !picFiles[0].text.includes('data:image/webp')
+  && picFiles[1].text instanceof Uint8Array && picFiles[1].text.length === 3 && picFiles[1].text.every((b) => b === 0)
+  && /<a class="header-nav-item" href="\/about" aria-current="page"/.test(aboutOwn);
+console.log(`Export HTML with pictures puts each picture in images/ by its Alternate Filename and marks the page's own link: ${picZipOk ? 'yes' : `NO ${JSON.stringify(picFiles.map((f) => f.name))}`}`);
+if (!picZipOk) process.exitCode = 1;
+
+// Page Not Found: an address naming no page draws one section whose Text holds the heading and a link to each site page,
+// titled Page Not Found with robots noindex; Export Site adds it as 404.html.
+const missing = missingModel('pricing'), missingText = missing.sections?.[0]?.blocks?.[0]?.html || '';
+const missingLinks = [...missingText.matchAll(/<a href="[^"]+">([^<]*)<\/a>/g)].map((m) => m[1]);
+const missingOut = exportHtml(missingModel('pricing'), '');
+const allPages = await Promise.all(sitePages().map(async ({ name }) => (name ? { header: demoModel().header, ...(await import(`../app/src/pages/${name}.js`)).PAGE } : demoModel())));
+const missingFiles = siteFiles([...allPages, missingModel('', { files: true })], siteCss).map((f) => f.name).filter((n) => n.endsWith('.html'));
+const missingOk = missing.sections.length === 1 && missing.sections[0].blocks[0].type === 'text' && missingText.includes('Page Not Found')
+  && sitePages().length === 5 && JSON.stringify(missingLinks) === JSON.stringify(sitePages().map((p) => p.title))
+  && missingOut.includes('<title>Page Not Found</title>') && missingOut.includes('content="noindex"')
+  && !exportHtml(demoModel(), '').includes('noindex')
+  && missingFiles.length === 6 && missingFiles.includes('404.html');
+console.log(`A page address naming no page shows Page Not Found with the site's pages, and Export Site adds 404.html: ${missingOk ? 'yes' : `NO ${JSON.stringify({ missingLinks, missingFiles })}`}`);
+if (!missingOk) process.exitCode = 1;
+
+// Export Site writes the site CSS and the page scripts once, as site.css and site.js, which every page links; each page
+// keeps only its own parts, so the pages are under a third of their size. Export HTML of one page still holds it all.
+const sharedOut = siteFiles(allPages, siteCss), sharedHtml = sharedOut.filter((f) => f.name.endsWith('.html'));
+const sharedJs = sharedOut.find((f) => f.name === 'site.js')?.text || '';
+const htmlBefore = allPages.reduce((n, m) => n + exportHtml(m, siteCss).length, 0), htmlAfter = sharedHtml.reduce((n, f) => n + f.text.length, 0);
+const sharedOk = sharedOut.some((f) => f.name === 'site.css' && f.text === siteCss) && sharedJs.length > 1000 && sharedHtml.length === 5
+  && sharedHtml.every((f) => !f.text.includes(siteCss) && !f.text.includes(sharedJs) && f.text.includes('<link rel="stylesheet" href="site.css">') && f.text.includes('<script src="site.js"></script>'))
+  && htmlAfter * 3 < htmlBefore && exportHtml(allPages[0], siteCss).includes(siteCss);
+console.log(`Export Site links one shared site.css and site.js from every page: ${sharedOk ? 'yes' : `NO ${JSON.stringify({ names: sharedOut.map((f) => f.name), htmlBefore, htmlAfter })}`}`);
+if (!sharedOk) process.exitCode = 1;
 
 // Site Styles' Miscellaneous reaches a Menu's prices, a Product's price and an Archive's dates; with nothing set it writes none.
 const miscOut = siteStylesCss({ type: { misc: { family: 'Lora', weight: 700, tt: 'Uppercase', size: 1.5 } } });
@@ -277,6 +483,36 @@ const miscOk = ['.menu-item-price-bottom', '.product-price', '.archive-item-date
 console.log(`Miscellaneous font reaches prices and dates: ${miscOk ? 'yes' : 'NO'}`);
 if (!miscOk) process.exitCode = 1;
 
+// Assign Styles' block rows reach those blocks' parts: a row's Style gives its font, its Size the size; Site Title alone writes no block rule.
+const assignRowAt = (g, n) => { let i = 0; for (const [head, rows] of ASSIGN_GROUPS) { if (head === g) return i + rows.findIndex(([r]) => r === n); i += rows.length; } return -1; };
+const asRule = (css, sel) => [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(([, s]) => s.trim() === sel).map(([, , b]) => b).join(' ');
+const asQuote = asRule(assignCss({ type: { h: { family: 'Lora' } }, fontAssign: { [assignRowAt('Quote Block', 'Text')]: { style: 'Heading', size: 'Heading 3' } } }), '.sqs-quote-block-contents blockquote');
+const asPrice = asRule(assignCss({ fontAssign: { [assignRowAt('Menu Block', 'Menu Item Price Font')]: { style: 'Miscellaneous', size: 'Miscellaneous' } } }), '.menu-item-price-bottom');
+const asTitle = assignCss({ fontAssign: { 0: { size: 'Custom', rem: 3 } } });
+const assignOk = /font-family:\s*"Lora"/.test(asQuote) && /font-size:[^;]*var\(--heading-3-size-value\)/.test(asQuote)
+  && /font-size:[^;]*var\(--meta-size-value/.test(asPrice)
+  && /header-title/.test(asTitle) && !/menu-|newsletter-|quote|product-/.test(asTitle);
+console.log(`Assign Styles block rows reach Menu, Newsletter, Quote and Product parts: ${assignOk ? 'yes' : 'NO'}`);
+if (!assignOk) process.exitCode = 1;
+
+// Assign Styles' Site Navigation row styles the header's links and actions; Mobile Site Title sizes the collapsed header's title; with nothing set, neither is written.
+const asNav = asRule(assignCss({ type: { h: { family: 'Lora' } }, fontAssign: { 2: { style: 'Heading', size: 'Heading 4' } } }), '.header-nav-item, .header-action');
+const asMobile = asRule(assignCss({ fontAssign: { 1: { size: 'Heading 2' } } }), '.site-header.is-collapsed .header-title');
+const asNone = assignCss({});
+const headerAssignOk = /font-family:\s*"Lora"/.test(asNav) && /font-size:[^;]*var\(--heading-4-size-value\)/.test(asNav)
+  && /--site-title-font-size-value:\s*var\(--heading-2-size-value\)/.test(asMobile)
+  && !/header-nav-item|is-collapsed/.test(asNone);
+console.log(`Assign Styles Site Navigation and Mobile Site Title reach the header: ${headerAssignOk ? 'yes' : 'NO'}`);
+if (!headerAssignOk) process.exitCode = 1;
+
+// An edited palette redraws all five Text Color palette names from their role's var; with nothing set it writes none.
+const palOut = siteStylesCss({ colors: { white: '0,0%,98%', black: '0,0%,5%', accent: '200,50%,50%', lightAccent: '60,80%,80%', darkAccent: '300,60%,30%' } });
+const palNames = ['white', 'lightAccent', 'accent', 'darkAccent', 'black'];
+const palOk = palNames.every((k) => new RegExp(`\\.sqsrte-text-color--${k}\\s*\\{\\s*color:\\s*hsla?\\(var\\(--${k}-hsl\\)`).test(palOut))
+  && !/sqsrte-text-color--/.test(siteStylesCss({}));
+console.log(`Palette text colours follow an edited palette: ${palOk ? 'yes' : 'NO'}`);
+if (!palOk) process.exitCode = 1;
+
 // Hide on Published Page: of three sections the second, hidden, is left out of the export and of visibleSections;
 // with no flag all three stay.
 const hideModel = (flag) => ({ header: { title: 'x' }, title: 'x', sections: ['hide-a', 'hide-b', 'hide-c'].map((id, i) => ({ ...base, id, ...(i === 1 && flag ? { hidden: true } : {}), blocks: [{ id: `${id}-t`, layout, type: 'text', html: '<p>Hi</p>' }] })) });
@@ -286,6 +522,16 @@ const hideOk = sectionCount(hidePage) === 2 && !hidePage.includes('hide-b') && v
   && sectionCount(shownPage) === 3 && shownPage.includes('hide-b') && visibleSections(hideModel(false)).sections.length === 3;
 console.log(`A hidden section stays out of the export: ${hideOk ? 'yes' : `NO ${sectionCount(hidePage)} ${sectionCount(shownPage)}`}`);
 if (!hideOk) process.exitCode = 1;
+
+// A hidden site footer section stays out of the export too; with every footer section hidden there is no footer, and a
+// model with nothing hidden comes back as the same object.
+const footText = (id, text) => ({ ...base, id, blocks: [{ id: `${id}-t`, layout, type: 'text', html: `<p>${text}</p>` }] });
+const hiddenFootModel = (bothHidden) => ({ ...hideModel(false), footer: [{ ...footText('f1', 'Footer gone'), hidden: true }, { ...footText('f2', 'Footer kept'), ...(bothHidden ? { hidden: true } : {}) }] });
+const footPage = exportHtml(hiddenFootModel(false), ''), noFootPage = exportHtml(hiddenFootModel(true), ''), plainModel = hideModel(false);
+const footHideOk = footPage.includes('Footer kept') && !footPage.includes('Footer gone') && footPage.includes('id="footer-sections"')
+  && !noFootPage.includes('id="footer-sections"') && visibleSections(plainModel) === plainModel;
+console.log(`A hidden footer section stays out of the export: ${footHideOk ? 'yes' : 'NO'}`);
+if (!footHideOk) process.exitCode = 1;
 
 // A Video or Embed block's Description draws as a caption after its player, named by the player's aria-describedby;
 // none without one, and markup in it stays text.
@@ -302,6 +548,141 @@ const capOk = capRight(capVideo, 'Our studio, 2024') && capRight(capEmbed, 'Map 
   && capOf({ type: 'video', video: { src: 'clip.mp4' }, description: '<b>x</b>' }).includes('>&lt;b&gt;x&lt;/b&gt;</p>');
 console.log(`A Video or Embed Description draws as its caption: ${capOk ? 'yes' : 'NO'}`);
 if (!capOk) process.exitCode = 1;
+
+// Times in a published Video's Description (video-chapters.js): m:ss at a line's start names a chapter, a time alone in
+// brackets has no name, and the caption draws each as a button; an Embed's Description keeps its times as text.
+const chText = '0:00 Intro\n1:30 Chorus\nsee (2:05)', ch = chapterTimes(chText);
+const chCap = capOf({ type: 'video', video: { src: 'clip.mp4' }, description: chText });
+const chOk = JSON.stringify(ch.map((c) => c.t)) === '[0,90,125]' && JSON.stringify(ch.map((c) => c.name)) === '["Intro","Chorus",""]'
+  && (chCap.match(/<button type="button" class="fe-chapter"/g) || []).length === 3 && chCap.includes('data-t="90" data-name="Chorus"')
+  && !capOf({ type: 'embed', html: '<p>x</p>', description: chText }).includes('fe-chapter')
+  && hashTime('90') === 90 && hashTime('1m30s') === 90 && hashTime('x') === null;
+console.log(`A Video Description's times draw as buttons that jump there: ${chOk ? 'yes' : 'NO'}`);
+if (!chOk) process.exitCode = 1;
+
+// An Embed block's share link from Spotify, Loom or a YouTube playlist becomes that service's own player,
+// by its address alone; any other link stays no player.
+const spotify = 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC';
+const spotifyPlayer = embedPlayer(spotify), spotifySrc = 'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC';
+const spotifyPage = renderPage({ sections: [{ ...base, blocks: [{ id: 'sp', layout, type: 'embed', embedUrl: spotify }] }] });
+const playersOk = spotifyPlayer?.src === spotifySrc && spotifyPlayer.height === 152
+  && embedPlayer('https://www.loom.com/share/abc123')?.src === 'https://www.loom.com/embed/abc123'
+  && embedPlayer('https://www.youtube.com/playlist?list=PL1')?.src === 'https://www.youtube-nocookie.com/embed/videoseries?list=PL1'
+  && embedPlayer('https://example.com/x') === null
+  && spotifyPage.includes(`<iframe src="${spotifySrc}"`) && !spotifyPage.includes('sqs-blockStatus');
+console.log(`An Embed link from Spotify, Loom or a YouTube playlist plays in its own player: ${playersOk ? 'yes' : `NO ${JSON.stringify(spotifyPlayer)}`}`);
+if (!playersOk) process.exitCode = 1;
+
+// A SoundCloud block with a soundcloud.com address draws SoundCloud's own player, 166 high for a track and 450 for a
+// playlist; any other address keeps the block's status and no player.
+const scOf = (scUrl) => renderPage({ sections: [{ ...base, blocks: [{ id: 'sc', layout, type: 'shape', fill: '#d9d4ca', radius: '0', label: 'SoundCloud', standin: 'soundcloud', scUrl }] }] });
+const scTrack = scOf('https://soundcloud.com/artist/track-name'), scOther = scOf('https://example.com/x');
+const scOk = /<iframe class="fe-soundcloud" src="https:\/\/w\.soundcloud\.com\/player\/\?url=https%3A%2F%2Fsoundcloud\.com%2Fartist%2Ftrack-name[^"]*"[^>]* height="166"/.test(scTrack) && !scTrack.includes('fe-status')
+  && scOther.includes('fe-status') && !scOther.includes('<iframe') && soundcloudPlayer('https://soundcloud.com/artist/sets/list')?.height === 450;
+console.log(`A SoundCloud block with a SoundCloud address plays it in SoundCloud's player: ${scOk ? 'yes' : 'NO'}`);
+if (!scOk) process.exitCode = 1;
+
+// A Page Link (Content Link) block set to About draws a card linking to /about, as the header's About does, with the
+// page's title and its first words; a page the site lacks draws Page not found, and one with no page stays the stand-in.
+const linkOf = (block) => renderSection({ ...base, blocks: [{ id: 'pl', layout, type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Page Link', ...block }] }, { sections: [] });
+const linkCard = linkOf({ linkPage: 'about' }).match(/<a class="page-link-card[^"]*" href="([^"]*)">([\s\S]*?)<\/a>/);
+const linkOk = !!linkCard && linkCard[1] === '/about' && /<span class="page-link-title">About<\/span>/.test(linkCard[2]) && /page-link-desc">[^<]+</.test(linkCard[2])
+  && linkOf({ linkPage: 'gone' }).includes('Page not found') && !linkOf({}).includes('page-link-card');
+console.log(`A Page Link set to About draws a card linking to it: ${linkOk ? 'yes' : `NO ${linkCard?.[0] ?? 'no card'}`}`);
+if (!linkOk) process.exitCode = 1;
+
+// A form's Send and Open Form buttons and the Newsletter's Sign Up take their Button Style's Site Styles rows, as a
+// Button block of that type does; with Buttons untouched there is no rule.
+const tierRule = (css, sel) => css.split('\n').find((l) => l.includes('border-radius') && l.split(' { ')[0].split(', ').includes(sel)) || '';
+const pillCss = tierCss({ buttons: { secondary: { shape: 'Pill' } } }), primCss = tierCss({ buttons: { primary: { shape: 'Square' } } });
+const pillRule = tierRule(pillCss, '.page-section .fe-form .form-submit.sqs-button-element--secondary');
+const tierOk = pillRule.includes('border-radius: 300px;') && tierRule(pillCss, '.page-section .lightbox-handle.sqs-button-element--secondary') === pillRule
+  && tierRule(pillCss, '.page-section .sqs-button-element--secondary.sqs-block-button-element') === pillRule && !pillCss.includes('newsletter-form-button')
+  && tierRule(primCss, '.page-section .newsletter-form-button').includes('border-radius: 0px;') && tierCss({}) === '';
+console.log(`A form's buttons and the Newsletter's Sign Up take their button type's look: ${tierOk ? 'yes' : `NO ${pillRule || 'no rule'}`}`);
+if (!tierOk) process.exitCode = 1;
+
+// The published page tells search engines the site's name and, from a named Map block, the business's name and address
+// (page-schema.js): one ld+json script whose text cannot close it; a page with no Map has no LocalBusiness.
+const schemaMap = { id: 'sm', layout, type: 'map', mapName: 'Cafe <b>', mapAddress: '1 Main St', mapCity: 'Oslo, 0150', mapCountry: 'Norway' };
+const schemaRaw = pageSchemaHtml({ header: { title: 'Studio' }, title: 'Studio', sections: [{ ...base, blocks: [schemaMap] }] });
+const schemaGraph = (html) => JSON.parse(/^<script type="application\/ld\+json">([\s\S]*)<\/script>$/.exec(html)?.[1] || '{}')['@graph'] || [];
+const schemaBiz = schemaGraph(schemaRaw).find((n) => n['@type'] === 'LocalBusiness');
+const schemaOk = schemaGraph(schemaRaw).some((n) => n['@type'] === 'WebSite' && n.name === 'Studio')
+  && schemaBiz?.name === 'Cafe <b>' && schemaBiz.address?.addressLocality === 'Oslo' && schemaBiz.address?.postalCode === '0150'
+  && schemaBiz.address?.streetAddress === '1 Main St' && schemaBiz.address?.addressCountry === 'Norway'
+  && schemaRaw.includes('\\u003cb>') && !schemaRaw.includes('<b>')
+  && !schemaGraph(pageSchemaHtml({ header: { title: 'Studio' }, title: 'Studio', sections: [] })).some((n) => n['@type'] === 'LocalBusiness')
+  && exportHtml({ header: { title: 'Studio' }, title: 'Studio', sections: [{ ...base, blocks: [schemaMap] }] }, '').includes('"@type":"LocalBusiness"');
+console.log(`The published page names the site and a Map's business for search engines: ${schemaOk ? 'yes' : `NO ${schemaRaw}`}`);
+if (!schemaOk) process.exitCode = 1;
+
+// The published page can go on a phone's Home Screen (page-icon.js): a data: manifest named after the site title, opening
+// standalone with the tab icon at 192 and 512, the first section's background as the browser bar's colour, and iOS's title.
+const homeHtml = pageIconHtml({ header: { title: 'Nord Studio' }, title: 'Home', sections: [{ ...base, blocks: [] }] });
+const homeHref = /<link rel="manifest" href="data:application\/manifest\+json,([^"]*)">/.exec(homeHtml)?.[1];
+let homeManifest = {};
+try { homeManifest = JSON.parse(decodeURIComponent(homeHref || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"')); } catch { /* not JSON */ }
+const homeOk = homeManifest.name === 'Nord Studio' && homeManifest.short_name === 'Nord Studio' && homeManifest.display === 'standalone'
+  && JSON.stringify((homeManifest.icons || []).map((i) => [i.sizes, i.type, /^data:image\/svg\+xml,/.test(i.src)])) === JSON.stringify([['192x192', 'image/svg+xml', true], ['512x512', 'image/svg+xml', true]])
+  && /<meta name="theme-color" content="hsla?\([^"]+\)">/.test(homeHtml)
+  && homeHtml.includes('<meta name="apple-mobile-web-app-title" content="Nord Studio">')
+  && pageIconHtml({ title: 'Home', sections: [] }).includes('<meta name="apple-mobile-web-app-title" content="Home">');
+console.log(`The published page can be added to a Home Screen with the site's name, icon and colour: ${homeOk ? 'yes' : `NO ${homeHtml}`}`);
+if (!homeOk) process.exitCode = 1;
+
+// A pasted iframe with width and height keeps that shape as site.css narrows it to its block (embed-fit.js): in an Embed
+// and a Code block's HTML; one without both numbers, and a Code block's source text, stay as typed.
+const fitFrame = '<iframe src="https://example.com/x" width="560" height="315"></iframe>';
+const fitPage = renderPage({ sections: [{ ...base, blocks: [{ id: 'fe1', layout, type: 'embed', html: fitFrame }] }] });
+const fitOf = (block) => renderSection({ ...base, blocks: [{ id: 'fx', layout, ...block }] }, { sections: [] });
+const fitOk = /<iframe src="https:\/\/example\.com\/x" width="560" height="315" style="aspect-ratio: 560 \/ 315;[^"]*">/.test(fitPage)
+  && fitOf({ type: 'code', html: fitFrame }).includes('aspect-ratio: 560 / 315')
+  && !fitOf({ type: 'embed', html: '<iframe src="x" width="100%" height="315"></iframe>' }).includes('aspect-ratio')
+  && !fitOf({ type: 'code', html: fitFrame, showSource: true }).includes('aspect-ratio');
+console.log(`A pasted iframe keeps its width and height as its shape: ${fitOk ? 'yes' : `NO ${fitPage.match(/<iframe[^>]*>/)?.[0] ?? 'no iframe'}`}`);
+if (!fitOk) process.exitCode = 1;
+
+// Export Markdown (export-markdown.js): a Text's heading, bold, link and list, then an Image a row lower; a hidden section stays out.
+const mdLower = { ...layout, desktop: { ...layout.desktop, area: [layout.desktop.area[2] + 1, layout.desktop.area[1], layout.desktop.area[2] + 3, layout.desktop.area[3]] } };
+const mdText = pageMarkdown({ title: 'Notes', sections: [
+  { ...base, id: 'md1', blocks: [
+    { id: 'mi', layout: mdLower, type: 'image', alt: 'Dog', src: 'https://e/d.jpg' },
+    { id: 'mt', layout, type: 'text', html: '<h2>Hi</h2><p>A <strong>b</strong> <a href="/x">c</a></p><ul><li>d</li></ul>' }] },
+  { ...base, id: 'md2', hidden: true, blocks: [{ id: 'mg', layout, type: 'text', html: '<p>gone</p>' }] }] });
+const mdOk = mdText === '## Hi\n\nA **b** [c](/x)\n\n- d\n\n![Dog](https://e/d.jpg)\n' && !mdText.includes('gone');
+console.log(`Export Markdown writes the page's words, links, lists and pictures and leaves hidden sections out: ${mdOk ? 'yes' : `NO ${JSON.stringify(mdText)}`}`);
+if (!mdOk) process.exitCode = 1;
+
+// Cookie Banner (cookie-banner.js): with it on, the file holds the banner with Accept and Decline and a YouTube Embed's frame
+// waits with data-src and no src; with it off the frame has its src.
+const cbModel = (on) => ({ title: 'Cookies', cookieBanner: { on }, sections: [{ ...base, blocks: [{ id: 'cb1', layout, type: 'embed', embedUrl: 'https://www.youtube.com/watch?v=abc' }] }] });
+const cbOn = exportHtml(cbModel(true), ''), cbOff = exportHtml(cbModel(false), '');
+const cbFrame = (h) => h.match(/<iframe\b[^>]*>/)?.[0] || '';
+const cbOk = /<div class="fe-cookie-banner[^"]*" role="region"/.test(cbOn) && /data-cookie="accept">Accept</.test(cbOn) && /data-cookie="decline">Decline</.test(cbOn)
+  && /data-src="[^"]*youtube/.test(cbFrame(cbOn)) && !/\ssrc=/.test(cbFrame(cbOn))
+  && !cbOff.includes('fe-cookie-banner') && /\ssrc="[^"]*youtube/.test(cbFrame(cbOff)) && !cbFrame(cbOff).includes('data-src');
+console.log(`A Cookie Banner holds an Embed's YouTube player until Accept: ${cbOk ? 'yes' : `NO ${cbFrame(cbOn)} | ${cbFrame(cbOff)}`}`);
+if (!cbOk) process.exitCode = 1;
+
+// A Map card's Save contact (contact-card.js): a vCard 3.0 with CRLF lines, the name escaped, the address in its slots.
+const vc = vcard({ name: 'Kafé; Ørken', street: '1 Main St', city: 'Oslo', postcode: '0150', country: 'Norway', phone: '+47 1234', email: 'a@b.co', url: 'https://ex.com/' });
+const vcOk = vc.startsWith('BEGIN:VCARD\r\nVERSION:3.0') && vc.includes('FN:Kafé\; Ørken') && vc.includes('ORG:Kafé\; Ørken') && vc.includes('ADR:;;1 Main St;Oslo;;0150;Norway')
+  && vc.includes('TEL:+47 1234') && vc.includes('EMAIL:a@b.co') && vc.includes('URL:https://ex.com/') && vc.endsWith('END:VCARD\r\n')
+  && vcard({ name: 'A, B\nC' }).includes('FN:A\\, B\\nC');
+console.log(`Save contact writes a vCard 3.0 with the place's name, address, phone and email: ${vcOk ? 'yes' : `NO ${JSON.stringify(vc)}`}`);
+if (!vcOk) process.exitCode = 1;
+
+// Announcement Bar (announcement-bar.js): with it on, one bar before the header, its message the link and a Close
+// button; with it off none; a <script> in the message is left out.
+const abModel = (on, message = 'Sale ends <b>Friday</b>') => ({ title: 'Sale', header: { title: 'Site', nav: [] }, announcement: { on, message, href: '/shop' }, sections: [{ ...base, blocks: [] }] });
+const abOn = exportHtml(abModel(true), ''), abOff = exportHtml(abModel(false), ''), abBad = exportHtml(abModel(true, 'Hi<script>alert(1)</script>'), '');
+const abBar = (h) => h.match(/<div class="fe-announcement"[\s\S]*?<\/button><\/div>/)?.[0] || '';
+const abOk = (abOn.match(/class="fe-announcement"/g) || []).length === 1 && abOn.indexOf('class="fe-announcement"') < abOn.indexOf('<header')
+  && /<a href="\/shop">Sale ends <b>Friday<\/b><\/a>/.test(abBar(abOn)) && /<button[^>]*aria-label="Close announcement"/.test(abBar(abOn))
+  && !abOff.includes('class="fe-announcement"') && abBar(abBad) !== '' && !/<script/i.test(abBar(abBad));
+console.log(`An Announcement Bar sits above the header with its link and a Close button: ${abOk ? 'yes' : `NO ${abBar(abOn)} | ${abBar(abBad)}`}`);
+if (!abOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

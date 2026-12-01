@@ -12,6 +12,7 @@ import { BASE } from './lib/base.mjs';
 import { replay } from './lib/text-replay.mjs';
 import { takesText } from './oracle/takes-text.mjs';
 import { smartPunct } from '../app/src/text-smartpunct.js';
+import { inlineMark } from '../app/src/text-inlinemark.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const FULL = process.argv.includes('--full');
@@ -105,6 +106,26 @@ for (const [k, v] of Object.entries(wantCustom)) {
   results.push({ name: `Custom ${k}`, ok });
   if (!ok) console.log(`Custom ${k}`.padEnd(14), `DIFF oracle ${JSON.stringify(v)}, ours ${JSON.stringify(custom[k])}`);
 }
+// Ours: the Palette swatches follow the site's palette. With the demo palette Light is the read rgb; after Edit Palette
+// sets the light accent to #40BF40 (120,50%,50%) the Light swatch shows it and a press still gives the role's class.
+const swatchRun = (repaint) => { fresh(); return evalJs(S, `(async () => { const wait = (ms) => new Promise((k) => setTimeout(k, ms));
+  if (${repaint}) {
+    const hit = async (x) => { document.querySelector(x).click(); await wait(150); };
+    await hit('#site-styles-toggle'); await hit('[data-ss-view="Colors"]'); await hit('[data-ss-view="EditPalette"]'); await hit('[data-pal-swatch="lightAccent"]');
+    const h = document.querySelector('#site-styles input[data-cformat="Hex"]'); h.value = '#40BF40'; h.dispatchEvent(new Event('change', { bubbles: true })); await wait(150);
+    await hit('#site-styles-toggle');
+  }
+  ${openWord}
+  const q = (x) => bar.querySelector(x); q('[data-fmt="color-menu"]').click(); await sleep(100);
+  const sw = q('input[aria-label="Light"]'); const out = { light: sw ? sw.previousElementSibling.style.background : null };
+  sw?.click(); await sleep(100); out.className = ce.querySelector('span')?.className || null;
+  return JSON.stringify(out); })()`); };
+for (const [what, repaint, want] of [['demo palette', false, 'rgb(255, 207, 90)'], ['light accent 120,50%,50%', true, 'rgb(64, 191, 64)']]) {
+  const got = swatchRun(repaint), seen = { light: got?.light, className: got?.className }, wantAll = { light: want, className: 'sqsrte-text-color--lightAccent' };
+  const ok = JSON.stringify(seen) === JSON.stringify(wantAll);
+  results.push({ name: `Palette swatch: ${what} (ours)`, ok });
+  if (!ok) console.log(`Palette swatch ${what} DIFF want ${JSON.stringify(wantAll)}, ours ${JSON.stringify(seen)}`);
+}
 // J14, ours: the Custom handles take the keys. Hue Right three times from red, then the map Down once; the word takes each
 // color, stays selected, and Escape closes the popover and gives the text the focus.
 fresh();
@@ -141,6 +162,46 @@ for (const [name, [act, parts]] of Object.entries(ACT)) {
     results.push({ name: `Look ${name} ${k} ${p}`, ok });
     if (!ok) console.log(`Look ${name} ${k} ${p}`, `DIFF oracle ${v}, ours ${got[k]?.[p]}`);
   }
+}
+
+// Ours: a highlighted word shows its band. The theme's Text Highlight row reaches it as a colour that is not transparent.
+fresh();
+const band = evalJs(S, `(async () => { ${openWord}
+  bar.querySelector('button[data-fmt="highlight"]').click(); await sleep(100);
+  const sp = ce.querySelector('.sqsrte-text-highlight'); return JSON.stringify(sp ? W.getComputedStyle(sp).backgroundImage : null); })()`);
+const bandOk = typeof band === 'string' && (band.match(/rgba?\([^)]*\)/g) || []).some((c) => !/,\s*0\)$/.test(c));
+results.push({ name: 'Highlight background shows (ours)', ok: bandOk });
+if (!bandOk) console.log('Highlight background', `DIFF want a colour that is not transparent, ours ${JSON.stringify(band)}`);
+
+// Ours: style preview. Pointing at Heading 1 in Text Style shows the selected line as Heading 1 after the pause (150 ms), while the
+// model keeps its <p> and no undo step is taken; leaving puts the words back as they were. A Text Color swatch does the same with its
+// colour. A press after a preview still picks.
+fresh();
+const preview = evalJs(S, `(async () => { ${openWord}
+  const q = (x) => bar.querySelector(x), html0 = ce.innerHTML, depth0 = fe.undoDepth, word = r.toString();
+  const line = () => { const n = W.getSelection().anchorNode; return (n?.nodeType === 1 ? n : n?.parentElement)?.closest('h1, h2, h3, h4, p, pre'); };
+  const size = () => W.getComputedStyle(line()).fontSize, size0 = size();
+  const over = (el) => el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+  const out = (el) => el.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: q('.tx-row') }));
+  const o = {};
+  q('[data-fmt="style-menu"]').click(); const h1 = q('[data-fmt="style"][data-v="h1"]');
+  over(h1); await sleep(300);
+  o.shown = line()?.tagName; const shownSize = size(); o.bigger = parseFloat(shownSize) > parseFloat(size0);
+  o.modelP = !/<h1/i.test(b.html) && /<p/i.test(b.html); o.steps = fe.undoDepth - depth0; o.menu = !!q('.tx-styles');
+  out(h1); o.back = ce.innerHTML === html0 && size() === size0; o.kept = W.getSelection().toString() === word;
+  q('[data-fmt="color-menu"]').click(); const dark = q('input[data-fmt="color"][data-v="darkAccent"]');
+  over(dark.closest('.tx-swatch')); await sleep(300);
+  o.colour = !!ce.querySelector('.sqsrte-text-color--darkAccent'); o.colourSteps = fe.undoDepth - depth0;
+  out(dark); o.colourBack = ce.innerHTML === html0;
+  q('[data-fmt="color-menu"]').click(); q('[data-fmt="style-menu"]').click();
+  over(q('[data-fmt="style"][data-v="h1"]')); await sleep(300); q('[data-fmt="style"][data-v="h1"]').click(); await sleep(100);
+  o.picked = line()?.tagName; o.pickedSize = size() === shownSize;
+  return JSON.stringify(o); })()`);
+const wantPreview = { shown: 'H1', bigger: true, modelP: true, steps: 0, menu: true, back: true, kept: true, colour: true, colourSteps: 0, colourBack: true, picked: 'H1', pickedSize: true };
+for (const [k, v] of Object.entries(wantPreview)) {
+  const ok = JSON.stringify(preview?.[k]) === JSON.stringify(v);
+  results.push({ name: `Style preview ${k} (ours)`, ok });
+  if (!ok) console.log(`Style preview ${k}`, `DIFF want ${JSON.stringify(v)}, ours ${JSON.stringify(preview?.[k])}`);
 }
 
 // Y2, E4: undo steps inside one edit, and typed words that become links (TEXTUNDO.json).
@@ -484,6 +545,33 @@ for (const [start, keys, back, want] of [['<p style="white-space:pre-wrap;"><br>
   browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
 }
 
+// Inline marks while writing (text-inlinemark.js; ours, not read on the oracle): the mark a closed run asks for.
+for (const [before, want] of [['a **big**', 'bold'], ['*so*', 'italic'], ['(_so_', 'italic'], ['~~old~~', 'strike'], ['2*3*', null], ['snake_case_', null], ['** big**', null], ['**big **', null]]) {
+  const got = inlineMark(before)?.name ?? null;
+  results.push({ name: `Inline marks: ${JSON.stringify(before)} asks for ${want} (ours)`, ok: got === want });
+  if (got !== want) console.log(`Inline marks ${JSON.stringify(before)} DIFF ${got}`);
+}
+// The same with real keys in a new Text: the words take the mark and the typed marks go, the next letters plain; Backspace
+// right after gives the marks back; 2*3*4, snake_case_name and '**x**' in a Monospace block stay as typed.
+const STRUCK = '<span style="text-decoration: line-through;">old</span>';
+for (const [start, keys, back, want, tag] of [['<p style="white-space:pre-wrap;"><br></p>', 'a **big** day', false, 'a big day', '<strong>big</strong>'],
+  ['<p style="white-space:pre-wrap;"><br></p>', 'a **big**', true, 'a **big**', null], ['<p style="white-space:pre-wrap;"><br></p>', '*so*', false, 'so', '<em>so</em>'],
+  ['<p style="white-space:pre-wrap;"><br></p>', '~~old~~', false, 'old', STRUCK], ['<p style="white-space:pre-wrap;"><br></p>', '2*3*4', false, '2*3*4', null],
+  ['<p style="white-space:pre-wrap;"><br></p>', 'snake_case_name', false, 'snake_case_name', null], ['<pre style="white-space:pre-wrap;">a</pre>', ' **x**', false, 'a **x**', null]]) {
+  fresh();
+  const id = evalJs(S, `(() => { const s = fe.model.sections[1], had = new Set(s.blocks.map((b) => b.id)); fe.addBlock(s.id, 'Text', true); const id = s.blocks.find((b) => !had.has(b.id)).id;
+    fe.edit(s.id, id); const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content');
+    c.innerHTML = ${JSON.stringify(start)}; c.focus(); const r = c.ownerDocument.createRange(); r.selectNodeContents(c.firstElementChild); r.collapse(false); c.ownerDocument.getSelection().removeAllRanges(); c.ownerDocument.getSelection().addRange(r); return JSON.stringify(id); })()`);
+  await pause(350);
+  cdp(S, { op: 'presses', keys: [...[...keys].map((k) => (k === ' ' ? 'Space' : k)), ...(back ? ['Backspace'] : [])] }); await pause(300);
+  const got = evalJs(S, `(() => { const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="${id}"] .sqs-html-content');
+    return JSON.stringify({ html: c.innerHTML, text: c.textContent.replace(/\u00a0/g, ' ') }); })()`);
+  const ok = got.text === want && (tag ? got.html.includes(tag) : !/<(strong|em)>|line-through/.test(got.html));
+  results.push({ name: `Inline marks: ${JSON.stringify(keys)} typed${back ? ', then Backspace,' : ''} in ${start.startsWith('<pre') ? 'a Monospace block' : 'a Text'} gives ${JSON.stringify(want)}${tag ? ` with ${tag}` : ', no mark'} (ours)`, ok });
+  if (!ok) console.log(`Inline marks ${JSON.stringify(keys)}${back ? ' back' : ''} DIFF ${JSON.stringify(got)}`);
+  browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
+}
+
 // Ours: Cmd+Shift+8, 7 and X while writing do what Bullet List, Numbered List and Strike do (text-list-keys.js). Real keys on two
 // paragraphs both selected in a new Text, then on the first word alone; Strike's aria-checked follows, and the bar's Strike takes it off.
 { fresh();
@@ -564,6 +652,119 @@ for (const [start, keys, back, want] of [['<p style="white-space:pre-wrap;"><br>
     ['Escape closes the menu alone, Text Style focused, abc still selected', !closed.menu && closed.expanded === 'false' && closed.focus === 'Text Style' && closed.sel === 'abc', closed],
   ]) { results.push({ name: `Text menu keys: ${what} (ours)`, ok }); if (!ok) console.log(`Text menu keys ${what} DIFF ${JSON.stringify(got)}`); }
   browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
+}
+
+// J14, ours: Text Color's popover from the keyboard (text-menu-keys.js). Alt+F10, ArrowRight three times to Text Color, Enter opens
+// it on Lightest; ArrowRight twice then Enter gives abc the Bright (accent) color, closes it and focuses Text Color; Enter opens it
+// again and Escape closes it alone, the focus on Text Color and abc still selected.
+{ fresh();
+  const id = evalJs(S, `(() => { const s = fe.model.sections[1], had = new Set(s.blocks.map((b) => b.id)); fe.addBlock(s.id, 'Text', true); const id = s.blocks.find((b) => !had.has(b.id)).id;
+    fe.edit(s.id, id); const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content');
+    c.focus(); const r = c.ownerDocument.createRange(); r.setStart(c.querySelector('p'), 0); r.collapse(true); c.ownerDocument.getSelection().removeAllRanges(); c.ownerDocument.getSelection().addRange(r); return JSON.stringify(id); })()`);
+  await pause(350);
+  cdp(S, { op: 'presses', keys: ['a', 'b', 'c', 'Shift+ArrowLeft', 'Shift+ArrowLeft', 'Shift+ArrowLeft'] }); await pause(300);
+  const st = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, c = d.querySelector('.fe-block[data-block-id="${id}"] .sqs-html-content'), a = document.activeElement;
+    return JSON.stringify({ focus: a?.closest?.('#text-bar') ? a.getAttribute('aria-label') : a === f && c.contains(d.activeElement) ? 'text' : a?.tagName || null, sel: d.getSelection().toString(), html: c.innerHTML,
+      pop: !!document.querySelector('#text-bar .tx-colors'), stops: [...document.querySelectorAll('#text-bar .tx-colors [tabindex="0"]')].length }); })()`);
+  browser(S, 'press', 'Alt+F10'); await pause(250);
+  for (let i = 0; i < 3; i++) { browser(S, 'press', 'ArrowRight'); await pause(150); }
+  const start = st();
+  browser(S, 'press', 'Enter'); await pause(300); const opened = st();
+  browser(S, 'press', 'ArrowRight'); await pause(150); browser(S, 'press', 'ArrowRight'); await pause(150); const moved = st();
+  browser(S, 'press', 'Enter'); await pause(400); const picked = st();
+  browser(S, 'press', 'Enter'); await pause(300); const again = st();
+  browser(S, 'press', 'Escape'); await pause(250); const closed = st();
+  for (const [what, ok, got] of [
+    ['Enter on Text Color opens it on Lightest, the swatches and the tabs a Tab stop each', start.focus === 'Text Color' && opened.pop && opened.focus === 'Lightest' && opened.stops === 2 && opened.sel === 'abc', [start, opened]],
+    ['ArrowRight twice goes to Bright', moved.focus === 'Bright' && moved.pop && moved.stops === 2, moved],
+    ['Enter colours abc with sqsrte-text-color--accent, closes it and focuses Text Color', /<span class="sqsrte-text-color--accent">abc<\/span>/.test(picked.html) && !picked.pop && picked.focus === 'Text Color', picked],
+    ['Enter opens it again on Bright', again.pop && again.focus === 'Bright', again],
+    ['Escape closes it alone, Text Color focused, abc still selected', !closed.pop && closed.focus === 'Text Color' && closed.sel === 'abc', closed],
+  ]) { results.push({ name: `Text color keys: ${what} (ours)`, ok }); if (!ok) console.log(`Text color keys ${what} DIFF ${JSON.stringify(got)}`); }
+  browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
+}
+
+// Ours: a Scaled Text line fills its block at every width on the published page (scaled-text.js). On page.html?saved a Text
+// whose first paragraph was made Scaled Text at 1280 wide (its stored px as toggleScaled wrote it there): at 1280 the scaled
+// span is as wide as its block's text (±2 px); at 375 too, inside the block, and the page has no sideways scroll; back at 1280 again.
+{ const KEY = 'fluid-editor:model:v2';
+  const page = { version: 1, title: 'Scaled', header: { title: 'Scaled', nav: [], actions: [] }, sections: [{ id: 'st0', theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 },
+    blocks: [{ id: 'stt', type: 'text', html: '<div class="sqsrte-scaled-text-container loaded"><span class="sqsrte-scaled-text" style="font-size: 61.2px;"><p style="white-space:pre-wrap;">Scaled across the block</p></span></div><p style="white-space:pre-wrap;">More words under it</p>',
+      layout: { desktop: { area: [1, 3, 5, 23], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 5, 8], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] };
+  viewport(S, 1280, 900);
+  evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page))}); return '1'; })()`);
+  goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(800);
+  const read = () => evalJs(S, `(() => { const b = document.getElementById('block-stt'), box = b && b.querySelector('.sqsrte-scaled-text-container'), s = box && box.querySelector('.sqsrte-scaled-text');
+    if (!s) return JSON.stringify(null);
+    const br = b.getBoundingClientRect(), xr = box.getBoundingClientRect(), sr = s.getBoundingClientRect();
+    return JSON.stringify({ w: innerWidth, sw: sr.width, tw: xr.width, sl: sr.left, sr: sr.right, bl: br.left, br: br.right, size: s.style.fontSize, loaded: box.classList.contains('loaded'),
+      scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }); })()`);
+  const wide = read();
+  viewport(S, 375, 812); await pause(800); const phone = read();
+  viewport(S, 1280, 900); await pause(800); const back = read();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  viewport(S, 1600, 945);
+  const fills = (r) => !!r && r.loaded && r.tw > 0 && Math.abs(r.sw - r.tw) <= 2;
+  for (const [what, ok, got] of [
+    ['at 1280 the scaled line is as wide as its block (2 px)', fills(wide) && wide.w === 1280, wide],
+    ['at 375 it is as wide as the block, inside it, and the page has no sideways scroll', fills(phone) && phone.w === 375 && phone.sl >= phone.bl - 0.5 && phone.sr <= phone.br + 0.5 && phone.scroll <= phone.client, phone],
+    ['back at 1280 it fills the block again', fills(back) && back.w === 1280 && !!wide && Math.abs(back.sw - wide.sw) <= 2, back],
+  ]) { results.push({ name: `Scaled Text fit: ${what} (ours)`, ok }); if (!ok) console.log(`Scaled Text fit ${what} DIFF ${JSON.stringify(got)}`); }
+}
+
+// Ours: Alt+Enter while writing splits a Text at the caret, and Alt+J joins the selected Texts (text-split.js). A Text 't' on 2/2/8/12
+// holding One and Two, the caret at the start of Two: Alt+Enter leaves One in t and puts Two in a new Text starting on the row under
+// t's end, in its columns, the caret in it. Let go, t picked and the new one Shift+Entered: Alt+J leaves one Text holding both
+// paragraphs. One fe.undo() takes the join back, one more the split.
+{ fresh();
+  evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 8 }, phoneFollows: true,
+    blocks: [{ id: 't', type: 'text', html: '<p>One</p><p>Two</p>', layout: { desktop: { area: [2, 2, 8, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] });
+    await new Promise((r) => setTimeout(r, 300)); fe.edit('s', 't'); const d = document.getElementById('site-frame').contentDocument, c = d.querySelector('.fe-block[data-block-id="t"] .sqs-html-content');
+    c.focus(); const r = d.createRange(); r.setStart(c.querySelectorAll('p')[1].firstChild, 0); r.collapse(true); d.getSelection().removeAllRanges(); d.getSelection().addRange(r); return 1; })()`);
+  await pause(300);
+  const st = () => evalJs(S, `(() => { const s = fe.model.sections[0], d = document.getElementById('site-frame').contentDocument, a = d.activeElement, sel = d.getSelection();
+    return JSON.stringify({ texts: s.blocks.filter((b) => b.type === 'text').map((b) => ({ id: b.id, html: b.html, area: b.layout.desktop.area })), depth: fe.undoDepth,
+      caret: !!a && a.isContentEditable && sel.isCollapsed && sel.anchorOffset === 0 && (a.closest('.fe-block')?.dataset.blockId || null) }); })()`);
+  browser(S, 'press', 'Alt+Enter'); await pause(500); const split = st();
+  browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
+  const nb = split.texts.find((b) => b.id !== 't')?.id;
+  evalJs(S, `(() => { fe.select('s', 't'); document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="${nb}"]')?.focus(); return 1; })()`);
+  browser(S, 'press', 'Shift+Enter'); await pause(250);
+  browser(S, 'press', 'Alt+j'); await pause(400); const joined = st();
+  evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(300); const back1 = st();
+  evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(300); const back2 = st();
+  const t = (r, id) => r.texts.find((b) => b.id === id), h = (b) => b && norm(b.html);
+  const T = t(split, 't'), N = t(split, nb);
+  for (const [what, ok, got] of [
+    ['Alt+Enter at the start of Two: t holds One, a new Text holds Two, from the row under t, in its columns, the caret at its start', split.texts.length === 2 && h(T) === '<p>One</p>' && h(N) === '<p>Two</p>'
+      && N.area[0] === T.area[2] && N.area[1] === 2 && N.area[3] === 12 && T.area[0] === 2 && split.caret === nb, split],
+    ['Alt+J with both picked: one Text, t, holding One then Two', joined.texts.length === 1 && joined.texts[0].id === 't' && h(joined.texts[0]) === '<p>One</p><p>Two</p>' && joined.depth === split.depth + 1, joined],
+    ['one undo takes the join back', back1.texts.length === 2 && h(t(back1, 't')) === '<p>One</p>' && h(t(back1, nb)) === '<p>Two</p>', back1],
+    ['one more undo takes the split back', back2.texts.length === 1 && h(back2.texts[0]) === '<p>One</p><p>Two</p>', back2],
+  ]) { results.push({ name: `Text split and join: ${what} (ours)`, ok }); if (!ok) console.log(`Text split and join ${what} DIFF ${JSON.stringify(got)}`); }
+}
+
+// Ours: with Texts picked and none written in, Cmd+Alt+5 sets every paragraph of each to Heading 2 (group-text-style.js). Texts 'a'
+// holding One and 'b' holding a Heading 3 Two, and a Shape, all picked with Cmd+A: both Texts become Heading 2, the Shape is left
+// as it was, the note says 2 blocks, and one fe.undo() gives both back.
+{ fresh();
+  const L = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [area[0], 2, area[2], 8], z: 1, justify: 'flex-start', align: 'flex-start' } });
+  evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 20, mobile: 20 }, phoneFollows: true,
+    blocks: [{ id: 'a', type: 'text', html: '<p>One</p>', layout: ${JSON.stringify(L([2, 2, 6, 12]))} }, { id: 'b', type: 'text', html: '<h3>Two</h3>', layout: ${JSON.stringify(L([7, 2, 12, 12]))} },
+      { id: 'sh', type: 'shape', fill: '#d9d4ca', radius: '0', layout: ${JSON.stringify(L([14, 2, 18, 12]))} }] }] });
+    await new Promise((r) => setTimeout(r, 300)); fe.select('s', 'a'); document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="a"]')?.focus(); return 1; })()`);
+  await pause(200);
+  const st = () => evalJs(S, `(() => { const s = fe.model.sections[0], b = (id) => s.blocks.find((o) => o.id === id);
+    return JSON.stringify({ a: b('a').html, b: b('b').html, sh: JSON.stringify(b('sh')), note: document.querySelector('.undo-toast:not([hidden]) span')?.textContent || '', depth: fe.undoDepth }); })()`);
+  const start = st();
+  browser(S, 'press', 'Meta+a'); await pause(250);
+  browser(S, 'press', 'Meta+Alt+5'); await pause(400); const set = st();
+  evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(300); const back = st();
+  for (const [what, ok, got] of [
+    ['Cmd+A then Cmd+Alt+5: a and b are Heading 2 in one step, the Shape unchanged, the note says 2 blocks', norm(set.a) === '<h2>One</h2>' && norm(set.b) === '<h2>Two</h2>' && set.sh === start.sh
+      && set.depth === start.depth + 1 && /\b2 blocks\b/.test(set.note), set],
+    ['one undo gives back One as a paragraph and Two as Heading 3', norm(back.a) === '<p>One</p>' && norm(back.b) === '<h3>Two</h3>', back],
+  ]) { results.push({ name: `Text style on picked Texts: ${what} (ours)`, ok }); if (!ok) console.log(`Text style on picked Texts ${what} DIFF ${JSON.stringify(got)}`); }
 }
 
 // E4: with a caret, undo by time, nesting, Clear Formatting, Highlight: replayed with real keys and presses.

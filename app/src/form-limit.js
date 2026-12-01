@@ -1,0 +1,48 @@
+// A Text or Text Area field's Character Limit (ours, inferred: not read on the oracle). An empty box means no limit,
+// else a whole number from 1 to 5000. The published control takes no more than that many characters (maxlength, and the
+// page script cuts what a paste or a script put past it) and shows '12 / 200' under itself as the visitor types. The
+// count is hidden from screen readers; a status line reads '20 characters left' and 'Character limit reached' as each is
+// reached. The canvas draws the counter at 0 / <limit>; only the published page and Preview run the script.
+export const LIMIT_KEY = 'limit';
+const LIMIT_KINDS = ['text', 'textarea'];
+const MAX = 5000;
+
+// The field's limit as a number, or 0 when it has none or its kind takes none.
+export const limitOf = (f) => (LIMIT_KINDS.includes(f.kind || 'text') && f.limit ? Number(f.limit) : 0);
+export const limitAttr = (f) => (limitOf(f) ? ` maxlength="${limitOf(f)}"` : '');
+// Under the control: the visible count, then the status line a screen reader hears.
+export const limitCountHtml = (f) => (limitOf(f) ? `<p class="form-count" aria-hidden="true" data-limit="${limitOf(f)}">0 / ${limitOf(f)}</p><span class="form-count-say fe-sr" role="status"></span>` : '');
+// The view's row, under Placeholder, drawn with the view's own typed-box row.
+export const limitRowHtml = (f, line) => (LIMIT_KINDS.includes(f.kind || 'text') ? line('Character Limit', LIMIT_KEY, 'No limit', f.limit) : '');
+
+// A typed limit: an empty box is no limit; a whole number from 1 to 5000 is kept. Anything else is refused (false),
+// and the box takes the old value back.
+export function writeLimit(f, v) {
+  const s = String(v ?? '').trim();
+  if (!s) { delete f.limit; return true; }
+  if (!/^\d+$/.test(s) || Number(s) < 1 || Number(s) > MAX) return false;
+  f.limit = String(Number(s));
+  return true;
+}
+
+// The page's counters. Written into the page as text, so it keeps everything it uses inside itself.
+export function bindFormLimit(doc) {
+  const win = doc.defaultView;
+  if (win.__formLimit) return;
+  win.__formLimit = true;
+  const update = (e) => {
+    const c = e.target;
+    if (!c || !c.matches || !c.matches('input, textarea')) return;
+    const item = c.closest('.form-item'), n = item && item.querySelector(':scope > .form-count');
+    if (!n) return;
+    const max = Number(n.dataset.limit);
+    if (c.value.length > max) c.value = c.value.slice(0, max);
+    const left = max - c.value.length, say = n.nextElementSibling;
+    n.textContent = `${c.value.length} / ${max}`;
+    if (say && (left === 20 || left === 0) && say.dataset.at !== String(left)) say.textContent = left ? '20 characters left' : 'Character limit reached';
+    if (say) say.dataset.at = String(left);
+  };
+  doc.addEventListener('input', update);
+  doc.addEventListener('change', update);
+}
+export const FORM_LIMIT_SCRIPT = `(${bindFormLimit})(document);`;

@@ -41,10 +41,10 @@ export function browser(surface, op, ...args) {
 }
 
 // Real pointer input at x, y, in the current frame's coordinates. Headless Chrome only.
-// mouse: type is move, down or up; pass buttons: 1 on a move while the button is held.
-export function mouse(surface, type, x, y, { buttons = 0, mods = [] } = {}) {
+// mouse: type is move, down or up; pass buttons: 1 on a move while the button is held; button: 'right' for a right press.
+export function mouse(surface, type, x, y, { buttons = 0, mods = [], button } = {}) {
   if (!isCdp(surface)) throw new Error('mouse needs a cdp surface');
-  return cdp(surface, { op: 'mouse', type, x, y, buttons, mods });
+  return cdp(surface, { op: 'mouse', type, x, y, buttons, mods, ...(button && { button }) });
 }
 // moves: plain moves through each [x, y] in one call, gapMs apart; returns the ms from the first move to the last.
 // held: a drag in that one call, the left button pressed on the first point and let go on the last; keep: not let go.

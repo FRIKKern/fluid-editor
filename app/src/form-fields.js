@@ -4,6 +4,12 @@ import { escapeHtml as e } from './render.js';
 import { safeUrl, unwrapUnsafeLinks } from './markdown.js';
 import { COUNTRIES, PHONE_COUNTRIES } from './form-countries.js';
 import { lookBox } from './code-look.js';
+import { postHtmlSlot, POST_HTML_RUN_JS } from './form-post-html.js';
+import { setsHtml } from './form-field-sets.js';
+import { NUMBER_BOUNDS, numberRowsHtml, numberInputAttrs, writeNumberBound } from './form-number.js';
+import { LIMIT_KEY, limitAttr, limitCountHtml, limitRowHtml, writeLimit } from './form-limit.js';
+import { breakHtml, breakViewHtml } from './form-steps.js';
+import { halfClass, widthRowHtml, writeWidth } from './form-width.js';
 
 const REQ = '(required)';
 export const isRequired = (l = '') => l.endsWith(REQ);
@@ -34,6 +40,8 @@ export const FIELD_TILES = [
   ['Hidden', 'hidden', () => ({ label: 'Hidden' })],
   ['X', 'x', () => ({ label: 'X Username' })],
   ['File Upload', 'file', () => ({ label: 'File Upload', maxFiles: 1 })],
+  // Ours (form-steps.js): the oracle's Add Field has none.
+  ['Page Break', 'break', () => ({ label: 'Page Break' })],
 ];
 // What each kind asks for, as the browser's autocomplete purpose (WCAG 1.3.5), so it offers the visitor's saved
 // details. Name by part; Phone alone, then its number beside a country picker; Address in drawn order. Ours.
@@ -62,6 +70,7 @@ export function changeFieldKind(f, kind) {
   Object.assign(f, { kind, ...fresh, label: withReq(plain === from[2]().label ? fresh.label : plain, isRequired(old.label)) });
   if (old.description) f.description = old.description;
   if (old.placeholder && PLACEHOLDER_KINDS.includes(kind)) f.placeholder = old.placeholder;
+  if (old.limit && (kind === 'text' || kind === 'textarea')) f.limit = old.limit;
   if (OPTION_KINDS.includes(kind)) {
     f.options = old.options || fresh.options;
     if (old.follow) f.follow = old.follow;
@@ -161,9 +170,9 @@ const FILE_REMOVE_JS = `var b=event.target.closest('.file-list-remove');if(!b)re
 let radioGroup = 0; // a name per group, so a press on one radio lets go of the other
 export function formFieldHtml(f, ctl) {
   const html = oneFieldHtml(f, ctl);
-  if (!f.follow?.some((l) => l?.length)) return html;
+  if (!f.follow?.some((l) => l?.length)) return halfClass(html, f);
   const after = f.follow.flatMap((l, i) => (l || []).map((x) => `<div class="followup-question-container" data-fu="${i}" hidden><fieldset class="followup-fields" disabled>${oneFieldHtml(x, (h) => h)}</fieldset></div>`)).join('');
-  return `<div class="form-followed" onchange="${followJs(f.placeholder != null ? 1 : 0)}">${html}${after}</div>`;
+  return halfClass(`<div class="form-followed" onchange="${followJs(f.placeholder != null ? 1 : 0)}">${html}${after}</div>`, f);
 }
 // One field on the page. ctl wraps the form's first control for First Input Highlight.
 // A required field's control is required too, so the browser holds a submit with it empty.
@@ -181,7 +190,7 @@ function oneFieldHtml(f, ctl) {
       const parts = (f.parts || []).map((p, i) => [p, i]).filter(([, i]) => !f.hide?.[i]);
       return `<fieldset class="form-item form-name"${db}>${legend}<div class="name-parts">${parts.map(([p, i]) => { const pid = nid(); return `<div class="field">${caption(p, '', pid)}${ctl(`<input type="text" id="${pid}"${ac(i)}${isRequired(p) ? ' required' : ''}>`)}</div>`; }).join('')}</div></fieldset>`;
     }
-    case 'textarea': return `<div class="form-item">${title}${ctl(`<textarea id="${id}"${db}${ph(f)}${rq}></textarea>`)}</div>`;
+    case 'textarea': return `<div class="form-item">${title}${ctl(`<textarea id="${id}"${db}${ph(f)}${limitAttr(f)}${rq}></textarea>`)}${limitCountHtml(f)}</div>`;
     case 'checkbox':
     case 'radio': { const group = `form-radio-${++radioGroup}`; const box = f.kind === 'checkbox' && rq; return `<fieldset class="form-item form-checkbox${f.kind === 'radio' ? ' form-radio' : ''}${f.loose ? ' form-checkbox--loose' : ''}"${db}${box ? ` onchange="${BOX_JS}"` : ''}>${legend}${(f.options || []).map((o) => `<div class="option"><label><input type="${f.kind}"${f.kind === 'radio' ? ` name="${group}"${rq}` : rq}><span>${e(o)}</span></label></div>`).join('')}</fieldset>`; }
     case 'select': return `<div class="form-item form-select">${title}${ctl(`<span class="form-select-box"><select id="${id}"${db}${f.placeholder != null ? ' class="is-empty"' : ''}${rq}>${f.placeholder != null ? `<option${rq && ' value=""'}>${e(f.placeholder)}</option>` : ''}${(f.options || []).map((o) => `<option>${e(o)}</option>`).join('')}</select>${CHEVRON}</span>`)}</div>`;
@@ -198,7 +207,8 @@ function oneFieldHtml(f, ctl) {
     case 'time': return `<div class="form-item form-time">${title}${pick('time')}<p class="caption-text">in Central European Time</p></div>`;
     case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file" id="${id}"${db}${fileAttrs(f)} data-max="${f.maxFiles || 1}" onchange="${FILE_PICK_JS}"${rq}><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div><ul class="file-list" aria-live="polite" onclick="${FILE_REMOVE_JS}" hidden></ul></div>`;
     case 'hidden': return '';
-    default: return `<div class="form-item">${title}${ctl(`<input type="${f.kind === 'email' ? 'email' : 'text'}"${f.kind === 'number' ? ' inputmode="decimal"' : ''} id="${id}"${db}${ph(f)}${ac()}${rq}>`)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
+    case 'break': return breakHtml(f);
+    default: return `<div class="form-item">${title}${ctl(`<input${f.kind === 'number' ? numberInputAttrs(f) : ` type="${f.kind === 'email' ? 'email' : 'text'}"`} id="${id}"${db}${ph(f)}${limitAttr(f)}${ac()}${rq}>`)}${limitCountHtml(f)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
   }
 }
 
@@ -211,12 +221,15 @@ function fileAttrs(f) {
 
 // After a submit (FORMFIELDS.json, postSubmit). The editor shows it while its view is open; a real
 // submit shows the same, which is inferred: a submit writes to form storage (0005).
-export const postOf = (b) => ({ redirect: false, message: 'Thank you!', align: 'left', position: 'top', html: '', href: '', ...b.post });
+export const THANKS = 'Thank you!';
+export const postOf = (b) => ({ redirect: false, message: THANKS, align: 'left', position: 'top', html: '', href: '', ...b.post });
 // The message is the box's rich text. One from before that, or from a file, is plain lines.
 export const messageHtml = (m) => (!m ? '' : /^\s*<(p|h[1-4]|pre)[\s>]/i.test(m) ? m : m.split('\n').map((l) => `<p>${e(l)}</p>`).join(''));
+// A message left as it came is marked, so the published page writes it in the page's language (form-errors.js).
+export const thanksAttr = (p) => (p.message === THANKS ? ' data-fe-thanks' : '');
 export function formPostHtml(b) {
   const p = postOf(b);
-  return `<div class="form-post form-post--${p.position}"><div class="form-submission-text form-submission-text--align-${p.align}" role="status" tabindex="-1">${unwrapUnsafeLinks(messageHtml(p.message))}</div>${p.html ? `<div class="form-submission-html">${p.html}</div>` : ''}</div>`;
+  return `<div class="form-post form-post--${p.position}"><div class="form-submission-text form-submission-text--align-${p.align}" role="status" tabindex="-1"${thanksAttr(p)}>${unwrapUnsafeLinks(messageHtml(p.message))}</div>${postHtmlSlot(p.html)}</div>`;
 }
 // In a frame, as our editor's Preview is, a redirect stays put and shows the message.
 // A redirect safeUrl refuses, such as javascript:, is none.
@@ -226,13 +239,14 @@ export const formRedirectAttr = (b) => { const href = redirectOf(postOf(b)); ret
 // The message takes the focus from the now hidden button, so a screen reader reads it.
 // First the button shows Site Styles > Forms > Effects > Submit Button Validation for a moment: the pick is
 // --form-submit-button-style (form-rows.js), Ellipsis when none, drawn by site.css; Label swaps the words.
-// A second press while it sends does nothing. Once sent it fires fe-form-sent, which clears the kept copy (form-draft.js).
+// A second press while it sends does nothing. Once sent it fires fe-form-sent, which clears the kept copy (form-draft.js),
+// and the Post-Submit HTML is put in place and run (form-post-html.js).
 export const FORM_SENDING_MS = 600;
 export function formSubmitJs(b) {
   const p = postOf(b);
-  const go = `${redirectOf(p) ? `if(top===self){${p.newTab ? `window.open(f.dataset.redirect,'_blank')` : `location.href=f.dataset.redirect`};return}` : ''}w.classList.add('is-submitted');var t=w.querySelector('.form-submission-text');if(t)t.focus()`;
+  const go = `${redirectOf(p) ? `if(top===self){${p.newTab ? `window.open(f.dataset.redirect,'_blank')` : `location.href=f.dataset.redirect`};return}` : ''}w.classList.add('is-submitted');${POST_HTML_RUN_JS};var t=w.querySelector('.form-submission-text');if(t)t.focus()`;
   return `var f=this,w=f.parentNode,s=f.querySelector('.form-submit');if(s.classList.contains('is-sending'))return false;`
-    + `var k=getComputedStyle(document.body).getPropertyValue('--form-submit-button-style').trim()||'ellipsis',x=s.textContent;s.dataset.sending=k;s.classList.add('is-sending');if(k==='label')s.textContent='Submitting';`
+    + `var k=getComputedStyle(document.body).getPropertyValue('--form-submit-button-style').trim()||'ellipsis',x=s.textContent;s.dataset.sending=k;s.classList.add('is-sending');if(k==='label')s.textContent=window.__feWords?window.__feWords().sending:'Submitting';`
     + `setTimeout(function(){s.classList.remove('is-sending');delete s.dataset.sending;s.textContent=x;f.dispatchEvent(new CustomEvent('fe-form-sent',{bubbles:true}));${go}},${FORM_SENDING_MS});return false`;
 }
 
@@ -273,12 +287,15 @@ export function setFormView(b, view, key, v) {
 }
 export const phoneStyle = (b) => { const d = formView(b).buttonStyle, m = formView(b, 'mobile').buttonStyle; return m === d ? '' : ` sqs-button-element--phone-${m}`; };
 export const phoneAlign = (kind, b) => { const d = formView(b).buttonAlign, m = formView(b, 'mobile').buttonAlign; return m === d ? '' : ` ${kind}--phone-${m}`; };
-export function formLightboxHtml(b, form) {
-  const d = formView(b), m = formView(b, 'mobile'), bg = d.lightboxBg;
+// The popup's title is the Form Name, or the page's '<title> Form' the panel shows when it is empty, and it names the
+// dialog. Its id is a field's, so the opened copy renames it with the rest (LB_OPEN).
+export function formLightboxHtml(b, form, pageTitle = '') {
+  const d = formView(b), m = formView(b, 'mobile'), bg = d.lightboxBg, tid = nid();
+  const title = `<h2 class="form-lightbox-title" id="${tid}">${e(b.formName || `${pageTitle || 'Page'} Form`)}</h2>`;
   const phoneBg = m.lightboxBg === bg ? '' : `;--lb-bg-phone:${e(m.lightboxBg)};--lb-ink-phone:${inkOn(m.lightboxBg)}`;
   const word = d.lightboxText === m.lightboxText ? e(d.lightboxText || 'Open Form') : `<span class="lb-word--desktop">${e(d.lightboxText || 'Open Form')}</span><span class="lb-word--phone">${e(m.lightboxText || 'Open Form')}</span>`;
   return `<div class="lightbox-handle-wrapper lightbox-handle-wrapper--align-${d.buttonAlign}${phoneAlign('lightbox-handle-wrapper', b)}"><button type="button" class="lightbox-handle sqs-button-element--${d.buttonStyle}${phoneStyle(b)}" aria-haspopup="dialog" onclick="${LB_OPEN}">${word}</button></div>`
-    + `<div class="form-lightbox"><div class="form-lightbox-shade" onclick="${LB_CLOSE}"></div><div class="form-lightbox-box${phoneBg ? ' form-lightbox-box--phone' : ''}" role="dialog" aria-modal="true" aria-label="${e(d.lightboxText || 'Open Form')}" style="--lb-bg:${e(bg)};--lb-ink:${inkOn(bg)}${phoneBg}"><button type="button" class="form-lightbox-close" aria-label="Close" onclick="${LB_CLOSE}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${form}</div></div>`;
+    + `<div class="form-lightbox"><div class="form-lightbox-shade" onclick="${LB_CLOSE}"></div><div class="form-lightbox-box${phoneBg ? ' form-lightbox-box--phone' : ''}" role="dialog" aria-modal="true" aria-labelledby="${tid}" style="--lb-bg:${e(bg)};--lb-ink:${inkOn(bg)}${phoneBg}"><button type="button" class="form-lightbox-close" aria-label="Close" onclick="${LB_CLOSE}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${title}${form}</div></div>`;
 }
 
 // The panel's views.
@@ -303,6 +320,7 @@ const ICONS = {
   hidden: '<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 20L20 4"/>',
   x: '<path d="M4 4l16 16M20 4L4 20" /><path d="M4 4h4l12 16h-4z"/>',
   file: '<path d="M12 21V8M7 13l5-5 5 5M4 4h16"/>',
+  break: '<path d="M5 3v5h14V3M5 21v-5h14v5M2 12h3M8 12h3M13 12h3M19 12h3"/>',
 };
 const BACK = '<path d="M15 6l-6 6 6 6"/>', ARROW = '<path d="M9 6l6 6-6 6"/>';
 const TRASH = '<path d="M5 7h14M9 7V4.5h6V7M6.5 7v13h11V7M10 10.5v6M14 10.5v6"/>';
@@ -322,7 +340,7 @@ function listHtml(fields) {
   }).join('');
   return `${head('Edit Form Fields')}<div class="bp-ff bp-ff-list">${rows}<button type="button" class="bp-soc-add bp-ff-add" data-ff="add">Add Field</button></div>`;
 }
-const addHtml = (title = 'Add Field', act = 'tile') => `${head(title)}<div class="bp-ff bp-ff-tiles${act === 'fu-tile' ? ' is-follow' : ''}">${FIELD_TILES.map(([t, k]) => `<button type="button" class="bp-ff-tile" data-ff="${act}:${t}">${ic(ICONS[k])}<span>${act === 'fu-tile' && t === 'X' ? 'X Username' : t}</span></button>`).join('')}</div>`;
+const addHtml = (title = 'Add Field', act = 'tile') => `${head(title)}${act === 'tile' ? setsHtml() : ''}<div class="bp-ff bp-ff-tiles${act === 'fu-tile' ? ' is-follow' : ''}">${FIELD_TILES.filter(([, k]) => act !== 'fu-tile' || k !== 'break').map(([t, k], i) => `<button type="button" class="bp-ff-tile" tabindex="${i ? -1 : 0}" data-ff="${act}:${t}">${ic(ICONS[k])}<span>${act === 'fu-tile' && t === 'X' ? 'X Username' : t}</span></button>`).join('')}</div>`;
 
 const swi = (set, on, label, off = false) => `<div class="sp-row bp-ff-sw${off ? ' is-off' : ''}"><span class="sp-label">${label}</span><label class="sp-switch"><input type="checkbox" aria-label="${label}" data-ff-set="${set}"${on ? ' checked' : ''}${off ? ' disabled' : ''}><span aria-hidden="true"></span></label></div>`;
 const cap = (t) => `<div class="bp-soccap bp-ff-cap">${t}</div>`;
@@ -362,7 +380,7 @@ function followHtml(f, n, i, k) {
     } else if (kind === 'select' || kind === 'checkbox' || kind === 'radio' || kind === 'survey') {
       more = `${required(f)}${cap('Options').replace('bp-ff-cap', 'bp-ff-cap bp-ff-cap-opt')}${optionRows(f, n, true)}<button type="button" class="bp-soc-add bp-ffo-add" data-ff="opt-add">Add option</button>`;
     } else if (kind === 'address' || kind === 'date' || kind === 'time' || kind === 'x') more = required(f);
-    else more = `${placeholder}${required(f)}`;
+    else more = `${placeholder}${limitRowHtml(f, fuLine)}${required(f)}`;
     rows = `${top}${description}${more}`;
   }
   return `<div class="bp-ff-note bp-fu-note">Follows-ups appear when visitors select one of your form field options.</div>${rows}<button type="button" class="bp-fu-act bp-ff-red" data-ff="fu-del:${n}:${i}:${k}">Delete Field</button>`;
@@ -376,7 +394,8 @@ function editorHtml(f, n) {
   const top = line('Label', 'label', tile === 'X' ? 'X' : tile, plainLabel(f.label));
   const description = `${cap('Description')}<textarea class="bp-socf bp-ff-area" rows="1" aria-label="Description" data-ff-field="description" placeholder="Add description">${e(f.description || '')}</textarea>`;
   const placeholder = line('Placeholder', 'placeholder', 'Add placeholder text', f.placeholder);
-  let rows;
+  let rows, ours = '';
+  if (k === 'break') return breakViewHtml(f, line, actions(n));
   if (k === 'name') {
     const one = (i, t) => {
       const shown = !f.hide?.[i], otherOff = !!f.hide?.[1 - i];
@@ -401,10 +420,13 @@ function editorHtml(f, n) {
     rows = required(f);
   } else {
     rows = `${placeholder}${required(f)}`;
+    // Ours (Character Limit, Number's bounds) go under Duplicate and Delete, so the oracle's rows keep their places
+    // (FORMFIELDS.json: Required at 348, Duplicate and Delete at 400).
+    ours = `${limitRowHtml(f, line)}${k === 'number' ? numberRowsHtml(f, line) : ''}`;
     // The form's first Email carries the sign-up row and verification (types.default:Email).
     if (k === 'email' && (f.signup != null || f.signupOff != null)) rows += `<div class="bp-ff-note">This email address will be stored in <span class="bp-ff-u">Contacts</span> as the contact for the form submission.</div>${swi('signup', f.signup != null, 'Email Signup')}<div class="bp-ff-note">Allow form submitters to sign up for your marketing emails. Subscribers will be automatically stored in <span class="bp-ff-u">Contacts</span>.</div>${cap('Verification')}${swi('confirm', false, 'Send confirmation email', true)}`;
   }
-  return `${top}${description}${rows}${actions(n)}`;
+  return `${top}${description}${rows}${actions(n)}${ours}${widthRowHtml(f)}`;
 }
 // The Field Type list in the view's head, for a kind with others like it: the kind's icon over a native list.
 function kindListHtml(f) {
@@ -444,9 +466,11 @@ export function formFieldsPanelHtml(c, view, linkField) {
   return listHtml(fields);
 }
 
-// A typed value: the label keeps its required mark. An empty value is no value.
+// A typed value: the label keeps its required mark. An empty value is no value. A Number's bound may be refused (false).
 export function writeFieldText(f, key, v) {
   if (key === 'label') f.label = withReq(v, isRequired(f.label));
+  else if (NUMBER_BOUNDS.includes(key)) return writeNumberBound(f, key, v);
+  else if (key === LIMIT_KEY) return writeLimit(f, v);
   else if (v || key === 'symbol') f[key] = v;
   else delete f[key];
 }
@@ -460,4 +484,5 @@ export function writeFieldSet(f, set, on) {
   else if (k === 'signup') { if (on) { f.signup = f.signupOff; delete f.signupOff; } else { f.signupOff = f.signup; delete f.signup; } }
   else if (k === 'fileTypes') { if (on) f.fileTypes = [false, false, false, false, false]; else delete f.fileTypes; }
   else if (k === 'fileType') f.fileTypes[i] = on;
+  else if (k === 'width' && on) writeWidth(f, arg);
 }

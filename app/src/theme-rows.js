@@ -6,6 +6,8 @@ import { ROW_GROUPS, ROLES, ALPHAS, ROLES_PICKED, ALPHAS_PICKED } from './theme-
 import { hslToRgb } from './color-math.js';
 import { overlayRow } from './overlay-colors.js';
 import { newsletterRow } from './newsletter-colors.js';
+import { blockRow } from './block-colors.js';
+import { surfaceRow } from './block-surface-colors.js';
 
 export { ROW_GROUPS };
 export const ROW_NAMES = ROW_GROUPS.flatMap(([, rows]) => rows);
@@ -51,6 +53,12 @@ const at = (name) => ROW_NAMES.indexOf(name);
 // Secondary and Tertiary have their own pair; a type whose row is not set takes the Primary pair (site.css).
 const VARS = { [at('Section Background')]: '--section-bg', [at('Primary Button Background')]: '--button-bg', [at('Primary Button Text')]: '--button-ink', [at('Secondary Button Background')]: '--button-bg-secondary', [at('Secondary Button Text')]: '--button-ink-secondary', [at('Tertiary Button Background')]: '--button-bg-tertiary', [at('Tertiary Button Text')]: '--button-ink-tertiary' };
 const PARTS = { [at('Heading 1')]: 'h1', [at('Heading 2')]: 'h2', [at('Heading 3')]: 'h3', [at('Heading 4')]: 'h4', [at('Paragraph 1')]: '.sqsrte-large', [at('Paragraph 2')]: 'p:not(.sqsrte-large):not(.sqsrte-small)', [at('Paragraph 3')]: '.sqsrte-small', [at('Text Links')]: 'p a', [at('Heading Links')]: 'h1 a, h2 a, h3 a, h4 a' };
+// The Text group's own rows: Background Color and Stroke Color are the theme's fill and stroke for a Text block with
+// Background or Stroke on (site.css, render.js); the "on Background" rows colour its words. A block's own colour wins.
+// The two Text Highlight rows are drawn for every theme in text-highlight.js.
+const ON_BG = '.sqs-block-html.sqs-background-enabled';
+const TEXT = { [at('Background Color')]: '--text-bg', [at('Stroke Color')]: '--text-stroke', [at('Text Links on Background')]: `${ON_BG} a`, [at('Paragraph 1 on Background')]: `${ON_BG} .sqsrte-large`, [at('Paragraph 2 on Background')]: `${ON_BG} p:not(.sqsrte-large):not(.sqsrte-small)`, [at('Paragraph 3 on Background')]: `${ON_BG} .sqsrte-small` };
+for (const n of [1, 2, 3, 4]) TEXT[at(`Heading ${n} on Background`)] = `${ON_BG} h${n}`;
 // The Accordion block's dividers and icon (site.css falls back to the text color); the "on Background" twins
 // hold for a block whose Background is on.
 const ACCORDION = { [at('Accordion Block Divider Color')]: ['--accordion-divider-color', ''], [at('Accordion Block Icon Color')]: ['--accordion-icon-color', ''], [at('Accordion Block Divider Color on Background')]: ['--accordion-divider-color', '.accordion-block.sqs-background-enabled'], [at('Accordion Block Icon Color on Background')]: ['--accordion-icon-color', '.accordion-block.sqs-background-enabled'] };
@@ -68,13 +76,15 @@ export function themeRowsCss(styles) {
       const c = rowCss(v), i = Number(k);
       if (VARS[i]) vars += ` ${VARS[i]}: ${c};`;
       else if (PARTS[i]) css += `${on(PARTS[i])} { color: ${c}; }\n`;
+      else if (TEXT[i]?.startsWith('--')) vars += ` ${TEXT[i]}: ${c};`;
+      else if (TEXT[i]) css += `${on(TEXT[i])} { color: ${c}; }\n`;
       else if (ACCORDION[i]) { const [name, part] = ACCORDION[i]; if (part) css += `${on(part)} { ${name}: ${c}; }\n`; else vars += ` ${name}: ${c};`; }
       else if (i === STROKE) css += `${on('.section-divider-stroke path')} { stroke: ${c}; }\n`;
       else if (i === INSET) css += `${sel.map((s) => `${s}.background-width--inset`).join(', ')} { background: ${c}; }\n`;
       // The header takes the first section's theme (CAP-HEADERTHEME.json), so its rows follow that theme.
       else if (i === TITLE) css += `${head(' .header-title')} { color: ${c}; }\n`;
       else if (i === NAV) css += `${head(' .header-nav-item')}, ${head(' .header-action')} { color: ${c}; }\n`;
-      else { const [v, r] = overlayRow(i, c, head); vars += v; css += r + newsletterRow(i, c, on); }
+      else { const [v, r] = overlayRow(i, c, head), [bv, br] = blockRow(i, c, on); vars += v + bv; css += r + newsletterRow(i, c, on) + br + surfaceRow(i, c, on); }
     }
     if (vars) css += `${sel.join(', ')} {${vars} }\n`;
   }

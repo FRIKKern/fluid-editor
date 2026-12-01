@@ -48,6 +48,46 @@ export function strokeArrows(panel) {
     [...panel.querySelectorAll(THICKNESS)][k]?.focus();
   });
 }
+// Every other choice group in the block panel (a role=radiogroup with no rule of its own: Social Links' Border, Style, Alignment
+// and Size, Embed's Embed as, an accordion's alignment and S, M, L rows, a Stack's Direction and Position, Blur type, Image mode,
+// a form's Button Alignment and First Input Highlight, and the like) takes the Stroke rule: one Tab stop on its picked choice (the
+// first when none is), ArrowRight and ArrowDown pick the next and ArrowLeft and ArrowUp the one before, round, Home and End the
+// ends, each a pick as a press is; the key stops at the panel, so the block stays. Ours, not read on the oracle. A group that
+// carries data-rove or whose choices bring their own tabindex keeps its own rule. The panel's markup does not set the stops: each
+// draw is marked here (data-rove="any"), so new groups need nothing.
+export const ANY = '[data-rove="any"]';
+const choices = (g) => [...g.querySelectorAll('[role=radio]')].filter((r) => r.closest('[role=radiogroup]') === g && !r.disabled);
+const markGroups = (panel) => {
+  for (const g of panel.querySelectorAll('[role=radiogroup]')) {
+    const own = g.dataset.rove && g.dataset.rove !== 'any';
+    const rs = choices(g);
+    if (own || !rs.length || (!g.dataset.rove && rs.some((r) => r.hasAttribute('tabindex')))) continue;
+    g.dataset.rove = 'any';
+    const on = rs.find((r) => r.getAttribute('aria-checked') === 'true') || rs[0];
+    for (const r of rs) r.tabIndex = r === on ? 0 : -1;
+  }
+};
+export function choiceArrows(panel) {
+  markGroups(panel);
+  new MutationObserver(() => markGroups(panel)).observe(panel, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-checked'] });
+  panel.addEventListener('keydown', (e) => {
+    const g = e.target.closest?.(ANY), t = g && e.target.closest('[role=radio]');
+    if (!t || t.closest('[role=radiogroup]') !== g || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    const rs = choices(g), at = rs.indexOf(t), n = rs.length;
+    const k = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: n - 1 }[e.key];
+    if (k === undefined || at < 0) return;
+    e.preventDefault(); e.stopPropagation();
+    const to = rs[(k + n) % n];
+    // The pick may draw the panel again: the group is found again by its name and place among the groups of that name.
+    const name = g.getAttribute('aria-label'), same = (root) => [...root.querySelectorAll(ANY)].filter((x) => x.getAttribute('aria-label') === name);
+    const gi = same(panel).indexOf(g), ri = rs.indexOf(to);
+    to.click();
+    if (to.isConnected) { to.focus(); return; }
+    markGroups(panel);
+    const ng = same(panel)[gi];
+    (ng && choices(ng)[ri])?.focus();
+  });
+}
 // Tab from the Corner field after typing goes to the next stop as drawn before the value lands, which the redraw would drop
 // to the body: on a Video at 0, typing 20 then Tab reaches the Uniform/Individual choice, not the Reset button the value brings
 // (CAP-T12VIDEOCORNER.json, sessions 1 and 2). Shift+Tab after typing goes to the stop before it, found again among the stops
@@ -95,4 +135,24 @@ export function backgroundKeys(panel) {
   });
   // Holding back the keydown is enough in Chrome (review-3 plant a); the keyup, where a checkbox turns over, is held back too.
   panel.addEventListener('keyup', (e) => { if (eat && e.key === ' ') { e.preventDefault(); eat = false; } });
+}
+// Arrow keys on the Thickness range under a second apart are one undo step, as on the oracle (CAP-T12THICKJOIN.json, a Text,
+// sessions O1 to O3: keys 0.3 and 0.95 s apart join, 1.1, 1.3, 2.3 and 3 s apart are a step each; G of CAP-T12THICKUNDO.json),
+// as Wave Intensity's keys are (scrolling-panel.js DRAG_PAUSE). A Shift+Tab and Tab between two keys 0.15 s apart do not end
+// the run (P). A press, a Cmd+Z or Cmd+Shift+Z, or another step in between does. Each key is measured from the one before.
+// Not read: keys that join and end where they began (ours keeps the step, as Wave Intensity's), the phone view, other block
+// kinds, the other ranges.
+export function thickKeys(panel, wait = 1000) {
+  let keyed = false, last = null;
+  panel.addEventListener('keydown', (e) => { if (e.target.matches?.('input[type="range"][data-design="strokePx"]')) keyed = true; }, true);
+  addEventListener('pointerdown', () => { keyed = false; last = null; }, true);
+  // where: the block and view; before: the model before this key; stack: the undo stack; runs: undos and redos so far.
+  // Returns the step to take: the last key's when this key joins it (that step is taken off the stack), else this key's own.
+  return (where, before, stack, runs) => {
+    const t = performance.now(), join = keyed && last?.where === where && last.runs === runs && stack.at(-1) === last.from && t - last.t < wait;
+    if (join) stack.pop();
+    const from = join ? last.from : before;
+    last = keyed ? { where, from, runs, t } : null;
+    return from;
+  };
 }

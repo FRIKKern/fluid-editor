@@ -1,31 +1,46 @@
 // Export Site (the developer menu, under Export HTML; ours, not read on the oracle): every page of the site as one .zip
-// of .html files, each rendered as Export HTML renders it. The open page goes in as it is now; every other page from its
-// last Save in this browser (keyFor), else its import (app/src/pages): the rule the Pages menu marks Edited by.
+// of .html files, each rendered as Export HTML renders it, with the CSS and scripts they share as site.css and site.js.
+// The open page goes in as it is now; every other page from its
+// last Save in this browser (keyFor), else its import (app/src/pages): the rule the Pages menu marks Edited by. Each
+// draws the site footer as last saved on any page (site-footer.js).
 // The zip is stored (no compression), so it needs only a CRC-32 per file.
 import { exportHtml } from './render.js';
 import { demoModel } from './demo.js';
 import { keyFor } from './model-key.js';
+import { withSiteFooter } from './site-footer.js';
+import { withSiteAnnouncement } from './announcement-bar.js';
 import { sitePages } from './page-list.js';
 import { fileName, saveFile } from './page-file.js';
+import { missingModel } from './page-missing.js';
+import { embedFonts, fontsNote } from './export-fonts.js';
+import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js';
+import { fillPictures } from './picture-store.js';
+import { shareAssets } from './export-shared.js';
 
 // Each page model's file: its title's name (as Export HTML names it) and the exported page. A name met twice gets -2, -3.
-export function siteFiles(models, siteCss) {
+// slugs[i] is page i's name ('home' for the demo): its header link to itself is marked aria-current. The site CSS and
+// page scripts every page shares go in once, as site.css and site.js after the pages, which link them (export-shared.js);
+// `saved` is how many bytes that spares.
+export function siteBundle(models, siteCss, slugs = []) {
   const seen = new Set();
-  return models.map((m) => {
-    const base = fileName(m.title, 'html').replace(/\.html$/, '');
+  return shareAssets(models.map((m, i) => {
+    const base = (m.file || fileName(m.title, 'html')).replace(/\.html$/, ''); // Page Not Found is 404.html
     let name = `${base}.html`;
     for (let n = 2; seen.has(name); n++) name = `${base}-${n}.html`;
     seen.add(name);
-    return { name, text: exportHtml(m, siteCss) };
-  });
+    return { name, text: exportHtml(m, siteCss, slugs[i] || '') };
+  }), siteCss);
 }
+export const siteFiles = (models, siteCss, slugs = []) => siteBundle(models, siteCss, slugs).files;
 
+// The site footer and the Announcement Bar (announcement-bar.js) as last saved on any page.
+const sited = (m, store) => withSiteAnnouncement(withSiteFooter(m, store), store);
 // One page's model: the open one as given, else its last Save here, else its import (the demo for no name).
 async function pageModel(name, { current, open, store }) {
   if ((name ?? null) === (current ?? null)) return open;
-  try { const raw = store.getItem(keyFor(name)); if (raw) return JSON.parse(raw); } catch {}
-  if (!name) return demoModel();
-  return { header: demoModel().header, ...structuredClone((await import(`./pages/${name}.js`)).PAGE) };
+  try { const raw = store.getItem(keyFor(name)); if (raw) return sited(await fillPictures(JSON.parse(raw)), store); } catch {} // pictures from the store (picture-store.js)
+  if (!name) return sited(demoModel(), store);
+  return sited({ header: demoModel().header, ...structuredClone((await import(`./pages/${name}.js`)).PAGE) }, store);
 }
 export const siteModels = (current, open, store = globalThis.localStorage) =>
   Promise.all(sitePages().map(({ name }) => pageModel(name, { current, open, store })));
@@ -81,15 +96,38 @@ export function zipFiles(files, when = new Date()) {
   return out;
 }
 
+// The zip's note: 'Exported site.zip, 6 pages, 212 KB', and how much smaller one shared site.css and site.js make it.
+export function zipNote(name, pages, size, saved) {
+  const kb = (n) => `${Math.max(1, Math.round(n / 1024)).toLocaleString('en-US')} KB`;
+  const was = size + Math.max(0, saved);
+  return `Exported ${name}, ${pages} page${pages === 1 ? '' : 's'}, ${kb(size)}${saved > 0 ? ` (${kb(was)} with the site CSS and scripts in every page)` : ''}`;
+}
+
 // read(): the open model, any open edit closed first. current: the open page's name (null for the demo).
 // told(text): the editor's own note of what happened.
 export function bindExportSite({ read, current, told }) {
   document.getElementById('export-site').addEventListener('click', async () => {
     const open = read(); // the words still in the edit go in the file
     const css = await (await fetch('src/site.css')).text();
-    const files = siteFiles(await siteModels(current, open), css);
-    const name = saveFile(zipFiles(files), fileName(open.header?.title || 'site', 'zip'), 'application/zip');
-    const text = `Exported ${files.length} pages to ${name}`;
+    // Each page's large data: pictures go in smaller (export-shrink.js); the pages themselves keep the originals.
+    const shrunk = { count: 0, before: 0, after: 0 }, models = [];
+    for (const m of [...await siteModels(current, open), missingModel('', { files: true })]) {
+      const { model: small, count, before, after } = await shrinkPictures(m, canvasRedraw);
+      models.push(small); shrunk.count += count; shrunk.before += before; shrunk.after += after;
+    }
+    const { files, saved } = siteBundle(models, css, sitePages().map(({ name }) => name || 'home'));
+    // Each page's fonts go inside it as Export HTML puts them (export-fonts.js); the note counts every font met.
+    const sum = { fonts: [], left: [], full: false };
+    for (const f of files.filter((x) => x.name.endsWith('.html'))) {
+      const got = await embedFonts(f.text, fetch);
+      f.text = got.html;
+      sum.fonts.push(...got.fonts.filter((n) => !sum.fonts.includes(n)));
+      sum.left.push(...got.left.filter((n) => !sum.left.includes(n)));
+      sum.full ||= got.full;
+    }
+    const zip = zipFiles(files);
+    const name = saveFile(zip, fileName(open.header?.title || 'site', 'zip'), 'application/zip');
+    const text = `${zipNote(name, files.filter((f) => f.name.endsWith('.html')).length, zip.length, saved)}${shrinkNote(shrunk)}${fontsNote(sum)}`;
     document.getElementById('page-file-note').textContent = text;
     told(text);
   });

@@ -12,13 +12,23 @@ import { richHtml, ACCORDION_STYLES, escapeHtml as esc, DESIGN_DEFAULTS, BLEND_M
 import { linkKind, linkSummary, parseMail, parsePhone } from './link-kinds.js';
 import { SUGGEST_ID } from './link-suggest.js';
 import { HITS, resetBtn, ARROWS, barHtml, POSE_RANGE } from './anim-panel.js';
+import { scaleLinkHtml } from './scale-link.js';
+import { shadowRowsHtml } from './shadow-rows.js';
 import { effectPanelHtml } from './effect-panel.js';
+import { focalSpotsHtml } from './focal-presets.js';
 import { formFieldsPanelHtml } from './form-fields.js';
 import { lookBox } from './code-look.js';
 import { codeStatusHtml } from './code-goto.js';
 import { mdPreviewSwitchHtml } from './md-preview.js';
+import { mdOutlineHtml } from './md-outline.js';
+import { codeFileHtml } from './code-file.js';
+import { altHintHtml } from './alt-hint.js';
 import { scrollingContentHtml, scrollingDesignHtml } from './scrolling-panel.js';
+import { lineRowsHtml } from './line-style.js';
 import { STANDIN_PANELS, standinTabs, standinContentHtml, standinDesignHtml, standinHelpHtml, standinViewHtml } from './standin-panels.js';
+import { dialHtml } from './rotate-dial.js';
+import { columnsRows } from './text-columns.js';
+import { dropCapRows } from './drop-cap.js';
 
 const pi = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
 
@@ -86,10 +96,11 @@ function imageContentHtml(c) {
   const h = c.src ? Math.min(125, 276 / (c.aspect || 1.5)) : 0, w = h * (c.aspect || 1.5), [fx, fy] = c.focal || [0.5, 0.5];
   const pic = c.src ? `<div class="bp-pic-stage"><div class="bp-pic-frame" style="width:${w}px;height:${h}px"><img class="bp-pic-img" alt="" src="${esc(c.src)}"><div class="bp-focal" role="button" tabindex="0" aria-label="Focal point" style="left:${fx * 100}%;bottom:${(1 - fy) * 100}%"></div></div></div><div class="bp-pic-name">${esc(c.filename || '')}</div><div class="bp-pic-kind">Image<span data-pic-size></span></div>` : '';
   const trash = pi('<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 10v6M14 10v6"/>');
-  return `<div class="bp-pic">${pic}<div class="bp-pic-actions"><button type="button" data-image-act="replace">Replace</button><button type="button" data-image-act="edit"${c.src ? '' : ' disabled'}>Edit</button>${c.src ? '<button type="button" data-image-act="download">Download</button>' : ''}<button type="button" class="bp-link-remove" data-image-act="remove" aria-label="Remove"${c.src ? '' : ' disabled'}>${trash}<span class="bp-sr">Remove</span></button></div><input class="bp-pic-file" type="file" accept="image/*" hidden data-image-file></div>`
+  return `<div class="bp-pic">${pic}<div class="bp-pic-actions"><button type="button" data-image-act="replace">Replace</button><button type="button" data-image-act="edit"${c.src ? '' : ' disabled'}>Edit</button>${c.src ? '<button type="button" data-image-act="download">Download</button>' : ''}<button type="button" class="bp-link-remove" data-image-act="remove" aria-label="Remove"${c.src ? '' : ' disabled'}>${trash}<span class="bp-sr">Remove</span></button></div><input class="bp-pic-file" type="file" accept="image/*" hidden data-image-file>${c.src ? focalSpotsHtml(c.focal) : ''}</div>`
     + (c.lightbox ? '' : linkField(c.href, c.pages))
     + text('filename', 'Alternate Filename', c.filename)
-    + text('alt', 'Image alt text', c.alt);
+    + text('alt', 'Image alt text', c.alt)
+    + altHintHtml(c);
 }
 
 // Content tab of a video (MEDIAEMPTY.json, VIDEOPLAYER.json). The file comes from this computer,
@@ -128,8 +139,9 @@ function videoContentHtml(c) {
 // code, in a panel 575 wide. Expand opens the same rows in a full-screen view (CODEMODAL.json).
 export const CODE_MODES = [['CSS', 'css'], ['HTML', 'html'], ['JavaScript', 'javascript'], ['Markdown', 'markdown'], ['Plain Text', 'plain']];
 export const CODE_PANEL_WIDTH = 575;
+// Ours: the note under the Mode row after a paste set Mode from what the code is (code-detect.js); Undo puts the Mode before back.
+export const codeGuessHtml = (label) => `<p class="bp-note bp-code-guess" role="status">Mode set to ${esc(label)} <button type="button" class="bp-code-guess-undo" data-code-guess-undo>Undo</button></p>`;
 const EXPAND = `<button type="button" class="bp-code-expand" data-code-expand aria-label="Expand">${pi('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')}</button>`;
-const codeEditor = (key, value, placeholder = '', expand = false) => `<div class="bp-code">${expand ? EXPAND : ''}<div class="bp-code-lines" aria-hidden="true">${Array.from({ length: Math.max(1, String(value || '').split('\n').length) }, (_, n) => n + 1).join('<br>')}</div><textarea spellcheck="false" aria-label="Code" data-content="${key}" placeholder="${placeholder}">${esc(value || '')}</textarea></div>`;
 // The editors with a look of their own (CAP-T10LOOK.json): a band on the caret's line, a layer of colours over a field whose
 // own text is clear, wrapped lines on HTML and Markdown. editor.js paints them.
 const lookEditor = (key, value, lang, placeholder = '', expand = false) => lookBox(`data-content="${key}"`, value, lang, { placeholder, top: expand ? EXPAND : '' });
@@ -138,7 +150,9 @@ function codeContentHtml(c, expand = true) {
     + `<div class="sp-row bp-code-source${c.mode === 'html' || c.mode === 'markdown' ? '' : ' is-locked'}"><span class="sp-label">Display Source Code</span><label class="sp-switch"><input type="checkbox" aria-label="Display Source Code" data-content="showSource" ${c.showSource ? 'checked' : ''}${c.mode === 'html' || c.mode === 'markdown' ? '' : ' disabled'}><span aria-hidden="true"></span></label></div></div>`
     + lookEditor('code', c.html, c.mode, '', expand);
 }
-export const codeModalHtml = (c) => `<div class="code-modal-scrim" data-code-modal="close"></div><div class="code-modal-box" role="dialog" aria-modal="true" aria-label="Code Editor"><div class="code-modal-head"><button type="button" class="code-modal-close" data-code-modal="close">Close</button><span>Code Editor</span></div>${codeContentHtml(c, false)}${codeStatusHtml(CODE_MODES.find(([, v]) => v === c.mode)?.[0] ?? 'HTML')}</div>`;
+export const codeModalHtml = (c) => `<div class="code-modal-scrim" data-code-modal="close"></div><div class="code-modal-box" role="dialog" aria-modal="true" aria-label="Code Editor"><div class="code-modal-head"><button type="button" class="code-modal-close" data-code-modal="close">Close</button><span>Code Editor</span>${codeFileHtml()}</div>${codeContentHtml(c, false)}${codeStatusHtml(CODE_MODES.find(([, v]) => v === c.mode)?.[0] ?? 'HTML')}</div>`;
+
+export const embedModalHtml = (text) => `<div class="code-modal-scrim" data-code-modal="close"></div><div class="code-modal-box" role="dialog" aria-modal="true" aria-label="Code Editor"><div class="code-modal-head"><button type="button" class="code-modal-close" data-code-modal="close">Close</button><span>Embed data</span>${codeFileHtml()}</div>${lookEditor('embedHtml', text, 'html', 'Add code…')}${codeStatusHtml('HTML')}</div>`;
 
 // Content tab of a Markdown block (CAP-T10PRE.json, CAP-T10MD3.json): a toolbar over the editor, Expand, and
 // the note. Expand opens the same toolbar and editor in the Code Editor view. The cheatsheet is our own note.
@@ -154,16 +168,16 @@ const MD_HEADINGS = ['Paragraph', 'Heading 1', 'Heading 2', 'Heading 3', 'Headin
 const mdButton = (key, label, role = 'checkbox') => `<button type="button" role="${role}"${role === 'checkbox' ? ' aria-checked="false"' : ''} class="bp-md-btn" aria-label="${label}" data-md="${key}">${pi(MD_ICONS[key])}</button>`;
 const mdBar = () => `<div class="bp-md-bar"><div class="bp-md-head"><button type="button" class="bp-md-heading" aria-label="Heading" aria-expanded="false" data-md="heading"><span>Paragraph</span>${pi('<path d="M6 9l6 6 6-6"/>')}</button><div class="bp-md-list" hidden>${MD_HEADINGS.map((h, n) => `<button type="button" data-md-level="${n}">${h}</button>`).join('')}</div></div><i class="bp-md-sep"></i>${mdButton('bold', 'Bold')}${mdButton('italic', 'Italic')}${mdButton('link', 'Link', 'button')}<i class="bp-md-sep"></i>${mdButton('bullet', 'Bulleted List')}${mdButton('number', 'Numbered List')}<i class="bp-md-sep"></i>${mdButton('quote', 'Quote')}</div>`;
 const markdownContentHtml = (c) => mdBar() + lookEditor('markdown', c.text, 'markdown', 'Add markdown…', true) + '<p class="bp-md-note">New to Markdown? <a href="help-markdown.html" target="_blank" rel="noopener">See the syntax cheatsheet</a>.</p>';
-export const mdModalHtml = (text) => `<div class="code-modal-scrim" data-code-modal="close"></div><div class="code-modal-box is-md" role="dialog" aria-modal="true" aria-label="Code Editor"><div class="code-modal-head"><button type="button" class="code-modal-close" data-code-modal="close">Close</button><span>Code Editor</span>${mdPreviewSwitchHtml()}</div>${mdBar()}${lookEditor('markdown', text, 'markdown', 'Add markdown…')}${codeStatusHtml('Markdown')}</div>`;
+export const mdModalHtml = (text) => `<div class="code-modal-scrim" data-code-modal="close"></div><div class="code-modal-box is-md" role="dialog" aria-modal="true" aria-label="Code Editor"><div class="code-modal-head"><button type="button" class="code-modal-close" data-code-modal="close">Close</button><span>Code Editor</span>${mdOutlineHtml()}${codeFileHtml()}${mdPreviewSwitchHtml()}</div>${mdBar()}${lookEditor('markdown', text, 'markdown', 'Add markdown…')}${codeStatusHtml('Markdown')}</div>`;
 export const mdLinkSummaryHtml = (href) => `<div class="lk-md-sum"><span class="lk-md-icon">${LINK_ICONS.url}</span><span class="lk-md-href">${esc(href)}</span></div><div class="lk-md-acts"><button type="button" data-md-link="edit">Edit</button><button type="button" data-md-link="copy">Copy</button><button type="button" data-md-link="remove">Remove Link</button></div>`;
 
 // Content tab of an embed block (CODEEMBED.json): Embed as Link or Code Snippet. A link goes
 // through a lookup service of the host, which we do not have, so every link ends in its error
-// text, and Learn More opens our own note, not the host's help page. A snippet is written in the Embed data view, with Back. Custom thumbnail stays off, as it
+// text, and Learn More opens our own note, not the host's help page. A snippet is written in the Embed data view, with Back, in the Code block's HTML editor; its Expand opens the Code Editor view, titled Embed data (ours: the oracle's has no Expand). Custom thumbnail stays off, as it
 // does on the oracle for anything but a video; a YouTube or Vimeo link turns it on, and on it has the Video block's
 // Add an Image box (render.js embedVideo).
 function embedContentHtml(c, open) {
-  if (open === 'embed-data') return `<div class="bp-sub"><button type="button" class="bp-back" data-embed="back">${pi('<path d="M15 6l-6 6 6 6"/>')}Back</button><span>Embed data</span></div>${codeEditor('embedHtml', c.html, 'Add code…')}`;
+  if (open === 'embed-data') return `<div class="bp-sub"><button type="button" class="bp-back" data-embed="back">${pi('<path d="M15 6l-6 6 6 6"/>')}Back</button><span>Embed data</span></div>${lookEditor('embedHtml', c.html, 'html', 'Add code…', true)}`;
   const seg = (v, l) => `<button type="button" role="radio" class="bp-mode${c.as === v ? ' is-on' : ''}" aria-checked="${c.as === v}" data-embed="${v}">${l}</button>`;
   const source = c.as === 'code'
     ? '<button type="button" class="sp-row bp-rowbtn" data-embed="data"><span class="sp-label">Embed data</span><span aria-hidden="true">›</span></button>'
@@ -248,14 +262,15 @@ function imageShapePic(s, w, h, pic, inset) {
   return `<clipPath id="${id}"><path d="${s.d}"/></clipPath><g transform="${inset}" clip-path="url(#${id})"><image class="bp-ishape-pic" href="${esc(pic.src)}" transform="scale(${1 / w} ${1 / h})" x="${(w - iw) * fx}" y="${(h - ih) * fy}" width="${iw}" height="${ih}" preserveAspectRatio="xMidYMid slice"/></g><path class="bp-ishape-line" vector-effect="non-scaling-stroke" transform="${inset}" d="${s.d}"/>`;
 }
 function imageShapeHtml(cur, tab, pic = {}) {
+  const list = imageShapesOf(tab), stop = list.some((s) => s.id === cur) ? cur : list[0]?.id; // the grid's one Tab stop (shape-grid-keys.js)
   const tile = (s) => {
     const [w, h] = IMAGE_TILE[tab], on = s.id === cur, inset = `translate(${1 / (w + 2)} ${1 / (h + 2)}) scale(${w / (w + 2)} ${h / (h + 2)})`;
     const body = pic.src ? imageShapePic(s, w, h, pic, inset) : '';
-    return `<button type="button" class="bp-ishape-tile${on ? ' is-on' : ''}" aria-label="${s.label}" aria-pressed="${on}" data-image-shape="${s.id}"><svg width="${w + 2}" height="${h + 2}" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path class="bp-ishape-ring" vector-effect="non-scaling-stroke" d="${s.d}"/><path class="bp-ishape-fill" vector-effect="non-scaling-stroke" transform="${inset}" d="${s.d}"/>${body}</svg></button>`;
+    return `<button type="button" class="bp-ishape-tile${on ? ' is-on' : ''}" aria-label="${s.label}" aria-pressed="${on}" tabindex="${s.id === stop ? 0 : -1}" data-image-shape="${s.id}"><svg width="${w + 2}" height="${h + 2}" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path class="bp-ishape-ring" vector-effect="non-scaling-stroke" d="${s.d}"/><path class="bp-ishape-fill" vector-effect="non-scaling-stroke" transform="${inset}" d="${s.d}"/>${body}</svg></button>`;
   };
   return `<div class="bp-ishape-head"><button type="button" class="bp-back" data-image-nav="back">${pi('<path d="M15 6l-6 6 6 6"/>')}Back</button><span>Shape</span></div>`
-    + `<div class="bp-ishape-tabs" role="tablist">${IMAGE_SHAPE_TABS.map((t) => `<button type="button" role="tab" aria-selected="${t === tab}" class="bp-ishape-tab${t === tab ? ' is-on' : ''}" data-image-tab="${t}">${t}</button>`).join('')}</div>`
-    + `<div class="bp-ishape-grid">${imageShapesOf(tab).map(tile).join('')}</div>`;
+    + `<div class="bp-ishape-tabs" role="tablist">${IMAGE_SHAPE_TABS.map((t) => `<button type="button" role="tab" aria-selected="${t === tab}" tabindex="${t === tab ? 0 : -1}" class="bp-ishape-tab${t === tab ? ' is-on' : ''}" data-image-tab="${t}">${t}</button>`).join('')}</div>`
+    + `<div class="bp-ishape-grid">${list.map(tile).join('')}</div>`;
 }
 const row2 = (label, control) => `<div class="sp-row"><span class="sp-label">${label}</span><span class="sp-ctl">${control}</span></div>`;
 
@@ -280,8 +295,8 @@ const CHEVRON = '<svg class="lk-chevron" width="12" height="8" viewBox="0 0 12 8
 const CHECK = '<svg class="lk-check" width="14" height="12" viewBox="0 0 14 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 6.5l4 4 8-9"/></svg>';
 function linkHeadHtml(kind) {
   const name = LINK_KINDS.find(([k]) => k === kind)[1];
-  const rows = LINK_KINDS.map(([k, label]) => `<button type="button" class="lk-kind" data-kind="${k}"${k === 'file' ? ' disabled data-unbuilt' : ''}>${LINK_ICONS[k]}<span>${label}</span>${k === kind ? CHECK : ''}</button>`).join('');
-  return `<div class="lk-head"><button type="button" class="lk-pill" aria-expanded="false">${LINK_ICONS[kind]}<span>${name}</span>${CHEVRON}</button>`
+  const rows = LINK_KINDS.map(([k, label]) => `<button type="button" class="lk-kind" data-kind="${k}" tabindex="-1"${k === 'file' ? ' disabled data-unbuilt' : ''}>${LINK_ICONS[k]}<span>${label}</span>${k === kind ? CHECK : ''}</button>`).join('');
+  return `<div class="lk-head"><button type="button" class="lk-pill" aria-haspopup="true" aria-expanded="false">${LINK_ICONS[kind]}<span>${name}</span>${CHEVRON}</button>`
     + `<div class="lk-menu" hidden>${rows}<div class="lk-sep" role="separator"></div><button type="button" class="lk-learn">${LINK_ICONS.info}<span>Learn more</span></button></div></div>`;
 }
 // The box a linked Button opens from its toolbar (CAP-E7REOPEN2.json): the link as the panel's row shows it, then Edit, Copy and
@@ -488,7 +503,7 @@ function buttonDesignHtml(c, open) {
 
 // A shape's popups (parity/findings/SHAPESTYLES.json): the style picker, and Color and Stroke Color.
 const shapeThumb = (s) => `<svg class="sh-thumb" viewBox="0 0 ${s.d ? `${s.w} ${s.h}` : '1 1'}" width="43" height="43" aria-hidden="true">${s.d ? `<path d="${s.d}"/>` : '<rect width="1" height="1"/>'}</svg>`;
-export const shapePickerHtml = (cur) => `<div class="sh-grid" role="radiogroup" aria-label="Shape style">${SHAPES.map((s) => `<button type="button" role="radio" class="sh-tile${s.id === (cur || 'rectangle') ? ' is-on' : ''}" aria-checked="${s.id === (cur || 'rectangle')}" aria-label="${s.label}" data-shape-pick="${s.id}">${shapeThumb(s)}</button>`).join('')}</div>`;
+export const shapePickerHtml = (cur) => `<div class="sh-grid" role="radiogroup" aria-label="Shape style">${SHAPES.map((s) => `<button type="button" role="radio" class="sh-tile${s.id === (cur || 'rectangle') ? ' is-on' : ''}" aria-checked="${s.id === (cur || 'rectangle')}" tabindex="${s.id === (cur || 'rectangle') ? 0 : -1}" aria-label="${s.label}" data-shape-pick="${s.id}">${shapeThumb(s)}</button>`).join('')}</div>`;
 // c: { swatches: [hex], rgb: [r, g, b], a: 0-1, set: did the user pick one, custom: null or { h, s, v, format }, opacity: show the bar,
 // recent: a block's popup (ours), which adds the eyedropper and the Recent row (color-recent.js) }. The row hangs under the
 // popup, out of its box, so the popup keeps the size and place read on the oracle.
@@ -660,8 +675,8 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
     const pairs = [];
     for (let i = 0; i < DESIGN_FIELDS.length; i++) {
       const f = DESIGN_FIELDS[i];
-      if (f[5] === 'X') { pairs.push(`<div class="bp-trow"><span class="sp-label">${f[1]}</span><span class="bp-pair">${box(f)}${box(DESIGN_FIELDS[i + 1])}</span></div>`); i++; }
-      else pairs.push(`<div class="bp-trow"><span class="sp-label">${f[1]}</span>${box(f)}</div>`);
+      if (f[5] === 'X') { pairs.push(`<div class="bp-trow"><span class="sp-label">${f[1]}</span><span class="bp-pair">${box(f)}${f[0] === 'sx' ? scaleLinkHtml('design', !!d.scaleLinked) : ''}${box(DESIGN_FIELDS[i + 1])}</span></div>`); i++; }
+      else pairs.push(`<div class="bp-trow"><span class="sp-label">${f[1]}</span>${f[0] === 'rotate' ? dialHtml(Number(d.rotate) || 0) : ''}${box(f)}</div>`);
     }
     pairs.push(`<div class="bp-trow"><span class="sp-label">Anchor</span><button type="button" class="bp-anchor" data-shape-act="anchor" aria-label="Position" aria-haspopup="true">${anchorGlyph(d.ox, d.oy)}</button></div>`);
     if (content?.kind === 'social') body = socialDesignHtml(content, d, open, pairs.join(''));
@@ -676,8 +691,10 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
         + (sp.look ? `<div class="bp-look-rows">${appearanceRows(d)}${blendRow(d.blend || 'normal', open === 'blend', true)}${blurRows(d)}</div>` : '')
         + (sp.transforms ? `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs.join('')}` : '');
     }
-    // Code, embed and Line blocks (CODEEMBED.json, T11.json) and a form as a Lightbox button have the transforms alone.
-    else if (content?.kind === 'code' || content?.kind === 'embed' || content?.kind === 'line' || (content?.kind === 'form' && content.lightbox)) body = `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs.join('')}`;
+    // A Line (T11.json) has its Style and Ends rows over the transforms (line-style.js).
+    // Code and embed blocks (CODEEMBED.json) and a form as a Lightbox button have the transforms alone.
+    else if (content?.kind === 'line') body = lineRowsHtml(content) + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs.join('')}`;
+    else if (content?.kind === 'code' || content?.kind === 'embed' || (content?.kind === 'form' && content.lightbox)) body = `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs.join('')}`;
     // A shape's Design tab (parity/findings/SHAPESTYLES.json):
     // shape style, Corner radius with Uniform or Individual radii, Stretch, Color, Blend Mode,
     // Drop Shadow, Blur, then the transforms.
@@ -694,7 +711,7 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
         + row('Color', `<button type="button" class="bp-swatch sh-swatch-btn" data-shape-act="color" aria-label="Color"><i style="background:${esc(shape.color)}"></i></button>`)
         + blendRow(d.blend || 'normal', open === 'blend', true)
         + strokeRows({ ...d, strokeColor: d.strokeColor || shape.strokeInk }, false, true)
-        + row('Drop Shadow', sw('shadow', d.shadow, 'Drop Shadow'))
+        + row('Drop Shadow', sw('shadow', d.shadow, 'Drop Shadow')) + shadowRowsHtml(d)
         + blurRows(d, true)
         + '</div>'
         + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>`
@@ -729,7 +746,7 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
       + pairs.join('');
     else body = (content?.kind === 'scrolling' ? scrollingDesignHtml(content) : '') + `<div class="bp-look-rows">${appearanceRows(d)}${blendRow(d.blend || 'normal', open === 'blend', true)}${blurRows(d)}</div>`
       + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>`
-      + pairs.join('') + (content?.kind === 'quote' ? effectsRows(content.appear) : '');
+      + pairs.join('') + (content?.kind === 'quote' ? effectsRows(content.appear) : '') + (d.textCols ? columnsRows(d) + dropCapRows(d) : '');
   } else {
     // The Animation tab's list (anim-panel.js); its picker and editor replace the whole panel.
     body = open;

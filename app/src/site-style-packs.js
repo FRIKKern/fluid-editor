@@ -5,9 +5,12 @@ import { assignCss } from './assign-styles.js';
 import { FONT_PACK_TABS } from './font-pack-list.js';
 import { brightness } from './color-math.js';
 import { themeRowsCss } from './theme-rows.js';
-import { tierCss } from './button-tiers.js';
+import { tierCss, tierSelector } from './button-tiers.js';
 import { formCss } from './form-rows.js';
 import { siteAnimCss } from './site-anim.js';
+import { textHighlightCss } from './text-highlight.js';
+import { linkStylesCss } from './link-styles.js';
+import { customCssHead } from './custom-css.js';
 
 export const PALETTES = [
   {"id":"#D9D9D9","vars":["0,0%,100%","0,0%,0%","0,0%,85.1%","0,0%,96.08%","0,0%,47.45%","0,0%,85.1%","0,0%,0%","0,0%,0%","0,0%,0%","0,0%,100%"]},
@@ -171,7 +174,7 @@ function typeCss(styles) {
     const t = styles?.type?.[k];
     if (!t) continue;
     const rule = [t.family ? `font-family: ${fontFamilyCss(t.family)};` : '', t.weight ? `font-weight: ${t.weight};` : '', t.style ? `font-style: ${t.style.toLowerCase()};` : '', t.ls != null ? `letter-spacing: ${t.ls}em;` : '', t.tt ? `text-transform: ${TT[t.tt]};` : '', t.size != null ? `font-size: calc((${t.size} - 1) * 1.2vw + 1rem);` : ''].join(' ').trim();
-    out += `.sqs-button-element--${k}.sqs-block-button-element { ${rule} }\n`;
+    out += `${tierSelector(k)} { ${rule} }\n`;
   }
   const m = styles?.type?.misc;
   out += miscCss(m);
@@ -191,7 +194,8 @@ export function siteStylesCss(styles) {
   if (vars) {
     const v = Object.fromEntries(VARS.map((k, i) => [k, vars[i]]));
     css += `:root { ${VARS.map((k) => `--${k}-hsl: ${v[k]};`).join(' ')} --paper: hsl(${picked ? v.lightAccent : v.darkAccent}); --accent: hsl(${v.darkAccent}); --accent-2: hsl(${v.lightAccent}); }\n`
-      + `.sqsrte-text-color--accent { color: hsl(${v.accent}); }\n`;
+      // The Text Color menu's five palette names follow the edited palette; untouched, site.css draws them.
+      + ['white', 'lightAccent', 'accent', 'darkAccent', 'black'].map((k) => `.sqsrte-text-color--${k} { color: hsla(var(--${k}-hsl), 1); }\n`).join('');
     // A popover's pick also ends the demo site's own mapping of Light 1 and Dark 2 (measured after a
     // pick). An edit in Edit Palette, a preset among them, leaves that mapping as it is.
     if (picked) css += `.page-section[data-section-theme=""], .page-section[data-section-theme="light"] { --section-bg: hsla(var(--lightAccent-hsl), 1); --heading-color: hsla(var(--black-hsl), 1); --section-ink: hsla(var(--black-hsl), 1); --button-bg: hsla(var(--safeDarkAccent-hsl), 1); --button-ink: hsla(var(--safeInverseDarkAccent-hsl), 1); }\n`
@@ -220,18 +224,18 @@ export function siteStylesCss(styles) {
     if (z.bw) css += `.sqs-block-button-element { font-weight: ${z.bw}; }\n`;
     if (z.bls) css += `.sqs-block-button-element { letter-spacing: ${z.bls}em; }\n`;
   }
-  css += typeCss(styles) + assignCss(styles);
+  css += typeCss(styles) + assignCss(styles, font);
   if (button) {
     css += `.sqs-block-button-element { border-radius: ${button.radius}; border: ${button.border}px solid var(--tier-bg, var(--button-bg, #000)); padding: ${button.pad}; }\n`;
   }
-  return css + tierCss(styles, button) + formCss(styles, font ? family(font.h) : null) + themeRowsCss(styles) + siteAnimCss(styles);
+  return css + tierCss(styles, button) + formCss(styles, font ? family(font.h) : null) + themeRowsCss(styles) + textHighlightCss(styles, picked) + siteAnimCss(styles) + linkStylesCss(styles);
 }
 
 // What goes in the page head for the picks: the two fonts and the rules.
 export function siteStylesHead(styles) {
   const { font } = resolveSiteStyles(styles);
   const css = siteStylesCss(styles);
-  if (!css) return '';
+  if (!css) return customCssHead(styles);
   const picked = pickedFonts(styles).filter((f) => !isFontStack(f)).map(fontListLink).join('');
-  return `${font ? fontLink(font.h, font.hw) + fontLink(font.p, font.pw) : ''}${picked}<style data-fe-site-styles>${customFontCss(styles)}${css}</style>`;
+  return `${font ? fontLink(font.h, font.hw) + fontLink(font.p, font.pw) : ''}${picked}<style data-fe-site-styles>${customFontCss(styles)}${css}</style>${customCssHead(styles)}`; // the site's own CSS last, so it wins
 }

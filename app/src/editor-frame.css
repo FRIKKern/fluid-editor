@@ -14,6 +14,11 @@ html { scroll-behavior: auto; }
 
 .fe-grid-row { position: absolute; inset: 0; pointer-events: none; opacity: 0.65; }
 .fe-grid-row.is-fresh, .fe-center-line { animation: fe-fade-in 0.1s ease-in; }
+/* Show Grid's numbers (grid-numbers.js): each in its own track, the columns above the first row, the rows in the left margin. */
+.fe-grid-num { position: absolute; pointer-events: none; user-select: none; color: #B7B7B7; font: 400 10px/1 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; white-space: nowrap; }
+.fe-grid-num.is-col { left: 0; bottom: calc(100% + 3px); }
+.fe-grid-num.is-row { right: 4px; top: 2px; }
+.fe-grid-num.is-held { font-weight: 700; }
 @keyframes fe-fade-in { from { opacity: 0; } }
 
 /* Selection (U3, parity/findings/TOOLBARGEO.json): two 1px rings outside the block, #027aff inside and #6ca4f4 outside. */
@@ -62,6 +67,12 @@ html { scroll-behavior: auto; }
 .fe-center-line { position: absolute; top: 0; bottom: 0; left: calc(50% - 1px); border-left: 2px dashed rgb(2, 122, 255); opacity: 0.65; pointer-events: none; }
 .fe-center-line.is-phone:not(.is-centered) { display: none; }
 .fe-center-line.is-centered { left: calc(50% - 1.5px); border-left: 2px solid rgb(255, 184, 2); border-right: 1px solid rgb(255, 215, 2); opacity: 1; z-index: 999999; }
+/* Alt with a selection (measure-gaps.js, ours): red lines between the selection and the block or edge pointed at, the gap on a label. */
+.fe-measure { position: absolute; z-index: 1000001; pointer-events: none; box-sizing: border-box; }
+.fe-measure.is-h { border-top: 1px solid rgb(242, 54, 74); }
+.fe-measure.is-v, .fe-measure.is-middle { border-left: 1px solid rgb(242, 54, 74); }
+.fe-measure.is-middle { border-left-style: dashed; width: 0; }
+.fe-measure-label { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 2px 5px; border-radius: 3px; background: rgb(242, 54, 74); color: #fff; font: 500 11px/1.2 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; white-space: nowrap; }
 
 /* Placeholders of empty embed and video blocks, editor only (parity/findings/T10.json, T7.json). */
 /* Embed status box (CODEEMBED.json; CAP-93MDEMBED.json, embed empty): at the top of the block, 95px tall, white with a
@@ -87,7 +98,7 @@ body.is-preview .fluid-engine .sqs-block-markdown .sqs-blockStatus { color: inhe
 /* A new video's placeholder (MEDIAEMPTY.json): 0.65 of its width tall, so the block's rows follow its width. */
 .fluid-engine .sqs-block-video-placeholder--empty { display: block; position: relative; width: 100%; aspect-ratio: 1 / 0.65; background-color: #313131; background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.4) 33%, rgba(0, 0, 0, 0)); }
 /* The player's controls don't show while editing: opacity 0, no pointer events (CAP-T7SETTINGS.json). */
-body:not(.is-preview) .fluid-engine.is-editing .fe-embed-video iframe, body:not(.is-preview) .fluid-engine.is-editing .fe-embed-thumb { pointer-events: none; } /* an embedded video takes presses in preview only */
+body:not(.is-preview) .fluid-engine.is-editing .fe-embed-video iframe, body:not(.is-preview) .fluid-engine.is-editing .fe-soundcloud, body:not(.is-preview) .fluid-engine.is-editing .fe-embed-thumb { pointer-events: none; } /* an embedded video takes presses in preview only */
 body:not(.is-preview) .fluid-engine.is-editing .vp-play, body:not(.is-preview) .fluid-engine.is-editing .vp-bar, body:not(.is-preview) .fluid-engine.is-editing .vp-menu { opacity: 0; pointer-events: none; }
 .fluid-engine .sqs-block-video-placeholder__ui { position: absolute; left: calc(50% - 13px); top: calc(50% - 13.3px); width: 26px; height: 26.6px; color: #fff; }
 .fluid-engine .sqs-block-video-placeholder__icon, .fluid-engine .sqs-block-video-placeholder__icon svg { display: block; width: 100%; height: 100%; }
@@ -107,11 +118,14 @@ body:not(.is-preview) .fluid-engine.is-editing .vp-play, body:not(.is-preview) .
 /* Preview mode: no editor outlines, handles or grab cursors in the canvas. */
 body.is-preview .fluid-engine.is-editing .fe-block { cursor: default; }
 body.is-preview .fe-indicator, body.is-preview .fe-grid-row, body.is-preview .fe-label { display: none; }
+body.is-preview .fe-note-tab, body.is-preview .fe-note-box { display: none; } /* Notes (block-notes.js) */
 
 /* A group selection (X8): thin outlines on the members, one outline with handles around all. */
 /* The label pill (U3). The box takes the pointer even when it does not show. */
 .fe-label { position: absolute; top: -22px; left: 0; z-index: 1000000; display: flex; height: 16px; border-radius: 3px; overflow: hidden; opacity: 0; pointer-events: auto; }
 .fe-label.is-on { opacity: 1; }
+/* Ours (alt-hint.js): an image with no alt text gets a dot on its pill; it sits over the tag, so the pill keeps its size. */
+.fe-label-noalt { position: absolute; top: 2px; right: 2px; width: 5px; height: 5px; border-radius: 50%; background: rgb(255, 196, 0); pointer-events: none; z-index: 1002; }
 .fe-label-tag {
   z-index: 1001; display: block; height: 16px; padding: 0 8px; background: rgb(2, 122, 255); color: #fff; pointer-events: none; white-space: nowrap;
   font: 500 9.75px/16px Clarkson, "Proxima Nova", "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.75px; text-transform: uppercase;
@@ -141,11 +155,35 @@ body.is-preview .fe-indicator, body.is-preview .fe-grid-row, body.is-preview .fe
 /* A hidden block's place, while its Layers row is pointed at or focused (layers-point.js). */
 .fe-layer-ghost { pointer-events: none; z-index: 999998; border: 1px dashed rgb(2, 122, 255); background: rgba(2, 122, 255, 0.06); }
 body.is-preview .fe-layer-ghost { display: none; }
+/* Show Hidden Blocks (hidden-show.js): a block hidden in this view as a faded dashed box; only its button takes the pointer. */
+.fe-hidden-box { position: relative; pointer-events: none; z-index: 999997; box-sizing: border-box; border: 1px dashed rgba(14, 14, 14, 0.45); background: rgba(14, 14, 14, 0.04); opacity: 0.85; }
+.fe-hidden-tag { position: absolute; top: 4px; left: 4px; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 8px); padding: 2px 4px 2px 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.9); color: #555; font: 400 12px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; white-space: nowrap; overflow: hidden; }
+.fe-hidden-tag > span { overflow: hidden; text-overflow: ellipsis; }
+.fe-hidden-display { pointer-events: auto; flex: none; padding: 0 6px; border: 1px solid #d4d4d4; border-radius: 3px; background: #fff; color: #0e0e0e; font: inherit; cursor: pointer; }
+.fe-hidden-display:hover { background: #f2f2f2; }
+body.is-preview .fe-hidden-box { display: none; }
+/* Changes (changes-view.js): what differs from the last Save. Rings take no pointer; off in Preview. */
+.fe-change-ring, .fe-change-removed { position: relative; pointer-events: none; z-index: 999996; box-sizing: border-box; border-radius: 2px; }
+.fe-change-ring.is-added { box-shadow: 0 0 0 2px rgb(46, 158, 79); }
+.fe-change-ring.is-moved { box-shadow: 0 0 0 2px rgb(47, 111, 222); }
+.fe-change-ring.is-edited { box-shadow: 0 0 0 2px rgb(224, 161, 0); }
+.fe-change-removed { border: 2px dashed rgb(217, 48, 37); background: rgba(217, 48, 37, 0.05); }
+body.is-preview .fe-change-ring, body.is-preview .fe-change-removed { display: none; }
+/* Phone order (phone-numbers.js): a round number at the top left of each block the phone shows; never takes the pointer. */
+.fe-phone-num { position: relative; pointer-events: none; z-index: 999996; }
+.fe-phone-num > span { position: absolute; top: 4px; left: 4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: rgb(2, 122, 255); color: #fff; font: 600 11px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: center; }
+body.is-preview .fe-phone-num { display: none; }
 .sqs-block-stack { position: relative; }
 /* A page with no sections: one Add Section button in the middle of the canvas (section-chrome.js EMPTY_PAGE_HTML), as the section edges' own. */
 .fe-empty-page { min-height: 70vh; display: grid; place-items: center; }
 .fe-empty-add { width: 111.1px; height: 36px; border: 1px solid rgb(72, 148, 255); border-radius: 6px; background: rgb(2, 122, 255); color: #fff; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; }
 body.is-preview .fe-empty-page { visibility: hidden; }
+/* A section with nothing to show on a phone (phone-empty.js): a small note in its middle, Mobile view only. */
+.fe-phone-empty { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: calc(100% - 32px); padding: 12px 16px; border-radius: 8px; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04); color: #313131; font: 400 13px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: center; }
+.fe-phone-empty-text { margin: 0; }
+.fe-phone-empty-btn { height: 36px; padding: 0 14px; border: 1px solid rgb(72, 148, 255); border-radius: 6px; background: rgb(2, 122, 255); color: #fff; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; }
+.fe-phone-empty-btn:focus-visible { outline: 2px solid rgb(2, 122, 255); outline-offset: 2px; }
+body.is-preview .fe-phone-empty { display: none; }
 /* A block an Undo or Redo changed flashes a short outline (undo-reveal.js); none with less motion asked for. */
 .fe-block.is-undo-flash, .stack-child-container.is-undo-flash { animation: fe-undo-flash 0.6s ease-out; }
 @keyframes fe-undo-flash { from { outline: 2px solid rgb(2, 122, 255); outline-offset: 2px; } to { outline: 2px solid rgba(2, 122, 255, 0); outline-offset: 2px; } }
@@ -154,3 +192,21 @@ body.is-preview .fe-empty-page { visibility: hidden; }
 .page-section[data-fe-hidden] { outline: 2px dashed rgba(0, 0, 0, 0.35); outline-offset: -2px; }
 .page-section[data-fe-hidden] > .section-background, .page-section[data-fe-hidden] > .content-wrapper, .page-section[data-fe-hidden] > svg { opacity: 0.4; }
 .page-section[data-fe-hidden]::after { content: 'Hidden'; position: absolute; top: 6px; left: 6px; z-index: 5; padding: 2px 8px; border-radius: 3px; background: rgba(0, 0, 0, 0.7); color: #fff; font: 500 11px/16px system-ui, sans-serif; pointer-events: none; }
+/* Fold (section-fold.js, ours): outside Preview a folded section is a 44 px bar; its own parts are not drawn, so it takes no drops. */
+.fe-fold-bar { display: none; }
+body:not(.is-preview) .page-section[data-fe-folded] { height: 44px !important; min-height: 0 !important; padding: 0 !important; overflow: hidden; }
+body:not(.is-preview) .page-section[data-fe-folded] > :not(.fe-fold-bar) { display: none !important; }
+body:not(.is-preview) .page-section[data-fe-folded]::after { display: none; }
+body:not(.is-preview) .page-section[data-fe-folded] > .fe-fold-bar { display: flex; align-items: center; gap: 12px; box-sizing: border-box; height: 44px; padding: 0 16px; background: #f4f4f4; border-top: 1px solid #e2e2e2; border-bottom: 1px solid #e2e2e2; color: #313131; font: 500 13px/20px system-ui, sans-serif; }
+.fe-fold-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fe-fold-count { flex: none; color: #767676; }
+.fe-fold-open { flex: none; margin-left: auto; height: 28px; padding: 0 12px; border: 1px solid #d4d4d4; border-radius: 3px; background: #fff; color: #0e0e0e; font: inherit; cursor: pointer; }
+.fe-fold-open:hover { background: #f2f2f2; }
+/* The site footer under the page (footer-edit.js): its rule, and the part that takes no press while the other is edited. */
+.fe-footer-rule { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 22px; border-top: 1px solid #e7e7e7; background: #fafafa; color: #6b6b6b; font: 500 11px/16px system-ui, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; }
+.fe-footer-rule button { padding: 6px 12px; border: 1px solid #e7e7e7; border-radius: 3px; background: #fff; color: #313131; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
+.fe-footer-rule button[aria-pressed="true"] { border-color: #027aff; background: #027aff; color: #fff; }
+body.is-preview .fe-footer-rule { display: none; }
+body:not(.is-preview):not(.fe-footer-on) #footer-sections, body:not(.is-preview):not(.fe-footer-on) #footer-sections *,
+body.fe-footer-on:not(.is-preview) main#page, body.fe-footer-on:not(.is-preview) main#page * { pointer-events: none !important; }
+body.fe-footer-on:not(.is-preview) main#page { opacity: 0.5; }

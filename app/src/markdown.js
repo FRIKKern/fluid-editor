@@ -211,8 +211,8 @@ const splitRow = (line) => {
   parts.push(cur.trim());
   return parts;
 };
-const isTable = (lines, i) => lines[i].includes('|') && i + 1 < lines.length && DELIM.test(lines[i + 1]) && lines[i + 1].includes('-') && splitRow(lines[i]).length === splitRow(lines[i + 1]).length;
-const startsBlock = (line) => HEADING.test(line) || FENCE.test(line) || HR.test(line) || QUOTE.test(line) || htmlBlock(line);
+export const isTable = (lines, i) => lines[i].includes('|') && i + 1 < lines.length && DELIM.test(lines[i + 1]) && lines[i + 1].includes('-') && splitRow(lines[i]).length === splitRow(lines[i + 1]).length;
+export const startsBlock = (line) => HEADING.test(line) || FENCE.test(line) || HR.test(line) || QUOTE.test(line) || htmlBlock(line);
 
 // Every block ends in a new line, as the oracle's Code block keeps them. Tight is a list item's: no <p>.
 function blocks(lines, ctx, tight = false) {

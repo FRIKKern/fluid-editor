@@ -2,6 +2,7 @@
 // presets with the oracle's own values, what Start blank gives, the curves fitted to the frames
 // read there, and a small player. Our own code and drawings: nothing here comes from the oracle
 // but measurements (O2).
+import { splitText } from './anim-split.js';
 export const TRIGGERS = [['hover', 'On Hover'], ['press', 'On Press'], ['loop', 'Loop'], ['scroll', 'On Scroll'], ['appear', 'On Appear'], ['follow', 'Follow']];
 export const triggerName = (t) => TRIGGERS.find((x) => x[0] === t)[1];
 export const REST = ['100%', '0°', '100%', '100%', '0px', '0px', '0°', '0°'];
@@ -65,7 +66,7 @@ export const BLANK = {
 };
 export const EASES = ['Spring', 'Ease', 'In Out', 'In Back', 'Out Back', 'In Out Back', 'In', 'Out', 'Linear', 'Custom'];
 export const CROSSINGS = ['Cover', 'Contain', 'Entry', 'Exit', 'Entry Crossing', 'Exit Crossing'];
-export const OPTIONS = { type: ['Ping Pong', 'Continuous'], ease: EASES, when: ['Block', 'Section'], on: ['Block', 'Section'], action: ['Enters', 'Leaves', 'Scrolls', 'Passes', 'Custom'], motion: ['Repel', 'Attract'], startCross: CROSSINGS, endCross: CROSSINGS };
+export const OPTIONS = { type: ['Ping Pong', 'Continuous'], ease: EASES, when: ['Block', 'Section'], on: ['Block', 'Section'], action: ['Enters', 'Leaves', 'Scrolls', 'Passes', 'Custom'], motion: ['Repel', 'Attract'], startCross: CROSSINGS, endCross: CROSSINGS, split: ['None', 'Words', 'Letters'] };
 // The tabs of the editor, by trigger. Hover and Press have no note under their End values.
 export const TABS = { hover: ['End', 'Timing'], press: ['End', 'Timing'], loop: ['End', 'Timing'], scroll: ['Start', 'End', 'Timing'], appear: ['Start', 'Timing'], follow: ['Range', 'Timing'] };
 export const poseKey = (tab) => (tab === 'Start' ? 'start' : tab === 'Timing' ? null : 'end');
@@ -117,8 +118,21 @@ export const rowDetail = (a) => (a.trigger === 'scroll' ? a.action : a.trigger =
 
 // What Reset to default value goes back to: the Start blank value, for presets too.
 export function defaultOf(a, key) {
-  const d = { startEdge: 'Top', endEdge: 'Bottom', topInset: '0%', bottomInset: '0%', bounce: '0.3', ...BLANK[a.trigger] };
+  const d = { startEdge: 'Top', endEdge: 'Bottom', topInset: '0%', bottomInset: '0%', bounce: '0.3', split: 'None', stagger: '0.05s', ...BLANK[a.trigger] };
   return key === 'endPasses' && a.action === 'Passes' ? '100%' : d[key];
+}
+
+// Apply to section (ours, not read on the oracle): the row for each of the other blocks, in reading order by each block's
+// desktop place (top to bottom, then left to right), each copy's Delay the row's own plus one more step (s) than the last.
+// A trigger with no Delay (On Scroll, Follow) gets plain copies.
+export function staggerRows(blocks, row, step) {
+  const at = (b) => b.layout?.desktop?.area || [0, 0];
+  const base = parseFloat(row.delay) || 0;
+  return [...blocks].sort((p, q) => at(p)[0] - at(q)[0] || at(p)[1] - at(q)[1]).map((block, n) => {
+    const copy = JSON.parse(JSON.stringify(row));
+    if (row.delay != null) copy.delay = `${Math.round((base + step * (n + 1)) * 1000) / 1000}s`;
+    return { block, row: copy };
+  });
 }
 
 // A field shows thousands commas: 2000px shows 2,000px (CAP-T15CHEAP.json). The model keeps the bare number.
@@ -208,6 +222,7 @@ const css = (n, base) => ({
   opacity: String(Math.max(0, Math.min(1, n.o)) * base.opacity),
 });
 const live = new WeakMap(); // element: { pose, base, raf, timer }
+const splits = new WeakMap(); // block: its text split in parts (anim-split.js) while they play
 function stateOf(el) {
   let s = live.get(el);
   if (!s) {
@@ -223,6 +238,8 @@ function clear(el) {
   const s = live.get(el);
   if (s) stop(s);
   live.delete(el);
+  const sp = splits.get(el);
+  if (sp) { splits.delete(el); sp.parts.forEach(clear); sp.undo(); }
   el.style.removeProperty('transform'); el.style.removeProperty('translate'); el.style.removeProperty('opacity');
   el.removeAttribute('data-m-id');
   el.removeAttribute('data-appear-wait');
@@ -245,6 +262,24 @@ function morph(el, to, a, ms, then) {
   s.raf = win.requestAnimationFrame(frame);
 }
 export const seconds = (a) => { const d = parseFloat(a.duration); return (Number.isFinite(d) ? Math.max(d, 0) : 0.4) * 1000; };
+// Split Words or Letters on an On Appear row of a Text block (ours, not read): each part takes the row's Start pose and
+// ease in turn, the Stagger (0.01 to 0.5 s) apart, as Apply to section staggers blocks; the block's own box stays still.
+export const splitStep = (a) => { const v = parseFloat(a.stagger); return Number.isFinite(v) ? Math.min(0.5, Math.max(0.01, v)) : 0.05; };
+function splitOf(el, a) {
+  const box = a.trigger === 'appear' && (a.split === 'Words' || a.split === 'Letters') && el.querySelector('.sqs-block-html .sqs-html-content');
+  if (!box) return null;
+  const sp = splitText(box, a.split);
+  if (!sp.parts.length) { sp.undo(); return null; }
+  splits.set(el, sp);
+  return sp;
+}
+function poseParts(sp, a) { for (const p of sp.parts) { const s = stateOf(p); s.pose = numbers(a.start || REST); write(p, s); } }
+function playSplit(sp, a, then) {
+  const step = splitStep(a), base = Math.max(0, parseFloat(a.delay) || 0);
+  let left = sp.parts.length;
+  poseParts(sp, a);
+  sp.parts.forEach((p, i) => morph(p, REST_N, { ...a, delay: `${base + step * i}s` }, seconds(a), () => { if (!--left) then(); }));
+}
 const HOLD = 500; // how long a preview stays at its end (0.3s and 0.5s runs read the same)
 const SCROLL_PREVIEW = 1000; // a row's Preview on On Scroll, with no scroll needed
 
@@ -255,6 +290,7 @@ export function playPreview(el, a, done, stay) {
   clear(el);
   el.setAttribute('data-m-id', 'm-preview-sequence');
   const s = stateOf(el), end = () => { clear(el); done?.(); };
+  if (a.trigger === 'appear' && splitOf(el, a)) { playSplit(splits.get(el), a, end); return; }
   if (a.trigger === 'appear') { s.pose = numbers(a.start); write(el, s); morph(el, REST_N, a, seconds(a), end); return; }
   if (a.trigger === 'scroll') { s.pose = numbers(a.start); write(el, s); morph(el, numbers(a.end), a, SCROLL_PREVIEW, end); return; }
   if (a.trigger === 'loop') { morph(el, numbers(a.end), a, seconds(a), a.type === 'Ping Pong' ? () => morph(el, REST_N, a, seconds(a), end) : end); return; }
@@ -435,6 +471,36 @@ export function scrubStage(square, a, by) {
 }
 export function restStage(square) { stageAt.delete(square); clear(square); }
 const between = (from, to, p) => Object.fromEntries(Object.keys(from).map((k) => [k, from[k] + (to[k] - from[k]) * p]));
+// The editor's scrub bar on On Hover, On Press, Loop and On Appear (ours, not read): the square at a time of the row, from
+// the start of its Delay to the end of its Duration, on its ease, its scale squared as playStage's. On Appear goes from its
+// Start to rest, the others from rest to their End. Nothing is stored. timedSpan is that run in seconds.
+export const timedSpan = (a) => Math.round((Math.max(0, parseFloat(a.delay) || 0) + seconds(a) / 1000) * 100) / 100;
+function timedPose(t, sec) {
+  const d = Math.max(0, parseFloat(t.delay) || 0), ms = seconds(t), u = sec < d ? 0 : ms > 0 ? ((sec - d) * 1000) / ms : 1, p = curve(t, u);
+  const [from, to] = t.trigger === 'appear' ? [numbers(t.start || REST), REST_N] : [REST_N, numbers(t.end || REST)];
+  return p === 0 ? { ...from } : p === 1 ? { ...to } : between(from, to, p);
+}
+export function scrubTimed(square, a, sec) {
+  const s = stateOf(square);
+  stop(s);
+  stageAt.set(square, sec); // the mouse coming onto the stage leaves it where the bar put it
+  square.setAttribute('data-m-id', 'm-scrub-preview');
+  s.pose = timedPose(squared(a), sec);
+  write(square, s);
+}
+// Space on the bar plays the row on from there (from the start when it is at the end); tick hears each time.
+export function playTimedFrom(square, a, sec, tick) {
+  const span = timedSpan(a), win = square.ownerDocument.defaultView, from = sec >= span ? 0 : sec, t0 = win.performance.now() - from * 1000;
+  const frame = (now) => {
+    const at = Math.min(span, (now - t0) / 1000);
+    scrubTimed(square, a, at);
+    tick?.(at);
+    const s = stateOf(square);
+    s.win = win;
+    if (at < span) s.raf = win.requestAnimationFrame(frame);
+  };
+  frame(win.performance.now());
+}
 // Continuous starts over; Ping Pong runs to its End and back, each way one Duration.
 // pause and resume hold it where it is: the time it was held is left out of its clock.
 function runLoop(el, a) {
@@ -544,10 +610,9 @@ export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
     els.add(el);
     if (a.trigger === 'follow') { follow.push({ el, a, c: chaser(el, a), away: [1, 0] }); continue; }
     if (a.trigger === 'loop') { loops.push({ el, r: runLoop(el, a), off: false }); continue; }
-    (a.trigger === 'appear' ? appear : scroll).push({ el, a, from: numbers(a.start), to: a.trigger === 'scroll' ? numbers(a.end) : REST_N });
-    const s = stateOf(el);
-    s.pose = numbers(a.start);
-    write(el, s);
+    const sp = splitOf(el, a); // Split: the parts wait in the Start pose, not the block
+    (a.trigger === 'appear' ? appear : scroll).push({ el, a, sp, from: numbers(a.start), to: a.trigger === 'scroll' ? numbers(a.end) : REST_N });
+    if (sp) poseParts(sp, a); else { const s = stateOf(el); s.pose = numbers(a.start); write(el, s); }
     // Marked while it waits: a printed page shows it at rest (site.css @media print).
     if (a.trigger === 'appear') el.setAttribute('data-appear-wait', '');
   }
@@ -558,7 +623,8 @@ export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
       const span = appearSpan(watched(r.el, r.a), r.a, view);
       if (r.done || !span || y < span[0] || y > span[1]) continue;
       r.done = true;
-      morph(r.el, REST_N, r.a, seconds(r.a), () => clear(r.el));
+      if (r.sp) playSplit(r.sp, r.a, () => clear(r.el));
+      else morph(r.el, REST_N, r.a, seconds(r.a), () => clear(r.el));
     }
   };
   const moved = (e) => {
@@ -598,9 +664,9 @@ export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
 export const MOTION_SCRIPT = [
   `const REST = ${JSON.stringify(REST)}, BEZIER = ${JSON.stringify(BEZIER)}, SCROLL_BEZIER = ${JSON.stringify(SCROLL_BEZIER)};`,
   `const SHARE = ${JSON.stringify(SHARE)}, FOLLOW_W = ${JSON.stringify(FOLLOW_W)}, FOLLOW_Z = ${JSON.stringify(FOLLOW_Z)};`,
-  `const len = ${len}, css = ${css}, pct = ${pct}, rad = ${rad}, between = ${between}, seconds = ${seconds};`,
+  `const len = ${len}, css = ${css}, pct = ${pct}, rad = ${rad}, between = ${between}, seconds = ${seconds}, splitStep = ${splitStep};`,
   ...[rowOn, playing, bezier, spring, curve, scrollCurve, numbers, stateOf, write, stop, clear, morph, watched, startMatrix, appearSpan,
-    scrollSpan, scrollProgress, runLoop, followPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, bindTriggers].map(String),
-  'const REST_N = numbers(REST), live = new WeakMap();',
+    scrollSpan, scrollProgress, splitText, splitOf, poseParts, playSplit, runLoop, followPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, bindTriggers].map(String),
+  'const REST_N = numbers(REST), live = new WeakMap(), splits = new WeakMap();',
   'let motion = null;',
 ].join('\n');

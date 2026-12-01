@@ -11,9 +11,12 @@ import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { lookJs } from './lib/sample-look.mjs';
 import { matchOf as jumpOf } from '../app/src/code-look.js';
-import { toggleComment, codeEnter } from '../app/src/code-keys.js';
+import { toggleComment, codeEnter, duplicateLines, deleteLines } from '../app/src/code-keys.js';
 import { codePair, codeUnpair } from '../app/src/code-pairs.js';
 import { lineCol } from '../app/src/code-goto.js';
+import { colourAt as cssColourAt, recolour } from '../app/src/code-colors.js';
+import { detectMode } from '../app/src/code-detect.js';
+import { formatCode, formatRange } from '../app/src/code-format.js';
 
 const FULL = process.argv.includes('--full');
 // Any other argument is refused before the browser is used: a misspelt --full would run the short way, write nothing and exit 0.
@@ -107,7 +110,8 @@ add('Design is the transforms alone', design.transforms && !design.stroke && !de
 const embed2 = start('embed', '');
 const learn = evalJs(S, `(() => { const a = [...document.querySelectorAll('#block-panel a')].find((x) => x.textContent === 'Learn More'); if (!a) return JSON.stringify(null); const c = getComputedStyle(a); return JSON.stringify({ target: a.target, last: a === a.parentElement.lastElementChild && a.parentElement.textContent.startsWith('Paste the URL'), font: [c.fontSize, c.fontWeight, c.textDecorationLine] }); })()`);
 add('Learn More ends the note, new tab', learn?.target === '_blank' && learn.last && learn.font[0] === M.learnMore.font[0] && learn.font[1] === M.learnMore.font[1] && learn.font[2] === M.learnMore.font[3], JSON.stringify(learn));
-add('Embed data has no Expand', evalJs(S, `(() => { document.querySelector('#block-panel [data-embed="code"]').click(); document.querySelector('#block-panel [data-embed="data"]').click(); return JSON.stringify(!document.querySelector('#block-panel [data-code-expand]')); })()`));
+// The oracle's Embed data has no Expand (CODEMODAL.json); ours has the Code block's editor, Expand with it.
+add('Embed data has Expand (ours)', evalJs(S, `(() => { document.querySelector('#block-panel [data-embed="code"]').click(); document.querySelector('#block-panel [data-embed="data"]').click(); return JSON.stringify(!!document.querySelector('#block-panel .bp-code.is-look[data-lang="html"] [data-code-expand]')); })()`));
 
 const setText = async (sel, text, through) => { evalJs(S, `(() => { const t = document.querySelector('#block-panel ${sel}'); t.focus(); t.select(); if (${!!through} || !${JSON.stringify(text)}) document.execCommand('delete'); if (${JSON.stringify(text)}) { t.select(); document.execCommand('insertText', false, ${JSON.stringify(text)}); } return 'true'; })()`); await pause(120); };
 const CODE_FIELD = 'textarea[data-content="code"]';
@@ -406,6 +410,25 @@ add('Go to: lineCol of a, bc at 3 is [2, 2]', lineCol('a\nbc', 3).join() === '2,
   evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
 
+// Ours, not on the oracle (app/src/code-colors.js): with the caret in a CSS colour the Code Editor view shows its swatch
+// by the status line; the picker's colour goes into the code as written, one undo step; elsewhere the swatch hides.
+{
+  add('css colour swatch: #abc stays short, same case', recolour(cssColourAt('a{color:#ABC}', 10, 'css'), '#112233') === '#123' && recolour(cssColourAt('p{color:rgba(1, 2, 3, .5)}', 12, 'css'), '#00ff00') === 'rgba(0, 255, 0, .5)', 'no');
+  const id = start('code', `html: 'a { color: #ff0000; }', codeMode: 'css',`);
+  const undoKey = evalJs(S, `(() => JSON.stringify(/Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '') ? 'Meta+z' : 'Control+z'))()`);
+  const swatch = (x) => evalJs(S, `(async () => { const t = document.querySelector('#code-modal textarea'); t.focus(); t.setSelectionRange(${x}, ${x}); t.dispatchEvent(new Event('keyup', { bubbles: true })); await new Promise((r) => setTimeout(r, 150)); const w = document.querySelector('#code-modal .code-swatch'); return JSON.stringify({ shown: !!w && !w.hidden && w.getBoundingClientRect().width > 0, bg: w ? getComputedStyle(w).backgroundColor : null, code: t.value }); })()`);
+  evalJs(S, `(async () => { document.querySelector('#block-panel [data-code-expand]').click(); await new Promise((r) => setTimeout(r, 200)); return 'true'; })()`);
+  const s1 = swatch(14);
+  add('css colour swatch: shown in the colour', s1.shown && s1.bg === 'rgb(255, 0, 0)', JSON.stringify(s1));
+  const picked = evalJs(S, `(async () => { const i = document.querySelector('#code-modal [data-code-swatch]'); i.value = '#00ff00'; i.dispatchEvent(new Event('change', { bubbles: true })); await new Promise((r) => setTimeout(r, 200)); const t = document.querySelector('#code-modal textarea'); return JSON.stringify({ code: t.value, inCode: document.activeElement === t }); })()`);
+  add('css colour swatch: the pick goes into the code', picked.code === 'a { color: #00ff00; }' && picked.inCode, JSON.stringify(picked));
+  browser(S, 'press', undoKey); await pause(200);
+  const undone = evalJs(S, `(() => JSON.stringify(document.querySelector('#code-modal textarea').value))()`);
+  add('css colour swatch: one undo gives #ff0000', undone === 'a { color: #ff0000; }', JSON.stringify(undone));
+  const s2 = swatch(1);
+  add('css colour swatch: hidden off a colour', !s2.shown, JSON.stringify(s2));
+  evalJs(S, `(async () => { document.querySelector('#code-modal .code-modal-close').click(); await new Promise((r) => setTimeout(r, 250)); return JSON.stringify('${id}'); })()`);
+}
 // Add Block > Markdown (CAP-T10PRE.json, CAP-T10MD*.json): a type of its own, with real presses and keys.
 const PRE = read('CAP-T10PRE'), MD3 = read('CAP-T10MD3'), MD5 = read('CAP-T10MD5'), MD6 = read('CAP-T10MD6'), MD7 = read('CAP-T10MD7');
 const MD_FIELD = 'textarea[data-content="markdown"]';
@@ -550,8 +573,12 @@ const onBtns = () => evalJs(S, `(() => JSON.stringify([...document.querySelector
 for (const [text, at, want] of [['* a', 3, 'Bulleted List'], ['1. a', 4, 'Numbered List'], ['> a', 3, 'Quote'], ['**bold**', 4, ''], ['*ital*', 3, '']]) { await setMd(text); caret(at); await pause(120); add(`On ${text}: ${want || 'nothing'} shows`, onBtns() === want, onBtns()); }
 await setMd('## h'); caret(4); await pause(120);
 add('On a heading its name shows', evalJs(S, `(() => JSON.stringify(document.querySelector('#block-panel .bp-md-heading span').textContent))()`) === 'Heading 2');
-// No shortcuts (CAP-T10MD5.json).
-for (const k of ['Meta+b', 'Meta+i', 'Meta+k']) { await setMd('word'); selAll(); await key(k); add(`${k} does nothing`, mdVal() === line(k) && evalJs(S, `(() => JSON.stringify(document.getElementById('link-popover').hidden))()`) === true, JSON.stringify(mdVal())); }
+// The oracle's field has no shortcuts: Cmd+B, I and K change nothing there (CAP-T10MD5.json). Ours press Bold, Italic and
+// Link, a departure from the oracle kept on purpose (02e3c18d); Cmd+B and I are read with the bar above, Cmd+K here.
+await setMd('word'); selAll(); await key('Meta+k');
+const kLink = evalJs(S, `(() => JSON.stringify({ open: !document.getElementById('link-popover').hidden, text: document.querySelector('#block-panel ${MD_FIELD}').value }))()`);
+add('Cmd+K opens the link box as Link does', kLink.open && kLink.text === 'word', JSON.stringify(kLink));
+await pressAt('#block-panel .sp-tab'); await pause(150);
 }
 const MD8 = read('CAP-T10MD8');
 const page = (href) => `#link-popover .lk-page[data-href="${href}"]`;
@@ -663,6 +690,28 @@ add('Undo takes the typing next', mdVal() === line('undo twice', MD7), JSON.stri
   const js = toggleComment('x', 0, 1, 'javascript');
   add('toggleComment gives // in JavaScript', js.value === '// x', JSON.stringify(js));
 }
+// Ours: Embed data is the Code block's HTML editor, colours, folds, its keys and Expand; typing is one undo step per pause.
+{
+  const em = fresh('embed', '');
+  evalJs(S, `(() => { ${toEmbedData} return 'true'; })()`); await pause(200);
+  const EMBED_FIELD = 'textarea[data-content="embedHtml"]';
+  await setText(EMBED_FIELD, '<div><p>x</p></div>'); await pause(600);
+  const tag = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('#block-panel .bp-code-hl .c-tag')].map((x) => x.textContent)))()`);
+  add('Embed data colours the tags', tag[0] === 'div', JSON.stringify(tag));
+  evalJs(S, `(() => { const f = document.querySelector('#block-panel ${EMBED_FIELD}'); f.focus(); f.setSelectionRange(3, 3); return 'true'; })()`); await key('Meta+/');
+  const onIt = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((x) => x.id === '${em}').html))()`);
+  add('Cmd+/ comments Embed data', onIt === '<!-- <div><p>x</p></div> -->', JSON.stringify(onIt));
+  await pause(600);
+  const view = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); document.querySelector('#block-panel [data-code-expand]').click(); await sleep(150); const M = document.getElementById('code-modal'); const got = { open: !M.hidden, title: M.querySelector('.code-modal-head span')?.textContent, value: M.querySelector('textarea[data-content="embedHtml"]')?.value }; M.querySelector('.code-modal-close').click(); await sleep(250); return JSON.stringify(got); })()`);
+  add('Expand opens Embed data in the view', view.open && view.title === 'Embed data' && view.value === '<!-- <div><p>x</p></div> -->', JSON.stringify(view));
+  const undoneEm = evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return JSON.stringify(fe.model.sections[1].blocks.find((x) => x.id === '${em}').html); })()`);
+  add('One undo takes the comment back', undoneEm === '<div><p>x</p></div>', JSON.stringify(undoneEm));
+  await openPanel(em, true);
+  await setText(EMBED_FIELD, '<div>\n<p>x</p>\n</div>'); await pause(200);
+  const fold = evalJs(S, `(() => JSON.stringify(!!document.querySelector('#block-panel .bp-code-n:first-child [data-fold]')))()`);
+  add('Embed data folds a tag over lines', fold === true, fold);
+  blur(); await pause(250);
+}
 // Alt+ArrowUp and Alt+ArrowDown move the caret's line one place (code-keys.js, ours); one undo takes it back.
 {
   const cm = fresh('code', `html: '',`);
@@ -678,6 +727,52 @@ add('Undo takes the typing next', mdVal() === line('undo twice', MD7), JSON.stri
   await pause(600);
   const back = evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return JSON.stringify({ html: fe.model.sections[1].blocks.find((x) => x.id === '${cm}').html, value: document.querySelector('#block-panel ${CODE_FIELD}')?.value }); })()`);
   add('One undo takes the move back', back.html === 'a\nb\nc' && (back.value ?? 'a\nb\nc') === 'a\nb\nc', JSON.stringify(back));
+}
+// Cmd+Shift+D copies the lines the selection touches below them, Cmd+Shift+K deletes them (code-keys.js, ours).
+{
+  const d1 = duplicateLines('a\nb\nc', 2, 3);
+  add('duplicateLines copies the line below, the selection on the copy', d1.value === 'a\nb\nb\nc' && d1.start === 4 && d1.end === 5, JSON.stringify(d1));
+  const d2 = duplicateLines('a\nb', 0, 3);
+  add('duplicateLines copies every touched line', d2.value === 'a\nb\na\nb', JSON.stringify(d2));
+  const k1 = deleteLines('ab\ncd\nef', 4, 4);
+  add('deleteLines takes the line, the caret at its column below', k1.value === 'ab\nef' && k1.start === 4 && k1.end === 4, JSON.stringify(k1));
+  const k2 = deleteLines('x', 0, 0);
+  add('deleteLines on the only line leaves nothing', k2.value === '' && k2.start === 0, JSON.stringify(k2));
+  const cd = fresh('code', `html: '',`);
+  await setText(CODE_FIELD, 'a\nb\nc'); await pause(600);
+  evalJs(S, `(() => { const f = document.querySelector('#block-panel ${CODE_FIELD}'); f.focus(); f.setSelectionRange(2, 2); return 'true'; })()`);
+  await key('Meta+Shift+D'); await pause(300);
+  const dup = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((x) => x.id === '${cd}').html))()`);
+  add('Cmd+Shift+D on the second line leaves it twice in the code', dup === 'a\nb\nb\nc', JSON.stringify(dup));
+  await key('Meta+Shift+K'); await pause(300);
+  const del = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((x) => x.id === '${cd}').html))()`);
+  add('Cmd+Shift+K deletes the caret\'s line', del === 'a\nb\nc', JSON.stringify(del));
+}
+// Shift+Alt+F lays the code out again for its Mode (code-format.js, ours); one undo takes it back.
+{
+  const cases = [
+    ['HTML nests one element per line', formatCode('<ul><li>a</li><li>b</li></ul>', 'html'), '<ul>\n  <li>a</li>\n  <li>b</li>\n</ul>'],
+    ['HTML keeps inline tags on their line', formatCode('<div><p>Hi <b>you</b></p><pre> x\n  y</pre></div>', 'html'), '<div>\n  <p>Hi <b>you</b></p>\n  <pre> x\n  y</pre>\n</div>'],
+    ['HTML style is laid out as CSS', formatCode('<style>a{x:1}</style>', 'html'), '<style>\n  a {\n    x: 1;\n  }\n</style>'],
+    ['CSS: a declaration a line, a blank between rules', formatCode('a{color:red;margin:0}b{x:1}', 'css'), 'a {\n  color: red;\n  margin: 0;\n}\n\nb {\n  x: 1;\n}'],
+    ['CSS: a string holding { is not split', formatCode('a{content:"{;"}', 'css'), 'a {\n  content: "{;";\n}'],
+    ['JavaScript re-indents by brackets', formatCode('if (a) {\nb();\n}', 'javascript'), 'if (a) {\n  b();\n}'],
+    ['JavaScript: a string holding { is not split', formatCode("a = '{';\nb();", 'javascript'), "a = '{';\nb();"],
+    ['JavaScript: a comment holding { opens nothing', formatCode('// {\nb();', 'javascript'), '// {\nb();'],
+    ['Markdown is left alone', formatCode('<ul><li>a</li></ul>', 'markdown'), '<ul><li>a</li></ul>'],
+  ];
+  for (const [name, got, want] of cases) add(`Format: ${name}`, got === want, JSON.stringify(got));
+  const part = formatRange('x {\ny;\n}\nf() {\nz();\n}', 9, 21, 'javascript');
+  add('Format: a selection tidies only its lines', part.value === 'x {\ny;\n}\nf() {\n  z();\n}' && part.start === 9 && part.end === part.value.length, JSON.stringify(part));
+  const cf = fresh('code', `html: '',`);
+  await setText(CODE_FIELD, '<ul><li>a</li><li>b</li></ul>'); await pause(600);
+  evalJs(S, `(() => { const f = document.querySelector('#block-panel ${CODE_FIELD}'); f.focus(); f.setSelectionRange(0, 0); return 'true'; })()`);
+  await key('Shift+Alt+F'); await pause(300);
+  const tidy = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((x) => x.id === '${cf}').html))()`);
+  add('Shift+Alt+F tidies the HTML in the panel', tidy === '<ul>\n  <li>a</li>\n  <li>b</li>\n</ul>', JSON.stringify(tidy));
+  await pause(600);
+  const back = evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return JSON.stringify(fe.model.sections[1].blocks.find((x) => x.id === '${cf}').html); })()`);
+  add('One undo takes the tidying back', back === '<ul><li>a</li><li>b</li></ul>', JSON.stringify(back));
 }
 // Enter keeps the line's indent, two spaces more after an opening bracket or tag (code-keys.js, ours).
 {
@@ -713,8 +808,9 @@ add('Undo takes the typing next', mdVal() === line('undo twice', MD7), JSON.stri
   add('Pairs: none in Markdown', [codePair('', 0, 0, '(', 'markdown'), codePair('a', 0, 1, '"', 'markdown'), codePair('<p', 2, 2, '>', 'markdown'), codeUnpair('()', 1, 1, 'markdown')].every((r) => r === null));
 }
 if (FULL) { // a double-click, and the Code Editor view by real keys
-// Double-click, and the Code Editor view (CAP-T10MD3.json).
-evalJs(S, `(async () => { fe.select(null); await new Promise((r) => setTimeout(r, 200)); const d = document.getElementById('site-frame').contentDocument; d.querySelector('.fe-block[data-block-id="${mu}"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`); await pause(350);
+// Double-click, and the Code Editor view (CAP-T10MD3.json). A Markdown block of its own: the Code block rows above load a fresh page.
+const mv = await freshMd();
+evalJs(S, `(async () => { fe.select(null); await new Promise((r) => setTimeout(r, 200)); const d = document.getElementById('site-frame').contentDocument; d.querySelector('.fe-block[data-block-id="${mv}"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`); await pause(350);
 add('A double-click opens the panel', evalJs(S, `(() => JSON.stringify(!document.getElementById('block-panel').hidden && !!document.querySelector('#block-panel ${MD_FIELD}')))()`) === true);
 await setMd('word');
 await pressAt('#block-panel .bp-code-expand'); // straight from typing, so the press mustn't lose its button
@@ -727,7 +823,7 @@ add('The view: the editor in its place', Math.abs(view.ed[0] + 31.4 - vr[0]) <= 
 evalJs(S, `(() => { const f = document.querySelector('#code-modal ${MD_FIELD}'); f.focus(); f.select(); return 'true'; })()`);
 await pressAt('#code-modal .bp-md-bar [aria-label="Bold"]');
 add('The view: Bold writes there', mdVal('#code-modal') === '**word**', mdVal('#code-modal'));
-add('The view: the block waits', norm(mdBlock(mu)) === '<p>word</p>', mdBlock(mu));
+add('The view: the block waits', norm(mdBlock(mv)) === '<p>word</p>', mdBlock(mv));
 evalJs(S, `(() => { const f = document.querySelector('#code-modal ${MD_FIELD}'); f.focus(); f.setSelectionRange(0, 8); return 'true'; })()`);
 await pressAt('#code-modal .bp-md-bar [aria-label="Link"]');
 const viewPill = mdBox('#link-popover .lk-pill'), wantPill = MD8.reads['view link'].controls.find((c) => c.label === 'URL').box;
@@ -735,7 +831,7 @@ add('The view: Link in its place', Math.abs(viewPill[0] - wantPill[0]) <= 1.5 &&
 await pressAt(page('/about')); await key('Enter');
 add('The view: Link writes there', mdVal('#code-modal') === '[**word**](/about)', mdVal('#code-modal'));
 await pressAt('.code-modal-close'); await pause(200);
-add('Close writes the block', mdVal() === '[**word**](/about)' && mdBlock(mu).includes('<strong>word</strong>'), mdBlock(mu));
+add('Close writes the block', mdVal() === '[**word**](/about)' && mdBlock(mv).includes('<strong>word</strong>'), mdBlock(mv));
 await pressBar('Undo'); await pause(250);
 add('One undo takes the view back', mdVal() === 'word', JSON.stringify(mdVal()));
 await setMd('word'); selAll(); await pressAt(mdBtn('Link'));
@@ -770,7 +866,8 @@ await key('Escape'); await pause(150);
   const at = evalJs(S, 'location.href');
   const links = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('#code-modal .code-modal-preview a')].map((a) => [a.getAttribute('href'), a.target, a.rel])))()`);
   add('Preview: a web link opens in a new tab', JSON.stringify(links?.[0]) === JSON.stringify(['https://example.com', '_blank', 'noopener noreferrer']) && links?.[1]?.[1] === '', JSON.stringify(links));
-  await pressAt('#code-modal .code-modal-preview a[href="https://example.com"]'); await pause(250);
+  // The web link is not pressed: the tab it opens would take the CDP session's later reads (scripts/lib/cdp-run.mjs reads
+  // the first page); its target and rel above are what keep the editor. A site link is pressed for real.
   await pressAt('#code-modal .code-modal-preview a[href="/about"]'); await pause(250);
   const stay = evalJs(S, `(() => JSON.stringify({ href: location.href, open: !!document.querySelector('#code-modal .code-modal-preview') }))()`);
   add('Preview: pressing its links keeps the editor and the view', stay?.href === at && stay?.open, JSON.stringify([stay, at]));
@@ -784,6 +881,40 @@ await key('Escape'); await pause(150);
   evalJs(S, `(() => { const f = document.querySelector('#code-modal ${MD_FIELD}'), n = f.value.split('\\n').indexOf('## 40'), row = f.closest('.bp-code').querySelectorAll('.bp-code-hl > .bp-code-l')[n]; f.scrollTop = row.offsetTop - parseFloat(getComputedStyle(f).paddingTop); return 'true'; })()`); await pause(200);
   const sync = evalJs(S, `(() => { const p = document.querySelector('#code-modal .code-modal-preview'), h = p && [...p.querySelectorAll('h2')].find((e) => e.textContent === '40'); return JSON.stringify({ gap: h ? h.getBoundingClientRect().top - p.getBoundingClientRect().top : null, src: document.querySelector('#code-modal ${MD_FIELD}').scrollTop }); })()`);
   add('Preview: scrolling the source brings the same block to the Preview\'s top', sync?.gap != null && sync.gap >= -2 && sync.gap <= 30 && sync.src > 0, JSON.stringify(sync));
+  await pressAt('.code-modal-close'); await pause(250);
+}
+// A press on a block in the Preview puts the source's caret at the start of the line that drew it, the focus on the
+// source, and opens a fold over that line (ours, not read on the oracle).
+{
+  await freshMd(); await setMd('# One\n\nPara a\nstill a\n\n- x\n- y');
+  await pressAt('#block-panel .bp-code-expand'); await pause(200);
+  await pressAt('#code-modal input[data-md-preview]'); await pause(150);
+  const at = () => evalJs(S, `(async () => { const { realOf, foldsOf } = await import('/src/code-fold.js'); const f = document.querySelector('#code-modal ${MD_FIELD}'); return JSON.stringify({ x: realOf(f, f.selectionStart), one: f.selectionStart === f.selectionEnd, focus: document.activeElement === f, folds: foldsOf(f)?.tops.length ?? 0 }); })()`);
+  await pressAt('#code-modal .code-modal-preview li:nth-child(2)'); await pause(150);
+  const item = at();
+  add('Preview: pressing the second list item puts the caret at the start of line 7, in the source', item?.x === 27 && item.one && item.focus, JSON.stringify(item));
+  await pressAt('#code-modal .code-modal-preview p'); await pause(150);
+  const para = at();
+  add('Preview: pressing the paragraph puts the caret at the start of line 3', para?.x === 7 && para.one && para.focus, JSON.stringify(para));
+  evalJs(S, `(async () => { const { toggleFold } = await import('/src/code-fold.js'); const f = document.querySelector('#code-modal ${MD_FIELD}'); f.focus(); f.setSelectionRange(0, 0); toggleFold(f, 6, 21); f.dispatchEvent(new Event('input', { bubbles: true })); return 'true'; })()`); await pause(150);
+  const folded = at().folds;
+  await pressAt('#code-modal .code-modal-preview p'); await pause(150);
+  const open = at();
+  add('Preview: pressing a block under a fold opens it', folded === 1 && open?.folds === 0 && open.x === 7 && open.focus, JSON.stringify({ folded, open }));
+  await pressAt('.code-modal-close'); await pause(250);
+}
+// md outline: the Outline in the Markdown view lists the headings, none from inside a fence, each at its level; a press on
+// one puts the caret at the start of its line and leaves the text as it was (ours, not read on the oracle).
+{
+  const OUT = '# One\ntext\n## Two\n```\n# not\n```\nThree\n-----';
+  await freshMd(); await setMd(OUT);
+  await pressAt('#block-panel .bp-code-expand'); await pause(200);
+  await pressAt('#code-modal [data-md-outline]'); await pause(150);
+  const rows = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('#code-modal .md-outline [data-md-outline-line]')].map((r) => [r.textContent, Number(r.dataset.level)])))()`);
+  add('md outline: 3 rows One, Two, Three at levels 1, 2, 2', JSON.stringify(rows) === JSON.stringify([['One', 1], ['Two', 2], ['Three', 2]]), JSON.stringify(rows));
+  await pressAt('#code-modal .md-outline [data-md-outline-line]:nth-child(3)'); await pause(150);
+  const went = evalJs(S, `(() => JSON.stringify({ at: document.querySelector('#code-modal .code-status-at')?.textContent, text: document.querySelector('#code-modal ${MD_FIELD}').value, shut: !!document.querySelector('#code-modal .md-outline')?.hidden, focus: document.activeElement === document.querySelector('#code-modal ${MD_FIELD}') }))()`);
+  add('md outline: pressing Three puts the caret at Ln 7, Col 1, the text unchanged', went?.at === 'Ln 7, Col 1' && went.text === OUT && went.shut && went.focus, JSON.stringify(went));
   await pressAt('.code-modal-close'); await pause(250);
 }
 // The editors' look, against CAP-T10LOOK: every coloured span of the same text, the number column, the band, the selection.
@@ -1233,6 +1364,30 @@ for (const n of 'ABCDE') {
   evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)), b = m.sections[1].blocks.at(-1); b.design = { ...(b.design || {}), rotate: 50 }; fe.load(m); await new Promise((r) => setTimeout(r, 400)); fe.select(null); return 'true'; })()`);
   const want = JSON.parse(readFileSync(new URL('../parity/findings/SAMPLE-ROWS.json', import.meta.url))).picks.find((p) => p.tile === 'Embed' && p.name === 'Rotate').round3.oracle.d1, got = evalJs(S, lookJs('site-frame', id));
   add('95 Rotate 50: the content box moves as read', ['w', 'h', 'cl', 'ct', 'cr', 'cb'].every((k) => Math.abs(got[k] - want[k][1]) <= 1), JSON.stringify([got, want]));
+}
+// Ours, not on the oracle (app/src/code-file.js): Open file in the Code Editor view puts a file's text in the field and,
+// on a Code block, sets Mode from its ending, one undo step; a field with words asks first. Download saves the field's text.
+{
+  const putFile = (name, text) => `{ const i = document.querySelector('#code-modal [data-code-file-input]'), d = new DataTransfer(); d.items.add(new File([${JSON.stringify(text)}], '${name}', { type: 'text/plain' })); i.files = d.files; i.dispatchEvent(new Event('change', { bubbles: true })); }`;
+  const id = start('code', `html: '',`);
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const at = () => fe.model.sections[1].blocks.find((x) => x.id === '${id}'); document.querySelector('#block-panel [data-code-expand]').click(); await sleep(150); const buttons = ['open', 'download'].every((k) => !!document.querySelector('#code-modal .code-modal-head [data-code-file="' + k + '"]')); ${putFile('styles.css', 'a { color: red; }')} await sleep(300); const opened = { html: at().html, mode: at().codeMode, field: document.querySelector('#code-modal textarea').value, select: document.querySelector('#code-modal select[data-content="codeMode"]')?.value }; fe.undo(); await sleep(300); const undone = { html: at().html, mode: at().codeMode || 'html', field: document.querySelector('#code-modal textarea')?.value, open: !document.getElementById('code-modal').hidden }; const t = document.querySelector('#code-modal textarea'); t.focus(); t.select(); document.execCommand('insertText', false, 'words'); ${putFile('b.css', 'b {}')} await sleep(300); const ask = document.querySelector('#code-modal .code-file-ask'); const asked = { shown: !!ask && !ask.hidden, text: ask?.textContent, field: document.querySelector('#code-modal textarea').value }; document.querySelector('#code-modal [data-code-file="cancel"]').click(); await sleep(100); asked.after = document.querySelector('#code-modal textarea').value; document.querySelector('#code-modal .code-modal-close').click(); await sleep(250); return JSON.stringify({ buttons, opened, undone, asked }); })()`);
+  add('Code file: Open file and Download in the head', got.buttons === true, JSON.stringify(got));
+  add('Code file: a .css file gives code and Mode CSS', got.opened.html === 'a { color: red; }' && got.opened.mode === 'css' && got.opened.field === 'a { color: red; }' && got.opened.select === 'css', JSON.stringify(got.opened));
+  add('Code file: one undo gives the field before', got.undone.html === '' && got.undone.mode === 'html' && got.undone.field === '' && got.undone.open, JSON.stringify(got.undone));
+  add('Code file: words ask Replace the code? first', got.asked.shown && /Replace the code\?/.test(got.asked.text) && /Cancel/.test(got.asked.text) && got.asked.field === 'words' && got.asked.after === 'words', JSON.stringify(got.asked));
+  const dl = start('code', `html: '<p>Saved</p>',`);
+  const down = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); document.querySelector('#block-panel [data-code-expand]').click(); await sleep(150); const was = HTMLAnchorElement.prototype.click; let saved = null; HTMLAnchorElement.prototype.click = function () { saved = { name: this.download, href: this.href }; }; try { document.querySelector('#code-modal [data-code-file="download"]').click(); } finally { HTMLAnchorElement.prototype.click = was; } const text = saved ? await (await fetch(saved.href)).text() : null; document.querySelector('#code-modal .code-modal-close').click(); await sleep(250); return JSON.stringify({ name: saved?.name ?? null, text, code: fe.model.sections[1].blocks.find((x) => x.id === '${dl}').html }); })()`);
+  add('Code file: Download saves the code as .html', !!down.name && down.name.endsWith('.html') && down.text === down.code && down.code === '<p>Saved</p>', JSON.stringify(down));
+}
+// Ours, not on the oracle (app/src/code-detect.js): the Mode a paste is written in, and a paste over a new Code block's
+// starter text takes it, one undo step with the paste.
+{
+  const cases = [['.a { color: red; }', 'css'], ['<div>x</div>', 'html'], ['const x = () => 1;', 'javascript'], ['# Title\n\n- a', 'markdown'], ['hello', null]];
+  for (const [text, want] of cases) add(`Detect ${JSON.stringify(text)}`, detectMode(text) === want, detectMode(text));
+  const id = start('code', `html: '<p>Hello, World!</p>',`);
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const f = document.querySelector('#block-panel textarea[data-content="code"]'); f.focus(); f.select(); const d = new DataTransfer(); d.setData('text/plain', '.a { color: red; }'); f.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); await sleep(200); const at = () => fe.model.sections[1].blocks.find((x) => x.id === '${id}'); const pasted = { html: at().html, mode: at().codeMode, select: document.querySelector('#block-panel select[data-content="codeMode"]').value, note: document.querySelector('#block-panel .bp-code-guess')?.textContent || '' }; fe.undo(); await sleep(300); return JSON.stringify({ pasted, undone: { html: at().html, mode: at().codeMode || 'html' } }); })()`);
+  add('A CSS paste sets Mode to CSS', got.pasted.html === '.a { color: red; }' && got.pasted.mode === 'css' && got.pasted.select === 'css' && /Mode set to CSS/.test(got.pasted.note), JSON.stringify(got.pasted));
+  add('One undo: the starter in HTML', got.undone.html === '<p>Hello, World!</p>' && got.undone.mode === 'html', JSON.stringify(got.undone));
 }
 // Ours, not on the oracle: on the published page a Code block in Plain Text gets a Copy button (app/src/code-copy.js) that
 // puts its text on the clipboard and reads Copied; the editor canvas shows none. The clipboard is a stub in the page, so

@@ -2,6 +2,7 @@
 // Site Styles is read only. Inferred: a press stores the name and the list stays open, as Shape's does; Search filters by the words; In Use holds what the
 // rows use. The oracle draws each name as a picture of its own font; ours draws it as text in that font, loaded when its row comes into view.
 import { FONT_GROUPS, OTHER_FONTS } from './font-names.js';
+import { pairsHtml } from './font-pairs.js';
 import { customFontCss, customFontNames, fontFamilyCss, fontName, isFontStack, pickedFonts, resolveSiteStyles } from './site-style-packs.js';
 
 const GLOBE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.6 6 3.6 9s-.6 6-3.6 9c-3-3-3.6-6-3.6-9S9 6 12 3z"/></svg>';
@@ -17,7 +18,7 @@ export function fontInRow(styles, key) {
   const pack = resolveSiteStyles(styles).font;
   return styles?.type?.[key]?.family || (key === 'h' ? pack?.h : pack?.p) || 'Poppins';
 }
-const inUse = (styles) => { const own = customFontNames(styles); return [...new Set([...pickedFonts(styles), ...['h', 'p'].map((k) => fontInRow(styles, k))])].filter((f) => !own.includes(f)); };
+export const inUse = (styles) => { const own = customFontNames(styles); return [...new Set([...pickedFonts(styles), ...['h', 'p'].map((k) => fontInRow(styles, k))])].filter((f) => !own.includes(f)); };
 
 // Custom fonts (ours, not read on the oracle): a file picked from Upload becomes { name, src } in siteStyles.fonts, its name taken
 // from the file's. 2 MB at most, of the four kinds a page can draw; anything else is refused with a note and adds nothing.
@@ -53,7 +54,7 @@ export function fontRowsHtml(styles, key, query = '') {
   const now = fontInRow(styles, key), q = query.trim().toLowerCase(), hit = (f) => !q || fontName(f).toLowerCase().includes(q);
   const own = customFontNames(styles), used = inUse(styles), recent = recentFonts.list().filter((f) => !used.includes(f) && !own.includes(f));
   const mine = own.filter(hit), custom = mine.length ? `<h3 class="ss-fl-h">Custom</h3>${mine.map((f) => customRow(f, now)).join('')}` : '';
-  const use = custom + (q ? '' : `${group('In Use', used, now)}<p class="ss-fl-note">Fewer fonts, faster site. <span data-unbuilt>Learn More</span></p>${group('Recently Used', recent, now)}`);
+  const use = custom + (q ? '' : `${group('In Use', used, now)}<p class="ss-fl-note">Fewer fonts, faster site. <span data-unbuilt>Learn More</span></p>${group('Recently Used', recent, now)}${pairsHtml(styles, key, group, now)}`);
   return use + FONT_GROUPS.map(([h, names]) => group(h, names.filter(hit), now)).join('') + group('Other', OTHER_FONTS.filter(hit), now);
 }
 

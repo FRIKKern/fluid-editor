@@ -199,6 +199,56 @@ add('One undo leaves one row', model().length === 1, JSON.stringify(model()));
 await clickSel(`panel.querySelector('[data-anim="listacts"]')`);
 add('List actions: no Duplicate', q(`return JSON.stringify(!!pop.querySelector('[data-an-clip="copy"]') && !pop.querySelector('[data-an-clip="duplicate"]'));`));
 
+// split appear (ours, not read): 'Hello big world' with Pop, Split Words and a Stagger of 0.1 s. Preview plays its three
+// words 0, 0.1 and 0.2 s apart while the block's own box stays still, and leaves the text's HTML as it was; Split None
+// plays the block whole and makes no spans.
+{ await fresh();
+  q(`const next = JSON.parse(JSON.stringify(fe.model)); next.sections[1].blocks.find((b) => b.id === ${JSON.stringify(id)}).html = '<p>Hello big world</p>'; fe.load(next); await sleep(300); fe.select(next.sections[1].id, ${JSON.stringify(id)}); await sleep(120); if (!panel.querySelector('[data-anim="add"]')) { document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(200); panel.querySelector('[data-btab="Animation"]')?.click(); await sleep(150); } return 'true';`);
+  await clickSel(act('add')); await pickTrigger('On Appear'); await clickRadio('appear-1', 80); await clickSel(act('gear'), 300); await clickTab('Timing');
+  const pickSplit = async (v) => { await clickSel(`panel.querySelector('.an-sel[data-key="split"]')`); await clickSel(`[...pop.querySelectorAll('[data-an-opt]')].find((e) => e.textContent === ${JSON.stringify(v)})`); };
+  add('split appear: Timing has Split None, no Stagger yet', q(`const s = panel.querySelector('.an-sel[data-key="split"]'); return JSON.stringify(!!s && s.textContent.trim() === 'None' && !panel.querySelector('[data-afield="stagger"]'));`));
+  await pickSplit('Words');
+  add('split appear: Split Words shows Stagger 0.05s', q(`return JSON.stringify(panel.querySelector('[data-afield="stagger"]')?.value === '0.05s');`));
+  q(`const i = panel.querySelector('[data-afield="stagger"]'); i.value = '0.1'; i.dispatchEvent(new Event('change', { bubbles: true })); await sleep(200); return 'true';`);
+  const sm = model()[0];
+  add('split appear: the row keeps Split Words, Stagger 0.1s', sm?.split === 'Words' && sm?.stagger === '0.1s', JSON.stringify(sm));
+  await clickSel(`panel.querySelector('.an-back')`); await clickSel(`panel.querySelector('.an-back')`);
+  const play = () => q(`const blk = d.querySelector('.fe-block[data-block-id="${id}"]'), box = blk.querySelector('.sqs-html-content'), was = box.innerHTML; panel.querySelector('.an-pv').click(); const parts = [...box.querySelectorAll('[data-split]')], first = parts.map((p) => p.style.transform), at = parts.map(() => null), t0 = W.performance.now(); let moved = false; await new Promise((res) => { const tick = () => { const t = W.performance.now() - t0; parts.forEach((p, i) => { if (at[i] == null && p.style.transform !== first[i]) at[i] = t; }); if (blk.style.transform) moved = true; if (t < 1700) W.requestAnimationFrame(tick); else res(); }; W.requestAnimationFrame(tick); }); await sleep(200); return JSON.stringify({ words: parts.map((p) => p.textContent), at, moved, same: box.innerHTML === was, left: box.querySelectorAll('[data-split]').length });`);
+  const w = play();
+  add('split appear: Preview makes 3 word spans', w.words.join() === 'Hello,big,world', JSON.stringify(w));
+  add('split appear: they start 0, 0.1 and 0.2 s apart', w.at.length === 3 && w.at.every((x) => x != null) && near((w.at[1] - w.at[0]) / 1000, 0.1, 0.02) && near((w.at[2] - w.at[0]) / 1000, 0.2, 0.02), JSON.stringify(w.at));
+  add('split appear: the block box stays still', !w.moved, JSON.stringify(w));
+  add('split appear: after the play the HTML is as it was', w.same && w.left === 0, JSON.stringify(w));
+  await clickSel(`panel.querySelector('.an-open')`); await clickTab('Timing');
+  await pickSplit('None');
+  add('split appear: Split None hides Stagger', q(`return JSON.stringify(!panel.querySelector('[data-afield="stagger"]'));`));
+  await clickSel(`panel.querySelector('.an-back')`); await clickSel(`panel.querySelector('.an-back')`);
+  const n = play();
+  add('split appear: Split None makes no spans', n.words.length === 0 && n.same, JSON.stringify(n)); }
+
+// Apply to section (ours, not read): Text A (row 1, col 1) with an On Appear row at Delay 0s, B (row 1, col 7) and C (row 4,
+// col 1); a Stagger of 0.15s gives B 0.15s and C 0.3s, A's pose and time otherwise, as one undo step named for it.
+{ const { staggerRows } = await import('../app/src/animations.js');
+  const blk = (id, area) => ({ id, layout: { desktop: { area } } });
+  add('staggerRows: by row, then column, a step more each', JSON.stringify(staggerRows([blk('c', [4, 1, 6, 6]), blk('b', [1, 7, 3, 12]), blk('d', [4, 7, 6, 12])], { trigger: 'appear', delay: '0.2s' }, 0.1).map((x) => [x.block.id, x.row.delay])) === JSON.stringify([['b', '0.3s'], ['c', '0.4s'], ['d', '0.5s']]));
+  await fresh();
+  await clickSel(act('add')); await pickTrigger('On Appear'); await clickRadio('appear-1', 80); await clickSel(`panel.querySelector('.an-back')`);
+  q(`const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1], a = s.blocks.find((b) => b.id === ${JSON.stringify(id)}); a.layout.desktop.area = [1, 1, 3, 6]; a.animations[0].delay = '0s'; const c = JSON.parse(JSON.stringify(a)); delete c.animations; const B = { ...JSON.parse(JSON.stringify(c)), id: 'stag-b' }, C = { ...JSON.parse(JSON.stringify(c)), id: 'stag-c' }; B.layout.desktop.area = [1, 7, 3, 12]; C.layout.desktop.area = [4, 1, 6, 6]; s.blocks.push(C, B); fe.load(next); await sleep(300); fe.select(s.id, ${JSON.stringify(id)}); await sleep(150); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(220); panel.querySelector('[data-btab="Animation"]').click(); await sleep(180); return 'true';`);
+  const depth0 = q(`return JSON.stringify(fe.undoDepth);`);
+  await clickSel(`panel.querySelector('.an-item .an-ra')`);
+  add('Row actions: Apply to section fourth', q(`return JSON.stringify([...pop.querySelectorAll('button')][3]?.textContent === 'Apply to section');`));
+  await clickSel(`pop.querySelector('[data-an-clip="section"]')`);
+  add('Apply to section: asks for a Stagger, 0.1s to start', q(`const i = pop.querySelector('[data-an-stagger]'); return JSON.stringify(!pop.hidden && !!i && i.value === '0.1' && i.min === '0' && i.max === '2');`));
+  q(`pop.querySelector('[data-an-stagger]').value = '0.15'; return 'true';`);
+  await clickSel(`pop.querySelector('[data-an-clip="section-go"]')`, 300);
+  const st = q(`const s = fe.model.sections[1], r = (bid) => s.blocks.find((b) => b.id === bid).animations || []; return JSON.stringify({ a: r(${JSON.stringify(id)}), b: r('stag-b'), c: r('stag-c'), note: [...document.querySelectorAll('.undo-toast')].map((e) => e.hidden ? '' : e.textContent).join('|'), steps: fe.undoDepth });`);
+  const sameBut = (x, a) => x.length === 1 && JSON.stringify({ ...x[0], delay: '0s' }) === JSON.stringify(a[0]);
+  add('Apply to section: B at 0.15s, C at 0.3s, as A otherwise', st.a.length === 1 && sameBut(st.b, st.a) && sameBut(st.c, st.a) && st.b[0].delay === '0.15s' && st.c[0].delay === '0.3s', JSON.stringify(st));
+  add('Apply to section: one undo step, a note says 2 blocks animated', st.steps === depth0 + 1 && st.note.includes('2 blocks animated'), JSON.stringify([st.steps, depth0, st.note]));
+  add('Apply to section: the step is named Apply animation to section', q(`return JSON.stringify(document.querySelector('[aria-label="Undo"]')?.title === 'Undo Apply animation to section');`));
+  q(`fe.undo(); await sleep(250); return 'true';`);
+  add('Apply to section: one undo leaves only A animated', q(`return JSON.stringify(fe.model.sections[1].blocks.filter((b) => b.animations?.length).map((b) => b.id));`).join() === id, ''); }
+
 // The eye switches a row off and on, one undo step each: an off row keeps its values, shows faded, and is left out of the
 // published file's rows; on again, or undo, brings it back as it was.
 await fresh();
@@ -377,6 +427,26 @@ await clickSel(act('gear'), 60);
 const rest1 = q(sqNow), again = wheel(150);
 add('On Scroll stage: after Back it is at rest and starts from 0', backOn && rest1 === '||' && again === w1, JSON.stringify([backOn, rest1, again]));
 
+// stage scrub: a timed row's stage has a scrub bar under it (ours, not read), from the start of the Delay to the end of the
+// Duration. Half way the square is between rest and End and the time reads 0.5s; End puts it at its End (Grow's scale
+// squared); Escape at rest. Nothing is written.
+await fresh();
+await clickSel(act('add')); await clickRadio('hover-1', 120); await clickSel(act('gear'), 60);
+await clickTab('Timing');
+q(`const e = panel.querySelector('[data-afield="duration"]'); e.focus(); e.value = '1s'; e.dispatchEvent(new Event('change', { bubbles: true })); await sleep(150); e.blur(); return 'true';`);
+await pause(2400); // the opening play is over
+{ const stored0 = JSON.stringify(model()), rest2 = q(sqNow);
+const scrubAt = (v) => q(`const b = panel.querySelector('.an-editor [data-an-scrub]'); if (!b) return JSON.stringify(null); b.value = '${v}'; b.dispatchEvent(new Event('input', { bubbles: true })); await sleep(50); return JSON.stringify({ max: b.max, at: panel.querySelector('[data-an-scrub-at]').textContent });`);
+const half = scrubAt(0.5), halfPose = q(sqNow);
+q(`panel.querySelector('.an-editor [data-an-scrub]').focus(); return 'true';`);
+browser(S, 'press', 'End'); await pause(150);
+const endAt = q(`return JSON.stringify(panel.querySelector('[data-an-scrub-at]').textContent);`), endPose = q(sqNow);
+add('stage scrub: half way reads 0.5s, between rest and End', !!half && half.max === '1' && half.at === '0.5s' && rest2 === '||' && halfPose !== '||' && halfPose !== endPose, JSON.stringify([half, rest2, halfPose, endPose]));
+add('stage scrub: End puts the square at its End pose', endAt === '1s' && /scale\(1\.21, 1\.21\)/.test(endPose) && /rotate\(0deg\)/.test(endPose), JSON.stringify([endAt, endPose]));
+q(`panel.querySelector('.an-editor [data-an-scrub]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(50); return 'true';`);
+const escPose = q(sqNow), escAt = q(`return JSON.stringify(panel.querySelector('[data-an-scrub-at]')?.textContent ?? null);`);
+add('stage scrub: Escape puts it at rest, and nothing is stored', escPose === '||' && escAt === '0s' && JSON.stringify(model()) === stored0, JSON.stringify([escPose, escAt, JSON.stringify(model()) === stored0])); }
+
 // The other triggers' Timing rows.
 await fresh();
 q(`panel.querySelector('[data-btab="Animation"]').click(); await sleep(200); return 'true';`);
@@ -406,7 +476,7 @@ add('On Scroll Start: the note', q(`return JSON.stringify(panel.querySelector('.
 add('On Scroll Start: the block in the Start pose', poseNow()[0] === F.poses.scroll1.Start[0][0], poseNow());
 await clickSel(`panel.querySelector('.an-back')`);
 await pickTrigger('On Appear'); await clickRadio('appear-3', 80); await clickSel(act('gear')); await clickTab('Timing');
-add('On Appear: its rows', labels().join() === 'Ease,Bounce,Duration,Delay,When,Edge,Passes Screen', labels());
+add('On Appear: its rows, then our Split on a Text block', labels().join() === 'Ease,Bounce,Duration,Delay,When,Edge,Passes Screen,Split', labels());
 await clickTab('Start');
 add('On Appear Start: the block in the Start pose', poseNow()[0] === F.poses.appear3.Start[0][0] && poseNow()[1] === F.poses.appear3.Start[0][1], poseNow());
 await clickSel(`panel.querySelector('.an-back')`);
@@ -937,7 +1007,7 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
 
   load(); await pause(200);
   await menu('b');
-  const mm = q(`const m = document.getElementById('context-menu'), r = m.getBoundingClientRect(), f = m.querySelector('button').getBoundingClientRect(), c = getComputedStyle(m); return JSON.stringify({ w: r.width, h: r.height, top: f.top - r.top, radius: c.borderRadius, shadow: c.boxShadow, font: getComputedStyle(m.querySelector('button')).fontSize });`);
+  const mm = q(`const m = document.getElementById('context-menu'), r = m.getBoundingClientRect(), f = m.querySelector('button').getBoundingClientRect(), c = getComputedStyle(m); const ours = [...m.querySelectorAll('[data-ours]')].reduce((t, x) => t + x.offsetHeight + parseFloat(getComputedStyle(x).marginTop) + parseFloat(getComputedStyle(x).marginBottom), 0); return JSON.stringify({ w: r.width, h: r.height - ours, top: f.top - r.top, radius: c.borderRadius, shadow: c.boxShadow, font: getComputedStyle(m.querySelector('button')).fontSize });`);
   add('The block menu: box', near(mm.w, bs.menu[2], 0.5) && near(mm.h, bs.menu[3]) && near(mm.top, bs.menuFirstRowTop), JSON.stringify(mm));
   add('The block menu: corner and type', mm.radius === bs.menuRadius && mm.font === bs.fontSize, JSON.stringify(mm));
   add('The block menu: shadow', mm.shadow.includes('0px 2px 8px 0px') && mm.shadow.includes('0px 0px 1px 0px'), mm.shadow);

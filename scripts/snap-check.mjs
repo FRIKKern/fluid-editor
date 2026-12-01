@@ -2,7 +2,7 @@
 // the oracle, and compare the px where the target changes and what it changes to, within 1px.
 // Writes parity/snap-check.json. Usage: npm run snap-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, cleanStart, drag, moves, mouse } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, cleanStart, drag, moves, mouse, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -209,6 +209,41 @@ viewport(S, 1600, 1000); await pause(300);
   total++; if (!diffs.length) pass++; else console.log(`DIFF Alt-drag copy: ${diffs.join('; ')}`);
   results.push({ kind: 'Alt-drag copy', leg: 'drop', ok: !diffs.length });
 }
+// Ours, not read on the oracle (resize-mirror.js): a real mouse pull of a Shape's east handle 2 columns right with Alt held
+// widens it 2 columns on each side, 3/10/6/16 to 3/8/6/18; without Alt only the east edge moves. One undo puts it back.
+for (const alt of [true, false]) {
+  const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, phoneFollows: false, blocks: [{ id: 'a', type: 'shape', layout: { desktop: { area: [3, 10, 6, 16], z: 1 }, mobile: { area: [1, 2, 5, 10], z: 1 } }, content: {} }] }] });
+    await sleep(400); fe.select('s', 'a'); await sleep(150); const f = document.getElementById('site-frame'), o = f.getBoundingClientRect(), m = fe.measure('s');
+    const h = f.contentDocument.querySelector('.fe-handle[data-dir="e"]').getBoundingClientRect();
+    return JSON.stringify({ x: o.left + h.left + h.width / 2, y: o.top + h.top + h.height / 2, col: m.colStart[2] - m.colStart[1] }); })()`);
+  drag(S, [spot.x, spot.y], [spot.x + 2 * spot.col, spot.y], alt ? { mods: ['Alt'] } : {}); await pause(400);
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const at = () => fe.model.sections[0].blocks[0].layout.desktop.area.join('/');
+    const out = { area: at() }; fe.undo(); await sleep(200); out.undone = at(); return JSON.stringify(out); })()`);
+  const want = alt ? '3/8/6/18' : '3/10/6/18';
+  const diffs = [got.area !== want && `area ${got.area}, want ${want}`, got.undone !== '3/10/6/16' && `one undo gives ${got.undone}, want 3/10/6/16`].filter(Boolean);
+  total++; if (!diffs.length) pass++; else console.log(`DIFF ${alt ? 'Alt' : 'plain'} east pull: ${diffs.join('; ')}`);
+  results.push({ kind: alt ? 'Alt side pull resizes about the centre' : 'plain side pull moves one edge', leg: 'drop', ok: !diffs.length });
+}
+// Ours, not read on the oracle (resize-ratio.js): a real mouse pull of a Shape's south-east handle 8 columns right with Shift
+// held ends on line 19 with more than 4 rows and keeps its drawn width over height within 10%; without Shift it keeps 4 rows.
+for (const shift of [true, false]) {
+  const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 20, mobile: 20 }, phoneFollows: false, blocks: [{ id: 'a', type: 'shape', layout: { desktop: { area: [3, 3, 7, 11], z: 1 }, mobile: { area: [1, 2, 5, 10], z: 1 } }, content: {} }] }] });
+    await sleep(400); fe.select('s', 'a'); await sleep(150); const f = document.getElementById('site-frame'), d = f.contentDocument, o = f.getBoundingClientRect(), m = fe.measure('s');
+    const h = d.querySelector('.fe-handle[data-dir="se"]').getBoundingClientRect(), q = d.querySelector('.fe-block[data-block-id="a"]').getBoundingClientRect();
+    return JSON.stringify({ x: o.left + h.left + h.width / 2, y: o.top + h.top + h.height / 2, col: m.colStart[2] - m.colStart[1], ratio: q.width / q.height }); })()`);
+  drag(S, [spot.x, spot.y], [spot.x + 8 * spot.col, spot.y], shift ? { mods: ['Shift'] } : {}); await pause(400);
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); await sleep(100);
+    const q = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="a"]').getBoundingClientRect();
+    return JSON.stringify({ area: fe.model.sections[0].blocks[0].layout.desktop.area.join('/'), ratio: q.width / q.height }); })()`);
+  const [r0, , r1, c1] = String(got.area).split('/').map(Number), off = Math.abs(got.ratio / spot.ratio - 1);
+  const diffs = shift
+    ? [c1 !== 19 && `ends on line ${c1}, want 19`, r1 - r0 <= 4 && `${r1 - r0} rows, want more than 4`, off > 0.1 && `width over height ${got.ratio.toFixed(2)}, was ${spot.ratio.toFixed(2)}`].filter(Boolean)
+    : [got.area !== '3/3/7/19' && `area ${got.area}, want 3/3/7/19`].filter(Boolean);
+  total++; if (!diffs.length) pass++; else console.log(`DIFF ${shift ? 'Shift' : 'plain'} corner pull: ${diffs.join('; ')}`);
+  results.push({ kind: shift ? 'Shift corner pull keeps the shape' : 'plain corner pull keeps the rows', leg: 'drop', ok: !diffs.length });
+}
 // Ours, not read on the oracle (drag-across.js): a real mouse drag of a Text from its middle to the point that puts its top
 // left on section b's cell at row 3, line 11, let go there, moves it into b on 3/11/6/17; one undo puts it back in a.
 { const blank = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 8 }, phoneFollows: false, blocks });
@@ -227,6 +262,22 @@ viewport(S, 1600, 1000); await pause(300);
   total++; if (!diffs.length) pass++; else console.log(`DIFF drag to another section: ${diffs.join('; ')}`);
   results.push({ kind: 'drag to another section', leg: 'drop', ok: !diffs.length });
 }
+// Ours, not read on the oracle (drag-across.js keyAreas): Alt+Shift+PageDown on a selected Text moves it into the section
+// below at its columns from row 1, still selected; on the last section it does nothing; one undo puts it back.
+{ const blank = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 8 }, phoneFollows: false, blocks });
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: ${JSON.stringify([blank('a', [{ id: 't', type: 'text', html: '<p>x</p>', layout: { desktop: { area: [2, 3, 5, 9], z: 1 }, mobile: { area: [1, 2, 4, 10], z: 1 } } }]), blank('b', [])])} });
+    await sleep(400); fe.select('a', 't'); await sleep(150);
+    const key = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', code: 'PageDown', altKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    const at = (s) => s.blocks.find((x) => x.id === 't')?.layout.desktop.area.join('/') ?? null;
+    key(); await sleep(300); const [a, b] = fe.model.sections;
+    const out = { a: a.blocks.length, b: at(b), sel: fe.sel ? fe.sel.sid + '/' + fe.sel.bid : null };
+    const once = JSON.stringify(fe.model); key(); await sleep(300); out.still = JSON.stringify(fe.model) === once;
+    fe.undo(); await sleep(200); const [a2, b2] = fe.model.sections; out.back = at(a2); out.bAfter = b2.blocks.length; return JSON.stringify(out); })()`);
+  const diffs = [got.a !== 0 && `a holds ${got.a} blocks, want 0`, got.b !== '1/3/4/9' && `t in b on ${got.b}, want 1/3/4/9`, got.sel !== 'b/t' && `selected ${got.sel}, want b/t`, !got.still && 'a second Alt+Shift+PageDown on the last section changed the page', got.back !== '2/3/5/9' && `one undo puts t in a on ${got.back}, want 2/3/5/9`, got.bAfter !== 0 && `b holds ${got.bAfter} blocks after the undo`].filter(Boolean);
+  total++; if (!diffs.length) pass++; else console.log(`DIFF Alt+Shift+PageDown to another section: ${diffs.join('; ')}`);
+  results.push({ kind: 'key to another section', leg: 'drop', ok: !diffs.length });
+}
 // Ours, not read on the oracle (gesture-badge.js): a real mouse drag 4 columns right, still held, shows one size badge
 // reading the target's columns by rows and where it lands; the let-go leaves none.
 { const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
@@ -243,6 +294,20 @@ viewport(S, 1600, 1000); await pause(300);
   total++; if (!diffs.length) pass++; else console.log(`DIFF size badge: ${diffs.join('; ')}`);
   results.push({ kind: 'size badge while held', leg: 'held and let go', ok: !diffs.length });
 }
+// Ours, not read on the oracle (gesture-badge.js flashSizeBadge): a real ArrowRight on the selected Text on 2/3/5/9 shows one
+// size badge reading '6 × 3' and 'col 3, row 2' on its ring and fills the polite live region; 1.5 s later no badge is left.
+{ evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, phoneFollows: false, blocks: [{ id: 't', type: 'text', html: '<p>x</p>', layout: { desktop: { area: [2, 3, 5, 9], z: 1 }, mobile: { area: [1, 2, 4, 10], z: 1 } } }] }] });
+    await sleep(400); fe.select('s', 't'); await sleep(150); document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="t"]').focus(); return 'true'; })()`);
+  const read = `JSON.stringify({ badges: [...document.getElementById('site-frame').contentDocument.querySelectorAll('.fe-size-badge')].map((e) => e.textContent), say: document.querySelector('.fe-key-say')?.textContent ?? null })`;
+  const t0 = Date.now(); browser(S, 'press', 'ArrowRight');
+  const now = evalJs(S, read), ms = Date.now() - t0;
+  await pause(1500);
+  const later = evalJs(S, read);
+  const diffs = [ms > 1100 && `read ${ms} ms after the key, too late to see the badge`, now.badges.length !== 1 && `${now.badges.length} badges after the key, want 1`, now.badges.length === 1 && !(now.badges[0].includes('6 × 3') && now.badges[0].includes('col 3, row 2')) && `badge reads '${now.badges[0]}', want '6 × 3' and 'col 3, row 2'`, now.say !== 'Column 3, row 2, 6 columns by 3 rows' && `live region says '${now.say}'`, later.badges.length && `${later.badges.length} badges left after 1.5 s`].filter(Boolean);
+  total++; if (!diffs.length) pass++; else console.log(`DIFF key size badge: ${diffs.join('; ')}`);
+  results.push({ kind: 'size badge after an arrow key', leg: 'key and after', ok: !diffs.length });
+}
 // Ours, not read on the oracle (drag-axis.js): a real mouse drag 5 columns right and 2 rows down with Shift pressed after the
 // first 20px keeps the block's start row and moves its start column; the same drag without Shift changes both.
 for (const shift of [true, false]) {
@@ -257,6 +322,28 @@ for (const shift of [true, false]) {
   const diffs = [c0 === 3 && 'start column did not move', shift ? r0 !== 2 && `start row ${r0}, want 2 kept` : r0 === 2 && 'start row did not move without Shift'].filter(Boolean);
   total++; if (!diffs.length) pass++; else console.log(`DIFF ${shift ? 'Shift' : 'plain'} drag: ${area}: ${diffs.join('; ')}`);
   results.push({ kind: shift ? 'Shift drag keeps the row' : 'plain drag moves both', leg: 'drop', ok: !diffs.length });
+}
+// Ours, not read on the oracle (drag-free.js): a real mouse drag of a 5 wide Shape on 2/2/4/7 that leaves its middle 0.3
+// of a column right of line 14 is pulled onto the center, one column wider (2/11/4/17). With Meta held from the press, or
+// pressed only after the drag started, there is no yellow line at the end and it lands in the cells under it (2/12/4/17).
+for (const mode of ['plain', 'held', 'late']) {
+  const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, phoneFollows: false, blocks: [{ id: 'a', type: 'shape', layout: { desktop: { area: [2, 2, 4, 7], z: 1 }, mobile: { area: [1, 2, 4, 10], z: 1 } }, content: {} }] }] });
+    await sleep(400); fe.select(null); const f = document.getElementById('site-frame'), o = f.getBoundingClientRect(), d = f.contentDocument;
+    const q = d.querySelector('.fe-block[data-block-id="a"]').getBoundingClientRect(), m = fe.measure('s'), col = m.colStart[2] - m.colStart[1];
+    const c = d.querySelector('section[data-section-id="s"] .fluid-engine').getBoundingClientRect();
+    return JSON.stringify({ x: o.left + q.left + q.width / 2, y: o.top + q.top + q.height / 2, dx: (c.left + c.right) / 2 + 0.3 * col - (q.left + q.width / 2) }); })()`);
+  const to = [spot.x + spot.dx, spot.y], mods = (k) => (mode === 'held' || (mode === 'late' && k >= 3) ? ['Meta'] : []);
+  mouse(S, 'down', spot.x, spot.y, { mods: mods(0) }); await pause(150);
+  for (let k = 1; k <= 8; k++) { mouse(S, 'move', spot.x + spot.dx * k / 8, spot.y, { buttons: 1, mods: mods(k) }); await pause(30); }
+  await pause(150);
+  const yellow = evalJs(S, `!!document.getElementById('site-frame').contentDocument.querySelector('.fe-center-line.is-centered')`);
+  mouse(S, 'up', ...to, { mods: mods(8) }); await pause(400);
+  const area = evalJs(S, `fe.model.sections[0].blocks.find((b) => b.id === 'a').layout.desktop.area.join('/')`);
+  const want = mode === 'plain' ? '2/11/4/17' : '2/12/4/17';
+  const diffs = [String(area) !== want && `landed on ${area}, want ${want}`, (mode === 'plain') !== (yellow === true) && `yellow line ${yellow ? 'drawn' : 'not drawn'}`].filter(Boolean);
+  total++; if (!diffs.length) pass++; else console.log(`DIFF ${mode} center drag: ${diffs.join('; ')}`);
+  results.push({ kind: `center snap, Meta ${mode === 'plain' ? 'not held' : mode === 'held' ? 'held from the press' : 'pressed late'}`, leg: 'drop', ok: !diffs.length });
 }
 viewport(S, 1600, 1000);
 console.log(`Snap points: ${pass} of ${total} walks match`);

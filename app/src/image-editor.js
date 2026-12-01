@@ -3,6 +3,8 @@
 // asks first if anything changed. Its numbers live in image-edit.js and image-filters.js.
 import { ADJUST, RATIOS, SWAP_RATIO, applyColor, autoAdjust, boxForSize, coverScale, dragBox, filterPixel, ratioBox, savedSize, startState, turnBox, turned } from './image-edit.js';
 import { FILTER_ORDER } from './image-filters.js';
+import { drawHistogram, histogramHtml } from './image-histogram.js';
+import { keep as keepEdits, recalled } from './image-recall.js';
 
 const svg = (d, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TABS = [
@@ -40,7 +42,7 @@ export function openImageEditor({ src, onSave, onFail, opener = document.activeE
 }
 
 function start(img, onSave, onFail, opener) {
-  const NW = img.naturalWidth, NH = img.naturalHeight, FIRST = startState();
+  const NW = img.naturalWidth, NH = img.naturalHeight, FIRST = startState(), LAST = recalled();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   let st = startState(), tab = 'adjust', past = [], future = [], before = null, queued = false, held = false, box = null, thumbKey = '', thumb = null;
   // The view on Adjust and Filter: z is picture pixels per screen pixel (1 is 100%, 0 is fit), x and y the pan in
@@ -53,6 +55,7 @@ function start(img, onSave, onFail, opener) {
   root.innerHTML = `<div class="ie-bar"><button type="button" class="ie-save" data-ie="save">Save</button><button type="button" class="ie-cancel" data-ie="cancel">Cancel</button>`
     + `<button type="button" class="ie-hist" aria-label="Undo" title="Undo" data-ie="undo" disabled>${svg('<path d="M8 7L4 11l4 4M4 11h11a5 5 0 0 1 0 10h-3"/>')}</button><button type="button" class="ie-hist" aria-label="Redo" title="Redo" data-ie="redo" disabled>${svg('<path d="M16 7l4 4-4 4M20 11H9a5 5 0 0 0 0 10h3"/>')}</button>`
     + `<button type="button" class="ie-hist ie-compare" aria-label="Compare" aria-pressed="false" data-ie="compare">${svg('<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M12 3v18"/><path d="M12 5h8v14h-8z" fill="currentColor" stroke="none"/>')}</button>`
+    + (LAST ? '<button type="button" class="ie-recall" data-ie="recall">Apply last edits</button>' : '')
     + `<div class="ie-tabs" role="tablist">${TABS.map(([k, l, d]) => `<button type="button" role="tab" class="ie-tab" id="ie-tab-${k}" aria-label="${l}" aria-controls="ie-panel" data-ie-tab="${k}">${svg(d)}<span class="ie-tip">${l}</span></button>`).join('')}</div></div>`
     + '<div class="ie-panel" id="ie-panel" role="tabpanel"></div><canvas class="ie-canvas"></canvas><div class="ie-frame" hidden></div><div class="ie-under"></div>'
     + '<div class="ie-zoom" role="group" aria-label="Zoom"><output aria-live="polite"></output><button type="button" data-ie="zoom-fit">Fit</button><button type="button" data-ie="zoom-100">100%</button></div>';
@@ -123,6 +126,7 @@ function start(img, onSave, onFail, opener) {
     const d = g.getImageData(0, 0, outW, outH);
     applyColor(d.data, outW, outH, st, box.pictureWidth);
     g.putImageData(d, 0, 0);
+    drawHistogram(panel.querySelector('.ie-histo'), d.data); // on Adjust only; held Compare gives the first picture's
     placeFrame();
   }
   const soon = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; paint(); }); };
@@ -175,14 +179,16 @@ function start(img, onSave, onFail, opener) {
   const resetHtml = () => `<button type="button" class="ie-reset" style="top:${RESET_TOP[tab]}px" data-ie="reset"${resetOn() ? '' : ' disabled'}>Reset</button>`;
   function panelHtml() {
     const title = `<div class="ie-title">${TABS.find(([k]) => k === tab)[1]}</div>`;
-    if (tab === 'adjust') return title + '<button type="button" class="ie-auto" data-ie="auto">Auto</button>' + ADJUST.map(([n, min, max], i) => `<div class="ie-row" style="top:${141 + 77 * i}px"><span>${n}</span><input type="text" aria-label="${n}" data-ie-field="${n}" data-min="${min}" data-max="${max}" value="${st.adjust[n]}"><span class="ie-icon">${svg(ICON[n])}</span><input type="range" class="ie-range" aria-label="${n}" data-ie-range="${n}" min="${min}" max="${max}" step="1" value="${st.adjust[n]}" style="${fill(min, max, st.adjust[n])}"></div>`).join('') + resetHtml();
+    if (tab === 'adjust') return title + '<button type="button" class="ie-auto" data-ie="auto">Auto</button>' + ADJUST.map(([n, min, max], i) => `<div class="ie-row" style="top:${141 + 77 * i}px"><span>${n}</span><input type="text" aria-label="${n}" data-ie-field="${n}" data-min="${min}" data-max="${max}" value="${st.adjust[n]}"><span class="ie-icon">${svg(ICON[n])}</span><input type="range" class="ie-range" aria-label="${n}" data-ie-range="${n}" min="${min}" max="${max}" step="1" value="${st.adjust[n]}" style="${fill(min, max, st.adjust[n])}"></div>`).join('') + resetHtml() + histogramHtml(RESET_TOP.adjust + 48);
     if (tab === 'crop') {
       const icon = (r) => { const big = 16, w = r >= 1 ? big : big * r, h = r >= 1 ? big / r : big; return `<svg class="ie-ratio" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><rect x="${10 - w / 2}" y="${10 - h / 2}" width="${w}" height="${h}"/></svg>`; };
-      return title + CROP_ROWS.map(([n, x, y, h]) => `<button type="button" class="ie-opt${RATIOS[n] ? ' has-icon' : ''}${st.ratio === n ? ' is-on' : ''}" style="left:${x}px;top:${y}px;height:${h}px" aria-pressed="${st.ratio === n}" data-ie-ratio="${n}">${RATIOS[n] ? icon(RATIOS[n]) : ''}<span>${n}</span></button>`).join('')
+      // The ratios are one Tab stop, held by the picked one; the arrows move along them (onKey).
+      const stop = CROP_ROWS.some(([n]) => n === st.ratio) ? st.ratio : 'Original';
+      return title + CROP_ROWS.map(([n, x, y, h]) => `<button type="button" class="ie-opt${RATIOS[n] ? ' has-icon' : ''}${st.ratio === n ? ' is-on' : ''}" style="left:${x}px;top:${y}px;height:${h}px" aria-pressed="${st.ratio === n}" tabindex="${n === stop ? 0 : -1}" data-ie-ratio="${n}">${RATIOS[n] ? icon(RATIOS[n]) : ''}<span>${n}</span></button>`).join('')
         + CROP_ACTS.map(([n, x, y, d, act]) => `<button type="button" class="ie-opt has-icon" style="left:${x}px;top:${y}px;height:44px" data-ie-act="${act}">${svg(d, 20)}<span>${n}</span></button>`).join('')
         + sizeHtml() + resetHtml();
     }
-    return `${title}<div class="ie-list">${FILTER_ORDER.map((n) => { const on = (st.filter || 'Original') === n, orig = n === 'Original'; return `<button type="button" class="ie-tile${on ? ' is-on' : ''}" aria-label="${n}" aria-pressed="${on}" data-ie-filter="${n}"><canvas width="130" height="130" data-ie-thumb="${n}"></canvas>${orig ? '<em class="ie-orig"></em>' : `<em class="ie-chip">${n}</em>`}</button>`; }).join('')}</div>`;
+    return `${title}<div class="ie-list">${FILTER_ORDER.map((n) => { const on = (st.filter || 'Original') === n, orig = n === 'Original'; return `<button type="button" class="ie-tile${on ? ' is-on' : ''}" aria-label="${n}" aria-pressed="${on}" tabindex="${on ? 0 : -1}" data-ie-filter="${n}"><canvas width="130" height="130" data-ie-thumb="${n}"></canvas>${orig ? '<em class="ie-orig"></em>' : `<em class="ie-chip">${n}</em>`}</button>`; }).join('')}</div>`;
   }
   function underHtml() {
     const cx = 22 + (innerWidth - 364) / 2;
@@ -224,12 +230,30 @@ function start(img, onSave, onFail, opener) {
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) compare.addEventListener(t, () => hold(false));
   compare.addEventListener('keyup', (e) => { if (e.key === ' ') hold(false); });
 
+  const toRatio = (n) => (s) => { s.ratio = n; if (n !== 'Custom') { const [W, H] = turned(NW, NH, s.rot); s.box = ratioBox(n, W, H); } };
+  const toFilter = (n) => (s) => { s.filter = n === 'Original' ? null : n; s.strength = 100; };
+  // A run of arrow presses on the Filter list or the ratios is one undo step: a press within a second of the
+  // last one, with nothing done in between, folds into its step.
+  let roved = null;
+  function rove(kind, change, n, sel) {
+    const now = Date.now(), top = past.at(-1);
+    if (roved && roved.kind === kind && roved.e === top && now - roved.t < 1000) {
+      change(st); top.n = n; future = [];
+      if (same(top.s, st)) { past.pop(); roved = null; } else roved.t = now;
+      render();
+    } else {
+      const len = past.length;
+      step(change, n);
+      if (past.length > len) roved = { kind, e: past.at(-1), t: now };
+    }
+    panel.querySelector(sel)?.focus();
+  }
   root.addEventListener('click', (e) => {
     const t = e.target.closest('button');
     if (!t || t.disabled) return;
     const d = t.dataset;
     if (d.ieTab) { tab = d.ieTab; render(); return; }
-    if (d.ieRatio) { const n = d.ieRatio; step((s) => { s.ratio = n; if (n !== 'Custom') { const [W, H] = turned(NW, NH, s.rot); s.box = ratioBox(n, W, H); } }, `Crop ${n}`); return; }
+    if (d.ieRatio) { step(toRatio(d.ieRatio), `Crop ${d.ieRatio}`); return; }
     if (d.ieAct) {
       const a = d.ieAct;
       step((s) => {
@@ -244,7 +268,7 @@ function start(img, onSave, onFail, opener) {
       }, a === 'flipX' ? 'Flip X' : a === 'flipY' ? 'Flip Y' : `Rotate ${a === 'right' ? '90°' : '-90°'}`);
       return;
     }
-    if (d.ieFilter) { const n = d.ieFilter; step((s) => { s.filter = n === 'Original' ? null : n; s.strength = 100; }, `Filter ${n}`); return; }
+    if (d.ieFilter) { step(toFilter(d.ieFilter), `Filter ${d.ieFilter}`); return; }
     // Auto reads the picture as it came in, crop and straighten applied, and sets Brightness and Contrast from it.
     if (d.ie === 'zoom-fit') { zoomTo(0, 0, 0); return; }
     if (d.ie === 'zoom-100') { zoomMid(1); return; }
@@ -256,6 +280,8 @@ function start(img, onSave, onFail, opener) {
       return;
     }
     if (d.ie === 'reset') { step((s) => { if (tab === 'adjust') s.adjust = { ...FIRST.adjust }; else Object.assign(s, { ratio: 'Original', box: [0, 0, 1, 1], rot: 0, flipX: false, flipY: false, straighten: 0 }); }, 'Reset'); return; }
+    // Apply last edits: the Adjust, Filter and Strength the last Save used, one undo step; crop, turn and flip stay.
+    if (d.ie === 'recall') { step((s) => { s.adjust = { ...LAST.adjust }; s.filter = LAST.filter; s.strength = LAST.strength; }, 'Apply Last Edits'); return; }
     if (d.ie === 'undo') { const e = past.pop(); future.push({ s: st, n: e.n }); st = e.s; render(); return; }
     if (d.ie === 'redo') { const e = future.pop(); past.push({ s: st, n: e.n }); st = e.s; render(); return; }
     if (d.ie === 'cancel') {
@@ -278,6 +304,7 @@ function start(img, onSave, onFail, opener) {
         applyColor(px.data, outW, outH, st, outW / st.box[2]);
         g.putImageData(px, 0, 0);
         const out = c.toDataURL('image/webp', 0.85);
+        keepEdits(st);
         close();
         onSave({ src: out, aspect });
       } catch { close(); onFail?.(); }
@@ -311,7 +338,7 @@ function start(img, onSave, onFail, opener) {
   // Straighten to 0, Strength to 100. The two presses before it may have nudged the slider: those steps fold into this one.
   let pressed = null;
   const knob = (t) => !!t.dataset && (!!t.dataset.ieRange || 'ieStraight' in t.dataset || 'ieStrength' in t.dataset);
-  root.addEventListener('mousedown', (e) => { if (e.detail === 1 && knob(e.target)) pressed = { n: past.length, st: JSON.parse(JSON.stringify(st)) }; });
+  root.addEventListener('mousedown', (e) => { if (e.detail === 1 && knob(e.target)) pressed = { n: past.length, st: JSON.parse(JSON.stringify(st)), t: e.target, at: performance.now() }; });
   root.addEventListener('dblclick', (e) => {
     const t = e.target, d = t.dataset || {}, row = t.closest('.ie-row');
     let sel, back, n;
@@ -320,7 +347,9 @@ function start(img, onSave, onFail, opener) {
     else if ('ieStrength' in d) { sel = '[data-ie-strength]'; back = (s) => { s.strength = 100; }; n = 'Strength'; }
     else return;
     e.preventDefault();
-    if (pressed && knob(t) && past.length >= pressed.n) { past.length = pressed.n; st = pressed.st; }
+    // Only the first press of this double-click is taken back: a single press long before left pressed set, and taking
+    // that back undid every change since (Brightness and Contrast both to 0).
+    if (pressed && knob(t) && pressed.t === t && performance.now() - pressed.at < 1000 && past.length >= pressed.n) { past.length = pressed.n; st = pressed.st; }
     pressed = null; before = null;
     const at = past.length;
     step(back, n);
@@ -420,6 +449,24 @@ function start(img, onSave, onFail, opener) {
       tab = TABS[e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (i + (e.key === 'ArrowRight' ? 1 : n - 1)) % n][0];
       render();
       root.querySelector(`[data-ie-tab="${tab}"]`).focus();
+      return;
+    }
+    // The Filter list is one Tab stop the same way: the arrows, Home and End move one tile and pick it as a press does.
+    const tile = e.target.dataset?.ieFilter, i0 = FILTER_ORDER.indexOf(tile);
+    if (tile && !scrim && !mod && !e.altKey && (ARROW[e.key] || e.key === 'Home' || e.key === 'End')) {
+      e.preventDefault();
+      const n = FILTER_ORDER[e.key === 'Home' ? 0 : e.key === 'End' ? FILTER_ORDER.length - 1 : Math.max(0, Math.min(FILTER_ORDER.length - 1, i0 + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1)))];
+      rove('filter', toFilter(n), `Filter ${n}`, `[data-ie-filter="${n}"]`);
+      return;
+    }
+    // And the Crop ratios: Up and Down along a column, Left and Right across to the same row of the other.
+    const ratio = e.target.dataset?.ieRatio;
+    if (ratio && !scrim && !mod && !e.altKey && ARROW[e.key]) {
+      e.preventDefault();
+      const cols = [CROP_ROWS.filter((r) => r[1] === 11), CROP_ROWS.filter((r) => r[1] !== 11)].map((c) => c.map((r) => r[0]));
+      const c = cols[0].includes(ratio) ? 0 : 1, r = cols[c].indexOf(ratio), [ax, ay] = ARROW[e.key];
+      const col = ax ? cols[ax > 0 ? 1 : 0] : cols[c], n = col[Math.max(0, Math.min(col.length - 1, r + ay))];
+      rove('crop', toRatio(n), `Crop ${n}`, `[data-ie-ratio="${n}"]`);
       return;
     }
     if (e.target === compare && e.key === ' ' && !scrim) { e.preventDefault(); hold(true); return; }

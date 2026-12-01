@@ -16,3 +16,16 @@ export function zEndOrder(blocks, ids, step, zOf) {
   if (!rest.length || (front ? Math.min(...mine.map(zOf)) >= Math.max(...rest.map(zOf)) : Math.max(...mine.map(zOf)) <= Math.min(...rest.map(zOf)))) return [];
   return mine.sort((x, y) => (front ? zOf(x) - zOf(y) : zOf(y) - zOf(x))).map((b) => b.id);
 }
+
+// Arrange from the block menu on a selection: the steps that move it, each { id, how } for one block or { ids, how } for a
+// group's one step forward or backward. Front and back take the members one by one in zEndOrder, so the group keeps its own
+// order; forward and backward take the group as Shift+ArrowUp and Shift+ArrowDown do (J14; ours, not read on the oracle).
+export function groupArrange(blocks, ids, how, z) {
+  if (how === 'front' || how === 'back') return zEndOrder(blocks, ids, how, z).map((id) => ({ id, how }));
+  return ids.length > 1 ? [{ ids, how }] : [{ id: ids[0], how }];
+}
+
+// The Arrange rows' grey state for a selection: top when the whole group is already at the front, bottom at the back.
+export function arrangeEnds(blocks, ids, z) {
+  return { top: !zEndOrder(blocks, ids, 'front', z).length, bottom: !zEndOrder(blocks, ids, 'back', z).length };
+}

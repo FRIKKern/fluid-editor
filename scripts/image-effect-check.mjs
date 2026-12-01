@@ -261,6 +261,31 @@ await pause(200);
 const p2 = pagePix();
 add('A finger at the left edge moves a Mouse effect', JSON.stringify(p2) !== JSON.stringify(p1), JSON.stringify([p1, p2]));
 
+// A Liquid effect moves on its own: its Pause button holds the frame and Play runs it on (image-effect-pause.js, WCAG
+// 2.2.2). A Mouse-driven Lines effect moves only with the visitor: no button. Stronger values than the defaults, so
+// half a second of motion shows in the pixels.
+goto(S, `${BASE}/index.html`); await pause(1600);
+const liquid = { ...effectDefaults('liquid'), intensity: 100, morph: 100, flow: 100 }, mouseLines = { ...effectDefaults('lines'), interaction: 'Mouse' };
+evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'), b = s.blocks.find((x) => x.id === '${bid}'); b.effect = ${JSON.stringify(liquid)}; s.blocks.push({ ...JSON.parse(JSON.stringify(b)), id: '${bid}-mouse', effect: ${JSON.stringify(mouseLines)} }); fe.load(next); await new Promise((res) => setTimeout(res, 400)); document.getElementById('save').click(); return 'true'; })()`);
+await pause(600);
+goto(S, `${BASE}/page.html?saved`); await pause(1200);
+const Q = `const blk = document.getElementById('block-${bid}'), mblk = document.getElementById('block-${bid}-mouse'), btn = blk?.querySelector('button.image-effect-toggle');`;
+const P2 = (js) => evalJs(S, `(() => { ${Q} return JSON.stringify(${js}); })()`);
+evalJs(S, `(() => { ${Q} blk.scrollIntoView({ behavior: 'instant', block: 'center' }); return 'true'; })()`); await pause(500);
+// The whole canvas, summed with each byte's place, so any moved pixel changes it.
+const sum = () => P2(`(() => { const c = blk.querySelector('.imageEffectContainer.is-on canvas'); if (!c) return null; const g = c.getContext('webgl'), p = new Uint8Array(c.width * c.height * 4); g.readPixels(0, 0, c.width, c.height, g.RGBA, g.UNSIGNED_BYTE, p); let h = 0; for (let i = 0; i < p.length; i++) h = (h * 31 + p[i]) >>> 0; return h; })()`);
+const fxButton = () => P2(`btn ? { name: btn.getAttribute('aria-label'), pressed: btn.getAttribute('aria-pressed') } : null`);
+const n0 = fxButton();
+add('A Liquid effect has a Pause button', n0?.name === 'Pause' && n0.pressed === 'false' && P2(`!!btn && btn.closest('.sqs-block') === blk`), JSON.stringify(n0));
+P2(`(btn.click(), true)`); await pause(150);
+const h0 = sum(); await pause(500); const h1 = sum(), n1 = fxButton();
+add('Pause holds the effect\'s frame', h0 !== null && h0 === h1, JSON.stringify([h0, h1]));
+add('Paused, the button is Play, pressed', n1?.name === 'Play' && n1.pressed === 'true', JSON.stringify(n1));
+P2(`(btn.click(), true)`); await pause(150);
+const h2 = sum(); await pause(500); const h3 = sum(), n2 = fxButton();
+add('Play runs it on', h2 !== null && h2 !== h3 && n2?.name === 'Pause' && n2.pressed === 'false', JSON.stringify([h2, h3, n2]));
+add('A Mouse-driven effect has no button', P2(`!!mblk?.querySelector('.imageEffectContainer') && !mblk.querySelector('button.image-effect-toggle')`) === true);
+
 writeFileSync(new URL('../parity/image-effect-check.json', import.meta.url), `${JSON.stringify({ check: 'Image Effect', pass, total, results }, null, 1)}\n`);
 console.log(`Image effect: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);

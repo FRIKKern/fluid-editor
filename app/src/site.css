@@ -102,6 +102,8 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 .page-section > .section-background { position: absolute; inset: 0; z-index: -1; background: var(--section-bg, var(--paper)); }
 /* A section's background image fills that layer (P5; the fit is inferred, no image was uploaded on the oracle). */
 .section-background-image { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* A phone focal point (section-bg-look.js) crops the picture under 768 pixels; without one the phone follows desktop. */
+@media (max-width: 767px) { .section-background-image[style*="--bg-pos-m"] { object-position: var(--bg-pos-m) !important; } }
 .section-background-art { width: 100%; height: 100%; }
 /* A tint over the section's picture so text on it reads (section-bg-look.js). */
 .section-background-overlay { position: absolute; inset: 0; pointer-events: none; }
@@ -112,13 +114,15 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 .page-section.background-width--inset { padding: 4vw; }
 .page-section.background-width--inset > .section-background { inset: 4vw; }
 /* A background video's Pause button (app/src/bg-video.js, ours): bottom right, above the background, reachable by Tab. */
-.section-background-video-toggle { position: absolute; right: 12px; bottom: 12px; z-index: 2; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff; cursor: pointer; display: grid; place-items: center; }
-.section-background-video-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 4px #000; }
-.section-background-video-toggle > span { width: 12px; height: 12px; border-left: 4px solid currentColor; border-right: 4px solid currentColor; box-sizing: border-box; }
-.section-background-video-toggle[aria-pressed="true"] > span { width: 0; height: 0; border-style: solid; border-color: transparent; border-left-color: currentColor; border-width: 7px 0 7px 12px; margin-left: 3px; }
+.section-background-video-toggle, .image-effect-toggle { position: absolute; right: 12px; bottom: 12px; z-index: 2; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff; cursor: pointer; display: grid; place-items: center; }
+.section-background-video-toggle:focus-visible, .image-effect-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 4px #000; }
+.section-background-video-toggle > span, .image-effect-toggle > span { width: 12px; height: 12px; border-left: 4px solid currentColor; border-right: 4px solid currentColor; box-sizing: border-box; }
+.section-background-video-toggle[aria-pressed="true"] > span, .image-effect-toggle[aria-pressed="true"] > span { width: 0; height: 0; border-style: solid; border-color: transparent; border-left-color: currentColor; border-width: 7px 0 7px 12px; margin-left: 3px; }
 .page-section.background-width--inset > .section-background-video-toggle { right: calc(4vw + 12px); bottom: calc(4vw + 12px); }
 /* Reduced motion: where the fallback picture stands in for the video, its Pause button goes too (it would control a hidden video). */
 @media (prefers-reduced-motion: reduce) { .page-section:has(> .section-background > .section-background-fallback) > .section-background-video-toggle { display: none; } }
+/* An Image Effect's Pause button (app/src/image-effect-pause.js, ours) sits in its block's bottom right corner. */
+.fluid-image-animation-wrapper:has(> .image-effect-toggle) { position: relative; }
 /* Divider (P5, parity/findings/DIVIDER.json): a 6vw band added below the content; the
    background is clipped along the wave and a 6px stroke, not scaled with the band, follows it. */
 .page-section.has-section-divider { padding-bottom: var(--divider-h, 6vw); }
@@ -220,6 +224,9 @@ svg.sqs-shape:not(.is-square) { position: absolute; inset: 0; }
   background: rgba(255, 255, 255, .9); color: #000; font: 12px/1.4 system-ui, sans-serif; cursor: pointer;
 }
 .code-copy-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+/* Code or a Markdown table wider than its block scrolls sideways and takes the keyboard on the published page (app/src/page-a11y.js). Ours. */
+.sqs-block-code .sqs-code-container pre.fe-scrollbox, .sqs-block-code pre.fe-scrollbox, .sqs-block-markdown pre.fe-scrollbox, .fe-table-scroll.fe-scrollbox { overflow-x: auto; }
+.fe-scrollbox:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
 /* Stacks (S3), values from the oracle (parity/findings/S3.json) */
 .sqs-block-stack { box-sizing: border-box; }
@@ -291,8 +298,8 @@ body { position: relative; }
 }
 .header-nav { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 1.3vw; white-space: nowrap; min-height: 25.6px; line-height: 1.4; }
 .header-nav-item, .header-action { color: inherit; text-decoration: none; font-size: 16px; }
-/* The link to the page on screen, in the phone menu too. */
-.header-nav-item[aria-current="page"] { text-decoration: underline; text-underline-offset: 0.25em; }
+/* The link to the page on screen, or to the section in view (nav-spy.js), in the phone menu too. */
+.header-nav-item[aria-current="page"], .header-nav-item[aria-current="location"] { text-decoration: underline; text-underline-offset: 0.25em; }
 .header-actions { display: flex; gap: 1.3vw; white-space: nowrap; padding-left: 2vw; line-height: 1.4; }
 /* The button keeps the browser's own padding, as on the oracle: 35px + 1px + 1px in Chrome. */
 .header-burger { display: none; color: inherit; box-sizing: content-box; width: 35px; height: 35px; margin-left: auto; padding: revert; border: 0; background: none; cursor: pointer; flex-direction: column; justify-content: center; gap: 8px; }
@@ -378,7 +385,10 @@ body { position: relative; }
 .fe-map-pin { position: absolute; left: 50%; top: 50%; margin: -32px 0 0 -12px; fill: #1a1a1a; }
 button.fe-map-pin { width: 24px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; } button.fe-map-pin svg { display: block; }
 .fe-map-card { position: absolute; left: 50%; bottom: 50%; width: 220px; margin: 0 0 40px -110px; box-sizing: border-box; padding: 12px 28px 12px 14px; display: flex; flex-direction: column; gap: 2px; background: #fff; color: #222; font: 400 13px/1.4 sans-serif; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); cursor: auto; } /* a published map's place (map-place.js) */
-.fe-map-card[hidden] { display: none; } .fe-map-card b { font-weight: 700; } .fe-map-card a { margin-top: 6px; color: #1a73e8; }
+.fe-map-card[hidden] { display: none; } .fe-map-card b { font-weight: 700; } .fe-map-card a { color: #1a73e8; }
+.fe-map-card-acts { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; } .fe-map-card-acts button { padding: 0; border: 0; background: none; color: #1a73e8; font: inherit; text-decoration: underline; cursor: pointer; }
+.fe-map-dir-menu { margin: 4px 0 0; padding: 4px 0; list-style: none; border: 1px solid #ddd; } .fe-map-dir-menu[hidden] { display: none; }
+.fe-map-dir-menu a { display: block; padding: 3px 8px; text-decoration: none; } .fe-map-dir-menu a:hover, .fe-map-dir-menu a:focus { background: #eef3fd; outline: none; }
 .fe-map-card-close { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: #555; font: 400 18px/24px sans-serif; cursor: pointer; }
 .fe-map-controls { position: absolute; right: 11px; bottom: 25px; width: 40px; height: 80px; display: flex; flex-direction: column; background: #fff; color: #333; font: 300 26px/40px Arial, sans-serif; text-align: center; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
 .fe-map-controls button { height: 40px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
@@ -395,7 +405,7 @@ button.fe-map-pin { width: 24px; height: 32px; padding: 0; border: 0; background
 .image-mode-fit .fluid-image-component-root, .image-mode-shape .fluid-image-component-root { width: 100%; height: 100%; }
 .sqs-block-image.image-mode-fit .fluid-image-container, .sqs-block-image.image-mode-shape .fluid-image-container { width: min(100cqw, calc(100cqh * var(--image-aspect, 1))); height: auto; aspect-ratio: var(--image-aspect, 1); }
 .sqs-block-image.image-mode-shape .fluid-image-container { clip-path: circle(50%); }
-.fe-image-clip { position: absolute; }
+.fe-image-clip, .fe-product-clip { position: absolute; }
 /* Image Effect (IMAGEEFFECT.json): the canvas takes the picture's box; the picture hides only when it draws */
 .imageEffectContainer { position: absolute; inset: 0; overflow: hidden; }
 .imageEffectContainer canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -406,9 +416,9 @@ button.fe-map-pin { width: 24px; height: 32px; padding: 0; border: 0; background
 body.is-preview .image-lightbox img { cursor: pointer; }
 .cdk-image-lightbox { position: fixed; inset: 0; z-index: 2147483647; touch-action: none; }
 .sqs-lightbox-overlay { position: absolute; inset: 0; background: var(--lightbox-bg, #000); opacity: 0.95; }
-/* A theme's Lightbox Background row carries its own opacity; Light Overlay is white with dark controls (lightbox.js). */
+/* A theme's Lightbox Background row carries its own opacity. Light Overlay still draws dark, as the oracle's Preview does
+   (parity/findings lightbox.preview: black at 0.95, #ccc controls); only the theme's rows change it. */
 .cdk-image-lightbox[style*="--lightbox-bg"] .sqs-lightbox-overlay { opacity: 1; }
-.cdk-image-lightbox[data-lightbox-theme="light"] .sqs-lightbox-overlay { background: #fff; opacity: 0.95; }
 .cdk-image-lightbox-padder { position: absolute; inset: 19px 32px; display: grid; place-items: center; container-type: size; }
 .cdk-image-lightbox-padder img { display: block; width: min(100cqw, calc(100cqh * var(--lightbox-aspect, 1))); aspect-ratio: var(--lightbox-aspect, 1); -webkit-user-drag: none; user-select: none; }
 /* Zoomed (lightbox-zoom.js): a pinch and a drag are ours, the picture shows past its fit box under the buttons */
@@ -422,7 +432,37 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .cdk-lightbox-prev { right: 152px; }
 /* The place of the shown picture, '2 of 5', under Close */
 .cdk-lightbox-count { position: absolute; top: 51px; right: 32px; color: var(--lightbox-icon, #ccc); font: 12px/16px sans-serif; white-space: nowrap; }
-.cdk-image-lightbox[data-lightbox-theme="light"] :is(.sqs-lightbox-close, .cdk-lightbox-nav, .cdk-lightbox-zoom, .cdk-lightbox-count) { color: #333; }
+/* The strip and Play (lightbox-gallery.js): Play takes Zoom's place beside Close and the rest move one left; the
+   thumbnails sit under the picture, the shown one outlined */
+.cdk-lightbox-play { position: absolute; top: 19px; right: 72px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--lightbox-icon, #ccc); cursor: pointer; }
+.cdk-lightbox-play svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.cdk-image-lightbox.has-gallery .cdk-lightbox-zoom { right: 112px; }
+.cdk-image-lightbox.has-gallery .cdk-lightbox-next { right: 152px; }
+.cdk-image-lightbox.has-gallery .cdk-lightbox-prev { right: 192px; }
+.cdk-image-lightbox.has-gallery .cdk-image-lightbox-padder { bottom: 83px; }
+.cdk-lightbox-strip { position: absolute; left: 50%; bottom: 19px; transform: translateX(-50%); max-width: calc(100% - 64px); display: flex; gap: 8px; overflow-x: auto; padding: 2px; }
+.cdk-lightbox-thumb { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; opacity: .6; cursor: pointer; outline-offset: 0; }
+.cdk-lightbox-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+.cdk-lightbox-thumb:hover, .cdk-lightbox-thumb[aria-current="true"] { opacity: 1; }
+.cdk-lightbox-thumb[aria-current="true"] { outline: 2px solid var(--lightbox-icon, #ccc); }
+.cdk-image-lightbox[data-lightbox-theme="light"] :is(.cdk-lightbox-play, .cdk-lightbox-thumb) { color: #333; --lightbox-icon: #333; }
+/* The caption and CC (lightbox-caption.js): one line under the picture, the picture's box one line shorter; CC sits left
+   of Zoom and the arrows move one left; the caption fades while the picture is zoomed */
+.fe-lightbox-cc { position: absolute; top: 19px; right: 112px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--lightbox-icon, #ccc); cursor: pointer; }
+.fe-lightbox-cc svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; }
+.fe-lightbox-cc[aria-pressed="false"] { opacity: .5; }
+.cdk-image-lightbox.has-cc .cdk-lightbox-next { right: 152px; }
+.cdk-image-lightbox.has-cc .cdk-lightbox-prev { right: 192px; }
+.cdk-image-lightbox.has-gallery .fe-lightbox-cc { right: 152px; }
+.cdk-image-lightbox.has-cc.has-gallery .cdk-lightbox-next { right: 192px; }
+.cdk-image-lightbox.has-cc.has-gallery .cdk-lightbox-prev { right: 232px; }
+.fe-lightbox-caption { position: absolute; left: 32px; right: 32px; bottom: 19px; color: var(--lightbox-icon, #ccc); font: 14px/20px sans-serif; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; transition: opacity .2s; }
+.fe-lightbox-caption[hidden] { display: none; }
+.cdk-image-lightbox.has-gallery .fe-lightbox-caption { bottom: 79px; }
+.cdk-image-lightbox.has-caption .cdk-image-lightbox-padder { bottom: 51px; }
+.cdk-image-lightbox.has-caption.has-gallery .cdk-image-lightbox-padder { bottom: 111px; }
+.cdk-image-lightbox.is-zoomed .fe-lightbox-caption { opacity: 0; }
+.cdk-image-lightbox[data-lightbox-theme="light"] :is(.fe-lightbox-cc, .fe-lightbox-caption) { color: #333; }
 /* A picture of the user's own: Fit shows it whole in a box of its own aspect, the rest cover (IMAGEMODES.json) */
 .fluid-image-container.has-picture { background: none; }
 .fluid-image-container { position: relative; }
@@ -504,6 +544,11 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form label.caption { display: block; padding-bottom: 4px; }
 /* A field held back on Send names what is missing or wrong under itself (form-errors.js; ours, inferred). */
 .fe-form .form-error, .newsletter-form .form-error { margin: 6px 0 0; font-size: 14px; line-height: 1.4; }
+/* A Text or Text Area with a Character Limit counts its letters under itself (form-limit.js; ours, inferred). */
+.fe-form .form-count { margin: 6px 0 0; font-size: 14px; line-height: 1.4; text-align: right; opacity: .7; }
+/* A mistyped email domain gets a suggestion under the field (email-hint.js; ours, inferred). */
+.fe-form .email-hint, .newsletter-form .email-hint { margin: 6px 0 0; font-size: 14px; line-height: 1.4; }
+.fe-form .email-hint-fix, .newsletter-form .email-hint-fix { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 /* Name sub-labels and checkbox labels use the small text size (value 0.9). */
 .fe-form .caption-row, .fe-form .form-checkbox .option, .fe-form .description, .fe-form .caption-text, .fe-form .likert-options .option {
   --v: var(--small-text-size-value);
@@ -530,6 +575,12 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form ::placeholder { color: currentColor; opacity: .55; }
 .fe-form .name-parts { display: flex; gap: 10px; }
 .fe-form .name-parts .field { flex: 0 1 50%; min-width: 0; }
+/* Half width fields (form-width.js; ours): two in a row share a line, the gap Space Between Columns, as Name's parts.
+   Full width again on the phone and under 480 px. */
+.fe-form:has(> .form-half):not([hidden]), .fe-form .form-step:has(> .form-half):not([hidden]) { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: var(--ff-cols, 10px); }
+.fe-form:has(> .form-half) > *, .fe-form .form-step:has(> .form-half) > * { flex: 0 0 100%; min-width: 0; }
+.fe-form > .form-half.form-half, .fe-form .form-step > .form-half.form-half { flex-basis: calc(50% - var(--ff-cols, 10px) / 2); }
+@media (max-width: 479px) { .fe-form > .form-half.form-half, .fe-form .form-step > .form-half.form-half { flex-basis: 100%; } }
 .fe-form .form-checkbox .option { margin-top: 14px; }
 .fe-form .form-checkbox--loose { padding-bottom: 4px; }
 .fe-form .form-checkbox--loose .option { margin-top: 18px; }
@@ -604,6 +655,8 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .form-lightbox-shade { position: absolute; inset: 0; background: rgba(0, 0, 0, .8); }
 .form-lightbox-box { position: relative; box-sizing: border-box; width: min(640px, 100vw); max-height: 100vh; overflow: auto; padding: 48px; background: var(--lb-bg); color: var(--lb-ink); }
 .form-lightbox-box .form-submit { background: var(--lb-ink); color: var(--lb-bg); }
+/* The popup's title, under the close button: a form Title's size and line (label.title), in the box's ink. */
+.form-lightbox-title { margin: 0 0 24px; font: inherit; font-size: 16px; line-height: 22.4px; letter-spacing: inherit; text-transform: inherit; color: inherit; }
 .form-lightbox-close { position: absolute; top: 12px; right: 12px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .form-lightbox-close svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; }
 /* Follow-up questions (FORMFIELDS.json, followUp): 32 in from the form's left, under their field. */
@@ -661,6 +714,16 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form .form-button-wrapper--align-center { text-align: center; }
 .fe-form .form-button-wrapper--align-right { text-align: right; }
 .fe-form .form-button-wrapper--align-stretch .form-submit { width: 100%; }
+/* Page Break (form-steps.js): on the canvas a dashed line with its title; one at the start, the end or before another
+   draws nothing. A published form shows one step at a time, its title on top, then Step n of N, Back and Next. */
+.fe-form > .form-break { margin: 32px 0; padding: 12px 0 0; border-top: 1px dashed currentColor; }
+.fe-form > .form-break:not(:not(.form-break) ~ .form-break), .fe-form > .form-break:has(+ .form-break), .fe-form > .form-break:has(+ .form-button-wrapper) { display: none; }
+.fe-form .form-break-title { margin: 0; font-size: 16px; line-height: 22.4px; }
+.fe-form .form-step > .form-break { margin: 0 0 20px; }
+.fe-form.has-steps [hidden] { display: none !important; }
+.fe-form .form-step:focus { outline: none; }
+.fe-form .form-step-count { margin: 0 0 12px; font-size: 14px; line-height: 1.4; opacity: .7; }
+.fe-form .form-step-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 12px; }
 /* Per view (parity/findings/FORMFIELDS.json, phone). */
 .lb-word--phone, .form-views--desktop-lightbox > .form-wrapper, .form-views--phone-lightbox > .lightbox-handle-wrapper { display: none; }
 @media screen and (max-width: 767px) and (orientation: portrait) {
@@ -770,8 +833,15 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-embed-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .fe-embed-play { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; }
 .fe-embed-play svg { width: 28px; height: 28px; fill: #fff; }
+/* An iframe or picture pasted into an Embed, Code or Markdown block is at most its block's width; an iframe with width and
+   height keeps that shape (embed-fit.js). Nothing grows past its typed size. Ours. */
+.sqs-embed-container iframe, .sqs-embed-container img, .sqs-code-container iframe, .sqs-code-container img, .sqs-block-markdown iframe, .sqs-block-markdown img { max-width: 100%; }
+.sqs-embed-container img[width], .sqs-code-container img[width], .sqs-block-markdown img[width] { height: auto; }
 /* A Video or Embed block's Description, under its player (block-caption.js): Paragraph 3, line breaks kept; the player keeps its box. Ours. */
 .fe-block-caption { flex: none; margin: 12px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+/* A time in a Video's Description (video-chapters.js): a small button that jumps the video there. Ours. */
+.fe-chapter { margin: 0; padding: 0 4px; border: 0; border-radius: 3px; background: rgba(0, 0, 0, .07); color: inherit; font: inherit; font-variant-numeric: tabular-nums; text-decoration: underline; cursor: pointer; }
+.fe-chapter:hover { background: rgba(0, 0, 0, .14); }
 /* Embed and video placeholders (T7, T10): the editor shows them, the published page does not. */
 .sqs-embed-container .sqs-blockStatus, .sqs-code-container .sqs-blockStatus, .sqs-block-markdown .sqs-blockStatus, .removed-script, .sqs-block-video-placeholder--empty, .fluid-image-component-empty-state-node { display: none; }
 .sqs-block-code .sqs-code-container > :first-child, .sqs-block-markdown .sqs-block-content > :first-child { margin-top: 0; } /* the first paragraph sits at the top of the block (CAP-T10PULL.json) */
@@ -808,13 +878,19 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 /* Published: Seek draws the played part, the loaded part lighter, and the rest (video-seek.js adds .vp-loads); a label
    above it shows the time under the pointer. Ours, not read on the oracle. The thumb is 12 wide, as video-seek.js counts. */
 .vp-seek.vp-loads { -webkit-appearance: none; appearance: none; background: none; cursor: pointer; }
-.vp-seek.vp-loads::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #fff var(--vp-played, 0%), rgba(255, 255, 255, .55) 0 var(--vp-loaded, 0%), rgba(255, 255, 255, .25) 0); }
-.vp-seek.vp-loads::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #fff var(--vp-played, 0%), rgba(255, 255, 255, .55) 0 var(--vp-loaded, 0%), rgba(255, 255, 255, .25) 0); }
+.vp-seek.vp-loads::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--vp-ticks, linear-gradient(transparent, transparent)), linear-gradient(to right, #fff var(--vp-played, 0%), rgba(255, 255, 255, .55) 0 var(--vp-loaded, 0%), rgba(255, 255, 255, .25) 0); }
+.vp-seek.vp-loads::-moz-range-track { height: 4px; border-radius: 2px; background: var(--vp-ticks, linear-gradient(transparent, transparent)), linear-gradient(to right, #fff var(--vp-played, 0%), rgba(255, 255, 255, .55) 0 var(--vp-loaded, 0%), rgba(255, 255, 255, .25) 0); }
 .vp-seek.vp-loads::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; margin-top: -4px; border: 0; border-radius: 50%; background: #fff; }
 .vp-seek.vp-loads::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
 .vp-tip { position: absolute; bottom: calc(100% + 6px); transform: translateX(-50%); padding: 3px 6px; border-radius: 3px; background: rgba(0, 0, 0, .75); color: #fff; font: 12px/1 sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
 .vp-tip[hidden] { display: none; }
 .vp-volume { width: 70px; height: 14px; margin: 0; accent-color: #fff; }
+/* Published: a video left part way offers Resume and Start over under its Play button (video-resume.js). Ours, inferred. */
+.vp-resume { position: absolute; left: 8px; right: 8px; top: calc(50% + 32px); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; pointer-events: none; color: #fff; font: 13px/1.2 sans-serif; }
+.vp-resume-line { flex: 0 0 100%; margin: 0; text-align: center; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
+.vp-resume-btn { pointer-events: auto; padding: 6px 12px; border: 0; border-radius: 4px; background: rgba(0, 0, 0, .65); color: #fff; font: inherit; cursor: pointer; }
+.vp-resume-btn:hover, .vp-resume-btn:focus-visible { background: rgba(0, 0, 0, .85); }
+@media print { .vp-resume { display: none !important; } }
 /* Full controls: the played time and the length beside Seek, 0:12 / 1:05. Ours, not read on the oracle. */
 .vp-time { flex: none; font: 12px/1 sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* The controls hide while it plays, unless the pointer is over it (CAP-T7SETTINGS.json). Pause stays
@@ -849,9 +925,13 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-chart-grid { stroke-opacity: .05; }
 .fe-chart-axis { stroke-opacity: .1; }
 .fe-chart-text { fill: currentColor; fill-opacity: .45; font-size: 16px; }
+/* Show Values (chart-values.js): each mark's value in the chart's text colour. */
+.fe-chart-value { fill: currentColor; font-size: 13px; pointer-events: none; }
 /* A published chart draws itself once it comes into view (chart-motion.js; ours, the oracle's timing was not read): from
-   fe-chart-wait a bar scales up from its own bottom, the line is uncovered left to right, its points fade in last. Under
-   reduced motion the wait state shows the finished chart. */
+   fe-chart-wait a bar scales up from its own bottom, the line is uncovered left to right, its points fade in last, and a
+   Pie's disc is uncovered clockwise from twelve o'clock by a conic mask about its centre. Under reduced motion the wait
+   state shows the finished chart. */
+@property --fe-sweep { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
 .fe-chart-plot .fe-chart-bar { transform-box: fill-box; transform-origin: 50% 100%; }
 .fe-chart-wait .fe-chart-bar { transform: scaleY(0); }
 .fe-chart-wait .fe-chart-line { clip-path: inset(0 100% 0 0); }
@@ -859,10 +939,14 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-chart-in .fe-chart-bar { transition: transform .6s cubic-bezier(.2, .7, .3, 1); }
 .fe-chart-in .fe-chart-line { transition: clip-path .6s linear; }
 .fe-chart-in .fe-chart-point { transition: opacity .2s .45s; }
+.fe-chart-wait .fe-chart-pie, .fe-chart-in .fe-chart-pie { -webkit-mask-image: conic-gradient(#000 var(--fe-sweep), transparent 0); mask-image: conic-gradient(#000 var(--fe-sweep), transparent 0); }
+.fe-chart-wait .fe-chart-pie { --fe-sweep: 0deg; }
+.fe-chart-in .fe-chart-pie { transition: --fe-sweep .6s cubic-bezier(.2, .7, .3, 1); }
 @media (prefers-reduced-motion: reduce) {
   .fe-chart-wait .fe-chart-bar { transform: none; }
   .fe-chart-wait .fe-chart-line { clip-path: none; }
   .fe-chart-wait .fe-chart-point { opacity: 1; }
+  .fe-chart-wait .fe-chart-pie { --fe-sweep: 360deg; }
 }
 .sqs-block-chart .fe-chart-title { margin: 0; }
 .chart-block-legend { text-align: center; }
@@ -876,12 +960,19 @@ body.is-preview .image-lightbox img { cursor: pointer; }
    font, a wide table scrolls sideways on a phone. */
 .fe-chart-data-toggle { display: block; margin: 12px auto 0; padding: 4px 12px; border: 1px solid currentColor; border-radius: 2px; background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.4; cursor: pointer; }
 .fe-chart-table-wrap { overflow-x: auto; }
+.fe-chart-data-tools { margin: 12px 0 0; text-align: center; }
+.fe-chart-data-tools[hidden] { display: none; }
+.fe-chart-data-tools button { margin: 0 4px; padding: 4px 12px; border: 1px solid currentColor; border-radius: 2px; background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.4; cursor: pointer; }
+.fe-chart-data-note { min-height: 1.4em; margin: 6px 0 0; font-size: 14px; line-height: 1.4; }
 .fe-chart-table { margin: 12px auto 0; border-collapse: collapse; color: inherit; font-family: inherit; font-size: 16px; line-height: 1.4; }
 .fe-chart-table[hidden] { display: none; }
 .fe-chart-table caption { padding-bottom: 6px; font-weight: 600; }
 .fe-chart-table th, .fe-chart-table td { padding: 4px 12px; border-bottom: 1px solid rgba(0, 0, 0, .1); text-align: left; white-space: nowrap; }
 .fe-chart-table td { text-align: right; }
 .sqs-block-soundcloud .sqs-block-content { position: relative; padding-bottom: 67%; }
+/* With an address the block holds SoundCloud's player at its own height (soundcloud-block.js). */
+.sqs-block-soundcloud .sqs-block-content:has(> .fe-soundcloud) { padding-bottom: 0; }
+.fe-soundcloud { display: block; width: 100%; border: 0; }
 /* On a phone a block draws its content's height, not its rows (CAP-68PULL.json). A stand-in holds the oracle's height there.
    Flickr's and Instagram's tiles go two to a row, 178.3 square: 6 rows at 376.7 wide make the oracle's 1190 (CAP-X6FLICKRPHONE.json, CAP-X6PHONEROWS.json). */
 @media (max-width: 767px) {
@@ -904,6 +995,16 @@ body.is-preview .image-lightbox img { cursor: pointer; }
    inferred, as is the quantity's inset (9.6 at 107.5, 14.2 at 165.3, fitted) and its border. */
 .fe-drawn-tile { position: relative; height: 100%; }
 .fe-drawn-tile > .sqs-block-content { position: absolute; inset: 0; overflow: hidden; }
+/* Content Link (page-link.js, ours: the oracle's card was not read): the page's picture beside its title and description,
+   the whole card one link; the description cut at three lines. */
+.page-link-card { display: flex; gap: 16px; height: 100%; padding: 16px; box-sizing: border-box; border: 1px solid rgba(0, 0, 0, .12); border-radius: 6px; color: inherit; text-decoration: none; }
+.page-link-card:hover .page-link-title { text-decoration: underline; }
+.page-link-thumb { flex: 0 0 40%; overflow: hidden; border-radius: 4px; }
+.page-link-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.page-link-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.page-link-title { font-size: 20px; line-height: 1.3; font-weight: 500; }
+.page-link-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 14px; line-height: 1.5; opacity: .8; }
+.page-link-missing { align-items: center; justify-content: center; opacity: .6; }
 .product-image { position: relative; margin-bottom: 16px; background: #d9d4ca; }
 .product-add { position: absolute; top: calc(50% - 36px); left: 0; right: 0; display: flex; flex-direction: column; align-items: center; color: rgb(14, 14, 14); }
 .product-add-icon { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: rgb(242, 242, 242); }
@@ -956,6 +1057,9 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .archive-layout-list .archive-group { padding-bottom: 0; break-inside: avoid; }
 .archive-layout-list .archive-group-name { font-size: 16px; line-height: 22.4px; }
 .archive-layout-list.archive-columns .archive-groups { column-count: 2; column-gap: 60px; }
+.archive-select { font: inherit; font-size: 16px; line-height: 22.4px; padding: 8px 12px; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 0; max-width: 100%; }
+.archive-layout-dropdown.archive-columns .archive-group-list { column-count: 2; column-gap: 60px; }
+.archive-layout-dropdown .archive-item { break-inside: avoid; }
 /* Search Field (CAP-T12PRESS-D.json, read at 459.3 wide): the input full width, 51 high, 16px, its text rgb(0, 0, 0) on Dark and
    rgb(247, 247, 247) on Light, on no fill. Its border, padding and placeholder colour are not read: ours are none and inherited. */
 .search-input { box-sizing: border-box; display: block; appearance: none; width: 100%; height: 51px; margin: 0; padding: 0; border: 0; background: rgba(0, 0, 0, 0); font: inherit; font-size: 16px; line-height: normal; font-weight: 400; color: rgb(0, 0, 0); }
@@ -964,8 +1068,25 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .search-status { min-height: 1.4em; font-size: 14px; line-height: 1.4; color: rgb(0, 0, 0); }
 .search-block.color-light .search-status { color: rgb(247, 247, 247); }
 .search-status:empty { min-height: 0; }
+.search-pages { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: inherit; }
+.search-pages a { color: inherit; text-decoration: underline; }
+/* A link to another page of the site shows that page's card under it (ours, link-peek.js). */
+.fe-link-peek { position: absolute; z-index: 1000; display: flex; flex-direction: column; gap: 4px; width: 280px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 12px; background: rgb(255, 255, 255); color: rgb(0, 0, 0); border-radius: 8px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18); font-size: 14px; line-height: 1.4; pointer-events: none; }
+.fe-link-peek-pic { width: 100%; height: 120px; object-fit: cover; border-radius: 4px; }
+.fe-link-peek-title { font-weight: 500; font-size: 15px; }
+.fe-link-peek-text { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 mark.fe-find { background: rgb(255, 230, 120); color: inherit; }
 mark.fe-find.is-current { background: rgb(255, 170, 60); }
+/* Quick preview's dropdown under the box (ours, search-preview.js): up to 6 matches, the match in bold, its heading under it. */
+.search-block[data-preview="true"] { position: relative; }
+.search-preview { position: absolute; top: 51px; left: 0; right: 0; z-index: 20; margin: 0; padding: 4px 0; list-style: none; background: rgb(255, 255, 255); color: rgb(0, 0, 0); border: 1px solid rgba(0, 0, 0, 0.15); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12); font-size: 14px; line-height: 1.4; text-align: left; max-height: 320px; overflow-y: auto; }
+.search-option { padding: 6px 12px; cursor: pointer; }
+.search-option[aria-selected="true"], .search-option:hover { background: rgba(0, 0, 0, 0.07); }
+.search-option-text, .search-option-place { display: block; }
+.search-option-place { font-size: 12px; opacity: 0.6; }
+/* Recent searches under an empty focused box (ours, search-recent.js): the same dropdown, a Clear row at its foot. */
+.search-block:has(.search-recent) { position: relative; }
+.search-recent-clear { font-size: 12px; opacity: 0.6; border-top: 1px solid rgba(0, 0, 0, 0.08); }
 /* Audio (ours, audio-block.js; the oracle's player look is not read): Minimal is one bar, Classic a taller card with the
    Title and Artist above the controls. Color Dark is dark ink on a light ground, Light the reverse. */
 .audio-player { box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border-radius: 6px; font-size: 14px; line-height: 1.3; background: rgb(242, 242, 242); color: rgb(17, 17, 17); --audio-track: rgba(0, 0, 0, .18); }
@@ -993,6 +1114,16 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
 .audio-time { flex: 0 0 auto; font-variant-numeric: tabular-nums; font-size: 12px; white-space: nowrap; }
 .audio-download { flex: 0 0 auto; color: inherit; font-size: 12px; text-decoration: underline; }
 .audio-classic .audio-download { align-self: flex-start; }
+.audio-speed-wrap { position: relative; flex: 0 0 auto; }
+.audio-speed { min-width: 40px; padding: 3px 6px; border: 1px solid var(--audio-track); border-radius: 4px; background: none; color: inherit; font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.audio-speed:disabled { opacity: .4; cursor: default; }
+.audio-speeds { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 5; display: flex; flex-direction: column; min-width: 76px; padding: 4px 0; border-radius: 4px; background: rgb(255, 255, 255); color: rgb(17, 17, 17); box-shadow: 0 2px 10px rgba(0, 0, 0, .2); }
+.audio-speeds[hidden] { display: none; }
+.audio-player.color-light .audio-speeds { background: rgb(44, 44, 44); color: rgb(247, 247, 247); }
+.audio-rate { padding: 5px 12px; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.audio-rate[aria-checked="true"] { font-weight: 600; }
+.audio-rate[aria-checked="true"]::before { content: '\2713\00a0'; }
+.audio-rate:hover, .audio-rate:focus-visible { background: rgba(127, 127, 127, .18); }
 /* Newsletter (CAP-T12NEWSLETTER.json, read at 10 columns, 576.8 wide). Float puts the email field and the button on one
    line when they fit, a space apart; Stack puts them under each other. The heading is an h2 at Heading 3's size (41.2px),
    1.2 high. Its margins stay
@@ -1076,4 +1207,5 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
   .menu-block .menus > .menu[hidden] { display: block; }
   .menu-block .menus > .menu + .menu { margin-top: 80px; }
   .fe-block[data-appear-wait] { transform: none !important; translate: none !important; opacity: 1 !important; }
+  .fe-block[data-appear-wait] [data-split], .fe-block[data-appear-wait] [data-split] > span { transform: none !important; translate: none !important; opacity: 1 !important; }
 }

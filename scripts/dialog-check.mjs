@@ -225,6 +225,17 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   add('Tag Cloud Tags: one undo step back to 5', q(`const b = fe.model.sections[1].blocks.find((o) => o.id === '${id}'); return JSON.stringify(b ? b.tagCount ?? 5 : null);`) === 5);
 }
 {
+  // Content Link: a press on About makes it the block's page, its row ticked, and the block draws a card linking to the
+  // About page with its title (page-link.js); one undo step leaves no page and the grey stand-in.
+  const { id } = await fresh('Page Link');
+  pick('[data-dl-page="about"]');
+  const got = q(`const b = fe.model.sections[1].blocks.find((o) => o.id === '${id}'), a = d.querySelector('.fe-block[data-block-id="${id}"] a.page-link-card'), r = dl.querySelector('[data-dl-page="about"]'); return JSON.stringify([b?.linkPage, r?.getAttribute('aria-pressed'), !!r?.querySelector('.dl-page-tick'), a?.getAttribute('href'), a?.querySelector('.page-link-title')?.textContent]);`);
+  add('Page Link: About picked, ticked, the block a card linking to it', got.join() === 'about,true,true,/about,About', JSON.stringify(got));
+  undo();
+  const back = q(`const b = fe.model.sections[1].blocks.find((o) => o.id === '${id}'); return JSON.stringify([b ? b.linkPage ?? null : 'gone', !!d.querySelector('.fe-block[data-block-id="${id}"] .page-link-card')]);`);
+  add('Page Link: one undo step leaves no page', back.join() === ',false', JSON.stringify(back));
+}
+{
   await fresh('Bandsintown');
   // Still: disabled, or read only where the row takes the focus (Band Name, CAP-T12DIALOGFOCUS4.json).
   const off = q(`return JSON.stringify([...dl.querySelectorAll('.dl-row.is-out')].map((r) => { const c = r.querySelector('input,select,button'); return [!!(c?.disabled || c?.readOnly), getComputedStyle(r).opacity]; }));`);
@@ -298,7 +309,11 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
     add('Chart Color Palette list: swatches, a preview, Escape, Enter, one undo', JSON.stringify(pl) === JSON.stringify(want), JSON.stringify(pl));
     q(`dl.querySelector('[data-dl-tab="Design"]').click(); await sleep(150); return 'true';`);
   }
-  const off = q(`const b = dl.querySelector('[data-dl-pal]'); if (!b) return 'null'; b.click(); await sleep(100); const n = [...dl.querySelectorAll('.dl-pal-list [role="option"]')].filter((o) => o.getAttribute('aria-disabled') === 'true').length; b.click(); await sleep(100); return JSON.stringify(n);`);
+  // "Off": a palette in the list that a press does not store. Each of the 14 is pressed in turn and read back from the block.
+  // A stored pick redraws the dialog, so the row's button is found again before every press (one held across them is gone).
+  const off = q(`const btn = () => dl.querySelector('[data-dl-pal]'); if (!btn()) return 'null'; btn().click(); await sleep(100); const names = [...dl.querySelectorAll('.dl-pal-list [data-dl-pal-opt]')].map((o) => o.dataset.dlPalOpt); btn()?.click(); await sleep(100);
+    const miss = []; for (const name of names) { btn()?.click(); await sleep(100); const o = dl.querySelector('[data-dl-pal-opt="' + name + '"]'); if (o) { o.click(); await sleep(150); } if ((fe.model.sections[1].blocks.find((x) => x.id === '${id}').chartPalette ?? 'Grayscale') !== name) miss.push(name); }
+    return JSON.stringify(names.length === 14 ? (miss.length ? miss : 0) : 'list of ' + names.length);`);
   palPick('Primary');
   p = parts();
   add('Chart Color Palette Primary: swatch and bars, none of the 14 off', p.items[0]?.[1] === 'rgb(240, 82, 59)' && p.bars.length > 0 && p.bars.every((f) => f === 'rgb(240, 82, 59)') && off === 0, `${JSON.stringify(p.items)} ${p.bars.length} bars ${p.bars} ${off}`);
@@ -514,6 +529,23 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   add('Chart Sort: a grid of one row offers no Sort', JSON.stringify(one) === JSON.stringify([1, 0]), JSON.stringify(one));
 }
 {
+  // chart transpose: Swap Rows and Series (chart-transpose.js, ours) turns the grid over, twice gives it back; in a new
+  // Chart a press makes the cities the series and Population the row, one undo step, so one Cmd+Z gives the grid back.
+  const { transposeChart, canTranspose } = await import('../app/src/chart-transpose.js');
+  const grid = [['Label', '2023', '2024'], ['A', '1', '2'], ['B', '3', '4']], turned = transposeChart(grid);
+  add('Chart transpose: transposeChart turns rows into series', JSON.stringify(turned) === JSON.stringify([['Label', 'A', 'B'], ['2023', '1', '3'], ['2024', '2', '4']]), JSON.stringify(turned));
+  add('Chart transpose: twice gives the grid back', JSON.stringify(transposeChart(turned)) === JSON.stringify(grid), JSON.stringify(transposeChart(turned)));
+  add('Chart transpose: one row and one series is off', !canTranspose([['Label', 'S'], ['A', '1']]) && canTranspose([['Label', 'S'], ['A', '1'], ['B', '2']]), '');
+  const { id } = await fresh('Chart');
+  const cells = `[dl.querySelector('[data-dl-cell="0,1"]')?.value ?? null, dl.querySelector('[data-dl-cell="1,0"]')?.value ?? null]`;
+  const swap = q(`const x = dl.querySelector('[data-dl-swap]'); if (!x || x.disabled) return 'null'; x.click(); await sleep(300); return JSON.stringify(${cells});`);
+  add('Chart transpose: a press makes New York a series, Population a row', JSON.stringify(swap) === JSON.stringify(['New York', 'Population']), JSON.stringify(swap));
+  q(`document.activeElement?.blur(); return 'true';`);
+  browser(S, 'press', 'Meta+z'); await pause(400);
+  const back = q(`return JSON.stringify([${cells}[0], fe.model.sections[1].blocks.find((o) => o.id === '${id}').chartData ?? null]);`);
+  add('Chart transpose: one Cmd+Z gives the grid back', JSON.stringify(back) === JSON.stringify(['Population', null]), JSON.stringify(back));
+}
+{
   // The Data grid moves like a spreadsheet (chart-grid.js, ours): ArrowDown from New York's 150 goes to Las Vegas's, its text
   // selected; Enter goes down, and Enter on the last row adds a row of 0s and lands in its first value cell. ArrowRight goes
   // on from a caret at the end of the text and stays put from one in the middle.
@@ -561,8 +593,9 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   const pts = q(`document.activeElement?.blur(); const g = dl.querySelector('[data-dl-grip="3"]')?.getBoundingClientRect(), c = dl.querySelector('[data-dl-cell="1,0"]')?.getBoundingClientRect(); if (!g || !c) return 'null';
     return JSON.stringify([[g.left + g.width / 2, g.top + g.height / 2], [g.left + g.width / 2, c.top + 4]]);`);
   if (pts) { drag(S, pts[0], pts[1]); await pause(400); }
+  // Column 0 has three label cells; its header (0,0) is drawn disabled, so it has no data-dl-cell.
   const dragged = pts && q(`return JSON.stringify([${labels}, dl.querySelectorAll('[data-dl-cell$=",0"]').length, !dl.querySelector('.dl-drop')]);`);
-  add('Chart move: row 3 dragged by its grip above row 1 puts San Francisco first', JSON.stringify(dragged) === JSON.stringify([['San Francisco', 'New York', 'Las Vegas'], 4, true]), JSON.stringify(dragged));
+  add('Chart move: row 3 dragged by its grip above row 1 puts San Francisco first', JSON.stringify(dragged) === JSON.stringify([['San Francisco', 'New York', 'Las Vegas'], 3, true]), JSON.stringify(dragged));
 }
 {
   // The Keyboard Shortcuts sheet (shortcuts-sheet.js, ours): ? on the canvas opens a named modal dialog with the editor's
@@ -580,10 +613,55 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   const shut = q(`const ks = document.getElementById('shortcuts-sheet'); return JSON.stringify([!!ks?.hidden, document.activeElement === window.__ksBefore[0], d.activeElement === window.__ksBefore[1]]);`);
   add('Shortcuts: Escape shuts it, the focus back where it was', JSON.stringify(shut) === JSON.stringify([true, true, true]), JSON.stringify(shut));
   const t = q(`const s = fe.model.sections.find((x) => x.blocks.some((b) => b.type === 'text')); const b = s?.blocks.find((x) => x.type === 'text'); if (!b) return JSON.stringify(null); fe.edit(s.id, b.id); await sleep(300);
-    const ce = d.querySelector('.fe-block[data-block-id="' + b.id + '"] [contenteditable="true"]'); return JSON.stringify([b.id, (ce?.textContent.match(/\?/g) || []).length]);`);
+    const ce = d.querySelector('.fe-block[data-block-id="' + b.id + '"] [contenteditable="true"]'); return JSON.stringify([b.id, (ce?.textContent.match(/\\?/g) || []).length]);`);
   browser(S, 'press', 'Shift+?'); await pause(300);
-  const typed = t && q(`const ce = d.querySelector('.fe-block[data-block-id="${t?.[0]}"] [contenteditable="true"]'); return JSON.stringify([(ce?.textContent.match(/\?/g) || []).length, !!document.getElementById('shortcuts-sheet')?.hidden]);`);
+  const typed = t && q(`const ce = d.querySelector('.fe-block[data-block-id="${t?.[0]}"] [contenteditable="true"]'); return JSON.stringify([(ce?.textContent.match(/\\?/g) || []).length, !!document.getElementById('shortcuts-sheet')?.hidden]);`);
   add('Shortcuts: ? typed in a Text being written types a ?, no sheet', !!t && JSON.stringify(typed) === JSON.stringify([t[1] + 1, true]), JSON.stringify([t, typed]));
+}
+{
+  // The sheet's search (shortcuts-sheet.js, ours): ? with a block selected opens it on the Search shortcuts box; 'dupl'
+  // leaves Duplicate alone, and Enter shuts the sheet and presses Mod+D on the page: one block more, one undo step more.
+  // Reopened, 'cmd+/' finds the Code row that comments lines.
+  goto(S, `${BASE}/index.html`); await pause(1600);
+  const spot = q(`const sec = d.querySelectorAll('.page-section')[0]; sec.scrollIntoView(); await sleep(200); const r = sec.getBoundingClientRect(), o = f.getBoundingClientRect(); return JSON.stringify([o.left + r.left + 40, o.top + r.top + 40]);`);
+  mouse(S, 'down', spot[0], spot[1], { buttons: 1 }); mouse(S, 'up', spot[0], spot[1]); await pause(300);
+  const pick = q(`const s = fe.model.sections.find((x) => x.blocks.length); if (!s) return JSON.stringify(null); fe.select(s.id, s.blocks[0].id); await sleep(300);
+    return JSON.stringify([s.id, s.blocks.length, fe.undoDepth]);`);
+  browser(S, 'press', 'Shift+?'); await pause(300);
+  const box = q(`const a = document.activeElement; return JSON.stringify([!document.getElementById('shortcuts-sheet').hidden, a?.getAttribute('aria-label') ?? null]);`);
+  add('Shortcuts search: ? opens the sheet on the Search shortcuts box', !!pick && JSON.stringify(box) === JSON.stringify([true, 'Search shortcuts']), JSON.stringify([pick, box]));
+  const shownRows = `[...document.querySelectorAll('#shortcuts-sheet [data-ks-row]')].filter((r) => r.getClientRects().length).map((r) => r.querySelector('dt').textContent)`;
+  browser(S, 'fill', '#shortcuts-sheet .ks-search', 'dupl'); await pause(300);
+  const one = q(`return JSON.stringify(${shownRows});`);
+  add("Shortcuts search: 'dupl' shows one row, Duplicate", JSON.stringify(one) === JSON.stringify(['Duplicate']), JSON.stringify(one));
+  browser(S, 'press', 'Enter'); await pause(600);
+  const ran = pick && q(`const s = fe.model.sections.find((x) => x.id === '${pick?.[0]}'); return JSON.stringify([!!document.getElementById('shortcuts-sheet').hidden, s?.blocks.length ?? null, fe.undoDepth]);`);
+  add('Shortcuts search: Enter shuts the sheet and duplicates the block, one undo step', !!pick && JSON.stringify(ran) === JSON.stringify([true, pick[1] + 1, pick[2] + 1]), JSON.stringify([pick, ran]));
+  browser(S, 'press', 'Shift+?'); await pause(300);
+  browser(S, 'fill', '#shortcuts-sheet .ks-search', 'cmd+/'); await pause(300);
+  const code = q(`return JSON.stringify(${shownRows});`);
+  add("Shortcuts search: 'cmd+/' shows the Code row that comments lines", JSON.stringify(code) === JSON.stringify(['Comment or uncomment']), JSON.stringify(code));
+  browser(S, 'press', 'Escape'); await pause(300);
+}
+{
+  // A double-click on a block with no words to write in opens its Edit panel (dblclick-edit.js, ours): an Image beside a
+  // Button, double-clicked with the real mouse, shows its panel with the focus inside; Escape hides it and the Image stays
+  // selected. A Text double-clicked is written in, as before.
+  goto(S, `${BASE}/index.html`); await pause(1600);
+  const ids = q(`const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections.find((x) => x.blocks.some((b) => b.type === 'button') && x.blocks.some((b) => b.type === 'text'));
+    if (!s) return JSON.stringify(null);
+    s.blocks.push({ id: 'dbl-img', type: 'image', alt: '', layout: { desktop: { area: [2, 16, 8, 24], z: 9 }, mobile: { area: [9, 2, 15, 10], z: 9 } } });
+    fe.load(m); await sleep(600); return JSON.stringify([s.id, s.blocks.find((b) => b.type === 'text').id]);`);
+  const dbl = (bid) => { evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument; d.querySelectorAll('#dbl-b').forEach((x) => x.removeAttribute('id')); const el = d.querySelector('.fe-block[data-block-id="${bid}"]'); el.scrollIntoView({ block: 'center' }); el.id = 'dbl-b'; return 1; })()`); browser(S, 'frame', '#site-frame'); browser(S, 'dblclick', '#dbl-b'); browser(S, 'frame', 'main'); };
+  if (ids) { dbl('dbl-img'); await pause(500); }
+  const shown = ids && q(`const p = document.getElementById('block-panel'); return JSON.stringify([!p.hidden, d.querySelector('.fe-block[data-is-selected="true"]')?.dataset.blockId ?? null, p.contains(document.activeElement)]);`);
+  add('Double-click: an Image opens its block panel, the focus inside it', JSON.stringify(shown) === JSON.stringify([true, 'dbl-img', true]), JSON.stringify(shown));
+  if (ids) { browser(S, 'press', 'Escape'); await pause(400); }
+  const esc = ids && q(`const p = document.getElementById('block-panel'); return JSON.stringify([p.hidden, d.querySelector('.fe-block[data-block-id="dbl-img"]')?.dataset.isSelected === 'true']);`);
+  add('Double-click: Escape hides the panel, the Image still selected', JSON.stringify(esc) === JSON.stringify([true, true]), JSON.stringify(esc));
+  if (ids) { dbl(ids[1]); await pause(500); }
+  const wrote = ids && q(`return JSON.stringify(!!d.querySelector('.fe-block[data-block-id="${ids?.[1]}"] [contenteditable="true"]'));`);
+  add('Double-click: a Text is written in, as before', wrote === true, JSON.stringify(wrote));
 }
 writeFileSync(new URL('../parity/dialog-check.json', import.meta.url), `${JSON.stringify({ pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass} of ${total}`);

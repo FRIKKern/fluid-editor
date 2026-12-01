@@ -3,7 +3,11 @@
 // Accordion titles, Quote, Markdown and Code text) and reads "1 of 3", the first match selected and its section
 // scrolled into view. Enter or Cmd+G go to the next, Shift+Enter or Cmd+Shift+G to the previous, round the ends.
 // Escape closes the bar and keeps the block selected. A Code or Markdown editor keeps its own Cmd+F (code-find.js).
+// Its Replace toggle opens a second box: Replace (Enter there) swaps the words in the current match's block and steps on,
+// Replace All (Cmd+Enter there) every match on the page, each one undo step. Text keeps its tags (bold, links) round the
+// new words; Code, Markdown and Scrolling blocks are found but not replaced, and the bar says so.
 import { quoteOf } from './render.js';
+import { drawMarks } from './find-marks.js';
 
 // The words a block holds for Find; a stack's children are blocks of their own.
 export function findText(b, words) {
@@ -28,20 +32,90 @@ export function findBlocks(model, q, words) {
   return out;
 }
 
+// Every place needle starts in text, in any case (the same case only where lower-casing changes the text's length).
+function spots(text, needle) {
+  const fold = text.toLowerCase().length === text.length, hay = fold ? text.toLowerCase() : text, n = fold ? needle.toLowerCase() : needle, out = [];
+  if (!n) return out;
+  for (let i = hay.indexOf(n); i >= 0; i = hay.indexOf(n, i + n.length)) out.push(i);
+  return out;
+}
+function swap(text, needle, put) {
+  const at = spots(text, needle);
+  let out = text;
+  for (const i of [...at].reverse()) out = out.slice(0, i) + put + out.slice(i + needle.length);
+  return [out, at.length];
+}
+// The same in HTML, through its text nodes so the tags stay: a match over two nodes leaves its new words in the first.
+function swapHtml(html, needle, put) {
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  const nodes = [], w = document.createTreeWalker(t.content, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) nodes.push(w.currentNode);
+  const starts = [];
+  let p = 0;
+  for (const n of nodes) { starts.push(p); p += n.data.length; }
+  const at = spots(nodes.map((n) => n.data).join(''), needle);
+  if (!at.length) return [html, 0];
+  for (const s of [...at].reverse()) {
+    const e = s + needle.length;
+    let first = true;
+    nodes.forEach((n, k) => {
+      const a = starts[k];
+      if (a >= e || a + n.data.length <= s) return;
+      n.data = n.data.slice(0, Math.max(s, a) - a) + (first ? put : '') + n.data.slice(Math.min(e, a + n.data.length) - a);
+      first = false;
+    });
+  }
+  return [t.innerHTML, at.length];
+}
+// Swaps needle for put in block b's words; the count swapped, or -1 for a block Replace leaves as it is.
+export function replaceIn(b, needle, put) {
+  if (!needle) return 0;
+  if (b.type === 'text') { const [html, n] = swapHtml(b.html || '', needle, put); if (n) b.html = html; return n; }
+  if (b.type === 'button') { const [label, n] = swap(b.label || '', needle, put); if (n) b.label = label; return n; }
+  if (b.type === 'accordion') return (b.items || []).reduce((sum, it) => { const [title, n] = swap(it.title || '', needle, put); if (n) it.title = title; return sum + n; }, 0);
+  if (b.standin === 'quote') {
+    const q = quoteOf(b), [quote, n] = swap(q.quote, needle, put), [source, m] = swap(q.source || '', needle, put);
+    if (n) b.quote = quote;
+    if (m) b.source = source;
+    return n + m;
+  }
+  return b.type === 'code' || b.type === 'markdown' || b.textHtml != null ? -1 : 0;
+}
+const blockOf = (model, h) => {
+  for (const b of model.sections.find((s) => s.id === h.sid)?.blocks || []) for (const x of [b, ...(b.children || [])]) if (x.id === h.bid) return x;
+  return null;
+};
+
 export const isFindKey = (e) => (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.code === 'KeyF';
 const isNextKey = (e) => (e.metaKey || e.ctrlKey) && !e.altKey && e.code === 'KeyG';
 
-// stage: the element the bar goes in; ed: { model(), words, select(sid, bid), reveal(sid), back() }.
+// stage: the element the bar goes in; ed: { model(), words, select(sid, bid), reveal(sid), back(), change(fn), frame(),
+// where(hit) }, change running fn(model), which returns the step's name, as one undo step; frame() the canvas's box in the
+// stage and its page's height, { left, top, width, height, page }; where(hit) the block's box in the canvas's view and its
+// top on the page, { box, top }, or null for a block hidden in this view (find-marks.js draws them).
 export function blockFind(stage, ed) {
-  let bar = null, hits = [], at = 0;
-  const box = () => bar.querySelector('input');
+  let bar = null, layer = null, hits = [], at = 0;
+  const box = () => bar.querySelector('.find-blocks-q');
   const count = () => bar.querySelector('.find-blocks-count');
-  function show() {
+  const SKIP = 'Code, Markdown and Scrolling blocks are not replaced';
+  function show(said = '') {
     count().textContent = !box().value.trim() ? '' : hits.length ? `${at + 1} of ${hits.length}` : 'No results';
-    if (!hits.length) return;
-    const h = hits[at];
-    ed.select(h.sid, h.bid);
-    ed.reveal(h.sid);
+    bar.querySelector('.find-blocks-note').textContent = said;
+    if (hits.length) {
+      const h = hits[at];
+      ed.select(h.sid, h.bid);
+      ed.reveal(h.sid);
+    }
+    refresh();
+  }
+  // Every match's ring and its mark on the edge strip, placed again after a scroll, a reflow or a view switch.
+  function refresh() {
+    if (!bar) return;
+    if (!layer) { layer = document.createElement('div'); layer.className = 'find-marks'; layer.setAttribute('aria-label', 'Matches'); stage.append(layer); }
+    const f = ed.frame();
+    Object.assign(layer.style, { left: `${f.left}px`, top: `${f.top}px`, width: `${f.width}px`, height: `${f.height}px` });
+    drawMarks(layer, hits.map((h, i) => { const w = ed.where(h); return w && { ...w, current: i === at }; }), { height: f.page }, (i) => { at = i; show(); box().focus({ preventScroll: true }); });
   }
   function search() { hits = findBlocks(ed.model(), box().value, ed.words); at = 0; show(); }
   function step(by) {
@@ -49,10 +123,26 @@ export function blockFind(stage, ed) {
     at = (at + by + hits.length) % hits.length;
     show();
   }
+  // The current match's block, or every match's, with the Replace box's words; the bar steps on to the next block.
+  function replace(all) {
+    const needle = box().value.trim(), put = bar.querySelector('.find-blocks-with').value;
+    if (!needle || !hits.length) return;
+    const list = all ? hits : [hits[at]], was = hits[at];
+    let done = 0, skipped = 0;
+    ed.change((model) => {
+      for (const h of list) { const b = blockOf(model, h), n = b ? replaceIn(b, needle, put) : 0; if (n < 0) skipped++; else done += n; }
+      return `Replaced ${done} match${done === 1 ? '' : 'es'}`;
+    });
+    hits = findBlocks(ed.model(), box().value, ed.words);
+    const k = hits.findIndex((h) => h.sid === was.sid && h.bid === was.bid);
+    at = all || !hits.length ? 0 : k >= 0 ? (k + 1) % hits.length : Math.min(at, hits.length - 1);
+    show(skipped ? SKIP : '');
+  }
   function close() {
     if (!bar) return;
     bar.remove();
-    bar = null; hits = [];
+    layer?.remove();
+    bar = null; layer = null; hits = [];
     ed.back();
   }
   function open() {
@@ -61,13 +151,27 @@ export function blockFind(stage, ed) {
       bar.className = 'find-blocks';
       bar.setAttribute('role', 'search');
       bar.setAttribute('aria-label', 'Find blocks');
-      bar.innerHTML = '<input type="text" aria-label="Find on page" placeholder="Find" spellcheck="false"><span class="find-blocks-count" role="status" aria-live="polite"></span>';
-      box().addEventListener('input', search);
+      bar.innerHTML = '<input type="text" class="find-blocks-q" aria-label="Find on page" placeholder="Find" spellcheck="false"><span class="find-blocks-count" role="status" aria-live="polite"></span>'
+        + '<button type="button" class="find-blocks-toggle" aria-expanded="false" aria-controls="find-blocks-with">Replace</button>'
+        + '<div class="find-blocks-row" id="find-blocks-with" hidden><input type="text" class="find-blocks-with" aria-label="Replace with" placeholder="Replace" spellcheck="false">'
+        + '<button type="button" data-find-replace="one">Replace</button><button type="button" data-find-replace="all">Replace All</button></div><span class="find-blocks-note" aria-live="polite"></span>';
+      box().addEventListener('input', () => search());
+      bar.addEventListener('click', (e) => {
+        const t = e.target.closest('.find-blocks-toggle'), r = e.target.closest('[data-find-replace]');
+        if (t) {
+          const row = bar.querySelector('.find-blocks-row');
+          row.hidden = !row.hidden;
+          t.setAttribute('aria-expanded', String(!row.hidden));
+          (row.hidden ? box() : bar.querySelector('.find-blocks-with')).focus();
+        }
+        if (r) replace(r.dataset.findReplace === 'all');
+      });
       bar.addEventListener('keydown', (e) => {
         // The bar's keys are its own: none reaches the canvas's shortcuts.
         e.stopPropagation();
         if (e.key === 'Escape') { e.preventDefault(); close(); return; }
-        if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); return; }
+        if (e.key === 'Enter' && e.target.matches('.find-blocks-with')) { e.preventDefault(); replace(e.metaKey || e.ctrlKey); return; }
+        if (e.key === 'Enter' && e.target.matches('.find-blocks-q')) { e.preventDefault(); step(e.shiftKey ? -1 : 1); return; }
         if (isNextKey(e)) { e.preventDefault(); step(e.shiftKey ? -1 : 1); return; }
         if (isFindKey(e)) { e.preventDefault(); box().select(); }
       });
@@ -76,5 +180,5 @@ export function blockFind(stage, ed) {
     box().focus();
     box().select();
   }
-  return { open, close, isOpen: () => !!bar };
+  return { open, close, refresh, isOpen: () => !!bar };
 }

@@ -63,7 +63,8 @@ export function messageBarHtml(style, open, on = {}, linkOff = false) {
 }
 
 // `checked` holds which toggles are on (text-toggles.js), for their aria-checked only: nothing here shows lit.
-export function textBarHtml(style, open, color = null, custom = null, checked = {}) {
+// `swatches`: the five [label, key, rgb] of the site's palette as it stands (editor.js), TEXT_COLORS by default.
+export function textBarHtml(style, open, color = null, custom = null, checked = {}, swatches = TEXT_COLORS) {
   const styleLabel = (STYLES.find(([, v]) => v === style) || STYLES[5])[0];
   const items = [
     `<button type="button" class="tx-btn" aria-label="Squarespace AI" title="Squarespace AI (out of scope)" data-unbuilt disabled>${svg(I.ai)}</button>`,
@@ -88,8 +89,11 @@ export function textBarHtml(style, open, color = null, custom = null, checked = 
   // named after the site colors, the current one checked. Custom: a color map, a hue bar, Hex and
   // an Alpha field that changes nothing (`custom` holds the tab's color, null for Palette). Ours: the eyedropper in the
   // Hex field and the Recent row hung under the popover, out of its box (color-recent.js).
-  const tab = (label, on) => `<button type="button" role="tab" class="tx-ctab${on ? ' is-on' : ''}" aria-selected="${on}" data-ctab="${label}">${label}</button>`;
-  const palette = `<div class="tx-swatches">${TEXT_COLORS.map(([l, k, rgb]) => `<label class="tx-swatch"><span style="background:${rgb}"></span><input type="checkbox" aria-label="${l}" data-fmt="color" data-v="${k}" ${color === k ? 'checked' : ''}></label>`).join('')}</div>`;
+  // The tabs are one Tab stop and the swatches another, on the selected tab and the current swatch (else Lightest); the arrow
+  // keys move within them (text-menu-keys.js).
+  const tab = (label, on) => `<button type="button" role="tab" class="tx-ctab${on ? ' is-on' : ''}" aria-selected="${on}" tabindex="${on ? 0 : -1}" data-ctab="${label}">${label}</button>`;
+  const stop = swatches.some(([, k]) => k === color) ? color : swatches[0]?.[1];
+  const palette = `<div class="tx-swatches">${swatches.map(([l, k, rgb]) => `<label class="tx-swatch"><span style="background:${rgb}"></span><input type="checkbox" aria-label="${l}" data-fmt="color" data-v="${k}" tabindex="${k === stop ? 0 : -1}" ${color === k ? 'checked' : ''}></label>`).join('')}</div>`;
   const customTab = custom && `<div class="tx-cmap"><i class="tx-cthumb" role="slider" tabindex="0" aria-label="Color Map" ${mapAria(custom.s ?? 0, custom.v ?? 0)}></i></div><div class="tx-chue"><i class="tx-cthumb" role="slider" tabindex="0" aria-label="Hue slider" ${hueAria(custom.h ?? 0)}></i></div><div class="tx-cfields"><input type="text" aria-label="Hex" spellcheck="false" value="${custom.hex}"><input type="text" aria-label="Alpha" value="100%">${recentEyeHtml('tx-ceye')}</div>${recentRowHtml('tx-crecent')}`;
   const colorMenu = open === 'color' ? `<div class="tx-pop tx-colors${custom ? ' is-custom' : ''}" role="dialog" aria-label="Text Color"><div class="tx-ctabs" role="tablist">${tab('Palette', !custom)}${tab('Custom', !!custom)}</div>${custom ? customTab : palette}</div>` : '';
   return `<div class="tx-row">${items}</div>${styleMenu}${alignMenu}${colorMenu}`;
