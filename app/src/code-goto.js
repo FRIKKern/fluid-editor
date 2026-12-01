@@ -6,6 +6,7 @@
 import { fullOf, realOf, showRange } from './code-fold.js';
 import { paintSwatch, swatchHtml } from './code-colors.js';
 import { countText } from './md-count.js';
+import { applyView, viewPrefsHtml } from './code-view-prefs.js';
 
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
 
@@ -21,11 +22,13 @@ export function offsetOf(text, line, col = 1) {
   for (let i = 0; i < n; i++) at += lines[i].length + 1;
   return at + Math.min(Math.max(1, col), lines[n].length + 1) - 1;
 }
-// words: a Markdown text's view, whose line also counts its words beside the caret's place (md-count.js).
-export const codeStatusHtml = (mode, words = false) => `<button type="button" class="code-status" data-code-goto title="Go to line (${MAC ? '⌃G' : 'Alt+G'})"><span class="code-status-at">Ln 1, Col 1</span>${words ? '<span class="code-status-words"></span>' : ''}<span class="code-status-mode">${mode}</span></button>${swatchHtml()}`;
+// The Wrap toggle and text size sit beside it (code-view-prefs.js). words: a Markdown text's view, whose line also
+// counts its words beside the caret's place (md-count.js).
+export const codeStatusHtml = (mode, words = false) => `<button type="button" class="code-status" data-code-goto title="Go to line (${MAC ? '⌃G' : 'Alt+G'})"><span class="code-status-at">Ln 1, Col 1</span>${words ? '<span class="code-status-words"></span>' : ''}<span class="code-status-mode">${mode}</span></button>${viewPrefsHtml()}${swatchHtml()}`;
 
 const fieldOf = (modal) => modal.querySelector('.bp-code textarea');
 function paint(modal) {
+  applyView(modal);
   const f = fieldOf(modal), out = modal.querySelector('.code-status-at');
   if (!f || !out) return;
   const s = realOf(f, f.selectionStart), e = realOf(f, f.selectionEnd), [ln, col] = lineCol(fullOf(f), f.selectionDirection === 'backward' ? s : e);

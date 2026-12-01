@@ -40,6 +40,7 @@ import { foldedRows } from '../app/src/layers-fold.js';
 import { chipCounts, chipRows, chipsHtml } from '../app/src/layers-chips.js';
 import { mdWordCount, readingMinutes, countText } from '../app/src/md-count.js';
 import { sectionOf, moveSection } from '../app/src/md-outline-move.js';
+import { stepSize, keptView, viewStyle } from '../app/src/code-view-prefs.js';
 import { dateRowsHtml, dateLimits, dateError, writeDateBound } from '../app/src/form-date-range.js';
 import { formFieldHtml } from '../app/src/form-fields.js';
 import { transcriptLines, transcriptHtml } from '../app/src/audio-transcript.js';
@@ -453,6 +454,16 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const want of ['Sale', 'role="dialog"', 'data-preview']) if (!html.includes(want)) errors.push(`previewHtml of 'Sale' with an email sign-up has no ${want}`);
   if (/ hidden data-after=|<script|onsubmit=/.test(html)) errors.push('previewHtml: the preview is hidden, or its sign-up can send');
   if (!/<button[^>]*class="fe-promo-close"[^>]*aria-label="Close"/.test(previewHtml({ title: '' }, 'mobile'))) errors.push('previewHtml of an empty title has no Close button');
+}
+// The Code Editor view's Wrap and text size (code-view-prefs.js): steps held at the ends, kept in this browser, 13 and
+// Wrap off when nothing can be read.
+{
+  for (const [size, by, want] of [[13, 1, 14], [20, 1, 20], [11, -1, 11], [16, -1, 14]]) if (stepSize(size, by) !== want) errors.push(`stepSize(${size}, ${by}): want ${want}, got ${stepSize(size, by)}`);
+  const held = keptView({ getItem: () => '{"wrap":true,"size":16}' }), shut = keptView({ getItem: () => { throw new Error('storage shut'); } });
+  if (held.wrap !== true || held.size !== 16) errors.push(`keptView of '{"wrap":true,"size":16}': want { wrap: true, size: 16 }, got ${JSON.stringify(held)}`);
+  if (shut.wrap !== false || shut.size !== 13) errors.push(`keptView of a store that throws: want { wrap: false, size: 13 }, got ${JSON.stringify(shut)}`);
+  const css = viewStyle({ wrap: true, size: 16 });
+  if (!css.includes('pre-wrap') || !css.includes('16px')) errors.push(`viewStyle({ wrap: true, size: 16 }) has no pre-wrap or 16px: ${css}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
