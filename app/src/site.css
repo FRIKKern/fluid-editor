@@ -1101,6 +1101,7 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .product-quantity-row { display: flex; height: 100%; margin: 0 calc(7.96% + 1.04px); align-items: center; justify-content: space-between; }
 .product-quantity button { display: flex; width: 17px; height: 17px; padding: 0; border: 0; background: none; color: inherit; }
 .product-quantity input { box-sizing: border-box; width: 30.1px; height: 27px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 16px; line-height: 27px; text-align: center; }
+.product-buy { display: flex; flex: 1000 1 160px; height: 52.6px; align-items: center; justify-content: center; background: rgb(0, 0, 0); color: #fff; font-size: 16px; font-weight: 500; line-height: 27px; text-decoration: none; }
 .sqs-add-to-cart-button { flex: 1000 1 160px; height: 52.6px; padding: 0; border: 0; background: rgb(0, 0, 0); color: #fff; font: inherit; font-size: 16px; font-weight: 500; line-height: 27px; }
 /* Menu (CAP-T12PRESS-C.json, CAP-ROWSMENU.json, read at 694.4 wide): menu names 16px 500 on 16px lines, 3 down, centred; the
    menus 16 under the top, or under a 54.4 band of names and 16; a section title at 41.2px, its items 48 under it, sections 80 apart; an

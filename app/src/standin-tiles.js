@@ -7,6 +7,7 @@ import { imageShapeById } from './image-shapes.js';
 import { archiveHtml } from './archive-tile.js';
 import { pageLinkHtml } from './page-link.js';
 import { leaderClass, leaderHead } from './menu-leaders.js';
+import { checkoutOf, buyRowHtml } from './product-buy.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const on = (v, key, def) => (v[key] ?? def) !== false;
 
@@ -33,13 +34,14 @@ function productShape(b, v) {
   const cid = `fe-product-clip-${esc(b.id)}`;
   return { style: `clip-path:url(#${cid});`, def: `<svg class="fe-product-clip" width="0" height="0" aria-hidden="true"><clipPath id="${cid}" clipPathUnits="objectBoundingBox"><path d="${shape.d}"/></clipPath></svg>` };
 }
-function productHtml(b) {
+function productHtml(b, published) {
   const v = b.sp || {}, shape = productShape(b, v);
   const image = on(v, 'pdImage', true) ? `<div class="product-image" style="aspect-ratio:${PRODUCT_RATIO[v.pdRatio] || PRODUCT_RATIO.Original};${shape.style}"><div class="product-add"><span class="product-add-icon">${PLUS}</span><span class="product-add-text">Add a product</span></div></div>${shape.def}` : '';
   const title = on(v, 'pdTitle', true) ? '<div class="product-title">Product Name</div>' : '';
   const price = on(v, 'pdPrice', true) ? '<div class="product-price">NOK&nbsp;25.00</div>' : '';
   const desc = v.pdDesc ? '<div class="product-excerpt"><p>Designed for ease, this solution offers reliable performance</p></div>' : '';
-  const cart = v.pdCart ? `<div class="product-cart"><div class="product-quantity"><div class="product-quantity-row"><button type="button" class="decrease-button" tabindex="-1" aria-label="Decrease">${MINUS}</button><input value="1" aria-label="Quantity" tabindex="-1" readonly><button type="button" class="increase-button" tabindex="-1" aria-label="Increase">${PLUS17}</button></div></div><button type="button" class="sqs-add-to-cart-button" tabindex="-1"><span class="add-to-cart-text">Add to cart</span></button></div>` : '';
+  // A good Checkout Link turns the row into the quantity and a Buy now link (product-buy.js); the canvas keeps it inert.
+  const cart = v.pdCart && checkoutOf(v)?.url ? buyRowHtml(b, v, !!published, { minus: MINUS, plus: PLUS17 }) : v.pdCart ? `<div class="product-cart"><div class="product-quantity"><div class="product-quantity-row"><button type="button" class="decrease-button" tabindex="-1" aria-label="Decrease">${MINUS}</button><input value="1" aria-label="Quantity" tabindex="-1" readonly><button type="button" class="increase-button" tabindex="-1" aria-label="Increase">${PLUS17}</button></div></div><button type="button" class="sqs-add-to-cart-button" tabindex="-1"><span class="add-to-cart-text">Add to cart</span></button></div>` : '';
   const align = v.pdAlign === 'center' || v.pdAlign === 'right' ? ` style="text-align:${v.pdAlign}"` : '';
   return `<div class="product-block">${image}<div class="productDetails"${align}>${title}${price}${desc}${cart}</div></div>`;
 }
