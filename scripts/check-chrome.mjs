@@ -64,6 +64,7 @@ import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
+import { MORE_HINTS, hintIn } from '../app/src/key-hints-more.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -683,6 +684,23 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// Held-Cmd key labels on more buttons (key-hints-more.js, ours): every MORE_HINTS row names a Keyboard Shortcuts row, Bold
+// reads ⌘B on a Mac and Ctrl+B elsewhere, and no MORE_HINTS selector is one of key-hints.js's own. Both of those modules
+// need a page to load, so their rows are read from the source, as check-search.mjs reads SHORTCUTS.
+{
+  const src = (f) => readFileSync(new URL(`../app/src/${f}`, import.meta.url), 'utf8');
+  const str = String.raw`(?:'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)")`;
+  const rows = [...src('shortcuts-sheet.js').matchAll(new RegExp(String.raw`^  \[${str}, ${str}, ${str}`, 'gm'))].map((m) => ({ label: m[3] ?? m[4], keys: (m[5] ?? m[6]).replace(/\\(.)/g, '$1') }));
+  const own = [...src('key-hints.js').matchAll(new RegExp(String.raw`^  \[${str}, ${str}`, 'gm'))].map((m) => m[1] ?? m[2]);
+  if (rows.length < 40 || own.length < 5) errors.push(`key hints: read ${rows.length} SHORTCUTS rows and ${own.length} HINTS rows from the source, want 40 and 5 or more`);
+  if (MORE_HINTS.length < 1) errors.push('key hints: MORE_HINTS is empty');
+  for (const [sel, label] of MORE_HINTS) {
+    if (!rows.some((r) => r.label === label)) errors.push(`key hints: MORE_HINTS row '${label}' is no row in SHORTCUTS`);
+    if (own.includes(sel)) errors.push(`key hints: MORE_HINTS selector ${sel} is in HINTS already`);
+  }
+  if (hintIn(rows, 'Bold', undefined, true) !== '⌘B') errors.push(`key hints: Bold on a Mac: want ⌘B, got ${hintIn(rows, 'Bold', undefined, true)}`);
+  if (hintIn(rows, 'Bold', undefined, false) !== 'Ctrl+B') errors.push(`key hints: Bold off a Mac: want Ctrl+B, got ${hintIn(rows, 'Bold', undefined, false)}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
