@@ -108,6 +108,7 @@ import { messageBox, cleanMessage } from './form-message.js';
 import { showPostHtml } from './form-post-html.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
 import { tileOf } from './standin-tiles.js';
+import { bindImageMagnify } from './image-magnify.js';
 import { readAudioFile, bindAudioPlayers } from './audio-block.js';
 import { wireMenuPatterns } from './menu-patterns.js';
 import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveIn } from './scrolling-panel.js';
@@ -2640,7 +2641,7 @@ function renderBlockPanel() {
   if (codeCommit) return; // the field's own text changed nothing else here, and a redraw would take a press on Mode from under it
   if (blockPanel.contains(document.activeElement) && document.activeElement.matches('[data-content],[data-afield],[data-ff-field],[data-ff-opt],[data-ff-post],[data-form-lbtext],.bp-rt')) return; // keep a field being typed in
   const shape = b.type === 'shape' && b.standin !== 'quote' && b.standin !== 'newsletter' && !standinPanelOf(b) ? { radius: cornerFor(b, bp).first, stretch: b.stretch !== false, shape: b.shape, corners: shownCorners(b), color: shapeFill(b, bp) || themeInk(b, 'fill'), paint: gradOn(b) ? gradientCss(b.gradient) : null, strokeInk: themeInk(b, 'stroke') } : null;
-  const image = b.type === 'image' ? { mode: b.mode || 'fill', shapeId: b.imageShape || 'circle', src: b.empty ? '' : b.src || '', focal: b.focal, aspect: b.aspect, corner: cornerFor(b, bp).first, corners: shownCorners(b), empty: !!b.empty, stretch: !!b.stretch, overlay: !!b.overlay, overlayColor: shapeColorOf(b, 'overlay'), blendName: BLEND_MODES.find((m) => blendValue(m) === (b.overlayBlend || 'normal')), lightbox: !!b.lightbox, themeName: b.lightboxTheme === 'light' ? 'Light Overlay' : 'Dark Overlay', fxView, fxOpen, effect: b.effect } : null;
+  const image = b.type === 'image' ? { mode: b.mode || 'fill', shapeId: b.imageShape || 'circle', src: b.empty ? '' : b.src || '', focal: b.focal, aspect: b.aspect, corner: cornerFor(b, bp).first, corners: shownCorners(b), empty: !!b.empty, stretch: !!b.stretch, overlay: !!b.overlay, overlayColor: shapeColorOf(b, 'overlay'), blendName: BLEND_MODES.find((m) => blendValue(m) === (b.overlayBlend || 'normal')), lightbox: !!b.lightbox, lens: !!b.lens, lensStrength: Number(b.lensStrength) || 2, lensSize: b.lensSize || 'M', themeName: b.lightboxTheme === 'light' ? 'Light Overlay' : 'Dark Overlay', fxView, fxOpen, effect: b.effect } : null;
   const stack = b.type === 'stack' ? { ...stackAxes(b, bp), gap: b.gap ?? 20, gapOpen: stackGapOpen, pad: b.padding, four: !!b.padFour } : null;
   const kidBox = parentStack(sel.sid, sel.bid) ? blockEl(sel.bid)?.getBoundingClientRect() : null;
   const kid = kidBox ? { ...kidSize(b, bp), open: kidSizeOpen, noHug: b.type === 'shape' && b.stretch !== false, fixed: { w: `${Math.round(kidBox.width)}px`, h: `${Math.round(kidBox.height)}px` } } : null;
@@ -3484,6 +3485,15 @@ blockPanel.addEventListener('change', (e) => {
   e.stopImmediatePropagation();
   setShape((b) => { if (f.checked) b[f.dataset.imageSet] = true; else delete b[f.dataset.imageSet]; }, `${f.dataset.imageSet} ${f.checked ? 'on' : 'off'}`);
 }, true);
+// Zoom Lens Strength and Lens size (image-magnify.js), one undo step each; 2x and M are kept as no value.
+blockPanel.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-lens-set]');
+  if (!a || !sel) return;
+  const [key, v] = a.dataset.lensSet.split(':'), field = key === 'size' ? 'lensSize' : 'lensStrength', val = key === 'size' ? v : Number(v);
+  if ((B(sel.sid, sel.bid)[field] || (key === 'size' ? 'M' : 2)) === val) return;
+  setShape((b) => { if (val === 'M' || val === 2) delete b[field]; else b[field] = val; }, `lens ${key} ${v}`);
+  blockPanel.querySelector(`[data-lens-set="${key}:${v}"]`)?.focus();
+});
 // A Quote's Appear (CAP-DESIGNTAB-EFFECTS2.json): its list over the row, Site Default 20 above the row's top.
 blockPanel.addEventListener('click', (e) => {
   const a = e.target.closest('[data-appear]');
@@ -10910,6 +10920,7 @@ function boot() {
   doc.addEventListener('pointerdown', closeLinkOutside, true);
   bindLightbox(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxZoom(doc, () => doc.body.classList.contains('is-preview'));
+  bindImageMagnify(doc, () => doc.body.classList.contains('is-preview')); // the canvas shows no lens
   bindLightboxMorph(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxGallery(doc);
   bindLightboxCaption(doc);

@@ -20,6 +20,7 @@
 // A Zoom button sits left of Close; the zoom itself is lightbox-zoom.js. While the picture is zoomed (the
 // box's feZoomed()) the arrow keys and a swipe pan it there instead of stepping, and a step fits it again.
 import { LIGHTBOX_ZOOM_SCRIPT } from './lightbox-zoom.js';
+import { IMAGE_MAGNIFY_SCRIPT } from './image-magnify.js'; // an Image's Zoom Lens rides along
 import { LIGHTBOX_MORPH_SCRIPT } from './lightbox-morph.js'; // it grows out of the picture and shrinks back
 import { VIDEO_LINK_SCRIPT } from './video-link.js'; // a link to a YouTube or Vimeo video plays it over the page
 export function bindLightbox(d, live = () => true) {
@@ -132,4 +133,4 @@ export function bindLightbox(d, live = () => true) {
     if (box && pushed) close(box, true);
   });
 }
-export const LIGHTBOX_SCRIPT = `(${bindLightbox})(document);\n${LIGHTBOX_ZOOM_SCRIPT}\n${LIGHTBOX_MORPH_SCRIPT}\n${VIDEO_LINK_SCRIPT}`;
+export const LIGHTBOX_SCRIPT = `(${bindLightbox})(document);\n${LIGHTBOX_ZOOM_SCRIPT}\n${IMAGE_MAGNIFY_SCRIPT}\n${LIGHTBOX_MORPH_SCRIPT}\n${VIDEO_LINK_SCRIPT}`;
