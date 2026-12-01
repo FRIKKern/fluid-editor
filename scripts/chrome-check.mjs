@@ -361,7 +361,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   const plant = () => evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)), a = m.sections[0].blocks[0].layout.desktop.area; a[0]++; a[2]++; localStorage.setItem('${DRAFT}', JSON.stringify({ at: Date.now(), model: m })); return JSON.stringify(a); })()`);
   const read = () => evalJs(S, `(() => { const bar = [...document.querySelectorAll('[role=status]')].find((e) => /Unsaved changes from/.test(e.textContent)); return JSON.stringify({ bar: bar ? bar.textContent : null, buttons: bar ? [...bar.querySelectorAll('button')].map((b) => b.textContent) : [], area: fe.model.sections[0].blocks[0].layout.desktop.area, depth: fe.undoDepth, save: !document.getElementById('save').disabled, draft: localStorage.getItem('${DRAFT}') !== null }); })()`);
   const savedArea = JSON.stringify(read().area);
-  const moved = plant();
+  const moved = JSON.stringify(plant()); // evalJs hands back the area itself; the rows compare its JSON
   reload(S); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const offered = read();
   browser(S, 'click', '.draft-bar button:nth-of-type(1)'); await pause(400); const restored = read();
