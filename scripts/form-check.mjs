@@ -803,6 +803,31 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
     && E.bad.lines.join('|') === 'Name is required.|Email must be an email, like name@example.com.' && E.bad.named && !E.bad.sent
     && !E.good.lines.length && !E.good.invalid && E.good.sent, JSON.stringify(fe1));
 }
+// A field's kind changes from its view (ours, inferred; changeFieldKind in app/src/form-fields.js): a required Text with a
+// placeholder becomes Email, keeping both and publishing as a required email input; one undo gives the Text back; a
+// Dropdown with A, B, C and a follow-up becomes Radio with them all; a Name field has no Field Type list.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const ck = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = { area: [1, 2, 13, 30], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'ck1', type: 'form', button: 'Send', formName: 'Kind Form', fields: [{ kind: 'text', label: 'Reply to(required)', placeholder: 'you@example.com' }, { kind: 'select', label: 'Dropdown', placeholder: 'Select an option', options: ['A', 'B', 'C'], follow: [[{ kind: 'text', label: 'Why A' }]] }, { kind: 'name', label: 'Name', parts: ['First Name', 'Last Name'] }], layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await sleep(400);
+    const P = document.getElementById('block-panel'), q = (w) => P.querySelector(w), doc = document.getElementById('site-frame').contentDocument, b = () => fe.model.sections[1].blocks[0], copy = (x) => JSON.parse(JSON.stringify(x));
+    fe.select(fe.model.sections[1].id, 'ck1'); await sleep(150); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200);
+    for (let i = 0; i < 5 && !q('.bp-ff-list'); i++) { const t = q('[data-btab="Content"]'); if (t) t.click(); const go = q('[data-ff="list"]') || q('[data-ff="back"]'); if (go) go.click(); await sleep(120); }
+    const open = async (n) => { q('[data-ff="edit:' + n + '"]').click(); await sleep(80); }, back = async () => { q('[data-ff="back"]').click(); await sleep(100); };
+    const kind = async (n, k) => { await open(n); const l = q('[data-ff-kind]'); l.value = k; l.dispatchEvent(new Event('change', { bubbles: true })); await sleep(150); };
+    const out = {}; await kind(0, 'email'); out.email = copy(b().fields[0]); out.list = [...q('[data-ff-kind]').options].map((o) => o.value).join(); out.title = q('.bp-ff-title').textContent;
+    const i = doc.querySelector('#block-ck1 .fe-form input[type=email]'); out.drawn = !!i && i.required; await back();
+    fe.undo(); await sleep(150); out.undone = copy(b().fields[0]);
+    await kind(1, 'radio'); out.radio = copy(b().fields[1]); out.radioDrawn = doc.querySelectorAll('#block-ck1 .fe-form input[type=radio]').length; await back();
+    await open(2); out.nameList = !!q('[data-ff-kind]'); await back(); return JSON.stringify(out); })()`);
+  const C = ck || {}, em = C.email || {}, ra = C.radio || {}, pub = em.kind ? formFieldHtml(em, (h) => h) : '';
+  add('Field Type: Text to Email keeps label, required, placeholder',
+    em.kind === 'email' && em.label === 'Reply to(required)' && em.placeholder === 'you@example.com' && C.title === 'Reply to' && C.drawn
+    && C.list === 'text,email,phone,textarea,website,number,date,time,currency,x', JSON.stringify(C));
+  add('Field Type: the Email publishes as a required email input', /<input type="email"[^>]*\srequired[\s>]/.test(pub), pub.slice(0, 300));
+  add('Field Type: one undo gives the Text back', C.undone?.kind === 'text' && C.undone.label === 'Reply to(required)' && C.undone.placeholder === 'you@example.com', JSON.stringify(C.undone));
+  add('Field Type: Dropdown to Radio keeps options and follow-ups, no list on Name',
+    ra.kind === 'radio' && ra.label === 'Radio' && ra.options?.join() === 'A,B,C' && ra.follow?.[0]?.[0]?.label === 'Why A' && !ra.placeholder && C.radioDrawn === 3 && C.nameList === false, JSON.stringify(ra));
+}
 // Published form controls are named by their labels (plain Node): every input, select and textarea of a Name, Email,
 // Text Area, Phone and Address field has a unique id that a label's for, or its own aria-labelledby, names.
 const named = ['name', 'email', 'textarea', 'phone', 'address'].map((kind) => formFieldHtml({ kind, label: kind[0].toUpperCase() + kind.slice(1), parts: ['First Name', 'Last Name'] }, (h) => h)).join('');

@@ -1821,6 +1821,10 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 /* Edit Form Fields (parity/findings/FORMFIELDS.json). */
 .bp-ff { padding: 0 22px 22px; }
 .bp-ff-title { max-width: 160px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bp-ff-kind { position: absolute; right: 11px; top: 9.5px; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 3px; color: #0e0e0e; }
+.bp-ff-kind:hover { background: #f2f2f2; }
+.bp-ff-kind:focus-within { outline: 2px solid #0e0e0e; }
+.bp-ff-kind select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font: inherit; cursor: pointer; }
 .bp-ff-list { padding-top: 6px; }
 .bp-ff-row { position: relative; display: flex; align-items: center; box-sizing: border-box; height: 59px; margin: 0 -5px; cursor: pointer; border-bottom: 1px solid #e7e7e7; }
 .bp-ff-row.is-moving, .bp-ffo-row.is-moving { opacity: 0.4; }

@@ -47,6 +47,28 @@ export const FIELD_PURPOSE = {
 export const purposeAttr = (p) => (p ? ` autocomplete="${p}"` : '');
 const tileOf = (f) => FIELD_TILES.find((t) => t[1] === (f.kind || 'text')) || FIELD_TILES[1];
 export const newField = (name) => { const t = FIELD_TILES.find((x) => x[0] === name); return { kind: t[1], ...t[2]() }; };
+// A field's kind can change within its group (ours, not read on the oracle): a single box to another single box,
+// an option field to another option field. The label stays unless it is still the old kind's own name; the
+// description, the required mark, a placeholder the new kind has, and options with their follow-ups carry over.
+const BOX_KINDS = ['text', 'email', 'phone', 'textarea', 'website', 'number', 'date', 'time', 'currency', 'x'];
+const OPTION_KINDS = ['select', 'checkbox', 'radio', 'survey'];
+const PLACEHOLDER_KINDS = ['text', 'email', 'textarea', 'website', 'number', 'select'];
+export const kindsLike = (f) => [BOX_KINDS, OPTION_KINDS].find((l) => l.includes(f.kind || 'text')) || null;
+export function changeFieldKind(f, kind) {
+  const from = tileOf(f), to = FIELD_TILES.find((t) => t[1] === kind);
+  if (!to || from[1] === kind || !kindsLike(f)?.includes(kind)) return false;
+  const old = { ...f }, fresh = to[2](), plain = plainLabel(old.label);
+  for (const key of Object.keys(f)) delete f[key];
+  Object.assign(f, { kind, ...fresh, label: withReq(plain === from[2]().label ? fresh.label : plain, isRequired(old.label)) });
+  if (old.description) f.description = old.description;
+  if (old.placeholder && PLACEHOLDER_KINDS.includes(kind)) f.placeholder = old.placeholder;
+  if (OPTION_KINDS.includes(kind)) {
+    f.options = old.options || fresh.options;
+    if (old.follow) f.follow = old.follow;
+    if ('loose' in fresh && ['checkbox', 'radio'].includes(from[1])) { if (old.loose) f.loose = true; else delete f.loose; }
+  }
+  return true;
+}
 
 // The oracle's list, with the site's country chosen.
 // A Phone field's options carry their dial code, so the published page needs no country list.
@@ -384,6 +406,13 @@ function editorHtml(f, n) {
   }
   return `${top}${description}${rows}${actions(n)}`;
 }
+// The Field Type list in the view's head, for a kind with others like it: the kind's icon over a native list.
+function kindListHtml(f) {
+  const list = kindsLike(f), k = f.kind || 'text';
+  if (!list) return '';
+  const opts = list.map((x) => `<option value="${x}"${x === k ? ' selected' : ''}>${FIELD_TILES.find((t) => t[1] === x)[0]}</option>`).join('');
+  return `<span class="bp-ff-kind" data-tip="Field type">${ic(ICONS[k])}<select aria-label="Field Type" data-ff-kind>${opts}</select></span>`;
+}
 
 const ALIGN_ICONS = { left: '<path d="M4 6h16M4 10h11M4 14h16M4 18h11"/>', center: '<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>', right: '<path d="M4 6h16M9 10h11M4 14h16M9 18h11"/>' };
 const POSITION_ICONS = { top: '<path d="M4 4h16M12 21V8M8 12l4-4 4 4"/>', middle: '<path d="M4 12h16M12 2v7M9 6l3 3 3-3M12 22v-7M9 18l3-3 3 3"/>', bottom: '<path d="M4 20h16M12 3v13M8 12l4 4 4-4"/>' };
@@ -410,7 +439,7 @@ export function formFieldsPanelHtml(c, view, linkField) {
   }
   if (view?.startsWith('ff-edit:')) {
     const n = Number(view.slice(8)), f = fields[n];
-    return `${head(nameOf(f))}<div class="bp-ff bp-ff-edit bp-ff-edit--${f.kind || 'text'}">${editorHtml(f, n)}</div>`;
+    return `${head(nameOf(f)).replace(/<\/div>$/, `${kindListHtml(f)}</div>`)}<div class="bp-ff bp-ff-edit bp-ff-edit--${f.kind || 'text'}">${editorHtml(f, n)}</div>`;
   }
   return listHtml(fields);
 }
