@@ -85,7 +85,7 @@ import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveI
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from './lightbox-zoom.js'; import { bindLightboxGallery } from './lightbox-gallery.js'; import { downloadPicture } from './image-download.js'; import { needsAlt, bindAltHint } from './alt-hint.js';
 import { recentBlocks } from './recent-blocks.js'; import { isPickUnder, pickUnder } from './pick-under.js';
-import { bindPictureDrop } from './picture-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { dblClickAct, editTab, firstControl } from './dblclick-edit.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js';
+import { bindPictureDrop } from './picture-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross, moveAcross, acrossKey, keyAreas } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { dblClickAct, editTab, firstControl } from './dblclick-edit.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { blockFind, isFindKey } from './find-blocks.js';
@@ -1402,6 +1402,22 @@ function dropAcross(g) {
   select({ sid: to, bid: g.bid, ...(g.more.length ? { more: g.more.map((o) => o.id) } : {}) });
   commit(g.before, `Moved ${g.bid} to another section`, true);
 }
+// Alt+Shift+PageUp (dir -1) and PageDown (1): the selection goes into the section above or below, at the same columns from
+// its first free rows (drag-across.js), selected there and scrolled into view, one undo step. Ours, not read on the oracle.
+function keyAcross(dir) {
+  const ids = [sel.bid, ...(sel.more || [])], from = S(sel.sid);
+  if (anyLocked(selBlocks())) { note(sayLocked()); return; }
+  const open = model.sections.filter((s) => sectionEditable(model, s.id));
+  const to = open[open.indexOf(from) + dir];
+  if (!from || !to || open.indexOf(from) < 0) { note(dir < 0 ? 'No section above to move into' : 'No section below to move into'); return; }
+  const before = JSON.stringify(model), areas = keyAreas(ids, from, to);
+  if (!areas || !moveAcross(ids, areas, from, to)) { note('A block in a stack stays in its section'); return; }
+  renderSectionDom(from.id);
+  renderSectionDom(to.id);
+  select({ sid: to.id, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) });
+  sectionEl(to.id)?.scrollIntoView({ block: 'start' });
+  commit(before, 'Moved a block to another section', true);
+}
 // An Alt drag let go: the blocks stay where they were and their copies land where the drag left them (drag-copy.js).
 function dropDragCopies(g) {
   const fits = (t) => t && t[0] >= 1 && t[1] >= 1 && t[3] <= LAST_LINE[bp];
@@ -2177,6 +2193,7 @@ function onKey(e) {
   // the phone view (inferred), another block kind's panel, the focus on the panel itself (where Edit leaves it: kept as on the
   // page, as before the panel took the focus), an arrow with a modifier.
   if (ARROWS[e.key] && sel && !gesture && !mod && !e.altKey && !e.shiftKey && designOpen === sel.bid && !blockPanel.hidden && (e.target === blockPanel || !blockPanel.contains(e.target)) && B(sel.sid, sel.bid)?.type === 'scrolling') { e.preventDefault(); return; }
+  if (sel && !gesture && !inField && acrossKey(e) && bp === 'desktop' && !document.body.classList.contains('is-preview')) { e.preventDefault(); keyAcross(acrossKey(e)); return; } // into the section above or below (drag-across.js)
   // A child picked from Layers lives in its stack: arrow keys do nothing (S3.json fromLayers.arrowKeys).
   if (ARROWS[e.key] && sel && !gesture && parentStack(sel.sid, sel.bid)) { e.preventDefault(); return; }
   if (ARROWS[e.key] && sel && !gesture && mod && sel.more?.length) { e.preventDefault(); keyGroupResize(e.key, e.shiftKey); return; }

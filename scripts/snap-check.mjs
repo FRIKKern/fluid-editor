@@ -262,6 +262,22 @@ for (const shift of [true, false]) {
   total++; if (!diffs.length) pass++; else console.log(`DIFF drag to another section: ${diffs.join('; ')}`);
   results.push({ kind: 'drag to another section', leg: 'drop', ok: !diffs.length });
 }
+// Ours, not read on the oracle (drag-across.js keyAreas): Alt+Shift+PageDown on a selected Text moves it into the section
+// below at its columns from row 1, still selected; on the last section it does nothing; one undo puts it back.
+{ const blank = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 8 }, phoneFollows: false, blocks });
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: ${JSON.stringify([blank('a', [{ id: 't', type: 'text', html: '<p>x</p>', layout: { desktop: { area: [2, 3, 5, 9], z: 1 }, mobile: { area: [1, 2, 4, 10], z: 1 } } }]), blank('b', [])])} });
+    await sleep(400); fe.select('a', 't'); await sleep(150);
+    const key = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', code: 'PageDown', altKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    const at = (s) => s.blocks.find((x) => x.id === 't')?.layout.desktop.area.join('/') ?? null;
+    key(); await sleep(300); const [a, b] = fe.model.sections;
+    const out = { a: a.blocks.length, b: at(b), sel: fe.sel ? fe.sel.sid + '/' + fe.sel.bid : null };
+    const once = JSON.stringify(fe.model); key(); await sleep(300); out.still = JSON.stringify(fe.model) === once;
+    fe.undo(); await sleep(200); const [a2, b2] = fe.model.sections; out.back = at(a2); out.bAfter = b2.blocks.length; return JSON.stringify(out); })()`);
+  const diffs = [got.a !== 0 && `a holds ${got.a} blocks, want 0`, got.b !== '1/3/4/9' && `t in b on ${got.b}, want 1/3/4/9`, got.sel !== 'b/t' && `selected ${got.sel}, want b/t`, !got.still && 'a second Alt+Shift+PageDown on the last section changed the page', got.back !== '2/3/5/9' && `one undo puts t in a on ${got.back}, want 2/3/5/9`, got.bAfter !== 0 && `b holds ${got.bAfter} blocks after the undo`].filter(Boolean);
+  total++; if (!diffs.length) pass++; else console.log(`DIFF Alt+Shift+PageDown to another section: ${diffs.join('; ')}`);
+  results.push({ kind: 'key to another section', leg: 'drop', ok: !diffs.length });
+}
 // Ours, not read on the oracle (gesture-badge.js): a real mouse drag 4 columns right, still held, shows one size badge
 // reading the target's columns by rows and where it lands; the let-go leaves none.
 { const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
