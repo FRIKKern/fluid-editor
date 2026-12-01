@@ -29,6 +29,7 @@ import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
 import { pageSettingsHtml } from '../app/src/page-settings.js';
 import { sectionLinkOf, headingOf, COPY_LINK_ROW } from '../app/src/section-link-copy.js';
 import { fsMode, fsLabel } from '../app/src/map-fullscreen.js';
+import { previewModel, previewHtml } from '../app/src/promo-preview.js';
 import { MAP_ZOOM_SCRIPT } from '../app/src/map-zoom.js';
 import { revertBlock, revertable } from '../app/src/block-revert.js';
 import { diffSections, boxPressable } from '../app/src/changes-view.js';
@@ -443,6 +444,15 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const [doc, want] of [[{ fullscreenEnabled: true }, 'native'], [{ fullscreenEnabled: false }, 'overlay'], [{}, 'overlay']]) if (fsMode(doc) !== want) errors.push(`fsMode(${JSON.stringify(doc)}): want ${want}, got ${fsMode(doc)}`);
   if (fsLabel(false) !== 'Full screen' || fsLabel(true) !== 'Exit full screen') errors.push(`fsLabel: want 'Full screen' and 'Exit full screen', got '${fsLabel(false)}' and '${fsLabel(true)}'`);
   if (!MAP_ZOOM_SCRIPT(22).includes('bindMapFullscreen')) errors.push('MAP_ZOOM_SCRIPT does not run bindMapFullscreen');
+}
+// The Promotional Pop-up dialog's Preview (promo-preview.js): the draft on at once, shown as a modal, marked a preview.
+{
+  const p = previewModel({ title: 'Sale', on: false, delay: 30 }).promoPopup;
+  if (p.on !== true || 'delay' in p || p.trigger?.seconds !== 0) errors.push(`previewModel: want on true and no delay, got ${JSON.stringify(p)}`);
+  const html = previewHtml({ title: 'Sale', action: 'email' }, 'desktop');
+  for (const want of ['Sale', 'role="dialog"', 'data-preview']) if (!html.includes(want)) errors.push(`previewHtml of 'Sale' with an email sign-up has no ${want}`);
+  if (/ hidden data-after=|<script|onsubmit=/.test(html)) errors.push('previewHtml: the preview is hidden, or its sign-up can send');
+  if (!/<button[^>]*class="fe-promo-close"[^>]*aria-label="Close"/.test(previewHtml({ title: '' }, 'mobile'))) errors.push('previewHtml of an empty title has no Close button');
 }
 if (errors.length) {
   console.error(errors.join('\n'));
