@@ -58,7 +58,7 @@ import { holdPanelPaging } from './panel-keys.js';
 import { blockMenuKeys } from './menu-keys.js';
 import { sectionChromeKeys, isChromeKey } from './chrome-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
-import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, phoneMenuPlace } from './phone-overrides.js';
+import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, openPhoneMenu } from './phone-overrides.js';
 import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 import './code-keys.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js';
@@ -2391,7 +2391,7 @@ const phoneItems = () => [...phoneMenu.querySelectorAll('[role=menuitem]')];
 // Closed, the button says so; a key that closed it gives the focus back to the button.
 const closePhoneMenu = (refocus) => {
   phoneMenu.hidden = true;
-  phoneBtn()?.setAttribute('aria-expanded', 'false');
+  document.querySelectorAll('[data-phone-btn]').forEach((x) => x.setAttribute('aria-expanded', 'false'));
   if (refocus) phoneBtn()?.focus();
 };
 function drawPhoneControls(b) {
@@ -2405,13 +2405,7 @@ function drawPhoneControls(b) {
 blockPanel.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-phone-btn]');
   if (!btn) return;
-  if (!phoneMenu.hidden) { closePhoneMenu(); return; }
-  const at = phoneMenuPlace(btn.getBoundingClientRect());
-  phoneMenu.style.left = `${at.left}px`;
-  phoneMenu.style.top = `${at.top}px`;
-  phoneMenu.hidden = false;
-  btn.setAttribute('aria-expanded', 'true');
-  phoneItems()[0].focus();
+  if (!phoneMenu.hidden) closePhoneMenu(); else openPhoneMenu(phoneMenu, btn);
 });
 document.addEventListener('pointerdown', (e) => { if (!phoneMenu.hidden && !e.target.closest('#phone-menu, [data-phone-btn]')) closePhoneMenu(); }, true);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !phoneMenu.hidden) { e.preventDefault(); e.stopPropagation(); closePhoneMenu(true); } }, true);
@@ -8234,7 +8228,7 @@ addMenu.addEventListener('input', (e) => {
 // A block's tile name, as the add menu and Layers name it: a stand-in's label, else its type.
 const tileName = (b) => { const n = b.label && b.type === 'shape' ? b.label : b.type; return n[0].toUpperCase() + n.slice(1); };
 function layerRows(s) {
-  const row = (b, kidOf) => ({ id: b.id, kidOf, type: tileName(b), on: sel?.bid === b.id, hidden: !!lay(b).hidden,
+  const row = (b, kidOf) => ({ id: b.id, kidOf, type: tileName(b), on: sel?.bid === b.id, hidden: !!lay(b).hidden, own: hasOverrides(b),
     label: b.type === 'text' ? blockWords(b) || 'Text' : tileName(b) });
   // A stack's children follow it, one step in (S3.json children).
   return [...s.blocks].sort((a, b) => lay(b).z - lay(a).z).flatMap((b) => [row(b), ...(b.children || []).map((c) => row(c, b.id))]);
@@ -8242,7 +8236,7 @@ function layerRows(s) {
 function renderLayersPanel() {
   const s = S(layersPanel.dataset.sid);
   if (!s) { layersPanel.hidden = true; return; }
-  keepLayersFocus(layersPanel, () => { layersPanel.innerHTML = layersPanelHtml(layerRows(s)); });
+  keepLayersFocus(layersPanel, () => { layersPanel.innerHTML = layersPanelHtml(layerRows(s), bp === 'mobile'); });
 }
 layersPanel.addEventListener('click', (e) => {
   if (rowDragged) return;
@@ -8260,6 +8254,8 @@ layersPanel.addEventListener('click', (e) => {
   }
   const li = e.target.closest('li[data-layer]');
   if (li && B(layersPanel.dataset.sid, li.dataset.layer) && lay(B(layersPanel.dataset.sid, li.dataset.layer)).hidden) return;
+  // A row's phone mark takes its block and opens the block panel's Phone overrides menu under the mark (ours).
+  if (e.target.closest('[data-phone-mark]')) { e.stopPropagation(); select({ sid: layersPanel.dataset.sid, bid: li.dataset.layer }); renderLayersPanel(); if (phoneMenu.hidden) openPhoneMenu(phoneMenu, layersPanel.querySelector(`[data-phone-mark="${li.dataset.layer}"]`)); else closePhoneMenu(); return; }
   if (li) { select({ sid: layersPanel.dataset.sid, bid: li.dataset.layer }); renderLayersPanel(); }
 });
 // One list of rows (the section's blocks, or one stack's children) in a new order, front first: the blocks are

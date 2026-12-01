@@ -963,6 +963,11 @@ body.is-preview .ss-pop { display: none !important; }
 .lp-eye { flex: none; width: 36px; height: 36px; margin: 0 -14px 0 auto; border: 0; border-radius: 3px; background: none; padding: 0; color: #0e0e0e; cursor: pointer; display: none; align-items: center; justify-content: center; }
 .lp-row:hover .lp-eye, .lp-row.is-on .lp-eye, .lp-row.is-hidden .lp-eye { display: inline-flex; }
 .lp-eye:hover { background: #fff; }
+/* A row with phone values of its own (ours): a small phone before the eye, a button on the phone view. */
+.lp-phone { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-left: auto; border: 0; border-radius: 3px; background: none; padding: 0; color: #0e0e0e; }
+button.lp-phone { cursor: pointer; }
+button.lp-phone:hover { background: #fff; }
+.lp-phone + .lp-eye { margin-left: 0; }
 
 /* Pin popover (parity/findings/PIN.json): 248 by 140; radios 42px apart; Offset field 73 by 22,
    slider 204 wide. */
