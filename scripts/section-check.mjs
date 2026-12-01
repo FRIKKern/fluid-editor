@@ -871,6 +871,63 @@ const gradientBg = [];
   gradientBg.push({ ok: !diffs.length, diffs, ...r });
   console.log('Gradient bg'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
 }
+// Background slideshow (ours: section-bg-slides.js). Background > Slideshow, three pictures added from this computer, Time 3 s:
+// the published section holds 3 slide layers; in Preview after 3.5 s the second slide shows (opacity 1); with reduced motion
+// only the first shows; the canvas shows the first and no timer runs; Remove takes one picture; each change one undo step.
+const bgSlides = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = { id: 'b0', type: 'shape', label: 'b0', fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } };
+    fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [shape] }] }); await sleep(300);
+    const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x), d = document.getElementById('site-frame').contentDocument;
+    fe.select('s0', 'b0'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100);
+    document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200);
+    q('[data-sact="tab"][data-v="Background"]').click(); await sleep(150);
+    const out = { steps: [] }, step = async (what, act, wait = 250) => { const depth = fe.undoDepth; await act(); await sleep(wait); out.steps.push([what, fe.undoDepth - depth]); };
+    const pic = (c) => new Promise((ok) => { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 48; const g = cv.getContext('2d'); g.fillStyle = c; g.fillRect(0, 0, 64, 48); cv.toBlob((b) => ok(new File([b], c.slice(1) + '.png', { type: 'image/png' }))); });
+    const slides = (doc) => [...doc.querySelectorAll('section[data-section-id="s0"] .section-background-slide, .section-background-slides > .section-background-slide')].map((e) => e.style.opacity);
+    await step('kind', () => q('[data-sact="bgKind"][data-v="Slideshow"]').click());
+    out.kindOn = fe.model.sections[0].bgKind;
+    await step('add 3', async () => { const dt = new DataTransfer(); for (const c of ['#ff0000', '#00ff00', '#0000ff']) dt.items.add(await pic(c)); const f = q('input[data-slides-file]'); f.files = dt.files; f.dispatchEvent(new Event('change', { bubbles: true })); }, 800);
+    out.count = fe.model.sections[0].bgSlides?.pics?.length;
+    await step('time 3', () => { const tx = q('input[type="text"][data-slides-act="time"]'); tx.value = '3'; tx.dispatchEvent(new Event('change', { bubbles: true })); });
+    out.time = fe.model.sections[0].bgSlides?.time;
+    out.canvas0 = slides(d); await sleep(3500); out.canvas = slides(d);
+    const html = (await import('./src/render.js')).renderPage(fe.model);
+    const pub = new DOMParser().parseFromString(html, 'text/html');
+    out.layers = pub.querySelectorAll('section[data-section-id="s0"] .section-background-slide').length;
+    // The page script on the published section, in a frame on screen: as a visitor, and as one who asks for less motion.
+    const { bindBgSlides } = await import('./src/section-bg-slides.js');
+    const frame = async (still) => { const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:' + (still ? 420 : 0) + 'px;top:0;width:400px;height:300px;z-index:99999;border:0'; document.body.append(f); await sleep(100);
+      const w = f.contentWindow; w.document.body.innerHTML = pub.querySelector('section[data-section-id="s0"]').outerHTML; if (still) w.matchMedia = () => ({ matches: true }); bindBgSlides(w.document); return f; };
+    const fa = await frame(false), fb = await frame(true); await sleep(3500);
+    out.published = slides(fa.contentDocument); out.still = slides(fb.contentDocument); out.stillButton = !!fb.contentDocument.querySelector('.section-background-slides-toggle');
+    out.pauseButton = fa.contentDocument.querySelector('.section-background-slides-toggle')?.getAttribute('aria-label') ?? null;
+    fa.remove(); fb.remove();
+    document.getElementById('preview').click(); await sleep(3600); out.preview = slides(d);
+    document.getElementById('preview').click(); await sleep(500);
+    out.afterPreview = slides(d);
+    if (!q('[data-slides-remove="0"]')) { fe.select('s0', 'b0'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100);
+      document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200); q('[data-sact="tab"][data-v="Background"]').click(); await sleep(150); }
+    await step('remove', () => q('[data-slides-remove="0"]')?.click());
+    out.left = fe.model.sections[0].bgSlides?.pics?.length;
+    const depth = fe.undoDepth; fe.undo(); await sleep(250); out.undoOne = depth - fe.undoDepth; out.back = fe.model.sections[0].bgSlides?.pics?.length;
+    return JSON.stringify(out); })()`);
+  const shown = (o, i) => Array.isArray(o) && o.length === 3 && o.every((v, k) => v === (k === i ? '1' : '0'));
+  const diffs = [r.steps.some(([, k]) => k !== 1) && `each change one undo step, ours ${JSON.stringify(r.steps)}`,
+    r.kindOn !== 'Slideshow' && `the Slideshow kind gave ${r.kindOn}`,
+    r.count !== 3 && `Add Pictures took ${r.count} of 3`, r.time !== 3 && `Time 3 stored ${r.time}`,
+    r.layers !== 3 && `the published section holds ${r.layers} slide layers`,
+    (!shown(r.canvas0, 0) || !shown(r.canvas, 0)) && `the canvas showed ${JSON.stringify(r.canvas0)} then after 3.5 s ${JSON.stringify(r.canvas)}, want the first still`,
+    !shown(r.published, 1) && `the published page after 3.5 s showed ${JSON.stringify(r.published)}, want the second`,
+    r.pauseButton !== 'Pause' && `the published slideshow's Pause button is ${r.pauseButton}`,
+    (!shown(r.still, 0) || r.stillButton) && `reduced motion showed ${JSON.stringify(r.still)}${r.stillButton ? ' with a Pause button' : ''}, want the first only`,
+    !shown(r.preview, 1) && `Preview after 3.5 s showed ${JSON.stringify(r.preview)}, want the second`,
+    r.left !== 2 && `Remove left ${r.left} pictures`, (r.undoOne !== 1 || r.back !== 3) && `one undo after Remove gave ${r.back} pictures`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  bgSlides.push({ ok: !diffs.length, diffs, ...r });
+  console.log('Slideshow bg'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, bgSlides }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
