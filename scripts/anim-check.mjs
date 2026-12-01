@@ -769,6 +769,33 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Preview on End: stays at the End', near(scale(stay.then), 1.1, 0.005), stay.then);
 }
 
+// tilt (ours, not read): Follow's Tilt motion leans the block toward the pointer by up to its Max Angle (anim-tilt.js).
+{
+  const { tiltAt } = await import('../app/src/anim-tilt.js');
+  const t = tiltAt({ left: 0, top: 0, width: 200, height: 100 }, 200, 50, 10);
+  add('tilt: the right edge turns Y by the Max, X by 0', !!t && t.ry === 10 && t.rx === 0, JSON.stringify(t));
+  add('tilt: off the box no turn', tiltAt({ left: 0, top: 0, width: 200, height: 100 }, 260, 50, 10) === null);
+  await fresh();
+  await clickSel(act('add')); await pickTrigger('Follow'); await clickRadio('follow-4', 500); // Smoothing .25: it settles fast
+  await clickSel(act('gear')); await clickTab('Timing');
+  await clickSel(`panel.querySelector('.an-sel[data-key="motion"]')`); await clickSel(`[...pop.querySelectorAll('[data-an-opt]')].find((e) => e.textContent === 'Tilt')`);
+  add('tilt: Motion is Tilt', model()[0]?.motion === 'Tilt', JSON.stringify(model()));
+  await clickTab('Range');
+  add('tilt: the Range tab holds Max Angle 10°', labels().join() === 'Max Angle' && fieldsNow().join() === '10°', `${labels()} ${fieldsNow()}`);
+  q(`document.getElementById('preview').click(); await sleep(400); return 'true';`);
+  const c = q(`W.scrollTo(0, 0); const e = d.querySelector('.fe-block[data-block-id="${id}"]'); e.scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(150); const r = e.getBoundingClientRect(), f = fr.getBoundingClientRect(); return JSON.stringify({ x: f.left + r.left + r.width / 2, y: f.top + r.top + r.height / 2, w: r.width, h: r.height });`);
+  const turnY = () => q(`const m = /rotateY\\(([-\\d.e]+)deg\\)/.exec(d.querySelector('.fe-block[data-block-id="${id}"]').style.transform); return JSON.stringify(m ? Number(m[1]) : null);`);
+  mouse(S, 'move', c.x, c.y + c.h / 2 + 40); await pause(300);
+  mouse(S, 'move', c.x, c.y); await pause(200);
+  mouse(S, 'move', c.x + c.w / 2 - 1, c.y); await pause(1200);
+  const held = turnY();
+  add('tilt: in Preview the pointer at the right edge turns Y near 10deg', held != null && near(held, 10, 0.5), held);
+  mouse(S, 'move', c.x, c.y + c.h / 2 + 40);
+  const back = q(`const e = d.querySelector('.fe-block[data-block-id="${id}"]'), t0 = performance.now(); while (performance.now() - t0 < 1000) { if (!/rotate[XY]/.test(e.style.transform)) return JSON.stringify(Math.round(performance.now() - t0)); await sleep(25); } return JSON.stringify(null);`);
+  add('tilt: pointer away, upright again within 1 s', back != null, back);
+  q(`document.getElementById('preview').click(); await sleep(300); return 'true';`);
+}
+
 // A phone: no list actions, no row actions, a wider row.
 await fresh();
 await clickSel(act('add')); await clickRadio('hover-1', 500); await clickSel(`panel.querySelector('.an-back')`);

@@ -6,6 +6,7 @@ import { escapeHtml as esc } from './render.js';
 import { easeGraphHtml } from './anim-ease.js';
 import { savedPresets } from './anim-presets.js';
 import { scaleLinkHtml } from './scale-link.js';
+import { tiltMax } from './anim-tilt.js';
 
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const ICONS = {
@@ -100,6 +101,8 @@ function poseHtml(a, key, linked = false) {
   return POSE_ROWS.map(([l, i, j]) => `<div class="an-f an-p"><span class="an-l">${l}</span><span class="an-pv-row${j ? ' is-pair' : ''}">${j ? one(l, i, 'X') + (i === 2 ? scaleLinkHtml('pose', linked) : '') + one(l, j, 'Y') : one(l, i)}</span></div>`).join('')
     + (hasPoseNote(a.trigger) ? '<p class="an-note">Values are relative to design settings</p>' : '');
 }
+// Follow with Tilt has no pose: its Range tab holds the Max Angle it leans to, held to 2..30° where it plays (anim-tilt.js).
+const tiltRange = (a) => line('Max Angle', field('max', `${tiltMax(a)}°`, tiltMax(a) !== 10, '', 'Max Angle'));
 function timingField(a, label, key) { return line(label, field(key, a[key], a[key] !== defaultOf(a, key), '', label)); }
 function easeRows(a, withTimes = true) {
   let h = line('Ease', select('ease', a.ease, easeGlyph(a)));
@@ -205,7 +208,7 @@ export function animEditorHtml(a, tab, naming = null, linked = false, text = fal
   return `<div class="an-view an-editor">${BACK}<div class="an-head">${triggerName(a.trigger)}</div>
     <div class="an-stage"><span class="an-sq"></span></div>${scrubHtml(a)}
     <div class="an-tabs an-t${tabs.length}" role="tablist">${tabs.map((t) => `<button type="button" role="tab" class="an-tab${t === tab ? ' is-on' : ''}" aria-selected="${t === tab}" data-anim="tab" data-v="${t}">${t}</button>`).join('')}</div>
-    <div class="an-rows">${key ? poseHtml(a, key, linked) : timingHtml(a, text)}</div>
+    <div class="an-rows">${key ? (a.trigger === 'follow' && a.motion === 'Tilt' ? tiltRange(a) : poseHtml(a, key, linked)) : timingHtml(a, text)}</div>
     <div class="an-foot is-two${naming != null ? ' is-naming' : ''}">${foot}</div></div>`;
 }
 export function animOptionsHtml(key, cur) { return OPTIONS[key].map((o) => `<button type="button" role="option" class="${o === cur ? 'is-cur' : ''}" data-an-opt="${esc(o)}">${esc(o)}</button>`).join(''); }
