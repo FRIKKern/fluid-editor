@@ -48,6 +48,8 @@ import { standinContentHtml } from '../app/src/standin-panels.js';
 import { pixelSize, badgeText } from '../app/src/badge-pixels.js';
 import { fitLinks, moreHtml } from '../app/src/header-more.js';
 import { HEADER_FIT_SCRIPT } from '../app/src/header-fit.js';
+import { lightboxable, inlineName, INLINE_LIGHTBOX_SCRIPT } from '../app/src/lightbox-inline.js';
+import { LIGHTBOX_SCRIPT } from '../app/src/lightbox.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -489,6 +491,17 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   }
   if (!/<button class="header-more-button"[^>]*aria-expanded="false"[^>]*>More<\/button>/.test(moreHtml())) errors.push('moreHtml has no closed More button');
   if (!HEADER_FIT_SCRIPT.includes('bindHeaderMore') || !HEADER_FIT_SCRIPT.includes('function fitLinks')) errors.push('HEADER_FIT_SCRIPT does not run bindHeaderMore with fitLinks');
+}
+// A picture in a published Markdown, Text or Code block opens in the lightbox (lightbox-inline.js, ours): 160px across
+// or more, not in a link, not decorative; the wrapper is named 'Open image: <alt>'.
+{
+  const cat = { alt: 'Cat', inLink: false, decorative: false };
+  for (const [pic, box, want] of [[cat, { width: 400 }, true], [cat, { width: 120 }, false], [{ ...cat, inLink: true }, { width: 400 }, false], [{ alt: '', inLink: false, decorative: true }, { width: 400 }, false], [{ ...cat, emoji: true }, { width: 400 }, false]]) {
+    if (lightboxable(pic, box) !== want) errors.push(`lightboxable(${JSON.stringify(pic)}, ${JSON.stringify(box)}): want ${want}`);
+  }
+  if (inlineName('Cat') !== 'Open image: Cat' || inlineName('') !== 'Open image') errors.push(`inlineName: want 'Open image: Cat' and 'Open image', got '${inlineName('Cat')}' and '${inlineName('')}'`);
+  if (!LIGHTBOX_SCRIPT.includes(INLINE_LIGHTBOX_SCRIPT) || !INLINE_LIGHTBOX_SCRIPT.includes('function markInlinePictures')) errors.push('LIGHTBOX_SCRIPT does not run markInlinePictures');
+  try { new Function(INLINE_LIGHTBOX_SCRIPT); } catch (e) { errors.push(`INLINE_LIGHTBOX_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));
