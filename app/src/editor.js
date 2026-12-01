@@ -14,7 +14,7 @@ import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { removeSelection } from './block-cut.js';
 import { isLockKey, anyLocked, toggleLocked, lockHeldKey, dragIds, sayLocked, LOCK_ICON } from './block-lock.js';
 import { openImageEditor } from './image-editor.js';
-import { copyEffect, effectClipMenuHtml, pastedEffect } from './effect-panel.js';
+import { copyEffect, effectClipMenuHtml, liveEffectTiles, pastedEffect } from './effect-panel.js';
 import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, isEffectDefault, paintEffectTiles, shuffleEffect } from './image-effects.js';
 import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, MAP_SCRIPT, exportHtml, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, ACCORDION_SCRIPT, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, splitSocialLinks, mapOf, MAP_ZOOMS } from './render.js';
 import * as fmt from './text-format.js';
@@ -2366,7 +2366,7 @@ function renderBlockPanel() {
   if (bp === 'mobile') for (const m of blockPanel.querySelectorAll('.bp-more')) m.remove();
   if (blockPanel.dataset.bid !== b.id || (anim.i != null && !b.animations?.[anim.i]) || (anim.view === 'editor' && anim.i == null)) anim = { ...ANIM_LIST }; // another block, or undo took the row away
   if (designTab === 'Animation' && anim.view !== 'list') blockPanel.innerHTML = anim.view === 'picker' ? animPickerHtml(anim.trigger, animRowsOf(b)[anim.i], anim.menu) : animEditorHtml(animRowsOf(b)[anim.i], anim.tab, anim.naming);
-  if (fxView) paintEffectTiles(blockPanel, b.src);
+  if (fxView) paintEffectTiles(blockPanel, b.src); liveEffectTiles(blockPanel, fxView && b.src); // the tiles' stills, and one playing live while pointed at
   if (b.type === 'markdown') paintMdBar(blockPanel.querySelector('textarea[data-content="markdown"]'));
   blockPanel.style.width = (b.type === 'code' || b.type === 'markdown') && designTab === 'Content' ? `${CODE_PANEL_WIDTH}px` : '';
   syncAnimView(b);
