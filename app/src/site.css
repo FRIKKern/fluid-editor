@@ -1064,6 +1064,15 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .menu-layout-centered .menu-item-title { padding-right: 0; }
 .menu-layout-centered .menu-item-description { margin-right: 0; }
 .menu-layout-centered .menu-item-price-bottom { position: static; margin: 7px 0 9px; }
+/* Price Leaders (ours; menu-leaders.js): a priced item's name, leader and price in one row, the price on the name's last
+   baseline; the leader fills the gap 9 above the row's foot (the title's baseline), in the item's text colour at 40 per
+   cent, its right edge at the price's left. Both layouts and the phone draw it so. */
+.menu-item-head { display: flex; align-items: last baseline; text-align: left; }
+.menu-leaders .menu-item-head .menu-item-title { flex: 0 1 auto; min-width: 0; padding-right: 0; }
+.menu-leader { flex: 1 1 24px; align-self: flex-end; min-width: 24px; margin: 0 0 9px 8px; border-bottom: 2px dotted currentColor; opacity: .4; }
+.menu-leaders-dashes .menu-leader { border-bottom-style: dashed; }
+.menu-leaders-line .menu-leader { border-bottom: 1px solid currentColor; }
+.menu-leaders .menu-item-head .menu-item-price-bottom { position: static; flex: none; margin: 0; padding-left: 8px; }
 /* Archive (CAP-T12PRESS-B.json, CAP-ROWSARCHIVE.json, read at 459.3 wide): a group's name 22.4px on 31.36 lines, its items 22.4
    under it, 44.8 after each group; an item's link 5 short of the right, its date under it, items 22.4 apart, or 11.2 with no
    dates. List: the names 16px in two columns 60 apart. The count's brackets are inferred from its width. */

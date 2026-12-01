@@ -6,6 +6,7 @@ import { audioHtml } from './audio-block.js';
 import { imageShapeById } from './image-shapes.js';
 import { archiveHtml } from './archive-tile.js';
 import { pageLinkHtml } from './page-link.js';
+import { leaderClass, leaderHead } from './menu-leaders.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const on = (v, key, def) => (v[key] ?? def) !== false;
 
@@ -70,13 +71,14 @@ export function menuParse(text) {
 function menuHtml(b) {
   const v = b.sp || {}, menus = menuParse(v.mnText ?? MENU_TEXT), sign = `<span class="currency-sign">${esc(CURRENCY[v.mnCurrency] || '$')}</span>`;
   const tabs = menus.length > 1 ? `<div class="menu-selects">${menus.map((m, i) => `<label class="menu-select-labels${i ? '' : ' is-on'}" id="${esc(`block-${b.id}-${String(m.title).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || i + 1}`)}">${esc(m.title)}</label>`).join(' ')}</div>` : '';
-  const item = (it) => `<div class="menu-item"><div class="menu-item-title">${esc(it.title)}</div>${it.desc.length ? `<div class="menu-item-description">${it.desc.map(esc).join('<br>')}</div>` : ''}${it.price != null ? `<div class="menu-item-price-bottom">${sign}${esc(it.price)}</div>` : ''}</div>`;
+  // Price Leaders on: a priced item's name, leader and price share a row (menu-leaders.js).
+  const item = (it) => { const t = `<div class="menu-item-title">${esc(it.title)}</div>`, d = it.desc.length ? `<div class="menu-item-description">${it.desc.map(esc).join('<br>')}</div>` : '', p = it.price != null ? `<div class="menu-item-price-bottom">${sign}${esc(it.price)}</div>` : '', h = leaderHead(v, t, p); return `<div class="menu-item">${h ? h + d : t + d + p}</div>`; };
   const sections = (m) => m.sections.map((s) => `<div class="menu-section">${s.title ? `<div class="menu-section-title">${esc(s.title)}</div>` : ''}<div class="menu-items">${s.items.map(item).join('')}</div></div>`).join('');
   // Each name's id, block-<block>-<name slugged>, is the address that opens the page at that menu (menu-tabs.js).
   // The canvas shows the first menu alone, as read; every menu is written, the others hidden, for its names to switch
   // between on the published page and in Preview (menu-tabs.js, preview-scripts.js).
   const all = menus.length ? menus : [{ sections: [] }];
-  return `<div class="menu-block menu-layout-${(v.mnLayout ?? 'Multi-Column') === 'Centered' ? 'centered' : 'columns'}">${tabs}<div class="menus">${all.map((m, i) => `<div class="menu"${i ? ' hidden' : ''}>${sections(m)}</div>`).join('')}</div></div>`;
+  return `<div class="menu-block menu-layout-${(v.mnLayout ?? 'Multi-Column') === 'Centered' ? 'centered' : 'columns'}${leaderClass(v)}">${tabs}<div class="menus">${all.map((m, i) => `<div class="menu"${i ? ' hidden' : ''}>${sections(m)}</div>`).join('')}</div></div>`;
 }
 // The default text, as the panel's box holds it (CAP-ROWSMENU.json).
 export const MENU_TEXT = 'MEALS\n=========\n\nSandwiches\n----------\n\nLE PAYSAN\nSmoked Turkey, Brie & apple chutney\n$14\n\nSOHO MEDITERRANEAN SANDWICH\nHummus, grilled vegetables & halloumi cheese\n$15\n\nSTEAK SANDWICH\nSteak w/ onions, bacon & cheddar\n$18\n\n\nPasta\n------\n\nGRAMIGNA\nmacaroni, pork sausage, swiss chard, black pepper\n$20\n\nGARGANELLI\npasta quills, cream, peas, truffle butter, prosciutto\n$22\n\nSPALLINA\ndouble ravioli, squacquerone cheese, rabbit, porcini\n$24\n\n\nDRINKS\n=========\n\nWine\n----\n\nSauvignon Blanc, Kim Crawford, Imalborough\n$12.00 glass /  $45.00 bottle\n\nMeursault, Mat Rot, Burgundy, France\n$13 glass / $80 bottle';
