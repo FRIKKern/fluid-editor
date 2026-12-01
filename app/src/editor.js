@@ -12,7 +12,7 @@ import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js';
 import { dragAxis } from './drag-axis.js';
 import { keepsShape, ratioOf, shapeRows } from './resize-ratio.js';
 import { mirrorsPull, mirrorArea, mirrorSpan } from './resize-mirror.js';
-import { showSizeBadge, clearSizeBadge } from './gesture-badge.js';
+import { showSizeBadge, clearSizeBadge, flashSizeBadge, keyPlaceRegion } from './gesture-badge.js';
 import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { runPropsKey, sayProps } from './props-keys.js';
 import { removeSelection } from './block-cut.js';
@@ -2198,8 +2198,9 @@ function onKey(e) {
   if (sel && !gesture && !inField && acrossKey(e) && bp === 'desktop' && !document.body.classList.contains('is-preview')) { e.preventDefault(); keyAcross(acrossKey(e)); return; } // into the section above or below (drag-across.js)
   // A child picked from Layers lives in its stack: arrow keys do nothing (S3.json fromLayers.arrowKeys).
   if (ARROWS[e.key] && sel && !gesture && parentStack(sel.sid, sel.bid)) { e.preventDefault(); return; }
-  if (ARROWS[e.key] && sel && !gesture && mod && sel.more?.length) { e.preventDefault(); keyGroupResize(e.key, e.shiftKey); return; }
-  if (ARROWS[e.key] && sel && !gesture && mod && e.shiftKey) {
+  // Each step below, a move or a resize of a block or a group, ends at the one flash after them (flashKeyPlace).
+  if (ARROWS[e.key] && sel && !gesture && mod && sel.more?.length) { e.preventDefault(); keyGroupResize(e.key, e.shiftKey); }
+  else if (ARROWS[e.key] && sel && !gesture && mod && e.shiftKey) {
     // Cmd+Shift+Arrow moves the block's start edges, as the top and left handles do: Up and Down the start row, Left and
     // Right the start column; the end edges stay. Not read on the oracle (KEYS.json read Cmd+Arrow only).
     e.preventDefault();
@@ -2215,9 +2216,7 @@ function onKey(e) {
     growRows(S(sel.sid));
     renderSectionDom(sel.sid);
     commit(before, `Keyboard resized ${sel.bid} to ${next.join('/')}`);
-    return;
-  }
-  if (ARROWS[e.key] && sel && !gesture && mod) {
+  } else if (ARROWS[e.key] && sel && !gesture && mod) {
     // Cmd+Arrow moves the block's end edges: Left and Right the end column, Up and Down the end row.
     e.preventDefault();
     normalize(sel.sid);
@@ -2231,9 +2230,7 @@ function onKey(e) {
     growRows(S(sel.sid));
     renderSectionDom(sel.sid);
     commit(before, `Keyboard resized ${sel.bid} to ${next.join('/')}`);
-    return;
-  }
-  if (ARROWS[e.key] && sel && !gesture) {
+  } else if (ARROWS[e.key] && sel && !gesture) {
     e.preventDefault();
     if (e.shiftKey) {
       // Shift+Arrow leaves the block where it is (KEYS.json); Up and Down move it one step forward or backward, with Alt to the front or back.
@@ -2259,6 +2256,15 @@ function onKey(e) {
     renderSectionDom(sel.sid);
     commit(before, `Keyboard moved ${sel.bid} to ${lay(b).area.join('/')}`);
   }
+  if (ARROWS[e.key] && sel && !gesture) flashKeyPlace(!mod);
+}
+
+// The selection's ring shows its place for a moment and the live region says it (gesture-badge.js flashSizeBadge).
+const keySay = keyPlaceRegion(document);
+function flashKeyPlace(move) {
+  const ids = [sel.bid, ...(sel.more || [])], fe = feEl(sel.sid);
+  const ring = fe?.querySelector(ids.length > 1 ? ':scope > .fe-indicator.is-group' : ':scope > .fe-indicator:not(.is-member)');
+  flashSizeBadge(ring, boxOf(ids.map((id) => lay(B(sel.sid, id)).area)), move, keySay);
 }
 
 // ---------- text editing ----------
