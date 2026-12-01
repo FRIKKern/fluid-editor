@@ -829,6 +829,20 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
     !!typed && typed.files === 1 && !typed.kept.includes('one.pdf') && back?.words.join('|') === 'Ada|a@b.co|Hello there' && back.files === 0
     && sent === true && after?.words.join('|') === '||', JSON.stringify({ typed, back, sent, after }));
 }
+// A form's Post-Submit HTML runs after a send, not when the page opens (ours, inferred; app/src/form-post-html.js): on
+// page.html?saved a form whose HTML counts window.__sent leaves it undefined after load; with its required Email filled,
+// 800 ms after Send it is 1 and the Thank you shows. The exported file of the same page does the same.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const SEND = `const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = d.querySelector('#block-ph1 .fe-form'); if (!f) return null; const before = W.__sent; const i = f.querySelector('input[type=email]'); i.value = 'a@b.co'; i.dispatchEvent(new W.Event('input', { bubbles: true })); f.querySelector('.form-submit').click(); await sleep(800); const p = f.parentNode.querySelector('.form-post'); return { before, after: W.__sent, thanks: W.getComputedStyle(p).display === 'flex' && p.querySelector('.form-submission-text').textContent.trim() === 'Thank you!' };`;
+  const file = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = { area: [1, 2, 13, 20], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'ph1', type: 'form', button: 'Send', formName: 'Script Form', fields: [{ kind: 'email', label: 'Email(required)' }], post: { html: '<script>window.__sent = (window.__sent || 0) + 1<\\/script>' }, layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m));
+    const { exportHtml } = await import('./src/render.js'); const x = document.createElement('iframe'); x.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; const done = new Promise((res) => { x.onload = res; }); x.srcdoc = exportHtml(m, ''); document.body.append(x); await done; await new Promise((res) => setTimeout(res, 300));
+    const out = await (async (d, W) => { ${SEND} })(x.contentDocument, x.contentWindow); x.remove(); return JSON.stringify(out); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const page = evalJs(S, `(async () => JSON.stringify(await (async (d, W) => { ${SEND} })(document, window)))()`);
+  add('Post-Submit HTML: runs once after a send, not on load (page.html)', !!page && page.before === undefined && page.after === 1 && page.thanks, JSON.stringify(page));
+  add('Post-Submit HTML: runs once after a send, not on load (exported file)', !!file && file.before === undefined && file.after === 1 && file.thanks, JSON.stringify(file));
+}
 // A link to #form-<id> opens that form's popup (ours, inferred; app/src/form-popup-link.js): on page.html?saved a Text
 // link to #form-fm1 shows Lightbox form fm1's popup with the focus on its first field and no # in the address; Back
 // closes it and stays on the page with the focus on the link; opened again, Escape closes it and goes back over its

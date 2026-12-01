@@ -77,6 +77,7 @@ import { rowOn, ownOf, animPhoneOrder, TABS, REST, newAnimation, poseKey, typed,
 import { animListHtml, animPickerHtml, animEditorHtml, animOptionsHtml, animClipMenuHtml, animStaggerHtml, staggerOf, barAt, POSE_RANGE } from './anim-panel.js';
 import { savedPresets, fromSaved } from './anim-presets.js';
 import { messageBox, cleanMessage } from './form-message.js';
+import { showPostHtml } from './form-post-html.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
 import { tileOf } from './standin-tiles.js';
 import { readAudioFile, bindAudioPlayers } from './audio-block.js';
@@ -3798,6 +3799,7 @@ function showFormPost(b) {
   const on = b?.type === 'form' && ffView === 'ff-post' ? blockEl(b.id)?.querySelector('.form-wrapper') : null;
   for (const w of on ? [on] : doc?.querySelectorAll('.form-wrapper.is-post-view') || []) w.classList.toggle('is-post-view', !!on);
   if (on) for (const w of doc.querySelectorAll('.form-wrapper.is-post-view')) if (w !== on) w.classList.remove('is-post-view');
+  showPostHtml(on); // its HTML waits in a template until a send (form-post-html.js); here it shows, no script run
 }
 const setPost = (k, v, label) => setForm((b) => { b.post = { ...b.post, [k]: v }; }, label);
 // Add Field and Add Follow-Up open with the focus on their first tile (ff-tile-keys.js).
