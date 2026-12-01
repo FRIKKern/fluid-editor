@@ -26,6 +26,8 @@ import { shouldDock, dockHtml, AUDIO_DOCK_SCRIPT } from '../app/src/audio-dock.j
 import { frameLooksBlank, nextTry, POSTER_TIMES, VIDEO_POSTER_SCRIPT } from '../app/src/video-poster.js';
 import { VIDEO_VIEW_SCRIPT } from '../app/src/video-view.js';
 import { hideOnScroll, bindInfoHide } from '../app/src/info-bar-hide.js';
+import { CORNERS, nearestCorner, cornerPlace, cornerStep } from '../app/src/video-mini-drag.js';
+import { VIDEO_MINI_SCRIPT } from '../app/src/video-mini.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -211,6 +213,17 @@ is('the poster script parses and the page runs it with the video view script', (
 for (const [args, want] of [[[100, 180, false, false], true], [[180, 150, false, false], false], [[100, 110, false, false], null],
   [[900, 1000, true, false], false], [[100, 300, false, true], false], [[60, 10, false, false], false]]) is(`hideOnScroll(${args}) is ${want}`, hideOnScroll(...args) === want);
 is('the info bar hide watcher parses as text', (() => { try { new Function(`const hideOnScroll = ${hideOnScroll}, w = ${bindInfoHide};`); return true; } catch { return false; } })());
+
+// The corner video player moves to any corner (video-mini-drag.js): let go, it snaps to the nearest; 16 px margins
+// plus room kept clear for bars; Alt+arrow keys step corner to corner.
+is(`nearestCorner(100, 80, 1280, 800) is top-left (${nearestCorner(100, 80, 1280, 800)})`, nearestCorner(100, 80, 1280, 800) === 'top-left');
+is(`nearestCorner(1200, 700, 1280, 800) is bottom-right (${nearestCorner(1200, 700, 1280, 800)})`, nearestCorner(1200, 700, 1280, 800) === 'bottom-right');
+endIs('cornerPlace bottom-right 320×180 in 1280×800, 60 px kept clear at the bottom', cornerPlace('bottom-right', { w: 320, h: 180 }, { w: 1280, h: 800 }, { bottom: 60 }), { x: 944, y: 544 });
+endIs('cornerPlace top-left with a 40 px bar at the top', cornerPlace('top-left', { w: 320, h: 180 }, { w: 1280, h: 800 }, { top: 40 }), { x: 16, y: 56 });
+is(`Alt+ArrowUp from bottom-left is top-left (${cornerStep('bottom-left', 'ArrowUp')})`, cornerStep('bottom-left', 'ArrowUp') === 'top-left');
+is(`Alt+ArrowRight from top-left is top-right (${cornerStep('top-left', 'ArrowRight')})`, cornerStep('top-left', 'ArrowRight') === 'top-right');
+is(`every corner is its own nearest (${CORNERS})`, CORNERS.every((c) => { const p = cornerPlace(c, { w: 320, h: 180 }, { w: 1280, h: 800 }); return nearestCorner(p.x + 160, p.y + 90, 1280, 800) === c; }));
+is('the corner player script parses with its drag in it and the page runs it', (() => { try { new Function(VIDEO_MINI_SCRIPT); return VIDEO_MINI_SCRIPT.includes('function bindMiniDrag') && VIDEO_VIEW_SCRIPT.includes(VIDEO_MINI_SCRIPT); } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
