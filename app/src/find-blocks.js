@@ -20,13 +20,16 @@ export function findText(b, words) {
   return '';
 }
 
-// Every block holding q (any case), in page order: section by section, a stack's children after it.
-export function findBlocks(model, q, words) {
+// Every block holding q (any case), in page order: section by section, a stack's children after it. shown(sid, b) leaves
+// out what cannot be reached now (a block hidden in this view, a section the footer mode closes); a stack it leaves out
+// takes its children with it.
+export function findBlocks(model, q, words, shown = () => true) {
   const needle = q.trim().toLowerCase(), out = [];
   if (!needle) return out;
   for (const s of model.sections || []) {
     for (const b of s.blocks || []) {
-      for (const x of [b, ...(b.children || [])]) if (findText(x, words).toLowerCase().includes(needle)) out.push({ sid: s.id, bid: x.id });
+      if (!shown(s.id, b)) continue;
+      for (const x of [b, ...(b.children || [])]) if ((x === b || shown(s.id, x)) && findText(x, words).toLowerCase().includes(needle)) out.push({ sid: s.id, bid: x.id });
     }
   }
   return out;
@@ -90,8 +93,9 @@ const blockOf = (model, h) => {
 export const isFindKey = (e) => (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.code === 'KeyF';
 const isNextKey = (e) => (e.metaKey || e.ctrlKey) && !e.altKey && e.code === 'KeyG';
 
-// stage: the element the bar goes in; ed: { model(), words, select(sid, bid), reveal(sid), back(), change(fn), frame(),
-// where(hit) }, change running fn(model), which returns the step's name, as one undo step; frame() the canvas's box in the
+// stage: the element the bar goes in; ed: { model(), words, shown(sid, b), select(sid, bid), reveal(sid), back(), change(fn),
+// frame(), where(hit) }, shown(sid, b) whether a match can be stepped to now (no b: the section alone), change running
+// fn(model), which returns the step's name, as one undo step; frame() the canvas's box in the
 // stage and its page's height, { left, top, width, height, page }; where(hit) the block's box in the canvas's view and its
 // top on the page, { box, top }, or null for a block hidden in this view (find-marks.js draws them).
 export function blockFind(stage, ed) {
@@ -117,7 +121,8 @@ export function blockFind(stage, ed) {
     Object.assign(layer.style, { left: `${f.left}px`, top: `${f.top}px`, width: `${f.width}px`, height: `${f.height}px` });
     drawMarks(layer, hits.map((h, i) => { const w = ed.where(h); return w && { ...w, current: i === at }; }), { height: f.page }, (i) => { at = i; show(); box().focus({ preventScroll: true }); });
   }
-  function search() { hits = findBlocks(ed.model(), box().value, ed.words); at = 0; show(); }
+  const reach = () => findBlocks(ed.model(), box().value, ed.words, ed.shown);
+  function search() { hits = reach(); at = 0; show(); }
   function step(by) {
     if (!hits.length) return;
     at = (at + by + hits.length) % hits.length;
@@ -127,13 +132,14 @@ export function blockFind(stage, ed) {
   function replace(all) {
     const needle = box().value.trim(), put = bar.querySelector('.find-blocks-with').value;
     if (!needle || !hits.length) return;
-    const list = all ? hits : [hits[at]], was = hits[at];
+    // Replace All takes a block hidden in this view too, as its words show in the other one.
+    const list = all ? findBlocks(ed.model(), needle, ed.words, (sid) => ed.shown(sid)) : [hits[at]], was = hits[at];
     let done = 0, skipped = 0;
     ed.change((model) => {
       for (const h of list) { const b = blockOf(model, h), n = b ? replaceIn(b, needle, put) : 0; if (n < 0) skipped++; else done += n; }
       return `Replaced ${done} match${done === 1 ? '' : 'es'}`;
     });
-    hits = findBlocks(ed.model(), box().value, ed.words);
+    hits = reach();
     const k = hits.findIndex((h) => h.sid === was.sid && h.bid === was.bid);
     at = all || !hits.length ? 0 : k >= 0 ? (k + 1) % hits.length : Math.min(at, hits.length - 1);
     show(skipped ? SKIP : '');
