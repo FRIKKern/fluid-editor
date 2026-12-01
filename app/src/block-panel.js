@@ -63,13 +63,24 @@ function buttonContentHtml(c) {
 // file from this computer; Edit opens the Edit menu, whose Edit image is the full-screen image editor
 // (image-editor.js). Only the menu's two AI rows, Edit with AI and Reshoot, are not built.
 const addBox = (title, note, act) => `<button type="button" class="bp-add-box"${act ? ` data-image-act="${act}"` : ' disabled data-unbuilt title="Not built yet"'} aria-label="${title}"><span class="bp-add-plus" aria-hidden="true">${pi('<path d="M12 5v14M5 12h14"/>')}</span><strong>${title}</strong><small>${note}</small></button>`;
+// The picture's pixel size and file size after its kind ('Image · 2400 x 1600 · 1.8 MB'), filled in by editor.js
+// once the thumbnail loads; on the kind's own line, so the card keeps its measured rows. A data URL gives its bytes from its length.
+export const dataUrlBytes = (src) => {
+  const m = /^data:[^,]*?(;base64)?,/.exec(src || '');
+  if (!m) return 0;
+  const body = src.slice(m[0].length);
+  if (!m[1]) { try { return new TextEncoder().encode(decodeURIComponent(body)).length; } catch { return body.length; } }
+  return Math.floor(body.length * 3 / 4) - (body.endsWith('==') ? 2 : body.endsWith('=') ? 1 : 0);
+};
+export const fileSize = (bytes) => bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
+export const picSize = (w, h, bytes) => [`${w} x ${h}`, ...(bytes > 0 ? [fileSize(bytes)] : [])].join(' · ');
 function imageContentHtml(c) {
   // A new image (MEDIAEMPTY.json): Add an Image takes a picture from this computer, nothing is uploaded.
   if (c.empty) return `${addBox('Add an Image', '20 MB max', 'replace')}<input class="bp-pic-file" type="file" accept="image/*" hidden data-image-file>${linkField(c.href, c.pages)}`;
   const text = (key, label, value) => `<div class="bp-field"><span class="bp-flabel">${label}</span><input class="bp-text" type="text" aria-label="${label}" data-content="${key}" value="${esc(value || '')}"></div>`;
   // The picture stands on a checker, 125 high, with the focal point's ring on it (IMAGEDESIGN.json).
   const h = c.src ? Math.min(125, 276 / (c.aspect || 1.5)) : 0, w = h * (c.aspect || 1.5), [fx, fy] = c.focal || [0.5, 0.5];
-  const pic = c.src ? `<div class="bp-pic-stage"><div class="bp-pic-frame" style="width:${w}px;height:${h}px"><img class="bp-pic-img" alt="" src="${esc(c.src)}"><div class="bp-focal" role="button" tabindex="0" aria-label="Focal point" style="left:${fx * 100}%;bottom:${(1 - fy) * 100}%"></div></div></div><div class="bp-pic-name">${esc(c.filename || '')}</div><div class="bp-pic-kind">Image</div>` : '';
+  const pic = c.src ? `<div class="bp-pic-stage"><div class="bp-pic-frame" style="width:${w}px;height:${h}px"><img class="bp-pic-img" alt="" src="${esc(c.src)}"><div class="bp-focal" role="button" tabindex="0" aria-label="Focal point" style="left:${fx * 100}%;bottom:${(1 - fy) * 100}%"></div></div></div><div class="bp-pic-name">${esc(c.filename || '')}</div><div class="bp-pic-kind">Image<span data-pic-size></span></div>` : '';
   const trash = pi('<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 10v6M14 10v6"/>');
   return `<div class="bp-pic">${pic}<div class="bp-pic-actions"><button type="button" data-image-act="replace">Replace</button><button type="button" data-image-act="edit"${c.src ? '' : ' disabled'}>Edit</button><button type="button" class="bp-link-remove" data-image-act="remove" aria-label="Remove"${c.src ? '' : ' disabled'}>${trash}<span class="bp-sr">Remove</span></button></div><input class="bp-pic-file" type="file" accept="image/*" hidden data-image-file></div>`
     + (c.lightbox ? '' : linkField(c.href, c.pages))
