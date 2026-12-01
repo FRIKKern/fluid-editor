@@ -1,3 +1,4 @@
+import { dropOldestSel } from './undo-select.js';
 // The top bar's Undo and Redo name the step they would take: title "Undo Moved t to 3/2/7/8", falling back to plain
 // "Undo" or "Redo" when the step on top has no name (a text step's marks, a fresh page). aria-label stays "Undo" and
 // "Redo": the oracle's buttons read that way and its probes find them by it (ours, the oracle's title is not read).
@@ -15,7 +16,7 @@ export function keepLabel(side, stack, label) {
 // The undo history keeps the newest UNDO_LIMIT steps: each is a whole copy of the page, so the oldest drop with their names.
 export const UNDO_LIMIT = 500;
 export function pushStep(stack, entry, label) {
-  stack.push(entry); while (stack.length > UNDO_LIMIT) { stack.shift(); names.undo.shift(); }
+  stack.push(entry); while (stack.length > UNDO_LIMIT) { stack.shift(); names.undo.shift(); dropOldestSel(); }
   keepLabel('undo', stack, label);
 }
 

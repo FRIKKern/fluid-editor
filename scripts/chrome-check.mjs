@@ -2513,6 +2513,35 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF draw add: ${name}: ${JSON.stringify({ p1, held, opened, added, plainHeld, plain })}`); results.push({ name: `draw add: ${name}`, same: !!ok }); }
 }
+// Undo and Redo bring back the selection held when each step was made (undo-select.js, ours): Shapes 'a' on 2/2/4/6 and 'b'
+// on 2/10/4/14, both selected with Shift and moved one column with ArrowRight; nothing selected, then Undo selects a and b as a
+// group again on their first areas, the focus on a; the Redo button keeps both selected, on the moved areas.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x));
+    const shape = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'center', align: 'center' } } });
+    fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [shape('a', [2, 2, 4, 6]), shape('b', [2, 10, 4, 14])] }] }); await sleep(300);
+    const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; W.scrollTo(0, 0);
+    const areas = () => fe.model.sections[0].blocks.map((o) => o.id + ' ' + o.layout.desktop.area.join('/')).join(), read = () => ({ ids: fe.selIds, areas: areas(), focus: d.activeElement?.dataset?.blockId || null });
+    fe.select('s', 'a'); await sleep(150);
+    const e = d.querySelector('.fe-block[data-block-id="b"]'), q = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, clientX: q.left + q.width / 2, clientY: q.top + q.height / 2, pointerId: 1, isPrimary: true, shiftKey: true };
+    e.dispatchEvent(new W.PointerEvent('pointerdown', { ...o, button: 0, buttons: 1 })); d.documentElement.dispatchEvent(new W.PointerEvent('pointerup', { ...o, button: 0, buttons: 0 })); await sleep(200);
+    const group = read();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', bubbles: true, cancelable: true })); await sleep(200);
+    const moved = read(), depth = fe.undoDepth;
+    fe.select(null); await sleep(150); const none = read();
+    fe.undo(); await sleep(300); const undone = read();
+    document.getElementById('redo').click(); await sleep(300); const redone = read();
+    fe.select(null); return JSON.stringify({ group, moved, depth, none, undone, redone }); })()`);
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); return '1'; })()`);
+  const v = typeof r === 'string' ? JSON.parse(r) : r;
+  const steps = [
+    ['Shift picks a and b, ArrowRight moves both one column in one step', v.group?.ids.join() === 'a,b' && v.moved.areas === 'a 2/3/4/7,b 2/11/4/15' && v.depth === 1],
+    ['with nothing selected, Undo selects a and b as a group again, on their first areas', v.none?.ids.length === 0 && v.undone?.ids.join() === 'a,b' && v.undone.areas === 'a 2/2/4/6,b 2/10/4/14'],
+    ['the focus is on a after the Undo', v.undone?.focus === 'a'],
+    ['the Redo button keeps both selected, on the moved areas', v.redone?.ids.join() === 'a,b' && v.redone.areas === 'a 2/3/4/7,b 2/11/4/15'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo selection: ${name}: ${JSON.stringify(v)}`); results.push({ name: `undo selection: ${name}`, same: !!ok }); }
+}
 // A lock holds Move Up and Move Down on the phone toolbar (block-lock.js phoneMoveHeld): Shapes 'a' (phone 1/2/3/10) and 'b'
 // (phone 3/2/5/10, locked). Move Up on b and Move Down on a leave both phone places and show the lock note; unlocked, Move Up on b
 // puts it on row 1.
