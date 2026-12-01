@@ -31,6 +31,7 @@ import { pageSchemaHtml } from '../app/src/page-schema.js';
 import { keepSiteCode, withSiteCode } from '../app/src/code-injection.js';
 import { pageIconHtml } from '../app/src/page-icon.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
+import { fillTokens } from '../app/src/text-tokens.js';
 import { soundcloudPlayer } from '../app/src/soundcloud-block.js';
 import { vcard } from '../app/src/contact-card.js';
 import { infoBarHtml, openNow } from '../app/src/info-bar.js';
@@ -836,6 +837,17 @@ const ecOk = ecRows.length === 3 && ecRows[0].bid === 'eb' && ecRows[0].text.inc
   && ecClean.length === 0;
 console.log(`Export names broken site links, missing anchors and lost pictures first: ${ecOk ? 'yes' : `NO ${JSON.stringify([ecRows, ecClean])}`}`);
 if (!ecOk) process.exitCode = 1;
+
+// A Text block's {year}, {site} and {page} (text-tokens.js): filled, {{year}} a literal, unknown names and code as typed.
+const tkCtx = { year: 2026, site: 'Agaro', page: 'About' };
+const tkRows = [
+  [fillTokens('<p>© {year} {site}</p>', tkCtx), '<p>© <span data-token="year">2026</span> Agaro</p>'],
+  [fillTokens('<p>{{year}} {foo}</p>', tkCtx), '<p>{year} {foo}</p>'],
+  [fillTokens('<p><code>{year}</code></p>', tkCtx), '<p><code>{year}</code></p>'],
+];
+const tkOk = tkRows.every(([got, want]) => got === want);
+console.log(`Text tokens fill {year} and {site}, keep {{year}} literal and {foo} and code as typed: ${tkOk ? 'yes' : `NO ${JSON.stringify(tkRows.filter(([g, w]) => g !== w))}`}`);
+if (!tkOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

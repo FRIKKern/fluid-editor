@@ -91,6 +91,7 @@ import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
 import { columnsCss } from './text-columns.js';
 import { dropCapCss } from './drop-cap.js';
 import { readMoreHtml, READ_MORE_SCRIPT } from './text-readmore.js';
+import { fillTokens, tokenCtx, TOKEN_SCRIPT } from './text-tokens.js';
 import { calloutHtml } from './text-callout.js';
 import { LISTEN_SCRIPT } from './page-listen.js';
 import { lineHtml } from './line-style.js';
@@ -606,7 +607,7 @@ function videoPlayerHtml(b) {
 function blockInner(b, model) {
   switch (b.type) {
     case 'text':
-      return `<div class="sqs-block html-block sqs-block-html${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" data-block-type="2" id="block-${b.id}"><div class="sqs-block-content">${calloutHtml(b, readMoreHtml(b, `<div class="sqs-html-content">${liveView ? unwrapUnsafeLinks(b.html) : noopener(unwrapUnsafeLinks(b.html))}</div>`, !!liveView), model?.siteStyles)}</div></div>`;
+      return `<div class="sqs-block html-block sqs-block-html${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" data-block-type="2" id="block-${b.id}"><div class="sqs-block-content">${calloutHtml(b, readMoreHtml(b, `<div class="sqs-html-content">${liveView ? unwrapUnsafeLinks(b.html) : noopener(unwrapUnsafeLinks(fillTokens(b.html, tokenCtx(model))))}</div>`, !!liveView), model?.siteStyles)}</div></div>`;
     case 'button':
       // Button style (parity/findings/BUTTONSTYLE.json): Primary is medium, Secondary large,
       // Tertiary small; the oracle writes both on the container and the link.
@@ -1323,7 +1324,8 @@ document.addEventListener('keydown', (e) => {
   window.addEventListener('hashchange', openFromHash);
 }
 ${ACCORDION_MOTION_SCRIPT}
-${READ_MORE_SCRIPT}`;
+${READ_MORE_SCRIPT}
+${TOKEN_SCRIPT}`;
 
 // A published Map's Zoom in and Zoom out (ours, not read on the oracle): a press moves one step along MAP_ZOOMS and rescales the
 // drawn map about the view's centre, keeping a pan (map-pan.js placeMap). The saved zoom stays as it is; a button at its end
@@ -1363,7 +1365,7 @@ export function pageDescription(model) {
   let text = own;
   if (!text) {
     for (const s of model.sections || []) for (const b of s.blocks || []) {
-      const p = !text && b.type === 'text' && /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(b.html || '');
+      const p = !text && b.type === 'text' && /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(fillTokens(b.html || '', tokenCtx(model))); // text-tokens.js
       if (!p) continue;
       text = p[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
     }
