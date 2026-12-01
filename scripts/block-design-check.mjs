@@ -31,7 +31,8 @@ const act = (name) => click(`panel.querySelector('[data-shape-act="${name}"]')`)
 const onoff = (key) => click(`panel.querySelector('input[data-design="${key}"]')`);
 const type = (sel, v) => { q(`const e = ${sel}; e.value = '${v}'; e.dispatchEvent(new Event('change', { bubbles: true })); await sleep(260); return 'true';`); };
 const labels = () => q(`return JSON.stringify([...panel.querySelectorAll('.sp-label, .bp-subhead, .bp-thead > span:first-child')].map((e) => e.textContent.trim()));`);
-const rowsOk = (want) => { const got = labels().filter((x) => !['Opacity', 'Rotate', 'Scale', 'Offset', 'Skew', 'Anchor', 'Columns', 'Drop Cap', 'Lines', 'Font', 'Callout'].includes(x)); return [want.join() === got.join(), got.join()]; };
+// Rows of ours, not on the oracle's Text panel, are left out of the oracle's list: Read more (7bfecbfe) and Count Up Numbers (#1096) too.
+const rowsOk = (want) => { const got = labels().filter((x) => !['Opacity', 'Rotate', 'Scale', 'Offset', 'Skew', 'Anchor', 'Columns', 'Drop Cap', 'Lines', 'Font', 'Callout', 'Read more', 'Count Up Numbers'].includes(x)); return [want.join() === got.join(), got.join()]; };
 
 openDesign();
 let r = read();
@@ -97,7 +98,7 @@ onoff('background');
 
 // Blur.
 onoff('blur');
-const blur0 = q(`return JSON.stringify({ seg: [...panel.querySelectorAll('.bp-seg2 button')].map((x) => x.textContent.trim()), on: panel.querySelector('.bp-seg2 .is-on')?.textContent.trim(), note: panel.querySelector('.bp-blur-note')?.textContent, range: (() => { const e = panel.querySelector('input[type="range"][data-design="blurPx"]'); return e && [e.min, e.max, e.step, e.value].map(Number); })(), text: panel.querySelector('input[type="text"][data-design="blurPx"]')?.value });`);
+const blur0 = q(`return JSON.stringify({ seg: [...panel.querySelectorAll('.bp-seg2[aria-label="Blur type"] button')].map((x) => x.textContent.trim()), on: panel.querySelector('.bp-seg2[aria-label="Blur type"] .is-on')?.textContent.trim(), note: panel.querySelector('.bp-blur-note')?.textContent, range: (() => { const e = panel.querySelector('input[type="range"][data-design="blurPx"]'); return e && [e.min, e.max, e.step, e.value].map(Number); })(), text: panel.querySelector('input[type="text"][data-design="blurPx"]')?.value });`);
 const b = F.blur;
 add('Blur: Element or Backdrop, note, 0 to 100', blur0.seg.join() === b.options.join() && blur0.on === b.default && blur0.note === b.note && blur0.range.join() === [b.amount.min, b.amount.max, b.amount.step, b.amount.start].join() && blur0.text === '15px', JSON.stringify(blur0));
 add('It starts as a backdrop at 15px', read().blurB === 'blur(15px)', read().blurB);
@@ -1393,6 +1394,8 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
       const eye = pop.querySelector('[data-recent-eye]'); out.eye = !!eye; eye?.click(); await sleep(400); out.fill = fill();
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(200); fe.select(null); await sleep(200);
       fe.addBlock(s.id, 'Text', true); await sleep(300); const text = fe.model.sections[1].blocks.at(-1).id; fe.select(null); await sleep(150);
+      // A new Text is one empty paragraph: give it words to select and colour.
+      { const m = JSON.parse(JSON.stringify(fe.model)); m.sections[1].blocks.find((b) => b.id === text).html = '<p style="white-space:pre-wrap;" data-rte-preserve-empty="true">Harbour at dawn</p>'; fe.load(m); await sleep(300); }
       fe.edit(s.id, text); await sleep(500);
       const ce = d.querySelector('.fe-block[data-block-id="' + text + '"] .sqs-html-content'), t = d.createTreeWalker(ce, NodeFilter.SHOW_TEXT).nextNode();
       const end = t.textContent.indexOf(' ') > 0 ? t.textContent.indexOf(' ') : t.textContent.length, r = d.createRange(); r.setStart(t, 0); r.setEnd(t, end); W.getSelection().removeAllRanges(); W.getSelection().addRange(r);
@@ -1404,7 +1407,8 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
     } finally { if (hadEye) window.EyeDropper = hadEye; else delete window.EyeDropper; localStorage.removeItem('fe.recentColors'); }
     return JSON.stringify(out); })()`);
   add('Recent: a Shape\'s popup lists #CC0000 then #336699', rc.shapeRow?.slice(0, 2).join() === '#CC0000,#336699', JSON.stringify(rc.shapeRow));
-  add('Recent: Text Color Custom shows the same row', rc.textRow?.slice(0, 2).join() === '#CC0000,#336699', JSON.stringify(rc.textRow));
+  // By then the eyedropper's #00FF00, painted on the Shape, is the newest custom colour: it leads the row.
+  add('Recent: Text Color Custom shows the same row', rc.textRow?.slice(0, 3).join() === '#00FF00,#CC0000,#336699', JSON.stringify(rc.textRow));
   add('Recent: a press colours the word, one undo takes it off', rc.span === 'rgb(51, 102, 153)' && rc.after === false, JSON.stringify([rc.span, rc.after, rc.depth]));
   add('Eyedropper: the stubbed #00FF00 paints the Shape', rc.eye && rc.fill === 'rgb(0, 255, 0)', JSON.stringify([rc.eye, rc.fill]));
   browser(S, 'press', 'Escape'); await pause(400);
