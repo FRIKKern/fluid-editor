@@ -16,6 +16,7 @@ import { textBarHtml, messageBarHtml } from '../app/src/text-bar.js';
 import { siteStylesHtml } from '../app/src/site-styles.js';
 import { DESIGN_DEFAULTS } from '../app/src/render.js';
 import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
+import { fileName } from '../app/src/page-file.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'edit layouts duplicate save up down remove';
@@ -186,6 +187,10 @@ for (const [name, bar] of [['text bar', (o) => textBarHtml('normal', o)], ['mess
     const pop = (h.match(/class="tx-pop[^"]*" role="(\w+)"/) || [])[1], on = btns.find((b) => b.includes('aria-expanded="true"')) || '';
     if (!btns.length || btns.some((b) => !/aria-haspopup="\w+"/.test(b)) || !pop || !on.includes(`aria-haspopup="${pop}"`)) errors.push(`${name} with ${open} open: aria-expanded buttons without aria-haspopup, or the open one not naming its ${pop || 'missing'} popup`);
   }
+}
+// Download Page File and Export HTML keep letters of any script in the file name; anything else becomes one dash.
+for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café', 'html', 'café.html'], ['東京', 'json', '東京.json'], ['a/b:c', 'json', 'a-b-c.json'], ['', 'json', 'page.json']]) {
+  if (fileName(title, ext) !== w) errors.push(`fileName(${JSON.stringify(title)}, '${ext}'): want ${w}, got ${fileName(title, ext)}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
