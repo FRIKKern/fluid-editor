@@ -50,7 +50,7 @@ import { dropCell, placeArea } from './picture-drop.js';
 import { isViewHideAct, markViewHidden } from './section-view-hide.js';
 import { swapAreas } from './group-swap.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
-import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, boldNumbers, gridShown, isGridKey, paintNumbers } from './grid-toggle.js'; import { bindGapDrag } from './gap-drag.js'; import { bindShowHidden, isHiddenKey } from './hidden-show.js'; import { bindChanges } from './changes-view.js';
+import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, boldNumbers, gridShown, isGridKey, numberPressed, paintNumbers } from './grid-toggle.js'; import { pressGuide } from './grid-guides.js'; import { bindGapDrag } from './gap-drag.js'; import { bindShowHidden, isHiddenKey } from './hidden-show.js'; import { bindChanges } from './changes-view.js';
 import { overlayColorOf, writeOverlayColor, writeOverlayOpacity, wireBgFocal } from './section-bg-look.js';
 import { newSectionGradient, roleCss, stopRole, defaultStop, wireBgGradient } from './section-bg-gradient.js';
 import { wireBgSlides } from './section-bg-slides.js';
@@ -1292,7 +1292,7 @@ function autoScroll(g) {
 function showGrid(sid, rowCount, rest = false) {
   const fe = feEl(sid);
   fe.dataset.gridIsVisible = 'true';
-  for (const el of fe.querySelectorAll('.fe-grid-row, .fe-grid-num')) el.remove();
+  for (const el of fe.querySelectorAll('.fe-grid-row, .fe-grid-num, .fe-grid-guide')) el.remove();
   const cs = win.getComputedStyle(fe);
   const gap = parseFloat(cs.columnGap);
   const margin = Math.round(parseFloat(cs.gridTemplateColumns) + gap);
@@ -1310,10 +1310,23 @@ function showGrid(sid, rowCount, rest = false) {
   }
   fe.prepend(frag);
   // Show Grid numbers its columns and rows; a held block's are bold (grid-numbers.js).
-  if (gridShown()) paintNumbers(fe, measure(fe), rowCount, gesture && !rest ? gesture.target : null);
+  if (gridShown()) paintNumbers(fe, measure(fe), rowCount, gesture && !rest ? gesture.target : null, S(sid)?.guides);
   if (gesture && !rest) gesture.shownRows = rowCount;
 }
 const grid = bindShowGrid({ ids: () => model.sections.map((s) => s.id), fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null), rows: (sid) => S(sid).rows[bp], paint: (sid, n) => showGrid(sid, n, true), preview: () => document.body.classList.contains('is-preview'), held: () => (gesture?.type && gesture.type !== 'pending' ? gesture.sid : null) });
+// Show Grid's guides (grid-guides.js): a press on a column or row number pins its guide or takes it away, Alt+press clears
+// the section's guides; one undo step. Nothing else takes the press (no selection change, no marquee).
+function pressGridNumber(e) {
+  const hit = e.button === 0 && !gesture && gridShown() && !document.body.classList.contains('is-preview') ? numberPressed(e.target) : null;
+  const s = hit && S(hit.sid);
+  if (!s) return;
+  e.preventDefault(); e.stopPropagation();
+  if (editing) finishTextEdit();
+  const before = JSON.stringify(model), next = pressGuide(s.guides, hit.axis, hit.n, e.altKey);
+  if (next.length) s.guides = next; else delete s.guides;
+  grid.redraw([hit.sid]);
+  commit(before, e.altKey ? `Section ${hit.sid} guides cleared` : `Section ${hit.sid} guide on ${hit.axis} ${hit.n}`);
+}
 // Show Hidden Blocks (hidden-show.js): Display Block on a box is Layers' eye, one undo step.
 const hiddenShow = bindShowHidden({ sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null), name: (sid, bid) => (B(sid, bid) ? layerLabel(B(sid, bid)) : ''),
   show: (sid, bid) => { if (editing) finishTextEdit(); unhideBlock(sid, bid); }, preview: () => document.body.classList.contains('is-preview'), button: $('hidden-toggle') });
@@ -2267,7 +2280,7 @@ function endGesture() {
   clearFlags(g.sid);
   fe.classList.remove('is-gesture');
   g.line?.remove();
-  for (const el of fe.querySelectorAll('.fe-grid-row, .fe-grid-num, .fe-original-position, .fe-marks')) el.remove();
+  for (const el of fe.querySelectorAll('.fe-grid-row, .fe-grid-num, .fe-grid-guide, .fe-original-position, .fe-marks')) el.remove();
   grid.redraw([g.sid]); // with Show Grid on, the resting grid comes back
   for (const o of g.more || []) { const el2 = blockEl(o.id); if (el2) { el2.style.transform = ''; el2.style.gridArea = ''; } }
   const el = blockEl(g.bid);
@@ -9124,7 +9137,7 @@ function addPicked(type, sid, cell, box) {
   commit(before, `Added ${type} to ${sid}`);
 }
 // A tile dragged onto a section lands at the cell where it is let go, on desktop (add-block-drag.js).
-const unAddGrid = (sid) => { const fe = S(sid) && sectionEl(sid) && feEl(sid); if (!fe || gesture) return; fe.dataset.gridIsVisible = 'false'; for (const el of fe.querySelectorAll('.fe-grid-row, .fe-grid-num, .fe-add-ring')) el.remove(); };
+const unAddGrid = (sid) => { const fe = S(sid) && sectionEl(sid) && feEl(sid); if (!fe || gesture) return; fe.dataset.gridIsVisible = 'false'; for (const el of fe.querySelectorAll('.fe-grid-row, .fe-grid-num, .fe-grid-guide, .fe-add-ring')) el.remove(); };
 bindAddBlockDrag(addMenu, {
   on: () => bp === 'desktop' && !gesture && !document.body.classList.contains('is-preview'),
   frame,
@@ -11287,6 +11300,7 @@ function boot() {
   win.addEventListener('keydown', holdDialogEscape, true);
   win.addEventListener('keydown', removedNote.key, true); // Escape on the canvas hides the Removed note
   doc.addEventListener('pointerdown', closeLinkOutside, true);
+  doc.addEventListener('pointerdown', pressGridNumber, true);
   // Show Grid's gutters (gap-drag.js): a drag sets the section's Column gap or Row gap as Edit Section's Custom rows do, one undo step.
   bindGapDrag({ ready: () => gridShown() && !gesture && !editing && !document.body.classList.contains('is-preview'), measure: (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null),
     section: (t) => { const el = t.closest?.('section[data-section-id]'), sid = el?.dataset.sectionId; return sid && S(sid) && !S(sid).locked && el.querySelector('.fluid-engine')?.contains(t) && !t.closest('.fe-block') ? sid : null; },

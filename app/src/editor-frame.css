@@ -14,11 +14,18 @@ html { scroll-behavior: auto; }
 
 .fe-grid-row { position: absolute; inset: 0; pointer-events: none; opacity: 0.65; }
 .fe-grid-row.is-fresh, .fe-center-line { animation: fe-fade-in 0.1s ease-in; }
-/* Show Grid's numbers (grid-numbers.js): each in its own track, the columns above the first row, the rows in the left margin. */
-.fe-grid-num { position: absolute; pointer-events: none; user-select: none; color: #B7B7B7; font: 400 10px/1 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; white-space: nowrap; }
+/* Show Grid's numbers (grid-numbers.js): each in its own track, the columns above the first row, the rows in the left margin.
+   A press on one pins its guide (grid-guides.js). */
+.fe-grid-num { position: absolute; cursor: pointer; user-select: none; color: #B7B7B7; font: 400 10px/1 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; white-space: nowrap; }
 .fe-grid-num.is-col { left: 0; bottom: calc(100% + 3px); }
 .fe-grid-num.is-row { right: 4px; top: 2px; }
 .fe-grid-num.is-held { font-weight: 700; }
+/* Show Grid's guides (grid-guides.js): dashed on the column's left line or the row's top line, solid while a held block's edge is on it. */
+.fe-grid-guide { position: absolute; pointer-events: none; z-index: 9999; border: 0 dashed #2072ff; }
+.fe-grid-guide.is-col { top: 0; bottom: 0; left: 0; width: 0; border-left-width: 1px; }
+.fe-grid-guide.is-row { left: 0; right: 0; top: 0; height: 0; border-top-width: 1px; }
+.fe-grid-guide.is-touched { border-style: solid; }
+.fluid-engine.is-gesture > .fe-grid-num { pointer-events: none; }
 @keyframes fe-fade-in { from { opacity: 0; } }
 
 /* Selection (U3, parity/findings/TOOLBARGEO.json): two 1px rings outside the block, #027aff inside and #6ca4f4 outside. */
