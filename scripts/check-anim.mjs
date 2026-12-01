@@ -9,6 +9,7 @@ import { countdownText, endedAt, COUNTDOWN_SCRIPT } from '../app/src/announce-co
 import { announcementHtml } from '../app/src/announcement-bar.js';
 import { staggerDelays, staggerRowHtml } from '../app/src/site-anim-stagger.js';
 import { SITE_ANIM_SCRIPT, siteAnimAttr } from '../app/src/site-anim.js';
+import { scheduleOf, shownAt, scheduleAttrs, SCHEDULE_SCRIPT } from '../app/src/block-schedule.js';
 import { parseCount, countText, countTargets, countUpRows, COUNT_UP_SCRIPT } from '../app/src/count-up.js';
 
 let fails = 0, total = 0;
@@ -77,6 +78,15 @@ is('a 0 step waits none', staggerDelays(ten, 0).every((d) => d === 0));
 is('Stagger 0.2s is on the page body', siteAnimAttr({ anim: { style: 'Fade', stagger: '0.2s' } }) === ' data-site-anim="fade" data-site-anim-stagger="0.2"' && siteAnimAttr({ anim: { style: 'Fade', stagger: 'Off' } }) === ' data-site-anim="fade"');
 is('the Stagger row shows with a style, 0.2s on', /aria-checked="true" data-ss-set="anim\.stagger" data-v="0\.2s"/.test(staggerRowHtml({ anim: { style: 'Fade', stagger: '0.2s' } })) && staggerRowHtml({ anim: { style: 'None' } }) === '');
 is('the site animation script parses as source', (() => { try { new Function(SITE_ANIM_SCRIPT); return true; } catch { return false; } })());
+
+// A block's schedule (block-schedule.js): hidden before Show from and from Show until on; an until before from is named.
+const fromMar = { schedule: { from: '2026-03-01T00:00:00Z' } }, untilMar = { schedule: { until: '2026-03-31T00:00:00Z' } };
+is('a block from 1 Mar is hidden on 28 Feb', shownAt(fromMar, Date.UTC(2026, 1, 28)) === false);
+is('a block from 1 Mar is shown on 2 Mar', shownAt(fromMar, Date.UTC(2026, 2, 2)) === true);
+is('a block until 31 Mar is hidden on 1 Apr', shownAt(untilMar, Date.UTC(2026, 3, 1)) === false);
+is(`an until before from is named (${scheduleOf({ schedule: { from: '2026-04-01', until: '2026-03-01' } })?.error})`, scheduleOf({ schedule: { from: '2026-04-01', until: '2026-03-01' } })?.error === 'Show until is before Show from');
+is('a block with no schedule has no attributes', scheduleAttrs({ id: 'x' }) === '' && scheduleAttrs(untilMar) === ` data-show-until="${Date.UTC(2026, 2, 31)}"`);
+is('the schedule script parses as source', (() => { try { new Function(SCHEDULE_SCRIPT); return true; } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);

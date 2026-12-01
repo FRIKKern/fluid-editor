@@ -38,6 +38,7 @@ import { CHART_KEYS_SCRIPT } from './src/chart-keys.js';
 import { CHART_MOTION_SCRIPT } from './src/chart-motion.js';
 import { QUOTE_APPEAR_SCRIPT } from './src/quote-appear.js';
 import { COUNT_UP_SCRIPT } from './src/count-up.js';
+import { bindSchedule } from './src/block-schedule.js';
 import { BG_VIDEO_SCRIPT } from './src/bg-video.js';
 import { BG_SLIDES_SCRIPT } from './src/section-bg-slides.js';
 import { BG_ZOOM_SCRIPT } from './src/section-bg-kenburns.js';
@@ -111,6 +112,7 @@ const draw = () => {
   (document.getElementById('header') || document.getElementById('header-slot')).outerHTML = renderHeader(model.header, headerTheme(visibleSections(model)), slug || 'home') || '<div id="header-slot"></div>';
   document.querySelector('.fe-announcement')?.remove(); document.getElementById(document.getElementById('header') ? 'header' : 'header-slot').insertAdjacentHTML('beforebegin', announcementHtml(model)); bindAnnouncement(document); bindCountdown(document, countdownText); // the bar above the header, counting down to its end
   document.getElementById('page').innerHTML = guardEmails(renderPage(visibleSections(model))); // a hidden section stays out (section-hide.js)
+  bindSchedule(document); // a scheduled block shows only between its dates, by the visitor's clock (block-schedule.js)
   document.getElementById('footer-sections')?.remove(); document.querySelector('main#page ~ .fe-pager')?.remove();
   document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(visibleSections(model), { current: slug || 'home', pages: pagerPages })); // Page Links above it (page-pager.js)
   document.querySelector('.fe-cookie-ui')?.remove(); document.body.insertAdjacentHTML('beforeend', cookieBannerHtml(model)); bindCookieBanner(document); // the Cookie Banner, and frames that wait for it

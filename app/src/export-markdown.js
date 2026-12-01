@@ -3,6 +3,7 @@
 // then columns. A data: picture cannot travel in a text file: it is named in the file and in the editor's note. The file opens
 // with front matter; Charts, Menus, Social Links and Maps are written as their content (md-export-blocks.js).
 import { visibleSections } from './section-hide.js';
+import { shownAt } from './block-schedule.js';
 import { quoteOf } from './render.js';
 import { fillTokens, tokenCtx } from './text-tokens.js';
 import { tileOf } from './standin-tiles.js';
@@ -118,7 +119,7 @@ const order = (x, y) => at(x)[0] - at(y)[0] || at(x)[1] - at(y)[1];
 // The page as one Markdown text, after its front matter. left, when given, collects what was left out (named in the editor's note).
 export function pageMarkdown(model, left = []) {
   const ctx = tokenCtx(model);
-  const parts = visibleSections(model).sections.flatMap((s) => [...(s.blocks || [])].sort(order).map((b) => blockMarkdown(b, left, ctx, model)));
+  const parts = visibleSections(model).sections.flatMap((s) => (s.blocks || []).filter((b) => shownAt(b)).sort(order).map((b) => blockMarkdown(b, left, ctx, model)));
   const text = parts.filter(Boolean).join('\n\n');
   return `${frontMatter(model)}\n${text ? `\n${text}\n` : ''}`;
 }
