@@ -7,6 +7,7 @@ import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser } fr
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { formFieldHtml, formLightboxHtml, FORM_SENDING_MS } from '../app/src/form-fields.js';
+import { standinHtml } from '../app/src/render.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/FORMADD.json', import.meta.url)));
@@ -794,6 +795,14 @@ const controls = named.match(/<(input|select|textarea)\b[^>]*>/g) || [], ids = c
 const fors = new Set([...named.matchAll(/ for="([^"]+)"/g)].map((m) => m[1])), allIds = new Set([...named.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
 const unnamed = controls.filter((t, i) => !ids[i] || !(fors.has(ids[i]) || allIds.has((t.match(/aria-labelledby="([^"]+)"/) || [])[1])));
 add('Form inputs: each has a unique id a label names', controls.length >= 9 && !unnamed.length && new Set(ids).size === ids.length, `${unnamed.length} of ${controls.length} unnamed: ${unnamed.join(' ')}`);
+// Published controls carry the browser's autocomplete purpose (plain Node): Name by part, Email, Phone alone or its number
+// beside a country, Address in drawn order, Website; a Text Area none; a published Newsletter's names and email the same.
+const acOf = (h) => [...h.matchAll(/ autocomplete="([^"]+)"/g)].map((m) => m[1]).join(',');
+const acField = (kind, more = {}) => acOf(formFieldHtml({ kind, label: 'L', parts: ['First Name', 'Last Name'], ...more }, (h) => h));
+const ac = { name: acField('name'), email: acField('email'), phone: acField('phone'), phoneCountry: acField('phone', { countryCode: true }), address: acField('address'), website: acField('website'), textarea: acField('textarea'),
+  newsletter: acOf(standinHtml({ id: 'acnl', type: 'shape', standin: 'newsletter', nlName: true })) };
+add('Form inputs: autocomplete purpose per kind, and the Newsletter\'s', ac.name === 'given-name,family-name' && ac.email === 'email' && ac.phone === 'tel' && ac.phoneCountry === 'tel-national'
+  && ac.address === 'country-name,address-line1,address-line2,postal-code,address-level2' && ac.website === 'url' && ac.textarea === '' && ac.newsletter === 'given-name,family-name,email', JSON.stringify(ac));
 // A Survey's title names its questions' group, and no label's for names an absent id.
 const survey = formFieldHtml({ kind: 'survey', label: 'S', options: ['Q1'] }, (h) => h);
 const surveyIds = new Set([...survey.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])), group = (survey.match(/class="form-item form-survey"[^>]*aria-labelledby="([^"]+)"/) || [])[1];
