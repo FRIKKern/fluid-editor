@@ -20,6 +20,8 @@ import { backToTopHtml, backToTopShown, scrollTopMs, BACK_TO_TOP_SCRIPT } from '
 import { timeLink, copyRowHtml, VIDEO_TIME_LINK_SCRIPT } from '../app/src/video-time-link.js';
 import { hashTime } from '../app/src/video-chapters.js';
 import { VIDEO_SEEK_SCRIPT } from '../app/src/video-seek.js';
+import { frameLooksBlank, nextTry, POSTER_TIMES, VIDEO_POSTER_SCRIPT } from '../app/src/video-poster.js';
+import { VIDEO_VIEW_SCRIPT } from '../app/src/video-view.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -156,6 +158,16 @@ is('no time yet is the plain link', timeLink('https://a.test/page', 'block-v1', 
 is('the page reads the link back as 65 s', hashTime(vlink.split('&').pop().slice(2)) === 65 && vlink.split('&').pop() === 't=65');
 is('the Settings row reads Copy link at 1:05, or Copy link with no time', copyRowHtml('1:05').includes('>Copy link at 1:05<') && copyRowHtml('').includes('>Copy link<') && copyRowHtml('1:05').includes('role="menuitem"'));
 is('the time link script parses and runs with the video seek script', (() => { try { new Function(VIDEO_TIME_LINK_SCRIPT); return VIDEO_SEEK_SCRIPT.includes(VIDEO_TIME_LINK_SCRIPT); } catch { return false; } })());
+
+// A published video whose first picture is blank (video-poster.js): black (alpha 0 or not), white and one flat colour
+// read as blank, half black and half white as a picture; the tries fall inside the clip, or inside its part.
+const half = new Uint8ClampedArray(64).map((_, i) => (i % 4 === 3 ? 255 : Math.floor(i / 4) % 4 < 2 ? 0 : 255));
+is('frameLooksBlank of all black (alpha 0) is true', frameLooksBlank(new Uint8ClampedArray(64).fill(0)) === true);
+is('frameLooksBlank of a 4 by 4 frame half black, half white is false', frameLooksBlank(half) === false);
+is('frameLooksBlank of all (250, 250, 250, 255) is true', frameLooksBlank(new Uint8ClampedArray(64).map((_, i) => (i % 4 === 3 ? 255 : 250))) === true);
+endIs('nextTry([1, 2, 4, 8], 0, 0, 3)', nextTry(POSTER_TIMES, 0, 0, 3), [1, 2]);
+endIs('nextTry([1, 2, 4, 8], 5, 9, 60)', nextTry([1, 2, 4, 8], 5, 9, 60), [6, 7]);
+is('the poster script parses and runs with the video view script', (() => { try { new Function(VIDEO_POSTER_SCRIPT); return VIDEO_VIEW_SCRIPT.includes(VIDEO_POSTER_SCRIPT); } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
