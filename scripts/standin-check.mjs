@@ -884,7 +884,7 @@ viewport(S, 1600, 1400);
 // that has the focus. The editor canvas's field stays readonly.
 {
   goto(S, `${BASE}/index.html`); await pause(1800);
-  const canvasRo = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'nl1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Newsletter', standin: 'newsletter', layout: { desktop: { area: [1, 2, 13, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); const i = document.getElementById('site-frame').contentDocument.querySelector('.newsletter-form input[type=email]'); return JSON.stringify(i ? i.readOnly : null); })()`);
+  const canvasRo = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'nl1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Newsletter', standin: 'newsletter', layout: { desktop: { area: [1, 2, 13, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.removeItem('fe-newsletter-signed:nl1'); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); const i = document.getElementById('site-frame').contentDocument.querySelector('.newsletter-form input[type=email]'); return JSON.stringify(i ? i.readOnly : null); })()`);
   goto(S, `${BASE}/page.html?saved`); await pause(1500);
   const nq = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('.newsletter-form'), em = f && f.querySelector('input[type=email]'), st = f && f.querySelector('.newsletter-form-submission-text'), shown = (e) => !!e && e.getClientRects().length > 0; ${body} })()`);
   nq(`document.activeElement && document.activeElement.blur(); window.focus(); return 'true';`);
@@ -902,7 +902,7 @@ viewport(S, 1600, 1400);
 {
   const nlPost = async (post) => {
     goto(S, `${BASE}/index.html`); await pause(1800);
-    evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'nl1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Newsletter', standin: 'newsletter', post: ${JSON.stringify(post)}, layout: { desktop: { area: [1, 2, 13, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+    evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'nl1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Newsletter', standin: 'newsletter', post: ${JSON.stringify(post)}, layout: { desktop: { area: [1, 2, 13, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.removeItem('fe-newsletter-signed:nl1'); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
     goto(S, `${BASE}/page.html?saved`); await pause(1500);
     return (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('#block-nl1 .newsletter-form'), em = f && f.querySelector('input[type=email]'), st = f && f.querySelector('.newsletter-form-submission-text'); ${body} })()`);
   };
@@ -919,6 +919,31 @@ viewport(S, 1600, 1400);
   add('Newsletter, published: Post-Submit message and alignment, or its redirect; the email shows a focus ring',
     tabbed && ((ring.outline !== 'none' && ring.width !== '0px') || ring.shadow !== 'none') && msg.text === 'Welcome aboard' && msg.focus && msg.align === 'right'
     && /page\.html$/.test(landed.path) && /^\?page=about(&|$)/.test(landed.q),JSON.stringify({ tabbed, ring, msg, landed }));
+}
+// A published Newsletter remembers a sign-up (ours, inferred; newsletter-post.js): after Sign Up with a@b.co shows 'Thank you!',
+// a reload shows 'Thank you!' and a 'Sign up again' link in place of the email field; the link brings the field back.
+// A Newsletter with a redirect keeps nothing: after its Sign Up, a reload shows its fields.
+{
+  const nlAt = async (post) => {
+    goto(S, `${BASE}/index.html`); await pause(1800);
+    evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'nl1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Newsletter', standin: 'newsletter', ${post ? `post: ${JSON.stringify(post)}, ` : ''}layout: { desktop: { area: [1, 2, 13, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.removeItem('fe-newsletter-signed:nl1'); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+    goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  };
+  const kq = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('#block-nl1 .newsletter-form'), em = f && f.querySelector('input[type=email]'), st = f && f.querySelector('.newsletter-form-submission-text'), a = f && f.querySelector('.newsletter-form-again a'), shown = (e) => !!e && e.getClientRects().length > 0; ${body} })()`);
+  const signUp = `em.value = 'a@b.co'; f.querySelector('.newsletter-form-button').click(); await sleep(700); return JSON.stringify({ text: shown(st) ? st.textContent.trim() : null });`;
+  await nlAt(null);
+  const sent = kq(signUp);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const back = kq(`return JSON.stringify({ text: shown(st) ? st.textContent.trim() : null, link: shown(a) ? a.textContent.trim() : null, email: shown(em) });`);
+  const again = kq(`a && a.click(); await sleep(100); return JSON.stringify({ email: shown(em), status: shown(st), link: !!f.querySelector('.newsletter-form-again') });`);
+  await nlAt({ redirect: true, href: '/about' });
+  kq(`em.value = 'a@b.co'; f.querySelector('.newsletter-form-button').click(); return 'true';`);
+  await pause(1500);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const redir = kq(`return JSON.stringify({ email: shown(em), status: shown(st), link: !!a });`);
+  add('Newsletter, published: a sign-up shows its thank-you and Sign up again on later visits; the link brings the form back; a redirect keeps nothing',
+    sent.text === 'Thank you!' && back.text === 'Thank you!' && back.link === 'Sign up again' && !back.email
+    && again.email && !again.status && !again.link && redir.email && !redir.status && !redir.link, JSON.stringify({ sent, back, again, redir }));
 }
 // A published Search Field (ours: the oracle's search opens a results page, out of scope): on page.html a word that is on the
 // page twice, typed and Enter, is marked twice, the status line reads '2 results' and the first mark is in view; Escape takes
