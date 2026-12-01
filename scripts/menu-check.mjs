@@ -2,7 +2,7 @@
 // Copy Properties and Paste Properties or not, as read, and a grey Arrange; with a second block Arrange opens, and
 // on the top block Move forward and Move to front are grey, and Arrange's row stays lit while its submenu is open
 // (CAP-U11LIT.json). Alt+ArrowUp on a focused Layers row moves its block to the front (J08 with J14), and Add Block takes
-// Enter and the arrows (J14). Writes parity/menu-check.json.
+// Enter and the arrows, and the block menu Home, End and a typed letter (J14). Writes parity/menu-check.json.
 // FLUID_SURFACE=cdp:<port> npm run menu-check.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible } from './lib/cmux.mjs';
@@ -130,6 +130,30 @@ const am = evalJs(S, `(async () => {
 })()`);
 add('J14: Enter in Add Block\'s Search adds the first match (butt: Button)', am.opened && am.shown[0] === 'Button' && JSON.stringify([...am.added.types].sort()) === '["button","text"]' && am.added.closed, JSON.stringify({ opened: am.opened, shown: am.shown, added: am.added }));
 add('J14: ArrowDown from Search, then ArrowRight, focuses the second tile', am.down === am.tiles[0] && am.right === am.tiles[1] && am.end === am.tiles.at(-1) && am.home === am.tiles[0] && am.after.length === 2, JSON.stringify({ down: am.down, right: am.right, end: am.end, home: am.home, tiles: am.tiles.slice(0, 2), after: am.after }));
+
+// J14 (ours, not read on the oracle): the block menu from the keyboard. Shift+F10 on a selected Text block opens it on Copy;
+// End focuses Hide on mobile, d Duplicate, d again Delete, and Home Copy.
+const bm = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(200);
+  fe.addBlock(s.id, 'Text'); await sleep(60);
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, tid = fe.model.sections[1].blocks[0].id;
+  const e = d.querySelector('.fe-block[data-block-id="' + tid + '"]'); e.scrollIntoView({ block: 'center' }); await sleep(100);
+  fe.select(s.id, tid); await sleep(60);
+  const blk = d.querySelector('.fe-block[data-block-id="' + tid + '"]'); if (!blk.hasAttribute('tabindex')) blk.tabIndex = -1; blk.focus();
+  blk.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true })); await sleep(100);
+  blk.dispatchEvent(new W.KeyboardEvent('keyup', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true }));
+  const at = () => document.activeElement?.closest?.('#context-menu [role="menuitem"]')?.getAttribute('aria-label') || null;
+  const key = (key) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); return sleep(80); };
+  const open = at();
+  await key('End'); const end = at();
+  await key('d'); const d1 = at();
+  await key('d'); const d2 = at();
+  await key('Home'); const home = at();
+  await key('Escape');
+  return JSON.stringify({ open, end, d1, d2, home, closed: document.getElementById('context-menu').hidden });
+})()`);
+add('J14: in the block menu End, d, d and Home focus Hide on mobile, Duplicate, Delete, Copy', bm.open === 'Copy' && bm.end === 'Hide on mobile' && bm.d1 === 'Duplicate' && bm.d2 === 'Delete' && bm.home === 'Copy' && bm.closed, JSON.stringify(bm));
 
 writeFileSync(new URL('../parity/menu-check.json', import.meta.url), `${JSON.stringify({ pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass} of ${total}`);
