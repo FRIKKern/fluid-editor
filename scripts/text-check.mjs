@@ -744,6 +744,29 @@ for (const [start, keys, back, want, tag] of [['<p style="white-space:pre-wrap;"
   ]) { results.push({ name: `Text split and join: ${what} (ours)`, ok }); if (!ok) console.log(`Text split and join ${what} DIFF ${JSON.stringify(got)}`); }
 }
 
+// Ours: with Texts picked and none written in, Cmd+Alt+5 sets every paragraph of each to Heading 2 (group-text-style.js). Texts 'a'
+// holding One and 'b' holding a Heading 3 Two, and a Shape, all picked with Cmd+A: both Texts become Heading 2, the Shape is left
+// as it was, the note says 2 blocks, and one fe.undo() gives both back.
+{ fresh();
+  const L = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [area[0], 2, area[2], 8], z: 1, justify: 'flex-start', align: 'flex-start' } });
+  evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 20, mobile: 20 }, phoneFollows: true,
+    blocks: [{ id: 'a', type: 'text', html: '<p>One</p>', layout: ${JSON.stringify(L([2, 2, 6, 12]))} }, { id: 'b', type: 'text', html: '<h3>Two</h3>', layout: ${JSON.stringify(L([7, 2, 12, 12]))} },
+      { id: 'sh', type: 'shape', fill: '#d9d4ca', radius: '0', layout: ${JSON.stringify(L([14, 2, 18, 12]))} }] }] });
+    await new Promise((r) => setTimeout(r, 300)); fe.select('s', 'a'); document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="a"]')?.focus(); return 1; })()`);
+  await pause(200);
+  const st = () => evalJs(S, `(() => { const s = fe.model.sections[0], b = (id) => s.blocks.find((o) => o.id === id);
+    return JSON.stringify({ a: b('a').html, b: b('b').html, sh: JSON.stringify(b('sh')), note: document.querySelector('.undo-toast:not([hidden]) span')?.textContent || '', depth: fe.undoDepth }); })()`);
+  const start = st();
+  browser(S, 'press', 'Meta+a'); await pause(250);
+  browser(S, 'press', 'Meta+Alt+5'); await pause(400); const set = st();
+  evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(300); const back = st();
+  for (const [what, ok, got] of [
+    ['Cmd+A then Cmd+Alt+5: a and b are Heading 2 in one step, the Shape unchanged, the note says 2 blocks', norm(set.a) === '<h2>One</h2>' && norm(set.b) === '<h2>Two</h2>' && set.sh === start.sh
+      && set.depth === start.depth + 1 && /\b2 blocks\b/.test(set.note), set],
+    ['one undo gives back One as a paragraph and Two as Heading 3', norm(back.a) === '<p>One</p>' && norm(back.b) === '<h3>Two</h3>', back],
+  ]) { results.push({ name: `Text style on picked Texts: ${what} (ours)`, ok }); if (!ok) console.log(`Text style on picked Texts ${what} DIFF ${JSON.stringify(got)}`); }
+}
+
 // E4: with a caret, undo by time, nesting, Clear Formatting, Highlight: replayed with real keys and presses.
 const noRun = [];
 // Y2's named misses (docs/PARITY.md Y2), each with the parts of its read that its reason covers and how far each may be off.

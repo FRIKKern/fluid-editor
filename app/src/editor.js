@@ -28,7 +28,7 @@ import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, isEffectDefau
 import { bindPreviewScripts } from './preview-scripts.js';
 import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderFooter, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, MAP_SCRIPT, exportHtml, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, ACCORDION_SCRIPT, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, splitSocialLinks, mapOf, MAP_ZOOMS, pageDescription } from './render.js';
 import * as fmt from './text-format.js';
-import { splitHtml, joinHtml, isSplitKey, isJoinKey } from './text-split.js';
+import { splitHtml, joinHtml, isSplitKey, isJoinKey } from './text-split.js'; import { STYLE_KEYS, styleKey, styleName, styleHtml } from './group-text-style.js';
 import { fitScaledText } from './scaled-text.js';
 import { autoList } from './text-autolist.js';
 import { typeMark, markUndo, typePlain } from './text-inlinemark.js';
@@ -2160,7 +2160,6 @@ function onKey(e) {
     // The oracle's text shortcuts: Cmd+Opt+6..3 Heading 1..4, Cmd+Opt+2..0 Paragraph 1..3,
     // Cmd+Opt+M Monospace (listed in its Text Style menu), Cmd+B and Cmd+I. e.code, because
     // Option changes e.key on macOS.
-    const STYLE_KEYS = { Digit6: 'h1', Digit5: 'h2', Digit4: 'h3', Digit3: 'h4', Digit2: 'p.sqsrte-large', Digit1: 'p', Digit0: 'p.sqsrte-small', KeyM: 'pre' };
     if (mod && e.altKey && STYLE_KEYS[e.code]) { e.preventDefault(); applyFormat('style', STYLE_KEYS[e.code]); renderTextBar(); return; }
     // Cmd+Shift+8, 7 and X do what the bar's Bullet List, Numbered List and Strike do (text-list-keys.js).
     const listAct = textListKey(e);
@@ -2193,6 +2192,7 @@ function onKey(e) {
   if (sel && !gesture && !inField && isBarKey(e) && !toolbar.hidden && !document.body.classList.contains('is-preview')) { e.preventDefault(); barKeys.open(); return; }
   // Tab and Shift+Tab on the focused selected block: the section's next or previous block in reading order, selected and focused (block-tab.js).
   { const from = !gesture && !document.body.classList.contains('is-preview') && tabFrom(e, sel), next = from && S(sel.sid) && nextInOrder(S(sel.sid).blocks, lay, from, e.shiftKey); if (next) { e.preventDefault(); select({ sid: sel.sid, bid: next }); blockEl(next)?.focus(); return; } }
+  if (sel && !gesture && !inField && styleKey(e) && !e.target.closest?.('[contenteditable="true"]') && !document.body.classList.contains('is-preview') && styleTexts(styleKey(e))) { e.preventDefault(); return; } // Cmd+Alt+digit on picked Texts (group-text-style.js)
   const blockKey = !gesture && !document.body.classList.contains('is-preview') && blockKeyAction(e, sel, (bid) => B(e.target.closest('section').dataset.sectionId, bid)?.type);
   if (blockKey) {
     e.preventDefault();
@@ -7160,6 +7160,25 @@ function joinTexts() {
   const a = lay(keep).area, d = contentRows(keep, measure(feEl(sid))) - (a[2] - a[0]);
   if (d > 0) { moveWithText(s, keep, a, d); a[2] += d; renderSectionDom(sid); }
   commit(before, `Joined ${list.length} texts into ${keep.id}`);
+  return true;
+}
+
+// Cmd+Alt+digit or Cmd+Alt+M with Texts picked and none written in: every paragraph of each picked Text takes the style, in one
+// undo step; a Text whose words now need more rows grows, the blocks under it moving as when typing. Others are left out.
+function styleTexts(style) {
+  const { sid } = sel, list = [sel.bid, ...(sel.more || [])].map((id) => B(sid, id)).filter((b) => b?.type === 'text');
+  if (!list.length) return false;
+  const before = JSON.stringify(model), s = S(sid);
+  for (const b of list) b.html = styleHtml(b.html, style);
+  renderSectionDom(sid);
+  const m = measure(feEl(sid));
+  for (const b of [...list].filter((o) => !parentStack(sid, o.id)).sort((p, q) => lay(p).area[0] - lay(q).area[0])) {
+    const a = lay(b).area, d = contentRows(b, m) - (a[2] - a[0]);
+    if (d > 0) { moveWithText(s, b, a, d); a[2] += d; renderSectionDom(sid); }
+  }
+  const label = `Set ${list.length} block${list.length === 1 ? '' : 's'} to ${styleName(style)}`;
+  commit(before, label);
+  if (JSON.stringify(model) !== before) removedNote.show(label);
   return true;
 }
 
