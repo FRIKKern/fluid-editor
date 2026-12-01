@@ -1534,6 +1534,41 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   add('Drop cap: a block starting with an h2 draws none', head && head.h && head.hcap === head.h && head.cap === head.p, JSON.stringify(head));
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// Read more (text-readmore.js; ours, not read on the oracle): a Text of 20 lines, Read more on and Lines 8 then 6 on the
+// Design tab, each one undo step -> the canvas shows all 20 lines and no button; in Preview the text box is 6 lines tall and
+// 'Read more' shows; a press -> all 20 lines and 'Show less'; a 4-line block -> no button; the export holds the wrapper.
+{
+  const sleepJs = 'const sleep = (ms) => new Promise((res) => setTimeout(res, ms));';
+  const lines = (n) => `<p>${Array.from({ length: n }, (_, i) => `Line ${i + 1}`).join('<br>')}</p>`;
+  const setHtml = (id, n) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); await sleep(200); const m = JSON.parse(JSON.stringify(fe.model)), b = m.sections[1].blocks.find((o) => o.id === '${id}'); b.html = '${lines(n)}'; fe.load(m); await sleep(500); return 'true'; })()`);
+  const rm = evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); fe.setBp('desktop'); await sleep(400); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 40, mobile: 40 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); return JSON.stringify({ sid: s.id, id: fe.model.sections[1].blocks.at(-1).id }); })()`);
+  setHtml(rm.id, 20);
+  const panel = (js) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.select('${rm.sid}', '${rm.id}'); await sleep(150); const panel = document.getElementById('block-panel'); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(150); const was = fe.undoDepth; ${js} await sleep(350); return JSON.stringify(fe.undoDepth - was); })()`);
+  const on = panel(`const e = panel.querySelector('input[data-design="readMore"]'); if (!e) return JSON.stringify(false); e.click();`);
+  const type = (v) => panel(`const e = panel.querySelector('input[type="text"][data-design="moreLines"]'); if (!e) return JSON.stringify(false); e.value = '${v}'; e.dispatchEvent(new Event('change', { bubbles: true }));`);
+  const eight = type(8), six = type(6);
+  const design = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((o) => o.id === '${rm.id}').design || null))()`);
+  add('Read more: on, Lines 8 then 6, each one undo step', on === 1 && eight === 1 && six === 1 && design?.readMore === true && design.moreLines == null, JSON.stringify([on, eight, six, design]));
+  // The box's height in lines of the text, and the button as shown.
+  const look = () => evalJs(S, `(() => { const W = document.getElementById('site-frame').contentWindow, d = W.document, w = d.querySelector('.fe-block-${rm.id} .fe-more'), box = w?.querySelector('.fe-more-box'), p = box?.querySelector('p'), btn = w?.querySelector('.fe-more-btn'); if (!p) return JSON.stringify(null); const t = [...p.childNodes].filter((n) => n.nodeType === 3), r = d.createRange(), top = (n) => { r.selectNodeContents(n); return r.getBoundingClientRect().top; }; const pitch = t.length > 1 ? top(t[1]) - top(t[0]) : 0; return JSON.stringify({ lines: pitch ? Math.round((box.getBoundingClientRect().height / pitch) * 10) / 10 : null, button: btn && W.getComputedStyle(btn).display !== 'none' ? btn.textContent : null, cut: w.classList.contains('is-cut') }); })()`);
+  const preview = (on) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.select(null); await sleep(150); if (document.body.classList.contains('is-preview') !== ${on}) document.getElementById('preview').click(); await sleep(450); return 'true'; })()`);
+  const canvas = look();
+  add('Read more: the canvas shows all 20 lines and no button', canvas && canvas.lines >= 19.5 && canvas.button === null && canvas.cut === true, JSON.stringify(canvas));
+  preview(true);
+  const shut = look();
+  add('Read more: in Preview the text is 6 lines tall with a Read more button', shut && shut.lines >= 5.5 && shut.lines <= 6.6 && shut.button === 'Read more', JSON.stringify(shut));
+  evalJs(S, `(async () => { document.getElementById('site-frame').contentDocument.querySelector('.fe-block-${rm.id} .fe-more-btn')?.click(); await new Promise((r) => setTimeout(r, 500)); return 'true'; })()`);
+  const opened = look();
+  add('Read more: a press shows all 20 lines and Show less', opened && opened.lines >= 19.5 && opened.button === 'Show less', JSON.stringify(opened));
+  const pub = evalJs(S, `(async () => { const { exportHtml } = await import('./src/render.js'); const html = exportHtml(fe.model, ''); return JSON.stringify(html.includes('<div class="fe-more" data-lines="6"><div class="fe-more-box" id="fe-more-${rm.id}">') && html.includes('>Read more</button>') && html.includes('__readMore')); })()`);
+  add('Read more: the published page HTML holds the cut, the button and its script', pub === true, JSON.stringify(pub));
+  preview(false);
+  setHtml(rm.id, 4);
+  preview(true);
+  const short = look();
+  add('Read more: a 4-line block shows no button', short && short.button === null && short.cut === false && short.lines >= 3.5, JSON.stringify(short));
+  preview(false);
+}
 // Blend preview (blend-preview.js; ours, not read on the oracle): a Shape over a picture on a new section, a real press on Edit,
 // then on the Blend Mode toggle. The pointer on Multiply for 300 ms: the block's computed mix-blend-mode is multiply while the
 // model's blend is still none and the undo stack as it was; the pointer off the list: normal again; a press on Multiply: stored.
