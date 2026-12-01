@@ -530,6 +530,23 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
     (moved.locked || moved.area !== '2/4/5/10') && `unlocked, ArrowRight gave ${JSON.stringify(moved)}`,
     (!back.locked || back.area !== '2/3/5/9') && `two undos gave ${JSON.stringify(back)}`].filter(Boolean) });
 }
+// A lock holds Stack too (ours, block-lock.js): Shift+S, the block menu's Stack and the group toolbar's Stack leave a group holding
+// a locked block where it was and show the lock note; unlocked, Shift+S makes the stack.
+{ const bl = (id, type, d, m, extra = {}) => ({ id, type, label: id, layout: { desktop: { area: d, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: m, z: 1, justify: 'flex-start', align: 'flex-start' } }, ...extra });
+  const blocks = [bl('t', 'text', [2, 3, 5, 9], [1, 2, 3, 10], { html: '<p>Lock me</p>', locked: true }), bl('k', 'shape', [6, 3, 8, 9], [3, 2, 5, 10], { fill: '#ccc' })];
+  evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 6 }, blocks: ${JSON.stringify(blocks)} }] }); await new Promise((r) => setTimeout(r, 150)); return 1; })()`); await pause(100);
+  // t selected, then a Shift-press on k: the group; the lock note hidden again before each try.
+  const group = () => evalJs(S, `(async () => { fe.select('s', 't'); const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, r = d.querySelector('.fe-block[data-block-id="k"]').getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, shiftKey: true, clientX: r.left + 20, clientY: r.top + 10 }; d.elementFromPoint(r.left + 20, r.top + 10).dispatchEvent(new W.PointerEvent('pointerdown', o)); d.dispatchEvent(new W.PointerEvent('pointerup', o)); const n = document.querySelector('.lock-note'); if (n) n.hidden = true; await new Promise((r) => setTimeout(r, 120)); return 1; })()`);
+  const read = () => evalJs(S, `(() => { const s = fe.model.sections[0], t = s.blocks.find((b) => b.id === 't'), n = document.querySelector('.lock-note'); return JSON.stringify({ stacks: s.blocks.filter((b) => b.type === 'stack').length, area: t ? t.layout.desktop.area.join('/') : null, note: !!n && !n.hidden }); })()`);
+  const held = (name, r) => groupCases.push({ name: `a lock holds ${name}`, diffs: [r.stacks !== 0 && `${r.stacks} stack made`, r.area !== '2/3/5/9' && `t on ${r.area}`, !r.note && 'no lock note'].filter(Boolean) });
+  const press = async (key) => { cdp(S, { op: 'press', key }); await pause(150); };
+  await group(); await press('Shift+S'); held('Shift+S', read());
+  await group(); evalJs(S, `(async () => { const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, e = d.querySelector('.fe-block[data-block-id="t"]'), q = e.getBoundingClientRect(); e.querySelector('*').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: q.left + 5, clientY: q.top + 5, button: 2 })); await new Promise((r) => setTimeout(r, 60)); document.querySelector('#context-menu [data-cm="stack"]').click(); await new Promise((r) => setTimeout(r, 120)); return 1; })()`); held("the block menu's Stack", read());
+  await group(); evalJs(S, `(async () => { document.querySelector('#block-toolbar [data-tb="stack"]').click(); await new Promise((r) => setTimeout(r, 120)); return 1; })()`); held("the group toolbar's Stack", read());
+  evalJs(S, `fe.select('s', 't')`); await pause(60); await press('Meta+Shift+l'); await group(); await press('Shift+S'); const free = read();
+  groupCases.push({ name: 'unlocked, Shift+S stacks', diffs: [free.stacks !== 1 && `${free.stacks} stacks`, free.area !== null && 't still on its own'].filter(Boolean) });
+  evalJs(S, `fe.select(null)`);
+}
 // Y4: Copy and Paste keep the oracle's places (CAP-COPYPASTE.json, CAP-SYNTHCLIP.json): one row down and one column right, on top.
 { const bl = (id, type, d, m) => ({ id, type, label: id, layout: { desktop: { area: d, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: m, z: 1, justify: 'flex-start', align: 'flex-start' } } });
   const sec = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 6 }, blocks });

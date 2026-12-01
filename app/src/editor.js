@@ -21,7 +21,7 @@ import { runPropsKey, sayProps } from './props-keys.js';
 import { removeSelection } from './block-cut.js'; import { blockTrash } from './block-trash.js';
 import { undoToast } from './undo-toast.js';
 import { isPlaceKey, PLACE_STEP } from './paste-place.js';
-import { isLockKey, anyLocked, toggleLocked, lockHeldKey, dragIds, sayLocked, LOCK_ICON, LOCK_NOTE } from './block-lock.js';
+import { isLockKey, anyLocked, toggleLocked, lockHeldKey, blocksStack, dragIds, sayLocked, LOCK_ICON, LOCK_NOTE } from './block-lock.js';
 import { openImageEditor } from './image-editor.js';
 import { copyEffect, effectClipMenuHtml, liveEffectTiles, pastedEffect } from './effect-panel.js';
 import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, isEffectDefault, paintEffectTiles, shuffleEffect } from './image-effects.js';
@@ -856,7 +856,7 @@ toolbar.addEventListener('click', (e) => {
     groupAlignOpen = false;
     const before = JSON.stringify(model);
     const ids = [bid, ...sel.more];
-    if (/^(gremove|align:|distribute:|match:|swap$)/.test(act) && anyLocked(ids.map((id) => B(sid, id)))) { note(sayLocked()); return; }
+    if ((/^(gremove|align:|distribute:|match:|swap$)/.test(act) || blocksStack(act)) && anyLocked(ids.map((id) => B(sid, id)))) { note(sayLocked()); return; }
     if (act === 'gremove') { removeSel(); return; } // the Delete key's path: removeOne, the note with its Undo, 'Removed 2 blocks'
     if (act === 'stack') stackBlocks();
     if (act === 'z+' || act === 'z-') groupZSwap(sid, ids, act === 'z+');
@@ -892,6 +892,7 @@ toolbar.addEventListener('click', (e) => {
   // after a pick, one undo step each, in the layout on screen.
   if (act === 'align' || act === 'stackopts' || act === 'halign') { pinPop.hidden = true; setTbTip(null); vAlignOpen = vAlignOpen === bid && barMenu === act ? null : bid; barMenu = act; placeToolbar(); return; }
   if (act.startsWith('sopt:')) {
+    if (blocksStack(act) && anyLocked([b, ...(b.children || [])])) { note(sayLocked()); return; }
     const v = act.slice(5), before = JSON.stringify(model);
     if (v === 'unstack') { vAlignOpen = null; unstack(sid, b); } else b.direction = v;
     renderSectionDom(sid);
@@ -2226,6 +2227,7 @@ function onKey(e) {
   // Shift+S stacks the selection (the oracle's right-click menu shows the shortcut).
   if (sel && !gesture && e.shiftKey && !mod && !e.altKey && e.code === 'KeyS' && !parentStack(sel.sid, sel.bid)) {
     e.preventDefault();
+    if (blocksStack(e) && anyLocked(selBlocks())) { note(sayLocked()); return; } // a lock holds Stack (block-lock.js)
     const before = JSON.stringify(model);
     const sid = sel.sid;
     stackBlocks();
@@ -7724,6 +7726,7 @@ function onSectionClick(e) {
 panel.addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-act]');
   if (!btn || !sel) return;
+  if (blocksStack(btn.dataset.act) && anyLocked(selBlocks())) { note(sayLocked()); return; }
   const before = JSON.stringify(model);
   const b = B(sel.sid, sel.bid);
   const L = lay(b);
@@ -9960,6 +9963,7 @@ contextMenu.addEventListener('click', (e) => {
   if (act === 'save-blocks') { saveBlocksAsSection(sel.sid, menuIds(), at); return; }
   if (it.hasAttribute('data-unbuilt')) { note(`${it.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
   if (act === 'copy') { copyBlocks(); return; }
+  if (blocksStack(act) && anyLocked(selBlocks())) { note(sayLocked()); return; }
   const before = JSON.stringify(model);
   const sid = sel.sid;
   if (act === 'paste-place') { if (!readClip()) return; pasteBlocks(sid, null, true); renderSectionDom(sid); commit(before, PLACE_STEP); return; }
