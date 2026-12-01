@@ -2,6 +2,7 @@
 // from that cell rightward and downward, growing rows and series as needed (pasteCells), as one undo step. Text with no
 // tab and no line break pastes into the cell as typing does.
 import { pasteCells } from './dialogs.js';
+import { bindChartGridRange } from './chart-range.js';
 
 // read() gives the open Chart's data or null; write(data) stores it as one step and redraws the dialog.
 export function bindChartGridPaste(dialogEl, read, write) {
@@ -53,8 +54,9 @@ export function bindChartGridRemove(dialogEl, read, write) {
 // its text selected; ArrowLeft and ArrowRight go to the cell before or after, as Tab does, only from a caret at the start
 // or end of the text. Enter keeps the typed value and goes down, Shift+Enter up; Enter on the last row adds a row of 0s,
 // as the row + does (one undo step), and lands in its first value cell. Cmd+Home and Cmd+End go to the row's first and
-// last cell. Disabled cells and the + are skipped. A change redraws the grid, so the cell is found again by its place.
+// last cell. Shift+Arrow is the block of cells' (chart-range.js). Disabled cells and the + are skipped. A change redraws the grid, so the cell is found again by its place.
 export function bindChartGridKeys(dialogEl, read, write) {
+  bindChartGridRange(dialogEl, read, write); // Shift+Arrow grows a block of cells that Cmd+C copies, Cmd+X cuts and Delete empties
   const cells = () => [...dialogEl.querySelectorAll('[data-dl-cell]:not(:disabled)')];
   const go = (at, scroll) => {
     const to = dialogEl.querySelector(`[data-dl-cell="${at}"]:not(:disabled)`);

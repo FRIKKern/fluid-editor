@@ -196,5 +196,14 @@ if (isMainThread) {
   // Proof that the round trip comparison can fail: a bare comma split loses the cell.
   is('a bare comma split would fail the round trip', JSON.stringify(chartCsv(d).split('\n').map((l) => l.split(','))) !== JSON.stringify(d));
 
+  // A block of cells in the data grid (chart-range.js): copied as tab-separated lines, emptied in place, corners in any order.
+  const { rangeOf, rangeTsv, clearRange } = await import('../app/src/chart-range.js');
+  const grid = [['', 'A', 'B'], ['x', '1', '2'], ['y', '3', '4']], gridWas = JSON.stringify(grid);
+  is(`range: rangeTsv of [1,1] to [2,2] is '1\\t2\\n3\\t4' (${JSON.stringify(rangeTsv(grid, rangeOf([1, 1], [2, 2])))})`, rangeTsv(grid, rangeOf([1, 1], [2, 2])) === '1\t2\n3\t4');
+  const cleared = clearRange(grid, rangeOf([1, 2], [2, 2]));
+  is(`range: clearRange of [1,2] to [2,2] empties column B and keeps the header (${JSON.stringify(cleared)})`, JSON.stringify(cleared) === JSON.stringify([['', 'A', 'B'], ['x', '1', ''], ['y', '3', '']]) && JSON.stringify(grid) === gridWas);
+  is('range: rangeOf([2, 2], [1, 1]) equals rangeOf([1, 1], [2, 2])', JSON.stringify(rangeOf([2, 2], [1, 1])) === JSON.stringify(rangeOf([1, 1], [2, 2])));
+  is(`range: clearRange of the corner [0,0] leaves the data as it was (${JSON.stringify(clearRange(grid, rangeOf([0, 0], [0, 0])))})`, JSON.stringify(clearRange(grid, rangeOf([0, 0], [0, 0]))) === gridWas);
+
   parentPort.postMessage({ fails, total, lines });
 }
