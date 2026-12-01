@@ -20,6 +20,8 @@ import { backToTopHtml, backToTopShown, scrollTopMs, BACK_TO_TOP_SCRIPT } from '
 import { timeLink, copyRowHtml, VIDEO_TIME_LINK_SCRIPT } from '../app/src/video-time-link.js';
 import { hashTime } from '../app/src/video-chapters.js';
 import { VIDEO_SEEK_SCRIPT } from '../app/src/video-seek.js';
+import { shouldDock, dockHtml, AUDIO_DOCK_SCRIPT } from '../app/src/audio-dock.js';
+import { AUDIO_NEXT_SCRIPT } from '../app/src/audio-next.js';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`anim DIFF ${what}`); } };
@@ -156,6 +158,14 @@ is('no time yet is the plain link', timeLink('https://a.test/page', 'block-v1', 
 is('the page reads the link back as 65 s', hashTime(vlink.split('&').pop().slice(2)) === 65 && vlink.split('&').pop() === 't=65');
 is('the Settings row reads Copy link at 1:05, or Copy link with no time', copyRowHtml('1:05').includes('>Copy link at 1:05<') && copyRowHtml('').includes('>Copy link<') && copyRowHtml('1:05').includes('role="menuitem"'));
 is('the time link script parses and runs with the video seek script', (() => { try { new Function(VIDEO_TIME_LINK_SCRIPT); return VIDEO_SEEK_SCRIPT.includes(VIDEO_TIME_LINK_SCRIPT); } catch { return false; } })());
+
+// A playing Audio scrolled out of view docks at the window's bottom (audio-dock.js): wholly above the window and playing
+// docks; in view or paused does not; the bar says Back to audio and has a Pause button; the script parses and runs.
+is('a playing Audio above the window docks', shouldDock({ top: -300, bottom: -10 }, { h: 800 }, true) === true);
+is('a playing Audio in view does not dock', shouldDock({ top: 100, bottom: 160 }, { h: 800 }, true) === false);
+is('a paused Audio above the window does not dock', shouldDock({ top: -300, bottom: -10 }, { h: 800 }, false) === false);
+is('the bar holds Back to audio and a button named Pause', dockHtml({ title: 'Ep 1', artist: '' }).includes('Back to audio') && /<button[^>]*aria-label="Pause"/.test(dockHtml({ title: 'Ep 1', artist: '' })));
+is('the audio dock script parses and runs with the Autoplay next script', (() => { try { new Function(AUDIO_DOCK_SCRIPT); return AUDIO_NEXT_SCRIPT.includes(AUDIO_DOCK_SCRIPT); } catch { return false; } })());
 
 console.log(`check-anim: ${total - fails} of ${total} pass`);
 if (fails || !total) process.exit(1);
