@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
-import { formFieldHtml, formLightboxHtml } from '../app/src/form-fields.js';
+import { formFieldHtml, formLightboxHtml, FORM_SENDING_MS } from '../app/src/form-fields.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/FORMADD.json', import.meta.url)));
@@ -356,7 +356,7 @@ add('Attach link: the link menu with its lists, a page sets it', pos.menu && pos
 const back = inPage(`document.querySelector('.lk-input') && document.body.click(); await sleep(60); await ff('post-mode:message'); P.scrollTop = 200; await sleep(60); const r = P.querySelector('[data-ff="back"]').getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const stay = [P.scrollTop > 0, !!hit.closest('[data-ff="back"]')]; P.scrollTop = 0; await ff('back'); const W = form().parentNode; const out = { stay, home: !!P.querySelector('.sp-tab'), view: W.classList.contains('is-post-view'), form: doc.defaultView.getComputedStyle(form()).visibility, kept: b().post.message }; return JSON.stringify(out);`);
 add('Post-Submit scrolled: Back stays on top', back.stay[0] && back.stay[1], JSON.stringify(back.stay));
 add('Back: the form returns, the words are kept', back.home && !back.view && back.form === 'visible' && back.kept === '<p>Thanks a lot</p>', JSON.stringify(back));
-const sent = inPage(`const W = form().parentNode, held = () => [...form().querySelectorAll('input, select, textarea')].filter((c) => !c.checkValidity()); const empty = held().length; form().requestSubmit(); await sleep(60); const kept = W.classList.contains('is-submitted'); for (const c of held()) { if (c.type === 'radio' || c.type === 'checkbox') c.checked = true; else if (c.tagName === 'SELECT') c.selectedIndex = [...c.options].findIndex((o) => o.value); else c.value = { email: 'a@b.co', date: '2026-01-01', time: '12:00' }[c.type] || 'a'; } const left = held().length; form().requestSubmit(); await sleep(60); const out = [W.classList.contains('is-submitted'), doc.defaultView.getComputedStyle(W.querySelector('.form-post')).display, doc.defaultView.getComputedStyle(form()).visibility, doc.defaultView.getComputedStyle(form().querySelector('.form-submit')).visibility]; W.classList.remove('is-submitted'); form().reset(); return JSON.stringify({ out, empty, kept, left });`);
+const sent = inPage(`const W = form().parentNode, held = () => [...form().querySelectorAll('input, select, textarea')].filter((c) => !c.checkValidity()); const empty = held().length; form().requestSubmit(); await sleep(60); const kept = W.classList.contains('is-submitted'); for (const c of held()) { if (c.type === 'radio' || c.type === 'checkbox') c.checked = true; else if (c.tagName === 'SELECT') c.selectedIndex = [...c.options].findIndex((o) => o.value); else c.value = { email: 'a@b.co', date: '2026-01-01', time: '12:00' }[c.type] || 'a'; } const left = held().length; form().requestSubmit(); await sleep(${FORM_SENDING_MS + 100}); const out = [W.classList.contains('is-submitted'), doc.defaultView.getComputedStyle(W.querySelector('.form-post')).display, doc.defaultView.getComputedStyle(form()).visibility, doc.defaultView.getComputedStyle(form().querySelector('.form-submit')).visibility]; W.classList.remove('is-submitted'); form().reset(); return JSON.stringify({ out, empty, kept, left });`);
 add('A submit with a required field empty is held, no message', sent.empty > 0 && sent.kept === false, JSON.stringify(sent));
 add('A submit in the Preview frame draws the message, the form goes', sent.left === 0 && sent.out.join() === 'true,flex,hidden,hidden', JSON.stringify(sent));
 // Follow-up questions: an option's menu, each tile's editor, the routes back, what draws in Preview.
@@ -774,6 +774,18 @@ add('Push to desktop: Lightbox on desktop, places kept, the button off', ov.push
   add('File Upload, published: picked files list by name; Remove takes one out',
     !!fl && fl.multiple && fl.live === 'polite' && fl.shown && fl.two.length === 2 && fl.two[0] === 'one.pdf (1.2 MB)' && fl.two[1].startsWith('two.png')
     && fl.one.length === 1 && fl.one[0].startsWith('two.png') && fl.files === 1 && fl.left === 'two.png', JSON.stringify(fl));
+}
+// A published form's submit button shows the Submit Button Validation pick while it sends (ours, inferred): with
+// Spinner picked in Forms > Effects, within 100 ms the button is is-sending with a spinning ring drawn on it, and
+// after it the Thank you message shows; with Label picked the button reads Submitting for that moment.
+for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'sb1', type: 'form', button: 'Send', formName: 'Send Form', fields: [{ kind: 'email', label: 'Email' }], layout: { desktop: { area: [1, 2, 13, 20], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 20], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; m.siteStyles = { ...m.siteStyles, forms: { ...m.siteStyles?.forms, submit: ${JSON.stringify(pick)} } }; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const sb = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('#block-sb1 .fe-form'); if (!f) return JSON.stringify(null); const b = f.querySelector('.form-submit'), w = f.parentNode, a = getComputedStyle(b, '::after'); f.querySelector('input[type=email]').value = 'a@b.co'; f.requestSubmit(); await sleep(80); const during = { cls: b.classList.contains('is-sending'), word: b.textContent, after: a.content, border: a.borderTopWidth, right: a.borderRightColor, anim: a.animationName, done: w.classList.contains('is-submitted') }; await sleep(${FORM_SENDING_MS + 100}); return JSON.stringify({ during, sent: w.classList.contains('is-submitted'), sending: b.classList.contains('is-sending'), word: b.textContent, shown: getComputedStyle(w.querySelector('.form-post')).display }); })()`);
+  const d = sb?.during || {};
+  const mark = want === 'label' ? d.word === 'Submitting' : d.after === '""' && d.border === '2px' && d.right === 'rgba(0, 0, 0, 0)' && d.anim === 'fe-send-spin';
+  add(`Published submit, ${pick}: the mark while it sends, then the message`, !!sb && d.cls && !d.done && mark && sb.sent && !sb.sending && sb.word === 'Send' && sb.shown === 'flex', JSON.stringify(sb));
 }
 // Published form controls are named by their labels (plain Node): every input, select and textarea of a Name, Email,
 // Text Area, Phone and Address field has a unique id that a label's for, or its own aria-labelledby, names.

@@ -191,9 +191,16 @@ const redirectOf = (p) => (p.redirect && p.href && safeUrl(p.href) ? p.href : ''
 // The target rides on the form as data-redirect, so page.html can point /<page> at page.html?page=<page>.
 export const formRedirectAttr = (b) => { const href = redirectOf(postOf(b)); return href ? ` data-redirect="${e(href)}"` : ''; };
 // The message takes the focus from the now hidden button, so a screen reader reads it.
+// First the button shows Site Styles > Forms > Effects > Submit Button Validation for a moment: the pick is
+// --form-submit-button-style (form-rows.js), Ellipsis when none, drawn by site.css; Label swaps the words.
+// A second press while it sends does nothing.
+export const FORM_SENDING_MS = 600;
 export function formSubmitJs(b) {
   const p = postOf(b);
-  return `var w=this.parentNode;${redirectOf(p) ? `if(top===self){${p.newTab ? `window.open(this.dataset.redirect,'_blank')` : `location.href=this.dataset.redirect`};return false}` : ''}w.classList.add('is-submitted');var t=w.querySelector('.form-submission-text');if(t)t.focus();return false`;
+  const go = `${redirectOf(p) ? `if(top===self){${p.newTab ? `window.open(f.dataset.redirect,'_blank')` : `location.href=f.dataset.redirect`};return}` : ''}w.classList.add('is-submitted');var t=w.querySelector('.form-submission-text');if(t)t.focus()`;
+  return `var f=this,w=f.parentNode,s=f.querySelector('.form-submit');if(s.classList.contains('is-sending'))return false;`
+    + `var k=getComputedStyle(document.body).getPropertyValue('--form-submit-button-style').trim()||'ellipsis',x=s.textContent;s.dataset.sending=k;s.classList.add('is-sending');if(k==='label')s.textContent='Submitting';`
+    + `setTimeout(function(){s.classList.remove('is-sending');delete s.dataset.sending;s.textContent=x;${go}},${FORM_SENDING_MS});return false`;
 }
 
 // A form's Lightbox (FORMFIELDS.json, lightbox). The button and its rows are read. What the button

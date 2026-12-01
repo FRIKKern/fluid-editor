@@ -556,6 +556,19 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .form-wrapper.is-post-view > .fe-form, .form-wrapper.is-submitted > .fe-form { visibility: hidden; }
 /* The oracle's view leaves the button's word showing, and only that. */
 .form-wrapper.is-post-view > .fe-form .form-submit { visibility: visible; background: transparent; box-shadow: none; pointer-events: none; }
+/* While a form sends (form-fields.js formSubmitJs), its button shows the Submit Button Validation pick, drawn as
+   Forms > Effects draws its tiles, at twice their size and in the button's own ink. Label swaps the words instead. */
+.form-submit.is-sending { position: relative; pointer-events: none; }
+.form-submit.is-sending:not([data-sending=label]) { -webkit-text-fill-color: transparent; }
+.form-submit.is-sending:not([data-sending=label])::after { content: ''; position: absolute; left: 50%; top: 50%; box-sizing: border-box; }
+.form-submit[data-sending=spinner]::after { width: 16px; height: 16px; margin: -8px 0 0 -8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: fe-send-spin .8s linear infinite; }
+.form-submit[data-sending=ellipsis]::after { width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: currentColor; box-shadow: -12px 0 currentColor, 12px 0 currentColor; animation: fe-send-pulse 1s ease-in-out infinite alternate; }
+.form-submit[data-sending=bar]::after { width: 68px; height: 2px; margin: -1px 0 0 -34px; background: currentColor; transform-origin: left; animation: fe-send-bar .6s ease-out both; }
+.form-submit[data-sending=circle]::after { width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: currentColor; animation: fe-send-pulse .5s ease-in-out infinite alternate; }
+@keyframes fe-send-spin { to { transform: rotate(1turn); } }
+@keyframes fe-send-pulse { from { opacity: .35; } }
+@keyframes fe-send-bar { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .form-submit.is-sending::after { animation: none; } }
 /* A form as a Lightbox button (parity/findings/FORMFIELDS.json, lightbox). Stretch leaves it its own width. */
 .lightbox-handle-wrapper--align-left { text-align: left; }
 .lightbox-handle-wrapper--align-center { text-align: center; }
