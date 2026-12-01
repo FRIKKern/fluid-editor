@@ -10865,7 +10865,7 @@ contextMenu.addEventListener('click', (e) => {
   if (act === 'position') { openPosition(sel.sid, menuIds()); return; }
   if (act === 'schedule') { // block-schedule.js: the picked blocks take the box's schedule, one undo step
     const sid = sel.sid, ids = menuIds();
-    openScheduleBox(document, { x: at.left, y: at.top, b: B(sid, sel.bid), keep: (next) => {
+    openScheduleBox(document, { x: at.left, y: at.top, b: B(sid, sel.bid), also: [doc], keep: (next) => {
       if (!S(sid)) return;
       const before = JSON.stringify(model);
       if (!setSchedule(ids.map((id) => B(sid, id)).filter(Boolean), next)) return;

@@ -67,7 +67,8 @@ const pad = (x) => String(x).padStart(2, '0');
 const local = (t) => { if (t === null) return ''; const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 // The Schedule box at (x, y): Show from and Show until as local dates and times. Save gives keep({ from, until }) (ISO,
 // '' when empty; both empty clears) unless until is before from, which is named and Save waits; Clear schedule gives keep(null).
-export function openScheduleBox(doc, { x, y, b, keep }) {
+// A press away closes it, in doc or in the also documents (the canvas frame's own).
+export function openScheduleBox(doc, { x, y, b, keep, also = [] }) {
   doc.querySelector('.fe-schedule-box')?.remove();
   const s = scheduleOf(b) || { from: null, until: null }, box = doc.createElement('div');
   box.className = 'fe-schedule-box'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Schedule');
@@ -76,7 +77,8 @@ export function openScheduleBox(doc, { x, y, b, keep }) {
     + `<label class="ps-label">Show until<input type="datetime-local" class="ps-title" data-sk="until" value="${local(s.until)}" aria-describedby="fe-schedule-note"></label>`
     + '<p id="fe-schedule-note" role="alert" style="margin:0;color:#c00" hidden></p>'
     + `<div style="display:flex;justify-content:flex-end;gap:6px">${scheduleOf(b) ? '<button type="button" data-sk-clear>Clear schedule</button>' : ''}<button type="button" data-sk-save>Save</button></div>`;
-  const close = () => { box.remove(); doc.removeEventListener('pointerdown', away, true); };
+  const docs = [doc, ...also.filter((d) => d && d !== doc)];
+  const close = () => { box.remove(); for (const d of docs) d.removeEventListener('pointerdown', away, true); };
   const away = (e) => { if (!box.contains(e.target)) close(); };
   const iso = (k) => { const v = box.querySelector(`[data-sk="${k}"]`).value, t = Date.parse(v); return v && Number.isFinite(t) ? new Date(t).toISOString() : ''; };
   box.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') close(); });
@@ -87,7 +89,7 @@ export function openScheduleBox(doc, { x, y, b, keep }) {
     if (err) { note.textContent = err; note.hidden = false; box.querySelector('[data-sk="until"]').focus(); return; }
     close(); keep(next.from || next.until ? next : null);
   });
-  doc.addEventListener('pointerdown', away, true);
+  for (const d of docs) d.addEventListener('pointerdown', away, true);
   doc.body.append(box);
   box.querySelector('[data-sk="from"]').focus();
   return box;

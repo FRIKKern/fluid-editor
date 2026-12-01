@@ -546,6 +546,30 @@ add('J14: the block menu\'s Position and Size reads Row 2, Column 3, Width 6, He
 add('J14: Column 10 and Height 4, Enter: the Shape on 2/10/6/16 in one undo step', ps.row && ps.placed?.area === '2/10/6/16' && ps.placed.closed && ps.placed.steps === 1, JSON.stringify(ps.placed));
 add('J14: Width 30 marks the Width field and the Shape stays; one undo gives 2/3/5/9', ps.row && ps.wide?.area === '2/10/6/16' && ps.wide.marked && ps.wide.why !== '' && ps.wide.open && ps.wide.steps === 1 && ps.wide.closed && ps.undone === '2/3/5/9', JSON.stringify({ wide: ps.wide, undone: ps.undone }));
 
+// The block menu's Schedule box (ours, block-schedule.js): two Shapes, s on 2/3/5/9 and r on 2/12/5/18. Schedule… on s opens
+// the box; a press in the canvas frame on r closes it, as a press elsewhere in the editor does.
+const sb = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 10, mobile: 10 }; fe.load(next); await sleep(200);
+  fe.addBlock(s.id, 'Shape'); await sleep(60); fe.addBlock(s.id, 'Shape'); await sleep(60);
+  const two = JSON.parse(JSON.stringify(fe.model)), bs = two.sections[1].blocks; if (bs.length !== 2) return JSON.stringify({ blocks: bs.length });
+  bs[0].id = 's'; bs[0].layout.desktop.area = [2, 3, 5, 9]; bs[1].id = 'r'; bs[1].layout.desktop.area = [2, 12, 5, 18]; two.sections[1].rows.desktop = 10; fe.load(two); await sleep(200);
+  for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+  const e = d.querySelector('.fe-block[data-block-id="s"]'); e.scrollIntoView({ block: 'center' }); await sleep(100); const q = e.getBoundingClientRect();
+  e.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: q.left + 5, clientY: q.top + 5, button: 2 })); await sleep(80);
+  const row = document.querySelector('#context-menu [data-cm="schedule"]'); if (!row) return JSON.stringify({ row: false });
+  row.click(); await sleep(100);
+  const opened = !!document.querySelector('.fe-schedule-box');
+  const o = d.querySelector('.fe-block[data-block-id="r"]'), p = o.getBoundingClientRect();
+  o.dispatchEvent(new W.PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, clientX: p.left + 5, clientY: p.top + 5, button: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true }));
+  o.dispatchEvent(new W.PointerEvent('pointerup', { bubbles: true, cancelable: true, composed: true, clientX: p.left + 5, clientY: p.top + 5, button: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true })); await sleep(100);
+  const closed = document.querySelector('.fe-schedule-box') === null;
+  document.querySelector('.fe-schedule-box')?.remove();
+  return JSON.stringify({ row: true, opened, closed });
+})()`);
+add('Schedule…: a press on another block in the canvas closes the Schedule box', sb.row && sb.opened && sb.closed, JSON.stringify(sb));
+
 // J14 (ours, block-position.js): the same Shape s on 2/3/5/9. In Position and Size, Half then Centre read Column 8, Width 12;
 // Enter puts s on 2/8/5/20. Open again, Full reads Column 2, Width 24. On the phone, Third is off.
 const pp = evalJs(S, `(async () => {
