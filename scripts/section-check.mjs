@@ -3,7 +3,7 @@
 // the same frame sizes: section height, wrapper padding, grid height, gaps and theme colors.
 // Writes parity/section-check.json. Usage: npm run section-check (dev server on 5178).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, cleanStart, browser } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, cleanStart, browser, mouse } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 const FIND = (n) => JSON.parse(readFileSync(new URL('../parity/findings/' + n + '.json', import.meta.url)));
 
@@ -241,6 +241,37 @@ const layoutKeys = [];
   layoutKeys.push({ ok, ...r0, moved, ...r });
   console.log('Layout keys'.padEnd(12), ok ? 'match' : `DIFF want tile 1 focused, ArrowDown to tile 2, Enter picks it: focus, aria-current and the mark on tile 2, one step; ours ${JSON.stringify({ ...r0, moved, ...r })}`);
 }
+// View Layouts preview (ours, not read on the oracle). A Text and Image section, its panel open: the pointer on tile 2 draws
+// the image where picking tile 2 puts it, with the model's blocks and the undo steps as they were; the pointer off the
+// panel draws it back where it was. Then the press on tile 2 gives the drawn area the hover showed, in one step.
+const layoutPreview = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const read = `const D = document.getElementById('site-frame').contentDocument, el = D.querySelector('.fe-block[data-block-id="iaaaaaaaaaaaaaaaaaaaaaaa"]'), g = el && getComputedStyle(el);
+    const area = g ? [g.gridRowStart, g.gridColumnStart, g.gridRowEnd, g.gridColumnEnd].join('/') : null, blocks = JSON.stringify(fe.model.sections[0].blocks);`;
+  const r0 = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const s = fe.model.sections[0]; fe.addBlock(s.id, 'Text'); fe.addBlock(s.id, 'Image'); await sleep(200);
+    const pool = fe.model.sections[0].blocks, of = (t) => JSON.parse(JSON.stringify(pool.find((b) => b.type === t)));
+    const m = JSON.parse(JSON.stringify(fe.model)), o = m.sections[0];
+    o.blocks = [{ ...of('text'), html: '<p>Paragraph words for a probe</p>', id: 'paaaaaaaaaaaaaaaaaaaaaaa' }, { ...of('image'), id: 'iaaaaaaaaaaaaaaaaaaaaaaa' }]; m.sections = [o];
+    fe.load(m); await sleep(300);
+    [...document.querySelectorAll('#section-chrome [data-sc="layouts"]')].find((b) => b.getBoundingClientRect().width > 0)?.click(); await sleep(300);
+    const P = document.getElementById('layouts-panel'), t = P.querySelector('.lo-tile[data-layout="1"]:not(:disabled)');
+    t?.scrollIntoView({ block: 'nearest' }); await sleep(100);
+    const b = t?.getBoundingClientRect(), x = b ? b.left + b.width / 2 : 0, y = b ? b.top + b.height / 2 : 0;
+    ${read}
+    return JSON.stringify({ open: !P.hidden, x, y, hit: !!t && document.elementFromPoint(x, y)?.closest('.lo-tile') === t, area, blocks, depth: fe.undoDepth }); })()`);
+  mouse(S, 'move', r0.x, r0.y); await pause(300);
+  const hover = evalJs(S, `(() => { ${read} return JSON.stringify({ area, blocks, depth: fe.undoDepth }); })()`);
+  mouse(S, 'move', 5, 995); await pause(300);
+  const left = evalJs(S, `(() => { ${read} return JSON.stringify({ area, blocks, depth: fe.undoDepth }); })()`);
+  const pick = evalJs(S, `(async () => { document.querySelector('#layouts-panel .lo-tile[data-layout="1"]')?.click(); await new Promise((res) => setTimeout(res, 400));
+    ${read} return JSON.stringify({ area, depth: fe.undoDepth }); })()`);
+  const r = { open: r0.open, hit: r0.hit, start: r0.area, hover: hover.area, left: left.area, picked: pick.area, kept: hover.blocks === r0.blocks && left.blocks === r0.blocks, steps: [hover.depth, left.depth, pick.depth].map((d) => d - r0.depth) };
+  const ok = r.open && r.hit && !!r.start && r.hover !== r.start && r.hover === r.picked && r.left === r.start && r.kept && r.steps.join() === '0,0,1';
+  n++; if (!ok) bad++;
+  layoutPreview.push({ ok, ...r });
+  console.log('Layout hover'.padEnd(12), ok ? 'match' : `DIFF want tile 2 hovered to draw the image where its pick puts it, no model change and no step, the pointer off the panel to draw it back, the pick one step; ours ${JSON.stringify(r)}`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, rowKeys, emptyPage, layoutKeys }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, rowKeys, emptyPage, layoutKeys, layoutPreview }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

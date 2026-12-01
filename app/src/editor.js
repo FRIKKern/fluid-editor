@@ -7339,8 +7339,9 @@ function closeSectionPanel() { if (!editSid) return; settleHeight(''); editSid =
 const layoutsPanel = $('layouts-panel');
 let layoutsPlace = null;
 let layoutsSid = null, layoutsMix = null, layoutsPicked = null, layoutsLast = null, layoutsOrder = [], layoutsBase = null, layoutsLook = null, layoutsPress = false;
+let layoutsPreview = null, layoutsHover = false; // the hovered or focused tile's layout drawn on the section { sid, n, el }; the pointer on a tile
 // Roles stay with the blocks as they were on opening: a pick puts them in phone order.
-const openedMix = () => sectionMix({ blocks: [...S(layoutsSid).blocks].sort((a, b) => layoutsOrder.indexOf(a.id) - layoutsOrder.indexOf(b.id)) });
+const openedMix = (s = S(layoutsSid)) => sectionMix({ blocks: [...s.blocks].sort((a, b) => layoutsOrder.indexOf(a.id) - layoutsOrder.indexOf(b.id)) });
 // A tile's colors: the section's own, as on opening, or those of the theme a layout turns it to.
 function readLayoutsLook() {
   const el = sectionEl(layoutsSid), css = (e) => doc.defaultView.getComputedStyle(e);
@@ -7399,7 +7400,7 @@ function openLayouts(sid) {
   renderLayouts();
   markChromeOpen();
 }
-function closeLayouts() { layoutsSid = null; layoutsPanel.hidden = true; markChromeOpen(); }
+function closeLayouts() { unpreviewLayouts(); layoutsSid = null; layoutsPanel.hidden = true; markChromeOpen(); }
 const dividerPx = (s) => (s.divider ? ((s.dividerHeight ?? 6) / 100) * frame.getBoundingClientRect().width : 0);
 // After each pick: up to where it would open on the section as it now is, never down, and not above the section's
 // top + 140 (CAP-VIEWLAYOUTS.json afterPick, CAP-U10READ4.json, CAP-U10READ6.json).
@@ -7455,6 +7456,7 @@ layoutsPanel.addEventListener('click', (e) => {
   const t = e.target.closest('[data-layout]');
   const mix = t && S(layoutsSid) && openedMix();
   if (!mix) return;
+  unpreviewLayouts(); // the lines below are read off the section as it is
   const before = JSON.stringify(model), top = layoutsPanel.querySelector('.lo-list').scrollTop;
   layoutsPicked = layoutsLast = Number(t.dataset.layout);
   // As drawn before the pick, and at ten columns (countLines, wordsAt).
@@ -7475,6 +7477,45 @@ layoutsPanel.addEventListener('click', (e) => {
   renderLayouts();
   layoutsPanel.querySelector('.lo-list').scrollTop = top;
 });
+// A tile hovered or focused shows its layout on the section (ours, not read on the oracle): a copy of the section takes it,
+// as a press would, and only that copy is drawn; the model and the undo steps stay as they are. Leaving the panel, Escape,
+// closing or a press draws the section again. A tile not built, or the layout the section shows, shows the section as it is.
+// A redraw of the section in between (Undo, say) already drew it as stored: the preview's own element is gone then.
+function unpreviewLayouts() {
+  const p = layoutsPreview;
+  layoutsPreview = null;
+  if (p && S(p.sid) && sectionEl(p.sid) === p.el) renderSectionDom(p.sid);
+}
+function previewLayout(n) {
+  const s = layoutsSid && S(layoutsSid), mix = s && openedMix();
+  if (!mix || n == null || !mix.list[n] || mix.list[n].unbuilt || n === layoutShown(s, mix, layoutsLast)) { unpreviewLayouts(); return; }
+  if (layoutsPreview?.n === n && layoutsPreview.el === sectionEl(layoutsSid)) return;
+  unpreviewLayouts();
+  const lines = (b) => { const el = textOf(b); return el ? countLines(el) : 1; };
+  const words = wordsAt(layoutsSid);
+  const copy = structuredClone(s), k = model.sections.indexOf(s), cmix = openedMix(copy);
+  applyLayout(copy, cmix, n, layoutsBase, lines, words);
+  // Drawn in the copy's place for a moment, the stored section put back in the model before anything else runs. No
+  // selection is drawn: a block the layout drops may be the selected one.
+  const draw = () => { const tmp = doc.createElement('div'); tmp.innerHTML = renderSection(copy, model); sectionEl(copy.id).replaceWith(tmp.firstElementChild); decorate(copy.id); };
+  model.sections[k] = copy;
+  try {
+    draw();
+    if (cmix.list[n].fit || cmix.grows) {
+      const fe = feEl(copy.id), m = measure(fe);
+      fitLayout(copy, cmix, n, (b) => blockEl(b.id)?.querySelector('.sqs-block-content')?.getBoundingClientRect().height ?? 0, { rg: m.rg, pitch: rowFloor(fe) + m.rg });
+      draw();
+    }
+  } finally { model.sections[k] = s; }
+  fitHeader();
+  layoutsPreview = { sid: layoutsSid, n, el: sectionEl(layoutsSid) };
+}
+const tileAt = (el) => el?.closest?.('#layouts-panel li')?.querySelector('.lo-tile');
+const focusedTile = () => { const t = tileAt(document.activeElement); return t && !t.disabled ? Number(t.dataset.layout) : null; };
+layoutsPanel.addEventListener('mouseover', (e) => { const t = tileAt(e.target); if (!t) return; layoutsHover = true; previewLayout(t.disabled ? null : Number(t.dataset.layout)); });
+layoutsPanel.addEventListener('mouseleave', () => { layoutsHover = false; previewLayout(focusedTile()); });
+layoutsPanel.addEventListener('focusin', (e) => { const t = tileAt(e.target); if (t) previewLayout(t.disabled ? null : Number(t.dataset.layout)); });
+layoutsPanel.addEventListener('focusout', (e) => { if (!layoutsHover && !tileAt(e.relatedTarget)) previewLayout(null); });
 // The tiles from the keyboard (layouts-keys.js); after the click above, so a key pick keeps the focus on its tile.
 layoutsPanelKeys(layoutsPanel);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && layoutsSid) { e.preventDefault(); closeLayouts(); } });
