@@ -418,8 +418,8 @@ const { PAGE: aboutPage } = await import('../app/src/pages/about.js');
 const siteOut = siteFiles([demoModel(), { header: demoModel().header, ...aboutPage }], siteCss);
 const zip = zipFiles([{ name: 'a.txt', text: 'hi' }, { name: 'b.txt', text: '' }]), zv = new DataView(zip.buffer);
 const zipEnd = zip.length - 22;
-const siteZipOk = JSON.stringify(siteOut.map((f) => f.name)) === JSON.stringify(['how-fluid-engine-works.html', 'about.html'])
-  && siteOut.every((f) => f.text.startsWith('<!doctype html>'))
+const siteZipOk = JSON.stringify(siteOut.map((f) => f.name)) === JSON.stringify(['how-fluid-engine-works.html', 'about.html', 'site.css', 'site.js'])
+  && siteOut.filter((f) => f.name.endsWith('.html')).every((f) => f.text.startsWith('<!doctype html>'))
   && [0x50, 0x4b, 0x03, 0x04].every((b, i) => zip[i] === b)
   && zv.getUint32(zipEnd, true) === 0x06054b50 && zv.getUint16(zipEnd + 8, true) === 2 && zv.getUint16(zipEnd + 10, true) === 2
   && zv.getUint32(14, true) === 0xd8932aac && crc32(new TextEncoder().encode('hi')) === 0xd8932aac;
@@ -453,7 +453,7 @@ const missing = missingModel('pricing'), missingText = missing.sections?.[0]?.bl
 const missingLinks = [...missingText.matchAll(/<a href="[^"]+">([^<]*)<\/a>/g)].map((m) => m[1]);
 const missingOut = exportHtml(missingModel('pricing'), '');
 const allPages = await Promise.all(sitePages().map(async ({ name }) => (name ? { header: demoModel().header, ...(await import(`../app/src/pages/${name}.js`)).PAGE } : demoModel())));
-const missingFiles = siteFiles([...allPages, missingModel('', { files: true })], siteCss).map((f) => f.name);
+const missingFiles = siteFiles([...allPages, missingModel('', { files: true })], siteCss).map((f) => f.name).filter((n) => n.endsWith('.html'));
 const missingOk = missing.sections.length === 1 && missing.sections[0].blocks[0].type === 'text' && missingText.includes('Page Not Found')
   && sitePages().length === 5 && JSON.stringify(missingLinks) === JSON.stringify(sitePages().map((p) => p.title))
   && missingOut.includes('<title>Page Not Found</title>') && missingOut.includes('content="noindex"')
@@ -461,6 +461,17 @@ const missingOk = missing.sections.length === 1 && missing.sections[0].blocks[0]
   && missingFiles.length === 6 && missingFiles.includes('404.html');
 console.log(`A page address naming no page shows Page Not Found with the site's pages, and Export Site adds 404.html: ${missingOk ? 'yes' : `NO ${JSON.stringify({ missingLinks, missingFiles })}`}`);
 if (!missingOk) process.exitCode = 1;
+
+// Export Site writes the site CSS and the page scripts once, as site.css and site.js, which every page links; each page
+// keeps only its own parts, so the pages are under a third of their size. Export HTML of one page still holds it all.
+const sharedOut = siteFiles(allPages, siteCss), sharedHtml = sharedOut.filter((f) => f.name.endsWith('.html'));
+const sharedJs = sharedOut.find((f) => f.name === 'site.js')?.text || '';
+const htmlBefore = allPages.reduce((n, m) => n + exportHtml(m, siteCss).length, 0), htmlAfter = sharedHtml.reduce((n, f) => n + f.text.length, 0);
+const sharedOk = sharedOut.some((f) => f.name === 'site.css' && f.text === siteCss) && sharedJs.length > 1000 && sharedHtml.length === 5
+  && sharedHtml.every((f) => !f.text.includes(siteCss) && !f.text.includes(sharedJs) && f.text.includes('<link rel="stylesheet" href="site.css">') && f.text.includes('<script src="site.js"></script>'))
+  && htmlAfter * 3 < htmlBefore && exportHtml(allPages[0], siteCss).includes(siteCss);
+console.log(`Export Site links one shared site.css and site.js from every page: ${sharedOk ? 'yes' : `NO ${JSON.stringify({ names: sharedOut.map((f) => f.name), htmlBefore, htmlAfter })}`}`);
+if (!sharedOk) process.exitCode = 1;
 
 // Site Styles' Miscellaneous reaches a Menu's prices, a Product's price and an Archive's dates; with nothing set it writes none.
 const miscOut = siteStylesCss({ type: { misc: { family: 'Lora', weight: 700, tt: 'Uppercase', size: 1.5 } } });
