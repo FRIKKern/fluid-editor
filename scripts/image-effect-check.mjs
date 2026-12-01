@@ -164,6 +164,22 @@ add('Overlay sits on top', R(`blk.querySelector('.fluid-image-container').lastEl
 await undo();
 add('No other image took the effect', evalJs(S, `(() => JSON.stringify(fe.model.sections.flatMap((s) => s.blocks).filter((b) => b.effect && b.id !== '${bid}').length))()`) === 0);
 
+// No WebGL: a warning at the top, every tile named, and a pick still stores the effect. Ours, not read on the oracle.
+evalJs(S, `(() => { const p = HTMLCanvasElement.prototype; window.__fxGetContext = p.getContext; p.getContext = function (t, ...r) { return /webgl/.test(t) ? null : window.__fxGetContext.call(this, t, ...r); }; return 'true'; })()`);
+await press(`P.querySelector('[data-fx-nav="list"]')`, 400);
+const noGl = () => R(`(() => { const w = P.querySelector('.bp-fx-warn'), g = P.querySelector('.bp-fx-grid'); const tiles = [...P.querySelectorAll('.bp-fx-tile:not(.bp-fx-none)')]; return { warn: w?.textContent, top: !!w && !!g && w.getBoundingClientRect().bottom <= g.getBoundingClientRect().top, note: !!P.querySelector('.bp-fx-note'), canvases: P.querySelectorAll('canvas[data-fx-still]').length, names: tiles.map((t) => [t.getAttribute('aria-label'), t.querySelector('.bp-fx-name')?.textContent]) }; })()`);
+let ng = noGl();
+const named = (n) => n.names.length === F.list.order.length - 1 && n.names.every(([a, t]) => a === t);
+add('No WebGL: a warning at the top', ng.warn === "This browser can't show image effects; they will show where WebGL works" && ng.top && !ng.note, JSON.stringify(ng));
+add('No WebGL: every tile names its effect', named(ng) && ng.canvases === 0, JSON.stringify(ng));
+await press(`P.querySelector('[data-fx-tile="lines"]')`, 500);
+ng = noGl();
+add('No WebGL: a pick still stores the effect', effect()?.kind === 'lines' && named(ng) && ng.warn, JSON.stringify([effect()?.kind, ng]));
+await undo();
+evalJs(S, `(() => { HTMLCanvasElement.prototype.getContext = window.__fxGetContext; return 'true'; })()`);
+await press(`P.querySelector('[data-fx-nav="back"]')`, 300);
+add('No WebGL: undo brings the effect back', effect()?.kind === 'circles', JSON.stringify(effect()));
+
 // The saved page draws it too, with no editor around it.
 evalJs(S, `(() => { document.getElementById('save').click(); return 'true'; })()`);
 await pause(600);

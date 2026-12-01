@@ -360,7 +360,7 @@ export function layoutShown(s, mix, last) {
 // Tile drawing, in the section's own canvas: 1600 wide, 100 side margin, 24 columns, 41.09 a row.
 const SCALE = 283 / 1600;
 const xOf = (line) => (line <= 1 ? 0 : line >= 27 ? 1600 : 100 + (line - 2) * 58.75);
-function tile(mix, n, on, look) {
+function tile(mix, n, on, look, now) {
   const L = mix.list[n], height = L.tile, { bg, ink } = look(L.style?.theme);
   if (L.unbuilt) return `<li><button type="button" class="lo-tile lo-unbuilt" disabled aria-label="Layout ${n + 1}, not built" style="height:${height}px;background:${bg}"></button></li>`;
   const pad = Math.max(0, (height / SCALE - L.rows * 41.09) / 2);
@@ -386,11 +386,12 @@ function tile(mix, n, on, look) {
     const band = 96 * SCALE, y = (r) => +(height - band * (1 - r)).toFixed(2), pts = edge.map(([v, r]) => `L${+(v * 283).toFixed(2)},${y(r)}`).reverse().join('');
     parts.unshift(`<svg class="lo-edge" viewBox="0 0 283 ${height}" width="283" height="${height}" aria-hidden="true"><path d="M0,6A6,6 0 0 1 6,0H277A6,6 0 0 1 283,6${pts}Z" fill="${bg}"/></svg>`);
   }
-  return `<li><button type="button" class="lo-tile${on ? ' is-on' : ''}${edge ? ' lo-div' : ''}" data-layout="${n}" aria-label="Layout ${n + 1}" aria-pressed="${on}" style="height:${height}px;background:${edge ? 'transparent' : bg}">${parts.join('')}</button></li>`;
+  return `<li><button type="button" class="lo-tile${on ? ' is-on' : ''}${edge ? ' lo-div' : ''}" data-layout="${n}" aria-label="Layout ${n + 1}" aria-pressed="${on}"${now ? ' aria-current="true"' : ''} style="height:${height}px;background:${edge ? 'transparent' : bg}">${parts.join('')}</button></li>`;
 }
 
-export function layoutsPanelHtml(mix, picked, look) {
-  return `<div class="lo-head">Layouts</div><ul class="lo-list">${mix.list.map((_, n) => tile(mix, n, picked === n, look)).join('')}</ul>`;
+// shown: the layout the section now shows (layoutShown), its tile marked aria-current for sight and a screen reader.
+export function layoutsPanelHtml(mix, picked, look, shown = null) {
+  return `<div class="lo-head">Layouts</div><ul class="lo-list">${mix.list.map((_, n) => tile(mix, n, picked === n, look, shown === n)).join('')}</ul>`;
 }
 
 // The panel after a pick: up to where it would open on the section as it now is, never down, and never above the

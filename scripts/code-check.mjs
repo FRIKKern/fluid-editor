@@ -308,6 +308,40 @@ add('Escape closes it, the panel stays', reselected && afterEsc.gone && afterEsc
 open(); await pause(100);
 const r0 = evalJs(S, `(() => { document.querySelector('.code-modal-scrim').click(); return JSON.stringify({ gone: document.getElementById('code-modal').hidden, panel: !document.getElementById('block-panel').hidden }); })()`);
 add('A scrim click closes it, the panel stays', r0.gone && r0.panel, JSON.stringify(r0));
+// Find in the view (ours): Cmd+F opens a bar, typing marks the matches, Enter steps, Escape shuts the bar and not the view.
+open(); await pause(100);
+typeModal('a b a c a'); await pause(150);
+browser(S, 'press', 'Meta+f'); await pause(150);
+browser(S, 'press', 'a'); await pause(150);
+const found = () => evalJs(S, `(() => { const t = document.querySelector('#code-modal textarea'); return JSON.stringify({ bar: document.querySelector('#code-modal .code-find-count')?.textContent ?? null, marks: document.querySelectorAll('#code-modal .bp-code-hl .c-find').length, sel: [t.selectionStart, t.selectionEnd], open: !document.getElementById('code-modal').hidden }); })()`);
+const f1 = found();
+add('Find: the bar reads 1 of 3', f1.bar === '1 of 3' && f1.marks === 3, JSON.stringify(f1));
+browser(S, 'press', 'Enter'); await pause(120); browser(S, 'press', 'Enter'); await pause(150);
+const f3 = found();
+add('Find: Enter twice picks the third', f3.bar === '3 of 3' && f3.sel.join() === '8,9', JSON.stringify(f3));
+browser(S, 'press', 'Escape'); await pause(150);
+const f4 = found();
+add('Find: Escape shuts the bar, not the view', f4.bar === null && f4.marks === 0 && f4.open, JSON.stringify(f4));
+browser(S, 'press', 'Escape'); await pause(200);
+add('Find: a second Escape shuts the view', found().open === false);
+evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+// Cmd+F over selected words starts from them; Cmd+G steps from the code and leaves the focus there.
+evalJs(S, `(async () => { if (!document.querySelector('#block-panel [data-code-expand]')) { fe.select(fe.model.sections[1].id, '${code3}'); await new Promise((r) => setTimeout(r, 150)); if (document.getElementById('block-panel').hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await new Promise((r) => setTimeout(r, 200)); } return 'true'; })()`);
+open(); await pause(100);
+typeModal('ab x ab y ab'); await pause(150);
+evalJs(S, `(() => { const t = document.querySelector('#code-modal textarea'); t.focus(); t.setSelectionRange(0, 2); return 'true'; })()`);
+browser(S, 'press', 'Meta+f'); await pause(150);
+const g1 = { ...found(), box: evalJs(S, `(() => JSON.stringify(document.querySelector('#code-modal .code-find input')?.value ?? null))()`) };
+add('Find: Cmd+F on a selection fills the box with it', g1.box === 'ab' && g1.bar === '1 of 3' && g1.marks === 3, JSON.stringify(g1));
+evalJs(S, `(() => { document.querySelector('#code-modal textarea').focus(); return 'true'; })()`);
+browser(S, 'press', 'Meta+g'); await pause(120); browser(S, 'press', 'Meta+g'); await pause(150);
+const g3 = { ...found(), inCode: evalJs(S, `(() => JSON.stringify(document.activeElement?.matches('#code-modal textarea')))()`) };
+add('Find: Cmd+G twice from the code picks the third', g3.bar === '3 of 3' && g3.sel.join() === '10,12' && g3.inCode === true, JSON.stringify(g3));
+browser(S, 'press', 'Meta+Shift+g'); await pause(150);
+const g2 = found();
+add('Find: Cmd+Shift+G steps back', g2.bar === '2 of 3' && g2.sel.join() === '5,7', JSON.stringify(g2));
+browser(S, 'press', 'Escape'); await pause(150); browser(S, 'press', 'Escape'); await pause(200);
+evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 
 // Add Block > Markdown (CAP-T10PRE.json, CAP-T10MD*.json): a type of its own, with real presses and keys.
 const PRE = read('CAP-T10PRE'), MD3 = read('CAP-T10MD3'), MD5 = read('CAP-T10MD5'), MD6 = read('CAP-T10MD6'), MD7 = read('CAP-T10MD7');
@@ -396,6 +430,12 @@ for (const [btn, x] of [['Bold', 'bold empty typed'], ['Italic', 'italic empty t
 await pressOn('Bold', 'word', 'Bold wraps a selection', firstLabel(MD2R['bold selected']));
 await pressAt(mdBtn('Bold')); add('Bold again takes it off', mdVal() === firstLabel(MD2R['bold again']), JSON.stringify(mdVal()));
 await pressOn('Italic', 'word', 'Italic wraps a selection', firstLabel(MD2R['italic selected']));
+// The bar's keys (ours): Cmd+B and Cmd+I do what Bold and Italic do, the selection kept.
+const mdSel = () => evalJs(S, `(() => { const f = document.querySelector('#block-panel ${MD_FIELD}'); return JSON.stringify([f.value, f.value.slice(f.selectionStart, f.selectionEnd)]); })()`);
+await setMd('word'); selAll(); await key('Meta+b');
+add('Cmd+B wraps a selection', mdSel().join() === '**word**,word', JSON.stringify(mdSel()));
+await key('Meta+b'); add('Cmd+B again takes it off', mdSel().join() === 'word,word', JSON.stringify(mdSel()));
+await key('Meta+i'); add('Cmd+I wraps it as Italic does', mdSel().join() === '*word*,word', JSON.stringify(mdSel()));
 await pressOn('Bold', 'one\ntwo', 'Bold over two lines', line('bold over two lines', MD7));
 await pressOn('Bulleted List', 'one\ntwo', 'Bullets on two lines', '* one\n* two');
 await pressAt(mdBtn('Bulleted List')); add('Bullets again', mdVal() === 'one\ntwo', JSON.stringify(mdVal()));
@@ -505,6 +545,25 @@ add('Undo after Bold', mdVal() === line('undo after bold', MD7), JSON.stringify(
 await pressBar('Undo'); await pause(250);
 add('Undo takes the typing next', mdVal() === line('undo twice', MD7), JSON.stringify(mdVal()));
 
+// Cmd+] and Cmd+[ indent and outdent the selected lines (code-keys.js, ours): one step of the page's undo after the pause.
+{
+  const ci = fresh('code', `html: '',`);
+  await setText(CODE_FIELD, 'a\nb'); await pause(600);
+  const selCode = () => evalJs(S, `(() => { const f = document.querySelector('#block-panel ${CODE_FIELD}'); f.focus(); f.select(); return 'true'; })()`);
+  const codeNow = () => evalJs(S, `(() => JSON.stringify({ value: document.querySelector('#block-panel ${CODE_FIELD}').value, html: fe.model.sections[1].blocks.find((x) => x.id === '${ci}').html, sel: [document.querySelector('#block-panel ${CODE_FIELD}').selectionStart, document.querySelector('#block-panel ${CODE_FIELD}').selectionEnd] }))()`);
+  selCode(); await key('Meta+]');
+  const ind = codeNow();
+  add('Cmd+] indents the selected lines', ind.value === '  a\n  b' && ind.html === '  a\n  b' && ind.sel.join() === '2,7', JSON.stringify(ind));
+  await key('Meta+[');
+  const outd = codeNow();
+  add('Cmd+[ outdents them', outd.value === 'a\nb' && outd.html === 'a\nb' && outd.sel.join() === '0,3', JSON.stringify(outd));
+  await key('Meta+]'); await pause(600);
+  const back = evalJs(S, `(async () => { fe.undo(); await new Promise((r) => setTimeout(r, 300)); return JSON.stringify({ html: fe.model.sections[1].blocks.find((x) => x.id === '${ci}').html, value: document.querySelector('#block-panel ${CODE_FIELD}')?.value }); })()`);
+  add('One undo takes the indent back', back.html === 'a\nb' && (back.value ?? 'a\nb') === 'a\nb', JSON.stringify(back));
+  await freshMd(); await setMd('a\nb'); selAll(); await key('Meta+]');
+  add('Cmd+] in a Markdown block', mdVal() === '  a\n  b', JSON.stringify(mdVal()));
+}
+
 if (FULL) { // a double-click, and the Code Editor view by real keys
 // Double-click, and the Code Editor view (CAP-T10MD3.json).
 evalJs(S, `(async () => { fe.select(null); await new Promise((r) => setTimeout(r, 200)); const d = document.getElementById('site-frame').contentDocument; d.querySelector('.fe-block[data-block-id="${mu}"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`); await pause(350);
@@ -537,6 +596,23 @@ await pressAt(page('/about'));
 add('A filled one has', mdBox('#link-popover .lk-clear')?.[2] > 0, mdBox('#link-popover .lk-clear'));
 await key('Escape'); await pause(150);
 
+}
+// Preview in the Markdown view (ours, not read on the oracle): the switch splits the view, the right half holds the
+// page's reading of the text as it is typed, and off gives the one column back. Real presses.
+{
+  const pid = await freshMd(); await setMd('');
+  await pressAt('#block-panel .bp-code-expand'); await pause(200);
+  const wide = mdBox('#code-modal .bp-code')[2];
+  await pressAt('#code-modal input[data-md-preview]'); await pause(150);
+  evalJs(S, `(() => { const f = document.querySelector('#code-modal ${MD_FIELD}'); f.focus(); f.select(); document.execCommand('insertText', false, '# Hi'); return 'true'; })()`); await pause(200);
+  const on = evalJs(S, `(() => { const p = document.querySelector('#code-modal .code-modal-preview'), h = p && [...p.children]; return JSON.stringify({ tags: h ? h.map((e) => e.tagName) : null, text: h?.[0]?.textContent ?? null, ed: document.querySelector('#code-modal .bp-code').getBoundingClientRect().width, pv: p ? p.getBoundingClientRect().width : 0 }); })()`);
+  add('Preview: typing shows the page\'s h1 beside the source', on.tags?.join() === 'H1' && on.text === 'Hi' && on.ed < wide * 0.6 && on.pv > 0, JSON.stringify([on, wide]));
+  await pressAt('#code-modal input[data-md-preview]'); await pause(150);
+  const off = evalJs(S, `(() => JSON.stringify({ pane: !!document.querySelector('#code-modal .code-modal-preview'), ed: document.querySelector('#code-modal .bp-code').getBoundingClientRect().width }))()`);
+  add('Preview off removes the half', !off.pane && Math.abs(off.ed - wide) <= 1, JSON.stringify([off, wide]));
+  await pressAt('.code-modal-close'); await pause(250);
+  const kept = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((b) => b.id === ${JSON.stringify(pid)})))()`);
+  add('Preview is not stored on the block', kept?.text === '# Hi' && !JSON.stringify(kept).includes('review'), JSON.stringify(kept));
 }
 // The editors' look, against CAP-T10LOOK: every coloured span of the same text, the number column, the band, the selection.
 const LOOK = read('CAP-T10LOOK'), LOOK_TEXT = '# h1\n## h2\nplain **bold** *ital* `code` [a](/x) ~~del~~\n* item\n1. item\n> quote\n---\n```js\nfence\n```\n<b>html</b>\n![i](/y)\n[r]: /z';

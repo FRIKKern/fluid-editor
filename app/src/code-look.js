@@ -379,11 +379,11 @@ export function matchMarks(s, head, lang) {
 }
 
 const READERS = { markdown: markMarkdown, html: (p) => markHtml(p, 0, p.text.length), css: (p) => markCss(p, 0, p.text.length), javascript: (p) => markJs(p, 0, p.text.length) };
-// Each line as HTML. head is the caret, for the matching marks, or null with a selection.
-export function codeLines(text, lang, head = null) {
+// Each line as HTML. head is the caret, for the matching marks, or null with a selection. more: other [from, to, class] marks.
+export function codeLines(text, lang, head = null, more = []) {
   const p = canvas(text);
   READERS[lang]?.(p);
-  for (const [a, b, cls] of matchMarks(text, head, lang)) p.add(a, b, cls);
+  for (const [a, b, cls] of [...matchMarks(text, head, lang), ...more]) p.add(a, b, cls);
   return toLines(p);
 }
 

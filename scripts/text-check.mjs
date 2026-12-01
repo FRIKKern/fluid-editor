@@ -441,6 +441,24 @@ for (const [m, steps] of [['Text Alignment', [['Meta+b', 'Bold', true], ['Meta+i
   }
 }
 
+// Typing '- ', '1. ' or '> ' at a new Text's start makes a list or a quote, the marks gone; Cmd+Z right after gives the marks
+// back in a paragraph (text-autolist.js; ours, not read on the oracle). Real keys in a new Text.
+for (const [typed, z, want] of [['- apples', false, 'ul > li > p'], ['1. one', false, 'ol > li > p'], ['> said', false, 'blockquote > p'], ['- ', true, null]]) {
+  fresh();
+  const id = evalJs(S, `(() => { const s = fe.model.sections[1], had = new Set(s.blocks.map((b) => b.id)); fe.addBlock(s.id, 'Text', true); const id = s.blocks.find((b) => !had.has(b.id)).id;
+    fe.edit(s.id, id); const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content');
+    c.focus(); const r = c.ownerDocument.createRange(); r.setStart(c.querySelector('p'), 0); r.collapse(true); c.ownerDocument.getSelection().removeAllRanges(); c.ownerDocument.getSelection().addRange(r); return JSON.stringify(id); })()`);
+  await pause(350);
+  cdp(S, { op: 'presses', keys: [...typed].map((k) => (k === ' ' ? 'Space' : k)) }); await pause(300);
+  if (z) { browser(S, 'press', 'Meta+z'); await pause(400); }
+  const got = evalJs(S, `(() => { const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="${id}"] .sqs-html-content');
+    return JSON.stringify({ html: c.innerHTML, at: ${want ? `c.querySelector(${JSON.stringify(want)})?.textContent ?? null` : 'null'}, wraps: !!c.querySelector('ul, ol, blockquote'), p: c.querySelector(':scope > p')?.textContent ?? null }); })()`);
+  const word = typed.slice(typed.indexOf(' ') + 1), ok = z ? !got.wraps && got.p?.replace(/\u00a0/g, ' ') === typed : got.at === word && !got.html.includes(typed.split(' ')[0] + ' ');
+  results.push({ name: `Auto list: '${typed}' typed${z ? ', then Cmd+Z, leaves the marks in a paragraph' : ` gives ${want} holding '${word}', the marks gone`} (ours)`, ok });
+  if (!ok) console.log(`Auto list '${typed}'${z ? ' z' : ''} DIFF ${JSON.stringify(got)}`);
+  browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
+}
+
 // E4: with a caret, undo by time, nesting, Clear Formatting, Highlight: replayed with real keys and presses.
 const noRun = [];
 // Y2's named misses (docs/PARITY.md Y2), each with the parts of its read that its reason covers and how far each may be off.

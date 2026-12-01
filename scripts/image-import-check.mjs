@@ -31,6 +31,38 @@ let threw = false;
 try { imageContent({ ...P.shape, mask: 'not-a-shape' }); } catch { threw = true; }
 add('An unknown shape stops the import', threw);
 
+// Ours, not on the oracle: a PNG dropped from the computer on section 1 adds an Image block at the cell under the
+// drop, holding the picture, selected, one undo step; a file over 20 MB adds nothing (app/src/picture-drop.js).
+viewport(S, 1242, 923);
+goto(S, `${BASE}/index.html`); await pause(1000);
+evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
+goto(S, `${BASE}/index.html`); await pause(1600);
+const dropped = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 40, mobile: 40 }; fe.load(next); await sleep(350);
+  const d = document.getElementById('site-frame').contentDocument, sec = d.querySelectorAll('.page-section')[1], grid = sec.querySelector('.fluid-engine'); sec.scrollIntoView(); await sleep(200);
+  const m = fe.measure(s.id), x = m.colStart[4] + 3, y = m.r.top + m.rows[0] + m.rg + 3;
+  const drop = async (file) => { const dt = new DataTransfer(); dt.items.add(file); const over = new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y }); grid.dispatchEvent(over); grid.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y })); await sleep(700); return over.defaultPrevented; };
+  const c = document.createElement('canvas'); c.width = 40; c.height = 20; const g = c.getContext('2d'); g.fillStyle = '#0a0'; g.fillRect(0, 0, 40, 20);
+  const blob = await new Promise((res) => c.toBlob(res, 'image/png')), depth = fe.undoDepth, out = {};
+  out.taken = await drop(new File([blob], 'green.png', { type: 'image/png' }));
+  const b = fe.model.sections[1].blocks.find((o) => o.type === 'image');
+  out.src = (b?.src || '').slice(0, 11); out.area = b?.layout.desktop.area; out.aspect = b?.aspect; out.empty = !!b?.empty; out.steps = fe.undoDepth - depth;
+  out.selected = d.querySelector('.fe-block[data-block-id="' + b?.id + '"]')?.dataset.isSelected === 'true';
+  out.drawn = !!d.querySelector('.fe-block[data-block-id="' + b?.id + '"] img');
+  const src0 = b?.src; document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(300); const P = document.getElementById('block-panel'); P.querySelector('[data-btab="Content"]')?.click(); await sleep(150);
+  const inp = P.querySelector('[data-image-file]'); out.replaceBox = !!inp;
+  if (inp) { const big = new DataTransfer(); big.items.add(new File([new Uint8Array(21 * 1024 * 1024)], 'big.png', { type: 'image/png' })); inp.files = big.files; inp.dispatchEvent(new Event('change', { bubbles: true })); await sleep(700); }
+  out.replaceNote = (document.querySelector('#panel pre.log')?.textContent || '').split('\\n')[0]; out.replaceKept = fe.model.sections[1].blocks.find((o) => o.id === b?.id)?.src === src0 && fe.undoDepth - depth === 1;
+  fe.undo(); await sleep(250); out.undone = fe.model.sections[1].blocks.length === 0;
+  out.bigTaken = await drop(new File([new Uint8Array(21 * 1024 * 1024)], 'big.png', { type: 'image/png' }));
+  out.bigAdded = fe.model.sections[1].blocks.length; out.bigSteps = fe.undoDepth - depth;
+  return JSON.stringify(out); })()`);
+add('A dropped picture file is taken by the section', dropped.taken === true, JSON.stringify(dropped));
+add('It adds an Image block holding the picture', dropped.src === 'data:image' && dropped.aspect === 2 && !dropped.empty && dropped.drawn, JSON.stringify(dropped));
+add('At the cell under the drop, 6 by 6', JSON.stringify(dropped.area) === '[2,5,8,11]', JSON.stringify(dropped.area));
+add('Selected, one undo step', dropped.selected && dropped.steps === 1 && dropped.undone, JSON.stringify(dropped));
+add('Replace with a 21 MB picture is refused with its note', dropped.replaceBox && dropped.replaceNote === 'That picture is over 20 MB' && dropped.replaceKept, JSON.stringify([dropped.replaceBox, dropped.replaceNote, dropped.replaceKept]));
+add('A file over 20 MB adds nothing', dropped.bigAdded === 0 && dropped.bigSteps === 0, JSON.stringify(dropped));
+
 // Every saved image on the oracle, drawn from the imported page at the same frame width.
 viewport(S, 1242, 923);
 for (const [page, { images }] of Object.entries(F.pages)) {

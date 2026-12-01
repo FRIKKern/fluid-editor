@@ -3,27 +3,60 @@
 // page and Export HTML run it as LIGHTBOX_SCRIPT, so it names nothing outside itself.
 // It is a modal dialog: the Close button takes the focus, Escape ends it, and the focus goes back
 // to the picture that opened it. Tab reaches the picture and Enter or Space opens it too. While it is
-// open, Tab and Shift+Tab stay on Close; the dialog is named by the picture's alt, else 'Image'.
+// open, Tab and Shift+Tab stay on its buttons; the dialog is named by the picture's alt, else 'Image'.
+// With more than one Lightbox picture on the page, Previous and Next sit beside Close, and the arrow
+// keys do the same: they show the page's other Lightbox pictures in page order, wrapping round, and
+// closing gives the focus to the picture last shown.
+// While it is open the page under it does not scroll: the root takes overflow hidden and the
+// scrollbar's width as padding; the last popup to close puts back the old styles and scroll. The
+// form popup (form-fields.js) takes the same lock through the root's feScroll and feUnlock.
 export function bindLightbox(d, live = () => true) {
   let from = null;
+  const lock = () => {
+    const r = d.documentElement, w = d.defaultView;
+    if (r.feScroll) { r.feScroll.n++; return; }
+    const bar = w.innerWidth - r.clientWidth;
+    const k = r.feScroll = { n: 1, o: r.style.overflow, p: r.style.paddingRight, x: w.scrollX, y: w.scrollY };
+    r.style.overflow = 'hidden';
+    if (bar > 0) r.style.paddingRight = (parseFloat(w.getComputedStyle(r).paddingRight) + bar) + 'px';
+    r.feUnlock = (all) => {
+      if (r.feScroll !== k || (--k.n > 0 && !all)) return;
+      r.style.overflow = k.o; r.style.paddingRight = k.p;
+      delete r.feScroll; delete r.feUnlock;
+      w.scrollTo(k.x, k.y);
+    };
+  };
   const close = (box) => {
     box.remove();
+    d.documentElement.feUnlock?.();
     if (from?.isConnected) { if (!from.hasAttribute('tabindex')) from.tabIndex = -1; from.focus(); }
     from = null;
   };
-  const open = (el) => {
-    const img = el?.querySelector('img');
-    if (!img) return false;
-    const big = d.createElement('div');
-    big.className = 'cdk-image-lightbox';
-    big.setAttribute('role', 'dialog'); big.setAttribute('aria-modal', 'true');
-    big.innerHTML = '<div class="sqs-lightbox-overlay"></div><div class="cdk-image-lightbox-padder"><img alt=""></div><button type="button" class="sqs-lightbox-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
-    const pic = big.querySelector('img');
+  const all = () => [...d.querySelectorAll('.image-lightbox .fluid-image-container')].filter((c) => c.querySelector('img'));
+  const show = (big, el) => {
+    const img = el.querySelector('img'), pic = big.querySelector('.cdk-image-lightbox-padder img');
     pic.src = img.src; pic.alt = img.alt;
     big.setAttribute('aria-label', img.alt.trim() || 'Image');
     pic.style.setProperty('--lightbox-aspect', img.naturalWidth / img.naturalHeight || 1);
-    d.body.append(big);
     from = el;
+  };
+  const step = (big, by) => {
+    const list = all();
+    if (list.length < 2) return;
+    show(big, list[(list.indexOf(from) + by + list.length) % list.length]);
+  };
+  const nav = (dir, label, path) => `<button type="button" class="cdk-lightbox-nav cdk-lightbox-${dir}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></button>`;
+  const open = (el) => {
+    if (!el?.querySelector('img')) return false;
+    const big = d.createElement('div');
+    big.className = 'cdk-image-lightbox';
+    big.setAttribute('role', 'dialog'); big.setAttribute('aria-modal', 'true');
+    big.innerHTML = '<div class="sqs-lightbox-overlay"></div><div class="cdk-image-lightbox-padder"><img alt=""></div>'
+      + (all().length > 1 ? nav('prev', 'Previous', 'M15 5l-7 7 7 7') + nav('next', 'Next', 'M9 5l7 7-7 7') : '')
+      + '<button type="button" class="sqs-lightbox-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    show(big, el);
+    d.body.append(big);
+    lock();
     big.querySelector('.sqs-lightbox-close').focus();
     return true;
   };
@@ -31,7 +64,13 @@ export function bindLightbox(d, live = () => true) {
   d.addEventListener('keydown', (e) => {
     const box = d.querySelector('.cdk-image-lightbox');
     if (box && e.key === 'Escape') { e.preventDefault(); close(box); return; }
-    if (box && e.key === 'Tab') { e.preventDefault(); box.querySelector('.sqs-lightbox-close').focus(); return; }
+    if (box && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); step(box, e.key === 'ArrowRight' ? 1 : -1); return; }
+    if (box && e.key === 'Tab') {
+      e.preventDefault();
+      const bs = [...box.querySelectorAll('button')], i = bs.indexOf(d.activeElement);
+      (i < 0 ? box.querySelector('.sqs-lightbox-close') : bs[(i + (e.shiftKey ? -1 : 1) + bs.length) % bs.length]).focus();
+      return;
+    }
     if (box || (e.key !== 'Enter' && e.key !== ' ') || !live()) return;
     const el = e.target.closest?.('.image-lightbox .fluid-image-container');
     if (el === e.target && open(el)) e.preventDefault();
@@ -39,6 +78,8 @@ export function bindLightbox(d, live = () => true) {
   d.addEventListener('click', (e) => {
     if (!live()) return;
     const box = d.querySelector('.cdk-image-lightbox');
+    const go = box && e.target.closest('.cdk-lightbox-nav');
+    if (go) { step(box, go.classList.contains('cdk-lightbox-next') ? 1 : -1); return; }
     if (box) { if (!e.target.closest('.cdk-image-lightbox-padder img')) close(box); return; }
     open(e.target.closest('.image-lightbox .fluid-image-container'));
   });

@@ -11,10 +11,11 @@
 </head>
 <body>
 <!-- The published page: our renderer's HTML and CSS, no editor. Gate B measures this. -->
+<a class="skip-link" href="#page">Skip to content</a>
 <div id="header-slot"></div>
-<main id="page"></main>
+<main id="page" tabindex="-1"></main>
 <script type="module">
-import { renderPage, renderHeader, headerTheme, renderFooter, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT } from './src/render.js';
+import { renderPage, renderHeader, headerTheme, renderFooter, pageMetaHtml, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT, MAP_SCRIPT } from './src/render.js';
 import { demoModel } from './src/demo.js';
 import { IMAGE_EFFECT_SCRIPT } from './src/image-effects.js';
 import { siteStylesHead } from './src/site-style-packs.js';
@@ -41,8 +42,9 @@ const pageModel = async (name) => {
 };
 const model = saved || (slug ? await pageModel(slug) : demoModel());
 if (model.title) document.title = model.title;
+document.head.insertAdjacentHTML('beforeend', pageMetaHtml(model));
 document.head.insertAdjacentHTML('beforeend', siteStylesHead(model.siteStyles));
-document.getElementById('header-slot').outerHTML = renderHeader(model.header, headerTheme(model));
+document.getElementById('header-slot').outerHTML = renderHeader(model.header, headerTheme(model), slug || 'home');
 document.getElementById('page').innerHTML = renderPage(model);
 document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(model));
 // A link to / or /<slug> of an imported page opens that page here; /contact alone is a missing file.
@@ -71,6 +73,7 @@ new Function(LIGHTBOX_SCRIPT)();
 new Function(SHAPE_SCRIPT)();
 new Function(IMAGE_EFFECT_SCRIPT)();
 new Function(MARQUEE_SCRIPT)();
+new Function(MAP_SCRIPT)();
 bindPhonePrefix(document); // a phone field's +code follows its country
 // Block animations play here as they do in Preview: Loop, On Appear, On Scroll, Follow, On Hover, On Press.
 const phone = matchMedia('(max-width: 767px)');

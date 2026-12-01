@@ -272,6 +272,8 @@ body { position: relative; }
 }
 .header-nav { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 1.3vw; white-space: nowrap; min-height: 25.6px; line-height: 1.4; }
 .header-nav-item, .header-action { color: inherit; text-decoration: none; font-size: 16px; }
+/* The link to the page on screen, in the phone menu too. */
+.header-nav-item[aria-current="page"] { text-decoration: underline; text-underline-offset: 0.25em; }
 .header-actions { display: flex; gap: 1.3vw; white-space: nowrap; padding-left: 2vw; line-height: 1.4; }
 /* The button keeps the browser's own padding, as on the oracle: 35px + 1px + 1px in Chrome. */
 .header-burger { display: none; color: inherit; box-sizing: content-box; width: 35px; height: 35px; margin-left: auto; padding: revert; border: 0; background: none; cursor: pointer; flex-direction: column; justify-content: center; gap: 8px; }
@@ -352,7 +354,8 @@ body { position: relative; }
 .fe-map .m-label { fill: var(--m-ink); font: 500 12px/1 Poppins, sans-serif; }
 .fe-map-pin { position: absolute; left: 50%; top: 50%; margin: -32px 0 0 -12px; fill: #1a1a1a; }
 .fe-map-controls { position: absolute; right: 11px; bottom: 25px; width: 40px; height: 80px; display: flex; flex-direction: column; background: #fff; color: #333; font: 300 26px/40px Arial, sans-serif; text-align: center; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
-.fe-map-controls span { height: 40px; }
+.fe-map-controls button { height: 40px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.fe-map-controls button[aria-disabled="true"] { color: #bbb; cursor: default; }
 
 /* Image blocks (T4): fill the block; placeholder picture */
 .fluid-image-component-root { width: 100%; height: 100%; }
@@ -378,8 +381,11 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .sqs-lightbox-overlay { position: absolute; inset: 0; background: #000; opacity: 0.95; }
 .cdk-image-lightbox-padder { position: absolute; inset: 19px 32px; display: grid; place-items: center; container-type: size; }
 .cdk-image-lightbox-padder img { display: block; width: min(100cqw, calc(100cqh * var(--lightbox-aspect, 1))); aspect-ratio: var(--lightbox-aspect, 1); }
-.sqs-lightbox-close { position: absolute; top: 19px; right: 32px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: #ccc; cursor: pointer; }
-.sqs-lightbox-close svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; }
+.sqs-lightbox-close, .cdk-lightbox-nav { position: absolute; top: 19px; right: 32px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: #ccc; cursor: pointer; }
+.sqs-lightbox-close svg, .cdk-lightbox-nav svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; }
+/* Previous and Next sit left of Close when the page has more than one Lightbox picture */
+.cdk-lightbox-next { right: 72px; }
+.cdk-lightbox-prev { right: 112px; }
 /* A picture of the user's own: Fit shows it whole in a box of its own aspect, the rest cover (IMAGEMODES.json) */
 .fluid-image-container.has-picture { background: none; }
 .fluid-image-container { position: relative; }
@@ -689,6 +695,13 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .page-section h1, .page-section h2, .page-section h3, .page-section h4 { color: var(--heading-color); }
 .page-section .sqs-block-button-element, .page-section .form-submit { background: var(--button-bg); color: var(--button-ink); }
 
+/* An embedded video link fills the block's width at 16:9; its Custom thumbnail covers it with a play mark. */
+.fe-embed-video { position: relative; width: 100%; aspect-ratio: 16 / 9; }
+.fe-embed-video iframe, .fe-embed-thumb { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.fe-embed-thumb { padding: 0; margin: 0; background: #000; cursor: pointer; }
+.fe-embed-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fe-embed-play { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; }
+.fe-embed-play svg { width: 28px; height: 28px; fill: #fff; }
 /* Embed and video placeholders (T7, T10): the editor shows them, the published page does not. */
 .sqs-embed-container .sqs-blockStatus, .sqs-code-container .sqs-blockStatus, .sqs-block-markdown .sqs-blockStatus, .removed-script, .sqs-block-video-placeholder--empty, .fluid-image-component-empty-state-node { display: none; }
 .sqs-block-code .sqs-code-container > :first-child, .sqs-block-markdown .sqs-block-content > :first-child { margin-top: 0; } /* the first paragraph sits at the top of the block (CAP-T10PULL.json) */
@@ -723,6 +736,8 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .vp-bar { position: absolute; left: 10px; right: 10px; bottom: 8px; display: flex; align-items: center; gap: 8px; color: #fff; }
 .vp-seek { flex: 1; min-width: 0; height: 14px; margin: 0; accent-color: #fff; }
 .vp-volume { width: 70px; height: 14px; margin: 0; accent-color: #fff; }
+/* Full controls: the played time and the length beside Seek, 0:12 / 1:05. Ours, not read on the oracle. */
+.vp-time { flex: none; font: 12px/1 sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* The controls hide while it plays, unless the pointer is over it (CAP-T7SETTINGS.json). Pause stays
    in the tab order and shows on keyboard focus; the bar stays while one of its controls has focus. */
 .is-playing .vp-play:not(:focus-visible) { opacity: 0; pointer-events: none; }
@@ -888,3 +903,9 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .page-section[data-section-theme="bright-inverse"] { --text-bg: hsla(var(--accent-hsl), 1); --text-on-bg: hsla(var(--safeInverseAccent-hsl), 1); }
 .page-section[data-section-theme="bright"] { --text-bg: hsla(var(--safeInverseAccent-hsl), 1); --text-on-bg: hsla(var(--accent-hsl), 1); }
 .sqs-block-html.sqs-background-enabled { background-color: var(--text-bg, rgb(255, 255, 255)); --section-ink: var(--text-on-bg); --heading-color: var(--text-on-bg); color: var(--text-on-bg); }
+
+/* Skip to content: the published page's first Tab stop. Off-screen until focused, so no block box moves;
+   Enter follows #page, which takes the focus (tabindex="-1") past the header's links. */
+.skip-link { position: absolute; left: -9999px; top: 0; z-index: 10000; padding: 10px 16px; background: #fff; color: #000; font: 500 16px/1.4 Poppins, sans-serif; text-decoration: none; }
+.skip-link:focus { left: 8px; top: 8px; outline: 2px solid currentColor; outline-offset: 2px; }
+#page:focus { outline: none; }

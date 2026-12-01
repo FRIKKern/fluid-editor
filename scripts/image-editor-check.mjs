@@ -91,6 +91,17 @@ await press(`E.querySelector('[data-ie="undo"]')`, 300);
 add('A slider is one undo step', R(`+E.querySelector('input[type=range][aria-label="Brightness"]').value`) === 0 && state().redo && !state().undo, JSON.stringify(state()));
 await press(`E.querySelector('[data-ie="redo"]')`, 300);
 add('Redo brings it back', R(`+E.querySelector('input[type=range][aria-label="Brightness"]').value`) === bv);
+// Compare: held, the picture as it came in; let go, the edit again; no undo step either way.
+const cmp = R(`(() => { const r = B(E.querySelector('[data-ie="compare"]')); return [r[0] + r[2] / 2, r[1] + r[3] / 2]; })()`);
+mouse(S, 'move', cmp[0], cmp[1]); await pause(30); mouse(S, 'down', cmp[0], cmp[1], { buttons: 1 }); await pause(300);
+const held = pixel(0.25, 0.25), heldOn = R(`E.querySelector('[data-ie="compare"]').getAttribute('aria-pressed')`);
+mouse(S, 'up', cmp[0], cmp[1]); await pause(300);
+const back = pixel(0.25, 0.25);
+add('Compare held shows the picture unedited', near(held, [0xc0, 0x40, 0x30], 3) && heldOn === 'true', JSON.stringify([held, heldOn]));
+add('Let go, the edit is back', near(back, lit, 2), JSON.stringify(back));
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+add('Compare left no undo step', R(`+E.querySelector('input[type=range][aria-label="Brightness"]').value`) === 0 && !state().undo, JSON.stringify(state()));
+await press(`E.querySelector('[data-ie="redo"]')`, 300);
 await set('input[type=range][aria-label="Saturation"]', -100);
 const gray = pixel(0.25, 0.25);
 add('Saturation -100 goes to the brightest channel', gray[0] === gray[1] && gray[1] === gray[2] && gray[0] >= lit[0] - 1, JSON.stringify(gray));
@@ -102,6 +113,14 @@ const cleared = R(`[...E.querySelectorAll('.ie-row input[type=range]')].map((i) 
 add('Reset clears the sliders, and stays on the undo list', cleared.length === F.adjust.rows.length && cleared.every((v) => v === 0) && state().undo && !state().reset, `${JSON.stringify(cleared)} ${JSON.stringify(state())}`);
 evalJs(S, `(() => { const f = document.querySelector('#image-editor input[type=text][aria-label="Contrast"]'); f.value = '500'; f.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(300);
 add('A field keeps to its range', R(`+E.querySelector('input[type=range][aria-label="Contrast"]').value`) === 100);
+await press(`E.querySelector('[data-ie="reset"]')`, 300);
+await set('input[type=range][aria-label="Brightness"]', 40);
+await set('input[type=range][aria-label="Contrast"]', 20);
+evalJs(S, `(() => { document.querySelector('#image-editor input[type=range][aria-label="Brightness"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 })); return 'true'; })()`); await pause(300);
+const field = (n) => R(`E.querySelector('input[type=text][aria-label="${n}"]').value`);
+const dbl = [field('Brightness'), field('Contrast')];
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+add('Double-click a slider puts only it back to 0, one undo step', JSON.stringify(dbl) === '["0","20"]' && field('Brightness') === '40' && field('Contrast') === '20', JSON.stringify([dbl, field('Brightness')]));
 await press(`E.querySelector('[data-ie="reset"]')`, 300);
 
 // Crop.
@@ -216,6 +235,16 @@ add('The name stays', saved.name === 'room.png', JSON.stringify(saved));
 evalJs(S, `(() => { document.getElementById('undo').click(); return 'true'; })()`); await pause(400);
 add('Save is one undo step on the page', srcOf() === src0);
 add('No other image changed', evalJs(S, `(() => JSON.stringify(fe.model.sections.flatMap((s) => s.blocks).filter((b) => b.type === 'image' && b.id !== '${bid}' && b.filename === 'room.png').length))()`) === 0);
+// The Crop tab names the saved picture's size, and Save gives a picture of that size.
+await openEditor();
+await press(`E.querySelector('[data-ie-tab="crop"]')`, 300);
+await press(`E.querySelector('[data-ie-ratio="1:1"]')`, 300);
+const sizeLine = R(`E.querySelector('.ie-size')?.textContent`);
+add('Crop names the saved size at 1:1', sizeLine === '896 x 896 px', String(sizeLine));
+await press(`E.querySelector('[data-ie="save"]')`, 700);
+const natural = evalJs(S, `(async () => { const i = new Image(); i.src = ${M}.src; await i.decode(); return JSON.stringify(\`\${i.naturalWidth} x \${i.naturalHeight} px\`); })()`);
+add('Save gives a picture of that size', natural === sizeLine, String(natural));
+evalJs(S, `(() => { document.getElementById('undo').click(); return 'true'; })()`); await pause(400);
 
 writeFileSync(new URL('../parity/image-editor-check.json', import.meta.url), `${JSON.stringify({ check: 'Edit menu and image editor', pass, total, results }, null, 1)}\n`);
 console.log(`Image editor: ${pass} of ${total} checks match`);

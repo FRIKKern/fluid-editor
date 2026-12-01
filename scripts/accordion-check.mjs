@@ -132,6 +132,12 @@ evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); localStorage
 goto(S, `${BASE}/page.html?saved`); await pause(1500);
 const pub = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const lis = [...document.querySelectorAll('.accordion-item')], t = (i) => lis[i].querySelector('button'), shown = () => lis.map((l) => getComputedStyle(l.querySelector('.accordion-item__dropdown')).display === 'block'); t(0).click(); await sleep(50); const a = shown(); t(1).click(); await sleep(50); const b = shown(); t(1).click(); await sleep(50); return JSON.stringify({ a, b, c: shown(), n: lis.length }); })()`);
 add('Published titles toggle', pub.n === 3 && pub.a.join() === 'true,false,false' && pub.b.join() === 'false,true,false' && pub.c.join() === 'false,false,false', JSON.stringify(pub));
+// A link ending in a title's id opens that item: on load, and on a later hashchange.
+const accId = evalJs(S, `(() => JSON.stringify(document.querySelector('.accordion-item__click-target').id.replace(/-1$/, '')))()`);
+goto(S, `${BASE}/page.html?saved&from=link#${accId}-2`); await pause(1500);
+const linked = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const lis = [...document.querySelectorAll('.accordion-item')], state = () => lis.map((l) => [l.getAttribute('data-is-open') ?? 'no', l.querySelector('button').getAttribute('aria-expanded')].join('/')); const a = state(); lis[0].querySelector('button').click(); await sleep(50); location.hash = '#${accId}-3'; await sleep(150); return JSON.stringify({ a, b: state() }); })()`);
+add('A link to a title opens its item', linked.a.join() === 'no/false,true/true,no/false', JSON.stringify(linked.a));
+add('A later hash opens that item alone', linked.b.join() === 'no/false,no/false,true/true', JSON.stringify(linked.b));
 
 // Panel edits and the rows, both views, with what is below (CAP-ACCPHONE*.json), and the toolbar (CAP-ACCBAR.json).
 goto(S, `${BASE}/index.html`); await pause(1500);
@@ -262,6 +268,14 @@ const before = Q(`return JSON.stringify(accEl().querySelector('.accordion-items-
 Q(`document.querySelector('#block-toolbar [data-tb="align"]').click(); await sleep(200); document.querySelector('[data-tb="valign:flex-end"]').click(); await sleep(300); return 'true';`);
 const after = Q(`return JSON.stringify(accEl().querySelector('.accordion-items-container').getBoundingClientRect().top);`);
 add('Align Bottom on 11 rows: 140.1 down', near(after - before, 140.1, 1), after - before);
+// In Preview the title keys move the focus as the WAI-ARIA accordion does (ours, for J14): real ArrowDown and End.
+await start('desktop');
+Q(`if (!document.body.classList.contains('is-preview')) document.getElementById('preview').click(); await sleep(350); d.defaultView.focus(); accEl().querySelector('.accordion-item__click-target').focus(); return 'true';`);
+const focused = () => Q(`const all = [...accEl().querySelectorAll('.accordion-item__click-target')]; return JSON.stringify(all.indexOf(d.activeElement));`);
+const walk = [];
+for (const k of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'End', 'ArrowUp', 'Home']) { browser(S, 'press', k); await pause(120); walk.push(focused()); }
+add('Preview title keys move the focus', walk.join() === '1,2,0,2,1,0', walk.join());
+Q(`if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); await sleep(300); return 'true';`);
 
 console.log(`Accordion: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/accordion-check.json', import.meta.url), `${JSON.stringify({ check: 'accordion block', pass, total, results }, null, 2)}\n`);

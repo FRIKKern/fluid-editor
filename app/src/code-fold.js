@@ -268,6 +268,13 @@ export function openFold(f, from, caretTo = false) {
   st.folds = st.folds.filter((q) => q !== was);
   if (caretTo) show(f, st, was.to); else show(f, st, s, e, dir);
 }
+// Selects real offsets a to b, opening every fold over them (code-find.js).
+export function showRange(f, a, b) {
+  const st = states.get(f);
+  if (!st) { f.setSelectionRange(a, b); return; }
+  st.folds = st.folds.filter((q) => !(q.from < b && q.to > a));
+  show(f, st, a, b);
+}
 export function dropFolds(f) { states.delete(f); }
 // Another field shows the same text now: the panel drawn anew, or the view's Mode changed.
 export function adoptFolds(f, st) { if (st) { states.set(f, st); reveal(st); f.value = st.vis; } }

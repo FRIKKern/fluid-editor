@@ -4,7 +4,8 @@
 // Introduce, Sell and Showcase with their categories, the current one dark and underlined),
 // view buttons and Close at the top right. Add Blank works. The oracle's section templates are
 // Squarespace content (O2), so the template area holds empty tiles marked as not built. Saved
-// lists the sections kept with Save Section, in this browser; the oracle's Saved was not opened.
+// lists the sections kept with Save Section, in this browser, each with Rename and Remove (saved-sections.js);
+// the oracle's Saved was not opened.
 export const ADD_SECTION_GROUPS = [
   ['Introduce', ['Intro', 'About', 'Contact', 'Team', 'FAQs']],
   ['Sell', ['Products', 'Services', 'Group Events', 'Content & Memberships', 'Scheduling', 'Donations']],
@@ -15,12 +16,21 @@ const svg = (d, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" 
 const PLUS = '<path d="M12 5v14M5 12h14"/>';
 const HEART = '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>';
 const X = '<path d="M6 6l12 12M18 6L6 18"/>';
+const PEN = '<path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/>';
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+// A Saved tile's name part: the button that adds the section, or while renamed a text box holding its name.
+export function savedAddHtml(x, renaming = false) {
+  const n = x.section.blocks.length, count = `<span>${n} block${n === 1 ? '' : 's'}</span>`;
+  return renaming
+    ? `<div class="as-saved-add is-renaming"><input type="text" class="as-saved-name" data-as-rename-input="${esc(x.id)}" value="${esc(x.name)}" aria-label="Name of the saved section">${count}</div>`
+    : `<button type="button" class="as-saved-add" data-as-saved="${esc(x.id)}" aria-label="Add ${esc(x.name)}"><strong>${esc(x.name)}</strong>${count}</button>`;
+}
 
 export function addSectionPanelHtml(current = 'Intro', saved = [], size = 'medium') {
   // Stored entries come from browser storage as is; one without a section (an old format, a hand edit) is skipped.
   const list = saved.filter((x) => Array.isArray(x?.section?.blocks));
   const view = (v, label, icon) => `<button type="button" role="radio" class="as-view${v === size ? ' is-on' : ''}" aria-checked="${v === size}" aria-label="${label}" data-as-view="${v}">${svg(icon)}</button>`;
-  const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const item = (label, extra = '') => `<a href="#" class="as-item${label === current ? ' is-on' : ''}" data-as-cat="${esc(label)}" aria-current="${label === current}">${esc(label)}</a>${extra}`;
   const groups = ADD_SECTION_GROUPS.map(([g, cats]) => `<div class="as-group">${g}</div>${cats.map((c) => item(c)).join('')}`).join('');
   const tiles = Array.from({ length: 4 }, (_, n) => `<div class="as-tile as-tile-${n % 2 ? 'tall' : 'wide'}" data-unbuilt></div>`).join('');
@@ -36,7 +46,7 @@ export function addSectionPanelHtml(current = 'Intro', saved = [], size = 'mediu
       <span class="as-terms">AI Terms apply</span>
     </nav>
     ${current === 'Saved'
-    ? `<div class="as-templates">${list.length ? `<div class="as-saved-list">${list.map((x) => `<div class="as-saved-tile"><button type="button" class="as-saved-add" data-as-saved="${esc(x.id)}" aria-label="Add ${esc(x.name)}"><strong>${esc(x.name)}</strong><span>${x.section.blocks.length} block${x.section.blocks.length === 1 ? '' : 's'}</span></button><button type="button" class="as-saved-remove" data-as-unsave="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from Saved">${svg(X)}</button></div>`).join('')}</div>` : '<p class="as-note">No saved sections yet. Save Section on a section keeps it here.</p>'}</div>`
+    ? `<div class="as-templates">${list.length ? `<div class="as-saved-list">${list.map((x) => `<div class="as-saved-tile">${savedAddHtml(x)}<button type="button" class="as-saved-rename" data-as-rename="${esc(x.id)}" aria-label="Rename ${esc(x.name)}">${svg(PEN)}</button><button type="button" class="as-saved-remove" data-as-unsave="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from Saved">${svg(X)}</button></div>`).join('')}</div>` : '<p class="as-note">No saved sections yet. Save Section on a section keeps it here.</p>'}</div>`
     : `<div class="as-templates" data-unbuilt title="Section templates are not built"><p class="as-note">Section templates are not built yet. Add Blank adds an empty section.</p><div class="as-grid is-${size}">${tiles}</div></div>`}
   </div>`;
 }

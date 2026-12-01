@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
+import { formFieldHtml, formLightboxHtml } from '../app/src/form-fields.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/FORMADD.json', import.meta.url)));
@@ -69,7 +70,7 @@ add('The rows, in the oracle\'s order', order.every((v, i) => v >= 0 && (i === 0
 const ys = P(`(() => { const t = P.getBoundingClientRect().top, y = (s) => P.querySelector(s).getBoundingClientRect().top - t; return { 'Form Style tile': y('.bp-form-style'), 'Button Style tile': y('.bp-bs-cur'), 'Alignment control': y('.bp-form-seg .sp-seg'), 'First Input Highlight row': y('.bp-fih-row') }; })()`);
 for (const [k, v] of Object.entries(D.panelY)) add(`Panel: ${k} at ${v}`, Math.abs(ys[k] - v) <= 2.5, ys[k]);
 add('Form Style\'s note', P(`P.querySelector('.bp-form-note').textContent`) === D.formStyle.note);
-add('Form Style does nothing yet', P(`P.querySelector('.bp-form-style').hasAttribute('data-unbuilt') && !P.querySelector('.bp-form-style button, .bp-form-style input')`) === true);
+add('Form Style: a button naming the site\'s field shape', P(`(() => { const r = P.querySelector('.bp-form-style'); return r.tagName === 'BUTTON' && !r.disabled && !r.hasAttribute('data-unbuilt') && r.getAttribute('aria-label') === 'Form Style: Pill'; })()`) === true);
 add('Alignment: the four, left on', P(`[...P.querySelectorAll('[data-form-set="buttonAlign"]')].map((e) => e.getAttribute('aria-label') + (e.getAttribute('aria-checked') === 'true' ? '*' : '')).join()`) === 'left*,center,right,stretch');
 for (const a of ['center', 'right', 'stretch', 'left']) {
   press(`[data-form-set="buttonAlign"][data-v="${a}"]`);
@@ -108,6 +109,19 @@ evalJs(S, `(() => { document.getElementById('undo').click(); return 'true'; })()
 add('Highlight: one undo step back', evalJs(S, `(() => JSON.stringify(${B}.highlight))()`) === 'double');
 press('[data-form-set="highlight"][data-v="none"]');
 add('Highlight None: the layer is gone', fxRead().n === 0 && evalJs(S, `(() => JSON.stringify(${B}.highlight === undefined))()`) === true);
+
+// Form Style opens Site Styles at Forms; a Field Shape set there repaints the form's inputs, and Close goes back to the form.
+const ssJs = (js) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)), ss = document.getElementById('site-styles'), inR = () => getComputedStyle(${doc}.querySelector('#block-${id} input[type=text]')).borderTopLeftRadius; ${js} })()`);
+const fs = ssJs(`document.querySelector('#block-panel [data-ss-open="Forms"]').click(); await sleep(300); return JSON.stringify({ open: !ss.hidden, forms: !!ss.querySelector('.ss-form-shape [data-ss-select="form-shape"]'), r: inR() });`);
+add('Form Style opens Site Styles at Forms', fs.open && fs.forms, JSON.stringify(fs));
+const shapeTo = (n) => ssJs(`if (!ss.querySelector('[data-ss-fshape]')) { ss.querySelector('[data-ss-select="form-shape"]').click(); await sleep(150); } ss.querySelector('[data-ss-fshape="${n}"]').click(); await sleep(300); return JSON.stringify(inR());`);
+const sq = shapeTo('Square'), pill = shapeTo('Pill');
+add('Field Shape there repaints the form\'s inputs', sq === '0px' && pill !== '0px' && pill === fs.r, `${fs.r} ${sq} ${pill}`);
+const fsBack = ssJs(`ss.querySelector('[data-ss="close"]').click(); await sleep(300); const r = document.querySelector('#block-panel:not([hidden]) .bp-form-style'); return JSON.stringify({ closed: ss.hidden, label: r && r.getAttribute('aria-label') });`);
+add('Close: back with the form still selected', fsBack.closed && fsBack.label === 'Form Style: Pill', JSON.stringify(fsBack));
+evalJs(S, `(() => { document.getElementById('undo').click(); document.getElementById('undo').click(); return 'true'; })()`); await pause(250);
+add('Field Shape: two undo steps back', evalJs(S, `(() => JSON.stringify(fe.model.siteStyles?.forms?.shape === undefined))()`) === true);
+evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.select(fe.model.sections[1].id, ${JSON.stringify(id)}); await sleep(150); if (document.getElementById('block-panel').hidden) { document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(300); } document.querySelector('#block-panel [data-btab="Design"]').click(); await sleep(250); return 'true'; })()`);
 
 // Lightbox (FORMFIELDS.json, lightbox): the reads came from a new form like this one.
 const LB = JSON.parse(readFileSync(new URL('../parity/findings/FORMFIELDS.json', import.meta.url))).lightbox;
@@ -282,6 +296,15 @@ add('Label: shows while typing, with the panel title', w.live[0].startsWith('Top
 add('Label: keeps its required mark', w.labelReq === 'Topic(required)', w.labelReq);
 add('Label: one undo step', w.labelUndo === 'Subject(required)', w.labelUndo);
 
+// The list says which fields are required and duplicates a field from its row (ours, not read on the oracle).
+const rowNames = `[...P.querySelectorAll('.bp-ff-name')].map((e) => e.textContent).join()`;
+const rd = inPage(`const out = {}; out.req = [...P.querySelectorAll('.bp-ff-row')].map((r) => r.querySelector('.bp-ff-req')?.textContent || '').join(); P.querySelectorAll('.bp-ff-row')[1].querySelector('.bp-ff-dup').click(); await sleep(80); out.dup = ${rowNames}; out.list = !!P.querySelector('[data-ff="add"]'); document.activeElement?.blur(); return JSON.stringify(out);`);
+browser(S, 'press', 'Meta+z'); await pause(300);
+const rdUndo = inPage(`return JSON.stringify(${rowNames});`);
+add('List: Required under the required fields', rd.req === ',Required,Required,Required', rd.req);
+add('List: Duplicate on row 2 puts a copy at 3', rd.dup === 'Name,Email,Email,Subject,Message' && rd.list, JSON.stringify(rd));
+add('List: Duplicate is one undo step', rdUndo === 'Name,Email,Subject,Message', rdUndo);
+
 // A real pointer: a press on a row opens it, a drag on a grip moves the field.
 const gripAt = inPage(`const g = P.querySelectorAll('.bp-ff-grip'), r = (e) => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }; return JSON.stringify({ g: r(g[3]), row: r(P.querySelectorAll('.bp-ff-name')[1]) });`);
 drag(S, gripAt.g, [gripAt.g[0], gripAt.g[1] - 118]); await pause(300);
@@ -342,7 +365,7 @@ const fuLeaves = `[...P.querySelectorAll('*')].filter((e) => e.getBoundingClient
 const fuHelp = `const menu = async (k) => { P.querySelectorAll('[data-ff-menu]')[k].click(); await sleep(120); }; const pop = async (w) => { document.querySelector('[data-ff-pop="' + w + '"]').click(); await sleep(120); };`;
 fuHome();
 const fuN = inPage(`await ff('add'); await ff('tile:Radio'); await sleep(100); return JSON.stringify(b().fields.length - 1);`);
-const fuMenu = inPage(`${fuHelp} await ff('edit:${fuN}'); const B = P.querySelector('[data-ff-menu]').getBoundingClientRect(); await menu(0); const p = document.getElementById('shape-pop').getBoundingClientRect(), rows = [...document.querySelectorAll('#shape-pop [data-ff-pop]')].map((e) => e.textContent.trim()); return JSON.stringify({ rows, gapRight: B.left - p.right, gapTop: p.top - B.top, w: p.width, h: p.height, row: document.querySelector('#shape-pop [data-ff-pop]').getBoundingClientRect().height });`);
+const fuMenu = inPage(`${fuHelp} await ff('edit:${fuN}'); const B = P.querySelector('[data-ff-menu]').getBoundingClientRect(); await menu(0); const p = document.getElementById('shape-pop').getBoundingClientRect(), rows = [...document.querySelectorAll('#shape-pop [data-ff-pop]:not([data-ff-ours])')].map((e) => e.textContent.trim()); return JSON.stringify({ rows, gapRight: B.left - p.right, gapTop: p.top - B.top, w: p.width, h: p.height, row: document.querySelector('#shape-pop [data-ff-pop]').getBoundingClientRect().height });`);
 add('An option\'s menu: its two rows', fuMenu.rows.join() === FU.menu.rows.join(), fuMenu.rows.join());
 add('The menu box: 4 left of the button, 40 under its top', Math.abs(fuMenu.gapRight - 4) <= 1 && Math.abs(fuMenu.gapTop - 40) <= 1, JSON.stringify(fuMenu));
 add('The menu box: 220 wide, 45 per row', Math.abs(fuMenu.w - 220) <= 1.5 && Math.abs(fuMenu.row - 45) <= 1, JSON.stringify(fuMenu));
@@ -412,7 +435,7 @@ const fuSizeAfter = fits();
 add('The rows hold the form with them all in the panel', fuSizeAfter.rows >= fuSizeAfter.need - 1, JSON.stringify(fuSizeAfter));
 // Checkbox: option order however they were picked. Dropdown: by option, past its placeholder. Survey: draws none.
 fuHome();
-const fuMore = inPage(`${fuHelp} const add1 = async (k, t) => { await menu(k); await pop('follow'); await ff('fu-tile:' + t); await sleep(50); await ff('back'); await sleep(50); }; const out = {}; await ff('edit:${fuN}'); await ff('del:${fuN}'); await sleep(60); out.gone = b().fields.length; await ff('add'); await ff('tile:Checkbox'); await sleep(60); await ff('edit:' + (b().fields.length - 1)); await add1(1, 'Email'); await add1(0, 'Text'); await ff('back'); await sleep(60); await ff('add'); await ff('tile:Dropdown'); await sleep(60); await ff('edit:' + (b().fields.length - 1)); await add1(1, 'Number'); await add1(0, 'Text'); await ff('back'); await sleep(60); await ff('add'); await ff('tile:Survey'); await sleep(60); await ff('edit:' + (b().fields.length - 1)); await menu(0); out.survey = [...document.querySelectorAll('#shape-pop [data-ff-pop]')].map((e) => e.textContent.trim()); await pop('follow'); await ff('fu-tile:Text'); await sleep(60); out.title = ${fuTitle}; await ff('back'); await sleep(60); await add1(0, 'Email'); return JSON.stringify(out);`);
+const fuMore = inPage(`${fuHelp} const add1 = async (k, t) => { await menu(k); await pop('follow'); await ff('fu-tile:' + t); await sleep(50); await ff('back'); await sleep(50); }; const out = {}; await ff('edit:${fuN}'); await ff('del:${fuN}'); await sleep(60); out.gone = b().fields.length; await ff('add'); await ff('tile:Checkbox'); await sleep(60); await ff('edit:' + (b().fields.length - 1)); await add1(1, 'Email'); await add1(0, 'Text'); await ff('back'); await sleep(60); await ff('add'); await ff('tile:Dropdown'); await sleep(60); await ff('edit:' + (b().fields.length - 1)); await add1(1, 'Number'); await add1(0, 'Text'); await ff('back'); await sleep(60); await ff('add'); await ff('tile:Survey'); await sleep(60); await ff('edit:' + (b().fields.length - 1)); await menu(0); out.survey = [...document.querySelectorAll('#shape-pop [data-ff-pop]:not([data-ff-ours])')].map((e) => e.textContent.trim()); await pop('follow'); await ff('fu-tile:Text'); await sleep(60); out.title = ${fuTitle}; await ff('back'); await sleep(60); await add1(0, 'Email'); return JSON.stringify(out);`);
 add('A survey\'s option offers follow-ups too', fuMore.survey.join() === FU.survey.menu.join() && fuMore.title === 'Text', JSON.stringify(fuMore));
 fePreview();
 const fuPick = fuDraw(`const [c, s, v] = wrap(), list = (w) => [...w.querySelectorAll('.followup-question-container')].filter((x) => !x.hidden).map((x) => x.textContent.trim().slice(0, 6)); const box = c.querySelectorAll('input[type=checkbox]'); const out = {}; box[1].click(); await sleep(100); out.second = list(c); box[0].click(); await sleep(100); out.both = list(c); const g = [...c.querySelectorAll('.followup-question-container')].filter((x) => !x.hidden).map((x) => x.getBoundingClientRect()); out.pitch = g[1].top - g[0].top; const base = c.firstElementChild.getBoundingClientRect(); out.gap = g[0].top - base.bottom; box[1].click(); await sleep(100); out.off = list(c); const sel = s.querySelector('select'); sel.selectedIndex = 2; sel.dispatchEvent(new Event('change', { bubbles: true })); await sleep(100); out.dd = list(s); const dg = s.querySelector('.followup-question-container:not([hidden])').getBoundingClientRect(); out.ddGap = dg.top - s.firstElementChild.getBoundingClientRect().bottom; sel.selectedIndex = 0; sel.dispatchEvent(new Event('change', { bubbles: true })); await sleep(100); out.ddNone = list(s); const h = () => W.querySelector('.fe-form').getBoundingClientRect().height, rate = v.firstElementChild.querySelectorAll('input[type=radio]'); out.rating = rate.length; const h0 = h(); rate[5].click(); await sleep(100); out.rateSecond = list(v); const h1 = h(); rate[0].click(); await sleep(100); out.rateBoth = list(v); const h2 = h(); rate[1].click(); await sleep(100); out.rateKept = list(v); out.grow = [h1 - h0, h2 - h1]; await sleep(350); const after = (e) => d.defaultView.getComputedStyle(e, '::before'); out.marks = { tick: after(box[0]).clipPath, noTick: after(box[1]).clipPath, tickBox: [after(box[0]).width, after(box[0]).height, after(box[0]).backgroundColor === d.defaultView.getComputedStyle(box[0]).color], tickT: after(box[0]).transition, tickDrawn: /svg/.test(after(box[0]).webkitMaskImage || after(box[0]).maskImage), rating: after(rate[1]).transform, noRating: after(rate[0]).transform, dotT: after(rate[1]).transition }; const rg = W.querySelector('.form-signup input'); rg.click(); await sleep(350); out.marks.signup = after(rg).clipPath; rg.click(); return JSON.stringify(out);`);
@@ -453,7 +476,7 @@ add('Focus gone: back to 1px', blurred.w === '1px', JSON.stringify(blurred));
 leavePreview();
 // Delete Option: from the menu and from Option Details, and the last one too. A follow-up's own options have only that row.
 fuHome();
-const fuDel = inPage(`${fuHelp} const out = {}; const n = b().fields.length - 3; await ff('edit:' + n); await ff('opt:' + n + ':0'); await sleep(60); await ff('opt-del:' + n + ':0'); await sleep(80); const c = b().fields[n]; out.details = [c.options.join(), ${fuTitle}]; out.follow = (c.follow || []).map((x) => (x || []).length).join(); await ff('opt:' + n + ':0'); await sleep(60); await ff('fu:' + n + ':0:0'); await sleep(60); await ff('fu-del:' + n + ':0:0'); await sleep(60); out.plain = [P.querySelectorAll('[data-ff-menu]').length, ${fuTitle}]; await ff('opt-add'); await sleep(60); await menu(0); await pop('delete'); await sleep(80); await menu(0); await pop('delete'); await sleep(80); out.none = b().fields[n].options.length; await ff('opt-add'); await sleep(60); out.again = b().fields[n].options.join(); await menu(0); await pop('follow'); await ff('fu-tile:Radio'); await sleep(60); await menu(0); const p = document.getElementById('shape-pop').getBoundingClientRect(); out.ownRows = [...document.querySelectorAll('#shape-pop [data-ff-pop]')].map((e) => e.textContent.trim()); out.ownW = p.width; return JSON.stringify(out);`);
+const fuDel = inPage(`${fuHelp} const out = {}; const n = b().fields.length - 3; await ff('edit:' + n); await ff('opt:' + n + ':0'); await sleep(60); await ff('opt-del:' + n + ':0'); await sleep(80); const c = b().fields[n]; out.details = [c.options.join(), ${fuTitle}]; out.follow = (c.follow || []).map((x) => (x || []).length).join(); await ff('opt:' + n + ':0'); await sleep(60); await ff('fu:' + n + ':0:0'); await sleep(60); await ff('fu-del:' + n + ':0:0'); await sleep(60); out.plain = [P.querySelectorAll('[data-ff-menu]').length, ${fuTitle}]; await ff('opt-add'); await sleep(60); await menu(0); await pop('delete'); await sleep(80); await menu(0); await pop('delete'); await sleep(80); out.none = b().fields[n].options.length; await ff('opt-add'); await sleep(60); out.again = b().fields[n].options.join(); await menu(0); await pop('follow'); await ff('fu-tile:Radio'); await sleep(60); await menu(0); const p = document.getElementById('shape-pop').getBoundingClientRect(); out.ownRows = [...document.querySelectorAll('#shape-pop [data-ff-pop]:not([data-ff-ours])')].map((e) => e.textContent.trim()); out.ownW = p.width; return JSON.stringify(out);`);
 add('Delete Option from Option Details: at once, with its follow-ups', fuDel.details[0] === 'Option 2' && fuDel.follow === '1', JSON.stringify(fuDel));
 add('With its last follow-up gone: a plain row with its menu', fuDel.plain[0] === 1, JSON.stringify(fuDel.plain));
 add('Every option can go, Add option then adds Option 1', fuDel.none === 0 && fuDel.again === 'Option 1', `${fuDel.none} ${fuDel.again}`);
@@ -466,6 +489,18 @@ const fuMoved = inPage(`const f = b().fields.at(-2); return JSON.stringify({ o: 
 add('An option dragged keeps its follow-ups', fuMoved.o === 'Option 2,Option 1' && fuMoved.f === 'Number|Text' && fuMoved.t === 'Dropdown', JSON.stringify(fuMoved));
 const final = fits();
 add('The rows still hold the form', final.rows === final.need, JSON.stringify(final));
+// An option's Duplicate, Move to Top and Move to Bottom (ours, not read on the oracle): each one undo step.
+fuHome();
+const om = inPage(`${fuHelp} await ff('add'); await ff('tile:Dropdown'); await sleep(100); const n = b().fields.length - 1, o = () => b().fields[n].options.join(); await ff('edit:' + n); await sleep(60); while (b().fields[n].options.length < 3) await ff('opt-add'); while (b().fields[n].options.length > 3) { await menu(3); await pop('delete'); } for (const [k, v] of ['A', 'B', 'C'].entries()) { const i = P.querySelectorAll('[data-ff-opt]')[k]; i.focus(); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); i.blur(); await sleep(60); } const out = { start: o() }; await menu(2); out.rowsC = [...document.querySelectorAll('#shape-pop [data-ff-pop]')].map((e) => e.textContent.trim()).join(); await pop('top'); out.top = o(); await menu(1); await pop('dup'); out.dup = o(); document.activeElement?.blur(); return JSON.stringify(out);`);
+add('Option menu on the last option: Duplicate and Move to Top, no Move to Bottom', om.start === 'A,B,C' && om.rowsC === 'Add follow-up question,Duplicate,Move to Top,Delete Option', JSON.stringify(om));
+add('Option menu: Move to Top on C gives C, A, B', om.top === 'C,A,B', om.top);
+add('Option menu: Duplicate on A gives C, A, A, B', om.dup === 'C,A,A,B', om.dup);
+const omOpts = () => inPage(`return JSON.stringify(b().fields.at(-1).options.join());`);
+browser(S, 'press', 'Meta+z'); await pause(300);
+const omUndo1 = omOpts();
+browser(S, 'press', 'Meta+z'); await pause(300);
+const omUndo2 = omOpts();
+add('Option menu: Duplicate and Move to Top are one undo step each', omUndo1 === 'C,A,B' && omUndo2 === 'A,B,C', `${omUndo1} | ${omUndo2}`);
 
 // The phone (FORMFIELDS.json, phone): a new form, every kind, and what is per view.
 const PH = FF.phone, sleepJs = 'const sleep = (ms) => new Promise((res) => setTimeout(res, ms));';
@@ -697,6 +732,19 @@ const ov = pv(`${DES} await tab('Content'); const out = {}; await view('mobile')
 add('Lightbox on a phone: the button is on, the row dotted', ov.start[0] === true && ov.on[0] === OV.on[0].disabled && ov.on[1].join() === OV.on[0].dotted.join() && ov.on[2], JSON.stringify(ov));
 add('Reset all overrides: Lightbox off, the form back, the button off', ov.reset[0] === OV.reset[0].disabled && !ov.reset[1].length && ov.reset[2] && ov.reset[3], JSON.stringify(ov.reset));
 add('Push to desktop: Lightbox on desktop, places kept, the button off', ov.push[0] === OV.push[0].disabled && !ov.push[1].length && ov.push[2] && ov.push[3] && ov.push[4], JSON.stringify(ov.push));
+// Published form controls are named by their labels (plain Node): every input, select and textarea of a Name, Email,
+// Text Area, Phone and Address field has a unique id that a label's for, or its own aria-labelledby, names.
+const named = ['name', 'email', 'textarea', 'phone', 'address'].map((kind) => formFieldHtml({ kind, label: kind[0].toUpperCase() + kind.slice(1), parts: ['First Name', 'Last Name'] }, (h) => h)).join('');
+const controls = named.match(/<(input|select|textarea)\b[^>]*>/g) || [], ids = controls.map((t) => (t.match(/ id="([^"]+)"/) || [])[1]);
+const fors = new Set([...named.matchAll(/ for="([^"]+)"/g)].map((m) => m[1])), allIds = new Set([...named.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+const unnamed = controls.filter((t, i) => !ids[i] || !(fors.has(ids[i]) || allIds.has((t.match(/aria-labelledby="([^"]+)"/) || [])[1])));
+add('Form inputs: each has a unique id a label names', controls.length >= 9 && !unnamed.length && new Set(ids).size === ids.length, `${unnamed.length} of ${controls.length} unnamed: ${unnamed.join(' ')}`);
+// A Survey's title names its questions' group, and no label's for names an absent id.
+const survey = formFieldHtml({ kind: 'survey', label: 'S', options: ['Q1'] }, (h) => h);
+const surveyIds = new Set([...survey.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])), group = (survey.match(/class="form-item form-survey"[^>]*aria-labelledby="([^"]+)"/) || [])[1];
+add('Survey: its title names the questions, no label for an absent id', !!group && surveyIds.has(group) && [...survey.matchAll(/ for="([^"]+)"/g)].every((m) => surveyIds.has(m[1])), survey.slice(0, 200));
+// The Open Form button says it opens a dialog.
+add('Open Form button: aria-haspopup="dialog"', /<button [^>]*class="lightbox-handle[^"]*"[^>]*aria-haspopup="dialog"/.test(formLightboxHtml({ lightbox: true }, '<form></form>')));
 writeFileSync(new URL('../parity/form-check.json', import.meta.url), `${JSON.stringify({ check: 'Add Block > Form', pass, total, results }, null, 1)}\n`);
 console.log(`Form: ${pass} of ${total} checks match`);
 process.exit(pass === total && total > 0 ? 0 : 1);

@@ -5,7 +5,7 @@
 // Our icons are drawn by us (O2), so the check compares boxes and colors, not pixels.
 // Writes parity/chrome-check.json. Usage: npm run chrome-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, mouse, cleanStart, browser } from './lib/cmux.mjs';
+import { evalJs, goto, reload, waitFor, viewport, pause, ensureVisible, requireSameEngine, mouse, cleanStart, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 
@@ -198,6 +198,144 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ['Escape gives the focus back to the block, still selected', esc.focus === 'frame:t' && esc.selected && esc.bar],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF toolbar keys: ${name}: ${JSON.stringify({ before, first, second, left, last, round, esc })}`); results.push({ name: `toolbar keys: ${name}`, same: !!ok }); }
+}
+// Download Page File gives the model as JSON; Open Page File with an edited copy shows the edit as one undo step, unsaved,
+// and Cmd+Z puts the old page back; a file holding {} is refused and changes nothing (page-file.js; ours, not on the oracle).
+{ const block = (html) => ({ id: 't', type: 'text', html, layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
+  const start = { version: 1, title: 'Page File Test', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [block('<p>before</p>')] }] };
+  const shown = `document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="t"]')?.textContent.trim()`;
+  const give = (body, name) => `const input = document.getElementById('page-file-input'), dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(body)}], '${name}', { type: 'application/json' })); input.files = dt.files; input.dispatchEvent(new Event('change')); await new Promise((r) => setTimeout(r, 400));`;
+  const down = evalJs(S, `(async () => { fe.setBp('desktop'); fe.load(${JSON.stringify(start)}); await new Promise((r) => setTimeout(r, 250));
+    const click = HTMLAnchorElement.prototype.click; let got = null; HTMLAnchorElement.prototype.click = function () { got = { name: this.download, href: this.href }; };
+    try { document.getElementById('page-download').click(); } finally { HTMLAnchorElement.prototype.click = click; }
+    const text = got ? await (await fetch(got.href)).text() : '';
+    return JSON.stringify({ name: got?.name, text, model: JSON.stringify(fe.model) }); })()`);
+  const edited = JSON.parse(down.text || '{}'); if (edited.sections) edited.sections[0].blocks[0].html = '<p>after</p>';
+  const opened = evalJs(S, `(async () => { ${give(JSON.stringify(edited), 'edited.json')} document.activeElement?.blur?.();
+    return JSON.stringify({ shown: ${shown}, depth: fe.undoDepth, unsaved: !document.getElementById('save').disabled }); })()`);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const undone = evalJs(S, `(() => JSON.stringify({ shown: ${shown}, html: fe.model.sections[0]?.blocks[0]?.html, depth: fe.undoDepth }))()`);
+  const refused = evalJs(S, `(async () => { const was = JSON.stringify(fe.model), depth = fe.undoDepth; ${give('{}', 'empty.json')}
+    return JSON.stringify({ same: JSON.stringify(fe.model) === was && fe.undoDepth === depth && ${shown} === 'before', note: document.getElementById('page-file-note').textContent }); })()`);
+  const steps = [
+    ['Download Page File names the file from the title', down.name === 'page-file-test.json'],
+    ['Download Page File gives JSON equal to the model', !!down.text && JSON.stringify(JSON.parse(down.text)) === down.model],
+    ['Open Page File shows the edit as one unsaved undo step', opened.shown === 'after' && opened.depth === 1 && opened.unsaved],
+    ['Cmd+Z puts the old page back', undone.shown === 'before' && undone.html === '<p>before</p>' && undone.depth === 0],
+    ['a file holding {} is refused with a note and the page is unchanged', refused.same && /not a page file/.test(refused.note)],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page file: ${name}: ${JSON.stringify({ down: { name: down.name, same: down.text === down.model }, opened, undone, refused })}`); results.push({ name: `page file: ${name}`, same: !!ok }); }
+}
+// The top bar's Undo and Redo name the step they would take, in title; aria-label stays Undo and Redo (step-labels.js;
+// ours, the oracle's title is not read). A real ArrowDown moves the selected block, Cmd+Z undoes it.
+{ const read = () => evalJs(S, `(() => { const u = document.getElementById('undo'), r = document.getElementById('redo');
+    return JSON.stringify({ undo: u.title, redo: r.title, labels: [u.getAttribute('aria-label'), r.getAttribute('aria-label')], area: fe.model.sections[0]?.blocks[0]?.layout.desktop.area.join('/') }); })()`);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 't', type: 'text', html: '<p>steps</p>', layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] }); await sleep(250);
+    fe.select('s', 't'); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="t"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  const fresh = read();
+  browser(S, 'press', 'ArrowDown'); await pause(300); const moved = read();
+  browser(S, 'press', 'Meta+z'); await pause(300); const undone = read();
+  const steps = [
+    ['a fresh page reads plain Undo and Redo', fresh.undo === 'Undo' && fresh.redo === 'Redo'],
+    ['after a move Undo names the move', moved.area === '4/2/8/8' && moved.undo === 'Undo Keyboard moved t to 4/2/8/8' && moved.redo === 'Redo'],
+    ['after Cmd+Z Redo names the move and Undo falls back', undone.area === '3/2/7/8' && undone.redo === 'Redo Keyboard moved t to 4/2/8/8' && undone.undo === 'Undo'],
+    ['aria-label stays Undo and Redo', [fresh, moved, undone].every((x) => x.labels.join() === 'Undo,Redo')],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF step names: ${name}: ${JSON.stringify({ fresh, moved, undone })}`); results.push({ name: `step names: ${name}`, same: !!ok }); }
+}
+// Leaving the tab with changes Save has not kept makes the browser ask (leave-guard.js; ours): a beforeunload on the
+// window is cancelled only while the page is dirty. A real ArrowDown moves the block, Cmd+Z goes back to the saved page.
+{ const leaving = () => evalJs(S, `(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return JSON.stringify({ asks: e.defaultPrevented, dirty: fe.isDirty() }); })()`);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 't', type: 'text', html: '<p>leave</p>', layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] }); await sleep(250); return 1; })()`);
+  const loaded = leaving();
+  browser(S, 'click', '#save'); await pause(300); const saved = leaving();
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x));
+    fe.select('s', 't'); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="t"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  browser(S, 'press', 'ArrowDown'); await pause(300); const moved = leaving();
+  browser(S, 'press', 'Meta+z'); await pause(300); const undone = leaving();
+  browser(S, 'click', '#redo'); await pause(300); const redone = leaving();
+  browser(S, 'click', '#save'); await pause(300); const resaved = leaving();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`); // the next case opens a fresh editor
+  const steps = [
+    ['a loaded page not yet saved asks', loaded.asks && loaded.dirty],
+    ['after Save it does not ask', !saved.asks && !saved.dirty],
+    ['after a block move it asks', moved.asks && moved.dirty],
+    ['undone back to the saved page it does not ask', !undone.asks && !undone.dirty],
+    ['redone it asks, and after Save again it does not', redone.asks && !resaved.asks],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF leave question: ${name}: ${JSON.stringify({ loaded, saved, moved, undone, redone, resaved })}`); results.push({ name: `leave question: ${name}`, same: !!ok }); }
+}
+// The editor reopens in the view it was left in (model-key.js; ours, the oracle keeps its view per session): a real press
+// on Mobile, then a reload, opens Mobile with the phone-wide frame; a stored 'x' opens Desktop.
+{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const read = () => evalJs(S, `(() => { const m = document.getElementById('bp-mobile'); return JSON.stringify({ bp: fe.bp, pressed: m.classList.contains('is-on') && m.getAttribute('aria-checked') === 'true', stage: document.getElementById('stage').classList.contains('is-mobile'), frame: Math.round(document.getElementById('site-frame').getBoundingClientRect().width) }); })()`);
+  const before = read();
+  browser(S, 'click', '#bp-mobile'); await pause(500);
+  reload(S); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const kept = read();
+  evalJs(S, `(() => { localStorage.setItem('fluid-editor:view:v1', 'x'); return '1'; })()`);
+  reload(S); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const odd = read();
+  evalJs(S, `(() => { localStorage.removeItem('fluid-editor:view:v1'); return '1'; })()`);
+  const steps = [
+    ['a fresh visit opens Desktop', before.bp === 'desktop' && !before.pressed && !before.stage],
+    ['after Mobile and a reload, Mobile is pressed and the frame is phone wide', kept.bp === 'mobile' && kept.pressed && kept.stage && kept.frame === 428],
+    ["a stored 'x' opens Desktop", odd.bp === 'desktop' && !odd.pressed && !odd.stage && odd.frame > 428],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF view on reload: ${name}: ${JSON.stringify({ before, kept, odd })}`); results.push({ name: `view on reload: ${name}`, same: !!ok }); }
+}
+// The published phone menu (J14, ours): opening it puts the focus on its first link, Tab goes round its links and the
+// Close Menu button while open, and Escape gives the focus back to the button.
+{ viewport(S, 375, 812); goto(S, `${BASE}/page.html`); await pause(1500);
+  const at = () => evalJs(S, `(() => { const a = document.activeElement, r = [...document.querySelectorAll('#header .header-nav a, #header .header-actions a')];
+    return JSON.stringify({ open: document.getElementById('header').classList.contains('is-menu-open'), burger: !!a?.matches('.header-burger'), link: r.indexOf(a), last: r.length - 1 }); })()`);
+  browser(S, 'click', '.header-burger'); await pause(200);
+  const opened = at();
+  browser(S, 'press', 'Shift+Tab'); await pause(100);
+  const back = at();
+  browser(S, 'press', 'Tab'); await pause(100);
+  const round = at();
+  evalJs(S, `(() => { const r = document.querySelectorAll('#header .header-nav a, #header .header-actions a'); r[r.length - 1].focus(); return '1'; })()`);
+  browser(S, 'press', 'Tab'); await pause(100);
+  const fromLast = at();
+  browser(S, 'press', 'Escape'); await pause(100);
+  const esc = at();
+  const steps = [
+    ['opening puts the focus on the first nav link', opened.open && opened.link === 0 && opened.last > 0],
+    ['Shift+Tab from the first link lands on the button', back.open && back.burger],
+    ['Tab from the button goes round to the first link', round.open && round.link === 0],
+    ['Tab from the last link lands on the button', fromLast.open && fromLast.burger],
+    ['Escape closes and gives the focus to the button', !esc.open && esc.burger],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone menu: ${name}: ${JSON.stringify({ opened, back, round, fromLast, esc })}`); results.push({ name: `phone menu: ${name}`, same: !!ok }); }
+}
+// The page name renames the page (page-rename.js, ours): a press opens a box, Enter keeps 'Studio' as the title, Cmd+Z gives
+// the old name back, and Escape mid-rename keeps it. An empty name is refused.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const read = () => evalJs(S, `(() => { const n = document.querySelector('.page-name'); return JSON.stringify({ name: n.textContent.trim(), shown: !n.hidden, title: fe.model.title, box: !!document.querySelector('.page-name-box') }); })()`);
+  const type = (text) => evalJs(S, `(() => { const b = document.querySelector('.page-name-box'); if (!b) return '0'; b.value = ${JSON.stringify(text)}; b.dispatchEvent(new Event('input', { bubbles: true })); return '1'; })()`);
+  const old = read();
+  browser(S, 'click', '.page-name'); await pause(200);
+  const opened = read();
+  type('Studio'); browser(S, 'press', 'Enter'); await pause(300);
+  const renamed = read();
+  browser(S, 'press', 'Meta+z'); await pause(400);
+  const undone = read();
+  browser(S, 'click', '.page-name'); await pause(200); type('Draft'); browser(S, 'press', 'Escape'); await pause(300);
+  const escaped = read();
+  browser(S, 'click', '.page-name'); await pause(200); type('   '); browser(S, 'press', 'Enter'); await pause(300);
+  const empty = read();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['a press opens the box', opened.box && !opened.shown],
+    ['Enter keeps Studio as the name and the title', renamed.name === 'Studio' && renamed.title === 'Studio' && !renamed.box && renamed.shown],
+    ['Cmd+Z gives the old name back', undone.name === old.name && undone.title === old.title && old.name === 'How Fluid Engine works'],
+    ['Escape mid-rename keeps the name', escaped.name === old.name && escaped.title === old.title && !escaped.box],
+    ['an empty name is refused', empty.name === old.name && empty.title === old.title && !empty.box],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page rename: ${name}: ${JSON.stringify({ old, opened, renamed, undone, escaped, empty })}`); results.push({ name: `page rename: ${name}`, same: !!ok }); }
 }
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');

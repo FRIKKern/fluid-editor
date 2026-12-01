@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { KEY } from '../app/src/model-key.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/ANIMFLOW.json', import.meta.url)));
@@ -327,13 +328,27 @@ browser(S, 'press', 'Enter'); await pause(300);
 u = drows();
 add('Enter takes the kept 33: Rotate 33° (inferred)', u.Rotate === '33°' && u.Offset === '5,000px', JSON.stringify(u));
 
+// On Scroll's stage plays by scroll (ours, not read): the wheel over it moves the square by progress, and after Back an
+// editor opened again starts at rest and from 0.
+await fresh();
+await clickSel(act('add')); await pickTrigger('On Scroll'); await clickRadio('scroll-1', 80); await clickSel(act('gear'), 1800);
+const sqNow = `const sq = panel.querySelector('.an-editor .an-stage .an-sq'); return JSON.stringify([sq.style.transform, sq.style.translate, sq.style.opacity].join('|'));`;
+const wheel = (dy) => q(`const st = panel.querySelector('.an-editor .an-stage'), r = st.getBoundingClientRect(); st.dispatchEvent(new WheelEvent('wheel', { deltaY: ${dy}, clientX: r.left + 10, clientY: r.top + 10, bubbles: true, cancelable: true })); ${sqNow}`);
+const rest0 = q(sqNow), w1 = wheel(150), w2 = wheel(150), w3 = wheel(-150);
+add('On Scroll stage: the wheel plays the pose by progress', rest0 === '||' && w1 !== '||' && w2 !== w1 && w3 === w1, JSON.stringify([rest0, w1, w2, w3]));
+await clickSel(`panel.querySelector('.an-back')`);
+const backOn = q(`return JSON.stringify(!panel.querySelector('.an-editor') && !!panel.querySelector('.an-picker'));`);
+await clickSel(act('gear'), 60);
+const rest1 = q(sqNow), again = wheel(150);
+add('On Scroll stage: after Back it is at rest and starts from 0', backOn && rest1 === '||' && again === w1, JSON.stringify([backOn, rest1, again]));
+
 // The other triggers' Timing rows.
 await fresh();
 q(`panel.querySelector('[data-btab="Animation"]').click(); await sleep(200); return 'true';`);
 await clickSel(act('add')); await pickTrigger('On Scroll'); await clickRadio('scroll-1', 80); await clickSel(act('gear')); await clickTab('Timing');
 const labels = () => q(`return JSON.stringify([...panel.querySelectorAll('.an-rows .an-l')].map((e) => e.textContent));`);
 add('On Scroll Passes: its rows', labels().join() === 'When,Action,Start,Passes,End,Passes,Ease,Iterations', labels());
-add('On Scroll: a grey Scroll to preview', q(`const b = panel.querySelector('.an-footbtn'); return JSON.stringify(b.disabled && b.textContent === 'Scroll to preview');`));
+add('On Scroll: Scroll to preview is a live button', q(`const b = panel.querySelector('.an-footbtn'); return JSON.stringify(!b.disabled && b.dataset.anim === 'play' && b.textContent === 'Scroll to preview');`));
 add('On Scroll: edges chosen Top and Bottom', q(`return JSON.stringify([...panel.querySelectorAll('.an-edge.is-on')].map((e) => e.getAttribute('aria-label')));`).join() === 'Top,Bottom', '');
 const pressed = () => q(`return JSON.stringify([...panel.querySelectorAll('.an-edge')].map((e) => e.getAttribute('aria-pressed') === String(e.classList.contains('is-on')) ? e.getAttribute('aria-pressed') : 'x'));`);
 await clickSel(`panel.querySelector('[data-anim="edge"][data-key="startEdge"][data-v="Middle"]')`);
@@ -479,6 +494,12 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Loop: Spin turns 36 degrees a second', near(a1 - a0, T.loop.spin.degPerSecond, 12) && a0 > 15, `${a0} then ${a1}`);
   await previewBtn(300);
   add('Loop: out of preview it stops and leaves no style', state()[0] === 'none' && !inlineNow(), inlineNow());
+  // The same Spin on the published page rests while the tab is hidden and turns again when it shows.
+  q(`localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true';`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const hid = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const e = document.querySelector('.fe-block[data-block-id="${id}"]'), t = () => getComputedStyle(e).transform; let h = false; Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); const flip = (v) => { h = v; document.dispatchEvent(new Event('visibilitychange')); }; await sleep(300); flip(true); await sleep(50); const a = t(); await sleep(500); const b = t(); flip(false); await sleep(500); return JSON.stringify({ a, b, c: t() }); })()`);
+  add('Loop: a hidden tab holds it on the published page', hid.a !== 'none' && hid.a === hid.b, JSON.stringify(hid));
+  add('Loop: it turns again when the tab shows', hid.c !== hid.b, JSON.stringify(hid));
   // Float: 2 s to its End, 2 s back.
   await fresh();
   await clickSel(act('add')); await pickTrigger('Loop'); await clickRadio('loop-2', 500);

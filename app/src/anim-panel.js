@@ -1,7 +1,7 @@
 // The Animation tab of the block Edit panel (T15, parity/findings/ANIMFLOW.json): the list of
 // triggers, the picker with its trigger menu and six presets, and the editor with its tabs. Boxes
 // as measured on a 320 by 500 panel. Icons are our own (O2).
-import { TRIGGERS, triggerName, PRESETS, TABS, OPTIONS, poseKey, hasPoseNote, rowDetail, defaultOf, easeGlyph, REST, commas } from './animations.js';
+import { TRIGGERS, triggerName, PRESETS, TABS, OPTIONS, poseKey, hasPoseNote, rowDetail, defaultOf, easeGlyph, REST, commas, scrubStage, restStage } from './animations.js';
 import { escapeHtml as esc } from './render.js';
 
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -98,10 +98,35 @@ function timingHtml(a) {
     default: return easeRows(a);
   }
 }
+// On Scroll's stage plays by scroll: the wheel over it, or a drag up its height, takes the progress from 0 to 1 (ours, not
+// read). Escape puts the square at rest; Back draws a new one. Its foot button plays the row's Preview on the block.
+let stageRow = null;
+const WHEEL = 600; // pixels of wheel for the whole run
+const stageSq = (e) => (stageRow ? e.target.closest?.('.an-editor .an-stage')?.querySelector('.an-sq') : null);
+if (typeof document !== 'undefined') {
+  document.addEventListener('wheel', (e) => {
+    const sq = stageSq(e);
+    if (!sq) return;
+    e.preventDefault();
+    scrubStage(sq, stageRow, (e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? WHEEL : 1)) / WHEEL);
+  }, { passive: false });
+  document.addEventListener('pointerdown', (e) => {
+    const sq = e.button === 0 && stageSq(e);
+    if (!sq) return;
+    const st = sq.parentElement, h = st.clientHeight || 70;
+    let y = e.clientY;
+    const move = (m) => { if (sq.isConnected && stageRow) scrubStage(sq, stageRow, (y - m.clientY) / h); y = m.clientY; };
+    const up = () => { st.removeEventListener('pointermove', move); st.removeEventListener('pointerup', up); st.removeEventListener('pointercancel', up); };
+    try { st.setPointerCapture(e.pointerId); } catch {}
+    st.addEventListener('pointermove', move); st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.an-editor .an-stage .an-sq').forEach(restStage); }, true);
+}
 export function animEditorHtml(a, tab) {
   const tabs = TABS[a.trigger];
   const key = poseKey(tab);
-  const foot = a.trigger === 'scroll' ? '<button type="button" class="an-footbtn is-off" disabled>Scroll to preview</button>'
+  stageRow = a.trigger === 'scroll' ? a : null;
+  const foot = a.trigger === 'scroll' ? '<button type="button" class="an-footbtn" data-anim="play">Scroll to preview</button>'
     : '<button type="button" class="an-footbtn" data-anim="play">Preview</button>';
   return `<div class="an-view an-editor">${BACK}<div class="an-head">${triggerName(a.trigger)}</div>
     <div class="an-stage"><span class="an-sq"></span></div>

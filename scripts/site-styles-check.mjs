@@ -160,6 +160,59 @@ browser(S, 'press', 'Meta+z'); await pause(300);
 const hue2 = evalJs(S, hueRead);
 add('Hue slider: one Cmd+Z puts the color back', hue2.now === hue0.now && hue2.swatch === hue0.swatch && hue2.accent === hue0.accent, `before ${JSON.stringify(hue0)}, after the undo ${JSON.stringify(hue2)}`);
 
+// Edit Palette's From Image (ours): a made 4-color PNG given to the file box shows palette rows, a row's press changes the
+// five swatches and the page's accent, and one Cmd+Z puts the old palette back.
+browser(S, 'click', '[data-pal-tab="From Image"]'); await pause(300);
+const swatchRead = `(() => JSON.stringify({ five: [...document.querySelectorAll('.ss-swatch')].map((b) => getComputedStyle(b).backgroundColor).join(' '), accent: getComputedStyle(document.querySelector('iframe').contentDocument.documentElement).getPropertyValue('--accent-hsl').trim() }))()`;
+const img0 = evalJs(S, swatchRead);
+evalJs(S, `(() => { const c = document.createElement('canvas'); c.width = 40; c.height = 40; const g = c.getContext('2d');
+  [['#f4efe6', 0, 0], ['#d9822b', 20, 0], ['#2b6cb0', 0, 20], ['#1a1a2e', 20, 20]].forEach(([f, x, y]) => { g.fillStyle = f; g.fillRect(x, y, 20, 20); });
+  const bin = atob(c.toDataURL('image/png').split(',')[1]), bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+  const dt = new DataTransfer(); dt.items.add(new File([bytes], 'four.png', { type: 'image/png' }));
+  const input = document.querySelector('[data-pal-image]'); input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`);
+await pause(800);
+const imgRows = evalJs(S, `(() => JSON.stringify(document.querySelectorAll('[data-pal-img]').length))()`);
+add('From Image: a 4-color picture gives palette rows', imgRows >= 1 && imgRows <= 3, `${imgRows} rows`);
+evalJs(S, `(() => { document.querySelector('[data-pal-img]').click(); return 'true'; })()`); await pause(300);
+const img1 = evalJs(S, swatchRead);
+add('From Image: a row sets the five swatches and the page', img1.five !== img0.five && img1.accent !== img0.accent, `before ${JSON.stringify(img0)}, after ${JSON.stringify(img1)}`);
+browser(S, 'press', 'Meta+z'); await pause(300);
+const img2 = evalJs(S, swatchRead);
+add('From Image: one Cmd+Z puts the old palette back', img2.five === img0.five && img2.accent === img0.accent, `before ${JSON.stringify(img0)}, after the undo ${JSON.stringify(img2)}`);
+
+// Edit Palette's number boxes: an emptied Red changes nothing and the box shows the old number again; a typed Hue of -90
+// reads as 0. Every step taken here is undone after.
+const typed = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)), P = document.getElementById('site-styles'), d0 = fe.undoDepth;
+  const format = async (f) => { P.querySelector('[data-cformat-open]').click(); await sleep(150); P.querySelector('[data-cformat-pick="' + f + '"]').click(); await sleep(200); };
+  const box = (n) => P.querySelector('input[data-cformat][aria-label="' + n + '"]'), swatch = () => getComputedStyle(P.querySelector('.ss-swatch.is-on')).backgroundColor;
+  const type = async (pairs, at) => { for (const [n, v] of pairs) box(n).value = v; box(at).dispatchEvent(new Event('change', { bubbles: true })); await sleep(300); };
+  await format('RGB'); await type([['Red', '77']], 'Red'); const r1 = box('Red').value, s1 = swatch();
+  await type([['Red', '']], 'Red'); const r2 = box('Red').value, s2 = swatch();
+  await format('HSL'); await type([['Hue', '-90'], ['Saturation', '50'], ['Lightness', '50']], 'Hue'); const h = box('Hue').value;
+  while (fe.undoDepth > d0) { fe.undo(); await sleep(100); }
+  await format('Hex'); return JSON.stringify({ r1, r2, same: s1 === s2, h }); })()`);
+add('Edit Palette: an emptied Red keeps the color and shows the old number', typed.r2 === typed.r1 && typed.r1 !== '' && typed.same, JSON.stringify(typed));
+add('Edit Palette: a typed Hue of -90 reads as 0', Number(typed.h) === 0, JSON.stringify(typed));
+
+// Edit Color Theme's search box and Changed switch (ours): typed words keep the rows whose name holds them,
+// Changed keeps the rows this theme changed, and clearing both brings every row back.
+await openView('Colors');
+evalJs(S, `(() => { document.querySelector('#site-styles .ss-tr[data-ss-theme]').click(); return 'true'; })()`); await pause(300);
+const rowNames = `(() => JSON.stringify([...document.querySelectorAll('#site-styles .ss-theme-row')].map((e) => e.textContent.trim())))()`;
+const allRows = evalJs(S, rowNames);
+browser(S, 'fill', '#site-styles .ss-rf-q', 'button'); await pause(300);
+const buttonRows = evalJs(S, rowNames);
+add('Theme rows search: every row shown holds the typed words', allRows.length === 313 && buttonRows.length > 0 && buttonRows.length < 313 && buttonRows.every((t) => t.toLowerCase().includes('button')), `${buttonRows.length} of ${allRows.length}: ${buttonRows.filter((t) => !t.toLowerCase().includes('button')).slice(0, 3)}`);
+const undoBefore = evalJs(S, `(() => JSON.stringify(document.getElementById('undo').disabled))()`);
+evalJs(S, `(() => { document.querySelector('#site-styles .ss-theme-row').click(); return 'true'; })()`); await pause(250);
+evalJs(S, `(() => { document.querySelector('#ss-dot-pop input[data-dot-role]:not(:checked)').click(); return 'true'; })()`); await pause(250);
+browser(S, 'fill', '#site-styles .ss-rf-q', ''); await pause(300);
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-row-changed]').click(); return 'true'; })()`); await pause(300);
+const changedRows = evalJs(S, rowNames);
+add('Theme rows Changed: exactly the one changed row shows', undoBefore === true && changedRows.length === 1 && changedRows[0] === buttonRows[0], JSON.stringify(changedRows));
+evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-row-changed]').click(); return 'true'; })()`); await pause(300);
+add('Theme rows: clearing both shows every row again', evalJs(S, rowNames).length === 313);
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);
