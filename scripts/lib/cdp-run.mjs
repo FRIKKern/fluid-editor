@@ -5,6 +5,7 @@
 //   click sel | dblclick sel | hover sel | press key | presses keys gapMs | fill sel text | dialog accept
 //   mouse type x y buttons mods | moves points gapMs held keep | wheel x y dy | drag from to steps holdMs mods pointerType
 //   touch from to steps holdMs stamped | narrow w h (the background half of a viewport under 500px)
+//   print js (eval under print media; the override ends with this call's connection)
 // `frame` is a selector for a same-origin iframe: js and selectors run inside it, and x, y are
 // in its coordinates. Input events always go to the top page, so they are shifted by the frame's box.
 import { execFileSync, spawn } from 'node:child_process';
@@ -16,7 +17,7 @@ const cmd = JSON.parse(process.argv[2]);
 // Every op, and whether it brings the tab to front first: a tab behind another is hidden, it stops answering input,
 // and the editor stops booting. An op not named here is refused, never run as nothing.
 const OPS = { eval: 0, wait: 0, goto: 1, reload: 0, narrow: 0, viewport: 1, screenshot: 0, click: 1, dblclick: 1, hover: 1,
-  press: 1, presses: 1, fill: 1, dialog: 0, mouse: 1, moves: 1, wheel: 1, touch: 1, drag: 1 };
+  press: 1, presses: 1, fill: 1, dialog: 0, mouse: 1, moves: 1, wheel: 1, touch: 1, drag: 1, print: 0 };
 if (!Object.hasOwn(OPS, cmd.op)) { console.error(`unknown cdp op ${JSON.stringify(cmd.op)}`); process.exit(1); }
 const base = `http://127.0.0.1:${cmd.port}`;
 // No Chrome on the port, or one that goes away mid-call: fail at once, naming the port, never hang the caller.
@@ -142,6 +143,7 @@ let out = '';
 try {
   if (OPS[cmd.op]) await send('Page.bringToFront');
   if (cmd.op === 'eval') { const v = await evaluate(cmd.js); out = typeof v === 'string' ? v : JSON.stringify(v ?? null); }
+  if (cmd.op === 'print') { await send('Emulation.setEmulatedMedia', { media: 'print' }); const v = await evaluate(cmd.js); out = typeof v === 'string' ? v : JSON.stringify(v ?? null); }
   if (cmd.op === 'wait') {
     const end = Date.now() + (cmd.timeoutSec || 45) * 1000; let ok = false;
     while (!ok && Date.now() < end) { try { ok = !!(await evaluate(cmd.js)); } catch {} if (!ok) await sleep(200); }

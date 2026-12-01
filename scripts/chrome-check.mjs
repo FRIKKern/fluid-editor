@@ -5,7 +5,7 @@
 // Our icons are drawn by us (O2), so the check compares boxes and colors, not pixels.
 // Writes parity/chrome-check.json. Usage: npm run chrome-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, reload, waitFor, viewport, pause, ensureVisible, requireSameEngine, mouse, cleanStart, browser } from './lib/cmux.mjs';
+import { evalJs, goto, reload, waitFor, viewport, pause, ensureVisible, requireSameEngine, mouse, cleanStart, browser, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 
@@ -362,6 +362,30 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ['a stored value that is not a page changes nothing', bad.heading === 'New heading' && bad.y === before.y],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF live save: ${name}: ${JSON.stringify({ before, after, other, bad })}`); results.push({ name: `live save: ${name}`, same: !!ok }); }
+}
+// Print (site.css @media print, ours): under print media the published page drops the phone menu button, the skip link and
+// a Video block's play button and control bar, and still shows its first heading. Only a headless Chrome can emulate print.
+{ const KEY = 'fluid-editor:model:v2';
+  const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
+  const page = { version: 1, title: 'Print', header: { title: 'Print', nav: [{ label: 'About', href: '/about' }], actions: [] }, sections: [{ id: 'p0', theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 },
+    blocks: [{ id: 'ph', type: 'text', html: '<h1>Printed heading</h1>', layout: at([3, 2, 7, 4]) },
+      { id: 'pv', type: 'video', video: { src: 'clip.mp4', controls: 'full', autoPlay: false }, layout: at([3, 5, 7, 11]) }] }] };
+  viewport(S, 375, 812);
+  evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page))}); return '1'; })()`);
+  goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(500);
+  const js = `(() => { const shown = (sel) => { const e = document.querySelector(sel); return e ? getComputedStyle(e).display : 'missing'; };
+    return JSON.stringify({ print: matchMedia('print').matches, burger: shown('.header-burger'), skip: shown('.skip-link'), play: shown('.vp-play'), bar: shown('.vp-bar'),
+      heading: (() => { const h = document.querySelector('#page h1, #page h2, #page h3'); return h ? [h.textContent.trim(), getComputedStyle(h).display, h.getBoundingClientRect().height > 0] : null; })() }); })()`;
+  const before = JSON.parse(evalJs(S, js));
+  const r = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'print', js })) : null;
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['the page has the menu button, skip link and video controls on screen', !before.print && before.burger !== 'missing' && before.burger !== 'none' && before.skip !== 'missing' && before.play !== 'none' && before.play !== 'missing' && before.bar !== 'none' && before.bar !== 'missing'],
+    ['print media is emulated (headless Chrome only)', !!r?.print],
+    ['the menu button, skip link, play button and control bar print as display none', !!r && [r.burger, r.skip, r.play, r.bar].every((d) => d === 'none')],
+    ['the first heading still prints', !!r?.heading && r.heading[0] === 'Printed heading' && r.heading[1] !== 'none' && r.heading[2]],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF print: ${name}: ${JSON.stringify({ before, r })}`); results.push({ name: `print: ${name}`, same: !!ok }); }
 }
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
