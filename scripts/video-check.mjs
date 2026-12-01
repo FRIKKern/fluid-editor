@@ -720,6 +720,39 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Solo: a muted autoplay loop keeps playing', s.cFirst === true && s.cPlaying === true, JSON.stringify(s));
 }
 
+// A published video left part way offers to resume on the next visit (app/src/video-resume.js; ours, inferred): a Full
+// controls clip over 25 s played to 12 s and paused, the page reloaded: 'Resume from 0:12' and 'Start over'; Resume
+// seeks there and plays; once it has ended a reload offers nothing.
+{
+  const rs = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await sleep(350); }
+    const c = document.createElement('canvas'); c.width = 160; c.height = 90; const g = c.getContext('2d'); const rec = new MediaRecorder(c.captureStream(10), { videoBitsPerSecond: 100000 }); const parts = []; rec.ondataavailable = (e) => parts.push(e.data); rec.start(); for (let i = 0; i < 270; i++) { g.fillStyle = i % 2 ? '#a3a' : '#3aa'; g.fillRect(0, 0, 160, 90); await sleep(100); } await new Promise((res) => { rec.onstop = res; rec.stop(); });
+    const src = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(new Blob(parts, { type: 'video/webm' })); });
+    for (const k of Object.keys(localStorage)) if (k.startsWith('fe-video-place:')) localStorage.removeItem(k);
+    const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[0], layout = JSON.parse(JSON.stringify(next.sections.flatMap((x) => x.blocks).find((b) => b.layout)?.layout));
+    s.blocks = [{ id: 'resumev', type: 'video', layout, video: { src, controls: 'full', autoPlay: false, loop: false, muted: true } }]; s.rows = { desktop: 40, mobile: 40 };
+    localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next));
+    const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; });
+    const video = async () => { let v = null; for (let i = 0; i < 40 && !(v = fr.contentDocument.querySelector('#block-resumev video')); i++) await sleep(100); if (v) for (let i = 0; i < 30 && v.readyState < 1; i++) await sleep(100); return v; };
+    const reload = async () => { await new Promise((res) => { fr.onload = res; fr.contentWindow.location.reload(); }); const v = await video(); await sleep(400); return v; };
+    const named = (t) => [...fr.contentDocument.querySelectorAll('#block-resumev button')].find((b) => b.textContent.trim() === t) || null;
+    const known = async (v) => { if (!Number.isFinite(v.duration)) { v.currentTime = 1e9; for (let i = 0; i < 60 && !Number.isFinite(v.duration); i++) await sleep(50); } return v.duration; };
+    let v = await video(); if (!v) { fr.remove(); return JSON.stringify(null); }
+    v.muted = true; const out = { d: await known(v) };
+    v.currentTime = 11.8; for (let i = 0; i < 40 && v.seeking; i++) await sleep(50);
+    await v.play().catch(() => {}); for (let i = 0; i < 150 && v.currentTime < 12; i++) await sleep(20); v.pause(); out.left = v.currentTime; await sleep(300);
+    v = await reload(); const d = fr.contentDocument, go = named('Resume from 0:12'), over = named('Start over');
+    out.resume = !!go; out.over = !!over; out.focus = d.activeElement === go || d.activeElement === over; out.polite = d.querySelector('#block-resumev [aria-live="polite"]')?.textContent || null;
+    if (go) { go.click(); for (let i = 0; i < 100 && (v.paused || v.seeking); i++) await sleep(30); out.at = v.currentTime; out.playing = !v.paused; }
+    v.muted = true; v.currentTime = 1e9; for (let i = 0; i < 100 && !v.ended; i++) await sleep(50); out.ended = v.ended; await sleep(300);
+    await reload(); out.after = [...fr.contentDocument.querySelectorAll('#block-resumev button')].some((b) => /^Resume from/.test(b.textContent.trim()));
+    fr.remove(); return JSON.stringify(out); })()`);
+  const r = rs || {};
+  add('Resume: a clip over 25 s, left at 12 s', r.d > 25 && r.left >= 12 && r.left < 13, JSON.stringify(r));
+  add('Resume: the reload offers Resume from 0:12 and Start over', r.resume === true && r.over === true && r.focus === false && !!r.polite, JSON.stringify(r));
+  add('Resume: a press seeks to 0:12 and plays', r.playing === true && Math.abs(r.at - 12) <= 0.5, JSON.stringify(r));
+  add('Resume: once it has ended a reload offers nothing', r.ended === true && r.after === false, JSON.stringify(r));
+}
+
 // Stored settings keep the panel's Mute (plain Node): Mute off with Autoplay on is stored off, though the player plays muted;
 // with Autoplay off too, the player's button is named Mute.
 const vbase = demoModel().sections[0], vlayout = vbase.blocks[0].layout;

@@ -18,6 +18,7 @@ import { LIGHTBOX_SCRIPT } from './lightbox.js';
 import { LIGHTBOX_GALLERY_SCRIPT } from './lightbox-gallery.js';
 import { VIDEO_VIEW_SCRIPT } from './video-view.js';
 import { VIDEO_SEEK_SCRIPT } from './video-seek.js';
+import { VIDEO_RESUME_SCRIPT } from './video-resume.js';
 import { soloVideos } from './video-solo.js';
 import { videoKey } from './video-keys.js';
 import { CHART_LEGEND_SCRIPT } from './chart-legend.js';
@@ -1346,6 +1347,7 @@ ${ACCORDION_SCRIPT}
 ${VIDEO_SCRIPT}
 ${VIDEO_VIEW_SCRIPT}
 ${VIDEO_SEEK_SCRIPT}
+${VIDEO_RESUME_SCRIPT}
 ${LIGHTBOX_SCRIPT}
 ${LIGHTBOX_GALLERY_SCRIPT}
 ${SHAPE_SCRIPT}

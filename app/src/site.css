@@ -829,6 +829,12 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .vp-tip { position: absolute; bottom: calc(100% + 6px); transform: translateX(-50%); padding: 3px 6px; border-radius: 3px; background: rgba(0, 0, 0, .75); color: #fff; font: 12px/1 sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
 .vp-tip[hidden] { display: none; }
 .vp-volume { width: 70px; height: 14px; margin: 0; accent-color: #fff; }
+/* Published: a video left part way offers Resume and Start over under its Play button (video-resume.js). Ours, inferred. */
+.vp-resume { position: absolute; left: 8px; right: 8px; top: calc(50% + 32px); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; pointer-events: none; color: #fff; font: 13px/1.2 sans-serif; }
+.vp-resume-line { flex: 0 0 100%; margin: 0; text-align: center; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
+.vp-resume-btn { pointer-events: auto; padding: 6px 12px; border: 0; border-radius: 4px; background: rgba(0, 0, 0, .65); color: #fff; font: inherit; cursor: pointer; }
+.vp-resume-btn:hover, .vp-resume-btn:focus-visible { background: rgba(0, 0, 0, .85); }
+@media print { .vp-resume { display: none !important; } }
 /* Full controls: the played time and the length beside Seek, 0:12 / 1:05. Ours, not read on the oracle. */
 .vp-time { flex: none; font: 12px/1 sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* The controls hide while it plays, unless the pointer is over it (CAP-T7SETTINGS.json). Pause stays
