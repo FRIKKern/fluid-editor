@@ -58,6 +58,7 @@ These checks run beside the gates:
 
 The rest of `npm run check`, each a `node scripts/check-*.mjs` in plain Node:
 
+- `check-parse`: every `app/src` module parses as ESM (`node --check`), so one that cannot load, such as `editor.js` importing a name it also declares, fails and is named; a planted duplicate import proves the guard, and no modules fails.
 - `check-render`: Gate A on the captured corpus, each fixture's sha256 against `fixtures/index.json`, and the alignment wrapper on Shape and an image that is not empty, on no other type; an empty corpus fails. Fixtures past 30 days are listed, never failed.
 - `check-start-chrome`: starting Chrome never leaves one running when it throws.
 - `check-viewport`: the cdp viewport op leaves the page at the inner size asked for, or fails.
