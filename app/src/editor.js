@@ -87,7 +87,7 @@ import { addBlockMenuKeys } from './add-block-keys.js';
 import { layoutsPanelKeys } from './layouts-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, openPhoneMenu } from './phone-overrides.js';
 import { newField, changeFieldKind, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, optionMenuHtml, optionMenuAct, OPTION_MENU_LABELS, pasteOptions, formView, setFormView, bindPhonePrefix } from './form-fields.js';
-import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
+import { bindPhoneWidth } from './phone-width.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo } from './undo-keep.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
@@ -9458,6 +9458,7 @@ function setBp(next) {
   $('bp-desktop').setAttribute('aria-checked', String(bp === 'desktop'));
   $('bp-mobile').setAttribute('aria-checked', String(bp === 'mobile'));
   stage.classList.toggle('is-mobile', bp === 'mobile');
+  phoneWidth.show(bp === 'mobile'); // the width chip (phone-width.js)
   // Phones use overlay scrollbars, so the preview must not lose width to one.
   doc.documentElement.style.scrollbarWidth = bp === 'mobile' ? 'none' : '';
   for (const sec of model.sections) drawLabels(sec.id);
@@ -9491,6 +9492,8 @@ $('preview').addEventListener('click', () => setPreview(!document.body.classList
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('is-preview')) setPreview(false); });
 $('bp-desktop').addEventListener('click', () => setBp('desktop'));
 $('bp-mobile').addEventListener('click', () => setBp('mobile'));
+// A picked phone width redraws the canvas; its body's ResizeObserver moves the chrome, this catches the rest (phone-width.js).
+const phoneWidth = bindPhoneWidth({ stage, redraw: () => requestAnimationFrame(() => { placeChrome(); placePhoneLines(); drawSelection(); placeToolbar(); placeBlockPanel(); }) });
 document.addEventListener('keydown', onKey);
 
 // ---------- boot ----------

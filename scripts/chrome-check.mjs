@@ -391,6 +391,35 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF view on reload: ${name}: ${JSON.stringify({ before, kept, odd })}`); results.push({ name: `view on reload: ${name}`, same: !!ok }); }
 }
+// The Mobile view's width chip (phone-width.js; ours): it reads '428 px' over a 428-wide frame; picking 375 draws the frame
+// 375 wide and a phone block on columns 2 to 10 spans the frame's content (its width less 6vw each side), with the page and
+// the undo list untouched; Desktop hides the chip. No phone block on 2 to 10 fails the case.
+{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { window.pwModel = JSON.stringify(fe.model); return '1'; })()`);
+  const read = () => evalJs(S, `(() => { const box = document.querySelector('.phone-width'), d = document.getElementById('site-frame').contentDocument;
+    const b = fe.model.sections.flatMap((s) => s.blocks).find((x) => { const a = x.layout?.mobile?.area; return a && a[1] === 2 && a[3] === 10 && !x.layout.mobile.hidden; });
+    const el = b && d.querySelector('.fe-block[data-block-id="' + b.id + '"]');
+    return JSON.stringify({ shown: !!box && !box.hidden && box.offsetWidth > 0, chip: box ? box.querySelector('.pw-chip').textContent : null,
+      frame: Math.round(document.getElementById('site-frame').getBoundingClientRect().width),
+      block: el ? Math.round(el.getBoundingClientRect().width) : null, content: Math.round(d.documentElement.clientWidth * 0.88),
+      same: JSON.stringify(fe.model) === window.pwModel, depth: fe.undoDepth }); })()`);
+  evalJs(S, `(() => { sessionStorage.removeItem('fluid-editor:phone-width:v1'); fe.setBp('mobile'); return '1'; })()`); await pause(500);
+  const phone = read();
+  browser(S, 'click', '.phone-width .pw-chip'); await pause(200);
+  browser(S, 'click', '.pw-list [data-w="375"]'); await pause(600);
+  const small = read();
+  evalJs(S, `(() => { fe.setBp('desktop'); return '1'; })()`); await pause(400);
+  const desk = read();
+  evalJs(S, `(() => { sessionStorage.removeItem('fluid-editor:phone-width:v1'); localStorage.removeItem('fluid-editor:view:v1'); return '1'; })()`);
+  const steps = [
+    ["on the phone the chip reads '428 px' over a 428-wide frame", phone.shown && phone.chip === '428 px' && phone.frame === 428],
+    ['picking 375 draws the frame 375 wide', small.chip === '375 px' && small.frame === 375],
+    ['a phone block on 2 to 10 is as wide as the frame content', small.block != null && Math.abs(small.block - small.content) <= 1],
+    ['the page is unchanged and there is no undo step', small.same && small.depth === 0],
+    ['Desktop hides the chip', !desk.shown && desk.frame > 428],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone width: ${name}: ${JSON.stringify({ phone, small, desk })}`); results.push({ name: `phone width: ${name}`, same: !!ok }); }
+}
 // The published phone menu (J14, ours): opening it puts the focus on its first link, Tab goes round its links and the
 // Close Menu button while open, and Escape gives the focus back to the button.
 { viewport(S, 375, 812); goto(S, `${BASE}/page.html`); await pause(1500);
