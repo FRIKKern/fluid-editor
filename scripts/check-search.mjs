@@ -36,6 +36,8 @@ import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
 import { pairsFor } from '../app/src/font-pairs.js';
 import { pageWords, readMinutes, readingLine } from '../app/src/page-link-time.js';
+import { tableMarkdown, alertMarkdown, detailsMarkdown } from '../app/src/md-export-text.js';
+import { htmlMarkdown } from '../app/src/export-markdown.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -416,6 +418,18 @@ for (const [what, ok] of [
     ["readingLine of a 700-word page in 'no' is '4 min lesing'", readingLine(page(700), 'no') === '4 min lesing'],
     ["readingLine of a 700-word page with 12 pictures is '4 min read · 12 pictures', with 3 no count", readingLine(page(700, 12)) === '4 min read · 12 pictures' && readingLine(page(700, 3)) === '4 min read'],
   ]) { total++; if (!ok) errors.push(`Content Link reading line: ${what}`); }
+}
+// Export Markdown's Text and Accordion forms (md-export-text.js, ours): a Text table as a pipe table, a merged one kept as
+// HTML and named, a callout as a GitHub alert with its title first, an Accordion item as a <details> section.
+{
+  const left = [], merged = '<table><tr><td colspan="2">x</td></tr></table>';
+  for (const [what, ok] of [
+    ["tableMarkdown of Item/Price with 'Tea | hot' and a bold 3 is a pipe table, the pipe escaped", tableMarkdown('<table><tr><th>Item</th><th>Price</th></tr><tr><td>Tea | hot</td><td><b>3</b></td></tr></table>') === '| Item | Price |\n| --- | --- |\n| Tea \\| hot | **3** |'],
+    ['tableMarkdown of a table with a colspan is null', tableMarkdown(merged) === null],
+    ["htmlMarkdown keeps a merged table as HTML and names it in left", htmlMarkdown(`<p>a</p>${merged}`, left) === `a\n\n${merged}` && left.length === 1],
+    ["alertMarkdown('tip', 'Note well', 'Be on time') is a TIP alert with its title first", alertMarkdown('tip', 'Note well', 'Be on time') === '> [!TIP]\n> **Note well**\n> Be on time'],
+    ["detailsMarkdown('Hours', 'Mon-Fri') holds '<summary>Hours</summary>' and the words", detailsMarkdown('Hours', 'Mon-Fri').includes('<summary>Hours</summary>') && detailsMarkdown('Hours', 'Mon-Fri').includes('\nMon-Fri\n')],
+  ]) { total++; if (!ok) errors.push(`Export Markdown Text forms: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
