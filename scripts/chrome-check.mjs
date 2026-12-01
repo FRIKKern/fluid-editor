@@ -468,6 +468,40 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo history: ${name}: ${JSON.stringify({ start: start.depth, stepped: { ...stepped, json: 0 }, opened: { ...opened, json: 0 }, down: { ...down, json: 0 }, closed: { ...closed, json: 0 }, picked: { ...picked, json: picked.json === start.json }, redone: { ...redone, json: redone.json === stepped.json } })}`); results.push({ name: `undo history: ${name}`, same: !!ok }); }
 }
+// Keyboard focus shows on the Image focal point and the link pill (ours): a real Tab lands on each with a 2px solid ring,
+// and a mouse press on the focal point shows none.
+{ const obj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
+  const ring = (sel) => obj(evalJs(S, `(() => { const e = document.querySelector('${sel}'), c = e && getComputedStyle(e);
+    return JSON.stringify({ on: !!e && document.activeElement === e, style: c ? c.outlineStyle : 'missing', width: c ? c.outlineWidth : 'missing', at: e ? (() => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; })() : null }); })()`));
+  const lay = { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } };
+  const open = (block) => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const c = document.createElement('canvas'); c.width = 60; c.height = 40; const g = c.getContext('2d'); g.fillStyle = '#2d6'; g.fillRect(0, 0, 60, 40);
+    const b = { ...${JSON.stringify({ layout: lay })}, ...${JSON.stringify(block)} }; if (b.type === 'image') b.src = c.toDataURL('image/png');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [b] }] }); await sleep(250);
+    fe.select('s', b.id); await sleep(200); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(300);
+    document.querySelector('#block-panel [data-btab="Content"]')?.click(); await sleep(200); return 1; })()`);
+  // The focal point: focus it, then Shift+Tab off it and Tab back by real keys.
+  open({ id: 'i', type: 'image', alt: '' });
+  evalJs(S, `(() => { document.querySelector('#block-panel .bp-focal')?.focus(); return 1; })()`);
+  browser(S, 'press', 'Shift+Tab'); await pause(100); browser(S, 'press', 'Tab'); await pause(150);
+  const focalKey = ring('#block-panel .bp-focal');
+  evalJs(S, `(() => { document.activeElement?.blur(); return 1; })()`); await pause(60);
+  const p = ring('#block-panel .bp-focal').at;
+  if (p) { mouse(S, 'move', p[0], p[1]); await pause(40); mouse(S, 'down', p[0], p[1], { buttons: 1 }); await pause(30); mouse(S, 'up', p[0], p[1]); await pause(300); }
+  const focalMouse = ring('#block-panel .bp-focal');
+  // The link pill: Attach link opens the URL editor with the field in focus; a real Shift+Tab goes to the pill.
+  open({ id: 'b', type: 'button', label: 'b' });
+  evalJs(S, `(() => { document.querySelector('#block-panel [data-link="open"]').click(); return 1; })()`); await pause(300);
+  browser(S, 'press', 'Shift+Tab'); await pause(150);
+  const pillKey = ring('#link-popover .lk-pill');
+  evalJs(S, `(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); fe.select(null); return 1; })()`); await pause(200);
+  const steps = [
+    ['Tab to the focal point shows a 2px solid ring', focalKey.on && focalKey.style === 'solid' && focalKey.width === '2px'],
+    ['a mouse press on the focal point shows none', !!p && focalMouse.style === 'none'],
+    ['Shift+Tab to the link pill shows a 2px solid ring', pillKey.on && pillKey.style === 'solid' && pillKey.width === '2px'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF focus rings: ${name}: ${JSON.stringify({ focalKey, focalMouse, pillKey })}`); results.push({ name: `focus rings: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);
