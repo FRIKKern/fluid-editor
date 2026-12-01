@@ -59,6 +59,7 @@ import { captionAttrs, captionHtml } from './block-caption.js';
 import { pageIconHtml } from './page-icon.js';
 import { visibleSections } from './section-hide.js';
 import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
+import { columnsCss } from './text-columns.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
 // Column lines: 1 is the left edge of the left gutter track,
@@ -922,7 +923,7 @@ export function renderBlock(b, model) {
   // A block with animations says so on its .sqs-block (ANIMFLOW.json).
   let inner = b.animations?.length ? blockInner(b, model).replace('<div class="sqs-block ', '<div data-has-block-animations="" class="sqs-block ') : blockInner(b, model);
   if (live?.inner) inner = inner.replace(/^<div /, `<div style="${live.inner}" `);
-  return `<div class="fe-block fe-block-${b.id}" data-block-id="${b.id}"${b.animations?.length && siteAnimStyle(model?.siteStyles) ? ' data-site-anim-skip' : ''}${live?.block ? ` style="${live.block}"` : ''}>${inner}${design}</div>`;
+  return `<div class="fe-block fe-block-${b.id}" data-block-id="${b.id}"${b.animations?.length && siteAnimStyle(model?.siteStyles) ? ' data-site-anim-skip' : ''}${live?.block ? ` style="${live.block}"` : ''}>${inner}${design}${columnsCss(b, liveView)}</div>`;
 }
 
 // Section divider (P5), measured on the oracle (parity/findings/DIVIDER.json, CAP-DIVSHAPES.json):

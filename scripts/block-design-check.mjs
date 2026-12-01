@@ -31,7 +31,7 @@ const act = (name) => click(`panel.querySelector('[data-shape-act="${name}"]')`)
 const onoff = (key) => click(`panel.querySelector('input[data-design="${key}"]')`);
 const type = (sel, v) => { q(`const e = ${sel}; e.value = '${v}'; e.dispatchEvent(new Event('change', { bubbles: true })); await sleep(260); return 'true';`); };
 const labels = () => q(`return JSON.stringify([...panel.querySelectorAll('.sp-label, .bp-subhead, .bp-thead > span:first-child')].map((e) => e.textContent.trim()));`);
-const rowsOk = (want) => { const got = labels().filter((x) => !['Opacity', 'Rotate', 'Scale', 'Offset', 'Skew', 'Anchor'].includes(x)); return [want.join() === got.join(), got.join()]; };
+const rowsOk = (want) => { const got = labels().filter((x) => !['Opacity', 'Rotate', 'Scale', 'Offset', 'Skew', 'Anchor', 'Columns'].includes(x)); return [want.join() === got.join(), got.join()]; };
 
 openDesign();
 let r = read();
@@ -1418,6 +1418,29 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   const after = evalJs(S, `(async () => { ${sleepJs} document.querySelector('#section-panel .sa-row').click(); await sleep(500); const p = document.getElementById('block-panel'), t = p.querySelector('[data-btab="Animation"]'); return JSON.stringify({ section: !document.getElementById('section-panel').hidden, sel: fe.sel?.bid ?? null, panel: !p.hidden, tab: t?.getAttribute('aria-selected') ?? null }); })()`);
   add('Section animations: a press opens the block on Animation', !after.section && after.sel === made.bid && after.panel && after.tab === 'true', JSON.stringify([after, made.bid]));
   browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// Text columns (text-columns.js; ours, not read on the oracle): a Text with six paragraphs, Columns 2 on the Design tab -> the
+// canvas text's column-count 2 and column-gap 32px, one undo step; Rule on -> column-rule-style solid; the phone layout is one
+// column; the published page at 1200 px has 2 columns, and under 640 px one.
+{
+  const sleepJs = 'const sleep = (ms) => new Promise((res) => setTimeout(res, ms));';
+  const tc = evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); fe.setBp('desktop'); await sleep(400); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const m = JSON.parse(JSON.stringify(fe.model)), b = m.sections[1].blocks.at(-1); b.html = Array.from({ length: 6 }, (_, n) => '<p>Paragraph ' + (n + 1) + ' has words enough to wrap across a line or two of the block.</p>').join(''); fe.load(m); await sleep(400); return JSON.stringify({ sid: s.id, id: b.id }); })()`);
+  const look = (bp) => evalJs(S, `(async () => { ${sleepJs} fe.setBp('${bp}'); await sleep(600); const W = document.getElementById('site-frame').contentWindow, e = W.document.querySelector('.fe-block-${tc.id} .sqs-html-content'), c = e && W.getComputedStyle(e); return JSON.stringify(c ? { n: c.columnCount, gap: c.columnGap, rule: c.columnRuleStyle } : null); })()`);
+  const press = (sel) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.select('${tc.sid}', '${tc.id}'); await sleep(150); const panel = document.getElementById('block-panel'); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(150); const e = panel.querySelector('${sel}'); if (!e) return JSON.stringify(false); e.click(); await sleep(350); return JSON.stringify(true); })()`);
+  const steps = () => evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((o) => o.id === '${tc.id}').design || null))()`);
+  const one = look('desktop');
+  const pressed = press('[data-dset="cols"][data-v="2"]');
+  const two = look('desktop');
+  add('Text columns: Columns 2, a gap of 32px', pressed && one?.n === 'auto' && two?.n === '2' && two.gap === '32px', JSON.stringify([one, two]));
+  press('input[data-design="colRule"]');
+  const ruled = look('desktop');
+  add('Text columns: Rule on draws a solid rule', ruled?.rule === 'solid', JSON.stringify([ruled, steps()]));
+  const phone = look('mobile');
+  add('Text columns: the phone layout is one column', phone && (phone.n === '1' || phone.n === 'auto'), JSON.stringify(phone));
+  look('desktop');
+  const pub = evalJs(S, `(async () => { ${sleepJs} const { exportHtml } = await import('./src/render.js'); const read = async (w) => { const x = document.createElement('iframe'); x.style.cssText = 'position:fixed;left:0;top:0;width:' + w + 'px;height:900px'; const done = new Promise((res) => { x.onload = res; }); x.srcdoc = exportHtml(fe.model, ''); document.body.append(x); await done; await sleep(300); const e = x.contentDocument.querySelector('.fe-block-${tc.id} .sqs-html-content'), n = e ? x.contentWindow.getComputedStyle(e).columnCount : null; x.remove(); return n; }; return JSON.stringify([await read(1200), await read(400)]); })()`);
+  add('Text columns: published at 1200 px has 2, under 640 one', pub[0] === '2' && (pub[1] === '1' || pub[1] === 'auto'), JSON.stringify(pub));
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
 // Blend preview (blend-preview.js; ours, not read on the oracle): a Shape over a picture on a new section, a real press on Edit,
