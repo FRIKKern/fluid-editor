@@ -121,6 +121,7 @@ import { colorFromText, namedColor, namedHex } from './color-names.js';
 import { frameSeeAs } from './palette-cvd.js';
 import { bindImageHotspots } from './image-hotspots.js';
 import { addRecentColor } from './color-recent.js';
+import { bindCompareHint, swingAt, SWING_MS } from './compare-hint.js';
 import { bindImageCompare } from './image-compare.js';
 import { palettesFromPixels } from './palette-from-image.js';
 import { rowValue, copyThemeRows } from './theme-rows.js';
@@ -11548,6 +11549,7 @@ function boot() {
   bindImageMagnify(doc, () => doc.body.classList.contains('is-preview')); // the canvas shows no lens
   bindImageHotspots(doc, () => doc.body.classList.contains('is-preview')); // the canvas draws the points, Preview opens them
   bindImageCompare(doc, () => doc.body.classList.contains('is-preview')); // the canvas holds the handle at the middle
+  bindCompareHint(doc, () => doc.body.classList.contains('is-preview'), swingAt, SWING_MS); // Preview swings it once in view
   bindLightboxMorph(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxGallery(doc);
   bindLightboxCaption(doc);

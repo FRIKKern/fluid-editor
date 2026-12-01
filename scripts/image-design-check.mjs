@@ -492,6 +492,7 @@ const cmpCanvas = cmpNow(inFrame);
 add('compare: the canvas draws two pictures and the handle at the middle', cmpCanvas.imgs === 2 && cmpCanvas.role === 'slider' && cmpCanvas.now === '50', JSON.stringify(cmpCanvas));
 await act(`document.getElementById('preview').click()`, 500);
 await act(`blk.scrollIntoView({ block: 'center', behavior: 'instant' })`, 300);
+await pause(1400); // the first-view swing (compare-hint.js) is over and the handle is home at the middle
 const hd = R(`(() => { const r = blk.querySelector('.fe-compare-handle').getBoundingClientRect(), f = fr.getBoundingClientRect(); return [f.left + r.left + r.width / 2, f.top + r.top + r.height / 2]; })()`);
 mouse(S, 'move', hd[0], hd[1]); await pause(30); mouse(S, 'down', hd[0], hd[1], { buttons: 1 }); await pause(30); mouse(S, 'up', hd[0], hd[1]); await pause(200);
 for (let k = 0; k < 10; k++) { browser(S, 'press', 'ArrowRight'); await pause(40); }

@@ -553,6 +553,8 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-compare.is-vertical .fe-compare-handle { top: var(--at); bottom: auto; left: 0; right: 0; width: auto; height: 2px; margin: -1px 0 0; }
 .fe-compare-handle::after { content: ''; position: absolute; top: 50%; left: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: rgba(0, 0, 0, .45); box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
 .fe-compare-handle:focus-visible::after { outline: 2px solid #fff; outline-offset: 2px; }
+.fe-compare.is-hinting .fe-compare-handle::before { content: '\2194'; position: absolute; z-index: 1; top: 50%; left: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; color: #fff; font: 700 18px/32px sans-serif; text-align: center; pointer-events: none; }
+.fe-compare.is-vertical.is-hinting .fe-compare-handle::before { content: '\2195'; }
 
 /* Accordion block (T12, parity/findings/ACCORDION.json) */
 .accordion-items-container { list-style: none; margin: 0; padding: 0; }
