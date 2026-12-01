@@ -6,7 +6,8 @@
 // menu takes Up, Down, Home, End, Enter, and Escape back to its button. A press beside the card, Escape or its close button
 // folds it away. placeMap (map-pan.js) moves the card with the pin. With every field empty the map is as before.
 // Save contact, beside Get directions, saves <Business Name>.vcf (contact-card.js): the name, the address split into
-// street, city, region, postcode and country, the Social Links' phone and email, and the page's address.
+// street, city, region, postcode and country, the Social Links' phone and email, the page's address, and (contact-extras.js)
+// the site's Hours as a NOTE, the other Social Links as social profiles and website URLs, and the Google Maps directions link.
 // With that phone or email, Call (tel:) and Email (mailto:) links follow Save contact (map-call.js).
 // With a Business Name and the site's Hours set, a line under the address reads Open now or Closed with the next time,
 // and an Hours button opens the week, today marked (map-hours.js); the line follows the clock each minute while open.
@@ -19,6 +20,7 @@
 //       a.fe-map-call[href^=tel:]  a.fe-map-mail[href^=mailto:]   (each only with the phone or email)
 //       ul.fe-map-dir-menu[hidden] role menu  a[role=menuitem][data-svc]
 import { vcard, vcardName } from './contact-card.js';
+import { extrasOf, CONTACT_EXTRAS_TEXT } from './contact-extras.js';
 import { socialKind } from './social-networks.js';
 import { mapHoursHtml, siteHours, MAP_HOURS_TEXT } from './map-hours.js';
 import { contactButtonsHtml } from './map-call.js';
@@ -50,6 +52,10 @@ export function contactOf(b, model) {
     if (k?.net === 'phone' && !out.phone) out.phone = k.name;
     if (k?.net === 'email' && !out.email) out.email = k.name;
   }
+  const x = extrasOf(model), p = placeOf(b), to = [p.name, ...p.lines].filter(Boolean).join(', ');
+  if (x.hours.length) out.hours = x.hours;
+  if (x.profiles.length) out.profiles = x.profiles;
+  if (to) out.map = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(to)}`;
   return out;
 }
 
@@ -187,4 +193,4 @@ export function bindMapPlace(doc, vcard, hoursLine) {
   });
 }
 // Appended to MAP_PAN_SCRIPT (map-pan.js): the function as text, so the published page needs no module.
-export const MAP_PLACE_SCRIPT = `(() => { ${MAP_HOURS_TEXT} (${bindMapPlace})(document, ${vcard}, hoursLine); })();`;
+export const MAP_PLACE_SCRIPT = `(() => { ${MAP_HOURS_TEXT} ${CONTACT_EXTRAS_TEXT} (${bindMapPlace})(document, ${vcard}, hoursLine); })();`;

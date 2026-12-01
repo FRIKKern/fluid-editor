@@ -75,6 +75,8 @@ import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 import { keptDelay, leaveSave, delayListHtml, DEFAULT_DELAY } from '../app/src/autosave-delay.js';
 import { callHref, contactButtonsHtml } from '../app/src/map-call.js';
+import { hoursNote, profileLines, foldLine } from '../app/src/contact-extras.js';
+import { vcard } from '../app/src/contact-card.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -824,6 +826,18 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (JSON.stringify(read) !== '[]') errors.push(`keptTrash of a store that throws: want [], got ${JSON.stringify(read)}`);
   const broken = { getItem: () => '{not json' };
   if (JSON.stringify(keptTrash('about', broken)) !== '[]') errors.push(`keptTrash of a store holding broken JSON: want [], got ${JSON.stringify(keptTrash('about', broken))}`);
+}
+// Save contact's extras (contact-extras.js, ours): the hours as one note, a profile typed by its network, a long line
+// folded at 75 octets, and the vCard holding the note.
+{
+  const hrs = [{ days: 'Mon-Fri', open: '09:00', close: '17:00' }, { days: 'Sat', open: '10:00', close: '14:00' }];
+  if (hoursNote(hrs) !== 'Mon-Fri 9-17, Sat 10-14') errors.push(`hoursNote: want 'Mon-Fri 9-17, Sat 10-14', got ${JSON.stringify(hoursNote(hrs))}`);
+  const pl = profileLines([{ url: 'https://x.com/site' }]);
+  if (JSON.stringify(pl) !== '["X-SOCIALPROFILE;TYPE=x:https://x.com/site"]') errors.push(`profileLines of x.com: want ['X-SOCIALPROFILE;TYPE=x:https://x.com/site'], got ${JSON.stringify(pl)}`);
+  const fl = foldLine('a'.repeat(100));
+  if (fl.length !== 2 || fl[0].length !== 75 || !fl[1].startsWith(' ') || fl[1].length !== 26) errors.push(`foldLine of 100 octets: want 75 and ' ' + 25, got ${JSON.stringify(fl)}`);
+  const vc = vcard({ name: 'Cafe', hours: hrs });
+  if (!vc.includes('NOTE:Mon-Fri 9-17')) errors.push(`vcard with hours: want 'NOTE:Mon-Fri 9-17', got ${JSON.stringify(vc)}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));
