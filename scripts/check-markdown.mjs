@@ -19,6 +19,7 @@ import { demoModel } from '../app/src/demo.js';
 import { xIntent } from '../app/src/quote-share.js';
 import { chartMarkdown, menuMarkdown, frontMatter } from '../app/src/md-export-blocks.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
+import { formMarkdown } from '../app/src/md-export-form.js';
 import { markdownCopies, llmsTxt, withMarkdownCopies } from '../app/src/export-llms.js';
 import { codeFileName, extOfMode } from '../app/src/code-download.js';
 import { lineRange, CODE_LINES_SCRIPT } from '../app/src/code-lines.js';
@@ -433,6 +434,25 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['Export Site Markdown copies: a page .md as Export Markdown writes it', copies.length === 1 && copies[0].name === 'about.md' && copies[0].text.startsWith('---\ntitle: About'), copies],
     ['Export Site Markdown copies: folders keep index.md beside index.html', zip.some((f) => f.name === 'about/index.md') && zip.some((f) => f.name === 'llms.txt'), zip.map((f) => f.name)],
     ['Export Site Markdown copies: each page head names its copy', zip[1].text.includes('<link rel="alternate" type="text/markdown" href="index.md">'), zip[1].text],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// Export Markdown form questions (md-export-form.js): the Form Name in bold, then a numbered list of its fields.
+{
+  const form = { id: 'f', type: 'form', formName: 'Booking', fields: [{ label: 'Name', required: true }, { label: 'Email', kind: 'email' }, { label: 'Size', kind: 'radio', options: ['S', 'M'] }] };
+  const md = formMarkdown(form, (t) => String(t));
+  const steps = formMarkdown({ formName: 'Trip', fields: [{ label: 'Who' }, { kind: 'hidden', label: 'Ref' }, { kind: 'break', label: 'When' }, { kind: 'date', label: 'Day(required)', earliest: '2026-03-01', latest: '2026-06-30' }, { kind: 'number', label: 'Guests', min: '1', max: '10' }, { kind: 'line', label: 'Line' }] }, (t) => String(t));
+  const page = pageMarkdown({ title: 'B', sections: [{ id: 's', blocks: [form] }] }, []);
+  for (const [name, ok, seen] of [
+    ['Export Markdown form questions: the form name in bold', md.startsWith('**Booking**'), md],
+    ['Export Markdown form questions: a required field', md.includes('1. Name (required)'), md],
+    ['Export Markdown form questions: the kind in italics', md.includes('2. Email *email*'), md],
+    ['Export Markdown form questions: a Radio is pick one with its choices', md.includes('3. Size *pick one*') && md.includes('   - S') && md.includes('   - M'), md],
+    ['Export Markdown form questions: a Page Break is a step, a Hidden and a Line left out', steps.includes('**Step 2: When**') && !steps.includes('Ref') && !steps.includes('Line') && steps.includes('2. Day (required) *date, from 1 March 2026 to 30 June 2026*') && steps.includes('3. Guests *number 1-10*'), steps],
+    ['Export Markdown form questions: a form with no fields writes its name', formMarkdown({ formName: 'Empty' }, String) === '**Empty**', formMarkdown({ formName: 'Empty' }, String)],
+    ['Export Markdown form questions: the page holds the questions', page.includes('1. Name (required)') && !page.includes('is on the web page only'), page],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }

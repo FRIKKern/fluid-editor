@@ -1,7 +1,7 @@
 // Export Markdown (the developer menu, ours): the open page's words, headings, links, lists and pictures as one .md file,
 // for moving them to another tool. Sections as the published page has them (hidden ones out), each read in desktop rows,
 // then columns. A data: picture cannot travel in a text file: it is named in the file and in the editor's note. The file opens
-// with front matter; Charts, Menus, Social Links and Maps are written as their content (md-export-blocks.js). A Text's tables,
+// with front matter; Charts, Menus, Social Links and Maps are written as their content (md-export-blocks.js), a Form as its questions (md-export-form.js). A Text's tables,
 // its callout and an Accordion's items take GitHub's forms (md-export-text.js); a Read more Text is written whole.
 import { visibleSections } from './section-hide.js';
 import { shownAt } from './block-schedule.js';
@@ -13,6 +13,7 @@ import { chartMarkdown, menuMarkdown, socialMarkdown, mapMarkdown, frontMatter }
 import { hotListMarkdown } from './hotspots-list.js';
 import { calloutOf } from './text-callout.js';
 import { tableMarkdown, alertMarkdown, detailsMarkdown } from './md-export-text.js';
+import { formMarkdown } from './md-export-form.js';
 
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const decode = (s) => s.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] !== '#' ? ENT[e.toLowerCase()] ?? m
@@ -111,7 +112,7 @@ function blockMarkdown(b, left, ctx, model) {
     }
     case 'scrolling': return esc((b.items || [b.text || '']).join(' ').trim());
     case 'line': return '---';
-    case 'form': left.push('a form'); return noted('A form');
+    case 'form': return formMarkdown(b, esc);
     case 'stack': return (b.children || []).map((c) => blockMarkdown(c, left, ctx, model)).filter(Boolean).join('\n\n');
     case 'social': return socialMarkdown(model);
     case 'map': return mapMarkdown(b);
