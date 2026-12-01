@@ -51,7 +51,7 @@ const GLOBALS = new Set([
   'getComputedStyle', 'getSelection', 'matchMedia', 'scrollTo', 'createImageBitmap', 'atob', 'btoa',
   // constructors
   'Event', 'MouseEvent', 'KeyboardEvent', 'CSSAnimation', 'CSSTransition', 'DOMException', 'DOMParser', 'XMLSerializer',
-  'DOMPoint', 'Range', 'NodeFilter', 'MutationObserver', 'IntersectionObserver', 'Image', 'Audio', 'ImageData', 'Blob',
+  'DOMPoint', 'Range', 'NodeFilter', 'MutationObserver', 'IntersectionObserver', 'Image', 'Audio', 'ImageData', 'Blob', 'FormData',
   'FileReader', 'URL', 'URLSearchParams', 'TextEncoder', 'AbortController',
 ]);
 

@@ -19,6 +19,7 @@ import { shadowCss } from './shadow-rows.js';
 import { markdownHtml, markdownParts, safeUrl, unwrapUnsafeLinks } from './markdown.js';
 import { GLYPHS, IN_PLACE, socialKind, socialLinkLabel } from './social-networks.js';
 import { socialNameHtml, socialNamesLook } from './social-names.js';
+import { formSendAttrs, formSendHtml } from './form-send-to.js';
 import { bindPhonePrefix, formFieldHtml, formLightboxHtml, formPostHtml, formRedirectAttr, formSubmitJs, formView, FIELD_PURPOSE, otherFieldIds, purposeAttr, phoneAlign, phoneStyle } from './form-fields.js';
 import { imageShapeById } from './image-shapes.js';
 import { effectData, IMAGE_EFFECT_SCRIPT } from './image-effects.js';
@@ -706,7 +707,7 @@ function blockInner(b, model) {
       let fx = b.highlight;
       const zone = zoneLine(model?.siteStyles, pageLang(model)); // a Time field's line (form-timezone.js)
       const ctl = (html) => { if (!fx) return html; const k = fx; fx = null; return `<span class="form-fx-box">${html}<span class="form-input-effects"><span class="form-fx form-fx--${k}"></span></span></span>`; };
-      const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form" data-name="${e(b.formName || `${model?.title || 'Page'} Form`)}"${formRedirectAttr(b)} onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl, zone)).join('')}<div class="form-button-wrapper form-button-wrapper--align-${formView(b).buttonAlign}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${formView(b).buttonStyle}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
+      const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form" data-name="${e(b.formName || `${model?.title || 'Page'} Form`)}"${formRedirectAttr(b)}${formSendAttrs(b)} onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl, zone)).join('')}${formSendHtml(b)}<div class="form-button-wrapper form-button-wrapper--align-${formView(b).buttonAlign}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${formView(b).buttonStyle}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
       return `<div class="sqs-block form-block sqs-block-form" id="block-${b.id}"><div class="sqs-block-content">${formBody(b, form, model?.title)}</div></div>`;
     }
     case 'scrolling': {
