@@ -93,7 +93,7 @@ import { convert, convertTargets, convertMenuHtml } from './convert-block.js';
 import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
-import { addSectionPanelHtml, blankSection } from './add-section.js'; import { sectionTrash } from './section-trash.js'; import { loadOtherPages } from './page-sections.js';
+import { addSectionPanelHtml, blankSection } from './add-section.js'; import { templateSection, templateName } from './section-templates.js'; import { sectionTrash } from './section-trash.js'; import { loadOtherPages } from './page-sections.js';
 import { savedSections, writeSaved, removeSavedKeep, restoreSaved, savedRename, savedSearch, savedTileKeys, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
 import { openSaveName } from './save-section-name.js'; import { openPositionBox, areaFrom, fieldsOf } from './block-position.js'; import { sectionOfBlocks } from './group-save.js';
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
@@ -10252,7 +10252,7 @@ function closeAddSection(back = true) {
 }
 addSectionPanel.addEventListener('click', (e) => {
   if (e.target === addSectionPanel) { closeAddSection(); return; }
-  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-page-section], [data-as-unsave], [data-as-undo], [data-as-rename], [data-as-file], [data-as-removed], .as-item, .as-classic');
+  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-page-section], [data-as-unsave], [data-as-undo], [data-as-rename], [data-as-file], [data-as-removed], [data-as-template], .as-item, .as-classic');
   if (!a) return;
   e.preventDefault();
   if (a.dataset.as === 'close') { closeAddSection(); return; }
@@ -10291,6 +10291,9 @@ addSectionPanel.addEventListener('click', (e) => {
     feEl(s.id)?.closest('section')?.scrollIntoView({ block: 'center' });
   };
   if (a.dataset.as === 'blank' && addSectionAt) insert(blankSection(newId()), 'Added a blank section');
+  // A template (section-templates.js): its blocks with new ids, one undo step named after it.
+  const tpl = a.dataset.asTemplate && addSectionAt && templateSection(a.dataset.asTemplate, newId);
+  if (tpl) insert(tpl, `Added ${templateName(a.dataset.asTemplate)}`);
   // Removed: the section as it was, its own ids kept (none of them is on the page), off the list.
   const back = a.dataset.asRemoved != null && addSectionAt && sectionsRemoved.list(model.sections).some((x) => x.id === a.dataset.asRemoved) && sectionsRemoved.take(a.dataset.asRemoved);
   if (back) insert(back, 'Put back a section');
