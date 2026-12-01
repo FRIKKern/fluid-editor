@@ -408,6 +408,30 @@ const siteFooter = [];
   siteFooter.push({ ok, ...r });
   console.log('Site footer'.padEnd(12), ok ? 'match' : `DIFF want a footer text saved on Home drawn on About in the editor's model and canvas, page.html?page=about&saved and Export Site; ours ${JSON.stringify(r)}`);
 }
+// The published header marks the link to the section in view (nav-spy.js, ours). page.html's nav made '#s2' and '#s3',
+// its page three 1200 px sections s1-s3: at the top neither link is marked; scrolled so s3 holds the window's middle,
+// '#s3' is aria-current="location" and '#s2' has none; pressing '#s2' marks it once the scroll ends.
+const navSpy = [];
+{ viewport(S, 1600, 1000); goto(S, `${BASE}/page.html`); await pause(2200);
+  const marks = (js = '') => evalJs(S, `(() => { ${js} const c = (h) => document.querySelector('#header .header-nav-item[href="' + h + '"]')?.getAttribute('aria-current') ?? null;
+    return JSON.stringify({ s2: c('#s2'), s3: c('#s3'), y: Math.round(scrollY) }); })()`);
+  const setUp = evalJs(S, `(() => { const nav = document.querySelector('#header .header-nav'), main = document.getElementById('page'); if (!nav || !main) return JSON.stringify({ ok: false });
+    nav.innerHTML = '<a class="header-nav-item" href="#s2">Two</a><a class="header-nav-item" href="#s3">Three</a>';
+    main.innerHTML = [1, 2, 3].map((k) => '<section class="page-section" id="s' + k + '" style="height:1200px;padding:0;margin:0"></section>').join('');
+    scrollTo({ top: 0, behavior: 'instant' }); return JSON.stringify({ ok: true }); })()`);
+  await pause(500);
+  const top = marks();
+  marks(`const s3 = document.getElementById('s3').getBoundingClientRect(); scrollTo({ top: scrollY + s3.top + 600 - innerHeight / 2, behavior: 'instant' });`); await pause(500);
+  const third = marks();
+  marks(`document.querySelector('#header .header-nav-item[href="#s2"]').click();`); await pause(2000);
+  const pressed = marks(`const s2 = document.getElementById('s2').getBoundingClientRect(); window.__s2mid = s2.top <= innerHeight / 2 && s2.bottom > innerHeight / 2;`);
+  const s2mid = evalJs(S, `(() => JSON.stringify({ v: !!window.__s2mid }))()`).v;
+  const r = { setUp: setUp.ok, top, third, pressed, s2mid };
+  const ok = setUp.ok && top.s2 === null && top.s3 === null && third.s3 === 'location' && third.s2 === null && s2mid && pressed.s2 === 'location' && pressed.s3 === null;
+  n++; if (!ok) bad++;
+  navSpy.push({ ok, ...r });
+  console.log('Nav spy'.padEnd(12), ok ? 'match' : `DIFF want no mark at the top, '#s3' aria-current location with s3 at the middle, '#s2' marked after pressing it; ours ${JSON.stringify(r)}`);
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
