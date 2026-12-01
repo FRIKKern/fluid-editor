@@ -1813,6 +1813,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ie-size-set input { width: 52px; height: 20px; box-sizing: border-box; padding: 0 4px; border: 1px solid #d0d0d0; border-radius: 3px; font: inherit; color: #222; text-align: center; }
 .ie-reset { position: absolute; left: 22px; width: 276px; height: 36px; padding: 0; border: 0; background: none; color: #b5121b !important; font-size: 12px !important; font-weight: 500 !important; letter-spacing: 0.05em; text-transform: uppercase; }
 .ie-reset:disabled { color: #bdbdbd !important; cursor: default !important; }
+.ie-histo { position: absolute; left: 22px; width: 276px; height: 72px; }
 .ie-opt { position: absolute; display: flex; align-items: center; gap: 0; width: 138px; padding: 0 0 0 11px; border: 0; border-radius: 2px; background: none; text-align: left; }
 .ie-opt.has-icon span { position: absolute; left: 33px; }
 .ie-opt svg { margin-left: -5px; }

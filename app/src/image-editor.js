@@ -3,6 +3,7 @@
 // asks first if anything changed. Its numbers live in image-edit.js and image-filters.js.
 import { ADJUST, RATIOS, SWAP_RATIO, applyColor, autoAdjust, boxForSize, coverScale, dragBox, filterPixel, ratioBox, savedSize, startState, turnBox, turned } from './image-edit.js';
 import { FILTER_ORDER } from './image-filters.js';
+import { drawHistogram, histogramHtml } from './image-histogram.js';
 import { keep as keepEdits, recalled } from './image-recall.js';
 
 const svg = (d, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -125,6 +126,7 @@ function start(img, onSave, onFail, opener) {
     const d = g.getImageData(0, 0, outW, outH);
     applyColor(d.data, outW, outH, st, box.pictureWidth);
     g.putImageData(d, 0, 0);
+    drawHistogram(panel.querySelector('.ie-histo'), d.data); // on Adjust only; held Compare gives the first picture's
     placeFrame();
   }
   const soon = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; paint(); }); };
@@ -177,7 +179,7 @@ function start(img, onSave, onFail, opener) {
   const resetHtml = () => `<button type="button" class="ie-reset" style="top:${RESET_TOP[tab]}px" data-ie="reset"${resetOn() ? '' : ' disabled'}>Reset</button>`;
   function panelHtml() {
     const title = `<div class="ie-title">${TABS.find(([k]) => k === tab)[1]}</div>`;
-    if (tab === 'adjust') return title + '<button type="button" class="ie-auto" data-ie="auto">Auto</button>' + ADJUST.map(([n, min, max], i) => `<div class="ie-row" style="top:${141 + 77 * i}px"><span>${n}</span><input type="text" aria-label="${n}" data-ie-field="${n}" data-min="${min}" data-max="${max}" value="${st.adjust[n]}"><span class="ie-icon">${svg(ICON[n])}</span><input type="range" class="ie-range" aria-label="${n}" data-ie-range="${n}" min="${min}" max="${max}" step="1" value="${st.adjust[n]}" style="${fill(min, max, st.adjust[n])}"></div>`).join('') + resetHtml();
+    if (tab === 'adjust') return title + '<button type="button" class="ie-auto" data-ie="auto">Auto</button>' + ADJUST.map(([n, min, max], i) => `<div class="ie-row" style="top:${141 + 77 * i}px"><span>${n}</span><input type="text" aria-label="${n}" data-ie-field="${n}" data-min="${min}" data-max="${max}" value="${st.adjust[n]}"><span class="ie-icon">${svg(ICON[n])}</span><input type="range" class="ie-range" aria-label="${n}" data-ie-range="${n}" min="${min}" max="${max}" step="1" value="${st.adjust[n]}" style="${fill(min, max, st.adjust[n])}"></div>`).join('') + resetHtml() + histogramHtml(RESET_TOP.adjust + 48);
     if (tab === 'crop') {
       const icon = (r) => { const big = 16, w = r >= 1 ? big : big * r, h = r >= 1 ? big / r : big; return `<svg class="ie-ratio" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><rect x="${10 - w / 2}" y="${10 - h / 2}" width="${w}" height="${h}"/></svg>`; };
       // The ratios are one Tab stop, held by the picked one; the arrows move along them (onKey).

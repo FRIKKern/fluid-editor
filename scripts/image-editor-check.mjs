@@ -6,6 +6,7 @@ import { evalJs, goto, viewport, pause, mouse, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { FILTER_ORDER } from '../app/src/image-filters.js';
 import { near } from './lib/near.mjs';
+import { histogram } from '../app/src/image-histogram.js';
 import { autoAdjust, filterPixel, startState, toneOf, saturationFactor, ratioBox, boxForSize, savedSize, dragBox } from '../app/src/image-edit.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -29,6 +30,9 @@ const greys = (f) => Uint8ClampedArray.from({ length: 64 * 64 * 4 }, (_, i) => (
 const dull = greys((p) => 60 + Math.round(((p % 64) * 60) / 63)), dullAuto = autoAdjust(dull), evenAuto = autoAdjust(greys((p) => p >> 4));
 add('Auto on grey 60 to 120 raises both', dullAuto.Contrast > 0 && dullAuto.Brightness > 0, JSON.stringify(dullAuto));
 add('Auto on grey 0 to 255 gives 0 and 0', evenAuto.Contrast === 0 && evenAuto.Brightness === 0, JSON.stringify(evenAuto));
+// histogram: black, white and pure red land in luminance bins 0, 255 and 76.
+const hg = histogram(Uint8ClampedArray.from([0, 0, 0, 255, 255, 255, 255, 255, 255, 0, 0, 255]), 1);
+add('histogram: bins 0, 76 and 255 hold one each', hg.lum[0] === 1 && hg.lum[76] === 1 && hg.lum[255] === 1 && hg.n === 3, JSON.stringify([hg.lum[0], hg.lum[76], hg.lum[255], hg.n]));
 for (const [n, f] of Object.entries(F.crop.frames)) if (n !== 'note') {
   const b = ratioBox(n, 896, 1200), box = [341 + b[0] * 598, 89 + b[1] * 801, b[2] * 598, b[3] * 801];
   add(`Ratio ${n}: the frame's rule`, near(box, f, 3), JSON.stringify(box));
@@ -99,6 +103,13 @@ const histNames = () => R(`[E.querySelector('[data-ie="undo"]'), E.querySelector
 add('With nothing to undo the buttons read Undo and Redo', JSON.stringify(histNames()) === '["Undo|Undo","Redo|Redo"]', JSON.stringify(histNames()));
 add('Reset box', near(R(`B(E.querySelector('[data-ie="reset"]'))`), F.adjust.reset), JSON.stringify(R(`B(E.querySelector('[data-ie="reset"]'))`)));
 add('Picture drawn', near(pixel(0.25, 0.25), [0xc0, 0x40, 0x30], 3), JSON.stringify(pixel(0.25, 0.25)));
+// histogram: on Adjust it is drawn from the painted pixels, so Brightness +50 moves its mean up; one undo puts it back.
+const histMean = () => R(`(() => { const h = E.querySelector('canvas.ie-histo'); return h ? +h.dataset.mean : null; })()`);
+const mean0 = histMean();
+await set('input[type=range][aria-label="Brightness"]', 50);
+const mean1 = histMean();
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+add('histogram: on Adjust, its mean rises with Brightness +50', mean0 > 0 && mean1 > mean0 + 15, JSON.stringify([mean0, mean1]));
 // A slider, by real drag.
 const tr = R(`B(E.querySelector('input[type=range][aria-label="Brightness"]'))`);
 await drag(tr[0] + tr[2] / 2, tr[1] + 22, tr[0] + tr[2] * 0.75, tr[1] + 22);
@@ -163,6 +174,7 @@ await press(`E.querySelector('[data-ie-tab="adjust"]')`, 400);
 // Crop.
 await press(`E.querySelector('[data-ie-tab="crop"]')`, 400);
 add('Crop: the picture', near(R(`B(C)`), F.picture.cropBox, 2.5), JSON.stringify(R(`B(C)`)));
+add('histogram: absent on Crop', R(`!E.querySelector('.ie-histo')`) === true);
 const cropRows = R(`Object.fromEntries([...E.querySelectorAll('.ie-opt')].map((b) => [b.textContent.trim(), B(b)]))`);
 const badRows = Object.entries(F.crop.rows).filter(([n, q]) => !cropRows[n] || !near(cropRows[n], q)).map(([n]) => n);
 add('Crop: every row', !badRows.length, JSON.stringify(badRows));
