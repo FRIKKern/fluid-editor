@@ -25,6 +25,9 @@ export const roleOfCircle = (c) => ROLE_VAR[c];
 const at = (name) => ROW_NAMES.indexOf(name);
 const VARS = { [at('Section Background')]: '--section-bg', [at('Primary Button Background')]: '--button-bg', [at('Primary Button Text')]: '--button-ink' };
 const PARTS = { [at('Heading 1')]: 'h1', [at('Heading 2')]: 'h2', [at('Heading 3')]: 'h3', [at('Heading 4')]: 'h4', [at('Paragraph 1')]: '.sqsrte-large', [at('Paragraph 2')]: 'p:not(.sqsrte-large):not(.sqsrte-small)', [at('Paragraph 3')]: '.sqsrte-small', [at('Text Links')]: 'p a', [at('Heading Links')]: 'h1 a, h2 a, h3 a, h4 a' };
+// The Accordion block's dividers and icon (site.css falls back to the text color); the "on Background" twins
+// hold for a block whose Background is on.
+const ACCORDION = { [at('Accordion Block Divider Color')]: ['--accordion-divider-color', ''], [at('Accordion Block Icon Color')]: ['--accordion-icon-color', ''], [at('Accordion Block Divider Color on Background')]: ['--accordion-divider-color', '.accordion-block.sqs-background-enabled'], [at('Accordion Block Icon Color on Background')]: ['--accordion-icon-color', '.accordion-block.sqs-background-enabled'] };
 const STROKE = at('Section Divider Stroke'), INSET = at('Inset Border'), TITLE = at('Site Title'), NAV = at('Navigation Links');
 export const sections = (key) => (key === 'light' ? ['.page-section:not([data-section-theme])', '.page-section[data-section-theme=""]', '.page-section[data-section-theme="light"]'] : [`.page-section[data-section-theme="${key}"]`]);
 
@@ -39,6 +42,7 @@ export function themeRowsCss(styles) {
       const c = rowCss(v), i = Number(k);
       if (VARS[i]) vars += ` ${VARS[i]}: ${c};`;
       else if (PARTS[i]) css += `${on(PARTS[i])} { color: ${c}; }\n`;
+      else if (ACCORDION[i]) { const [name, part] = ACCORDION[i]; if (part) css += `${on(part)} { ${name}: ${c}; }\n`; else vars += ` ${name}: ${c};`; }
       else if (i === STROKE) css += `${on('.section-divider-stroke path')} { stroke: ${c}; }\n`;
       else if (i === INSET) css += `${sel.map((s) => `${s}.background-width--inset`).join(', ')} { background: ${c}; }\n`;
       // The header takes the first section's theme (CAP-HEADERTHEME.json), so its rows follow that theme.
