@@ -205,6 +205,14 @@ if (isMainThread) {
   const sh = statsHtml(st);
   is('totals: statsHtml names the group and holds 20 and 1 not a number', /aria-label="Series totals"/.test(sh) && /Average 20</.test(sh) && sh.includes('1 not a number'));
   is('totals: long values are shortened as the axis does, others written whole', /Total 1,250</.test(statsHtml(seriesStats([['', 'A'], ['x', '1250'], ['y', '0']]))) && /Total 15K</.test(statsHtml(seriesStats([['', 'A'], ['x', '15000'], ['y', '0']]))));
+  // A block of cells in the data grid (chart-range.js): copied as tab-separated lines, emptied in place, corners in any order.
+  const { rangeOf, rangeTsv, clearRange } = await import('../app/src/chart-range.js');
+  const grid = [['', 'A', 'B'], ['x', '1', '2'], ['y', '3', '4']], gridWas = JSON.stringify(grid);
+  is(`range: rangeTsv of [1,1] to [2,2] is '1\\t2\\n3\\t4' (${JSON.stringify(rangeTsv(grid, rangeOf([1, 1], [2, 2])))})`, rangeTsv(grid, rangeOf([1, 1], [2, 2])) === '1\t2\n3\t4');
+  const cleared = clearRange(grid, rangeOf([1, 2], [2, 2]));
+  is(`range: clearRange of [1,2] to [2,2] empties column B and keeps the header (${JSON.stringify(cleared)})`, JSON.stringify(cleared) === JSON.stringify([['', 'A', 'B'], ['x', '1', ''], ['y', '3', '']]) && JSON.stringify(grid) === gridWas);
+  is('range: rangeOf([2, 2], [1, 1]) equals rangeOf([1, 1], [2, 2])', JSON.stringify(rangeOf([2, 2], [1, 1])) === JSON.stringify(rangeOf([1, 1], [2, 2])));
+  is(`range: clearRange of the corner [0,0] leaves the data as it was (${JSON.stringify(clearRange(grid, rangeOf([0, 0], [0, 0])))})`, JSON.stringify(clearRange(grid, rangeOf([0, 0], [0, 0]))) === gridWas);
 
   parentPort.postMessage({ fails, total, lines });
 }

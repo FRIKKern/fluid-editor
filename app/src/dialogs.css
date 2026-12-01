@@ -83,6 +83,9 @@
 .dl-cell { height: 44px; padding: 0 11px; border: 0; background: none; color: #3e3e3e; font: inherit; }
 .dl-cell.is-head { border-bottom: 1px solid #d0d0d0; }
 .dl-cell.is-alt { background: #e4e4e4; }
+/* A block of cells (chart-range.js, ours): a tint on each, a ring round the block; its focused cell stays white. */
+.dl-cell.is-range { background: rgba(0, 0, 0, .08); }
+.dl-range { border: 2px solid #3e3e3e; pointer-events: none; }
 /* A focused cell: white, no ring (CAP-T12CHARTCELLS3.json focused: outline none, bg rgb(255, 255, 255)). */
 .dl-cell:focus { outline: none; background: #fff; }
 .dl-grip { left: 41px; width: 6px; height: 12px; margin-top: 16px; background: radial-gradient(circle, #b4b4b4 .8px, transparent 1px) 0 0 / 3px 3px; cursor: grab; }
