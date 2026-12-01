@@ -1,7 +1,7 @@
 // The full-screen image editor behind Edit > Edit image (T4, parity/findings/IMAGEEDITOR.json): Adjust,
 // Crop and Filter over one picture, with its own undo. Save writes one new picture to the block; Cancel
 // asks first if anything changed. Its numbers live in image-edit.js and image-filters.js.
-import { ADJUST, RATIOS, SWAP_RATIO, applyColor, boxForSize, coverScale, filterPixel, ratioBox, savedSize, startState, turnBox, turned } from './image-edit.js';
+import { ADJUST, RATIOS, SWAP_RATIO, applyColor, boxForSize, coverScale, dragBox, filterPixel, ratioBox, savedSize, startState, turnBox, turned } from './image-edit.js';
 import { FILTER_ORDER } from './image-filters.js';
 
 const svg = (d, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -288,25 +288,15 @@ function start(img, onSave, onFail, opener) {
     const h = e.target.closest('[data-h]')?.dataset.h;
     if (!h) return;
     e.preventDefault();
-    const start = [...st.box], x0 = e.clientX, y0 = e.clientY, old = JSON.parse(JSON.stringify(st)), [W, H] = turned(NW, NH, st.rot);
-    const locked = st.ratio !== 'Custom', aspect = (start[2] * W) / (start[3] * H), MX = 40 / box.w, MY = 40 / box.h;
+    const start = [...st.box], x0 = e.clientX, y0 = e.clientY, old = JSON.parse(JSON.stringify(st));
+    // A picked ratio always keeps its shape; Shift on a Custom corner keeps the one it had. Alt sizes from the middle.
+    const locked = st.ratio !== 'Custom', corner = h.length === 2, floor = [40 / box.w, 40 / box.h];
     frame.classList.add('is-drag');
     const move = (m) => {
       const dx = (m.clientX - x0) / box.w, dy = (m.clientY - y0) / box.h;
       let [x, y, w, h2] = start;
       if (h === 'move') { x = Math.max(0, Math.min(1 - w, x + dx)); y = Math.max(0, Math.min(1 - h2, y + dy)); } else {
-        let l = x, t = y, r = x + w, b = y + h2;
-        if (h.includes('w')) l = Math.max(0, Math.min(r - MX, l + dx));
-        if (h.includes('e')) r = Math.min(1, Math.max(l + MX, r + dx));
-        if (h.includes('n')) t = Math.max(0, Math.min(b - MY, t + dy));
-        if (h.includes('s')) b = Math.min(1, Math.max(t + MY, b + dy));
-        if (locked) {
-          // Keep the ratio from the corner across: the shorter of the two sizes wins.
-          const px = Math.min((r - l) * W, (b - t) * H * aspect), nw = px / W, nh = px / aspect / H;
-          if (h.includes('w')) l = r - nw; else r = l + nw;
-          if (h.includes('n')) t = b - nh; else b = t + nh;
-        }
-        x = l; y = t; w = r - l; h2 = b - t;
+        [x, y, w, h2] = dragBox(start, h, dx, dy, { lock: locked || (corner && m.shiftKey), centre: m.altKey, floor });
       }
       st.box = [x, y, w, h2];
       placeFrame();

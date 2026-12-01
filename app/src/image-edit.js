@@ -86,6 +86,26 @@ export function ratioBox(name, W, H) {
   const fw = Math.min(1, (H * r) / W), fh = Math.min(1, W / r / H);
   return [(1 - fw) / 2, (1 - fh) / 2, fw, fh];
 }
+// A corner or an edge of the frame dragged by dx, dy (fractions). lock keeps w / h at aspect, the shorter of the two
+// sizes winning; centre moves the opposite side by as much, so the box grows round its middle and stops on both
+// sides when one meets the picture's edge. floor: the smallest [w, h], the drag's 40 px.
+export function dragBox([x, y, w, h], hd, dx, dy, { lock = false, centre = false, aspect = w / h, floor = [0, 0] } = {}) {
+  const side = (lo, hi, d, low, high, least) => {
+    if (!low && !high) return [lo, hi];
+    if (centre) { const g = Math.max((least - (hi - lo)) / 2, Math.min(lo, 1 - hi, high ? d : -d)); return [lo - g, hi + g]; }
+    return low ? [Math.max(0, Math.min(hi - least, lo + d)), hi] : [lo, Math.min(1, Math.max(lo + least, hi + d))];
+  };
+  let [l, r] = side(x, x + w, dx, hd.includes('w'), hd.includes('e'), floor[0]);
+  let [t, b] = side(y, y + h, dy, hd.includes('n'), hd.includes('s'), floor[1]);
+  if (lock) {
+    const nw = Math.min(r - l, (b - t) * aspect), nh = nw / aspect;
+    if (centre) { const cx = (l + r) / 2, cy = (t + b) / 2; l = cx - nw / 2; r = cx + nw / 2; t = cy - nh / 2; b = cy + nh / 2; } else {
+      if (hd.includes('w')) l = r - nw; else r = l + nw;
+      if (hd.includes('n')) t = b - nh; else b = t + nh;
+    }
+  }
+  return [l, t, r - l, b - t];
+}
 // The saved picture's size in pixels: the frame over the turned picture, its long side kept to 1600.
 // Straighten grows the picture inside the frame, so it never changes this.
 export function savedSize(NW, NH, st) {

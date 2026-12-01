@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, mouse, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
-import { filterPixel, startState, toneOf, saturationFactor, ratioBox, boxForSize, savedSize } from '../app/src/image-edit.js';
+import { filterPixel, startState, toneOf, saturationFactor, ratioBox, boxForSize, savedSize, dragBox } from '../app/src/image-edit.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEEDITOR.json', import.meta.url)));
@@ -32,6 +32,13 @@ const custom = { ...startState(), ratio: 'Custom' }, typed = boxForSize(2000, 10
 add('Custom 1200 x 600 on 2000 x 1000: the box', near(typed, [0.2, 0.2, 0.6, 0.6], 1e-9), JSON.stringify(typed));
 add('and the size line reads 1200 x 600', JSON.stringify(savedSize(2000, 1000, { ...custom, box: typed }).slice(0, 2)) === '[1200,600]');
 add('H 5000 is clamped to 1000', boxForSize(2000, 1000, { ...custom, box: typed }, NaN, 5000)[3] === 1);
+// A frame dragged with Shift keeps its shape, with Alt it sizes from its middle and stops on both sides at an edge.
+const dragged = dragBox([0.2, 0.2, 0.4, 0.2], 'se', 0.2, 0.1, { lock: true, aspect: 2 });
+add('Shift on a corner keeps 2:1', near(dragged, [0.2, 0.2, 0.6, 0.3], 1e-9), JSON.stringify(dragged));
+const grown = dragBox([0.2, 0.2, 0.4, 0.4], 'e', 0.1, 0, { centre: true });
+add('Alt on an edge grows from the middle', near(grown, [0.1, 0.2, 0.6, 0.4], 1e-9), JSON.stringify(grown));
+const stopped = dragBox([0.1, 0.2, 0.4, 0.4], 'e', 0.3, 0, { centre: true });
+add('Alt stops both sides at the edge', near(stopped, [0, 0.2, 0.6, 0.4], 1e-9), JSON.stringify(stopped));
 
 viewport(S, 1600, 1000);
 goto(S, `${BASE}/index.html`); await pause(1000);
@@ -50,9 +57,9 @@ const press = async (sel, wait = 300) => {
   if (!c?.top) throw new Error(`not on top: ${sel}`);
   mouse(S, 'move', c.x, c.y); await pause(30); mouse(S, 'down', c.x, c.y, { buttons: 1 }); await pause(30); mouse(S, 'up', c.x, c.y); await pause(wait);
 };
-const drag = async (x0, y0, x1, y1, during) => {
-  mouse(S, 'move', x0, y0); await pause(30); mouse(S, 'down', x0, y0, { buttons: 1 }); await pause(40);
-  for (let i = 1; i <= 5; i++) { mouse(S, 'move', x0 + ((x1 - x0) * i) / 5, y0 + ((y1 - y0) * i) / 5, { buttons: 1 }); await pause(30); }
+const drag = async (x0, y0, x1, y1, during, mods = []) => {
+  mouse(S, 'move', x0, y0); await pause(30); mouse(S, 'down', x0, y0, { buttons: 1, mods }); await pause(40);
+  for (let i = 1; i <= 5; i++) { mouse(S, 'move', x0 + ((x1 - x0) * i) / 5, y0 + ((y1 - y0) * i) / 5, { buttons: 1, mods }); await pause(30); }
   const seen = during ? during() : null;
   mouse(S, 'up', x1, y1); await pause(300);
   return seen;
@@ -189,6 +196,11 @@ add('Alt+ArrowDown grows it downward', near([k2[0] - k1[0], k2[1] - k1[1], k2[2]
 browser(S, 'press', 'Meta+z'); await pause(250);
 browser(S, 'press', 'Meta+z'); await pause(250);
 add('Cmd+Z twice puts the frame back', near(frameBox(), f2, 1) && R(`document.activeElement === E.querySelector('.ie-frame') && !E.querySelector('.ie-frame').classList.contains('is-drag')`) === true, JSON.stringify(frameBox()));
+// Shift on a Custom corner keeps the frame's shape: the size line's W to H stays within a pixel.
+const px0 = R(`[...E.querySelectorAll('[data-ie-px]')].map((i) => +i.value)`), sf = frameBox();
+await drag(sf[0] + sf[2] - 3, sf[1] + sf[3] - 3, sf[0] + sf[2] - 63, sf[1] + sf[3] - 13, null, ['Shift']);
+const px1 = R(`[...E.querySelectorAll('[data-ie-px]')].map((i) => +i.value)`);
+add('Shift on a Custom corner keeps its shape', px1.length === 2 && px1[0] < px0[0] && Math.abs(px1[0] - (px1[1] * px0[0]) / px0[1]) <= 1, JSON.stringify([px0, px1]));
 await press(`E.querySelector('[data-ie="reset"]')`, 300);
 add('Reset brings it all back', near(frameBox(), F.picture.cropBox, 2.5) && R(`E.querySelector('.ie-opt.is-on').textContent.trim()`) === 'Original', JSON.stringify(frameBox()));
 // Custom turns the size line into W and H boxes in picture pixels; a typed size is one undo step from the centre.
