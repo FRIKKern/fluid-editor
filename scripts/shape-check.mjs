@@ -324,6 +324,16 @@ const CU = RW.customView;
 add('Custom color: its size, and its middle as it was', near(cv.size, CU.size, 1) && near([cv.mid], [smallMid], 1), JSON.stringify(cv));
 add('Custom color: six swatches 46 apart, the last ringed', near(cv.swatches, CU.swatchLefts, 1.5) && cv.sixth && near([cv.y], [CU.swatchTop], 1), JSON.stringify(cv.swatches));
 add('Custom color: thumbs and Reset where read', near(cv.map.slice(0, 2), CU.mapThumb, 1) && near(cv.hue.slice(0, 2), CU.hueThumb, 1) && near(cv.reset, CU.reset, 1.5), JSON.stringify([cv.map, cv.hue, cv.reset]));
+// The Custom map from the keyboard (J14): a Tab stop, each ArrowRight one saturation percent and one undo step, Cmd+Z takes the last back.
+const mapNow = () => q(`const h = pop.querySelector('[aria-label="Color Map"]'); return JSON.stringify({ tab: h.tabIndex, now: Number(h.getAttribute('aria-valuenow')), focused: document.activeElement === h, fill: JSON.stringify(model().color ?? null) });`);
+q(`for (const [f, v] of [['Red', 200], ['Green', 100], ['Blue', 100]]) { const e = pop.querySelector(\`[data-color-field="\${f}"]\`); e.value = String(v); e.dispatchEvent(new Event('change', { bubbles: true })); await sleep(150); } pop.querySelector('[aria-label="Color Map"]').focus(); return 'true';`);
+const k0 = mapNow(), kSteps = [];
+for (let i = 0; i < 5; i++) { browser(S, 'press', 'ArrowRight'); await pause(120); kSteps.push(mapNow()); }
+const k5 = kSteps.at(-1);
+browser(S, 'press', 'Meta+z'); await pause(250);
+const kU = mapNow();
+add('Custom map: a Tab stop, ArrowRight x5 adds 5', k0.tab === 0 && k5.focused && k5.now === Math.min(100, k0.now + 5) && k5.fill !== k0.fill, JSON.stringify([k0, k5]));
+add('Custom map: Cmd+Z takes back one key', kU.fill === kSteps[3].fill && Math.abs(kU.now - kSteps[3].now) <= 1 && kU.focused, JSON.stringify([kSteps[3], kU]));
 q(`pop.querySelector('[data-color-reset]').click(); await sleep(200); return 'true';`);
 if (!popHidden()) await press(`panel.querySelector('[data-shape-act="color"]')`);
 setUp('light', '');

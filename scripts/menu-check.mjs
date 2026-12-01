@@ -1,7 +1,7 @@
 // The block menu by tile, against parity/findings/CAP-MENUS.json: each of the 37 tiles alone in a section has
 // Copy Properties and Paste Properties or not, as read, and a grey Arrange; with a second block Arrange opens, and
 // on the top block Move forward and Move to front are grey, and Arrange's row stays lit while its submenu is open
-// (CAP-U11LIT.json). Writes parity/menu-check.json.
+// (CAP-U11LIT.json). Alt+ArrowUp on a focused Layers row moves its block to the front (J08 with J14). Writes parity/menu-check.json.
 // FLUID_SURFACE=cdp:<port> npm run menu-check.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible } from './lib/cmux.mjs';
@@ -63,6 +63,40 @@ const read = F.types.Image.menu.rows.find((r) => r.name === 'Arrange').rows.map(
 add('85: on the newest block Move forward and Move to front grey', JSON.stringify(top.arrange) === JSON.stringify(read), `${JSON.stringify(top.arrange)}, oracle ${JSON.stringify(read)}`);
 add('U11: Arrange stays lit while its submenu is open, then not on Duplicate', top.lit === 'rgb(242, 242, 242)' && top.after === 'rgba(0, 0, 0, 0)', `${top.lit}, then ${top.after} (CAP-U11LIT.json)`);
 add('85 inferred: on the bottom block Move backward and Move to back grey', JSON.stringify(bottom.arrange) === JSON.stringify(['Move forward', 'Move to front', 'Move backward (grey)', 'Move to back (grey)']), JSON.stringify(bottom.arrange));
+
+// J08 with J14 (ours, not read on the oracle): two blocks on one area, Layers open, the second (back) row focused, Alt+ArrowUp.
+// The rows swap, the block that was behind paints on top, the focus stays on its row, one undo step, and one Cmd+Z puts
+// both back. ArrowDown, Home and End then move the focus through the rows.
+const keys = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(200);
+  for (const t of ['Text', 'Image']) { fe.addBlock(s.id, t); await sleep(60); }
+  const both = JSON.parse(JSON.stringify(fe.model)), bs = both.sections[1].blocks; bs[1].layout.desktop.area = [...bs[0].layout.desktop.area];
+  fe.load(both); await sleep(200);
+  const f = document.getElementById('site-frame'), d = f.contentDocument, ids = bs.map((b) => b.id);
+  const el = (id) => d.querySelector('.fe-block[data-block-id="' + id + '"]');
+  el(ids[0]).scrollIntoView({ block: 'center' }); await sleep(100);
+  fe.select(s.id, ids[0]); await sleep(60);
+  document.querySelector('button[data-sc="layers"]').click(); await sleep(100);
+  const panel = document.getElementById('layers-panel');
+  const rows = () => [...panel.querySelectorAll('li[data-layer]')].map((r) => ids.indexOf(r.dataset.layer));
+  const onTop = () => { const q = el(ids[0]).getBoundingClientRect(); const hit = d.elementsFromPoint(q.left + q.width / 2, q.top + q.height / 2).find((e) => e.matches('.fe-block')); return hit ? ids.indexOf(hit.dataset.blockId) : -1; };
+  const focused = () => ids.indexOf(document.activeElement?.closest?.('#layers-panel li[data-layer]')?.dataset.layer);
+  const key = (key, o = {}) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...o })); return sleep(80); };
+  const was = { rows: rows(), top: onTop(), depth: fe.undoDepth };
+  panel.querySelectorAll('li[data-layer]')[1].focus(); await key('ArrowUp', { altKey: true });
+  const moved = { rows: rows(), top: onTop(), depth: fe.undoDepth, focus: focused(), z: fe.model.sections[1].blocks.map((b) => b.layout.desktop.z) };
+  await key('z', { code: 'KeyZ', metaKey: true });
+  const back = { rows: rows(), top: onTop(), depth: fe.undoDepth };
+  panel.querySelectorAll('li[data-layer]')[0].focus(); await key('ArrowDown'); const down = focused();
+  await key('Home'); const home = focused(); await key('End'); const end = focused();
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  return JSON.stringify({ was, moved, back, down, home, end });
+})()`);
+add('J08: Alt+ArrowUp on the back row moves its block to the front', JSON.stringify(keys.was.rows) === '[1,0]' && keys.was.top === 1 && JSON.stringify(keys.moved.rows) === '[0,1]' && keys.moved.top === 0 && JSON.stringify(keys.moved.z) === '[2,1]', JSON.stringify({ was: keys.was, moved: keys.moved }));
+add('J14: the moved row keeps the focus, and the move is one undo step', keys.moved.focus === 0 && keys.moved.depth === keys.was.depth + 1, `focus ${keys.moved.focus}, undo steps ${keys.was.depth} then ${keys.moved.depth}`);
+add('J08: one Cmd+Z puts the rows and the stacking back', JSON.stringify(keys.back.rows) === '[1,0]' && keys.back.top === 1 && keys.back.depth === keys.was.depth, JSON.stringify(keys.back));
+add('J14: ArrowDown, Home and End move the focus through the Layers rows', keys.down === 0 && keys.home === 1 && keys.end === 0, JSON.stringify({ down: keys.down, home: keys.home, end: keys.end }));
 
 writeFileSync(new URL('../parity/menu-check.json', import.meta.url), `${JSON.stringify({ pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass} of ${total}`);

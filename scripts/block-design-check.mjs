@@ -1249,6 +1249,26 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   browser(S, 'press', 'Escape'); await pause(400);
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// A Stack's fill and stroke colours (T15): two Texts stacked with Shift+S, Add fill and its Color swatch, a solid stroke and its
+// Stroke Color swatch. Each swatch opens the colour popup, a pick repaints the stack's box at once as one undo step, and one undo
+// puts the colour before it back.
+{
+  const st = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(300); fe.select(null); const m = JSON.parse(JSON.stringify(fe.model)), bl = m.sections[1].blocks, a = bl[0].layout.desktop.area, h = a[2] - a[0]; bl[1].layout.desktop.area = [a[2] + 1, a[1], a[2] + 1 + h, a[3]]; fe.load(m); await sleep(400); const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; d.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); const shift = (id) => { const e = d.querySelector('.fe-block[data-block-id="' + id + '"]'), r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0, pointerId: 1, isPrimary: true, shiftKey: true }; e.dispatchEvent(new W.PointerEvent('pointerdown', { ...o, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...o, buttons: 0 })); }; fe.select(s.id, bl[0].id); await sleep(100); shift(bl[1].id); await sleep(150); d.dispatchEvent(new KeyboardEvent('keydown', { key: 'S', code: 'KeyS', shiftKey: true, bubbles: true, cancelable: true })); await sleep(400); const k = fe.model.sections[1].blocks.find((b) => b.type === 'stack'); if (!k) return JSON.stringify(null); fe.select(s.id, k.id); await sleep(300); document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(400); document.querySelector('#block-panel [data-btab="Design"]')?.click(); await sleep(300); return JSON.stringify(k.id); })()`);
+  const sq = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const panel = document.getElementById('block-panel'), pop = document.getElementById('shape-pop'), W = document.getElementById('site-frame').contentWindow; const box = () => W.document.querySelector('.fe-block-${st} > .sqs-block'); const look = () => { const c = W.getComputedStyle(box()); return { bg: c.backgroundColor, border: c.borderTopColor, depth: fe.undoDepth }; }; const hex = (h) => 'rgb(' + [1, 3, 5].map((n) => parseInt(h.slice(n, n + 2), 16)).join(', ') + ')'; ${body} })()`);
+  // Opens the swatch's popup, picks the n-th listed colour unlike the one shown, and reads the box before and after.
+  const pickOn = (act, n) => sq(`const was = look(), sw = panel.querySelector('[data-shape-act="${act}"]'); if (!sw || sw.disabled) return JSON.stringify({ was, sw: !!sw }); sw.click(); await sleep(300); const opts = [...pop.querySelectorAll('[data-color-pick^="#"]')].filter((x) => hex(x.dataset.colorPick) !== was.${act === 'bgColor' ? 'bg' : 'border'}); if (pop.hidden || !opts[${n}]) return JSON.stringify({ was, open: !pop.hidden, opts: opts.length }); const want = hex(opts[${n}].dataset.colorPick); opts[${n}].click(); await sleep(300); const now = look(); fe.undo(); await sleep(300); const back = look(); return JSON.stringify({ was, want, now, back, panelSwatch: panel.querySelector('[data-shape-act="${act}"] i')?.style.background ?? null });`);
+  if (!st) add('Stack colours: two Texts stack with Shift+S', false, 'no stack');
+  else {
+    click(`document.querySelector('#block-panel [data-stack="fill"]')`, 400);
+    const f = pickOn('bgColor', 2);
+    add('Stack: the fill Color swatch picks the background, one undo step', !!f.now && f.now.bg === f.want && f.now.depth === f.was.depth + 1 && f.back.bg === f.was.bg, JSON.stringify(f));
+    click(`document.querySelector('#block-panel [aria-label="Solid Stroke"]')`, 400);
+    const k = pickOn('strokeColor', 3);
+    add('Stack: Stroke Color picks the border colour, one undo step', !!k.now && k.now.border === k.want && k.now.depth === k.was.depth + 1 && k.back.border === k.was.border, JSON.stringify(k));
+  }
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);

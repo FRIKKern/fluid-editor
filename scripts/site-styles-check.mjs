@@ -146,6 +146,20 @@ add('Reset clears the base size', same(evalJs(S, baseRead), keep(F.baseSize.star
 browser(S, 'click', '[data-ss-back]'); await pause(200);
 add('back returns to the cards', evalJs(S, `(() => JSON.stringify(!!document.querySelector('[data-ss-pop="Themes"]')))()`) === true);
 
+// The keys on Edit Palette's Hue slider (J14, ours): it takes the Tab focus, Shift+ArrowRight turns the hue 10 and the
+// swatch and page follow, and one Cmd+Z puts all of it back.
+await openView('Colors');
+browser(S, 'click', '[data-ss-view="EditPalette"]'); await pause(300);
+const hueRead = `(() => { const h = document.querySelector('.ss-hue .ss-handle'); return JSON.stringify({ tab: h.tabIndex, now: Number(h.getAttribute('aria-valuenow')), focused: document.activeElement === h, swatch: getComputedStyle(document.querySelector('.ss-swatch.is-on')).backgroundColor, accent: getComputedStyle(document.querySelector('iframe').contentDocument.documentElement).getPropertyValue('--accent-hsl').trim() }); })()`;
+evalJs(S, `(() => { document.querySelector('.ss-hue .ss-handle').focus(); return 'true'; })()`);
+const hue0 = evalJs(S, hueRead);
+browser(S, 'press', 'Shift+ArrowRight'); await pause(300);
+const hue1 = evalJs(S, hueRead);
+add('Hue slider: Shift+ArrowRight turns the hue 10', hue0.tab === 0 && hue1.now === hue0.now + 10 && hue1.focused && hue1.swatch !== hue0.swatch && hue1.accent !== hue0.accent, `before ${JSON.stringify(hue0)}, after ${JSON.stringify(hue1)}`);
+browser(S, 'press', 'Meta+z'); await pause(300);
+const hue2 = evalJs(S, hueRead);
+add('Hue slider: one Cmd+Z puts the color back', hue2.now === hue0.now && hue2.swatch === hue0.swatch && hue2.accent === hue0.accent, `before ${JSON.stringify(hue0)}, after the undo ${JSON.stringify(hue2)}`);
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

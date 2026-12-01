@@ -169,6 +169,36 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF section chrome keys: ${name}: ${JSON.stringify({ before, shown, tab, back, esc, enter })}`); results.push({ name: `section chrome keys: ${name}`, same: !!ok }); }
 }
+// Alt+F10 on a selected Text block focuses its toolbar's first button; ArrowRight goes to the second, ArrowLeft back, End
+// to the last and ArrowRight round to the first; Escape gives the focus back to the block, still selected (J14; ours, not
+// read on the oracle: bar-keys.js). Real key presses.
+{ const read = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, a = document.activeElement, tb = document.getElementById('block-toolbar');
+    const on = [...tb.querySelectorAll('button[data-tb]')].filter((b) => !b.classList.contains('is-off') && b.getClientRects().length).map((b) => b.dataset.tb);
+    return JSON.stringify({ on, focus: tb.contains(a) ? a.dataset.tb : a === f ? 'frame:' + (d.activeElement?.dataset?.blockId || d.activeElement?.tagName) : a?.tagName,
+      selected: d.querySelector('.fe-block[data-block-id="t"]')?.dataset.isSelected === 'true', bar: !tb.hidden }); })()`);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 't', type: 'text', html: '<p>keys</p>', layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] }); await sleep(250);
+    fe.select('s', 't'); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="t"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
+  const before = read();
+  browser(S, 'press', 'Alt+F10'); await pause(200); const first = read();
+  browser(S, 'press', 'ArrowRight'); await pause(80); const second = read();
+  browser(S, 'press', 'ArrowLeft'); await pause(80); const left = read();
+  browser(S, 'press', 'End'); await pause(80); const last = read();
+  browser(S, 'press', 'ArrowRight'); await pause(80); const round = read();
+  browser(S, 'press', 'Escape'); await pause(200); const esc = read();
+  evalJs(S, `(() => { fe.select(null); return 1; })()`);
+  const on = first.on;
+  const steps = [
+    ['a selected Text with its bar, the focus on the block', before.bar && before.selected && before.focus === 'frame:t' && on.length >= 2],
+    ['Alt+F10 focuses the first button', first.focus === on[0] && first.selected],
+    ['ArrowRight goes to the second', second.focus === on[1]],
+    ['ArrowLeft comes back to the first', left.focus === on[0]],
+    ['End goes to the last', last.focus === on[on.length - 1]],
+    ['ArrowRight on the last goes round to the first', round.focus === on[0]],
+    ['Escape gives the focus back to the block, still selected', esc.focus === 'frame:t' && esc.selected && esc.bar],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF toolbar keys: ${name}: ${JSON.stringify({ before, first, second, left, last, round, esc })}`); results.push({ name: `toolbar keys: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);

@@ -15,11 +15,11 @@ export const FORMATS = { Hex: ['Hex'], RGB: ['Red', 'Green', 'Blue'], HSL: ['Hue
 const strip = (colors) => `<span class="ss-strip">${colors.map((c) => `<span style="background:${c}"></span>`).join('')}</span>`;
 function mapHtml(rgb, hue) {
   const [, s, v] = rgbToHsv(rgb);
-  return `<div class="ss-map" data-cmap style="background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${hue},100%,50%))"><span class="ss-handle" role="slider" aria-label="Color Map" ${mapAria(s, v)} style="left:${s * 100}%;top:${(1 - v) * 100}%;background:${rgbToHex(rgb)}"></span></div>`;
+  return `<div class="ss-map" data-cmap style="background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${hue},100%,50%))"><span class="ss-handle" role="slider" tabindex="0" aria-label="Color Map" ${mapAria(s, v)} style="left:${s * 100}%;top:${(1 - v) * 100}%;background:${rgbToHex(rgb)}"></span></div>`;
 }
 // A track's handle stops 11px short of each end.
 const onTrack = (f) => `left:calc(11px + ${f} * (100% - 22px))`;
-const hueHtml = (hue) => `<div class="ss-hue" data-chue><span class="ss-handle" role="slider" aria-label="Hue slider" ${hueAria(hue)} style="${onTrack(hue / 360)};background:hsl(${hue},100%,50%)"></span></div>`;
+const hueHtml = (hue) => `<div class="ss-hue" data-chue><span class="ss-handle" role="slider" tabindex="0" aria-label="Hue slider" ${hueAria(hue)} style="${onTrack(hue / 360)};background:hsl(${hue},100%,50%)"></span></div>`;
 function values(rgb, format) {
   if (format === 'RGB') return rgb;
   if (format === 'HSL') return rgbToHslParts(rgb).map(Math.round);
@@ -47,7 +47,7 @@ export function dotPopHtml(value, dot, v) {
   const rgb = value.rgb || hslToRgb(v[value.role]), a = value.a ?? 1, hue = rgbToHslParts(rgb)[0];
   const circle = (c) => { const role = roleOfCircle(c), hex = hexOf(v[role]), on = !value.rgb && value.role === role; return `<label class="ss-circle${on ? ' is-on' : ''}"><input type="checkbox" data-dot-role="${role}" aria-label="Color ${hex}"${on ? ' checked' : ''}><span style="background:${hex}"></span></label>`; };
   const circles = CIRCLE_ROLES.map(circle).join('');
-  const opacity = `<div class="ss-alpha" data-calpha style="--c:${rgb.join(',')}"><span class="ss-handle" role="slider" aria-label="Opacity slider" aria-valuenow="${Math.round(a * 100)}" aria-valuemin="0" aria-valuemax="100" aria-valuetext="${Math.round(a * 100)}%" style="${onTrack(a)};background:rgba(${rgb.join(',')},${a})"></span></div>`;
+  const opacity = `<div class="ss-alpha" data-calpha style="--c:${rgb.join(',')}"><span class="ss-handle" role="slider" tabindex="0" aria-label="Opacity slider" aria-valuenow="${Number(a.toFixed(2))}" aria-valuemin="0" aria-valuemax="1" aria-valuetext="${Math.round(a * 100)}%" style="${onTrack(a)};background:rgba(${rgb.join(',')},${a})"></span></div>`;
   if (!dot.custom) return `<div class="ss-circles">${circles}<button type="button" class="ss-plus" data-dot-custom aria-label="Custom color">${svg('<path d="M12 5v14M5 12h14"/>')}</button></div>${opacity}`;
   const sixth = `<label class="ss-circle${value.rgb ? ' is-on' : ''}"><input type="checkbox" aria-label="Color rgb(${rgb.join(', ')})"${value.rgb ? ' checked' : ''} data-dot-custom><span style="background:${rgbToHex(rgb)}"></span></label>`;
   const alphaBox = `<label class="ss-hex-in ss-hex-a"><input type="text" data-calpha-in aria-label="Alpha" value="${Math.round(a * 100)}%"></label>`;

@@ -53,6 +53,7 @@ import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { holdPanelPaging } from './panel-keys.js';
 import { blockMenuKeys } from './menu-keys.js';
 import { sectionChromeKeys, isChromeKey } from './chrome-keys.js';
+import { blockToolbarKeys, isBarKey } from './bar-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, phoneMenuPlace } from './phone-overrides.js';
 import { newField, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, formView, setFormView, bindPhonePrefix } from './form-fields.js';
 
@@ -784,6 +785,8 @@ toolbar.addEventListener('click', (e) => {
   renderSectionDom(sid);
   commit(before, `${btn.getAttribute('aria-label')} on ${bid}`);
 });
+// Alt+F10 focuses a selected block's toolbar, or the group's, for the keys (bar-keys.js); after the click above, so a redrawn bar keeps the focus.
+const barKeys = blockToolbarKeys({ bar: toolbar, block: () => sel && blockEl(sel.bid) });
 
 // A scroll alone lets the selection go once it is wholly out of the canvas: above (973 px, CAP-U9B1.json, S) or below,
 // one block or a group, and a Text being typed in, whose edit closes; each read twice, predictions pushed first
@@ -798,6 +801,14 @@ function letGoOutOfView() {
   // (at its start, the frame scrolling to show it) and undo and redo step it (CAP-Y2REDOPULL2.json part S, CAP-Y2REDOPULL.json).
   if (editing && !editing.soft) { editing.barGone = true; win.getSelection().removeAllRanges(); renderTextBar(); }
   select(null);
+}
+// Shift-click, Shift+Enter and Shift+Space: the block joins the selection, or leaves it if in it. In another section, or
+// with nothing picked, it starts a new selection (X8).
+function shiftPick(sid, bid) {
+  if (!sel || sel.sid !== sid) { select({ sid, bid }); return; }
+  const ids = [sel.bid, ...(sel.more || [])];
+  const next = ids.includes(bid) ? ids.filter((x) => x !== bid) : [...ids, bid];
+  select(next.length ? { sid, bid: next[0], more: next.slice(1) } : null);
 }
 function select(next) {
   // A Scrolling item's Text left by a press on the canvas: its step is taken before the selection moves (scrolling-panel.js).
@@ -1146,12 +1157,7 @@ function onDown(e) {
   const sid = blk.closest('section').dataset.sectionId;
   const bid = blk.dataset.blockId;
   // Shift-click adds or removes a block from the selection, as on the oracle (X8).
-  if (e.shiftKey && sel && sel.sid === sid) {
-    const ids = [sel.bid, ...(sel.more || [])];
-    const next = ids.includes(bid) ? ids.filter((x) => x !== bid) : [...ids, bid];
-    select(next.length ? { sid, bid: next[0], more: next.slice(1) } : null);
-    return;
-  }
+  if (e.shiftKey && sel && sel.sid === sid) { shiftPick(sid, bid); return; }
   const wasSelected = !pressedAfterEscape && sel && sel.sid === sid && sel.bid === bid && !sel.more?.length;
   pressedAfterEscape = false;
   const keep = sel && sel.sid === sid && [sel.bid, ...(sel.more || [])].includes(bid) && sel.more?.length;
@@ -1881,11 +1887,14 @@ function onKey(e) {
   if (inField && mod && !e.altKey && (e.code === 'KeyD' || (e.shiftKey && e.code === 'KeyH'))) { if (sel && !gesture) e.preventDefault(); return; }
   if (ARROWS[e.key] && linkPop.contains(e.target)) return;
   if (sel && !gesture && !inField && isChromeKey(e) && !document.body.classList.contains('is-preview')) { e.preventDefault(); chromeKeys.open(sel.sid); return; }
+  if (sel && !gesture && !inField && isBarKey(e) && !toolbar.hidden && !document.body.classList.contains('is-preview')) { e.preventDefault(); barKeys.open(); return; }
   const blockKey = !gesture && !document.body.classList.contains('is-preview') && blockKeyAction(e, sel, (bid) => B(e.target.closest('section').dataset.sectionId, bid)?.type);
   if (blockKey) {
     e.preventDefault();
     const sid = e.target.closest('section').dataset.sectionId, bid = e.target.dataset.blockId;
-    if (blockKey === 'open') startTextEdit(sid, bid); else select({ sid, bid });
+    if (blockKey === 'open') startTextEdit(sid, bid);
+    else if (blockKey === 'toggle') shiftPick(sid, bid);
+    else select({ sid, bid });
     return;
   }
   // Cmd+Shift+H hides the selection on desktop (the oracle's right-click menu shows the shortcut).
@@ -1976,6 +1985,24 @@ function onKey(e) {
   if (ARROWS[e.key] && sel && !gesture && !mod && !e.altKey && !e.shiftKey && designOpen === sel.bid && !blockPanel.hidden && (e.target === blockPanel || !blockPanel.contains(e.target)) && B(sel.sid, sel.bid)?.type === 'scrolling') { e.preventDefault(); return; }
   // A child picked from Layers lives in its stack: arrow keys do nothing (S3.json fromLayers.arrowKeys).
   if (ARROWS[e.key] && sel && !gesture && parentStack(sel.sid, sel.bid)) { e.preventDefault(); return; }
+  if (ARROWS[e.key] && sel && !gesture && mod && e.shiftKey) {
+    // Cmd+Shift+Arrow moves the block's start edges, as the top and left handles do: Up and Down the start row, Left and
+    // Right the start column; the end edges stay. Not read on the oracle (KEYS.json read Cmd+Arrow only).
+    e.preventDefault();
+    normalize(sel.sid);
+    const before = JSON.stringify(model);
+    const b = B(sel.sid, sel.bid);
+    const [dr, dc] = ARROWS[e.key];
+    const a = lay(b).area;
+    const next = [Math.max(1, Math.min(a[2] - 1, a[0] + dr)), Math.max(1, Math.min(a[3] - 1, a[1] + dc)), a[2], a[3]];
+    // A Text never goes shorter than its content: its top may rise, and fall only while the content still fits.
+    if (b.type === 'text' && dr > 0) next[0] = Math.min(next[0], Math.max(a[0], a[2] - contentRows(b, measure(feEl(sel.sid)))));
+    lay(b).area = next;
+    growRows(S(sel.sid));
+    renderSectionDom(sel.sid);
+    commit(before, `Keyboard resized ${sel.bid} to ${next.join('/')}`);
+    return;
+  }
   if (ARROWS[e.key] && sel && !gesture && mod) {
     // Cmd+Arrow moves the block's end edges: Left and Right the end column, Up and Down the end row.
     e.preventDefault();
@@ -4068,7 +4095,47 @@ shapePop.addEventListener('pointerdown', (e) => {
   step(e);
 });
 for (const t of ['mousedown']) shapePop.addEventListener(t, (e) => e.stopPropagation());
-shapePop.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') closeShapePop(); });
+// The Custom map and hue handles from the keyboard (J14): Left and Right move saturation, Up and Down brightness, by 1 percent, and
+// the hue by 1 degree; 10 with Shift. Each key is one undo step, and Cmd+Z on a handle takes it back with the focus kept there.
+function nudgeCustom(handle, key, big) {
+  const u = shapeUi, k = u.custom, isMap = !!handle.closest('.sh-map'), n = big ? 10 : 1, d = { ArrowLeft: -n, ArrowRight: n, ArrowUp: n, ArrowDown: -n }[key];
+  const pct = (x) => Math.max(0, Math.min(100, Math.round(x * 100) + d)) / 100;
+  if (isMap && (key === 'ArrowLeft' || key === 'ArrowRight')) k.s = pct(k.s);
+  else if (isMap) k.v = pct(k.v);
+  else if (key === 'ArrowLeft' || key === 'ArrowRight') k.h = Math.max(0, Math.min(360, Math.round(k.h) + d));
+  else return;
+  k.hex = hsvToHex(k);
+  const before = JSON.stringify(model);
+  if (u.section) {
+    writeSecColor(u, colorCss({ rgb: rgbOf(k.hex), a: colorParts(secColorOf(u)).a }));
+    renderSectionDom(u.sid);
+    commit(before, 'Section color changed');
+    renderShapePop();
+    if (editSid) renderSectionPanel();
+  } else {
+    const b = B(sel.sid, sel.bid);
+    writeShapeColor(b, u.kind, colorCss({ rgb: rgbOf(k.hex), a: colorParts(shapeColorOf(b, u.kind)).a }));
+    renderSectionDom(sel.sid);
+    commit(before, `${u.kind} changed`);
+    renderShapePop();
+    renderBlockPanel();
+  }
+}
+const CUSTOM_HANDLE = '.sh-map > [role="slider"], .sh-hue > [role="slider"]';
+shapePop.addEventListener('keydown', (e) => {
+  const handle = e.target.closest?.(CUSTOM_HANDLE), which = handle && (handle.closest('.sh-map') ? '.sh-map > [role="slider"]' : '.sh-hue > [role="slider"]');
+  const live = handle && shapeUi?.custom && (shapeUi.section || sel);
+  if (live && (e.metaKey || e.ctrlKey) && !e.altKey && e.code === 'KeyZ') {
+    e.preventDefault(); e.stopPropagation();
+    if (gesture || document.body.classList.contains('is-preview')) return;
+    if (e.shiftKey) redo(); else undo();
+    if (shapeUi?.custom && (shapeUi.section || sel)) { renderShapePop(); if (shapeUi.section) { if (editSid) renderSectionPanel(); } else renderBlockPanel(); shapePop.querySelector(which)?.focus(); }
+    return;
+  }
+  e.stopPropagation();
+  if (live && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.startsWith('Arrow')) { e.preventDefault(); nudgeCustom(handle, e.key, e.shiftKey); shapePop.querySelector(which)?.focus(); return; }
+  if (e.key === 'Escape') closeShapePop();
+});
 document.addEventListener('mousedown', (e) => { if (shapeUi && !shapePop.contains(e.target) && !e.target.closest('[data-shape-act], [data-acc-menu], [data-ff-menu], [data-sp-color], [data-image-sel], [data-appear]')) closeShapePop(); }, true);
 // Button and image Content tabs: the text and the link (parity/findings/BUTTONEDIT.json). The
 // text is one undo step when the field is left; each link change is one step.
@@ -4894,12 +4961,31 @@ blockPanel.addEventListener('pointerdown', (e) => {
     for (const [o, t, f, c] of on) o.removeEventListener(t, f, !!c);
     if (ev.type === 'keydown') { ev.preventDefault(); ev.stopImmediatePropagation(); }
     if (ev.type !== 'pointerup' || to === from) { renderBlockPanel(); return; }
-    if (social) changeSocialList((l) => { const [it] = l.splice(from, 1); l.splice(to, 0, it); }, `Social link moved to ${to + 1}`);
-    else if (ffRow || ffOpt) setForm((b) => { if (ffOpt) { moveOption(ffField(b), from, to); return; } const [it] = b.fields.splice(from, 1); b.fields.splice(to, 0, it); }, `Field moved to ${to + 1}`);
-    else if (scr) setScrolling((b) => { b.items = [...scrollItems(b)]; const [it] = b.items.splice(from, 1); b.items.splice(to, 0, it); }, `Item moved to ${to + 1}`);
-    else setAccordion((b) => { const [it] = b.items.splice(from, 1); b.items.splice(to, 0, it); }, `Item moved to ${to + 1}`);
+    moveListRow(kind, from, to);
   }
   for (const [o, t, f, c] of on) o.addEventListener(t, f, !!c);
+});
+// One reorder for a grip's drag and a row's Alt+Arrow: the list and the block change at once, one undo step.
+function moveListRow(kind, from, to) {
+  const mv = (l) => { const [it] = l.splice(from, 1); l.splice(to, 0, it); };
+  if (kind === '.bp-soc-row') changeSocialList(mv, `Social link moved to ${to + 1}`);
+  else if (kind === '.bp-ff-row' || kind === '.bp-ffo-row') setForm((b) => { if (kind === '.bp-ffo-row') moveOption(ffField(b), from, to); else mv(b.fields); }, `Field moved to ${to + 1}`);
+  else if (kind === '.bp-scr-row') setScrolling((b) => { b.items = [...scrollItems(b)]; mv(b.items); }, `Item moved to ${to + 1}`);
+  else setAccordion((b) => mv(b.items), `Item moved to ${to + 1}`);
+}
+// Keyboard alone (J14; ours, not read on the oracle): Alt+ArrowUp or Alt+ArrowDown on a row's button moves the row one
+// place, as its grip's drag does; a row at either end stays, and the focus stays on the moved row's button.
+const ROW_BUTTON = [['.bp-scr-row', '.bp-acc-name'], ['.bp-acc-row', '.bp-acc-name'], ['.bp-soc-row', '.bp-soc-go'], ['.bp-ff-row', '.bp-ff-go']];
+blockPanel.addEventListener('keydown', (e) => {
+  if (!sel || !e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+  const hit = ROW_BUTTON.find(([k, b]) => e.target.matches?.(`${k} ${b}`));
+  if (!hit) return;
+  e.preventDefault(); e.stopPropagation();
+  const [kind, button] = hit, rows = [...blockPanel.querySelectorAll(`${kind}:not(.bp-row-ghost)`)], from = rows.indexOf(e.target.closest(kind));
+  const to = from + (e.key === 'ArrowUp' ? -1 : 1);
+  if (from < 0 || to < 0 || to >= rows.length) return;
+  moveListRow(kind, from, to);
+  blockPanel.querySelectorAll(`${kind}:not(.bp-row-ghost)`)[to]?.querySelector(button)?.focus();
 });
 // Icon, Title style and Description style (ACCORDIONSTYLES.json): the chosen row lies over the button.
 blockPanel.addEventListener('click', (e) => {
@@ -5668,7 +5754,35 @@ textBar.addEventListener('pointerdown', (e) => {
   const map = e.target.closest('.tx-cmap'), hue = e.target.closest('.tx-chue');
   if (map) dragCustomColor(e, map, (x, y) => { customColor.s = x; customColor.v = 1 - y; });
   if (hue) dragCustomColor(e, hue, (x) => { customColor.h = x * 360; });
+  if ((map || hue) && editing) editing.colorKeys = false;
 });
+// The handles take the keys too (J14; ours, not read on the oracle): on the Color Map Left and Right turn the saturation and Up
+// and Down the brightness, on the Hue Left and Right the hue, 1 a press and 10 with Shift. The words keep their selection, as in
+// a drag, and the keys pressed while a handle has the focus are one undo step. Escape closes the popover and gives the text the focus.
+textBar.addEventListener('keydown', (e) => {
+  const thumb = e.target.closest?.('.tx-cthumb'), ed = editing, c = customColor;
+  if (!thumb || !ed || !c || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Escape') {
+    e.preventDefault(); e.stopPropagation();
+    const off = textOffsets(ed.ce);
+    ed.colorKeys = false; textMenu = null; customColor = null; renderTextBar();
+    ed.ce.focus();
+    if (off) selectOffsets(ed.ce, off);
+    return;
+  }
+  const hue = !!thumb.closest('.tx-chue'), step = e.shiftKey ? 10 : 1;
+  const dx = e.key === 'ArrowRight' ? step : e.key === 'ArrowLeft' ? -step : 0, dy = hue ? 0 : e.key === 'ArrowUp' ? step : e.key === 'ArrowDown' ? -step : 0;
+  if (!dx && !dy) return;
+  e.preventDefault(); e.stopPropagation();
+  const pct = (x, d) => Math.max(0, Math.min(100, Math.round(x * 100) + d)) / 100;
+  if (hue) c.h = Math.max(0, Math.min(360, Math.round(c.h) + dx));
+  else { c.s = pct(c.s, dx); c.v = pct(c.v, dy); }
+  c.hex = hsvToHex(c);
+  if (ed.colorKeys) ed.lastInput = performance.now(); // the run joins its first step however slow the keys
+  ed.colorKeys = true;
+  pickCustomColor();
+});
+textBar.addEventListener('focusout', (e) => { if (editing && e.target.matches?.('.tx-cthumb') && !e.relatedTarget?.matches?.('.tx-cthumb')) editing.colorKeys = false; });
 textBar.addEventListener('input', (e) => {
   if (e.target.matches('input[aria-label="Alpha"]')) { e.target.value = `${e.target.value.replace(/\D/g, '')}%`; return; }
   if (!e.target.matches('input[aria-label="Hex"]')) return;
@@ -7433,6 +7547,37 @@ siteStyles.addEventListener('pointerdown', (e) => {
   const key = pal.swatch;
   colorDrag(e, (x, y) => mapOrHue(kind, x, y, hslToRgb(palette()[key]), (rgb) => withColors({ [key]: rgbToHsl(rgb) })));
 });
+// The keys on a focused map, hue or opacity handle (J14; ours, not read on the oracle): the map's Left and Right move
+// saturation and Up and Down brightness by 1 percent, a track's arrows move it 1 step, 10 with Shift, Home and End to its
+// ends. Each press is one undo step, and the focus stays on the handle through the redraw.
+const COLOR_KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+const HANDLE_OF = { map: '[data-cmap] .ss-handle', hue: '[data-chue] .ss-handle', alpha: '[data-calpha] .ss-handle' };
+function colorKey(e, rgb, hue, a) {
+  const h = e.target.closest?.('.ss-handle[role="slider"]');
+  const kind = h && (h.closest('[data-cmap]') ? 'map' : h.closest('[data-chue]') ? 'hue' : h.closest('[data-calpha]') ? 'alpha' : null);
+  if (!kind || e.metaKey || e.ctrlKey || e.altKey) return null;
+  const n = e.shiftKey ? 10 : 1, [dx, dy] = COLOR_KEYS[e.key] || [0, 0], c = (x, hi) => Math.min(hi, Math.max(0, x));
+  if (kind === 'map') {
+    if (!dx && !dy) return null;
+    const [hh, s, v] = rgbToHsv(rgb);
+    return { kind, rgb: hsvToRgb(hh, c(s + (dx * n) / 100, 1), c(v + (dy * n) / 100, 1)) };
+  }
+  const hi = kind === 'hue' ? 360 : 100, now = kind === 'hue' ? hue : Math.round(a * 100);
+  const to = e.key === 'Home' ? 0 : e.key === 'End' ? hi : dx || dy ? c(now + (dx || dy) * n, hi) : null;
+  if (to === null) return null;
+  return kind === 'hue' ? { kind, hue: Number(to.toFixed(2)) } : { kind, a: to / 100 };
+}
+const refocusHandle = (root, kind) => root.querySelector(HANDLE_OF[kind])?.focus({ preventScroll: true });
+siteStyles.addEventListener('keydown', (e) => {
+  if (ssView !== 'EditPalette') return;
+  const key = pal.swatch, now = palette()[key], [h, s, l] = now.split(',').map(parseFloat);
+  const out = colorKey(e, hslToRgb(now), h, 1);
+  if (!out) return;
+  e.preventDefault(); e.stopPropagation();
+  // The hue steps in the hsl value itself, so a press moves it the whole step and no byte rounding eats it.
+  setPalette({ [key]: out.kind === 'hue' ? `${out.hue},${s}%,${l}%` : rgbToHsl(out.rgb) }, 'color');
+  refocusHandle(siteStyles, out.kind);
+});
 // The font list (U12, CAP-U12FONTLIST.json). It lives outside the panel, so a pick's redraw keeps its place.
 const fontList = $('ss-font-list');
 function closeFontList() {
@@ -7541,6 +7686,16 @@ dotPop.addEventListener('pointerdown', (e) => {
     if (kind === 'alpha') { setRow(i, { ...v, a: Math.round(100 * Math.min(1, Math.max(0, (px - 11) / (r.width - 22)))) / 100 }); return; }
     mapOrHue(kind, x, y, rgb, (out) => setRow(i, { rgb: out, a: v.a ?? 1 }));
   });
+});
+dotPop.addEventListener('keydown', (e) => {
+  if (!dot) return;
+  const i = dot.row, v = rowNow(i), rgb = v.rgb || hslToRgb(palette()[v.role]), [h, s, l] = rgbToHslParts(rgb);
+  const out = colorKey(e, rgb, h, v.a ?? 1);
+  if (!out) return;
+  e.preventDefault(); e.stopPropagation();
+  if (out.kind === 'alpha') changeRow('row opacity', () => setRow(i, { ...v, a: out.a }));
+  else changeRow('row color', () => setRow(i, { rgb: out.rgb || hueToRgb(out.hue, s, l), a: v.a ?? 1 }));
+  refocusHandle(dotPop, out.kind);
 });
 dotPop.addEventListener('change', (e) => {
   const v = rowNow(dot.row);
@@ -8063,7 +8218,40 @@ layersPanel.addEventListener('click', (e) => {
   if (li && B(layersPanel.dataset.sid, li.dataset.layer) && lay(B(layersPanel.dataset.sid, li.dataset.layer)).hidden) return;
   if (li) { select({ sid: layersPanel.dataset.sid, bid: li.dataset.layer }); renderLayersPanel(); }
 });
-layersPanel.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('li[data-layer]')) { e.preventDefault(); e.stopPropagation(); e.target.click(); } }); // a focused row answers Enter and Space as a click (J14)
+// One list of rows (the section's blocks, or one stack's children) in a new order, front first: the blocks are
+// numbered 1 to n, the front row highest.
+function orderLayers(sid, kidOf, order) {
+  if (kidOf) { const st = B(sid, kidOf); st.children.sort((p, q) => order.indexOf(p.id) - order.indexOf(q.id)); }
+  else order.forEach((id, k) => { lay(B(sid, id)).z = order.length - k; });
+}
+// A focused row answers Enter and Space as a click. ArrowUp and ArrowDown go to the row above or below, Home and End to
+// the first and last. Alt+ArrowUp or Alt+ArrowDown moves the row's block one place toward the front or back among its own,
+// as a drag does: one undo step, and the focus stays on the row (J08 with J14; ours, not read on the oracle).
+layersPanel.addEventListener('keydown', (e) => {
+  const li = e.target;
+  if (!li.matches('li[data-layer]')) return;
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); li.click(); return; }
+  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+  const all = [...layersPanel.querySelectorAll('li[data-layer]')];
+  if (!e.altKey) {
+    const at = all.indexOf(li), to = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: all.length - 1 }[e.key];
+    if (to == null) return;
+    e.preventDefault(); e.stopPropagation();
+    all[Math.max(0, Math.min(all.length - 1, to))].focus();
+    return;
+  }
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+  e.preventDefault(); e.stopPropagation();
+  const order = all.filter((r) => r.dataset.kidOf === li.dataset.kidOf).map((r) => r.dataset.layer);
+  const at = order.indexOf(li.dataset.layer), to = at + (e.key === 'ArrowUp' ? -1 : 1);
+  if (to < 0 || to >= order.length) return;
+  order.splice(to, 0, order.splice(at, 1)[0]);
+  const sid = layersPanel.dataset.sid, before = JSON.stringify(model);
+  orderLayers(sid, li.dataset.kidOf, order);
+  renderSectionDom(sid);
+  commit(before, 'Reordered layers');
+  renderLayersPanel();
+});
 // Dragging a row (Z3, parity/findings/LAYERS.json): it follows the pointer over a blue slot, the other
 // rows make way when its edge crosses their center, and the drop numbers the blocks 1 to n, the front
 // row highest. One undo step.
@@ -8139,8 +8327,7 @@ layersPanel.addEventListener('pointerdown', (e) => {
     rowDragged = true;
     const before = JSON.stringify(model);
     const order = [...list.children].filter((r) => r.dataset.kidOf === li.dataset.kidOf).map((r) => r.dataset.layer);
-    if (li.dataset.kidOf) { const st = B(sid, li.dataset.kidOf); st.children.sort((p, q) => order.indexOf(p.id) - order.indexOf(q.id)); }
-    else order.forEach((id, k) => { lay(B(sid, id)).z = order.length - k; });
+    orderLayers(sid, li.dataset.kidOf, order);
     const moved = order[from] !== li.dataset.layer;
     if (moved) { renderSectionDom(sid); commit(before, 'Reordered layers'); }
     else model = JSON.parse(before);
