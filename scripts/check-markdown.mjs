@@ -19,6 +19,7 @@ import { demoModel } from '../app/src/demo.js';
 import { xIntent } from '../app/src/quote-share.js';
 import { chartMarkdown, menuMarkdown, frontMatter } from '../app/src/md-export-blocks.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
+import { formMarkdown } from '../app/src/md-export-form.js';
 import { codeFileName, extOfMode } from '../app/src/code-download.js';
 import { lineRange, CODE_LINES_SCRIPT } from '../app/src/code-lines.js';
 import { QUOTE_LINK_SCRIPT } from '../app/src/quote-link.js';
@@ -392,6 +393,23 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['linkKind of an event href is event', linkKind(href) === 'event', linkKind(href)],
     ['an event href passes the link guards', safeHref(href) === href && unwrapUnsafeLinks(`<a href="${href}">x</a>`).includes('href'), href],
     ['googleCalendarUrl holds the dates', googleCalendarUrl(e).includes('dates=20260312T190000Z%2F20260312T210000Z'), googleCalendarUrl(e)],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// Export Markdown form questions (md-export-form.js): a Form as its name and its numbered questions, required ones marked,
+// kinds in italics, a Radio's choices under it; on a page it is written, not left out.
+{
+  const fields = [{ label: 'Name', required: true }, { label: 'Email', kind: 'email' }, { label: 'Size', kind: 'radio', options: ['S', 'M'] }];
+  const form = formMarkdown({ type: 'form', formName: 'Booking', fields }, (t) => t), left = [];
+  const page = pageMarkdown({ title: 'F', sections: [{ id: 's', blocks: [{ id: 'f', type: 'form', formName: 'Booking', fields }] }] }, left);
+  for (const [name, ok, seen] of [
+    ['formMarkdown: its name in bold', form.includes('**Booking**'), form],
+    ['formMarkdown: a required question', form.includes('1. Name (required)'), form],
+    ['formMarkdown: an Email\'s kind', form.includes('2. Email *email*'), form],
+    ['formMarkdown: a Radio picks one, its choices under it', form.includes('3. Size *pick one*') && form.includes('   - S'), form],
+    ['page with a Form: its questions, nothing left out', page.includes('1. Name (required)') && !page.includes('is on the web page only') && !left.length, [page, left]],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
