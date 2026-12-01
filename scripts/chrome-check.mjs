@@ -1485,6 +1485,31 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone empty: ${name}: ${JSON.stringify(r)}`); results.push({ name: `phone empty: ${name}`, same: !!ok }); }
 }
+// Tab and Shift+Tab on the focused selected block select the section's next or previous block by top row, then left column,
+// going round; in Mobile by the phone rows (block-tab.js; ours, not read on the oracle). Real key presses.
+{ const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument; return JSON.stringify({ sel: fe.sel?.bid ?? null, focus: d.activeElement?.dataset?.blockId ?? null }); })()`);
+  const focusOn = (id) => evalJs(S, `(async () => { const f = document.getElementById('site-frame'); fe.select('s', '${id}'); await new Promise((r) => setTimeout(r, 200)); f.focus(); f.contentDocument.querySelector('.fe-block[data-block-id="${id}"]').focus(); await new Promise((r) => setTimeout(r, 100)); return 1; })()`);
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id, desktop, mobile) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: desktop, z: 1, justify: 'center', align: 'center' }, mobile: { area: mobile, z: 1, justify: 'center', align: 'center' } } });
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 16, mobile: 16 }, blocks: [shape('a', [5, 2, 8, 6], [9, 2, 12, 10]), shape('b', [2, 10, 4, 14], [1, 2, 4, 10]), shape('c', [5, 10, 7, 14], [5, 2, 8, 10])] }] }); await sleep(300); return 1; })()`);
+  focusOn('b');
+  const seen = [];
+  for (const key of ['Tab', 'Tab', 'Tab', 'Shift+Tab']) { browser(S, 'press', key); await pause(150); seen.push(read()); }
+  const phone = evalJs(S, `(async () => { fe.select(null); fe.setBp('mobile'); await new Promise((r) => setTimeout(r, 400));
+    return JSON.stringify(fe.model.sections[0].blocks.filter((b) => !b.layout.mobile.hidden).map((b) => ({ id: b.id, a: b.layout.mobile.area })).sort((p, q) => p.a[0] - q.a[0] || p.a[1] - q.a[1]).map((x) => x.id)); })()`);
+  focusOn(phone[0]);
+  browser(S, 'press', 'Tab'); await pause(150); const onPhone = read();
+  evalJs(S, `(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); fe.select(null); fe.setBp('desktop'); return 1; })()`);
+  const at = (r, id) => r.sel === id && r.focus === id;
+  const steps = [
+    ['Tab from b selects and focuses a (row 5, line 2)', at(seen[0], 'a')],
+    ['Tab again: c', at(seen[1], 'c')],
+    ['Tab again goes round to b', at(seen[2], 'b')],
+    ['Shift+Tab: c', at(seen[3], 'c')],
+    ['Mobile: Tab from the first in phone order selects the second', phone.length >= 2 && at(onPhone, phone[1])],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF block tab: ${name}: ${JSON.stringify({ seen, phone, onPhone })}`); results.push({ name: `block tab: ${name}`, same: !!ok }); }
+}
 // Leaving Preview gives back what was picked (preview-return.js; ours): on the demo a Text in the second section with its Edit
 // panel on the Design tab; Preview leaves nothing selected, Preview again selects it with the panel on Design. Then Edit Section on
 // Background with nothing selected comes back on Background after Preview twice.
