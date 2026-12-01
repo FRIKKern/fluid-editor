@@ -14,6 +14,7 @@ import { mdShiftHeadings } from '../app/src/md-heading-shift.js';
 import { mdRenumber } from '../app/src/md-renumber.js';
 import { htmlToMarkdown, mdPasteRich } from '../app/src/md-html-paste.js';
 import { expandAbbr, abbrEdit } from '../app/src/code-abbr.js';
+import { wordAt, sameWordSpans, replaceAllSpans } from '../app/src/code-same.js';
 import { safeHref, socialKind, socialHtml, renderSection, standinHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 import { xIntent } from '../app/src/quote-share.js';
@@ -275,6 +276,19 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['expandAbbr void tag', expandAbbr('img') === '<img src="" alt="">', expandAbbr('img')],
     ['expandAbbr not an abbreviation', expandAbbr('ul>>li') === null && expandAbbr('li*51') === null && expandAbbr('p+') === null, null],
     ['abbreviation on an indented line, caret in the first li', ab.value === '<div>\n  <ul>\n    <li></li>\n    <li></li>\n  </ul>' && ab.start === 21 && ab.end === 21, ab],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// Same word marks (code-same.js): the word at the caret, its other whole-word uses, and every use changed at once.
+{
+  const w = wordAt('let total = total + 1', 6), sp = sameWordSpans('let total = total + totals', 'total', 4), r = replaceAllSpans('x + x', [{ at: 0, len: 1 }, { at: 4, len: 1 }], 'y');
+  for (const [name, ok, seen] of [
+    ['same word marks: wordAt', w?.at === 4 && w.word === 'total', w],
+    ['same word marks: whole-word uses only', JSON.stringify(sp) === '[{"at":12,"len":5}]', sp],
+    ['same word marks: one letter has none', sameWordSpans('a a a', 'a', 0).length === 0, null],
+    ['same word marks: replace every use', r.text === 'y + y' && r.caret === 5, r],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
