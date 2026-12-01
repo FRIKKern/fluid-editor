@@ -623,6 +623,36 @@ for (const [start, keys, back, want, tag] of [['<p style="white-space:pre-wrap;"
   browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
 }
 
+// J14, ours: Text Color's popover from the keyboard (text-menu-keys.js). Alt+F10, ArrowRight three times to Text Color, Enter opens
+// it on Lightest; ArrowRight twice then Enter gives abc the Bright (accent) color, closes it and focuses Text Color; Enter opens it
+// again and Escape closes it alone, the focus on Text Color and abc still selected.
+{ fresh();
+  const id = evalJs(S, `(() => { const s = fe.model.sections[1], had = new Set(s.blocks.map((b) => b.id)); fe.addBlock(s.id, 'Text', true); const id = s.blocks.find((b) => !had.has(b.id)).id;
+    fe.edit(s.id, id); const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content');
+    c.focus(); const r = c.ownerDocument.createRange(); r.setStart(c.querySelector('p'), 0); r.collapse(true); c.ownerDocument.getSelection().removeAllRanges(); c.ownerDocument.getSelection().addRange(r); return JSON.stringify(id); })()`);
+  await pause(350);
+  cdp(S, { op: 'presses', keys: ['a', 'b', 'c', 'Shift+ArrowLeft', 'Shift+ArrowLeft', 'Shift+ArrowLeft'] }); await pause(300);
+  const st = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, c = d.querySelector('.fe-block[data-block-id="${id}"] .sqs-html-content'), a = document.activeElement;
+    return JSON.stringify({ focus: a?.closest?.('#text-bar') ? a.getAttribute('aria-label') : a === f && c.contains(d.activeElement) ? 'text' : a?.tagName || null, sel: d.getSelection().toString(), html: c.innerHTML,
+      pop: !!document.querySelector('#text-bar .tx-colors'), stops: [...document.querySelectorAll('#text-bar .tx-colors [tabindex="0"]')].length }); })()`);
+  browser(S, 'press', 'Alt+F10'); await pause(250);
+  for (let i = 0; i < 3; i++) { browser(S, 'press', 'ArrowRight'); await pause(150); }
+  const start = st();
+  browser(S, 'press', 'Enter'); await pause(300); const opened = st();
+  browser(S, 'press', 'ArrowRight'); await pause(150); browser(S, 'press', 'ArrowRight'); await pause(150); const moved = st();
+  browser(S, 'press', 'Enter'); await pause(400); const picked = st();
+  browser(S, 'press', 'Enter'); await pause(300); const again = st();
+  browser(S, 'press', 'Escape'); await pause(250); const closed = st();
+  for (const [what, ok, got] of [
+    ['Enter on Text Color opens it on Lightest, the swatches and the tabs a Tab stop each', start.focus === 'Text Color' && opened.pop && opened.focus === 'Lightest' && opened.stops === 2 && opened.sel === 'abc', [start, opened]],
+    ['ArrowRight twice goes to Bright', moved.focus === 'Bright' && moved.pop && moved.stops === 2, moved],
+    ['Enter colours abc with sqsrte-text-color--accent, closes it and focuses Text Color', /<span class="sqsrte-text-color--accent">abc<\/span>/.test(picked.html) && !picked.pop && picked.focus === 'Text Color', picked],
+    ['Enter opens it again on Bright', again.pop && again.focus === 'Bright', again],
+    ['Escape closes it alone, Text Color focused, abc still selected', !closed.pop && closed.focus === 'Text Color' && closed.sel === 'abc', closed],
+  ]) { results.push({ name: `Text color keys: ${what} (ours)`, ok }); if (!ok) console.log(`Text color keys ${what} DIFF ${JSON.stringify(got)}`); }
+  browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
+}
+
 // E4: with a caret, undo by time, nesting, Clear Formatting, Highlight: replayed with real keys and presses.
 const noRun = [];
 // Y2's named misses (docs/PARITY.md Y2), each with the parts of its read that its reason covers and how far each may be off.
