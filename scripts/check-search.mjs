@@ -41,6 +41,8 @@ import { filterSteps, agoText } from '../app/src/history-filter.js';
 import { alertKind } from '../app/src/md-alerts.js';
 import { headingSlug } from '../app/src/heading-links.js';
 import { PAGE_A11Y_SCRIPT } from '../app/src/page-a11y.js';
+import { findable, revealFor, FIND_REVEAL_SCRIPT } from '../app/src/find-reveal.js';
+import { ACCORDION_MOTION_SCRIPT } from '../app/src/accordion-motion.js';
 import { alertHead } from '../app/src/md-alert-fold.js';
 import { markdownHtml } from '../app/src/markdown.js';
 import { pairSample, pairSampleHtml } from '../app/src/font-pair-preview.js';
@@ -651,6 +653,22 @@ for (const [what, ok] of [
     ['PAGE_A11Y_SCRIPT parses', parses],
     ['PAGE_A11Y_SCRIPT holds bindHeadingLinks', PAGE_A11Y_SCRIPT.includes('bindHeadingLinks')],
   ]) { total++; if (!ok) errors.push(`Heading links: ${what}`); }
+}
+// The browser's own Find on a published page (find-reveal.js): a match in a closed accordion item presses its title, in a
+// folded Read more unfolds it, in a Menu not shown picks its tab; a closed part waits as hidden="until-found".
+{
+  let parses = true;
+  try { new Function(FIND_REVEAL_SCRIPT); } catch { parses = false; }
+  for (const [what, ok] of [
+    ["revealFor a closed accordion item is 'press'", revealFor({ kind: 'accordion', open: false }) === 'press'],
+    ['revealFor an open accordion item is null', revealFor({ kind: 'accordion', open: true }) === null],
+    ["revealFor a folded Read more is 'unfold'", revealFor({ kind: 'readmore', open: false }) === 'unfold'],
+    ["revealFor a Menu not shown is 'tab'", revealFor({ kind: 'menu', shown: false }) === 'tab'],
+    ["findable({ hidden: true, kind: 'accordion' }) is 'until-found'", findable({ hidden: true, kind: 'accordion' }) === 'until-found'],
+    ['findable of a shown part is null', findable({ hidden: false, kind: 'menu' }) === null],
+    ['FIND_REVEAL_SCRIPT parses', parses],
+    ['ACCORDION_MOTION_SCRIPT carries it', ACCORDION_MOTION_SCRIPT.includes(FIND_REVEAL_SCRIPT)],
+  ]) { total++; if (!ok) errors.push(`Find reveal: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
