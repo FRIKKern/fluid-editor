@@ -331,7 +331,7 @@ function start(img, onSave, onFail, opener) {
   // Straighten to 0, Strength to 100. The two presses before it may have nudged the slider: those steps fold into this one.
   let pressed = null;
   const knob = (t) => !!t.dataset && (!!t.dataset.ieRange || 'ieStraight' in t.dataset || 'ieStrength' in t.dataset);
-  root.addEventListener('mousedown', (e) => { if (e.detail === 1 && knob(e.target)) pressed = { n: past.length, st: JSON.parse(JSON.stringify(st)) }; });
+  root.addEventListener('mousedown', (e) => { if (e.detail === 1 && knob(e.target)) pressed = { n: past.length, st: JSON.parse(JSON.stringify(st)), t: e.target, at: performance.now() }; });
   root.addEventListener('dblclick', (e) => {
     const t = e.target, d = t.dataset || {}, row = t.closest('.ie-row');
     let sel, back, n;
@@ -340,7 +340,9 @@ function start(img, onSave, onFail, opener) {
     else if ('ieStrength' in d) { sel = '[data-ie-strength]'; back = (s) => { s.strength = 100; }; n = 'Strength'; }
     else return;
     e.preventDefault();
-    if (pressed && knob(t) && past.length >= pressed.n) { past.length = pressed.n; st = pressed.st; }
+    // Only the first press of this double-click is taken back: a single press long before left pressed set, and taking
+    // that back undid every change since (Brightness and Contrast both to 0).
+    if (pressed && knob(t) && pressed.t === t && performance.now() - pressed.at < 1000 && past.length >= pressed.n) { past.length = pressed.n; st = pressed.st; }
     pressed = null; before = null;
     const at = past.length;
     step(back, n);
