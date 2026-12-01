@@ -1,7 +1,7 @@
 // Code shown as source on the published page (page.html, exportPage) gets a Copy button in its top right corner: a Code
 // block's pre.source-code (Display Source Code on, or CSS, JavaScript, Plain Text) and a Markdown block's code (a
 // fenced or indented block, <pre><code>). Ours, inferred: not read on the oracle. Pressed, the code's text goes on the
-// clipboard and the button reads Copied for two seconds. The editor canvas and Preview never run this, so show none.
+// clipboard and the button reads Copied for two seconds. The editor canvas shows none; Preview runs this too (preview-scripts.js).
 export function bindCodeCopy(doc) {
   const win = doc.defaultView;
   if (win.__codeCopy) return;

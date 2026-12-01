@@ -67,14 +67,14 @@ export function menuParse(text) {
   }
   return menus;
 }
-function menuHtml(b, published) {
+function menuHtml(b) {
   const v = b.sp || {}, menus = menuParse(v.mnText ?? MENU_TEXT), sign = `<span class="currency-sign">${esc(CURRENCY[v.mnCurrency] || '$')}</span>`;
   const tabs = menus.length > 1 ? `<div class="menu-selects">${menus.map((m, i) => `<label class="menu-select-labels${i ? '' : ' is-on'}">${esc(m.title)}</label>`).join(' ')}</div>` : '';
   const item = (it) => `<div class="menu-item"><div class="menu-item-title">${esc(it.title)}</div>${it.desc.length ? `<div class="menu-item-description">${it.desc.map(esc).join('<br>')}</div>` : ''}${it.price != null ? `<div class="menu-item-price-bottom">${sign}${esc(it.price)}</div>` : ''}</div>`;
   const sections = (m) => m.sections.map((s) => `<div class="menu-section">${s.title ? `<div class="menu-section-title">${esc(s.title)}</div>` : ''}<div class="menu-items">${s.items.map(item).join('')}</div></div>`).join('');
-  // The canvas draws the first menu alone, as read; the published page writes every menu, the others hidden, for its names
-  // to switch between (menu-tabs.js).
-  const shown = published ? menus : menus.slice(0, 1), all = shown.length ? shown : [{ sections: [] }];
+  // The canvas shows the first menu alone, as read; every menu is written, the others hidden, for its names to switch
+  // between on the published page and in Preview (menu-tabs.js, preview-scripts.js).
+  const all = menus.length ? menus : [{ sections: [] }];
   return `<div class="menu-block menu-layout-${(v.mnLayout ?? 'Multi-Column') === 'Centered' ? 'centered' : 'columns'}">${tabs}<div class="menus">${all.map((m, i) => `<div class="menu"${i ? ' hidden' : ''}>${sections(m)}</div>`).join('')}</div></div>`;
 }
 // The default text, as the panel's box holds it (CAP-ROWSMENU.json).

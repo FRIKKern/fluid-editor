@@ -2,7 +2,7 @@
 // page carries every menu, the others hidden (standin-tiles.js menuHtml, published), and here each name becomes a tab: a
 // press, or Enter or Space on it, shows that menu in place of the one shown and marks the name is-on and aria-selected; the
 // arrow keys, Home and End move between the names and show theirs. The editor canvas keeps the first menu and plain
-// labels: only the published page (page.html, exportPage) runs this.
+// labels: the published page (page.html, exportPage) runs this, and Preview (preview-scripts.js).
 export function bindMenuTabs(doc) {
   const win = doc.defaultView;
   if (win.__menuTabs) return;
