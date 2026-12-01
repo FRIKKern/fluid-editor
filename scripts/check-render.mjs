@@ -523,6 +523,16 @@ const hideOk = sectionCount(hidePage) === 2 && !hidePage.includes('hide-b') && v
 console.log(`A hidden section stays out of the export: ${hideOk ? 'yes' : `NO ${sectionCount(hidePage)} ${sectionCount(shownPage)}`}`);
 if (!hideOk) process.exitCode = 1;
 
+// A hidden site footer section stays out of the export too; with every footer section hidden there is no footer, and a
+// model with nothing hidden comes back as the same object.
+const footText = (id, text) => ({ ...base, id, blocks: [{ id: `${id}-t`, layout, type: 'text', html: `<p>${text}</p>` }] });
+const hiddenFootModel = (bothHidden) => ({ ...hideModel(false), footer: [{ ...footText('f1', 'Footer gone'), hidden: true }, { ...footText('f2', 'Footer kept'), ...(bothHidden ? { hidden: true } : {}) }] });
+const footPage = exportHtml(hiddenFootModel(false), ''), noFootPage = exportHtml(hiddenFootModel(true), ''), plainModel = hideModel(false);
+const footHideOk = footPage.includes('Footer kept') && !footPage.includes('Footer gone') && footPage.includes('id="footer-sections"')
+  && !noFootPage.includes('id="footer-sections"') && visibleSections(plainModel) === plainModel;
+console.log(`A hidden footer section stays out of the export: ${footHideOk ? 'yes' : 'NO'}`);
+if (!footHideOk) process.exitCode = 1;
+
 // A Video or Embed block's Description draws as a caption after its player, named by the player's aria-describedby;
 // none without one, and markup in it stays text.
 const capOf = (block) => renderSection({ ...base, blocks: [{ id: 'cap', layout, ...block }] }, { sections: [] });
