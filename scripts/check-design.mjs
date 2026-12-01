@@ -39,6 +39,7 @@ import { bgVideoLink, linkedBgHtml } from '../app/src/section-bg-video-link.js';
 import { fixedOn, fixedStyle, fixedRowHtml, FIXED_CSS } from '../app/src/section-bg-fixed.js';
 import { bgFocalStyle } from '../app/src/section-bg-look.js';
 import { viewTransitionCss, sameSiteLink } from '../app/src/view-transitions.js';
+import { qrMatrix, qrSvg, printAddress } from '../app/src/print-qr.js';
 import { siteStylesHead } from '../app/src/site-style-packs.js';
 import { CALLOUTS, calloutOf, calloutCss, calloutHtml } from '../app/src/text-callout.js';
 import { MORE_CALLOUTS } from '../app/src/callout-more.js';
@@ -396,6 +397,24 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (sameSiteLink('https://b.test/', 'https://a.test/') !== false) throw new Error('sameSiteLink fades a link to another site');
   if (sameSiteLink('#team', 'https://a.test/') !== false) throw new Error('sameSiteLink fades a #section on the same page');
   if (!siteStylesHead(undefined).includes('@view-transition')) throw new Error('siteStylesHead(undefined) has no @view-transition');
+}
+
+// A printed published page ends with a QR code of its address (print-qr.js): the code is version 3, level M, with its
+// three finders; the SVG is one path with a 4-module light edge; the address drops ?saved and a file: page gets none.
+{
+  const m = qrMatrix('https://example.com/menu');
+  if (!m || m.length !== 29 || m.some((row) => row.length !== 29)) throw new Error(`qrMatrix('https://example.com/menu') is ${m && m.length} rows, not 29 by 29`);
+  for (const [r0, c0] of [[0, 0], [0, 22], [22, 0]]) {
+    for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+      const ring = Math.max(Math.abs(r - 3), Math.abs(c - 3));
+      if (m[r0 + r][c0 + c] !== (ring !== 2)) throw new Error(`qrMatrix finder at ${r0},${c0} is not a 7 by 7 ring (row ${r}, column ${c})`);
+    }
+  }
+  const svg = qrSvg(m, '2.5cm');
+  if ((svg.match(/<path/g) || []).length !== 1 || !svg.includes('viewBox="0 0 37 37"')) throw new Error(`qrSvg gives ${svg.slice(0, 200)}`);
+  const a = printAddress('https://a.test/page.html?page=menu&saved', null);
+  if (a !== 'https://a.test/page.html?page=menu') throw new Error(`printAddress drops ?saved to ${a}`);
+  if (printAddress('file:///x/index.html', null) !== null) throw new Error('printAddress gives a file: page a code');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
