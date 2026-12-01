@@ -7,7 +7,7 @@ import { searchStem } from './search-stem.js';
 // before, both wrapping round, and the status reads '2 of 3'. Escape, or emptying the box, takes the marks and the buttons
 // away. Quick preview's dropdown (search-preview.js) reads the matches through win.__searchFind. The editor canvas keeps the box inert (standin-tiles.js searchHtml): only the published page (page.html,
 // exportPage) runs this. Text one press away is read too: a closed accordion item's description and a Menu block's other
-// menus, and an Audio block's closed transcript. Stepping to a match there opens that item (one at a time, as a press on its title) or picks that menu's tab;
+// menus, an Audio block's closed transcript and a folded Markdown alert. Stepping to a match there opens that item (one at a time, as a press on its title) or picks that menu's tab;
 // clearing the marks puts every item and tab back as the visitor left them. Other hidden text (a closed popup, a part a
 // phone layout hides) is not read. A word's other forms are found too, in the page's language (search-stem.js, passed in as
 // stem): the letter-by-letter matches come first, then the other forms, each marked whole ('shoe' marks 'shoes').
@@ -52,6 +52,8 @@ export function bindSearchFind(doc, stem) {
       open: (c) => pickMenu(c.closest('.menu-block'), [...c.parentElement.children].indexOf(c)),
     },
     // An Audio block's closed transcript (audio-transcript.js): open as a press on its Transcript button.
+    // A folded Markdown alert (md-alert-fold.js): open as a press on its title row.
+    { at: 'details.fe-alert-fold > .fe-callout-body', closed: (c) => !c.parentElement.open, anchor: (c) => c.parentElement.querySelector('summary'), group: (c) => c.parentElement, save: (d) => { const was = d.open; return () => { d.open = was; }; }, open: (c) => { c.parentElement.open = true; } },
     { at: '.audio-transcript > .audio-tr-text', closed: (c) => c.hidden, anchor: (c) => c.previousElementSibling, group: (c) => c, save: (c) => { const was = c.hidden; return () => { c.hidden = was; c.previousElementSibling?.setAttribute('aria-expanded', String(!was)); }; }, open: (c) => { c.hidden = false; c.previousElementSibling?.setAttribute('aria-expanded', 'true'); } },
   ];
   // An undrawn element is read when the first hidden thing above it is a shut container of the table whose anchor is drawn.
