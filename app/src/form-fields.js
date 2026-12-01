@@ -254,7 +254,8 @@ export function formSubmitJs(b) {
   const go = `${redirectOf(p) ? `if(top===self){${p.newTab ? `window.open(f.dataset.redirect,'_blank')` : `location.href=f.dataset.redirect`};return}` : ''}w.classList.add('is-submitted');${POST_HTML_RUN_JS};var t=w.querySelector('.form-submission-text');if(t)t.focus()`;
   return `var f=this,w=f.parentNode,s=f.querySelector('.form-submit');if(s.classList.contains('is-sending'))return false;`
     + `var k=getComputedStyle(document.body).getPropertyValue('--form-submit-button-style').trim()||'ellipsis',x=s.textContent;s.dataset.sending=k;s.classList.add('is-sending');if(k==='label')s.textContent=window.__feWords?window.__feWords().sending:'Submitting';`
-    + `setTimeout(function(){s.classList.remove('is-sending');delete s.dataset.sending;s.textContent=x;f.dispatchEvent(new CustomEvent('fe-form-sent',{bubbles:true}));${go}},${FORM_SENDING_MS});return false`;
+    + `var u=function(){s.classList.remove('is-sending');delete s.dataset.sending;s.textContent=x},d=function(){u();f.dispatchEvent(new CustomEvent('fe-form-sent',{bubbles:true}));${go}};`
+    + `if(f.dataset.send&&window.__feFormSend)window.__feFormSend(f,d,u);else setTimeout(d,${FORM_SENDING_MS});return false`; // Storage's Send to (form-send-to.js)
 }
 
 // A form's Lightbox (FORMFIELDS.json, lightbox). The button and its rows are read. What the button
