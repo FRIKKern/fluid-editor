@@ -14,6 +14,7 @@ import { scaleRowHtml } from './type-scale.js';
 import { fontInRow } from './font-list.js';
 import { assignName, assignStylesHtml, assignRowHtml } from './assign-styles.js';
 import { imageBlocksHtml } from './image-block-styles.js';
+import { imageHoverHtml } from './image-hover-fx.js';
 import { paletteHtml } from './site-palette.js';
 import { ROW_GROUPS, rowValue, rowCss, contrastOf, CONTRAST_ROWS, SECTION_BG } from './theme-rows.js';
 import { TIERS, TIER_NAMES, SHAPES, tierValues, sameTier, tierSample } from './button-tiers.js';
@@ -34,7 +35,7 @@ const q = (s) => s.replace(/"/g, '&quot;');
 // The panel. view is null for the cards, or Fonts, Colors, Buttons, Forms or Miscellaneous; rows are
 // the section color themes for Colors: { name, bg, ink, used }.
 // The views a level down (parity/findings/CAP-SITESTYLEROWS.json): the view, its parent and its title.
-export const SUB = { ButtonTier: ['Buttons', 'Buttons'], FontPacks: ['Fonts', 'Font Packs'], Headings: ['Fonts', 'Headings'], Paragraphs: ['Fonts', 'Paragraphs'], FontButtons: ['Fonts', 'Buttons'], FontMisc: ['Fonts', 'Miscellaneous'], ImageBlocks: ['Miscellaneous', 'Image Blocks'], AssignStyles: ['Fonts', 'Assign Styles'], AssignRow: ['AssignStyles', ''], ButtonPacks: ['Buttons', 'Button Packs'], FormPacks: ['Forms', 'Form Packs'], FormSpacing: ['Forms', 'Form Spacing'], FormEffects: ['Forms', 'Effects'], FormOptions: ['Forms', 'Field Options'], FormOption: ['FormOptions', ''], FormFonts: ['Forms', 'Fonts'], FormFont: ['FormFonts', ''], FormColors: ['Forms', 'Colors'], EditPalette: ['Colors', 'Edit Palette'], ThemeRows: ['Colors', 'Edit Color Theme'], Animations: ['Miscellaneous', 'Animations'], Spacing: ['Miscellaneous', 'Spacing'], Links: [null, 'Links'], CustomCss: [null, 'Custom CSS'] };
+export const SUB = { ButtonTier: ['Buttons', 'Buttons'], FontPacks: ['Fonts', 'Font Packs'], Headings: ['Fonts', 'Headings'], Paragraphs: ['Fonts', 'Paragraphs'], FontButtons: ['Fonts', 'Buttons'], FontMisc: ['Fonts', 'Miscellaneous'], ImageBlocks: ['Miscellaneous', 'Image Blocks'], ImageHover: ['Miscellaneous', 'Image Hover'], AssignStyles: ['Fonts', 'Assign Styles'], AssignRow: ['AssignStyles', ''], ButtonPacks: ['Buttons', 'Button Packs'], FormPacks: ['Forms', 'Form Packs'], FormSpacing: ['Forms', 'Form Spacing'], FormEffects: ['Forms', 'Effects'], FormOptions: ['Forms', 'Field Options'], FormOption: ['FormOptions', ''], FormFonts: ['Forms', 'Fonts'], FormFont: ['FormFonts', ''], FormColors: ['Forms', 'Colors'], EditPalette: ['Colors', 'Edit Palette'], ThemeRows: ['Colors', 'Edit Color Theme'], Animations: ['Miscellaneous', 'Animations'], Spacing: ['Miscellaneous', 'Spacing'], Links: [null, 'Links'], CustomCss: [null, 'Custom CSS'] };
 const CHEV_DOWN = '<path d="M6 9l6 6 6-6"/>';
 // What a font pack sets, shown in its rows: the readings in site-style-packs.js.
 function packValue(font, k, n) {
@@ -91,6 +92,7 @@ function subHtml(view, styles, font, opts) {
   if (view === 'Links') return linksHtml(styles, parts);
   if (view === 'CustomCss') return customCssHtml(styles);
   if (view === 'ImageBlocks') return imageBlocksHtml(styles, parts);
+  if (view === 'ImageHover') return imageHoverHtml(styles);
   if (view === 'AssignRow') return assignRowHtml(styles, opts, parts, fontRow);
   if (view === 'FormColors') return formColorsHtml(styles, opts, resolveSiteStyles(styles).vars || BASE_VARS, VARS, parts);
   if (view === 'FormSpacing') { const f = formValues(styles); return `<div class="ss-spacing">${[['label', 'Space Below Label'], ['desc', 'Space Below Description'], ['cap', 'Space Below Caption'], ['fields', 'Space Between Fields'], ['cols', 'Space Between Columns']].map(([k, l]) => slide(`forms.${k}`, l, f[k], 1, 40, 1, 'px')).join('')}</div>`; }
@@ -278,7 +280,7 @@ function viewHtml(view, { styles, font, colors, bg, ink, btnStyle, rows, opts })
   }
   // Save styles to a file and Open a styles file (styles-file.js; ours): a refused file's note sits under them.
   const note = opts.stylesNote ? `<p class="ss-copy-note ss-styles-note" role="status">${opts.stylesNote.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>` : '';
-  return `<div class="ss-miscs">${['Animations', 'Spacing', 'Image Blocks'].map((n) => `<button type="button" class="ss-mrow" data-ss-view="${n.replace(' ', '')}">${n}${svg(CHEV)}</button>`).join('')}<button type="button" class="ss-mrow" data-ss-file="save">Save styles to a file</button><button type="button" class="ss-mrow" data-ss-file="open">Open a styles file</button>${note}</div>`;
+  return `<div class="ss-miscs">${['Animations', 'Spacing', 'Image Blocks', 'Image Hover'].map((n) => `<button type="button" class="ss-mrow" data-ss-view="${n.replace(' ', '')}">${n}${svg(CHEV)}</button>`).join('')}<button type="button" class="ss-mrow" data-ss-file="save">Save styles to a file</button><button type="button" class="ss-mrow" data-ss-file="open">Open a styles file</button>${note}</div>`;
 }
 
 // Read on each: it opens the view named on its card, with Save off (CAP-U12FADED.json).

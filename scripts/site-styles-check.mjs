@@ -854,6 +854,43 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   add('button hover: None, a hovered published Primary button stays still', nb.off?.t === 'none' && nb.on?.t === 'none', JSON.stringify(nb));
 }
 
+// image hover (ours, image-hover-fx.js): Site Styles > Miscellaneous > Image Hover. Zoom is one undo step and one Cmd+Z
+// puts None back; on the published page a linked Image block's picture grows to 1.06 while hovered, not before; Colour
+// from grey keeps it grey at rest and in colour on hover; None leaves it as it is.
+{
+  await openView('Misc');
+  browser(S, 'click', '#site-styles [data-ss-view="ImageHover"]'); await pause(300);
+  const ihRead = `(() => JSON.stringify({ fx: fe.model.siteStyles?.imageHover?.effect ?? null, on: document.querySelector('#site-styles .ss-ih.is-on')?.dataset.v ?? null, tiles: [...document.querySelectorAll('#site-styles .ss-ih')].map((b) => b.dataset.v).join(), depth: fe.undoDepth }))()`;
+  const zoom = '#site-styles [data-ss-set="imageHover.effect"][data-v="Zoom"]';
+  const ih0 = evalJs(S, ihRead);
+  browser(S, 'click', zoom); await pause(300);
+  const ih1 = evalJs(S, ihRead);
+  add('image hover: None, Zoom, Lift, Colour from grey, Brighten; Zoom is one undo step', ih0.tiles === 'None,Zoom,Lift,Colour from grey,Brighten' && ih0.on === 'None' && ih1.fx === 'Zoom' && ih1.on === 'Zoom' && ih1.depth === ih0.depth + 1, JSON.stringify({ ih0, ih1 }));
+  evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const ih2 = evalJs(S, ihRead);
+  add('image hover: one Cmd+Z puts None back', ih2.fx === null && ih2.on === 'None' && ih2.depth === ih0.depth, JSON.stringify(ih2));
+  const place = { area: [1, 2, 7, 12], z: 1, justify: 'flex-start', align: 'flex-start' };
+  const save = (effect) => evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)), s = m.sections[1]; m.siteStyles = { ...(m.siteStyles || {}), imageHover: { effect: '${effect}', speed: 'Fast' } };
+    s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'ih1', type: 'image', alt: 'Sample', src: 'ih.png', href: '#', layout: { desktop: ${JSON.stringify(place)}, mobile: ${JSON.stringify(place)} } }];
+    localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  const sel = '#block-ih1 .fluid-image-container';
+  const feel = async () => {
+    evalJs(S, `(() => { document.querySelector('${sel}')?.scrollIntoView({ block: 'center', behavior: 'instant' }); return 'true'; })()`); await pause(200);
+    const rd = `(() => { const e = document.querySelector('${sel} > img'); if (!e) return JSON.stringify(null); const c = getComputedStyle(e); return JSON.stringify({ t: c.transform, f: c.filter }); })()`;
+    const off = evalJs(S, rd);
+    browser(S, 'hover', sel); await pause(500);
+    return { off, on: evalJs(S, rd) };
+  };
+  const publish = async (effect) => { goto(S, `${BASE}/index.html`); await pause(1500); save(effect); goto(S, `${BASE}/page.html?saved`); await pause(1500); return feel(); };
+  const z = await publish('Zoom');
+  add("image hover: Zoom, a published linked Image block's picture grows to 1.06 while hovered, not before", z.off?.t === 'none' && z.on?.t === 'matrix(1.06, 0, 0, 1.06, 0, 0)', JSON.stringify(z));
+  const g = await publish('Colour from grey');
+  add('image hover: Colour from grey, grey at rest and in colour while hovered', g.off?.f === 'grayscale(1)' && g.on?.f === 'grayscale(0)', JSON.stringify(g));
+  const n = await publish('None');
+  add('image hover: None leaves the picture as it is', n.off?.t === 'none' && n.on?.t === 'none' && n.off?.f === 'none' && n.on?.f === 'none', JSON.stringify(n));
+}
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);

@@ -2075,6 +2075,17 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ss-bhp-fill-from-left .ss-bh-btn { background: linear-gradient(#0e0e0e, #0e0e0e) no-repeat left center / 0% 100%, #fff; color: #0e0e0e; }
 .ss-bhp-fill-from-left:is(:hover, :focus) .ss-bh-btn { background-size: 100% 100%; color: #fff; }
 @media (prefers-reduced-motion: reduce) { .ss-bh:is(:hover, :focus) .ss-bh-btn { transform: none; box-shadow: none; } }
+/* Image Hover's tiles (image-hover-fx.js): a sample picture, a drawn landscape, that plays its effect while the tile is pointed at or focused. */
+.ss-ih-grid { grid-template-columns: 135px 135px; margin: 16px 0; }
+.ss-ih { height: 91px; }
+.ss-ih-pic { position: absolute; left: 33px; top: 12px; width: 68px; height: 46px; overflow: hidden; border-radius: 2px; transition: transform .3s ease, box-shadow .3s ease; }
+.ss-ih-pic i { position: absolute; inset: 0; background: radial-gradient(circle at 74% 30%, #f4c542 0 6px, transparent 7px), linear-gradient(160deg, transparent 58%, #3f7d4e 59%), linear-gradient(#7fb6e6, #cfe6f7); transition: transform .3s ease, filter .3s ease; }
+.ss-ihp-zoom:is(:hover, :focus) .ss-ih-pic i { transform: scale(1.06); }
+.ss-ihp-lift:is(:hover, :focus) .ss-ih-pic { transform: translateY(-3px); box-shadow: 0 6px 12px rgba(0, 0, 0, .22); }
+.ss-ihp-colour-from-grey .ss-ih-pic i { filter: grayscale(1); }
+.ss-ihp-colour-from-grey:is(:hover, :focus) .ss-ih-pic i { filter: grayscale(0); }
+.ss-ihp-brighten:is(:hover, :focus) .ss-ih-pic i { filter: brightness(1.15); }
+@media (prefers-reduced-motion: reduce) { .ss-ih-pic { transition: none; } .ss-ih:is(:hover, :focus) .ss-ih-pic, .ss-ih:is(:hover, :focus) .ss-ih-pic i { transform: none; box-shadow: none; } }
 .ss-fo-kind { height: 45px; margin-top: -1px; }
 .ss-fo .ss-slide { padding-top: 11px; }
 .ss-fo-l { margin: 23px 0 1px; font-size: 11px; line-height: 14px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; color: #666; }
