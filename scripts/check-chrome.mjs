@@ -23,6 +23,7 @@ import { DESIGN_DEFAULTS } from '../app/src/render.js';
 import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
 import { fileName } from '../app/src/page-file.js';
 import { stepWords } from '../app/src/step-words.js';
+import { stepBar, stepState, stepsSaid, FORM_STEP_BAR_SCRIPT } from '../app/src/form-step-bar.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
 import { linkIssues, anchorsOf } from '../app/src/check-links.js';
@@ -683,6 +684,23 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// A form's step bar (form-step-bar.js, ours): three steps at the second, titled 'You', none and 'Done'. The second is
+// current and named 'Step 2', the first done and a button, the third greyed with no button; the bar says where it is.
+{
+  const bar = stepBar([{ title: 'You' }, { title: '' }, { title: 'Done' }], 1), items = bar.match(/<li [^]*?<\/li>/g) || [];
+  const named = (li) => li.match(/class="form-step-bar-title">([^<]*)</)?.[1];
+  if (items.length !== 3) errors.push(`stepBar of 3 steps at 1: want 3 items, got ${items.length}: ${bar}`);
+  else {
+    if (!/aria-current="step"/.test(items[1]) || named(items[1]) !== 'Step 2' || /aria-current/.test(items[0] + items[2])) errors.push(`stepBar at 1: want the second item alone aria-current="step" and named 'Step 2', got ${items[1]}`);
+    if (!/is-done/.test(items[0]) || !/<button type="button" class="form-step-bar-go" data-step="0">/.test(items[0]) || named(items[0]) !== 'You') errors.push(`stepBar at 1: want the first item done, named 'You' and a button, got ${items[0]}`);
+    if (!/is-next/.test(items[2]) || /<button/.test(items[2]) || named(items[2]) !== 'Done') errors.push(`stepBar at 1: want the third item greyed (is-next), named 'Done', with no button, got ${items[2]}`);
+  }
+  if (!/role="group" aria-label="Step 2 of 3"/.test(bar)) errors.push(`stepBar at 1 of an untitled step: want the bar named 'Step 2 of 3', got ${bar}`);
+  if (stepState(0, 1) !== 'done' || stepState(1, 1) !== 'current' || stepState(2, 1) !== 'next') errors.push(`stepState(0|1|2, 1): want done, current, next, got ${[0, 1, 2].map((i) => stepState(i, 1))}`);
+  if (stepsSaid(1, 3, 'Details') !== 'Step 2 of 3: Details') errors.push(`stepsSaid(1, 3, 'Details'): want 'Step 2 of 3: Details', got '${stepsSaid(1, 3, 'Details')}'`);
+  if (!stepBar([{ title: 'A<b>' }, { title: 'B' }], 0).includes('A&lt;b&gt;')) errors.push('stepBar: want a title escaped');
+  try { new Function(FORM_STEP_BAR_SCRIPT); } catch (e) { errors.push(`FORM_STEP_BAR_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));

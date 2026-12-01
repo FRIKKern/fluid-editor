@@ -809,7 +809,7 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form .form-button-wrapper--align-right { text-align: right; }
 .fe-form .form-button-wrapper--align-stretch .form-submit { width: 100%; }
 /* Page Break (form-steps.js): on the canvas a dashed line with its title; one at the start, the end or before another
-   draws nothing. A published form shows one step at a time, its title on top, then Step n of N, Back and Next. */
+   draws nothing. A published form shows one step at a time under its step bar, its title on top, then Back and Next. */
 .fe-form > .form-break { margin: 32px 0; padding: 12px 0 0; border-top: 1px dashed currentColor; }
 .fe-form > .form-break:not(:not(.form-break) ~ .form-break), .fe-form > .form-break:has(+ .form-break), .fe-form > .form-break:has(+ .form-button-wrapper) { display: none; }
 .fe-form .form-break-title { margin: 0; font-size: 16px; line-height: 22.4px; }
@@ -818,6 +818,29 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form .form-step:focus { outline: none; }
 .fe-form .form-step-count { margin: 0 0 12px; font-size: 14px; line-height: 1.4; opacity: .7; }
 .fe-form .form-step-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 12px; }
+/* Step bar (form-step-bar.js): each step's title over a thin line, done ones ticked, filled and pressable, coming ones
+   greyed; the count line stays for screen readers only. On a phone the current title and Step n of N. */
+.fe-form .form-step-bar { margin: 0 0 24px; }
+.fe-form .form-step-bar-list { display: flex; gap: 8px; margin: 0 0 10px; padding: 0; list-style: none; }
+.fe-form .form-step-bar-item { flex: 1 1 0; min-width: 0; margin: 0; font-size: 14px; line-height: 1.4; }
+.fe-form .form-step-bar-go, .fe-form .form-step-bar-step { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.fe-form .form-step-bar-go { cursor: pointer; }
+.fe-form .form-step-bar-go:hover .form-step-bar-title { text-decoration: underline; }
+.fe-form .form-step-bar-go:focus-visible { outline: 2px solid var(--form-ring, currentColor); outline-offset: 2px; border-radius: 4px; }
+.fe-form .form-step-bar-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; box-sizing: border-box; border: 1px solid currentColor; border-radius: 50%; font-size: 12px; }
+.fe-form .form-step-bar-item.is-done .form-step-bar-mark { background: color-mix(in srgb, currentColor 20%, transparent); }
+.fe-form .form-step-bar-item.is-current .form-step-bar-mark { border-width: 2px; }
+.fe-form .form-step-bar-item.is-current .form-step-bar-title { font-weight: 600; }
+.fe-form .form-step-bar-item.is-next { opacity: .45; }
+.fe-form .form-step-bar-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fe-form .form-step-bar-line { height: 3px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 15%, transparent); }
+.fe-form .form-step-bar-line > span { display: block; height: 100%; background: currentColor; transition: width .2s; }
+.fe-form .form-step-bar-phone { display: none; margin: 0 0 10px; font-size: 14px; line-height: 1.4; }
+.fe-form.has-step-bar .form-step-count { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 767px) {
+  .fe-form .form-step-bar-list { display: none; }
+  .fe-form .form-step-bar-phone { display: flex; justify-content: space-between; gap: 12px; }
+}
 /* Per view (parity/findings/FORMFIELDS.json, phone). */
 .lb-word--phone, .form-views--desktop-lightbox > .form-wrapper, .form-views--phone-lightbox > .lightbox-handle-wrapper { display: none; }
 @media screen and (max-width: 767px) and (orientation: portrait) {
