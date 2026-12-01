@@ -1089,6 +1089,40 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page a11y: ${name}: ${JSON.stringify({ r, reached, x0, x1 })}`); results.push({ name: `page a11y: ${name}`, same: !!ok }); }
 }
+// Named sections (app/src/page-regions.js, ours): on page.html each main section is a region named by its first heading,
+// or 'Section 3' by its place when it has none. Tab shows the Skip to content link, Tab again its Sections button; Enter
+// lists the sections in order, ArrowDown twice and Enter focus the third section and scroll it into view.
+{ const KEY = 'fluid-editor:model:v2';
+  const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
+  const sec = (i, blocks) => ({ id: `rg${i}`, theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks });
+  const page = { version: 1, title: 'Regions', header: { title: 'Regions', nav: [], actions: [] }, sections: [
+    sec(0, [{ id: 'rgh0', type: 'text', html: '<h1>First part</h1>', layout: at([3, 2, 7, 4]) }]),
+    sec(1, [{ id: 'rgh1', type: 'text', html: '<h2>Second  part</h2><p>Words.</p>', layout: at([3, 2, 7, 6]) }]),
+    sec(2, [{ id: 'rgp2', type: 'text', html: '<p>No heading here.</p>', layout: at([3, 2, 7, 4]) }])] };
+  viewport(S, 1280, 800);
+  evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page))}); return '1'; })()`);
+  goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(500);
+  const r = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('#page .page-section')].map((s) => [s.getAttribute('role'), s.getAttribute('aria-label')])))()`);
+  evalJs(S, `(() => { document.activeElement?.blur(); scrollTo({ top: 0, behavior: 'instant' }); return '1'; })()`);
+  const active = () => evalJs(S, `(() => { const a = document.activeElement; return a?.matches('.skip-link') ? 'skip' : a?.matches('.fe-skip-sections') ? 'button' : a?.getAttribute('role') === 'menuitem' ? 'item:' + a.textContent : a?.matches('.page-section') ? 'section:' + a.dataset.sectionId : String(a?.tagName); })()`);
+  browser(S, 'press', 'Tab'); await pause(100); const first = active();
+  browser(S, 'press', 'Tab'); await pause(100); const second = active();
+  browser(S, 'press', 'Enter'); await pause(200);
+  const listed = evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('.fe-skip-menu [role="menuitem"]')].map((e) => e.textContent)))()`);
+  browser(S, 'press', 'ArrowDown'); await pause(80); browser(S, 'press', 'ArrowDown'); await pause(80);
+  const onThird = active();
+  browser(S, 'press', 'Enter'); await pause(400);
+  const end = evalJs(S, `(() => { const s = document.querySelector('[data-section-id="rg2"]').getBoundingClientRect(); return JSON.stringify({ at: document.activeElement?.dataset?.sectionId ?? null, y: window.scrollY, top: s.top, inView: s.top >= -1 && s.top < innerHeight, menu: !!document.querySelector('.fe-skip-menu:not([hidden])') }); })()`);
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['each main section is a region named by its first heading, or Section 3', JSON.stringify(r) === JSON.stringify([['region', 'First part'], ['region', 'Second part'], ['region', 'Section 3']])],
+    ['the first Tab reaches Skip to content, the next its Sections button', first === 'skip' && second === 'button'],
+    ['Enter on Sections lists the sections in order', JSON.stringify(listed) === JSON.stringify(['First part', 'Second part', 'Section 3'])],
+    ['ArrowDown twice reaches the third name', onThird === 'item:Section 3'],
+    ['Enter focuses the third section, scrolled into view, and closes the list', end.at === 'rg2' && end.y > 0 && end.inView && !end.menu],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page regions: ${name}: ${JSON.stringify({ r, first, second, listed, onThird, end })}`); results.push({ name: `page regions: ${name}`, same: !!ok }); }
+}
 // Print (site.css @media print, ours): under print media the published page drops the phone menu button, the skip link and
 // a Video block's play button and control bar, and still shows its first heading. Only a headless Chrome can emulate print.
 { const KEY = 'fluid-editor:model:v2';
