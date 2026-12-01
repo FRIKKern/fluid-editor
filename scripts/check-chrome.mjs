@@ -39,6 +39,8 @@ import { deskWidthListHtml } from '../app/src/desk-width.js';
 import { contextMenuHtml } from '../app/src/menus.js';
 import { foldedRows } from '../app/src/layers-fold.js';
 import { foldAt, moreLabel } from '../app/src/accordion-more.js';
+import { stateKey, restoreState, PAGE_STATE_SCRIPT } from '../app/src/page-state.js';
+import { READ_MORE_SCRIPT } from '../app/src/text-readmore.js';
 import { ACCORDION_ALL_SCRIPT } from '../app/src/accordion-all.js';
 import { chipCounts, chipRows, chipsHtml } from '../app/src/layers-chips.js';
 import { mdWordCount, readingMinutes, countText } from '../app/src/md-count.js';
@@ -515,6 +517,40 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   for (const [n, keep, want] of [[24, 10, 10], [10, 10, null], [11, 10, 10]]) if (foldAt(n, keep) !== want) errors.push(`foldAt(${n}, ${keep}): want ${want}, got ${foldAt(n, keep)}`);
   for (const [hidden, open, want] of [[14, false, 'Show 14 more'], [14, true, 'Show fewer'], [1, false, 'Show 1 more']]) if (moreLabel(hidden, open) !== want) errors.push(`moreLabel(${hidden}, ${open}): want '${want}', got '${moreLabel(hidden, open)}'`);
   for (const name of ['function foldAt', 'function moreLabel', 'function unfoldFor', 'function bindAccordionMore']) if (!ACCORDION_ALL_SCRIPT.includes(name)) errors.push(`ACCORDION_ALL_SCRIPT does not write ${name} ahead of bindAccordionAll`);
+}
+// Back, Forward and a reload bring back what was open (page-state.js, ours): an item's key, a kept state put back on a small
+// stand-in page (accordion block-a1 of three items, the first open; Menu block-m1 of two menus; Read more block-t1), and
+// a state naming blocks the page no longer has changing nothing. The published script carries it.
+{
+  if (stateKey('block-a1', 2) !== 'block-a1:2') errors.push(`stateKey('block-a1', 2): want 'block-a1:2', got '${stateKey('block-a1', 2)}'`);
+  const el = (cls, kids = [], attrs = {}) => {
+    const e = { classes: new Set(cls.split(' ').filter(Boolean)), attrs: new Map(Object.entries(attrs)), children: kids, hidden: false, tabIndex: 0, textContent: '' };
+    e.classList = { contains: (c) => e.classes.has(c), add: (c) => e.classes.add(c), toggle: (c, on) => (on ? e.classes.add(c) : e.classes.delete(c)) };
+    e.setAttribute = (k, v) => e.attrs.set(k, String(v)); e.removeAttribute = (k) => e.attrs.delete(k);
+    e.hasAttribute = (k) => e.attrs.has(k); e.getAttribute = (k) => (e.attrs.has(k) ? e.attrs.get(k) : null);
+    const all = () => e.children.flatMap((k) => [k, ...k.all()]);
+    e.all = all;
+    e.querySelectorAll = (sel) => { const c = sel.split(/[\s>]+/).pop().slice(1); return all().filter((k) => k.classes.has(c)); };
+    e.querySelector = (sel) => e.querySelectorAll(sel)[0] || null;
+    kids.forEach((k, i) => { k.nextElementSibling = kids[i + 1] || null; });
+    return e;
+  };
+  const item = (open) => el('accordion-item', [el('accordion-item__click-target', [], { 'aria-expanded': String(open) })], open ? { 'data-is-open': 'true' } : {});
+  const items = [item(true), item(false), item(false)];
+  const tabs = [el('menu-select-labels is-on'), el('menu-select-labels')], menus = [el('menu'), el('menu')];
+  menus[1].hidden = true;
+  const btn = el('fe-more-btn', [], { 'aria-expanded': 'false', 'data-less': 'Show less' }), more = el('fe-more', [el('fe-more-box'), btn]);
+  const blocks = { 'block-a1': el('sqs-block', [el('accordion-items-container', items)]), 'block-m1': el('sqs-block', [el('menu-block', [el('menu-selects', tabs), el('menus', menus)])]), 'block-t1': el('sqs-block', [more]) };
+  const doc = { getElementById: (id) => blocks[id] || null };
+  const look = () => JSON.stringify([items.map((li) => [li.hasAttribute('data-is-open'), li.children[0].getAttribute('aria-expanded')]), tabs.map((t) => t.classList.contains('is-on')), menus.map((m) => m.hidden), more.classList.contains('is-open'), btn.getAttribute('aria-expanded'), btn.textContent]);
+  restoreState(doc, { open: ['block-a1:2'], tabs: { 'block-m1': 1 }, more: ['block-t1'] });
+  const want = JSON.stringify([[[false, 'false'], [true, 'true'], [false, 'false']], [false, true], [true, false], true, 'true', 'Show less']);
+  if (look() !== want) errors.push(`restoreState: want only item 2 open, the second menu shown and Read more open ${want}, got ${look()}`);
+  const was = look();
+  try { restoreState(doc, { open: ['block-gone:1'], tabs: { 'block-gone': 0 }, more: ['block-gone'] }); } catch (e) { errors.push(`restoreState with block-gone threw: ${e.message}`); }
+  if (look() !== was) errors.push('restoreState naming block-gone changed the page');
+  for (const name of ['function stateKey', 'function pageState', 'function restoreState', 'function bindPageState']) if (!PAGE_STATE_SCRIPT.includes(name)) errors.push(`PAGE_STATE_SCRIPT does not write ${name}`);
+  if (!READ_MORE_SCRIPT.includes(PAGE_STATE_SCRIPT)) errors.push('READ_MORE_SCRIPT does not carry PAGE_STATE_SCRIPT');
 }
 if (errors.length) {
   console.error(errors.join('\n'));

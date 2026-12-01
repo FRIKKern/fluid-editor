@@ -1,3 +1,5 @@
+import { PAGE_STATE_SCRIPT } from './page-state.js';
+
 // A Text block's Read more (ours, not read on the oracle; it follows the accordion item: closed text that a press or a link
 // opens). The Design tab's switch, with Lines shown from 2 to 20 (6 to start) and a Button text (Read more to start). On the
 // published page, in Preview and in the export, a block longer than that shows its first lines, the last one fading, and the
@@ -129,4 +131,5 @@ export function bindReadMore(doc) {
   win.addEventListener('hashchange', fromHash);
   doc.fonts?.ready?.then(() => { for (const w of doc.querySelectorAll('.fe-more')) measure(w); fromHash(); });
 }
-export const READ_MORE_SCRIPT = `(${bindReadMore})(document);`;
+// It carries the page's kept open state (page-state.js), which runs everywhere this does.
+export const READ_MORE_SCRIPT = `(${bindReadMore})(document);\n${PAGE_STATE_SCRIPT}`;
