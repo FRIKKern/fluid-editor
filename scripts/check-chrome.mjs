@@ -22,7 +22,8 @@ import { textBarHtml, messageBarHtml } from '../app/src/text-bar.js';
 import { siteStylesHtml } from '../app/src/site-styles.js';
 import { DESIGN_DEFAULTS } from '../app/src/render.js';
 import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
-import { fileName } from '../app/src/page-file.js';
+import { fileName, isPageModel } from '../app/src/page-file.js';
+import { versionFileName, downloadVersion } from '../app/src/save-download.js';
 import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
@@ -360,6 +361,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (dropOrder(one).join(' ') !== '1 0 2') errors.push(`dropOrder with the oldest pinned: want 1 0 2, got ${dropOrder(one).join(' ')}`);
   const row = saveRowHtml({ at: 1, name: 'Before the redesign', pin: true }, 0, 'Today 14:32, 6 sections', '');
   if (!row.includes('Before the redesign') || !row.includes('Today 14:32, 6 sections') || !row.includes('aria-checked="true"')) errors.push('the row of a named pinned save lacks its name, its time or its pin');
+}
+// An earlier save downloaded as a page file (save-download.js, ours): named by the page and the save's time, its text a
+// page model Open Page File reads; a picture the store lacks is left out and counted.
+{ const at = new Date(2026, 11, 1, 14, 32).getTime();
+  if (versionFileName('About us', at) !== 'about-us-14-32.json') errors.push(`versionFileName('About us', 14:32): want about-us-14-32.json, got ${versionFileName('About us', at)}`);
+  if (!versionFileName('', at).startsWith('page-')) errors.push(`versionFileName('', at): want a name starting page-, got ${versionFileName('', at)}`);
+  const area = [1, 1, 3, 9], page = (src) => ({ title: 'About us', sections: [{ id: 's1', rows: { desktop: 8, mobile: 6 }, blocks: [{ id: 'b1', type: 'image', src, layout: { desktop: { area }, mobile: { area } } }] }] });
+  const memory = (list) => ({ getItem: (k) => (k === 'page:about:saves' ? JSON.stringify(list) : null) });
+  const files = [], save = (text, name) => files.push(name);
+  let got = null; try { got = await downloadVersion('page:about', at, 'About us', { store: memory([{ at, model: page('a.png') }]), save }); } catch (e) { errors.push(`downloadVersion throws: ${e.message}`); }
+  let parsed = null; try { parsed = JSON.parse(got?.text); } catch {}
+  if (!isPageModel(parsed) || got?.name !== 'about-us-14-32.json' || files[0] !== 'about-us-14-32.json' || got?.missing !== 0) errors.push(`downloadVersion of a store holding one save: want about-us-14-32.json holding a page model, got ${JSON.stringify(got)}`);
+  const lost = await downloadVersion('page:about', at, '', { store: memory([{ at, model: page(`store:${'a'.repeat(32)}`) }]), save, fill: async (m) => m }).catch(() => null);
+  if (lost?.missing !== 1 || lost.text.includes('store:')) errors.push(`downloadVersion of a save whose picture is gone: want it left out and counted 1, got ${JSON.stringify(lost)}`);
+  if (await downloadVersion('page:about', at + 1, '', { store: memory([{ at, model: page('a.png') }]), save }) !== null) errors.push('downloadVersion of a time with no save: want null');
 }
 // Check Page's Phones rows (page-check-phone.js, ours): an overlap on phones only, a block hidden in both views, a block
 // below the section's phone rows; each opens Mobile view. Stack children have no place of their own: the demo, no rows.
