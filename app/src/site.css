@@ -1202,4 +1202,5 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
   .menu-block .menus > .menu[hidden] { display: block; }
   .menu-block .menus > .menu + .menu { margin-top: 80px; }
   .fe-block[data-appear-wait] { transform: none !important; translate: none !important; opacity: 1 !important; }
+  .fe-block[data-appear-wait] [data-split], .fe-block[data-appear-wait] [data-split] > span { transform: none !important; translate: none !important; opacity: 1 !important; }
 }
