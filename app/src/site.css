@@ -978,6 +978,9 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .vp-seek.vp-loads::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
 .vp-tip { position: absolute; bottom: calc(100% + 6px); transform: translateX(-50%); padding: 3px 6px; border-radius: 3px; background: rgba(0, 0, 0, .75); color: #fff; font: 12px/1 sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
 .vp-tip[hidden] { display: none; }
+/* The picture of the moment under the pointer (video-scrub.js), above the label; drawn at the video's shape, 160 px on its longer side. */
+.vp-frame { position: absolute; bottom: calc(100% + 30px); transform: translateX(-50%); border: 2px solid rgba(255, 255, 255, .9); border-radius: 3px; background: #000; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); pointer-events: none; }
+.vp-frame[hidden] { display: none; }
 .vp-volume { width: 70px; height: 14px; margin: 0; accent-color: #fff; }
 /* Published: a video left part way offers Resume and Start over under its Play button (video-resume.js). Ours, inferred. */
 .vp-resume { position: absolute; left: 8px; right: 8px; top: calc(50% + 32px); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; pointer-events: none; color: #fff; font: 13px/1.2 sans-serif; }
