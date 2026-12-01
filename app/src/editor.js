@@ -4765,7 +4765,12 @@ function scrollRows(b, a, need, live, stay = false, s = S(sel.sid)) {
     // and 4/14/6/22 (CAP-T12HANDPASS.json XH, XK, XI and XJ, R1 and R2 alike). A block that stays in other columns (or with
     // only a column line shared) holds none; a drag, a Cmd+Z and a Text Size fall take the rule as a press does; so does the
     // phone view's fall: 1/2/9/10 at 180, 90 takes the foot up by 3 and a follower at 9/2/11/10 up by 2, to 7/2/9/10, under a
-    // block that stays at 5/2/7/10 (CAP-T12HANDHOLD.json XL to XR, R1 and R2 alike). Not read: a phone drag or Cmd+Z.
+    // block that stays at 5/2/7/10 (CAP-T12HANDHOLD.json XL to XR, R1 and R2 alike). In the phone view the hold also takes a
+    // top-row twin (1/2/9/10 on the Scrolling block made 1/2/9/10: the follower at 9/2/11/10 stays), a block that stays
+    // outside the Scrolling block's columns but inside the follower's (1/2/9/6, 5/6/7/10: up 2, to 7/2/9/10), a drag 180>90
+    // in one move, held and let go, and a Text Size fall (Large 1/2/5/10, a block at 2/2/4/10, Medium takes the follower from
+    // 5/2/7/10 up by 1, to 4/2/6/10) (CAP-T12PHONEHOLD.json XS to XV, R1 and R2 alike). Not read: a phone fall with two
+    // blocks that stay, the items. A phone Cmd+Z only grows (refitScrollingUndone), so it never reaches the hold.
     if (stay || (bp === 'mobile' && dy < 0)) {
       const fall = up;
       for (const o of below) {
