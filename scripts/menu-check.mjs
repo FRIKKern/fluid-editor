@@ -100,7 +100,8 @@ add('J08: one Cmd+Z puts the rows and the stacking back', JSON.stringify(keys.ba
 add('J14: ArrowDown, Home and End move the focus through the Layers rows', keys.down === 0 && keys.home === 1 && keys.end === 0, JSON.stringify({ down: keys.down, home: keys.home, end: keys.end }));
 
 // J14 (ours, not read on the oracle): Add Block from the keyboard. 'butt' typed in Search, then Enter, adds a Button and
-// closes the menu; opened again, ArrowDown from Search focuses the first tile and ArrowRight the second.
+// closes the menu; opened again, ArrowDown from Search focuses the first tile and ArrowRight the second. A 'v' typed on a
+// tile goes back to Search holding 'v', and Backspace on a tile goes back and empties it.
 const am = evalJs(S, `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(200);
@@ -124,11 +125,18 @@ const am = evalJs(S, `(async () => {
   await key('ArrowRight'); const right = at();
   await key('End'); const end = at();
   await key('Home'); const home = at();
+  const search = () => menu.querySelector('[data-am="search"]');
+  await key('v');
+  const typed = { focus: document.activeElement === search(), value: search().value, shown: [...menu.querySelectorAll('button[data-add]')].map((b) => b.dataset.add) };
+  await key('ArrowDown'); const onTile = at();
+  await key('Backspace');
+  const erased = { focus: document.activeElement === search(), value: search().value };
   const after = types();
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(60);
-  return JSON.stringify({ opened, shown, added, tiles, down, right, end, home, after, closed: menu.hidden });
+  return JSON.stringify({ opened, shown, added, tiles, down, right, end, home, typed, onTile, erased, after, closed: menu.hidden });
 })()`);
 add('J14: Enter in Add Block\'s Search adds the first match (butt: Button)', am.opened && am.shown[0] === 'Button' && JSON.stringify([...am.added.types].sort()) === '["button","text"]' && am.added.closed, JSON.stringify({ opened: am.opened, shown: am.shown, added: am.added }));
+add('J14: v typed on a tile goes back to Search with v (Video shown); Backspace on a tile empties it', am.typed.focus && am.typed.value === 'v' && am.typed.shown.includes('Video') && am.onTile != null && am.erased.focus && am.erased.value === '' && am.after.length === 2, JSON.stringify({ typed: am.typed, onTile: am.onTile, erased: am.erased }));
 add('J14: ArrowDown from Search, then ArrowRight, focuses the second tile', am.down === am.tiles[0] && am.right === am.tiles[1] && am.end === am.tiles.at(-1) && am.home === am.tiles[0] && am.after.length === 2, JSON.stringify({ down: am.down, right: am.right, end: am.end, home: am.home, tiles: am.tiles.slice(0, 2), after: am.after }));
 
 // J14 (ours, not read on the oracle): the block menu from the keyboard. Shift+F10 on a selected Text block opens it on Copy;
