@@ -151,7 +151,9 @@ const stand = new Proxy(function () {}, {
   get(_, k) {
     if (k === Symbol.toPrimitive) return (hint) => (hint === 'number' ? 0 : '');
     if (k === Symbol.iterator) return function* () {};
-    if (typeof k === 'symbol' || k === 'then') return undefined; // never a thenable, so an await on it goes on
+    if (typeof k === 'symbol') return undefined;
+    // A settled promise: an await on a stand-in goes on at once, and a .then callback runs once, its throws kept out.
+    if (k === 'then') return (ok) => { try { if (typeof ok === 'function') ok(undefined); } catch {} return stand; };
     if (k === 'getItem') return () => null; // storage holds nothing yet
     if (walks.has(k)) return null; // a DOM walk ends, as it does on a real page (page.html's nextSibling loop)
     return stand;
