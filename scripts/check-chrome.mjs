@@ -60,6 +60,7 @@ import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
 import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
+import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -617,6 +618,21 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const away = resetPlan(fake({ step: '2', redirect: '/thanks' }));
   if (away !== null) errors.push(`resetPlan of a form with data-redirect: want null, got ${JSON.stringify(away)}`);
   try { new Function(SEND_ANOTHER_SCRIPT); } catch (e) { errors.push(`SEND_ANOTHER_SCRIPT does not parse: ${e.message}`); }
+}
+// Phone and email links on a computer (contact-links.js, ours): a tel: keeps its number as written, a mailto: gives its
+// address without the ?subject, a web link is none; a computer gets the card, a phone not; the email card's two buttons.
+{
+  const tel = contactOf('tel:+4712345678'), mail = contactOf('mailto:hi@a.test?subject=Hello');
+  if (tel?.kind !== 'phone' || !['+47 12 34 56 78', '+4712345678'].includes(tel?.value)) errors.push(`contactOf('tel:+4712345678'): want { kind: 'phone', value: '+4712345678' }, got ${JSON.stringify(tel)}`);
+  if (JSON.stringify(contactOf('tel:+47%2012%2034')) !== '{"kind":"phone","value":"+47 12 34"}') errors.push(`contactOf('tel:+47%2012%2034'): want the number with its spaces, got ${JSON.stringify(contactOf('tel:+47%2012%2034'))}`);
+  if (JSON.stringify(mail) !== '{"kind":"email","value":"hi@a.test"}') errors.push(`contactOf('mailto:hi@a.test?subject=Hello'): want { kind: 'email', value: 'hi@a.test' }, got ${JSON.stringify(mail)}`);
+  if (contactOf('https://a.test') !== null) errors.push(`contactOf('https://a.test'): want null, got ${JSON.stringify(contactOf('https://a.test'))}`);
+  if (wantsCard({ coarse: false, touch: false }) !== true) errors.push('wantsCard({ coarse: false, touch: false }): want true');
+  if (wantsCard({ coarse: true, touch: true }) !== false) errors.push('wantsCard({ coarse: true, touch: true }): want false');
+  const card = contactCardHtml(mail || { kind: 'email', value: 'hi@a.test' });
+  if (!card.includes('Copy address') || !card.includes('Write email') || !/role="dialog"[^>]*aria-label="hi@a.test"/.test(card)) errors.push(`contactCardHtml of hi@a.test: want a dialog named hi@a.test with Copy address and Write email, got ${card}`);
+  if (!contactCardHtml(tel || { kind: 'phone', value: '+4712345678' }).includes('Copy number')) errors.push('contactCardHtml of a phone: want Copy number');
+  try { new Function(CONTACT_LINKS_SCRIPT); } catch (e) { errors.push(`CONTACT_LINKS_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));
