@@ -71,6 +71,7 @@ import { bindCountdown, countdownText } from './src/announce-countdown.js';
 import { turnBar } from './src/announcement-rotate.js';
 import { withSiteHeaderFixed, HEADER_FIXED_SCRIPT } from './src/header-fixed.js';
 import { listenPage } from './src/page-listen.js';
+import { bindListenFrom } from './src/listen-from.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
 import { bindEditLink } from './src/page-edit-link.js';
 import { bindResumePlace } from './src/resume-place.js';
@@ -123,6 +124,7 @@ const draw = () => {
   restoreEmails(document); // addresses were written guarded (email-guard.js); the visitor gets them back as links and text
   document.querySelector('.fe-top-ui')?.remove(); document.body.insertAdjacentHTML('beforeend', backToTopHtml(model.siteStyles)); // Back to Top, shown once scrolled down (back-to-top.js)
   listenPage(document, !!model.listen); // the Listen button at the top of the first section, when Page Settings has it on (page-listen.js)
+  if (model.listen) bindListenFrom(document); // selected words, a double-click or Enter start Listen from there (listen-from.js)
   // A link to / or /<slug> of an imported page opens that page here; /contact alone is a missing file.
   // A form's After Submit redirect is its data-redirect, which its submit reads, so it follows too.
   for (const [el, attr] of [...document.querySelectorAll('a[href^="/"]')].map((a) => [a, 'href']).concat([...document.querySelectorAll('form[data-redirect^="/"]')].map((f) => [f, 'data-redirect']))) {

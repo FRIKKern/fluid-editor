@@ -45,6 +45,8 @@ import { fsMode, fsLabel } from '../app/src/map-fullscreen.js';
 import { canFull, fullLabel, escapeStep } from '../app/src/lightbox-full.js';
 import { gridCols, gridMove, LIGHTBOX_GRID_SCRIPT } from '../app/src/lightbox-grid.js';
 import { swipeStep, edgeFades, namesSaid } from '../app/src/menu-swipe.js';
+import { sentenceAt, startSaid } from '../app/src/listen-from.js';
+import { LISTEN_SCRIPT } from '../app/src/page-listen.js';
 import { MENU_TABS_SCRIPT } from '../app/src/menu-tabs.js';
 import { LIGHTBOX_GALLERY_SCRIPT } from '../app/src/lightbox-gallery.js';
 import { LIGHTBOX_SCRIPT } from '../app/src/lightbox.js';
@@ -654,6 +656,17 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (namesSaid('Dinner', 2, 5) !== 'Dinner, 3 of 5') errors.push(`namesSaid('Dinner', 2, 5): want 'Dinner, 3 of 5', got '${namesSaid('Dinner', 2, 5)}'`);
   if (!MENU_TABS_SCRIPT.includes('bindMenuSwipe')) errors.push('MENU_TABS_SCRIPT does not run bindMenuSwipe');
   try { new Function(MENU_TABS_SCRIPT); } catch (e) { errors.push(`MENU_TABS_SCRIPT does not parse: ${e.message}`); }
+}
+// Listen from here (listen-from.js): the sentence holding a place in a node's words; a node it never read starts at the
+// top. The polite line names where the reading starts, and Export HTML's Listen script runs the binding.
+{
+  const S3 = [{ node: 'p1', from: 0, to: 20 }, { node: 'p1', from: 21, to: 40 }, { node: 'p2', from: 0, to: 10 }];
+  for (const [node, offset, want] of [['p1', 25, 1], ['p2', 3, 2], ['p9', 0, 0], ['p1', 0, 0], ['p1', 20, 1], ['p1', 99, 1]]) {
+    if (sentenceAt(S3, node, offset) !== want) errors.push(`sentenceAt(.., '${node}', ${offset}): want ${want}, got ${sentenceAt(S3, node, offset)}`);
+  }
+  if (startSaid('Opening hours') !== 'Reading from: Opening hours') errors.push(`startSaid('Opening hours'): want 'Reading from: Opening hours', got '${startSaid('Opening hours')}'`);
+  if (!LISTEN_SCRIPT.includes('bindListenFrom')) errors.push('LISTEN_SCRIPT does not run bindListenFrom');
+  try { new Function(LISTEN_SCRIPT); } catch (e) { errors.push(`LISTEN_SCRIPT does not parse: ${e.message}`); }
 }
 // The Promotional Pop-up dialog's Preview (promo-preview.js): the draft on at once, shown as a modal, marked a preview.
 {
