@@ -4,8 +4,10 @@
 // open the list; in it the arrows, Home and End move, Enter or Space picks, Escape or Tab closes.
 // The fold line (ours): a dashed 'First screen' line across the canvas at the height that phone shows before a scroll,
 // in the editor only (never in Preview or on the page). The list's 'Show first screen' switch turns it off for the session.
-// Under it, 'Show phone bars' draws a phone's status and home bars over the canvas (phone-bars.js).
+// Under it, 'Show phone bars' draws a phone's status and home bars over the canvas (phone-bars.js), in Preview too, turned
+// with Rotate (preview-bars.js).
 import { barsKept, keepBars, drawBars } from './phone-bars.js';
+import { drawPreviewBars } from './preview-bars.js';
 export const PHONE_WIDTHS = [360, 375, 390, 414, 428];
 export const FIRST_SCREEN = { 360: 640, 375: 667, 390: 844, 414: 896, 428: 926 };
 const KEY = 'fluid-editor:phone-width:v1';
@@ -66,7 +68,8 @@ export function bindPhoneWidth({ stage, redraw }) {
   const placeFold = () => {
     sw.setAttribute('aria-checked', String(foldOn));
     barsSw.setAttribute('aria-checked', String(barsOn));
-    drawBars(barsHost, { stage, frame, width, screen: FIRST_SCREEN[width], on: shown && barsOn });
+    if (document.body.classList.contains('is-preview')) drawPreviewBars(barsHost, { stage, frame, width, turned: stage.classList.contains('is-sideways'), on: shown && barsOn });
+    else drawBars(barsHost, { stage, frame, width, screen: FIRST_SCREEN[width], on: shown && barsOn });
     const win = frame?.contentWindow;
     if (!shown || !foldOn || !win || document.body.classList.contains('is-preview')) { foldHost.remove(); return; }
     const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect();
@@ -80,6 +83,7 @@ export function bindPhoneWidth({ stage, redraw }) {
   if (frame?.contentDocument?.readyState === 'complete' && frame.contentDocument.URL !== 'about:blank') watchFrame();
   window.addEventListener('resize', placeFold);
   new MutationObserver(placeFold).observe(document.body, { attributes: true, attributeFilter: ['class'] }); // Preview
+  new MutationObserver(placeFold).observe(stage, { attributes: true, attributeFilter: ['class'] }); // Rotate (preview-device.js)
 
   const draw = () => {
     stage.style.setProperty('--phone-width', `${width}px`);
