@@ -26,7 +26,7 @@ import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from '
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
 import { distributeAreas } from './group-distribute.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
-import { markHiddenSection } from './section-hide.js';
+import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, gridShown, isGridKey } from './grid-toggle.js';
 import { overlayColorOf, writeOverlayColor, writeOverlayOpacity, wireBgFocal } from './section-bg-look.js';
 import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
 const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
@@ -482,6 +482,7 @@ function decorate(sid) {
     el.dataset.isMatchingHeight = 'false';
   }
   drawLabels(sid);
+  grid.redraw([sid]); // Show Grid (grid-toggle.js): a redrawn section gets its resting grid back
 }
 
 // The label pill of every block (U3, parity/findings/MARKS.json, labels): 22px above the block, seen
@@ -1079,8 +1080,8 @@ function autoScroll(g) {
 }
 
 // One SVG per row, drawn the oracle's way (parity/findings/MARKS.json, grid): a pattern one cell wide
-// and one row tall, its rect 1px under the tile so the stroke fits on all four sides.
-function showGrid(sid, rowCount) {
+// and one row tall, its rect 1px under the tile so the stroke fits on all four sides. rest: Show Grid's lines, no gesture's.
+function showGrid(sid, rowCount, rest = false) {
   const fe = feEl(sid);
   fe.dataset.gridIsVisible = 'true';
   for (const el of fe.querySelectorAll('.fe-grid-row')) el.remove();
@@ -1093,15 +1094,16 @@ function showGrid(sid, rowCount) {
   const frag = doc.createDocumentFragment();
   for (let r = 1; r <= rowCount; r++) {
     const row = doc.createElement('div');
-    row.className = gesture?.shownRows ? 'fe-grid-row' : 'fe-grid-row is-fresh';
+    row.className = gesture?.shownRows || gridShown() ? 'fe-grid-row' : 'fe-grid-row is-fresh';
     row.style.gridArea = `${r} / 1 / ${r} / -1`;
     const id = `fe-grid-${sid}-${r}`;
     row.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" style="height:100%;width:calc(100% - ${inset}px);position:absolute;left:${margin}px"><defs><pattern id="${id}" height="100%" width="${tile}px" patternUnits="userSpaceOnUse"><rect height="${cellH}px" width="${tile - gap - 1}px" x="0.5" y="0.5" rx="3" stroke-width="1" stroke="#B7B7B7" fill="#F2F2F240"></rect></pattern></defs><rect width="100%" height="100%" fill="url(#${id})"></rect></svg>`;
     frag.append(row);
   }
   fe.prepend(frag);
-  if (gesture) gesture.shownRows = rowCount;
+  if (gesture && !rest) gesture.shownRows = rowCount;
 }
+const grid = bindShowGrid({ ids: () => model.sections.map((s) => s.id), fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null), rows: (sid) => S(sid).rows[bp], paint: (sid, n) => showGrid(sid, n, true), preview: () => document.body.classList.contains('is-preview'), held: () => (gesture?.type && gesture.type !== 'pending' ? gesture.sid : null) });
 
 function layer(fe, cls, a, z) {
   const el = doc.createElement('div');
@@ -1942,6 +1944,7 @@ function endGesture() {
   fe.classList.remove('is-gesture');
   g.line?.remove();
   for (const el of fe.querySelectorAll('.fe-grid-row, .fe-original-position, .fe-marks')) el.remove();
+  grid.redraw([g.sid]); // with Show Grid on, the resting grid comes back
   for (const o of g.more || []) { const el2 = blockEl(o.id); if (el2) { el2.style.transform = ''; el2.style.gridArea = ''; } }
   const el = blockEl(g.bid);
   if (el) {
@@ -2020,6 +2023,7 @@ function onKey(e) {
   if (ARROWS[e.key] && linkPop.contains(e.target)) return;
   // Cmd+F with no field focused: the canvas's Find bar (find-blocks.js). A Code or Markdown editor keeps its own.
   if (!gesture && !inField && isFindKey(e) && !e.defaultPrevented && !e.target.closest?.('[contenteditable="true"], .code-modal-box') && !document.body.classList.contains('is-preview')) { e.preventDefault(); findBar.open(); return; }
+  if (!gesture && !inField && isGridKey(e) && !document.body.classList.contains('is-preview')) { e.preventDefault(); grid.toggle(); return; } // Cmd+': Show Grid (grid-toggle.js)
   if (!gesture && !inField && isChromeKey(e) && !document.body.classList.contains('is-preview')) {
     // With nothing selected: the section in the middle of the canvas, else the focused or the hovered one (chrome-keys.js).
     const sid = sel ? sel.sid : doc && pickSection({ doc, hoverSid });
@@ -9545,6 +9549,7 @@ function setBp(next) {
   // The panel shows this view's own values (FORMFIELDS.json, phone; CAP-L6GOTO.json).
   if (sel && designOpen === sel.bid) { const top = blockPanel.scrollTop; renderBlockPanel(); blockPanel.scrollTop = top; }
   requestAnimationFrame(() => {
+    grid.redraw(); // Show Grid in this view's rows and columns
     drawSelection();
     updateUi();
   });
@@ -9567,6 +9572,7 @@ function setPreview(on) {
   $('preview').setAttribute('aria-pressed', String(on));
   $('page-state').textContent = on ? 'Previewing' : 'Page · Published';
   if (on) { closeFloating(); closeSectionPanel(); designOpen = null; animStopPreview(); if (editing) finishTextEdit(); select(null); syncAnimView(null); startPageMotion(doc, rowsOfBlock); playSiteAnim(doc, model.siteStyles); } // Site Styles Animations play here as on the page
+  grid.redraw(); // Show Grid is off in Preview and back after it
 }
 $('preview').addEventListener('click', () => setPreview(!document.body.classList.contains('is-preview')));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('is-preview')) setPreview(false); });
@@ -9622,7 +9628,7 @@ function boot() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const back = takeSectionEscape(), was = editSid, opener = panelBack(); closeFloating(); closeSectionPanel(); if (was && !editSid) back?.(chrome)?.focus({ preventScroll: true }); if (opener) chrome.querySelector(`[data-sc="${opener}"]`)?.focus({ preventScroll: true }); if (designOpen) { designOpen = null; updateUi(); } } });
   frame.contentDocument.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !vAlignOpen && pinPop.hidden) { closeFloating(); closeSectionPanel(); } }); // An open toolbar menu is onKey's, and the block stays selected
   doc = frame.contentDocument;
-  win = frame.contentWindow;
+  win = frame.contentWindow; grid.watch(win);
   doc.addEventListener('pointerdown', dialogPress, true);
   win.addEventListener('keydown', holdDialogEscape, true);
   doc.addEventListener('pointerdown', closeLinkOutside, true);

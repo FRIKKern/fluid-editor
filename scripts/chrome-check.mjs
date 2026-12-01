@@ -971,6 +971,41 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF saved tile keys: ${name}: ${JSON.stringify({ start, right, end, f2, escaped, removed })}`); results.push({ name: `saved tile keys: ${name}`, same: !!ok }); }
 }
+// Show Grid (grid-toggle.js; ours): on the demo with nothing selected, a real Cmd+' draws every section's grid at rest, one
+// .fe-grid-row a row; a block moved by a real ArrowDown leaves it drawn; Cmd+' again takes it away. In Preview the key draws
+// nothing, and a grid that is on is gone there and back after it.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { sessionStorage.removeItem('fe-show-grid'); fe.setBp('desktop'); fe.select(null); return 1; })()`); await pause(300);
+  const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument;
+    return JSON.stringify({ all: d.querySelectorAll('.fe-grid-row').length, sections: fe.model.sections.map((s) => { const e = d.querySelector('section[data-section-id="' + s.id + '"] .fluid-engine');
+      return { on: e?.dataset.gridIsVisible, rows: e ? e.querySelectorAll(':scope > .fe-grid-row').length : -1, want: s.rows.desktop }; }) }); })()`);
+  const drawn = (r) => r.sections.length > 0 && r.sections.every((x) => x.on === 'true' && x.rows === x.want);
+  const none = (r) => r.all === 0 && r.sections.every((x) => x.on !== 'true');
+  const preview = () => { evalJs(S, `(() => { document.getElementById('preview').click(); return 1; })()`); };
+  const fresh = read();
+  browser(S, 'press', 'Meta+Quote'); await pause(300); const shown = read();
+  const area0 = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const s = fe.model.sections[0], b = s.blocks.find((o) => o.layout?.desktop && !o.layout.desktop.hidden);
+    fe.select(s.id, b.id); await sleep(200); const f = document.getElementById('site-frame'), el = f.contentDocument.querySelector('.fe-block[data-block-id="' + b.id + '"]'); if (!el.hasAttribute('tabindex')) el.tabIndex = -1; f.focus(); el.focus(); await sleep(100);
+    return JSON.stringify({ id: b.id, area: b.layout.desktop.area.join('/') }); })()`);
+  browser(S, 'press', 'ArrowDown'); await pause(400); const moved = read();
+  const area1 = evalJs(S, `(() => JSON.stringify(fe.model.sections[0].blocks.find((o) => o.id === ${JSON.stringify(area0.id)}).layout.desktop.area.join('/')))()`);
+  browser(S, 'press', 'Meta+Quote'); await pause(300); const hidden = read();
+  evalJs(S, `(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); fe.select(null); return 1; })()`); await pause(200);
+  preview(); await pause(400); browser(S, 'press', 'Meta+Quote'); await pause(300); const inPreview = read();
+  preview(); await pause(400); const afterPreview = read();
+  browser(S, 'press', 'Meta+Quote'); await pause(300); preview(); await pause(400); const onInPreview = read();
+  preview(); await pause(400); const back = read();
+  browser(S, 'press', 'Meta+Quote'); await pause(300); evalJs(S, `(() => { sessionStorage.removeItem('fe-show-grid'); return 1; })()`);
+  const steps = [
+    ['a fresh page shows no grid', none(fresh)],
+    ["Cmd+' draws every section's grid, one row each of its rows", drawn(shown)],
+    ['a real ArrowDown moves the selected block and the grid stays drawn', area1 !== area0.area && drawn(moved)],
+    ["Cmd+' again leaves no grid row", none(hidden)],
+    ["in Preview Cmd+' draws nothing, and nothing after it", none(inPreview) && none(afterPreview)],
+    ['a grid that is on is gone in Preview and back after it', none(onInPreview) && drawn(back)],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF show grid: ${name}: ${JSON.stringify({ fresh, shown, area0, area1, moved, hidden, inPreview, afterPreview, onInPreview, back })}`); results.push({ name: `show grid: ${name}`, same: !!ok }); }
+}
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);
