@@ -25,6 +25,7 @@ import { lineRange, CODE_LINES_SCRIPT } from '../app/src/code-lines.js';
 import { QUOTE_LINK_SCRIPT } from '../app/src/quote-link.js';
 import { mdBrokenAnchors, mdAnchorCount, mdAnchorRowsHtml } from '../app/src/md-anchor-check.js';
 import { labelCells, TABLE_CARDS_CSS } from '../app/src/table-cards.js';
+import { headingFixOf, fixHeadingHtml, fixAllPlan, applyHeadingFixes } from '../app/src/page-check-fix.js';
 
 const F = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T10MD.json', import.meta.url)));
 let bad = 0, n = 0;
@@ -433,6 +434,27 @@ if (markdownHtml(fenced.value) !== '<pre><code>one\ntwo\n</code></pre>') { bad++
     ['Export Site Markdown copies: a page .md as Export Markdown writes it', copies.length === 1 && copies[0].name === 'about.md' && copies[0].text.startsWith('---\ntitle: About'), copies],
     ['Export Site Markdown copies: folders keep index.md beside index.html', zip.some((f) => f.name === 'about/index.md') && zip.some((f) => f.name === 'llms.txt'), zip.map((f) => f.name)],
     ['Export Site Markdown copies: each page head names its copy', zip[1].text.includes('<link rel="alternate" type="text/markdown" href="index.md">'), zip[1].text],
+  ]) {
+    n++;
+    if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// Check Page heading fix (page-check-fix.js, ours): only the heading's tag changes, its words, links and attributes stay;
+// a skipped level goes one below the heading before it, a second H1 becomes an H2; a Scrolling block's words are not fixed.
+{
+  const skip = { sid: 's', bid: 'a', what: 'Skipped heading level (H2 then H4)', heading: 1 }, h1 = { sid: 's', bid: 'b', what: 'More than one H1', heading: 0 };
+  const model = { sections: [{ id: 's', blocks: [{ id: 'a', type: 'text', html: '<h2>A</h2><h4>B</h4>' }, { id: 'b', type: 'text', html: '<h1>C</h1>' }, { id: 'c', type: 'scrolling', textHtml: '<h4>D</h4>' }] }] };
+  const plan = fixAllPlan([skip, { sid: 's', bid: 'a', what: 'Empty link' }, h1, { sid: 's', bid: 'c', what: 'Skipped heading level (H2 then H4)' }]);
+  const sids = applyHeadingFixes(model, plan), html = model.sections[0].blocks.map((b) => b.html ?? b.textHtml);
+  for (const [name, ok, seen] of [
+    ['Check Page heading fix: an H4 after an H2 becomes an H3, inside kept', fixHeadingHtml('<h2>A</h2><h4 class="x">B <a href="#c">c</a></h4>', 1, 3) === '<h2>A</h2><h3 class="x">B <a href="#c">c</a></h3>', fixHeadingHtml('<h2>A</h2><h4 class="x">B <a href="#c">c</a></h4>', 1, 3)],
+    ['Check Page heading fix: the second H1 becomes an H2', fixHeadingHtml('<h1>A</h1><h1>B</h1>', 1, 2).endsWith('<h2>B</h2>'), fixHeadingHtml('<h1>A</h1><h1>B</h1>', 1, 2)],
+    ['Check Page heading fix: a heading no longer at its level is left', fixHeadingHtml('<h2>A</h2><h3>B</h3>', 1, 3, 4) === '<h2>A</h2><h3>B</h3>', fixHeadingHtml('<h2>A</h2><h3>B</h3>', 1, 3, 4)],
+    ['Check Page heading fix: a skipped level row', JSON.stringify(headingFixOf({ what: 'Skipped heading level (H2 then H4)' })) === '{"from":4,"to":3}', headingFixOf({ what: 'Skipped heading level (H2 then H4)' })],
+    ['Check Page heading fix: a second H1 row', JSON.stringify(headingFixOf({ what: 'More than one H1' })) === '{"from":1,"to":2}', headingFixOf({ what: 'More than one H1' })],
+    ['Check Page heading fix: any other row has none', headingFixOf({ what: 'Empty link' }) === null, headingFixOf({ what: 'Empty link' })],
+    ['Check Page heading fix: Fix all takes the heading rows of Texts, in page order', plan.map((p) => `${p.bid}${p.index}>${p.to}`).join() === 'a1>3,b0>2', plan],
+    ['Check Page heading fix: Fix all changes those Texts only', html.join('|') === '<h2>A</h2><h3>B</h3>|<h2>C</h2>|<h4>D</h4>' && sids.join() === 's', { html, sids }],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
