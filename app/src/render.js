@@ -29,6 +29,7 @@ import { posterHtml } from './image-layout-poster.js'; // the Poster layout's Ti
 import { tintOnload, tintStyle, withTint } from './image-tint.js';
 import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { fullNumber, shortNumber } from './chart-numbers.js';
+import { withUnit, unitHtml } from './chart-units.js';
 import { valueMarks } from './chart-values.js';
 import { axisTitleBox, axisTitlesOf, axisTitlesSaid, axisTitlesSvg } from './chart-axis-titles.js';
 import { axisRange, hasAxisRange } from './chart-y-range.js';
@@ -427,12 +428,12 @@ function chartHtml(b) {
   const lines = c.type === 'Pie Chart' ? '' : hl(ex(L - 5), ex(R), yl(base), 'axis') + vl(cx(L), up, B + past, 'axis')
       + ticks.filter((t) => t > base).map((t) => hl(ex(L), ex(R), yl(t), 'grid') + hl(ex(L - 5), ex(L), yl(t), 'axis')).join('')
       + edges.map((x) => vl(cx(x), up, B, 'grid') + vl(cx(x), B, B + past, 'axis')).join('');
-  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${shortNumber(t)}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('') + axisTitlesSvg(c, [L, R, T, B], B + (line ? 19 : 24), escapeHtml);
+  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${unitHtml(shortNumber(t), c)}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('') + axisTitlesSvg(c, [L, R, T, B], B + (line ? 19 : 24), escapeHtml);
   const colour = (k) => pal[k % pal.length];
   // Each bar, point and slice carries a <title>: its row's label, its series' name when there are more than one, and its value
   // ('New York, 2024: 150'). Flipped, a group is a series and its marks are the rows. The published page moves it to a
   // data-tip that its own label shows under the pointer and the arrow keys (chart-hover.js, chart-keys.js).
-  const tip = (g, m) => { const [r, k] = c.flip ? [m, g] : [g, m]; return `<title>${escapeHtml(`${c.data[r + 1]?.[0] || ''}${ns > 1 ? `, ${names[k] || ''}` : ''}: ${fullNumber(all[r]?.[k] ?? 0)}`)}</title>`; };
+  const tip = (g, m) => { const [r, k] = c.flip ? [m, g] : [g, m]; return `<title>${escapeHtml(`${c.data[r + 1]?.[0] || ''}${ns > 1 ? `, ${names[k] || ''}` : ''}: ${withUnit(fullNumber(all[r]?.[k] ?? 0), c)}`)}</title>`; };
   const slices = c.type === 'Pie Chart' ? pieSlices(rows.map(([, v]) => v), c.hole) : [];
   let marks = '';
   // A 0 is drawn as a 1px line on the baseline in its colour (CAP-T12CHARTCELLS3.json headplus shot: 54 wide, the second swatch),
@@ -454,13 +455,13 @@ function chartHtml(b) {
     // Each point has a 1px ring of half white over its colour (the line3 shot, by pixel: 121 to 192, 191 to 223, 229 to 242).
     // It also names its column, its line when there are more than one, and its value, for the column label under the pointer.
     const who = per > 1 ? ` data-name="${escapeHtml((c.flip ? c.data[k + 1]?.[0] : names[k]) || '')}"` : '';
-    return `${area}<path d="${d}" fill="none" stroke="${colour(k)}" stroke-width="2" class="fe-chart-line" data-series="${k}"/>${P.map(([cx, cy], n) => `<circle cx="${cx}" cy="${cy}" r="${c.points ? 4 : 0}" fill="${colour(k)}" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1" class="fe-chart-point" data-series="${k}" data-col="${escapeHtml(groups[n][0] || '')}"${who} data-v="${groups[n][1][k]}" data-w="${fullNumber(groups[n][1][k])}">${tip(n, k)}</circle>`).join('')}`;
+    return `${area}<path d="${d}" fill="none" stroke="${colour(k)}" stroke-width="2" class="fe-chart-line" data-series="${k}"/>${P.map(([cx, cy], n) => `<circle cx="${cx}" cy="${cy}" r="${c.points ? 4 : 0}" fill="${colour(k)}" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1" class="fe-chart-point" data-series="${k}" data-col="${escapeHtml(groups[n][0] || '')}"${who} data-v="${groups[n][1][k]}" data-w="${unitHtml(fullNumber(groups[n][1][k]), c)}">${tip(n, k)}</circle>`).join('')}`;
   }).join('');
   else {
     // The slices come from pieSlices (pie-slices.js), which the published legend redraws with. A lone slice is the whole disc,
     // a circle (a donut's, a ring path). A slice keeps its row's colour, as the legend does, and its words name its share ('New York: 150 (27%)');
     // it carries its label and value, so the legend can say the shares again among the slices left.
-    marks = rows.map(([l, v], n) => { const s = slices[n]; if (!s) return ''; const t = `<title>${escapeHtml(`${l || ''}: ${fullNumber(v)} (${s.share}%)`)}</title>`, at = `fill="${pal[n % pal.length]}" class="fe-chart-slice" data-series="${n}" data-label="${escapeHtml(l || '')}" data-v="${v}" data-w="${fullNumber(v)}"`; return slices.filter(Boolean).length === 1 && !c.hole ? `<circle cx="229.5" cy="114.5" r="100" ${at}>${t}</circle>` : `<path d="${s.d}" ${at}>${t}</path>`; }).join('');
+    marks = rows.map(([l, v], n) => { const s = slices[n]; if (!s) return ''; const t = `<title>${escapeHtml(`${l || ''}: ${withUnit(fullNumber(v), c)} (${s.share}%)`)}</title>`, at = `fill="${pal[n % pal.length]}" class="fe-chart-slice" data-series="${n}" data-label="${escapeHtml(l || '')}" data-v="${v}" data-w="${unitHtml(fullNumber(v), c)}"`; return slices.filter(Boolean).length === 1 && !c.hole ? `<circle cx="229.5" cy="114.5" r="100" ${at}>${t}</circle>` : `<path d="${s.d}" ${at}>${t}</path>`; }).join('');
   }
   // Show Values writes each mark's value on the chart (chart-values.js); off, the chart is drawn as before.
   marks += valueMarks(c, { T, y, floor, groups, barAt, px, rows: rows.map(([, v]) => v) });
@@ -473,13 +474,14 @@ function chartHtml(b) {
   // a value per series named by its series when there are more than one ('Bar Chart: New York 150, Las Vegas 250').
   // Tab reaches the plot; on the published page its arrow keys step through the marks (chart-keys.js).
   // A Pie names each row's value and its share, as its slices do ('Pie Chart: New York 150 (27%), ...').
-  const said = c.data.slice(1).map((r, n) => (pie ? `${r[0] || ''} ${fullNumber(rows[n][1])}${slices[n] ? ` (${slices[n].share}%)` : ''}` : `${r[0] || ''} ${ns > 1 ? all[n].map((v, k) => `${names[k] || ''} ${fullNumber(v)}`).join(' ') : fullNumber(all[n][0])}`).trim()).join(', ');
+  const said = c.data.slice(1).map((r, n) => (pie ? `${r[0] || ''} ${withUnit(fullNumber(rows[n][1]), c)}${slices[n] ? ` (${slices[n].share}%)` : ''}` : `${r[0] || ''} ${ns > 1 ? all[n].map((v, k) => `${names[k] || ''} ${withUnit(fullNumber(v), c)}`).join(' ') : withUnit(fullNumber(all[n][0]), c)}`).trim()).join(', ');
   const kind = `${c.type}${c.title ? `, ${c.title}` : ''}`, name = `${kind}${axisTitlesSaid(c)}${said ? `: ${said}` : ''}`;
   // Published (liveView off), the rows as typed wait in a template for the Show data button (chart-table.js): the header is the
   // series' names, each row starts with its label, the title is its caption. The canvas and Preview keep the chart alone.
   // data-rows holds the rows as typed, for the table's Download CSV and Copy table.
-  // A value cell that is a plain number is written in full with separators (1,500,000); any other cell stays as typed.
-  const width = c.data[0].length, cells = (r, head) => Array.from({ length: width }, (_, k) => escapeHtml(!head && k && /^\s*-?\d+(\.\d+)?\s*$/.test(r[k] ?? '') ? fullNumber(Number(r[k])) : r[k] ?? ''));
+  // A value cell that is a plain number is written in full with separators (1,500,000) and the Value prefix and suffix
+  // (chart-units.js); any other cell stays as typed.
+  const width = c.data[0].length, cells = (r, head) => Array.from({ length: width }, (_, k) => escapeHtml(!head && k && /^\s*-?\d+(\.\d+)?\s*$/.test(r[k] ?? '') ? withUnit(fullNumber(Number(r[k])), c) : r[k] ?? ''));
   // The axis titles head the table: the X title names the labels' column in its corner, the Y title spans the values' columns
   // in a row over the series' names. Without titles the head is as typed.
   const axt = axisTitlesOf(c), head = cells(c.data[0], true), yHead = axt.y && width > 1 ? `<tr><td></td><th scope="colgroup" colspan="${width - 1}">${escapeHtml(axt.y)}</th></tr>` : '';

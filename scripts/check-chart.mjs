@@ -1,7 +1,8 @@
 // The Chart block in plain Node: a Line Chart's value axis ends (rows 30 and 120, 3 and 12 once
 // looped forever), a Pie's legend names its slices in their colours with Flip off and on, an
 // emptied Import/Export box still renders, and a cell holding a comma or a quote survives
-// Import/Export (parseCsv of chartCsv), a donut Pie draws ring bands, Show Values writes each mark's value, and a Line Chart's
+// Import/Export (parseCsv of chartCsv), a donut Pie draws ring bands, Show Values writes each mark's value, Value prefix and
+// suffix go on every number a visitor reads, and a Line Chart's
 // Line, Points and Fill rows draw steps, a monotone curve, hidden points and a shaded area, and X and Y Axis Titles sit along
 // their axes, and Axis Start and Axis End set the value axis. The renders run in a worker, so an axis that never ends
 // fails on a timeout instead of hanging the chain.
@@ -141,6 +142,23 @@ if (isMainThread) {
   is(`show values: a Pie of 150 and 400 writes 27% and 73% (${pieValueTexts.join(', ')})`, pieValueTexts.join(',') === '27%,73%');
   const lineValueTexts = valueTexts(render({ chartType: 'Line Chart', chartValues: true, chartData: [['Label', 'A'], ['a', '1500'], ['b', '250']] }));
   is(`show values: a Line Chart writes 1.5K and 250 (${lineValueTexts.join(', ')})`, lineValueTexts.join(',') === '1.5K,250');
+
+  // value unit (chart-units.js): Value prefix $ goes on every axis tick, the marks' words, the plot's name and the table's
+  // value cells, while data-rows (Download CSV, Copy table) keeps the bare numbers; a suffix % follows Show Values and the
+  // words; a typed '<b>' is escaped; more than 6 characters are cut to 6; empty boxes draw as before.
+  const unitData = [['Label', 'A'], ['a', '1500'], ['b', '3000']];
+  const tickTexts = (html) => [...html.matchAll(/text-anchor="end" class="fe-chart-text">([^<]*)</g)].map((m) => m[1]);
+  const dollar = render({ chartType: 'Bar Chart', chartPrefix: '$', chartData: unitData }), bare = render({ chartType: 'Bar Chart', chartData: unitData });
+  is(`value unit: prefix $ writes ticks $0 to $4K (${tickTexts(dollar).join(', ')})`, tickTexts(dollar).includes('$3K') && !tickTexts(dollar).includes('3K') && tickTexts(dollar).every((t) => t.startsWith('$')));
+  is('value unit: prefix $ goes on the marks\' words, the plot\'s name and the table cells; data-rows stays bare', dollar.includes('<title>a: $1,500</title>') && /aria-label="Bar Chart: a \$1,500, b \$3,000"/.test(dollar) && dollar.includes('<td>$1,500</td>') && dollar.includes('&quot;1500&quot;') && !dollar.includes('&quot;$1500&quot;'));
+  const pct = render({ chartType: 'Bar Chart', chartSuffix: '%', chartValues: true, chartData: unitData });
+  is(`value unit: suffix % with Show Values writes 1.5K% and 3K%, and the words 1,500% (${valueTexts(pct).join(', ')})`, valueTexts(pct).join(',') === '1.5K%,3K%' && pct.includes('<title>a: 1,500%</title>'));
+  const pieUnit = render({ chartType: 'Pie Chart', chartPrefix: '$', chartValues: true, chartData: [['', 'v'], ['A', '150'], ['B', '400']] });
+  is('value unit: a Pie keeps its shares and puts $ on the value', valueTexts(pieUnit).join(',') === '27%,73%' && pieUnit.includes('<title>A: $150 (27%)</title>') && pieUnit.includes('data-w="$150"'));
+  const tagged = render({ chartType: 'Bar Chart', chartPrefix: '<b>', chartData: unitData });
+  is('value unit: a typed <b> is escaped, never markup', tagged.split('<b>').length === bare.split('<b>').length && tickTexts(tagged).includes('&lt;b&gt;3K'));
+  is(`value unit: more than 6 characters are cut to 6 (${chartOf({ chartPrefix: 'ABCDEFGH' }).prefix})`, chartOf({ chartPrefix: 'ABCDEFGH' }).prefix === 'ABCDEF');
+  is(`value unit: empty boxes draw as before (${tickTexts(bare).join(', ')})`, render({ chartType: 'Bar Chart', chartPrefix: '', chartSuffix: '', chartData: unitData }) === bare && tickTexts(bare).includes('3K') && !tickTexts(bare).some((t) => t.includes('$')));
 
   // line style: Stepped holds each value to the next label; Curved is C commands through every point that never pass above
   // or below their ends' values; Straight with Points on and Fill off draws as before (the old path, kept here as it was);
