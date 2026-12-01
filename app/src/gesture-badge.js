@@ -1,7 +1,10 @@
 // Ours, not read on the oracle: while a block or a group is held in a move or a resize, a small dark badge just
 // outside the target ring's bottom-right corner reads the target in grid terms, '6 × 3' (columns by rows) and, for a
 // move, 'col 6, row 2' (columns counted from the first content column, line 2; rows from line 1). It sits inside the
-// ring's corner when outside would leave the grid. It is a child of the ring, so it goes with it; aria-hidden, nothing stored.
+// ring's corner when outside would leave the grid. After the grid size it reads the ring's own box in whole pixels,
+// '6 × 3 · 480 × 216 px' (badge-pixels.js). It is a child of the ring, so it goes with it; aria-hidden, nothing stored.
+import { pixelSize, badgeText, pixelWords } from './badge-pixels.js';
+
 const GAP = 6;
 
 // One call per snap step, with the gesture's ring (ring) and its target area t = [r0, c0, r1, c1] in grid lines.
@@ -17,10 +20,9 @@ export function showSizeBadge(ring, t, move) {
       + 'background:rgba(17,17,17,0.88);color:#fff;font:500 11px/16px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;';
     ring.append(el);
   }
-  const size = `${t[3] - t[1]} × ${t[2] - t[0]}`;
-  el.textContent = move ? `${size} · col ${t[1] - 1}, row ${t[0]}` : size;
-  // Outside the corner first; inside it when that would run past the grid's right or bottom edge.
   const r = ring.getBoundingClientRect(), q = (ring.parentElement || ring).getBoundingClientRect();
+  el.textContent = badgeText(t, move, pixelSize(r));
+  // Outside the corner first; inside it when that would run past the grid's right or bottom edge.
   const inside = r.right + GAP + el.offsetWidth > q.right || r.bottom + GAP + el.offsetHeight > q.bottom;
   Object.assign(el.style, inside
     ? { left: '', top: '', right: `${GAP}px`, bottom: `${GAP}px` }
@@ -53,10 +55,10 @@ export function keyPlaceRegion(doc) {
 }
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-export const placeWords = (t) => `Column ${t[1] - 1}, row ${t[0]}, ${plural(t[3] - t[1], 'column')} by ${plural(t[2] - t[0], 'row')}`;
+export const placeWords = (t, px) => `Column ${t[1] - 1}, row ${t[0]}, ${plural(t[3] - t[1], 'column')} by ${plural(t[2] - t[0], 'row')}${pixelWords(px)}`;
 
 export function flashSizeBadge(ring, t, move, live) {
-  if (live) live.textContent = placeWords(t);
+  if (live) live.textContent = placeWords(t, ring ? pixelSize(ring.getBoundingClientRect()) : null);
   if (flash) { clearTimeout(flash.timer); if (flash.el.parentElement !== ring) flash.el.remove(); }
   if (!ring) { flash = null; return; }
   showSizeBadge(ring, t, move);

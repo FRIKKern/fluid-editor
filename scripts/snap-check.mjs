@@ -317,7 +317,7 @@ for (const [key, a, b, cols, want] of [['Shift', [2, 2, 4, 6], [2, 8, 4, 12], 10
   results.push({ kind: 'size badge while held', leg: 'held and let go', ok: !diffs.length });
 }
 // Ours, not read on the oracle (gesture-badge.js flashSizeBadge): a real ArrowRight on the selected Text on 2/3/5/9 shows one
-// size badge reading '6 × 3' and 'col 3, row 2' on its ring and fills the polite live region; 1.5 s later no badge is left.
+// size badge reading '6 × 3' and 'col 3, row 2' on its ring and fills the polite live region (with the pixels); 1.5 s later no badge is left.
 { evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
     fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, phoneFollows: false, blocks: [{ id: 't', type: 'text', html: '<p>x</p>', layout: { desktop: { area: [2, 3, 5, 9], z: 1 }, mobile: { area: [1, 2, 4, 10], z: 1 } } }] }] });
     await sleep(400); fe.select('s', 't'); await sleep(150); document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="t"]').focus(); return 'true'; })()`);
@@ -326,7 +326,7 @@ for (const [key, a, b, cols, want] of [['Shift', [2, 2, 4, 6], [2, 8, 4, 12], 10
   const now = evalJs(S, read), ms = Date.now() - t0;
   await pause(1500);
   const later = evalJs(S, read);
-  const diffs = [ms > 1100 && `read ${ms} ms after the key, too late to see the badge`, now.badges.length !== 1 && `${now.badges.length} badges after the key, want 1`, now.badges.length === 1 && !(now.badges[0].includes('6 × 3') && now.badges[0].includes('col 3, row 2')) && `badge reads '${now.badges[0]}', want '6 × 3' and 'col 3, row 2'`, now.say !== 'Column 3, row 2, 6 columns by 3 rows' && `live region says '${now.say}'`, later.badges.length && `${later.badges.length} badges left after 1.5 s`].filter(Boolean);
+  const diffs = [ms > 1100 && `read ${ms} ms after the key, too late to see the badge`, now.badges.length !== 1 && `${now.badges.length} badges after the key, want 1`, now.badges.length === 1 && !(now.badges[0].includes('6 × 3') && now.badges[0].includes('col 3, row 2')) && `badge reads '${now.badges[0]}', want '6 × 3' and 'col 3, row 2'`, !/^Column 3, row 2, 6 columns by 3 rows, \d+ by \d+ pixels$/.test(now.say ?? '') && `live region says '${now.say}'`, later.badges.length && `${later.badges.length} badges left after 1.5 s`].filter(Boolean);
   total++; if (!diffs.length) pass++; else console.log(`DIFF key size badge: ${diffs.join('; ')}`);
   results.push({ kind: 'size badge after an arrow key', leg: 'key and after', ok: !diffs.length });
 }
