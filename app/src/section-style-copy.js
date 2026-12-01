@@ -1,9 +1,9 @@
 // Copy Style and Paste Style on Edit Section's Design tab (ours, not read on the oracle, like the block's Copy Properties).
-// The look of a section: gap, height and Fill Screen, vertical alignment, the divider rows, the background's kind, width
+// The look of a section: gap, height and Fill Screen, vertical alignment, the divider rows, the background's kind, gradient, width
 // and filter, and the colour theme. Never its blocks, rows, anchor or pictures. The copy lives for this editor session.
 const KEYS = ['gap', 'rowGap', 'height', 'customHeight', 'flat', 'gutter', 'valign',
   'divider', 'dividerShape', 'dividerStroke', 'dividerColor', 'dividerThickness', 'dividerWidth', 'dividerHeight', 'dividerAlign', 'dividerFlip', 'dividerFlipY',
-  'bgKind', 'bgWidth', 'bgFilter', 'bgFilterStrength', 'theme'];
+  'bgKind', 'bgGradient', 'bgWidth', 'bgFilter', 'bgFilterStrength', 'theme'];
 
 export const copySectionStyle = (s) => Object.fromEntries(KEYS.filter((k) => s[k] !== undefined).map((k) => [k, structuredClone(s[k])]));
 

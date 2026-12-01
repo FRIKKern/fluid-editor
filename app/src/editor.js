@@ -45,6 +45,7 @@ import { swapAreas } from './group-swap.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
 import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, boldNumbers, gridShown, isGridKey, paintNumbers } from './grid-toggle.js'; import { bindShowHidden, isHiddenKey } from './hidden-show.js'; import { bindChanges } from './changes-view.js';
 import { overlayColorOf, writeOverlayColor, writeOverlayOpacity, wireBgFocal } from './section-bg-look.js';
+import { newSectionGradient, roleCss, stopRole, defaultStop, wireBgGradient } from './section-bg-gradient.js';
 import { footerEditing, FOOTER_ACTS, isFooterSection, sectionEditable, drawFooter, bindFooterEdit } from './footer-edit.js';
 import { animatedBlocks } from './section-anims.js';
 import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
@@ -4285,16 +4286,29 @@ function settleVideoColors() {
   for (const k of ['bgColor', 'strokeColor']) if (d[k] === '') delete d[k];
 }
 // The section panel's color rows: the divider stroke, or an Art color. Null writes the default back.
-const secColorOf = (u) => { const s = S(u.sid); if (u.section === 'overlay') return overlayColorOf(s); if (u.section === 'divider') return s.dividerColor || 'rgb(0, 0, 0)'; return s.bgArt?.colors[Number(u.section.slice(4))] || '#000000'; };
+const secColorOf = (u) => { const s = S(u.sid); if (u.section.startsWith('grad:')) return gradStopColor(s.bgGradient?.stops[Number(u.section.slice(5))]); if (u.section === 'overlay') return overlayColorOf(s); if (u.section === 'divider') return s.dividerColor || 'rgb(0, 0, 0)'; return s.bgArt?.colors[Number(u.section.slice(4))] || '#000000'; };
 function writeSecColor(u, css) {
   const s = S(u.sid);
+  if (u.section.startsWith('grad:')) { writeGradStop(s, Number(u.section.slice(5)), css); return; }
   if (u.section === 'overlay') { writeOverlayColor(s, css); return; }
   if (u.section === 'divider') { if (css) s.dividerColor = css; else delete s.dividerColor; return; }
   const k = Number(u.section.slice(4)), colors = [...s.bgArt.colors];
   colors[k] = css || artDefaults(s.bgArt.name)[k] || '#000000';
   s.bgArt = { ...s.bgArt, colors };
 }
-const secColorSet = (u) => { const s = S(u.sid); if (u.section === 'overlay') return !!s.bgOverlay; if (u.section === 'divider') return !!s.dividerColor; const k = Number(u.section.slice(4)); return s.bgArt?.colors[k] !== artDefaults(s.bgArt?.name)[k]; };
+const secColorSet = (u) => { const s = S(u.sid); if (u.section.startsWith('grad:')) return true; if (u.section === 'overlay') return !!s.bgOverlay; if (u.section === 'divider') return !!s.dividerColor; const k = Number(u.section.slice(4)); return s.bgArt?.colors[k] !== artDefaults(s.bgArt?.name)[k]; };
+// A gradient stop (section-bg-gradient.js): a palette swatch, or a colour that is one, stays tied to the palette at its opacity.
+function gradStopColor(css) {
+  const r = stopRole(css), sw = r && textSwatches().find(([, k]) => k === r.role);
+  return sw ? colorCss({ rgb: colorParts(sw[2]).rgb, a: r.a }) : css || '#000000';
+}
+function writeGradStop(s, k, css) {
+  if (!s.bgGradient) return;
+  const c = css && colorParts(css), sw = c && textSwatches().find(([, , rgb]) => toHex(colorParts(rgb).rgb) === toHex(c.rgb));
+  const stops = [...s.bgGradient.stops];
+  stops[k] = !css ? defaultStop(k) : sw ? roleCss(sw[1], c.a) : css;
+  s.bgGradient = { ...s.bgGradient, stops };
+}
 function setSecColor(css) {
   const u = shapeUi, before = JSON.stringify(model);
   writeSecColor(u, css);
@@ -4308,7 +4322,8 @@ function renderSectionPop() {
   if (custom) u.custom = custom;
   shapePop.className = 'is-color';
   popRole('dialog', 'Section color');
-  shapePop.innerHTML = shapeColorHtml({ swatches: fmt.TEXT_COLORS.map(([, , rgb]) => toHex(colorParts(rgb).rgb).toUpperCase()), rgb: c.rgb, a: c.a, hsl: hslOf(c.rgb), custom, set: secColorSet(u), opacity: secColorSet(u) });
+  const swatches = (u.section.startsWith('grad:') ? textSwatches() : fmt.TEXT_COLORS).map(([, , rgb]) => toHex(colorParts(rgb).rgb).toUpperCase()); // a stop's are the palette now
+  shapePop.innerHTML = shapeColorHtml({ swatches, rgb: c.rgb, a: c.a, hsl: hslOf(c.rgb), custom, set: secColorSet(u), opacity: secColorSet(u) });
   shapePop.hidden = false;
   const a = sectionPanel.querySelector(`[data-sp-color="${u.section}"]`)?.getBoundingClientRect(), h = shapePop.offsetHeight;
   shapePop.style.cssText = `left:${P.left - 311}px;top:${Math.max(60, Math.min((a ? a.top + a.height / 2 : P.top) - h / 2 - 12, innerHeight - h - 8))}px`;
@@ -7871,7 +7886,7 @@ function onSectionClick(e) {
     if (h === 6) delete s.dividerHeight;
     for (const flip of ['dividerFlip', 'dividerFlipY']) { if (Math.random() < 0.5) s[flip] = true; else delete s[flip]; }
   }
-  if (act === 'bgKind') { filterOpen = tipOpen = false; if (v === 'Image') delete s.bgKind; else s.bgKind = v; if (JSON.stringify(model) === before) { redraw(); return; } }
+  if (act === 'bgKind') { filterOpen = tipOpen = false; if (v === 'Image') delete s.bgKind; else s.bgKind = v; if (v === 'Gradient' && !s.bgGradient) s.bgGradient = newSectionGradient(); if (JSON.stringify(model) === before) { redraw(); return; } }
   if (act === 'art') {
     if (v === 'none') delete s.bgArt; else if (s.bgArt?.name !== v) s.bgArt = { name: v, colors: artDefaults(v) };
   }
@@ -8074,13 +8089,15 @@ sectionPanel.addEventListener('click', (e) => {
 // Background tab: Add an Image and Remove (P5), one undo step each; Colors tab: Color Theme Editor.
 for (const host of [panel, sectionPanel]) {
   // The picture's focal point pad (section-bg-look.js): the canvas follows the drag, the let go is one step.
-  wireBgFocal(host, {
+  const bgCtx = {
     section: () => (secSid() ? S(secSid()) : null),
     phone: () => bp === 'mobile',
     canvasImg: () => sectionEl(secSid())?.querySelector('.section-background > img.section-background-image'),
     snap: () => JSON.stringify(model),
     save: (before, what = 'focal point set') => { const sid = secSid(); renderSectionDom(sid); if (JSON.stringify(model) !== before) commit(before, `Section ${sid} background ${what}`); renderPanel(); if (editSid) renderSectionPanel(); },
-  });
+  };
+  wireBgFocal(host, bgCtx);
+  wireBgGradient(host, bgCtx); // Background > Gradient's bar, Angle and type (section-bg-gradient.js)
   host.addEventListener('click', (e) => {
     const a = e.target.closest('[data-sbg]');
     if (!a || !secSid()) return;
