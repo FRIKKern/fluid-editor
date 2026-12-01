@@ -20,7 +20,7 @@ import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
 import { fileName } from '../app/src/page-file.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
-const card = 'edit layouts duplicate save up down remove';
+const card = 'edit layouts duplicate save up down remove fold';
 const want = [
   ['block selected', { blockSelected: true }, 'layers'],
   ['hover', {}, `layers add-block ${card} add-section-above add-section-below`],
