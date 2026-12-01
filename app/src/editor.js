@@ -95,7 +95,7 @@ import { bindPhoneWidth } from './phone-width.js'; import { bindPhonePeek } from
 import './code-keys.js'; import './code-pairs.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo } from './undo-keep.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindPageList } from './page-list.js'; import { openPageSettings } from './page-settings.js'; import { bindExportSite } from './export-site.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { bindSectionOutline, sectionName } from './section-outline.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindPageList } from './page-list.js'; import { openPageSettings } from './page-settings.js'; import { bindExportSite } from './export-site.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindLayersRename } from './layers-rename.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -501,7 +501,8 @@ function drawLabels(sid) {
     const tag = doc.createElement('span');
     tag.className = 'fe-label-tag';
     // A stand-in is a Shape in the model and goes by the name the Add Block menu gave it (CAP-X13LABELS.json).
-    tag.textContent = b.label === 'form' ? 'Form' : b.type === 'shape' && ADD_TYPES.some(([name]) => name === b.label) ? b.label : LABELS[b.type] || 'Block';
+    // A block given its own name from its Layers row goes by it (layers-rename.js).
+    tag.textContent = b.layerName ? b.layerName : b.label === 'form' ? 'Form' : b.type === 'shape' && ADD_TYPES.some(([name]) => name === b.label) ? b.label : LABELS[b.type] || 'Block';
     g.append(tag);
     fe.append(g);
   }
@@ -9034,7 +9035,7 @@ const tileName = (b) => { const n = b.label && b.type === 'shape' ? b.label : b.
 function layerRows(s) {
   const picked = sel?.sid === s.id ? [sel.bid, ...(sel.more || [])] : [];
   const row = (b, kidOf) => ({ id: b.id, kidOf, type: tileName(b), on: picked.includes(b.id), hidden: !!lay(b).hidden, locked: !!b.locked, own: hasOverrides(b),
-    label: b.type === 'text' ? blockWords(b) || 'Text' : tileName(b) });
+    label: b.layerName || (b.type === 'text' ? blockWords(b) || 'Text' : tileName(b)) });
   // A stack's children follow it, one step in (S3.json children).
   return [...s.blocks].sort((a, b) => lay(b).z - lay(a).z).flatMap((b) => [row(b), ...(b.children || []).map((c) => row(c, b.id))]);
 }
@@ -9073,6 +9074,16 @@ layersPanel.addEventListener('click', (e) => {
   if (e.target.closest('[data-phone-mark]')) { e.stopPropagation(); select({ sid: layersPanel.dataset.sid, bid: li.dataset.layer }); renderLayersPanel(); if (phoneMenu.hidden) openPhoneMenu(phoneMenu, layersPanel.querySelector(`[data-phone-mark="${li.dataset.layer}"]`)); else closePhoneMenu(); return; }
   if (li) pressLayerRow(li, e.shiftKey);
 });
+// A row's name is given from the row (layers-rename.js): one undo step; an empty name takes the block's own name away.
+bindLayersRename(layersPanel, { rename: (bid, name) => {
+  const sid = layersPanel.dataset.sid, b = B(sid, bid);
+  if (!b || (b.layerName || '') === name) return;
+  const before = JSON.stringify(model);
+  if (name) b.layerName = name; else delete b.layerName;
+  renderSectionDom(sid);
+  commit(before, 'Renamed a block');
+  renderLayersPanel();
+} });
 // A row's press picks its block alone; with Shift the block joins the selection or leaves it, as on the canvas (X8,
 // ours, not read on the oracle). A stack's child is picked alone, as before.
 function pressLayerRow(li, shift) {

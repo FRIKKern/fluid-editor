@@ -468,6 +468,7 @@ button.ss-palette { display: block; border: 0; text-align: left; cursor: pointer
 .lp-ghost { position: fixed; z-index: 14; box-sizing: border-box; background: rgba(215, 230, 253, .57); box-shadow: rgba(0, 0, 0, 0.12) 0 6px 12px 0; list-style: none; pointer-events: none; }
 .lp-icon { display: inline-flex; color: #0e0e0e; }
 .lp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-name-box { flex: 1; min-width: 0; font: inherit; color: inherit; padding: 2px 4px; border: 1px solid rgb(2, 122, 255); border-radius: 2px; outline: none; }
 .cm-menu { width: 174px; border-radius: 4px; padding: 6px 0; display: flex; flex-direction: column; }
 .cm-menu hr { border: 0; border-top: 1px solid #e7e7e7; margin: 6px 0; }
 #context-menu, #arrange-menu { padding: 0; border-radius: 6px; overflow: hidden; box-shadow: rgba(0, 0, 0, 0.12) 0 2px 8px 0, rgba(0, 0, 0, 0.08) 0 0 1px 0; }

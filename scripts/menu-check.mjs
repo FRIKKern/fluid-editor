@@ -126,6 +126,38 @@ add('J08: a focused Layers row rings its block on the canvas', point.open && JSO
 add('J08: a hidden block\'s focused row shows a dashed ghost on its area', JSON.stringify(point.onB) === '{"rings":[],"ghosts":["6 / 3 / 9 / 9"]}', JSON.stringify(point.onB));
 add('J08: Escape closes Layers and leaves no ring or ghost, and no undo step', point.closed && JSON.stringify(point.after) === '{"rings":[],"ghosts":[]}' && point.depth === 0, JSON.stringify({ closed: point.closed, after: point.after, depth: point.depth }));
 
+// J08 (ours, not read on the oracle): F2 on a focused Layers row opens a box for the block's own name. 'Hero' and Enter name
+// Image a: its row and its canvas pill read 'Hero', one undo step. F2 then Escape keeps 'Hero'; one undo takes it away.
+const named = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const L = (a) => ({ desktop: { area: a, z: 1 }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.rows = { desktop: 30, mobile: 30 };
+  s.blocks = [{ id: 'a', type: 'image', alt: '', layout: L([2, 3, 8, 9]) }, { id: 'b', type: 'image', alt: '', layout: L([2, 10, 8, 16]) }];
+  fe.load(next); await sleep(200);
+  const d = document.getElementById('site-frame').contentDocument;
+  d.querySelector('section[data-section-id="' + s.id + '"]').scrollIntoView({ block: 'center' }); await sleep(100);
+  fe.select(s.id, 'a'); await sleep(60);
+  document.querySelector('button[data-sc="layers"]').click(); await sleep(100);
+  const panel = document.getElementById('layers-panel');
+  const row = (id) => panel.querySelector('li[data-layer="' + id + '"]');
+  const key = (key) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); return sleep(80); };
+  const pill = (id) => d.querySelector('.fe-label[data-for="' + id + '"] .fe-label-tag')?.textContent;
+  const depth0 = fe.undoDepth;
+  row('a').focus(); await key('F2');
+  const box = document.activeElement?.matches?.('#layers-panel .lp-name-box');
+  document.activeElement.value = 'Hero'; await key('Enter');
+  const kept = { name: fe.model.sections[1].blocks.find((b) => b.id === 'a').layerName, aria: row('a')?.getAttribute('aria-label'), pill: pill('a'), other: pill('b'), depth: fe.undoDepth - depth0, focus: document.activeElement === row('a') };
+  await key('F2'); document.activeElement.value = 'Gone'; await key('Escape');
+  const esc = { name: fe.model.sections[1].blocks.find((b) => b.id === 'a').layerName, aria: row('a')?.getAttribute('aria-label'), depth: fe.undoDepth - depth0 };
+  fe.undo(); await sleep(200);
+  const undone = { name: fe.model.sections[1].blocks.find((b) => b.id === 'a').layerName ?? null, row: row('a')?.querySelector('.lp-name')?.textContent, pill: pill('a') };
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  return JSON.stringify({ box, kept, esc, undone });
+})()`);
+add('J08: F2 on a Layers row names its block: the row and the canvas pill read the name, one undo step', named.box && named.kept.name === 'Hero' && named.kept.aria === 'Hero' && named.kept.pill === 'Hero' && named.kept.other === 'Image' && named.kept.depth === 1 && named.kept.focus, JSON.stringify({ box: named.box, kept: named.kept }));
+add('J08: F2 then Escape keeps the name', named.esc.name === 'Hero' && named.esc.aria === 'Hero' && named.esc.depth === 1, JSON.stringify(named.esc));
+add('J08: one undo takes the name away and the row reads Image again', named.undone.name === null && named.undone.row === 'Image' && named.undone.pill === 'Image', JSON.stringify(named.undone));
+
 // J14 (ours, not read on the oracle): Add Block from the keyboard. 'butt' typed in Search, then Enter, adds a Button and
 // closes the menu; opened again, ArrowDown from Search focuses the first tile and ArrowRight the second. A 'v' typed on a
 // tile goes back to Search holding 'v', and Backspace on a tile goes back and empties it.
