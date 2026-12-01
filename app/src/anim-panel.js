@@ -1,8 +1,9 @@
 // The Animation tab of the block Edit panel (T15, parity/findings/ANIMFLOW.json): the list of
 // triggers, the picker with its trigger menu and six presets, and the editor with its tabs. Boxes
 // as measured on a 320 by 500 panel. Icons are our own (O2).
-import { TRIGGERS, triggerName, PRESETS, TABS, OPTIONS, poseKey, hasPoseNote, rowDetail, defaultOf, easeGlyph, REST, commas } from './animations.js';
+import { TRIGGERS, triggerName, PRESETS, TABS, OPTIONS, poseKey, hasPoseNote, rowDetail, defaultOf, easeGlyph, REST, commas, scrubStage, restStage } from './animations.js';
 import { escapeHtml as esc } from './render.js';
+import { easeGraphHtml } from './anim-ease.js';
 
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
@@ -19,6 +20,10 @@ const PAUSE = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" strok
 const CLOCK = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="4.6"/><path d="M6 3.2V6l1.8 1.1"/></svg>';
 const SLIDERS = svg('<path d="M4 7h9M18 7h2M4 12h2M11 12h9M4 17h9M18 17h2"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="8.5" cy="12" r="2.3"/><circle cx="15.5" cy="17" r="2.3"/>');
 
+// A row's eye switches it off and on (one undo step each): an off row keeps its values, shows faded
+// with its eye crossed, and plays nowhere (animations.js playing).
+const EYE = '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>';
+const EYE_OFF = `${EYE}<path d="M4 4l16 16"/>`;
 // The list: Triggers, its two buttons, and a row for each animation. On a phone a row has no
 // actions menu and the list none; its button is wider (ANIMFLOW.json phone). Add is off there, and
 // an empty list says nothing (CAP-L6ANIMPHONE.json). rows are by model index; order is how they show, own marks a row with phone values, by a
@@ -30,8 +35,15 @@ export function animListHtml(rows, phone, { order = rows.map((_, i) => i), own =
   return `<div class="an-view an-list${phone ? ' is-phone' : ''}">${head}${order.map((i) => {
     const a = rows[i];
     const detail = rowDetail(a), timed = a.trigger !== 'scroll' && a.trigger !== 'follow';
-    return `<div class="an-item"><span class="an-ico${own[i] ? ' is-own' : ''}" aria-hidden="true">${svg(ICONS[a.trigger])}</span><button type="button" class="an-open" data-anim="open" data-i="${i}"><span class="an-name">${triggerName(a.trigger)}</span><span class="an-sub">${timed && parseFloat(a.delay) ? `${PAUSE}${esc(a.delay)}<i class="an-gap"></i>` : ''}${timed ? CLOCK : ''}${esc(detail)}</span></button><button type="button" class="an-icon an-rm" data-anim="remove" data-i="${i}" aria-label="Remove animation">${svg('<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>')}</button>${phone ? '' : `<button type="button" class="an-icon an-ra" data-anim="rowacts" data-i="${i}" aria-label="Animation actions">${svg('<circle cx="5" cy="12" r=".8" fill="currentColor"/><circle cx="12" cy="12" r=".8" fill="currentColor"/><circle cx="19" cy="12" r=".8" fill="currentColor"/>')}</button>`}<button type="button" class="an-icon an-pv" data-anim="play" data-i="${i}" aria-label="Preview animation"${a.trigger === 'follow' ? ' data-unbuilt disabled' : ''}><svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path d="M1 1l8 5-8 5z" fill="currentColor"/></svg></button></div>`;
+    return `<div class="an-item${a.off ? ' is-off' : ''}"><span class="an-ico${own[i] ? ' is-own' : ''}" aria-hidden="true">${svg(ICONS[a.trigger])}</span><button type="button" class="an-icon an-eye" data-anim="eye" data-i="${i}" aria-label="${a.off ? 'Turn animation on' : 'Turn animation off'}" aria-pressed="${!!a.off}">${svg(a.off ? EYE_OFF : EYE)}</button><button type="button" class="an-open" data-anim="open" data-i="${i}"><span class="an-name">${triggerName(a.trigger)}</span><span class="an-sub">${timed && parseFloat(a.delay) ? `${PAUSE}${esc(a.delay)}<i class="an-gap"></i>` : ''}${timed ? CLOCK : ''}${esc(detail)}</span></button><button type="button" class="an-icon an-rm" data-anim="remove" data-i="${i}" aria-label="Remove animation">${svg('<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>')}</button>${phone ? '' : `<button type="button" class="an-icon an-ra" data-anim="rowacts" data-i="${i}" aria-label="Animation actions">${svg('<circle cx="5" cy="12" r=".8" fill="currentColor"/><circle cx="12" cy="12" r=".8" fill="currentColor"/><circle cx="19" cy="12" r=".8" fill="currentColor"/>')}</button>`}<button type="button" class="an-icon an-pv" data-anim="play" data-i="${i}" aria-label="Preview animation"${a.trigger === 'follow' ? ' data-unbuilt disabled' : a.off ? ' disabled' : ''}><svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path d="M1 1l8 5-8 5z" fill="currentColor"/></svg></button></div>`;
   }).join('')}</div>`;
+}
+
+// The copy and paste menu of the list (mode 'list') or of one row (mode 'row'). Only a row has
+// Duplicate animation, which puts a copy of it right after it.
+export function animClipMenuHtml(mode, hasClip) {
+  const one = mode === 'row' ? ' animation' : ' animations';
+  return `<button type="button" role="option" data-an-clip="copy">Copy${one}</button><button type="button" role="option" data-an-clip="paste"${hasClip ? '' : ' disabled'}>Paste${one}</button>${mode === 'row' ? '<button type="button" role="option" data-an-clip="duplicate">Duplicate animation</button>' : ''}`;
 }
 
 // The picker. The Custom tile comes only with a row that left its preset; the Edit button shows
@@ -74,7 +86,7 @@ function poseHtml(a, key) {
 function timingField(a, label, key) { return line(label, field(key, a[key], a[key] !== defaultOf(a, key), '', label)); }
 function easeRows(a, withTimes = true) {
   let h = line('Ease', select('ease', a.ease, easeGlyph(a)));
-  if (a.ease === 'Custom') h += `<div class="an-f an-cease"><span class="an-cbox"><i>(</i><input type="text" data-afield="custom" aria-label="Custom Ease" value="${esc(a.custom || '0, 0, 1, 1')}" autocomplete="off" spellcheck="false"><i>)</i></span></div>`;
+  if (a.ease === 'Custom') h += `<div class="an-f an-cease"><span class="an-cbox"><i>(</i><input type="text" data-afield="custom" aria-label="Custom Ease" value="${esc(a.custom || '0, 0, 1, 1')}" autocomplete="off" spellcheck="false"><i>)</i></span></div>${easeGraphHtml(a.custom)}`;
   if (!withTimes) return h;
   if (a.ease === 'Spring') h += timingField(a, 'Bounce', 'bounce');
   return h + timingField(a, 'Duration', 'duration') + timingField(a, 'Delay', 'delay');
@@ -98,10 +110,35 @@ function timingHtml(a) {
     default: return easeRows(a);
   }
 }
+// On Scroll's stage plays by scroll: the wheel over it, or a drag up its height, takes the progress from 0 to 1 (ours, not
+// read). Escape puts the square at rest; Back draws a new one. Its foot button plays the row's Preview on the block.
+let stageRow = null;
+const WHEEL = 600; // pixels of wheel for the whole run
+const stageSq = (e) => (stageRow ? e.target.closest?.('.an-editor .an-stage')?.querySelector('.an-sq') : null);
+if (typeof document !== 'undefined') {
+  document.addEventListener('wheel', (e) => {
+    const sq = stageSq(e);
+    if (!sq) return;
+    e.preventDefault();
+    scrubStage(sq, stageRow, (e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? WHEEL : 1)) / WHEEL);
+  }, { passive: false });
+  document.addEventListener('pointerdown', (e) => {
+    const sq = e.button === 0 && stageSq(e);
+    if (!sq) return;
+    const st = sq.parentElement, h = st.clientHeight || 70;
+    let y = e.clientY;
+    const move = (m) => { if (sq.isConnected && stageRow) scrubStage(sq, stageRow, (y - m.clientY) / h); y = m.clientY; };
+    const up = () => { st.removeEventListener('pointermove', move); st.removeEventListener('pointerup', up); st.removeEventListener('pointercancel', up); };
+    try { st.setPointerCapture(e.pointerId); } catch {}
+    st.addEventListener('pointermove', move); st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.an-editor .an-stage .an-sq').forEach(restStage); }, true);
+}
 export function animEditorHtml(a, tab) {
   const tabs = TABS[a.trigger];
   const key = poseKey(tab);
-  const foot = a.trigger === 'scroll' ? '<button type="button" class="an-footbtn is-off" disabled>Scroll to preview</button>'
+  stageRow = a.trigger === 'scroll' ? a : null;
+  const foot = a.trigger === 'scroll' ? '<button type="button" class="an-footbtn" data-anim="play">Scroll to preview</button>'
     : '<button type="button" class="an-footbtn" data-anim="play">Preview</button>';
   return `<div class="an-view an-editor">${BACK}<div class="an-head">${triggerName(a.trigger)}</div>
     <div class="an-stage"><span class="an-sq"></span></div>

@@ -56,9 +56,9 @@ export function wheel(surface, x, y, dy) {
   if (!isCdp(surface)) throw new Error('wheel needs a cdp surface');
   return cdp(surface, { op: 'wheel', x, y, dy });
 }
-export function drag(surface, from, to, { steps = 12, holdMs = 150, mods = [] } = {}) {
+export function drag(surface, from, to, { steps = 12, holdMs = 150, mods = [], lateMods, lateFrom } = {}) {
   if (!isCdp(surface)) throw new Error('drag needs a cdp surface');
-  return cdp(surface, { op: 'drag', from, to, steps, holdMs, mods });
+  return cdp(surface, { op: 'drag', from, to, steps, holdMs, mods, lateMods, lateFrom });
 }
 
 export function screenshot(surface, file) {

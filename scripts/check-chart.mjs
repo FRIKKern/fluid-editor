@@ -38,6 +38,21 @@ if (isMainThread) {
     is(`Line Chart ${lo}/${hi} ticks are even (${steps.join(', ')})`, steps.length > 0 && steps.every((s) => s > 0 && s === steps[0]));
   }
 
+  // A Line Chart whose values are all -5 draws inside its plot: every point between 16.5 and 200.5.
+  const negCy = [...render({ chartType: 'Line Chart', chartData: [['Label', 'A'], ['a', '-5'], ['b', '-5']] }).matchAll(/<circle [^>]*cy="([^"]*)"/g)].map((m) => Number(m[1]));
+  is(`Line Chart with rows -5 and -5 draws inside its plot (cy ${negCy.join(', ')})`, negCy.length === 2 && negCy.every((y) => y >= 16.5 && y <= 200.5));
+
+  // A Bar Chart's value axis: upright it ticks every 100 for values up to 300; flipped, every 50, as the flip2 shot
+  // (CAP-T12CHARTLEGEND2.json: Population 150, 250, 150 and Bb 200, 100, 300), each label 5 under its place on the plot (184 to 16).
+  const flip2 = [['', 'Population', 'Bb'], ['New York', '150', '200'], ['Las Vegas', '250', '100'], ['San Francisco', '150', '300']];
+  for (const [flip, want] of [[false, [0, 100, 200, 300, 400]], [true, [0, 50, 100, 150, 200, 250, 300, 350]]]) {
+    const html = render({ chartType: 'Bar Chart', chartFlip: flip, chartData: flip2 });
+    const got = [...html.matchAll(/y="([^"]*)" text-anchor="end" class="fe-chart-text">([^<]*)</g)].map((m) => [Number(m[2]), Number(m[1])]);
+    const top = want.at(-1), at = (t) => 184 - (168 * t) / top + 5;
+    is(`${flip ? 'flipped' : 'upright'} Bar Chart ticks ${want.join(', ')} (${got.map((g) => g[0]).join(', ')})`, JSON.stringify(got.map((g) => g[0])) === JSON.stringify(want));
+    is(`${flip ? 'flipped' : 'upright'} Bar Chart tick labels sit at their places (${got.map((g) => g[1]).join(', ')})`, got.length === want.length && got.every(([t, yy]) => Math.abs(yy - at(t)) < 1e-6));
+  }
+
   // A Pie's legend lists its rows in the slice colours, whatever Flip is set to.
   const rows = chartOf({}).data.slice(1).map((r) => r[0]), pal = CHART_PALETTES[chartOf({}).palette];
   is('the default data has rows', rows.length > 0);
@@ -54,6 +69,21 @@ if (isMainThread) {
     const marks = [...svg.matchAll(/<(circle|path) [^>]*fill="([^"]*)"/g)];
     is(`Pie ${JSON.stringify(data.slice(1))} draws one disc in ${pal[0]} (${marks.map((m) => `${m[1]} ${m[2]}`).join(', ')})`, marks.length === 1 && marks[0][1] === 'circle' && marks[0][2] === pal[0]);
   }
+
+  // Hover: each bar, point and slice holds a <title> with its row's label, its series' name when there are two or more, and its value.
+  const two = [['Label', '2024', '2025'], ['New York', '150', '160'], ['Las Vegas', '250', '90']];
+  const tips = (html, tag) => [...html.matchAll(new RegExp(`<${tag} [^>]*>\\s*<title>([^<]*)</title>`, 'g'))].map((m) => m[1]);
+  const barTips = tips(render({ chartType: 'Bar Chart', chartData: two }), 'rect');
+  is(`two-series Bar Chart's first bar says New York, 2024: 150 (${barTips[0]})`, barTips[0] === 'New York, 2024: 150');
+  is(`two-series Bar Chart's bars all have a title (${barTips.join(' | ')})`, barTips.length === 4 && barTips[3] === 'Las Vegas, 2025: 90');
+  const flipTips = tips(render({ chartType: 'Bar Chart', chartData: two, chartFlip: true }), 'rect');
+  is(`flipped Bar Chart's second bar is Las Vegas in 2024 (${flipTips[1]})`, flipTips[1] === 'Las Vegas, 2024: 250');
+  const pointTips = tips(render({ chartType: 'Line Chart', chartData: two }), 'circle');
+  is(`Line Chart's points say their row, series and value (${pointTips.join(' | ')})`, pointTips.length === 4 && pointTips[1] === 'Las Vegas, 2024: 250');
+  const sliceTips = tips(render({ chartType: 'Pie Chart' }), 'path');
+  is(`Pie's first slice says New York: 150 (${sliceTips.join(' | ')})`, sliceTips.length === rows.length && sliceTips[0] === 'New York: 150');
+  const wholeTips = tips(render({ chartType: 'Pie Chart', chartData: [['', 'v'], ['A', '5'], ['B', '0']] }), 'circle');
+  is(`a lone Pie slice's disc says A: 5 (${wholeTips[0]})`, wholeTips[0] === 'A: 5');
 
   // An emptied Import/Export box stores no rows; the Chart still renders.
   for (const type of ['Bar Chart', 'Line Chart', 'Pie Chart']) {

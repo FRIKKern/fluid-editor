@@ -152,6 +152,19 @@ await setCode(''); await setCode(T); await press(ROW, 1); await press(CHEV); awa
   await press(CHEV, 0); now = shown(); add('Outer over it', now.text === '# a…\n# f' && now.nums.join() === '1,6', JSON.stringify(now));
   await press(PH); now = shown(); add('Outer opened, inner stays', now.text === '# a\n## b…\n## d\ne\n# f', JSON.stringify(now));
 }
+// Cmd+Alt+[ shuts the fold over the caret's line, Cmd+Alt+] opens it again (code-fold.js foldKey, ours).
+{
+  const K = '# A\ntext\n# B';
+  const real = () => evalJs(S, `(async () => { const { fullOf, FOLD_MARK } = await import('/src/code-fold.js'); const f = document.querySelector('${FIELD}'); return JSON.stringify({ full: fullOf(f), mark: f.value.includes(FOLD_MARK), focus: document.activeElement === f }); })()`);
+  await setCode(''); await setCode(K); await press(ROW, 1); await key('Meta+Alt+[');
+  let now = shown(), r = real();
+  add('Cmd+Alt+[ folds at the caret', now.text === '# A…\n# B' && now.ph.length === 1 && r.mark && r.full === K && r.focus, JSON.stringify([now.text, r]));
+  await key('Meta+Alt+]');
+  now = shown(); r = real();
+  add('Cmd+Alt+] opens it again', now.text === K && !now.ph.length && !r.mark && r.full === K, JSON.stringify([now.text, r]));
+  await setCode(''); await setCode('a\n\nb'); await press(ROW, 1); await key('Meta+Alt+[');
+  add('Cmd+Alt+[ with nothing to fold', shown().text === 'a\n\nb' && !real().mark, JSON.stringify(shown()));
+}
 // The look: a chevron and a placeholder (CAP-T10FOLD3.json, CAP-T10FOLD.json).
 {
   await start();

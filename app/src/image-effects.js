@@ -79,6 +79,11 @@ export const EFFECT_ORDER = ['liquid', 'grain', 'parallax', 'circles', 'lines'];
 // Choosing a tile starts it over from these (read after Lines and back, and after None and back).
 
 export const effectDefaults = (kind) => ({ kind, ...EFFECTS[kind].defaults });
+// True while an effect holds exactly its kind's defaults (Reset Settings is greyed then).
+export function isEffectDefault(effect) {
+  const d = effectDefaults(effect.kind), keys = Object.keys(d);
+  return keys.length === Object.keys(effect).length && keys.every((k) => effect[k] === d[k]);
+}
 
 // A new set of values; Motion, Speed and Ring size stay as they are (read 24 times per effect).
 export function shuffleEffect(effect, random = Math.random) {
@@ -187,7 +192,13 @@ function effectGl(canvas, vert, frag) {
 function effectPage(doc, makeGl) {
   const W = doc.defaultView, live = new Map(), start = W.performance.now();
   let pointer = [0.5, 0.5], running = false;
-  doc.addEventListener('pointermove', (e) => { pointer = [e.clientX / W.innerWidth, e.clientY / W.innerHeight]; });
+  const at = (x, y) => { pointer = [x / W.innerWidth, y / W.innerHeight]; };
+  doc.addEventListener('pointermove', (e) => at(e.clientX, e.clientY));
+  // A touch browser stops sending pointermove once the finger scrolls the page, so a Mouse effect follows the finger's
+  // own touches too; between touches it holds where the finger left it. Passive: the page still scrolls. Inferred.
+  const touch = (e) => { const t = e.touches[0]; if (t) at(t.clientX, t.clientY); };
+  doc.addEventListener('touchstart', touch, { passive: true });
+  doc.addEventListener('touchmove', touch, { passive: true });
   const add = (box) => {
     const canvas = box.querySelector('canvas'), img = box.parentElement.querySelector(':scope > img');
     const run = img && makeGl(canvas), state = { run, img, canvas, ready: false };

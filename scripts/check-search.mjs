@@ -25,5 +25,14 @@ for (const [q, want] of [['&', 'value="&amp;"'], ['&amp;', 'value="&amp;amp;"'],
     if (!html.includes(want)) errors.push(`${box} search "${q}": wants ${want}; ours ${html.match(/value="[^"]*"?/)?.[0]}`);
   }
 }
+// Recent (ours): no history draws no Recent head; a history draws it first, newest first, without repeats or unknown types,
+// and Search hides it.
+const heads = (h) => [...h.matchAll(/class="am-head">([^<]+)</g)].map((m) => m[1]);
+const recentTiles = (h) => [...(h.split('class="am-head">Essentials')[0].matchAll(/data-add="([^"]+)"/g))].map((m) => m[1]);
+for (const [what, ok] of [
+  ['no history, no Recent head', !heads(addBlockMenuHtml(types, '', [])).includes('Recent')],
+  ['Text then Button: Recent first, its tiles Text, Button', heads(addBlockMenuHtml(types, '', ['Text', 'Button', 'Text', 'Nope']))[0] === 'Recent' && recentTiles(addBlockMenuHtml(types, '', ['Text', 'Button', 'Text', 'Nope'])).join() === 'Text,Button'],
+  ['searching hides Recent', !addBlockMenuHtml(types, 'but', ['Button']).includes('Recent')],
+]) { total++; if (!ok) errors.push(`Add Block Recent: ${what}`); }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

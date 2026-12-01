@@ -1,9 +1,10 @@
 // T4: Image Effect on a new image with a picture, through real presses, against
 // parity/findings/IMAGEEFFECT.json. Writes parity/image-effect-check.json. Usage: npm run image-effect-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, mouse } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, mouse, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
+import { effectDefaults } from '../app/src/image-effects.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEEFFECT.json', import.meta.url)));
@@ -153,6 +154,16 @@ add('None hides Intensity and Speed', effect().interaction === 'None' && R(`!P.q
 await undo();
 add('Interaction is one undo step', effect().interaction === 'Mouse', JSON.stringify(effect().interaction));
 
+// Reset Settings: Shuffle, then Reset puts the defaults back in one undo step and greys the button.
+await press(`P.querySelector('.bp-fx-shuffle')`, 400);
+const shuffled = effect();
+await press(`P.querySelector('.bp-fx-reset')`, 400);
+const sortJ = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
+add('Reset Settings brings back the defaults', sortJ(effect()) === sortJ(effectDefaults('circles')), JSON.stringify(effect()));
+add('Reset Settings is greyed at the defaults', R(`P.querySelector('.bp-fx-reset')?.disabled`) === true);
+await undo();
+add('Reset Settings is one undo step', sortJ(effect()) === sortJ(shuffled) && R(`P.querySelector('.bp-fx-reset')?.disabled`) === false, JSON.stringify(effect()));
+
 // Back, Back leaves for Design; the overlay stays above the effect.
 await press(`P.querySelector('[data-fx-nav="back"]')`, 300);
 await press(`P.querySelector('[data-fx-nav="back"]')`, 300);
@@ -164,13 +175,73 @@ add('Overlay sits on top', R(`blk.querySelector('.fluid-image-container').lastEl
 await undo();
 add('No other image took the effect', evalJs(S, `(() => JSON.stringify(fe.model.sections.flatMap((s) => s.blocks).filter((b) => b.effect && b.id !== '${bid}').length))()`) === 0);
 
+// No WebGL: a warning at the top, every tile named, and a pick still stores the effect. Ours, not read on the oracle.
+evalJs(S, `(() => { const p = HTMLCanvasElement.prototype; window.__fxGetContext = p.getContext; p.getContext = function (t, ...r) { return /webgl/.test(t) ? null : window.__fxGetContext.call(this, t, ...r); }; return 'true'; })()`);
+await press(`P.querySelector('[data-fx-nav="list"]')`, 400);
+const noGl = () => R(`(() => { const w = P.querySelector('.bp-fx-warn'), g = P.querySelector('.bp-fx-grid'); const tiles = [...P.querySelectorAll('.bp-fx-tile:not(.bp-fx-none)')]; return { warn: w?.textContent, top: !!w && !!g && w.getBoundingClientRect().bottom <= g.getBoundingClientRect().top, note: !!P.querySelector('.bp-fx-note'), canvases: P.querySelectorAll('canvas[data-fx-still]').length, names: tiles.map((t) => [t.getAttribute('aria-label'), t.querySelector('.bp-fx-name')?.textContent]) }; })()`);
+let ng = noGl();
+const named = (n) => n.names.length === F.list.order.length - 1 && n.names.every(([a, t]) => a === t);
+add('No WebGL: a warning at the top', ng.warn === "This browser can't show image effects; they will show where WebGL works" && ng.top && !ng.note, JSON.stringify(ng));
+add('No WebGL: every tile names its effect', named(ng) && ng.canvases === 0, JSON.stringify(ng));
+await press(`P.querySelector('[data-fx-tile="lines"]')`, 500);
+ng = noGl();
+add('No WebGL: a pick still stores the effect', effect()?.kind === 'lines' && named(ng) && ng.warn, JSON.stringify([effect()?.kind, ng]));
+await undo();
+evalJs(S, `(() => { HTMLCanvasElement.prototype.getContext = window.__fxGetContext; return 'true'; })()`);
+await press(`P.querySelector('[data-fx-nav="back"]')`, 300);
+add('No WebGL: undo brings the effect back', effect()?.kind === 'circles', JSON.stringify(effect()));
+
+// Copy effect and Paste effect (ours): Grain with two values changed on A goes to B whole, one undo step on B.
+const orig = effect();
+const clipItem = (k) => `document.querySelector('#shape-pop [data-fx-clip="${k}"]')`;
+const field = (label, v) => { evalJs(S, `(() => { const i = document.querySelector('#block-panel input[type=text][aria-label="${label}"]'); i.value = '${v}'; i.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); };
+await press(`P.querySelector('[data-fx-nav="list"]')`, 400);
+await press(`P.querySelector('[data-fx-more]')`, 250);
+add('Paste effect is greyed before any Copy', R(`${clipItem('paste')}?.disabled`) === true && R(`${clipItem('copy')}?.disabled`) === false, JSON.stringify(R(`document.getElementById('shape-pop').innerHTML`)));
+await press(`P.querySelector('[data-fx-more]')`, 200);
+await press(`P.querySelector('[data-fx-tile="grain"]')`, 500);
+await press(`P.querySelector('.bp-fx-tile.is-on [data-fx-nav="settings"]')`, 400);
+field('Intensity', 30); await pause(300);
+field('Depth', 40); await pause(300);
+const aFx = effect();
+add('A holds Grain with two values changed', aFx?.kind === 'grain' && aFx.amount === 30 && aFx.depth === 40, JSON.stringify(aFx));
+const steps = evalJs(S, `(() => JSON.stringify(fe.undoDepth))()`);
+await press(`P.querySelector('[data-fx-more]')`, 250);
+await press(clipItem('copy'), 300);
+add('Copy effect makes no undo step', evalJs(S, `(() => JSON.stringify(fe.undoDepth))()`) === steps);
+const bidB = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const s = fe.model.sections.find((x) => x.id === '${sid}'); fe.addBlock(s.id, 'Image', true); await sleep(300); const b = s.blocks.at(-1); b.src = ${M}.src; delete b.empty; delete b.effect; fe.select(s.id, b.id); await sleep(200); const P = document.getElementById('block-panel'); if (P.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(300); P.querySelector('[data-btab="Design"]')?.click(); await sleep(250); return JSON.stringify(b.id); })()`);
+const MB = `fe.model.sections.find((s) => s.id === '${sid}').blocks.find((b) => b.id === '${bidB}')`;
+const effectB = () => evalJs(S, `(() => JSON.stringify(${MB}.effect || null))()`);
+if (!R(`!!P.querySelector('[data-fx-more]')`)) await press(`P.querySelector('[data-fx-nav="list"]')`, 400);
+await press(`P.querySelector('[data-fx-more]')`, 250);
+await press(clipItem('paste'), 500);
+add('Paste effect gives B A\'s effect and values', effectB() && sortJ(effectB()) === sortJ(aFx), JSON.stringify(effectB()));
+evalJs(S, `(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, metaKey: true, key: 'z', code: 'KeyZ' })); return 'true'; })()`); await pause(350);
+add('One Cmd+Z on B takes the pasted effect away', effectB() === null, JSON.stringify(effectB()));
+// Back as it was: B goes, and A's three steps come off.
+for (let i = 0; i < 4; i++) await undo();
+evalJs(S, `(() => { fe.select('${sid}', '${bid}'); return 'true'; })()`); await pause(300);
+add('Undo brings A\'s effect back', sortJ(effect()) === sortJ(orig) && evalJs(S, `(() => JSON.stringify(!${MB}))()`) === true, JSON.stringify(effect()));
+
 // The saved page draws it too, with no editor around it.
 evalJs(S, `(() => { document.getElementById('save').click(); return 'true'; })()`);
 await pause(600);
 goto(S, `${BASE}/page.html?saved`); await pause(1200);
-evalJs(S, `(() => { document.querySelector('.imageEffectContainer').scrollIntoView(); return 'true'; })()`); await pause(500);
+evalJs(S, `(() => { document.querySelector('.imageEffectContainer').scrollIntoView({ behavior: 'instant' }); return 'true'; })()`); await pause(500);
 const page = evalJs(S, `(() => { const box = document.querySelector('.imageEffectContainer.is-on'); if (!box) return JSON.stringify(null); const c = box.querySelector('canvas'), g = c.getContext('webgl'), p = new Uint8Array(4); g.readPixels(c.width >> 1, c.height >> 1, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); return JSON.stringify({ w: c.width, a: p[3], img: getComputedStyle(box.parentElement.querySelector('img')).visibility, k: JSON.parse(box.dataset.effect).k }); })()`);
 add('The page draws it, the picture hidden', page && page.w > 0 && page.a === 255 && page.img === 'hidden' && page.k === 3, JSON.stringify(page));
+
+// A Mouse effect follows a finger. Reduced motion stands in for a still clock, so only the finger can move the drawing.
+evalJs(S, `(() => { const m = window.matchMedia.bind(window); window.matchMedia = (q) => (/reduced-motion/.test(q) ? { matches: true } : m(q)); return 'true'; })()`);
+await pause(300);
+const pagePix = () => evalJs(S, `(() => { const c = document.querySelector('.imageEffectContainer.is-on canvas'), g = c.getContext('webgl'), p = new Uint8Array(4); g.readPixels(c.width >> 1, c.height >> 1, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); return JSON.stringify([...p]); })()`);
+const p0 = pagePix(); await pause(200); const p1 = pagePix();
+add('Reduced motion holds it still with no touch', JSON.stringify(p0) === JSON.stringify(p1), JSON.stringify([p0, p1]));
+const edge = evalJs(S, `(() => { const r = document.querySelector('.imageEffectContainer.is-on').getBoundingClientRect(); return JSON.stringify([r.left + 2, r.top + r.height / 2]); })()`);
+cdp(S, { op: 'touch', from: edge, to: [edge[0], edge[1] + 4], steps: 2 });
+await pause(200);
+const p2 = pagePix();
+add('A finger at the left edge moves a Mouse effect', JSON.stringify(p2) !== JSON.stringify(p1), JSON.stringify([p1, p2]));
 
 writeFileSync(new URL('../parity/image-effect-check.json', import.meta.url), `${JSON.stringify({ check: 'Image Effect', pass, total, results }, null, 1)}\n`);
 console.log(`Image effect: ${pass} of ${total} checks match`);

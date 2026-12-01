@@ -1,7 +1,7 @@
 {
  "check": "a new Scrolling block's Design rows and their undo",
- "pass": 1930,
- "total": 1930,
+ "pass": 1947,
+ "total": 1947,
  "results": [
   {
    "what": "Wave Intensity 150: area",
@@ -7573,6 +7573,74 @@
   },
   {
    "what": "Jump XR: mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>open>90>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XS: mobile>open>180>go>place 0 1/2/9/10>place 1 1/2/9/10>place 2 9/2/11/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XS: mobile>open>180>go>place 0 1/2/9/10>place 1 1/2/9/10>place 2 9/2/11/10>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump XS: mobile>open>180>go>place 0 1/2/9/10>place 1 1/2/9/10>place 2 9/2/11/10>open>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XS: mobile>open>180>go>place 0 1/2/9/10>place 1 1/2/9/10>place 2 9/2/11/10>open>90>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XT: mobile>open>180>go>place 0 1/2/9/6>place 1 5/2/7/6>place 1 5/6/7/10>place 2 9/2/11/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XT: mobile>open>180>go>place 0 1/2/9/6>place 1 5/2/7/6>place 1 5/6/7/10>place 2 9/2/11/10>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump XT: mobile>open>180>go>place 0 1/2/9/6>place 1 5/2/7/6>place 1 5/6/7/10>place 2 9/2/11/10>open>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XT: mobile>open>180>go>place 0 1/2/9/6>place 1 5/2/7/6>place 1 5/6/7/10>place 2 9/2/11/10>open>90>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XU: mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XU: mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>open>drag jump 180>90 held 1 90 +80",
+   "ok": true
+  },
+  {
+   "what": "Jump XU: mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>open>drag jump 180>90",
+   "ok": true
+  },
+  {
+   "what": "Jump XU: mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>open>drag jump 180>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XU: mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>open>drag jump 180>90>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XV: mobile>open>Large text size>go>place 1 2/2/4/10>place 2 5/2/7/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XV: mobile>open>Large text size>go>place 1 2/2/4/10>place 2 5/2/7/10>open>Medium text size",
+   "ok": true
+  },
+  {
+   "what": "Jump XV: mobile>open>Large text size>go>place 1 2/2/4/10>place 2 5/2/7/10>open>Medium text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XV: mobile>open>Large text size>go>place 1 2/2/4/10>place 2 5/2/7/10>open>Medium text size>go>Z",
    "ok": true
   },
   {

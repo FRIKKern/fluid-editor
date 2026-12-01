@@ -441,6 +441,106 @@ for (const [m, steps] of [['Text Alignment', [['Meta+b', 'Bold', true], ['Meta+i
   }
 }
 
+// Typing '- ', '1. ' or '> ' at a new Text's start makes a list or a quote, the marks gone; Cmd+Z right after gives the marks
+// back in a paragraph (text-autolist.js; ours, not read on the oracle). Real keys in a new Text.
+for (const [typed, z, want] of [['- apples', false, 'ul > li > p'], ['1. one', false, 'ol > li > p'], ['> said', false, 'blockquote > p'], ['- ', true, null]]) {
+  fresh();
+  const id = evalJs(S, `(() => { const s = fe.model.sections[1], had = new Set(s.blocks.map((b) => b.id)); fe.addBlock(s.id, 'Text', true); const id = s.blocks.find((b) => !had.has(b.id)).id;
+    fe.edit(s.id, id); const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content');
+    c.focus(); const r = c.ownerDocument.createRange(); r.setStart(c.querySelector('p'), 0); r.collapse(true); c.ownerDocument.getSelection().removeAllRanges(); c.ownerDocument.getSelection().addRange(r); return JSON.stringify(id); })()`);
+  await pause(350);
+  cdp(S, { op: 'presses', keys: [...typed].map((k) => (k === ' ' ? 'Space' : k)) }); await pause(300);
+  if (z) { browser(S, 'press', 'Meta+z'); await pause(400); }
+  const got = evalJs(S, `(() => { const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="${id}"] .sqs-html-content');
+    return JSON.stringify({ html: c.innerHTML, at: ${want ? `c.querySelector(${JSON.stringify(want)})?.textContent ?? null` : 'null'}, wraps: !!c.querySelector('ul, ol, blockquote'), p: c.querySelector(':scope > p')?.textContent ?? null }); })()`);
+  const word = typed.slice(typed.indexOf(' ') + 1), ok = z ? !got.wraps && got.p?.replace(/\u00a0/g, ' ') === typed : got.at === word && !got.html.includes(typed.split(' ')[0] + ' ');
+  results.push({ name: `Auto list: '${typed}' typed${z ? ', then Cmd+Z, leaves the marks in a paragraph' : ` gives ${want} holding '${word}', the marks gone`} (ours)`, ok });
+  if (!ok) console.log(`Auto list '${typed}'${z ? ' z' : ''} DIFF ${JSON.stringify(got)}`);
+  browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
+}
+
+// Ours: Cmd+Shift+8, 7 and X while writing do what Bullet List, Numbered List and Strike do (text-list-keys.js). Real keys on two
+// paragraphs both selected in a new Text, then on the first word alone; Strike's aria-checked follows, and the bar's Strike takes it off.
+{ fresh();
+  const id = evalJs(S, `(() => { const s = fe.model.sections[1], had = new Set(s.blocks.map((b) => b.id)); fe.addBlock(s.id, 'Text', true); const id = s.blocks.find((b) => !had.has(b.id)).id;
+    fe.edit(s.id, id); const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content');
+    c.innerHTML = '<p style="white-space:pre-wrap;">abc</p><p style="white-space:pre-wrap;">def</p>'; c.focus(); const ps = c.querySelectorAll('p');
+    c.ownerDocument.getSelection().setBaseAndExtent(ps[0].firstChild, 0, ps[1].firstChild, 3); return JSON.stringify(id); })()`);
+  await pause(350);
+  const st = () => evalJs(S, `(() => { const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="${id}"] .sqs-html-content');
+    return JSON.stringify({ ul: c.querySelectorAll(':scope > ul').length, ol: c.querySelectorAll(':scope > ol').length, li: c.querySelectorAll('li').length, p: c.querySelectorAll(':scope > p').length,
+      html: c.innerHTML, strike: document.querySelector('#text-bar [aria-label="Strike"]')?.getAttribute('aria-checked') }); })()`);
+  const press = async (k) => { browser(S, 'press', k); await pause(400); return st(); };
+  const bullet = await press('Meta+Shift+8'), plain = await press('Meta+Shift+8'), numbered = await press('Meta+Shift+7'), back = await press('Meta+Shift+7');
+  evalJs(S, `(() => { const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="${id}"] .sqs-html-content'); const t = c.querySelector('p').firstChild;
+    c.ownerDocument.getSelection().setBaseAndExtent(t, 0, t, 3); return 1; })()`); await pause(350);
+  const struck = await press('Meta+Shift+x');
+  browser(S, 'click', '#text-bar [aria-label="Strike"]'); await pause(400); const unstruck = st();
+  for (const [what, ok, got] of [
+    ['Meta+Shift+8 makes one <ul> with two <li>', bullet.ul === 1 && bullet.li === 2 && bullet.p === 0, bullet],
+    ['Meta+Shift+8 again gives two <p>', plain.ul === 0 && plain.li === 0 && plain.p === 2, plain],
+    ['Meta+Shift+7 makes one <ol> with two <li>, again two <p>', numbered.ol === 1 && numbered.li === 2 && back.ol === 0 && back.p === 2, [numbered, back]],
+    ['Meta+Shift+x on abc writes the Strike markup and checks Strike', struck.html.includes('<span style="text-decoration: line-through;">abc</span>') && struck.strike === 'true', struck],
+    ["the bar's Strike then takes it off", !/line-through/.test(unstruck.html) && unstruck.strike === 'false' && unstruck.p === 2, unstruck],
+  ]) { results.push({ name: `Text list keys: ${what} (ours)`, ok }); if (!ok) console.log(`Text list keys ${what} DIFF ${JSON.stringify(got)}`); }
+  browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
+}
+
+// J14, ours: Alt+F10 while writing takes the focus to the text bar's Text Style, the selection kept; ArrowRight to Bold and
+// Enter bolds it and gives the text the focus back; Alt+F10 again, then Escape, gives the text the focus with 'abc' still
+// selected, and 'x' typed replaces it (text-bar-keys.js). Real keys in a new Text.
+{ fresh();
+  const id = evalJs(S, `(() => { const s = fe.model.sections[1], had = new Set(s.blocks.map((b) => b.id)); fe.addBlock(s.id, 'Text', true); const id = s.blocks.find((b) => !had.has(b.id)).id;
+    fe.edit(s.id, id); const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content');
+    c.focus(); const r = c.ownerDocument.createRange(); r.setStart(c.querySelector('p'), 0); r.collapse(true); c.ownerDocument.getSelection().removeAllRanges(); c.ownerDocument.getSelection().addRange(r); return JSON.stringify(id); })()`);
+  await pause(350);
+  cdp(S, { op: 'presses', keys: ['a', 'b', 'c', 'Shift+ArrowLeft', 'Shift+ArrowLeft', 'Shift+ArrowLeft'] }); await pause(300);
+  const st = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, c = d.querySelector('.fe-block[data-block-id="${id}"] .sqs-html-content'), a = document.activeElement;
+    return JSON.stringify({ focus: a?.closest?.('#text-bar') ? a.getAttribute('aria-label') : a === f && c.contains(d.activeElement) ? 'text' : a?.tagName || null, sel: d.getSelection().toString(), html: c.innerHTML }); })()`);
+  browser(S, 'press', 'Alt+F10'); await pause(250); const opened = st();
+  browser(S, 'press', 'ArrowRight'); await pause(150); const moved = st();
+  browser(S, 'press', 'Enter'); await pause(400); const bolded = st();
+  browser(S, 'press', 'Alt+F10'); await pause(250); const again = st();
+  browser(S, 'press', 'Escape'); await pause(250); const back = st();
+  cdp(S, { op: 'presses', keys: ['x'] }); await pause(300); const typed = st();
+  for (const [what, ok, got] of [
+    ['Alt+F10 focuses Text Style, the selection kept', opened.focus === 'Text Style' && opened.sel === 'abc', opened],
+    ['ArrowRight goes to Bold', moved.focus === 'Bold' && moved.sel === 'abc', moved],
+    ['Enter on Bold makes <strong>abc</strong> and gives the text the focus', bolded.html.includes('<strong>abc</strong>') && bolded.focus === 'text', bolded],
+    ['Escape gives the text the focus with abc still selected', again.focus === 'Text Style' && back.focus === 'text' && back.sel === 'abc', [again, back]],
+    ["'x' typed replaces the selection", typed.focus === 'text' && typed.html.replace(/<[^>]+>/g, '') === 'x', typed],
+  ]) { results.push({ name: `Text bar keys: ${what} (ours)`, ok }); if (!ok) console.log(`Text bar keys ${what} DIFF ${JSON.stringify(got)}`); }
+  browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
+}
+
+// J14, ours: Text Style's menu from the keyboard (text-menu-keys.js). Alt+F10 to Text Style, ArrowDown opens the menu on its
+// checked item (Paragraph 2), ArrowUp twice then Enter makes the paragraph Heading 4, closes the menu and gives Text Style the
+// focus; Enter opens it again on Heading 4 and Escape closes it alone, the focus on Text Style and abc still selected.
+{ fresh();
+  const id = evalJs(S, `(() => { const s = fe.model.sections[1], had = new Set(s.blocks.map((b) => b.id)); fe.addBlock(s.id, 'Text', true); const id = s.blocks.find((b) => !had.has(b.id)).id;
+    fe.edit(s.id, id); const c = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content');
+    c.focus(); const r = c.ownerDocument.createRange(); r.setStart(c.querySelector('p'), 0); r.collapse(true); c.ownerDocument.getSelection().removeAllRanges(); c.ownerDocument.getSelection().addRange(r); return JSON.stringify(id); })()`);
+  await pause(350);
+  cdp(S, { op: 'presses', keys: ['a', 'b', 'c', 'Shift+ArrowLeft', 'Shift+ArrowLeft', 'Shift+ArrowLeft'] }); await pause(300);
+  const st = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, c = d.querySelector('.fe-block[data-block-id="${id}"] .sqs-html-content'), a = document.activeElement;
+    return JSON.stringify({ focus: a?.closest?.('#text-bar') ? a.getAttribute('aria-label') : a === f && c.contains(d.activeElement) ? 'text' : a?.tagName || null, sel: d.getSelection().toString(), html: c.innerHTML,
+      menu: !!document.querySelector('#text-bar .tx-styles'), expanded: document.querySelector('#text-bar [aria-label="Text Style"]')?.getAttribute('aria-expanded') }); })()`);
+  browser(S, 'press', 'Alt+F10'); await pause(250); const start = st();
+  browser(S, 'press', 'ArrowDown'); await pause(300); const opened = st();
+  browser(S, 'press', 'ArrowUp'); await pause(150); browser(S, 'press', 'ArrowUp'); await pause(150); const moved = st();
+  browser(S, 'press', 'Enter'); await pause(400); const picked = st();
+  browser(S, 'press', 'Enter'); await pause(300); const again = st();
+  browser(S, 'press', 'Escape'); await pause(250); const closed = st();
+  for (const [what, ok, got] of [
+    ['ArrowDown on Text Style opens its menu on Paragraph 2', start.focus === 'Text Style' && opened.menu && opened.expanded === 'true' && opened.focus === 'Paragraph 2' && opened.sel === 'abc', [start, opened]],
+    ['ArrowUp twice goes to Heading 4', moved.focus === 'Heading 4' && moved.menu, moved],
+    ['Enter makes it Heading 4, closes the menu and focuses Text Style', /<h4[\s>]/.test(picked.html) && !/<p[\s>]/.test(picked.html) && !picked.menu && picked.expanded === 'false' && picked.focus === 'Text Style', picked],
+    ['Enter opens it again on Heading 4', again.menu && again.focus === 'Heading 4', again],
+    ['Escape closes the menu alone, Text Style focused, abc still selected', !closed.menu && closed.expanded === 'false' && closed.focus === 'Text Style' && closed.sel === 'abc', closed],
+  ]) { results.push({ name: `Text menu keys: ${what} (ours)`, ok }); if (!ok) console.log(`Text menu keys ${what} DIFF ${JSON.stringify(got)}`); }
+  browser(S, 'press', 'Escape'); await pause(200); browser(S, 'press', 'Escape'); await pause(200);
+}
+
 // E4: with a caret, undo by time, nesting, Clear Formatting, Highlight: replayed with real keys and presses.
 const noRun = [];
 // Y2's named misses (docs/PARITY.md Y2), each with the parts of its read that its reason covers and how far each may be off.

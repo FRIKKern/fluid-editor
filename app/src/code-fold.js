@@ -268,6 +268,13 @@ export function openFold(f, from, caretTo = false) {
   st.folds = st.folds.filter((q) => q !== was);
   if (caretTo) show(f, st, was.to); else show(f, st, s, e, dir);
 }
+// Selects real offsets a to b, opening every fold over them (code-find.js).
+export function showRange(f, a, b) {
+  const st = states.get(f);
+  if (!st) { f.setSelectionRange(a, b); return; }
+  st.folds = st.folds.filter((q) => !(q.from < b && q.to > a));
+  show(f, st, a, b);
+}
 export function dropFolds(f) { states.delete(f); }
 // Another field shows the same text now: the panel drawn anew, or the view's Mode changed.
 export function adoptFolds(f, st) { if (st) { states.set(f, st); reveal(st); f.value = st.vis; } }
@@ -398,4 +405,24 @@ export function foldCut(f) {
   const st = states.get(f), a = toReal(st, f.selectionStart), b = toReal(st, f.selectionEnd);
   edit(st, a, b, '');
   show(f, st, a);
+}
+// Cmd+Alt+[ and Cmd+Alt+] (Ctrl elsewhere): shut the innermost fold over the caret's line, the one its column's arrow
+// shuts, or open the shut one the caret's line shows. Ours, not read on the oracle. False when there is none.
+export function foldKey(f, lang, open) {
+  const st = states.get(f), full = fullOf(f), starts = lineStarts(full);
+  const line = lineAt(starts, realOf(f, f.selectionDirection === 'backward' ? f.selectionStart : f.selectionEnd));
+  if (open) {
+    const q = st?.tops.find((x) => lineAt(starts, x.from) <= line && line <= lineAt(starts, x.to));
+    if (!q) return false;
+    openFold(f, q.from);
+    return true;
+  }
+  let best = null;
+  for (const [n, [from, to]] of foldRanges(full, lang)) {
+    if (n > line || line > lineAt(starts, to) || (best && n < best.n) || st?.folds.some((q) => q.from === from && q.to === to)) continue;
+    best = { n, from, to };
+  }
+  if (!best) return false;
+  toggleFold(f, best.from, best.to);
+  return true;
 }

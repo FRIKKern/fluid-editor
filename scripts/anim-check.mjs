@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { KEY } from '../app/src/model-key.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/ANIMFLOW.json', import.meta.url)));
@@ -183,6 +184,41 @@ add('Remove: no question, the row goes', (await rows()).length === 0);
 q(`fe.undo(); await sleep(250); return 'true';`);
 add('Undo brings the row back', (await rows()).length === 1, rows());
 
+// Duplicate animation, on a row's menu only: a copy right after the row, one undo step, nothing opens.
+await fresh();
+await clickSel(act('add')); await pickTrigger('On Appear'); await clickRadio('appear-1', 80); await clickSel(`panel.querySelector('.an-back')`);
+const depth0 = q(`return JSON.stringify(fe.undoDepth);`);
+await clickSel(`panel.querySelector('.an-item .an-ra')`);
+add('Row actions: Duplicate animation third', q(`return JSON.stringify([...pop.querySelectorAll('button')][2]?.textContent === 'Duplicate animation');`));
+await clickSel(`pop.querySelector('[data-an-clip="duplicate"]')`);
+const dup = model();
+add('Duplicate: two Appear rows, deep-equal', dup.length === 2 && dup[0].trigger === 'appear' && JSON.stringify(dup[0]) === JSON.stringify(dup[1]), JSON.stringify(dup));
+add('Duplicate: one undo step, opens nothing', q(`return JSON.stringify(fe.undoDepth === ${depth0} + 1 && pop.hidden && panel.querySelectorAll('.an-item').length === 2 && !panel.querySelector('.an-editor, .an-picker'));`));
+q(`fe.undo(); await sleep(250); return 'true';`);
+add('One undo leaves one row', model().length === 1, JSON.stringify(model()));
+await clickSel(`panel.querySelector('[data-anim="listacts"]')`);
+add('List actions: no Duplicate', q(`return JSON.stringify(!!pop.querySelector('[data-an-clip="copy"]') && !pop.querySelector('[data-an-clip="duplicate"]'));`));
+
+// The eye switches a row off and on, one undo step each: an off row keeps its values, shows faded, and is left out of the
+// published file's rows; on again, or undo, brings it back as it was.
+await fresh();
+await clickSel(act('add')); await pickTrigger('On Appear'); await clickRadio('appear-1', 80); await clickSel(`panel.querySelector('.an-back')`);
+await clickSel(act('add')); await clickRadio('hover-1', 80); await clickSel(`panel.querySelector('.an-back')`);
+const twoRows = model(), eyeDepth = q(`return JSON.stringify(fe.undoDepth);`);
+const fileRows = () => q(`const { exportHtml } = await import('./src/render.js'); const m = /const ROWS = (\\{.*?\\}), phone =/s.exec(exportHtml(fe.model, '')); const r = m ? JSON.parse(m[1]) : {}; return JSON.stringify((r[${JSON.stringify(id)}] || []).map((a) => a.trigger));`);
+await clickSel(act('eye', '[data-i="0"]'));
+const offRows = model();
+add('Eye: Appear off, its values kept, one undo step', offRows[0]?.off === true && offRows[1]?.trigger === 'hover' && !offRows[1].off && JSON.stringify({ ...offRows[0], off: undefined }) === JSON.stringify({ ...twoRows[0], off: undefined }) && q(`return JSON.stringify(fe.undoDepth);`) === eyeDepth + 1, JSON.stringify(offRows));
+add('Eye: the off row is faded, its eye pressed', q(`const r = panel.querySelectorAll('.an-item'); return JSON.stringify(r[0].classList.contains('is-off') && !r[1].classList.contains('is-off') && r[0].querySelector('.an-eye').getAttribute('aria-pressed') === 'true');`));
+same2('Eye: the published file plays only Hover', fileRows(), ['hover']);
+await clickSel(act('eye', '[data-i="0"]'));
+add('Eye: on again brings Appear back as it was', JSON.stringify(model()) === JSON.stringify(twoRows), JSON.stringify(model()));
+same2('Eye: on again, the file plays both', fileRows(), ['appear', 'hover']);
+q(`fe.undo(); await sleep(250); return 'true';`);
+add('Eye: undo switches it off again', model()[0]?.off === true, JSON.stringify(model()));
+q(`fe.undo(); await sleep(250); return 'true';`);
+add('Eye: undo again brings Appear back', JSON.stringify(model()) === JSON.stringify(twoRows) && q(`return JSON.stringify(!panel.querySelector('.an-item.is-off'));`), JSON.stringify(model()));
+
 // Typing, scrub and Reset on a field.
 await fresh();
 await clickSel(act('add')); await clickRadio('hover-1', 80); await clickSel(act('gear')); await clickTab('End');
@@ -327,13 +363,27 @@ browser(S, 'press', 'Enter'); await pause(300);
 u = drows();
 add('Enter takes the kept 33: Rotate 33° (inferred)', u.Rotate === '33°' && u.Offset === '5,000px', JSON.stringify(u));
 
+// On Scroll's stage plays by scroll (ours, not read): the wheel over it moves the square by progress, and after Back an
+// editor opened again starts at rest and from 0.
+await fresh();
+await clickSel(act('add')); await pickTrigger('On Scroll'); await clickRadio('scroll-1', 80); await clickSel(act('gear'), 1800);
+const sqNow = `const sq = panel.querySelector('.an-editor .an-stage .an-sq'); return JSON.stringify([sq.style.transform, sq.style.translate, sq.style.opacity].join('|'));`;
+const wheel = (dy) => q(`const st = panel.querySelector('.an-editor .an-stage'), r = st.getBoundingClientRect(); st.dispatchEvent(new WheelEvent('wheel', { deltaY: ${dy}, clientX: r.left + 10, clientY: r.top + 10, bubbles: true, cancelable: true })); ${sqNow}`);
+const rest0 = q(sqNow), w1 = wheel(150), w2 = wheel(150), w3 = wheel(-150);
+add('On Scroll stage: the wheel plays the pose by progress', rest0 === '||' && w1 !== '||' && w2 !== w1 && w3 === w1, JSON.stringify([rest0, w1, w2, w3]));
+await clickSel(`panel.querySelector('.an-back')`);
+const backOn = q(`return JSON.stringify(!panel.querySelector('.an-editor') && !!panel.querySelector('.an-picker'));`);
+await clickSel(act('gear'), 60);
+const rest1 = q(sqNow), again = wheel(150);
+add('On Scroll stage: after Back it is at rest and starts from 0', backOn && rest1 === '||' && again === w1, JSON.stringify([backOn, rest1, again]));
+
 // The other triggers' Timing rows.
 await fresh();
 q(`panel.querySelector('[data-btab="Animation"]').click(); await sleep(200); return 'true';`);
 await clickSel(act('add')); await pickTrigger('On Scroll'); await clickRadio('scroll-1', 80); await clickSel(act('gear')); await clickTab('Timing');
 const labels = () => q(`return JSON.stringify([...panel.querySelectorAll('.an-rows .an-l')].map((e) => e.textContent));`);
 add('On Scroll Passes: its rows', labels().join() === 'When,Action,Start,Passes,End,Passes,Ease,Iterations', labels());
-add('On Scroll: a grey Scroll to preview', q(`const b = panel.querySelector('.an-footbtn'); return JSON.stringify(b.disabled && b.textContent === 'Scroll to preview');`));
+add('On Scroll: Scroll to preview is a live button', q(`const b = panel.querySelector('.an-footbtn'); return JSON.stringify(!b.disabled && b.dataset.anim === 'play' && b.textContent === 'Scroll to preview');`));
 add('On Scroll: edges chosen Top and Bottom', q(`return JSON.stringify([...panel.querySelectorAll('.an-edge.is-on')].map((e) => e.getAttribute('aria-label')));`).join() === 'Top,Bottom', '');
 const pressed = () => q(`return JSON.stringify([...panel.querySelectorAll('.an-edge')].map((e) => e.getAttribute('aria-pressed') === String(e.classList.contains('is-on')) ? e.getAttribute('aria-pressed') : 'x'));`);
 await clickSel(`panel.querySelector('[data-anim="edge"][data-key="startEdge"][data-v="Middle"]')`);
@@ -391,6 +441,25 @@ for (const [t, label] of [['hover', 'On Hover'], ['press', 'On Press'], ['loop',
   await clickSel(`panel.querySelector('.an-item:last-child .an-rm')`);
 }
 
+// The Custom ease's graph (ours, not read): from In Out it starts on In Out's four numbers; a drag on a handle is one undo
+// step and a key on a focused handle moves it 0.01.
+await fresh();
+await clickSel(act('add')); await clickRadio('hover-1', 600); await clickSel(act('gear')); await clickTab('Timing');
+await pick('In Out'); await pick('Custom');
+const cbox = () => q(`return JSON.stringify(panel.querySelector('input[data-afield="custom"]').value);`);
+add('Custom from In Out: In Out\'s numbers, and a graph with two handles', cbox() === '0.816, 0.037, 0.184, 0.966' && q(`return JSON.stringify(panel.querySelectorAll('.an-cgraph .an-ch').length === 2);`), cbox());
+{ const [h, to] = q(`const h = panel.querySelector('.an-ch[data-ch="0"]').getBoundingClientRect(), g = panel.querySelector('.an-cgraph svg').getBoundingClientRect(); return JSON.stringify([[h.left + h.width / 2, h.top + h.height / 2], [g.left + g.width / 2, g.top]]);`);
+  const depth = q(`return JSON.stringify(fe.undoDepth);`);
+  mouse(S, 'move', h[0], h[1]); await pause(60); mouse(S, 'down', h[0], h[1], { buttons: 1 }); await pause(40);
+  for (let k = 1; k <= 6; k++) { mouse(S, 'move', h[0] + (to[0] - h[0]) * k / 6, h[1] + (to[1] - h[1]) * k / 6, { buttons: 1 }); await pause(30); }
+  mouse(S, 'up', to[0], to[1]); await pause(300);
+  add('Custom graph: a drag of the first handle to the middle-top stores 0.5, 1', cbox() === '0.5, 1, 0.184, 0.966' && model()[0].custom === '0.5, 1, 0.184, 0.966' && q(`return JSON.stringify(fe.undoDepth);`) === depth + 1, `${cbox()} / ${model()[0].custom}`); }
+q(`fe.undo(); await sleep(250); return 'true';`);
+add('Custom graph: one undo takes the drag back', cbox() === '0.816, 0.037, 0.184, 0.966' && model()[0].custom === '0.816, 0.037, 0.184, 0.966', `${cbox()} / ${model()[0].custom}`);
+q(`panel.querySelector('.an-ch[data-ch="1"]').focus(); return 'true';`);
+browser(S, 'press', 'ArrowRight'); await pause(250);
+add('Custom graph: ArrowRight on the second handle moves its x 0.01', cbox() === '0.816, 0.037, 0.194, 0.966' && model()[0].custom === '0.816, 0.037, 0.194, 0.966', cbox());
+
 // Preview: frames against the oracle's, for each ease.
 const sample = (play, ms, sel = `d.querySelector('.fe-block[data-block-id="${id}"]')`) => q(`const el = ${sel}, win = el.ownerDocument.defaultView, out = []; const t0 = win.performance.now(); ${play} await new Promise((res) => { const tick = () => { const t = win.performance.now() - t0; const s = win.getComputedStyle(el); out.push([Math.round(t), s.transform, s.opacity, el.getAttribute('data-m-id') ? 1 : 0]); if (t < ${ms}) win.requestAnimationFrame(tick); else res(); }; win.requestAnimationFrame(tick); }); return JSON.stringify(out);`);
 const scale = (s) => { const m = /matrix\(([\d.e-]+)/.exec(s); return m ? Number(m[1]) : 1; };
@@ -435,6 +504,33 @@ add('Preview mode: up comes back to Hover End', near(scale(blockState()), 0.836,
 mouse(S, 'move', 1500, 900); await pause(600);
 add('Preview mode: leaving goes back', blockState() === 'none', blockState());
 q(`document.getElementById('preview').click(); await sleep(350); return 'true';`);
+// On Press from the keyboard on the published page: Enter held on a button's focused link presses it, keyup lets go.
+{
+  const { newAnimation } = await import('../app/src/animations.js');
+  await fresh('Button');
+  const row = { ...newAnimation('press', 'press-1'), end: ['100%', '0°', '150%', '150%', '0px', '0px', '0°', '0°'] };
+  q(`const b = fe.model.sections[1].blocks.find((x) => x.id === ${JSON.stringify(id)}); b.href = 'https://example.com/'; b.animations = [${JSON.stringify(row)}]; localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true';`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const keyed = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const el = document.querySelector('.fe-block[data-block-id="${id}"]'), a = el && el.querySelector('a[href]'); if (!a) return JSON.stringify({ none: true }); const sc = () => { const m = /matrix\\(([\\d.e-]+), ([\\d.e-]+)/.exec(getComputedStyle(el).transform); return m ? Math.hypot(+m[1], +m[2]) : 1; }; a.focus(); await sleep(100); const key = (type, repeat = false) => a.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', bubbles: true, cancelable: true, repeat })); key('keydown'); let peak = 0; const t0 = performance.now(); while (performance.now() - t0 < ${parseFloat(row.duration) * 1000}) { peak = Math.max(peak, sc()); await sleep(16); } key('keydown', true); await sleep(50); const held = sc(); key('keyup'); await sleep(900); return JSON.stringify({ focused: document.activeElement === a, peak, held, after: getComputedStyle(el).transform }); })()`);
+  add('Published: Enter held on a focused button plays On Press', keyed.focused && keyed.peak > 1.2 && keyed.held > 1.2, JSON.stringify(keyed));
+  add('Published: keyup Enter goes back to rest', keyed.after === 'none', JSON.stringify(keyed));
+}
+// On Hover on the published page from a touch screen: a tap plays it and lifting the finger lets go; a mouse that
+// presses and lets go without leaving keeps it.
+{
+  const { newAnimation } = await import('../app/src/animations.js');
+  await fresh();
+  const row = { ...newAnimation('hover', 'hover-1'), end: ['100%', '0°', '130%', '130%', '0px', '0px', '0°', '0°'] }, ms = parseFloat(row.duration) * 1000;
+  q(`const b = fe.model.sections[1].blocks.find((x) => x.id === ${JSON.stringify(id)}); b.animations = [${JSON.stringify(row)}]; localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true';`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const tap = (kind) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const el = document.querySelector('.fe-block[data-block-id="${id}"]'); if (!el) return JSON.stringify({ none: true }); const sc = () => { const m = /matrix\\(([\\d.e-]+), ([\\d.e-]+)/.exec(getComputedStyle(el).transform); return m ? Math.hypot(+m[1], +m[2]) : 1; }; const fire = (type) => el.dispatchEvent(new PointerEvent(type, { pointerType: '${kind}', pointerId: 1, isPrimary: true, bubbles: true, cancelable: true })); fire('pointerover'); fire('pointerdown'); let peak = 0; const t0 = performance.now(); while (performance.now() - t0 < ${ms}) { peak = Math.max(peak, sc()); await sleep(16); } fire('pointerup'); await sleep(${ms + 200}); return JSON.stringify({ peak, after: getComputedStyle(el).transform, scale: sc() }); })()`);
+  const touch = tap('touch');
+  add('Published: a tap plays On Hover', touch.peak > 1.2, JSON.stringify(touch));
+  add('Published: lifting the finger goes back to rest', touch.after === 'none', JSON.stringify(touch));
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const click = tap('mouse');
+  add('Published: a mouse click without leaving keeps On Hover', near(click.scale, 1.3, 0.02), JSON.stringify(click));
+}
 
 // Loop, On Appear and On Scroll on the page (CAP-T15TRIGGERS.json). First the rules against every
 // read, with the oracle's box and frame, then the same rows in preview mode on ours.
@@ -479,6 +575,33 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   add('Loop: Spin turns 36 degrees a second', near(a1 - a0, T.loop.spin.degPerSecond, 12) && a0 > 15, `${a0} then ${a1}`);
   await previewBtn(300);
   add('Loop: out of preview it stops and leaves no style', state()[0] === 'none' && !inlineNow(), inlineNow());
+  // The same Spin on the published page rests while the tab is hidden and turns again when it shows.
+  q(`localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true';`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const hid = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const e = document.querySelector('.fe-block[data-block-id="${id}"]'), t = () => getComputedStyle(e).transform; e.scrollIntoView({ block: 'center' }); let h = false; Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); const flip = (v) => { h = v; document.dispatchEvent(new Event('visibilitychange')); }; await sleep(300); flip(true); await sleep(50); const a = t(); await sleep(500); const b = t(); flip(false); await sleep(500); return JSON.stringify({ a, b, c: t() }); })()`);
+  add('Loop: a hidden tab holds it on the published page', hid.a !== 'none' && hid.a === hid.b, JSON.stringify(hid));
+  add('Loop: it turns again when the tab shows', hid.c !== hid.b, JSON.stringify(hid));
+  // The same Spin on a block in the site footer plays on the published page, and the exported file carries its rows.
+  {
+    const fid = `${id}-foot`;
+    // The tab is on page.html here: the editor's save is the model.
+    evalJs(S, `(() => { const was = localStorage.getItem(${JSON.stringify(KEY)}), m = JSON.parse(was), sec = m.sections[1], b = sec.blocks.find((x) => x.id === ${JSON.stringify(id)}); m.footer = [...(m.footer || []), { ...sec, id: 'anim-foot', blocks: [{ ...b, id: ${JSON.stringify(fid)} }] }]; for (const s of m.sections) s.blocks = s.blocks.map((x) => (x.id === ${JSON.stringify(id)} ? { ...x, animations: [] } : x)); sessionStorage.setItem('anim-foot-was', was); localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(m)); return 'true'; })()`);
+    goto(S, `${BASE}/page.html?saved`); await pause(1000);
+    const foot = evalJs(S, `(async () => { const e = document.querySelector('#footer-sections .fe-block[data-block-id="${fid}"]'); const was = sessionStorage.getItem('anim-foot-was'); if (!e) { if (was) localStorage.setItem(${JSON.stringify(KEY)}, was); return JSON.stringify({ none: true }); } e.scrollIntoView({ block: 'center' }); await new Promise((res) => setTimeout(res, 400)); const c = getComputedStyle(e); const { exportHtml } = await import('./src/render.js'); const m = /const ROWS = (\\{.*?\\}), phone =/s.exec(exportHtml(JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})), '')); const out = { transform: c.transform, opacity: c.opacity, file: Object.keys(m ? JSON.parse(m[1]) : {}) }; if (was) localStorage.setItem(${JSON.stringify(KEY)}, was); return JSON.stringify(out); })()`);
+    add('Loop: a footer block plays on the published page', !foot.none && (foot.transform !== 'none' || foot.opacity !== '1'), JSON.stringify(foot));
+    add('Loop: Export HTML carries a footer block\'s rows', !!foot.file?.includes(fid), JSON.stringify(foot));
+  }
+  // The same Spin in the last section of a short window holds while off screen and turns once scrolled into view.
+  {
+    const lid = `${id}-last`;
+    viewport(S, 1600, 300); await pause(400);
+    evalJs(S, `(() => { const was = localStorage.getItem(${JSON.stringify(KEY)}), m = JSON.parse(was), b = m.sections[1].blocks.find((x) => x.id === ${JSON.stringify(id)}); m.sections.at(-1).blocks.push({ ...b, id: ${JSON.stringify(lid)} }); sessionStorage.setItem('anim-last-was', was); localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(m)); return 'true'; })()`);
+    goto(S, `${BASE}/page.html?saved`); await pause(1500);
+    const off = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const was = sessionStorage.getItem('anim-last-was'); if (was) localStorage.setItem(${JSON.stringify(KEY)}, was); const e = document.querySelector('.fe-block[data-block-id="${lid}"]'); if (!e) return JSON.stringify({ none: true }); const t = () => getComputedStyle(e).transform; scrollTo(0, 0); await sleep(300); const below = e.getBoundingClientRect().top > innerHeight; const a = t(); await sleep(300); const b = t(); e.scrollIntoView({ block: 'center' }); await sleep(300); const c = t(); await sleep(300); return JSON.stringify({ below, a, b, c, d: t() }); })()`);
+    viewport(S, 1600, 1000); await pause(400);
+    add('Loop: off screen it holds on the published page', !off.none && off.below && off.a === off.b, JSON.stringify(off));
+    add('Loop: scrolled into view it turns again', !off.none && off.c !== off.d, JSON.stringify(off));
+  }
   // Float: 2 s to its End, 2 s back.
   await fresh();
   await clickSel(act('add')); await pickTrigger('Loop'); await clickRadio('loop-2', 500);

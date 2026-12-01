@@ -2,7 +2,7 @@
 // the oracle, and compare the px where the target changes and what it changes to, within 1px.
 // Writes parity/snap-check.json. Usage: npm run snap-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, cleanStart } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, cleanStart, drag, moves, mouse } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -193,6 +193,52 @@ for (const [file, name, fx, [gx, gy], mx, my, width = 1600] of GRABS) {
     if (ok) pass++; else console.log(`DIFF ${file} ${name} ${leg}: oracle ${JSON.stringify(want)} ours ${JSON.stringify(have)}${want.length ? '' : ` from ${from}, ours ${clean(got.at[leg]) || 'none'}`}`);
     results.push({ kind: `${file} ${name}`, leg, ok });
   }
+}
+// Ours, not read on the oracle (drag-copy.js): a real mouse drag with Alt held moves a copy of a Text 4 columns right and leaves
+// the Text where it was; one undo takes the copy away.
+viewport(S, 1600, 1000); await pause(300);
+{ const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, phoneFollows: false, blocks: [{ id: 't', type: 'text', html: '<p>x</p>', layout: { desktop: { area: [2, 3, 5, 9], z: 1 }, mobile: { area: [1, 2, 4, 10], z: 1 } } }] }] });
+    await sleep(400); fe.select(null); const f = document.getElementById('site-frame'), o = f.getBoundingClientRect(), q = f.contentDocument.querySelector('.fe-block[data-block-id="t"]').getBoundingClientRect(), m = fe.measure('s');
+    return JSON.stringify({ x: o.left + q.left + q.width / 2, y: o.top + q.top + q.height - 4, col: m.colStart[2] - m.colStart[1], count: fe.model.sections[0].blocks.length }); })()`);
+  drag(S, [spot.x, spot.y], [spot.x + 4 * spot.col, spot.y], { mods: ['Alt'] }); await pause(400);
+  const got = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const bs = fe.model.sections[0].blocks, orig = bs.find((b) => b.id === 't'), copy = bs.find((b) => b.id !== 't');
+    const out = { count: bs.length, orig: orig.layout.desktop.area.join('/'), copy: copy?.layout.desktop.area.join('/') ?? null };
+    fe.undo(); await sleep(200); out.undone = fe.model.sections[0].blocks.length; return JSON.stringify(out); })()`);
+  const diffs = [got.count !== spot.count + 1 && `blocks ${got.count}, want ${spot.count + 1}`, got.orig !== '2/3/5/9' && `original moved to ${got.orig}`, got.copy?.split('/')[1] !== '7' && `copy at ${got.copy}, want column 7`, got.undone !== spot.count && `one undo leaves ${got.undone} blocks`].filter(Boolean);
+  total++; if (!diffs.length) pass++; else console.log(`DIFF Alt-drag copy: ${diffs.join('; ')}`);
+  results.push({ kind: 'Alt-drag copy', leg: 'drop', ok: !diffs.length });
+}
+// Ours, not read on the oracle (gesture-badge.js): a real mouse drag 4 columns right, still held, shows one size badge
+// reading the target's columns by rows and where it lands; the let-go leaves none.
+{ const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, phoneFollows: false, blocks: [{ id: 't', type: 'text', html: '<p>x</p>', layout: { desktop: { area: [2, 3, 5, 9], z: 1 }, mobile: { area: [1, 2, 4, 10], z: 1 } } }] }] });
+    await sleep(400); fe.select(null); const f = document.getElementById('site-frame'), o = f.getBoundingClientRect(), q = f.contentDocument.querySelector('.fe-block[data-block-id="t"]').getBoundingClientRect(), m = fe.measure('s');
+    return JSON.stringify({ x: o.left + q.left + q.width / 2, y: o.top + q.top + q.height - 4, col: m.colStart[2] - m.colStart[1] }); })()`);
+  const path = Array.from({ length: 13 }, (_, k) => [spot.x + 4 * spot.col * k / 12, spot.y]);
+  moves(S, path, { gapMs: 25, held: true, keep: true }); await pause(300);
+  const badges = `[...document.getElementById('site-frame').contentDocument.querySelectorAll('.fe-size-badge')].map((e) => e.textContent)`;
+  const held = evalJs(S, `JSON.stringify(${badges})`);
+  mouse(S, 'up', ...path.at(-1)); await pause(400);
+  const after = evalJs(S, `JSON.stringify(${badges})`);
+  const diffs = [held.length !== 1 && `${held.length} badges while held, want 1`, held.length === 1 && !(held[0].includes('6 × 3') && held[0].includes('col 6, row 2')) && `badge reads '${held[0]}', want '6 × 3' and 'col 6, row 2'`, after.length && `${after.length} badges left after the let-go`].filter(Boolean);
+  total++; if (!diffs.length) pass++; else console.log(`DIFF size badge: ${diffs.join('; ')}`);
+  results.push({ kind: 'size badge while held', leg: 'held and let go', ok: !diffs.length });
+}
+// Ours, not read on the oracle (drag-axis.js): a real mouse drag 5 columns right and 2 rows down with Shift pressed after the
+// first 20px keeps the block's start row and moves its start column; the same drag without Shift changes both.
+for (const shift of [true, false]) {
+  const spot = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'medium', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, phoneFollows: false, blocks: [{ id: 't', type: 'text', html: '<p>x</p>', layout: { desktop: { area: [2, 3, 5, 9], z: 1 }, mobile: { area: [1, 2, 4, 10], z: 1 } } }] }] });
+    await sleep(400); fe.select(null); const f = document.getElementById('site-frame'), o = f.getBoundingClientRect(), q = f.contentDocument.querySelector('.fe-block[data-block-id="t"]').getBoundingClientRect(), m = fe.measure('s');
+    return JSON.stringify({ x: o.left + q.left + q.width / 2, y: o.top + q.top + q.height - 4, col: m.colStart[2] - m.colStart[1], row: m.pitch }); })()`);
+  // 12 steps of about 23px sideways: the first arms the drag, Shift comes with the second, past 20px.
+  drag(S, [spot.x, spot.y], [spot.x + 5 * spot.col, spot.y + 2 * spot.row], shift ? { lateMods: ['Shift'], lateFrom: 2 } : {}); await pause(400);
+  const area = evalJs(S, `fe.model.sections[0].blocks.find((b) => b.id === 't').layout.desktop.area.join('/')`);
+  const [r0, c0] = String(area).split('/').map(Number);
+  const diffs = [c0 === 3 && 'start column did not move', shift ? r0 !== 2 && `start row ${r0}, want 2 kept` : r0 === 2 && 'start row did not move without Shift'].filter(Boolean);
+  total++; if (!diffs.length) pass++; else console.log(`DIFF ${shift ? 'Shift' : 'plain'} drag: ${area}: ${diffs.join('; ')}`);
+  results.push({ kind: shift ? 'Shift drag keeps the row' : 'plain drag moves both', leg: 'drop', ok: !diffs.length });
 }
 viewport(S, 1600, 1000);
 console.log(`Snap points: ${pass} of ${total} walks match`);

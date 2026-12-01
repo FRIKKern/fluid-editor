@@ -3,27 +3,71 @@
 // page and Export HTML run it as LIGHTBOX_SCRIPT, so it names nothing outside itself.
 // It is a modal dialog: the Close button takes the focus, Escape ends it, and the focus goes back
 // to the picture that opened it. Tab reaches the picture and Enter or Space opens it too. While it is
-// open, Tab and Shift+Tab stay on Close; the dialog is named by the picture's alt, else 'Image'.
+// open, Tab and Shift+Tab stay on its buttons; the dialog is named by the picture's alt, else 'Image'.
+// With more than one Lightbox picture on the page, Previous and Next sit beside Close, and the arrow
+// keys do the same: they show the page's other Lightbox pictures in page order, wrapping round, and
+// closing gives the focus to the picture last shown. A counter under Close reads the place, '2 of 5',
+// as a polite live region, so a screen reader hears each step. On a touch screen a swipe of 50px
+// or more, mostly sideways, steps too: left shows the next, right the previous; it is not a press
+// beside the picture, so it does not close the lightbox.
+// While it is open the page under it does not scroll: the root takes overflow hidden and the
+// scrollbar's width as padding; the last popup to close puts back the old styles and scroll. The
+// form popup (form-fields.js) takes the same lock through the root's feScroll and feUnlock.
+// Opening it on a page of its own (not in Preview's frame) adds one history entry with the address
+// unchanged, so Back closes it and keeps the visitor on the page; closing it any other way goes back
+// over that entry, so a later Back leaves the page as before.
 export function bindLightbox(d, live = () => true) {
-  let from = null;
-  const close = (box) => {
+  let from = null, pushed = false, going = 0, touch = null, swiped = 0;
+  const w0 = d.defaultView;
+  const lock = () => {
+    const r = d.documentElement, w = d.defaultView;
+    if (r.feScroll) { r.feScroll.n++; return; }
+    const bar = w.innerWidth - r.clientWidth;
+    const k = r.feScroll = { n: 1, o: r.style.overflow, p: r.style.paddingRight, x: w.scrollX, y: w.scrollY };
+    r.style.overflow = 'hidden';
+    if (bar > 0) r.style.paddingRight = (parseFloat(w.getComputedStyle(r).paddingRight) + bar) + 'px';
+    r.feUnlock = (all) => {
+      if (r.feScroll !== k || (--k.n > 0 && !all)) return;
+      r.style.overflow = k.o; r.style.paddingRight = k.p;
+      delete r.feScroll; delete r.feUnlock;
+      w.scrollTo({ left: k.x, top: k.y, behavior: 'instant' });
+    };
+  };
+  const close = (box, popped) => {
     box.remove();
+    if (pushed) { pushed = false; if (!popped) { going++; w0.history.back(); } }
+    d.documentElement.feUnlock?.();
     if (from?.isConnected) { if (!from.hasAttribute('tabindex')) from.tabIndex = -1; from.focus(); }
     from = null;
   };
-  const open = (el) => {
-    const img = el?.querySelector('img');
-    if (!img) return false;
-    const big = d.createElement('div');
-    big.className = 'cdk-image-lightbox';
-    big.setAttribute('role', 'dialog'); big.setAttribute('aria-modal', 'true');
-    big.innerHTML = '<div class="sqs-lightbox-overlay"></div><div class="cdk-image-lightbox-padder"><img alt=""></div><button type="button" class="sqs-lightbox-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
-    const pic = big.querySelector('img');
+  const all = () => [...d.querySelectorAll('.image-lightbox .fluid-image-container')].filter((c) => c.querySelector('img'));
+  const show = (big, el) => {
+    const img = el.querySelector('img'), pic = big.querySelector('.cdk-image-lightbox-padder img');
     pic.src = img.src; pic.alt = img.alt;
     big.setAttribute('aria-label', img.alt.trim() || 'Image');
     pic.style.setProperty('--lightbox-aspect', img.naturalWidth / img.naturalHeight || 1);
-    d.body.append(big);
+    const n = big.querySelector('.cdk-lightbox-count'), list = n && all();
+    if (n) n.textContent = `${list.indexOf(el) + 1} of ${list.length}`;
     from = el;
+  };
+  const step = (big, by) => {
+    const list = all();
+    if (list.length < 2) return;
+    show(big, list[(list.indexOf(from) + by + list.length) % list.length]);
+  };
+  const nav = (dir, label, path) => `<button type="button" class="cdk-lightbox-nav cdk-lightbox-${dir}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></button>`;
+  const open = (el) => {
+    if (!el?.querySelector('img')) return false;
+    const big = d.createElement('div');
+    big.className = 'cdk-image-lightbox';
+    big.setAttribute('role', 'dialog'); big.setAttribute('aria-modal', 'true');
+    big.innerHTML = '<div class="sqs-lightbox-overlay"></div><div class="cdk-image-lightbox-padder"><img alt=""></div>'
+      + (all().length > 1 ? nav('prev', 'Previous', 'M15 5l-7 7 7 7') + nav('next', 'Next', 'M9 5l7 7-7 7') + '<div class="cdk-lightbox-count" aria-live="polite"></div>' : '')
+      + '<button type="button" class="sqs-lightbox-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    show(big, el);
+    d.body.append(big);
+    lock();
+    if (w0 && !w0.frameElement) { w0.history.pushState({ feLightbox: true }, ''); pushed = true; }
     big.querySelector('.sqs-lightbox-close').focus();
     return true;
   };
@@ -31,7 +75,13 @@ export function bindLightbox(d, live = () => true) {
   d.addEventListener('keydown', (e) => {
     const box = d.querySelector('.cdk-image-lightbox');
     if (box && e.key === 'Escape') { e.preventDefault(); close(box); return; }
-    if (box && e.key === 'Tab') { e.preventDefault(); box.querySelector('.sqs-lightbox-close').focus(); return; }
+    if (box && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); step(box, e.key === 'ArrowRight' ? 1 : -1); return; }
+    if (box && e.key === 'Tab') {
+      e.preventDefault();
+      const bs = [...box.querySelectorAll('button')], i = bs.indexOf(d.activeElement);
+      (i < 0 ? box.querySelector('.sqs-lightbox-close') : bs[(i + (e.shiftKey ? -1 : 1) + bs.length) % bs.length]).focus();
+      return;
+    }
     if (box || (e.key !== 'Enter' && e.key !== ' ') || !live()) return;
     const el = e.target.closest?.('.image-lightbox .fluid-image-container');
     if (el === e.target && open(el)) e.preventDefault();
@@ -39,8 +89,32 @@ export function bindLightbox(d, live = () => true) {
   d.addEventListener('click', (e) => {
     if (!live()) return;
     const box = d.querySelector('.cdk-image-lightbox');
+    const go = box && e.target.closest('.cdk-lightbox-nav');
+    if (go) { step(box, go.classList.contains('cdk-lightbox-next') ? 1 : -1); return; }
+    if (box && Date.now() - swiped < 500) { swiped = 0; return; }
     if (box) { if (!e.target.closest('.cdk-image-lightbox-padder img')) close(box); return; }
     open(e.target.closest('.image-lightbox .fluid-image-container'));
+  });
+  d.addEventListener('pointerdown', (e) => {
+    touch = null; swiped = 0;
+    if (e.pointerType !== 'touch' || !live() || !e.target.closest?.('.cdk-image-lightbox') || e.target.closest('button')) return;
+    touch = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+  d.addEventListener('pointercancel', () => { touch = null; });
+  d.addEventListener('pointerup', (e) => {
+    const t = touch, box = d.querySelector('.cdk-image-lightbox');
+    touch = null;
+    if (!t || !box || e.pointerId !== t.id) return;
+    const dx = e.clientX - t.x, dy = e.clientY - t.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy)) return;
+    swiped = Date.now();
+    step(box, dx < 0 ? 1 : -1);
+  });
+  // Our own back() fires a popstate too: that one is not the visitor's Back.
+  w0?.addEventListener('popstate', () => {
+    if (going) { going--; return; }
+    const box = d.querySelector('.cdk-image-lightbox');
+    if (box && pushed) close(box, true);
   });
 }
 export const LIGHTBOX_SCRIPT = `(${bindLightbox})(document);`;

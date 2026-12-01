@@ -1,4 +1,5 @@
 import { artRowsHtml, artImagesTop, artImagesRows } from './section-art-rows.js';
+import { sectionStyleCopyHtml } from './section-style-copy.js';
 import { ART, DIVIDER_FLIPS, DIVIDER_SHAPES, DIVIDER_SHAPE_NAMES, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artCss, artDefaults } from './render.js';
 
 // Section chrome (U9, U10), measured on the oracle at a 1600 by 1000 window
@@ -39,6 +40,10 @@ const ICON = {
   trash: '<path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 14h10l1-14"/>',
 };
 
+// A page with no sections left (ours, not read on the oracle: its demo page was never emptied) draws this in place of
+// them, so the page can get a first section back: Add Section, centred on the canvas, opens Add a Section (editor-frame.css).
+export const EMPTY_PAGE_HTML = '<div class="fe-empty-page"><button type="button" class="fe-empty-add" data-empty-add aria-label="Add Section">Add Section</button></div>';
+
 // mode 'phone': no Add Block and no View Layouts (the oracle's phone view). blockSelected: only
 // the outline and Layers stay, as on the oracle while a block of the section is selected.
 export function sectionChromeHtml({ first, last, phone = false, blockSelected = false, layouts = false, open = null }) {
@@ -49,7 +54,7 @@ export function sectionChromeHtml({ first, last, phone = false, blockSelected = 
   // Parts are dropped line by line below, so each part stays on one line.
   return `<div class="sc-outline" data-sc-part="outline"></div>
     <div class="sc-pill" data-sc-part="layers"><button type="button" class="sc-left sc-layers" data-sc="layers" aria-label="Open Layers Panel"${ex('layers')}>${svg(ICON.layers)}</button></div>
-    ${blockSelected ? '' : '<div class="sc-rows" data-sc-part="rows" role="button" aria-label="Drag to change the row count" title="Drag to add or remove rows"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/></svg></div>'}
+    ${blockSelected ? '' : '<div class="sc-rows" data-sc-part="rows" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Drag to change the row count" title="Drag to add or remove rows"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/></svg></div>'}
     <div class="sc-pill" data-sc-part="add-block"><button type="button" class="sc-left sc-add-block" data-sc="add-block" aria-label="Add Block"${ex('add-block')}>${svg(ICON.plus)}<span>Add Block</span></button></div>
     <div class="sc-card" data-sc-part="card">${wide('edit', 'pencil', 'Open Section Settings', '', 'Edit Section')}${phone ? '' : wide('layouts', 'layouts', 'View Layouts', layouts ? '' : 'sc-unbuilt')}<div class="sc-row">${sq('duplicate', 'duplicate', 'Duplicate Section')}${sq('save', 'heart', 'Save Section')}${sq('up', 'up', 'Move Section Up', first)}${sq('down', 'down', 'Move Section Down', last)}</div>${wide('remove', 'trash', 'Remove Section', 'sc-remove', 'Remove')}</div>
     <button type="button" class="sc-add-section" data-sc="add-section-above" data-sc-part="add-top" aria-label="Add Section">Add Section</button>
@@ -184,6 +189,18 @@ export function sectionActValue(s, act) {
   }[act];
 }
 
+// Fit beside Row Count (ours, not read on the oracle): the number box takes its own min, the least rows the blocks need in
+// this layout, and sends it down the box's change path, so it is one undo step like a typed count.
+export function wireRowFit(root) {
+  root.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-fit-rows]');
+    const box = btn?.parentElement.querySelector('input[data-act="rows"]');
+    if (!box || btn.disabled) return;
+    box.value = box.min;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
 export function sectionPanelHtml(s, o) {
   const tab = (t) => `<button type="button" role="tab" class="sp-tab${t === o.tab ? ' is-on' : ''}" aria-selected="${t === o.tab}" tabindex="${t === o.tab ? 0 : -1}" data-sact="tab" data-v="${t}">${t}</button>`;
   const seg = (act, v, label, on, html = label) => `<button type="button" class="sp-seg${on ? ' is-on' : ''}" data-sact="${act}" data-v="${v}" aria-label="${label}" aria-pressed="${on}" title="${label}">${html}</button>`;
@@ -222,7 +239,7 @@ export function sectionPanelHtml(s, o) {
   if (o.tab === 'Design') {
     const gk = o.gapKind;
     body = head('Grid')
-      + row('Row Count', `<input class="sp-num" type="number" data-act="rows" aria-label="Row Count" min="${o.minRows}" max="10000" value="${s.rows[o.bp]}">`)
+      + row('Row Count', `<input class="sp-num" type="number" data-act="rows" aria-label="Row Count" min="${o.minRows}" max="10000" value="${s.rows[o.bp]}"><button type="button" class="sp-fit" data-fit-rows aria-label="Fit rows to blocks" title="Fit rows to blocks"${s.rows[o.bp] === o.minRows ? ' disabled' : ''}>Fit</button>`)
       + row('Gap', seg('gap', 'zero', 'Zero gap', gk === 'zero', pi(PI.gapZero)) + seg('gap', 'medium', 'Medium gap', gk === 'medium', pi(PI.gapMedium)) + seg('gap', 'custom', 'Custom gap', gk === 'custom', pi(PI.more)))
       + (gk === 'custom' ? row('Column gap', `<input type="range" data-act="gap" aria-label="Column gap slider" min="0" max="50" value="${s.gap}"><input type="text" inputmode="numeric" class="sp-val" data-act="gap" aria-label="Column gap" value="${s.gap}">`) + row('Row gap', `<input type="range" data-act="rowGap" aria-label="Row gap slider" min="0" max="50" value="${s.rowGap ?? s.gap}"><input type="text" inputmode="numeric" class="sp-val" data-act="rowGap" aria-label="Row gap" value="${s.rowGap ?? s.gap}">`) : '')
       + head('Section')
@@ -238,7 +255,8 @@ export function sectionPanelHtml(s, o) {
         + `<button type="button" class="sp-row sp-color-row" data-sp-color="divider" aria-label="Color"><span class="sp-label">Color</span><i class="sp-dot" style="background:${s.dividerColor || '#000'}"></i></button>`
         + sizeRow('Thickness', 'dividerThickness', { S: 'S', M: 'M', L: 'L' }, typeof s.dividerThickness === 'number' ? s.dividerThickness : s.dividerThickness || 'M', typeof s.dividerThickness === 'number' ? s.dividerThickness : { S: 2, M: 6, L: 15 }[s.dividerThickness || 'M'], 50, 'px') : '')
       + head('Anchor Link')
-      + `<div class="sp-anchor"><span>#</span><input type="text" data-act="anchor" aria-label="Anchor Link" placeholder="Add name" value="${(s.anchor || '').replace(/"/g, '&quot;')}"></div>`;
+      + `<div class="sp-anchor"><span>#</span><input type="text" data-act="anchor" aria-label="Anchor Link" placeholder="Add name" value="${(s.anchor || '').replace(/"/g, '&quot;')}"></div>`
+      + sectionStyleCopyHtml(o.styleCopied);
   } else if (o.tab === 'Background') {
     // Image, Video and Art (parity/findings/CAP-BACKGROUND.json, CAP-DIVSHAPES.json). Add an Image and
     // Add a Video read a file from this computer; the oracle's upload is not probed (0005).

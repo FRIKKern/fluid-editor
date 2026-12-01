@@ -9,11 +9,12 @@
 // the packs we hold in each list panel (parity/findings/CAP-SITESTYLEROWS.json), Edit Palette and Edit
 // Color Theme's rows (CAP-THEMEROWS.json), each button type's rows (CAP-BUTTONROWS.json), the Forms rows, Form Spacing and pack picks (CAP-FORMROWS.json), Forms' sub panels (CAP-FORMSUBS.json, form-panels.js). Reads with no pick: Font Packs' tabs, Image Blocks, Customize and a type's Font popover (CAP-U12FADED.json).
 import { PALETTES, FONT_PACKS, ALL_FONT_PACKS, BUTTON_PACKS, FORM_PACKS, THEMES, VARS, TYPE_DEFAULTS, SPACE_DEFAULTS, BASE_VARS, resolveSiteStyles, fontLink, baseSize, fontName, fontFamilyCss } from './site-style-packs.js';
+import { findFontPacks } from './font-pack-list.js';
 import { fontInRow } from './font-list.js';
 import { assignName, assignStylesHtml, assignRowHtml } from './assign-styles.js';
 import { imageBlocksHtml } from './image-block-styles.js';
 import { paletteHtml } from './site-palette.js';
-import { ROW_GROUPS, rowValue, rowCss } from './theme-rows.js';
+import { ROW_GROUPS, rowValue, rowCss, contrastOf, CONTRAST_ROWS, SECTION_BG } from './theme-rows.js';
 import { TIERS, TIER_NAMES, SHAPES, tierValues, sameTier, tierSample } from './button-tiers.js';
 import { FORM_SHAPES, formValues, formRadius, FORM_KINDS } from './form-rows.js';
 import { formEffectsHtml, formOptionsHtml, formOptionHtml, formFontsHtml, formFontHtml, formColorsHtml } from './form-panels.js';
@@ -122,15 +123,33 @@ function subHtml(view, styles, font, opts) {
     const v = Object.fromEntries(VARS.map((k, i) => [k, (vars || BASE_VARS)[i]]));
     // A row's dot draws its own color, so the variables can't be used here: the panel isn't in the canvas.
     const dot = (val) => (val.rgb ? `rgba(${val.rgb.join(',')},${val.a ?? 1})` : `hsla(${v[val.role]},${val.a ?? 1})`);
+    // The search box and the Changed switch (ours): only the rows whose name holds the words, or that this theme changed.
+    const q = (opts.rowQuery || '').trim().toLowerCase(), own = styles?.themeRows?.[r.name] || {};
+    // The contrast marks (ours): a text row under its AA line against the Section Background (a button's text against its
+    // own background) carries its ratio; Low contrast keeps only those rows.
+    const val = (i) => rowValue(styles, picked, r.name, i), low = {};
+    for (const [i, back, line] of CONTRAST_ROWS) { const c = back === null ? contrastOf(val(i), val(SECTION_BG), v) : contrastOf(val(i), val(back), v, val(SECTION_BG)); if (c < line) low[i] = c.toFixed(1); }
+    const shown = (name, i) => (!q || name.toLowerCase().includes(q)) && (!opts.rowChanged || !!own[i]) && (!opts.rowLow || !!low[i]);
     let n = 0;
-    const rows = ROW_GROUPS.map(([t, names]) => `<h3 class="ss-group ss-theme-h">${t}</h3>${names.map((name) => { const i = n++; return `<button type="button" class="ss-dis ss-theme-row" data-ss-row="${i}" aria-label="${name}"><span class="ss-dis-l">${name}</span><i class="ss-dot" style="background:${dot(rowValue(styles, picked, r.name, i))}"></i></button>`; }).join('')}`).join('');
-    const tr = (t) => `<button type="button" class="ss-tr${t.name === r.name ? ' is-now' : ''}" data-ss-theme="${t.name}" style="background:${t.bg};color:${t.ink}"><span class="ss-tr-aa">Aa</span><span class="ss-tr-n">${t.name}</span></button>`;
+    const rows = ROW_GROUPS.map(([t, names]) => { const start = n; n += names.length; const hits = names.map((name, k) => [name, start + k]).filter(([name, i]) => shown(name, i)); return hits.length ? `<h3 class="ss-group ss-theme-h">${t}</h3>${hits.map(([name, i]) => `<button type="button" class="ss-dis ss-theme-row" data-ss-row="${i}" aria-label="${name}${low[i] ? `, low contrast ${low[i]} to 1` : ''}"${low[i] ? ` data-contrast="${low[i]}:1"` : ''}><span class="ss-dis-l">${name}</span><i class="ss-dot" style="background:${dot(val(i))}"></i></button>`).join('')}` : ''; }).join('') || '<p class="ss-rf-none">No matching rows</p>';
+    const filter = `<div class="ss-rf"><input type="text" class="ss-rf-q" aria-label="Search rows" placeholder="Search rows" value="${(opts.rowQuery || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"><span class="ss-rf-l">Changed</span><button type="button" role="switch" class="ss-toggle${opts.rowChanged ? ' is-on' : ''}" aria-label="Changed" aria-checked="${!!opts.rowChanged}" data-ss-row-changed><i></i></button><span class="ss-rf-l">Low contrast</span><button type="button" role="switch" class="ss-toggle${opts.rowLow ? ' is-on' : ''}" aria-label="Low contrast" aria-checked="${!!opts.rowLow}" data-ss-row-low><i></i></button></div>`;
+    const tr = (t) => themeChip(styles, t, t.name === r.name ? ' is-now' : '');
     const list = opts.themeList ? `<div class="ss-tr-list"><div class="ss-group">Color themes on this page</div>${opts.themeRows.filter((t) => t.used).map(tr).join('')}<div class="ss-group ss-group-2">Other color themes</div>${opts.themeRows.filter((t) => !t.used).map(tr).join('')}</div>` : '';
-    return `<p class="ss-theme-help ss-theme-help-rows">Changes you make will affect all sections that use this color theme.</p><button type="button" class="ss-tr ss-tr-now" data-ss-theme-list aria-expanded="${!!opts.themeList}" style="background:${r.bg};color:${r.ink}"><span class="ss-tr-aa">Aa</span><span class="ss-tr-n">${r.name}</span>${svg(CHEV_DOWN)}</button>${list}
-    ${rows}<button type="button" class="ss-theme-reset ss-theme-reset-rows" data-ss-theme-reset>Reset Color Theme</button>`;
+    // Copy changes to... (ours): shown when this theme has changed rows; the other nine themes are its list.
+    const copy = Object.keys(own).length ? `<button type="button" class="ss-theme-reset ss-theme-copy" data-ss-copy-list aria-expanded="${!!opts.copyList}">Copy changes to...</button>${opts.copyList ? `<div class="ss-tr-list ss-copy-list">${(opts.themeNames || []).filter((t) => t.name !== r.name).map((t) => themeChip(styles, t).replace('data-ss-theme=', 'data-ss-copy-to=')).join('')}</div>` : ''}` : '';
+    const note = opts.copyNote ? `<p class="ss-copy-note" role="status">${opts.copyNote}</p>` : '';
+    return `<p class="ss-theme-help ss-theme-help-rows">Changes you make will affect all sections that use this color theme.</p>${filter}<button type="button" class="ss-tr ss-tr-now" data-ss-theme-list aria-expanded="${!!opts.themeList}" style="background:${r.bg};color:${r.ink}"><span class="ss-tr-aa">Aa</span><span class="ss-tr-n">${r.name}</span>${svg(CHEV_DOWN)}</button>${list}
+    ${rows}<button type="button" class="ss-theme-reset ss-theme-reset-rows" data-ss-theme-reset>Reset Color Theme</button>${copy}${note}`;
   }
   const cur = styles || {};
-  if (view === 'FontPacks') return `<div class="ss-tabs" role="tablist" aria-label="Font pack category">${Object.keys(ALL_FONT_PACKS).map((t) => `<button type="button" class="ss-tab${t === (opts.packTab || 'Sans-serif') ? ' is-on' : ''}" role="tab" aria-selected="${t === (opts.packTab || 'Sans-serif')}" data-ss-packtab="${t}">${t}</button>`).join('')}</div>${ALL_FONT_PACKS[opts.packTab || 'Sans-serif'].map((f) => `<button type="button" class="ss-pack ss-pack-font${cur.font === f.id ? ' is-on' : ''}" data-ss-pick="font" data-v="${f.id}" aria-label="${f.id} font pack" aria-pressed="${cur.font === f.id}"><span class="ss-pv-h" style="font-family:'${f.h}',sans-serif;font-weight:${f.hw};font-size:${f.hs}px;letter-spacing:${f.ls}em;text-transform:${f.tt}">Heading</span><span class="ss-pv-p" style="font-family:'${f.p}',sans-serif;font-weight:${f.pw};font-size:${f.ps}px">This is your paragraph.</span><span class="ss-pv-n">${f.names}</span></button>`).join('')}`;
+  if (view === 'FontPacks') {
+    // The search box (ours): typed words list the packs of all three tabs whose font names hold them, each with its tab's name.
+    const tile = (f, tab = '') => `<button type="button" class="ss-pack ss-pack-font${cur.font === f.id ? ' is-on' : ''}" data-ss-pick="font" data-v="${f.id}" aria-label="${f.id} font pack" aria-pressed="${cur.font === f.id}"><span class="ss-pv-h" style="font-family:'${f.h}',sans-serif;font-weight:${f.hw};font-size:${f.hs}px;letter-spacing:${f.ls}em;text-transform:${f.tt}">Heading</span><span class="ss-pv-p" style="font-family:'${f.p}',sans-serif;font-weight:${f.pw};font-size:${f.ps}px">This is your paragraph.</span><span class="ss-pv-n">${f.names}</span>${tab ? `<span class="ss-pv-tab">${tab}</span>` : ''}</button>`;
+    const query = opts.packQuery || '', on = opts.packTab || 'Sans-serif';
+    const box = `<div class="ss-pf"><input type="text" class="ss-pf-q" aria-label="Search font packs" placeholder="Search font packs" value="${query.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"></div>`;
+    if (query.trim()) return `${box}${findFontPacks(query).map(([tab, id]) => tile(ALL_FONT_PACKS[tab].find((f) => f.id === id), tab)).join('') || '<p class="ss-rf-none">No font packs match</p>'}`;
+    return `${box}<div class="ss-tabs" role="tablist" aria-label="Font pack category">${Object.keys(ALL_FONT_PACKS).map((t) => `<button type="button" class="ss-tab${t === on ? ' is-on' : ''}" role="tab" aria-selected="${t === on}" data-ss-packtab="${t}">${t}</button>`).join('')}</div>${ALL_FONT_PACKS[on].map((f) => tile(f)).join('')}`;
+  }
   if (view === 'ButtonPacks') return BUTTON_PACKS.map((b) => `<button type="button" class="ss-pack${cur.button === b.id ? ' is-on' : ''}" data-ss-pick="button" data-v="${b.id}" aria-label="Button style pack ${b.id}" aria-pressed="${cur.button === b.id}">${buttonSample(b)}</button>`).join('');
   if (view === 'FormPacks') return FORM_PACKS.map((f) => `<button type="button" class="ss-pack ss-pack-form" data-ss-pick="form" data-v="${f.id}" aria-label="Form pack ${f.id}" aria-pressed="${styles?.form === f.id}" style="background:${hsl((resolveSiteStyles(styles).vars || BASE_VARS)[4])}">${formSample(f)}</button>`).join('');
   if (view === 'EditPalette') {
@@ -166,7 +185,7 @@ export function siteStylesHtml(styles, view = null, rows = [], opts = {}) {
   // Edit Color Theme (P5, parity/findings/CAP-DIVSHAPES.json): reached from the section panel's Colors tab.
   if (view === 'ColorTheme') {
     return `${close}<button type="button" class="ss-back" data-ss-back aria-label="Back to Colors">${svg('<path d="M15 4l-8 8 8 8"/>', 18)}<span>Colors</span></button>
-    <h1 class="ss-title">Edit Color Theme</h1><p class="ss-theme-help">Changes you make will affect all sections that use this color theme.</p><button type="button" class="ss-theme-reset" data-ss-theme-reset>Reset Color Theme</button>`;
+    <h1 class="ss-title">Edit Color Theme</h1><p class="ss-theme-help">Changes you make will affect all sections that use this color theme.</p>${filter}<button type="button" class="ss-theme-reset" data-ss-theme-reset>Reset Color Theme</button>`;
   }
   if (SUB[view]) {
     const parent = SUB[SUB[view][0]]?.[1] || SUB[view][0], title = view === 'FormOption' ? FORM_KINDS[opts.formKind] : view === 'FormFont' ? opts.formFont : view === 'AssignRow' ? assignName(opts.assignRow) : SUB[view][1];
@@ -188,6 +207,14 @@ export function siteStylesHtml(styles, view = null, rows = [], opts = {}) {
     <button type="button" class="ss-misc" data-ss-view="Miscellaneous">Miscellaneous${svg(CHEV)}</button>`;
 }
 
+// A color theme's chip (ours): a theme with rows changed in Edit Color Theme carries a dot and 'N changed', and says so.
+function themeChip(styles, t, cls = '') {
+  const n = Object.keys(styles?.themeRows?.[t.name] || {}).length;
+  const mark = n ? `<span class="ss-tr-mark"><i></i>${n} changed</span>` : '';
+  const label = n ? ` aria-label="${t.name} with ${n} changed ${n === 1 ? 'row' : 'rows'}"` : '';
+  return `<button type="button" class="ss-tr${cls}" data-ss-theme="${t.name}"${label} style="background:${t.bg};color:${t.ink}"><span class="ss-tr-aa">Aa</span><span class="ss-tr-n">${t.name}</span>${mark}</button>`;
+}
+
 // The five views (parity/findings/SITESTYLES2.json, disclosures).
 const disRow = (label, value = '', to = '') => `<button type="button" class="ss-dis"${to ? ` data-ss-view="${to}"` : ' data-unbuilt'}><span class="ss-dis-l">${label}</span>${value ? `<span class="ss-dis-v">${value}</span>` : ''}${svg(CHEV)}</button>`;
 const reset = (label, attrs, cls = '') => `<button type="button" class="ss-reset ${cls}" ${attrs}>${label}</button>`;
@@ -206,7 +233,7 @@ function viewHtml(view, { styles, font, colors, bg, ink, btnStyle, rows, opts })
     ${reset('Reset Font Pack', 'data-ss-reset="font"', 'ss-reset-fonts')}`;
   }
   if (view === 'Colors') {
-    const tr = (r) => `<button type="button" class="ss-tr" data-ss-theme="${r.name}" style="background:${r.bg};color:${r.ink}"><span class="ss-tr-aa">Aa</span><span class="ss-tr-n">${r.name}</span></button>`;
+    const tr = (r) => themeChip(styles, r);
     return `<button type="button" class="ss-palette" data-ss-view="EditPalette" aria-label="Edit Palette"><span class="ss-strip ss-strip-palette">${colors.map((c) => `<span style="background:${c}"></span>`).join('')}</span></button>
     ${disRow('Edit Palette', '', 'EditPalette')}
     <div class="ss-sub"><span>Section color themes</span><button type="button" class="ss-help" aria-label="Colors help" data-ss-help>${svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>', 20)}</button>${opts?.help ? '<div class="ss-tip" role="tooltip">Your palette is used to create 10 unique color themes that can be applied to your sections.</div>' : ''}</div>
@@ -289,4 +316,14 @@ export function packFontLinks() {
 export const POPOVER_HEIGHT = { Themes: 650, Fonts: 521, Colors: 521, Buttons: 521, Forms: 422 };
 export function stylePopoverPosition(kind, cardTop, frameRight, windowHeight) {
   return { left: frameRight - 22 - 342, top: Math.max(16, Math.min(cardTop, windowHeight - 38 - POPOVER_HEIGHT[kind])), height: POPOVER_HEIGHT[kind] };
+}
+// ArrowUp and ArrowDown in a slider row's value box (ours): the value one press gives, the slider's step, ten with Shift,
+// held to the slider's range. Null for any other key or field.
+export function slideKey(e) {
+  const box = e.target.closest?.('.ss-slide > input[type="text"][data-ss-set]'), dir = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+  if (!box || !dir || e.metaKey || e.ctrlKey || e.altKey) return null;
+  const r = box.parentElement.querySelector('input[type="range"]'), typed = parseFloat(box.value), now = Number.isFinite(typed) ? typed : Number(r.value);
+  const places = Math.max(...[r.step, now].map((x) => (String(x).split('.')[1] || '').length));
+  const to = Number(Math.min(Number(r.max), Math.max(Number(r.min), now + dir * Number(r.step) * (e.shiftKey ? 10 : 1))).toFixed(places));
+  return { path: box.dataset.ssSet, now, to };
 }

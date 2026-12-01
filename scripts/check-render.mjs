@@ -4,7 +4,7 @@
 // Usage: node scripts/check-render.mjs [--verbose]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { sectionCss, renderSection } from '../app/src/render.js';
+import { sectionCss, renderSection, renderPage, renderHeader, exportHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
@@ -80,10 +80,75 @@ const alignOk = productAlign() === '' && productAlign('left') === '' && productA
 console.log(`Product Block Alignment centres and right-aligns its details: ${alignOk ? 'yes' : 'NO'}`);
 if (!alignOk) process.exitCode = 1;
 
+// Published pictures below the first section load lazily; the first section's load at once. The demo has no
+// pictures, so this gives the first and third sections an image block and the third a background picture.
+const lazyModel = demoModel(), pic = (id) => ({ id, layout, type: 'image', alt: '', src: `${id}.png` });
+lazyModel.sections[0].blocks.push(pic('lazy-top'));
+lazyModel.sections[2].blocks.push(pic('lazy-low'));
+lazyModel.sections[2].bgImage = 'bg.png';
+const lazyParts = renderPage(lazyModel).split('<section ').slice(1);
+const laterImgs = lazyParts.slice(1).join('').match(/<img [^>]*>/g) || [];
+const lazyOk = lazyParts.length === lazyModel.sections.length && /<img [^>]*src="lazy-top\.png"/.test(lazyParts[0]) && !lazyParts[0].includes('loading="lazy"')
+  && laterImgs.length >= 2 && laterImgs.every((i) => i.includes('loading="lazy"') && i.includes('decoding="async"'));
+console.log(`Pictures below the first section load lazily: ${lazyOk ? 'yes' : 'NO'}`);
+if (!lazyOk) process.exitCode = 1;
+
 // Each imported page saves on its own: no name is the demo's key, a page name a key of its own, an odd name none.
 const keysOk = keyFor() === KEY && keyFor('home') !== KEY && keyFor('home') !== keyFor('about') && keyFor('../x') === null;
 console.log(`Each page saved under its own key: ${keysOk ? 'yes' : 'NO'}`);
 if (!keysOk) process.exitCode = 1;
+
+// A published link that opens a new window carries rel="noopener noreferrer": social links, a New Tab button,
+// a new-window text link (stored target first, no rel, as the link editor writes it) and a New Tab image.
+const relModel = { sections: [{ ...base, blocks: [
+  { id: 'rs', layout, type: 'social' },
+  { id: 'rb', layout, type: 'button', label: 'Go', href: 'https://example.com/b', newTab: true },
+  { id: 'rt', layout, type: 'text', html: '<p><a target="_blank" href="/about">one</a></p>' },
+  { id: 'ri', layout, type: 'image', alt: 'x', src: 'x.png', href: 'https://example.com/i', newTab: true },
+] }] };
+const relLinks = renderPage(relModel).match(/<a\b[^>]*>/g) || [];
+const blankLinks = relLinks.filter((a) => /target="_blank"/.test(a));
+const relOk = blankLinks.length >= 6 && blankLinks.every((a) => a.includes('rel="noopener noreferrer"'));
+console.log(`New-window links carry rel="noopener noreferrer": ${relOk ? 'yes' : `NO ${JSON.stringify(blankLinks.filter((a) => !a.includes('rel="noopener noreferrer"')))}`}`);
+if (!relOk) process.exitCode = 1;
+
+// The header's nav link to the page on screen carries aria-current="page"; with no page named, none does.
+const navAt = (cur) => (renderHeader(demoModel().header, '', cur).match(/<a class="header-nav-item"[^>]*>/g) || []);
+const curLinks = navAt('about').filter((a) => a.includes('aria-current="page"'));
+const navOk = curLinks.length === 1 && curLinks[0].includes('href="/about"') && navAt().length > 0 && navAt().every((a) => !a.includes('aria-current'));
+console.log(`Header nav marks the current page: ${navOk ? 'yes' : `NO ${JSON.stringify(curLinks)}`}`);
+if (!navOk) process.exitCode = 1;
+
+// Export's page carries a description for search and link previews: the first paragraph cut at a word under 160
+// characters, & escaped; the model's own description wins; an empty page gets none.
+const metaOf = (html) => (/<meta name="description" content="([^"]*)">/.exec(html) || [])[1];
+const demoCut = 'Each section on this page is a CSS grid with 24 columns on desktop and 8 on phones. Each block stores where it starts and where it ends. Drag a block, pull a';
+const ampModel = { header: { title: 'x' }, title: 'A & B', sections: [{ ...base, blocks: [{ id: 't', layout, type: 'text', html: '<h1>Head</h1><p>Tom &amp; <em>Jerry</em></p>' }] }] };
+const metaOk = metaOf(exportHtml(demoModel(), '')) === demoCut
+  && metaOf(exportHtml(ampModel, '')) === 'Tom &amp; Jerry'
+  && exportHtml(ampModel, '').includes('<meta property="og:title" content="A &amp; B">')
+  && metaOf(exportHtml({ ...ampModel, description: 'Our own' }, '')) === 'Our own'
+  && !/name="description"|og:description/.test(exportHtml({ header: { title: 'x' }, title: 'x', sections: [] }, ''));
+console.log(`Exported page carries a meta description: ${metaOk ? 'yes' : `NO ${JSON.stringify(metaOf(exportHtml(demoModel(), '')))}`}`);
+if (!metaOk) process.exitCode = 1;
+
+// The exported page opens with a Skip to content link before the header; it lands on main#page, which takes focus.
+const skipHtml = exportHtml(demoModel(), '');
+const skipAt = skipHtml.search(/<a class="skip-link" href="#page">Skip to content<\/a>/);
+const skipOk = skipAt > skipHtml.indexOf('<body>') && skipAt < skipHtml.search(/<header\b/) && /<main id="page" tabindex="-1">/.test(skipHtml);
+console.log(`Exported page has a Skip to content link: ${skipOk ? 'yes' : 'NO'}`);
+if (!skipOk) process.exitCode = 1;
+
+// A form's First Input Highlight rests under reduced motion: wave, double and glow draw a still ring, their animations off.
+const siteCss = readFileSync(new URL('../app/src/site.css', import.meta.url), 'utf8');
+const reduced = [...siteCss.matchAll(/@media \(prefers-reduced-motion: reduce\) \{/g)].map((m) => {
+  let depth = 1, i = m.index + m[0].length;
+  for (; i < siteCss.length && depth; i++) depth += siteCss[i] === '{' ? 1 : siteCss[i] === '}' ? -1 : 0;
+  return siteCss.slice(m.index, i);
+}).join('\n');
+const stillRing = /\.form-fx--wave::before[^{]*\.form-fx--double::after\s*\{[^}]*animation:\s*none/.test(reduced) && /\.form-fx--glow::before\s*\{[^}]*animation:\s*none/.test(reduced) && /\.form-fx--wave, [^{]*\.form-fx--double\s*\{[^}]*background:\s*currentColor/.test(reduced);
+console.log(`First Input Highlight is a still ring under reduced motion: ${stillRing ? 'yes' : 'NO'}`);
+if (!stillRing) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

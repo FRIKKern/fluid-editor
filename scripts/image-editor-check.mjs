@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, mouse, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
-import { filterPixel, startState, toneOf, saturationFactor, ratioBox } from '../app/src/image-edit.js';
+import { autoAdjust, filterPixel, startState, toneOf, saturationFactor, ratioBox, boxForSize, savedSize, dragBox } from '../app/src/image-edit.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEEDITOR.json', import.meta.url)));
@@ -23,10 +23,27 @@ add('Brightness adds 49 at 97', Math.round(toneOf(100, { ...a0, Brightness: 97 }
 add('Highlights grow with the square', Math.abs(toneOf(240, { ...a0, Highlights: -97 }) - (240 - 107)) < 1, String(toneOf(240, { ...a0, Highlights: -97 })));
 add('Shadows at their middle', Math.abs(toneOf(144, { ...a0, Shadows: 97 }) - 174.7) < 0.1, String(toneOf(144, { ...a0, Shadows: 97 })));
 for (const [v, k] of Object.entries(F.tone.Saturation.factor)) add(`Saturation factor at ${v}`, Math.abs(saturationFactor(Number(v)) - k) < 0.03, String(saturationFactor(Number(v))));
+// Auto (ours): a dull picture gets more Contrast and Brightness; one already spread end to end gets 0 and 0.
+const greys = (f) => Uint8ClampedArray.from({ length: 64 * 64 * 4 }, (_, i) => (i % 4 === 3 ? 255 : f(i >> 2)));
+const dull = greys((p) => 60 + Math.round(((p % 64) * 60) / 63)), dullAuto = autoAdjust(dull), evenAuto = autoAdjust(greys((p) => p >> 4));
+add('Auto on grey 60 to 120 raises both', dullAuto.Contrast > 0 && dullAuto.Brightness > 0, JSON.stringify(dullAuto));
+add('Auto on grey 0 to 255 gives 0 and 0', evenAuto.Contrast === 0 && evenAuto.Brightness === 0, JSON.stringify(evenAuto));
 for (const [n, f] of Object.entries(F.crop.frames)) if (n !== 'note') {
   const b = ratioBox(n, 896, 1200), box = [341 + b[0] * 598, 89 + b[1] * 801, b[2] * 598, b[3] * 801];
   add(`Ratio ${n}: the frame's rule`, near(box, f, 3), JSON.stringify(box));
 }
+// A Custom crop typed to a size: from the centre, clamped to the picture.
+const custom = { ...startState(), ratio: 'Custom' }, typed = boxForSize(2000, 1000, custom, 1200, 600);
+add('Custom 1200 x 600 on 2000 x 1000: the box', near(typed, [0.2, 0.2, 0.6, 0.6], 1e-9), JSON.stringify(typed));
+add('and the size line reads 1200 x 600', JSON.stringify(savedSize(2000, 1000, { ...custom, box: typed }).slice(0, 2)) === '[1200,600]');
+add('H 5000 is clamped to 1000', boxForSize(2000, 1000, { ...custom, box: typed }, NaN, 5000)[3] === 1);
+// A frame dragged with Shift keeps its shape, with Alt it sizes from its middle and stops on both sides at an edge.
+const dragged = dragBox([0.2, 0.2, 0.4, 0.2], 'se', 0.2, 0.1, { lock: true, aspect: 2 });
+add('Shift on a corner keeps 2:1', near(dragged, [0.2, 0.2, 0.6, 0.3], 1e-9), JSON.stringify(dragged));
+const grown = dragBox([0.2, 0.2, 0.4, 0.4], 'e', 0.1, 0, { centre: true });
+add('Alt on an edge grows from the middle', near(grown, [0.1, 0.2, 0.6, 0.4], 1e-9), JSON.stringify(grown));
+const stopped = dragBox([0.1, 0.2, 0.4, 0.4], 'e', 0.3, 0, { centre: true });
+add('Alt stops both sides at the edge', near(stopped, [0, 0.2, 0.6, 0.4], 1e-9), JSON.stringify(stopped));
 
 viewport(S, 1600, 1000);
 goto(S, `${BASE}/index.html`); await pause(1000);
@@ -45,9 +62,9 @@ const press = async (sel, wait = 300) => {
   if (!c?.top) throw new Error(`not on top: ${sel}`);
   mouse(S, 'move', c.x, c.y); await pause(30); mouse(S, 'down', c.x, c.y, { buttons: 1 }); await pause(30); mouse(S, 'up', c.x, c.y); await pause(wait);
 };
-const drag = async (x0, y0, x1, y1, during) => {
-  mouse(S, 'move', x0, y0); await pause(30); mouse(S, 'down', x0, y0, { buttons: 1 }); await pause(40);
-  for (let i = 1; i <= 5; i++) { mouse(S, 'move', x0 + ((x1 - x0) * i) / 5, y0 + ((y1 - y0) * i) / 5, { buttons: 1 }); await pause(30); }
+const drag = async (x0, y0, x1, y1, during, mods = []) => {
+  mouse(S, 'move', x0, y0); await pause(30); mouse(S, 'down', x0, y0, { buttons: 1, mods }); await pause(40);
+  for (let i = 1; i <= 5; i++) { mouse(S, 'move', x0 + ((x1 - x0) * i) / 5, y0 + ((y1 - y0) * i) / 5, { buttons: 1, mods }); await pause(30); }
   const seen = during ? during() : null;
   mouse(S, 'up', x1, y1); await pause(300);
   return seen;
@@ -77,6 +94,8 @@ const rows = R(`[...E.querySelectorAll('.ie-row')].map((r) => { const i = r.quer
 add('Adjust: seven rows', JSON.stringify(rows.map((r) => r.slice(0, 3))) === JSON.stringify(F.adjust.rows.map((r) => r.slice(0, 3))), JSON.stringify(rows));
 add('Adjust: row tops', rows.every((r, i) => Math.abs(r[3] - F.adjust.rows[i][3]) <= 1 && Math.abs(r[4] - F.adjust.range[0]) <= 2 && r[6] === F.adjust.range[2]), JSON.stringify(rows));
 add('Reset is off, Undo and Redo off', JSON.stringify(state()) === '{"undo":false,"redo":false,"reset":false}', JSON.stringify(state()));
+const histNames = () => R(`[E.querySelector('[data-ie="undo"]'), E.querySelector('[data-ie="redo"]')].map((b) => b.getAttribute('aria-label') + '|' + b.title)`);
+add('With nothing to undo the buttons read Undo and Redo', JSON.stringify(histNames()) === '["Undo|Undo","Redo|Redo"]', JSON.stringify(histNames()));
 add('Reset box', near(R(`B(E.querySelector('[data-ie="reset"]'))`), F.adjust.reset), JSON.stringify(R(`B(E.querySelector('[data-ie="reset"]'))`)));
 add('Picture drawn', near(pixel(0.25, 0.25), [0xc0, 0x40, 0x30], 3), JSON.stringify(pixel(0.25, 0.25)));
 // A slider, by real drag.
@@ -91,6 +110,17 @@ await press(`E.querySelector('[data-ie="undo"]')`, 300);
 add('A slider is one undo step', R(`+E.querySelector('input[type=range][aria-label="Brightness"]').value`) === 0 && state().redo && !state().undo, JSON.stringify(state()));
 await press(`E.querySelector('[data-ie="redo"]')`, 300);
 add('Redo brings it back', R(`+E.querySelector('input[type=range][aria-label="Brightness"]').value`) === bv);
+// Compare: held, the picture as it came in; let go, the edit again; no undo step either way.
+const cmp = R(`(() => { const r = B(E.querySelector('[data-ie="compare"]')); return [r[0] + r[2] / 2, r[1] + r[3] / 2]; })()`);
+mouse(S, 'move', cmp[0], cmp[1]); await pause(30); mouse(S, 'down', cmp[0], cmp[1], { buttons: 1 }); await pause(300);
+const held = pixel(0.25, 0.25), heldOn = R(`E.querySelector('[data-ie="compare"]').getAttribute('aria-pressed')`);
+mouse(S, 'up', cmp[0], cmp[1]); await pause(300);
+const back = pixel(0.25, 0.25);
+add('Compare held shows the picture unedited', near(held, [0xc0, 0x40, 0x30], 3) && heldOn === 'true', JSON.stringify([held, heldOn]));
+add('Let go, the edit is back', near(back, lit, 2), JSON.stringify(back));
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+add('Compare left no undo step', R(`+E.querySelector('input[type=range][aria-label="Brightness"]').value`) === 0 && !state().undo, JSON.stringify(state()));
+await press(`E.querySelector('[data-ie="redo"]')`, 300);
 await set('input[type=range][aria-label="Saturation"]', -100);
 const gray = pixel(0.25, 0.25);
 add('Saturation -100 goes to the brightest channel', gray[0] === gray[1] && gray[1] === gray[2] && gray[0] >= lit[0] - 1, JSON.stringify(gray));
@@ -102,7 +132,32 @@ const cleared = R(`[...E.querySelectorAll('.ie-row input[type=range]')].map((i) 
 add('Reset clears the sliders, and stays on the undo list', cleared.length === F.adjust.rows.length && cleared.every((v) => v === 0) && state().undo && !state().reset, `${JSON.stringify(cleared)} ${JSON.stringify(state())}`);
 evalJs(S, `(() => { const f = document.querySelector('#image-editor input[type=text][aria-label="Contrast"]'); f.value = '500'; f.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(300);
 add('A field keeps to its range', R(`+E.querySelector('input[type=range][aria-label="Contrast"]').value`) === 100);
+const field = (n) => R(`E.querySelector('input[type=text][aria-label="${n}"]').value`);
+// The value box takes the arrows: 1 a press, 10 with Shift, one undo step each.
+R(`(() => { E.querySelector('input[type=text][aria-label="Brightness"]').focus(); return true; })()`);
+for (const k of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'Shift+ArrowUp']) { browser(S, 'press', k); await pause(200); }
+const arrowed = R(`({ box: E.querySelector('input[type=text][aria-label="Brightness"]').value, range: +E.querySelector('input[type=range][aria-label="Brightness"]').value, focus: document.activeElement?.getAttribute('aria-label') })`);
+const arrowUndo = state().undo;
+browser(S, 'press', 'Meta+z'); await pause(250);
+add('Arrows step a value box, one undo step each', arrowed.box === '13' && arrowed.range === 13 && arrowed.focus === 'Brightness' && arrowUndo && field('Brightness') === '3' && R(`+E.querySelector('input[type=range][aria-label="Brightness"]').value`) === 3, JSON.stringify([arrowed, arrowUndo, field('Brightness')]));
 await press(`E.querySelector('[data-ie="reset"]')`, 300);
+await set('input[type=range][aria-label="Brightness"]', 40);
+await set('input[type=range][aria-label="Contrast"]', 20);
+evalJs(S, `(() => { document.querySelector('#image-editor input[type=range][aria-label="Brightness"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 })); return 'true'; })()`); await pause(300);
+const dbl = [field('Brightness'), field('Contrast')];
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+add('Double-click a slider puts only it back to 0, one undo step', JSON.stringify(dbl) === '["0","20"]' && field('Brightness') === '40' && field('Contrast') === '20', JSON.stringify([dbl, field('Brightness')]));
+await press(`E.querySelector('[data-ie="reset"]')`, 300);
+// Undo and Redo name the step they would undo or redo.
+await set('input[type=range][aria-label="Contrast"]', 20);
+await press(`E.querySelector('[data-ie-tab="crop"]')`, 400);
+await press(`E.querySelector('[data-ie-ratio="1:1"]')`, 250);
+const named1 = histNames();
+await press(`E.querySelector('[data-ie="undo"]')`, 250);
+const named2 = histNames();
+add('Undo and Redo name their step', named1[0] === 'Undo Crop 1:1|Undo Crop 1:1' && JSON.stringify(named2) === '["Undo Contrast|Undo Contrast","Redo Crop 1:1|Redo Crop 1:1"]', JSON.stringify([named1, named2]));
+await press(`E.querySelector('[data-ie="undo"]')`, 250);
+await press(`E.querySelector('[data-ie-tab="adjust"]')`, 400);
 
 // Crop.
 await press(`E.querySelector('[data-ie-tab="crop"]')`, 400);
@@ -146,8 +201,29 @@ add('Alt+ArrowDown grows it downward', near([k2[0] - k1[0], k2[1] - k1[1], k2[2]
 browser(S, 'press', 'Meta+z'); await pause(250);
 browser(S, 'press', 'Meta+z'); await pause(250);
 add('Cmd+Z twice puts the frame back', near(frameBox(), f2, 1) && R(`document.activeElement === E.querySelector('.ie-frame') && !E.querySelector('.ie-frame').classList.contains('is-drag')`) === true, JSON.stringify(frameBox()));
+// Shift on a Custom corner keeps the frame's shape: the size line's W to H stays within a pixel.
+const px0 = R(`[...E.querySelectorAll('[data-ie-px]')].map((i) => +i.value)`), sf = frameBox();
+await drag(sf[0] + sf[2] - 3, sf[1] + sf[3] - 3, sf[0] + sf[2] - 63, sf[1] + sf[3] - 13, null, ['Shift']);
+const px1 = R(`[...E.querySelectorAll('[data-ie-px]')].map((i) => +i.value)`);
+add('Shift on a Custom corner keeps its shape', px1.length === 2 && px1[0] < px0[0] && Math.abs(px1[0] - (px1[1] * px0[0]) / px0[1]) <= 1, JSON.stringify([px0, px1]));
 await press(`E.querySelector('[data-ie="reset"]')`, 300);
 add('Reset brings it all back', near(frameBox(), F.picture.cropBox, 2.5) && R(`E.querySelector('.ie-opt.is-on').textContent.trim()`) === 'Original', JSON.stringify(frameBox()));
+// Custom turns the size line into W and H boxes in picture pixels; a typed size is one undo step from the centre.
+await press(`E.querySelector('[data-ie-ratio="Custom"]')`, 250);
+const pxBoxes = () => R(`[...E.querySelectorAll('[data-ie-px]')].map((i) => i.value)`), cb = F.picture.cropBox;
+add('Custom shows W and H boxes', JSON.stringify(pxBoxes()) === '["896","1200"]', JSON.stringify(pxBoxes()));
+await set('#image-editor [data-ie-px="w"]', 448);
+add('W 448 halves the frame from its centre', near(frameBox(), [cb[0] + cb[2] / 4, cb[1], cb[2] / 2, cb[3]], 1.5), JSON.stringify(frameBox()));
+await press(`E.querySelector('[data-ie="undo"]')`, 250);
+add('One Undo restores the full frame', near(frameBox(), cb, 1.5) && JSON.stringify(pxBoxes()) === '["896","1200"]', JSON.stringify(frameBox()));
+await press(`E.querySelector('[data-ie="redo"]')`, 250);
+await set('#image-editor [data-ie-px="h"]', 600);
+add('W 448 and H 600 frame the middle quarter', near(frameBox(), [cb[0] + cb[2] / 4, cb[1] + cb[3] / 4, cb[2] / 2, cb[3] / 2], 1.5) && JSON.stringify(pxBoxes()) === '["448","600"]', JSON.stringify([frameBox(), pxBoxes()]));
+await set('#image-editor [data-ie-px="h"]', 5000);
+add('H 5000 is clamped to the picture', JSON.stringify(pxBoxes()) === '["448","1200"]', JSON.stringify(pxBoxes()));
+await press(`E.querySelector('[data-ie-ratio="1:1"]')`, 250);
+add('Other ratios keep the read-only size line', R(`!E.querySelector('[data-ie-px]') && E.querySelector('.ie-size').textContent`) === '896 x 896 px');
+await press(`E.querySelector('[data-ie="reset"]')`, 300);
 await press(`E.querySelector('[data-ie-act="flipX"]')`, 300);
 add('Flip X mirrors', near(pixel(0.25, 0.25), [0x30, 0x40, 0xc0], 3), JSON.stringify(pixel(0.25, 0.25)));
 await press(`E.querySelector('[data-ie-act="flipY"]')`, 300);
@@ -163,6 +239,12 @@ await press(`E.querySelector('[data-ie="reset"]')`, 300);
 await set('[data-ie-straight]', 15);
 const st = pixel(0.03, 0.03);
 add('Straighten leaves no corner empty', R(`(() => { const g = C.getContext('2d'); return [[1, 1], [C.width - 2, 1], [1, C.height - 2], [C.width - 2, C.height - 2]].every(([x, y]) => g.getImageData(x, y, 1, 1).data[3] === 255); })()`) === true, JSON.stringify(st));
+await press(`E.querySelector('[data-ie="reset"]')`, 300);
+await set('[data-ie-straight]', 12);
+evalJs(S, `(() => { document.querySelector('#image-editor [data-ie-straight]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 })); return 'true'; })()`); await pause(300);
+const straightBack = R(`+E.querySelector('[data-ie-straight]').value`);
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+add('Double-click Straighten puts it back to 0, one undo step', straightBack === 0 && R(`+E.querySelector('[data-ie-straight]').value`) === 12, JSON.stringify([straightBack, R(`+E.querySelector('[data-ie-straight]').value`)]));
 await press(`E.querySelector('[data-ie="reset"]')`, 300);
 // A crop shows alone on Adjust and Filter.
 await press(`E.querySelector('[data-ie-ratio="1:1"]')`, 250);
@@ -187,6 +269,11 @@ await set('[data-ie-strength]', 50);
 const half = pixel(0.25, 0.25);
 add('Strength 50 is a straight mix', near(half, plain.map((v, i) => (v + voy[i]) / 2), 2), JSON.stringify(half));
 add('Its label follows', R(`E.querySelector('.ie-strength output').textContent`) === '50 %');
+await set('[data-ie-strength]', 40);
+evalJs(S, `(() => { document.querySelector('#image-editor [data-ie-strength]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 })); return 'true'; })()`); await pause(300);
+const strengthBack = R(`E.querySelector('.ie-strength output').textContent`);
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+add('Double-click Strength puts it back to 100 %, one undo step', strengthBack === '100 %' && R(`E.querySelector('.ie-strength output').textContent`) === '40 %', JSON.stringify([strengthBack, R(`E.querySelector('.ie-strength output').textContent`)]));
 await press(`E.querySelector('[data-ie-filter="Frieze"]')`, 400);
 add('A low tile comes into reach', R(`E.querySelector('.ie-tile.is-on').getAttribute('aria-label')`) === 'Frieze', 'scrolled');
 await press(`E.querySelector('[data-ie-filter="Original"]')`, 400);
@@ -216,6 +303,27 @@ add('The name stays', saved.name === 'room.png', JSON.stringify(saved));
 evalJs(S, `(() => { document.getElementById('undo').click(); return 'true'; })()`); await pause(400);
 add('Save is one undo step on the page', srcOf() === src0);
 add('No other image changed', evalJs(S, `(() => JSON.stringify(fe.model.sections.flatMap((s) => s.blocks).filter((b) => b.type === 'image' && b.id !== '${bid}' && b.filename === 'room.png').length))()`) === 0);
+// The Crop tab names the saved picture's size, and Save gives a picture of that size.
+await openEditor();
+await press(`E.querySelector('[data-ie-tab="crop"]')`, 300);
+await press(`E.querySelector('[data-ie-ratio="1:1"]')`, 300);
+const sizeLine = R(`E.querySelector('.ie-size')?.textContent`);
+add('Crop names the saved size at 1:1', sizeLine === '896 x 896 px', String(sizeLine));
+await press(`E.querySelector('[data-ie="save"]')`, 700);
+const natural = evalJs(S, `(async () => { const i = new Image(); i.src = ${M}.src; await i.decode(); return JSON.stringify(\`\${i.naturalWidth} x \${i.naturalHeight} px\`); })()`);
+add('Save gives a picture of that size', natural === sizeLine, String(natural));
+evalJs(S, `(() => { document.getElementById('undo').click(); return 'true'; })()`); await pause(400);
+
+// Auto in the editor, on the grey 60 to 120 picture: one undo step named Auto; a second press adds none.
+evalJs(S, `(async () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); for (let x = 0; x < 64; x++) { const v = 60 + Math.round((x * 60) / 63); g.fillStyle = \`rgb(\${v},\${v},\${v})\`; g.fillRect(x, 0, 1, 64); } const { openImageEditor } = await import('./src/image-editor.js'); openImageEditor({ src: c.toDataURL('image/png'), onSave() {} }); await new Promise((res) => setTimeout(res, 500)); return 'true'; })()`); await pause(300);
+await press(`E.querySelector('[data-ie="auto"]')`, 300);
+const autoField = field('Contrast'), autoNames = histNames();
+await press(`E.querySelector('[data-ie="auto"]')`, 300);
+const autoAgain = histNames();
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+add('Auto sets Contrast, one undo step named Auto', autoField === String(dullAuto.Contrast) && autoNames[0] === 'Undo Auto|Undo Auto' && JSON.stringify(autoAgain) === JSON.stringify(autoNames) && !state().undo && field('Contrast') === '0', JSON.stringify([autoField, autoNames, autoAgain, state()]));
+await press(`E.querySelector('[data-ie="cancel"]')`, 300);
+add('and Cancel without a change leaves at once', R(`!E`) === true);
 
 writeFileSync(new URL('../parity/image-editor-check.json', import.meta.url), `${JSON.stringify({ check: 'Edit menu and image editor', pass, total, results }, null, 1)}\n`);
 console.log(`Image editor: ${pass} of ${total} checks match`);

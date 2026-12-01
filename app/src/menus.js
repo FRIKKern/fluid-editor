@@ -7,6 +7,7 @@
 //              Properties | Stack, Arrange | Hide on desktop, Hide on mobile, with shortcuts.
 // Our icons are our own (O2). Items marked data-unbuilt are shown but not built yet.
 import { SEARCH_WORDS } from './search-words.js';
+import { phoneMarkHtml } from './phone-overrides.js';
 
 const svg = (d, w = 16) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const TYPE_ICON = {
@@ -60,13 +61,16 @@ const GROUPS = [
   ['Integrations', ['Instagram', 'Tock', 'SoundCloud', 'Flickr', 'OpenTable', 'Zola', 'Bandsintown']],
 ];
 
-export function addBlockMenuHtml(types, query = '') {
+// recent: the block types added last (recent-blocks.js), drawn first as a Recent group of the same tiles; Search hides it.
+export function addBlockMenuHtml(types, query = '', recent = []) {
   const q = query.trim().toLowerCase();
   const tile = (n) => `<button type="button" class="am-tile" data-add="${n}" aria-label="${n}">${svg(TYPE_ICON[n] || TYPE_ICON.Shape)}<span>${n}</span></button>`;
   const names = GROUPS.flatMap(([, list]) => list).filter((n) => types.some(([t]) => t === n));
   const hit = names.filter((n) => (SEARCH_WORDS[n] || []).some((w) => w.includes(q)));
   const grid = (list) => `<div class="am-grid">${list.map(tile).join('')}</div>`;
-  const body = !q ? GROUPS.map(([head, list]) => `<div class="am-head">${head}</div>${grid(list.filter((n) => names.includes(n)))}`).join('')
+  const rec = [...new Set(recent)].filter((n) => names.includes(n)).slice(0, 4);
+  const top = rec.length ? `<div class="am-head">Recent</div>${grid(rec)}` : '';
+  const body = !q ? top + GROUPS.map(([head, list]) => `<div class="am-head">${head}</div>${grid(list.filter((n) => names.includes(n)))}`).join('')
     : hit.length ? grid(hit) : '<p class="am-none">No Results</p>';
   const clear = q ? `<button type="button" class="am-clear" data-am="clear" aria-label="Clear search">${svg('<path d="M6 6l12 12M18 6L6 18"/>', 18)}</button>` : '';
   return `<label class="am-search">${svg('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', 18)}<input type="search" data-am="search" aria-label="Search" placeholder="Search" value="${query.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}">${clear}</label><div class="am-body${q ? ' is-search' : ''}">${body}</div>`;
@@ -75,11 +79,11 @@ export function addBlockMenuHtml(types, query = '') {
 // A row's eye shows on hover and while picked; a hidden row keeps it, crossed (SECTIONBAR.json, layersList).
 const EYE = '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>';
 const EYE_OFF = '<path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a15.5 15.5 0 0 1-3 3.4M6.5 7.5A15.4 15.4 0 0 0 3 12s4 6 9 6a9 9 0 0 0 4-1"/>';
-export function layersPanelHtml(rows) {
+export function layersPanelHtml(rows, phone = false) {
   const eye = (r) => (r.hidden
     ? `<button type="button" class="lp-eye" data-unhide="${r.id}" aria-label="Display Block" title="Hidden on this layout">${svg(EYE_OFF)}</button>`
     : `<button type="button" class="lp-eye" data-hide="${r.id}" aria-label="Hide Block">${svg(EYE)}</button>`);
-  return `<div class="lp-title">Layers</div><ol class="lp-list">${rows.map((r) => `<li class="lp-row${r.kidOf ? ' lp-kid' : ''}${r.on ? ' is-on' : ''}${r.hidden ? ' is-hidden' : ''}" role="button" tabindex="0" data-layer="${r.id}"${r.kidOf ? ` data-kid-of="${r.kidOf}"` : ''} aria-label="${r.label.replace(/"/g, '&quot;')}"><span class="lp-icon">${r.type === 'Shape' ? LP_SHAPE : svg(TYPE_ICON[r.type] || TYPE_ICON.Shape, 22)}</span><span class="lp-name">${r.label.replace(/</g, '&lt;')}</span>${eye(r)}</li>`).join('')}</ol>`;
+  return `<div class="lp-title">Layers</div><ol class="lp-list">${rows.map((r) => `<li class="lp-row${r.kidOf ? ' lp-kid' : ''}${r.on ? ' is-on' : ''}${r.hidden ? ' is-hidden' : ''}" role="button" tabindex="0" data-layer="${r.id}"${r.kidOf ? ` data-kid-of="${r.kidOf}"` : ''} aria-label="${r.label.replace(/"/g, '&quot;')}"><span class="lp-icon">${r.type === 'Shape' ? LP_SHAPE : svg(TYPE_ICON[r.type] || TYPE_ICON.Shape, 22)}</span><span class="lp-name">${r.label.replace(/</g, '&lt;')}</span>${r.own ? phoneMarkHtml(r.id, phone) : ''}${eye(r)}</li>`).join('')}</ol>`;
 }
 
 const K = { cmd: '⌘', shift: '⇧', back: '⌫' };

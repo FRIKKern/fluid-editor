@@ -1,4 +1,4 @@
-import { markdownLineKinds, refKey } from './markdown.js';
+import { markdownLineKinds, refKey, safeUrl } from './markdown.js';
 
 // The Markdown block's toolbar and keys as edits of its text (parity/findings/CAP-T10MD2.json, CAP-T10MD3.json,
 // CAP-T10MD5.json, CAP-T10MD6.json, CAP-T10MD7.json). Each takes the text and selection and returns { value, start, end }.
@@ -115,6 +115,17 @@ export function mdEnter(v, s, e) {
   const mark = m[1] ? m[0] : m[2] ? `${Number(m[2]) + 1}. ` : quoteMark(v, from);
   return done(`${v.slice(0, s)}\n${mark}${v.slice(s)}`, s + 1 + mark.length);
 }
+// Cmd+B, Cmd+I and Cmd+K (Ctrl off a Mac) press the bar's Bold, Italic and Link, Cmd+Shift+8, 7 and 9 its Bulleted List,
+// Numbered List and Quote (ours). e.code, as the letters and the shifted digits move with the layout.
+const MD_KEYS = { KeyB: 'bold', KeyI: 'italic', KeyK: 'link' }, MD_SHIFT_KEYS = { Digit8: 'bullet', Digit7: 'number', Digit9: 'quote' };
+export const mdKey = (e) => ((e.metaKey !== e.ctrlKey) && !e.altKey && (e.shiftKey ? MD_SHIFT_KEYS : MD_KEYS)[e.code]) || null;
+// Cmd+Alt+6 5 4 3 pick Heading 1 to 4 and Cmd+Alt+2 1 0 Paragraph, as in a Text block and on the Keyboard Shortcuts
+// sheet; the bar's Heading list stops at Heading 4 too.
+const MD_HEADING_KEYS = { Digit6: 1, Digit5: 2, Digit4: 3, Digit3: 4, Digit2: 0, Digit1: 0, Digit0: 0 };
+export function mdHeadingKey(e) {
+  const ok = e.metaKey !== e.ctrlKey && e.altKey && !e.shiftKey;
+  return ok && e.code in MD_HEADING_KEYS ? MD_HEADING_KEYS[e.code] : null;
+}
 // Backspace right after an empty item's mark takes the whole mark.
 export function mdBackspace(v, s, e) {
   if (s !== e) return null;
@@ -200,6 +211,13 @@ const linkDest = (href) => {
 export function mdSetLink(v, s, e, href) {
   const link = `[${s === e ? href : v.slice(s, e)}](${linkDest(href)})`, at = s + link.length;
   return { value: v.slice(0, s) + link + v.slice(e), start: at, end: at };
+}
+// Pasting one web address over words in a line links them, as Link would (ours). Anything else on the clipboard, a caret,
+// a selection across lines or an address safeUrl refuses (javascript:, data:) is null: the paste goes in as text.
+export function mdPasteLink(v, s, e, plain) {
+  const href = (plain || '').trim();
+  if (s >= e || v.slice(s, e).includes('\n') || !/^[a-z][a-z0-9+.-]*:\S+$/i.test(href) || !safeUrl(href)) return null;
+  return mdSetLink(v, s, e, href);
 }
 export function mdChangeLink(v, link, href) {
   // A reference's address is its definition's, so every reference to it changes (CAP-T10FIX7.json, CAP-T10FORM.json).

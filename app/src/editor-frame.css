@@ -3,6 +3,8 @@
    with its block, so it lines up without pixel math. */
 /* Re-rendering a section must not make the browser shift the scroll position. */
 html { overflow-anchor: none; }
+/* The published page's in-page glide (site.css) stays off here: the editor's own scrolling is instant. */
+html { scroll-behavior: auto; }
 /* No isolation on .fluid-engine: a block's Blend Mode mixes with its section, as read (parity/findings/CAP-89MULTIPLY.json). */
 .fluid-engine.is-editing .fe-block { cursor: grab; transition: opacity 0.1s cubic-bezier(0.66, 0, 0.34, 1); }
 .fluid-engine.is-editing .fe-block.is-text-editing { cursor: text; }
@@ -83,6 +85,7 @@ body.is-preview .fluid-engine .sqs-block-markdown .sqs-blockStatus { color: inhe
 /* A new video's placeholder (MEDIAEMPTY.json): 0.65 of its width tall, so the block's rows follow its width. */
 .fluid-engine .sqs-block-video-placeholder--empty { display: block; position: relative; width: 100%; aspect-ratio: 1 / 0.65; background-color: #313131; background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.4) 33%, rgba(0, 0, 0, 0)); }
 /* The player's controls don't show while editing: opacity 0, no pointer events (CAP-T7SETTINGS.json). */
+body:not(.is-preview) .fluid-engine.is-editing .fe-embed-video iframe, body:not(.is-preview) .fluid-engine.is-editing .fe-embed-thumb { pointer-events: none; } /* an embedded video takes presses in preview only */
 body:not(.is-preview) .fluid-engine.is-editing .vp-play, body:not(.is-preview) .fluid-engine.is-editing .vp-bar, body:not(.is-preview) .fluid-engine.is-editing .vp-menu { opacity: 0; pointer-events: none; }
 .fluid-engine .sqs-block-video-placeholder__ui { position: absolute; left: calc(50% - 13px); top: calc(50% - 13.3px); width: 26px; height: 26.6px; color: #fff; }
 .fluid-engine .sqs-block-video-placeholder__icon, .fluid-engine .sqs-block-video-placeholder__icon svg { display: block; width: 100%; height: 100%; }
@@ -134,3 +137,11 @@ body.is-preview .fe-indicator, body.is-preview .fe-grid-row, body.is-preview .fe
 .stack-child-container { position: relative; }
 .fe-indicator.is-kid { position: absolute; inset: 0; }
 .sqs-block-stack { position: relative; }
+/* A page with no sections: one Add Section button in the middle of the canvas (section-chrome.js EMPTY_PAGE_HTML), as the section edges' own. */
+.fe-empty-page { min-height: 70vh; display: grid; place-items: center; }
+.fe-empty-add { width: 111.1px; height: 36px; border: 1px solid rgb(72, 148, 255); border-radius: 6px; background: rgb(2, 122, 255); color: #fff; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; }
+body.is-preview .fe-empty-page { visibility: hidden; }
+/* A block an Undo or Redo changed flashes a short outline (undo-reveal.js); none with less motion asked for. */
+.fe-block.is-undo-flash, .stack-child-container.is-undo-flash { animation: fe-undo-flash 0.6s ease-out; }
+@keyframes fe-undo-flash { from { outline: 2px solid rgb(2, 122, 255); outline-offset: 2px; } to { outline: 2px solid rgba(2, 122, 255, 0); outline-offset: 2px; } }
+@media (prefers-reduced-motion: reduce) { .fe-block.is-undo-flash, .stack-child-container.is-undo-flash { animation: none; } }

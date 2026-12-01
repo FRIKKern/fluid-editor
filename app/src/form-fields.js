@@ -35,6 +35,16 @@ export const FIELD_TILES = [
   ['X', 'x', () => ({ label: 'X Username' })],
   ['File Upload', 'file', () => ({ label: 'File Upload', maxFiles: 1 })],
 ];
+// What each kind asks for, as the browser's autocomplete purpose (WCAG 1.3.5), so it offers the visitor's saved
+// details. Name by part; Phone alone, then its number beside a country picker; Address in drawn order. Ours.
+export const FIELD_PURPOSE = {
+  name: ['given-name', 'family-name'],
+  email: 'email',
+  phone: ['tel', 'tel-national'],
+  address: ['country-name', 'address-line1', 'address-line2', 'postal-code', 'address-level2'],
+  website: 'url',
+};
+export const purposeAttr = (p) => (p ? ` autocomplete="${p}"` : '');
 const tileOf = (f) => FIELD_TILES.find((t) => t[1] === (f.kind || 'text')) || FIELD_TILES[1];
 export const newField = (name) => { const t = FIELD_TILES.find((x) => x[0] === name); return { kind: t[1], ...t[2]() }; };
 
@@ -91,11 +101,41 @@ export function moveOption(f, from, to) {
   f.options.splice(to, 0, o);
   if (f.follow) { f.follow.length = Math.max(f.follow.length, f.options.length); const [l] = f.follow.splice(from, 1); f.follow.splice(to, 0, l); }
 }
+// A copy right after the option, with no follow-ups of its own: the ones after it shift with their options.
+export function duplicateOption(f, i) {
+  f.options.splice(i + 1, 0, f.options[i]);
+  if (f.follow?.length > i + 1) f.follow.splice(i + 1, 0, []);
+}
+// Pasted lines: the option becomes the first, the rest come right after it with no follow-ups of their own.
+export function pasteOptions(f, i, lines) {
+  f.options.splice(i, 1, ...lines);
+  if (f.follow?.length > i + 1) f.follow.splice(i + 1, 0, ...lines.slice(1).map(() => []));
+}
+// An option's ... menu (followUp.menu). Duplicate, Move to Top and Move to Bottom are ours, not read on the oracle,
+// so they carry data-ff-ours; a follow-up's own option keeps the oracle's Delete Option alone. A move with nowhere to go is not offered.
+export function optionMenuHtml(f, i, inFollow) {
+  const row = (k, t, more = ' data-ff-ours') => `<button type="button" role="menuitem"${more} data-ff-pop="${k}">${t}</button>`;
+  const del = row('delete', 'Delete Option', ' class="is-red"'), last = (f.options || []).length - 1;
+  if (inFollow) return del;
+  return `${row('follow', 'Add follow-up question', '')}${row('dup', 'Duplicate')}${i > 0 ? row('top', 'Move to Top') : ''}${i < last ? row('bottom', 'Move to Bottom') : ''}${del}`;
+}
+export const OPTION_MENU_LABELS = { dup: 'Option duplicated', top: 'Option moved to top', bottom: 'Option moved to bottom', delete: 'Option deleted' };
+export function optionMenuAct(f, i, act) {
+  if (act === 'dup') duplicateOption(f, i);
+  else if (act === 'top') moveOption(f, i, 0);
+  else if (act === 'bottom') moveOption(f, i, f.options.length - 1);
+  else if (act === 'delete') deleteOption(f, i);
+}
 // They draw under the field, in option order, only for what a visitor picked. While editing none draws.
 // A hidden one sits in a disabled fieldset, so its required control does not hold the form's submit.
 const followJs = (skip) => `if(document.querySelector('.fluid-engine.is-editing')&&!document.body.classList.contains('is-preview'))return;if(event.target.closest('.followup-question-container'))return;var t=this.firstElementChild,s=t.querySelector('select'),a=t.querySelectorAll('input'),q=t.querySelectorAll('fieldset.item');this.querySelectorAll(':scope > .followup-question-container').forEach(function(x){var i=+x.dataset.fu;x.firstElementChild.disabled=x.hidden=!(q.length?q[i].querySelector('input:checked'):s?s.selectedIndex-${skip}===i:a[i].checked)})`;
 // A required Checkbox needs one box ticked: every box is required until one is, then none is.
 const BOX_JS = "var a=this.querySelectorAll(':scope > .option input'),n=[].some.call(a,function(x){return x.checked});a.forEach(function(x){x.required=!n})";
+// A File Upload lists what was picked under its box (ours: the oracle's chosen-file look was not read). Each row's
+// Remove takes its file back out, rebuilding input.files; with a Max Files above 1 a new pick adds up to that number.
+const FILE_DRAW = "var d=new DataTransfer();k.forEach(function(f){d.items.add(f)});i.files=d.files;i._k=k;var z=function(b){return b<1e3?b+' B':b<1e6?(b/1e3).toFixed(1)+' KB':(b/1e6).toFixed(1)+' MB'};l.textContent='';k.forEach(function(f,j){var r=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');s.className='file-list-name';s.textContent=f.name+' ('+z(f.size)+')';b.type='button';b.className='file-list-remove';b.textContent='Remove';b.setAttribute('aria-label','Remove '+f.name);b.dataset.j=j;r.append(s,b);l.append(r)});if(o){var p=document.createElement('li');p.className='file-list-more';p.textContent=o+(o>1?' files were':' file was')+' left out: up to '+m+' files';l.append(p)}l.hidden=!l.children.length";
+const FILE_PICK_JS = `var i=this,l=i.closest('.form-item').querySelector('.file-list'),m=+i.dataset.max||1,k=(i._k||[]).slice(),n=[].slice.call(i.files),o=0;if(m<2)k=n.length?n.slice(0,1):k;else n.forEach(function(f){if(k.length<m)k.push(f);else o++});${FILE_DRAW}`;
+const FILE_REMOVE_JS = `var b=event.target.closest('.file-list-remove');if(!b)return;var l=this,i=l.parentNode.querySelector('input[type=file]'),m=+i.dataset.max||1,k=(i._k||[]).slice(),o=0;k.splice(+b.dataset.j,1);${FILE_DRAW};(l.querySelector('.file-list-remove')||i).focus()`;
 let radioGroup = 0; // a name per group, so a press on one radio lets go of the other
 export function formFieldHtml(f, ctl) {
   const html = oneFieldHtml(f, ctl);
@@ -111,12 +151,13 @@ function oneFieldHtml(f, ctl) {
   const db = describedBy(f, id);
   const title = `<label class="title"${forId(id)}>${req(f.label)}</label>${desc(f, 'p', id)}`;
   const legend = `<legend>${req(f.label)}</legend>${desc(f, 'p', id)}`;
-  const affix = (sign, wide = false) => ctl(`<span class="form-affix${wide ? '' : ' form-affix--short'}"><span class="form-input-prefix">${e(sign)}</span><input type="text" id="${id}"${db}${ph(f)}${rq}></span>`);
+  const P = FIELD_PURPOSE[f.kind], ac = (i) => purposeAttr(Array.isArray(P) ? P[i] : i === undefined ? P : '');
+  const affix = (sign, wide = false) => ctl(`<span class="form-affix${wide ? '' : ' form-affix--short'}"><span class="form-input-prefix">${e(sign)}</span><input type="text" id="${id}"${db}${ph(f)}${ac()}${rq}></span>`);
   const pick = (type) => ctl(`<span class="form-pick"><input type="${type}" id="${id}"${db}${rq}><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">${PICK_ICONS[type]}</svg></span>`);
   switch (f.kind) {
     case 'name': {
-      const parts = (f.parts || []).filter((_, i) => !f.hide?.[i]);
-      return `<fieldset class="form-item form-name"${db}>${legend}<div class="name-parts">${parts.map((p) => { const pid = nid(); return `<div class="field">${caption(p, '', pid)}${ctl(`<input type="text" id="${pid}"${isRequired(p) ? ' required' : ''}>`)}</div>`; }).join('')}</div></fieldset>`;
+      const parts = (f.parts || []).map((p, i) => [p, i]).filter(([, i]) => !f.hide?.[i]);
+      return `<fieldset class="form-item form-name"${db}>${legend}<div class="name-parts">${parts.map(([p, i]) => { const pid = nid(); return `<div class="field">${caption(p, '', pid)}${ctl(`<input type="text" id="${pid}"${ac(i)}${isRequired(p) ? ' required' : ''}>`)}</div>`; }).join('')}</div></fieldset>`;
     }
     case 'textarea': return `<div class="form-item">${title}${ctl(`<textarea id="${id}"${db}${ph(f)}${rq}></textarea>`)}</div>`;
     case 'checkbox':
@@ -125,17 +166,17 @@ function oneFieldHtml(f, ctl) {
     // No one control to point at: the title names the questions' group. It stays a label.title for the form's CSS.
     case 'survey': return `<div class="form-item form-survey" role="group" aria-labelledby="${id}-title"${db}><label class="title" id="${id}-title">${req(f.label)}</label>${desc(f, 'p', id)}${(f.options || []).map((o) => { const group = `form-radio-${++radioGroup}`; return `<fieldset class="item"><legend class="question">${e(o)}</legend><div class="likert-options">${LIKERT.map((l) => `<div class="option"><label><input type="radio" name="${group}"${rq}><span>${l}</span></label></div>`).join('')}</div></fieldset>`; }).join('')}</div>`;
     // A Phone with no captions is named by its legend. Its number brings up a phone pad, as a Number's brings up a digit pad.
-    case 'phone': { const cid = nid(); return `<fieldset class="form-item form-phone"${db}><legend id="${id}-legend">${req(f.label)}</legend>${desc(f, 'p', id)}<div class="phone-parts">${f.countryCode ? `<div class="field field-country">${caption('Country', '', cid)}${ctl(`<span class="form-select-box"><select id="${cid}">${countryOptions(PHONE_COUNTRIES, true)}</select>${CHEVRON}</span>`)}</div><div class="field">${caption('Number', '', id)}${ctl(`<span class="form-affix"><span class="form-input-prefix">+47</span><input type="text" inputmode="tel" id="${id}"${rq}></span>`)}</div>` : `<div class="field">${ctl(`<input type="text" inputmode="tel" id="${id}" aria-labelledby="${id}-legend"${rq}>`)}</div>`}</div></fieldset>`; }
-    case 'address': { const [a1, a2, pc, ct] = [nid(), nid(), nid(), nid()]; return `<fieldset class="form-item form-address"${db}>${legend}<div class="field">${caption('Country', ' caption-row--lead', id)}${ctl(`<span class="form-select-box"><select id="${id}">${countryOptions()}</select>${CHEVRON}</span>`)}</div><div class="field">${caption(`Address Line 1${REQ}`, '', a1)}<input type="text" id="${a1}"${rq}></div><div class="field">${caption('Address Line 2', '', a2)}<input type="text" id="${a2}"></div><div class="address-row"><div class="field">${caption(`Postal Code${REQ}`, '', pc)}<input type="text" id="${pc}"${rq}></div><div class="field">${caption(`City / Town${REQ}`, '', ct)}<input type="text" id="${ct}"${rq}></div></div></fieldset>`; }
+    case 'phone': { const cid = nid(); return `<fieldset class="form-item form-phone"${db}><legend id="${id}-legend">${req(f.label)}</legend>${desc(f, 'p', id)}<div class="phone-parts">${f.countryCode ? `<div class="field field-country">${caption('Country', '', cid)}${ctl(`<span class="form-select-box"><select id="${cid}">${countryOptions(PHONE_COUNTRIES, true)}</select>${CHEVRON}</span>`)}</div><div class="field">${caption('Number', '', id)}${ctl(`<span class="form-affix"><span class="form-input-prefix">+47</span><input type="text" inputmode="tel" id="${id}"${ac(1)}${rq}></span>`)}</div>` : `<div class="field">${ctl(`<input type="text" inputmode="tel" id="${id}" aria-labelledby="${id}-legend"${ac(0)}${rq}>`)}</div>`}</div></fieldset>`; }
+    case 'address': { const [a1, a2, pc, ct] = [nid(), nid(), nid(), nid()]; return `<fieldset class="form-item form-address"${db}>${legend}<div class="field">${caption('Country', ' caption-row--lead', id)}${ctl(`<span class="form-select-box"><select id="${id}"${ac(0)}>${countryOptions()}</select>${CHEVRON}</span>`)}</div><div class="field">${caption(`Address Line 1${REQ}`, '', a1)}<input type="text" id="${a1}"${ac(1)}${rq}></div><div class="field">${caption('Address Line 2', '', a2)}<input type="text" id="${a2}"${ac(2)}></div><div class="address-row"><div class="field">${caption(`Postal Code${REQ}`, '', pc)}<input type="text" id="${pc}"${ac(3)}${rq}></div><div class="field">${caption(`City / Town${REQ}`, '', ct)}<input type="text" id="${ct}"${ac(4)}${rq}></div></div></fieldset>`; }
     case 'line': return `<div class="form-item form-line${f.underline ? ' underline' : ''}"><div class="title">${req(f.label)}</div>${desc(f, 'div')}</div>`;
     case 'website': return `<div class="form-item">${title}${affix('http://', true)}</div>`;
     case 'currency': return `<div class="form-item">${title}${affix(f.symbol ?? '$')}</div>`;
     case 'x': return `<div class="form-item">${title}${affix('@')}</div>`;
     case 'date': return `<div class="form-item">${title}${pick('date')}</div>`;
     case 'time': return `<div class="form-item form-time">${title}${pick('time')}<p class="caption-text">in Central European Time</p></div>`;
-    case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file" id="${id}"${db}${fileAttrs(f)}${rq}><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div></div>`;
+    case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file" id="${id}"${db}${fileAttrs(f)} data-max="${f.maxFiles || 1}" onchange="${FILE_PICK_JS}"${rq}><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div><ul class="file-list" aria-live="polite" onclick="${FILE_REMOVE_JS}" hidden></ul></div>`;
     case 'hidden': return '';
-    default: return `<div class="form-item">${title}${ctl(`<input type="${f.kind === 'email' ? 'email' : 'text'}"${f.kind === 'number' ? ' inputmode="decimal"' : ''} id="${id}"${db}${ph(f)}${rq}>`)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
+    default: return `<div class="form-item">${title}${ctl(`<input type="${f.kind === 'email' ? 'email' : 'text'}"${f.kind === 'number' ? ' inputmode="decimal"' : ''} id="${id}"${db}${ph(f)}${ac()}${rq}>`)}${f.signup ? `<div class="form-signup"><label><input type="checkbox"><span>${e(f.signup)}</span></label></div>` : ''}</div>`;
   }
 }
 
@@ -161,9 +202,16 @@ const redirectOf = (p) => (p.redirect && p.href && safeUrl(p.href) ? p.href : ''
 // The target rides on the form as data-redirect, so page.html can point /<page> at page.html?page=<page>.
 export const formRedirectAttr = (b) => { const href = redirectOf(postOf(b)); return href ? ` data-redirect="${e(href)}"` : ''; };
 // The message takes the focus from the now hidden button, so a screen reader reads it.
+// First the button shows Site Styles > Forms > Effects > Submit Button Validation for a moment: the pick is
+// --form-submit-button-style (form-rows.js), Ellipsis when none, drawn by site.css; Label swaps the words.
+// A second press while it sends does nothing.
+export const FORM_SENDING_MS = 600;
 export function formSubmitJs(b) {
   const p = postOf(b);
-  return `var w=this.parentNode;${redirectOf(p) ? `if(top===self){${p.newTab ? `window.open(this.dataset.redirect,'_blank')` : `location.href=this.dataset.redirect`};return false}` : ''}w.classList.add('is-submitted');var t=w.querySelector('.form-submission-text');if(t)t.focus();return false`;
+  const go = `${redirectOf(p) ? `if(top===self){${p.newTab ? `window.open(f.dataset.redirect,'_blank')` : `location.href=f.dataset.redirect`};return}` : ''}w.classList.add('is-submitted');var t=w.querySelector('.form-submission-text');if(t)t.focus()`;
+  return `var f=this,w=f.parentNode,s=f.querySelector('.form-submit');if(s.classList.contains('is-sending'))return false;`
+    + `var k=getComputedStyle(document.body).getPropertyValue('--form-submit-button-style').trim()||'ellipsis',x=s.textContent;s.dataset.sending=k;s.classList.add('is-sending');if(k==='label')s.textContent='Submitting';`
+    + `setTimeout(function(){s.classList.remove('is-sending');delete s.dataset.sending;s.textContent=x;${go}},${FORM_SENDING_MS});return false`;
 }
 
 // A form's Lightbox (FORMFIELDS.json, lightbox). The button and its rows are read. What the button
@@ -173,14 +221,20 @@ const inkOn = (css) => {
   const [r, g, b] = hex ? [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) : (css.match(/\d+(\.\d+)?/g) || [255, 255, 255]).map(Number);
   return 0.299 * r + 0.587 * g + 0.114 * b > 140 ? '#000' : '#fff';
 };
-const LB_OPEN = "if(document.querySelector('.fluid-engine.is-editing')&&!document.body.classList.contains('is-preview'))return;var n=this.parentNode.nextElementSibling.cloneNode(true);n.querySelectorAll('[id^=fe-field-]').forEach(function(x){x.id+='-lb'});n.querySelectorAll('[for^=fe-field-]').forEach(function(x){x.htmlFor+='-lb'});['aria-labelledby','aria-describedby'].forEach(function(a){n.querySelectorAll('['+a+'^=fe-field-]').forEach(function(x){x.setAttribute(a,x.getAttribute(a)+'-lb')})});n.classList.add('is-open');document.body.append(n);"
+// The opened copy is kept hidden on close and shown again, so what was typed stays. A sent one, or
+// one the editor took away, is made again from the form.
+const LB_OPEN = "if(document.querySelector('.fluid-engine.is-editing')&&!document.body.classList.contains('is-preview'))return;var n=this.feLb;if(n&&n.classList.contains('is-open'))return;if(n&&(!n.isConnected||n.querySelector('.is-submitted'))){n.remove();n=null}"
+  + "if(!n){n=this.feLb=this.parentNode.nextElementSibling.cloneNode(true);n.querySelectorAll('[id^=fe-field-]').forEach(function(x){x.id+='-lb'});n.querySelectorAll('[for^=fe-field-]').forEach(function(x){x.htmlFor+='-lb'});['aria-labelledby','aria-describedby'].forEach(function(a){n.querySelectorAll('['+a+'^=fe-field-]').forEach(function(x){x.setAttribute(a,x.getAttribute(a)+'-lb')})});document.body.append(n)}n.classList.add('is-open');"
+  // The page under it does not scroll while it is open: the same lock as the image lightbox (lightbox.js).
+  + "var r=document.documentElement;if(r.feScroll)r.feScroll.n++;else{var b=innerWidth-r.clientWidth,k=r.feScroll={n:1,o:r.style.overflow,p:r.style.paddingRight,x:scrollX,y:scrollY};r.style.overflow='hidden';if(b>0)r.style.paddingRight=parseFloat(getComputedStyle(r).paddingRight)+b+'px';"
+  + "r.feUnlock=function(a){if(r.feScroll!==k||--k.n>0&&!a)return;r.style.overflow=k.o;r.style.paddingRight=k.p;delete r.feScroll;delete r.feUnlock;scrollTo({left:k.x,top:k.y,behavior:'instant'})}}"
   // A dialog: the focus goes to its first field, Tab wraps inside it, Escape closes it, and closing
   // puts the focus back on the button that opened it.
   + "n.h=this;var L=function(){return [].filter.call(n.querySelectorAll('a[href],button,input,select,textarea,[tabindex]'),function(x){return !x.disabled&&x.tabIndex>=0&&x.getClientRects().length})};"
   + "var f=L(),g=f.filter(function(x){return !x.classList.contains('form-lightbox-close')})[0]||f[0];g&&g.focus();"
-  + "n.onkeydown=function(e){if(e.key==='Escape'){e.preventDefault();n.remove();n.h.focus();return}if(e.key!=='Tab')return;var t=L(),a=t[0],z=t[t.length-1],c=document.activeElement;"
+  + "n.onkeydown=function(e){if(e.key==='Escape'){e.preventDefault();n.classList.remove('is-open');var u=document.documentElement.feUnlock;u&&u();n.h.focus();return}if(e.key!=='Tab')return;var t=L(),a=t[0],z=t[t.length-1],c=document.activeElement;"
   + "if(!a)return e.preventDefault();if(e.shiftKey?c===a||!n.contains(c):c===z){e.preventDefault();(e.shiftKey?z:a).focus()}}";
-const LB_CLOSE = "var l=this.closest('.form-lightbox');l.remove();l.h&&l.h.focus()";
+const LB_CLOSE = "var l=this.closest('.form-lightbox');l.classList.remove('is-open');var u=document.documentElement.feUnlock;u&&u();l.h&&l.h.focus()";
 // Lightbox, its Button Text and Background Color, Button Alignment and Button Style are per view: the
 // phone follows desktop on each one until the phone changes that one, and then keeps it (FORMFIELDS.json,
 // phone). The form's own Button Text is one value for both views.
@@ -230,16 +284,19 @@ const ICONS = {
 };
 const BACK = '<path d="M15 6l-6 6 6 6"/>', ARROW = '<path d="M9 6l6 6-6 6"/>';
 const TRASH = '<path d="M5 7h14M9 7V4.5h6V7M6.5 7v13h11V7M10 10.5v6M14 10.5v6"/>';
+const COPY = '<rect x="8.5" y="8.5" width="11" height="11"/><path d="M15.5 8.5V4.5h-11v11h4"/>';
 const GRIP = '<span class="bp-acc-grip bp-ff-grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
 const OGRIP = GRIP.replace('bp-ff-grip', 'bp-ffo-grip');
 const DOTS = '<circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/>';
 const nameOf = (f) => plainLabel(f.label) || tileOf(f)[0];
 const head = (title) => `<div class="bp-ishape-head" data-drag-panel><button type="button" class="bp-back bp-fx-back" data-ff="back">${ic(BACK)}Back</button><span class="bp-ff-title">${e(title)}</span></div>`;
 
+// A row says Required under its name, and its Duplicate (ours, not read on the oracle) shows on hover or focus,
+// over the end of the name, so the read row keeps its layout.
 function listHtml(fields) {
   const rows = fields.map((f, n) => {
     const name = e(plainLabel(f.label) || `Item ${n + 1}`); // an emptied label (FORMFIELDS.json, emptyLabel)
-    return `<div class="bp-ff-row" data-ff="edit:${n}">${GRIP}<span class="bp-ff-ic">${ic(ICONS[tileOf(f)[1]])}</span><span class="bp-ff-name">${name}</span><button type="button" class="bp-ff-del" aria-label="Delete ${name}" data-ff="delete:${n}">${ic(TRASH)}</button><button type="button" class="bp-ff-go" aria-label="Navigate to ${name}">${ic(ARROW, 16)}</button></div>`;
+    return `<div class="bp-ff-row" data-ff="edit:${n}">${GRIP}<span class="bp-ff-ic">${ic(ICONS[tileOf(f)[1]])}</span><span class="bp-ff-txt"><span class="bp-ff-name">${name}</span>${isRequired(f.label) ? '<span class="bp-ff-req">Required</span>' : ''}</span><button type="button" class="bp-ff-dup" aria-label="Duplicate ${name}" data-ff="dup:${n}">${ic(COPY)}</button><button type="button" class="bp-ff-del" aria-label="Delete ${name}" data-ff="delete:${n}">${ic(TRASH)}</button><button type="button" class="bp-ff-go" aria-label="Navigate to ${name}">${ic(ARROW, 16)}</button></div>`;
   }).join('');
   return `${head('Edit Form Fields')}<div class="bp-ff bp-ff-list">${rows}<button type="button" class="bp-soc-add bp-ff-add" data-ff="add">Add Field</button></div>`;
 }

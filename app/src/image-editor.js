@@ -1,7 +1,7 @@
 // The full-screen image editor behind Edit > Edit image (T4, parity/findings/IMAGEEDITOR.json): Adjust,
 // Crop and Filter over one picture, with its own undo. Save writes one new picture to the block; Cancel
 // asks first if anything changed. Its numbers live in image-edit.js and image-filters.js.
-import { ADJUST, RATIOS, SWAP_RATIO, applyColor, coverScale, filterPixel, ratioBox, startState, turnBox, turned } from './image-edit.js';
+import { ADJUST, RATIOS, SWAP_RATIO, applyColor, autoAdjust, boxForSize, coverScale, dragBox, filterPixel, ratioBox, savedSize, startState, turnBox, turned } from './image-edit.js';
 import { FILTER_ORDER } from './image-filters.js';
 
 const svg = (d, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -42,13 +42,14 @@ export function openImageEditor({ src, onSave, onFail, opener = document.activeE
 function start(img, onSave, onFail, opener) {
   const NW = img.naturalWidth, NH = img.naturalHeight, FIRST = startState();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  let st = startState(), tab = 'adjust', past = [], future = [], before = null, queued = false, box = null, thumbKey = '', thumb = null;
+  let st = startState(), tab = 'adjust', past = [], future = [], before = null, queued = false, held = false, box = null, thumbKey = '', thumb = null;
   const root = document.createElement('div');
   root.id = 'image-editor';
   root.tabIndex = -1;
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Edit Image');
   root.innerHTML = `<div class="ie-bar"><button type="button" class="ie-save" data-ie="save">Save</button><button type="button" class="ie-cancel" data-ie="cancel">Cancel</button>`
-    + `<button type="button" class="ie-hist" aria-label="Undo" data-ie="undo" disabled>${svg('<path d="M8 7L4 11l4 4M4 11h11a5 5 0 0 1 0 10h-3"/>')}</button><button type="button" class="ie-hist" aria-label="Redo" data-ie="redo" disabled>${svg('<path d="M16 7l4 4-4 4M20 11H9a5 5 0 0 0 0 10h3"/>')}</button>`
+    + `<button type="button" class="ie-hist" aria-label="Undo" title="Undo" data-ie="undo" disabled>${svg('<path d="M8 7L4 11l4 4M4 11h11a5 5 0 0 1 0 10h-3"/>')}</button><button type="button" class="ie-hist" aria-label="Redo" title="Redo" data-ie="redo" disabled>${svg('<path d="M16 7l4 4-4 4M20 11H9a5 5 0 0 0 0 10h3"/>')}</button>`
+    + `<button type="button" class="ie-hist ie-compare" aria-label="Compare" aria-pressed="false" data-ie="compare">${svg('<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M12 3v18"/><path d="M12 5h8v14h-8z" fill="currentColor" stroke="none"/>')}</button>`
     + `<div class="ie-tabs" role="tablist">${TABS.map(([k, l, d]) => `<button type="button" role="tab" class="ie-tab" id="ie-tab-${k}" aria-label="${l}" aria-controls="ie-panel" data-ie-tab="${k}">${svg(d)}<span class="ie-tip">${l}</span></button>`).join('')}</div></div>`
     + '<div class="ie-panel" id="ie-panel" role="tabpanel"></div><canvas class="ie-canvas"></canvas><div class="ie-frame" hidden></div><div class="ie-under"></div>';
   document.body.append(root);
@@ -76,7 +77,13 @@ function start(img, onSave, onFail, opener) {
     const dw = Math.round(w * k), dh = Math.round(h * k);
     return { left: Math.round(22 + maxW / 2 - dw / 2), top: Math.round(89 + (maxH - dh) / 2), w: dw, h: dh, pictureWidth: (dw / b[2]) * dpr };
   }
+  // While Compare is held the canvas shows the picture as it came in; st itself never changes.
   function paint() {
+    const keep = st;
+    if (held) st = FIRST;
+    try { paintNow(); } finally { st = keep; }
+  }
+  function paintNow() {
     box = placed();
     const outW = Math.round(box.w * dpr), outH = Math.round(box.h * dpr), g = draw(canvas, outW, outH, tab !== 'crop');
     canvas.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.w}px;height:${box.h}px`;
@@ -88,7 +95,7 @@ function start(img, onSave, onFail, opener) {
   const soon = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; paint(); }); };
 
   function placeFrame() {
-    frame.hidden = tab !== 'crop';
+    frame.hidden = tab !== 'crop' || held;
     if (frame.hidden) return;
     const [x, y, w, h] = st.box, X = x * box.w, Y = y * box.h, W = w * box.w, H = h * box.h;
     frame.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.w}px;height:${box.h}px`;
@@ -103,7 +110,16 @@ function start(img, onSave, onFail, opener) {
     dims[2].style.cssText = `left:0;top:${Y}px;width:${X}px;height:${H}px`;
     dims[3].style.cssText = `left:${X + W}px;top:${Y}px;right:0;height:${H}px`;
     frame.querySelector('.ie-box').style.cssText = `left:${X}px;top:${Y}px;width:${W}px;height:${H}px`;
+    const size = panel.querySelector('.ie-size');
+    if (size && st.ratio === 'Custom') for (const i of size.querySelectorAll('[data-ie-px]')) i.value = pxOf(i.dataset.iePx);
+    else if (size) size.textContent = sizeText();
   }
+  const sizeText = () => { const [w, h] = savedSize(NW, NH, st); return `${w} x ${h} px`; };
+  // On Custom the size line is two boxes, W and H in pixels of the picture as it stands.
+  const pxOf = (k) => { const [W, H] = turned(NW, NH, st.rot); return String(Math.round(k === 'w' ? st.box[2] * W : st.box[3] * H)); };
+  const sizeHtml = () => (st.ratio === 'Custom'
+    ? `<div class="ie-size ie-size-set" role="group" aria-label="Crop size">${[['w', 'W', 'Width'], ['h', 'H', 'Height']].map(([k, l, n]) => `<label>${l} <input type="text" inputmode="numeric" aria-label="${n} in pixels" data-ie-px="${k}" value="${pxOf(k)}"></label>`).join(' x ')} px</div>`
+    : `<div class="ie-size" aria-label="Saved size" aria-live="polite">${sizeText()}</div>`);
 
   function paintThumbs() {
     const key = JSON.stringify([st.adjust, st.box, st.rot, st.flipX, st.flipY, st.straighten]);
@@ -126,11 +142,12 @@ function start(img, onSave, onFail, opener) {
   const resetHtml = () => `<button type="button" class="ie-reset" style="top:${RESET_TOP[tab]}px" data-ie="reset"${resetOn() ? '' : ' disabled'}>Reset</button>`;
   function panelHtml() {
     const title = `<div class="ie-title">${TABS.find(([k]) => k === tab)[1]}</div>`;
-    if (tab === 'adjust') return title + ADJUST.map(([n, min, max], i) => `<div class="ie-row" style="top:${141 + 77 * i}px"><span>${n}</span><input type="text" aria-label="${n}" data-ie-field="${n}" data-min="${min}" data-max="${max}" value="${st.adjust[n]}"><span class="ie-icon">${svg(ICON[n])}</span><input type="range" class="ie-range" aria-label="${n}" data-ie-range="${n}" min="${min}" max="${max}" step="1" value="${st.adjust[n]}" style="${fill(min, max, st.adjust[n])}"></div>`).join('') + resetHtml();
+    if (tab === 'adjust') return title + '<button type="button" class="ie-auto" data-ie="auto">Auto</button>' + ADJUST.map(([n, min, max], i) => `<div class="ie-row" style="top:${141 + 77 * i}px"><span>${n}</span><input type="text" aria-label="${n}" data-ie-field="${n}" data-min="${min}" data-max="${max}" value="${st.adjust[n]}"><span class="ie-icon">${svg(ICON[n])}</span><input type="range" class="ie-range" aria-label="${n}" data-ie-range="${n}" min="${min}" max="${max}" step="1" value="${st.adjust[n]}" style="${fill(min, max, st.adjust[n])}"></div>`).join('') + resetHtml();
     if (tab === 'crop') {
       const icon = (r) => { const big = 16, w = r >= 1 ? big : big * r, h = r >= 1 ? big / r : big; return `<svg class="ie-ratio" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><rect x="${10 - w / 2}" y="${10 - h / 2}" width="${w}" height="${h}"/></svg>`; };
       return title + CROP_ROWS.map(([n, x, y, h]) => `<button type="button" class="ie-opt${RATIOS[n] ? ' has-icon' : ''}${st.ratio === n ? ' is-on' : ''}" style="left:${x}px;top:${y}px;height:${h}px" aria-pressed="${st.ratio === n}" data-ie-ratio="${n}">${RATIOS[n] ? icon(RATIOS[n]) : ''}<span>${n}</span></button>`).join('')
-        + CROP_ACTS.map(([n, x, y, d, act]) => `<button type="button" class="ie-opt has-icon" style="left:${x}px;top:${y}px;height:44px" data-ie-act="${act}">${svg(d, 20)}<span>${n}</span></button>`).join('') + resetHtml();
+        + CROP_ACTS.map(([n, x, y, d, act]) => `<button type="button" class="ie-opt has-icon" style="left:${x}px;top:${y}px;height:44px" data-ie-act="${act}">${svg(d, 20)}<span>${n}</span></button>`).join('')
+        + sizeHtml() + resetHtml();
     }
     return `${title}<div class="ie-list">${FILTER_ORDER.map((n) => { const on = (st.filter || 'Original') === n, orig = n === 'Original'; return `<button type="button" class="ie-tile${on ? ' is-on' : ''}" aria-label="${n}" aria-pressed="${on}" data-ie-filter="${n}"><canvas width="130" height="130" data-ie-thumb="${n}"></canvas>${orig ? '<em class="ie-orig"></em>' : `<em class="ie-chip">${n}</em>`}</button>`; }).join('')}</div>`;
   }
@@ -144,14 +161,21 @@ function start(img, onSave, onFail, opener) {
     const list = panel.querySelector('.ie-list'), top = list?.scrollTop || 0;
     for (const t of root.querySelectorAll('[data-ie-tab]')) { const on = t.dataset.ieTab === tab; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }
     panel.setAttribute('aria-labelledby', `ie-tab-${tab}`);
-    root.querySelector('[data-ie="undo"]').disabled = !past.length;
-    root.querySelector('[data-ie="redo"]').disabled = !future.length;
+    hist();
     panel.innerHTML = panelHtml();
     under.innerHTML = underHtml();
     if (tab === 'filter') { paintThumbs(); panel.querySelector('.ie-list').scrollTop = top; }
     paint();
   }
-  function step(change) { const old = JSON.parse(JSON.stringify(st)); change(st); if (same(old, st)) return; past.push(old); future = []; render(); }
+  // Each undo entry keeps the name of the step it reverses; Undo and Redo carry the name on top, as the top bar's do.
+  const keep = (old, n) => { past.push({ s: old, n }); future = []; };
+  function hist() {
+    for (const [k, list] of [['Undo', past], ['Redo', future]]) {
+      const b = root.querySelector(`[data-ie="${k.toLowerCase()}"]`), name = list.length ? `${k} ${list.at(-1).n}` : k;
+      b.disabled = !list.length; b.setAttribute('aria-label', name); b.title = name;
+    }
+  }
+  function step(change, n) { const old = JSON.parse(JSON.stringify(st)); change(st); if (same(old, st)) return; keep(old, n); render(); }
   const close = () => {
     root.remove(); removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize);
     if (opener?.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
@@ -159,12 +183,19 @@ function start(img, onSave, onFail, opener) {
   // A window resize re-centres the picture, the crop frame and the bar under it.
   const onResize = () => { under.innerHTML = underHtml(); paint(); };
 
+  // Compare: held by the pointer, or by Space while it has the focus. No undo step, nothing saved.
+  const compare = root.querySelector('[data-ie="compare"]');
+  const hold = (on) => { if (held === on) return; held = on; compare.setAttribute('aria-pressed', String(on)); paint(); };
+  compare.addEventListener('pointerdown', (e) => { if (e.button) return; compare.setPointerCapture?.(e.pointerId); hold(true); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) compare.addEventListener(t, () => hold(false));
+  compare.addEventListener('keyup', (e) => { if (e.key === ' ') hold(false); });
+
   root.addEventListener('click', (e) => {
     const t = e.target.closest('button');
     if (!t || t.disabled) return;
     const d = t.dataset;
     if (d.ieTab) { tab = d.ieTab; render(); return; }
-    if (d.ieRatio) { const n = d.ieRatio; step((s) => { s.ratio = n; if (n !== 'Custom') { const [W, H] = turned(NW, NH, s.rot); s.box = ratioBox(n, W, H); } }); return; }
+    if (d.ieRatio) { const n = d.ieRatio; step((s) => { s.ratio = n; if (n !== 'Custom') { const [W, H] = turned(NW, NH, s.rot); s.box = ratioBox(n, W, H); } }, `Crop ${n}`); return; }
     if (d.ieAct) {
       const a = d.ieAct;
       step((s) => {
@@ -176,13 +207,21 @@ function start(img, onSave, onFail, opener) {
           s.box = turnBox(s.box, by === 90 ? 90 : -90);
           if (SWAP_RATIO[s.ratio]) s.ratio = SWAP_RATIO[s.ratio];
         }
-      });
+      }, a === 'flipX' ? 'Flip X' : a === 'flipY' ? 'Flip Y' : `Rotate ${a === 'right' ? '90°' : '-90°'}`);
       return;
     }
-    if (d.ieFilter) { const n = d.ieFilter; step((s) => { s.filter = n === 'Original' ? null : n; s.strength = 100; }); return; }
-    if (d.ie === 'reset') { step((s) => { if (tab === 'adjust') s.adjust = { ...FIRST.adjust }; else Object.assign(s, { ratio: 'Original', box: [0, 0, 1, 1], rot: 0, flipX: false, flipY: false, straighten: 0 }); }); return; }
-    if (d.ie === 'undo') { future.push(st); st = past.pop(); render(); return; }
-    if (d.ie === 'redo') { past.push(st); st = future.pop(); render(); return; }
+    if (d.ieFilter) { const n = d.ieFilter; step((s) => { s.filter = n === 'Original' ? null : n; s.strength = 100; }, `Filter ${n}`); return; }
+    // Auto reads the picture as it came in, crop and straighten applied, and sets Brightness and Contrast from it.
+    if (d.ie === 'auto') {
+      const [W, H] = turned(NW, NH, st.rot), w = st.box[2] * W, h = st.box[3] * H, k = Math.min(1, 256 / Math.max(w, h));
+      const c = document.createElement('canvas'), ow = Math.max(1, Math.round(w * k)), oh = Math.max(1, Math.round(h * k));
+      const got = autoAdjust(draw(c, ow, oh, true).getImageData(0, 0, ow, oh).data);
+      step((s) => { Object.assign(s.adjust, got); }, 'Auto');
+      return;
+    }
+    if (d.ie === 'reset') { step((s) => { if (tab === 'adjust') s.adjust = { ...FIRST.adjust }; else Object.assign(s, { ratio: 'Original', box: [0, 0, 1, 1], rot: 0, flipX: false, flipY: false, straighten: 0 }); }, 'Reset'); return; }
+    if (d.ie === 'undo') { const e = past.pop(); future.push({ s: st, n: e.n }); st = e.s; render(); return; }
+    if (d.ie === 'redo') { const e = future.pop(); past.push({ s: st, n: e.n }); st = e.s; render(); return; }
     if (d.ie === 'cancel') {
       if (same(st, FIRST)) { close(); return; }
       if (root.querySelector('.ie-scrim')) return; // One question at a time
@@ -198,13 +237,13 @@ function start(img, onSave, onFail, opener) {
     if (d.ie === 'save') {
       if (same(st, FIRST)) { close(); return; }
       try {
-        const [W, H] = turned(NW, NH, st.rot), w = st.box[2] * W, h = st.box[3] * H, k = Math.min(1, 1600 / Math.max(w, h));
-        const c = document.createElement('canvas'), outW = Math.max(1, Math.round(w * k)), outH = Math.max(1, Math.round(h * k)), g = draw(c, outW, outH, true), px = g.getImageData(0, 0, outW, outH);
+        const [outW, outH, aspect] = savedSize(NW, NH, st);
+        const c = document.createElement('canvas'), g = draw(c, outW, outH, true), px = g.getImageData(0, 0, outW, outH);
         applyColor(px.data, outW, outH, st, outW / st.box[2]);
         g.putImageData(px, 0, 0);
         const out = c.toDataURL('image/webp', 0.85);
         close();
-        onSave({ src: out, aspect: w / h });
+        onSave({ src: out, aspect });
       } catch { close(); onFail?.(); }
     }
   });
@@ -218,33 +257,54 @@ function start(img, onSave, onFail, opener) {
   });
   root.addEventListener('change', (e) => {
     const i = e.target;
-    if (i.dataset.ieField) { const n = parseFloat(i.value), name = i.dataset.ieField; const v = Number.isNaN(n) ? st.adjust[name] : Math.max(Number(i.dataset.min), Math.min(Number(i.dataset.max), Math.round(n))); step((s) => { s.adjust[name] = v; }); i.value = st.adjust[name]; return; }
-    if (i.type === 'range' && before) { const old = before; before = null; if (!same(old, st)) { past.push(old); future = []; } render(); }
+    if (i.dataset.ieField) { const n = parseFloat(i.value), name = i.dataset.ieField; const v = Number.isNaN(n) ? st.adjust[name] : Math.max(Number(i.dataset.min), Math.min(Number(i.dataset.max), Math.round(n))); step((s) => { s.adjust[name] = v; }, name); i.value = st.adjust[name]; return; }
+    // A typed size is one undo step. The panel stays as it is, so Tab goes on to the next box.
+    if (i.dataset.iePx) {
+      const n = parseFloat(i.value), w = i.dataset.iePx === 'w' ? n : NaN, h = i.dataset.iePx === 'h' ? n : NaN, old = JSON.parse(JSON.stringify(st));
+      st.box = boxForSize(NW, NH, st, w, h, [40 / box.w, 40 / box.h]);
+      if (!same(old, st)) keep(old, 'Crop Size');
+      hist();
+      const r = panel.querySelector('[data-ie="reset"]');
+      if (r) r.disabled = !resetOn();
+      paint(); // The boxes show what was kept
+      return;
+    }
+    if (i.type === 'range' && before) { const old = before; before = null; if (!same(old, st)) keep(old, i.dataset.ieRange || ('ieStraight' in i.dataset ? 'Straighten' : 'Strength')); render(); }
+  });
+  // A double-click on a slider puts it back where it starts, one undo step: an Adjust slider or its name and
+  // Straighten to 0, Strength to 100. The two presses before it may have nudged the slider: those steps fold into this one.
+  let pressed = null;
+  const knob = (t) => !!t.dataset && (!!t.dataset.ieRange || 'ieStraight' in t.dataset || 'ieStrength' in t.dataset);
+  root.addEventListener('mousedown', (e) => { if (e.detail === 1 && knob(e.target)) pressed = { n: past.length, st: JSON.parse(JSON.stringify(st)) }; });
+  root.addEventListener('dblclick', (e) => {
+    const t = e.target, d = t.dataset || {}, row = t.closest('.ie-row');
+    let sel, back, n;
+    if (row && (d.ieRange || t === row.firstElementChild)) { const name = row.querySelector('[data-ie-range]').dataset.ieRange; sel = `[data-ie-range="${name}"]`; back = (s) => { s.adjust[name] = 0; }; n = name; }
+    else if ('ieStraight' in d) { sel = '[data-ie-straight]'; back = (s) => { s.straighten = 0; }; n = 'Straighten'; }
+    else if ('ieStrength' in d) { sel = '[data-ie-strength]'; back = (s) => { s.strength = 100; }; n = 'Strength'; }
+    else return;
+    e.preventDefault();
+    if (pressed && knob(t) && past.length >= pressed.n) { past.length = pressed.n; st = pressed.st; }
+    pressed = null; before = null;
+    const at = past.length;
+    step(back, n);
+    if (past.length === at) render();
+    root.querySelector(sel)?.focus();
   });
   // The frame: a corner or an edge resizes, inside moves it, and the thirds show while it goes.
   frame.addEventListener('pointerdown', (e) => {
     const h = e.target.closest('[data-h]')?.dataset.h;
     if (!h) return;
     e.preventDefault();
-    const start = [...st.box], x0 = e.clientX, y0 = e.clientY, old = JSON.parse(JSON.stringify(st)), [W, H] = turned(NW, NH, st.rot);
-    const locked = st.ratio !== 'Custom', aspect = (start[2] * W) / (start[3] * H), MX = 40 / box.w, MY = 40 / box.h;
+    const start = [...st.box], x0 = e.clientX, y0 = e.clientY, old = JSON.parse(JSON.stringify(st));
+    // A picked ratio always keeps its shape; Shift on a Custom corner keeps the one it had. Alt sizes from the middle.
+    const locked = st.ratio !== 'Custom', corner = h.length === 2, floor = [40 / box.w, 40 / box.h];
     frame.classList.add('is-drag');
     const move = (m) => {
       const dx = (m.clientX - x0) / box.w, dy = (m.clientY - y0) / box.h;
       let [x, y, w, h2] = start;
       if (h === 'move') { x = Math.max(0, Math.min(1 - w, x + dx)); y = Math.max(0, Math.min(1 - h2, y + dy)); } else {
-        let l = x, t = y, r = x + w, b = y + h2;
-        if (h.includes('w')) l = Math.max(0, Math.min(r - MX, l + dx));
-        if (h.includes('e')) r = Math.min(1, Math.max(l + MX, r + dx));
-        if (h.includes('n')) t = Math.max(0, Math.min(b - MY, t + dy));
-        if (h.includes('s')) b = Math.min(1, Math.max(t + MY, b + dy));
-        if (locked) {
-          // Keep the ratio from the corner across: the shorter of the two sizes wins.
-          const px = Math.min((r - l) * W, (b - t) * H * aspect), nw = px / W, nh = px / aspect / H;
-          if (h.includes('w')) l = r - nw; else r = l + nw;
-          if (h.includes('n')) t = b - nh; else b = t + nh;
-        }
-        x = l; y = t; w = r - l; h2 = b - t;
+        [x, y, w, h2] = dragBox(start, h, dx, dy, { lock: locked || (corner && m.shiftKey), centre: m.altKey, floor });
       }
       st.box = [x, y, w, h2];
       placeFrame();
@@ -254,7 +314,7 @@ function start(img, onSave, onFail, opener) {
       removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       frame.classList.remove('is-drag');
       if (ev?.type === 'pointercancel') { st.box = [...start]; placeFrame(); return; }
-      if (!same(old.box, st.box)) { past.push(old); future = []; render(); }
+      if (!same(old.box, st.box)) { keep(old, 'Crop Frame'); render(); }
     };
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   });
@@ -276,7 +336,7 @@ function start(img, onSave, onFail, opener) {
         w = px / W; h = px / aspect / H;
       }
       s.box = [x, y, w, h];
-    });
+    }, 'Crop Frame');
   }
   frame.addEventListener('keyup', () => frame.classList.remove('is-drag'));
   frame.addEventListener('blur', () => frame.classList.remove('is-drag'));
@@ -307,8 +367,21 @@ function start(img, onSave, onFail, opener) {
       root.querySelector(`[data-ie-tab="${tab}"]`).focus();
       return;
     }
+    if (e.target === compare && e.key === ' ' && !scrim) { e.preventDefault(); hold(true); return; }
     if (e.target === frame && !scrim && !mod && ARROW[e.key]) { e.preventDefault(); frame.classList.add('is-drag'); nudge(ARROW[e.key], e.shiftKey ? 0.1 : 0.01, e.altKey); return; }
-    if (mod && !e.altKey && e.code === 'KeyZ' && !e.target.matches?.('input[type="text"]')) { e.preventDefault(); if (!root.querySelector('.ie-scrim')) pressOn(e.shiftKey ? 'redo' : 'undo'); return; }
+    // An Adjust value box takes the arrows: 1 a press, 10 with Shift, inside its slider's range, one undo step each.
+    const field = e.target.dataset?.ieField, refocus = () => panel.querySelector(`[data-ie-field="${field}"]`)?.focus({ preventScroll: true });
+    if (field && !scrim && !mod && !e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      const i = e.target, n = parseFloat(i.value), from = Number.isNaN(n) ? st.adjust[field] : Math.round(n);
+      const v = Math.max(Number(i.dataset.min), Math.min(Number(i.dataset.max), from + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1)));
+      i.value = v; // A later change event from this box is then no step of its own
+      step((s) => { s.adjust[field] = v; }, field);
+      refocus();
+      return;
+    }
+    // Cmd+Z in a value box with nothing typed in it steps the editor's undo; a box being typed in keeps its own.
+    if (mod && !e.altKey && e.code === 'KeyZ' && (!e.target.matches?.('input[type="text"]') || (field && e.target.value === String(st.adjust[field])) || (e.target.dataset?.iePx && e.target.value === pxOf(e.target.dataset.iePx)))) { e.preventDefault(); if (!root.querySelector('.ie-scrim')) pressOn(e.shiftKey ? 'redo' : 'undo'); if (field) refocus(); return; }
     if (!root.contains(e.target) && !mod) e.preventDefault();
   };
   addEventListener('keydown', onKey, true);

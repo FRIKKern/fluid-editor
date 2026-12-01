@@ -17,6 +17,23 @@ export function toneOf(x, a) {
   const contrast = -21.5 * Math.sin((2 * Math.PI * x) / 255);
   return x + (a.Brightness * 49 + a.Contrast * contrast + a.Highlights * 0.00186 * x * x + a.Shadows * shadowAt(x)) / 97;
 }
+// Auto (ours): Contrast spreads the darkest and lightest 1 percent toward black and white, Brightness moves the
+// middle tone toward mid grey, both through toneOf. Ends within 3 levels count as there, so a picture already spread
+// end to end gets 0 and 0. pixels: RGBA; fully clear pixels are not read.
+export function autoAdjust(pixels) {
+  const hist = new Uint32Array(256);
+  let n = 0;
+  for (let i = 0; i < pixels.length; i += 4) if (pixels[i + 3]) { hist[Math.round(0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2])]++; n++; }
+  if (!n) return { Brightness: 0, Contrast: 0 };
+  const at = (share) => { let sum = 0; for (let x = 0; x < 256; x++) if ((sum += hist[x]) >= share * n) return x; return 255; };
+  const lo = at(0.01), hi = at(0.99), mid = at(0.5), TOL = 3, wave = (x) => -21.5 * Math.sin((2 * Math.PI * x) / 255);
+  const gap = Math.max(0, lo - TOL) + Math.max(0, 255 - TOL - hi), widen = (wave(hi) - wave(lo)) / 97; // levels added per Contrast step
+  const fit = (v) => Math.max(-100, Math.min(100, Math.round(v))) + 0;
+  const Contrast = gap && widen ? fit(gap / widen) : 0;
+  const off = 127.5 - mid, want = Math.sign(off) * Math.max(0, Math.abs(off) - TOL);
+  const Brightness = want ? fit(((want - (Contrast * wave(mid)) / 97) * 97) / 49) : 0;
+  return { Brightness, Contrast };
+}
 // Saturation pulls each channel to the pixel's brightest one, not to a luminance: -100 read as max(r, g, b).
 export const saturationFactor = (v) => (v >= 0 ? 1 + v * 0.00786 : 1 + v / 100);
 export const blurSigma = (v, pictureWidth) => (v * 0.32 * pictureWidth) / 655;
@@ -85,6 +102,41 @@ export function ratioBox(name, W, H) {
   if (!r) return [0, 0, 1, 1];
   const fw = Math.min(1, (H * r) / W), fh = Math.min(1, W / r / H);
   return [(1 - fw) / 2, (1 - fh) / 2, fw, fh];
+}
+// A corner or an edge of the frame dragged by dx, dy (fractions). lock keeps w / h at aspect, the shorter of the two
+// sizes winning; centre moves the opposite side by as much, so the box grows round its middle and stops on both
+// sides when one meets the picture's edge. floor: the smallest [w, h], the drag's 40 px.
+export function dragBox([x, y, w, h], hd, dx, dy, { lock = false, centre = false, aspect = w / h, floor = [0, 0] } = {}) {
+  const side = (lo, hi, d, low, high, least) => {
+    if (!low && !high) return [lo, hi];
+    if (centre) { const g = Math.max((least - (hi - lo)) / 2, Math.min(lo, 1 - hi, high ? d : -d)); return [lo - g, hi + g]; }
+    return low ? [Math.max(0, Math.min(hi - least, lo + d)), hi] : [lo, Math.min(1, Math.max(lo + least, hi + d))];
+  };
+  let [l, r] = side(x, x + w, dx, hd.includes('w'), hd.includes('e'), floor[0]);
+  let [t, b] = side(y, y + h, dy, hd.includes('n'), hd.includes('s'), floor[1]);
+  if (lock) {
+    const nw = Math.min(r - l, (b - t) * aspect), nh = nw / aspect;
+    if (centre) { const cx = (l + r) / 2, cy = (t + b) / 2; l = cx - nw / 2; r = cx + nw / 2; t = cy - nh / 2; b = cy + nh / 2; } else {
+      if (hd.includes('w')) l = r - nw; else r = l + nw;
+      if (hd.includes('n')) t = b - nh; else b = t + nh;
+    }
+  }
+  return [l, t, r - l, b - t];
+}
+// The saved picture's size in pixels: the frame over the turned picture, its long side kept to 1600.
+// Straighten grows the picture inside the frame, so it never changes this.
+export function savedSize(NW, NH, st) {
+  const [W, H] = turned(NW, NH, st.rot), w = st.box[2] * W, h = st.box[3] * H, k = Math.min(1, 1600 / Math.max(w, h));
+  return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)), w / h];
+}
+// A Custom frame typed to w x h pixels of the turned picture, resized from its centre and kept inside it.
+// least: the smallest box, in fractions (the drag's 40 px floor). A value that is not a number keeps that side.
+export function boxForSize(NW, NH, st, w, h, least = [0, 0]) {
+  const [W, H] = turned(NW, NH, st.rot), [x, y, bw, bh] = st.box;
+  const fit = (v, n, lo, was) => (Number.isFinite(v) ? Math.max(Math.min(1, Math.max(lo, 1 / n)), Math.min(1, Math.round(v) / n)) : was);
+  const nw = fit(w, W, least[0], bw), nh = fit(h, H, least[1], bh);
+  const at = (c, s) => Math.max(0, Math.min(1 - s, c - s / 2));
+  return [at(x + bw / 2, nw), at(y + bh / 2, nh), nw, nh];
 }
 // Pressing 90 turns the box with the picture.
 export const turnBox = ([x, y, w, h], d) => (d === 90 ? [1 - y - h, x, h, w] : [y, 1 - x - w, h, w]);

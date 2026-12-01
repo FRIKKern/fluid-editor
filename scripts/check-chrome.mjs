@@ -5,13 +5,18 @@ import { sectionChromeHtml } from '../app/src/section-chrome.js';
 import { toolbarHtml } from '../app/src/toolbar.js';
 import { addBlockMenuHtml, layersPanelHtml } from '../app/src/menus.js';
 import { mixTiles, layoutTheme } from '../app/src/section-layouts.js';
-import { addSectionPanelHtml } from '../app/src/add-section.js';
+import { addSectionPanelHtml, savedAddHtml } from '../app/src/add-section.js';
+import { savedSections, writeSaved, renameSaved, endRename, mergeSaved, removeSavedKeep, restoreSaved, savedSearch } from '../app/src/saved-sections.js';
 import { fontListTop } from '../app/src/font-list.js';
 import { phoneButtonHtml, PHONE_MENU_HTML } from '../app/src/phone-overrides.js';
 import { LAYOUTS } from '../app/src/section-layouts-data.js';
 import { TYPE_LAYOUTS, MIX_LAYOUTS, MIX_TILES } from '../app/src/section-layouts-types.js';
-import { accordionContentHtml } from '../app/src/block-panel.js';
+import { accordionContentHtml, blockPanelHtml, shapeColorHtml, linkPopoverHtml } from '../app/src/block-panel.js';
+import { textBarHtml, messageBarHtml } from '../app/src/text-bar.js';
+import { siteStylesHtml } from '../app/src/site-styles.js';
+import { DESIGN_DEFAULTS } from '../app/src/render.js';
 import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
+import { fileName } from '../app/src/page-file.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'edit layouts duplicate save up down remove';
@@ -65,6 +70,79 @@ for (const [name, lists] of [['', LAYOUTS], [' alone', TYPE_LAYOUTS], [' mix', M
 try {
   if (typeof addSectionPanelHtml('Saved', [{ id: 'a', name: 'x' }]) !== 'string') errors.push('Add a Section: Saved with an entry without a section gives no panel');
 } catch (e) { errors.push(`Add a Section: Saved with an entry without a section throws: ${e.message}`); }
+// Rename in Saved: a saved section renamed Hero A reads Hero A when the panel is drawn again; Escape on a second
+// rename, or an empty name, keeps Hero A. A browser's storage stands in as a map.
+const store = { m: new Map(), getItem(k) { return this.m.get(k) ?? null; }, setItem(k, v) { this.m.set(k, String(v)); } };
+writeSaved([{ id: 's1', name: 'Welcome to our studio', section: { blocks: [{ id: 'b' }] } }], store);
+const tileName = () => (addSectionPanelHtml('Saved', savedSections(store)).match(/<strong>([^<]*)<\/strong>/) || [])[1];
+if (!addSectionPanelHtml('Saved', savedSections(store)).includes('data-as-rename="s1"')) errors.push('Add a Section: a Saved tile has no Rename button');
+if (!savedAddHtml(savedSections(store)[0], true).includes('value="Welcome to our studio"')) errors.push('Add a Section: Rename gives no text box holding the name');
+endRename('s1', '  Hero   A ', 'Enter', store);
+if (tileName() !== 'Hero A') errors.push(`Add a Section: Saved after Rename to Hero A and Enter reads ${tileName()}`);
+endRename('s1', 'Other', 'Escape', store);
+renameSaved('s1', '   ', store);
+if (tileName() !== 'Hero A') errors.push(`Add a Section: Saved after Escape or an empty name reads ${tileName()}, want Hero A`);
+// Saved's Download and Open file: a two-entry file adds two entries with new ids and their names; opening it again adds
+// nothing; {} or an entry without section.blocks is refused whole. Panel has both buttons; Download is off with none saved.
+let nid = 0;
+const file = JSON.stringify([{ id: 'f1', name: 'Hero', section: { blocks: [{ id: 'b1' }] } }, { id: 'f2', name: 'Footer', section: { blocks: [] } }]);
+const merged = mergeSaved(savedSections(store), file, () => `n${++nid}`);
+const newOnes = merged.list.slice(1);
+if (merged.refused || merged.added !== 2 || newOnes.map((x) => `${x.id}:${x.name}`).join(' ') !== 'n1:Hero n2:Footer') errors.push(`Saved Open file: a two-entry file gives ${JSON.stringify(newOnes.map((x) => [x.id, x.name]))}, added ${merged.added}`);
+const again = mergeSaved(merged.list, file, () => `n${++nid}`);
+if (again.refused || again.added !== 0) errors.push(`Saved Open file: the same file opened twice adds ${again.added}`);
+for (const bad of ['{}', '[{"id":"x","name":"No blocks","section":{}}]', 'not json']) {
+  const r = mergeSaved(merged.list, bad);
+  if (!r.refused || r.added !== 0 || r.list.length !== merged.list.length) errors.push(`Saved Open file: ${bad} is not refused`);
+}
+if (!/data-as-file="download"(?! disabled)/.test(addSectionPanelHtml('Saved', merged.list)) || !addSectionPanelHtml('Saved', []).includes('data-as-file="download" disabled') || !addSectionPanelHtml('Saved', []).includes('data-as-file="open"')) errors.push('Add a Section: Saved has no Download and Open file buttons');
+// Remove in Saved can be undone: with two saved, Remove on the first leaves one tile and a note 'Removed Hero';
+// Undo brings both back in their old order.
+{
+  const two = { ...store, m: new Map() };
+  writeSaved([{ id: 'u1', name: 'Hero', section: { blocks: [{ id: 'b' }] } }, { id: 'u2', name: 'Footer', section: { blocks: [] } }], two);
+  const kept = removeSavedKeep('u1', two), html = addSectionPanelHtml('Saved', savedSections(two), 'medium', kept?.entry.name);
+  const tilesNow = (html.match(/class="as-saved-tile"/g) || []).length;
+  if (tilesNow !== 1 || !html.includes('Removed Hero') || !html.includes('data-as-undo')) errors.push(`Saved Remove: after Remove on the first of two, ${tilesNow} tiles and ${html.includes('Removed Hero') ? 'a' : 'no'} note 'Removed Hero' with Undo`);
+  restoreSaved(kept, two);
+  const order = savedSections(two).map((x) => x.id).join(' ');
+  if (order !== 'u1 u2') errors.push(`Saved Remove: after Undo the list is ${order}, want u1 u2`);
+  if (restoreSaved(kept, two) || savedSections(two).length !== 2) errors.push('Saved Remove: a second Undo adds the entry twice');
+}
+// Saved's search: with five saved, 'hero' keeps Hero A and Hero B, 'zzz' says No saved sections match, and Escape
+// in the box clears it (all five again) without going on to the panel, which would close; in an empty box it goes on.
+{
+  const five = ['Hero A', 'Hero B', 'Team', 'Contact', 'FAQ'].map((name, i) => ({ id: `q${i}`, name, section: { blocks: [] } }));
+  const shown = (q) => [...addSectionPanelHtml('Saved', five, 'medium', null, q).matchAll(/<strong>([^<]*)<\/strong>/g)].map((m) => m[1]);
+  if (!addSectionPanelHtml('Saved', five).includes('data-as-search') || addSectionPanelHtml('Saved', five.slice(0, 4)).includes('data-as-search')) errors.push('Saved search: no box with five saved, or a box with four');
+  if (shown('hero').join(', ') !== 'Hero A, Hero B') errors.push(`Saved search: 'hero' shows ${shown('hero').join(', ')}, want Hero A, Hero B`);
+  if (shown('  HERO   b ').join(', ') !== 'Hero B') errors.push(`Saved search: '  HERO   b ' shows ${shown('  HERO   b ').join(', ')}, want Hero B`);
+  const none = addSectionPanelHtml('Saved', five, 'medium', null, 'zzz');
+  if (shown('zzz').length || !none.includes('No saved sections match') || !none.includes('value="zzz"')) errors.push('Saved search: \'zzz\' does not show No saved sections match in a box holding zzz');
+  const on = {}, box = { value: 'zzz', selectionStart: 3, selectionEnd: 3, matches: (sel) => sel === '[data-as-search]', setSelectionRange() {} };
+  let redraws = 0;
+  const s = savedSearch({ addEventListener: (type, fn) => { on[type] = fn; }, querySelector: () => box }, () => { redraws++; });
+  on.input({ target: box });
+  const key = (k) => { const e = { key: k, target: box, stopped: false, stopPropagation() { this.stopped = true; }, preventDefault() {} }; on.keydown(e); return e; };
+  const esc1 = key('Escape');
+  if (!esc1.stopped || s.query !== '' || redraws !== 2 || shown(s.query).length !== 5) errors.push(`Saved search: Escape in a box holding zzz leaves '${s.query}', ${shown(s.query).length} tiles, ${esc1.stopped ? 'kept' : 'passed on to the panel (it closes)'}`);
+  box.value = '';
+  if (key('Escape').stopped) errors.push('Saved search: Escape in an empty box does not reach the panel to close it');
+}
+// A Saved tile draws a map of the section: two texts and an image give three block boxes, the image's at its
+// column start (column line 14 is 12 columns in, 120 of 240); a section with no blocks draws a map with no boxes.
+{
+  const at = (area) => ({ desktop: { area }, mobile: { area: [1, 2, 2, 10] } });
+  const sec = { theme: 'dark', rows: { desktop: 8 }, blocks: [{ id: 't1', type: 'text', layout: at([1, 2, 3, 14]) }, { id: 't2', type: 'text', layout: at([3, 2, 5, 14]) }, { id: 'i1', type: 'image', layout: at([1, 14, 7, 26]) }] };
+  const tile = savedAddHtml({ id: 'm1', name: 'Two texts and an image', section: sec });
+  const svgPart = (tile.match(/<svg class="as-saved-map"[\s\S]*?<\/svg>/) || [''])[0];
+  const boxes = [...svgPart.matchAll(/<rect class="as-map-block" data-kind="(\w+)" x="([\d.]+)"/g)];
+  const img = boxes.find((m) => m[1] === 'image');
+  if (boxes.length !== 3 || !img || Number(img[2]) !== 120) errors.push(`Saved map: two texts and an image draw ${boxes.length} boxes, image at x ${img?.[2]}, want 3 and 120`);
+  if (!svgPart.includes('--darkAccent-hsl')) errors.push('Saved map: a dark section is not drawn on its theme background');
+  const empty = savedAddHtml({ id: 'm2', name: 'Blank', section: { blocks: [] } });
+  if (!/<svg class="as-saved-map"/.test(empty) || /as-map-block/.test(empty)) errors.push('Saved map: a section with no blocks draws no map, or a map with block boxes');
+}
 // A section's theme may come as its class name: theme-dark turns as dark does, to bright.
 if (layoutTheme('theme-dark') !== 'bright' || layoutTheme('dark') !== 'bright') errors.push(`View Layouts theme: theme-dark gives ${layoutTheme('theme-dark')}, dark gives ${layoutTheme('dark')}, want bright`);
 // In a short window the font list keeps 8 from the top, so its search box stays on screen.
@@ -75,6 +153,45 @@ const accNames = rowNames(accordionContentHtml({ items: [{ title: '' }, { title:
 if (accNames !== 'Item 1 | Delete Item 1 | Two | Delete Two') errors.push(`Accordion rows with an empty item named: ${accNames}`);
 const scrNames = rowNames(scrollingContentHtml({ items: ['  ', 'Dream it'] }));
 if (scrNames !== 'Item 1 | Delete Item 1 | Dream it | Delete Dream it') errors.push(`Scrolling rows with an empty item named: ${scrNames}`);
+// The block panel's shared popup takes the role of what it holds: each fill of #shape-pop sets its role and name first,
+// an image's Edit is a menu named Edit, an Image Effect option list a listbox named by its row (editor.js, DOM only).
+const ed = readFileSync(new URL('../app/src/editor.js', import.meta.url), 'utf8').split('\n');
+const fills = ed.map((l, n) => [l, n]).filter(([l]) => /shapePop\.innerHTML = (?!'')/.test(l));
+const unroled = fills.filter(([, n]) => !ed.slice(Math.max(0, n - 3), n + 1).some((l) => /popRole\('(menu|listbox|dialog)', /.test(l)));
+if (fills.length < 10 || unroled.length) errors.push(`shape popup: ${unroled.length} of ${fills.length} fills set no role and name (line ${unroled.map(([, n]) => n + 1).join(', ')})`);
+const roleBefore = (re) => { const n = ed.findIndex((l) => re.test(l)); return n < 0 ? '' : ed.slice(Math.max(0, n - 3), n + 1).join('\n'); };
+if (!/popRole\('menu', 'Edit'\)/.test(roleBefore(/shapePop\.innerHTML = .*role="menuitem"/))) errors.push('shape popup: an image\'s Edit is not role=menu named Edit');
+if (!/popRole\('listbox', row\[1\]\)/.test(roleBefore(/data-fx-opt=/))) errors.push('shape popup: an Image Effect option list is not a listbox named by its row');
+// Every role=slider in a rendered color popup carries its value and range: shape color Custom, text color Custom.
+const sliders = [
+  shapeColorHtml({ swatches: ['#000000'], rgb: [200, 40, 40], a: 1, hsl: [0, 67, 47], custom: { format: 'rgb', h: 0, s: 0.8, v: 0.78, hex: '#C82828' }, opacity: true }),
+  textBarHtml('normal', 'color', null, { hex: '#C82828', h: 0, s: 0.8, v: 0.78 }),
+].flatMap((h) => h.match(/<[a-z]+ [^>]*role="slider"[^>]*>/g) || []);
+const bareSliders = sliders.filter((t) => !/aria-valuenow="[^"]+"/.test(t) || !/aria-valuemin="[^"]+"/.test(t) || !/aria-valuemax="[^"]+"/.test(t));
+if (sliders.length < 4 || bareSliders.length) errors.push(`color sliders: ${bareSliders.length} of ${sliders.length} lack aria-valuenow, -valuemin or -valuemax: ${bareSliders.join(' ')}`);
+// No rendered block panel or Site Styles view holds an unnamed radiogroup; a Social Links Design tab's Alignment choices sit
+// in one named Alignment. Animations with Fade: Medium is aria-pressed="true", Slow and Fast "false".
+const unnamedGroups = (h) => (h.match(/<[a-z]+ [^>]*role="radiogroup"[^>]*>/g) || []).filter((t) => !/aria-label(ledby)?="[^"]+"/.test(t));
+const tryHtml = (name, f) => { try { return f(); } catch (e) { errors.push(`${name} throws: ${e.message}`); return ''; } };
+const social = tryHtml('Social Links Design tab', () => blockPanelHtml({ ...DESIGN_DEFAULTS }, 'Design', { kind: 'social', iconBorder: 'circle', iconStyle: 'border', align: 'center', iconSize: 'M' }));
+if (!/role="radiogroup" aria-label="Alignment">(?:(?!<\/div>).)*data-soc-set="align"/.test(social)) errors.push('Social Links Design: the Alignment choices sit in no radiogroup named Alignment');
+const grouped = { social, phoneLink: linkPopoverHtml('tel:123', [], false, 'phone'), colorTabs: shapeColorHtml({ swatches: ['#000000'], rgb: [0, 0, 0], a: 1, hsl: [0, 0, 0], tabs: true }),
+  forms: tryHtml('Site Styles Forms', () => siteStylesHtml(null, 'Forms', [], { select: 'form-shape' })), tier: tryHtml('Site Styles Button', () => siteStylesHtml(null, 'ButtonTier', [], { select: 'tier-shape' })) };
+for (const [name, h] of Object.entries(grouped)) if (!/role="radiogroup"/.test(h) || unnamedGroups(h).length) errors.push(`${name}: ${unnamedGroups(h).length} unnamed radiogroups, ${/role="radiogroup"/.test(h) ? '' : 'none drawn'}`);
+const speeds = [...tryHtml('Site Styles Animations', () => siteStylesHtml({ anim: { style: 'Fade' } }, 'Animations')).matchAll(/class="ss-speed[^"]*" aria-pressed="(\w+)" data-ss-set="anim\.speed" data-v="(\w+)"/g)].map((m) => `${m[2]} ${m[1]}`).join(', ');
+if (speeds !== 'Slow false, Medium true, Fast false') errors.push(`Animations with Fade: speeds read ${speeds || 'no aria-pressed'}`);
+// A text bar's aria-expanded buttons say they open a popup, and an open one names its popup's role.
+for (const [name, bar] of [['text bar', (o) => textBarHtml('normal', o)], ['message bar', (o) => messageBarHtml('normal', o)]]) {
+  for (const open of name === 'text bar' ? ['style', 'color', 'align'] : ['style']) {
+    const h = bar(open), btns = h.match(/<button [^>]*aria-expanded="[^"]*"[^>]*>/g) || [];
+    const pop = (h.match(/class="tx-pop[^"]*" role="(\w+)"/) || [])[1], on = btns.find((b) => b.includes('aria-expanded="true"')) || '';
+    if (!btns.length || btns.some((b) => !/aria-haspopup="\w+"/.test(b)) || !pop || !on.includes(`aria-haspopup="${pop}"`)) errors.push(`${name} with ${open} open: aria-expanded buttons without aria-haspopup, or the open one not naming its ${pop || 'missing'} popup`);
+  }
+}
+// Download Page File and Export HTML keep letters and vowel signs of any script in the file name; anything else becomes one dash.
+for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café', 'html', 'café.html'], ['東京', 'json', '東京.json'], ['हिन्दी', 'json', 'हिन्दी.json'], ['สวัสดี', 'html', 'สวัสดี.html'], ['a/b:c', 'json', 'a-b-c.json'], ['', 'json', 'page.json']]) {
+  if (fileName(title, ext) !== w) errors.push(`fileName(${JSON.stringify(title)}, '${ext}'): want ${w}, got ${fileName(title, ext)}`);
+}
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);

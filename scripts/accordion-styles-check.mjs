@@ -252,6 +252,25 @@ await pause(250); cdp(S, { op: 'press', key: 'Escape' }); await pause(450);
 const escd = accRows(); await undo(); const undone = accRows();
 add('Escape keeps a typed title; one undo takes it and the rows back', escd[1].startsWith('A rather long') && JSON.stringify(undone) === JSON.stringify(rows0), JSON.stringify({ rows0, escd, undone }));
 
+// Edit Color Theme (ours, from the row names): Light 1's Accordion Block Divider Color on the Accent circle colours the
+// dividers of an accordion in a Light 1 section, the icon and title keep theirs, and one Cmd+Z puts it back.
+evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); next.sections[1].theme = 'light'; fe.load(next); await new Promise((r) => setTimeout(r, 400)); return 'true'; })()`);
+await pause(300);
+const look = () => R(`(() => { const probe = d.createElement('i'); probe.style.background = 'hsla(var(--accent-hsl), 1)'; root.appendChild(probe); const accent = cs(probe).backgroundColor; probe.remove(); const icon = root.querySelector('.plus__horizontal-line') || root.querySelector('.arrow'); return { divider: cs(root.querySelector('.accordion-divider')).backgroundColor, title: cs(root.querySelector('.accordion-item__title')).color, icon: icon ? cs(icon).backgroundColor + '|' + cs(icon).borderRightColor : null, accent }; })()`);
+const before = look();
+const click = (sel) => evalJs(S, `(() => { const e = ${sel}; if (!e) return 'false'; e.click(); return 'true'; })()`);
+click(`document.getElementById('site-styles-toggle')`); await pause(300);
+click(`document.querySelector('[data-ss-view="Colors"]')`); await pause(200);
+click(`document.querySelector('[data-ss-theme="Light 1"]')`); await pause(200);
+click(`document.querySelector('.ss-theme-row[aria-label="Accordion Block Divider Color"]')`); await pause(200);
+click(`document.querySelectorAll('#ss-dot-pop .ss-circle input')[2]`); await pause(300);
+const after = look();
+add('Theme row: divider takes the accent', after.divider === after.accent && before.divider !== after.accent, JSON.stringify({ before, after }));
+add('Theme row: title and icon keep their colour', after.title === before.title && after.icon === before.icon, JSON.stringify({ before, after }));
+evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`);
+cdp(S, { op: 'press', key: 'Meta+z' }); await pause(400);
+add('Theme row: one Cmd+Z puts the divider back', look().divider === before.divider, JSON.stringify(look()));
+
 writeFileSync(new URL('../parity/accordion-styles-check.json', import.meta.url), `${JSON.stringify({ check: 'accordion Icon, Title, Description, Dividers, grip', pass, total, results }, null, 1)}\n`);
 console.log(`Accordion styles: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);

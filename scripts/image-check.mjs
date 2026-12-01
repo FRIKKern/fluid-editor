@@ -69,6 +69,11 @@ const content = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res
   const blob = await new Promise((res) => c.toBlob(res, 'image/png')); const dt = new DataTransfer(); dt.items.add(new File([blob], 'red.png', { type: 'image/png' }));
   const inp = P.querySelector('[data-image-file]'); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true })); await sleep(500);
   const img = fb().querySelector('.fluid-image-container img'); out.aspect = model().aspect; out.picture = !!img && img.naturalWidth === 400 && img.naturalHeight === 200; out.fill = img && d.defaultView.getComputedStyle(img).objectFit;
+  const thumb = P.querySelector('.bp-pic-img'); out.sizeLine = P.querySelector('.bp-pic-kind')?.textContent || ''; out.sizeWant = thumb ? thumb.naturalWidth + ' x ' + thumb.naturalHeight : null;
+  const fn = P.querySelector('input[data-content="filename"]'); fn.value = 'hero'; fn.dispatchEvent(new Event('change', { bubbles: true })); await sleep(200);
+  const click = HTMLAnchorElement.prototype.click; let saved = null; HTMLAnchorElement.prototype.click = function () { saved = { download: this.download, href: this.getAttribute('href') }; };
+  try { P.querySelector('[data-image-act="download"]')?.click(); await sleep(300); } finally { HTMLAnchorElement.prototype.click = click; }
+  const kind = /^data:image\\/([a-z+]+)/.exec(model().src || '')?.[1]; out.download = saved && { name: saved.download, want: 'hero.' + (kind === 'jpeg' ? 'jpg' : kind), src: saved.href === model().src };
   P.querySelector('[data-btab="Design"]').click(); await sleep(100); P.querySelector('[data-image-mode="fit"]').click(); await sleep(200); out.fit = d.defaultView.getComputedStyle(fb().querySelector('.fluid-image-container img')).objectFit; const q = fb().querySelector('.fluid-image-container').getBoundingClientRect(); out.fitAspect = q.width / q.height; document.getElementById('undo').click(); await sleep(200);
   document.querySelector('#block-toolbar button[data-tb="edit"]').click(); await sleep(150); P.querySelector('[data-btab="Content"]').click(); await sleep(150);
   const a = P.querySelector('input[data-content="alt"]'); a.value = 'A red picture'; a.dispatchEvent(new Event('change', { bubbles: true })); await sleep(200); out.alt = fb().querySelector('.fluid-image-container img').alt;
@@ -78,6 +83,9 @@ const content = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res
   return JSON.stringify(out); })()`);
 add('Content tab rows', content.labels.join() === F.contentTab.join(), content.labels.join());
 add('Replace shows the picture', content.picture && content.fill === 'cover' && content.aspect === 2, JSON.stringify(content));
+// Download (ours, not the oracle's): the picture is saved as a file named from the Alternate Filename, with its type's extension.
+add('Download saves the picture', !!content.download && content.download.name === content.download.want && content.download.src, JSON.stringify(content.download));
+add('Picture line: pixels and size', content.sizeWant === '400 x 200' && content.sizeLine.startsWith(`Image · ${content.sizeWant} · `) && /^\d+(\.\d)? (KB|MB)$/.test(content.sizeLine.split(' · ')[2] || ''), JSON.stringify([content.sizeLine, content.sizeWant]));
 add('Fit keeps the whole picture', content.fit === 'contain' && Math.abs(content.fitAspect - 2) < 0.02, JSON.stringify(content));
 add('Alt text on the picture', content.alt === 'A red picture', content.alt);
 add('Link wraps, block filled', content.href === '/services' && content.linkedFills, JSON.stringify(content));
@@ -119,6 +127,7 @@ add('Empty image is white with a +', empty.fills && empty.centred && empty.bg ==
 // a 16px path in the +, and a 1px file input at the node's corner, 1px out.
 const leaves = evalJs(S, `(() => { const e = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="${img.id}"] .fluid-image-component-empty-state-node'), o = e.getBoundingClientRect(), r = (x) => { const q = x?.getBoundingClientRect(); return q ? [q.left - o.left, q.top - o.top, q.width, q.height].map((v) => Math.round(v * 10) / 10) : null; }; return JSON.stringify({ svg: r(e.querySelector('.fluid-image-add svg')), path: r(e.querySelector('.fluid-image-add path')), input: r(e.querySelector('input')) }); })()`);
 add('Empty image: svg +, 1px input', leaves.svg?.[2] === 22 && leaves.svg?.[3] === 22 && leaves.path?.[2] === 16 && JSON.stringify(leaves.input) === '[-1,-1,1,1]', JSON.stringify(leaves));
+add('Empty image has no Download', !evalJs(S, `(() => JSON.stringify(!!document.querySelector('#block-panel [data-image-act="download"]')))()`), 'a Download button');
 let lost = hasAll(words(), M.image.panels.Content.slice(3));
 add('Empty image Content rows', !lost.length && !/Alternate Filename/.test(words()), lost.join() || words());
 await tabTo('Design');

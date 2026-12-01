@@ -1,7 +1,8 @@
 // The block menu by tile, against parity/findings/CAP-MENUS.json: each of the 37 tiles alone in a section has
 // Copy Properties and Paste Properties or not, as read, and a grey Arrange; with a second block Arrange opens, and
 // on the top block Move forward and Move to front are grey, and Arrange's row stays lit while its submenu is open
-// (CAP-U11LIT.json). Alt+ArrowUp on a focused Layers row moves its block to the front (J08 with J14). Writes parity/menu-check.json.
+// (CAP-U11LIT.json). Alt+ArrowUp on a focused Layers row moves its block to the front (J08 with J14), and Add Block takes
+// Enter and the arrows, and the block menu Home, End and a typed letter (J14). Writes parity/menu-check.json.
 // FLUID_SURFACE=cdp:<port> npm run menu-check.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible } from './lib/cmux.mjs';
@@ -97,6 +98,100 @@ add('J08: Alt+ArrowUp on the back row moves its block to the front', JSON.string
 add('J14: the moved row keeps the focus, and the move is one undo step', keys.moved.focus === 0 && keys.moved.depth === keys.was.depth + 1, `focus ${keys.moved.focus}, undo steps ${keys.was.depth} then ${keys.moved.depth}`);
 add('J08: one Cmd+Z puts the rows and the stacking back', JSON.stringify(keys.back.rows) === '[1,0]' && keys.back.top === 1 && keys.back.depth === keys.was.depth, JSON.stringify(keys.back));
 add('J14: ArrowDown, Home and End move the focus through the Layers rows', keys.down === 0 && keys.home === 1 && keys.end === 0, JSON.stringify({ down: keys.down, home: keys.home, end: keys.end }));
+
+// J14 (ours, not read on the oracle): Add Block from the keyboard. 'butt' typed in Search, then Enter, adds a Button and
+// closes the menu; opened again, ArrowDown from Search focuses the first tile and ArrowRight the second. A 'v' typed on a
+// tile goes back to Search holding 'v', and Backspace on a tile goes back and empties it.
+const am = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(200);
+  fe.addBlock(s.id, 'Text'); await sleep(60);
+  const f = document.getElementById('site-frame'), d = f.contentDocument, tid = fe.model.sections[1].blocks[0].id;
+  d.querySelector('.fe-block[data-block-id="' + tid + '"]').scrollIntoView({ block: 'center' }); await sleep(100);
+  fe.select(s.id, tid); await sleep(60);
+  const menu = document.getElementById('add-block-menu');
+  const key = (key) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); return sleep(80); };
+  const types = () => fe.model.sections[1].blocks.map((b) => b.type);
+  document.querySelector('button[data-sc="add-block"]').click(); await sleep(100);
+  const opened = !menu.hidden && document.activeElement?.matches('[data-am="search"]');
+  const input = document.activeElement; input.value = 'butt'; input.dispatchEvent(new Event('input', { bubbles: true })); await sleep(80);
+  const shown = [...menu.querySelectorAll('button[data-add]')].map((b) => b.dataset.add);
+  await key('Enter');
+  const added = { types: types(), closed: menu.hidden };
+  document.querySelector('button[data-sc="add-block"]').click(); await sleep(100);
+  const tiles = [...menu.querySelectorAll('button[data-add]')].map((b) => b.dataset.add);
+  const at = () => document.activeElement?.closest?.('#add-block-menu button[data-add]')?.dataset.add || null;
+  await key('ArrowDown'); const down = at();
+  await key('ArrowRight'); const right = at();
+  await key('End'); const end = at();
+  await key('Home'); const home = at();
+  const search = () => menu.querySelector('[data-am="search"]');
+  await key('v');
+  const typed = { focus: document.activeElement === search(), value: search().value, shown: [...menu.querySelectorAll('button[data-add]')].map((b) => b.dataset.add) };
+  await key('ArrowDown'); const onTile = at();
+  await key('Backspace');
+  const erased = { focus: document.activeElement === search(), value: search().value };
+  const after = types();
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(60);
+  return JSON.stringify({ opened, shown, added, tiles, down, right, end, home, typed, onTile, erased, after, closed: menu.hidden });
+})()`);
+add('J14: Enter in Add Block\'s Search adds the first match (butt: Button)', am.opened && am.shown[0] === 'Button' && JSON.stringify([...am.added.types].sort()) === '["button","text"]' && am.added.closed, JSON.stringify({ opened: am.opened, shown: am.shown, added: am.added }));
+add('J14: v typed on a tile goes back to Search with v (Video shown); Backspace on a tile empties it', am.typed.focus && am.typed.value === 'v' && am.typed.shown.includes('Video') && am.onTile != null && am.erased.focus && am.erased.value === '' && am.after.length === 2, JSON.stringify({ typed: am.typed, onTile: am.onTile, erased: am.erased }));
+add('J14: ArrowDown from Search, then ArrowRight, focuses the second tile', am.down === am.tiles[0] && am.right === am.tiles[1] && am.end === am.tiles.at(-1) && am.home === am.tiles[0] && am.after.length === 2, JSON.stringify({ down: am.down, right: am.right, end: am.end, home: am.home, tiles: am.tiles.slice(0, 2), after: am.after }));
+
+// J14 (ours, not read on the oracle): the block menu from the keyboard. Shift+F10 on a selected Text block opens it on Copy;
+// End focuses Hide on mobile, d Duplicate, d again Delete, and Home Copy.
+const bm = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(200);
+  fe.addBlock(s.id, 'Text'); await sleep(60);
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, tid = fe.model.sections[1].blocks[0].id;
+  const e = d.querySelector('.fe-block[data-block-id="' + tid + '"]'); e.scrollIntoView({ block: 'center' }); await sleep(100);
+  fe.select(s.id, tid); await sleep(60);
+  const blk = d.querySelector('.fe-block[data-block-id="' + tid + '"]'); if (!blk.hasAttribute('tabindex')) blk.tabIndex = -1; blk.focus();
+  blk.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true })); await sleep(100);
+  blk.dispatchEvent(new W.KeyboardEvent('keyup', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true }));
+  const at = () => document.activeElement?.closest?.('#context-menu [role="menuitem"]')?.getAttribute('aria-label') || null;
+  const key = (key) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); return sleep(80); };
+  const open = at();
+  await key('End'); const end = at();
+  await key('d'); const d1 = at();
+  await key('d'); const d2 = at();
+  await key('Home'); const home = at();
+  await key('Escape');
+  return JSON.stringify({ open, end, d1, d2, home, closed: document.getElementById('context-menu').hidden });
+})()`);
+add('J14: in the block menu End, d, d and Home focus Hide on mobile, Duplicate, Delete, Copy', bm.open === 'Copy' && bm.end === 'Hide on mobile' && bm.d1 === 'Duplicate' && bm.d2 === 'Delete' && bm.home === 'Copy' && bm.closed, JSON.stringify(bm));
+
+// The section menu (ours, not read on the oracle): one 12-row section with a Text t on 2/3/5/9, selected and copied with Cmd+C;
+// a right press on the empty cell at row 7, line 15 opens a menu of 4 items with Paste here on; it puts the copy at 7/15/10/21,
+// and one undo takes it back.
+const sm = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 12, mobile: 12 }; fe.load(next); await sleep(200);
+  fe.addBlock(s.id, 'Text'); await sleep(60);
+  const two = JSON.parse(JSON.stringify(fe.model)), b = two.sections[1].blocks[0]; b.id = 't'; b.layout.desktop.area = [2, 3, 5, 9]; two.sections[1].rows.desktop = 12; fe.load(two); await sleep(200);
+  for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+  fe.select(s.id, 't'); await sleep(60);
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+  d.querySelector('.fe-block[data-block-id="t"]').dispatchEvent(new W.KeyboardEvent('keydown', { key: 'c', code: 'KeyC', metaKey: true, bubbles: true, cancelable: true })); await sleep(60);
+  const g = d.querySelector('section[data-section-id="' + s.id + '"] .fluid-engine');
+  g.scrollIntoView({ block: 'start' }); W.scrollBy(0, -400); await sleep(150); // clear of a fixed header
+  const cs = W.getComputedStyle(g), r = g.getBoundingClientRect(), cols = cs.gridTemplateColumns.split(' ').map(parseFloat), rows = cs.gridTemplateRows.split(' ').map(parseFloat), cg = parseFloat(cs.columnGap) || 0, rg = parseFloat(cs.rowGap) || 0;
+  const x = r.left + cols.slice(0, 14).reduce((a, w) => a + w + cg, 0) + cols[14] / 2, y = r.top + rows.slice(0, 6).reduce((a, h) => a + h + rg, 0) + rows[6] / 2;
+  const at = d.elementFromPoint(x, y);
+  at.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 })); await sleep(100);
+  const menu = [...document.querySelectorAll('[role="menu"]')].find((m) => !m.hidden);
+  const items = menu ? [...menu.querySelectorAll('[role="menuitem"]')] : [], paste = items.find((i) => i.getAttribute('aria-label') === 'Paste here');
+  const out = { onBlock: !!at.closest('.fe-block'), items: items.map((i) => i.getAttribute('aria-label')), pasteOn: !!paste && !paste.disabled };
+  if (out.pasteOn) { paste.click(); await sleep(200); }
+  const blocks = fe.model.sections[1].blocks, copy = blocks.find((o) => o.id !== 't');
+  Object.assign(out, { count: blocks.length, area: copy ? copy.layout.desktop.area.join('/') : null, closed: !menu || menu.hidden });
+  fe.undo(); await sleep(200);
+  out.undone = fe.model.sections[1].blocks.length;
+  return JSON.stringify(out);
+})()`);
+add('Section menu: a right press on an empty cell, Paste here at 7/15, undone', !sm.onBlock && sm.items.length === 4 && sm.pasteOn && sm.count === 2 && sm.area === '7/15/10/21' && sm.closed && sm.undone === 1, JSON.stringify(sm));
 
 writeFileSync(new URL('../parity/menu-check.json', import.meta.url), `${JSON.stringify({ pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass} of ${total}`);

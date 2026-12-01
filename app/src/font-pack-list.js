@@ -89,3 +89,13 @@ export const FONT_PACK_TABS = {
     ["new spirit be vietnam pro","new-spirit",500,32.0,"none",-0.02,"Be Vietnam Pro",400,15.0,"New Spirit · Be Vietnam Pro"],
   ],
 };
+
+// The All Font Packs search box (ours): the packs of every tab whose heading or paragraph font name holds each typed word,
+// in tab order, as [tab, id]. An empty box finds none, so the tabs show.
+export function findFontPacks(query, tabs = FONT_PACK_TABS) {
+  const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return Object.entries(tabs).flatMap(([tab, rows]) => rows
+    .filter(([, h, , , , , p, , , names]) => { const text = `${h} ${p} ${names}`.toLowerCase(); return words.every((w) => text.includes(w)); })
+    .map((r) => [tab, r[0]]));
+}
