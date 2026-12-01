@@ -114,6 +114,7 @@ import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, 
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, swapEnds } from './site-palette.js';
 import { lockedShuffle, toggleLock } from './palette-locks.js';
 import { fixFor } from './palette-contrast.js';
+import { colorFromText, namedColor, namedHex } from './color-names.js';
 import { frameSeeAs } from './palette-cvd.js';
 import { bindImageHotspots } from './image-hotspots.js';
 import { addRecentColor } from './color-recent.js';
@@ -4982,7 +4983,7 @@ shapePop.addEventListener('change', (e) => {
     // A bad entry redraws the popup, so the field shows the current color again; numbers clamp to their range.
     const f = t.dataset.colorField, n = parseFloat(t.value), clamp = (hi) => Math.max(0, Math.min(hi, n));
     const pick = (next) => { if (!shapeUi.section) addRecentColor(toHex(next.rgb)); write(next); }; // a block's typed colour is kept as recent
-    if (f === 'Hex') { if (/^#?[0-9a-f]{6}$/i.test(t.value.trim())) pick({ rgb: rgbOf(`#${t.value.trim().replace('#', '')}`), a: c.a }); else renderShapePop(); return; }
+    if (f === 'Hex') { const v = t.value.trim(), rgb = /^#?[0-9a-f]{6}$/i.test(v) ? rgbOf(`#${v.replace('#', '')}`) : namedColor(v); if (rgb) pick({ rgb, a: c.a }); else renderShapePop(); return; }
     if (!Number.isFinite(n)) { renderShapePop(); return; }
     if (f === 'Alpha') { write({ rgb: c.rgb, a: clamp(100) / 100 }); return; }
     if (['Red', 'Green', 'Blue'].includes(f)) { const rgb = [...c.rgb]; rgb[['Red', 'Green', 'Blue'].indexOf(f)] = Math.round(clamp(255)); pick({ rgb, a: c.a }); return; }
@@ -6977,7 +6978,7 @@ const hexToHsv = (hex) => {
   const h = !d ? 0 : v === r ? ((g - b) / d + 6) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return { h: h * 60, s: v ? d / v : 0, v };
 };
-const fullHex = (t) => (/^#[0-9a-f]{6}$/i.test(t) ? t : /^#[0-9a-f]{3}$/i.test(t) ? t.replace(/[0-9a-f]/gi, '$&$&') : null)?.toUpperCase();
+const fullHex = (t) => (/^#[0-9a-f]{6}$/i.test(t) ? t : /^#[0-9a-f]{3}$/i.test(t) ? t.replace(/[0-9a-f]/gi, '$&$&') : null)?.toUpperCase() ?? namedHex(t);
 // What the selection has now: its color as hex, and whether it is a custom one.
 function selectionColor() {
   const s0 = win.getSelection();
@@ -9509,7 +9510,7 @@ function colorFormatPress(e, state) {
 function typedColor(input) {
   const boxes = [...input.closest('.ss-hex').querySelectorAll('input[data-cformat]')].map((b) => b.value);
   const fmt = input.dataset.cformat;
-  if (fmt === 'Hex') return hexToRgb(boxes[0]);
+  if (fmt === 'Hex') return colorFromText(boxes[0]);
   const n = boxes.map((b) => parseFloat(b));
   if (n.some((v) => !Number.isFinite(v))) return null;
   if (fmt === 'RGB') return n.map(clampByte);
