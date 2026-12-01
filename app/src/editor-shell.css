@@ -681,6 +681,7 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .bp-pic-img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .bp-focal { position: absolute; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; transform: translate(-50%, 50%); box-shadow: rgba(0, 0, 0, .16) 0 1px 1px 1px, rgba(0, 0, 0, .12) 0 1px 1px 1px inset; cursor: pointer; outline: none; }
 .bp-focal:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }
+.bp-focal[data-pressed]:focus-visible { outline: none; }
 /* A section picture's pad wraps the thumbnail, so the focal ring's percentages are the picture's. */
 .sp-bg-frame { display: inline-block; line-height: 0; }
 .sp-bg-frame .bp-pic-img { width: auto; height: auto; max-width: 276px; max-height: 125px; }

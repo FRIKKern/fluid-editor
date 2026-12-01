@@ -184,13 +184,17 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     W.scrollTo(0, W.scrollY + q.top + q.height / 2 - W.innerHeight / 2); await sleep(250);
     fe.select('s', 'a'); await sleep(200); f.focus(); return 1; })()`);
   for (let i = 0; i < 3 && read().selected; i++) { browser(S, 'press', 'Escape'); await pause(150); }
+  // The pointer goes to the top bar, which leaves every section: else the scroll puts section e under it and its hover
+  // shows the chrome before and after the keys.
+  const barAt = evalJs(S, `(() => { const r = document.querySelector('.bar').getBoundingClientRect(); return JSON.stringify([r.left + 40, r.top + r.height / 2]); })()`);
+  mouse(S, 'move', barAt[0], barAt[1]); await pause(250);
   const before = read();
   browser(S, 'press', 'Alt+Shift+e'); await pause(250); const shown = read();
   browser(S, 'press', 'Escape'); await pause(300); const esc = read();
   browser(S, 'press', 'Alt+Shift+e'); await pause(250); browser(S, 'press', 'Enter'); await pause(250); const enter = read();
   evalJs(S, `(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); fe.select(null); return 1; })()`);
   const steps = [
-    ['the blank section across the canvas middle, nothing selected', before.mid && !before.selected],
+    ['the blank section across the canvas middle, nothing selected', before.mid && !before.selected && !before.card],
     ['Alt+Shift+E shows its chrome, Edit Section focused', shown.card && shown.on === 'e' && shown.focus === 'edit' && !shown.selected],
     ['Escape leaves the focus on the canvas', /^frame:/.test(esc.focus || '') && !esc.card && !esc.selected],
     ['Enter opens Edit Section for it', enter.panel && enter.on === 'e'],
