@@ -170,3 +170,21 @@ export function phoneOverlaps(s) {
   const all = s.blocks;
   return all.some((b, k) => all.slice(k + 1).some((o) => overlaps(b.layout.mobile.area, o.layout.mobile.area)));
 }
+
+// Restack from Desktop (ours, not read on the oracle): a phone moved by hand lays out again from the desktop. Every block
+// shown on the phone goes full width (columns 2 to 10, render.js COLS.mobile 8) in the order followDesktopEdit takes, each
+// keeping its phone height, one under the other with no gaps; the phone rows become what that stack needs and the section
+// follows desktop edits again. Blocks hidden on the phone keep their place.
+export function restackFromDesktop(s) {
+  const old = stackOf(s.blocks.filter((b) => !b.layout.mobile.hidden));
+  let row = 1;
+  for (const b of turned(desktopOrder(old), old[0])) {
+    const a = b.layout.mobile.area, h = a[2] - a[0];
+    b.layout.mobile.area = [row, 2, row + h, 10];
+    row += h;
+  }
+  s.rows.mobile = Math.max(1, row - 1);
+  s.phoneFollows = true;
+  delete s.phoneEdited;
+  delete s.phoneStop;
+}

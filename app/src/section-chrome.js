@@ -240,6 +240,8 @@ export function sectionPanelHtml(s, o) {
     const gk = o.gapKind;
     body = head('Grid')
       + row('Row Count', `<input class="sp-num" type="number" data-act="rows" aria-label="Row Count" min="${o.minRows}" max="10000" value="${s.rows[o.bp]}"><button type="button" class="sp-fit" data-fit-rows aria-label="Fit rows to blocks" title="Fit rows to blocks"${s.rows[o.bp] === o.minRows ? ' disabled' : ''}>Fit</button>`)
+      // Restack from Desktop (phone-order.js restackFromDesktop): only in Mobile view, once the phone stopped following.
+      + (o.restack ? '<button type="button" class="sp-shuffle sp-restack" data-sact="restack">Restack from Desktop</button>' : '')
       + row('Gap', seg('gap', 'zero', 'Zero gap', gk === 'zero', pi(PI.gapZero)) + seg('gap', 'medium', 'Medium gap', gk === 'medium', pi(PI.gapMedium)) + seg('gap', 'custom', 'Custom gap', gk === 'custom', pi(PI.more)))
       + (gk === 'custom' ? row('Column gap', `<input type="range" data-act="gap" aria-label="Column gap slider" min="0" max="50" value="${s.gap}"><input type="text" inputmode="numeric" class="sp-val" data-act="gap" aria-label="Column gap" value="${s.gap}">`) + row('Row gap', `<input type="range" data-act="rowGap" aria-label="Row gap slider" min="0" max="50" value="${s.rowGap ?? s.gap}"><input type="text" inputmode="numeric" class="sp-val" data-act="rowGap" aria-label="Row gap" value="${s.rowGap ?? s.gap}">`) : '')
       + head('Section')

@@ -166,6 +166,35 @@ const rowFit = [];
   rowFit.push({ ok, ...r });
   console.log('Row Fit'.padEnd(12), ok ? 'match' : `DIFF want Fit to 6 rows (box, grid), greyed, phone 24, one step, undo to 24; ours ${JSON.stringify(r)}`);
 }
+// Restack from Desktop (ours, not read on the oracle: phone-order.js restackFromDesktop). A section moved by hand on the phone,
+// desktop A 1/2/4/14 and B 1/14/4/26, phone B 1/2/4/10 above A 6/2/9/10 in 12 rows: in Mobile view Edit Section shows the
+// button, a press gives A 1/2/4/10 and B 4/2/7/10 in 6 rows, following desktop again, in one undo step that gives the hand
+// layout back. A section still following shows no button.
+const restack = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id, d, m) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: d, z: 1, justify: 'center', align: 'center' }, mobile: { area: m, z: 1, justify: 'center', align: 'center' } } });
+    const sec = (id, follows, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 12 }, phoneFollows: follows, ...(follows ? {} : { phoneEdited: true, phoneStop: 'move' }), blocks });
+    fe.load({ version: 1, title: 't', sections: [sec('s0', false, [shape('B', [1, 14, 4, 26], [1, 2, 4, 10]), shape('A', [1, 2, 4, 14], [6, 2, 9, 10])]), sec('s1', true, [shape('C', [1, 2, 4, 14], [1, 2, 4, 10])])] }); await sleep(300);
+    fe.setBp('mobile'); await sleep(400);
+    const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x);
+    const open = async (sid, bid) => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await sleep(100); fe.select(sid, bid); await sleep(150); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(250); };
+    const sec0 = () => fe.model.sections[0], at = (id) => sec0().blocks.find((b) => b.id === id).layout.mobile.area.join('/');
+    await open('s0', 'A');
+    const btn = q('[data-sact="restack"]'), shown = !!btn && /Restack from Desktop/.test(btn.textContent), depth = fe.undoDepth;
+    btn?.click(); await sleep(300);
+    const A = at('A'), B = at('B'), rows = sec0().rows.mobile, follows = sec0().phoneFollows, cleared = !('phoneEdited' in sec0()) && !('phoneStop' in sec0()), steps = fe.undoDepth - depth, gone = !q('[data-sact="restack"]');
+    fe.undo(); await sleep(300);
+    const backA = at('A'), backB = at('B'), backRows = sec0().rows.mobile, backFollows = sec0().phoneFollows;
+    await open('s1', 'C');
+    const none = !!q('input[data-act="rows"]') && !q('[data-sact="restack"]');
+    return JSON.stringify({ shown, A, B, rows, follows, cleared, steps, gone, backA, backB, backRows, backFollows, none }); })()`);
+  const ok = r.shown && r.A === '1/2/4/10' && r.B === '4/2/7/10' && r.rows === 6 && r.follows === true && r.cleared && r.steps === 1 && r.gone
+    && r.backA === '6/2/9/10' && r.backB === '1/2/4/10' && r.backRows === 12 && r.backFollows === false && r.none;
+  n++; if (!ok) bad++;
+  restack.push({ ok, ...r });
+  console.log('Restack'.padEnd(12), ok ? 'match' : `DIFF want the button on the hand-moved phone, A 1/2/4/10 and B 4/2/7/10 in 6 rows following desktop in one step, undo back to B 1/2/4/10 and A 6/2/9/10 in 12 rows, no button on a following section; ours ${JSON.stringify(r)}`);
+}
 // The row handle from the keyboard (ours, not read on the oracle: row-keys.js). A section of 10 rows whose block ends at row 6:
 // its row handle focused, ArrowDown twice gives 12 rows and aria-valuenow 12, its least 6; Home gives 6, and one undo gives 12
 // back, the two arrows one step of their own.
@@ -273,5 +302,5 @@ const layoutPreview = [];
   console.log('Layout hover'.padEnd(12), ok ? 'match' : `DIFF want tile 2 hovered to draw the image where its pick puts it, no model change and no step, the pointer off the panel to draw it back, the pick one step; ours ${JSON.stringify(r)}`);
 }
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, rowKeys, emptyPage, layoutKeys, layoutPreview }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);
