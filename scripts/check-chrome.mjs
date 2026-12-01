@@ -50,6 +50,8 @@ import { fitLinks, moreHtml } from '../app/src/header-more.js';
 import { HEADER_FIT_SCRIPT } from '../app/src/header-fit.js';
 import { kindOf, allowed, keptChoices } from '../app/src/cookie-choices.js';
 import { cookieBannerHtml, COOKIE_BANNER_SCRIPT } from '../app/src/cookie-banner.js';
+import { swipeStep, edgeFades, namesSaid } from '../app/src/menu-swipe.js';
+import { MENU_TABS_SCRIPT } from '../app/src/menu-tabs.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -506,6 +508,17 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (!/<button type="button" data-cookie="manage">Manage<\/button>/.test(on) || !/class="fe-cookie-panel" role="dialog" aria-modal="true" aria-labelledby=/.test(on)) errors.push('cookieBannerHtml with manage on has no Manage button or no labelled panel');
   if (off.includes('data-cookie="manage"') || off.includes('fe-cookie-panel')) errors.push('cookieBannerHtml with manage off has a Manage button or a panel');
   for (const name of ['function kindOf', 'function allowed', 'function keptChoices', 'function bindChoices', 'const KINDS']) if (!COOKIE_BANNER_SCRIPT.includes(name)) errors.push(`COOKIE_BANNER_SCRIPT does not write ${name} ahead of bindCookieBanner`);
+}
+// A published Menu's names on a phone (menu-swipe.js, ours): a swipe of 60 px or more, mostly sideways, steps the menu
+// (to the left is next); the fades mark the cut edges; the polite line names the menu shown and its place.
+{
+  for (const [dx, dy, want] of [[-80, 10, 1], [70, -20, -1], [-40, 5, 0], [-80, 90, 0]]) {
+    if (swipeStep(dx, dy) !== want) errors.push(`swipeStep(${dx}, ${dy}): want ${want}, got ${swipeStep(dx, dy)}`);
+  }
+  const f = edgeFades(0, 300, 600);
+  if (JSON.stringify(f) !== '{"left":false,"right":true}') errors.push(`edgeFades(0, 300, 600): want { left: false, right: true }, got ${JSON.stringify(f)}`);
+  if (namesSaid('Dinner', 2, 5) !== 'Dinner, 3 of 5') errors.push(`namesSaid('Dinner', 2, 5): want 'Dinner, 3 of 5', got '${namesSaid('Dinner', 2, 5)}'`);
+  for (const name of ['function swipeStep', 'function edgeFades', 'function namesSaid', 'function bindMenuSwipe', 'bindMenuTabs']) if (!MENU_TABS_SCRIPT.includes(name)) errors.push(`MENU_TABS_SCRIPT does not write ${name}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

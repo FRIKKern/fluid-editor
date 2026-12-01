@@ -1,4 +1,5 @@
 import { MENU_FILTER_SCRIPT } from './menu-filter.js';
+import { MENU_SWIPE_TEXT } from './menu-swipe.js';
 
 // A published Menu block's menu names (ours, inferred: the oracle's second menu was not read). With two or more menus the
 // page carries every menu, the others hidden (standin-tiles.js menuHtml, published), and here each name becomes a tab: a
@@ -9,7 +10,8 @@ import { MENU_FILTER_SCRIPT } from './menu-filter.js';
 // replaceState as an opened accordion item does (render.js ACCORDION_SCRIPT): Back stays clean. Opening the page at that
 // address, or a later hashchange to it, shows that menu and brings the block into view; an unknown name leaves the first
 // menu. A frame, Preview among them, leaves the address alone.
-export function bindMenuTabs(doc) {
+// swipe (menu-swipe.js bindMenuSwipe): the names' scrolling line, its fades and polite line, and a swipe on the items.
+export function bindMenuTabs(doc, swipe) {
   const win = doc.defaultView;
   if (win.__menuTabs) return;
   win.__menuTabs = true;
@@ -68,6 +70,7 @@ export function bindMenuTabs(doc) {
   // A redraw of the page (page.html draws a newer Save in place) brings new blocks, perhaps the one the address names.
   new win.MutationObserver(() => { upgrade(); if (pending) pending = !fromHash(); }).observe(doc.body, { childList: true, subtree: true });
   win.addEventListener('hashchange', fromHash);
+  swipe?.(doc, (block, d) => { const { tabs } = parts(block), n = tabs.length, k = Math.max(0, tabs.findIndex((t) => t.classList.contains('is-on'))); if (n > 1) show(tabs[(k + d + n) % n], false, true); });
 }
 // The filter chips for the marks a menu's items carry ride along (menu-filter.js).
-export const MENU_TABS_SCRIPT = `(${bindMenuTabs})(document);\n${MENU_FILTER_SCRIPT}`;
+export const MENU_TABS_SCRIPT = `(() => {\n${MENU_SWIPE_TEXT}\n(${bindMenuTabs})(document, bindMenuSwipe);\n})();\n${MENU_FILTER_SCRIPT}`;

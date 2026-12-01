@@ -1142,6 +1142,12 @@ body.is-preview .image-lightbox img { cursor: pointer; }
    title's top right, the title and description 48 short of it. Centered: the price 7 under the description, 9 above the 32. */
 .menu-selects { box-sizing: border-box; height: 54.4px; padding-top: 3px; text-align: center; font-size: 16px; line-height: 16px; font-weight: 500; }
 .menu-select-labels { display: inline-block; }
+/* Names that do not fit (ours; menu-swipe.js): one line that scrolls sideways, no bar, a soft fade at each cut edge. */
+.menu-selects { overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: none; }
+.menu-selects::-webkit-scrollbar { display: none; }
+.menu-selects.menu-fade-left { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px); mask-image: linear-gradient(to right, transparent, #000 32px); }
+.menu-selects.menu-fade-right { -webkit-mask-image: linear-gradient(to left, transparent, #000 32px); mask-image: linear-gradient(to left, transparent, #000 32px); }
+.menu-selects.menu-fade-left.menu-fade-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
 .menus { padding-top: 16px; }
 .menu-section + .menu-section { margin-top: 80px; }
 .menu-section-title { margin-bottom: 48px; font-size: 41.2px; line-height: 53.56px; }
