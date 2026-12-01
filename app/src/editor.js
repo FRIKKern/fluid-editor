@@ -86,7 +86,7 @@ import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js'
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
 import { formColor } from './form-colors.js';
 import { customFontFaces, fontFileName, fontFileRefusal, fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
-import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim } from './site-anim.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { blendPreview } from './blend-preview.js';
+import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim } from './site-anim.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { blendPreview } from './blend-preview.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, shufflePalette, swapEnds } from './site-palette.js';
 import { addRecentColor } from './color-recent.js';
@@ -8743,7 +8743,7 @@ function renderSsPanel() {
   customFontFaces(document, model.siteStyles);
   let rows = [];
   if (ssView === 'Colors') rows = themeRows();
-  let opts = { select: ssSelect, help: ssHelp, pal, fontRow: fontPop?.key };
+  let opts = { select: ssSelect, help: ssHelp, pal, fontRow: fontPop?.key, compare: ssCompare.changed, compareOn: ssCompare.active };
   if (ssView === 'ButtonTier') opts = { ...opts, tier: ssTier, pageTiers: pageButtonTiers() };
   if (ssView === 'ThemeRows') {
     themeColors = themeColors || readThemeColors();
@@ -8792,7 +8792,7 @@ $('theme-chips').addEventListener('click', (e) => {
 });
 function setSiteStyles(on) {
   if (on) {
-    closeFloating(); closeSectionPanel(); ssView = null;
+    closeFloating(); closeSectionPanel(); ssView = null; if (siteStyles.hidden) ssCompare.open();
     if (!packFontsLoaded) { document.head.insertAdjacentHTML('beforeend', packFontLinks()); packFontsLoaded = true; }
     renderSsPanel();
   }
@@ -8800,7 +8800,7 @@ function setSiteStyles(on) {
   closeDotPop();
   closeFontList();
   hideStyleConfirm();
-  if (!on) ssView = null;
+  if (!on) { ssView = null; compareEnd(); }
   placeThemeChips();
   siteStyles.hidden = !on;
   document.body.classList.toggle('styles-open', on);
@@ -9497,14 +9497,33 @@ stylePop.addEventListener('click', (e) => {
 // Pointing at a tile, or focusing it, shows its pack on the canvas until the pointer or focus leaves it, Escape, or a pick
 // (pack-preview.js; ours). Nothing is stored while it shows.
 const stylePreview = packPreview({ getDoc: () => doc, getStyles: () => model.siteStyles, head: siteStylesHead, onSwap: () => { themeColors = null; } });
-onStylesWillApply = () => stylePreview.end();
+onStylesWillApply = () => { stylePreview.end(); compareEnd(); };
+// Compare (ss-compare.js; ours): held down by pointer, Space or Enter, the canvas draws the styles from when the panel
+// opened; letting go, Escape or the pointer leaving puts the current ones back. Nothing is stored.
+const ssCompare = styleCompare({ getDoc: () => doc, getStyles: () => model.siteStyles, head: siteStylesHead, onSwap: () => { themeColors = null; } });
+function compareShow(on) {
+  const b = siteStyles.querySelector('[data-ss-compare]'), n = siteStyles.querySelector('.ss-compare-note');
+  b?.setAttribute('aria-pressed', String(on));
+  if (n) n.hidden = !on;
+}
+function compareHold(b) { if (!b || b.disabled) return; stylePreview.end(); if (ssCompare.hold()) compareShow(true); }
+function compareEnd() { if (ssCompare.end()) compareShow(false); }
+const compareBtn = (e) => e.target.closest?.('[data-ss-compare]');
+siteStyles.addEventListener('pointerdown', (e) => { const b = compareBtn(e); if (b && e.button === 0) { e.preventDefault(); compareHold(b); } });
+siteStyles.addEventListener('pointerup', (e) => { if (compareBtn(e)) compareEnd(); });
+siteStyles.addEventListener('pointercancel', compareEnd);
+siteStyles.addEventListener('pointerout', (e) => { if (compareBtn(e) && !e.target.contains(e.relatedTarget)) compareEnd(); });
+siteStyles.addEventListener('keydown', (e) => { const b = compareBtn(e); if (b && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) compareHold(b); } });
+siteStyles.addEventListener('keyup', (e) => { if (compareBtn(e) && (e.key === ' ' || e.key === 'Enter')) compareEnd(); });
+siteStyles.addEventListener('focusout', (e) => { if (compareBtn(e)) compareEnd(); });
+addEventListener('blur', compareEnd);
 const previewTile = (el) => { const t = el?.closest?.('button[data-ss-pick]'); return t && stylePop.contains(t) && !t.hasAttribute('data-unbuilt') ? t : null; };
 const previewFrom = (t) => { if (t) stylePreview.hover(t.dataset.ssPick, t.dataset.v); else stylePreview.end(); };
 stylePop.addEventListener('pointerover', (e) => previewFrom(previewTile(e.target)));
 stylePop.addEventListener('pointerout', (e) => { if (!previewTile(e.relatedTarget)) stylePreview.end(); });
 stylePop.addEventListener('focusin', (e) => previewFrom(previewTile(e.target)));
 stylePop.addEventListener('focusout', (e) => { if (!previewTile(e.relatedTarget)) stylePreview.end(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') stylePreview.end(); }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { stylePreview.end(); compareEnd(); } }, true);
 // A change to the styles, undo included, redraws the panel and an open popover.
 onStylesApplied = () => {
   if (siteStyles.hidden || cssLive) return;
