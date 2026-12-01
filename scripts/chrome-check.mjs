@@ -1996,6 +1996,48 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF show grid numbers: ${name}: ${JSON.stringify({ desk, phone, held, off })}`); results.push({ name: `show grid numbers: ${name}`, same: !!ok }); }
 }
+// Gutter drag (gap-drag.js; ours): on the demo with Show Grid on, a real mouse over the gutter between columns 4 and 5 of the
+// first section, off its blocks, shows the handle and the resize cursor; a drag 6 px right grows the section's gap by 6 px and
+// the canvas gutters with it. Escape mid-drag on a second try leaves that gap; one fe.undo() gives the first gap back.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { sessionStorage.removeItem('fe-show-grid'); fe.setBp('desktop'); fe.select(null); document.getElementById('site-frame').contentWindow.scrollTo(0, 0); return 1; })()`); await pause(300);
+  browser(S, 'press', 'Meta+Quote'); await pause(300);
+  // The middle of that gutter at a height no block covers, in the page's coordinates, with what the canvas shows.
+  const read = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, fr = f.getBoundingClientRect(), s = fe.model.sections[0];
+    const e = d.querySelector('section[data-section-id="' + s.id + '"] .fluid-engine'), cs = W.getComputedStyle(e), r = e.getBoundingClientRect(), cg = parseFloat(cs.columnGap);
+    const cols = cs.gridTemplateColumns.split(' ').map(parseFloat); let x = r.left; for (let i = 0; i < 5; i++) x += cols[i] + cg; x -= cg / 2;
+    const ys = []; for (let y = Math.max(r.top, 0) + 2; y < Math.min(r.bottom, W.innerHeight) - 2; y += 3) { const t = d.elementFromPoint(x, y); if (t && e.contains(t) && !t.closest('.fe-block') && document.elementFromPoint(fr.left + x, fr.top + y) === f) ys.push(y); }
+    const y = ys[Math.floor(ys.length / 2)];
+    return JSON.stringify({ gap: s.gap, css: cg, at: y === undefined ? null : [Math.round(fr.left + x), Math.round(fr.top + y)], handle: !!d.querySelector('.fe-gap-handle'),
+      cursor: d.documentElement.classList.contains('fe-gap-col'), label: d.querySelector('.fe-gap-label')?.textContent || null }); })()`);
+  const start = read(); let hover = null, mid = null, dropped = null, esc = null, undone = null;
+  if (start.at) {
+    const [x, y] = start.at;
+    mouse(S, 'move', x - 40, y); await pause(60); mouse(S, 'move', x, y); await pause(200); hover = read();
+    mouse(S, 'down', x, y, { buttons: 1 }); await pause(60);
+    for (const dx of [2, 4, 6]) { mouse(S, 'move', x + dx, y, { buttons: 1 }); await pause(60); }
+    await pause(150); mid = read();
+    mouse(S, 'up', x + 6, y); await pause(300); dropped = read();
+    if (dropped.at) {
+      const [x2, y2] = dropped.at;
+      mouse(S, 'move', x2, y2); await pause(200); mouse(S, 'down', x2, y2, { buttons: 1 }); await pause(60);
+      for (const dx of [3, 6, 9]) { mouse(S, 'move', x2 + dx, y2, { buttons: 1 }); await pause(60); }
+      browser(S, 'press', 'Escape'); await pause(200); mouse(S, 'up', x2 + 9, y2); await pause(300); esc = read();
+    }
+    evalJs(S, `(() => { fe.undo(); return '1'; })()`); await pause(300); undone = read();
+  }
+  browser(S, 'press', 'Meta+Quote'); await pause(300); evalJs(S, `(() => { sessionStorage.removeItem('fe-show-grid'); return 1; })()`);
+  const g0 = start.gap;
+  const steps = [
+    ['the first section has a gutter between columns 4 and 5 off its blocks', !!start.at && !start.handle],
+    ['pointing at it shows the handle and the column resize cursor', !!hover && hover.handle && hover.cursor],
+    ['mid-drag the value shows beside the handle', !!mid && mid.label === `${g0 + 6} px`],
+    ['a drag 6 px right grows the gap by 6 px, the canvas gutters that wide, the handle gone', !!dropped && dropped.gap === g0 + 6 && dropped.css === g0 + 6 && !dropped.handle],
+    ['Escape mid-drag on a second try leaves that gap', !!esc && esc.gap === g0 + 6 && esc.css === g0 + 6 && !esc.handle],
+    ['one fe.undo() gives the first gap', !!undone && undone.gap === g0 && undone.css === g0],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF gutter drag: ${name}: ${JSON.stringify({ start, hover, mid, dropped, esc, undone })}`); results.push({ name: `gutter drag: ${name}`, same: !!ok }); }
+}
 // Show Hidden Blocks (hidden-show.js; ours): section s1 has a Shape 'a' on 2/2/4/6 hidden on desktop, s2 a Text 't' hidden
 // on mobile. A real press on the switch draws one faded box in s1 on a's area and none in s2; in Mobile view one in s2 and none
 // in s1. Back on desktop a click on the box's Display Block shows a there again and the box goes; one undo hides it again.
