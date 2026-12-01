@@ -35,6 +35,7 @@ import { soundcloudPlayer } from '../app/src/soundcloud-block.js';
 import { vcard } from '../app/src/contact-card.js';
 import { infoBarHtml, openNow } from '../app/src/info-bar.js';
 import { marksOf } from '../app/src/menu-filter.js';
+import { autoLinks } from '../app/src/text-autolink.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -759,6 +760,15 @@ const mfOk = JSON.stringify(marksOf('Falafel wrap (V) (GF)')) === '["V","GF"]' &
   && JSON.stringify(marksOf('Soup /vg/ (add) (V) (V)')) === '["VG","V"]';
 console.log(`A Menu item's marks are read from its words: ${mfOk ? 'yes' : `NO ${JSON.stringify([marksOf('Falafel wrap (V) (GF)'), marksOf('Tea / no marks')])}`}`);
 if (!mfOk) process.exitCode = 1;
+
+// Plain-text addresses on the published page (text-autolink.js): a phone with + and spaces, an email and a www address
+// link, in order; a date, a price and a year do not.
+const alHits = autoLinks('Call +47 123 45 678 or mail a@b.co, see www.ex.com. Open 2024-05-01, $1,234,567');
+const alOk = JSON.stringify(alHits.map((h) => h.href)) === '["tel:+4712345678","mailto:a@b.co","https://www.ex.com"]'
+  && alHits[0].text === '+47 123 45 678' && autoLinks('(555) 123-4567')[0]?.href === 'tel:5551234567'
+  && autoLinks('From 1999 to 2024, 2010 - 2020, on 01.05.2024, for €1 234 567 or 12345678').length === 0;
+console.log(`Plain-text phones, emails and web addresses become links: ${alOk ? 'yes' : `NO ${JSON.stringify(alHits)}`}`);
+if (!alOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
