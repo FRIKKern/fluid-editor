@@ -33,7 +33,7 @@ import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from '
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
 import { distributeAreas } from './group-distribute.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
-import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, gridShown, isGridKey } from './grid-toggle.js';
+import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, boldNumbers, gridShown, isGridKey, paintNumbers } from './grid-toggle.js';
 import { overlayColorOf, writeOverlayColor, writeOverlayOpacity, wireBgFocal } from './section-bg-look.js';
 import { footerEditing, FOOTER_ACTS, isFooterSection, sectionEditable, drawFooter, bindFooterEdit } from './footer-edit.js';
 import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
@@ -1086,6 +1086,7 @@ function flagNeighbours(g, t) {
     if (marks) setMarks(marks, { near: !mine && gapC <= 1 && gapR <= 1, w, h });
   }
   setMarks(g.tind, { w: anyW, h: anyH });
+  if (gridShown()) boldNumbers(feEl(g.sid), t); // Show Grid: the held block's columns and rows in bold
   // The target's size in columns and rows, and for a move where it lands (gesture-badge.js).
   showSizeBadge(g.tind, t, g.type === 'move');
   // The center line turns solid yellow when the target is centered (GUIDES.json).
@@ -1155,7 +1156,7 @@ function autoScroll(g) {
 function showGrid(sid, rowCount, rest = false) {
   const fe = feEl(sid);
   fe.dataset.gridIsVisible = 'true';
-  for (const el of fe.querySelectorAll('.fe-grid-row')) el.remove();
+  for (const el of fe.querySelectorAll('.fe-grid-row, .fe-grid-num')) el.remove();
   const cs = win.getComputedStyle(fe);
   const gap = parseFloat(cs.columnGap);
   const margin = Math.round(parseFloat(cs.gridTemplateColumns) + gap);
@@ -1172,6 +1173,8 @@ function showGrid(sid, rowCount, rest = false) {
     frag.append(row);
   }
   fe.prepend(frag);
+  // Show Grid numbers its columns and rows; a held block's are bold (grid-numbers.js).
+  if (gridShown()) paintNumbers(fe, measure(fe), rowCount, gesture && !rest ? gesture.target : null);
   if (gesture && !rest) gesture.shownRows = rowCount;
 }
 const grid = bindShowGrid({ ids: () => model.sections.map((s) => s.id), fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null), rows: (sid) => S(sid).rows[bp], paint: (sid, n) => showGrid(sid, n, true), preview: () => document.body.classList.contains('is-preview'), held: () => (gesture?.type && gesture.type !== 'pending' ? gesture.sid : null) });
@@ -2041,7 +2044,7 @@ function endGesture() {
   clearFlags(g.sid);
   fe.classList.remove('is-gesture');
   g.line?.remove();
-  for (const el of fe.querySelectorAll('.fe-grid-row, .fe-original-position, .fe-marks')) el.remove();
+  for (const el of fe.querySelectorAll('.fe-grid-row, .fe-grid-num, .fe-original-position, .fe-marks')) el.remove();
   grid.redraw([g.sid]); // with Show Grid on, the resting grid comes back
   for (const o of g.more || []) { const el2 = blockEl(o.id); if (el2) { el2.style.transform = ''; el2.style.gridArea = ''; } }
   const el = blockEl(g.bid);
@@ -8246,7 +8249,7 @@ function addPicked(type, sid, cell) {
   commit(before, `Added ${type} to ${sid}`);
 }
 // A tile dragged onto a section lands at the cell where it is let go, on desktop (add-block-drag.js).
-const unAddGrid = (sid) => { const fe = S(sid) && sectionEl(sid) && feEl(sid); if (!fe || gesture) return; fe.dataset.gridIsVisible = 'false'; for (const el of fe.querySelectorAll('.fe-grid-row, .fe-add-ring')) el.remove(); };
+const unAddGrid = (sid) => { const fe = S(sid) && sectionEl(sid) && feEl(sid); if (!fe || gesture) return; fe.dataset.gridIsVisible = 'false'; for (const el of fe.querySelectorAll('.fe-grid-row, .fe-grid-num, .fe-add-ring')) el.remove(); };
 bindAddBlockDrag(addMenu, {
   on: () => bp === 'desktop' && !gesture && !document.body.classList.contains('is-preview'),
   frame,

@@ -1418,6 +1418,46 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF show grid: ${name}: ${JSON.stringify({ fresh, shown, area0, area1, moved, hidden, inPreview, afterPreview, onInPreview, back })}`); results.push({ name: `show grid: ${name}`, same: !!ok }); }
 }
+// Show Grid numbers (grid-numbers.js; ours): with Show Grid on, the demo's first section numbers its 24 columns along the top,
+// '1' over the first column's left edge, and its rows down the left; Mobile view numbers 8 columns. A Shape on 2/3/5/9 held
+// in a drag has columns 2 to 7 and rows 2 to 4 in bold. Cmd+' again leaves no number on the page.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(() => { sessionStorage.removeItem('fe-show-grid'); fe.setBp('desktop'); fe.select(null); return 1; })()`); await pause(300);
+  const read = (bp) => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, W = d.defaultView, s = fe.model.sections[0];
+    const e = d.querySelector('section[data-section-id="' + s.id + '"] .fluid-engine'), cs = W.getComputedStyle(e);
+    const nums = (axis) => [...e.querySelectorAll(':scope > .fe-grid-num[data-axis="' + axis + '"]')];
+    const one = nums('col').find((x) => x.textContent === '1'), left = e.getBoundingClientRect().left + parseFloat(cs.gridTemplateColumns) + parseFloat(cs.columnGap);
+    return JSON.stringify({ all: d.querySelectorAll('.fe-grid-num').length, cols: nums('col').length, rows: nums('row').length, want: s.rows['${bp}'],
+      dx: one ? Math.abs(one.getBoundingClientRect().left - left) : null, above: one ? one.getBoundingClientRect().bottom <= e.getBoundingClientRect().top + 1 : false }); })()`);
+  browser(S, 'press', 'Meta+Quote'); await pause(300); const desk = read('desktop');
+  evalJs(S, `(() => { fe.setBp('mobile'); return 1; })()`); await pause(600); const phone = read('mobile');
+  evalJs(S, `(() => { fe.setBp('desktop'); return 1; })()`); await pause(600);
+  const L = (d, m) => ({ desktop: { area: d, z: 1, justify: 'center', align: 'center' }, mobile: { area: m, z: 1, justify: 'center', align: 'center' } });
+  const page = { version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [
+    { id: 'a', type: 'shape', label: 'a', fill: '#ccc', layout: L([2, 3, 5, 9], [2, 2, 5, 10]) }] }] };
+  const held = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.load(${JSON.stringify(page)}); await sleep(400);
+    const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, e = d.querySelector('.fe-block[data-block-id="a"]');
+    e.scrollIntoView({ block: 'center' }); await sleep(100); const q = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, clientX: q.left + q.width / 2, clientY: q.top + q.height / 2, pointerId: 1, isPrimary: true };
+    e.dispatchEvent(new W.PointerEvent('pointerdown', { ...o, button: 0, buttons: 1 })); await sleep(50);
+    d.documentElement.dispatchEvent(new W.PointerEvent('pointermove', { ...o, buttons: 1, clientX: o.clientX + 12 })); await sleep(50);
+    d.documentElement.dispatchEvent(new W.PointerEvent('pointermove', { ...o, buttons: 1, clientX: o.clientX + 13 })); await sleep(200);
+    const bold = (axis) => [...d.querySelectorAll('.fe-grid-num.is-held[data-axis="' + axis + '"]')].map((x) => x.textContent).join();
+    const out = { cols: bold('col'), rows: bold('row'), area: fe.model.sections[0].blocks[0].layout.desktop.area.join('/') };
+    d.documentElement.dispatchEvent(new W.PointerEvent('pointerup', { ...o, button: 0, buttons: 0, clientX: o.clientX + 13 })); await sleep(200);
+    out.after = d.querySelectorAll('.fe-grid-num.is-held').length; out.left = d.querySelectorAll('.fe-grid-num').length;
+    return JSON.stringify(out); })()`);
+  browser(S, 'press', 'Meta+Quote'); await pause(300); const off = read('desktop');
+  evalJs(S, `(() => { sessionStorage.removeItem('fe-show-grid'); return 1; })()`);
+  const steps = [
+    ["Cmd+' numbers the first section's 24 columns and each of its desktop rows", desk.cols === 24 && desk.rows === desk.want],
+    ["the number 1 sits above the first row, over the first column's left edge within 2 px", desk.dx !== null && desk.dx <= 2 && desk.above],
+    ['Mobile view numbers 8 columns and each of its phone rows', phone.cols === 8 && phone.rows === phone.want],
+    ['a Shape on 2/3/5/9 held in a drag has columns 2 to 7 and rows 2 to 4 bold', held.area === '2/3/5/9' && held.cols === '2,3,4,5,6,7' && held.rows === '2,3,4'],
+    ['let go, no number is bold and the numbers stay', held.after === 0 && held.left > 0],
+    ["Cmd+' again leaves no number on the page", off.all === 0],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF show grid numbers: ${name}: ${JSON.stringify({ desk, phone, held, off })}`); results.push({ name: `show grid numbers: ${name}`, same: !!ok }); }
+}
 // The Removed note (undo-toast.js; ours): on the demo a real Backspace on a selected block shows a [role=status] .undo-toast
 // 'Removed 1 block' with an Undo button; a real press on Undo brings the block back and the note goes. Remove Section on the
 // first section shows 'Removed a section'; a real ArrowDown on a selected block after it hides the note.

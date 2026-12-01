@@ -14,6 +14,11 @@ html { scroll-behavior: auto; }
 
 .fe-grid-row { position: absolute; inset: 0; pointer-events: none; opacity: 0.65; }
 .fe-grid-row.is-fresh, .fe-center-line { animation: fe-fade-in 0.1s ease-in; }
+/* Show Grid's numbers (grid-numbers.js): each in its own track, the columns above the first row, the rows in the left margin. */
+.fe-grid-num { position: absolute; pointer-events: none; user-select: none; color: #B7B7B7; font: 400 10px/1 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; white-space: nowrap; }
+.fe-grid-num.is-col { left: 0; bottom: calc(100% + 3px); }
+.fe-grid-num.is-row { right: 4px; top: 2px; }
+.fe-grid-num.is-held { font-weight: 700; }
 @keyframes fe-fade-in { from { opacity: 0; } }
 
 /* Selection (U3, parity/findings/TOOLBARGEO.json): two 1px rings outside the block, #027aff inside and #6ca4f4 outside. */
