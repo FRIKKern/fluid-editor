@@ -78,7 +78,7 @@ function tierHtml(styles, font, slide, opts) {
     <div class="ss-sel-row ss-tier-shape"><span>Shape</span><button type="button" class="ss-sel" data-ss-select="tier-shape" aria-label="Shape" aria-expanded="${open}"><span>${v.shape}</span>${svg(CHEV_DOWN)}</button>${pop}</div>
     ${slide(set('outline'), 'Outline', v.outline, 0, 10, 1, 'px')}
     <div class="ss-pad-row"><span>Padding</span><span class="ss-pad-set" role="radiogroup" aria-label="Padding">${pad('S', 'Small', 'S')}${pad('M', 'Medium', 'M')}${pad('L', 'Large', 'L')}${pad('custom', 'Custom', '<b>...</b>')}</span></div>
-    ${sides}${hoverTilesHtml(tier, v.hover)}<div class="ss-tier-end${warn ? ' has-warn' : ''}">${warn}${act}${reset(`Reset ${name} Button`, 'data-ss-reset="tier"', 'ss-reset-red')}</div>`;
+    ${sides}<div class="ss-tier-end${warn ? ' has-warn' : ''}">${warn}${act}${reset(`Reset ${name} Button`, 'data-ss-reset="tier"', 'ss-reset-red')}</div>${hoverTilesHtml(tier, v.hover)}`; // Hover effect (ours) last, so the oracle's rows keep their places
 }
 
 function subHtml(view, styles, font, opts) {
