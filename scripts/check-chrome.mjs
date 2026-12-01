@@ -23,6 +23,8 @@ import { stepWords } from '../app/src/step-words.js';
 import { trimSaves, dropOrder, saveRowHtml } from '../app/src/save-pins.js';
 import { phoneIssues } from '../app/src/page-check-phone.js';
 import { DEMO } from '../app/src/demo-data.js';
+import { seoTitleOf, searchTitleLine } from '../app/src/page-seo-title.js';
+import { pageSettingsHtml } from '../app/src/page-settings.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -271,6 +273,19 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (phoneIssues({ sections: [layered] }, () => '').length) errors.push('phoneIssues: two blocks that overlap on desktop too are a layer, not a phone problem');
   const demo = phoneIssues(DEMO, () => '');
   if (demo.length) errors.push(`phoneIssues on the demo: want no rows, got ${demo.map((r) => `${r.bid} ${r.what}`).join('; ')}`);
+}
+// Page Settings' SEO Title (page-seo-title.js, ours): empty, the Title — the site's name; set, its own words. The box sits
+// under Title, named SEO Title, with a 'n / 60' counter; the search preview cuts it past 60 characters.
+{ const auto = seoTitleOf({ seoTitle: '', title: 'About', site: 'Bakery' }), own = seoTitleOf({ seoTitle: 'Our Story', title: 'About', site: 'Bakery' });
+  if (auto !== 'About — Bakery') errors.push(`seoTitleOf, empty: want 'About — Bakery', got '${auto}'`);
+  if (own !== 'Our Story') errors.push(`seoTitleOf, set: want 'Our Story', got '${own}'`);
+  const ps = pageSettingsHtml({ title: 'About', site: 'Bakery', description: '', auto: '', address: 'x/about', pictures: [] });
+  const box = (ps.match(/<input[^>]*aria-label="SEO Title"[^>]*>/) || [''])[0];
+  if (!box) errors.push('Page Settings has no input named SEO Title');
+  else if (!box.includes('placeholder="About — Bakery"')) errors.push(`the SEO Title box's placeholder is not 'About — Bakery': ${box}`);
+  if (!/class="ps-seo-count"[^>]*>0 \/ 60</.test(ps)) errors.push("Page Settings' SEO Title has no '0 / 60' counter");
+  const long = searchTitleLine('x'.repeat(70));
+  if (long.length !== 60 || !long.endsWith('…')) errors.push(`the search preview's title past 60 characters: want 59 and an ellipsis, got ${long.length}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

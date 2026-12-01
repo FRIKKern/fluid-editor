@@ -226,7 +226,8 @@ const demoCut = 'Each section on this page is a CSS grid with 24 columns on desk
 const ampModel = { header: { title: 'x' }, title: 'A & B', sections: [{ ...base, blocks: [{ id: 't', layout, type: 'text', html: '<h1>Head</h1><p>Tom &amp; <em>Jerry</em></p>' }] }] };
 const metaOk = metaOf(exportHtml(demoModel(), '')) === demoCut
   && metaOf(exportHtml(ampModel, '')) === 'Tom &amp; Jerry'
-  && exportHtml(ampModel, '').includes('<meta property="og:title" content="A &amp; B">')
+  && exportHtml(ampModel, '').includes('<meta property="og:title" content="A &amp; B — x">') // the SEO Title: Title — site name
+  && exportHtml({ ...ampModel, seoTitle: 'Our Story' }, '').includes('<title>Our Story</title>')
   && metaOf(exportHtml({ ...ampModel, description: 'Our own' }, '')) === 'Our own'
   && !/name="description"|og:description/.test(exportHtml({ header: { title: 'x' }, title: 'x', sections: [] }, ''));
 console.log(`Exported page carries a meta description: ${metaOk ? 'yes' : `NO ${JSON.stringify(metaOf(exportHtml(demoModel(), '')))}`}`);
@@ -482,7 +483,7 @@ const allPages = await Promise.all(sitePages().map(async ({ name }) => (name ? {
 const missingFiles = siteFiles([...allPages, missingModel('', { files: true })], siteCss).map((f) => f.name).filter((n) => n.endsWith('.html'));
 const missingOk = missing.sections.length === 1 && missing.sections[0].blocks[0].type === 'text' && missingText.includes('Page Not Found')
   && sitePages().length === 5 && JSON.stringify(missingLinks) === JSON.stringify(sitePages().map((p) => p.title))
-  && missingOut.includes('<title>Page Not Found</title>') && missingOut.includes('content="noindex"')
+  && missingOut.includes(`<title>Page Not Found — ${demoModel().header.title}</title>`) && missingOut.includes('content="noindex"')
   && !exportHtml(demoModel(), '').includes('noindex')
   && missingFiles.length === 6 && missingFiles.includes('404.html');
 console.log(`A page address naming no page shows Page Not Found with the site's pages, and Export Site adds 404.html: ${missingOk ? 'yes' : `NO ${JSON.stringify({ missingLinks, missingFiles })}`}`);

@@ -19,6 +19,7 @@ import { renderPage, renderHeader, headerTheme, renderFooter, pageBlocks, pageMe
 import { demoModel } from './src/demo.js';
 import { missingModel } from './src/page-missing.js';
 import { pageLang, pageDir } from './src/page-seo.js';
+import { pageSeoTitle } from './src/page-seo-title.js';
 import { visibleSections } from './src/section-hide.js';
 import { cookieBannerHtml, bindCookieBanner } from './src/cookie-banner.js';
 import { promoPopupHtml, bindPromoPopup, withSitePromo, PROMO_KEY } from './src/promo-popup.js';
@@ -92,7 +93,7 @@ const PAGES = new Set(['home', 'services', 'about', 'contact']);
 // first, and the header's own listeners are let go with an AbortController, so a redraw never binds them twice.
 let headNodes = [], headerOff = null;
 const draw = () => {
-  if (model.title) document.title = model.title;
+  if (model.title || model.seoTitle) document.title = pageSeoTitle(model); // the SEO Title (page-seo-title.js)
   document.documentElement.lang = pageLang(model); document.documentElement.dir = pageDir(model); // page-seo.js
   for (const n of headNodes) n.remove();
   const mark = document.head.lastChild;

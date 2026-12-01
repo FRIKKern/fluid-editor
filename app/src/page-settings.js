@@ -9,8 +9,10 @@
 // move along it and pick, as Enter or a press does. Save keeps the pick as model.socialImage (a block id, 'none', or unset).
 // Below it, Hide from Search Engines (a switch; on, the search preview greys under 'Hidden from search engines') and
 // Language (page-seo.js LANGUAGES); Save keeps them as model.hideFromSearch and model.lang in the same one step.
+// SEO Title, under Title (page-seo-title.js): empty, the Title — the site's name; Save keeps it as model.seoTitle.
 // Listen button (a switch; page-listen.js) puts a Listen button on the published page; Save keeps it as model.listen.
 import { LANGUAGES } from './page-seo.js';
+import { seoTitleOf, seoTitleRowHtml, seoTitleCounter, searchTitleLine } from './page-seo-title.js';
 export const DESCRIPTION_MAX = 160;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const counterText = (text) => `${text.length} / ${DESCRIPTION_MAX}`;
@@ -24,10 +26,11 @@ export const socialTilesHtml = (pictures = [], social = '') => [
 
 export const languageOptionsHtml = (lang = 'en') => LANGUAGES.map(([code, name]) => `<option value="${code}"${code === lang ? ' selected' : ''}>${name}</option>`).join('');
 
-export const pageSettingsHtml = ({ title, description, auto, address, pictures, social, hideFromSearch = false, lang = 'en', listen = false }) => `<div class="ps-shade" data-ps="cancel"></div>
+export const pageSettingsHtml = ({ title, seoTitle = '', site = '', description, auto, address, pictures, social, hideFromSearch = false, lang = 'en', listen = false }) => `<div class="ps-shade" data-ps="cancel"></div>
 <div class="ps-dialog" role="dialog" aria-modal="true" aria-labelledby="ps-head">
 <h2 class="ps-head" id="ps-head">Page Settings</h2>
 <label class="ps-label">Title<input type="text" class="ps-title" value="${esc(title)}" spellcheck="false" autocomplete="off"></label>
+${seoTitleRowHtml({ seoTitle, auto: seoTitleOf({ title, site }) })}
 <label class="ps-label">Description<textarea class="ps-desc" rows="3" maxlength="${DESCRIPTION_MAX}" placeholder="${esc(auto)}">${esc(description)}</textarea></label>
 <div class="ps-count" aria-live="polite">${counterText(description)}</div>
 <div class="ps-label"><span id="ps-social-head">Social Image</span><div class="ps-social" role="radiogroup" aria-labelledby="ps-social-head">${socialTilesHtml(pictures, social)}</div></div>
@@ -39,8 +42,8 @@ export const pageSettingsHtml = ({ title, description, auto, address, pictures, 
 <div class="ps-row"><button type="button" class="ps-cancel" data-ps="cancel">Cancel</button><button type="button" class="ps-save" data-ps="save">Save</button></div>
 </div>`;
 
-// read(): { title, description, auto, address, pictures, social, hideFromSearch, lang, listen } for the page now;
-// save({ title, description, socialImage, hideFromSearch, lang, listen }):
+// read(): { title, seoTitle, site, description, auto, address, pictures, social, hideFromSearch, lang, listen } for the page now;
+// save({ title, seoTitle, description, socialImage, hideFromSearch, lang, listen }):
 // keeps them as one step. A social pick naming a block no longer in pictures shows as Automatic.
 export function openPageSettings({ read, save, back }) {
   if (document.querySelector('.page-settings')) return;
@@ -48,9 +51,9 @@ export function openPageSettings({ read, save, back }) {
   const social = now.social === 'none' || pictures.some((b) => b.id === now.social) ? now.social : '';
   const host = document.createElement('div');
   host.className = 'page-settings';
-  host.innerHTML = pageSettingsHtml({ ...now, description: now.description || '', pictures, social });
+  host.innerHTML = pageSettingsHtml({ ...now, seoTitle: now.seoTitle || '', description: now.description || '', pictures, social });
   document.body.append(host);
-  const title = host.querySelector('.ps-title'), desc = host.querySelector('.ps-desc');
+  const title = host.querySelector('.ps-title'), seo = host.querySelector('.ps-seo-title'), desc = host.querySelector('.ps-desc');
   const hide = host.querySelector('.ps-hide'), lang = host.querySelector('.ps-lang'), listen = host.querySelector('.ps-listen');
   const wasHidden = !!now.hideFromSearch, wasLang = lang.value, wasListen = !!now.listen;
   const tiles = [...host.querySelectorAll('.ps-tile')];
@@ -61,17 +64,19 @@ export function openPageSettings({ read, save, back }) {
     t.focus();
   };
   const preview = () => {
-    host.querySelector('.ps-p-title').textContent = title.value.trim() || now.title;
+    seo.placeholder = seoTitleOf({ title: title.value.trim() || now.title, site: now.site });
+    host.querySelector('.ps-p-title').textContent = searchTitleLine(seoTitleOf({ seoTitle: seo.value, title: title.value.trim() || now.title, site: now.site }));
+    host.querySelector('.ps-seo-count').textContent = seoTitleCounter(seo.value);
     host.querySelector('.ps-p-desc').textContent = desc.value.replace(/\s+/g, ' ').trim() || now.auto;
     host.querySelector('.ps-count').textContent = counterText(desc.value);
     host.querySelector('.ps-preview').classList.toggle('is-hidden', hide.checked);
     host.querySelector('.ps-hidden-note').hidden = !hide.checked;
   };
   const close = (keep) => {
-    const next = { title: title.value.trim() || now.title, description: desc.value.replace(/\s+/g, ' ').trim(), socialImage: picked, hideFromSearch: hide.checked, lang: lang.value, listen: listen.checked };
+    const next = { title: title.value.trim() || now.title, seoTitle: seo.value.replace(/\s+/g, ' ').trim(), description: desc.value.replace(/\s+/g, ' ').trim(), socialImage: picked, hideFromSearch: hide.checked, lang: lang.value, listen: listen.checked };
     host.remove();
     back?.focus?.();
-    if (keep && (next.title !== now.title || next.description !== (now.description || '') || picked !== social || hide.checked !== wasHidden || lang.value !== wasLang || listen.checked !== wasListen)) save(next);
+    if (keep && (next.title !== now.title || next.seoTitle !== (now.seoTitle || '') || next.description !== (now.description || '') || picked !== social || hide.checked !== wasHidden || lang.value !== wasLang || listen.checked !== wasListen)) save(next);
   };
   host.addEventListener('input', preview);
   host.addEventListener('change', preview);
@@ -80,7 +85,7 @@ export function openPageSettings({ read, save, back }) {
   host.addEventListener('keydown', (e) => {
     e.stopPropagation();
     if (e.key === 'Escape') { e.preventDefault(); close(false); return; }
-    if (e.key === 'Enter' && e.target === title) { e.preventDefault(); close(true); return; }
+    if (e.key === 'Enter' && (e.target === title || e.target === seo)) { e.preventDefault(); close(true); return; }
     const ti = tiles.indexOf(e.target);
     if (ti >= 0) {
       const to = { ArrowRight: ti + 1, ArrowDown: ti + 1, ArrowLeft: ti - 1, ArrowUp: ti - 1, Home: 0, End: tiles.length - 1, Enter: ti, ' ': ti }[e.key];
