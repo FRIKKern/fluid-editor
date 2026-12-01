@@ -6,6 +6,7 @@
 // player has no such choice. The page and Export HTML run it as VIDEO_RESUME_SCRIPT, so it names nothing outside itself
 // but the time format it is handed; Preview and the editor do not run it, so nothing is kept there.
 import { vpTime } from './video-seek.js';
+import { timeShown, bindTimeLeft, TIME_LEFT_KEY } from './video-time-left.js';
 
 export function bindVideoResume(document, fmt) {
   const win = document.defaultView;
@@ -78,4 +79,5 @@ export function bindVideoResume(document, fmt) {
   // page.html draws the page again (a Save in another tab): its new videos get their choice too.
   new win.MutationObserver((recs) => { if (recs.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1 && (n.matches('video') || n.querySelector('video'))))) scan(); }).observe(document.documentElement, { childList: true, subtree: true });
 }
-export const VIDEO_RESUME_SCRIPT = `(${bindVideoResume})(document, ${vpTime});`;
+// The time under Seek turns to the time left at a press (video-time-left.js).
+export const VIDEO_RESUME_SCRIPT = `(${bindVideoResume})(document, ${vpTime});\n(${bindTimeLeft})(document, ${timeShown}, ${vpTime}, ${JSON.stringify(TIME_LEFT_KEY)});`;

@@ -4,7 +4,8 @@
 // Close. Scrolling back to the block puts the <video> back in its place without a break in play; Close pauses it and
 // puts it back; Back to video scrolls to the block. One video is docked at a time. Autoplaying and background videos
 // are left to video-view.js. Under reduced motion the dock appears without its slide. Ours, inferred: not read on
-// the oracle. The page and Export HTML run it from VIDEO_VIEW_SCRIPT, so it names nothing outside itself.
+// the oracle. The page and Export HTML run it from VIDEO_VIEW_SCRIPT, so it names nothing outside itself. The dock's
+// time is written by video-time-left.js, which shows elapsed or left as the visitor chose.
 export function watchVideoMini(document) {
   const win = document.defaultView;
   if (!win?.IntersectionObserver) return;
@@ -13,7 +14,7 @@ export function watchVideoMini(document) {
 .fe-video-dock[hidden]{display:none}.fe-video-dock video{display:block;width:100%;height:auto;aspect-ratio:auto 16/9;object-fit:contain}
 .fe-video-dock-bar{display:flex;gap:4px;align-items:center;padding:6px;background:rgba(0,0,0,.85)}
 .fe-video-dock-bar button{font:13px/1.2 system-ui,sans-serif;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.35);border-radius:4px;padding:5px 9px;cursor:pointer}
-.fe-video-dock-bar button:focus-visible{outline:2px solid #fff;outline-offset:1px}.fe-video-dock-bar [data-dock="back"]{margin-left:auto}
+.fe-video-dock-bar button:focus-visible{outline:2px solid #fff;outline-offset:1px}.fe-video-dock-bar .fe-video-dock-time{border-color:transparent;font-variant-numeric:tabular-nums}.fe-video-dock-bar [data-dock="back"]{margin-left:auto}
 @media (prefers-reduced-motion:no-preference){.fe-video-dock:not([hidden]){animation:fe-video-dock-in .25s ease-out}}
 @keyframes fe-video-dock-in{from{transform:translateY(24px);opacity:0}}`;
   document.head.append(css);
@@ -36,7 +37,7 @@ export function watchVideoMini(document) {
     dock = document.createElement('div');
     dock.className = 'fe-video-dock'; dock.hidden = true;
     dock.setAttribute('role', 'region'); dock.setAttribute('aria-label', 'Video player');
-    dock.innerHTML = '<div class="fe-video-dock-slot"></div><div class="fe-video-dock-bar"><button type="button" data-dock="play" aria-label="Pause">Pause</button><button type="button" data-dock="back">Back to video</button><button type="button" data-dock="close" aria-label="Close">\u00d7</button></div>';
+    dock.innerHTML = '<div class="fe-video-dock-slot"></div><div class="fe-video-dock-bar"><button type="button" data-dock="play" aria-label="Pause">Pause</button><button type="button" class="fe-video-dock-time"></button><button type="button" data-dock="back">Back to video</button><button type="button" data-dock="close" aria-label="Close">\u00d7</button></div>';
     dock.addEventListener('click', (e) => {
       const act = e.target.closest('[data-dock]')?.dataset.dock, v = docked; if (!act || !v) return;
       if (act === 'play') { if (v.paused) v.play()?.catch?.(() => {}); else v.pause(); }
