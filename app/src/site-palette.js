@@ -62,7 +62,8 @@ export async function pickScreenColor() {
   } catch { return null; }
 }
 const EYE = '<path d="M14.5 6.5l3 3M4 20l1.5-.5L16 9l-1-1L4.5 18.5zM15 5l1.8-1.8a1.6 1.6 0 0 1 2.3 0l.7.7a1.6 1.6 0 0 1 0 2.3L18 8"/>';
-const eyeHtml = () => (canPickColor() ? `<button type="button" class="ss-eye" data-ceye aria-label="Pick a color from the screen" title="Pick a color from the screen">${svg(EYE)}</button>` : '');
+export const eyeButtonHtml = (attr = 'data-ceye', cls = 'ss-eye') => (canPickColor() ? `<button type="button" class="${cls}" ${attr} aria-label="Pick a color from the screen" title="Pick a color from the screen">${svg(EYE)}</button>` : '');
+const eyeHtml = () => eyeButtonHtml();
 function formatRow(rgb, format, open, extra = '') {
   const inputs = FORMATS[format].map((n, i) => `<label class="ss-hex-in"><input type="text" data-cformat="${format}" aria-label="${n}" value="${values(rgb, format)[i]}"></label>`).join('');
   return `<div class="ss-hex is-${format}"><button type="button" class="ss-format" role="combobox" aria-label="Color format" aria-expanded="${!!open}" data-cformat-open><span>${format}</span>${svg(CHEV_DOWN)}</button>${inputs}${extra}${eyeHtml()}${open ? `<div class="ss-format-list" role="listbox">${Object.keys(FORMATS).map((f) => `<button type="button" role="option" aria-selected="${f === format}" data-cformat-pick="${f}">${f}</button>`).join('')}</div>` : ''}</div>`;

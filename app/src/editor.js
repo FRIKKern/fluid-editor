@@ -51,6 +51,7 @@ import { customFontFaces, fontFileName, fontFileRefusal, fontListHtml, fontListK
 import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS } from './site-style-packs.js'; import { playSiteAnim } from './site-anim.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, swapEnds } from './site-palette.js';
+import { addRecentColor } from './color-recent.js';
 import { palettesFromPixels } from './palette-from-image.js';
 import { rowValue, copyThemeRows } from './theme-rows.js';
 import { PRESETS as PALETTE_PRESETS } from './theme-rows-data.js';
@@ -3963,7 +3964,7 @@ function renderShapePop() {
     if (custom) shapeUi.custom = custom;
     popRole('dialog', { bgColor: 'Background color', strokeColor: 'Stroke color', overlay: 'Overlay color', lightboxBg: 'Lightbox background color' }[kind] || 'Color');
     const video = b.type === 'video' && (kind === 'bgColor' || kind === 'strokeColor'), unset = video && designFor(b, bp)[kind] === '';
-    shapePop.innerHTML = shapeColorHtml({ swatches: fmt.TEXT_COLORS.map(([, , rgb]) => toHex(colorParts(rgb).rgb).toUpperCase()), rgb: c.rgb, a: c.a, hsl: hslOf(c.rgb), custom, unset, tabs: video && kind === 'bgColor', set: video ? !unset : kind === 'overlay' ? !!b.overlayColor : kind === 'color' ? phoneSet(b, 'color', b.color) : kind === 'lightboxBg' ? !!b.lightboxBg : kind === 'bgColor' ? !!designFor(b, bp).bgColor : b.type === 'shape' ? strokeColorSet(b) : true, opacity: video ? kind === 'bgColor' : !(kind === 'strokeColor' && b.type === 'shape') || strokeColorSet(b) });
+    shapePop.innerHTML = shapeColorHtml({ swatches: fmt.TEXT_COLORS.map(([, , rgb]) => toHex(colorParts(rgb).rgb).toUpperCase()), rgb: c.rgb, a: c.a, hsl: hslOf(c.rgb), custom, unset, recent: true, tabs: video && kind === 'bgColor', set: video ? !unset : kind === 'overlay' ? !!b.overlayColor : kind === 'color' ? phoneSet(b, 'color', b.color) : kind === 'lightboxBg' ? !!b.lightboxBg : kind === 'bgColor' ? !!designFor(b, bp).bgColor : b.type === 'shape' ? strokeColorSet(b) : true, opacity: video ? kind === 'bgColor' : !(kind === 'strokeColor' && b.type === 'shape') || strokeColorSet(b) });
     const anchor = blockPanel.querySelector(`[data-shape-act="${kind}"]`)?.getBoundingClientRect();
     if (video) blockPanel.querySelector(`[data-shape-act="${kind}"]`)?.closest('.st-color')?.classList.add('is-open'); // framed while they're open (CAP-T7COLOR.json)
     shapePop.hidden = false;
@@ -4077,8 +4078,19 @@ shapePop.addEventListener('click', (e) => {
   if (pick) { const id = pick.dataset.shapePick; closeShapePop(); setShape((b) => { if (id === 'rectangle') delete b.shape; else b.shape = id; }, `Shape ${id}`); return; }
   const key = shapeUi.kind;
   if (e.target.closest('[data-color-custom]')) { const b = B(sel.sid, sel.bid), c = colorParts(shapeColorOf(b, key)), hex = toHex(c.rgb); shapeUi.custom = { ...hexToHsv(hex), hex, format: b.type === 'video' && designFor(b, bp)[key] === '' ? 'hex' : 'rgb' }; renderShapePop(); return; }
+  // A Recent swatch or the eyedropper (ours): the colour as a typed Hex gives it, one undo step; a cancelled pick changes nothing.
+  const recent = e.target.closest('[data-recent-color]');
+  if (recent) { pickedShapeColor(recent.dataset.recentColor); return; }
+  if (e.target.closest('[data-recent-eye]')) { const ui = shapeUi, bid = sel.bid; pickScreenColor().then((rgb) => { if (rgb && shapeUi === ui && sel?.bid === bid) pickedShapeColor(toHex(rgb)); }); return; }
   if (e.target.closest('[data-color-reset]')) { if (B(sel.sid, sel.bid).type === 'video') { shapeUi.holdBottom = shapePop.getBoundingClientRect().bottom + (shapeUi.custom ? 39 : 0); shapeUi.custom = null; } setShape((b) => writeShapeColor(b, key, null), `${key} reset`); renderShapePop(); }
 });
+function pickedShapeColor(hex) {
+  const key = shapeUi.kind, rgb = rgbOf(hex), a = colorParts(shapeColorOf(B(sel.sid, sel.bid), key)).a;
+  addRecentColor(hex);
+  if (shapeUi.custom) shapeUi.custom = { ...shapeUi.custom, ...hexToHsv(toHex(rgb)), hex: toHex(rgb) };
+  setShape((b) => writeShapeColor(b, key, colorCss({ rgb, a })), `${key} changed`);
+  renderShapePop();
+}
 // Anchor (CAP-L6ANCHOR.json): a place writes both, a field its own; a phone keeps what it sets, a default on desktop is no value at all.
 function setAnchor(values, label) {
   const b = B(sel.sid, sel.bid), before = JSON.stringify(model), bag = designBag(bp);
@@ -4158,14 +4170,15 @@ shapePop.addEventListener('change', (e) => {
   if (t.matches('[data-color-field]')) {
     // A bad entry redraws the popup, so the field shows the current color again; numbers clamp to their range.
     const f = t.dataset.colorField, n = parseFloat(t.value), clamp = (hi) => Math.max(0, Math.min(hi, n));
-    if (f === 'Hex') { if (/^#?[0-9a-f]{6}$/i.test(t.value.trim())) write({ rgb: rgbOf(`#${t.value.trim().replace('#', '')}`), a: c.a }); else renderShapePop(); return; }
+    const pick = (next) => { if (!shapeUi.section) addRecentColor(toHex(next.rgb)); write(next); }; // a block's typed colour is kept as recent
+    if (f === 'Hex') { if (/^#?[0-9a-f]{6}$/i.test(t.value.trim())) pick({ rgb: rgbOf(`#${t.value.trim().replace('#', '')}`), a: c.a }); else renderShapePop(); return; }
     if (!Number.isFinite(n)) { renderShapePop(); return; }
     if (f === 'Alpha') { write({ rgb: c.rgb, a: clamp(100) / 100 }); return; }
-    if (['Red', 'Green', 'Blue'].includes(f)) { const rgb = [...c.rgb]; rgb[['Red', 'Green', 'Blue'].indexOf(f)] = Math.round(clamp(255)); write({ rgb, a: c.a }); return; }
+    if (['Red', 'Green', 'Blue'].includes(f)) { const rgb = [...c.rgb]; rgb[['Red', 'Green', 'Blue'].indexOf(f)] = Math.round(clamp(255)); pick({ rgb, a: c.a }); return; }
     const i = ['Hue', 'Saturation', 'Lightness'].indexOf(f), hsl = hslOf(c.rgb);
     if (i < 0) { renderShapePop(); return; }
     hsl[i] = clamp(i ? 100 : 360);
-    write({ rgb: rgbFromHsl(hsl[0], hsl[1], hsl[2]).map((v) => Math.max(0, Math.min(255, v))), a: c.a });
+    pick({ rgb: rgbFromHsl(hsl[0], hsl[1], hsl[2]).map((v) => Math.max(0, Math.min(255, v))), a: c.a });
   }
 });
 // The format menu's list, below it and over the popup's edge (CAP-T6CUSTOM.json). The select stays as its value.
@@ -4233,7 +4246,7 @@ shapePop.addEventListener('pointerdown', (e) => {
   const up = (m) => {
     removeEventListener('pointermove', step); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('keydown', esc, true);
     if (m.type !== 'pointerup') { model = JSON.parse(before); ui.custom = { ...k0 }; renderSectionDom(sid); if (shapeUi === ui) renderShapePop(); } // a cancelled or escaped drag puts the color back, no undo step
-    else commit(before, `${key} changed`);
+    else { commit(before, `${key} changed`); addRecentColor(ui.custom.hex); if (shapeUi === ui) renderShapePop(); }
     renderBlockPanel();
   };
   // Escape ends the drag as a cancel does, before the popup's own Escape closes it.
@@ -5983,9 +5996,10 @@ function dragCustomColor(e, el, read) {
     customColor.hex = hsvToHex(customColor);
     pickCustomColor();
   };
-  const up = () => { document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', cancel); document.removeEventListener('pointermove', move); };
+  const up = () => { document.removeEventListener('pointerup', done); document.removeEventListener('pointercancel', cancel); document.removeEventListener('pointermove', move); };
+  const done = () => { up(); if (customColor) addRecentColor(customColor.hex); };
   document.addEventListener('pointermove', move);
-  document.addEventListener('pointerup', up);
+  document.addEventListener('pointerup', done);
   document.addEventListener('pointercancel', cancel);
   move(e);
 }
@@ -6029,9 +6043,22 @@ textBar.addEventListener('input', (e) => {
   if (hex) { customColor = { ...hexToHsv(hex), hex }; pickCustomColor(); }
 });
 textBar.addEventListener('focusout', (e) => { if (e.target.matches('input[aria-label="Hex"]') && customColor) e.target.value = customColor.hex; });
+textBar.addEventListener('change', (e) => { if (e.target.matches('input[aria-label="Hex"]') && customColor && fullHex(e.target.value.trim())) addRecentColor(customColor.hex); });
+// A Recent swatch gives the words its colour as a typed Hex does, one undo step of its own; the eyedropper the colour it took.
+function pickedTextColor(hex) {
+  if (!editing) return;
+  addRecentColor(hex);
+  customColor = { ...hexToHsv(hex), hex };
+  editing.colorKeys = false; editing.stepNext = true;
+  pickCustomColor();
+  renderTextBar();
+}
 // Buttons keep the text selection: no focus change on mousedown.
 textBar.addEventListener('mousedown', (e) => { if (e.target.closest('button, .tx-swatch, .tx-cmap, .tx-chue')) e.preventDefault(); });
 textBar.addEventListener('click', (e) => {
+  const recent = e.target.closest('[data-recent-color]');
+  if (recent && editing) { pickedTextColor(recent.dataset.recentColor); return; }
+  if (e.target.closest('[data-recent-eye]') && editing) { const ed = editing; pickScreenColor().then((rgb) => { if (rgb && editing === ed && customColor) pickedTextColor(toHex(rgb).toUpperCase()); }); return; }
   const ctab = e.target.closest('[data-ctab]');
   if (ctab && editing) { if (ctab.dataset.ctab === 'Custom') openCustomColor(); else customColor = null; renderTextBar(); return; }
   const sw = e.target.closest('input[data-fmt="color"]');

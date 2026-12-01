@@ -5,6 +5,7 @@
 // transform-vars rule (render.js designCss). Controls marked data-unbuilt are shown where the
 // oracle shows them but do nothing yet; the inventory counts them as missing.
 import { mapAria, hueAria } from './color-math.js';
+import { recentEyeHtml, recentRowHtml } from './color-recent.js';
 import { SHAPES, shapeById } from './shapes.js';
 import { IMAGE_SHAPE_TABS, imageShapesOf } from './image-shapes.js';
 import { richHtml, ACCORDION_STYLES, escapeHtml as esc, DESIGN_DEFAULTS, BLEND_MODES, STROKE_PX, MAP_STYLES, MAP_ZOOMS, mapArt, mapVars, socialGlyph, socialKind, SOCIAL_SIZES, SOCIAL_STYLES } from './render.js';
@@ -487,7 +488,9 @@ function buttonDesignHtml(c, open) {
 // A shape's popups (parity/findings/SHAPESTYLES.json): the style picker, and Color and Stroke Color.
 const shapeThumb = (s) => `<svg class="sh-thumb" viewBox="0 0 ${s.d ? `${s.w} ${s.h}` : '1 1'}" width="43" height="43" aria-hidden="true">${s.d ? `<path d="${s.d}"/>` : '<rect width="1" height="1"/>'}</svg>`;
 export const shapePickerHtml = (cur) => `<div class="sh-grid" role="radiogroup" aria-label="Shape style">${SHAPES.map((s) => `<button type="button" role="radio" class="sh-tile${s.id === (cur || 'rectangle') ? ' is-on' : ''}" aria-checked="${s.id === (cur || 'rectangle')}" aria-label="${s.label}" data-shape-pick="${s.id}">${shapeThumb(s)}</button>`).join('')}</div>`;
-// c: { swatches: [hex], rgb: [r, g, b], a: 0-1, set: did the user pick one, custom: null or { h, s, v, format }, opacity: show the bar }.
+// c: { swatches: [hex], rgb: [r, g, b], a: 0-1, set: did the user pick one, custom: null or { h, s, v, format }, opacity: show the bar,
+// recent: a block's popup (ours), which adds the eyedropper and the Recent row (color-recent.js) }. The row hangs under the
+// popup, out of its box, so the popup keeps the size and place read on the oracle.
 export function shapeColorHtml(c) {
   const hex = (rgb) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
   const now = hex(c.rgb), css = c.a < 1 ? `rgba(${c.rgb.join(', ')}, ${c.a})` : `rgb(${c.rgb.join(', ')})`;
@@ -511,7 +514,8 @@ export function shapeColorHtml(c) {
   const hue = c.custom ? `<div class="sh-hue"><i role="slider" tabindex="0" aria-label="Hue slider" ${hueAria(c.custom.h)} style="left:calc(11px + (100% - 22px) * ${c.custom.h / 360})"></i></div>` : '';
   // The top row on a video's Background: one choice, Color, and a press changes nothing (CAP-T7COLOR.json, CAP-T7COLOR3.json).
   const tabs = c.tabs ? '<div class="sh-tabs" role="radiogroup" aria-label="Color type"><button type="button" role="radio" aria-checked="true" aria-label="Color"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><rect x="3" y="5" width="16" height="12" fill="#ccc" stroke="currentColor" stroke-width="2"/></svg></button></div>' : '';
-  return `${tabs}${map}<div class="sh-swatches">${row}</div>${hue}${bar}${fields}${c.set || (c.custom && !c.unset) ? '<button type="button" class="sh-reset" data-color-reset>Reset to theme</button>' : ''}`;
+  const recent = c.recent ? recentRowHtml('sh-recent') : '', eye = c.recent ? recentEyeHtml('sh-eye') : '';
+  return `${recent}${eye}${tabs}${map}<div class="sh-swatches">${row}</div>${hue}${bar}${fields}${c.set || (c.custom && !c.unset) ? '<button type="button" class="sh-reset" data-color-reset>Reset to theme</button>' : ''}`;
 }
 
 // Social Links (T11.json). The list is one for the whole site, so a change shows in every social block.
