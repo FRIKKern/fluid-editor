@@ -1199,6 +1199,19 @@ viewport(S, 1600, 1400);
     && ts.c.items.join() === 'Cake,Tea,Jam' && ts.c.sort === 'descending' && ts.c.status === 'Sorted by Price, down'
     && ts.d.items.join() === 'Tea,Cake,Jam' && ts.d.sort === null && ts.d.status === '', JSON.stringify(ts));
 }
+// A published table gets a Copy button (ours, inferred; table-copy.js): shown on hover, a press puts the cells on the
+// clipboard tab-separated as text/plain and as a table in text/html, and the button reads Copied. The clipboard is a stub.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'mdc1', type: 'markdown', text: '| A | B |\\n| --- | --- |\\n| 1 | 2 |\\n| 3 | 4 |\\n', layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const before = evalJs(S, `(() => { const b = document.querySelector('#block-mdc1 .table-copy-button'); return JSON.stringify(b ? { opacity: getComputedStyle(b).opacity, text: b.textContent } : null); })()`);
+  browser(S, 'hover', '#block-mdc1 table'); await pause(300);
+  const tc = evalJs(S, `(async () => { const b = document.querySelector('#block-mdc1 .table-copy-button'); if (!b) return JSON.stringify({ button: false }); const shown = getComputedStyle(b).opacity; const got = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { write: async (items) => { got.push(...items); }, writeText: async () => {} } }); b.click(); await new Promise((r) => setTimeout(r, 200)); const item = got[0]; const text = item ? await (await item.getType('text/plain')).text() : null, html = item ? await (await item.getType('text/html')).text() : null; return JSON.stringify({ button: true, shown, text, html, label: b.textContent }); })()`);
+  add('Markdown table, published: Copy on hover puts its cells on the clipboard tab-separated and as HTML',
+    before && before.opacity === '0' && before.text === 'Copy' && tc.button && tc.shown === '1'
+    && tc.text === 'A\tB\n1\t2\n3\t4' && typeof tc.html === 'string' && tc.html.includes('<table') && tc.label === 'Copied', JSON.stringify({ before, tc }));
+}
 // A published Markdown checklist can be ticked by a visitor (ours, inferred; md-checklist.js): '1 of 3 done' and three enabled
 // boxes; a press on the first ticks it, strikes it and reads '2 of 3 done'; a reload keeps it; Reset ticks leaves only 'b'
 // ticked. The editor canvas keeps its boxes disabled.
