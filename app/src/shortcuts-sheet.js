@@ -33,6 +33,8 @@ export const SHORTCUTS = [
   ['Writing', 'Italic', 'Mod+I'],
   ['Writing', 'Heading 1 to 4', 'Mod+Alt+6 5 4 3'],
   ['Writing', 'Paragraph 1 to 3', 'Mod+Alt+2 1 0'],
+  ['Writing', 'Raise Markdown headings a level', 'Mod+Alt+='],
+  ['Writing', 'Lower Markdown headings a level', 'Mod+Alt+-'],
   ['Writing', 'Monospace', 'Mod+Alt+M'],
   ['Writing', 'Bulleted list', 'Mod+Shift+8'],
   ['Writing', 'Numbered list', 'Mod+Shift+7'],

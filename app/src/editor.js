@@ -78,6 +78,7 @@ import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; im
 import { CODE_STARTER, detectMode } from './code-detect.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, foldAll, unfoldAll, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdKey, mdHeadingKey, mdCode, mdFence, mdCodeKey, mdLinkIn, mdSetLink, mdPasteLink, mdPasteTable, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
+import { mdShiftHeadings, mdHeadingShiftKey } from './md-heading-shift.js';
 import { APPEAR_FROM, APPEAR_MS, APPEAR_EASE } from './quote-appear.js';
 import { usedLinks } from './link-used.js';
 import { FOCAL_SPOTS, markSpots } from './focal-presets.js';
@@ -5361,6 +5362,9 @@ for (const root of [blockPanel, codeModal]) {
     // Cmd+E and Cmd+Alt+C: inline code and a fence, one undo step each, with no bar button.
     const code = md && sel ? mdCodeKey(e) : null;
     if (code) { e.preventDefault(); const f = e.target; flushMdStep(); writeMd(f, (code === 'code' ? mdCode : mdFence)(fullOf(f), realOf(f, f.selectionStart), realOf(f, f.selectionEnd))); flushMdStep(); return; }
+    // Cmd+Alt+= and Cmd+Alt+- raise and lower the selected lines' headings, one undo step (md-heading-shift.js).
+    const by = md && sel ? mdHeadingShiftKey(e) : null;
+    if (by) { e.preventDefault(); const f = e.target, v = fullOf(f), r = mdShiftHeadings(v, realOf(f, f.selectionStart), realOf(f, f.selectionEnd), by); if (r.value !== v) { flushMdStep(); writeMd(f, r); flushMdStep(); } return; }
     const level = md && sel ? mdHeadingKey(e) : null;
     if (level != null) { e.preventDefault(); pickMdHeading(root, level); return; }
     if (!md || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
