@@ -61,6 +61,8 @@ import { barsOf, underStatus } from '../app/src/phone-bars.js';
 import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
 import { contactOf, contactCardHtml, wantsCard, CONTACT_LINKS_SCRIPT } from '../app/src/contact-links.js';
+import { gridCols, gridMove, LIGHTBOX_GRID_SCRIPT } from '../app/src/lightbox-grid.js';
+import { LIGHTBOX_GALLERY_SCRIPT } from '../app/src/lightbox-gallery.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -618,6 +620,17 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const away = resetPlan(fake({ step: '2', redirect: '/thanks' }));
   if (away !== null) errors.push(`resetPlan of a form with data-redirect: want null, got ${JSON.stringify(away)}`);
   try { new Function(SEND_ANOTHER_SCRIPT); } catch (e) { errors.push(`SEND_ANOTHER_SCRIPT does not parse: ${e.message}`); }
+}
+// The open lightbox's grid of every picture (lightbox-grid.js, ours): columns of about 180px, at least one; the arrows
+// move by row and column and stay put where no tile is, Home and End go to the ends; the page runs it with the strip.
+{
+  for (const [w, want] of [[1000, 5], [300, 1]]) if (gridCols(w, 180) !== want) errors.push(`gridCols(${w}, 180): want ${want}, got ${gridCols(w, 180)}`);
+  for (const [i, key, want] of [[2, 'ArrowDown', 7], [9, 'ArrowDown', 9], [0, 'ArrowLeft', 0], [4, 'End', 11], [7, 'Home', 0], [7, 'ArrowUp', 2], [11, 'ArrowRight', 11], [5, 'ArrowRight', 6]]) {
+    const got = gridMove(i, key, 5, 12);
+    if (got !== want) errors.push(`gridMove(${i}, '${key}', 5, 12): want ${want}, got ${got}`);
+  }
+  try { new Function(LIGHTBOX_GRID_SCRIPT); } catch (e) { errors.push(`LIGHTBOX_GRID_SCRIPT does not parse: ${e.message}`); }
+  if (!LIGHTBOX_GALLERY_SCRIPT.includes(LIGHTBOX_GRID_SCRIPT)) errors.push('LIGHTBOX_GALLERY_SCRIPT: want it to carry LIGHTBOX_GRID_SCRIPT, so the published page and the exports run the grid');
 }
 // Phone and email links on a computer (contact-links.js, ours): a tel: keeps its number as written, a mailto: gives its
 // address without the ?subject, a web link is none; a computer gets the card, a phone not; the email card's two buttons.

@@ -499,6 +499,17 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .cdk-lightbox-thumb:hover, .cdk-lightbox-thumb[aria-current="true"] { opacity: 1; }
 .cdk-lightbox-thumb[aria-current="true"] { outline: 2px solid var(--lightbox-icon, #ccc); }
 .cdk-image-lightbox[data-lightbox-theme="light"] :is(.cdk-lightbox-play, .cdk-lightbox-thumb) { color: #333; --lightbox-icon: #333; }
+/* The grid of every picture (lightbox-grid.js): All pictures at the top left; while the grid shows, it alone stays with
+   All pictures and Close, the tiles about 180px wide in as many columns as fit, the shown one outlined */
+.cdk-lightbox-all { position: absolute; top: 19px; left: 32px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--lightbox-icon, #ccc); cursor: pointer; }
+.cdk-lightbox-all svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.cdk-image-lightbox.is-grid > :not(.sqs-lightbox-overlay, .cdk-lightbox-grid, .cdk-lightbox-all, .sqs-lightbox-close) { display: none !important; }
+.cdk-lightbox-grid { position: absolute; top: 62px; left: 32px; right: 32px; bottom: 19px; display: grid; gap: 8px; align-content: start; overflow-y: auto; padding: 2px; touch-action: pan-y; }
+.cdk-lightbox-tile { aspect-ratio: 1; min-width: 0; padding: 0; border: 0; background: rgba(128, 128, 128, .2); opacity: .8; cursor: pointer; }
+.cdk-lightbox-tile img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+.cdk-lightbox-tile:hover, .cdk-lightbox-tile:focus-visible, .cdk-lightbox-tile[aria-current="true"] { opacity: 1; }
+.cdk-lightbox-tile[aria-current="true"] { outline: 2px solid var(--lightbox-icon, #ccc); }
+.cdk-image-lightbox[data-lightbox-theme="light"] :is(.cdk-lightbox-all, .cdk-lightbox-tile) { color: #333; --lightbox-icon: #333; }
 /* The caption and CC (lightbox-caption.js): one line under the picture, the picture's box one line shorter; CC sits left
    of Zoom and the arrows move one left; the caption fades while the picture is zoomed */
 .fe-lightbox-cc { position: absolute; top: 19px; right: 112px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--lightbox-icon, #ccc); cursor: pointer; }
