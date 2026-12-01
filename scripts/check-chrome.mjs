@@ -34,6 +34,8 @@ import { contextMenuHtml } from '../app/src/menus.js';
 import { foldedRows } from '../app/src/layers-fold.js';
 import { mdWordCount, readingMinutes, countText } from '../app/src/md-count.js';
 import { sectionOf, moveSection } from '../app/src/md-outline-move.js';
+import { dateRowsHtml, dateLimits, dateError, writeDateBound } from '../app/src/form-date-range.js';
+import { formFieldHtml } from '../app/src/form-fields.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -382,6 +384,23 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (moveSection(t, 4, 0) !== '# B\nb\n# A\na\n## A1\nx\n') errors.push(`moveSection(t, 4, 0): got ${JSON.stringify(moveSection(t, 4, 0))}`);
   if (moveSection(t, 0, 2) !== t) errors.push('moveSection(t, 0, 2): a drop inside its own part changes the text');
   if (sectionOf('```\n# no\n```\n# Y\n', 1) !== null) errors.push('sectionOf: a line in a code fence heads a part');
+}
+// A form's Date field: Earliest date, Latest date and No weekends (ours, form-date-range.js), worked out on the day given.
+{
+  const today = '2026-12-01', rows = dateRowsHtml({ kind: 'date' }, (l, k) => `<${k}>${l}`);
+  for (const w of ['Earliest date', 'Latest date', 'No weekends']) if (!rows.includes(w)) errors.push(`dateRowsHtml: no ${w} row`);
+  const lim = (f) => JSON.stringify(dateLimits(f, today));
+  if (lim({ earliest: 'today', latest: { days: 30 } }) !== '{"min":"2026-12-01","max":"2026-12-31"}') errors.push(`dateLimits today to 30 days: got ${lim({ earliest: 'today', latest: { days: 30 } })}`);
+  if (lim({}) !== '{}') errors.push(`dateLimits with no bound: got ${lim({})}`);
+  for (const [v, f, want] of [['2026-12-05', { weekdays: true }, 'weekday'], ['2026-11-30', { earliest: 'today' }, 'early'], ['2026-12-02', { earliest: 'today', weekdays: true }, null], ['2027-01-01', { latest: '2026-12-31' }, 'late']]) {
+    const got = dateError(v, f, today);
+    if (got !== want) errors.push(`dateError(${v}, ${JSON.stringify(f)}): want ${want}, got ${got}`);
+  }
+  const f = { kind: 'date', earliest: { days: 10 } };
+  if (writeDateBound(f, 'latest', 'in 2 days', today) !== false || f.latest) errors.push('writeDateBound: a Latest date before the Earliest is kept');
+  if (!writeDateBound(f, 'latest', '2026-12-24', today) || f.latest !== '2026-12-24' || writeDateBound(f, 'earliest', 'soon', today) !== false) errors.push('writeDateBound: a fixed Latest date is refused, or a word that is no date is kept');
+  const html = formFieldHtml({ kind: 'date', label: 'Date', earliest: 'today' }, (h) => h);
+  if (!html.includes('data-earliest="today"')) errors.push('the Date field\'s markup with Earliest date Today has no data-earliest="today"');
 }
 if (errors.length) {
   console.error(errors.join('\n'));

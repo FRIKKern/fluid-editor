@@ -1,6 +1,7 @@
 import { EMAIL_HINT_SCRIPT } from './email-hint.js';
 import { FORM_LIMIT_SCRIPT } from './form-limit.js';
 import { FORM_STEPS_SCRIPT } from './form-steps.js';
+import { FORM_DATE_SCRIPT } from './form-date-range.js';
 import { wordsFor } from './form-words.js';
 
 // A published Form or Newsletter names what is missing or wrong under each field (ours, inferred: not read on the oracle).
@@ -46,6 +47,10 @@ export function bindFormErrors(doc, wordsFor) {
     const c = bad[0], name = nameOf(item, c), w = words();
     if (c.validity.valueMissing) return [bad, w.required(name)];
     if (c.validity.typeMismatch && c.type === 'email') return [bad, w.email(name)];
+    // A Date's Earliest date, Latest date and No weekends (form-date-range.js).
+    if (c.type === 'date' && c.validity.rangeUnderflow) return [bad, w.after(w.day(c.min))];
+    if (c.type === 'date' && c.validity.rangeOverflow) return [bad, w.before(w.day(c.max))];
+    if (c.type === 'date' && c.validity.customError) return [bad, w.weekday];
     // A Number's Minimum, Maximum and Step (form-number.js).
     if (c.validity.rangeUnderflow) return [bad, w.min(name, c.min)];
     if (c.validity.rangeOverflow) return [bad, w.max(name, c.max)];
@@ -107,6 +112,6 @@ export function bindFormErrors(doc, wordsFor) {
   doc.addEventListener('input', follow);
   doc.addEventListener('change', follow);
 }
-// The mistyped-domain suggestion (email-hint.js), the Character Limit counters (form-limit.js) and a form's steps
-// (form-steps.js) ride along, so every page that runs this runs them too.
-export const FORM_ERRORS_SCRIPT = `(${bindFormErrors})(document, ${wordsFor});${EMAIL_HINT_SCRIPT}${FORM_LIMIT_SCRIPT}${FORM_STEPS_SCRIPT}`;
+// The mistyped-domain suggestion (email-hint.js), the Character Limit counters (form-limit.js), a form's steps
+// (form-steps.js) and a Date's bounds (form-date-range.js) ride along, so every page that runs this runs them too.
+export const FORM_ERRORS_SCRIPT = `(${bindFormErrors})(document, ${wordsFor});${EMAIL_HINT_SCRIPT}${FORM_LIMIT_SCRIPT}${FORM_STEPS_SCRIPT}${FORM_DATE_SCRIPT}`;
