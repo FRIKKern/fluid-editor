@@ -1228,6 +1228,25 @@ viewport(S, 1600, 1400);
     && ts.c.items.join() === 'Cake,Tea,Jam' && ts.c.sort === 'descending' && ts.c.status === 'Sorted by Price, down'
     && ts.d.items.join() === 'Tea,Cake,Jam' && ts.d.sort === null && ts.d.status === '', JSON.stringify(ts));
 }
+// A long published Markdown table gets a Filter box (ours, inferred; table-filter.js): of 10 rows, 3 hold Oslo (one as
+// 'OSLO'); 'oslo' leaves those 3 and 'Showing 3 of 10 rows'; Name pressed twice sorts the 3 shown down; 'tromso' finds
+// Tromsø; 'zzz' shows 'No rows match'; Escape shows all 10. A table of 5 rows has no box.
+{
+  const cities = ['Oslo', 'Bergen', 'OSLO', 'Tromsø', 'Bodø', 'Oslo S', 'Ålesund', 'Molde', 'Hamar', 'Skien'];
+  const md = (list) => `| Name | City |\n| --- | --- |\n${list.map((c, k) => `| P${k + 1} | ${c} |`).join('\n')}\n`;
+  const place = { justify: 'flex-start', align: 'flex-start', z: 1 };
+  const block = (id, list, row) => ({ id, type: 'markdown', text: md(list), layout: { desktop: { area: [row, 2, row + 14, 10], ...place }, mobile: { area: [row, 2, row + 14, 10], ...place } } });
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 60, mobile: 60 }; s.blocks = ${JSON.stringify([block('mdf1', cities, 1), block('mdf2', cities.slice(0, 5), 20)])}; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const tf = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const t = document.querySelector('#block-mdf1 table'), box = document.querySelector('#block-mdf1 .table-filter'), input = box && box.querySelector('input'), count = document.querySelector('#block-mdf1 .table-filter-count'); if (!t || !input || !count) return JSON.stringify({ box: !!box, count: !!count }); const shown = () => [...t.tBodies[0].rows].filter((r) => getComputedStyle(r).display !== 'none').map((r) => r.cells[0].textContent.trim()).join(); const type = async (w) => { input.value = w; input.dispatchEvent(new Event('input', { bubbles: true })); await sleep(50); return { rows: shown(), count: count.textContent }; }; const got = { label: input.labels[0] && input.labels[0].textContent, live: count.getAttribute('aria-live'), small: !!document.querySelector('#block-mdf2 .table-filter'), all: shown() }; got.oslo = await type('oslo'); const name = t.querySelector('thead th button'); name.click(); await sleep(50); name.click(); await sleep(50); got.sorted = shown(); got.accent = await type('tromso'); got.none = await type('zzz'); const stand = t.querySelector('.table-filter-none'); got.stand = stand ? stand.textContent : null; input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(50); got.esc = { n: shown().split(',').length, count: count.textContent, value: input.value, stand: !!t.querySelector('.table-filter-none') }; return JSON.stringify(got); })()`);
+  add('Markdown table, published: a long table filters by typed words, with the sort; Escape shows all; short has no box',
+    tf.label === 'Filter rows' && tf.live === 'polite' && tf.small === false && tf.all === 'P1,P2,P3,P4,P5,P6,P7,P8,P9,P10'
+    && tf.oslo.rows === 'P1,P3,P6' && tf.oslo.count === 'Showing 3 of 10 rows' && tf.sorted === 'P6,P3,P1'
+    && tf.accent.rows === 'P4' && tf.accent.count === 'Showing 1 of 10 rows'
+    && tf.none.rows === '' && tf.none.count === 'Showing 0 of 10 rows' && tf.stand === 'No rows match'
+    && tf.esc.n === 10 && tf.esc.count === '' && tf.esc.value === '' && !tf.esc.stand, JSON.stringify(tf));
+}
 // A published table gets a Copy button (ours, inferred; table-copy.js): shown on hover, a press puts the cells on the
 // clipboard tab-separated as text/plain and as a table in text/html, and the button reads Copied. The clipboard is a stub.
 {
