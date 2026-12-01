@@ -249,6 +249,9 @@ input.sp-val { width: 32px; padding: 0; border: 0; background: none; font: inher
 .ss-swatches { display: flex; gap: 13px; height: 34px; margin: 28px 0 17px 12px; }
 .ss-swatch { width: 40px; height: 34px; padding: 0; border: 1px solid #e7e7e7; border-radius: 3px; cursor: pointer; }
 .ss-swatch.is-on { outline: 2px solid #0e0e0e; outline-offset: 2px; }
+.ss-swap { display: block; margin: -6px 0 14px 12px; padding: 0; border: 0; background: none; color: #0e0e0e; font: 500 13px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ss-swap:hover { color: #555; }
+.ss-swap:focus-visible { outline: 2px solid #0e0e0e; outline-offset: 2px; }
 .ss-map { position: relative; width: 276px; height: 240px; cursor: crosshair; touch-action: none; }
 .ss-hue { position: relative; width: 276px; height: 22px; margin-top: 11px; border-radius: 3px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); touch-action: none; }
 .ss-handle { position: absolute; top: 50%; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); transform: translate(-50%, -50%); pointer-events: none; }

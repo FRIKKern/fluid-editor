@@ -215,6 +215,26 @@ eyeSet(`delete window.EyeDropper`);
 const eye4 = evalJs(S, eyeRead);
 add('Eyedropper: without the API there is no button', eye4.eye === false, JSON.stringify(eye4));
 
+// Edit Palette's Swap Light and Dark (ours): Light trades with Dark and Light accent with Dark accent, Accent stays,
+// a section's background moves to its colour's partner, and one Cmd+Z puts all five back.
+const swapRead = `(() => { const P = document.getElementById('site-styles'), fd = document.querySelector('iframe').contentDocument;
+  const sec = fd.querySelector('.page-section[data-section-theme="light"], .page-section[data-section-theme=""]') || fd.querySelector('.page-section');
+  const bg = sec ? getComputedStyle(sec.querySelector('.section-background') || sec).backgroundColor : '';
+  return JSON.stringify({ five: Object.fromEntries([...P.querySelectorAll('[data-pal-swatch]')].map((b) => [b.dataset.palSwatch, getComputedStyle(b).backgroundColor])), bg, depth: fe.undoDepth, button: !!P.querySelector('[data-pal-swap]') }); })()`;
+const swap0 = evalJs(S, swapRead);
+evalJs(S, `(() => { document.querySelector('#site-styles [data-pal-swap]').click(); return 'true'; })()`); await pause(300);
+const swap1 = evalJs(S, swapRead);
+const partner = { white: 'black', black: 'white', lightAccent: 'darkAccent', darkAccent: 'lightAccent' };
+const rgbOf = (c) => (String(c).match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+const near = (a, b) => { const x = rgbOf(a), y = rgbOf(b); return x.length === 3 && y.length === 3 && x.every((n, i) => Math.abs(n - y[i]) <= 1); };
+const traded = swap0.button && Object.entries(partner).every(([k, o]) => swap1.five[k] === swap0.five[o]) && swap1.five.accent === swap0.five.accent;
+add('Swap Light and Dark: the light and dark swatches trade, Accent stays, one undo step', traded && swap0.five.white !== swap0.five.black && swap1.depth === swap0.depth + 1, `before ${JSON.stringify(swap0)}, after ${JSON.stringify(swap1)}`);
+const bgRole = Object.keys(partner).find((k) => near(swap0.bg, swap0.five[k]));
+add('Swap Light and Dark: a section turns to its colour\'s partner', !!bgRole && near(swap1.bg, swap0.five[partner[bgRole]]), `section ${swap0.bg} (${bgRole}) then ${swap1.bg}`);
+browser(S, 'press', 'Meta+z'); await pause(300);
+const swap2 = evalJs(S, swapRead);
+add('Swap Light and Dark: one Cmd+Z puts all five back', JSON.stringify(swap2.five) === JSON.stringify(swap0.five) && swap2.bg === swap0.bg && swap2.depth === swap0.depth, `before ${JSON.stringify(swap0)}, after the undo ${JSON.stringify(swap2)}`);
+
 // Edit Color Theme's search box and Changed switch (ours): typed words keep the rows whose name holds them,
 // Changed keeps the rows this theme changed, and clearing both brings every row back.
 await openView('Colors');
