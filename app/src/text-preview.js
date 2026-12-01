@@ -50,5 +50,6 @@ export function textPreview({ bar, getRoot, offsets, select, apply }) {
   bar.addEventListener('pointerout', leave);
   bar.addEventListener('focusout', leave);
   document.addEventListener('keydown', end, true);
-  return { end, get active() { return !!shown; } };
+  // busy: a preview shown, or waiting out its pause.
+  return { end, get active() { return !!shown; }, get busy() { return !!shown || key !== null; } };
 }
