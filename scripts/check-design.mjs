@@ -9,6 +9,7 @@ import { lockedShuffle } from '../app/src/palette-locks.js';
 import { wrapCss } from '../app/src/type-wrap.js';
 import { headerFixedCss, scrollBackState } from '../app/src/header-fixed.js';
 import { shadowCss } from '../app/src/button-shadow.js';
+import { cssProblems } from '../app/src/css-lint.js';
 
 // A negative hue is the same color as its turn past 0: -90 is 270.
 if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100%,50%')) !== '128,0,255') throw new Error('hslToRgb does not wrap a negative hue');
@@ -54,6 +55,17 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (shadowCss(['.b'], 'None', '0,0%,0%') !== '') throw new Error('shadowCss None writes rules');
   if (!/box-shadow: \S+ \S+ 0px color-mix\(in srgb, hsl\(210,50%,40%\)/.test(hard)) throw new Error(`shadowCss Hard: ${JSON.stringify(hard)}`);
   if (hard.includes(':hover') || !shadowCss(['.b'], 'Hard', '210,50%,40%', true).includes('.b:is(:hover, :focus-visible) { box-shadow: 6px 6px 0px')) throw new Error('shadowCss does not grow only with Lift');
+}
+
+// Custom CSS's problem list (css-lint.js): an open brace names its line, a missing colon is named, braces in strings and
+// comments do not count, and @media holds rules as CSS does.
+{
+  const want = [['a { color: red;\n', [{ line: 1, text: '{ is never closed' }]], ['a { content: "}" } /* { */', []], ['@media (max-width: 600px) { a { b: c } }', []]];
+  for (const [css, list] of want) if (JSON.stringify(cssProblems(css)) !== JSON.stringify(list)) throw new Error(`cssProblems(${JSON.stringify(css)}) gives ${JSON.stringify(cssProblems(css))}`);
+  const colon = cssProblems('a { color red }');
+  if (colon.length !== 1 || colon[0].line !== 1 || !colon[0].text.includes('needs a colon')) throw new Error(`cssProblems misses a colon: ${JSON.stringify(colon)}`);
+  const semi = cssProblems('a {\n  color: red\n  margin: 0;\n}');
+  if (JSON.stringify(semi) !== JSON.stringify([{ line: 3, text: 'a declaration before this one needs a semicolon' }])) throw new Error(`cssProblems misses a semicolon: ${JSON.stringify(semi)}`);
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));

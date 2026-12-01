@@ -101,7 +101,7 @@ import { addSectionPanelHtml, blankSection } from './add-section.js'; import { t
 import { savedSections, writeSaved, removeSavedKeep, restoreSaved, savedRename, savedSearch, savedTileKeys, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
 import { openSaveName } from './save-section-name.js'; import { sameName, replaceSaved, nextName } from './saved-replace.js'; import { openPositionBox, areaFrom, fieldsOf } from './block-position.js'; import { sectionOfBlocks } from './group-save.js';
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
-import { cssTooBig } from './custom-css.js';
+import { cssTooBig } from './custom-css.js'; import { wireCssLint } from './css-lint.js';
 import { bindSpacingGuide } from './ss-spacing-guide.js';
 import { bindAnimPreview } from './ss-anim-preview.js';
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
@@ -9772,6 +9772,7 @@ function typeCustomCss(box) {
   model.siteStyles = st;
   clearTimeout(cssTimer); cssTimer = setTimeout(applyCustomCss, 300);
 }
+wireCssLint(siteStyles); // the box's problem list under it, a short pause after typing (css-lint.js)
 siteStyles.addEventListener('focusout', (e) => {
   if (!e.target.matches?.('[data-ss-css]')) return;
   applyCustomCss();
