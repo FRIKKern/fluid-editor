@@ -18,6 +18,7 @@ import { GLYPHS, IN_PLACE, socialKind, socialLinkLabel } from './social-networks
 import { bindPhonePrefix, formFieldHtml, formLightboxHtml, formPostHtml, formRedirectAttr, formSubmitJs, formView, FIELD_PURPOSE, otherFieldIds, purposeAttr, phoneAlign, phoneStyle } from './form-fields.js';
 import { imageShapeById } from './image-shapes.js';
 import { effectData, IMAGE_EFFECT_SCRIPT } from './image-effects.js';
+import { lensAttrs } from './image-magnify.js';
 import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { fullNumber, shortNumber } from './chart-numbers.js';
 import { valueMarks } from './chart-values.js';
@@ -79,6 +80,7 @@ import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
 import { columnsCss } from './text-columns.js';
 import { dropCapCss } from './drop-cap.js';
 import { readMoreHtml, READ_MORE_SCRIPT } from './text-readmore.js';
+import { calloutHtml } from './text-callout.js';
 import { LISTEN_SCRIPT } from './page-listen.js';
 import { lineHtml } from './line-style.js';
 
@@ -588,7 +590,7 @@ function videoPlayerHtml(b) {
 function blockInner(b, model) {
   switch (b.type) {
     case 'text':
-      return `<div class="sqs-block html-block sqs-block-html${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" data-block-type="2" id="block-${b.id}"><div class="sqs-block-content">${readMoreHtml(b, `<div class="sqs-html-content">${liveView ? unwrapUnsafeLinks(b.html) : noopener(unwrapUnsafeLinks(b.html))}</div>`, !!liveView)}</div></div>`;
+      return `<div class="sqs-block html-block sqs-block-html${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" data-block-type="2" id="block-${b.id}"><div class="sqs-block-content">${calloutHtml(b, readMoreHtml(b, `<div class="sqs-html-content">${liveView ? unwrapUnsafeLinks(b.html) : noopener(unwrapUnsafeLinks(b.html))}</div>`, !!liveView), model?.siteStyles)}</div></div>`;
     case 'button':
       // Button style (parity/findings/BUTTONSTYLE.json): Primary is medium, Secondary large,
       // Tertiary small; the oracle writes both on the container and the link.
@@ -663,7 +665,8 @@ function blockInner(b, model) {
       const effect = b.effect && b.src ? `<div class="imageEffectContainer" data-effect="${escapeHtml(effectData(b.effect))}"><canvas></canvas></div>` : '';
       // With Lightbox on the picture is a button: Tab reaches it, Enter or Space opens it (lightbox.js).
       const opens = b.lightbox ? ` tabindex="0" role="button" aria-label="${alt || 'Open image'}"` : '';
-      const inner = b.src ? `<div class="fluid-image-container has-picture" style="${r}${aspect}${clip}"${opens}><img src="${escapeHtml(b.src)}" alt="${alt}"${focal}${lazyAttrs()}>${effect}${overlay}</div>${clipDef}`
+      // Zoom Lens (image-magnify.js): the page's lens finds the picture by its data-lens.
+      const inner = b.src ? `<div class="fluid-image-container has-picture" style="${r}${aspect}${clip}"${opens}${lensAttrs(b, !!safeHref(b.href))}><img src="${escapeHtml(b.src)}" alt="${alt}"${focal}${lazyAttrs()}>${effect}${overlay}</div>${clipDef}`
         : `<div class="fluid-image-container" style="${r}${aspect}${clip}"${alt ? ` role="img" aria-label="${alt}"` : ''}>${overlay}</div>${clipDef}`;
       // A new block has no picture yet (MEDIAEMPTY.json): the editor shows a white box with a +.
       if (b.empty) return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-image image-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="fluid-image-component-empty-state-node"><input class="fluid-image-input" type="file" accept="image/*" tabindex="-1" aria-hidden="true"><span class="fluid-image-add" aria-hidden="true"><svg viewBox="0 0 22 22" width="22" height="22"><path d="M11 3v16M3 11h16" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div></div></div>`;
@@ -1365,6 +1368,13 @@ export function exportHtml(model, siteCss, slug = '') {
   const was = liveView;
   liveView = null;
   try { return withInjection(exportPage(visibleSections(model), siteCss, slug), model); } finally { liveView = was; } // Code Injection (code-injection.js)
+}
+// Print Site (print-site.js): the page's shown sections and the site footer as Export HTML draws them, without its
+// header, pop-ups or scripts.
+export function printPageHtml(model) {
+  const was = liveView;
+  liveView = null;
+  try { const m = visibleSections(model); return `<main>\n${renderPage(m)}\n</main>\n${renderFooter(m)}`; } finally { liveView = was; }
 }
 // Every block the page shows: its sections' and the site footer's. Animation rows are looked up here, on page.html and in the file.
 export function pageBlocks(model) {

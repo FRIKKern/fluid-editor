@@ -8,6 +8,7 @@ import { mapAria, hueAria } from './color-math.js';
 import { recentEyeHtml, recentRowHtml } from './color-recent.js';
 import { SHAPES, shapeById } from './shapes.js';
 import { IMAGE_SHAPE_TABS, imageShapesOf } from './image-shapes.js';
+import { lensRowsHtml } from './image-magnify.js';
 import { richHtml, ACCORDION_STYLES, escapeHtml as esc, DESIGN_DEFAULTS, BLEND_MODES, STROKE_PX, MAP_STYLES, MAP_ZOOMS, mapArt, mapVars, socialGlyph, socialKind, socialLinkLabel, SOCIAL_SIZES, SOCIAL_STYLES } from './render.js';
 import { linkKind, linkSummary, parseMail, parsePhone } from './link-kinds.js';
 import { copyBodyHtml } from './link-copy.js';
@@ -32,6 +33,7 @@ import { gradientPopHtml } from './shape-gradient.js';
 import { columnsRows } from './text-columns.js';
 import { dropCapRows } from './drop-cap.js';
 import { readMoreRows } from './text-readmore.js';
+import { calloutRows } from './text-callout.js';
 import { quoteStyleRowHtml } from './quote-style.js';
 import { trimRowsHtml } from './video-trim.js';
 import { iconRowsHtml } from './button-icon.js';
@@ -744,7 +746,8 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
           + sw('Lightbox', 'lightbox', image.lightbox) + (image.lightbox ? sel('Lightbox Theme', 'theme', image.themeName) : ''))
         + '</div>'
         + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>`
-        + pairs.join('');
+        + pairs.join('')
+        + (image.empty ? '' : sw('Zoom Lens', 'lens', image.lens) + (image.lens ? lensRowsHtml(image) : '')); // ours, under the oracle's rows (image-magnify.js)
     }
     else if (stack) body = stackLayoutHtml(stack) + '<div class="bp-thead st-appearance"><span>Appearance</span></div>' + stackFillRow(d)
       + strokeRows(d, true) + stackCornerRow(d)
@@ -754,7 +757,7 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
       + pairs.join('');
     else body = (content?.kind === 'scrolling' ? scrollingDesignHtml(content) : content?.kind === 'quote' ? quoteStyleRowHtml(content.quoteStyle) : '') + `<div class="bp-look-rows">${appearanceRows(d)}${blendRow(d.blend || 'normal', open === 'blend', true)}${blurRows(d)}</div>`
       + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>`
-      + pairs.join('') + (content?.kind === 'quote' ? effectsRows(content.appear) : '') + (d.textCols ? columnsRows(d) + dropCapRows(d) + readMoreRows(d) : '');
+      + pairs.join('') + (content?.kind === 'quote' ? effectsRows(content.appear) : '') + (d.textCols ? columnsRows(d) + dropCapRows(d) + readMoreRows(d) + calloutRows(d) : '');
   } else {
     // The Animation tab's list (anim-panel.js); its picker and editor replace the whole panel.
     body = open;

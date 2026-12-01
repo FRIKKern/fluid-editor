@@ -14,7 +14,7 @@ import { renewIds, copySectionIds } from './block-ids.js';
 import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js'; import { bindMeasureGaps } from './measure-gaps.js'; import { heldGap, clearGap, newSectionAreas, dressLike, NEW_SECTION_LABEL } from './drop-new-section.js';
 import { dragAxis } from './drag-axis.js';
 import { duplicateGroup } from './group-dup.js';
-import { isBesideKey, besideArea, boxOf } from './duplicate-beside.js';
+import { isBesideKey, besideArea } from './duplicate-beside.js';
 import { keepsShape, ratioOf, shapeRows } from './resize-ratio.js';
 import { mirrorsPull, mirrorArea, mirrorSpan } from './resize-mirror.js';
 import { showSizeBadge, clearSizeBadge, flashSizeBadge, keyPlaceRegion } from './gesture-badge.js';
@@ -43,6 +43,8 @@ import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from '
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
 import { distributeAreas, matchAreas } from './group-distribute.js';
 import { centerAreas } from './section-center.js';
+import { heldStack, showSlot, clearSlot, fitStack } from './stack-drag.js';
+import { dropCell, placeArea } from './picture-drop.js';
 import { isViewHideAct, markViewHidden } from './section-view-hide.js';
 import { swapAreas } from './group-swap.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
@@ -110,6 +112,7 @@ import { messageBox, cleanMessage } from './form-message.js';
 import { showPostHtml } from './form-post-html.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
 import { tileOf } from './standin-tiles.js';
+import { bindImageMagnify } from './image-magnify.js';
 import { readAudioFile, bindAudioPlayers } from './audio-block.js';
 import { wireMenuPatterns } from './menu-patterns.js';
 import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveIn } from './scrolling-panel.js';
@@ -129,6 +132,7 @@ import { scaleLinked, designTwin, poseTwin, scaleStep } from './scale-link.js';
 import { bindRotateDial } from './rotate-dial.js';
 import { gradientCss, gradAngle, newGradient, dialAngle } from './shape-gradient.js';
 import { readMoreValue } from './text-readmore.js';
+import { calloutTitleValue } from './text-callout.js';
 import { colGapOf } from './text-columns.js';
 import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js'; import { canSplit, splitAt, mergeNext } from './section-split.js';
 import { insertRows, removeRow, removeEmptyRows, emptyRows, rowBlocker, bindRowCount } from './row-insert.js';
@@ -154,7 +158,7 @@ import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDr
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { openPageSettings } from './page-settings.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles } from './export-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { openPageSettings } from './page-settings.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles } from './export-site.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
 import { bindPageMap } from './page-map.js';
@@ -1427,8 +1431,9 @@ function onDown(e) {
   const wasSelected = !pressedAfterEscape && sel && sel.sid === sid && sel.bid === bid && !sel.more?.length;
   pressedAfterEscape = false;
   const keep = sel && sel.sid === sid && [sel.bid, ...(sel.more || [])].includes(bid) && sel.more?.length;
-  // A click on the selected child keeps it; a drag from there moves the whole stack (S3.json children).
+  // A click on the selected child keeps it (S3.json children); on desktop a drag from there takes it within or out of its stack (stack-drag.js).
   const onKid = sel && sel.sid === sid && parentStack(sid, sel.bid)?.id === bid && e.target.closest(`[data-kid="${sel.bid}"]`);
+  if (onKid && bp === 'desktop' && !anyLocked([B(sid, sel.bid), B(sid, bid)])) { startKidDrag(e); return; }
   pressFresh = !sel;
   // The block is selected on let go, or when a drag starts, not on the press (CAP-U9FADE4D.json, CAP-SELECTLETGO.json).
   const pick = onKid ? null : keep ? { sid, bid, more: [sel.bid, ...sel.more].filter((x) => x !== bid) } : { sid, bid };
@@ -1512,6 +1517,7 @@ function onUp(e) {
   if (g.type === 'move' && g.alt) { dropDragCopies(g); return; }
   if (g.type === 'move' && g.across && S(g.across.sid)?.locked) { endGesture(); renderSectionDom(g.sid); sayHeld(); return; } // no drop into a locked section (section-lock.js)
   if (g.type === 'move' && g.across && landAcross(g, s, S(g.across.sid))) { dropAcross(g); return; }
+  if (g.type === 'move' && g.into) { joinStack(g); return; } // let go over a stack: it joins at the line (stack-drag.js)
   lay(b).area = g.target;
   for (const o of g.more || []) if (o.target && o.target[0] >= 1 && o.target[1] >= 1 && o.target[3] <= LAST_LINE[bp]) lay(B(g.sid, o.id)).area = o.target;
   growRows(s);
@@ -1582,6 +1588,18 @@ function dropNewSection(g) {
   select({ sid: to.id, bid: moved[0], ...(moved.length > 1 ? { more: moved.slice(1) } : {}) });
   commit(g.before, NEW_SECTION_LABEL, true);
   return true;
+}
+// Let go over a stack: the block is its child at the line's place, the stack grown by the block's span, selected, one undo step.
+function joinStack(g) {
+  const s = S(g.sid), b = B(g.sid, g.bid), st = B(g.sid, g.into.id), kid = b.type === 'button' ? { ...b, fit: true } : b;
+  endGesture();
+  s.blocks = s.blocks.filter((o) => o !== b);
+  st.children.splice(g.into.at, 0, kid);
+  fitStack(st, kid, 1);
+  for (const name of ['desktop', 'mobile']) s.rows[name] = Math.max(s.rows[name], st.layout[name].area[2] - 1);
+  renderSectionDom(g.sid);
+  select({ sid: g.sid, bid: b.id });
+  commit(g.before, `Moved ${b.id} into a stack`, true);
 }
 // Alt+Shift+PageUp (dir -1) and PageDown (1): the selection goes into the section above or below, at the same columns from
 // its first free rows (drag-across.js), selected there and scrolled into view, one undo step. Ours, not read on the oracle.
@@ -1830,6 +1848,7 @@ function beginMove(e) {
 function updateMove(e) {
   const g = gesture;
   if (!heldGap(doc, g, e, bp, (sid) => sectionEditable(model, sid))) heldAcross(doc, g, e, bp, measure); // on the line between two sections: a new one (drop-new-section.js); over another section's grid: its outline and ring, for a let go there (drag-across.js)
+  g.into = bp === 'desktop' && !g.alt && !g.gap && !g.across && !g.more.length && B(g.sid, g.bid).type !== 'stack' ? heldStack(doc, S(g.sid).blocks.filter((o) => o.type === 'stack' && !anyLocked([o])), g.bid, e.clientX, e.clientY, rectOf) : clearSlot(doc); // over a stack: the line where it would join (stack-drag.js)
   const fe = feEl(g.sid);
   const m = g.m;
   const top = fe.getBoundingClientRect().top;
@@ -1983,8 +2002,6 @@ function startResize(e, dir) {
     fe.style.minHeight = `${fe.getBoundingClientRect().height}px`;
   }
 }
-
-const boxOf = (areas) => [Math.min(...areas.map((a) => a[0])), Math.min(...areas.map((a) => a[1])), Math.max(...areas.map((a) => a[2])), Math.max(...areas.map((a) => a[3]))];
 
 // One axis of a block in a resized group, k being the exact size ratio. From the side of the box that stays, a block's near
 // line goes to D * k and its far line to (D - 1) * k + K, K being k with a half rounded down. A half goes to the larger line
@@ -2186,6 +2203,7 @@ function endGesture() {
   if (!g || g.type === 'pending') return;
   clearAcross(doc, g);
   clearGap(doc, g);
+  clearSlot(doc);
   const fe = feEl(g.sid);
   fe.dataset.gridIsVisible = 'false';
   fe.style.gridAutoRows = '';
@@ -2672,7 +2690,7 @@ function renderBlockPanel() {
   if (codeCommit) return; // the field's own text changed nothing else here, and a redraw would take a press on Mode from under it
   if (blockPanel.contains(document.activeElement) && document.activeElement.matches('[data-content],[data-afield],[data-ff-field],[data-ff-opt],[data-ff-post],[data-form-lbtext],.bp-rt')) return; // keep a field being typed in
   const shape = b.type === 'shape' && b.standin !== 'quote' && b.standin !== 'newsletter' && !standinPanelOf(b) ? { radius: cornerFor(b, bp).first, stretch: b.stretch !== false, shape: b.shape, corners: shownCorners(b), color: shapeFill(b, bp) || themeInk(b, 'fill'), paint: gradOn(b) ? gradientCss(b.gradient) : null, strokeInk: themeInk(b, 'stroke') } : null;
-  const image = b.type === 'image' ? { mode: b.mode || 'fill', shapeId: b.imageShape || 'circle', src: b.empty ? '' : b.src || '', focal: b.focal, aspect: b.aspect, corner: cornerFor(b, bp).first, corners: shownCorners(b), empty: !!b.empty, stretch: !!b.stretch, overlay: !!b.overlay, overlayColor: shapeColorOf(b, 'overlay'), blendName: BLEND_MODES.find((m) => blendValue(m) === (b.overlayBlend || 'normal')), lightbox: !!b.lightbox, themeName: b.lightboxTheme === 'light' ? 'Light Overlay' : 'Dark Overlay', fxView, fxOpen, effect: b.effect } : null;
+  const image = b.type === 'image' ? { mode: b.mode || 'fill', shapeId: b.imageShape || 'circle', src: b.empty ? '' : b.src || '', focal: b.focal, aspect: b.aspect, corner: cornerFor(b, bp).first, corners: shownCorners(b), empty: !!b.empty, stretch: !!b.stretch, overlay: !!b.overlay, overlayColor: shapeColorOf(b, 'overlay'), blendName: BLEND_MODES.find((m) => blendValue(m) === (b.overlayBlend || 'normal')), lightbox: !!b.lightbox, lens: !!b.lens, lensStrength: Number(b.lensStrength) || 2, lensSize: b.lensSize || 'M', themeName: b.lightboxTheme === 'light' ? 'Light Overlay' : 'Dark Overlay', fxView, fxOpen, effect: b.effect } : null;
   const stack = b.type === 'stack' ? { ...stackAxes(b, bp), gap: b.gap ?? 20, gapOpen: stackGapOpen, pad: b.padding, four: !!b.padFour } : null;
   const kidBox = parentStack(sel.sid, sel.bid) ? blockEl(sel.bid)?.getBoundingClientRect() : null;
   const kid = kidBox ? { ...kidSize(b, bp), open: kidSizeOpen, noHug: b.type === 'shape' && b.stretch !== false, fixed: { w: `${Math.round(kidBox.width)}px`, h: `${Math.round(kidBox.height)}px` } } : null;
@@ -3040,7 +3058,7 @@ function animPut(l, i, key, v) {
   l[i] = { ...l[i], phone: own };
 }
 function animWrite(a, key, v) {
-  a.preset = 'custom';
+  if (key !== 'reduced') a.preset = 'custom'; // With less motion leaves the row's preset as it is
   if (key.includes(':')) { const [k, n] = key.split(':'); a[k] = [...a[k]]; a[k][parseInt(n, 10)] = v; return; }
   if (key === 'ease' && v === 'Custom') a.custom = customStart(a); // from the ease it leaves
   a[key] = v;
@@ -3407,7 +3425,7 @@ function setButtonView(key, v) {
 }
 // A text block's rows follow its box (BLOCKDESIGN.json): they grow when the text no longer fits, and
 // fall by what the fit fell. A block made taller by hand keeps the rest: 8 rows, fit 3 to 2, gives 7.
-const FIT_KEYS = new Set(['background', 'stroke', 'strokeSize', 'strokePx', 'pad', 'padY', 'padX', 'padT', 'padB', 'padL', 'padR', 'cols', 'colGap', 'dropCap', 'dropLines']);
+const FIT_KEYS = new Set(['background', 'stroke', 'strokeSize', 'strokePx', 'pad', 'padY', 'padX', 'padT', 'padB', 'padL', 'padR', 'cols', 'colGap', 'dropCap', 'dropLines', 'callout']);
 function designChange(b, keys, change, fitBefore = null) {
   // A video's rows follow its height by the rule of a code block's, and what is below it goes along (CAP-T7DESIGN2.json, CAP-T7DESIGN3.json, CAP-T7ORDER.json).
   if (b.type === 'video' && keys.some((k) => FIT_KEYS.has(k))) {
@@ -3517,6 +3535,15 @@ blockPanel.addEventListener('change', (e) => {
   e.stopImmediatePropagation();
   setShape((b) => { if (f.checked) b[f.dataset.imageSet] = true; else delete b[f.dataset.imageSet]; }, `${f.dataset.imageSet} ${f.checked ? 'on' : 'off'}`);
 }, true);
+// Zoom Lens Strength and Lens size (image-magnify.js), one undo step each; 2x and M are kept as no value.
+blockPanel.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-lens-set]');
+  if (!a || !sel) return;
+  const [key, v] = a.dataset.lensSet.split(':'), field = key === 'size' ? 'lensSize' : 'lensStrength', val = key === 'size' ? v : Number(v);
+  if ((B(sel.sid, sel.bid)[field] || (key === 'size' ? 'M' : 2)) === val) return;
+  setShape((b) => { if (val === 'M' || val === 2) delete b[field]; else b[field] = val; }, `lens ${key} ${v}`);
+  blockPanel.querySelector(`[data-lens-set="${key}:${v}"]`)?.focus();
+});
 // A Quote's Appear (CAP-DESIGNTAB-EFFECTS2.json): its list over the row, Site Default 20 above the row's top.
 blockPanel.addEventListener('click', (e) => {
   const a = e.target.closest('[data-appear]');
@@ -6515,6 +6542,7 @@ function onDesignChange(e) {
     if (k in SHADOW_LIMITS) { if (!Number.isFinite(val)) return; const [lo, hi] = SHADOW_LIMITS[k]; d[k] = Math.max(lo, Math.min(hi, Math.round(val))); }
     else if (k === 'colGap') { const g = colGapOf(val); if (g == null) return; d[k] = g; } // a Text's Gap, 8 to 96 (text-columns.js)
     else if (k === 'moreLines' || k === 'moreText') { const v = readMoreValue(k, input.value); if (v === undefined) return; if (v === null) delete d[k]; else d[k] = v; } // a Text's Read more (text-readmore.js)
+    else if (k === 'calloutTitle') { const v = calloutTitleValue(input.value, d.callout); if (v === null) delete d[k]; else d[k] = v; } // a Text's Callout title (text-callout.js)
     else if (k in RANGE_LIMITS) { if (!Number.isFinite(val)) return; d[k] = Math.max(0, Math.min(RANGE_LIMITS[k], val)); if (k === 'strokePx' && thickOn(b)) { d.strokeSize = 'custom'; thickCustom.from = null; } }
     // A value set on the phone stays the phone's, even at the default (PERLAYOUT.json).
     else if (bag === 'designMobile') {
@@ -7856,6 +7884,59 @@ function startKidResize(e, dir) {
   for (const [o, t, f] of on) o.addEventListener(t, f, true);
 }
 
+// A child picked from Layers, dragged on desktop (stack-drag.js): over its stack a line shows its new place; off the stack, over
+// the grid, a ring shows the cell where it lands as a block of its own, the stack closing up, and a stack left with one child
+// unstacks. One undo step, the child selected; Escape or a cancelled pointer puts it back with no step.
+const rectOf = (id) => blockEl(id)?.getBoundingClientRect() || null;
+function startKidDrag(e) {
+  const { sid, bid } = sel, s = S(sid), st = parentStack(sid, bid), kid = B(sid, bid), fe = feEl(sid), before = JSON.stringify(model);
+  const x0 = e.clientX, y0 = e.clientY;
+  const own = (name) => { kid.layout ||= {}; kid.layout[name] ||= { z: 1, justify: 'flex-start', align: 'flex-start' }; kid.layout[name].area ||= [1, 2, 3, 10]; return kid.layout[name]; };
+  let armed = false, spot = null;
+  const move = (ev) => {
+    if (!armed && Math.hypot(ev.clientX - x0, ev.clientY - y0) <= 10) return;
+    armed = true;
+    const el = blockEl(bid); if (el) el.style.opacity = '0.5';
+    const into = heldStack(doc, [st], bid, ev.clientX, ev.clientY, rectOf), m = measure(fe), r = m.r;
+    const onGrid = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+    spot = into ? { at: into.at } : { cell: onGrid ? dropCell(m, ev.clientX, ev.clientY) : null };
+    if (into) return;
+    if (!spot.cell) { clearSlot(doc); return; }
+    const a = placeArea(spot.cell, own('desktop').area, LAST_LINE.desktop, Infinity);
+    showSlot(doc, { left: m.colStart[a[1] - 1], top: r.top + (a[0] - 1) * m.pitch, width: m.colEnd[a[3] - 2] - m.colStart[a[1] - 1], height: (a[2] - a[0]) * m.pitch - m.rg }, true);
+  };
+  const on = [[win, 'pointermove', move], [win, 'pointerup', up], [win, 'pointercancel', up], [win, 'keydown', up], [window, 'keydown', up]];
+  function up(ev) {
+    if (ev.type === 'keydown' && ev.key !== 'Escape') return;
+    for (const [o, t, f] of on) o.removeEventListener(t, f, true);
+    try { doc.documentElement.releasePointerCapture(e.pointerId); } catch {}
+    if (ev.type === 'keydown') { ev.preventDefault(); ev.stopImmediatePropagation(); }
+    if (armed && ev.type === 'pointerup') move(ev);
+    clearSlot(doc);
+    if (!armed) return;
+    if (ev.type !== 'pointerup' || !spot || (spot.at == null && !spot.cell)) { model = JSON.parse(before); return renderSectionDom(sid); }
+    const rest = st.children.filter((c) => c !== kid);
+    if (spot.at != null) { rest.splice(spot.at, 0, kid); st.children = rest; }
+    else {
+      st.children = rest;
+      fitStack(st, kid, -1);
+      for (const name of ['desktop', 'mobile']) own(name).z = Math.max(0, ...s.blocks.map((o) => o.layout[name].z)) + 1;
+      kid.layout.desktop.area = placeArea(spot.cell, kid.layout.desktop.area, LAST_LINE.desktop, Infinity);
+      const p = kid.layout.mobile.area, top = Math.max(1, ...s.blocks.map((o) => o.layout.mobile.area[2]));
+      kid.layout.mobile.area = [top, p[1], top + p[2] - p[0], p[3]];
+      s.blocks.splice(s.blocks.indexOf(st) + 1, 0, kid);
+      if (st.children.length === 1) unstack(sid, st);
+      else if (!st.children.length) s.blocks = s.blocks.filter((o) => o !== st);
+      for (const name of ['desktop', 'mobile']) s.rows[name] = Math.max(s.rows[name], ...s.blocks.map((o) => o.layout[name].area[2] - 1));
+    }
+    renderSectionDom(sid);
+    select({ sid, bid });
+    commit(before, spot.at != null ? `Moved ${bid} in its stack` : `Moved ${bid} out of its stack`);
+  }
+  try { doc.documentElement.setPointerCapture(e.pointerId); } catch {}
+  for (const [o, t, f] of on) o.addEventListener(t, f, true);
+}
+
 // Stack Blocks (S3, parity/findings/S3.json). A row when the blocks' centres spread wider than
 // tall, else a column. From the top-left of the group the stack spans, in a row, the sum of the
 // children's columns and the tallest; in a column the widest and the sum of their rows. Phones are
@@ -8931,6 +9012,7 @@ const siteStyles = $('site-styles');
 let ssView = null;
 let ssSelect = null, ssHelp = false, ssTheme = null, ssThemeList = false, ssTier = 'primary', ssFormKind = 'check', ssFormFont = 'Title', ssFormTheme = null, ssAssign = 0, ssPackTab = 'Sans-serif', ssTierFont = false, ssRowQuery = '', ssRowChanged = false, ssRowLow = false, ssPackQuery = '', ssCopyList = false, ssCopyNote = '';
 const pal = { swatch: 'accent', tab: 'Presets', format: 'Hex', list: false }; // Edit Palette's own view state
+let ssSheetBack = null; // the view a Type Sheet line opened: its Back returns to the sheet (ss-type-sheet.js)
 let ssStylesNote = ''; // Miscellaneous: what Save styles to a file or Open a styles file last did (styles-file.js)
 let fontPop = null; // the open font list: { key, query, watch }
 let dot = null; // the open color popover: { row, custom, format, list }, and form: the theme when it is a Forms > Colors row
@@ -8962,6 +9044,8 @@ function renderSsPanel() {
   if (ssView === 'FontPacks') { opts = { ...opts, packTab: ssPackTab, packQuery: ssPackQuery }; for (const t of ssPackQuery.trim() ? Object.keys(ALL_FONT_PACKS) : [ssPackTab]) loadPackFonts(t); }
   if (ssView === 'ButtonTier') opts = { ...opts, tierFont: ssTierFont };
   if (ssView === 'Miscellaneous') opts = { ...opts, stylesNote: ssStylesNote };
+  if (ssView === 'TypeSheet') { themeColors = themeColors || readThemeColors(); opts = { ...opts, sheet: { canvas: { width: win?.innerWidth, height: win?.innerHeight }, theme: themeColors[(model.sections[0]?.theme || '').replace(/^theme-/, '') || 'light'] } }; }
+  if (ssView && ssView === ssSheetBack) opts = { ...opts, backTo: 'TypeSheet' };
   if (ssView === 'FormColors') { const list = themeRows(); opts = { ...opts, themeRows: list, formTheme: ssFormTheme || list.find((t) => t.used)?.name || 'Light 1', colorRow: dot?.form ? dot.row : null }; }
   const top = siteStyles.scrollTop, keep = ssFocusKeep(siteStyles);
   siteStyles.innerHTML = siteStylesHtml(model.siteStyles, ssView, rows, opts);
@@ -9106,7 +9190,9 @@ siteStyles.addEventListener('click', (e) => {
   if (open || e.target.closest('[data-ss-back]')) {
     closeStylePopover();
     ssSelect = null; ssHelp = false;
-    ssView = open ? open.dataset.ssView : SS_SUB[ssView]?.[0] ?? null;
+    const back = !open && ssView === ssSheetBack ? 'TypeSheet' : null;
+    ssView = open ? open.dataset.ssView : back || (SS_SUB[ssView]?.[0] ?? null);
+    ssSheetBack = open?.hasAttribute('data-ss-sheet') ? ssView : null;
     renderSsPanel();
     siteStyles.scrollTop = 0;
     return;
@@ -10824,6 +10910,7 @@ $('export-zip').addEventListener('click', async () => {
   updateUi();
 });
 bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // export-site.js
+bindPrintSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // print-site.js
 bindExportPreview({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // export-preview.js
 
 // keep: a press on Desktop or Mobile, or Alt+Shift+M: the selected block, or the section in the middle, keeps its place in the
@@ -10872,7 +10959,7 @@ function setBp(next, keep = false) {
 // Preview (oracle "Toggle preview mode"): the page without editor chrome; Escape or the
 // button again leaves it. Our developer tools sit behind the menu next to it.
 // Reload page preview (TOPBAR.json): ours draws the canvas again from the model.
-document.getElementById('reload-preview').addEventListener('click', () => { renderAll(); if (document.body.classList.contains('is-preview')) { startPageMotion(doc, rowsOfBlock); playSiteAnim(doc, model.siteStyles); } });
+document.getElementById('reload-preview').addEventListener('click', () => { renderAll(); if (document.body.classList.contains('is-preview')) { startPageMotion(doc, rowsOfBlock, { less: lessMotion() }); playSiteAnim(doc, model.siteStyles); } });
 // Ctrl+Shift+D shows our developer menu, which stays out of the bar otherwise. With a block selected it is Duplicate beside.
 document.addEventListener('keydown', (e) => { if (e.ctrlKey && e.shiftKey && e.code === 'KeyD' && !sel) { e.preventDefault(); document.body.classList.toggle('dev-tools'); } });
 
@@ -10893,7 +10980,7 @@ function setPreview(on) {
   if (!on) { doc?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); doc?.querySelectorAll('.native-video-player video, .audio-player audio').forEach((v) => v.pause()); } // no controls while editing
   $('preview').setAttribute('aria-pressed', String(on));
   $('page-state').textContent = on ? 'Previewing' : 'Page · Published';
-  if (on) { closeFloating(); closeSectionPanel(); designOpen = null; animStopPreview(); if (editing) finishTextEdit(); select(null); syncAnimView(null); startPageMotion(doc, rowsOfBlock); playSiteAnim(doc, model.siteStyles); } // Site Styles Animations play here as on the page
+  if (on) { closeFloating(); closeSectionPanel(); designOpen = null; animStopPreview(); if (editing) finishTextEdit(); select(null); syncAnimView(null); startPageMotion(doc, rowsOfBlock, { less: lessMotion() }); playSiteAnim(doc, model.siteStyles); } // Site Styles Animations play here as on the page
   grid.redraw(); // Show Grid is off in Preview and back after it
   hiddenShow.redraw(); // and Show Hidden Blocks
   animMarks.redraw(); // and the Animations marks (anim-badges.js)
@@ -10903,7 +10990,10 @@ const previewReturn = { has: (sid, bid) => !!S(sid) && (bid == null || !!B(sid, 
   openEdit: (bid, p) => { const b = B(sel.sid, bid); dblPanel = null; kidSizeOpen = null; designOpen = bid; if (dialogOf(b)) dlgTab = p.dlgTab; else designTab = p.tab; updateUi(); },
   openSection: (sid, tab) => { openEditSection(sid); sectionTab = tab; renderSectionPanel(); placeChrome(); },
   openLayers: (sid) => { layersPanel.dataset.sid = sid; renderLayersPanel(); layersPanel.hidden = false; markChromeOpen(); } };
-$('preview').addEventListener('click', () => setPreview(!document.body.classList.contains('is-preview')));
+// Preview plays each row's With less motion (anim-reduced.js) when the browser asks for less motion, or Shift is held on the button.
+let previewLess = false;
+const lessMotion = () => previewLess || !!doc?.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+$('preview').addEventListener('click', (e) => { previewLess = e.shiftKey; setPreview(!document.body.classList.contains('is-preview')); });
 // An Escape a popup on the page took (an image or form lightbox: preventDefault) closes only that popup, so a form's typing
 // is kept for its next opening and Preview stays (ours, not read on the oracle).
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('is-preview')) setPreview(false); });
@@ -11005,6 +11095,7 @@ function boot() {
   doc.addEventListener('pointerdown', closeLinkOutside, true);
   bindLightbox(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxZoom(doc, () => doc.body.classList.contains('is-preview'));
+  bindImageMagnify(doc, () => doc.body.classList.contains('is-preview')); // the canvas shows no lens
   bindLightboxMorph(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxGallery(doc);
   bindLightboxCaption(doc);
@@ -11028,7 +11119,7 @@ function boot() {
   new win.Function(MARQUEE_SCRIPT + ACCORDION_SCRIPT + MAP_SCRIPT)(); // the Scrolling block's moving text (marquee.js), Preview's accordion titles and map zoom
   previewScripts = bindPreviewScripts(win, () => document.body.classList.contains('is-preview')); // the published page's other scripts, live in Preview only (preview-scripts.js)
   watchShapeRects(doc, rectPath);
-  bindTriggers(doc, rowsOfBlock);
+  bindTriggers(doc, rowsOfBlock, undefined, { get matches() { return lessMotion(); } });
   doc.addEventListener('pointerdown', onDown);
   doc.addEventListener('pointermove', onMove);
   // Shift pressed or let go with the pointer still takes or frees the axis at once (drag-axis.js).

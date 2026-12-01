@@ -6,6 +6,7 @@ import { evalJs, goto, viewport, pause, mouse, browser, wheel, drag, cdp } from 
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { KEY } from '../app/src/model-key.js';
+import { lensAt } from '../app/src/image-magnify.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEDESIGN.json', import.meta.url)));
@@ -413,6 +414,36 @@ const desk = drawnNow();
 add('Desktop: the same page counts all three', desk?.count === '1 of 3' && desk.thumbs === 3, JSON.stringify(desk));
 browser(S, 'press', 'Escape'); await pause(600);
 viewport(S, 1600, 1000);
+
+// zoom lens (image-magnify.js): lensAt puts the picture's middle at the lens's middle; in Preview the pointer over a
+// Zoom Lens 2x picture shows a .fe-lens of twice the drawn picture centred on it, away hides it; a linked one has none.
+const mid = lensAt({ left: 0, top: 0, width: 400, height: 300 }, 200, 150, 2);
+add('zoom lens: lensAt keeps the middle', mid.width === 800 && mid.height === 600 && mid.x === -400 && mid.y === -300, JSON.stringify(mid));
+const lensSetup = async (href) => {
+  goto(S, `${BASE}/index.html`); await pause(1600);
+  evalJs(S, `(() => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'); s.blocks = s.blocks.filter((b) => b.id === '${bid}'); const a = s.blocks[0]; const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#2d6'; g.fillRect(0, 0, 200, 300); g.fillStyle = '#d62'; g.fillRect(200, 0, 200, 300); Object.assign(a, { src: c.toDataURL('image/png'), lens: true, mode: 'fill' }); delete a.lightbox; delete a.lightboxTheme; delete a.focal; delete a.href; ${href ? `a.href = '${href}';` : ''} fe.load(next); return 'true'; })()`);
+  await pause(500);
+  await act(`document.getElementById('preview').click()`, 500);
+  await act(`blk.scrollIntoView({ block: 'center', behavior: 'instant' })`, 300);
+  return R(`(() => { const r = box.getBoundingClientRect(), f = fr.getBoundingClientRect(); return [f.left + r.left + r.width / 2, f.top + r.top + r.height / 2, f.left + 4, f.top + 4, box.dataset.lens || null]; })()`);
+};
+const lensNow = () => R(`(() => { const l = d.querySelector('.fe-lens'), i = blk.querySelector('img').getBoundingClientRect(), f = fr.getBoundingClientRect(), k = Math.max(i.width / 400, i.height / 300); if (!l) return { on: false }; const r = l.getBoundingClientRect(); return { on: l.classList.contains('is-on'), size: l.style.backgroundSize, pos: l.style.backgroundPosition.split(' ').map(parseFloat), want: [400 * k * 2, 300 * k * 2], mid: [f.left + r.left + r.width / 2, f.top + r.top + r.height / 2], w: r.width }; })()`);
+let at = await lensSetup('');
+mouse(S, 'move', at[0] - 20, at[1]); await pause(60); mouse(S, 'move', at[0], at[1]); await pause(300);
+let ln = lensNow();
+const sized = ln.on && ln.size === `${ln.want[0]}px ${ln.want[1]}px` && near(ln.mid, [at[0], at[1]], 1) && ln.w === 180;
+add('zoom lens: 2x in Preview, twice the picture under the pointer', at[4] === '2' && sized && near(ln.pos, [88 - ln.want[0] / 2, 88 - ln.want[1] / 2], 1), JSON.stringify({ at, ln }));
+mouse(S, 'move', at[2], at[3]); await pause(300);
+ln = lensNow();
+add('zoom lens: pointer away hides it', ln.on === false, JSON.stringify(ln));
+await act(`document.getElementById('preview').click()`, 400);
+mouse(S, 'move', at[0], at[1]); await pause(300);
+add('zoom lens: the canvas shows no lens', lensNow().on === false, JSON.stringify(lensNow()));
+at = await lensSetup('https://example.com/');
+mouse(S, 'move', at[0] - 20, at[1]); await pause(60); mouse(S, 'move', at[0], at[1]); await pause(300);
+ln = lensNow();
+add('zoom lens: a linked image shows no lens', at[4] === null && ln.on === false, JSON.stringify({ at, ln }));
+await act(`document.getElementById('preview').click()`, 400);
 
 writeFileSync(new URL('../parity/image-design-check.json', import.meta.url), `${JSON.stringify({ check: 'image Focal point, Corner, Overlay, Lightbox, Stretch', pass, total, results }, null, 1)}\n`);
 console.log(`Image design: ${pass} of ${total} checks match`);

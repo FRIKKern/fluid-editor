@@ -6,6 +6,7 @@ import { splitText } from './anim-split.js';
 import { pressFlip, pressHeld } from './anim-press-toggle.js';
 import { holdLoops, motionButton } from './anim-loop-pause.js';
 import { tiltAt, tiltMax } from './anim-tilt.js';
+import { reducedPlan, fadeRow } from './anim-reduced.js';
 export const TRIGGERS = [['hover', 'On Hover'], ['press', 'On Press'], ['loop', 'Loop'], ['scroll', 'On Scroll'], ['appear', 'On Appear'], ['follow', 'Follow']];
 export const triggerName = (t) => TRIGGERS.find((x) => x[0] === t)[1];
 export const REST = ['100%', '0°', '100%', '100%', '0px', '0px', '0°', '0°'];
@@ -69,7 +70,7 @@ export const BLANK = {
 };
 export const EASES = ['Spring', 'Ease', 'In Out', 'In Back', 'Out Back', 'In Out Back', 'In', 'Out', 'Linear', 'Custom'];
 export const CROSSINGS = ['Cover', 'Contain', 'Entry', 'Exit', 'Entry Crossing', 'Exit Crossing'];
-export const OPTIONS = { type: ['Ping Pong', 'Continuous'], ease: EASES, when: ['Block', 'Section'], on: ['Block', 'Section'], action: ['Enters', 'Leaves', 'Scrolls', 'Passes', 'Custom'], motion: ['Repel', 'Attract', 'Tilt'], startCross: CROSSINGS, endCross: CROSSINGS, split: ['None', 'Words', 'Letters'] };
+export const OPTIONS = { type: ['Ping Pong', 'Continuous'], ease: EASES, when: ['Block', 'Section'], on: ['Block', 'Section'], action: ['Enters', 'Leaves', 'Scrolls', 'Passes', 'Custom'], reduced: ['Nothing', 'Fade', 'Play anyway'], motion: ['Repel', 'Attract', 'Tilt'], startCross: CROSSINGS, endCross: CROSSINGS, split: ['None', 'Words', 'Letters'] };
 // The tabs of the editor, by trigger. Hover and Press have no note under their End values.
 export const TABS = { hover: ['End', 'Timing'], press: ['End', 'Timing'], loop: ['End', 'Timing'], scroll: ['Start', 'End', 'Timing'], appear: ['Start', 'Timing'], follow: ['Range', 'Timing'] };
 export const poseKey = (tab) => (tab === 'Start' ? 'start' : tab === 'Timing' ? null : 'end');
@@ -366,15 +367,18 @@ export function playStage(square, a) {
 // The page in preview mode: Hover and Press. A press goes from where the block is to Press's End
 // and back to Hover's on release; leaving goes back to rest with the row that took it there.
 // live() says when the page answers: the editor only in Preview, the published page always.
-// calm (the published page and the export): a visitor who asks for less motion gets only a Stay after press row, at once.
+// calm (the published page, the export, Preview): a visitor who asks for less motion gets each row's With less motion
+// (anim-reduced.js): Nothing keeps only a Stay after press row, at once; Fade plays the fade; Play anyway the row.
 export function bindTriggers(doc, rowsOf, live = () => doc.body.classList.contains('is-preview'), calm = null) {
   const states = new WeakMap();
-  const rowsAt = (el) => (calm?.matches ? playing(rowsOf(el.dataset.blockId)).filter((a) => a.trigger === 'press' && a.stay) : playing(rowsOf(el.dataset.blockId)));
+  const less = (a) => { const plan = reducedPlan(a); return plan === 'full' ? a : plan === 'fade' ? fadeRow(a) : a.trigger === 'press' && a.stay ? a : null; };
+  const rowsAt = (el) => (calm?.matches ? playing(rowsOf(el.dataset.blockId)).map(less).filter(Boolean) : playing(rowsOf(el.dataset.blockId)));
   const pressOf = (el) => rowsAt(el).find((a) => a.trigger === 'press');
   const go = (el) => {
     const st = states.get(el), rows = rowsAt(el), still = !!calm?.matches;
     const hover = rows.find((a) => a.trigger === 'hover'), press = pressOf(el);
-    const run = (r) => (still ? { ...r, delay: '0s' } : r), ms = (r) => (still ? 0 : seconds(r));
+    const quick = (r) => still && reducedPlan(r) === 'still';
+    const run = (r) => (quick(r) ? { ...r, delay: '0s' } : r), ms = (r) => (quick(r) ? 0 : seconds(r));
     const a = (pressHeld(st, press) && press) || (st.over && hover);
     if (a) { st.last = a; morph(el, numbers(a.end), run(a), ms(a)); return; }
     if (st.last) { const last = st.last; st.last = null; morph(el, REST_N, run(last), ms(last), () => clear(el)); }
@@ -609,19 +613,22 @@ export function stopPageMotion() {
   motion.els.forEach(clear);
   motion = null;
 }
-// The published page passes calm: a visitor who asked for less motion gets no Loop or Follow,
-// and On Appear blocks stand at rest. Preview passes nothing and keeps playing.
+// The published page passes calm: a visitor who asked for less motion gets each row's With less motion (anim-reduced.js):
+// Nothing keeps the block at rest, Fade plays a plain fade, Play anyway the row. Preview passes less when the browser asks
+// for less motion or Shift was held on its button.
 // On the published page (calm) Loop and Follow also rest while the tab is hidden and go on from where they were,
 // and a Loop rests while its block is off screen: it goes on only when the tab shows and the block is in view.
-export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
+export function startPageMotion(doc, rowsOf, { calm = false, less = false } = {}) {
   stopPageMotion();
   const win = doc.defaultView, els = new Set(), appear = [], scroll = [], follow = [], loops = [];
-  const still = calm && !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const still = less || (calm && !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   for (const el of doc.querySelectorAll('.fe-block')) {
     const rows = playing(rowsOf(el.dataset.blockId));
     const row = (t) => rows.find((a) => a.trigger === t);
-    const a = row('scroll') || row('appear') || row('loop') || row('follow');
-    if (!a || (still && a.trigger !== 'scroll')) continue;
+    let a = row('scroll') || row('appear') || row('loop') || row('follow');
+    const plan = a && still ? reducedPlan(a) : 'full';
+    if (!a || plan === 'still' || (plan === 'fade' && a.trigger === 'follow')) continue; // Follow has no fade: it rests
+    if (plan === 'fade') a = fadeRow(a);
     els.add(el);
     if (a.trigger === 'follow') { follow.push({ el, a, c: chaser(el, a), away: [1, 0] }); continue; }
     if (a.trigger === 'loop') { loops.push({ el, a, r: runLoop(el, a), off: false }); continue; }
@@ -659,7 +666,7 @@ export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
   const lifted = (e) => { if (e.pointerType !== 'mouse') for (const r of follow) if (r.a.motion === 'Tilt') r.c.aim(REST_N); };
   if (follow.length) { doc.addEventListener('pointermove', moved); doc.addEventListener('pointerup', lifted); doc.addEventListener('pointercancel', lifted); }
   // A Loop with Pause on hover holds under the pointer or the focus; the published page's Pause motion holds them all (anim-loop-pause.js).
-  const page = calm && !still ? motionButton(doc, loops, () => shown()) : { paused: false, remove() {} };
+  const page = calm && (!still || loops.length) ? motionButton(doc, loops, () => shown()) : { paused: false, remove() {} };
   const shown = () => {
     for (const l of loops) if (doc.hidden || l.off || l.held || page.paused) l.r.pause(); else l.r.resume();
     for (const f of follow) if (doc.hidden) f.c.pause(); else f.c.resume();
@@ -688,7 +695,7 @@ export const MOTION_SCRIPT = [
   `const SHARE = ${JSON.stringify(SHARE)}, FOLLOW_W = ${JSON.stringify(FOLLOW_W)}, FOLLOW_Z = ${JSON.stringify(FOLLOW_Z)};`,
   `const len = ${len}, css = ${css}, pct = ${pct}, rad = ${rad}, between = ${between}, seconds = ${seconds}, splitStep = ${splitStep};`,
   ...[rowOn, playing, bezier, spring, curve, scrollCurve, numbers, stateOf, write, stop, clear, morph, watched, startMatrix, appearSpan,
-    scrollSpan, scrollProgress, splitText, splitOf, poseParts, playSplit, runLoop, holdLoops, motionButton, followPose, tiltAt, tiltMax, tiltPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, pressFlip, pressHeld, bindTriggers].map(String),
+    scrollSpan, scrollProgress, reducedPlan, fadeRow, splitText, splitOf, poseParts, playSplit, runLoop, holdLoops, motionButton, followPose, tiltAt, tiltMax, tiltPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, pressFlip, pressHeld, bindTriggers].map(String),
   'const REST_N = numbers(REST), live = new WeakMap(), splits = new WeakMap();',
   'let motion = null;',
 ].join('\n');

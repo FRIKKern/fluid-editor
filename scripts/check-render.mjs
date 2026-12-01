@@ -488,6 +488,18 @@ const sharedOk = sharedOut.some((f) => f.name === 'site.css' && f.text === siteC
 console.log(`Export Site links one shared site.css and site.js from every page: ${sharedOk ? 'yes' : `NO ${JSON.stringify({ names: sharedOut.map((f) => f.name), htmlBefore, htmlAfter })}`}`);
 if (!sharedOk) process.exitCode = 1;
 
+// Print Site (print-site.js): the five pages in one document, in the Pages menu's order, each a .fe-print-page that starts
+// with an <h1> of its title and breaks onto a new sheet. A hidden section's words stay out; shown, the same section prints.
+const { printSiteHtml } = await import('../app/src/print-site.js');
+const hiddenPrint = { ...base, id: 'hp', hidden: true, blocks: [{ id: 'hpt', type: 'text', html: '<p>Kept off paper 41</p>', layout }] };
+const printOut = printSiteHtml(allPages.map((m, i) => (i === 1 ? { ...m, sections: [...m.sections, hiddenPrint] } : m)), siteCss);
+const printTitles = [...printOut.matchAll(/<section class="fe-print-page">\s*<h1 class="fe-print-title">([^<]*)<\/h1>/g)].map((m) => m[1]);
+const printOk = printOut.split('class="fe-print-page"').length - 1 === 5 && JSON.stringify(printTitles) === JSON.stringify(sitePages().map((p) => p.title))
+  && /\.fe-print-page\s*\{[^}]*break-before:\s*page/.test(printOut) && !printOut.includes('Kept off paper 41')
+  && printSiteHtml([{ ...allPages[1], sections: [{ ...hiddenPrint, hidden: false }] }], siteCss).includes('Kept off paper 41');
+console.log(`Print Site holds every page in order, each on a new sheet under its title, hidden sections out: ${printOk ? 'yes' : `NO ${JSON.stringify(printTitles)}`}`);
+if (!printOk) process.exitCode = 1;
+
 // Site Styles' Miscellaneous reaches a Menu's prices, a Product's price and an Archive's dates; with nothing set it writes none.
 const miscOut = siteStylesCss({ type: { misc: { family: 'Lora', weight: 700, tt: 'Uppercase', size: 1.5 } } });
 const miscRule = (sel) => [...miscOut.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(([, s]) => s.split(',').some((x) => x.trim().startsWith(sel))).map(([, , b]) => b).join(' ');
