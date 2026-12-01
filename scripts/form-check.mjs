@@ -536,7 +536,7 @@ add('The rows still hold the form', final.rows === final.need, JSON.stringify(fi
 // An option's Duplicate, Move to Top and Move to Bottom (ours, not read on the oracle): each one undo step.
 fuHome();
 const om = inPage(`${fuHelp} await ff('add'); await ff('tile:Dropdown'); await sleep(100); const n = b().fields.length - 1, opts = () => b().fields[n].options.join(); await ff('edit:' + n); await sleep(60); while (b().fields[n].options.length < 3) await ff('opt-add'); while (b().fields[n].options.length > 3) { await menu(3); await pop('delete'); } for (const [k, v] of ['A', 'B', 'C'].entries()) { const i = P.querySelectorAll('[data-ff-opt]')[k]; i.focus(); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); i.blur(); await sleep(60); } const out = { start: opts() }; await menu(2); out.rowsC = [...document.querySelectorAll('#shape-pop [data-ff-pop]')].map((e) => e.textContent.trim()).join(); await pop('top'); out.top = opts(); await menu(1); await pop('dup'); out.dup = opts(); document.activeElement?.blur(); return JSON.stringify(out);`);
-add('Option menu on the last option: Duplicate and Move to Top, no Move to Bottom', om.start === 'A,B,C' && om.rowsC === 'Add follow-up question,Duplicate,Move to Top,Delete Option', JSON.stringify(om));
+add('Option menu on the last option: Duplicate, Move to Top and Sort Z to A, no Move to Bottom', om.start === 'A,B,C' && om.rowsC === 'Add follow-up question,Duplicate,Move to Top,Sort Z to A,Delete Option', JSON.stringify(om));
 add('Option menu: Move to Top on C gives C, A, B', om.top === 'C,A,B', om.top);
 add('Option menu: Duplicate on A gives C, A, A, B', om.dup === 'C,A,A,B', om.dup);
 const omOpts = () => inPage(`return JSON.stringify(b().fields.at(-1).options.join());`);
@@ -1255,6 +1255,17 @@ add('Open Form button: aria-haspopup="dialog"', /<button [^>]*class="lightbox-ha
   add('Promotional Pop-up: Escape closes it and the focus leaves it', !!p1 && p1.closed && p1.back, JSON.stringify(p1));
   add('Promotional Pop-up: not again after a reload', !!p2 && p2.tall > 0 && p2.again === false, JSON.stringify(p2));
   add('Promotional Pop-up: a sign-up with a@b.co shows Thank you!', !!p3 && p3.thanks === 'Thank you!', JSON.stringify(p3));
+}
+// option sort (ours; app/src/form-option-sort.js): A to Z with Other last, each follow-up with its option; numbers as numbers;
+// an A to Z list is sorted; two options get no sort rows.
+{
+  const { sortOptions, isSorted, sortRowsHtml } = await import('../app/src/form-option-sort.js');
+  const sf = { options: ['b', 'Other', 'A', 'c'], follow: [['x'], [], ['y'], []] }, moved = sortOptions(sf, 'az');
+  add('option sort: A to Z, Other last, follow-ups with their options', moved && sf.options.join() === 'A,b,c,Other' && JSON.stringify(sf.follow) === JSON.stringify([['y'], ['x'], [], []]), JSON.stringify(sf));
+  const sz = { options: ['Size 10', 'Size 2'], follow: [] }; sortOptions(sz, 'az');
+  add('option sort: Size 2 before Size 10', sz.options[0] === 'Size 2', JSON.stringify(sz.options));
+  add('option sort: a, b, c is sorted A to Z', isSorted({ options: ['a', 'b', 'c'] }, 'az') === true);
+  add('option sort: two options get no sort rows', sortRowsHtml({ options: ['a', 'b'] }) === '', sortRowsHtml({ options: ['a', 'b'] }));
 }
 writeFileSync(new URL('../parity/form-check.json', import.meta.url), `${JSON.stringify({ check: 'Add Block > Form', pass, total, results }, null, 1)}\n`);
 console.log(`Form: ${pass} of ${total} checks match`);
