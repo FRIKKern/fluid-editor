@@ -11,6 +11,7 @@ import { sitePages } from './page-list.js';
 import { fileName, saveFile } from './page-file.js';
 import { missingModel } from './page-missing.js';
 import { embedFonts, fontsNote } from './export-fonts.js';
+import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js';
 
 // Each page model's file: its title's name (as Export HTML names it) and the exported page. A name met twice gets -2, -3.
 // slugs[i] is page i's name ('home' for the demo): its header link to itself is marked aria-current.
@@ -92,7 +93,13 @@ export function bindExportSite({ read, current, told }) {
   document.getElementById('export-site').addEventListener('click', async () => {
     const open = read(); // the words still in the edit go in the file
     const css = await (await fetch('src/site.css')).text();
-    const files = siteFiles([...await siteModels(current, open), missingModel('', { files: true })], css, sitePages().map(({ name }) => name || 'home'));
+    // Each page's large data: pictures go in smaller (export-shrink.js); the pages themselves keep the originals.
+    const shrunk = { count: 0, before: 0, after: 0 }, models = [];
+    for (const m of [...await siteModels(current, open), missingModel('', { files: true })]) {
+      const { model: small, count, before, after } = await shrinkPictures(m, canvasRedraw);
+      models.push(small); shrunk.count += count; shrunk.before += before; shrunk.after += after;
+    }
+    const files = siteFiles(models, css, sitePages().map(({ name }) => name || 'home'));
     // Each page's fonts go inside it as Export HTML puts them (export-fonts.js); the note counts every font met.
     const sum = { fonts: [], left: [], full: false };
     for (const f of files) {
@@ -103,7 +110,7 @@ export function bindExportSite({ read, current, told }) {
       sum.full ||= got.full;
     }
     const name = saveFile(zipFiles(files), fileName(open.header?.title || 'site', 'zip'), 'application/zip');
-    const text = `Exported ${files.length} pages to ${name}${fontsNote(sum)}`;
+    const text = `Exported ${files.length} pages to ${name}${shrinkNote(shrunk)}${fontsNote(sum)}`;
     document.getElementById('page-file-note').textContent = text;
     told(text);
   });

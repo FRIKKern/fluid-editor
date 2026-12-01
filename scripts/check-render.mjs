@@ -23,6 +23,7 @@ import { ASSIGN_GROUPS } from '../app/src/assign-names.js';
 import { textHighlightCss } from '../app/src/text-highlight.js';
 import { visibleSections } from '../app/src/section-hide.js';
 import { embedMedia } from '../app/src/export-media.js';
+import { shrinkPictures } from '../app/src/export-shrink.js';
 import { embedFonts } from '../app/src/export-fonts.js';
 import { embedPlayer } from '../app/src/embed-players.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
@@ -232,6 +233,21 @@ const mediaOk = vidOf(mediaGood.model, 'up').src === 'data:video/mp4;base64,YWJj
   && JSON.stringify(mediaIn) === mediaWas;
 console.log(`Export puts an uploaded video in the file: ${mediaOk ? 'yes' : `NO ${JSON.stringify([mediaGood, mediaBad])}`}`);
 if (!mediaOk) process.exitCode = 1;
+
+// Export shrinks a large data: picture: a 3000x2000 one of 2 MB goes in as the redraw's 300 KB; a 500x400 one of 40 KB,
+// an https one, and one whose redraw comes back larger stay as they were; the model itself is untouched.
+const picOf = (bytes) => `data:image/jpeg;base64,${'A'.repeat(Math.ceil(bytes / 3) * 4 - (3 - (bytes % 3 || 3)))}${'='.repeat(3 - (bytes % 3 || 3))}`;
+const bigPic = picOf(2000000), smallPic = picOf(40000), redrawn = picOf(300000), widths = new Map([[bigPic, 3000], [smallPic, 500]]);
+const shrinkModel = (src) => ({ sections: [{ ...base, blocks: [{ id: 'p', layout, type: 'image', src }] }] });
+const fakeRedraw = (out) => async (src) => ({ width: widths.get(src), shrink: async () => out });
+const picIn = shrinkModel(bigPic), picWas = JSON.stringify(picIn), srcOf = (r) => r.model.sections[0].blocks[0].src;
+const picBig = await shrinkPictures(picIn, fakeRedraw(redrawn)), picSmall = await shrinkPictures(shrinkModel(smallPic), fakeRedraw(picOf(100)));
+const picWeb = await shrinkPictures(shrinkModel('https://example.com/a.jpg'), fakeRedraw(redrawn)), picWorse = await shrinkPictures(shrinkModel(bigPic), fakeRedraw(picOf(2100000)));
+const shrinkOk = srcOf(picBig) === redrawn && picBig.count === 1 && picBig.before === 2000000 && picBig.after === 300000
+  && srcOf(picSmall) === smallPic && picSmall.count === 0 && srcOf(picWeb) === 'https://example.com/a.jpg' && picWeb.count === 0
+  && srcOf(picWorse) === bigPic && picWorse.count === 0 && JSON.stringify(picIn) === picWas;
+console.log(`Export shrinks a large data: picture and leaves the rest: ${shrinkOk ? 'yes' : `NO ${JSON.stringify([picBig, picSmall, picWeb, picWorse].map((r) => [srcOf(r).length, r.count, r.before, r.after]))}`}`);
+if (!shrinkOk) process.exitCode = 1;
 
 // Export puts the page's fonts in the file: a font-service link becomes its Latin @font-face rules with each font file as
 // a data: address; with the service unreachable the link stays and its family is named.
