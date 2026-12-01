@@ -424,6 +424,36 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF phone width: ${name}: ${JSON.stringify({ phone, small, desk })}`); results.push({ name: `phone width: ${name}`, same: !!ok }); }
 }
+// The fold line (phone-width.js; ours): on the phone at 375 the stage holds one .fold-line 667 px below the page's top, at
+// 428 926; the list's 'Show first screen' switch off leaves none, and on again Preview leaves none either.
+{ goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const read = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), all = document.querySelectorAll('.fold-line');
+    const top = all.length === 1 ? Math.round(all[0].getBoundingClientRect().top - f.getBoundingClientRect().top + f.contentWindow.scrollY) : null;
+    return JSON.stringify({ n: all.length, top, hidden: all.length === 1 ? all[0].closest('[aria-hidden="true"]') !== null : null }); })()`);
+  evalJs(S, `(() => { sessionStorage.removeItem('fluid-editor:phone-width:v1'); sessionStorage.removeItem('fluid-editor:fold-line:v1'); fe.setBp('mobile'); document.getElementById('site-frame').contentWindow.scrollTo(0, 0); return '1'; })()`); await pause(500);
+  browser(S, 'click', '.phone-width .pw-chip'); await pause(200);
+  browser(S, 'click', '.pw-list [data-w="375"]'); await pause(600);
+  const small = read();
+  browser(S, 'click', '.phone-width .pw-chip'); await pause(200);
+  browser(S, 'click', '.pw-list [data-w="428"]'); await pause(600);
+  const big = read();
+  browser(S, 'click', '.phone-width .pw-chip'); await pause(200);
+  browser(S, 'click', '.pw-list .pw-fold'); await pause(300);
+  const off = read();
+  browser(S, 'click', '.pw-list .pw-fold'); await pause(300);
+  const back = read();
+  browser(S, 'click', '#preview'); await pause(500);
+  const preview = read();
+  browser(S, 'click', '#preview'); await pause(300);
+  evalJs(S, `(() => { sessionStorage.removeItem('fluid-editor:phone-width:v1'); sessionStorage.removeItem('fluid-editor:fold-line:v1'); fe.setBp('desktop'); localStorage.removeItem('fluid-editor:view:v1'); return '1'; })()`);
+  const steps = [
+    ['at 375 one fold line sits 667 px down the page, hidden from screen readers', small.n === 1 && small.top === 667 && small.hidden],
+    ['at 428 it sits 926 px down', big.n === 1 && big.top === 926],
+    ["'Show first screen' off leaves no fold line", off.n === 0],
+    ['Preview leaves no fold line', back.n === 1 && preview.n === 0],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF fold line: ${name}: ${JSON.stringify({ small, big, off, back, preview })}`); results.push({ name: `fold line: ${name}`, same: !!ok }); }
+}
 // Phone peek (phone-peek.js; ours): on in the developer menu, a block selected in the demo's second section draws that
 // section in the peek's frame, 375 wide inside; a real ArrowRight moves the block and the peek draws again with the block on
 // its phone area; the Mobile view hides the peek. A demo without a second section fails the case.

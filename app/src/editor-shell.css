@@ -38,6 +38,15 @@ button { font: inherit; color: inherit; }
 .pw-list button { height: 28px; padding: 0 12px; border: 0; background: none; color: #0e0e0e; font: inherit; text-align: left; cursor: pointer; }
 .pw-list button:hover, .pw-list button:focus-visible { background: #f2f2f2; outline: none; }
 .pw-list button[aria-selected="true"] { font-weight: 700; }
+.pw-options { display: flex; flex-direction: column; }
+.pw-list .pw-fold { margin-top: 4px; border-top: 1px solid #ececec; }
+.pw-fold::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-left: 8px; border: 1px solid #0e0e0e; border-radius: 50%; }
+.pw-fold[aria-checked="true"]::after { background: #0e0e0e; }
+/* The fold line (phone-width.js): over the canvas (z 1), under the section chrome (8) and the toolbar (10). */
+.fold-host { position: absolute; inset: 0; overflow: clip; z-index: 2; pointer-events: none; }
+.fold-line { position: absolute; height: 0; border-top: 1px dashed #8a8a8a; }
+.fold-line span { position: absolute; right: 6px; bottom: 2px; padding: 1px 4px; background: rgba(255, 255, 255, 0.85); color: #6b6b6b; font: 500 10px/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+body.is-preview .fold-host { display: none; }
 /* Phone peek (phone-peek.js): a 375-wide phone frame scaled into a 200-wide column at the canvas's right edge. */
 .phone-peek { position: absolute; top: 12px; right: 12px; z-index: 13; width: 200px; height: calc(812px * var(--peek-scale)); overflow: hidden; background: #fff; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.12); cursor: pointer; }
 .phone-peek[hidden], body.is-preview .phone-peek { display: none; }
