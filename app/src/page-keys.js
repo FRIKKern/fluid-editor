@@ -2,7 +2,7 @@
 // Shift+/ outside a text field opens a small modal dialog, Keyboard shortcuts, listing the keys this page's blocks take,
 // in groups, and only the groups of blocks the page has (each group's sel). Escape, the Close button or a press beside
 // the sheet ends it and gives the focus back. The Video and Chart rows are the tables the page scripts sit beside
-// (video-keys.js, chart-keys.js); the others name the keys of audio-block.js, lightbox.js and lightbox-zoom.js,
+// (video-keys.js, chart-keys.js); the others name the keys of audio-block.js, lightbox.js, lightbox-zoom.js and lightbox-full.js,
 // menu-tabs.js and the accordion keys in render.js. It runs as source (code-copy.js appends it), so it names nothing outside itself.
 import { VIDEO_KEY_ROWS } from './video-keys.js';
 import { CHART_KEY_ROWS } from './chart-keys.js';
@@ -12,7 +12,7 @@ export const PAGE_KEY_GROUPS = [
   { name: 'Page', rows: [['?', 'Show these keys'], ['Tab', 'Skip to content, first on the page'], ['/', 'Go to the search field', '.search-block .search-input']] },
   { name: 'Video', sel: '.native-video-player', rows: VIDEO_KEY_ROWS },
   { name: 'Audio', sel: '.audio-player', rows: [['Space', 'Play or pause'], ['Left and Right', 'Back or on 5 seconds'], ['Up and Down', 'Volume up or down'], ['Home and End', 'Go to the start or the end'], ['< and >', 'Slower or faster']] },
-  { name: 'Lightbox', sel: '.image-lightbox', rows: [['Enter or Space', 'Open the focused picture'], ['Left and Right', 'Previous or next picture'], ['+ and -', 'Zoom in or out'], ['Escape', 'Close']] },
+  { name: 'Lightbox', sel: '.image-lightbox', rows: [['Enter or Space', 'Open the focused picture'], ['Left and Right', 'Previous or next picture'], ['+ and -', 'Zoom in or out'], ['F', 'Full screen or back'], ['Escape', 'Leave full screen, then close']] },
   { name: 'Charts', sel: '.fe-chart-plot', rows: CHART_KEY_ROWS },
   { name: 'Menus', sel: '.menu-block [role="tab"]', rows: [['Left and Right', 'Previous or next menu'], ['Home and End', 'First or last menu']] },
   { name: 'Accordions', sel: '.accordion-item__click-target', rows: [['Up and Down', 'Previous or next title'], ['Home and End', 'First or last title']] },

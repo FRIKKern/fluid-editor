@@ -60,6 +60,8 @@ import { cookiePreviewHtml } from '../app/src/cookie-preview.js';
 import { barsOf, underStatus } from '../app/src/phone-bars.js';
 import { stateKey, restoreState } from '../app/src/page-state.js';
 import { resetPlan, sendAnotherHtml, SEND_ANOTHER_SCRIPT } from '../app/src/form-again.js';
+import { canFull, fullLabel, escapeStep } from '../app/src/lightbox-full.js';
+import { LIGHTBOX_SCRIPT } from '../app/src/lightbox.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'lock edit layouts duplicate save up down remove fold'; // lock: section-lock.js, ours
@@ -617,6 +619,18 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   const away = resetPlan(fake({ step: '2', redirect: '/thanks' }));
   if (away !== null) errors.push(`resetPlan of a form with data-redirect: want null, got ${JSON.stringify(away)}`);
   try { new Function(SEND_ANOTHER_SCRIPT); } catch (e) { errors.push(`SEND_ANOTHER_SCRIPT does not parse: ${e.message}`); }
+}
+// Full screen in the open lightbox (lightbox-full.js, ours): shown only where the browser can make an element full
+// screen, its two names, Escape leaving full screen before it closes, and the page's lightbox script running it.
+{
+  if (canFull({ fullscreenEnabled: true }) !== true) errors.push('canFull({ fullscreenEnabled: true }): want true');
+  if (canFull({}) !== false) errors.push('canFull({}): want false (an iPhone has no button)');
+  if (fullLabel(false) !== 'Full screen') errors.push(`fullLabel(false): want 'Full screen', got '${fullLabel(false)}'`);
+  if (fullLabel(true) !== 'Exit full screen') errors.push(`fullLabel(true): want 'Exit full screen', got '${fullLabel(true)}'`);
+  if (escapeStep(true, true) !== 'leave-full') errors.push(`escapeStep(true, true): want 'leave-full', got '${escapeStep(true, true)}'`);
+  if (escapeStep(false, true) !== 'close') errors.push(`escapeStep(false, true): want 'close', got '${escapeStep(false, true)}'`);
+  if (!LIGHTBOX_SCRIPT.includes('bindLightboxFull')) errors.push('LIGHTBOX_SCRIPT does not run bindLightboxFull');
+  try { new Function(LIGHTBOX_SCRIPT); } catch (e) { errors.push(`LIGHTBOX_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));
