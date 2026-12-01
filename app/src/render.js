@@ -33,6 +33,7 @@ import { MARQUEE_SCRIPT } from './marquee.js';
 import { MAP_PAN_SCRIPT, placeMap } from './map-pan.js';
 import { mapNameAttrs, mapPinHtml } from './map-place.js';
 import { htmlLangAttrs, seoHeadHtml } from './page-seo.js';
+import { pageSeoTitle } from './page-seo-title.js';
 import { pageSchemaHtml } from './page-schema.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
 import { LIGHTBOX_GALLERY_SCRIPT } from './lightbox-gallery.js';
@@ -1374,7 +1375,7 @@ export function pageDescription(model) {
 // icon and link-preview picture (page-icon.js); `base`, page.html's own address, makes a site-path picture absolute.
 // Last, the structured data search engines read (page-schema.js). A page marked noindex (page-missing.js), or hidden from search (page-seo.js), asks them to skip it.
 export function pageMetaHtml(model, base) {
-  const title = escapeHtml(model.title || 'Page'), d = escapeHtml(pageDescription(model));
+  const title = escapeHtml(pageSeoTitle(model)), d = escapeHtml(pageDescription(model)); // the SEO Title (page-seo-title.js)
   return `<meta property="og:title" content="${title}">${model.noindex ? '\n<meta name="robots" content="noindex">' : ''}${seoHeadHtml(model)}${d ? `\n<meta name="description" content="${d}">\n<meta property="og:description" content="${d}">` : ''}\n${pageIconHtml(model, base)}\n${pageSchemaHtml(model)}`;
 }
 
@@ -1416,7 +1417,7 @@ function exportPage(model, siteCss, slug) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(model.title || 'Page')}</title>
+<title>${escapeHtml(pageSeoTitle(model))}</title>
 ${pageMetaHtml(model)}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400&display=swap">
 <style>${siteCss}</style>
