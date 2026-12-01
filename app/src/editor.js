@@ -65,6 +65,7 @@ import { recentBlocks } from './recent-blocks.js';
 import { bindPictureDrop } from './picture-drop.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { guardLeave } from './leave-guard.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
+import { revealChange } from './undo-reveal.js';
 import { holdPanelPaging } from './panel-keys.js';
 import { blockMenuKeys } from './menu-keys.js';
 import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
@@ -296,6 +297,8 @@ const backToField = (held) => {
   if (held.text !== null) { f.value = held.text; f.dataset.kept = '1'; }
   caretAtEnd(f);
 };
+// A step that changed a section out of the canvas's view brings it back and flashes its changed blocks (undo-reveal.js).
+const revealUndone = (before) => { if (revealChange(before, model, { win: frame.contentWindow, sectionEl, blockEl })) placeChrome(); };
 function undo(button = false) {
   settleAccField();
   rowKeys.flush();
@@ -338,6 +341,7 @@ function undo(button = false) {
   refitUndone(now);
   refitScrollingUndone(now, lines);
   syncLayouts();
+  revealUndone(now);
   if (ed || bare) select(null); else backToField(held);
 }
 function redo() {
@@ -360,6 +364,7 @@ function redo() {
   renderAll();
   refitUndone(undoStack.at(-1));
   syncLayouts();
+  revealUndone(undoStack.at(-1));
   if (ed) { select(null); return; }
   // A block that comes back comes back selected (CAP-Y2KEYS.json).
   const back = model.sections.flatMap((o) => o.blocks.filter((x) => !had.has(x.id)).map((x) => ({ sid: o.id, bid: x.id })));

@@ -580,6 +580,36 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo history: ${name}: ${JSON.stringify({ start: start.depth, stepped: { ...stepped, json: 0 }, opened: { ...opened, json: 0 }, down: { ...down, json: 0 }, closed: { ...closed, json: 0 }, picked: { ...picked, json: picked.json === start.json }, redone: { ...redone, json: redone.json === stepped.json } })}`); results.push({ name: `undo history: ${name}`, same: !!ok }); }
 }
+// Undo and Redo bring a change made off screen back into view and flash the blocks it touched (undo-reveal.js, ours): a real
+// ArrowDown moves a block of the first section, the frame goes to the page's bottom, Cmd+Z scrolls the section back and the
+// block flashes; a Cmd+Shift+Z with the section already in view leaves the scroll where it was.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const start = JSON.parse(evalJs(S, `(() => { const s = fe.model.sections[0], b = s.blocks[0]; fe.normalize(s.id); document.activeElement?.blur?.();
+    fe.select(s.id, b.id); const now = fe.model.sections[0].blocks.find((x) => x.id === b.id);
+    return JSON.stringify({ sid: s.id, bid: b.id, json: JSON.stringify(now), depth: fe.undoDepth }); })()`));
+  browser(S, 'press', 'ArrowDown'); await pause(300);
+  const at = () => JSON.parse(evalJs(S, `(() => { const w = document.getElementById('site-frame').contentWindow, d = w.document;
+    const s = d.querySelector('section[data-section-id="${start.sid}"]'), b = fe.model.sections.flatMap((x) => x.blocks).find((x) => x.id === '${start.bid}');
+    return JSON.stringify({ top: s ? s.getBoundingClientRect().top : null, y: w.scrollY, depth: fe.undoDepth, same: !!b && JSON.stringify(b) === ${JSON.stringify(start.json)}, flashed: [...(w.__flashed || [])] }); })()`));
+  const moved = at();
+  evalJs(S, `(() => { const w = document.getElementById('site-frame').contentWindow, d = w.document; w.scrollTo({ top: d.documentElement.scrollHeight, behavior: 'instant' });
+    w.__flashed = new Set(); new w.MutationObserver((list) => { for (const m of list) if (m.target.classList?.contains('is-undo-flash')) w.__flashed.add(m.target.dataset.blockId || m.target.dataset.kid); })
+      .observe(d.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'] }); return '1'; })()`); await pause(200);
+  const away = at();
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const undone = at();
+  browser(S, 'press', 'Meta+Shift+z'); await pause(300);
+  const redone = at();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['a real ArrowDown moves the block one step', moved.depth === start.depth + 1 && !moved.same],
+    ['the frame at the page\'s bottom leaves the first section out of view', away.y > 0 && away.top < -1],
+    ['Cmd+Z puts the block back and brings the first section into view', undone.same && undone.depth === start.depth && undone.top >= -1],
+    ['the moved block carries the flash', undone.flashed.includes(start.bid)],
+    ['Cmd+Shift+Z with the section in view leaves the scroll as it was', !redone.same && redone.depth === start.depth + 1 && redone.y === undone.y],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo reveal: ${name}: ${JSON.stringify({ start: { ...start, json: 0 }, moved, away, undone, redone })}`); results.push({ name: `undo reveal: ${name}`, same: !!ok }); }
+}
 // Keyboard focus shows on the Image focal point and the link pill (ours): a real Tab lands on each with a 2px solid ring,
 // and a mouse press on the focal point shows none.
 { const obj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
