@@ -34,6 +34,7 @@ import { mapPinHtml, MAP_PLACE_SCRIPT } from '../app/src/map-place.js';
 import { faqSchema } from '../app/src/faq-schema.js';
 import { keepSiteCode, withSiteCode } from '../app/src/code-injection.js';
 import { pageIconHtml } from '../app/src/page-icon.js';
+import { readingStats } from '../app/src/page-stats.js';
 import { shareTagsHtml } from '../app/src/share-tags.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
 import { fillTokens } from '../app/src/text-tokens.js';
@@ -964,6 +965,29 @@ const pcRows = [
 const pcOk = pcRows.every(([got, want]) => got === want);
 console.log(`A Promotional Pop-up's code shows with Copy code, after sign-up only inside the thank-you: ${pcOk ? 'yes' : `NO ${JSON.stringify(pcRows.filter(([g, w]) => g !== w))}`}`);
 if (!pcOk) process.exitCode = 1;
+
+// Reading time (page-stats.js): words, pictures and links of the blocks shown on desktop, at 230 words a minute; with
+// model.readingTime the published page has '3 min read' once, after its first heading, and without it no such line.
+const rtWords = (n) => Array.from({ length: n }, (_, i) => `word${i}`).join(' ');
+const rtHidden = { ...layout, desktop: { ...layout.desktop, hidden: true } };
+const rtModel = { sections: [{ ...base, blocks: [
+  { id: 'rt1', layout, type: 'text', html: `<h2>Two words</h2><p>${rtWords(458)}</p>` },
+  { id: 'rt2', layout, type: 'button', label: 'Go', href: '/a' },
+  { id: 'rt3', layout, type: 'image', alt: '', src: 'rt.png' },
+  { id: 'rt4', layout, type: 'image', alt: '' },
+  { id: 'rt5', layout: rtHidden, type: 'text', html: `<p>${rtWords(100)}</p>` },
+] }] };
+setLiveView(null);
+const rtOn = renderPage({ ...rtModel, readingTime: true }), rtOff = renderPage(rtModel);
+const rtRows = [
+  [JSON.stringify(readingStats(rtModel)), JSON.stringify({ words: 461, minutes: 3, pictures: 1, links: 1 })],
+  [rtOn.split('3 min read').length - 1, 1],
+  [/<\/h2><p class="fe-read-time"[^>]*>3 min read<\/p>/.test(rtOn), true],
+  [rtOff.includes('min read'), false],
+];
+const rtOk = rtRows.every(([got, want]) => got === want);
+console.log(`Reading time counts the shown blocks and puts 'n min read' under the first heading: ${rtOk ? 'yes' : `NO ${JSON.stringify(rtRows.filter(([g, w]) => g !== w))}`}`);
+if (!rtOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
