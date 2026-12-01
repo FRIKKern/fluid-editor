@@ -8,10 +8,12 @@
 // new words; Code, Markdown and Scrolling blocks are found but not replaced, and the bar says so. Its All pages switch
 // lists the other pages holding the words (find-pages.js). Its Match Case and Whole Word switches (Alt+C, Alt+W, kept for
 // the next bar) narrow every match, and Replace keeps to them (find-case.js). Its Look in menu adds link addresses, alt
-// text and button labels to the words (find-lookin.js).
+// text and button labels to the words (find-lookin.js). ArrowUp and ArrowDown in its box step through the last ten
+// searches, Alt+ArrowDown or its clock button lists them (find-recent.js).
 import { quoteOf } from './render.js';
 import { matchAt, caseHtml, loadCase, saveCase } from './find-case.js';
 import { drawMarks } from './find-marks.js';
+import { keepSearch, stepRecent, recentListHtml, recentHtml, readRecent, writeRecent } from './find-recent.js';
 import { findText, lookText, foundWhere, replaceInPlaces, loadLookIn, saveLookIn, lookInHtml } from './find-lookin.js';
 
 export { findText };
@@ -91,6 +93,7 @@ const isNextKey = (e) => (e.metaKey || e.ctrlKey) && !e.altKey && e.code === 'Ke
 // the All pages switch's list for a new bar (find-pages.js siteFind), how() the switches' { caseOn, wordOn }.
 export function blockFind(stage, ed) {
   let bar = null, layer = null, hits = [], at = 0, site = null, how = { caseOn: false, wordOn: false }, places = ['words'];
+  let recentAt = -1, typed = '';
   const box = () => bar.querySelector('.find-blocks-q');
   const count = () => bar.querySelector('.find-blocks-count');
   const SKIP = 'Code, Markdown and Scrolling blocks are not replaced';
@@ -157,8 +160,44 @@ export function blockFind(stage, ed) {
     at = all || !hits.length ? 0 : k >= 0 ? (k + 1) % hits.length : Math.min(at, hits.length - 1);
     show(skipped ? SKIP : '');
   }
+  // The box's words kept as the newest recent search (a blank box keeps nothing).
+  function remember() { writeRecent(keepSearch(readRecent(), box().value)); recentAt = -1; }
+  // ArrowUp (by 1) or ArrowDown (by -1) in the box: the older or newer kept search, found again; past the newest the typed words.
+  function recall(by) {
+    if (recentAt < 0) typed = box().value;
+    const r = stepRecent(readRecent(), recentAt, by);
+    recentAt = r.at;
+    box().value = r.q ?? typed;
+    search();
+  }
+  // The list of kept searches under the box, open or shut; open, its first row takes the focus when focus is asked.
+  function showRecent(on, focus) {
+    const rl = bar.querySelector('.find-recent-list');
+    if (on) rl.innerHTML = recentListHtml(readRecent());
+    rl.hidden = !on;
+    bar.querySelector('.find-recent-btn').setAttribute('aria-expanded', String(on));
+    if (on && focus) (rl.querySelector('[data-find-recent]') || box()).focus();
+  }
+  function pick(i) {
+    const q = readRecent()[i];
+    if (q == null) return;
+    showRecent(false);
+    box().value = q;
+    search();
+    remember();
+    box().focus();
+  }
+  function forget(i) {
+    const list = readRecent();
+    list.splice(i, 1);
+    writeRecent(list);
+    showRecent(true);
+    const rows = bar.querySelectorAll('[data-find-recent]');
+    (rows[Math.min(i, rows.length - 1)] || box()).focus();
+  }
   function close() {
     if (!bar) return;
+    remember();
     bar.remove();
     layer?.remove();
     site?.close();
@@ -174,15 +213,19 @@ export function blockFind(stage, ed) {
       bar.className = 'find-blocks';
       bar.setAttribute('role', 'search');
       bar.setAttribute('aria-label', 'Find blocks');
-      bar.innerHTML = '<input type="text" class="find-blocks-q" aria-label="Find on page" placeholder="Find" spellcheck="false">' + caseHtml(how) + lookInHtml(places) + '<span class="find-blocks-count" role="status" aria-live="polite"></span>'
+      bar.innerHTML = '<input type="text" class="find-blocks-q" aria-label="Find on page" placeholder="Find" spellcheck="false">' + recentHtml() + caseHtml(how) + lookInHtml(places) + '<span class="find-blocks-count" role="status" aria-live="polite"></span>'
         + '<button type="button" class="find-blocks-toggle" aria-expanded="false" aria-controls="find-blocks-with">Replace</button>'
         + '<div class="find-blocks-row" id="find-blocks-with" hidden><input type="text" class="find-blocks-with" aria-label="Replace with" placeholder="Replace" spellcheck="false">'
         + '<button type="button" data-find-replace="one">Replace</button><button type="button" data-find-replace="all">Replace All</button></div><span class="find-blocks-note" aria-live="polite"></span>'
         + (ed.site ? '<span class="find-blocks-scope" role="group" aria-label="Look through"><button type="button" data-find-scope="page" aria-pressed="true">This page</button><button type="button" data-find-scope="all" aria-pressed="false">All pages</button></span>' : '');
-      box().addEventListener('input', () => search());
+      box().addEventListener('input', () => { recentAt = -1; search(); });
       bar.addEventListener('click', (e) => {
         const t = e.target.closest('.find-blocks-toggle'), r = e.target.closest('[data-find-replace]'), c = e.target.closest('[data-find-case]');
         const lb = e.target.closest('.find-lookin-btn'), lk = e.target.closest('[data-find-look]'), menu = bar.querySelector('.find-lookin-menu');
+        const rb = e.target.closest('.find-recent-btn'), rr = e.target.closest('[data-find-recent]');
+        if (rr) pick(+rr.dataset.findRecent);
+        else if (rb) showRecent(bar.querySelector('.find-recent-list').hidden, true);
+        else showRecent(false);
         if (c) flip(c.dataset.findCase);
         if (lb) { menu.hidden = !menu.hidden; lb.setAttribute('aria-expanded', String(!menu.hidden)); }
         else if (!lk && !menu.hidden) { menu.hidden = true; bar.querySelector('.find-lookin-btn').setAttribute('aria-expanded', 'false'); }
@@ -200,9 +243,18 @@ export function blockFind(stage, ed) {
         e.stopPropagation();
         const menu = bar.querySelector('.find-lookin-menu');
         if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); menu.hidden = true; bar.querySelector('.find-lookin-btn').setAttribute('aria-expanded', 'false'); bar.querySelector('.find-lookin-btn').focus(); return; }
+        const rl = bar.querySelector('.find-recent-list'), row = e.target.closest('[data-find-recent]');
+        if (e.key === 'Escape' && !rl.hidden) { e.preventDefault(); showRecent(false); box().focus(); return; }
+        if (row && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); forget(+row.dataset.findRecent); return; }
+        if (row && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); (e.key === 'ArrowDown' ? row.nextElementSibling : row.previousElementSibling)?.focus(); return; }
         if (e.key === 'Escape') { e.preventDefault(); close(); return; }
         if (e.key === 'Enter' && e.target.matches('.find-blocks-with')) { e.preventDefault(); replace(e.metaKey || e.ctrlKey); return; }
-        if (e.key === 'Enter' && e.target.matches('.find-blocks-q')) { e.preventDefault(); step(e.shiftKey ? -1 : 1); return; }
+        if (e.key === 'Enter' && e.target.matches('.find-blocks-q')) { e.preventDefault(); remember(); step(e.shiftKey ? -1 : 1); return; }
+        if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.matches('.find-blocks-q') && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+          e.preventDefault();
+          if (e.altKey) { if (e.key === 'ArrowDown') showRecent(rl.hidden, true); } else recall(e.key === 'ArrowUp' ? 1 : -1);
+          return;
+        }
         if (e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && (e.code === 'KeyC' || e.code === 'KeyW')) { e.preventDefault(); flip(e.code === 'KeyC' ? 'caseOn' : 'wordOn'); return; }
         if (isNextKey(e)) { e.preventDefault(); step(e.shiftKey ? -1 : 1); return; }
         if (isFindKey(e)) { e.preventDefault(); box().select(); }

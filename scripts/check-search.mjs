@@ -8,6 +8,7 @@ import { nearTypes } from '../app/src/add-block-fuzzy.js';
 import { siteFindRows } from '../app/src/find-pages.js';
 import { matchAt, loadCase } from '../app/src/find-case.js';
 import { lookText, replaceInPlaces, loadLookIn } from '../app/src/find-lookin.js';
+import { keepSearch, stepRecent, readRecent } from '../app/src/find-recent.js';
 import { words } from '../app/src/section-layouts.js';
 import { styleRowHits } from '../app/src/ss-search.js';
 import { pagerLinks, pagerHtml } from '../app/src/page-pager.js';
@@ -124,6 +125,21 @@ for (const [what, ok] of [
     ["replaceInPlaces with ['links'] swaps a Text's address once and leaves its words", n === 1 && t.html === '<p>Go <a href="https://new.example">x</a> old.example</p>'],
     ['a storage that throws: Words alone', JSON.stringify(loadLookIn({ getItem() { throw new Error('no'); } })) === '["words"]'],
   ]) { total++; if (!ok) errors.push(`Find Look in: ${what}`); }
+}
+// Find's recent searches (find-recent.js, ours): newest first, ten at most, no repeats, never a blank one; ArrowUp (1) and
+// ArrowDown (-1) step through them from the typed words (-1); a storage that throws keeps nothing.
+{
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), eleven = 'abcdefghijk'.split('');
+  for (const [what, ok] of [
+    ["keepSearch(['b', 'a'], 'a') is ['a', 'b']", same(keepSearch(['b', 'a'], 'a'), ['a', 'b'])],
+    ["keepSearch(eleven names, 'x') has 10 with 'x' first", keepSearch(eleven, 'x').length === 10 && keepSearch(eleven, 'x')[0] === 'x'],
+    ["keepSearch(['a'], '  ') is ['a']", same(keepSearch(['a'], '  '), ['a'])],
+    ["stepRecent(['c', 'b', 'a'], -1, 1) is { at: 0, q: 'c' }", same(stepRecent(['c', 'b', 'a'], -1, 1), { at: 0, q: 'c' })],
+    ["stepRecent(['c', 'b', 'a'], 2, 1) stays at 2", stepRecent(['c', 'b', 'a'], 2, 1).at === 2],
+    ["stepRecent(['c', 'b'], 0, -1) is { at: -1, q: null }", same(stepRecent(['c', 'b'], 0, -1), { at: -1, q: null })],
+    ["after 'bread' then 'cake', two steps back is 'bread'", stepRecent(keepSearch(keepSearch([], 'bread'), 'cake'), 0, 1).q === 'bread'],
+    ['a storage that throws: none kept', same(readRecent({ getItem() { throw new Error('x'); } }), [])],
+  ]) { total++; if (!ok) errors.push(`Find recent: ${what}`); }
 }
 // Site Styles' Search styles (ss-search.js, ours): a row by its name, with the views that lead to it; every word must be in
 // the name; any case; nothing typed or nothing found gives no hits.
