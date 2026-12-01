@@ -36,6 +36,7 @@ import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
 import { newTabLinks } from './new-tab-links.js';
 import { stillOf } from './embed-still.js';
 import { pageIconHtml } from './page-icon.js';
+import { visibleSections } from './section-hide.js';
 import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
@@ -1289,7 +1290,7 @@ export function pageMetaHtml(model, base) {
 export function exportHtml(model, siteCss) {
   const was = liveView;
   liveView = null;
-  try { return exportPage(model, siteCss); } finally { liveView = was; }
+  try { return exportPage(visibleSections(model), siteCss); } finally { liveView = was; }
 }
 // Every block the page shows: its sections' and the site footer's. Animation rows are looked up here, on page.html and in the file.
 export function pageBlocks(model) {

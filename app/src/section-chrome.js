@@ -1,5 +1,6 @@
 import { artRowsHtml, artImagesTop, artImagesRows } from './section-art-rows.js';
 import { sectionStyleCopyHtml } from './section-style-copy.js';
+import { sectionHideHtml } from './section-hide.js';
 import { bgLookPadHtml, bgLookRowsHtml } from './section-bg-look.js';
 import { ART, DIVIDER_FLIPS, DIVIDER_SHAPES, DIVIDER_SHAPE_NAMES, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artCss, artDefaults } from './render.js';
 
@@ -259,7 +260,8 @@ export function sectionPanelHtml(s, o) {
         + sizeRow('Thickness', 'dividerThickness', { S: 'S', M: 'M', L: 'L' }, typeof s.dividerThickness === 'number' ? s.dividerThickness : s.dividerThickness || 'M', typeof s.dividerThickness === 'number' ? s.dividerThickness : { S: 2, M: 6, L: 15 }[s.dividerThickness || 'M'], 50, 'px') : '')
       + head('Anchor Link')
       + `<div class="sp-anchor"><span>#</span><input type="text" data-act="anchor" aria-label="Anchor Link" placeholder="Add name" value="${(s.anchor || '').replace(/"/g, '&quot;')}"></div>`
-      + sectionStyleCopyHtml(o.styleCopied);
+      + sectionStyleCopyHtml(o.styleCopied)
+      + sectionHideHtml(!!s.hidden);
   } else if (o.tab === 'Background') {
     // Image, Video and Art (parity/findings/CAP-BACKGROUND.json, CAP-DIVSHAPES.json). Add an Image and
     // Add a Video read a file from this computer; the oracle's upload is not probed (0005).

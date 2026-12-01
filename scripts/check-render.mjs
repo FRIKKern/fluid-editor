@@ -11,6 +11,7 @@ import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
 import { themeRowsCss, ROW_GROUPS } from '../app/src/theme-rows.js';
 import { siteStylesCss } from '../app/src/site-style-packs.js';
+import { visibleSections } from '../app/src/section-hide.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -275,6 +276,16 @@ const miscOk = ['.menu-item-price-bottom', '.product-price', '.archive-item-date
 }) && !/menu-item-price-bottom|product-price|archive-item-date/.test(siteStylesCss({}));
 console.log(`Miscellaneous font reaches prices and dates: ${miscOk ? 'yes' : 'NO'}`);
 if (!miscOk) process.exitCode = 1;
+
+// Hide on Published Page: of three sections the second, hidden, is left out of the export and of visibleSections;
+// with no flag all three stay.
+const hideModel = (flag) => ({ header: { title: 'x' }, title: 'x', sections: ['hide-a', 'hide-b', 'hide-c'].map((id, i) => ({ ...base, id, ...(i === 1 && flag ? { hidden: true } : {}), blocks: [{ id: `${id}-t`, layout, type: 'text', html: '<p>Hi</p>' }] })) });
+const hidePage = exportHtml(hideModel(true), ''), shownPage = exportHtml(hideModel(false), '');
+const sectionCount = (html) => (html.match(/<section\b/g) || []).length;
+const hideOk = sectionCount(hidePage) === 2 && !hidePage.includes('hide-b') && visibleSections(hideModel(true)).sections.length === 2
+  && sectionCount(shownPage) === 3 && shownPage.includes('hide-b') && visibleSections(hideModel(false)).sections.length === 3;
+console.log(`A hidden section stays out of the export: ${hideOk ? 'yes' : `NO ${sectionCount(hidePage)} ${sectionCount(shownPage)}`}`);
+if (!hideOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

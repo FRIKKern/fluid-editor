@@ -17,6 +17,7 @@
 <script type="module">
 import { renderPage, renderHeader, headerTheme, renderFooter, pageBlocks, pageMetaHtml, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT, MAP_SCRIPT } from './src/render.js';
 import { demoModel } from './src/demo.js';
+import { visibleSections } from './src/section-hide.js';
 import { IMAGE_EFFECT_SCRIPT } from './src/image-effects.js';
 import { siteStylesHead } from './src/site-style-packs.js';
 import { MARQUEE_SCRIPT } from './src/marquee.js';
@@ -67,7 +68,7 @@ const draw = () => {
   headNodes = []; for (let n = mark.nextSibling; n; n = n.nextSibling) headNodes.push(n);
   // A page without a header keeps the empty slot, so the next draw has a place to put one.
   (document.getElementById('header') || document.getElementById('header-slot')).outerHTML = renderHeader(model.header, headerTheme(model), slug || 'home') || '<div id="header-slot"></div>';
-  document.getElementById('page').innerHTML = renderPage(model);
+  document.getElementById('page').innerHTML = renderPage(visibleSections(model)); // a hidden section stays out (section-hide.js)
   document.getElementById('footer-sections')?.remove();
   document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(model));
   // A link to / or /<slug> of an imported page opens that page here; /contact alone is a missing file.

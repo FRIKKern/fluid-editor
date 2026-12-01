@@ -25,6 +25,7 @@ import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from '
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
 import { distributeAreas } from './group-distribute.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
+import { markHiddenSection } from './section-hide.js';
 import { overlayColorOf, writeOverlayColor, writeOverlayOpacity, wireBgFocal } from './section-bg-look.js';
 import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
 const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
@@ -463,6 +464,7 @@ function renderSectionDom(sid) {
 }
 
 function decorate(sid) {
+  markHiddenSection(sectionEl(sid), S(sid));
   const fe = feEl(sid);
   fe.classList.add('is-editing');
   fe.setAttribute('role', 'grid');
@@ -7218,6 +7220,8 @@ function onSectionChange(e) {
     if (anchorClash(model.sections, s.id, v, input)) { /* kept: the box shows the old name */ } else if (v) s.anchor = v; else delete s.anchor;
   } else if (act === 'divider') {
     if (input.checked) s.divider = true; else { delete s.divider; for (const k of ['dividerStroke', 'dividerThickness', 'dividerShape', 'dividerWidth', 'dividerHeight', 'dividerFlip', 'dividerFlipY', 'dividerAlign', 'dividerColor']) delete s[k]; }
+  } else if (act === 'hidden') {
+    if (input.checked) s.hidden = true; else delete s.hidden;
   } else if (act === 'fill') {
     if (input.checked) { s.height = 'medium'; delete s.customHeight; } else { s.height = 'custom'; delete s.customHeight; }
     delete s.flat;

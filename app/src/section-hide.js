@@ -1,0 +1,19 @@
+// Hide on Published Page (ours, not read on the oracle). A section with `hidden: true` stays on the editor's canvas,
+// drawn faded with a Hidden tag on its outline (editor-frame.css), but page.html and Export HTML leave it out, and its
+// anchor with it. Duplicate Section and Save Section copy the flag with the rest of the section.
+
+// The model the published page draws: every section not hidden. A page whose sections are all hidden publishes empty.
+export const visibleSections = (model) => (model.sections || []).some((s) => s.hidden)
+  ? { ...model, sections: model.sections.filter((s) => !s.hidden) }
+  : model;
+
+// The last row of Edit Section's Design tab: one switch, one undo step (editor.js onSectionChange, act "hidden").
+export const sectionHideHtml = (on) => '<div class="sp-head">Visibility</div>'
+  + `<div class="sp-row "><span class="sp-label">Hide on Published Page</span><span class="sp-ctl"><label class="sp-switch"><input type="checkbox" data-act="hidden" aria-label="Hide on Published Page" ${on ? 'checked' : ''}><span aria-hidden="true"></span></label></span></div>`
+  + '<p class="sp-help">A hidden section stays here to edit, but visitors do not see it.</p>';
+
+// On the canvas the drawn section carries data-fe-hidden, which editor-frame.css fades and tags.
+export function markHiddenSection(el, s) {
+  if (!el) return;
+  if (s?.hidden) el.dataset.feHidden = ''; else delete el.dataset.feHidden;
+}
