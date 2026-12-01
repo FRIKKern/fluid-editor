@@ -81,9 +81,12 @@ function archiveHtml(b) {
 // Search Field: its input, full width and 51 high, placeholder Search at 16px (CAP-T12PRESS-D.json, CAP-ROWSSEARCHFIELD.json).
 // Theme Light turns the block's class to color-light and the input's text rgb(247, 247, 247) from rgb(0, 0, 0). Search specific
 // page and Quick preview change nothing on the block (the preview is a dropdown while typing): not drawn.
-function searchHtml(b) {
+// Published, the box takes typing and finds words on its page (ours, search-find.js), saying what it found in a polite
+// status line under it; the canvas keeps it inert.
+function searchHtml(b, published) {
   const light = (b.sp || {}).sfTheme === 'light';
-  return `<div class="search-block ${light ? 'color-light' : 'color-dark'}"><input type="search" class="search-input" placeholder="Search" aria-label="Search" tabindex="-1" readonly></div>`;
+  const input = published ? '<input type="search" class="search-input" placeholder="Search" aria-label="Search"><div class="search-status" role="status" aria-live="polite"></div>' : '<input type="search" class="search-input" placeholder="Search" aria-label="Search" tabindex="-1" readonly>';
+  return `<div class="search-block ${light ? 'color-light' : 'color-dark'}">${input}</div>`;
 }
 
 const TILES = { Product: ['sqs-block-product product-block-tile', productHtml], Menu: ['sqs-block-menu menu-block-tile', menuHtml], Archive: ['sqs-block-archive archive-block-tile', archiveHtml], 'Search Field': ['sqs-block-search search-block-tile', searchHtml] };

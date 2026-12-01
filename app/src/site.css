@@ -904,6 +904,12 @@ body.is-preview .image-lightbox img { cursor: pointer; }
    rgb(247, 247, 247) on Light, on no fill. Its border, padding and placeholder colour are not read: ours are none and inherited. */
 .search-input { box-sizing: border-box; display: block; appearance: none; width: 100%; height: 51px; margin: 0; padding: 0; border: 0; background: rgba(0, 0, 0, 0); font: inherit; font-size: 16px; line-height: normal; font-weight: 400; color: rgb(0, 0, 0); }
 .search-block.color-light .search-input { color: rgb(247, 247, 247); }
+/* Published, a Search Field finds words on its page (ours, search-find.js): the count under the box, each match marked. */
+.search-status { min-height: 1.4em; font-size: 14px; line-height: 1.4; color: rgb(0, 0, 0); }
+.search-block.color-light .search-status { color: rgb(247, 247, 247); }
+.search-status:empty { min-height: 0; }
+mark.fe-find { background: rgb(255, 230, 120); color: inherit; }
+mark.fe-find.is-current { background: rgb(255, 170, 60); }
 /* Newsletter (CAP-T12NEWSLETTER.json, read at 10 columns, 576.8 wide). Float puts the email field and the button on one
    line when they fit, a space apart; Stack puts them under each other. The heading is an h2 at Heading 3's size (41.2px),
    1.2 high. Its margins stay

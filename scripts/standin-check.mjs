@@ -666,6 +666,25 @@ viewport(S, 1600, 1400);
     canvasRo === true && tabbed && empty.readonly === false && empty.fields && !empty.status && !empty.submitted
     && !done.fields && done.status && done.text === 'Thank you!' && done.role === 'status' && done.focus, JSON.stringify({ canvasRo, tabbed, empty, done }));
 }
+// A published Search Field (ours: the oracle's search opens a results page, out of scope): on page.html a word that is on the
+// page twice, typed and Enter, is marked twice, the status line reads '2 results' and the first mark is in view; Escape takes
+// the marks away. The editor canvas's box stays readonly.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const canvasRo = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'sf1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Search Field', layout: { desktop: { area: [1, 2, 9, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 9, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }, { id: 'sft', type: 'text', html: '<p>A zebrafish swims here, and a second zebrafish swims there.</p>', layout: { desktop: { area: [12, 2, 18, 20], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [12, 2, 18, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); const i = document.getElementById('site-frame').contentDocument.querySelector('#block-sf1 .search-input'); return JSON.stringify(i ? i.readOnly : null); })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const sq = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const b = document.getElementById('block-sf1'), i = b && b.querySelector('.search-input'), st = b && b.querySelector('.search-status'), marks = () => [...document.querySelectorAll('mark.fe-find')]; ${body} })()`);
+  sq(`scrollTo(0, 0); i.focus(); return 'true';`);
+  browser(S, 'fill', '#block-sf1 .search-input', 'zebrafish'); await pause(80);
+  sq(`i.focus(); return 'true';`);
+  browser(S, 'press', 'Enter'); await pause(300);
+  const found = sq(`const m = marks(), r = m[0] && m[0].getBoundingClientRect(); return JSON.stringify({ readonly: i.readOnly, n: m.length, words: m.map((e) => e.textContent), status: st && st.textContent, role: st && st.getAttribute('role'), live: st && st.getAttribute('aria-live'), inView: !!r && r.bottom > 0 && r.top < innerHeight && r.height > 0 });`);
+  browser(S, 'press', 'Escape'); await pause(150);
+  const gone = sq(`return JSON.stringify({ n: marks().length, status: st && st.textContent, text: document.querySelector('#block-sft').textContent.includes('a second zebrafish swims') });`);
+  add("Search Field, published: a word on the page twice is marked twice, '2 results', the first in view; Escape clears",
+    canvasRo === true && found.readonly === false && found.n === 2 && found.words.every((w) => w.toLowerCase() === 'zebrafish') && found.status === '2 results' && found.role === 'status' && found.live === 'polite' && found.inView
+    && gone.n === 0 && gone.status === '' && gone.text, JSON.stringify({ canvasRo, found, gone }));
+}
 writeFileSync(new URL('../parity/standin-check.json', import.meta.url), `${JSON.stringify({ check: 'content that follows the width', pass, total, results }, null, 1)}\n`);
 console.log(`Stand-ins: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);

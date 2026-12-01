@@ -20,6 +20,7 @@ import { CHART_MOTION_SCRIPT } from './chart-motion.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
 import { MENU_TABS_SCRIPT } from './menu-tabs.js';
+import { SEARCH_FIND_SCRIPT } from './search-find.js';
 import { MOTION_SCRIPT } from './animations.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
@@ -1341,6 +1342,7 @@ ${CHART_MOTION_SCRIPT}
 ${BG_VIDEO_SCRIPT}
 ${CODE_COPY_SCRIPT}
 ${MENU_TABS_SCRIPT}
+${SEARCH_FIND_SCRIPT}
 (${bindPhonePrefix})(document);
 (() => { ${IMAGE_EFFECT_SCRIPT} })();${motionScript(model)}</script>
 </body>
