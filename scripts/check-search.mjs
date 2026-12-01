@@ -23,6 +23,7 @@ import { demoModel } from '../app/src/demo.js';
 import { priceOf, menuFromText, looksLikeMenu } from '../app/src/menu-paste.js';
 import { toggleMark } from '../app/src/menu-marks.js';
 import { marksOf } from '../app/src/menu-filter.js';
+import { altSuggestions, cutWords, isCameraName } from '../app/src/alt-context.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -250,6 +251,21 @@ for (const [what, ok] of [
     ["marksOf of 'Margherita (GF)' reads GF", JSON.stringify(marksOf(off?.text.split('\n')[3])) === '["GF"]'],
     ["marksOf of 'Margherita (V, GF)' reads V and GF", JSON.stringify(marksOf('Margherita (V, GF)')) === '["V","GF"]'],
   ]) { total++; if (!ok) errors.push(`Menu marks: ${what}`); }
+}
+// Alt text words (alt-context.js, ours): an Image's Title, its Caption's first sentence and its link's words, cut at a word;
+// a camera's file name is never offered.
+{
+  const cut = cutWords('a '.repeat(100), 125);
+  for (const [what, ok] of [
+    ["a Title and Caption give the title and the caption's first sentence", JSON.stringify(altSuggestions({ title: 'Our bakery', caption: 'Fresh bread every morning. Open at 7.', filename: 'IMG_2041.jpg' })) === '["Our bakery","Fresh bread every morning."]'],
+    ['IMG_2041 is a camera name', isCameraName('IMG_2041')],
+    ['DSC0001 is a camera name', isCameraName('DSC0001')],
+    ['Bakery front is not a camera name', !isCameraName('Bakery front')],
+    ['cutWords stays within 125 letters and ends without a space', cut.length <= 125 && cut.length > 0 && !cut.endsWith(' ')],
+    ['an empty block gets no suggestions', JSON.stringify(altSuggestions({})) === '[]'],
+    ['a site page link gives its title, equal ones once', JSON.stringify(altSuggestions({ title: 'Menu', href: '/menu' }, () => 'Menu')) === '["Menu"]'],
+    ["another site's link gives its address's last part", JSON.stringify(altSuggestions({ href: 'https://example.com/fresh-bread' })) === '["Fresh bread"]'],
+  ]) { total++; if (!ok) errors.push(`Alt words: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

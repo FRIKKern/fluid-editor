@@ -2783,7 +2783,7 @@ function renderBlockPanel() {
   if (b.type !== 'accordion' || (accView?.startsWith('acc-item:') && !b.items[Number(accView.slice(9))])) accView = null; // undo can take the item away
   if (scrView && (scrView.bid !== b.id || b.type !== 'scrolling' || scrView.n >= (b.items || [0]).length)) scrView = null; // undo can take the item away
   if (scrMore !== b.id) scrMore = null;
-  const content = b.type === 'button' ? { label: b.label, href: b.href, pages: siteLinkGroups() } : b.type === 'image' ? { src: b.src, href: b.href, pages: siteLinkGroups(), alt: b.alt, filename: b.filename, empty: !!b.empty, focal: b.focal, aspect: b.aspect, lightbox: !!b.lightbox, hotspots: b.hotspots, compare: !!b.compare, compareSrc: b.compareSrc, compareAlt: b.compareAlt, beforeLabel: b.beforeLabel, afterLabel: b.afterLabel, compareDir: b.compareDir, layout: b.layout, posterTitle: b.posterTitle, posterSubtitle: b.posterSubtitle, posterButton: b.posterButton, posterHref: b.posterHref }
+  const content = b.type === 'button' ? { label: b.label, href: b.href, pages: siteLinkGroups() } : b.type === 'image' ? { src: b.src, href: b.href, pages: siteLinkGroups(), alt: b.alt, filename: b.filename, title: b.title, caption: b.caption, description: b.description, empty: !!b.empty, focal: b.focal, aspect: b.aspect, lightbox: !!b.lightbox, hotspots: b.hotspots, compare: !!b.compare, compareSrc: b.compareSrc, compareAlt: b.compareAlt, beforeLabel: b.beforeLabel, afterLabel: b.afterLabel, compareDir: b.compareDir, layout: b.layout, posterTitle: b.posterTitle, posterSubtitle: b.posterSubtitle, posterButton: b.posterButton, posterHref: b.posterHref }
     : b.type === 'video' && !b.html ? { kind: 'video', description: b.description, video: b.video }
     : b.type === 'markdown' ? { kind: 'markdown', text: b.text || '' }
     : b.type === 'code' && b.html != null ? { kind: 'code', html: b.html, mode: b.codeMode || 'html', showSource: !!b.showSource }
@@ -6134,7 +6134,7 @@ blockPanel.addEventListener('change', (e) => {
   setButton((b) => { if (v) b[key] = v; else delete b[key]; }, key === 'alt' ? 'Image alt text changed' : key === 'filename' ? 'Alternate Filename changed' : `${f.getAttribute('aria-label')} changed`);
   renderBlockPanel();
 }, true);
-// No alt text: the note's button writes words from the file name, one undo step (alt-hint.js).
+// No alt text: the note's buttons write words from the file name or the block's own, or mark it decoration, one undo step (alt-hint.js).
 bindAltHint(blockPanel, (words) => { setButton((b) => { b.alt = words; }, 'Image alt text changed'); renderBlockPanel(); });
 // A video's settings (VIDEOPLAYER.json): one undo step each. The file stays in this tab only: the
 // browser's storage holds a few MB, so after a reload the block keeps its name but not its picture.
