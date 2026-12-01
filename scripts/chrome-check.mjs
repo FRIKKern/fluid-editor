@@ -415,6 +415,45 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page rename: ${name}: ${JSON.stringify({ old, opened, renamed, undone, escaped, empty })}`); results.push({ name: `page rename: ${name}`, same: !!ok }); }
 }
+// Page Settings (page-settings.js, ours): the Pages menu's last row opens a dialog named Page Settings; its Description's
+// placeholder is the description the page uses today; typing counts against 160 and shows in the search preview; Save keeps
+// the text as the model's description, and the saved page.html carries it as its meta description; one undo takes it away.
+// A second open with Escape keeps nothing.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const TEXT = 'A short page about Fluid Engine.';
+  const open = async () => { browser(S, 'click', '#pages-toggle'); await pause(200); browser(S, 'click', '#page-list [data-settings]'); await pause(300); };
+  const read = () => evalJs(S, `(async () => { const { pageDescription } = await import('./src/render.js'); const g = document.querySelector('[role=dialog][aria-labelledby]'), d = g?.querySelector('textarea');
+    const name = g ? document.getElementById(g.getAttribute('aria-labelledby'))?.textContent.trim() : null;
+    return JSON.stringify({ dialog: !!g, name, placeholder: d ? d.placeholder : null, auto: pageDescription({ ...fe.model, description: '' }), count: g?.querySelector('.ps-count')?.textContent ?? null,
+      preview: g?.querySelector('.ps-p-desc')?.textContent ?? null, description: fe.model.description ?? null, title: fe.model.title }); })()`);
+  await open();
+  const opened = read();
+  evalJs(S, `(() => { const d = document.querySelector('[role=dialog] textarea'); if (!d) return '0'; d.value = ${JSON.stringify(TEXT)}; d.dispatchEvent(new Event('input', { bubbles: true })); return '1'; })()`); await pause(100);
+  const typed = read();
+  browser(S, 'click', '.ps-save'); await pause(300);
+  const saved = read();
+  browser(S, 'click', '#save'); await pause(300);
+  const meta = evalJs(S, `(async () => { const f = document.createElement('iframe'); f.src = 'page.html?saved'; document.body.append(f);
+    for (let i = 0; i < 100 && !f.contentDocument?.querySelector('meta[name=description]'); i++) await new Promise((r) => setTimeout(r, 100));
+    const c = f.contentDocument?.querySelector('meta[name=description]')?.content ?? null; f.remove(); return JSON.stringify(c); })()`);
+  evalJs(S, `(() => { fe.undo(); return '1'; })()`); await pause(300);
+  const undone = read();
+  await open();
+  evalJs(S, `(() => { const d = document.querySelector('[role=dialog] textarea'); if (!d) return '0'; d.value = 'Not kept'; d.dispatchEvent(new Event('input', { bubbles: true })); return '1'; })()`);
+  browser(S, 'press', 'Escape'); await pause(300);
+  const escaped = read();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const steps = [
+    ['Page Settings opens a dialog named Page Settings', opened.dialog && opened.name === 'Page Settings'],
+    ['its Description placeholder is the page\'s description today', !!opened.auto && opened.placeholder === opened.auto && opened.count === '0 / 160'],
+    ['typing counts 32 / 160 and shows in the search preview', typed.count === '32 / 160' && typed.preview === TEXT],
+    ['Save keeps the text as the page\'s description', !saved.dialog && saved.description === TEXT && saved.title === opened.title],
+    ['page.html?saved carries it as its meta description', meta === TEXT],
+    ['one undo takes it away', undone.description === null],
+    ['Escape keeps nothing', !escaped.dialog && escaped.description === null],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page settings: ${name}: ${JSON.stringify({ opened, typed, saved, meta, undone, escaped })}`); results.push({ name: `page settings: ${name}`, same: !!ok }); }
+}
 // Save Section asks for the name first (save-section-name.js, ours): on the demo's first section, hovered, a press opens a
 // dialog named Save Section, its box holding the section's first words; 'Hero band' and Enter keep the section under that
 // name; a second press and Escape save nothing and give the focus back to the button.
