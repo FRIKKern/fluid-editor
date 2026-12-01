@@ -8,6 +8,7 @@
 //   a screen px is 400 / max(box width, box height) map units at s = 1 (the drawing is viewBox 0 0 400 400, slice)
 
 import { MAP_ZOOM_SCRIPT } from './map-zoom.js';
+import { MAP_PLACE_SCRIPT } from './map-place.js';
 
 // The drawing and the pin from the pan and the shown zoom step; bindMapZoom calls it too. It names nothing outside itself.
 export function placeMap(pm, last) {
@@ -15,8 +16,9 @@ export function placeMap(pm, last) {
   const at = Math.max(0, Math.min(last, pm.dataset.mapAt !== undefined ? Number(pm.dataset.mapAt) : saved)), s = 2 ** ((at - 12) / 2);
   const cx = Number(pm.dataset.mapCx ?? 200), cy = Number(pm.dataset.mapCy ?? 200);
   pm.querySelector('.fe-map > g')?.setAttribute('transform', `translate(200 200) scale(${s}) translate(${-cx} ${-cy})`);
-  const pin = pm.querySelector('.fe-map-pin'), k = Math.max(pm.clientWidth, pm.clientHeight) / 400; // px per map unit at s = 1
-  if (pin) pin.style.transform = cx === 200 && cy === 200 ? '' : `translate(${(200 - cx) * s * k}px, ${(200 - cy) * s * k}px)`;
+  const k = Math.max(pm.clientWidth, pm.clientHeight) / 400; // px per map unit at s = 1
+  const shift = cx === 200 && cy === 200 ? '' : `translate(${(200 - cx) * s * k}px, ${(200 - cy) * s * k}px)`;
+  for (const el of pm.querySelectorAll('.fe-map-pin, .fe-map-card')) el.style.transform = shift; // the place card (map-place.js) rides with the pin
   return s * k; // px per map unit as shown
 }
 
@@ -31,7 +33,7 @@ export function bindMapPan(doc, last, place) {
   let held = null;
   doc.addEventListener('pointerdown', (e) => {
     const pm = e.target.closest?.('.page-map');
-    if (!pm || held || !e.isPrimary || e.button !== 0 || e.target.closest('.fe-map-controls') || editing()) return;
+    if (!pm || held || !e.isPrimary || e.button !== 0 || e.target.closest('.fe-map-controls, .fe-map-card, button.fe-map-pin') || editing()) return;
     held = { pm, id: e.pointerId, x: e.clientX, y: e.clientY };
     pm.setPointerCapture?.(e.pointerId);
     e.preventDefault(); // no text selection or picture drag while panning; the press still focuses the map for the keys
@@ -55,4 +57,4 @@ export function bindMapPan(doc, last, place) {
   });
   win.addEventListener('resize', () => { for (const pm of doc.querySelectorAll('.page-map[data-map-cx]')) place(pm, last); }); // the pin's px follow the box
 }
-export const MAP_PAN_SCRIPT = (last) => `(${bindMapPan})(document, ${last}, ${placeMap});\n${MAP_ZOOM_SCRIPT(last)}`;
+export const MAP_PAN_SCRIPT = (last) => `(${bindMapPan})(document, ${last}, ${placeMap});\n${MAP_ZOOM_SCRIPT(last)}\n${MAP_PLACE_SCRIPT}`;

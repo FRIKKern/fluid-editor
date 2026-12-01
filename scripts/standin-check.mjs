@@ -598,6 +598,24 @@ viewport(S, 1600, 1400);
     && near(v2.a / v1.a, Math.SQRT2, 1e-6) && near(v2.at[0], v1.at[0], 0.5) && near(v2.at[1], v1.at[1], 0.5) && onPin(v2)
     && v3.focus && near(v3.f - v2.f, 40, 1) && near(v3.e, v2.e, 0.5) && onPin(v3), JSON.stringify({ c0, v0, v1, v2, v3 }));
 }
+// A published Map's place (ours; map-place.js): with Business Name, Address, City and Country the map is named by them,
+// a press on the pin shows a card with the name and a Get directions link to a new tab, and Escape folds it; a map with
+// no fields keeps the name 'Map' and has no card.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = (r) => ({ desktop: { area: [r, 2, r + 8, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [r, 2, r + 8, 10], z: 1, justify: 'flex-start', align: 'flex-start' } }); s.blocks = [{ id: 'map1', type: 'map', mapZoom: 12, mapName: 'Harbor Cafe', mapAddress: '1 Pier Rd', mapCity: 'Oslo', mapCountry: 'Norway', layout: at(1) }, { id: 'map2', type: 'map', mapZoom: 12, layout: at(20) }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const mc = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const pm = document.querySelector('#block-map1 .page-map'), card = () => pm.querySelector('.fe-map-card'), shown = () => !!card() && !card().hidden && card().getBoundingClientRect().height > 0; ${body} })()`);
+  const p0 = mc(`pm.scrollIntoView({ block: 'center' }); await sleep(200); return JSON.stringify({ label: pm.getAttribute('aria-label'), pin: pm.querySelector('button.fe-map-pin')?.getAttribute('aria-label') ?? null, shown: shown() });`);
+  browser(S, 'click', '#block-map1 button.fe-map-pin'); await pause(200);
+  const p1 = mc(`const a = card()?.querySelector('a'); return JSON.stringify({ shown: shown(), text: card()?.textContent ?? '', href: a?.getAttribute('href') ?? '', target: a?.getAttribute('target') ?? '', link: a?.textContent ?? '' });`);
+  browser(S, 'press', 'Escape'); await pause(100);
+  const p2 = mc(`const other = document.querySelector('#block-map2 .page-map'); return JSON.stringify({ shown: shown(), plain: other.getAttribute('aria-label'), plainCard: !!other.querySelector('.fe-map-card') });`);
+  add('Map, published: its place names it; a press on the pin shows the card with Get directions; Escape folds it; an empty map keeps "Map"',
+    p0.label === 'Map: Harbor Cafe, 1 Pier Rd, Oslo, Norway' && p0.pin === 'Harbor Cafe' && !p0.shown
+    && p1.shown && p1.text.includes('Harbor Cafe') && p1.link === 'Get directions' && p1.href.includes('1%20Pier%20Rd') && p1.target === '_blank'
+    && !p2.shown && p2.plain === 'Map' && !p2.plainCard, JSON.stringify({ p0, p1, p2 }));
+}
 // A published Map zooms about a point (ours, inferred; map-zoom.js): with it focused, + is one step (scale √2) and the saved
 // zoom stays 12; a Ctrl wheel of -100 at 100px right of the centre is one more (scale 2) and the map point under that pointer
 // stays within 1px; 0 goes back to scale 1 about 200 200; a plain wheel over it scrolls the page, not the map, and shows the note.
