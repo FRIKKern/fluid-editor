@@ -3164,14 +3164,20 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF stack drag: ${name}: ${JSON.stringify({ p1, p2, line, start, joined, undone, out })}`); results.push({ name: `stack drag: ${name}`, same: !!ok }); }
 }
 // Phone only in Add Block (phone-only.js; ours): in Mobile view the switch under Search adds the block hidden on desktop,
-// one undo step; the switch keeps its state for the session, and off the next block shows on both layouts.
+// one undo step; the switch keeps its state for the session, and off the next block shows on both layouts. The phone's
+// section chrome has no Add Block (section-chrome.js), so Add Block opens there by a real Cmd+drag on an empty section (draw-add.js).
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const json = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
   const q = (js) => json(evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const f = document.getElementById('site-frame'), d = f.contentDocument, M = document.getElementById('add-block-menu'); ${js} })()`));
   const open = async () => {
-    const p = q(`fe.select(null); const sec = d.querySelectorAll('.page-section')[0]; sec.scrollIntoView(); await sleep(200); const r = sec.getBoundingClientRect(), o = f.getBoundingClientRect(); return JSON.stringify([o.left + r.left + 60, o.top + r.top + 60]);`);
-    mouse(S, 'move', p[0], p[1]); await pause(400);
-    return q(`document.querySelector('[data-sc="add-block"]').click(); await sleep(250); const sw = M.querySelector('[data-am="only"]'); return JSON.stringify({ sid: M.hidden ? null : M.dataset.sid, label: sw?.textContent || null, on: sw?.getAttribute('aria-checked') || null });`);
+    const p = q(`fe.select(null); f.contentWindow.scrollTo(0, 0); await sleep(300); const o = f.getBoundingClientRect(), m = fe.measure('s'),
+      y = (r) => m.r.top + m.rows.slice(0, r - 1).reduce((t, h) => t + h + m.rg, 0) + m.rows[r - 1] / 2, x = (c) => (m.colStart[c - 1] + m.colEnd[c - 1]) / 2;
+      return JSON.stringify({ from: [o.left + x(3), o.top + y(2)], to: [o.left + x(8), o.top + y(4)] });`);
+    const mods = ['Meta'];
+    mouse(S, 'move', ...p.from, { mods }); mouse(S, 'down', ...p.from, { mods });
+    for (let k = 1; k <= 12; k++) { mouse(S, 'move', p.from[0] + (p.to[0] - p.from[0]) * k / 12, p.from[1] + (p.to[1] - p.from[1]) * k / 12, { buttons: 1, mods }); await pause(25); }
+    await pause(150); mouse(S, 'up', ...p.to, { mods }); await pause(400);
+    return q(`const sw = M.querySelector('[data-am="only"]'); return JSON.stringify({ sid: M.hidden ? null : M.dataset.sid, label: sw?.textContent || null, on: sw?.getAttribute('aria-checked') || null });`);
   };
   const pick = (sid, flip) => q(`const s = fe.model.sections.find((x) => x.id === '${sid}'), had = new Set(s.blocks.map((b) => b.id)), depth = fe.undoDepth;
     ${flip ? "M.querySelector('[data-am=\"only\"]').click(); await sleep(100);" : ''} const on = M.querySelector('[data-am="only"]').getAttribute('aria-checked');
@@ -3182,7 +3188,9 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     const row = document.querySelector('#layers-panel li[data-layer="' + b.id + '"] .lp-only')?.textContent || null; document.getElementById('layers-panel').hidden = true;
     return JSON.stringify({ on, id: b.id, desk: !!b.layout.desktop.hidden, phone: !!b.layout.mobile.hidden, steps: fe.undoDepth - depth, pill, row });`);
   const drawn = (id) => q(`await sleep(400); const el = d.querySelector('.fe-block[data-block-id="${id}"]'); return JSON.stringify(!!el && el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none');`);
-  q(`sessionStorage.removeItem('fe-add-only:v1'); fe.setBp('mobile'); await sleep(500); return '1';`);
+  q(`sessionStorage.removeItem('fe-add-only:v1'); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [] }] }); await sleep(300);
+    fe.setBp('mobile'); await sleep(500); return '1';`);
   const m1 = await open();
   const one = m1.sid ? pick(m1.sid, true) : {};
   const onPhone = one.id ? await drawn(one.id) : null;
