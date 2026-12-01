@@ -1565,6 +1565,7 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ie-range { display: block; height: 44px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
 .ie-range::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(to right, #d9d9d9 var(--from), #0e0e0e var(--from), #0e0e0e var(--to), #d9d9d9 var(--to)); }
 .ie-range::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; margin-top: -4px; border-radius: 50%; background: #0e0e0e; }
+.ie-size { position: absolute; top: 556px; left: 22px; width: 276px; height: 20px; color: #757575; font-size: 12px; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
 .ie-reset { position: absolute; left: 22px; width: 276px; height: 36px; padding: 0; border: 0; background: none; color: #b5121b !important; font-size: 12px !important; font-weight: 500 !important; letter-spacing: 0.05em; text-transform: uppercase; }
 .ie-reset:disabled { color: #bdbdbd !important; cursor: default !important; }
 .ie-opt { position: absolute; display: flex; align-items: center; gap: 0; width: 138px; padding: 0 0 0 11px; border: 0; border-radius: 2px; background: none; text-align: left; }

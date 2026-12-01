@@ -86,6 +86,12 @@ export function ratioBox(name, W, H) {
   const fw = Math.min(1, (H * r) / W), fh = Math.min(1, W / r / H);
   return [(1 - fw) / 2, (1 - fh) / 2, fw, fh];
 }
+// The saved picture's size in pixels: the frame over the turned picture, its long side kept to 1600.
+// Straighten grows the picture inside the frame, so it never changes this.
+export function savedSize(NW, NH, st) {
+  const [W, H] = turned(NW, NH, st.rot), w = st.box[2] * W, h = st.box[3] * H, k = Math.min(1, 1600 / Math.max(w, h));
+  return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)), w / h];
+}
 // Pressing 90 turns the box with the picture.
 export const turnBox = ([x, y, w, h], d) => (d === 90 ? [1 - y - h, x, h, w] : [y, 1 - x - w, h, w]);
 // How much a straightened picture grows so that no corner shows empty.

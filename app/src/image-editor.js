@@ -1,7 +1,7 @@
 // The full-screen image editor behind Edit > Edit image (T4, parity/findings/IMAGEEDITOR.json): Adjust,
 // Crop and Filter over one picture, with its own undo. Save writes one new picture to the block; Cancel
 // asks first if anything changed. Its numbers live in image-edit.js and image-filters.js.
-import { ADJUST, RATIOS, SWAP_RATIO, applyColor, coverScale, filterPixel, ratioBox, startState, turnBox, turned } from './image-edit.js';
+import { ADJUST, RATIOS, SWAP_RATIO, applyColor, coverScale, filterPixel, ratioBox, savedSize, startState, turnBox, turned } from './image-edit.js';
 import { FILTER_ORDER } from './image-filters.js';
 
 const svg = (d, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -110,7 +110,10 @@ function start(img, onSave, onFail, opener) {
     dims[2].style.cssText = `left:0;top:${Y}px;width:${X}px;height:${H}px`;
     dims[3].style.cssText = `left:${X + W}px;top:${Y}px;right:0;height:${H}px`;
     frame.querySelector('.ie-box').style.cssText = `left:${X}px;top:${Y}px;width:${W}px;height:${H}px`;
+    const size = panel.querySelector('.ie-size');
+    if (size) size.textContent = sizeText();
   }
+  const sizeText = () => { const [w, h] = savedSize(NW, NH, st); return `${w} x ${h} px`; };
 
   function paintThumbs() {
     const key = JSON.stringify([st.adjust, st.box, st.rot, st.flipX, st.flipY, st.straighten]);
@@ -137,7 +140,8 @@ function start(img, onSave, onFail, opener) {
     if (tab === 'crop') {
       const icon = (r) => { const big = 16, w = r >= 1 ? big : big * r, h = r >= 1 ? big / r : big; return `<svg class="ie-ratio" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><rect x="${10 - w / 2}" y="${10 - h / 2}" width="${w}" height="${h}"/></svg>`; };
       return title + CROP_ROWS.map(([n, x, y, h]) => `<button type="button" class="ie-opt${RATIOS[n] ? ' has-icon' : ''}${st.ratio === n ? ' is-on' : ''}" style="left:${x}px;top:${y}px;height:${h}px" aria-pressed="${st.ratio === n}" data-ie-ratio="${n}">${RATIOS[n] ? icon(RATIOS[n]) : ''}<span>${n}</span></button>`).join('')
-        + CROP_ACTS.map(([n, x, y, d, act]) => `<button type="button" class="ie-opt has-icon" style="left:${x}px;top:${y}px;height:44px" data-ie-act="${act}">${svg(d, 20)}<span>${n}</span></button>`).join('') + resetHtml();
+        + CROP_ACTS.map(([n, x, y, d, act]) => `<button type="button" class="ie-opt has-icon" style="left:${x}px;top:${y}px;height:44px" data-ie-act="${act}">${svg(d, 20)}<span>${n}</span></button>`).join('')
+        + `<div class="ie-size" aria-label="Saved size" aria-live="polite">${sizeText()}</div>` + resetHtml();
     }
     return `${title}<div class="ie-list">${FILTER_ORDER.map((n) => { const on = (st.filter || 'Original') === n, orig = n === 'Original'; return `<button type="button" class="ie-tile${on ? ' is-on' : ''}" aria-label="${n}" aria-pressed="${on}" data-ie-filter="${n}"><canvas width="130" height="130" data-ie-thumb="${n}"></canvas>${orig ? '<em class="ie-orig"></em>' : `<em class="ie-chip">${n}</em>`}</button>`; }).join('')}</div>`;
   }
@@ -212,13 +216,13 @@ function start(img, onSave, onFail, opener) {
     if (d.ie === 'save') {
       if (same(st, FIRST)) { close(); return; }
       try {
-        const [W, H] = turned(NW, NH, st.rot), w = st.box[2] * W, h = st.box[3] * H, k = Math.min(1, 1600 / Math.max(w, h));
-        const c = document.createElement('canvas'), outW = Math.max(1, Math.round(w * k)), outH = Math.max(1, Math.round(h * k)), g = draw(c, outW, outH, true), px = g.getImageData(0, 0, outW, outH);
+        const [outW, outH, aspect] = savedSize(NW, NH, st);
+        const c = document.createElement('canvas'), g = draw(c, outW, outH, true), px = g.getImageData(0, 0, outW, outH);
         applyColor(px.data, outW, outH, st, outW / st.box[2]);
         g.putImageData(px, 0, 0);
         const out = c.toDataURL('image/webp', 0.85);
         close();
-        onSave({ src: out, aspect: w / h });
+        onSave({ src: out, aspect });
       } catch { close(); onFail?.(); }
     }
   });

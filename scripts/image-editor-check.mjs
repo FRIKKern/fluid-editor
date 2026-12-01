@@ -227,6 +227,16 @@ add('The name stays', saved.name === 'room.png', JSON.stringify(saved));
 evalJs(S, `(() => { document.getElementById('undo').click(); return 'true'; })()`); await pause(400);
 add('Save is one undo step on the page', srcOf() === src0);
 add('No other image changed', evalJs(S, `(() => JSON.stringify(fe.model.sections.flatMap((s) => s.blocks).filter((b) => b.type === 'image' && b.id !== '${bid}' && b.filename === 'room.png').length))()`) === 0);
+// The Crop tab names the saved picture's size, and Save gives a picture of that size.
+await openEditor();
+await press(`E.querySelector('[data-ie-tab="crop"]')`, 300);
+await press(`E.querySelector('[data-ie-ratio="1:1"]')`, 300);
+const sizeLine = R(`E.querySelector('.ie-size')?.textContent`);
+add('Crop names the saved size at 1:1', sizeLine === '896 x 896 px', String(sizeLine));
+await press(`E.querySelector('[data-ie="save"]')`, 700);
+const natural = evalJs(S, `(async () => { const i = new Image(); i.src = ${M}.src; await i.decode(); return JSON.stringify(\`\${i.naturalWidth} x \${i.naturalHeight} px\`); })()`);
+add('Save gives a picture of that size', natural === sizeLine, String(natural));
+evalJs(S, `(() => { document.getElementById('undo').click(); return 'true'; })()`); await pause(400);
 
 writeFileSync(new URL('../parity/image-editor-check.json', import.meta.url), `${JSON.stringify({ check: 'Edit menu and image editor', pass, total, results }, null, 1)}\n`);
 console.log(`Image editor: ${pass} of ${total} checks match`);
