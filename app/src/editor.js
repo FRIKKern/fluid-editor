@@ -5017,8 +5017,8 @@ document.body.append(codeModal);
 let codeDraft = null;
 function openCodeModal(b) {
   if (b.type === 'markdown') flushMdStep();
+  codeModal.hidden = false; // shown first: a field in a hidden view takes no focus, and the keys would go to the page
   drawCodeModal(b);
-  codeModal.hidden = false;
 }
 // The view drawn from the block: on opening, and after Undo or Redo while it is open.
 // An Embed block's Embed data opens it too, in HTML with no Mode row (ours).
