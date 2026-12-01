@@ -685,6 +685,32 @@ viewport(S, 1600, 1400);
     canvasRo === true && found.readonly === false && found.n === 2 && found.words.every((w) => w.toLowerCase() === 'zebrafish') && found.status === '2 results' && found.role === 'status' && found.live === 'polite' && found.inView
     && gone.n === 0 && gone.status === '' && gone.text, JSON.stringify({ canvasRo, found, gone }));
 }
+// A published Search Field steps through its matches (ours): on the same zebrafish page, Enter says '2 results' and marks
+// the first; Enter again says '2 of 2' on the second; Shift+Enter '1 of 2'; Next result '2 of 2', Previous result '1 of 2';
+// Escape takes the marks, the buttons and the status away.
+{
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const sq = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const b = document.getElementById('block-sf1'), i = b && b.querySelector('.search-input'), st = b && b.querySelector('.search-status'), marks = () => [...document.querySelectorAll('mark.fe-find')], btn = (n) => b && b.querySelector('button[aria-label="' + n + '"]'); ${body} })()`);
+  const at = `const m = marks(); return JSON.stringify({ status: st && st.textContent, cur: m.map((e, k) => e.classList.contains('is-current') ? k : -1).filter((k) => k >= 0), n: m.length, prev: !!btn('Previous result'), next: !!btn('Next result') });`;
+  sq(`scrollTo(0, 0); i.focus(); return 'true';`);
+  browser(S, 'fill', '#block-sf1 .search-input', 'zebrafish'); await pause(80);
+  sq(`i.focus(); return 'true';`);
+  browser(S, 'press', 'Enter'); await pause(250);
+  const first = sq(at);
+  browser(S, 'press', 'Enter'); await pause(250);
+  const second = sq(at);
+  browser(S, 'press', 'Shift+Enter'); await pause(250);
+  const back = sq(at);
+  const next = sq(`btn('Next result').click(); await sleep(150); ${at}`);
+  const prev = sq(`btn('Previous result').click(); await sleep(150); i.focus(); ${at}`);
+  browser(S, 'press', 'Escape'); await pause(150);
+  const gone = sq(at);
+  add("Search Field, published: Enter, Shift+Enter, Next result and Previous result step through the matches, '2 of 2', '1 of 2'",
+    first.status === '2 results' && first.cur.join() === '0' && first.prev && first.next
+    && second.status === '2 of 2' && second.cur.join() === '1' && back.status === '1 of 2' && back.cur.join() === '0'
+    && next.status === '2 of 2' && next.cur.join() === '1' && prev.status === '1 of 2' && prev.cur.join() === '0'
+    && gone.n === 0 && !gone.prev && !gone.next && gone.status === '', JSON.stringify({ first, second, back, next, prev, gone }));
+}
 writeFileSync(new URL('../parity/standin-check.json', import.meta.url), `${JSON.stringify({ check: 'content that follows the width', pass, total, results }, null, 1)}\n`);
 console.log(`Stand-ins: ${pass} of ${total} checks match`);
 process.exit(total && pass === total ? 0 : 1);

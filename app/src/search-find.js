@@ -1,8 +1,10 @@
 // A published Search Field finds words on its own page (ours: the oracle's search opens a results page, out of scope).
 // Enter marks every match of the box's words in the page's sections with <mark class="fe-find">, scrolls to the first and
-// says '3 results' or 'No results' in the polite status line under the box; Enter again with the same words moves to the
-// next match. Escape, or emptying the box, takes the marks away. The editor canvas keeps the box inert (standin-tiles.js
-// searchHtml): only the published page (page.html, exportPage) runs this.
+// says '3 results' or 'No results' in the polite status line under the box. With matches, Previous result and Next result
+// buttons come beside the status; Enter, F3 or Next go to the next match and Shift+Enter, Shift+F3 or Previous to the one
+// before, both wrapping round, and the status reads '2 of 3'. Escape, or emptying the box, takes the marks and the buttons
+// away. The editor canvas keeps the box inert (standin-tiles.js searchHtml): only the published page (page.html,
+// exportPage) runs this.
 export function bindSearchFind(doc) {
   const win = doc.defaultView;
   if (win.__searchFind) return;
@@ -11,6 +13,7 @@ export function bindSearchFind(doc) {
   const statusOf = (input) => input.closest('.search-block')?.querySelector('.search-status');
   const clear = () => {
     if (!state) return;
+    state.steps?.remove();
     for (const m of state.marks) {
       const parent = m.parentNode;
       if (!parent) continue;
@@ -49,30 +52,58 @@ export function bindSearchFind(doc) {
     state.at = k;
     state.marks[k].scrollIntoView({ block: 'center', inline: 'nearest' });
   };
-  const inputOf = (e) => { const t = e.target; return t && t.matches?.('.search-block .search-input') && !t.readOnly ? t : null; };
+  // One step forward (+1) or back (-1) through the marks, wrapping round; the status says where the visitor is.
+  const step = (dir, status) => {
+    const n = state.marks.length;
+    show((state.at + dir + n) % n);
+    if (status) status.textContent = `${state.at + 1} of ${n}`;
+  };
+  const live = (query) => state && state.query === query.toLowerCase() && state.marks.length && state.marks.every((m) => m.isConnected);
+  // The Previous result and Next result buttons, made beside the status line once there are matches.
+  const stepsFor = (input, status) => {
+    const box = doc.createElement('span');
+    box.className = 'search-steps';
+    for (const [dir, label, text] of [[-1, 'Previous result', '\u2039'], [1, 'Next result', '\u203a']]) {
+      const b = doc.createElement('button');
+      b.type = 'button';
+      b.className = 'search-step';
+      b.setAttribute('aria-label', label);
+      b.textContent = text;
+      b.addEventListener('click', () => { if (live(input.value.trim())) step(dir, status); });
+      box.appendChild(b);
+    }
+    (status || input).after(box);
+    return box;
+  };
+  const inputOf = (e) => {
+    const t = e.target;
+    if (t && t.matches?.('.search-block .search-step')) return t.closest('.search-block').querySelector('.search-input');
+    return t && t.matches?.('.search-block .search-input') && !t.readOnly ? t : null;
+  };
   doc.addEventListener('keydown', (e) => {
     const input = inputOf(e);
     if (!input) return;
     const status = statusOf(input);
     if (e.key === 'Escape') {
+      if (e.target !== input) input.focus();
       clear();
       input.value = '';
       if (status) status.textContent = '';
       return;
     }
-    if (e.key !== 'Enter') return;
+    if (e.target !== input || (e.key !== 'Enter' && e.key !== 'F3')) return;
     e.preventDefault();
     const query = input.value.trim();
     if (!query) { clear(); if (status) status.textContent = ''; return; }
-    if (state && state.query === query.toLowerCase() && state.marks.length && state.marks.every((m) => m.isConnected)) {
-      show((state.at + 1) % state.marks.length);
+    if (live(query)) {
+      step(e.shiftKey ? -1 : 1, status);
       return;
     }
     clear();
-    state = { query: query.toLowerCase(), marks: find(query), at: -1 };
+    state = { query: query.toLowerCase(), marks: find(query), at: -1, steps: null };
     const n = state.marks.length;
     if (status) status.textContent = n ? `${n} result${n === 1 ? '' : 's'}` : 'No results';
-    if (n) show(0);
+    if (n) { show(0); state.steps = stepsFor(input, status); }
   });
   doc.addEventListener('input', (e) => {
     const input = inputOf(e);
