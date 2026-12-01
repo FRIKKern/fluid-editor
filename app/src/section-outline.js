@@ -10,7 +10,12 @@
 // switch does, one undo step (toggleHidden(sid)), the focus staying on the eye.
 // One hidden on mobile or desktop only (section-view-hide.js) is tagged so, its name kept. Each row starts with a small
 // aria-hidden picture of its section, filled in by thumbs (section-thumbs.js); a hidden section's is faded.
+// A Filter box above the rows narrows them (outline-filter.js): ArrowDown goes to the first shown row, Enter shows its
+// section, Escape empties the box (a second closes the list); ArrowUp on the first row goes back to the box. While the
+// rows are filtered, dragging and Alt+Arrow moves are off; the eye still works. The words go when the list closes.
+// A letter typed on a row goes to the next row whose name starts with it.
 import { viewHideTag } from './section-view-hide.js';
+import { sectionMatches, markHtml, outlineFilterHtml, nextByLetter } from './outline-filter.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // A section's own name first (section-name.js); else its first words: a stack's blocks count too; entities read as text;
@@ -36,25 +41,44 @@ export const outlineHtml = (sections, words) => sections.map((s, i) => {
 export function bindSectionOutline(button, list, { sections, words, move, show, toggleHidden, thumbs, picked, pick }) {
   const rows = () => [...list.querySelectorAll('.so-row')];
   const rowOf = (sid) => rows().find((r) => r.dataset.sid === sid) || null;
-  let drag = null, dragged = false;
+  const shown = () => rows().filter((r) => !r.hidden);
+  const box = () => list.querySelector('.so-filter-box');
+  let drag = null, dragged = false, query = '';
+  // The rows that hold the words stay, their names marked; the others are hidden.
+  const filter = () => {
+    const byId = new Map(sections().map((s) => [s.id, s]));
+    list.classList.toggle('is-filtered', !!query.trim());
+    for (const r of rows()) {
+      const s = byId.get(r.dataset.sid), name = r.querySelector('.so-name');
+      r.hidden = !!s && !sectionMatches(s, words, query);
+      if (name) name.innerHTML = markHtml(name.textContent, query);
+      if (query.trim()) r.title = 'Clear the filter to move sections'; else r.removeAttribute('title');
+    }
+    const none = list.querySelector('.so-none');
+    if (none) none.hidden = !query.trim() || shown().length > 0;
+  };
   const draw = (focusSid, onEye = false) => {
-    list.innerHTML = outlineHtml(sections(), words);
+    list.innerHTML = outlineFilterHtml(query) + outlineHtml(sections(), words);
+    filter();
     thumbs?.(list);
     const on = picked?.() || [];
     for (const r of rows()) r.classList.toggle('is-picked', on.includes(r.dataset.sid));
     const row = focusSid !== undefined ? rowOf(focusSid) : null;
-    if (focusSid !== undefined) ((onEye && row?.querySelector('.so-eye')) || row || rows()[0] || button).focus({ preventScroll: true });
+    if (focusSid !== undefined) ((onEye && row?.querySelector('.so-eye')) || (row && !row.hidden && row) || shown()[0] || box() || button).focus({ preventScroll: true });
   };
+  const toBox = (at) => { const b = box(); b?.focus({ preventScroll: true }); if (b && at) b.setSelectionRange(at[0], at[1]); };
   const refresh = () => {
     if (list.hidden || drag) return;
-    const a = document.activeElement, inList = list.contains(a);
-    draw(inList ? a.closest('.so-row')?.dataset.sid : undefined, inList && a.classList.contains('so-eye'));
+    const a = document.activeElement, inList = list.contains(a), inBox = a === box() && a;
+    draw(inList && !inBox ? a.closest('.so-row')?.dataset.sid : undefined, inList && a.classList.contains('so-eye'));
+    if (inBox) toBox([inBox.selectionStart, inBox.selectionEnd]);
   };
   // The eye: one undo step through the editor, which draws the list again (refresh); the focus stays on this eye.
   const flip = (sid) => { toggleHidden(sid); draw(sid, true); };
   const close = (refocus) => {
     if (list.hidden) return;
     list.hidden = true; button.setAttribute('aria-expanded', 'false');
+    query = '';
     if (refocus) button.focus();
   };
   const open = () => {
@@ -70,7 +94,10 @@ export function bindSectionOutline(button, list, { sections, words, move, show, 
     draw(sid);
   };
   button.addEventListener('click', () => (list.hidden ? open() : close(true)));
+  const clear = () => { query = ''; const b = box(); if (b) b.value = ''; filter(); toBox(); };
+  list.addEventListener('input', (e) => { if (e.target === box()) { query = e.target.value; filter(); } });
   list.addEventListener('click', (e) => {
+    if (e.target.closest('.so-clear')) { clear(); return; }
     const row = e.target.closest('.so-row');
     if (row && !dragged && e.target.closest('.so-eye')) { flip(row.dataset.sid); return; }
     if (!row || dragged) { dragged = false; return; }
@@ -80,8 +107,18 @@ export function bindSectionOutline(button, list, { sections, words, move, show, 
   });
   list.addEventListener('keydown', (e) => {
     if (drag) return;
+    // The box's keys are its own: typing, and Cmd+Z undoing it, do not reach the editor.
+    if (e.target === box()) {
+      if (e.key === 'Tab') { close(false); return; }
+      e.stopPropagation();
+      const first = shown()[0];
+      if (e.key === 'ArrowDown') { e.preventDefault(); first?.focus({ preventScroll: true }); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (first) show(first.dataset.sid); }
+      else if (e.key === 'Escape') { e.preventDefault(); if (e.target.value) clear(); else close(true); }
+      return;
+    }
     const eye = document.activeElement?.closest?.('.so-eye');
-    const all = rows(), at = all.indexOf(eye ? eye.closest('.so-row') : document.activeElement);
+    const all = shown(), at = all.indexOf(eye ? eye.closest('.so-row') : document.activeElement);
     const row = all[at];
     let to = null;
     if (row && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.altKey) {
@@ -90,8 +127,15 @@ export function bindSectionOutline(button, list, { sections, words, move, show, 
       return;
     }
     if (eye && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); flip(row.dataset.sid); return; }
-    if (e.altKey && row && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); e.stopPropagation(); moveTo(row.dataset.sid, at + (e.key === 'ArrowUp' ? -1 : 1)); return; }
+    if (e.altKey && row && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); e.stopPropagation(); if (!query.trim()) moveTo(row.dataset.sid, at + (e.key === 'ArrowUp' ? -1 : 1)); return; }
+    if (row && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const i = nextByLetter(all.map((r) => r.querySelector('.so-name')?.textContent || ''), at, e.key);
+      e.preventDefault(); e.stopPropagation();
+      all[i]?.focus({ preventScroll: true });
+      return;
+    }
     if (e.key === 'ArrowDown') to = Math.min(all.length - 1, at + 1);
+    else if (e.key === 'ArrowUp' && at === 0) { e.preventDefault(); e.stopPropagation(); toBox(); return; }
     else if (e.key === 'ArrowUp') to = at < 0 ? all.length - 1 : Math.max(0, at - 1);
     else if (e.key === 'Home') to = 0;
     else if (e.key === 'End') to = all.length - 1;
@@ -105,7 +149,7 @@ export function bindSectionOutline(button, list, { sections, words, move, show, 
   // The drag: past 6px the row follows the pointer among the others; the let go moves its section there.
   list.addEventListener('pointerdown', (e) => {
     const row = e.target.closest('.so-row');
-    if (!row || e.button !== 0 || e.target.closest('.so-eye')) return;
+    if (!row || e.button !== 0 || e.target.closest('.so-eye') || query.trim()) return;
     dragged = false;
     const y0 = e.clientY, sid = row.dataset.sid;
     const order = rows().map((r) => r.dataset.sid);
