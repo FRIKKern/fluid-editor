@@ -334,6 +334,7 @@ add('Empty: Background, Stroke, Corner, in that order', r.rows.filter((x) => ['B
 add('Background is a + button, no switch', places.fill && places.fill[1] === 36 && places.fill[2] === 36 && near(places.fill[0], 262) && !places.sw, JSON.stringify(places));
 add('Stroke is three segments', places.segs.join() === 'No Stroke,Solid Stroke,Dashed Stroke' && places.seg && near(places.seg[0], 119) && near(places.seg[1], 56.7) && near(places.seg[2], 38), JSON.stringify(places));
 add('Corner: Uniform, Individual and a 0px field', places.uni && near(places.uni[0], 119) && places.uni[1] === 41 && places.uni[2] === 38 && places.ind && places.val === '0px' && near(places.field[0], 210) && places.field[1] === 88 && places.field[2] === 44 && !places.lone, JSON.stringify(places));
+console.log('VDIAG', JSON.stringify(q(`const P = panel.getBoundingClientRect(); const sc = [...panel.querySelectorAll('*')].concat([panel]).filter((e) => e.scrollTop > 0).map((e) => [e.id || e.className, e.scrollTop]); const kids = (el, d) => [...el.children].map((c) => { const r = c.getBoundingClientRect(); return [c.tagName + '.' + String(c.className).slice(0, 40) + (c.dataset.btab ? '#' + c.dataset.btab : ''), Math.round(r.top - P.top), Math.round(r.height), c.hidden, d < 2 ? kids(c, d + 1) : null]; }); return JSON.stringify({ P: [P.top, P.height], sc, kids: kids(panel, 0) });`)));
 add('The rows sit at the oracle\'s heights: 114, 164, 215, 212', places.fill && near(places.fill[3], 114, 1) && near(places.seg[3], 164, 1) && near(places.uni[3], 215, 1) && near(places.field[3], 212, 1), JSON.stringify(places));
 add('Corner 0: no note', !q(`return JSON.stringify(!!panel.querySelector('.bp-vhint'));`));
 add('No Reset while the corner is 0', !places.reset, JSON.stringify(places));
@@ -686,7 +687,7 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
     const v1 = d.querySelector('#block-nrv1 video'), v3 = d.querySelector('#block-nrv3 video'); if (!v1 || !v3) { fr.remove(); return JSON.stringify({ found: false }); }
     await sleep(500);
     const out = { found: true, top: v3.getBoundingClientRect().top, load: { preload: v3.getAttribute('preload'), ready: v3.readyState }, first0: v1.getAttribute('preload') };
-    v3.scrollIntoView({ block: 'center' }); await sleep(1000);
+    v3.scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(1000);
     out.near = { preload: v3.getAttribute('preload'), ready: v3.readyState, poster: v3.hasAttribute('poster') }; out.first1 = v1.getAttribute('preload');
     fr.remove(); return JSON.stringify(out); })()`);
   const n = nr || {};
