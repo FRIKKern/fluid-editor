@@ -7,6 +7,7 @@
 // Replace All (Cmd+Enter there) every match on the page, each one undo step. Text keeps its tags (bold, links) round the
 // new words; Code, Markdown and Scrolling blocks are found but not replaced, and the bar says so.
 import { quoteOf } from './render.js';
+import { drawMarks } from './find-marks.js';
 
 // The words a block holds for Find; a stack's children are blocks of their own.
 export function findText(b, words) {
@@ -89,20 +90,32 @@ const blockOf = (model, h) => {
 export const isFindKey = (e) => (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.code === 'KeyF';
 const isNextKey = (e) => (e.metaKey || e.ctrlKey) && !e.altKey && e.code === 'KeyG';
 
-// stage: the element the bar goes in; ed: { model(), words, select(sid, bid), reveal(sid), back(), change(fn) },
-// change running fn(model), which returns the step's name, as one undo step.
+// stage: the element the bar goes in; ed: { model(), words, select(sid, bid), reveal(sid), back(), change(fn), frame(),
+// where(hit) }, change running fn(model), which returns the step's name, as one undo step; frame() the canvas's box in the
+// stage and its page's height, { left, top, width, height, page }; where(hit) the block's box in the canvas's view and its
+// top on the page, { box, top }, or null for a block hidden in this view (find-marks.js draws them).
 export function blockFind(stage, ed) {
-  let bar = null, hits = [], at = 0;
+  let bar = null, layer = null, hits = [], at = 0;
   const box = () => bar.querySelector('.find-blocks-q');
   const count = () => bar.querySelector('.find-blocks-count');
   const SKIP = 'Code, Markdown and Scrolling blocks are not replaced';
   function show(said = '') {
     count().textContent = !box().value.trim() ? '' : hits.length ? `${at + 1} of ${hits.length}` : 'No results';
     bar.querySelector('.find-blocks-note').textContent = said;
-    if (!hits.length) return;
-    const h = hits[at];
-    ed.select(h.sid, h.bid);
-    ed.reveal(h.sid);
+    if (hits.length) {
+      const h = hits[at];
+      ed.select(h.sid, h.bid);
+      ed.reveal(h.sid);
+    }
+    refresh();
+  }
+  // Every match's ring and its mark on the edge strip, placed again after a scroll, a reflow or a view switch.
+  function refresh() {
+    if (!bar) return;
+    if (!layer) { layer = document.createElement('div'); layer.className = 'find-marks'; layer.setAttribute('aria-label', 'Matches'); stage.append(layer); }
+    const f = ed.frame();
+    Object.assign(layer.style, { left: `${f.left}px`, top: `${f.top}px`, width: `${f.width}px`, height: `${f.height}px` });
+    drawMarks(layer, hits.map((h, i) => { const w = ed.where(h); return w && { ...w, current: i === at }; }), { height: f.page }, (i) => { at = i; show(); box().focus({ preventScroll: true }); });
   }
   function search() { hits = findBlocks(ed.model(), box().value, ed.words); at = 0; show(); }
   function step(by) {
@@ -128,7 +141,8 @@ export function blockFind(stage, ed) {
   function close() {
     if (!bar) return;
     bar.remove();
-    bar = null; hits = [];
+    layer?.remove();
+    bar = null; layer = null; hits = [];
     ed.back();
   }
   function open() {
@@ -166,5 +180,5 @@ export function blockFind(stage, ed) {
     box().focus();
     box().select();
   }
-  return { open, close, isOpen: () => !!bar };
+  return { open, close, refresh, isOpen: () => !!bar };
 }

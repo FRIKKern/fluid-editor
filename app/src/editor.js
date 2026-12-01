@@ -8474,6 +8474,14 @@ const findBar = blockFind(stage, {
   reveal: (sid) => { if (sectionEl(sid) && keepSectionInView(sectionEl(sid), frame.contentWindow)) placeChrome(); placeToolbar(); },
   back: () => { const b = sel && blockEl(sel.bid); frame.focus({ preventScroll: true }); b?.focus({ preventScroll: true }); },
   change: (fn) => { if (editing) finishTextEdit(); const before = JSON.stringify(model), label = fn(model); renderAll(); commit(before, label); },
+  // Every match's ring and edge mark (find-marks.js): the canvas's box in the stage, and each block's in the canvas's view.
+  frame: () => { const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect(); return { left: fr.left - st.left, top: fr.top - st.top, width: fr.width, height: fr.height, page: doc ? doc.documentElement.scrollHeight : 0 }; },
+  where: (h) => {
+    const b = S(h.sid) && B(h.sid, h.bid), el = b && doc && !b.layout?.[bp]?.hidden && !folds.has(h.sid) && blockEl(h.bid);
+    const q = el?.getBoundingClientRect();
+    if (!q || (!q.width && !q.height)) return null;
+    return { box: { left: q.left, top: q.top, width: q.width, height: q.height }, top: q.top + frame.contentWindow.scrollY };
+  },
 });
 // Check Page (page-check.js): a row selects its block, brings it into view and opens the panel tab that fixes it.
 pageCheck = bindPageCheck($('dev-pop'), frame, { model: () => model, words: blockWords, blockEl, busy: () => !!gesture || document.body.classList.contains('is-preview'), fix: (r) => { const b = S(r.sid) && B(r.sid, r.bid); if (!b) return; if (editing) finishTextEdit(); select({ sid: r.sid, bid: r.bid }); if (blockEl(r.bid) && keepSectionInView(blockEl(r.bid), frame.contentWindow)) placeChrome(); placeToolbar(); if (!r.tab) { frame.focus({ preventScroll: true }); blockEl(r.bid)?.focus({ preventScroll: true }); return; } openEdit(b); designTab = r.tab; updateUi(); (blockPanel.querySelector(r.field) || blockPanel).focus({ preventScroll: true }); } });
@@ -10397,6 +10405,7 @@ function setBp(next, keep = false) {
     givePlace(doc, place, { block: blockEl, section: sectionEl });
     grid.redraw(); // Show Grid in this view's rows and columns
     hiddenShow.redraw(); // the blocks hidden in this view
+    findBar.refresh(); // the Find bar's rings and edge marks (find-marks.js)
     drawSelection();
     updateUi();
   });
@@ -10479,12 +10488,12 @@ function watchEmptyText() {
 function boot() {
   watchEmptyText();
   frame.contentDocument.addEventListener('keyup', (e) => { if (!editing?.caretGone) return; win.getSelection().removeAllRanges(); if (!e.metaKey && !e.ctrlKey) editing.caretGone = false; });
-  frame.contentWindow.addEventListener('scroll', () => { phonePeek?.follow(); letGoOutOfView(); placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); placeBarPopovers(); if (editing) renderTextBar(); }, { passive: true });
+  frame.contentWindow.addEventListener('scroll', () => { phonePeek?.follow(); letGoOutOfView(); placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); placeBarPopovers(); findBar.refresh(); if (editing) renderTextBar(); }, { passive: true });
   // The canvas changes width when the layout switches; place the overlays again once it has.
   // Watch the canvas page itself: it reflows after the canvas element changes width. Not View Layouts: a pick reflows the
   // page too, and pickMovesLayouts has placed the panel for it already; the window's resize below places it.
-  new frame.contentWindow.ResizeObserver(() => { placeToolbar(); placeChrome(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); if (editing) renderTextBar(); }).observe(frame.contentDocument.body);
-  window.addEventListener('resize', () => { placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placeBarPopovers(); if (editing) renderTextBar(); });
+  new frame.contentWindow.ResizeObserver(() => { placeToolbar(); placeChrome(); placeBlockPanel(); placePhoneLines(); placeThemeChips(); findBar.refresh(); if (editing) renderTextBar(); }).observe(frame.contentDocument.body);
+  window.addEventListener('resize', () => { placeToolbar(); placeChrome(); placeLayouts(); placeBlockPanel(); placeBarPopovers(); findBar.refresh(); if (editing) renderTextBar(); });
   frame.contentDocument.addEventListener('pointermove', onHover);
   frame.contentDocument.addEventListener('pointerover', onHoverSection);
   frame.contentDocument.documentElement.addEventListener('pointerleave', () => setHover(null));

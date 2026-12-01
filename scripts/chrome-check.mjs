@@ -1368,6 +1368,33 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF find blocks: ${name}: ${JSON.stringify({ before, opened, typed, next, closed })}`); results.push({ name: `find blocks: ${name}`, same: !!ok }); }
 }
+// Every match at once (find-marks.js, ours): 'apple' rings both matching Texts, the first also as the current one, and the
+// strip by the canvas's edge holds 2 marks; a press on the second mark reads 2 of 2 with that Text selected; Escape clears all.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(async () => { fe.setBp('desktop');
+    const text = (id, w) => ({ id, type: 'text', html: '<p>' + w + '</p>', layout: { desktop: { area: [1, 2, 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
+    const sec = (id, w) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [text('t' + id, w)] });
+    fe.load({ version: 1, title: 't', sections: [sec('a', 'apple pie'), sec('b', 'apple tart'), sec('c', 'pear')] }); await new Promise((r) => setTimeout(r, 300));
+    fe.select(null); const f = document.getElementById('site-frame'); f.contentWindow.scrollTo(0, 0); f.focus(); f.contentDocument.body.focus(); await new Promise((r) => setTimeout(r, 150)); return 1; })()`);
+  const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument, bar = document.querySelector('.find-blocks');
+    return JSON.stringify({ count: bar?.querySelector('.find-blocks-count')?.textContent ?? null, rings: document.querySelectorAll('.find-ring').length,
+      current: [...document.querySelectorAll('.find-ring.is-current')].map((e) => e.dataset.findHit).join(','), marks: document.querySelectorAll('.find-marks-strip .find-mark').length,
+      picked: [...d.querySelectorAll('.fe-block[data-is-selected="true"]')].map((e) => e.dataset.blockId).join(',') }); })()`);
+  browser(S, 'press', 'Meta+f'); await pause(250);
+  evalJs(S, `(() => { const i = document.querySelector('.find-blocks-q'); if (!i) return 0; i.value = 'apple'; i.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`); await pause(300);
+  const typed = read();
+  evalJs(S, `(() => { const m = document.querySelectorAll('.find-marks-strip .find-mark')[1]; if (!m) return 0; m.click(); return 1; })()`); await pause(300);
+  const pressed = read();
+  browser(S, 'press', 'Escape'); await pause(250); const closed = read();
+  evalJs(S, `(() => { fe.select(null); return 1; })()`);
+  const steps = [
+    ['apple rings 2 blocks, the first as the current one', typed.count === '1 of 2' && typed.rings === 2 && typed.current === '0' && typed.picked === 'ta'],
+    ['the edge strip holds 2 marks', typed.marks === 2],
+    ['a press on the second mark reads 2 of 2 with the second Text selected', pressed.count === '2 of 2' && pressed.picked === 'tb' && pressed.current === '1'],
+    ['Escape leaves no rings and no marks', closed.count === null && closed.rings === 0 && closed.marks === 0],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF find marks: ${name}: ${JSON.stringify({ typed, pressed, closed })}`); results.push({ name: `find marks: ${name}`, same: !!ok }); }
+}
 // Replace in the canvas find bar (find-blocks.js, ours): 'apple' to 'pear' with Replace All swaps it in two Texts, keeping
 // the bold, and a Button label, in any case; the bar reads No results; one undo gives all three back.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
