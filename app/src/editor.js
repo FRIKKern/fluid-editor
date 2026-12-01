@@ -69,7 +69,7 @@ import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { revealChange } from './undo-reveal.js';
 import { holdPanelPaging } from './panel-keys.js';
-import { blockMenuKeys } from './menu-keys.js';
+import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift } from './section-menu.js';
 import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
 import { rowHandleKeys, markRowHandle } from './row-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
@@ -6659,15 +6659,15 @@ function pasteClipTo(sid) {
   renderSectionDom(sid);
   commit(before, 'Pasted a block');
 }
-function pasteBlocks(sid) {
+function pasteBlocks(sid, cell = null) {
   const s = S(sid), clip = readClip();
   // A group moves together, one row and one column a step, while any of its areas is taken,
   // so its blocks keep their places relative to each other; the right edge stops the columns.
   const taken = (a) => s.blocks.some((b) => b.layout.desktop.area.join() === a.join());
   const at = (a, dr, dc) => [a[0] + dr, a[1] + dc, a[2] + dr, a[3] + dc];
   const right = Math.max(...clip.map((src) => src.layout.desktop.area[3]));
-  let dr = 0, dc = 0;
-  for (let k = 0; k < 50 && clip.some((src) => taken(at(src.layout.desktop.area, dr, dc))); k++) {
+  let [dr, dc] = cell ? cellShift(clip, cell, s.rows.desktop) : [0, 0]; // Paste here: the group's top left at the cell (section-menu.js)
+  for (let k = 0; !cell && k < 50 && clip.some((src) => taken(at(src.layout.desktop.area, dr, dc))); k++) {
     dr++;
     dc = Math.min(dc + 1, LAST_LINE.desktop - right);
   }
@@ -7546,6 +7546,9 @@ document.addEventListener('mousedown', (e) => {
   if (e.target.closest('#section-chrome')) layoutsPress = true;
   closeLayouts();
 });
+function openEditSection(sid) {
+  editSid = sid; segShown = null; panelFlat = S(sid).flat ? sid : null; heightShown = heightNaN.has(sid) && heightNaN.get(sid) === S(sid).customHeight ? [sid, '', ''] : null; panelPlace = null; sectionTab = 'Design'; customGap = false; secView = null; secMore = {}; filterOpen = tipOpen = false; addMenu.hidden = true; renderSectionPanel(); placeChrome(); sectionPanel.focus({ preventScroll: true });
+}
 const newId = () => Math.random().toString(16).slice(2, 14).padEnd(12, '0') + Date.now().toString(16).slice(-12);
 chrome.addEventListener('mousedown', (e) => e.preventDefault());
 chrome.addEventListener('click', (e) => {
@@ -7557,7 +7560,7 @@ chrome.addEventListener('click', (e) => {
   const k = model.sections.findIndex((x) => x.id === sid);
   // Edit Section opens with the focus on its panel, a dialog labelled 'Section editor form' (CAP-T12SECTABS.json 'opened', S1 and
   // S2, R1 and R2 alike; read again in rowC's End reads). Not read: Edit Section pressed by a key; a ring on the panel (ours draws none).
-  if (act === 'edit') { editSid = sid; segShown = null; panelFlat = S(sid).flat ? sid : null; heightShown = heightNaN.has(sid) && heightNaN.get(sid) === S(sid).customHeight ? [sid, '', ''] : null; panelPlace = null; sectionTab = 'Design'; customGap = false; secView = null; secMore = {}; filterOpen = tipOpen = false; addMenu.hidden = true; renderSectionPanel(); placeChrome(); sectionPanel.focus({ preventScroll: true }); return; }
+  if (act === 'edit') { openEditSection(sid); return; }
   // Add Block and Layers open over the section's top left (oracle screenshots: the Add Block
   // panel at the Layers box plus 5px, the Layers panel under the Layers button).
   const pill = chrome.querySelector('[data-sc-part="layers"]').getBoundingClientRect(), st = stage.getBoundingClientRect();
@@ -7637,14 +7640,21 @@ function openAddAt(e) {
   const spot = emptySpot(e, (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null));
   if (!spot) return;
   e.preventDefault();
+  showAddAt(spot, e.clientX, e.clientY);
+}
+function showAddAt(spot, x, y) {
   closeFloating();
   addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES, '', recentBlocks.list());
   addMenu.dataset.sid = spot.sid; addMenu.dataset.cell = spot.cell.join(); addMenu.hidden = false;
-  const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect();
-  addMenu.style.left = `${Math.max(0, Math.min(fr.left - st.left + e.clientX, st.width - addMenu.offsetWidth))}px`;
-  addMenu.style.top = `${Math.max(0, Math.min(fr.top - st.top + e.clientY, st.height - addMenu.offsetHeight))}px`;
+  atPointer(addMenu, x, y);
   addMenu.querySelector('input')?.focus();
   markChromeOpen();
+}
+// A menu at a point of the page's frame, kept inside the stage.
+function atPointer(m, x, y) {
+  const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect();
+  m.style.left = `${Math.max(0, Math.min(fr.left - st.left + x, st.width - m.offsetWidth))}px`;
+  m.style.top = `${Math.max(0, Math.min(fr.top - st.top + y, st.height - m.offsetHeight))}px`;
 }
 // ---------- floating menus: Add Block, Layers, the block context menu ----------
 const layersPanel = $('layers-panel');
@@ -8807,24 +8817,55 @@ layersPanel.addEventListener('pointerdown', (e) => {
 function onContextMenu(e) {
   if (document.body.classList.contains('is-preview')) return;
   const blk = e.target.closest('.fe-block');
+  if (!blk && !gesture) { openSectionMenu(e); return; }
   if (!blk || gesture) return;
   e.preventDefault();
+  delete contextMenu.dataset.sid; contextMenu.setAttribute('aria-label', 'Block actions');
   const sid = blk.closest('section').dataset.sectionId;
   // A right press on a group leaves that one block selected (CAP-COPYANIM.json).
   if (sel?.bid !== blk.dataset.blockId || sel.more?.length) select({ sid, bid: blk.dataset.blockId });
   closeFloating();
   contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2 });
-  const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect();
   contextMenu.hidden = false;
-  contextMenu.style.left = `${Math.max(0, Math.min(fr.left - st.left + e.clientX, st.width - contextMenu.offsetWidth))}px`;
-  contextMenu.style.top = `${Math.max(0, Math.min(fr.top - st.top + e.clientY, st.height - contextMenu.offsetHeight))}px`;
+  atPointer(contextMenu, e.clientX, e.clientY);
 
   const bid = blk.dataset.blockId;
   menuKeys.opened(() => blockEl(bid)); // From the keyboard the focus goes into the menu (menu-keys.js)
 }
+// A right press on an empty spot of a section's grid, on desktop: the section menu there (section-menu.js), in the block
+// menu's place, so its keys are the block menu's.
+function openSectionMenu(e) {
+  if (bp !== 'desktop') return;
+  const spot = emptySpot(e, (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null));
+  if (!spot) return;
+  e.preventDefault();
+  closeFloating();
+  contextMenu.innerHTML = sectionMenuHtml({ canPaste: !!readClip() });
+  Object.assign(contextMenu.dataset, { sid: spot.sid, cell: spot.cell.join(), x: e.clientX, y: e.clientY });
+  contextMenu.setAttribute('aria-label', 'Section actions');
+  contextMenu.hidden = false;
+  atPointer(contextMenu, e.clientX, e.clientY);
+}
+function sectionMenuAct(act) {
+  const { sid, x, y } = contextMenu.dataset, cell = contextMenu.dataset.cell.split(',').map(Number);
+  contextMenu.hidden = true; arrangeMenu.hidden = true;
+  if (!S(sid)) return;
+  if (act === 'sm-paste') {
+    if (!readClip()) return;
+    const before = JSON.stringify(model);
+    pasteBlocks(sid, cell);
+    renderSectionDom(sid);
+    commit(before, 'Pasted a block here');
+  } else if (act === 'sm-add') showAddAt({ sid, cell }, +x, +y);
+  else if (act === 'sm-all') {
+    const all = selectAllPick({ metaKey: true, code: 'KeyA' }, { sel: sel?.sid === sid ? sel : null, hoverSid: sid, section: S, view: bp, busy: false });
+    if (all) select(all);
+  } else if (act === 'sm-edit') openEditSection(sid);
+}
 contextMenu.addEventListener('mousedown', (e) => e.preventDefault());
 contextMenu.addEventListener('click', (e) => {
   const it = e.target.closest('button[data-cm]');
+  if (it && !it.disabled && it.dataset.cm.startsWith('sm-')) { sectionMenuAct(it.dataset.cm); return; }
   if (!it || it.disabled || !sel) return;
   const act = it.dataset.cm;
   if (openSubmenu(it)) return;

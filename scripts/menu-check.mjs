@@ -163,6 +163,36 @@ const bm = evalJs(S, `(async () => {
 })()`);
 add('J14: in the block menu End, d, d and Home focus Hide on mobile, Duplicate, Delete, Copy', bm.open === 'Copy' && bm.end === 'Hide on mobile' && bm.d1 === 'Duplicate' && bm.d2 === 'Delete' && bm.home === 'Copy' && bm.closed, JSON.stringify(bm));
 
+// The section menu (ours, not read on the oracle): one 12-row section with a Text t on 2/3/5/9, selected and copied with Cmd+C;
+// a right press on the empty cell at row 7, line 15 opens a menu of 4 items with Paste here on; it puts the copy at 7/15/10/21,
+// and one undo takes it back.
+const sm = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 12, mobile: 12 }; fe.load(next); await sleep(200);
+  fe.addBlock(s.id, 'Text'); await sleep(60);
+  const two = JSON.parse(JSON.stringify(fe.model)), b = two.sections[1].blocks[0]; b.id = 't'; b.layout.desktop.area = [2, 3, 5, 9]; two.sections[1].rows.desktop = 12; fe.load(two); await sleep(200);
+  for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+  fe.select(s.id, 't'); await sleep(60);
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+  d.querySelector('.fe-block[data-block-id="t"]').dispatchEvent(new W.KeyboardEvent('keydown', { key: 'c', code: 'KeyC', metaKey: true, bubbles: true, cancelable: true })); await sleep(60);
+  const g = d.querySelector('section[data-section-id="' + s.id + '"] .fluid-engine');
+  g.scrollIntoView({ block: 'start' }); W.scrollBy(0, -400); await sleep(150); // clear of a fixed header
+  const cs = W.getComputedStyle(g), r = g.getBoundingClientRect(), cols = cs.gridTemplateColumns.split(' ').map(parseFloat), rows = cs.gridTemplateRows.split(' ').map(parseFloat), cg = parseFloat(cs.columnGap) || 0, rg = parseFloat(cs.rowGap) || 0;
+  const x = r.left + cols.slice(0, 14).reduce((a, w) => a + w + cg, 0) + cols[14] / 2, y = r.top + rows.slice(0, 6).reduce((a, h) => a + h + rg, 0) + rows[6] / 2;
+  const at = d.elementFromPoint(x, y);
+  at.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 })); await sleep(100);
+  const menu = [...document.querySelectorAll('[role="menu"]')].find((m) => !m.hidden);
+  const items = menu ? [...menu.querySelectorAll('[role="menuitem"]')] : [], paste = items.find((i) => i.getAttribute('aria-label') === 'Paste here');
+  const out = { onBlock: !!at.closest('.fe-block'), items: items.map((i) => i.getAttribute('aria-label')), pasteOn: !!paste && !paste.disabled };
+  if (out.pasteOn) { paste.click(); await sleep(200); }
+  const blocks = fe.model.sections[1].blocks, copy = blocks.find((o) => o.id !== 't');
+  Object.assign(out, { count: blocks.length, area: copy ? copy.layout.desktop.area.join('/') : null, closed: !menu || menu.hidden });
+  fe.undo(); await sleep(200);
+  out.undone = fe.model.sections[1].blocks.length;
+  return JSON.stringify(out);
+})()`);
+add('Section menu: a right press on an empty cell, Paste here at 7/15, undone', !sm.onBlock && sm.items.length === 4 && sm.pasteOn && sm.count === 2 && sm.area === '7/15/10/21' && sm.closed && sm.undone === 1, JSON.stringify(sm));
+
 writeFileSync(new URL('../parity/menu-check.json', import.meta.url), `${JSON.stringify({ pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass} of ${total}`);
 process.exit(total && pass === total ? 0 : 1);
