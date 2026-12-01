@@ -168,6 +168,34 @@ const rowFit = [];
   rowFit.push({ ok, ...r });
   console.log('Row Fit'.padEnd(12), ok ? 'match' : `DIFF want Fit to 6 rows (box, grid), greyed, phone 24, one step, undo to 24; ours ${JSON.stringify(r)}`);
 }
+// A removed block's red box under a block now on its cells (ours, changes-view.js boxPressable): with Changes on, A is removed
+// and B moved up onto A's saved cells; a press on B's middle hits B, selects B, and A stays removed (the box takes no press).
+const redBox = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area, z: 1, justify: 'center', align: 'center' } } });
+    fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 14, mobile: 14 }, blocks: [shape('A', [2, 2, 4, 8]), shape('B', [8, 2, 10, 8])] }] }); await sleep(300);
+    const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; W.scrollTo(0, 0);
+    document.getElementById('save').click(); await sleep(600);
+    const toggle = document.getElementById('changes-toggle'); if (toggle.getAttribute('aria-checked') !== 'true') toggle.click(); await sleep(150);
+    fe.select('s0', 'A'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })); await sleep(200);
+    fe.select('s0', 'B'); await sleep(150);
+    for (let i = 0; i < 6; i++) { d.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true })); await sleep(60); }
+    await sleep(200); fe.select(null); await sleep(150);
+    const blocks = () => fe.model.sections[0].blocks.map((b) => b.id).join(), area = fe.model.sections[0].blocks.find((b) => b.id === 'B')?.layout.desktop.area;
+    const box = d.querySelector('.fe-change-removed[data-for="A"]'), q = d.querySelector('.fe-block[data-block-id="B"]').getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2;
+    const hit = d.elementFromPoint(x, y), o = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, clientX: x, clientY: y };
+    hit.dispatchEvent(new W.PointerEvent('pointerdown', o)); hit.dispatchEvent(new W.PointerEvent('pointerup', o)); hit.dispatchEvent(new W.MouseEvent('click', o)); await sleep(250);
+    const out = { area, box: !!box, boxButton: box?.getAttribute('role') === 'button', hitB: !!hit.closest('.fe-block[data-block-id="B"]'), selected: fe.sel?.bid || null, blocks: blocks() };
+    toggle.click(); await sleep(100);
+    return JSON.stringify(out); })()`);
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
+  const on = Array.isArray(r.area) && r.area[0] < 4 && r.area[2] > 2;
+  const ok = on && r.box && !r.boxButton && r.hitB && r.selected === 'B' && r.blocks === 'B';
+  n++; if (!ok) bad++;
+  redBox.push({ ok, ...r });
+  console.log('Red box'.padEnd(12), ok ? 'match' : `DIFF want B moved onto A's cells, A's red box no button, a press on B's middle selecting B with A still removed; ours ${JSON.stringify(r)}`);
+}
 // Restack from Desktop (ours, not read on the oracle: phone-order.js restackFromDesktop). A section moved by hand on the phone,
 // desktop A 1/2/4/14 and B 1/14/4/26, phone B 1/2/4/10 above A 6/2/9/10 in 12 rows: in Mobile view Edit Section shows the
 // button, a press gives A 1/2/4/10 and B 4/2/7/10 in 6 rows, following desktop again, in one undo step that gives the hand
@@ -1209,5 +1237,5 @@ const sectionPick = [];
   console.log('Pick several'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
 }
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, savedReplace, sectionPick }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, redBox, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, savedReplace, sectionPick }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

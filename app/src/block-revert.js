@@ -39,7 +39,7 @@ export const revertable = (diff, sid, bid) => { const c = bid && diff?.[sid]; re
 export const REVERT_BLOCK_BUTTON = '<button type="button" class="sc-revert" data-sc="revert-block" aria-label="Revert Block" title="Put the selected block back as it was at the last Save">Revert Block</button>';
 
 // A removed block's dashed box: a press, or Enter or Space on it, puts the block back (restore()). The press is the box's
-// alone: no pick, marquee or drag starts under it.
+// alone: no pick, marquee or drag starts under it. Only a box with no block now on its cells gets this (changes-view.js).
 export function pressToRestore(box, restore) {
   box.setAttribute('role', 'button');
   box.tabIndex = 0;
