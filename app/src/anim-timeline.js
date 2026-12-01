@@ -5,6 +5,7 @@
 // button with data-sanim, so a press opens that block's Animation tab as its row does (editor.js). Drawing only.
 import { seconds, triggerName } from './animations.js';
 import { escapeHtml as esc } from './render.js';
+import { rowName } from './anim-name.js';
 
 const TIMED = ['appear', 'loop'], TAPPED = ['hover', 'press'];
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -20,10 +21,10 @@ export function timelineBars(rows, step = 0) {
     const timed = (animations || []).filter((a) => TIMED.includes(a.trigger));
     const lag = timed.length ? Math.min(n++ * (+step || 0), 1.2) : 0;
     for (const a of animations || []) {
-      if (TAPPED.includes(a.trigger)) { interaction.push({ id, label, trigger: a.trigger, ...(a.off ? { off: true } : {}) }); continue; }
+      if (TAPPED.includes(a.trigger)) { interaction.push({ id, label, trigger: a.trigger, name: rowName(a), ...(a.off ? { off: true } : {}) }); continue; }
       if (!TIMED.includes(a.trigger)) continue;
       const start = r2(Math.max(0, parseFloat(a.delay) || 0) + lag);
-      bars.push({ id, label, trigger: a.trigger, start, end: r2(start + seconds(a) / 1000), ...(a.off ? { off: true } : {}), ...(a.trigger === 'loop' ? { loop: true } : {}) });
+      bars.push({ id, label, trigger: a.trigger, name: rowName(a), start, end: r2(start + seconds(a) / 1000), ...(a.off ? { off: true } : {}), ...(a.trigger === 'loop' ? { loop: true } : {}) });
     }
   }
   return { bars, interaction };
@@ -35,7 +36,7 @@ export function timelineScale(top) {
   return { tick, max: Math.max(tick, Math.ceil(r2(top / tick)) * tick) };
 }
 
-const say = (b) => `${b.label}, ${triggerName(b.trigger)}, ${b.start} s ${b.loop ? 'on, repeating' : `to ${b.end} s`}${b.off ? ', off' : ''}`;
+const say = (b) => `${b.label}, ${b.name || triggerName(b.trigger)}, ${b.start} s ${b.loop ? 'on, repeating' : `to ${b.end} s`}${b.off ? ', off' : ''}`;
 
 // t: timelineBars' result. '' with no bars.
 export function timelineHtml(t) {
@@ -49,6 +50,6 @@ export function timelineHtml(t) {
     const w = b.loop ? max - b.start : Math.max(b.end - b.start, 0);
     return `<div class="sa-tl-lane"><button type="button" class="sa-tl-bar${b.off ? ' is-off' : ''}${b.loop ? ' is-loop' : ''}" data-sanim="${esc(b.id)}" style="left:${pc(b.start)};width:${pc(w)}" title="${esc(say(b))}" aria-label="${esc(say(b))}">${b.loop ? '<span class="sa-tl-rep" aria-hidden="true">↻</span>' : ''}</button></div>`;
   }).join('');
-  const tapped = taps.length ? `<div class="sa-tl-sub">On interaction</div>${taps.map((x) => `<button type="button" class="sa-tl-tap${x.off ? ' is-off' : ''}" data-sanim="${esc(x.id)}">${esc(x.label)}, ${triggerName(x.trigger)}${x.off ? ', off' : ''}</button>`).join('')}` : '';
+  const tapped = taps.length ? `<div class="sa-tl-sub">On interaction</div>${taps.map((x) => `<button type="button" class="sa-tl-tap${x.off ? ' is-off' : ''}" data-sanim="${esc(x.id)}">${esc(x.label)}, ${esc(x.name || triggerName(x.trigger))}${x.off ? ', off' : ''}</button>`).join('')}` : '';
   return `<div class="sa-tl" role="group" aria-label="Timeline"><div class="sp-head">Timeline</div><div class="sa-tl-scale" aria-hidden="true">${marks}</div>${lanes}${tapped}</div>`;
 }

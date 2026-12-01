@@ -1,11 +1,12 @@
 // Animations (ours, not read on the oracle): a switch in the top bar puts a small mark on the top right corner of every
-// block with an animation that plays in this view, desktop or Mobile, reading its trigger ('On Appear', 'Loop') or, with
+// block with an animation that plays in this view, desktop or Mobile, reading its row's name (anim-name.js: its own, or its trigger's, 'On Appear', 'Loop') or, with
 // several rows, how many. With a Site Styles animation picked, the blocks it plays on (the ones with no rows of their own,
 // as render.js skips the others) get a dotted outline instead. A press on a mark selects the block and opens its Edit panel
 // on the Animation tab (editor.js). Marks follow every step and the Desktop/Mobile switch; a row switched off, or off on
 // the phone only, has no mark there. Off in Preview, never on the published page (editor layers, not the model). Kept for
 // the session.
-import { rowOn, playing, triggerName } from './animations.js';
+import { rowOn, playing } from './animations.js';
+import { rowName } from './anim-name.js';
 import { playAllButton } from './anim-playall.js';
 
 const KEY = 'fe-anim-marks';
@@ -16,7 +17,7 @@ export const animMarksShown = () => on;
 // site, true when the Site Styles animation (siteAnim, its style or '') plays on it. Pure.
 export function animSummary(b, view, siteAnim) {
   const rows = playing((b?.animations || []).map((a) => rowOn(a, view)));
-  const label = rows.length === 1 ? triggerName(rows[0].trigger) : rows.length > 1 ? String(rows.length) : null;
+  const label = rows.length === 1 ? rowName(rows[0]) : rows.length > 1 ? String(rows.length) : null;
   return { label, n: rows.length, site: !!siteAnim && !b?.animations?.length };
 }
 
