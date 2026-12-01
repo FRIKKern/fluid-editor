@@ -1584,6 +1584,9 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .bp-fx-act:nth-of-type(1) { left: 11px; }
 .bp-fx-act:nth-of-type(2) { left: 68px; }
 .bp-fx-note { width: 212px; margin: 27px 0 0; color: #6f6f6f; line-height: 20px; }
+.bp-fx-warn { box-sizing: border-box; width: 270px; margin: 2px 0 14px 3px; padding: 10px 12px; border-radius: 4px; background: #fff4e5; color: #6b3d00; line-height: 20px; }
+.bp-fx-name { display: grid; place-items: center; width: 125px; height: 108px; color: #6f6f6f; font-size: 12px; font-weight: 500; }
+.bp-fx-crop .bp-fx-name { height: 57px; }
 .bp-fx-group { display: flex; align-items: center; gap: 13px; box-sizing: border-box; width: 276px; height: 45px; padding: 0 0 0 1px; border: 0; border-bottom: 1px solid #e7e7e7; background: none; color: #0e0e0e; font: inherit; font-weight: 500; text-align: left; cursor: pointer; }
 .bp-fx-group[aria-expanded="true"] { border-bottom-color: transparent; }
 .bp-fx-rows { display: flow-root; }
