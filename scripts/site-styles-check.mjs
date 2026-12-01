@@ -376,6 +376,26 @@ browser(S, 'fill', '#ss-font-list input', 'a'); await pause(300);
 const recent1 = evalJs(S, recentRead);
 add('Font list: searching hides Recently Used', !recent1.head, JSON.stringify(recent1));
 
+// font pairs (ours): Headings set to Libre Baskerville puts 'Pairs with Libre Baskerville' in Paragraphs' list, holding
+// Almarai, the paragraph font its pack gives it; a press on that row sets the Paragraphs row to Almarai.
+const { pairsFor } = await import('../app/src/font-pairs.js');
+const pairs0 = pairsFor({ type: { h: { family: 'Libre Baskerville' } } }, 'p');
+add('Font pairs: pairsFor gives Almarai for Libre Baskerville', pairs0.with === 'Libre Baskerville' && pairs0.fonts.includes('Almarai'), JSON.stringify(pairs0));
+await openView('Fonts');
+browser(S, 'click', '[data-ss-view="Headings"]'); await pause(300);
+browser(S, 'click', '[data-ss-fontrow="h"]'); await pause(300);
+evalJs(S, `(() => { document.querySelector('#ss-font-list [aria-label="Libre Baskerville"]').click(); return 'true'; })()`); await pause(200);
+browser(S, 'click', '[data-ss-fontrow="h"]'); await pause(200);
+browser(S, 'click', '[data-ss-back]'); await pause(300);
+browser(S, 'click', '[data-ss-view="Paragraphs"]'); await pause(300);
+browser(S, 'click', '[data-ss-fontrow="p"]'); await pause(300);
+const pairsRead = `(() => { const h = [...document.querySelectorAll('#ss-font-list h3.ss-fl-h')].find((e) => e.textContent === 'Pairs with Libre Baskerville'); const rows = []; for (let e = h?.nextElementSibling; e && e.matches('.ss-fl-row'); e = e.nextElementSibling) rows.push(e.getAttribute('aria-label')); return JSON.stringify({ head: !!h, rows, row: document.querySelector('#site-styles [data-ss-fontrow="p"]')?.textContent || '' }); })()`;
+const pairs1 = evalJs(S, pairsRead);
+add('Font pairs: Paragraphs list holds Pairs with Libre Baskerville, Almarai', pairs1.head && pairs1.rows.includes('Almarai'), JSON.stringify(pairs1));
+evalJs(S, `(() => { const h = [...document.querySelectorAll('#ss-font-list h3.ss-fl-h')].find((e) => e.textContent === 'Pairs with Libre Baskerville'); let e = h?.nextElementSibling; while (e && e.matches('.ss-fl-row') && e.getAttribute('aria-label') !== 'Almarai') e = e.nextElementSibling; e?.click(); return 'true'; })()`); await pause(300);
+const pairs2 = evalJs(S, pairsRead);
+add('Font pairs: a press on Almarai sets the Paragraphs row', pairs2.row === 'Almarai', JSON.stringify(pairs2));
+
 // The font list's keys (ours): 'geor' in Headings' search box, then ArrowDown and Enter, picks Georgia, keeps the list open
 // with the focus on Georgia's row, and ArrowUp from that first row puts the focus back in the search box.
 await openView('Fonts');
