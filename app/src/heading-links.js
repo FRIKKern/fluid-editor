@@ -5,6 +5,7 @@
 // by hand and by the Markdown checker agree. A press copies this page's address ending #our-team and says 'Link copied'
 // for 2 s; the address bar stays as it was. Opened with such an address, the page scrolls to the heading below a fixed
 // header. The site header, footer, accordion titles, the canvas and Preview get no button; print leaves it out.
+// The button is absolutely placed where it would sit after the words, so it never wraps a heading onto a new line.
 // page-a11y.js appends HEADING_LINKS_SCRIPT, so both functions are written into the page as text: they import nothing.
 
 // A heading's id from its words, one not in taken (which then holds it): lower case, marks dropped, spaces as '-'.
@@ -24,7 +25,7 @@ export function bindHeadingLinks(doc, headingSlug) {
   const HEADS = ':is(.sqs-block-html .sqs-html-content, .sqs-block-markdown) :is(h1, h2, h3, h4)';
   const NO = '#header, .site-header, #footer-sections, footer, .accordion-item, [contenteditable]';
   const style = doc.createElement('style');
-  style.textContent = '.fe-hlink{margin-left:.35em;padding:0 .2em;border:0;background:none;color:inherit;font:inherit;'
+  style.textContent = '.fe-hlink{position:absolute;margin-left:.35em;padding:0 .2em;border:0;background:none;color:inherit;font:inherit;'
     + 'line-height:inherit;cursor:pointer;opacity:0;transition:opacity .15s}'
     + '.fe-hlink::after{content:"#"}'
     + '.fe-hlink-h:hover .fe-hlink,.fe-hlink:focus,.fe-hlink:focus-visible{opacity:.6}.fe-hlink:hover{opacity:1}'

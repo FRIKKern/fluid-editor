@@ -49,9 +49,10 @@ for (const [size, o] of divReads) {
     const old = document.querySelectorAll('.page-section')[2]; old.outerHTML = r.renderSection(s, m); window.__div = true; }); return 'true'; })()`);
   await pause(1200);
   // Only section backgrounds take the hit test, so a fixed bar or button of the published page drawn over the band
-  // (Back to top, Continue where you left off) is not read as the clip edge.
+  // (Back to top, Continue where you left off) is not read as the clip edge. pointer-events is inherited, so the backgrounds
+  // set it back to auto, or they would take none from their section.
   const r = evalJs(S, `(() => { const sec = document.querySelectorAll('.page-section')[2]; const q = sec.getBoundingClientRect(); const bg = sec.querySelector('.section-background');
-    const st = document.createElement('style'); st.textContent = 'body *:not(.section-background) { pointer-events: none !important; }'; document.head.append(st);
+    const st = document.createElement('style'); st.textContent = 'body *:not(.section-background) { pointer-events: none !important; } body .section-background { pointer-events: auto !important; }'; document.head.append(st);
     scrollTo({ top: scrollY + q.bottom - innerHeight + 10, behavior: 'instant' }); const b = sec.getBoundingClientRect();
     const band = innerWidth * 0.06; const xs = [...Array(41).keys()].map((k) => Math.min(b.width - 1, Math.max(0.5, k / 40 * b.width)));
     const ys = xs.map((x) => { let lo = b.bottom - band - 2, hi = b.bottom + 0.5; if (document.elementFromPoint(x, lo) !== bg) return null; for (let n = 0; n < 20; n++) { const m = (lo + hi) / 2; if (document.elementFromPoint(x, m) === bg) lo = m; else hi = m; } return Math.round((lo - b.top) * 10) / 10; });
