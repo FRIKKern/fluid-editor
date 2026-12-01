@@ -3,11 +3,13 @@
 // (28px, 33px in), a 253px list of 34px rows (Add Blank, Saved, then the template groups
 // Introduce, Sell and Showcase with their categories, the current one dark and underlined),
 // view buttons and Close at the top right. Add Blank works. The oracle's section templates are
-// Squarespace content (O2), so the template area holds empty tiles marked as not built. Saved
+// Squarespace content (O2): Introduce's categories hold templates of our own (section-templates.js); Sell and
+// Showcase hold empty tiles marked as not built. Saved
 // lists the sections kept with Save Section, in this browser, each with Rename and Remove (saved-sections.js);
 // Download and Open file under the tiles carry the list to another browser as saved-sections.json;
 // the oracle's Saved was not opened. Other Pages, under Saved, copies a section from another page (page-sections.js).
 import { otherPagesHtml } from './page-sections.js';
+import { hasTemplates, templateTilesHtml } from './section-templates.js';
 export const ADD_SECTION_GROUPS = [
   ['Introduce', ['Intro', 'About', 'Contact', 'Team', 'FAQs']],
   ['Sell', ['Products', 'Services', 'Group Events', 'Content & Memberships', 'Scheduling', 'Donations']],
@@ -85,6 +87,7 @@ export function addSectionPanelHtml(current = 'Intro', saved = [], size = 'mediu
     </nav>
     ${current === 'Other Pages' ? otherPagesHtml(otherPages) : current === 'Removed' && gone.length ? removedHtml(gone) : current === 'Saved'
     ? `<div class="as-templates">${removed != null ? `<div class="as-saved-undo" role="status"><span>Removed ${esc(removed)}</span><button type="button" class="as-saved-file-btn" data-as-undo>Undo</button></div>` : ''}${search}${list.length ? `<div class="as-saved-list">${list.map((x) => `<div class="as-saved-tile">${savedAddHtml(x)}<button type="button" class="as-saved-rename" data-as-rename="${esc(x.id)}" aria-label="Rename ${esc(x.name)}">${svg(PEN)}</button><button type="button" class="as-saved-remove" data-as-unsave="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from Saved">${svg(X)}</button></div>`).join('')}</div>` : all.length ? '<p class="as-note" role="status">No saved sections match</p>' : '<p class="as-note">No saved sections yet. Save Section on a section keeps it here.</p>'}<div class="as-saved-file"><button type="button" class="as-saved-file-btn" data-as-file="download"${all.length ? '' : ' disabled'}>Download</button><button type="button" class="as-saved-file-btn" data-as-file="open">Open file</button><input type="file" accept=".json,application/json" data-as-file-input hidden></div></div>`
+    : hasTemplates(current) ? templateTilesHtml(current, size)
     : `<div class="as-templates" data-unbuilt title="Section templates are not built"><p class="as-note">Section templates are not built yet. Add Blank adds an empty section.</p><div class="as-grid is-${size}">${tiles}</div></div>`}
   </div>`;
 }

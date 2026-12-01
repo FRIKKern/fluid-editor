@@ -6,6 +6,7 @@ import { toolbarHtml } from '../app/src/toolbar.js';
 import { addBlockMenuHtml, layersPanelHtml } from '../app/src/menus.js';
 import { mixTiles, layoutTheme } from '../app/src/section-layouts.js';
 import { addSectionPanelHtml, savedAddHtml } from '../app/src/add-section.js';
+import { templateSection } from '../app/src/section-templates.js';
 import { otherPagesHtml, firstWords } from '../app/src/page-sections.js';
 import { savedSections, writeSaved, renameSaved, endRename, mergeSaved, removeSavedKeep, restoreSaved, savedSearch } from '../app/src/saved-sections.js';
 import { fontListTop } from '../app/src/font-list.js';
@@ -75,6 +76,20 @@ for (const [name, lists] of [['', LAYOUTS], [' alone', TYPE_LAYOUTS], [' mix', M
 try {
   if (typeof addSectionPanelHtml('Saved', [{ id: 'a', name: 'x' }]) !== 'string') errors.push('Add a Section: Saved with an entry without a section gives no panel');
 } catch (e) { errors.push(`Add a Section: Saved with an entry without a section throws: ${e.message}`); }
+// Section templates: Introduce's categories hold template tiles and no 'not built' note; Sell's keep the note. A template
+// gives a section with new block ids each time, every block with a desktop and a phone area inside the section's rows.
+{
+  const contact = addSectionPanelHtml('Contact');
+  if ((contact.match(/data-as-template=/g) || []).length < 3 || /not built/.test(contact)) errors.push('Add a Section: Contact has no 3 template tiles, or still the not built note');
+  if (!addSectionPanelHtml('Products').includes('Section templates are not built yet')) errors.push('Add a Section: Products lost its not built note');
+  let n = 0;
+  const id = () => `t${n++}`, a = templateSection('contact-form', id), b = templateSection('contact-form', id);
+  if (!a?.blocks.some((x) => x.type === 'form')) errors.push('templateSection contact-form: no form block');
+  const ids = [a, b].flatMap((s) => s?.blocks.map((x) => x.id) || []);
+  if (new Set(ids).size !== ids.length) errors.push('templateSection: two calls share block ids');
+  const inside = (x, v) => { const r = x.layout?.[v]?.area; return Array.isArray(r) && r[0] >= 1 && r[2] > r[0] && r[2] - 1 <= a.rows[v] && r[1] >= 2 && r[3] > r[1] && r[3] <= (v === 'desktop' ? 26 : 10); };
+  if (!a?.blocks.every((x) => inside(x, 'desktop') && inside(x, 'mobile'))) errors.push('templateSection contact-form: a block without a desktop and a phone area inside the rows');
+}
 // Rename in Saved: a saved section renamed Hero A reads Hero A when the panel is drawn again; Escape on a second
 // rename, or an empty name, keeps Hero A. A browser's storage stands in as a map.
 const store = { m: new Map(), getItem(k) { return this.m.get(k) ?? null; }, setItem(k, v) { this.m.set(k, String(v)); } };
