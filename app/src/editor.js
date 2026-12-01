@@ -25,7 +25,7 @@ import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with t
 import { tabArrows } from './tab-keys.js';
 import { strokeArrows, cornerFieldTab, backgroundKeys, bgKeysFresh } from './stroke-keys.js';
 import { blockKeyAction } from './block-keys.js'; import { selectAllPick } from './select-all.js';
-import { zKeyStep, zEndOrder } from './z-keys.js'; import { keepLabel, labelOf, nameSteps } from './step-labels.js';
+import { zKeyStep, zEndOrder } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep } from './step-labels.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdLinkIn, mdSetLink, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
 import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_PANEL_WIDTH, codeModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta, dataUrlBytes, picSize } from './block-panel.js';
@@ -153,7 +153,7 @@ function commit(before, label, force = false, base = before, placed = null) {
   const foot = footAt !== null && JSON.stringify(model) === footAt; footAt = null;
   const alone = waveAlone !== null && JSON.stringify(model) === waveAlone ? sel?.sid : null; waveAlone = null;
   if (!force && JSON.stringify(model) === before) return;
-  undoStack.push(before); keepLabel('undo', undoStack, label);
+  pushStep(undoStack, before, label);
   redoStack.length = 0;
   followPhoneRows(base, placed, foot, alone);
   note(label);
@@ -6824,7 +6824,7 @@ function followHeight(input) {
   renderSectionDom(s.id);
   if (input.type !== 'range') { heightBefore ??= before; return; }
   // A step of its own, with no redraw of the panel under the held slider: it redraws on let go.
-  undoStack.push(before); keepLabel('undo', undoStack, `Section ${s.id} customHeight set to ${n}`);
+  pushStep(undoStack, before, `Section ${s.id} customHeight set to ${n}`);
   redoStack.length = 0;
   note(`Section ${s.id} customHeight set to ${n}`);
   $('undo').disabled = false;

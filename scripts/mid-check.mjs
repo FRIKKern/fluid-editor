@@ -1563,6 +1563,35 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
     got.back.split(',').map(Number)[2] !== 1 && `Alt+Shift+ArrowDown: c's z is not the lowest (${got.back})`, got.backSteps !== 1 && `to the back took ${got.backSteps} undo steps`,
   ].filter(Boolean) });
 }
+// The undo history keeps the newest 500 steps (step-labels.js UNDO_LIMIT): 510 one-cell arrow moves, 10 to the right
+// then 500 back and forth; 500 undos give the page of step 10, and a 501st does nothing (ours, not read on the oracle).
+{ const got = evalJs(S, `(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [{ id: 'a', type: 'shape', fill: '#c00', radius: '0', layout: { desktop: { area: [1, 2, 3, 4], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] });
+    await sleep(150);
+    const d = document.getElementById('site-frame').contentDocument;
+    fe.select('s', 'a'); await sleep(80);
+    const snaps = [JSON.stringify(fe.model)];
+    for (let k = 1; k <= 510; k++) {
+      const key = k <= 10 || k % 2 === 1 ? 'ArrowRight' : 'ArrowLeft';
+      d.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true }));
+      snaps.push(JSON.stringify(fe.model));
+      if (k % 50 === 0) await sleep(0);
+    }
+    const out = { depth: fe.undoDepth, moved: snaps[10] !== snaps[0] };
+    for (let k = 0; k < 500; k++) fe.undo();
+    await sleep(50);
+    out.at10 = JSON.stringify(fe.model) === snaps[10]; out.left = fe.canUndo;
+    fe.undo(); await sleep(50);
+    out.still10 = JSON.stringify(fe.model) === snaps[10];
+    fe.select(null);
+    return JSON.stringify(out); })()`);
+  groupCases.push({ name: 'undo history keeps the newest 500 steps', diffs: [
+    got.depth !== 500 && `510 moves left ${got.depth} undo steps, want 500`, !got.moved && 'the first 10 moves did not move the block',
+    !got.at10 && '500 undos did not give the page of step 10', got.left && 'an undo step left after 500 undos', !got.still10 && 'the 501st undo changed the page',
+  ].filter(Boolean) });
+}
 const groupFails = groupCases.filter((c) => c.diffs.length && !c.known);
 const groupKnown = groupCases.filter((c) => c.known);
 for (const c of groupFails) console.log(`DIFF ${c.name}\n  ${c.diffs.join('\n  ')}`);

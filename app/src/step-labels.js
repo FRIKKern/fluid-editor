@@ -9,6 +9,13 @@ export function keepLabel(side, stack, label) {
   names[side][stack.length - 1] = { entry: stack.at(-1), label };
 }
 
+// The undo history keeps the newest UNDO_LIMIT steps: each is a whole copy of the page, so the oldest drop with their names.
+export const UNDO_LIMIT = 500;
+export function pushStep(stack, entry, label) {
+  stack.push(entry); while (stack.length > UNDO_LIMIT) { stack.shift(); names.undo.shift(); }
+  keepLabel('undo', stack, label);
+}
+
 export function labelOf(side, stack) {
   const kept = names[side][stack.length - 1];
   return kept && kept.entry === stack.at(-1) ? kept.label : '';
