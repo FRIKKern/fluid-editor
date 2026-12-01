@@ -12,6 +12,8 @@ import { styleRowHits } from '../app/src/ss-search.js';
 import { pagerLinks, pagerHtml } from '../app/src/page-pager.js';
 import { SYMBOLS, symbolSearch } from '../app/src/text-symbols.js';
 import { emojiMatches, emojiAt } from '../app/src/md-emoji.js';
+import { pageImages } from '../app/src/sitemap-images.js';
+import { sitemapXml } from '../app/src/export-sitemap.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -128,6 +130,20 @@ for (const [what, ok] of [
     ["'`:smi' at 5: null", emojiAt('`:smi', 5) === null],
     ["in a fence: null", emojiAt('```\n:smi', 8) === null],
   ]) { total++; if (!ok) errors.push(`Markdown emoji: ${what}`); }
+}
+// Export Site's image sitemap (sitemap-images.js, ours): a page's pictures at their full address, a web address as it is,
+// data: pictures, decorative section backgrounds and hidden sections left out, one picture used twice listed once.
+{
+  const page = '<img src="pictures/cat.jpg" alt="Cat"><img src="https://cdn.test/a.png" alt="A"><img src="data:image/png;base64,AA" alt=""><img src="pictures/cat.jpg" alt="Cat">';
+  const xml = sitemapXml('https://example.com', [{ name: 'about.html', text: page }, { name: 'index.html', text: '<p>none</p>' }]);
+  const bg = '<section class="page-section"><img class="section-background-image" alt="" src="images/bg.jpg"></section><section class="page-section section-hide--mobile section-hide--desktop"><img src="images/gone.jpg" alt="Gone"></section><img src="images/kept.jpg" alt="Kept">';
+  for (const [what, ok] of [
+    ['pictures as files and web addresses, data: left out, a repeat once', JSON.stringify(pageImages('https://example.com', 'about.html', page)) === '["https://example.com/pictures/cat.jpg","https://cdn.test/a.png"]'],
+    ['sitemap.xml declares xmlns:image', xml.includes('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"')],
+    ['sitemap.xml lists two <image:loc>', (xml.match(/<image:loc>/g) || []).length === 2],
+    ['a page with no picture writes its <url> as before', xml.includes('<url><loc>https://example.com/</loc></url>')],
+    ['decorative background and hidden section left out', JSON.stringify(pageImages('https://example.com', 'index.html', bg)) === '["https://example.com/images/kept.jpg"]'],
+  ]) { total++; if (!ok) errors.push(`Image sitemap: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);

@@ -6,6 +6,7 @@
 // Mappings (url-mappings.js): each line checked as typed, a bad one named under the box, and Export waits for none.
 import { keyFor } from './model-key.js';
 import { parseUrlMappings, keptMappings, keepMappings } from './url-mappings.js';
+import { pageImages, imageTags, IMAGE_NS } from './sitemap-images.js';
 
 const ADDRESS_KEY = 'fluid-editor:site-address:v1';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -26,13 +27,14 @@ export const pageAddress = (base, name) => `${base}/${name.replace(/(^|\/)index\
 const hidden = (text) => typeof text === 'string' && /<meta name="robots" content="[^"]*noindex/.test(text);
 const lastmod = (t) => (typeof t === 'number' && Number.isFinite(t) ? new Date(t).toISOString() : typeof t === 'string' && t ? t : '');
 
-// sitemap.xml for the .html files [{ name, text?, time? }]: one <url> each, a file marked noindex left out.
+// sitemap.xml for the .html files [{ name, text?, time? }]: one <url> each, a file marked noindex left out; each <url>
+// also lists the pictures its page shows (sitemap-images.js).
 export function sitemapXml(base, files) {
   const urls = files.filter((f) => f.name.endsWith('.html') && !hidden(f.text)).map((f) => {
     const mod = lastmod(f.time);
-    return `  <url><loc>${esc(pageAddress(base, f.name))}</loc>${mod ? `<lastmod>${esc(mod)}</lastmod>` : ''}</url>`;
+    return `  <url><loc>${esc(pageAddress(base, f.name))}</loc>${mod ? `<lastmod>${esc(mod)}</lastmod>` : ''}${imageTags(pageImages(base, f.name, f.text))}</url>`;
   });
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}${urls.length ? '\n' : ''}</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="${IMAGE_NS}">\n${urls.join('\n')}${urls.length ? '\n' : ''}</urlset>\n`;
 }
 export const robotsTxt = (base) => `User-agent: *\nAllow: /\n\nSitemap: ${base}/sitemap.xml`;
 
