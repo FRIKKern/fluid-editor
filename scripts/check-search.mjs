@@ -27,6 +27,7 @@ import { altSuggestions, cutWords, isCameraName } from '../app/src/alt-context.j
 import { htmlProblems, problemsHtml } from '../app/src/inject-lint.js';
 import { nearPages, editDistance, wordsOf, missingSearchHtml } from '../app/src/missing-search.js';
 import { missingModel } from '../app/src/page-missing.js';
+import { rowKeys, rowMatches, printSheetHtml } from '../app/src/shortcuts-os.js';
 
 const types = Object.keys(SEARCH_WORDS).map((n) => [n]);
 // Where the oracle shows No Results ours may add near matches under Showing results for (add-block-fuzzy.js, ours):
@@ -300,6 +301,24 @@ for (const [what, ok] of [
     ["missingModel('zzzzzz') holds no 'Did you mean' but Search the site", !missingModel('zzzzzz').sections[0].blocks[0].html.includes('Did you mean') && missingModel('zzzzzz').sections[0].blocks[0].html.includes('Search the site')],
     ['the handlers hold no raw < or >', !/on(input|submit)="[^"]*[<>]/.test(box)],
   ]) { total++; if (!ok) errors.push(`Page Not Found help: ${what}`); }
+}
+// The Keyboard Shortcuts sheet for either system (shortcuts-os.js, ours): Mod+Shift+Z as Windows and as a Mac writes it,
+// 'ctrl+d' on Windows finds Duplicate, and the printed page holds every group and no search box. The rows are read from
+// shortcuts-sheet.js's SHORTCUTS (that module needs a page to load).
+{
+  const src = readFileSync(new URL('../app/src/shortcuts-sheet.js', import.meta.url), 'utf8');
+  const str = String.raw`(?:'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)")`;
+  const rows = [...src.matchAll(new RegExp(String.raw`^  \[${str}, ${str}, ${str}`, 'gm'))].map((m) => ({ group: m[1] ?? m[2], label: m[3] ?? m[4], keys: (m[5] ?? m[6]).replace(/\\(.)/g, '$1') }));
+  const groups = [...new Set(rows.map((r) => r.group))], page = printSheetHtml(rows, 'win');
+  for (const [what, ok] of [
+    ['SHORTCUTS read: Blocks, Writing, Code, Page and Keyboard reach', ['Blocks', 'Writing', 'Code', 'Page', 'Keyboard reach'].every((g) => groups.includes(g)) && rows.length > 40],
+    ["rowKeys({ keys: 'Mod+Shift+Z' }, 'win') is ['Ctrl', 'Shift', 'Z']", JSON.stringify(rowKeys({ keys: 'Mod+Shift+Z' }, 'win')) === '["Ctrl","Shift","Z"]'],
+    ["rowKeys({ keys: 'Mod+Shift+Z' }, 'mac') is ['⌘', '⇧', 'Z']", JSON.stringify(rowKeys({ keys: 'Mod+Shift+Z' }, 'mac')) === '["⌘","⇧","Z"]'],
+    ["a row's own keys: Ctrl+G on a Mac is Alt+G on Windows", rowKeys({ keys: 'Ctrl+G', own: { win: 'Alt+G' } }, 'win').join() === 'Alt,G' && rowKeys({ keys: 'Ctrl+G', own: { win: 'Alt+G' } }, 'mac').join() === '⌃,G'],
+    ["'ctrl+d' on Windows finds Duplicate", JSON.stringify(rows.filter((r) => rowMatches(r, 'ctrl+d', 'win')).map((r) => r.label)) === '["Duplicate"]'],
+    ["'⌘d' on a Mac finds Duplicate", rows.filter((r) => rowMatches(r, '⌘d', 'mac')).map((r) => r.label).join() === 'Duplicate'],
+    ["printSheetHtml(rows, 'win') holds every group's name, Windows in its heading, and no 'ks-search' or button", groups.every((g) => page.includes(`<h2>${g}</h2>`)) && page.includes('<h1>Keyboard Shortcuts (Windows)</h1>') && !page.includes('ks-search') && !page.includes('<button') && !page.includes('<input')],
+  ]) { total++; if (!ok) errors.push(`Shortcuts for either system: ${what}`); }
 }
 if (errors.length) { console.error(errors.slice(0, 20).join('\n')); console.error(`search: ${errors.length} problems in ${total} queries`); process.exit(1); }
 console.log(`search ok: ${total} queries`);
