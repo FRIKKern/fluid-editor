@@ -42,6 +42,7 @@ import { bgVideoLink, linkedBgHtml } from '../app/src/section-bg-video-link.js';
 import { fixedOn, fixedStyle, fixedRowHtml, FIXED_CSS } from '../app/src/section-bg-fixed.js';
 import { bgFocalStyle } from '../app/src/section-bg-look.js';
 import { viewTransitionCss, sameSiteLink } from '../app/src/view-transitions.js';
+import { fadeWanted, swapWithFade } from '../app/src/onefile-fade.js';
 import { printOn, printButtonHtml, printCss } from '../app/src/menu-print.js';
 import { qrMatrix, qrSvg, printAddress } from '../app/src/print-qr.js';
 import { siteStylesHead } from '../app/src/site-style-packs.js';
@@ -438,6 +439,21 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (sameSiteLink('https://b.test/', 'https://a.test/') !== false) throw new Error('sameSiteLink fades a link to another site');
   if (sameSiteLink('#team', 'https://a.test/') !== false) throw new Error('sameSiteLink fades a #section on the same page');
   if (!siteStylesHead(undefined).includes('@view-transition')) throw new Error('siteStylesHead(undefined) has no @view-transition');
+}
+
+// Export Site's one .html file fades between its pages too (onefile-fade.js): only another page, only with view
+// transitions and no ask for less motion; a browser without them swaps at once; the file's script holds the fade.
+{
+  const vtWin = (reduce, vt = true) => ({ document: vt ? { startViewTransition: (f) => f() } : {}, matchMedia: () => ({ matches: reduce }) });
+  if (fadeWanted(vtWin(false), 'about', 'contact') !== true) throw new Error("fadeWanted from 'about' to 'contact' is not a fade");
+  if (fadeWanted(vtWin(false), 'about', 'about') !== false) throw new Error("fadeWanted fades 'about' to 'about'");
+  if (fadeWanted(vtWin(true), 'about', 'contact') !== false) throw new Error('fadeWanted fades for a visitor asking for less motion');
+  if (fadeWanted(vtWin(false, false), 'about', 'contact') !== false) throw new Error('fadeWanted fades with no startViewTransition');
+  let swapped = 0;
+  swapWithFade(vtWin(false, false), () => { swapped++; });
+  if (swapped !== 1) throw new Error(`swapWithFade with no startViewTransition ran the swap ${swapped} times, not once at once`);
+  const { oneFileHtml } = await import('../app/src/export-onefile.js'), { demoModel } = await import('../app/src/demo.js');
+  if (!oneFileHtml([demoModel()], '', 'home').includes('startViewTransition')) throw new Error('the one-file Export Site has no startViewTransition');
 }
 
 // A printed published page ends with a QR code of its address (print-qr.js): the code is version 3, level M, with its
