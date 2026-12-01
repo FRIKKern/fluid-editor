@@ -11,6 +11,7 @@ import { siteAnimCss } from './site-anim.js';
 import { textHighlightCss } from './text-highlight.js';
 import { linkStylesCss } from './link-styles.js';
 import { focusRingCss } from './ss-focus-ring.js';
+import { viewTransitionHead } from './view-transitions.js';
 import { imageHoverCss } from './image-hover-fx.js';
 import { customCssHead } from './custom-css.js';
 import { wrapCss } from './type-wrap.js';
@@ -238,7 +239,8 @@ export function siteStylesCss(styles) {
 export function siteStylesHead(styles) {
   const { font } = resolveSiteStyles(styles);
   const css = siteStylesCss(styles);
-  if (!css) return customCssHead(styles);
+  const after = viewTransitionHead() + customCssHead(styles); // page-to-page fades (view-transitions.js), then the site's own CSS last, so it wins
+  if (!css) return after;
   const picked = pickedFonts(styles).filter((f) => !isFontStack(f)).map(fontListLink).join('');
-  return `${font ? fontLink(font.h, font.hw) + fontLink(font.p, font.pw) : ''}${picked}<style data-fe-site-styles>${customFontCss(styles)}${css}</style>${customCssHead(styles)}`; // the site's own CSS last, so it wins
+  return `${font ? fontLink(font.h, font.hw) + fontLink(font.p, font.pw) : ''}${picked}<style data-fe-site-styles>${customFontCss(styles)}${css}</style>${after}`;
 }
