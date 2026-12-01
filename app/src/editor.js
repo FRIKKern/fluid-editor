@@ -57,7 +57,7 @@ import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with t
 import { tabArrows } from './tab-keys.js';
 import { strokeArrows, choiceArrows, cornerFieldTab, backgroundKeys, bgKeysFresh } from './stroke-keys.js';
 import { blockKeyAction } from './block-keys.js'; import { nextInOrder, tabFrom } from './block-tab.js'; import { selectAllPick } from './select-all.js'; import { sameKind, selectKindLabel } from './select-kind.js';
-import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, undoHistoryMenu } from './step-labels.js';
+import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, showStepsAs, undoHistoryMenu } from './step-labels.js'; import { stepWords } from './step-words.js';
 import { CODE_STARTER, detectMode } from './code-detect.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, foldAll, unfoldAll, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdKey, mdHeadingKey, mdCode, mdFence, mdCodeKey, mdLinkIn, mdSetLink, mdPasteLink, mdPasteTable, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
@@ -10196,6 +10196,7 @@ document.addEventListener('click', (e) => {
 }, true);
 $('undo').addEventListener('click', (e) => { const skip = !!undoClosedLink && e.detail > 0 && undoClosedLink === undoStepNow(); undoClosedLink = null; if (skip) { updateUi(); return; } undo(true); });
 $('redo').addEventListener('click', redo);
+showStepsAs((label) => stepWords(label, model)); // Undo, Redo and their lists name a step in plain words (step-words.js)
 // A right press on Undo lists the last steps by name; a pick undoes back to it, each step as one press would (step-labels.js).
 // Not in Preview, nor with a text edit open: its typing is a step the list does not show.
 undoHistoryMenu({ button: $('undo'), stack: undoStack, kept: () => keptBelow, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'),

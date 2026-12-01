@@ -18,6 +18,7 @@ import { siteStylesHtml } from '../app/src/site-styles.js';
 import { DESIGN_DEFAULTS } from '../app/src/render.js';
 import { scrollingContentHtml } from '../app/src/scrolling-panel.js';
 import { fileName } from '../app/src/page-file.js';
+import { stepWords } from '../app/src/step-words.js';
 
 const acts = (opts) => [...sectionChromeHtml({ first: false, last: false, ...opts }).matchAll(/data-sc="([\w-]+)"/g)].map((m) => m[1]).join(' ');
 const card = 'edit layouts duplicate save up down remove fold';
@@ -206,6 +207,16 @@ for (const [name, bar] of [['text bar', (o) => textBarHtml('normal', o)], ['mess
 // Download Page File and Export HTML keep letters and vowel signs of any script in the file name; anything else becomes one dash.
 for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café', 'html', 'café.html'], ['東京', 'json', '東京.json'], ['हिन्दी', 'json', 'हिन्दी.json'], ['สวัสดี', 'html', 'สวัสดี.html'], ['a/b:c', 'json', 'a-b-c.json'], ['', 'json', 'page.json']]) {
   if (fileName(title, ext) !== w) errors.push(`fileName(${JSON.stringify(title)}, '${ext}'): want ${w}, got ${fileName(title, ext)}`);
+}
+// Undo and Redo name a step in plain words (step-words.js): a block by its kind and first words, a section's setting by
+// its name; the stored label stays, and one no pattern knows is shown as stored.
+{ const lay = { desktop: { area: [2, 3, 5, 9] } };
+  const page = { sections: [{ id: 's', blocks: [{ id: 't', type: 'text', html: '<p>Welcome to Fluid Engine</p>', layout: lay }, { id: 'i', type: 'image', layout: lay }, { id: 'n', type: 'text', html: '<p>Welcome to Fluid Engine, a page</p>', layerName: 'Hero', layout: lay }, { id: 'w', type: 'text', html: '<h1>Welcome to Fluid Engine, a page</h1>', layout: lay }] }] };
+  for (const [label, w] of [['Moved t to 2/3/5/9', 'Moved the Text "Welcome to Fluid Engine"'], ['Keyboard resized i to 2/3/5/10', 'Resized the Image'],
+    ['Section s customHeight set to 40', 'Changed the section\'s height'], ['Something new', 'Something new'], ['Keyboard moved n to 3/3/6/9', 'Moved "Hero"'],
+    ['Moved w to 2/3/5/9', 'Moved the Text "Welcome to Fluid…"'], ['Moved x to 2/3/5/9', 'Moved a block'], ['Duplicated 2 blocks', 'Duplicated 2 blocks'], ['Hid on desktop with Cmd+Shift+H', 'Hid on desktop with Cmd+Shift+H']]) {
+    if (stepWords(label, page) !== w) errors.push(`stepWords(${JSON.stringify(label)}): want ${w}, got ${stepWords(label, page)}`);
+  }
 }
 if (errors.length) {
   console.error(errors.join('\n'));

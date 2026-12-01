@@ -4,6 +4,9 @@
 // Each name is kept beside its entry, by place on the stack, with the entry it was given for: a stack changed by a
 // path that names nothing leaves a name whose entry no longer matches, and that one is not shown.
 const names = { undo: [], redo: [] };
+// How a stored name is shown: as stored until the editor gives its plain words (step-words.js stepWords).
+let shown = (label) => label;
+export function showStepsAs(fn) { shown = fn; }
 
 export function keepLabel(side, stack, label) {
   names[side][stack.length - 1] = { entry: stack.at(-1), label };
@@ -28,7 +31,7 @@ export function undoLabelAt(stack, i, side = 'undo') {
 // typing: the name of the text step an open text edit would undo first, else nothing.
 export function nameSteps(undoBtn, redoBtn, undoStack, redoStack, typing) {
   redoBtn.disabled = !redoStack.length;
-  const undoName = typing || labelOf('undo', undoStack), redoName = labelOf('redo', redoStack);
+  const undoName = shown(typing || labelOf('undo', undoStack)), redoName = shown(labelOf('redo', redoStack));
   undoBtn.title = undoName ? `Undo ${undoName}` : 'Undo';
   redoBtn.title = redoName ? `Redo ${redoName}` : 'Redo';
 }
@@ -43,7 +46,7 @@ export function stepNames(stack, n = HISTORY_ROWS, side = 'undo') {
   const out = [];
   for (let i = stack.length - 1; i >= 0 && out.length < n; i--) {
     const kept = names[side][i];
-    out.push((kept && kept.entry === stack[i] && kept.label) || 'Edit');
+    out.push((kept && kept.entry === stack[i] && kept.label && shown(kept.label)) || 'Edit');
   }
   return out;
 }

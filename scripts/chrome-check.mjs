@@ -282,7 +282,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page file drop: ${name}: ${JSON.stringify({ dropped, undone, refused })}`); results.push({ name: `page file drop: ${name}`, same: !!ok }); }
 }
-// The top bar's Undo and Redo name the step they would take, in title; aria-label stays Undo and Redo (step-labels.js;
+// The top bar's Undo and Redo name the step they would take in plain words (step-words.js), in title; aria-label stays Undo and Redo (step-labels.js;
 // ours, the oracle's title is not read). A real ArrowDown moves the selected block, Cmd+Z undoes it.
 { const read = () => evalJs(S, `(() => { const u = document.getElementById('undo'), r = document.getElementById('redo');
     return JSON.stringify({ undo: u.title, redo: r.title, labels: [u.getAttribute('aria-label'), r.getAttribute('aria-label')], area: fe.model.sections[0]?.blocks[0]?.layout.desktop.area.join('/') }); })()`);
@@ -294,8 +294,8 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   browser(S, 'press', 'Meta+z'); await pause(300); const undone = read();
   const steps = [
     ['a fresh page reads plain Undo and Redo', fresh.undo === 'Undo' && fresh.redo === 'Redo'],
-    ['after a move Undo names the move', moved.area === '4/2/8/8' && moved.undo === 'Undo Keyboard moved t to 4/2/8/8' && moved.redo === 'Redo'],
-    ['after Cmd+Z Redo names the move and Undo falls back', undone.area === '3/2/7/8' && undone.redo === 'Redo Keyboard moved t to 4/2/8/8' && undone.undo === 'Undo'],
+    ['after a move Undo names the move', moved.area === '4/2/8/8' && moved.undo === 'Undo Moved the Text "steps"' && moved.redo === 'Redo'],
+    ['after Cmd+Z Redo names the move and Undo falls back', undone.area === '3/2/7/8' && undone.redo === 'Redo Moved the Text "steps"' && undone.undo === 'Undo'],
     ['aria-label stays Undo and Redo', [fresh, moved, undone].every((x) => x.labels.join() === 'Undo,Redo')],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF step names: ${name}: ${JSON.stringify({ fresh, moved, undone })}`); results.push({ name: `step names: ${name}`, same: !!ok }); }
@@ -406,8 +406,8 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
     ['three named steps are made', made.depth === 3 && made.json !== start.json],
     ['after two Cmd+Z, Save and a reload Undo has one step and Redo the next, named', back.depth === 1 && back.redoOn && back.redoTitle === 'Redo Duplicated a block'],
     ['Cmd+Shift+Z twice gives the third step\'s page', redone.depth === 3 && redone.json === made.json && !redone.redoOn],
-    ['a right press on Undo draws Before reload above the kept rows', listed.open && listed.menu.length === 4 && listed.menu[0] === '|Before reload' && listed.menu[1] === kept[0] && listed.menu[2] === kept[1] && listed.menu[3].startsWith(`Keyboard moved ${start.bid} to `)],
-    ['a step made after the reload is listed above the divider', newer.open && newer.menu.length === 5 && newer.menu[0].startsWith('Keyboard moved ') && newer.menu[1] === '|Before reload' && newer.menu[2] === kept[0]],
+    ['a right press on Undo draws Before reload above the kept rows', listed.open && listed.menu.length === 4 && listed.menu[0] === '|Before reload' && listed.menu[1] === kept[0] && listed.menu[2] === kept[1] && listed.menu[3].startsWith('Moved the Text')],
+    ['a step made after the reload is listed above the divider', newer.open && newer.menu.length === 5 && newer.menu[0].startsWith('Moved the Text') && newer.menu[1] === '|Before reload' && newer.menu[2] === kept[0]],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF redo after reload: ${name}: ${JSON.stringify({ start: start.bid, made: { ...made, json: 0 }, back: { ...back, json: 0 }, redone: { ...redone, json: redone.json === made.json }, listed: { ...listed, json: 0 }, newer: { ...newer, json: 0 } })}`); results.push({ name: `redo after reload: ${name}`, same: !!ok }); }
 }
@@ -1209,7 +1209,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
   const steps = [
     ['three named steps were taken', stepped.depth === start.depth + 3 && stepped.json !== start.json],
-    ['a right press lists the three newest first', opened.open && opened.rows.length === Math.min(15, stepped.depth) && opened.rows[0] === 'Hid on desktop with Cmd+Shift+H' && opened.rows[1] === 'Duplicated a block' && opened.rows[2].startsWith(`Keyboard moved ${start.bid} to `) && opened.at === 0],
+    ['a right press lists the three newest first', opened.open && opened.rows.length === Math.min(15, stepped.depth) && opened.rows[0] === 'Hid on desktop with Cmd+Shift+H' && opened.rows[1] === 'Duplicated a block' && opened.rows[2].startsWith('Moved the Text') && opened.at === 0],
     ['ArrowDown moves to the next row', down.open && down.at === 1],
     ['Escape closes and gives the focus to Undo', !closed.open && closed.onUndo && closed.depth === stepped.depth],
     ['the third row undoes back to before the move', !picked.open && picked.depth === stepped.depth - 3 && picked.json === start.json],
@@ -1241,7 +1241,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
   const steps = [
     ['three Cmd+Z undo the three named steps', stepped.depth === start.depth + 3 && undone.depth === start.depth && undone.json === start.json],
-    ['a right press on Redo lists the three, the move first', opened.open && opened.rows.length === 3 && opened.rows[0].startsWith(`Keyboard moved ${start.bid} to `) && opened.rows[1] === 'Duplicated a block' && opened.rows[2] === 'Hid on desktop with Cmd+Shift+H' && opened.at === 0],
+    ['a right press on Redo lists the three, the move first', opened.open && opened.rows.length === 3 && opened.rows[0].startsWith('Moved the Text') && opened.rows[1] === 'Duplicated a block' && opened.rows[2] === 'Hid on desktop with Cmd+Shift+H' && opened.at === 0],
     ['Escape closes and gives the focus to Redo', !closed.open && closed.onRedo && closed.depth === undone.depth],
     ['the third row redoes all three, the block hidden on desktop again', !picked.open && picked.depth === stepped.depth && picked.json === stepped.json],
   ];
