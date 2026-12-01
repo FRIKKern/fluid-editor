@@ -146,6 +146,7 @@ import { bindRotateDial } from './rotate-dial.js';
 import { gradientCss, gradAngle, newGradient, dialAngle } from './shape-gradient.js';
 import { readMoreValue } from './text-readmore.js';
 import { calloutTitleValue } from './text-callout.js';
+import { dupArea, pasteAreas, bindPasteGhost } from './paste-ghost.js';
 import { colGapOf } from './text-columns.js';
 import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js'; import { canSplit, splitAt, mergeNext } from './section-split.js';
 import { insertRows, removeRow, removeEmptyRows, emptyRows, rowBlocker, bindRowCount } from './row-insert.js';
@@ -7805,10 +7806,7 @@ function duplicateBlock(sid, bid, suffix = '') {
     sel = { sid, bid: copy.id };
     return;
   }
-  const d = copy.layout.desktop.area;
-  const w = d[3] - d[1];
-  const c0 = Math.min(d[1] + 1, LAST_LINE.desktop - w);
-  copy.layout.desktop.area = [d[0] + 1, c0, d[2] + 1, c0 + w];
+  copy.layout.desktop.area = dupArea(copy.layout.desktop.area, LAST_LINE.desktop); // the box pointing at Duplicate drew (paste-ghost.js)
   copy.layout.desktop.z = Math.max(...s.blocks.map((b) => b.layout.desktop.z)) + 1;
   // A section built here, on desktop: the copy goes last on the phone with its source's z + 1, even if
   // another block has that z (CAP-A2EDITS n, CAP-A2ROUND1 e).
@@ -7873,20 +7871,12 @@ function pasteEarlier(n) {
 // place: Paste in Place, the clip's own areas on top of the section's blocks, no step (paste-place.js).
 function pasteBlocks(sid, cell = null, place = false) {
   const s = S(sid), clip = readClip();
-  // A group moves together, one row and one column a step, while any of its areas is taken,
-  // so its blocks keep their places relative to each other; the right edge stops the columns.
-  const taken = (a) => s.blocks.some((b) => b.layout.desktop.area.join() === a.join());
-  const at = (a, dr, dc) => [a[0] + dr, a[1] + dc, a[2] + dr, a[3] + dc];
-  const right = Math.max(...clip.map((src) => src.layout.desktop.area[3]));
-  let [dr, dc] = cell ? cellShift(clip, cell, s.rows.desktop) : [0, 0]; // Paste here: the group's top left at the cell (section-menu.js)
-  for (let k = 0; !cell && !place && k < 50 && clip.some((src) => taken(at(src.layout.desktop.area, dr, dc))); k++) {
-    dr++;
-    dc = Math.min(dc + 1, LAST_LINE.desktop - right);
-  }
+  // The step while cells are taken, Paste here's cell, or in place: the areas the box pointing at the row drew (paste-ghost.js).
+  const areas = pasteAreas(clip, s.blocks, cell, { rows: s.rows.desktop, lastLine: LAST_LINE.desktop, place });
   const ids = clip.map((src, n) => {
     const copy = JSON.parse(JSON.stringify(src));
     renewIds(copy, `${src.type}-${Date.now().toString(36)}-${n}`);
-    copy.layout.desktop.area = at(src.layout.desktop.area, dr, dc);
+    copy.layout.desktop.area = areas[n];
     const m = copy.layout.mobile.area;
     const top = Math.max(1, ...s.blocks.map((b) => b.layout.mobile.area[2]));
     copy.layout.mobile.area = [top, m[1], top + m[2] - m[0], m[3]];
@@ -10733,6 +10723,21 @@ function rowsAct(sid, act, row, n) {
   commit(before, label);
 }
 contextMenu.addEventListener('mousedown', (e) => e.preventDefault());
+// Pointing at Duplicate, Paste or Paste here draws a dashed box where each copy will land, on the desktop grid (paste-ghost.js).
+bindPasteGhost([toolbar, contextMenu], (el) => {
+  if (bp !== 'desktop') return null;
+  const act = el.dataset.tb || el.dataset.cm, clip = /paste$/.test(act) ? readClip() : null;
+  const sid = act === 'sm-paste' ? contextMenu.dataset.sid : sel?.sid;
+  if (!S(sid) || !sectionEl(sid)) return null;
+  const pasted = (cell) => clip && pasteAreas(clip, S(sid).blocks, cell, { rows: S(sid).rows.desktop, lastLine: LAST_LINE.desktop });
+  const dup = (ids) => ids.filter((id) => B(sid, id) && !parentStack(sid, id)).map((id) => dupArea(B(sid, id).layout.desktop.area, LAST_LINE.desktop));
+  const areas = act === 'sm-paste' ? pasted(contextMenu.dataset.cell.split(',').map(Number))
+    : act === 'paste' && el.dataset.cm ? pasted(null)
+    : act === 'duplicate' && el.dataset.tb ? dup([sel.bid])
+    : act === 'gduplicate' || (act === 'duplicate' && el.dataset.cm) ? dup(act === 'gduplicate' ? [sel.bid, ...(sel.more || [])] : menuIds())
+    : null;
+  return areas ? { fe: feEl(sid), areas } : null;
+});
 contextMenu.addEventListener('click', (e) => {
   const it = e.target.closest('button[data-cm]');
   if (it && !it.disabled && it.dataset.cm.startsWith('sm-')) {

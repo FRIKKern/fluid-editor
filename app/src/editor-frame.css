@@ -165,8 +165,8 @@ body.is-preview .fe-note-tab, body.is-preview .fe-note-box { display: none; } /*
 .stack-child-container { position: relative; }
 .fe-indicator.is-kid { position: absolute; inset: 0; }
 /* A hidden block's place, while its Layers row is pointed at or focused (layers-point.js). */
-.fe-layer-ghost { pointer-events: none; z-index: 999998; border: 1px dashed rgb(2, 122, 255); background: rgba(2, 122, 255, 0.06); }
-body.is-preview .fe-layer-ghost { display: none; }
+.fe-layer-ghost, .fe-paste-ghost { pointer-events: none; z-index: 999998; border: 1px dashed rgb(2, 122, 255); background: rgba(2, 122, 255, 0.06); }
+body.is-preview .fe-layer-ghost, body.is-preview .fe-paste-ghost { display: none; }
 /* Show Hidden Blocks (hidden-show.js): a block hidden in this view as a faded dashed box; only its button takes the pointer. */
 .fe-hidden-box { position: relative; pointer-events: none; z-index: 999997; box-sizing: border-box; border: 1px dashed rgba(14, 14, 14, 0.45); background: rgba(14, 14, 14, 0.04); opacity: 0.85; }
 .fe-hidden-tag { position: absolute; top: 4px; left: 4px; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 8px); padding: 2px 4px 2px 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.9); color: #555; font: 400 12px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; white-space: nowrap; overflow: hidden; }
