@@ -35,6 +35,8 @@ import { previewModel, previewHtml } from '../app/src/promo-preview.js';
 import { qualifies, countVisit } from '../app/src/promo-visits.js';
 import { PROMO_SCRIPT, promoOf } from '../app/src/promo-popup.js';
 import { MAP_ZOOM_SCRIPT } from '../app/src/map-zoom.js';
+import { canFull, fullLabel, escapeStep } from '../app/src/lightbox-full.js';
+import { LIGHTBOX_SCRIPT } from '../app/src/lightbox.js';
 import { revertBlock, revertable } from '../app/src/block-revert.js';
 import { diffSections, boxPressable } from '../app/src/changes-view.js';
 import { deskWidthName, tabletSideways } from '../app/src/tablet-width.js';
@@ -683,6 +685,15 @@ for (const [title, ext, w] of [['Über uns', 'json', 'über-uns.json'], ['Café'
   if (leaveSave({ on: true, leave: true, dirty: false, busy: false }) !== false) errors.push('leaveSave with dirty false: want false');
   const list = delayListHtml(60000), checked = [...list.matchAll(/aria-checked="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
   if (!/aria-checked="true"[^>]*>After 1 minute</.test(list) || !checked.includes('After 1 minute') || !list.includes('aria-checked="false" data-ms="30000">After 30 seconds')) errors.push(`delayListHtml(60000): want 'After 1 minute' alone of the waits aria-checked true, got ${list}`);
+}
+// The open lightbox's Full screen (lightbox-full.js, ours): a button only where the browser can make an element full
+// screen; Escape leaves full screen before it closes; the page's lightbox script runs it.
+{
+  if (canFull({ fullscreenEnabled: true }) !== true || canFull({}) !== false) errors.push(`canFull: want true for { fullscreenEnabled: true } and false for {}, got ${canFull({ fullscreenEnabled: true })} and ${canFull({})}`);
+  if (fullLabel(false) !== 'Full screen' || fullLabel(true) !== 'Exit full screen') errors.push(`fullLabel: want 'Full screen' and 'Exit full screen', got '${fullLabel(false)}' and '${fullLabel(true)}'`);
+  if (escapeStep(true, true) !== 'leave-full' || escapeStep(false, true) !== 'close') errors.push(`escapeStep: want 'leave-full' then 'close', got '${escapeStep(true, true)}' and '${escapeStep(false, true)}'`);
+  if (!LIGHTBOX_SCRIPT.includes('bindLightboxFull')) errors.push('LIGHTBOX_SCRIPT does not run bindLightboxFull');
+  try { new Function(LIGHTBOX_SCRIPT); } catch (e) { errors.push(`LIGHTBOX_SCRIPT does not parse: ${e.message}`); }
 }
 if (errors.length) {
   console.error(errors.join('\n'));
