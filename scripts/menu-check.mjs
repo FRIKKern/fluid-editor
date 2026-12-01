@@ -223,7 +223,7 @@ const bm = evalJs(S, `(async () => {
 add('J14: in the block menu End, d, d and Home focus Hide on mobile, Duplicate, Delete, Copy', bm.open === 'Copy' && bm.end === 'Hide on mobile' && bm.d1 === 'Duplicate' && bm.d2 === 'Delete' && bm.home === 'Copy' && bm.closed, JSON.stringify(bm));
 
 // The section menu (ours, not read on the oracle): one 12-row section with a Text t on 2/3/5/9, selected and copied with Cmd+C;
-// a right press on the empty cell at row 7, line 15 opens a menu of 4 items with Paste here on; it puts the copy at 7/15/10/21,
+// a right press on the empty cell at row 7, line 15 opens a menu of 6 items with Paste here on; it puts the copy at 7/15/10/21,
 // and one undo takes it back.
 const sm = evalJs(S, `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -250,7 +250,7 @@ const sm = evalJs(S, `(async () => {
   out.undone = fe.model.sections[1].blocks.length;
   return JSON.stringify(out);
 })()`);
-add('Section menu: a right press on an empty cell, Paste here at 7/15, undone', !sm.onBlock && sm.items.length === 4 && sm.pasteOn && sm.count === 2 && sm.area === '7/15/10/21' && sm.closed && sm.undone === 1, JSON.stringify(sm));
+add('Section menu: a right press on an empty cell, Paste here at 7/15, undone', !sm.onBlock && sm.items.length === 6 && sm.pasteOn && sm.count === 2 && sm.area === '7/15/10/21' && sm.closed && sm.undone === 1, JSON.stringify(sm));
 
 // The Properties keys (ours, not on the oracle: its menu shows no keys for these rows, CAP-COPYANIM.json): two Shapes a and b,
 // a with a Rotate of 30. Cmd+Alt+C on a, Cmd+Alt+V on b: b turns 30 in one undo step; Cmd+Alt+H hides b on mobile.
@@ -271,6 +271,50 @@ const pk = evalJs(S, `(async () => {
   return JSON.stringify(out);
 })()`);
 add('Properties keys: Cmd+Alt+C on a, Cmd+Alt+V on b turns b 30 in one step, Cmd+Alt+H hides b on mobile', pk.rotate === 30 && pk.steps === 1 && pk.hidden, JSON.stringify(pk));
+
+// Copy to Page and Move to Page (ours, section-menu.js): on the fresh demo a right press on an empty spot of the first section,
+// Copy to Page > About adds a copy with new ids at the end of About's kept model and leaves the demo as it was; then Move to
+// Page > Contact takes the section off the demo, and one undo brings it back.
+goto(S, `${BASE}/index.html`); await pause(400);
+evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
+goto(S, `${BASE}/index.html`); await pause(1600);
+const tp = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, s = fe.model.sections[0];
+  const g = d.querySelector('section[data-section-id="' + s.id + '"] .fluid-engine');
+  g.scrollIntoView({ block: 'center' }); await sleep(150);
+  const r = g.getBoundingClientRect();
+  let spot = null;
+  for (let y = r.top + 6; y < r.bottom - 4 && !spot; y += 12) for (let x = r.left + 6; x < r.right - 4 && !spot; x += 12) {
+    const el = d.elementFromPoint(x, y);
+    if (el && !el.closest('.fe-block') && el.closest('section[data-section-id="' + s.id + '"]')) spot = [x, y, el];
+  }
+  if (!spot) return JSON.stringify({ spot: false });
+  const cm = document.getElementById('context-menu'), am = document.getElementById('arrange-menu');
+  const open = async (row) => {
+    spot[2].dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: spot[0], clientY: spot[1], button: 2 })); await sleep(100);
+    const it = cm.hidden ? null : cm.querySelector('[aria-label="' + row + '"]');
+    if (it) { it.click(); await sleep(60); }
+    return !am.hidden && am.getAttribute('aria-label') === row ? [...am.querySelectorAll('[role="menuitem"]')] : [];
+  };
+  const demo = JSON.stringify(fe.model), n = fe.model.sections.length, blocks = s.blocks.length, ids = new Set(s.blocks.map((b) => b.id));
+  const copyRows = await open('Copy to Page');
+  const out = { spot: true, pages: copyRows.map((x) => x.getAttribute('aria-label')) };
+  copyRows.find((x) => x.getAttribute('aria-label') === 'About')?.click(); await sleep(500);
+  const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  const last = read('fluid-editor:model:v2:about')?.sections?.at(-1);
+  Object.assign(out, { aboutBlocks: last?.blocks?.length ?? null, newIds: !!last && last.id !== s.id && last.blocks.every((b) => !ids.has(b.id)), demoSame: JSON.stringify(fe.model) === demo, closed: cm.hidden && am.hidden });
+  const moveRows = await open('Move to Page');
+  moveRows.find((x) => x.getAttribute('aria-label') === 'Contact')?.click(); await sleep(500);
+  out.contactBlocks = read('fluid-editor:model:v2:contact')?.sections?.at(-1)?.blocks?.length ?? null;
+  out.moved = fe.model.sections.length === n - 1 && !fe.model.sections.some((x) => x.id === s.id);
+  fe.undo(); await sleep(200);
+  out.back = fe.model.sections.length === n && fe.model.sections[0].id === s.id;
+  out.blocks = blocks;
+  return JSON.stringify(out);
+})()`);
+add('Section menu: Copy to Page > About adds a copy with new ids, Move to Page > Contact moves it, one undo', tp.spot && !tp.pages.includes('How Fluid Engine works') && tp.pages.includes('About') && tp.aboutBlocks === tp.blocks && tp.newIds && tp.demoSame && tp.closed && tp.contactBlocks === tp.blocks && tp.moved && tp.back, JSON.stringify(tp));
 
 writeFileSync(new URL('../parity/menu-check.json', import.meta.url), `${JSON.stringify({ pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass} of ${total}`);

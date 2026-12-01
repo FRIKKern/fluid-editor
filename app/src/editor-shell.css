@@ -491,6 +491,7 @@ button.ss-palette { display: block; border: 0; text-align: left; cursor: pointer
 #context-menu { width: 173.36px; }
 #arrange-menu { width: 156.39px; }
 #arrange-menu.cm-props { width: 144px; }
+#arrange-menu:has([data-cm="sm-to"]) { width: auto; min-width: 144px; white-space: nowrap; } /* Copy and Move to Page's pages (section-menu.js) */
 #context-menu .cm-item, #arrange-menu .cm-item { font-size: 12px; }
 .cm-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 36px; padding: 0 11px; border: 0; background: transparent; font: 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; cursor: pointer; text-align: left; }
 .cm-item:hover:not(:disabled), .cm-item.is-sub { background: #f2f2f2; }

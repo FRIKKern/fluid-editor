@@ -95,7 +95,7 @@ import { bindPageCheck } from './page-check.js';
 import { revealChange } from './undo-reveal.js';
 import { holdPanelPaging } from './panel-keys.js';
 import { scaleLinked, designTwin, poseTwin, scaleStep } from './scale-link.js';
-import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift } from './section-menu.js';
+import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js';
 import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
 import { rowHandleKeys, markRowHandle } from './row-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
@@ -9571,7 +9571,11 @@ function sectionMenuAct(act) {
 contextMenu.addEventListener('mousedown', (e) => e.preventDefault());
 contextMenu.addEventListener('click', (e) => {
   const it = e.target.closest('button[data-cm]');
-  if (it && !it.disabled && it.dataset.cm.startsWith('sm-')) { sectionMenuAct(it.dataset.cm); return; }
+  if (it && !it.disabled && it.dataset.cm.startsWith('sm-')) {
+    if (!toPage.open(it)) sectionMenuAct(it.dataset.cm);
+    else if (e.detail === 0) arrangeMenu.querySelector('[role="menuitem"]')?.focus(); // Enter opens it as ArrowRight does
+    return;
+  }
   if (!it || it.disabled || !sel) return;
   const act = it.dataset.cm;
   if (openSubmenu(it)) return;
@@ -9636,6 +9640,21 @@ function arrange(sid, bid, how) {
   order.forEach((x, n) => { lay(x).z = n + 1; });
 }
 const arrangeMenu = $('arrange-menu');
+// The section menu's Copy to Page and Move to Page (section-menu.js); bound before Arrange's click, which a page row skips.
+const toPage = bindSectionPages({ menu: contextMenu, sub: arrangeMenu, stage, current: page, section: S, newId, say: (t) => { note(t); updateUi(); },
+  start: async (name) => (name ? pageStart(name) : demoModel()),
+  removeHere: (sid) => {
+    const k = model.sections.findIndex((x) => x.id === sid);
+    if (k < 0) return;
+    const before = JSON.stringify(model);
+    model.sections.splice(k, 1);
+    if (sel?.sid === sid) sel = null;
+    if (editSid === sid) editSid = null;
+    hoverSid = null;
+    renderAll();
+    renderSectionPanel();
+    commit(before, `Moved ${sid} to another page`);
+  } });
 function openSubmenu(it) {
   const act = it.dataset.cm;
   const zs = act === 'arrange' && S(sel.sid).blocks.map((o) => lay(o).z), z = lay(B(sel.sid, sel.bid)).z;
@@ -9663,7 +9682,9 @@ function subClosed() {
 // A hover opens a row's submenu, as on the oracle.
 contextMenu.addEventListener('mouseover', (e) => {
   const it = e.target.closest('button[data-cm]');
-  if (!it || !sel || (!it.disabled && openSubmenu(it))) return;
+  if (!it) return;
+  // The section menu's rows: Copy and Move to Page open their pages, the others close them (section-menu.js).
+  if (it.dataset.cm.startsWith('sm-') ? toPage.open(it) : !sel || (!it.disabled && openSubmenu(it))) return;
   arrangeMenu.hidden = true;
   subClosed();
 });
@@ -9689,7 +9710,7 @@ arrangeMenu.addEventListener('click', (e) => {
   commit(before, `${it.getAttribute('aria-label')} from the block menu`);
 });
 // The block menu's keys: the rule is in menu-keys.js.
-const menuKeys = blockMenuKeys({ menu: contextMenu, sub: arrangeMenu, openSub: (it) => !it.disabled && !!sel && openSubmenu(it) });
+const menuKeys = blockMenuKeys({ menu: contextMenu, sub: arrangeMenu, openSub: (it) => !it.disabled && (toPage.open(it) || (!!sel && !it.dataset.cm.startsWith('sm-') && openSubmenu(it))) });
 
 function onHover(e) {
   if (document.body.classList.contains('is-preview')) return;
