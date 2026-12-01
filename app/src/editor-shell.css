@@ -685,6 +685,9 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 /* A section picture's pad wraps the thumbnail, so the focal ring's percentages are the picture's. */
 .sp-bg-frame { display: inline-block; line-height: 0; }
 .sp-bg-frame .bp-pic-img { width: auto; height: auto; max-width: 276px; max-height: 125px; }
+/* Mobile view: the pad's label, dotted with a phone point, and Reset to Desktop beside it (section-bg-look.js). */
+.sp-bg-focal-head { display: flex; align-items: center; justify-content: space-between; }
+.sp-bg-focal-head .sp-link { border: 0; background: none; padding: 0; font: inherit; font-size: 12px; color: #0e0e0e; text-decoration: underline; cursor: pointer; }
 .bp-pic-name { margin: 13px 29px 0 11px; height: 18px; line-height: 18px; color: #0e0e0e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bp-pic-kind { margin: 3px 11px 0; height: 16px; line-height: 16px; font-size: 12px; color: #6f6f6f; }
 .bp-pic-actions { display: flex; gap: 11px; height: 36px; margin-top: 12px; padding: 0 4px 0 11px; align-items: center; }

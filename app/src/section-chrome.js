@@ -274,7 +274,7 @@ export function sectionPanelHtml(s, o) {
     let pane = '';
     if (kindNow === 'Image') {
       const image = s.bgImage
-        ? `<div class="bp-pic">${bgLookPadHtml(s)}<div class="bp-pic-actions"><button type="button" data-sbg="add">Replace</button><button type="button" class="bp-link-remove" data-sbg="remove">Remove</button></div></div>${bgLookRowsHtml(s)}`
+        ? `<div class="bp-pic">${bgLookPadHtml(s, o.bp === 'mobile')}<div class="bp-pic-actions"><button type="button" data-sbg="add">Replace</button><button type="button" class="bp-link-remove" data-sbg="remove">Remove</button></div></div>${bgLookRowsHtml(s)}`
         : card('add', 'Add an Image', '20 MB max');
       pane = `${image}<input type="file" accept="image/*" hidden data-sbg-file>${widthRow}`;
     } else if (kindNow === 'Video') {

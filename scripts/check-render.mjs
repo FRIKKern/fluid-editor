@@ -111,6 +111,15 @@ const bgLookOk = /style="[^"]*object-position: 20% 80%/.test(lookImg) && /opacit
 console.log(`Section picture keeps its focal point and overlay: ${bgLookOk ? 'yes' : 'NO'}`);
 if (!bgLookOk) process.exitCode = 1;
 
+// A phone focal point rides beside the desktop one as --bg-pos-m, read by site.css under 768 pixels; without one none is written.
+const phoneImg = bgLook({ bgFocal: [0.2, 0.8], bgFocalMobile: [0.7, 0.3] }).match(/<img class="section-background-image"[^>]*>/)?.[0] || '';
+const deskOnlyImg = bgLook({ bgFocal: [0.2, 0.8] }).match(/<img class="section-background-image"[^>]*>/)?.[0] || '';
+const phoneCss = readFileSync(new URL('../app/src/site.css', import.meta.url), 'utf8');
+const bgPhoneOk = /style="[^"]*object-position: 20% 80%;[^"]*--bg-pos-m: 70% 30%;/.test(phoneImg) && !deskOnlyImg.includes('--bg-pos-m')
+  && /@media \(max-width: 767px\) \{[^}]*\.section-background-image[^{]*\{[^}]*object-position: var\(--bg-pos-m\)/.test(phoneCss);
+console.log(`Section picture crops around its phone focal point under 768 pixels: ${bgPhoneOk ? 'yes' : 'NO'}`);
+if (!bgPhoneOk) process.exitCode = 1;
+
 // Each imported page saves on its own: no name is the demo's key, a page name a key of its own, an odd name none.
 const keysOk = keyFor() === KEY && keyFor('home') !== KEY && keyFor('home') !== keyFor('about') && keyFor('../x') === null;
 console.log(`Each page saved under its own key: ${keysOk ? 'yes' : 'NO'}`);

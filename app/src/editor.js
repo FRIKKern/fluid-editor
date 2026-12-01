@@ -7560,9 +7560,10 @@ for (const host of [panel, sectionPanel]) {
   // The picture's focal point pad (section-bg-look.js): the canvas follows the drag, the let go is one step.
   wireBgFocal(host, {
     section: () => (secSid() ? S(secSid()) : null),
+    phone: () => bp === 'mobile',
     canvasImg: () => sectionEl(secSid())?.querySelector('.section-background > img.section-background-image'),
     snap: () => JSON.stringify(model),
-    save: (before) => { const sid = secSid(); renderSectionDom(sid); if (JSON.stringify(model) !== before) commit(before, `Section ${sid} background focal point set`); renderPanel(); if (editSid) renderSectionPanel(); },
+    save: (before, what = 'focal point set') => { const sid = secSid(); renderSectionDom(sid); if (JSON.stringify(model) !== before) commit(before, `Section ${sid} background ${what}`); renderPanel(); if (editSid) renderSectionPanel(); },
   });
   host.addEventListener('click', (e) => {
     const a = e.target.closest('[data-sbg]');
@@ -7577,7 +7578,7 @@ for (const host of [panel, sectionPanel]) {
     const s = S(secSid());
     if (act === 'removeVideo') delete s.bgVideo;
     else if (act === 'removeFallback') delete s.bgFallback;
-    else { delete s.bgImage; delete s.bgFocal; delete s.bgOverlay; }
+    else { delete s.bgImage; delete s.bgFocal; delete s.bgFocalMobile; delete s.bgOverlay; }
     renderSectionDom(s.id);
     commit(before, 'Section background image removed');
   });

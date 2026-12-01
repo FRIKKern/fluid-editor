@@ -102,6 +102,8 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 .page-section > .section-background { position: absolute; inset: 0; z-index: -1; background: var(--section-bg, var(--paper)); }
 /* A section's background image fills that layer (P5; the fit is inferred, no image was uploaded on the oracle). */
 .section-background-image { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* A phone focal point (section-bg-look.js) crops the picture under 768 pixels; without one the phone follows desktop. */
+@media (max-width: 767px) { .section-background-image[style*="--bg-pos-m"] { object-position: var(--bg-pos-m) !important; } }
 .section-background-art { width: 100%; height: 100%; }
 /* A tint over the section's picture so text on it reads (section-bg-look.js). */
 .section-background-overlay { position: absolute; inset: 0; pointer-events: none; }
