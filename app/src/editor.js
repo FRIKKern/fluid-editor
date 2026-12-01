@@ -100,6 +100,7 @@ import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, 
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, shufflePalette, swapEnds } from './site-palette.js';
 import { fixFor } from './palette-contrast.js';
+import { bindImageHotspots } from './image-hotspots.js';
 import { addRecentColor } from './color-recent.js';
 import { palettesFromPixels } from './palette-from-image.js';
 import { rowValue, copyThemeRows } from './theme-rows.js';
@@ -2665,7 +2666,7 @@ function renderBlockPanel() {
   if (b.type !== 'accordion' || (accView?.startsWith('acc-item:') && !b.items[Number(accView.slice(9))])) accView = null; // undo can take the item away
   if (scrView && (scrView.bid !== b.id || b.type !== 'scrolling' || scrView.n >= (b.items || [0]).length)) scrView = null; // undo can take the item away
   if (scrMore !== b.id) scrMore = null;
-  const content = b.type === 'button' ? { label: b.label, href: b.href, pages: siteLinkGroups() } : b.type === 'image' ? { src: b.src, href: b.href, pages: siteLinkGroups(), alt: b.alt, filename: b.filename, empty: !!b.empty, focal: b.focal, aspect: b.aspect, lightbox: !!b.lightbox }
+  const content = b.type === 'button' ? { label: b.label, href: b.href, pages: siteLinkGroups() } : b.type === 'image' ? { src: b.src, href: b.href, pages: siteLinkGroups(), alt: b.alt, filename: b.filename, empty: !!b.empty, focal: b.focal, aspect: b.aspect, lightbox: !!b.lightbox, hotspots: b.hotspots }
     : b.type === 'video' && !b.html ? { kind: 'video', description: b.description, video: b.video }
     : b.type === 'markdown' ? { kind: 'markdown', text: b.text || '' }
     : b.type === 'code' && b.html != null ? { kind: 'code', html: b.html, mode: b.codeMode || 'html', showSource: !!b.showSource }
@@ -2689,7 +2690,7 @@ function renderBlockPanel() {
   const mdField = b.type === 'markdown' && blockPanel.querySelector('textarea[data-content="markdown"]');
   if (mdField && mdField === document.activeElement && fullOf(mdField) !== (b.text || '')) { dropFolds(mdField); mdField.value = b.text || ''; mdLines(mdField); paintMdBar(mdField); } // undo with the field still in focus
   if (codeCommit) return; // the field's own text changed nothing else here, and a redraw would take a press on Mode from under it
-  if (blockPanel.contains(document.activeElement) && document.activeElement.matches('[data-content],[data-afield],[data-ff-field],[data-ff-opt],[data-ff-post],[data-form-lbtext],.bp-rt')) return; // keep a field being typed in
+  if (blockPanel.contains(document.activeElement) && document.activeElement.matches('[data-content],[data-hot],[data-afield],[data-ff-field],[data-ff-opt],[data-ff-post],[data-form-lbtext],.bp-rt')) return; // keep a field being typed in
   const shape = b.type === 'shape' && b.standin !== 'quote' && b.standin !== 'newsletter' && !standinPanelOf(b) ? { radius: cornerFor(b, bp).first, stretch: b.stretch !== false, shape: b.shape, corners: shownCorners(b), color: shapeFill(b, bp) || themeInk(b, 'fill'), paint: gradOn(b) ? gradientCss(b.gradient) : null, strokeInk: themeInk(b, 'stroke') } : null;
   const image = b.type === 'image' ? { mode: b.mode || 'fill', shapeId: b.imageShape || 'circle', src: b.empty ? '' : b.src || '', focal: b.focal, aspect: b.aspect, corner: cornerFor(b, bp).first, corners: shownCorners(b), empty: !!b.empty, stretch: !!b.stretch, overlay: !!b.overlay, overlayColor: shapeColorOf(b, 'overlay'), blendName: BLEND_MODES.find((m) => blendValue(m) === (b.overlayBlend || 'normal')), lightbox: !!b.lightbox, lens: !!b.lens, lensStrength: Number(b.lensStrength) || 2, lensSize: b.lensSize || 'M', themeName: b.lightboxTheme === 'light' ? 'Light Overlay' : 'Dark Overlay', fxView, fxOpen, effect: b.effect } : null;
   const stack = b.type === 'stack' ? { ...stackAxes(b, bp), gap: b.gap ?? 20, gapOpen: stackGapOpen, pad: b.padding, four: !!b.padFour } : null;
@@ -3648,7 +3649,7 @@ blockPanel.addEventListener('click', (e) => {
 });
 blockPanel.addEventListener('pointerdown', (e) => {
   const fr = e.target.closest('.bp-pic-frame');
-  if (!fr || !sel || e.button) return;
+  if (!fr || !sel || e.button || e.target.closest('[data-hot-pin]')) return; // a hotspot's point drags itself (below)
   e.preventDefault();
   const ring = fr.querySelector('.bp-focal'), q = fr.getBoundingClientRect(), before = JSON.stringify(model);
   const at = (ev) => [focalAt((ev.clientX - q.left) / q.width), focalAt((ev.clientY - q.top) / q.height)];
@@ -3684,6 +3685,64 @@ blockPanel.addEventListener('keydown', (e) => {
   const before = JSON.stringify(model), cur = B(sel.sid, sel.bid).focal || [0.5, 0.5], xy = [0, 1].map((i) => Math.round(focalAt(cur[i] + step[i]) * 1000) / 1000);
   showFocal(ring, xy);
   writeFocal(before, xy);
+});
+// Hotspots (image-hotspots.js): Add Hotspot, Remove, a field left, a point dragged on the stage or moved by an arrow, one
+// undo step each. Escape mid-drag puts the point back with no step, as the focal point's ring.
+function setHot(change, label) {
+  const hs = (B(sel.sid, sel.bid).hotspots || []).map((h) => ({ ...h })), was = JSON.stringify(hs);
+  change(hs);
+  if (JSON.stringify(hs) === was) return;
+  setButton((b) => { if (hs.length) b.hotspots = hs; else delete b.hotspots; }, label);
+  renderBlockPanel();
+}
+blockPanel.addEventListener('click', (e) => {
+  const add = e.target.closest('[data-hot-add]'), rm = e.target.closest('[data-hot-remove]');
+  if (!sel || (!add && !rm)) return;
+  const n = (B(sel.sid, sel.bid).hotspots || []).length;
+  if (add) setHot((hs) => hs.push({ x: 0.5, y: 0.5 }), 'Hotspot added');
+  else setHot((hs) => hs.splice(Number(rm.dataset.hotRemove), 1), 'Hotspot removed');
+  blockPanel.querySelector(add ? `[data-hot="${n}:title"]` : '[data-hot-add]')?.focus();
+});
+blockPanel.addEventListener('change', (e) => {
+  const f = e.target.closest('[data-hot]');
+  if (!f || !sel) return;
+  e.stopImmediatePropagation();
+  const [i, key] = f.dataset.hot.split(':'), v = f.value.trim() ? f.value : '';
+  f.blur();
+  setHot((hs) => { if (!hs[i]) return; if (v) hs[i][key] = v; else delete hs[i][key]; }, `Hotspot ${key} changed`);
+}, true);
+const hotPart = (v) => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000;
+blockPanel.addEventListener('pointerdown', (e) => {
+  const pin = e.target.closest('[data-hot-pin]'), i = Number(pin?.dataset.hotPin), h = pin && sel && B(sel.sid, sel.bid).hotspots?.[i];
+  if (!h || e.button) return;
+  e.preventDefault();
+  const q = pin.parentElement.getBoundingClientRect(), from = [h.x ?? 0.5, h.y ?? 0.5];
+  let xy = from;
+  const show = ([x, y]) => { pin.style.left = `${x * 100}%`; pin.style.top = `${y * 100}%`; };
+  const move = (ev) => { xy = [hotPart((ev.clientX - q.left) / q.width), hotPart((ev.clientY - q.top) / q.height)]; show(xy); };
+  const up = (ev) => {
+    pin.removeEventListener('pointermove', move); pin.removeEventListener('pointerup', up); pin.removeEventListener('pointercancel', up);
+    removeEventListener('keydown', esc, true);
+    if (pin.hasPointerCapture(e.pointerId)) pin.releasePointerCapture(e.pointerId);
+    if (ev.type !== 'pointerup') show(from);
+    else setHot((hs) => { hs[i].x = xy[0]; hs[i].y = xy[1]; }, 'Hotspot moved');
+    blockPanel.querySelector(`[data-hot-pin="${i}"]`)?.focus({ focusVisible: false });
+  };
+  const esc = (ev) => { if (ev.key !== 'Escape') return; ev.preventDefault(); ev.stopPropagation(); up(ev); };
+  addEventListener('keydown', esc, true);
+  pin.setPointerCapture(e.pointerId);
+  pin.addEventListener('pointermove', move);
+  pin.addEventListener('pointerup', up);
+  pin.addEventListener('pointercancel', up);
+});
+blockPanel.addEventListener('keydown', (e) => {
+  const pin = e.target.closest('[data-hot-pin]'), d = e.shiftKey ? 0.1 : 0.02;
+  const step = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
+  if (!pin || !step || !sel) return;
+  e.preventDefault(); e.stopPropagation();
+  const i = Number(pin.dataset.hotPin);
+  setHot((hs) => { if (!hs[i]) return; hs[i].x = hotPart((hs[i].x ?? 0.5) + step[0]); hs[i].y = hotPart((hs[i].y ?? 0.5) + step[1]); }, 'Hotspot moved');
+  blockPanel.querySelector(`[data-hot-pin="${i}"]`)?.focus();
 });
 // Shape Corner radius and Stretch (parity/findings/SHAPEDESIGN.json), one undo step each.
 // Corner is per layout (CAP-L6CORNER.json): four equal corners read as Uniform when the view comes back.
@@ -6044,7 +6103,7 @@ blockPanel.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') keptField(e);
   if (e.key !== 'Escape' && e.target.matches('input, textarea, select, [contenteditable]') && !pageUndoIn(e)) e.stopPropagation();
 });
-blockPanel.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input[data-content]')) e.target.dispatchEvent(new Event('change', { bubbles: true })); });
+blockPanel.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input[data-content], input[data-hot]')) e.target.dispatchEvent(new Event('change', { bubbles: true })); });
 
 const linkPop = $('link-popover');
 // A run of typing in an Email or Phone field on a button is one undo step, up to CC, BCC or the
@@ -11095,6 +11154,7 @@ function boot() {
   bindLightbox(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxZoom(doc, () => doc.body.classList.contains('is-preview'));
   bindImageMagnify(doc, () => doc.body.classList.contains('is-preview')); // the canvas shows no lens
+  bindImageHotspots(doc, () => doc.body.classList.contains('is-preview')); // the canvas draws the points, Preview opens them
   bindLightboxMorph(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxGallery(doc);
   bindLightboxCaption(doc);

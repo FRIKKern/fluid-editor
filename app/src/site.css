@@ -494,6 +494,16 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fluid-image-container img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
 .image-mode-fit .fluid-image-container img { object-fit: contain; }
 .sqs-block-image-link { display: contents; }
+/* Hotspots (image-hotspots.js): numbered points over the picture, each opening a card beside it inside the block */
+.fe-hots { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.fe-hot { position: absolute; box-sizing: border-box; width: 28px; height: 28px; margin: -14px 0 0 -14px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: rgba(0, 0, 0, .6); color: #fff; font: 600 12px/24px sans-serif; text-align: center; cursor: pointer; pointer-events: auto; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
+.fe-hot[aria-expanded="true"] { background: #000; }
+.fe-hot:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.fe-hot[hidden], .fe-hot-card[hidden] { display: none; }
+.fe-hot-card { position: absolute; z-index: 1; box-sizing: border-box; width: max-content; max-width: min(240px, calc(100% - 16px)); padding: 10px 12px; border-radius: 6px; background: #fff; color: #111; font: 14px/1.4 sans-serif; text-align: left; pointer-events: auto; box-shadow: 0 4px 18px rgba(0, 0, 0, .25); }
+.fe-hot-card b { display: block; margin-bottom: 4px; }
+.fe-hot-card p { margin: 0; white-space: pre-line; }
+.fe-hot-card a { display: inline-block; margin-top: 6px; color: inherit; text-decoration: underline; }
 
 /* Accordion block (T12, parity/findings/ACCORDION.json) */
 .accordion-items-container { list-style: none; margin: 0; padding: 0; }
