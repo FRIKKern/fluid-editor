@@ -204,7 +204,7 @@ import { fieldsFromText, previewHtml as pastePreviewHtml } from './form-paste-fi
 import { bindPreviewDevice } from './preview-device.js';
 import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js'; import './key-hints.js';
-import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
+import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js'; import { styleSearch, bindStyleSearch } from './ss-search.js';
@@ -262,6 +262,7 @@ const keepSteps = () => keepUndo(keyFor(page), () => ({ modelJson: JSON.stringif
 let undoRuns = 0;
 let stepsMade = 0; // every commit, so Autosave's wait starts again (auto-save.js)
 let autoSave = null; // bound beside Save
+let saveConflict = null; // Save asks first when another tab saved this page since (save-conflict.js), bound beside Save
 // The 'Removed …' note with its Undo at the canvas's foot after a section or blocks go (undo-toast.js).
 const removedNote = undoToast({ host: stage, top: () => [undoStack.length, undoStack.at(-1)], undo: () => { undo(); updateUi(); } });
 window.addEventListener('keydown', removedNote.key, true);
@@ -7829,7 +7830,7 @@ function updateUi() {
   autoSave?.watch(`${stepsMade}/${undoRuns}/${undoStack.length}/${redoStack.length}`); // auto-save.js
   // The oracle's status line stays "Page · Published" with unsaved changes; only Save
   // turns on (parity/findings/EXIT.json).
-  $('page-state').textContent = document.body.classList.contains('is-preview') ? 'Previewing' : 'Page · Published'; showPageName();
+  $('page-state').textContent = document.body.classList.contains('is-preview') ? 'Previewing' : saveConflict?.note() || 'Page · Published'; showPageName(); // save-conflict.js
   renderPanel();
   if (editSid) renderSectionPanel();
   renderBlockPanel();
@@ -11323,8 +11324,28 @@ async function savePage() {
   updateUi();
   return kept === 'ok';
 }
-$('save').addEventListener('click', async () => autoSave.saved(await savePage()));
-autoSave = bindAutoSave({ toggle: $('autosave'), saveButton: $('save'), save: savePage, dirty: isDirty, busy: () => !!editing || !!gesture || document.body.classList.contains('is-preview') }); // auto-save.js
+// Open theirs (save-conflict.js): the page another tab saved, as one undo step, so Cmd+Z brings this tab's work back; it is
+// the saved page now. The steps kept for a reload go, as when another tab's Save opens on a reload (undo-keep.js).
+async function openTheirs() {
+  const stored = load();
+  if (!stored?.sections) return false;
+  const theirs = withSiteCode(withSiteHeaderFixed(withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter((await fillPictures(stored)) ?? startModel())), page))));
+  if (editing) finishTextEdit();
+  closeFloating(); closeSectionPanel();
+  const before = JSON.stringify(model), label = 'Opened the page saved in another tab';
+  select(null); model = theirs; ruleForget(); renderAll();
+  savedJson = JSON.stringify(model);
+  if (savedJson !== before) { pushStep(undoStack, before, label); redoStack.length = 0; }
+  clearDraft(keyFor(page)); keepUndo(keyFor(page), () => ({ modelJson: savedJson, stack: [], redo: [] }));
+  note(label); updateUi();
+  return true;
+}
+saveConflict = bindSaveConflict({ win: window, key: keyFor(page), save: savePage, open: openTheirs, status: () => updateUi(), back: $('save') });
+// Save by hand: Cancel and Open theirs keep nothing, so Autosave's mark is left as it was.
+const saveAsked = async () => { const kept = await saveConflict.save(); if (kept !== null) autoSave.saved(kept); return kept; };
+$('save').addEventListener('click', saveAsked);
+// Autosave waits while another tab's Save is unanswered: only Save asks.
+autoSave = bindAutoSave({ toggle: $('autosave'), saveButton: $('save'), save: () => saveConflict.save(), dirty: isDirty, busy: () => !!editing || !!gesture || document.body.classList.contains('is-preview') || saveConflict.stale() }); // auto-save.js
 // Exit (Y3, parity/findings/EXIT.json): with unsaved changes the oracle asks "Exit Without
 // Saving?" with Save and Exit and no Cancel; Escape closes the question and keeps editing.
 // Exit discards the changes. Ours then opens the published page with the saved model.
@@ -11354,7 +11375,7 @@ const previewLinks = bindPreviewLinks({ host: stage, current: () => page, open: 
 const openCode = () => openCodeInjection({ back: $('pages-toggle'), read: () => model.codeInjection, paint: paintCode, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.codeInjection = next; commit(before, 'Changed code injection'); } });
 bindPageList($('pages-toggle'), $('page-list'), { current: page, go: goPage, code: openCode, headerFixed: () => model.header && openHeaderFixed({ back: $('pages-toggle'), read: () => model.header.fixed, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.header = { ...model.header, fixed: next }; commit(before, 'Changed header position'); } }), announce: () => openAnnouncementBar({ back: $('pages-toggle'), read: () => model.announcement || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.announcement = next; commit(before, 'Changed announcement bar'); } }), cookies: () => openCookieBanner({ back: $('pages-toggle'), read: () => model.cookieBanner || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.cookieBanner = next; commit(before, 'Changed cookie banner'); } }), promo: () => openPromoPopup({ back: $('pages-toggle'), read: () => model.promoPopup || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.promoPopup = { ...next, page: page || '' }; commit(before, 'Changed promotional pop-up'); } }), info: () => openInfoBar({ back: $('pages-toggle'), read: () => model.infoBar, seed: infoSeed(model), save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.infoBar = next; commit(before, 'Changed mobile information bar'); } }), blank: () => ({ version: 1, header: demoModel().header, sections: [blankSection(`section-${Date.now().toString(36)}`)] }), copy: () => structuredClone(model), starters: { list: starterListHtml, model: (kind) => starterModel(kind, newId), keep: (name, m) => keepOwnStarter(name, m), remove: (kind) => removeOwnStarter(kind) }, settings: () => openPageSettings({ back: $('pages-toggle'), read: () => ({ title: pageTitle(), seoTitle: model.seoTitle || '', site: model.header?.title || '', description: model.description || '', auto: pageDescription({ ...model, description: '' }), address: `${location.host}/${page || ''}`, pictures: pagePictures(model), social: model.socialImage || '', hideFromSearch: !!model.hideFromSearch, lang: pageLang(model), listen: !!model.listen, readingTime: !!model.readingTime, timeZone: siteZone(model.siteStyles), stats: readingStats(model) }),
   save: ({ title, seoTitle, description, socialImage, hideFromSearch, lang, listen, readingTime, timeZone }) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.title = title; if (seoTitle) model.seoTitle = seoTitle; else delete model.seoTitle; if (description) model.description = description; else delete model.description; if (socialImage) model.socialImage = socialImage; else delete model.socialImage; if (hideFromSearch) model.hideFromSearch = true; else delete model.hideFromSearch; if (lang && lang !== 'en') model.lang = lang; else delete model.lang; if (listen) model.listen = true; else delete model.listen; if (readingTime) model.readingTime = true; else delete model.readingTime; if (timeZone !== siteZone(model.siteStyles)) { const st = { ...(model.siteStyles || {}) }; if (timeZone) st.timeZone = timeZone; else delete st.timeZone; model.siteStyles = st; } commit(before, 'Changed page settings'); renderAll(); showPageName(); } }) }); // page-list.js, page-settings.js
-$('exit-save').addEventListener('click', async () => { showExitDialog(false); if (!$('save').disabled) autoSave.saved(await savePage()); if (JSON.stringify(model) === savedJson) leave(); });
+$('exit-save').addEventListener('click', async () => { showExitDialog(false); const kept = $('save').disabled || (await saveAsked()); if (kept && JSON.stringify(model) === savedJson) leave(); }); // Open theirs stays
 // A right press on Save lists the last saves by time; a pick puts that page on the canvas as one undo step, Save then on (save-versions.js).
 // A row pointed at draws its page in the canvas for a moment, the model and the selection put back before anything else runs.
 savesMenu({ button: $('save'), key: keyFor(page), off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), current: () => model, canvas: stage, told: note,
@@ -11564,7 +11585,7 @@ function setPreview(on) {
   previewDevice.preview(on); // Rotate shows in Preview only; leaving draws the phone upright (preview-device.js)
   deskWidth.preview(on); // and a tablet width's Rotate (desk-width.js)
   $('preview').setAttribute('aria-pressed', String(on));
-  $('page-state').textContent = on ? 'Previewing' : 'Page · Published';
+  $('page-state').textContent = on ? 'Previewing' : saveConflict?.note() || 'Page · Published';
   if (on) { closeFloating(); closeSectionPanel(); designOpen = null; animStopPreview(); if (editing) finishTextEdit(); select(null); syncAnimView(null); startPageMotion(doc, rowsOfBlock, { less: lessMotion() }); playSiteAnim(doc, model.siteStyles); } // Site Styles Animations play here as on the page
   grid.redraw(); // Show Grid is off in Preview and back after it
   hiddenShow.redraw(); // and Show Hidden Blocks

@@ -411,6 +411,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF undo after reload: ${name}: ${JSON.stringify({ start, made, back, undone, other })}`); results.push({ name: `undo after reload: ${name}`, same: !!ok }); }
 }
+for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).default(S, BASE)) { total++; if (ok) pass++; else console.log(`DIFF ${name}: ${detail}`); results.push({ name, same: !!ok }); } // Y3 revision conflicts
 // Redo outlives a reload too (undo-keep.js; ours): three named steps, Cmd+Z twice, Save (the page saved as the one step
 // left) and a reload: Undo has the one step, Redo the two, named; Cmd+Shift+Z twice gives the third step's page. A right
 // press on Undo draws 'Before reload' above the kept rows; a step made now is listed above the divider.
