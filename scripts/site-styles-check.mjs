@@ -235,6 +235,20 @@ browser(S, 'press', 'Meta+z'); await pause(300);
 const swap2 = evalJs(S, swapRead);
 add('Swap Light and Dark: one Cmd+Z puts all five back', JSON.stringify(swap2.five) === JSON.stringify(swap0.five) && swap2.bg === swap0.bg && swap2.depth === swap0.depth, `before ${JSON.stringify(swap0)}, after the undo ${JSON.stringify(swap2)}`);
 
+// Code expand (ours, code-expand.js): Custom CSS's and Code Injection's boxes have an Expand that opens their text in the Code
+// Editor view; the view is the block's view markup in the box's language, its text escaped in the field.
+{
+  const { expandButtonHtml, modalFor } = await import('../app/src/code-expand.js');
+  const { customCssHtml } = await import('../app/src/custom-css.js');
+  const btn = expandButtonHtml('Custom CSS');
+  add('code expand: the button reads Open Custom CSS in the Code Editor', btn.includes('aria-label="Open Custom CSS in the Code Editor"') && btn.includes('data-code-expand-box'), btn);
+  add('code expand: the Custom CSS view has the button', customCssHtml({ css: 'a {}' }).includes('aria-label="Open Custom CSS in the Code Editor"'), customCssHtml({ css: 'a {}' }));
+  const css = modalFor('css', 'a { color: red }');
+  add('code expand: the CSS view is the Code Editor view with the text', css.includes('id="code-modal"') && css.includes('data-lang="css"') && css.includes('a { color: red }') && css.includes('code-status'), css);
+  const html = modalFor('html', '<b>x</b>');
+  add('code expand: the HTML view escapes its text', html.includes('&lt;b&gt;x&lt;/b&gt;</textarea>') && !html.includes('<b>x</b>'), html);
+}
+
 // Palette shuffle (ours): shufflePalette with a seeded rand gives the same five twice, Dark on Light at 7:1 or more and Accent
 // on Light at 3:1 or more. In the page, Shuffle changes all five swatches in one undo step, Shift+press keeps the Accent,
 // and one Cmd+Z after the plain press puts the five back.

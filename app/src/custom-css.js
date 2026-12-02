@@ -3,6 +3,7 @@
 // Text that would end the style element (a </style in any case) is broken so it cannot. A box over 100 KB is refused.
 import { lookBox } from './code-look.js';
 import { cssLintHtml } from './css-lint.js';
+import { expandButtonHtml } from './code-expand.js';
 
 export const CSS_LIMIT = 100 * 1024;
 export const cssTooBig = (text) => new TextEncoder().encode(text || '').length > CSS_LIMIT;
@@ -15,10 +16,10 @@ export function customCss(styles) {
 }
 export const customCssHead = (styles) => { const css = customCss(styles); return css ? `<style data-fe-site-styles data-fe-custom-css>${css}</style>` : ''; };
 
-// The view: a lead, Pick a block (css-pick.js), the code box coloured as a CSS Code block is, the note a refused box
+// The view: a lead, Pick a block (css-pick.js), the code box with its Expand (code-expand.js) coloured as a CSS Code block is, the note a refused box
 // shows and its problems (css-lint.js).
 export function customCssHtml(styles) {
   return `<p class="ss-lead">CSS written here applies to every page, after the site's styles.</p>
     <button type="button" class="ss-css-pick" data-css-pick aria-pressed="false" title="Point at a block on the page and press it to write its selector at the caret. Alt picks its section; Escape stops.">Pick a block</button>
-    ${lookBox('data-ss-css', styles?.css || '', 'css', { label: 'Custom CSS', cls: ' ss-css-box' })}<p class="ss-css-note" role="status"></p><div class="ss-css-lint" aria-live="polite">${cssLintHtml(styles?.css)}</div>`;
+    ${lookBox('data-ss-css', styles?.css || '', 'css', { label: 'Custom CSS', cls: ' ss-css-box', top: expandButtonHtml('Custom CSS') })}<p class="ss-css-note" role="status"></p><div class="ss-css-lint" aria-live="polite">${cssLintHtml(styles?.css)}</div>`;
 }
