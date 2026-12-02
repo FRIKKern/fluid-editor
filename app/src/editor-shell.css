@@ -1410,6 +1410,15 @@ body.is-preview .bs-menu { display: none !important; }
 .as-leave[aria-checked="true"] .as-switch::after { left: 12px; }
 .bar-left .tb-hidden-toggle { width: 36px; height: 36px; margin-left: 8px; color: #8a8a8a; }
 .bar-left .tb-hidden-toggle.is-on { color: #0e0e0e; background: #ececec; }
+/* Hidden blocks list (hidden-list.js, ours): the switch's count, and its menu of hidden blocks by section */
+.bar-left .tb-hidden-count { min-width: 18px; height: 18px; margin-left: -6px; padding: 0 5px; align-self: flex-start; margin-top: 4px; border: 0; border-radius: 9px; background: #0e0e0e; color: #fff; font: 600 11px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
+.bar-left .tb-hidden-count[hidden], body.is-preview .tb-hidden-count, body.styles-open .tb-hidden-count, body.is-preview .hidden-list { display: none; }
+.hidden-list { position: fixed; z-index: 100000; width: 300px; max-height: 360px; overflow: auto; padding: 6px 0; background: #fff; border: 1px solid #d4d4d4; border-radius: 6px; box-shadow: 0 4px 16px rgba(0, 0, 0, .15); font: 13px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; }
+.hidden-list .hl-row { display: flex; gap: 6px; align-items: center; padding: 4px 8px; }
+.hidden-list .hl-go { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; border: 0; background: none; padding: 4px; font: inherit; color: inherit; cursor: pointer; }
+.hidden-list .hl-show { flex: none; border: 1px solid #d4d4d4; border-radius: 4px; background: #fff; padding: 3px 8px; font: inherit; font-size: 12px; cursor: pointer; }
+.hidden-list .hl-go:focus-visible, .hidden-list .hl-show:focus-visible, .hidden-list .hl-go:hover { background: #f0f0f0; outline: 2px solid #0e0e0e; outline-offset: -2px; }
+.hidden-list .hl-none { padding: 6px 12px; color: #666; }
 .bar-left .tb-changes { margin-left: 8px; } /* Changes (changes-view.js, ours) */
 .bar-left .tb-reading { margin-left: 8px; } /* Reading order (reading-order.js, ours) */
 .bar-left .tb-notes { margin-left: 8px; } /* Notes (block-notes.js, ours) */

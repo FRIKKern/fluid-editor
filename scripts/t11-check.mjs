@@ -795,6 +795,21 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
     && !matchRow({ label: 'Text', type: 'text' }, ['opening']) && hay.includes('book') && hay.includes('/booking')
     && hitLine('see our opening hours below', ['hours']).includes('<mark>hours</mark>') && hitLine('see our opening hours below', ['menu']) === '', hay);
 }
+// The Show Hidden Blocks switch's count and its list of hidden blocks by section (hidden-list.js, ours).
+{
+  const { hiddenGroups, hiddenCount, hiddenListHtml } = await import('../app/src/hidden-list.js');
+  const secs = [
+    { id: 's1', name: 'Hero', blocks: [
+      { id: 'b1', type: 'button', layout: { desktop: { area: [1, 1, 2, 4], hidden: true }, mobile: { area: [1, 1, 2, 4] } } },
+      { id: 't1', type: 'text', layout: { desktop: { area: [2, 1, 3, 4] }, mobile: { area: [2, 1, 3, 4], hidden: true } } }] },
+    { id: 's2', blocks: [{ id: 't2', type: 'text', layout: { desktop: { area: [1, 1, 2, 4] }, mobile: { area: [1, 1, 2, 4] } } }] }];
+  const name = (sid, bid) => ({ b1: 'Button: Book now', t1: 'Text' })[bid];
+  const desk = hiddenGroups(secs, 'desktop', name), mob = hiddenGroups(secs, 'mobile', name), html = hiddenListHtml(desk);
+  add('Hidden list: grouped by section, counted, a menu with Display Block', desk.length === 1 && desk[0].sid === 's1' && desk[0].title === 'Hero'
+    && desk[0].rows.length === 1 && desk[0].rows[0].bid === 'b1' && mob.length === 1 && mob[0].rows.map((r) => r.bid).join() === 't1'
+    && hiddenCount(desk) === 1 && (html.match(/>Display Block<\/button>/g) || []).length === 1 && html.includes('role="menu"')
+    && html.includes('Hero · Button: Book now'), JSON.stringify({ desk, mob }));
+}
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
