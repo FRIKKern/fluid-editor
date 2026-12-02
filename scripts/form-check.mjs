@@ -950,6 +950,23 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
     && /^Contact\n/.test(K.text || '') && K.text.includes('Name: Ana') && K.text.includes('Message: Hi') && K.text.includes('Sent: '), JSON.stringify(kc));
   add('Keep a copy: none on a form set to redirect', K.away?.sent === true && K.away.copy === false, JSON.stringify(K.away));
 }
+// Send another response keeps the visitor's details (ours; app/src/form-keep-details.js): on page.html?saved a form with
+// Name (First and Last), Email and Message, sent, offers Keep my details ticked; pressed so, First, Last and Email hold
+// the sent words, Message is empty and has the focus, and the status says the details were kept. Sent again with the
+// box unticked, all four are empty.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { sessionStorage.clear(); const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 60, mobile: 60 }; const at = { area: [1, 2, 25, 30], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'sa1', type: 'form', button: 'Send', formName: 'Again', fields: [{ kind: 'name', label: 'Name', parts: ['First Name', 'Last Name'] }, { kind: 'email', label: 'Email' }, { kind: 'textarea', label: 'Message' }], layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const sa = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('#block-sa1 .fe-form'); if (!f) return JSON.stringify(null); const wr = f.parentNode, cs = () => [...f.querySelectorAll('input[type=text], input[type=email], textarea')];
+    const type = (c, v) => { c.value = v; c.dispatchEvent(new Event('input', { bubbles: true })); };
+    const send = async (box) => { const [a, b, c, m] = cs(); if (!m.value) type(m, 'Hello there'); if (!a.value) { type(a, 'Ada'); type(b, 'Lovelace'); type(c, 'a@b.co'); } f.querySelector('.form-submit').click(); await sleep(${FORM_SENDING_MS + 150}); const k = wr.querySelector('.form-again-keep input'), out = { box: k ? k.checked : null }; if (k && !box) k.click(); wr.querySelector('.form-again-button')?.click(); await sleep(200); out.words = cs().map((x) => x.value); out.focus = document.activeElement === cs()[3]; out.say = wr.querySelector('.form-again-say')?.textContent; return out; };
+    const kept = await send(true), cleared = await send(false); return JSON.stringify({ kept, cleared }); })()`);
+  add('Send another response: Keep my details keeps Name and Email',
+    !!sa && sa.kept.box === true && sa.kept.words.join('|') === 'Ada|Lovelace|a@b.co|' && sa.kept.focus && sa.kept.say === 'Form ready for another response, your details kept', JSON.stringify(sa?.kept));
+  add('Send another response: unticked, every field is empty',
+    !!sa && sa.cleared.box === true && sa.cleared.words.join('|') === '|||' && sa.cleared.say === 'Form ready for another response', JSON.stringify(sa?.cleared));
+}
 // A link to #form-<id> opens that form's popup (ours, inferred; app/src/form-popup-link.js): on page.html?saved a Text
 // link to #form-fm1 shows Lightbox form fm1's popup with the focus on its first field and no # in the address; Back
 // closes it and stays on the page with the focus on the link; opened again, Escape closes it and goes back over its
