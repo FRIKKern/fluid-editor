@@ -1,0 +1,12 @@
+/* Hidden blocks list (hidden-list.js, ours, not read): the count beside Show Hidden Blocks and its menu. */
+.bar-left .tb-hidden-count { min-width: 20px; height: 20px; margin-left: 2px; padding: 0 6px; border: 0; border-radius: 10px; background: #ececec; color: #0e0e0e; font: 500 11px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
+.bar-left .tb-hidden-count:hover { background: #e0e0e0; }
+.bar-left .tb-hidden-count[hidden], body.is-preview .tb-hidden-count, body.styles-open .tb-hidden-count { display: none; }
+.hl-pop { position: fixed; z-index: 80; min-width: 260px; max-width: 380px; max-height: 60vh; overflow: auto; padding: 6px 0; border-radius: 3px; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18); color: #0e0e0e; font: 400 13px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.hl-pop[hidden], body.is-preview .hl-pop { display: none; }
+.hl-row { display: flex; align-items: center; gap: 8px; padding: 2px 8px; }
+.hl-go { flex: 1; min-width: 0; padding: 6px 4px; border: 0; border-radius: 3px; background: none; color: inherit; font: inherit; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.hl-sec { color: #777; }
+.hl-display { flex: none; padding: 0 6px; border: 1px solid #d4d4d4; border-radius: 3px; background: #fff; color: #0e0e0e; font-family: inherit; font-size: 12px; line-height: 20px; cursor: pointer; }
+.hl-go:hover, .hl-display:hover { background: #f2f2f2; }
+.hl-go:focus-visible, .hl-display:focus-visible { outline: 2px solid #0e0e0e; outline-offset: -2px; }

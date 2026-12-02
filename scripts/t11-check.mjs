@@ -786,6 +786,20 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
     && ig?.kind === 'post' && ig.profile === null && profileProblem('https://www.facebook.com/sharer/sharer.php?u=a')?.kind === 'share'
     && profileProblem('https://x.com/bakery') === null && profileProblem('mailto:a@b.c') === null, JSON.stringify(ig));
 }
+// The hidden blocks list beside Show Hidden Blocks (hidden-list.js, ours): by section, for the view shown.
+{
+  const { hiddenGroups, hiddenCount, hiddenListHtml } = await import('../app/src/hidden-list.js');
+  const at = (hidden) => ({ area: [1, 1, 2, 4], ...(hidden ? { hidden: true } : {}) });
+  const secs = [
+    { id: 's1', name: 'Hero', blocks: [{ id: 'b1', type: 'button', layout: { desktop: at(true), mobile: at(false) } }, { id: 't1', type: 'text', layout: { desktop: at(false), mobile: at(true) } }] },
+    { id: 's2', blocks: [{ id: 't2', type: 'text', layout: { desktop: at(false), mobile: at(false) } }] },
+  ];
+  const name = (sid, bid) => ({ b1: 'Button: Book now', t1: 'Text' })[bid];
+  const desk = hiddenGroups(secs, 'desktop', name), mob = hiddenGroups(secs, 'mobile', name), html = hiddenListHtml(desk);
+  add('Hidden list: by section, for the view shown', desk.length === 1 && desk[0].sid === 's1' && desk[0].title === 'Hero' && JSON.stringify(desk[0].rows) === JSON.stringify([{ bid: 'b1', label: 'Button: Book now' }])
+    && mob.length === 1 && JSON.stringify(mob[0].rows) === JSON.stringify([{ bid: 't1', label: 'Text' }]) && hiddenCount(desk) === 1
+    && html.split('>Display Block</button>').length === 2 && html.includes('role="menu"') && html.includes('Hero · </span>Button: Book now'), JSON.stringify({ desk, mob }));
+}
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);

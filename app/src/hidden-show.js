@@ -6,6 +6,7 @@
 // for the session.
 
 import './focus-view.js'; // Focus view, Cmd+. without Shift (focus-view.js), bound on load
+import { bindHiddenList } from './hidden-list.js'; // the count on the switch and its list (hidden-list.js)
 
 const KEY = 'fe-show-hidden';
 let on = (() => { try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; } })();
@@ -58,6 +59,7 @@ export function bindShowHidden({ sections, view, fe, name, show, preview, button
       box.append(tag);
       host.append(box);
     }
+    list.refresh();
   };
   const mark = () => { button?.setAttribute('aria-checked', String(on)); button?.classList.toggle('is-on', on); };
   const toggle = () => {
@@ -67,6 +69,14 @@ export function bindShowHidden({ sections, view, fe, name, show, preview, button
     paint();
     return on;
   };
+  // A row of the hidden blocks list: the switch on if it is off, then the block's box in sight, its Display Block focused.
+  const jump = (sid, bid) => {
+    if (!on) toggle();
+    const box = [...(fe(sid)?.querySelectorAll(':scope > .fe-hidden-box') || [])].find((x) => x.dataset.for === bid);
+    box?.scrollIntoView({ block: 'center' });
+    box?.querySelector('.fe-hidden-display')?.focus({ preventScroll: true });
+  };
+  const list = bindHiddenList(button, { sections, view, name, show, jump, preview });
   mark();
   button?.addEventListener('click', () => toggle());
   return { redraw: paint, toggle };
