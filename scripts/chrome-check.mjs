@@ -206,6 +206,7 @@ for (const [name, ok, read] of await (await import('./a1-grid-roles.mjs')).gridR
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF section chrome keys, none selected: ${name}: ${JSON.stringify({ before, shown, esc, enter })}`); results.push({ name: `section chrome keys, none selected: ${name}`, same: !!ok }); }
 }
+await (await import('./j14-rows-spacing.mjs')).run({ S, add: (name, ok, detail) => { total++; if (ok) pass++; else console.log(`DIFF ${name}: ${detail}`); results.push({ name, same: !!ok }); } }); // J14: rows and spacing by keys alone
 // Alt+F10 on a selected Text block focuses its toolbar's first button; ArrowRight goes to the second, ArrowLeft back, End
 // to the last and ArrowRight round to the first; Escape gives the focus back to the block, still selected (J14; ours, not
 // read on the oracle: bar-keys.js). Real key presses.

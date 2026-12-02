@@ -8635,6 +8635,9 @@ const rowKeys = rowHandleKeys({
 });
 let editSid = null;
 let panelPlace = null;
+let panelKeyed = false;
+sectionPanel.addEventListener('keydown', () => { panelKeyed = true; }, true);
+sectionPanel.addEventListener('pointerdown', () => { panelKeyed = false; }, true);
 const secSid = () => editSid || sel?.sid || null;
 panel.addEventListener('click', onSectionClick, true);
 panel.addEventListener('change', onSectionChange);
@@ -8929,7 +8932,7 @@ function renderSectionPanel() {
   if (!editSid || !S(editSid)) { editSid = null; sectionPanel.hidden = true; return; }
   const s = S(editSid);
   themeColors = themeColors || readThemeColors();
-  const top = sectionPanel.scrollTop;
+  const top = sectionPanel.scrollTop, keep = panelKeyed ? keptControl(sectionPanel) : null;
   const shownAs = panelFlat === s.id && s.flat && s.height === 'custom' ? { ...s, height: 'small', customHeight: undefined } : s;
   sectionPanel.innerHTML = sectionPanelHtml(shownAs, { tab: sectionTab, bp, gapKind: gapKind(s), fill: fillScreen(s), minRows: Math.max(1, ...s.blocks.map((b) => b.layout[bp].area[2] - 1)), restack: bp === 'mobile' && s.phoneFollows === false, themes: THEMES, themeColors, view: secView, more: secMore, filterOpen, tipOpen, styleCopied: !!copiedStyle, anims: animatedBlocks(s, (b) => lay(b).z).map((b) => ({ id: b.id, label: layerLabel(b), animations: animRowsOf(b) })) });
   sectionPanel.hidden = false;
@@ -8937,6 +8940,17 @@ function renderSectionPanel() {
   const [range, field] = sectionPanel.querySelectorAll('.sp-custom-height input');
   if (range && heightShown?.[0] === s.id) { range.value = heightShown[1]; field.value = heightShown[2]; }
   if (segShown?.[0] === s.id) for (const [a, v] of Object.entries(segShown[1])) for (const b of sectionPanel.querySelectorAll(`[data-sact="${a}"]`)) { b.classList.toggle('is-on', b.dataset.v === v); b.setAttribute('aria-pressed', String(b.dataset.v === v)); }
+  if (keep) sectionPanel.querySelector(keep)?.focus({ preventScroll: true });
+}
+// A key on a slider or a button of Edit Section draws the panel again: the focus stays on that control, so the next key
+// reaches it too (J14). A pointer press ends it, so a drag or a click leaves the focus as before.
+function keptControl(p) {
+  const a = document.activeElement;
+  if (!a || a === p || !p.contains(a)) return null;
+  const q = (k, v) => `[${k}="${CSS.escape(v)}"]`;
+  if (a.matches('input[type="range"][data-act]')) return `input[type="range"]${q('data-act', a.dataset.act)}`;
+  if (a.matches('button[data-sact]')) return `button${q('data-sact', a.dataset.sact)}${a.dataset.v != null ? q('data-v', a.dataset.v) : ''}${a.dataset.k != null ? q('data-k', a.dataset.k) : ''}`;
+  return null;
 }
 function closeSectionPanel() { if (!editSid) return; settleHeight(''); editSid = null; panelPlace = null; renderSectionPanel(); placeChrome(); }
 // View Layouts (parity/findings/CAP-VIEWLAYOUTS.json): stays open through picks, each one undo step.
