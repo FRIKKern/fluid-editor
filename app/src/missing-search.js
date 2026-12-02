@@ -9,6 +9,7 @@ import { demoModel } from './demo.js';
 import { fileName } from './page-file.js';
 import { escapeHtml } from './render.js';
 import { editDistance } from './search-suggest.js';
+import { bindMissingRoute, routeName, wordsOf } from './missing-route.js';
 import { PAGE as ABOUT } from './pages/about.js';
 import { PAGE as CONTACT } from './pages/contact.js';
 import { PAGE as HOME } from './pages/home.js';
@@ -16,19 +17,16 @@ import { PAGE as SERVICES } from './pages/services.js';
 
 const IMPORTED = { about: ABOUT, contact: CONTACT, home: HOME, services: SERVICES };
 
-// A page's link: the exported .html file (files), else page.html's address.
-export const missingHref = ({ name, title }, files) => (files ? fileName(title, 'html') : name ? `/${name}` : 'page.html');
+// A page's link: the single file's #/route (routes; '#/' the first page), the exported .html file (files), else page.html's
+// address.
+export const missingHref = ({ name, title }, files, routes = false) => (routes ? `#/${name ? fileName(title, 'html').replace(/\.html$/, '') : ''}`
+  : files ? fileName(title, 'html') : name ? `/${name}` : 'page.html');
 
 // Letters typed wrong, missing, extra or two swapped, each one step (search-suggest.js keeps it for the Search Field too).
 export { editDistance };
 
-// The missing address as words: '/opening-hours' is 'opening hours'; '' when it holds none ('/12', '/-').
-export function wordsOf(address) {
-  let s = String(address ?? '');
-  try { s = decodeURIComponent(s); } catch {}
-  s = s.toLowerCase().replace(/[?#].*$/, '').replace(/\.html?$/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-  return s.split(' ').filter((w) => /\p{L}/u.test(w)).join(' ');
-}
+// The missing address as words: '/opening-hours' is 'opening hours'; '' when it holds none ('/12', '/-') (missing-route.js).
+export { wordsOf };
 
 // How far the address is from a page: its whole name or title, or 0.5 for a word in common (or one letter off a long one).
 function farness(said, page) {
@@ -80,15 +78,20 @@ export function firstWords(text, needle) {
 const INPUT_JS = "var q=this.value.trim().toLowerCase();this.form.querySelectorAll('.fe-missing-hit').forEach(function(li){var t=li.getAttribute('data-words'),i=q?t.toLowerCase().indexOf(q):-1,a=Math.max(0,i-24),e=Math.min(t.length,i+q.length+36);li.style.display=i==-1?'none':'';li.lastChild.textContent=i==-1?'':' '+(a?'…':'')+t.slice(a,e)+(e==t.length?'':'…')})";
 const SUBMIT_JS = "event.preventDefault();var h=[].find.call(this.querySelectorAll('.fe-missing-hit'),function(li){return li.style.display!='none'});if(h)location.href=h.querySelector('a').href";
 
-// pages: [{ name, title }] (sitePages); a page's words are its imported model's (the demo's for the demo).
-export function missingSearchHtml(name, pages, files = false) {
-  const near = nearPages(name, pages).map((n) => pages.find((p) => p.name === n));
-  const link = (p, cls) => `<a class="${cls}" href="${escapeHtml(missingHref(p, files))}">${escapeHtml(p.title)}</a>`;
-  const said = near.length ? `<p class="fe-missing-near" style="white-space:pre-wrap;">Did you mean ${near.map((p, k) => `${k ? (k === near.length - 1 ? ' or ' : ', ') : ''}${link(p, 'fe-missing-near-link')}`).join('')}?</p>` : '';
-  const q = wordsOf(name);
+// The single file's script after the box (missing-route.js): one template, its helpers written in as their own text.
+const ROUTE_SCRIPT = () => `(function () {\n${editDistance}\n${wordsOf}\n${farness}\n${nearPages}\n${routeName}\n(${bindMissingRoute})(document, window, document.currentScript, nearPages, routeName);\n})();`;
+
+// pages: [{ name, title }] (sitePages); a page's words are its imported model's (the demo's for the demo). routes: Export
+// Site's single file, whose links are #/routes and whose box and Did you mean (there, hidden, to be filled) are filled from
+// the address as the page shows (missing-route.js).
+export function missingSearchHtml(name, pages, files = false, { routes = false } = {}) {
+  const near = routes ? [] : nearPages(name, pages).map((n) => pages.find((p) => p.name === n));
+  const link = (p, cls) => `<a class="${cls}" href="${escapeHtml(missingHref(p, files, routes))}">${escapeHtml(p.title)}</a>`;
+  const said = routes ? '<p class="fe-missing-near" style="white-space:pre-wrap;display:none;"></p>' : near.length ? `<p class="fe-missing-near" style="white-space:pre-wrap;">Did you mean ${near.map((p, k) => `${k ? (k === near.length - 1 ? ' or ' : ', ') : ''}${link(p, 'fe-missing-near-link')}`).join('')}?</p>` : '';
+  const q = routes ? '' : wordsOf(name);
   const rows = (pages || []).map((p) => {
     const text = pageWords(p.name ? IMPORTED[p.name] : demoModel()), shown = firstWords(text, q);
     return `<li class="fe-missing-hit" data-words="${escapeHtml(text)}"${shown ? '' : ' style="display:none"'}>${link(p, 'fe-missing-hit-link')}<span>${shown ? escapeHtml(` ${shown}`) : ''}</span></li>`;
   }).join('');
-  return `${said}<form class="fe-missing-search" role="search" onsubmit="${escapeHtml(SUBMIT_JS)}"><label>Search the site <input type="search" name="q" value="${escapeHtml(q)}" autocomplete="off" style="font:inherit;padding:4px 8px;" oninput="${escapeHtml(INPUT_JS)}"></label><ul style="list-style:none;padding:0;">${rows}</ul></form>`;
+  return `${said}<form class="fe-missing-search" role="search" onsubmit="${escapeHtml(SUBMIT_JS)}"><label>Search the site <input type="search" name="q" value="${escapeHtml(q)}" autocomplete="off" style="font:inherit;padding:4px 8px;" oninput="${escapeHtml(INPUT_JS)}"></label><ul style="list-style:none;padding:0;">${rows}</ul></form>${routes ? `<script>${ROUTE_SCRIPT()}</script>` : ''}`;
 }

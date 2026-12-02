@@ -112,7 +112,7 @@ export function bindOneFile(button, { read, current, told }) {
   button.after(one);
   one.addEventListener('click', async () => {
     const open = read();
-    const { css, models, shrunk } = await siteExportModels(open, current);
+    const { css, models, shrunk } = await siteExportModels(open, current, { routes: true });
     const { html, ...fonts } = await embedFonts(oneFileHtml(models, css, sitePages()[0]?.name || 'home'), fetch);
     const name = saveFile(html, fileName(open.header?.title || 'site', 'html'), 'text/html');
     const kb = Math.max(1, Math.round(new TextEncoder().encode(html).length / 1024)).toLocaleString('en-US');
