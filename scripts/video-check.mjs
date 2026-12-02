@@ -941,6 +941,14 @@ add('Time left: an unknown length reads 1:23', timeShown(83, NaN, true, vpTime) 
   let threw = null; try { new Function(ss.START_RATE_SCRIPT); } catch (e) { threw = e.message; }
   add('starting speed: its page script parses', threw === null, threw ?? 'ok');
 }
+// The Cookie Banner Preview's held-back backgrounds (plain Node, app/src/cookie-preview-bg.js): only a section with a
+// linked background video waits, as a video, and its note names the kind.
+{
+  const cb = await import('../app/src/cookie-preview-bg.js');
+  const held = cb.gatedBackgrounds([{ id: 's1', bgKind: 'Video', bgVideoLink: 'https://vimeo.com/1' }, { id: 's2', bgKind: 'Video' }, { id: 's3' }]), note = cb.bgNoteHtml('Videos');
+  add('cookie preview backgrounds: only s1 waits, for videos', JSON.stringify(held) === JSON.stringify([{ id: 's1', kind: 'videos' }]), JSON.stringify(held));
+  add('cookie preview backgrounds: the note names Videos', note.includes('Background video waits for Videos') && note.includes('role="note"'), note);
+}
 writeFileSync(new URL('../parity/video-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nVideo: ${pass}/${total}`);
 console.log(JSON.stringify(heights));

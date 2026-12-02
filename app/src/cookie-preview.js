@@ -1,10 +1,12 @@
 // The Cookie Banner dialog's Preview (ours): the banner as typed, not yet saved, shown at once over the canvas (the site
 // frame, so in the site's button styles and at the width of the view shown) as a first-time visitor sees it. Each Embed
-// block's player on the canvas wears the placeholder a waiting player gets on the published page. Accept, Decline, Close
+// block's player on the canvas wears the placeholder a waiting player gets on the published page, and a section's linked
+// background video shows its still with a note (cookie-preview-bg.js). Accept, Decline, Close
 // or Escape end it ('Preview: no choice kept') and back() brings the dialog again. bindCookieBanner never runs here, so the
 // visitor choice store is not touched; nothing is kept, no undo step.
 import { cookieBannerHtml } from './cookie-banner.js';
 import { KINDS, kindOf } from './cookie-choices.js';
+import { gatedBackgrounds, canvasSections, holdBackgrounds } from './cookie-preview-bg.js';
 
 export const PREVIEW_NO_CHOICE = 'Preview: no choice kept';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -47,12 +49,14 @@ export function showCookiePreview(host, draft, back) {
     f.insertAdjacentHTML('afterend', waitHtml(f.getAttribute('src') || f.dataset.src));
     placed.push([f.nextElementSibling, p, was]);
   }
+  const unhold = holdBackgrounds(d, gatedBackgrounds(canvasSections(d))); // a linked background video shows its still and a note (cookie-preview-bg.js)
   const stop = (el) => { for (const t of ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick', 'keydown', 'keyup', 'input']) el.addEventListener(t, (e) => e.stopPropagation()); }; // the canvas's own handlers stay out
   stop(root); for (const [w] of placed) stop(w);
   const end = () => {
     if (!root.isConnected) return;
     root.remove();
     for (const [w, p, was] of placed) { w.remove(); p.style.position = was; }
+    unhold();
     for (const x of docs) x.removeEventListener('keydown', esc, true);
     back?.();
   };
