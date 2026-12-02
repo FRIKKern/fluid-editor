@@ -15,7 +15,7 @@ import { layoutOf, modal, layoutCss, layoutRowHtml } from './promo-layouts.js';
 import { showPreview } from './promo-preview.js';
 import { visitTerms, visitsOf, qualifies, countVisit, VISIT_WHENS, visitWhenOf, visitRowsHtml, bindVisitRows } from './promo-visits.js';
 import { onPageShown } from './promo-pageviews.js';
-import { swipeClose, bindPromoSwipe } from './promo-swipe.js';
+import { swipeLayout, swipeClose, bindPromoSwipe } from './promo-swipe.js';
 
 export const PROMO_KEY = 'fluid-editor:promo:v1';
 export const PROMO_DEFAULTS = { on: false, title: '', words: '', image: '', action: 'button', label: 'Learn more', href: '', post: { message: THANKS }, trigger: { seconds: 5 }, days: 7, pages: 'all', page: '', code: '', codeAfterSignUp: false, layout: 'card' };
@@ -143,7 +143,7 @@ export function bindPromoPopup(doc) {
   if (qualifies(JSON.parse(box.dataset.visits || '{}'), w.feVisits || { sessions: 1, pages: 1 })) wait(true); // a return visit, N pages, not signed up
 }
 // Its helpers ahead of it (promo-visits.js, promo-swipe.js); Export Site's one file counts each page it switches to (promo-pageviews.js).
-export const PROMO_SCRIPT = `(() => { ${visitsOf} ${qualifies} ${countVisit} ${onPageShown} ${swipeClose} ${bindPromoSwipe} (${bindPromoPopup})(document);
+export const PROMO_SCRIPT = `(() => { ${visitsOf} ${qualifies} ${countVisit} ${onPageShown} ${swipeLayout} ${swipeClose} ${bindPromoSwipe} (${bindPromoPopup})(document);
 document.addEventListener('fe-page-shown', (e) => onPageShown(window, document.querySelector('.fe-promo'), e.detail)); })();`;
 
 // The editor's dialog (page-settings.css). read(): the model's promoPopup; save(next) only when something changed.
