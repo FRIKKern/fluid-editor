@@ -305,6 +305,20 @@ add('Swap Light and Dark: one Cmd+Z puts all five back', JSON.stringify(swap2.fi
   add('palette harmony: an unknown harmony is null', harmonyPalette(base, 'Nope') === null, JSON.stringify(harmonyPalette(base, 'Nope')));
 }
 
+// CSS complete (ours, css-complete.js): letters after { read as a property, the shortest match first; after display's
+// colon the values hold flex; nothing in a comment; a property pick gets ': ' with the caret after it.
+{
+  const { cssContext, cssSuggest, completeAt } = await import('../app/src/css-complete.js');
+  const p = cssContext('a { back', 8);
+  add('css complete: letters after { are a property', JSON.stringify(p) === JSON.stringify({ kind: 'property', typed: 'back' }), JSON.stringify(p));
+  add('css complete: back offers background first', cssSuggest(p)[0] === 'background', JSON.stringify(cssSuggest(p)));
+  const v = cssContext('a { display: fl', 15);
+  add('css complete: after display: the values hold flex', v?.kind === 'value' && v.property === 'display' && cssSuggest(v).includes('flex'), JSON.stringify({ v, s: cssSuggest(v) }));
+  add('css complete: nothing inside a comment', cssContext('/* back', 7) === null, JSON.stringify(cssContext('/* back', 7)));
+  const c = completeAt('a { back', 8, 'background-color');
+  add('css complete: a property pick gets a colon, the caret at its end', c.text === 'a { background-color: ' && c.caret === c.text.length, JSON.stringify(c));
+}
+
 // Paste a palette (ours): five colours make the palette by lightness and saturation; one colour is no palette. Pasted into
 // Edit Palette's Hex box, the five swatches take them as one undo step.
 {

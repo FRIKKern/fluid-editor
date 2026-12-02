@@ -2,6 +2,7 @@
 // unclosed comment or string, each with its line. Advice only: the box still saves what is typed, as before.
 // Braces in strings, comments and url() are not counted; @media and the other group rules nest as CSS does.
 import { fullOf, unfoldAll } from './code-fold.js';
+import { bindCssComplete } from './css-complete.js';
 
 // Rules whose block holds what its parent holds (rules at the top, declarations inside a style rule).
 const GROUP = /^@(?:-[a-z]+-)?(?:media|supports|container|layer|document|scope|starting-style|keyframes)\b/i;
@@ -76,6 +77,7 @@ export function cssLintHtml(text) {
 
 // The panel's wiring: the list follows the box a short pause after typing; a press on a problem puts the caret on its line.
 export function wireCssLint(panel) {
+  bindCssComplete(panel); // property and value names offered as they are typed (css-complete.js)
   let timer = 0;
   panel.addEventListener('input', (e) => {
     if (!e.target.matches?.('[data-ss-css]')) return;
