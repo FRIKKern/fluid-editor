@@ -929,6 +929,18 @@ add('Time left: an unknown length reads 1:23', timeShown(83, NaN, true, vpTime) 
   add('Chapter rows: sorted by time', cr.sortChapters('1:00 B\n0:10 A') === '0:10 A\n1:00 B', cr.sortChapters('1:00 B\n0:10 A'));
   add('Chapter rows: a row past the end is marked', /bp-vchap-row is-past/.test(past) && /Chapters/.test(past), past);
 }
+// The starting speed (plain Node, app/src/video-start-speed.js): the block's speed, the visitor's own kept speed winning,
+// a speed not on the player's list read as Normal, and Normal not written into the page.
+{
+  const ss = await import('../app/src/video-start-speed.js');
+  add('starting speed: 1.5x starts at 1.5', ss.startRate({ startRate: 1.5 }, null) === 1.5, String(ss.startRate({ startRate: 1.5 }, null)));
+  add('starting speed: the visitor\'s own 0.75 wins', ss.startRate({ startRate: 1.5 }, 0.75) === 0.75, String(ss.startRate({ startRate: 1.5 }, 0.75)));
+  add('starting speed: none set is 1', ss.startRate({}, null) === 1, String(ss.startRate({}, null)));
+  add('starting speed: 3 is not a player speed, so 1', ss.startRate({ startRate: 3 }, null) === 1, String(ss.startRate({ startRate: 3 }, null)));
+  add('starting speed: 1.5x writes data-start-rate', ss.speedAttr({ startRate: 1.5 }) === ' data-start-rate="1.5"' && ss.speedAttr({ startRate: 1 }) === '', JSON.stringify([ss.speedAttr({ startRate: 1.5 }), ss.speedAttr({ startRate: 1 })]));
+  let threw = null; try { new Function(ss.START_RATE_SCRIPT); } catch (e) { threw = e.message; }
+  add('starting speed: its page script parses', threw === null, threw ?? 'ok');
+}
 writeFileSync(new URL('../parity/video-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nVideo: ${pass}/${total}`);
 console.log(JSON.stringify(heights));

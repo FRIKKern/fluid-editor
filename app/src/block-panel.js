@@ -42,6 +42,7 @@ import { calloutRows } from './text-callout.js';
 import { countUpRows } from './count-up.js';
 import { quoteStyleRowHtml } from './quote-style.js';
 import { trimRowsHtml } from './video-trim.js';
+import { speedRowHtml } from './video-start-speed.js';
 import { chapterRowsHtml } from './video-chapter-rows.js';
 import { iconRowsHtml } from './button-icon.js';
 import { posterFieldsHtml } from './image-layout-poster.js';
@@ -152,7 +153,7 @@ function videoContentHtml(c) {
   if (!v.src) return head + file + store + thumb + select('lazy', v.lazy || 'auto') + help + `<div class="bp-video-head">Elements</div>${desc}`;
   return head + file + store + thumb + select('aspect', v.aspect || 'auto') + select('lazy', v.lazy || 'auto') + help
     + `<div class="bp-vtoggles">${toggle('autoPlay', 'Autoplay', 'Stop Autoplay', '<path d="M18 7a8 8 0 1 0 2 5M18 3v4h-4M10 9v6l5-3z"/>')}${toggle('loop', 'Loop', 'Unloop', '<path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/>')}${toggle('muted', 'Mute', 'Unmute', '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/>')}</div>`
-    + '<p class="bp-help">Videos are automatically muted on autoplay.</p>' + trimRowsHtml(v)
+    + '<p class="bp-help">Videos are automatically muted on autoplay.</p>' + speedRowHtml(v) + trimRowsHtml(v)
     + `<div class="bp-video-head">Elements</div>${select('controls', v.controls || 'minimal')}${desc}${chapterRowsHtml(c.description, v.length)}`;
 }
 
