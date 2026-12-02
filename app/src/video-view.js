@@ -8,6 +8,7 @@
 // Inferred, not read on the oracle. The page and Export HTML run it as VIDEO_VIEW_SCRIPT, so it names nothing outside itself.
 import { VIDEO_MINI_SCRIPT } from './video-mini.js';
 import { VIDEO_POSTER_SCRIPT } from './video-poster.js';
+import { START_RATE_SCRIPT } from './video-start-speed.js';
 export function watchVideoView(document) {
   const win = document.defaultView;
   if (!win?.IntersectionObserver) return;
@@ -53,5 +54,6 @@ export function watchVideoView(document) {
   new win.MutationObserver((recs) => { if (recs.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1 && (n.matches('video') || n.querySelector('video'))))) scan(); }).observe(document.documentElement, { childList: true, subtree: true });
 }
 // A video the visitor started keeps playing in a corner player when scrolled away (video-mini.js); a first picture
-// that is black or blank gives way to a clear frame from its first seconds (video-poster.js).
-export const VIDEO_VIEW_SCRIPT = `(${watchVideoView})(document);\n${VIDEO_MINI_SCRIPT}\n${VIDEO_POSTER_SCRIPT}`;
+// that is black or blank gives way to a clear frame from its first seconds (video-poster.js); a Video block starts at
+// its Starting speed (video-start-speed.js).
+export const VIDEO_VIEW_SCRIPT = `(${watchVideoView})(document);\n${VIDEO_MINI_SCRIPT}\n${VIDEO_POSTER_SCRIPT}\n${START_RATE_SCRIPT}`;
