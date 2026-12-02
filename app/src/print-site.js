@@ -8,6 +8,7 @@ import { siteStylesHead } from './site-style-packs.js';
 import { htmlLangAttrs, pageLang } from './page-seo.js';
 import { siteModels, pageNames } from './export-site.js';
 import { siteAddress, keptAddress } from './export-sitemap.js';
+import { keptFolders, folderNames } from './export-folders.js';
 import { contentsEntries, contentsHtml, CONTENTS_CSS } from './print-contents.js';
 import { pageQrHtml, PRINT_QR_CSS } from './print-site-qr.js';
 
@@ -22,10 +23,11 @@ export const PRINT_CSS = '.fe-print-page { break-before: page; }\n.fe-print-page
 // One document holding every page model given, in order. `open` (the open page) gives the language, the site title the
 // print dialog names the file by, and the Site Styles every page is drawn with. With more than one page a contents sheet
 // (print-contents.js) comes first, unless `contents` is false; `address` is Export Site's, `date` the words it is dated.
-// With an address each page ends with a QR code of its own address (print-site-qr.js).
-export function printSiteHtml(models, siteCss, open = models[0] || {}, { contents = true, address = '', date = '' } = {}) {
-  const sheet = contents && models.length > 1 ? `${contentsHtml(contentsEntries(models, address), { title: open.header?.title }, date)}\n` : '';
-  const names = address ? pageNames(models) : [];
+// With an address each page ends with a QR code of its own address (print-site-qr.js); with `folders` (Export Site's
+// Folders choice) the addresses are the folders' (https://example.com/about/), as the exported canonical links are.
+export function printSiteHtml(models, siteCss, open = models[0] || {}, { contents = true, address = '', date = '', folders = false } = {}) {
+  const sheet = contents && models.length > 1 ? `${contentsHtml(contentsEntries(models, address, folders), { title: open.header?.title }, date)}\n` : '';
+  const names = !address ? [] : folders ? folderNames(pageNames(models)) : pageNames(models);
   const qrs = models.map((m, i) => (address ? pageQrHtml(address, names[i]) : ''));
   const pages = sheet + models.map((m, i) => `<section class="fe-print-page" id="print-${i + 1}">\n<h1 class="fe-print-title">${escapeHtml(m.title || 'Page')}</h1>\n${printPageHtml(m)}\n${qrs[i] ? `${qrs[i]}\n` : ''}</section>`).join('\n');
   return `<!doctype html>
@@ -83,7 +85,7 @@ export function bindPrintSite({ read, current, told }) {
       x.contentWindow.print();
     }, { once: true });
     const date = new Date().toLocaleDateString(pageLang(open), { year: 'numeric', month: 'long', day: 'numeric' });
-    x.srcdoc = printSiteHtml(models, css, open, { contents: keptContents(), address: siteAddress(keptAddress()) || '', date });
+    x.srcdoc = printSiteHtml(models, css, open, { contents: keptContents(), address: siteAddress(keptAddress()) || '', date, folders: keptFolders() });
     document.body.append(x);
   });
 }

@@ -36,6 +36,12 @@ export function folderFiles(files) {
   });
 }
 
+// Whether the Folders box is ticked in this browser (Print Site's addresses follow it, print-site.js).
+export const keptFolders = () => { try { return localStorage.getItem(FOLDERS_KEY) === '1'; } catch { return false; } };
+
+// Export Site's page file names (pages first, the home page first of all) as Folders lays them out: index.html, about/index.html.
+export const folderNames = (names) => folderFiles(names.map((name) => ({ name }))).map((f) => f.name);
+
 // The Folders box after the Export Site button; returns on(): whether it is ticked now.
 export function bindFolders(button = document.getElementById('export-site')) {
   const label = document.createElement('label');

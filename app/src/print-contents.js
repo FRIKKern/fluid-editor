@@ -4,6 +4,7 @@
 // breaks onto its own sheet. A site of one page gets none (printSiteHtml).
 import { pageNames } from './export-site.js';
 import { pageAddress } from './export-sitemap.js';
+import { folderNames } from './export-folders.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'", nbsp: ' ' };
@@ -21,9 +22,10 @@ function blockHeads(b) {
   });
 }
 
-// One entry per page model: { title, id, heads } and, with a site address, its address.
-export function contentsEntries(models, address = '') {
-  const names = address ? pageNames(models) : [];
+// One entry per page model: { title, id, heads } and, with a site address, its address: about.html, or with Export
+// Site's Folders choice on (`folders`) about/ and the home page the site address itself, as the canonical links name them.
+export function contentsEntries(models, address = '', folders = false) {
+  const names = !address ? [] : folders ? folderNames(pageNames(models)) : pageNames(models);
   return models.map((m, i) => {
     const heads = (m.sections || []).filter((s) => !s.hidden).flatMap((s) => (s.blocks || []).flatMap(blockHeads)).filter(Boolean).slice(0, 3);
     const e = { title: m.title || 'Page', id: `print-${i + 1}`, heads };
