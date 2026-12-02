@@ -10,6 +10,7 @@
 
 import { endAttrs, endRowsHtml, bindEndRows, VIDEO_END_SCRIPT } from './video-end.js';
 import { bindChapterRows } from './video-chapter-rows.js';
+import { bindSpeedRow } from './video-start-speed.js';
 
 // '1:05' is 65; '65' and '1:02:05' are read too. Empty is null, anything else not a time NaN.
 export const parseTime = (s) => {
@@ -31,6 +32,7 @@ export const trimAttrs = (v) => `${v.start > 0 ? ` data-trim-start="${Number(v.s
 // the canvas's <video>.
 export function bindTrimRows(panel, video, set, clip) {
   bindEndRows(panel, video, set); // the End Screen rows (video-end.js)
+  bindSpeedRow(panel, video, set); // the Starting speed row (video-start-speed.js)
   const preview = () => panel.querySelector('.bp-vid-prev video');
   bindChapterRows(panel, () => clip?.() || preview()); // the Chapters rows under Description (video-chapter-rows.js)
   const lengthOf = (v) => { const d = preview()?.duration; return Number.isFinite(d) && d > 0 ? d : parseTime(v.length); };
