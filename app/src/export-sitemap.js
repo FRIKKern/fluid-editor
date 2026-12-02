@@ -7,6 +7,7 @@
 import { keyFor } from './model-key.js';
 import { parseUrlMappings, keptMappings, keepMappings } from './url-mappings.js';
 import { pageImages, imageTags, IMAGE_NS } from './sitemap-images.js';
+import { pageVideos, videoTags, VIDEO_NS } from './sitemap-videos.js';
 
 const ADDRESS_KEY = 'fluid-editor:site-address:v1';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -28,13 +29,18 @@ const hidden = (text) => typeof text === 'string' && /<meta name="robots" conten
 const lastmod = (t) => (typeof t === 'number' && Number.isFinite(t) ? new Date(t).toISOString() : typeof t === 'string' && t ? t : '');
 
 // sitemap.xml for the .html files [{ name, text?, time? }]: one <url> each, a file marked noindex left out; each <url>
-// also lists the pictures its page shows (sitemap-images.js).
-export function sitemapXml(base, files) {
-  const urls = files.filter((f) => f.name.endsWith('.html') && !hidden(f.text)).map((f) => {
-    const mod = lastmod(f.time);
-    return `  <url><loc>${esc(pageAddress(base, f.name))}</loc>${mod ? `<lastmod>${esc(mod)}</lastmod>` : ''}${imageTags(pageImages(base, f.name, f.text))}</url>`;
+// also lists the pictures its page shows (sitemap-images.js) and, from models[n] (the nth file's page), its videos
+// (sitemap-videos.js); xmlns:video is declared only when some page has one.
+export function sitemapXml(base, files, models = []) {
+  const pages = files.filter((f) => f.name.endsWith('.html'));
+  let videos = false;
+  const urls = pages.flatMap((f, i) => {
+    if (hidden(f.text)) return [];
+    const mod = lastmod(f.time), vids = videoTags(pageVideos(base, models[i]));
+    videos ||= !!vids;
+    return [`  <url><loc>${esc(pageAddress(base, f.name))}</loc>${mod ? `<lastmod>${esc(mod)}</lastmod>` : ''}${imageTags(pageImages(base, f.name, f.text))}${vids}</url>`];
   });
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="${IMAGE_NS}">\n${urls.join('\n')}${urls.length ? '\n' : ''}</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="${IMAGE_NS}"${videos ? ` xmlns:video="${VIDEO_NS}"` : ''}>\n${urls.join('\n')}${urls.length ? '\n' : ''}</urlset>\n`;
 }
 export const robotsTxt = (base) => `User-agent: *\nAllow: /\n\nSitemap: ${base}/sitemap.xml`;
 
@@ -51,11 +57,11 @@ export function savedTime(name, store = globalThis.localStorage) {
 }
 
 // The exported files with an address: each page canonical, then sitemap.xml and robots.txt. names[i] is page i's name
-// (null for the demo), for its Save time.
-export function withSitemap(files, base, names = [], store = globalThis.localStorage) {
+// (null for the demo), for its Save time; models[i] is page i's model, for its videos.
+export function withSitemap(files, base, names = [], store = globalThis.localStorage, models = []) {
   const pages = files.filter((f) => f.name.endsWith('.html'));
   pages.forEach((f, i) => { f.text = withCanonical(f.text, pageAddress(base, f.name)); f.time = i < names.length ? savedTime(names[i], store) : undefined; });
-  const out = [...files, { name: 'sitemap.xml', text: sitemapXml(base, pages) }, { name: 'robots.txt', text: robotsTxt(base) }];
+  const out = [...files, { name: 'sitemap.xml', text: sitemapXml(base, pages, models) }, { name: 'robots.txt', text: robotsTxt(base) }];
   for (const f of pages) delete f.time;
   return out;
 }
