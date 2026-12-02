@@ -1,7 +1,7 @@
 // T11: a new Line, Map and Social Links through the real menu, against parity/findings/T11.json.
 // Writes parity/t11-check.json. Usage: FLUID_SURFACE=cdp:<port> npm run t11-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser, waitFor } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { renderSection } from '../app/src/render.js';
 import { hoursLine } from '../app/src/map-hours.js';
@@ -823,6 +823,33 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
   add('hidden list', desk.length === 1 && desk[0].sid === 's1' && desk[0].title === 'Hero' && desk[0].rows.length === 1 && desk[0].rows[0].bid === 'b1'
     && mob.length === 1 && mob[0].rows.map((r) => r.bid).join() === 'b2' && hiddenCount(desk) === 1 && hiddenCount([]) === 0
     && (html.match(/>Display Block</g) || []).length === 1 && html.includes('role="menu"') && html.includes('Hero · Button'), JSON.stringify({ desk, mob }));
+}
+// Q shows a QR code of the page on screen (qr-show.js, ours): the script parses and rides with CODE_COPY_SCRIPT, the ? sheet
+// has its row, and on page.html?saved Q opens a dialog with one drawn code and the page's address; Escape closes it.
+{
+  const { QR_SHOW_SCRIPT } = await import('../app/src/qr-show.js');
+  const { CODE_COPY_SCRIPT } = await import('../app/src/code-copy.js');
+  const { PAGE_KEY_GROUPS } = await import('../app/src/page-keys.js');
+  add('QR on screen: script parses, holds qrMatrix', (() => { try { new Function(QR_SHOW_SCRIPT); return QR_SHOW_SCRIPT.includes('qrMatrix'); } catch { return false; } })());
+  add('QR on screen: CODE_COPY_SCRIPT holds bindQrShow', CODE_COPY_SCRIPT.includes('bindQrShow'));
+  add('QR on screen: ? sheet Page group has Q', !!PAGE_KEY_GROUPS.find((g) => g.name === 'Page')?.rows.some((r) => r[0] === 'Q'));
+  const KEY = 'fluid-editor:model:v2';
+  const at = (area) => ({ desktop: { area, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area, z: 1, justify: 'flex-start', align: 'flex-start' } });
+  const qrPage = { version: 1, title: 'QR', header: { title: 'QR', nav: [], actions: [] }, sections: [{ id: 'qr0', theme: '', height: 'large', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [
+    { id: 'qrt', type: 'text', html: '<p>Scan me</p>', layout: at([1, 2, 4, 12]) }] }] };
+  evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(qrPage))}); return '1'; })()`);
+  goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(500);
+  const press = (init) => evalJs(S, `(() => { document.activeElement?.blur(); document.body.dispatchEvent(new KeyboardEvent('keydown', ${JSON.stringify({ bubbles: true, cancelable: true, ...init })})); return '1'; })()`);
+  const qrRead = () => { const r = evalJs(S, `(() => { const d = document.querySelector('.fe-qr-show [role="dialog"]'); return JSON.stringify({ open: !!d, svgs: d ? d.querySelectorAll('svg').length : 0, path: !!d?.querySelector('svg path[d^="M"]'), named: !!d?.querySelector('[role="img"][aria-label="QR code of this page"]'), text: d ? d.textContent : '', inside: !!d?.contains(document.activeElement), want: location.origin + location.pathname }); })()`);
+    return typeof r === 'string' ? JSON.parse(r) : r; };
+  press({ key: 'q', metaKey: true }); await pause(150); const cmdQ = qrRead();
+  press({ key: 'q' }); await pause(200); const shown = qrRead();
+  press({ key: 'Escape' }); await pause(200); const gone = qrRead();
+  evalJs(S, `(() => { localStorage.removeItem('${KEY}'); return '1'; })()`);
+  goto(S, `${BASE}/index.html`); await pause(1000);
+  add('QR on screen: Cmd+Q opens nothing', !cmdQ.open, JSON.stringify(cmdQ));
+  add('QR on screen: Q opens one drawn code and the address', shown.open && shown.svgs === 1 && shown.path && shown.named && shown.inside && shown.text.includes(shown.want), JSON.stringify(shown));
+  add('QR on screen: Escape closes it', shown.open && !gone.open, JSON.stringify(gone));
 }
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
