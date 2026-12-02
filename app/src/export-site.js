@@ -126,11 +126,12 @@ export function zipNote(name, pages, size, saved, copies = 0) {
 // Every page's file as Export Site writes it, the open model as given: { files, saved, shrunk, sum } (pages first, then
 // site.css and site.js; shrunk and sum feed shrinkNote and fontsNote). Preview Export opens the same files (export-preview.js).
 // The site CSS and every page's model as Export Site takes them (Page Not Found last), pictures made smaller: { css, models, shrunk }.
-export async function siteExportModels(open, current) {
+// routes: the single file's Page Not Found, filled from its #/address (missing-route.js).
+export async function siteExportModels(open, current, { routes = false } = {}) {
   const css = await (await fetch('src/site.css')).text();
   // Each page's large data: pictures go in smaller (export-shrink.js); the pages themselves keep the originals.
   const shrunk = { count: 0, before: 0, after: 0, webp: 0, webpBefore: 0, webpAfter: 0, phones: 0 }, models = [];
-  for (const m of [...await siteModels(current, open), missingModel('', { files: true })]) {
+  for (const m of [...await siteModels(current, open), missingModel('', { files: true, routes })]) {
     const { model: small, ...got } = await shrinkPictures(m, canvasRedraw);
     models.push(small);
     for (const k of Object.keys(shrunk)) shrunk[k] += got[k] || 0;

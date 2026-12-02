@@ -12,6 +12,8 @@ import { BASE } from './lib/base.mjs';
 import { replay } from './lib/text-replay.mjs';
 import { takesText } from './oracle/takes-text.mjs';
 import { smartPunct } from '../app/src/text-smartpunct.js';
+import { routeName } from '../app/src/missing-route.js';
+import { missingSearchHtml } from '../app/src/missing-search.js';
 import { inlineMark } from '../app/src/text-inlinemark.js';
 import { closestWord, editDistance } from '../app/src/search-suggest.js';
 import { SEARCH_FIND_SCRIPT } from '../app/src/search-find.js';
@@ -534,6 +536,18 @@ for (const [before, typed, want] of [['', '"', '“'], ['word', '"', '”'], ['d
   const got = smartPunct(before, typed);
   results.push({ name: `Smart punctuation: ${JSON.stringify(typed)} after ${JSON.stringify(before)} writes ${JSON.stringify(want)} (ours)`, ok: got === want });
   if (got !== want) console.log(`Smart punctuation ${JSON.stringify([before, typed])} DIFF ${JSON.stringify(got)}`);
+}
+// Missing route (missing-route.js; ours, not read on the oracle): the single file's Page Not Found reads the #/address typed.
+{
+  const pages = [{ name: null, title: 'Home' }, { name: 'about', title: 'About' }];
+  const on = missingSearchHtml('', pages, false, { routes: true }), off = missingSearchHtml('', pages, false);
+  for (const [what, ok] of [["routeName('#/abuot') is 'abuot'", routeName('#/abuot') === 'abuot'], ["routeName('#/12') is ''", routeName('#/12') === ''],
+    ["routeName('') is ''", routeName('') === ''],
+    ["missingSearchHtml(..., { routes: true }) holds '#/about' links and the route handler", on.includes('href="#/about"') && on.includes('bindMissingRoute')],
+    ["missingSearchHtml without routes holds neither", !off.includes('#/about') && !off.includes('bindMissingRoute')]]) {
+    results.push({ name: `missing route: ${what} (ours)`, ok });
+    if (!ok) console.log(`missing route ${what} DIFF`);
+  }
 }
 // Find a dish (menu-find.js; ours, not read on the oracle): a long published menu's items narrowed by typed words, accents ignored.
 {
