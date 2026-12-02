@@ -3036,7 +3036,8 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .pm-view { position: absolute; left: -3px; right: -3px; min-height: 6px; box-sizing: border-box; border: 1.5px solid rgba(14, 14, 14, 0.55); border-radius: 3px; background: rgba(14, 14, 14, 0.06); cursor: grab; touch-action: none; }
 .pm-view:active { cursor: grabbing; }
 /* Emoji by name in a Markdown field (ours, md-emoji.js): a list under the caret, over the Code Editor view too. */
-.md-emoji { position: fixed; z-index: 100001; width: 230px; padding: 4px 0; border: 1px solid #d8d8d8; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .12); }
-.md-emoji-row { padding: 0 10px; color: #0e0e0e; font: 400 13px/28px Poppins, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-.md-emoji-row.is-on, .md-emoji-row:hover { background: #f2f2f2; }
+/* Custom CSS's completion list (css-complete.js) looks the same. */
+.md-emoji, .css-complete { position: fixed; z-index: 100001; width: 230px; padding: 4px 0; border: 1px solid #d8d8d8; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .12); }
+.md-emoji-row, .css-complete-row { padding: 0 10px; color: #0e0e0e; font: 400 13px/28px Poppins, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.md-emoji-row.is-on, .md-emoji-row:hover, .css-complete-row.is-on, .css-complete-row:hover { background: #f2f2f2; }
 .md-emoji-ch { display: inline-block; width: 22px; font-size: 16px; }
