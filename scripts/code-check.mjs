@@ -392,8 +392,15 @@ add('Go to: lineCol of a, bc at 3 is [2, 2]', lineCol('a\nbc', 3).join() === '2,
   add('Go to: the status line reads Ln 12, Col 5', s1.join('|') === 'Ln 12, Col 5|HTML', JSON.stringify(s1));
   const where = () => evalJs(S, `(async () => { const { fullOf, realOf, foldsOf } = await import('/src/code-fold.js'); const t = document.querySelector('#code-modal textarea'), x = realOf(t, t.selectionStart); return JSON.stringify({ x, one: x === realOf(t, t.selectionEnd), same: fullOf(t) === ${JSON.stringify(T)}, box: !!document.querySelector('#code-modal .code-goto'), inCode: document.activeElement === t, folds: foldsOf(t)?.tops.length ?? 0, scrolled: t.scrollTop > 0, status: document.querySelector('#code-modal .code-status-at')?.textContent, open: !document.getElementById('code-modal').hidden, at: document.activeElement ? document.activeElement.tagName + '.' + document.activeElement.className : null }); })()`);
   const jump = async () => { browser(S, 'press', goKey); await pause(150); evalJs(S, `(() => { document.execCommand('insertText', false, '40:7'); return 'true'; })()`); browser(S, 'press', 'Enter'); await pause(250); };
+  // DIAGNOSTIC (to be taken out): what the focus does and who takes the box away during the first jump.
+  evalJs(S, `(() => { const L = window.__goLog = [], d = (e) => e ? e.tagName + '.' + (e.className || '') : null, st = () => (new Error().stack || '').split('\\n').slice(2, 7).map((x) => x.trim()).join(' < ');
+    for (const t of ['focusin', 'focusout', 'keydown', 'keyup']) document.addEventListener(t, (e) => L.push([t, d(e.target), d(e.relatedTarget), e.key, e.ctrlKey, e.altKey, e.metaKey, e.defaultPrevented]), true);
+    window.addEventListener('keydown', (e) => L.push(['w-keydown', d(e.target), e.key, e.code]), true);
+    const rm = Element.prototype.remove; Element.prototype.remove = function () { if (this.classList?.contains('code-goto')) L.push(['remove', st()]); return rm.call(this); };
+    const bl = HTMLElement.prototype.blur; HTMLElement.prototype.blur = function () { L.push(['blur()', d(this), st()]); return bl.call(this); };
+    return 'true'; })()`);
   await jump();
-  const j1 = where();
+  const j1 = { ...where(), log: evalJs(S, `(() => JSON.stringify(window.__goLog))()`) };
   add('Go to: 40:7 puts the caret there and shuts the box', j1.x === at(40, 7) && j1.one && j1.same && !j1.box && j1.inCode && j1.scrolled && j1.status === 'Ln 40, Col 7', JSON.stringify(j1));
   caretAt(0); await pause(100);
   evalJs(S, `(() => { [...document.querySelectorAll('#code-modal .bp-code-n')].find((n) => parseInt(n.textContent, 10) === 30)?.querySelector('[data-fold]')?.click(); document.querySelector('#code-modal textarea').focus(); return 'true'; })()`); await pause(150);
