@@ -658,7 +658,11 @@ for (const [what, area0, plain, alt, extra] of [['shape', '2 / 15 / 12 / 25', '2
   lk('a page sets the link and stays open', r.page.href === '/home' && r.page.open && r.page.value === '/home' && r.page.list, r.page);
   lk('a click elsewhere closes', r.outside === true, r.outside);
   // The box a linked Button opens, walked with real keys and presses against the reads. Keys back to it are not read.
-  for (const name of ['CAP-E7REOPEN', 'CAP-E7REOPEN2', 'CAP-E7REOPEN3', 'CAP-E7REOPEN4', 'CAP-E7SCORE', 'CAP-E7BOX', 'CAP-E7BOX2']) await replayLinkBox(S, JSON.parse(readFileSync(new URL(`../parity/findings/${name}.json`, import.meta.url))), (read, diffs) => groupCases.push({ name: `E7 ${name} ${read}`, diffs }));
+  // Ours on purpose (e879bb09, #970, undo-select.js; not read on the oracle): Undo selects again the block selected when the
+  // step was made. CAP-E7REOPEN2's Undo, after two Escapes let the Button go, undoes the /about link set with it selected, so
+  // ours shows the Button selected where the oracle shows nothing selected; its focus, the oracle's Undo button, is not compared then.
+  const E7_OURS = { 'CAP-E7REOPEN2': { Undo: { selected: true } } };
+  for (const name of ['CAP-E7REOPEN', 'CAP-E7REOPEN2', 'CAP-E7REOPEN3', 'CAP-E7REOPEN4', 'CAP-E7SCORE', 'CAP-E7BOX', 'CAP-E7BOX2']) await replayLinkBox(S, JSON.parse(readFileSync(new URL(`../parity/findings/${name}.json`, import.meta.url))), (read, diffs) => groupCases.push({ name: `E7 ${name} ${read}`, diffs }), E7_OURS[name]);
   // A linked Stack opens the same box, by real presses (CAP-E7BOX2.json): the editor, typed, Enter closes it, then the box,
   // then a press closes it. And a press on the box's row opens the link in a new tab (read from the browser's tabs there).
   { const R = JSON.parse(readFileSync(new URL('../parity/findings/CAP-E7BOX2.json', import.meta.url))).reads;
