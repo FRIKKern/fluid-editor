@@ -1,4 +1,5 @@
 import { MENU_FILTER_SCRIPT } from './menu-filter.js';
+import { MENU_FIND_SCRIPT } from './menu-find.js';
 import { MENU_SWIPE_BIND } from './menu-swipe.js';
 
 // A published Menu block's menu names (ours, inferred: the oracle's second menu was not read). With two or more menus the
@@ -72,5 +73,5 @@ export function bindMenuTabs(doc, swipe) {
   win.addEventListener('hashchange', fromHash);
   if (swipe) swipe(doc, show);
 }
-// The filter chips for the marks a menu's items carry ride along (menu-filter.js).
-export const MENU_TABS_SCRIPT = `(${bindMenuTabs})(document, ${MENU_SWIPE_BIND});\n${MENU_FILTER_SCRIPT}`;
+// The filter chips for the marks a menu's items carry ride along (menu-filter.js), and a long menu's Find a dish box (menu-find.js).
+export const MENU_TABS_SCRIPT = `(${bindMenuTabs})(document, ${MENU_SWIPE_BIND});\n${MENU_FILTER_SCRIPT}\n${MENU_FIND_SCRIPT}`;

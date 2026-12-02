@@ -15,6 +15,8 @@ import { smartPunct } from '../app/src/text-smartpunct.js';
 import { inlineMark } from '../app/src/text-inlinemark.js';
 import { closestWord, editDistance } from '../app/src/search-suggest.js';
 import { SEARCH_FIND_SCRIPT } from '../app/src/search-find.js';
+import { foldWords, itemMatches } from '../app/src/menu-find.js';
+import { MENU_TABS_SCRIPT } from '../app/src/menu-tabs.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const FULL = process.argv.includes('--full');
@@ -532,6 +534,18 @@ for (const [before, typed, want] of [['', '"', '“'], ['word', '"', '”'], ['d
   const got = smartPunct(before, typed);
   results.push({ name: `Smart punctuation: ${JSON.stringify(typed)} after ${JSON.stringify(before)} writes ${JSON.stringify(want)} (ours)`, ok: got === want });
   if (got !== want) console.log(`Smart punctuation ${JSON.stringify([before, typed])} DIFF ${JSON.stringify(got)}`);
+}
+// Find a dish (menu-find.js; ours, not read on the oracle): a long published menu's items narrowed by typed words, accents ignored.
+{
+  for (const [what, got, want] of [["foldWords('Crème Brûlée')", foldWords('Crème Brûlée'), 'creme brulee'],
+    ["itemMatches('Crème brûlée, vanilla', ['creme', 'van'])", itemMatches('Crème brûlée, vanilla', ['creme', 'van']), true],
+    ["itemMatches('Tomato soup', ['creme'])", itemMatches('Tomato soup', ['creme']), false], ["itemMatches('x', [])", itemMatches('x', []), true]]) {
+    results.push({ name: `menu find: ${what} is ${JSON.stringify(want)} (ours)`, ok: got === want });
+    if (got !== want) console.log(`menu find ${what} DIFF ${JSON.stringify(got)}`);
+  }
+  let parses = false;
+  try { new Function(MENU_TABS_SCRIPT); parses = true; } catch (e) { console.log(`menu find: MENU_TABS_SCRIPT does not parse: ${e.message}`); }
+  results.push({ name: 'menu find: the published menu script holds bindMenuFind and parses (ours)', ok: MENU_TABS_SCRIPT.includes('bindMenuFind') && parses });
 }
 // Special Characters by code (symbol-codes.js; ours, not read on the oracle): a code, HTML name or number typed finds its character.
 {

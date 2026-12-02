@@ -1253,6 +1253,12 @@ button.vp-time:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .menu-filter .menu-filter-clear { border-style: dashed; }
 .menu-filter button[hidden] { display: none; }
 .menu-filter-count { opacity: 0.7; }
+/* Find a dish (ours; menu-find.js): a long menu's search box above its items, Clear and the count beside it. */
+.menu-find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 16px; font-size: 14px; line-height: 20px; }
+.menu-find-input { flex: 0 1 280px; min-width: 0; padding: 6px 14px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; font: inherit; }
+.menu-find-clear { padding: 6px 14px; border: 1px dashed currentColor; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.menu-find-clear[hidden] { display: none; }
+.menu-find-count { opacity: 0.7; }
 /* Menu names on one line (ours; menu-swipe.js, published only): the line scrolls sideways when the names do not fit, its
    bar hidden, a soft fade at an edge that cuts a name; the polite line saying the shown menu is read, not seen. */
 .menu-selects.menu-scroll { overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: none; overscroll-behavior-x: contain; }
@@ -1467,6 +1473,7 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
   .accordion-item__dropdown { display: block !important; height: auto !important; }
   .accordion-item[hidden] { content-visibility: visible !important; } .accordion-more { display: none !important; }
   .menu-block .menus > .menu[hidden] { display: block; }
+  .menu-block .menus .menu-section[hidden], .menu-block .menus .menu-item[hidden] { display: block; } .menu-find { display: none !important; }
   .accordion-item__dropdown[hidden="until-found"], .menu-block .menus > .menu[hidden="until-found"] { content-visibility: visible !important; }
   .audio-tr-toggle { display: none; }
   .audio-tr-text, .audio-tr-text[hidden] { display: block; position: static; max-height: none; overflow: visible; box-shadow: none; padding: 0; }
