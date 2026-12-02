@@ -40,12 +40,14 @@ function paint(modal) {
 }
 
 let box = null;
+// The focus goes back to the code before the box goes: removing the focused input blurs it, and the focus then fell
+// to the page's body, not the code.
 function closeBox(back) {
   if (!box) return;
-  const modal = box.closest('#code-modal');
-  box.remove();
+  const b = box, modal = b.closest('#code-modal');
   box = null;
   if (back && modal) fieldOf(modal)?.focus();
+  b.remove();
 }
 function openBox(modal) {
   const code = modal.querySelector('.bp-code');
@@ -56,7 +58,8 @@ function openBox(modal) {
     box.className = 'code-goto';
     box.innerHTML = '<input type="text" aria-label="Go to line" placeholder="Line, or line:column" spellcheck="false" autocomplete="off">';
     code.append(box);
-    box.querySelector('input').addEventListener('blur', () => closeBox(false));
+    const b = box;
+    b.querySelector('input').addEventListener('blur', () => { if (box === b) closeBox(false); });
   }
   box.querySelector('input').focus();
   box.querySelector('input').select();
@@ -66,8 +69,7 @@ function go(modal, typed) {
   const m = /^\s*(\d+)\s*(?:[:,]\s*(\d+)\s*)?$/.exec(typed), f = fieldOf(modal);
   if (!m || !f) return;
   const at = offsetOf(fullOf(f), Number(m[1]), Number(m[2] || 1));
-  closeBox(false);
-  f.focus();
+  closeBox(true);
   showRange(f, at, at);
   f.dispatchEvent(new Event('input', { bubbles: true }));
   const shown = f.value.slice(0, f.selectionStart).split('\n').length - 1, row = f.closest('.bp-code').querySelector('.bp-code-hl')?.children[shown];
