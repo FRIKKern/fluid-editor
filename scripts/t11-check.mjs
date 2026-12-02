@@ -804,6 +804,13 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
     && ninth.length === 8 && ninth.at(-1) === 'Quote' && group.replace(/<[^>]+>/g, '').startsWith('Favourites') && group.includes('Map')
     && favGroupHtml([], ['Map'], (n) => n.join()) === '' && favBlocks({ getItem() { throw new Error('no storage'); } }).length === 0, JSON.stringify({ ninth, group }));
 }
+// Code view keys (code-view-keys.js, ours): Option+Z flips Wrap by its code, not the Ω it types; Cmd or Ctrl steps the size.
+{
+  const { viewKeyOf } = await import('../app/src/code-view-keys.js');
+  const cvk = [viewKeyOf({ altKey: true, code: 'KeyZ', key: 'Ω' }, true), viewKeyOf({ metaKey: true, code: 'Digit0', key: '0' }, true),
+    viewKeyOf({ ctrlKey: true, code: 'Equal', key: '=' }, false), viewKeyOf({ code: 'KeyZ', key: 'z' }, true)];
+  add('code view keys', JSON.stringify(cvk) === JSON.stringify(['wrap', 'reset', 'bigger', null]), JSON.stringify(cvk));
+}
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
