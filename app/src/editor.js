@@ -116,6 +116,7 @@ import { cssTooBig } from './custom-css.js'; import { wireCssLint } from './css-
 import { bindCssPick } from './css-pick.js';
 import { bindSpacingGuide } from './ss-spacing-guide.js';
 import { presetValues } from './ss-spacing-presets.js';
+import { putBackStyle, putBackAll, putBackLabel } from './ss-put-back.js';
 import { bindAnimPreview } from './ss-anim-preview.js';
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
@@ -10259,12 +10260,26 @@ let ssChangesOpen = false; // the 'Changes (n)' button was pressed; reset when S
 siteStyles.addEventListener('click', (e) => {
   const btn = e.target.closest?.('[data-ss-changes]'), row = e.target.closest?.('[data-ss-chg-view]');
   if (btn) { ssChangesOpen = !ssChangesOpen; btn.setAttribute('aria-expanded', String(ssChangesOpen)); compareShow(ssCompare.active); return; }
+  const back = e.target.closest?.('[data-ss-put-back], [data-ss-put-back-all]');
+  if (back) { putBack(back); return; }
   if (!row) return;
   // A row opens the view holding its style; its data-ss-hit brings the row into sight (ss-search.js).
   ssChangesOpen = false; closeStylePopover(); closeDotPop(); closeFontList(); ssSelect = null; ssHelp = false;
   ssView = row.dataset.ssChgView; if (row.dataset.ssChgTier) ssTier = row.dataset.ssChgTier;
   renderSsPanel(); siteStyles.scrollTop = 0;
 });
+// Put back (ss-put-back.js): a row's style, or every listed one, back to its value from when the panel opened, one undo step.
+function putBack(b) {
+  const base = ssCompare.base, list = base ? styleChanges(base, model.siteStyles) : [];
+  const row = list.find((r) => r.key === b.dataset.ssPutBack);
+  if (!base || (!row && !b.hasAttribute('data-ss-put-back-all'))) return;
+  const before = JSON.stringify(model);
+  model.siteStyles = row ? putBackStyle(model.siteStyles, base, row.key) : putBackAll(model.siteStyles, base, list);
+  if (!styleChanges(base, model.siteStyles).length) ssChangesOpen = false;
+  commit(before, row ? putBackLabel(row) : 'Put back all styles');
+  renderAll();
+  fitHeader();
+}
 function compareHold(b) { if (!b || b.disabled) return; stylePreview.end(); if (ssCompare.hold()) compareShow(true); }
 function compareEnd() { if (ssCompare.end()) compareShow(false); }
 const compareBtn = (e) => e.target.closest?.('[data-ss-compare]');

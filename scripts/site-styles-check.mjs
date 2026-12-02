@@ -263,6 +263,21 @@ add('Swap Light and Dark: one Cmd+Z puts all five back', JSON.stringify(swap2.fi
   browser(S, 'press', 'Meta+z'); await pause(300);
 }
 
+// Changes put back (ours, ss-put-back.js): putBackStyle sets one style back to its value from when the panel opened and
+// leaves its inputs as they were; putBackAll with every changed path gives the styles from then; the button and undo step
+// are named 'Put back <style>'.
+{
+  const { putBackStyle, putBackAll, putBackLabel } = await import('../app/src/ss-put-back.js');
+  const now = { h1: { size: 4.5 }, p: { size: 1.1 } }, then = { h1: { size: 4 }, p: { size: 1 } };
+  const nowJson = JSON.stringify(now), thenJson = JSON.stringify(then);
+  const one = putBackStyle(now, then, 'h1.size');
+  add('changes put back: Put back on h1.size sets it alone back', JSON.stringify(one) === JSON.stringify({ h1: { size: 4 }, p: { size: 1.1 } }), JSON.stringify(one));
+  add('changes put back: its inputs stay as they were', JSON.stringify(now) === nowJson && JSON.stringify(then) === thenJson, JSON.stringify({ now, then }));
+  const all = putBackAll(now, then, [{ key: 'h1.size' }, { key: 'p.size' }]);
+  add('changes put back: Put back all gives the styles from when the panel opened', JSON.stringify(all) === thenJson, JSON.stringify(all));
+  add('changes put back: the button is named for its style', putBackLabel({ name: 'Heading 1 Size' }) === 'Put back Heading 1 Size', putBackLabel({ name: 'Heading 1 Size' }));
+}
+
 // Palette harmony (ours, palette-harmony.js): Triad keeps the Accent and puts its hue turned 120 and 240 degrees on the two
 // accents; Light and Dark stay at 7:1 or more; the wheel has a dot for each of the five, the Accent's larger; an unknown
 // harmony is null.
