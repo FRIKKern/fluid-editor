@@ -177,7 +177,7 @@ export function bindExportSite({ read, current, told, check }) {
     const { files: flat, saved, shrunk, sum, models } = await siteExport(open, current);
     const pages = withMarkdownCopies(withRedirects(folders() ? folderFiles(flat) : flat, mappings), models, address); // each page's .md and llms.txt (export-llms.js)
     const ids = sitePages().map(({ name }) => name);
-    const files = address ? withFeed(withSitemap(pages, address, ids), models, address, open.header?.title || 'Site', ids) : pages;
+    const files = address ? withFeed(withSitemap(pages, address, ids, globalThis.localStorage, models), models, address, open.header?.title || 'Site', ids) : pages;
     const zip = zipFiles(files);
     const name = saveFile(zip, fileName(open.header?.title || 'site', 'zip'), 'application/zip');
     const text = `${zipNote(name, flat.filter((f) => f.name.endsWith('.html')).length, zip.length, saved, files.filter((f) => f.name.endsWith('.md')).length)}${shrinkNote(shrunk)}${fontsNote(sum)}`;
