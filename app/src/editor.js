@@ -85,7 +85,7 @@ import { bindKeyLift } from './key-lift.js'; import { bindBlockNav } from './blo
 import { strokeArrows, choiceArrows, cornerFieldTab, backgroundKeys, bgKeysFresh, thickKeys } from './stroke-keys.js';
 import { bindReadingOrder } from './reading-order.js';
 import { blockKeyAction } from './block-keys.js'; import { nextInOrder, tabFrom } from './block-tab.js'; import { selectAllPick } from './select-all.js'; import { sameKind, selectKindLabel } from './select-kind.js';
-import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, showStepsAs, stepTimeAt, undoHistoryMenu } from './step-labels.js'; import { stepWords } from './step-words.js'; import { holdSel, keepSel, passSel, selMoved } from './undo-select.js';
+import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, showStepsAs, stepTimeAt, undoHistoryMenu } from './step-labels.js'; import { stepWords } from './step-words.js'; import { holdSel, keepSel, passSel, selMoved, textStepSel } from './undo-select.js';
 import { CODE_STARTER, detectMode } from './code-detect.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, foldAll, unfoldAll, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdKey, mdHeadingKey, mdCode, mdFence, mdCodeKey, mdLinkIn, mdSetLink, mdPasteLink, mdPasteTable, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
@@ -7690,8 +7690,9 @@ function commitTextSteps(ed, height) {
   }
   for (const m of steps.slice(0, -1)) undoStack.push(m);
   // What Cmd+Z took stays for Redo after the edit closes (CAP-Y2KEYS.json).
-  const undone = [...redoStack];
+  const undone = [...redoStack], made = stepsMade;
   commit(steps.at(-1) ?? ed.before, `Edited text in ${ed.bid}`, false, ed.laid ?? steps.at(-1) ?? ed.before);
+  if (stepsMade > made) textStepSel(undoStack); // its Undo and Redo bring no selection back (undo-select.js)
   redoStack.push(...undone.slice(redoStack.length));
   updateUi();
   return now;
@@ -11302,7 +11303,9 @@ document.querySelector('.bar').addEventListener('pointerenter', () => { if (hove
 document.addEventListener('click', (e) => {
   if (!editing?.soft || e.target.closest?.('#undo, [data-tb="write"]')) return;
   finishTextEdit();
-  if (e.target.closest?.('#bp-desktop, #bp-mobile')) select(null); // The other view lets the block go (CAP-ESC2.json)
+  // The other view lets the block go, and so does Preview: a Text left by Escape is not given back on leaving it
+  // (CAP-ESC2.json "the phone and back", "Preview and back").
+  if (e.target.closest?.('#bp-desktop, #bp-mobile, #preview')) select(null);
 }, true);
 $('undo').addEventListener('click', (e) => { const skip = !!undoClosedLink && e.detail > 0 && undoClosedLink === undoStepNow(); undoClosedLink = null; if (skip) { updateUi(); return; } undo(true); });
 $('redo').addEventListener('click', () => redo());

@@ -24,6 +24,16 @@ export function keepSel(stack, before, sel, json) {
   holdSel(sel, json);
 }
 
+// The step commit() just pushed was a Text edit's (editor.js commitTextSteps). The oracle lets the block go on that step's
+// Undo and Redo outside the edit: the Undo button after the edit was left, Redo after the Undo button closed it, Cmd+Z or
+// Cmd+Shift+Z with nothing selected (CAP-Y2KEYS2.json "then Redo button", CAP-Y2KEYS3.json to CAP-Y2KEYS8.json, CAP-Y2SCORE.json
+// S6, read Write: false). So Undo and Redo bring no selection back for it and today's rule holds; the record stays for the
+// history's This block switch (history-block.js).
+export function textStepSel(stack) {
+  const k = kept.undo[stack.length - 1];
+  if (k && k.entry === stack.at(-1)) k.text = true;
+}
+
 // The undo history drops its oldest step (step-labels.js pushStep): its selection goes with it.
 export function dropOldestSel() { kept.undo.shift(); }
 
@@ -33,7 +43,7 @@ export function passSel(side, from, to) {
   const i = from.length - 1, k = kept[side][i];
   const rec = k && k.entry === from[i] ? k : null;
   kept[side === 'undo' ? 'redo' : 'undo'][to.length - 1] = rec && { ...rec, entry: to.at(-1) };
-  if (!rec) return undefined;
+  if (!rec || rec.text) return undefined;
   return side === 'undo' ? rec.before : rec.after;
 }
 
