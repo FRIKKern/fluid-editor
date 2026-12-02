@@ -96,6 +96,7 @@ import { profileProblem, noteHtml } from './social-profile.js';
 import { soundcloudPlayer } from './soundcloud-block.js';
 import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList } from './dialogs.js';
 import { bindLayersFilter } from './layers-filter.js';
+import { rowWithWords } from './layers-words.js';
 import { bindLayersFold } from './layers-fold.js';
 import { hitKeys } from './addsec-search.js';
 import { bindLayersWalk } from './layers-walk.js';
@@ -10658,7 +10659,7 @@ const tileName = (b) => { const n = b.label && b.type === 'shape' ? b.label : b.
 const layerLabel = (b) => b.layerName || (b.type === 'text' ? blockWords(b) || 'Text' : tileName(b));
 function layerRows(s) {
   const picked = sel?.sid === s.id ? [sel.bid, ...(sel.more || [])] : [];
-  const row = (b, kidOf) => ({ id: b.id, kidOf, type: tileName(b), on: picked.includes(b.id), hidden: !!lay(b).hidden, locked: !!b.locked, own: hasOverrides(b), label: layerLabel(b), only: onlyIn(b, bp) ? ONLY_LABEL[bp] : '' });
+  const row = (b, kidOf) => rowWithWords({ id: b.id, kidOf, type: tileName(b), on: picked.includes(b.id), hidden: !!lay(b).hidden, locked: !!b.locked, own: hasOverrides(b), label: layerLabel(b), only: onlyIn(b, bp) ? ONLY_LABEL[bp] : '' }, b, blockWords); // and what its block holds (layers-words.js)
   // A stack's children follow it, one step in (S3.json children).
   return [...s.blocks].sort((a, b) => lay(b).z - lay(a).z).flatMap((b) => [row(b), ...(b.children || []).map((c) => row(c, b.id))]);
 }

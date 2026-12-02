@@ -651,6 +651,11 @@ button.ss-palette { display: block; border: 0; text-align: left; cursor: pointer
 .lp-filter:focus { border-color: rgb(2, 122, 255); }
 .lp-row[hidden], .lp-none[hidden] { display: none; }
 .lp-none { margin: 0; padding: 11px; color: #767676; }
+/* What a row's block holds, under its name, the Filter box's words marked (layers-words.js, ours). */
+.lp-row.has-hit { position: relative; }
+.lp-row.has-hit .lp-name { margin-bottom: 14px; }
+.lp-hit { position: absolute; bottom: 4px; font-size: 11px; line-height: 14px; color: #767676; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.lp-hit mark { background: rgb(255, 236, 153); color: #0e0e0e; border-radius: 2px; }
 /* Removed (n) at the foot of Layers (block-trash.js, ours): the blocks removed in this visit, each with Put Back. */
 .lp-trash { margin-top: 11px; border-top: 1px solid #ececec; padding-top: 8px; }
 .lp-trash-toggle { display: block; width: 100%; padding: 7px 11px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 14px; color: #767676; text-align: left; cursor: pointer; }
