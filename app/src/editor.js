@@ -142,6 +142,7 @@ import { tiltMax } from './anim-tilt.js';
 import { repeatTyped } from './anim-loop-count.js'; import { waitOf } from './loop-wait.js'; import { slowedRow } from './anim-slowmo.js';
 import { messageBox, cleanMessage } from './form-message.js';
 import { showPostHtml } from './form-post-html.js';
+import { setRowName, bindAnimRename } from './anim-name.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
 import { tileOf } from './standin-tiles.js';
 import { bindImageMagnify } from './image-magnify.js';
@@ -3198,8 +3199,10 @@ function animPick(id) {
 }
 // A pick: a new row, or on this row. On a phone it stays the phone's alone, and desktop keeps its row.
 function animPlace(l, at, a) {
+  const named = l[at]?.name; // a row's own name stays when it takes another preset (anim-name.js)
   if (bp === 'mobile' && l[at]) l[at] = { ...l[at], phone: ownOf(a) };
   else l[at] = l[at]?.phone ? { ...a, phone: l[at].phone } : a;
+  if (named && !l[at].name) l[at] = { ...l[at], name: named };
 }
 // One value, in the layout being edited.
 function animPut(l, i, key, v) {
@@ -3219,7 +3222,8 @@ function animWrite(a, key, v) {
 }
 // After a change the stage square stays still, on every trigger; the mouse on the stage plays it (CAP-T15STAGE2.json, CAP-T15STAGE6-*.json).
 function animSet(key, v) {
-  animEdit(`Animation ${key}`, (l) => { animPut(l, anim.i, key, v); });
+  const own = B(sel.sid, sel.bid).animations?.[anim.i]?.name; // a named row's step says its name (anim-name.js)
+  animEdit(own ? `Changed ${own}` : `Animation ${key}`, (l) => { animPut(l, anim.i, key, v); });
 }
 blockPanel.addEventListener('change', (e) => {
   const input = e.target.closest('[data-afield]');
@@ -3237,6 +3241,12 @@ blockPanel.addEventListener('change', (e) => {
   const twin = scaleLinked(B(sel.sid, sel.bid), 'pose') && poseTwin(key); // a linked Scale pair: both, one step (scale-link.js)
   if (twin) animEdit(`Animation ${key}`, (l) => { animPut(l, anim.i, key, v); animPut(l, anim.i, twin, v); });
   else animSet(key, v);
+});
+// A row's own name (anim-name.js): its box in the list, and each rename one undo step on the model's row, not its phone values.
+bindAnimRename(blockPanel, {
+  row: (i) => (sel ? animRows()[i] : null),
+  rename: (i, text) => { const r = sel && B(sel.sid, sel.bid).animations?.[i] && { ...B(sel.sid, sel.bid).animations[i] }, label = r && setRowName(r, text); if (label) animEdit(label, (l) => { l[i] = r; }); },
+  back: () => { animStopPreview(); anim = { ...ANIM_LIST, tab: anim.tab }; renderBlockPanel(); },
 });
 // The preset name in the editor's foot: Enter saves, Escape leaves it and the panel stays. Delete on a focused Saved tile removes it.
 blockPanel.addEventListener('input', (e) => { if (e.target.matches('[data-anim-name]')) anim.naming = e.target.value; });

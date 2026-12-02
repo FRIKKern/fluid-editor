@@ -1506,6 +1506,10 @@ body.is-preview #reload-preview { display: inline-flex; }
 .an-item.is-off .an-eye { background: none; }
 .an-list.is-phone .an-open { width: 133px; }
 .an-list.is-phone .an-rm { left: 189px; }
+/* A row's own name (anim-name.js): its trigger in small words after it, and the rename box over the row's button. */
+.an-trig { margin-left: 5px; font-size: 11px; color: #6f6f6f; }
+.an-name-box { position: absolute; left: 50px; top: 15px; width: 87px; height: 24px; box-sizing: border-box; padding: 0 6px; border: 1px solid #0e0e0e; border-radius: 3px; font: inherit; color: #0e0e0e; background: #fff; }
+.an-list.is-phone .an-name-box { width: 133px; }
 .an-picker, .an-editor { display: flex; flex-direction: column; min-height: 502px; }
 .an-back { position: absolute; left: 11px; top: 5px; width: 16px; height: 46px; padding: 0; border: 0; background: none; color: #0e0e0e; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .an-head { height: 55px; padding-top: 17px; box-sizing: border-box; line-height: 22px; text-align: center; font-weight: 500; flex: none; }
