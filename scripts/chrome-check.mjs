@@ -7,6 +7,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, reload, waitFor, viewport, pause, ensureVisible, requireSameEngine, mouse, moves, drag, cleanStart, browser, cdp, wheel } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { run as keysReplay } from './a3-keys-replay.mjs';
 import { near } from './lib/near.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -330,6 +331,8 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF step names: ${name}: ${JSON.stringify({ fresh, moved, undone })}`); results.push({ name: `step names: ${name}`, same: !!ok }); }
 }
+// A3 and Y4: the oracle's key reads KEYS.json and KEYS2.json replayed on the demo, one row per key, and a block copied on the demo pasted on About.
+await keysReplay({ S, add: (name, ok, detail) => { total++; if (ok) pass++; else console.log(`DIFF ${name}: ${detail}`); results.push({ name, same: !!ok }); } });
 // The Undo history's Mark box (history-marks.js; ours) takes no room while hidden: when its own flex beat the hidden
 // attribute it stood over the top bar and took every press on Save (63cdffce).
 { const mk = evalJs(S, `(() => { const b = document.getElementById('history-mark'), s = document.getElementById('save').getBoundingClientRect(), h = document.elementFromPoint(s.left + s.width / 2, s.top + s.height / 2); return JSON.stringify({ there: !!b, hidden: !!b && b.hidden, display: b && getComputedStyle(b).display, save: !!h && !!h.closest('#save') }); })()`);
