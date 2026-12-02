@@ -795,6 +795,13 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
     && !matchRow({ label: 'Text', type: 'text' }, ['opening']) && hay.includes('book') && hay.includes('/booking')
     && hitLine('see our opening hours below', ['hours']).includes('<mark>hours</mark>') && hitLine('see our opening hours below', ['menu']) === '', hay);
 }
+// The Code Editor view's keys (code-view-keys.js, ours): Option+Z types Ω on a Mac, so Wrap is read from the key's code.
+{
+  const { viewKeyOf } = await import('../app/src/code-view-keys.js');
+  const ck = [viewKeyOf({ altKey: true, code: 'KeyZ', key: 'Ω' }, true), viewKeyOf({ metaKey: true, code: 'Digit0', key: '0' }, true),
+    viewKeyOf({ ctrlKey: true, code: 'Equal', key: '=' }, false), viewKeyOf({ code: 'KeyZ', key: 'z' }, true)];
+  add('code view keys: Alt+Z wraps, Cmd+0 resets, Ctrl+= grows, Z alone is typed', ck.join() === 'wrap,reset,bigger,', JSON.stringify(ck));
+}
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
