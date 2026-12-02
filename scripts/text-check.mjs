@@ -533,6 +533,16 @@ for (const [before, typed, want] of [['', '"', '“'], ['word', '"', '”'], ['d
   results.push({ name: `Smart punctuation: ${JSON.stringify(typed)} after ${JSON.stringify(before)} writes ${JSON.stringify(want)} (ours)`, ok: got === want });
   if (got !== want) console.log(`Smart punctuation ${JSON.stringify([before, typed])} DIFF ${JSON.stringify(got)}`);
 }
+// Special Characters by code (symbol-codes.js; ours, not read on the oracle): a code, HTML name or number typed finds its character.
+{
+  const { codeOf, charFor, codeLabel } = await import('../app/src/symbol-codes.js');
+  for (const [what, got, want] of [["codeOf('U+2014')", codeOf('U+2014'), 0x2014], ["codeOf('&mdash;')", codeOf('&mdash;'), 0x2014], ["codeOf('&#8212;')", codeOf('&#8212;'), 8212],
+    ["codeOf('2014')", codeOf('2014'), 0x2014], ["codeOf('hello')", codeOf('hello'), null], ['charFor(0x7)', charFor(0x7), null],
+    ['charFor(0x1F600)', charFor(0x1f600), '\u{1F600}'], ['codeLabel(0x2014)', codeLabel(0x2014), 'U+2014']]) {
+    results.push({ name: `Special Characters by code: ${what} is ${JSON.stringify(want)} (ours)`, ok: got === want });
+    if (got !== want) console.log(`Special Characters by code ${what} DIFF ${JSON.stringify(got)}`);
+  }
+}
 // Did you mean (search-suggest.js; ours, not read on the oracle): a search with No results offers the page's closest word.
 for (const [word, counts, want] of [['shose', { shoes: 4, shore: 1 }, 'shoes'], ['bokking', { booking: 2 }, 'booking'], ['xyzzy', { shoes: 4 }, null], ['ab', { at: 3 }, null], ['1234', { 1235: 2 }, null]]) {
   const got = closestWord(word, counts, editDistance);
