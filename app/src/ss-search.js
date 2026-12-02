@@ -4,6 +4,8 @@
 import { siteStylesHtml, SUB } from './site-styles.js';
 import { TIERS, TIER_NAMES } from './button-tiers.js';
 import { FONT_ROWS, valueHits, valueHitHtml } from './ss-search-values.js';
+import { VARS, BASE_VARS, resolveSiteStyles } from './site-style-packs.js';
+import { SWATCHES } from './site-palette.js';
 
 // The box's words, kept while the panel redraws; editor.js passes them to siteStylesHtml as opts.styleQuery.
 export const styleSearch = { query: '' };
@@ -42,6 +44,10 @@ export function styleRowIndex() {
   index = all.filter((r) => { const id = `${r.view}|${r.tier}|${r.path}`; if (seen.has(id)) return false; seen.add(id); return true; });
   return index;
 }
+// The palette's five colours (Edit Palette draws them only as swatches, so the name index leaves them out): found by the
+// colour they hold, as #hex.
+const PALETTE_ROWS = SWATCHES.map(([label, key]) => ({ view: 'EditPalette', tier: '', key, label, path: `Colors > Edit Palette > ${label}`,
+  value: (styles) => (resolveSiteStyles(styles).vars || BASE_VARS)[VARS.indexOf(key)] }));
 // The rows whose name holds every typed word, then those whose shown value holds the typed text (ss-search-values.js), each
 // with its valueHit; none for an empty box. styles: the site's styles as they stand.
 export function styleRowHits(query, styles = null) {
@@ -49,7 +55,7 @@ export function styleRowHits(query, styles = null) {
   if (!words.length) return [];
   const named = styleRowIndex().filter((r) => { const name = fold(r.label); return words.every((w) => name.includes(w)); });
   const draw = (view, tier) => siteStylesHtml(styles, view, [], tier ? { tier } : {});
-  return [...named, ...valueHits([...styleRowIndex(), ...FONT_ROWS].filter((r) => !named.includes(r)), styles, query, draw).map((h) => ({ ...h.row, valueHit: h }))];
+  return [...named, ...valueHits([...styleRowIndex(), ...FONT_ROWS, ...PALETTE_ROWS].filter((r) => !named.includes(r)), styles, query, draw).map((h) => ({ ...h.row, valueHit: h }))];
 }
 // The box, and with words in it the hits that stand in for the cards ('' when it is empty).
 export function styleSearchHtml(query = '', styles = null) {
@@ -88,7 +94,7 @@ export function bindStyleSearch(panel, render) {
     if (!key) return;
     styleSearch.query = ''; // back on the cards, the box is empty again
     setTimeout(() => {
-      const el = [...panel.querySelectorAll('[data-ss-set], [data-ss-select], [data-ss-fontrow]')].find((x) => (x.dataset.ssSet ?? x.dataset.ssSelect ?? x.dataset.ssFontrow) === key);
+      const el = [...panel.querySelectorAll('[data-ss-set], [data-ss-select], [data-ss-fontrow], [data-pal-swatch]')].find((x) => (x.dataset.ssSet ?? x.dataset.ssSelect ?? x.dataset.ssFontrow ?? x.dataset.palSwatch) === key);
       if (!el) return;
       const row = el.closest('.ss-slide, .ss-sel-row, [role="group"], [role="radiogroup"]') || el;
       el.focus();

@@ -13,6 +13,8 @@ import { lookText, replaceInPlaces, loadLookIn } from '../app/src/find-lookin.js
 import { keepSearch, stepRecent, readRecent } from '../app/src/find-recent.js';
 import { words } from '../app/src/section-layouts.js';
 import { styleRowHits } from '../app/src/ss-search.js';
+import { PALETTES, VARS, BASE_VARS, resolveSiteStyles } from '../app/src/site-style-packs.js';
+import { hexOf } from '../app/src/color-math.js';
 import { pagerLinks, pagerHtml } from '../app/src/page-pager.js';
 import { SYMBOLS, symbolSearch } from '../app/src/text-symbols.js';
 import { emojiMatches, emojiAt } from '../app/src/md-emoji.js';
@@ -178,6 +180,18 @@ for (const [what, ok] of [
   ['LETTER SPACING finds what letter spacing finds', JSON.stringify(hitPaths('LETTER SPACING')) === JSON.stringify(hitPaths('letter spacing'))],
   ['zzzz and an empty box: no hits', styleRowHits('zzzz').length === 0 && styleRowHits('').length === 0 && styleRowHits('  ').length === 0],
 ]) { total++; if (!ok) errors.push(`Search styles: ${what}`); }
+// Search styles by a colour (ss-search.js, ours): the palette's colours, typed as #hex, list their Edit Palette rows, through
+// the real rows and the site's styles as they stand.
+{
+  const hex = (vars, k) => hexOf(vars[VARS.indexOf(k)]), paths = (q, styles) => styleRowHits(q, styles).map((h) => h.path);
+  const picked = { palette: PALETTES[1].id }, accent = hex(resolveSiteStyles(picked).vars, 'accent');
+  for (const [what, ok] of [
+    ['the default Dark as #hex: Colors > Edit Palette > Dark', paths(hex(BASE_VARS, 'black'), null).includes('Colors > Edit Palette > Dark')],
+    ['the default Dark in lower case: the same row', paths(hex(BASE_VARS, 'black').toLowerCase(), null).includes('Colors > Edit Palette > Dark')],
+    ['a picked palette\'s Accent as #hex: Colors > Edit Palette > Accent', paths(accent, picked).includes('Colors > Edit Palette > Accent')],
+    ['#zzzzzz: no palette row', !paths('#zzzzzz', null).some((p) => p.startsWith('Colors > Edit Palette'))],
+  ]) { total++; if (!ok) errors.push(`Search styles by colour: ${what}`); }
+}
 // Page Links (page-pager.js, ours): Previous and Next follow the header's own pages, outside links skipped; the first page
 // has no Previous, a page not in the header neither; the row is a nav named Pages with each page's title and description.
 {

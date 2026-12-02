@@ -45,9 +45,10 @@ function readDrawn(html, key, font) {
   return '';
 }
 
-// A row's shown value. draw(view, tier) gives the view's HTML with the site's styles; a row with no view (or no draw) reads
-// its dotted key (or path) in styles. '' when it shows none.
+// A row's shown value. draw(view, tier) gives the view's HTML with the site's styles; a row with its own value(styles) reads
+// that; a row with no view (or no draw) reads its dotted key (or path) in styles. '' when it shows none.
 export function rowValue(row, styles, draw) {
+  if (row.value) return shown(row.value(styles));
   if (row.view && draw) return shown(readDrawn(draw(row.view, row.tier || ''), row.key, row.font));
   const v = String(row.key ?? row.path ?? '').split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), styles);
   return typeof v === 'string' || typeof v === 'number' ? shown(v) : '';
