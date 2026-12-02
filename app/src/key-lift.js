@@ -5,8 +5,9 @@
 // Space, Enter on a Text that is not lifted still opens it, and a locked block does not lift.
 const ARROW = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 
-// ed: sel(), busy() (a gesture, an edit or Preview), locked(), heldLock(), parentStack(sid, bid), model(), commit(before,
-// label), restore(sid, before), say(text).
+// ed: sel(), busy() (a gesture, an edit or Preview), locked(), heldLock(), parentStack(sid, bid), settle(sid), model(),
+// commit(before, label), restore(sid, before), say(text). settle takes the stretch out of the section's rows before the lift
+// is kept, as an arrow does before its step, so the drop's undo leaves the rows settled, as the oracle's does (T0015).
 export function bindKeyLift(doc, ed, others = []) {
   let lift = null, now = null;
   const root = doc.documentElement;
@@ -43,6 +44,7 @@ export function bindKeyLift(doc, ed, others = []) {
     if (!ids.includes(e.target.dataset.blockId) || ed.parentStack(sel.sid, sel.bid)) return;
     stop(e);
     if (ed.locked()) { ed.heldLock(); return; }
+    ed.settle?.(sel.sid);
     lift = { sid: sel.sid, ids, before: ed.model() };
     root.dataset.lifted = ids.join(' ');
     ed.say(`Lifted ${ids.length > 1 ? `${ids.length} blocks` : ids[0]}. Arrows move, Space drops, Escape puts back`);
