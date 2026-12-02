@@ -358,6 +358,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF leave question: ${name}: ${JSON.stringify({ loaded, saved, moved, undone, redone, resaved })}`); results.push({ name: `leave question: ${name}`, same: !!ok }); }
 }
+await (await import('./y3-exit-replay.mjs')).run({ S, add: (name, ok, seen) => { total++; if (ok) pass++; else console.log(`DIFF ${name}: ${seen}`); results.push({ name, same: !!ok }); } }); // Y3: EXIT.json on ours
 // Changes a closed tab left unsaved are offered back (draft-keep.js; ours): a draft of the demo with its first block one
 // row down and a time, then a reload, shows a status bar with Restore and Discard. Restore puts the draft on the canvas as
 // one undo step and turns Save on; Discard deletes the draft and keeps the saved page.
