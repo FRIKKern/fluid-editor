@@ -8,7 +8,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, waitFor, mouse, cdp, browser, cleanStart } from './lib/cmux.mjs';
 import { modelFor } from './lib/trace-model.mjs';
 import { BASE } from './lib/base.mjs';
-import { replayLinkBox, SEE, oracleSees } from './lib/link-box-replay.mjs';
+import { replayLinkBox, SEE, oracleSees, dropDrafts } from './lib/link-box-replay.mjs';
 import { PIN_READS, pinBar } from './lib/x8-phone-pin.mjs';
 import { T3, PHONE_PITCH, PHONE_STEPS, CORNER_STEPS, loadText, pull, readText, watchErrors, underPress } from './lib/r2-width-replay.mjs';
 import { PHONE_LETGO, phoneLetGo } from './lib/phone-letgo.mjs';
@@ -24,7 +24,7 @@ const results = [];
 for (const t of traces) {
   const g = t.gesture;
   viewport(S, t.oracle.frameWidth, 1000);
-  goto(S, `${BASE}/index.html?replay`);
+  dropDrafts(S); goto(S, `${BASE}/index.html?replay`);
   waitFor(S, '(() => !!window.fe)()', 20);
   for (let k = 0, w = t.oracle.frameWidth; k < 4; k++) {
     const got = evalJs(S, `document.getElementById('site-frame').clientWidth`);
@@ -77,7 +77,7 @@ const F = JSON.parse(readFileSync(new URL('../parity/findings/GUIDES.json', impo
 const near = (a, b, tol = 1) => Math.abs(a - b) <= tol;
 const FRAME = `const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow; const s = fe.model.sections[${F.section}]; const sleep = (ms) => new Promise((r) => setTimeout(r, ms));`;
 viewport(S, F.window[0], F.window[1] + 55);
-goto(S, `${BASE}/index.html?replay`);
+dropDrafts(S); goto(S, `${BASE}/index.html?replay`);
 waitFor(S, '(() => !!window.fe)()', 20);
 await pause(800);
 // Press on the block or a handle, move by dx, dy, read, then cancel and undo.
@@ -226,7 +226,7 @@ groupCases.push({ name: 'group Duplicate selects every copy', ...(() => {
   return { diffs: Object.keys(got).length === 3 ? diffs : [`ran ${Object.keys(got)}`] };
 })() });
 // The group Cmd+Arrow and Duplicate cases load a one-section page of their own: the demo page again for what follows.
-goto(S, `${BASE}/index.html?replay`);
+dropDrafts(S); goto(S, `${BASE}/index.html?replay`);
 waitFor(S, '(() => !!window.fe)()', 20);
 await pause(800);
 // X13: the marquee, on the same section. Empty space is left of the blocks and below the paragraph.
@@ -465,7 +465,7 @@ for (const [what, area0, plain, alt, extra] of [['shape', '2 / 15 / 12 / 25', '2
 }
 // R2, R3: when stretched rows normalize and what they become, at 800px (CAP-NORMALIZE.json, CAP-HELDNORMAL.json).
 { const N = JSON.parse(readFileSync(new URL('../parity/findings/CAP-NORMALIZE.json', import.meta.url))).reads, H = JSON.parse(readFileSync(new URL('../parity/findings/CAP-HELDNORMAL.json', import.meta.url))).reads;
-  const load = async () => { viewport(S, 800, 900); goto(S, `${BASE}/index.html?replay`); waitFor(S, '(() => !!window.fe)()', 20); await pause(500); evalJs(S, `(() => { document.getElementById('site-frame').contentDocument.querySelector('[data-section-id="' + fe.model.sections[3].id + '"]').scrollIntoView({ block: 'center' }); return 1; })()`); await pause(120); };
+  const load = async () => { viewport(S, 800, 900); dropDrafts(S); goto(S, `${BASE}/index.html?replay`); waitFor(S, '(() => !!window.fe)()', 20); await pause(500); evalJs(S, `(() => { document.getElementById('site-frame').contentDocument.querySelector('[data-section-id="' + fe.model.sections[3].id + '"]').scrollIntoView({ block: 'center' }); return 1; })()`); await pause(120); };
   const read = () => evalJs(S, `JSON.stringify({ rows: fe.model.sections[3].rows.desktop, areas: fe.model.sections[3].blocks.map((b) => b.layout.desktop.area.join('/')) })`);
   const kid = () => evalJs(S, `JSON.stringify(fe.model.sections[3].blocks.find((b) => b.layout.desktop.area.join('/') === '4/2/7/12').id)`);
   const at = (k, fx, fy) => evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), b = f.contentDocument.querySelector('.fe-block[data-block-id="${k}"]').getBoundingClientRect(); return JSON.stringify([q.left + b.left + b.width * ${fx}, q.top + b.top + b.height * ${fy}]); })()`);
@@ -598,7 +598,7 @@ for (const [what, area0, plain, alt, extra] of [['shape', '2 / 15 / 12 / 25', '2
   menu('m', 'Paste'); want('pasted in another section', last(1), ['1/2/3/8', '2/2/4/10', 2]);
   evalJs(S, `(() => { fe.select(null); fe.select('s', 'b'); return 1; })()`); await pause(80); keys('KeyC'); evalJs(S, `fe.select('t', 'm')`); await pause(80); keys('KeyV'); await pause(150); want('Cmd+V on a selected block', last(1), ['2/3/4/9', '4/2/6/10', 3]);
   // U11: the clip outlasts a reload; back on a page without the source, Cmd+V adds it where it was, or one on (CAP-U11RELOAD.json).
-  goto(S, `${BASE}/index.html?replay`); await pause(1500);
+  dropDrafts(S); goto(S, `${BASE}/index.html?replay`); await pause(1500);
   evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [${JSON.stringify(sec('s', [bl('l', 'line', [1, 2, 2, 6], [1, 2, 2, 10])]))}] }); await new Promise((r) => setTimeout(r, 200)); return 1; })()`); await pause(100);
   const over = evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), b = f.contentDocument.querySelector('section[data-section-id="s"]').getBoundingClientRect(); return JSON.stringify([q.left + b.left + b.width * 0.7, q.top + b.top + 60]); })()`); mouse(S, 'move', over[0], over[1]); await pause(150);
   keys('KeyV'); await pause(150); want('after a reload, Cmd+V with nothing selected', last(0), ['1/2/3/8', '2/2/4/10', 2]);
@@ -816,7 +816,7 @@ for (const [what, area0, plain, alt, extra] of [['shape', '2 / 15 / 12 / 25', '2
   await load(para, { desktop: 11, mobile: 8 }, [1, 2, 6, 10]);
   rows('stretched, desktop', await hold('k'), T['B desktop hold 1'].sel.length);
   await hold('k'); await view('mobile'); rows('stretched, phone after desktop holds', await hold('k'), T['B phone hold 1'].sel.length);
-  goto(S, `${BASE}/index.html`); await pause(1200); await view('mobile');
+  dropDrafts(S); goto(S, `${BASE}/index.html`); await pause(1200); await view('mobile');
   rows('demo section 2', await hold(evalJs(S, `JSON.stringify(fe.model.sections[2].blocks.find((b) => b.type === 'shape').id)`)), 14);
   await view('desktop');
 }
@@ -1497,7 +1497,7 @@ for (const [what, area0, plain, alt, extra] of [['shape', '2 / 15 / 12 / 25', '2
 }
 // S4 on phones (CAP-S4PHONE.json), with the real mouse: the handle, 90 down, 150 up, desktop stays, a click does nothing.
 { const T = JSON.parse(readFileSync(new URL('../parity/findings/CAP-S4PHONE.json', import.meta.url))).reads;
-  viewport(S, 1600, 1000); goto(S, `${BASE}/index.html?replay`); waitFor(S, '(() => !!window.fe)()', 20); await pause(400);
+  viewport(S, 1600, 1000); dropDrafts(S); goto(S, `${BASE}/index.html?replay`); waitFor(S, '(() => !!window.fe)()', 20); await pause(400);
   const secId = evalJs(S, `(() => JSON.stringify(fe.model.sections[2].id))()`);
   const read = (bp) => evalJs(S, `(async () => { fe.select(null); fe.setBp('${bp}'); await new Promise((r) => setTimeout(r, 120)); const f = document.getElementById('site-frame'), d = f.contentDocument; const sec = d.querySelector('[data-section-id="${secId}"]'); sec.scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 150)); const q = f.getBoundingClientRect(), b = sec.getBoundingClientRect(); return JSON.stringify({ x: q.left + b.left + b.width / 2, y: q.top + b.top + b.height / 2, q: q.left }); })()`);
   const handle = () => evalJs(S, `(() => { const h = document.querySelector('.sc-rows'); if (!h) return JSON.stringify(null); const r = h.getBoundingClientRect(), f = document.getElementById('site-frame').getBoundingClientRect(); return JSON.stringify({ left: r.left - f.left, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }); })()`);
