@@ -290,6 +290,18 @@ add('Swap Light and Dark: one Cmd+Z puts all five back', JSON.stringify(swap2.fi
   add('style search values: the hit line marks Poppins', !!font[0] && valueHitHtml(font[0]).includes('<mark>Poppins</mark>'), font[0] ? valueHitHtml(font[0]) : 'no hit');
 }
 
+// Changes put back (ours, ss-put-back.js): Put back on a row of Compare's changes list sets that one style to its value from
+// when Site Styles opened and leaves the others; Put back all sets every listed one; the button is named for its style.
+{
+  const { putBackStyle, putBackAll, putBackLabel } = await import('../app/src/ss-put-back.js');
+  const now = { h1: { size: 4.5 }, p: { size: 1.1 } }, was = { h1: { size: 4 }, p: { size: 1 } };
+  const keep = JSON.stringify([now, was]), one = putBackStyle(now, was, 'h1.size');
+  add('changes put back: one style goes back, the other stays', JSON.stringify(one) === JSON.stringify({ h1: { size: 4 }, p: { size: 1.1 } }) && JSON.stringify([now, was]) === keep, JSON.stringify({ one, now, was }));
+  const all = putBackAll(now, was, ['h1.size', 'p.size']);
+  add('changes put back: Put back all gives the styles from the start', JSON.stringify(all) === JSON.stringify(was) && JSON.stringify([now, was]) === keep, JSON.stringify(all));
+  add('changes put back: the button reads Put back Heading 1 Size', putBackLabel({ name: 'Heading 1 Size' }) === 'Put back Heading 1 Size', putBackLabel({ name: 'Heading 1 Size' }));
+}
+
 // Palette harmony (ours, palette-harmony.js): Triad keeps the Accent and puts its hue turned 120 and 240 degrees on the two
 // accents; Light and Dark stay at 7:1 or more; the wheel has a dot for each of the five, the Accent's larger; an unknown
 // harmony is null.

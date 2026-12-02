@@ -1,8 +1,10 @@
 // Compare's changes list in Site Styles (ours; not read on the oracle): every style changed since the panel opened, as
 // 'Heading 1 Size: 4 rem → 4.5 rem', in the order of Site Styles' views. Held, Compare shows it; let go, a 'Changes (n)'
 // button opens it. A row's press opens the view that holds its style with the row in sight, as Search styles does
-// (ss-search.js). Nothing is stored and there is no undo step; the list goes when Site Styles closes.
+// (ss-search.js). A row's Put back, and Put back all at the foot, set styles back as one undo step (ss-put-back.js). The list
+// itself is not stored; it goes when Site Styles closes.
 import { styleRowIndex } from './ss-search.js';
+import { putBackLabel } from './ss-put-back.js';
 import { TIER_NAMES } from './button-tiers.js';
 
 const SHOWN = 12;
@@ -33,7 +35,7 @@ function show(v, unit) {
 }
 
 // Every style whose value differs between before and after (the site's styles), one row each:
-// { key, words, from, to, colours: [from, to] | null, view, tier }. Put back to its first value, a style is not listed.
+// { key, name, words, from, to, colours: [from, to] | null, view, tier }. Put back to its first value, a style is not listed.
 export function styleChanges(before, after) {
   const leaves = [];
   const walk = (a, b, path) => {
@@ -49,18 +51,20 @@ export function styleChanges(before, after) {
   const rows = leaves.map(({ path, a, b }, i) => {
     const key = path.join('.'), row = at.has(key) ? index[at.get(key)] : null, unit = row?.unit || '';
     const from = show(a, unit), to = show(b, unit), colours = isColour(a) && isColour(b) ? [a.trim(), b.trim()] : null;
-    const words = `${nameOf(path, row)}: ${from} → ${to}`;
-    return { key, words, from, to, colours, view: row?.view || VIEW_OF[path[0]] || 'Miscellaneous', tier: row?.tier || '', hit: !!row, order: row ? at.get(key) : index.length + i };
+    const name = nameOf(path, row), words = `${name}: ${from} → ${to}`;
+    return { key, name, words, from, to, colours, view: row?.view || VIEW_OF[path[0]] || 'Miscellaneous', tier: row?.tier || '', hit: !!row, order: row ? at.get(key) : index.length + i };
   });
   return rows.sort((p, q) => p.order - q.order).map(({ order, ...r }) => r);
 }
 
-// The 'Changes (n)' button and the list under it: at most twelve rows, then 'and n more'. held: Compare is down, so the
-// list shows in the button's place; open: the button was pressed. '' when nothing changed.
+// The 'Changes (n)' button and the list under it: at most twelve rows, each with its Put back, then 'and n more' and Put
+// back all. held: Compare is down, so the list shows in the button's place; open: the button was pressed. '' when nothing
+// changed.
 export function changesHtml(list, { held = false, open = false } = {}) {
   if (!list?.length) return '';
   const sw = (c) => `<i class="ss-chg-sw" style="background:${esc(c)}"></i>`;
   const row = (r) => `<button type="button" class="ss-chg-row" data-ss-chg-view="${esc(r.view)}"${r.tier ? ` data-ss-chg-tier="${esc(r.tier)}"` : ''}${r.hit ? ` data-ss-hit="${esc(r.key)}"` : ''}>${r.colours ? `${sw(r.colours[0])}${sw(r.colours[1])}` : ''}<span>${esc(r.words)}</span></button>`;
+  const line = (r) => `<div class="ss-chg-line">${row(r)}<button type="button" class="ss-chg-put" data-ss-put-back="${esc(r.key)}" aria-label="${esc(putBackLabel(r))}">Put back</button></div>`;
   const more = list.length > SHOWN ? `<p class="ss-chg-more">and ${list.length - SHOWN} more</p>` : '';
-  return `<button type="button" class="ss-chg-btn" data-ss-changes aria-expanded="${open}"${held ? ' hidden' : ''}>Changes (${list.length})</button><div class="ss-chg" role="group" aria-label="Changed since Site Styles opened"${held || open ? '' : ' hidden'}>${list.slice(0, SHOWN).map(row).join('')}${more}</div>`;
+  return `<button type="button" class="ss-chg-btn" data-ss-changes aria-expanded="${open}"${held ? ' hidden' : ''}>Changes (${list.length})</button><div class="ss-chg" role="group" aria-label="Changed since Site Styles opened"${held || open ? '' : ' hidden'}>${list.slice(0, SHOWN).map(line).join('')}${more}<button type="button" class="ss-chg-put ss-chg-put-all" data-ss-put-back="" aria-label="Put back all">Put back all</button></div>`;
 }
