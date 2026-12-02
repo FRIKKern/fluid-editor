@@ -11285,7 +11285,9 @@ document.querySelector('.bar').addEventListener('pointerenter', () => { if (hove
 document.addEventListener('click', (e) => {
   if (!editing?.soft || e.target.closest?.('#undo, [data-tb="write"]')) return;
   finishTextEdit();
-  if (e.target.closest?.('#bp-desktop, #bp-mobile')) select(null); // The other view lets the block go (CAP-ESC2.json)
+  // The other view lets the block go, and so does Preview: a Text left by Escape is not given back on leaving it
+  // (CAP-ESC2.json "the phone and back", "Preview and back").
+  if (e.target.closest?.('#bp-desktop, #bp-mobile, #preview')) select(null);
 }, true);
 $('undo').addEventListener('click', (e) => { const skip = !!undoClosedLink && e.detail > 0 && undoClosedLink === undoStepNow(); undoClosedLink = null; if (skip) { updateUi(); return; } undo(true); });
 $('redo').addEventListener('click', () => redo());
@@ -11583,9 +11585,8 @@ document.addEventListener('keydown', (e) => { if (e.ctrlKey && e.shiftKey && e.c
 const rowsOfBlock = (id) => { for (const sec of model.sections) { const b = sec.blocks.find((x) => x.id === id); if (b) return b.animations && animRowsOf(b); } return null; };
 let previewScripts = null;
 function setPreview(on) {
-  // What was picked comes back on leaving, after the key's other listeners have run (preview-return.js; ours). Not a Text
-  // left by Escape that still holds the keys: the oracle has nothing selected after Preview and back (CAP-ESC2.json).
-  if (on) previewKept = keepPicked({ sel: editing?.soft ? null : sel, designOpen, designTab, dlgTab, editSid, sectionTab, layersSid: layersPanel.hidden ? null : layersPanel.dataset.sid });
+  // What was picked comes back on leaving, after the key's other listeners have run (preview-return.js; ours).
+  if (on) previewKept = keepPicked({ sel, designOpen, designTab, dlgTab, editSid, sectionTab, layersSid: layersPanel.hidden ? null : layersPanel.dataset.sid });
   else { const k = previewKept; previewKept = null; setTimeout(() => { if (!document.body.classList.contains('is-preview')) givePicked(k, previewReturn); }); }
   const redraw = !on && !!previewScripts?.leave(); // the phone menu closes while Preview still holds it
   if (on) { selectionLeft.clear(); for (const o of model.sections.flatMap((x) => x.blocks)) previewed.set(o.id, o.html); } else { stopPageMotion(); if (doc) playSiteAnim(doc, null, false); }
