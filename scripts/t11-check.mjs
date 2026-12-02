@@ -849,6 +849,24 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
   add('undo this block', stepsWith(sels, 'a').join() === '0,2' && stepsWith(sels, 'c').length === 0
     && sw.includes('role="switch"') && sw.includes('aria-checked="true"') && sw.includes('This block'), JSON.stringify({ a: stepsWith(sels, 'a'), sw }));
 }
+// Q shows the page's QR code on screen (qr-show.js, ours): the script parses as source and rides on CODE_COPY_SCRIPT, the ?
+// sheet's Page group names Q, and on page.html?saved a real Q opens a dialog with one svg path and the page's address; Escape closes it.
+{
+  const { QR_SHOW_SCRIPT } = await import('../app/src/qr-show.js');
+  const { CODE_COPY_SCRIPT } = await import('../app/src/code-copy.js');
+  const { PAGE_KEY_GROUPS } = await import('../app/src/page-keys.js');
+  const qrParses = (() => { try { new Function(QR_SHOW_SCRIPT); return QR_SHOW_SCRIPT.includes('qrMatrix'); } catch { return false; } })();
+  add('QR on screen: script parses and holds qrMatrix', qrParses);
+  add('QR on screen: CODE_COPY_SCRIPT holds bindQrShow', CODE_COPY_SCRIPT.includes('bindQrShow'));
+  add('QR on screen: the ? sheet names Q', PAGE_KEY_GROUPS.find((g) => g.name === 'Page').rows.some((r) => r[0] === 'Q'));
+  goto(S, `${BASE}/page.html?saved`); await pause(1800);
+  const qrRead = () => { const r = evalJs(S, `(() => { const d = document.querySelector('.fe-qr-show [role="dialog"]'); return JSON.stringify({ open: !!d, svgs: d ? d.querySelectorAll('svg').length : 0, path: !!d?.querySelector('svg path[d^="M"]'), named: d?.querySelector('[role="img"]')?.getAttribute('aria-label') ?? null, text: d?.querySelector('.fe-qr-show-address')?.textContent ?? null, want: location.origin + location.pathname }); })()`); return typeof r === 'string' ? JSON.parse(r) : r; };
+  evalJs(S, `(() => { document.activeElement?.blur(); return '1'; })()`);
+  browser(S, 'press', 'q'); await pause(250); const qrOpen = qrRead();
+  browser(S, 'press', 'Escape'); await pause(250); const qrShut = qrRead();
+  add('QR on screen: Q opens a dialog with the code and the address', qrOpen.open && qrOpen.svgs === 1 && qrOpen.path && qrOpen.named === 'QR code of this page' && qrOpen.text === qrOpen.want, JSON.stringify(qrOpen));
+  add('QR on screen: Escape closes it', !qrShut.open, JSON.stringify(qrShut));
+}
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
