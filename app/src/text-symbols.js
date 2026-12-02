@@ -2,7 +2,10 @@
 // row of the last eight picked (kept in this browser, never in the page) and the characters in groups. Typing narrows them by
 // name, Enter picks the first. A press puts the character at the caret, or over the selection, as typing would: the editor's
 // own input event makes it one undo step. The popover stays open for more; Escape shuts it and gives the text the focus.
-// The arrow keys move round the grid. It sits beside the bar, not in it, so a redraw of the bar leaves it be.
+// The arrow keys move round the grid. A code typed (U+2014, 2014, &mdash; or &#8212;; symbol-codes.js) offers its character
+// first, with its name and code under it, even one outside the groups. It sits beside the bar, not in it, so a redraw of the bar leaves it be.
+import { codeOf, charFor, codeLabel, looksLikeCode } from './symbol-codes.js';
+
 // [character, its name, more words it is found by]
 const G = (group, list) => list.map(([ch, name, more = '']) => ({ ch, name, group, words: `${name} ${more}`.toLowerCase() }));
 export const SYMBOLS = [
@@ -15,19 +18,23 @@ export const SYMBOLS = [
     ['≤', 'less than or equal'], ['≥', 'greater than or equal'], ['½', 'one half'], ['¼', 'one quarter'], ['¾', 'three quarters'], ['²', 'squared', 'superscript two']]),
   ...G('Letters', [['é', 'e acute'], ['ü', 'u umlaut'], ['ñ', 'n tilde'], ['ø', 'o slash'], ['å', 'a ring'], ['ß', 'sharp s', 'eszett']]),
 ];
-// The characters whose name holds every word typed, any case, in group order; nothing typed gives them all.
+// The characters whose name holds every word typed, any case, in group order; nothing typed gives them all. A code typed
+// puts its character first.
 export function symbolSearch(query) {
-  const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
-  return SYMBOLS.filter((s) => words.every((w) => s.words.includes(w))).map((s) => s.ch);
+  const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean), cp = codeOf(query), ch = cp === null ? null : charFor(cp);
+  const hits = SYMBOLS.filter((s) => words.every((w) => s.words.includes(w))).map((s) => s.ch);
+  return ch ? [ch, ...hits.filter((x) => x !== ch)] : hits;
 }
 
 const KEY = 'fe.recentSymbols', MAX = 8;
 const store = () => globalThis.localStorage;
 const known = (ch) => SYMBOLS.find((s) => s.ch === ch);
+// One printable character, picked from the groups or by its code.
+const keepable = (ch) => typeof ch === 'string' && !!ch && charFor(ch.codePointAt(0)) === ch;
 export function recentSymbols() {
   try {
     const v = JSON.parse(store().getItem(KEY) || '[]');
-    return Array.isArray(v) ? v.filter(known).slice(0, MAX) : [];
+    return Array.isArray(v) ? v.filter(keepable).slice(0, MAX) : [];
   } catch { return []; }
 }
 function addRecentSymbol(ch) {
@@ -35,14 +42,19 @@ function addRecentSymbol(ch) {
 }
 
 const label = (s) => s.name[0].toUpperCase() + s.name.slice(1);
-const cell = (s) => `<button type="button" class="ts-cell${s.ch === '\u00a0' ? ' is-word' : ''}" data-sym="${SYMBOLS.indexOf(s)}" aria-label="${label(s)}" title="${label(s)}">${s.ch === '\u00a0' ? 'nbsp' : s.ch}</button>`;
+// A cell by its character: one of the groups by its name, any other by its code. data-cp carries the character itself.
+const nameOf = (ch) => (known(ch) ? label(known(ch)) : codeLabel(ch.codePointAt(0)));
+const cell = (ch) => { const cp = ch.codePointAt(0); return `<button type="button" class="ts-cell${ch === '\u00a0' ? ' is-word' : ''}" data-cp="${cp}" aria-label="${nameOf(ch)}" title="${nameOf(ch)}">${ch === '\u00a0' ? 'nbsp' : `&#${cp};`}</button>`; };
 const group = (name, list) => (list.length ? `<div class="ts-head">${name}</div><div class="ts-cells" role="group" aria-label="${name}">${list.map(cell).join('')}</div>` : '');
 export function symbolGridHtml(query, recent = recentSymbols()) {
+  const cp = codeOf(query), coded = cp === null ? null : charFor(cp);
+  if (!coded && looksLikeCode(query)) return '<div class="ts-none">No character for that code</div>';
   const hits = new Set(symbolSearch(query));
   if (!hits.size) return '<div class="ts-none">No characters found</div>';
-  const shown = SYMBOLS.filter((s) => hits.has(s.ch));
+  const shown = SYMBOLS.filter((s) => hits.has(s.ch) && s.ch !== coded);
   const heads = [...new Set(shown.map((s) => s.group))];
-  return (query.trim() ? '' : group('Recent', recent.map(known))) + heads.map((h) => group(h, shown.filter((s) => s.group === h))).join('');
+  const code = coded ? `${group('Code', [coded])}<div class="ts-code">${known(coded) ? `${nameOf(coded)} · ` : ''}${codeLabel(cp)}</div>` : '';
+  return code + (query.trim() ? '' : group('Recent', recent.filter(keepable))) + heads.map((h) => group(h, shown.filter((s) => s.group === h).map((s) => s.ch))).join('');
 }
 
 const CSS = `.tx-symbols { z-index: 12; width: 270px; padding: 8px; font: 13px/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; }
@@ -53,7 +65,8 @@ const CSS = `.tx-symbols { z-index: 12; width: 270px; padding: 8px; font: 13px/1
 .ts-cell { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 3px; background: transparent; font: 17px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; color: inherit; cursor: pointer; }
 .ts-cell:hover, .ts-cell:focus { background: #f2f2f2; outline: none; }
 .ts-cell.is-word { font-size: 9px; }
-.ts-none { padding: 8px 0; color: #6f6f6f; }`;
+.ts-none { padding: 8px 0; color: #6f6f6f; }
+.ts-code { margin-top: 4px; font-size: 11px; color: #6f6f6f; }`;
 
 // Bound by text-bar-keys.js on the text bar; `back` gives the text the focus with the selection it had.
 export function textSymbols({ bar, back }) {
@@ -68,6 +81,7 @@ export function textSymbols({ bar, back }) {
     pop.style.top = `${bar.offsetTop + b.offsetTop + b.offsetHeight + 6}px`;
   };
   const cells = () => [...pop.querySelectorAll('.ts-cell')];
+  const chOf = (c) => (c ? String.fromCodePoint(Number(c.dataset.cp)) : null);
   const outside = (e) => { if (pop && !pop.contains(e.target) && !e.target.closest?.('button[data-fmt="symbols"]')) close(); };
   function close() {
     if (!pop) return;
@@ -76,13 +90,13 @@ export function textSymbols({ bar, back }) {
     sync();
   }
   // The character goes in through the frame's own insertText, so the editor takes it as typed. The focus comes back here.
-  function pick(s) {
-    if (!s) return;
+  function pick(ch) {
+    if (!ch) return;
     const keep = doc.activeElement;
     back();
     const frameDoc = doc.activeElement?.contentDocument;
-    if (!frameDoc?.execCommand('insertText', false, s.ch)) return;
-    addRecentSymbol(s.ch);
+    if (!frameDoc?.execCommand('insertText', false, ch)) return;
+    addRecentSymbol(ch);
     if (pop?.contains(keep)) keep.focus({ preventScroll: true });
   }
   function open() {
@@ -98,14 +112,14 @@ export function textSymbols({ bar, back }) {
     const find = pop.querySelector('.ts-find');
     find.addEventListener('input', () => { pop.querySelector('.ts-grid').innerHTML = symbolGridHtml(find.value); });
     pop.addEventListener('mousedown', (e) => { if (e.target.closest('.ts-cell')) e.preventDefault(); });
-    pop.addEventListener('click', (e) => { const c = e.target.closest('.ts-cell'); if (c) pick(SYMBOLS[c.dataset.sym]); });
+    pop.addEventListener('click', (e) => { const c = e.target.closest('.ts-cell'); if (c) pick(chOf(c)); });
     pop.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       e.stopPropagation(); // the editor's own keys stay out: Escape would close the edit, letters belong to the box
       const list = cells(), at = list.indexOf(doc.activeElement);
       if (e.key === 'Escape') { e.preventDefault(); close(); back(); return; }
       if (e.target === find) {
-        if (e.key === 'Enter') { e.preventDefault(); if (list[0]) pick(SYMBOLS[list[0].dataset.sym]); }
+        if (e.key === 'Enter') { e.preventDefault(); pick(chOf(list[0])); }
         if (e.key === 'ArrowDown' && list[0]) { e.preventDefault(); list[0].focus(); }
         return;
       }

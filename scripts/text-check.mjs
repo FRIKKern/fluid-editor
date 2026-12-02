@@ -531,6 +531,14 @@ for (const [before, typed, want] of [['', '"', '“'], ['word', '"', '”'], ['d
   results.push({ name: `Smart punctuation: ${JSON.stringify(typed)} after ${JSON.stringify(before)} writes ${JSON.stringify(want)} (ours)`, ok: got === want });
   if (got !== want) console.log(`Smart punctuation ${JSON.stringify([before, typed])} DIFF ${JSON.stringify(got)}`);
 }
+// Special Characters by code (symbol-codes.js; ours, not read on the oracle): U+, bare hex, &name; and &#n; give the character.
+{ const { codeOf, charFor, codeLabel } = await import('../app/src/symbol-codes.js');
+  for (const [name, got, want] of [["codeOf('U+2014')", codeOf('U+2014'), 0x2014], ["codeOf('&mdash;')", codeOf('&mdash;'), 0x2014], ["codeOf('&#8212;')", codeOf('&#8212;'), 8212],
+    ["codeOf('2014')", codeOf('2014'), 0x2014], ["codeOf('hello')", codeOf('hello'), null], ['charFor(0x7)', charFor(0x7), null], ['charFor(0x1F600)', charFor(0x1F600), '\u{1F600}'],
+    ['codeLabel(0x2014)', codeLabel(0x2014), 'U+2014']]) {
+    results.push({ name: `Special Characters by code: ${name} is ${JSON.stringify(want)} (ours)`, ok: got === want });
+    if (got !== want) console.log(`Special Characters by code ${name} DIFF ${JSON.stringify(got)}`);
+  } }
 // The same with real keys in a new Text: 'say "hi"' curls both quotes, Backspace right after puts the straight one back;
 // '--' in a Monospace block stays two hyphens.
 for (const [start, keys, back, want] of [['<p style="white-space:pre-wrap;"><br></p>', [...'say "hi"'], false, 'say “hi”'], ['<p style="white-space:pre-wrap;"><br></p>', [...'say "hi"'], true, 'say “hi"'],
