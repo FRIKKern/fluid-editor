@@ -15,7 +15,8 @@ export function bindTableFilter(doc) {
   const style = doc.createElement('style');
   style.textContent = '.table-filter{display:flex;align-items:center;gap:.5em;margin:0 0 .5em;font-size:.9em}.table-filter input{font:inherit;padding:.2em .4em;min-width:0;flex:0 1 16em}.table-filter input::-webkit-search-cancel-button{display:none}.table-filter-clear{font:inherit;cursor:pointer}.table-filter-clear[hidden],table[data-table-filter] tr[hidden]{display:none!important}.table-filter-count{font-size:.85em;margin:.2em 0 0}.table-filter-count:empty{display:none}.table-filter-none td{font-style:italic;opacity:.7}';
   doc.head.append(style);
-  const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
+  // Letters NFD keeps whole (ø, æ, ß ...) fold by hand, so 'tromso' finds Tromsø.
+  const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase().replace(/[øœæßđłþ]/g, (c) => ({ ø: 'o', œ: 'oe', æ: 'ae', ß: 'ss', đ: 'd', ł: 'l', þ: 'th' })[c]);
   let n = 0;
   const bind = (table) => {
     if (table.dataset.tableFilter) return;

@@ -1,7 +1,7 @@
 {
  "check": "content that follows the width",
- "pass": 213,
- "total": 215,
+ "pass": 259,
+ "total": 261,
  "results": [
   {
    "what": "Quote at span 6: the block",
@@ -824,7 +824,15 @@
    "ok": true
   },
   {
+   "what": "Product: the image takes its Shape and Corner",
+   "ok": true
+  },
+  {
    "what": "Menu: its text, Layout and Currency Symbol keep their values; one undo step each",
+   "ok": true
+  },
+  {
+   "what": "Menu: Add Item writes an item at the end, selected and counted; one undo; Add Section adds a section",
    "ok": true
   },
   {
@@ -861,6 +869,182 @@
   },
   {
    "what": "Archive: Group by, Item date, Group count, Layout, Columns and Alignment keep their values; one undo step each; Dates ascending is off",
+   "ok": true
+  },
+  {
+   "what": "Map: Zoom in in Preview doubles per two steps; saved zoom stays",
+   "ok": true
+  },
+  {
+   "what": "Map: Zoom out stops at the ladder's end, greyed there",
+   "ok": true
+  },
+  {
+   "what": "Map, published: a drag pans it, the pin with it; Zoom in keeps the view; ArrowUp moves it 40px",
+   "ok": true
+  },
+  {
+   "what": "Map, published: its place names it; a press on the pin shows the card with Get directions; Escape folds it; an empty map keeps \"Map\"",
+   "ok": true
+  },
+  {
+   "what": "Map card: Copy address, the directions menu and its last pick first",
+   "ok": true
+  },
+  {
+   "what": "Map card: Save contact saves <Business Name>.vcf with the name, address, phone and email",
+   "ok": true
+  },
+  {
+   "what": "Map, published: + zooms a step; Ctrl+wheel zooms about the pointer; 0 goes back; a plain wheel scrolls the page",
+   "ok": true
+  },
+  {
+   "what": "Chart: a legend press hides its series; again shows it",
+   "ok": true
+  },
+  {
+   "what": "Chart: a Pie legend press closes the disc and says the shares left; again brings the slice back",
+   "ok": true
+  },
+  {
+   "what": "Chart, published: arrows and End read each bar",
+   "ok": true
+  },
+  {
+   "what": "Chart, published: Show data opens a table of its rows; again folds it; the canvas has no such button",
+   "ok": true
+  },
+  {
+   "what": "Chart, published: Show data's Download CSV, Copy table and Save as picture",
+   "ok": true
+  },
+  {
+   "what": "Chart, published: the pointer reads a bar; on a Line Chart a column with its guide; leaving hides it",
+   "ok": true
+  },
+  {
+   "what": "Chart, published: a drag zooms a Line Chart into its columns; a double-click shows all; a Pie is left alone",
+   "ok": true
+  },
+  {
+   "what": "Chart, published: Sort bars orders bars high to low; Average draws a mean line",
+   "ok": true
+  },
+  {
+   "what": "Chart, published: bars rise once scrolled into view",
+   "ok": true
+  },
+  {
+   "what": "Quote, published: Slide Up plays once scrolled into view; None at once",
+   "ok": true
+  },
+  {
+   "what": "Menu, published: DRINKS shows the wine in place of the meals",
+   "ok": true
+  },
+  {
+   "what": "Menu, published: the shown menu goes in the address and an address opens its menu",
+   "ok": true
+  },
+  {
+   "what": "Menu, published: filter chips Vegetarian and Gluten free show the items carrying them",
+   "ok": true
+  },
+  {
+   "what": "Menu, published: Find a dish hides the items the typed word leaves out",
+   "ok": true
+  },
+  {
+   "what": "menu leaders: Dots draws a dotted leader to the price; off, none",
+   "ok": true
+  },
+  {
+   "what": "Menu in Preview: DRINKS shows the wine; editing, a press selects; phone menu opens",
+   "ok": true
+  },
+  {
+   "what": "Preview: Quick preview lists a match and a Drop down Archive shows the picked group; editing, neither",
+   "ok": true
+  },
+  {
+   "what": "Archive: Author groups by author; Drop down picks a group and shows its posts alone",
+   "ok": true
+  },
+  {
+   "what": "Newsletter, published: Tab reaches the email; Sign Up checks it, then shows its thank-you with the focus; the canvas stays readonly",
+   "ok": true
+  },
+  {
+   "what": "Newsletter, published: Post-Submit message and alignment, or its redirect; the email shows a focus ring",
+   "ok": true
+  },
+  {
+   "what": "Newsletter, published: a sign-up shows its thank-you and Sign up again on later visits; the link brings the form back; a redirect keeps nothing",
+   "ok": true
+  },
+  {
+   "what": "Search Field, published: a word on the page twice is marked twice, '2 results', the first in view; Escape clears",
+   "ok": true
+  },
+  {
+   "what": "Search Field, published: 'Also on' lists the other pages holding the words; a link opens that page with them marked",
+   "ok": true
+  },
+  {
+   "what": "Search Field, published: Enter, Shift+Enter, Next result and Previous result step through the matches, '2 of 2', '1 of 2'",
+   "ok": true
+  },
+  {
+   "what": "Search Field, published: Quick preview lists 'zebr' twice under the box; ArrowDown twice and Enter go to the second; off, no list",
+   "ok": true
+  },
+  {
+   "what": "Search Field, published: / focuses the box; empty, it lists the recent searches newest first; ArrowDown and Enter run one; Clear empties it",
+   "ok": true
+  },
+  {
+   "what": "Search Field, published: a match in a closed accordion item or another Menu tab is counted and shown; Escape puts them back",
+   "ok": true
+  },
+  {
+   "what": "Audio: a .wav plays from the block with Song and Download; one undo; 30 MB refused; Classic; published Play Song",
+   "ok": true
+  },
+  {
+   "what": "Audio, published: now-playing title, artist, Pause action, follows the next",
+   "ok": true
+  },
+  {
+   "what": "Audio, published: Speed menu picks 1.5x; > and < step it; the next Audio starts at the kept speed",
+   "ok": true
+  },
+  {
+   "what": "Audio, published: One plays into Two with Up next; Autoplay next off is kept and stops at the end",
+   "ok": true
+  },
+  {
+   "what": "Markdown table, published: a header press sorts up, down, then back",
+   "ok": true
+  },
+  {
+   "what": "Markdown table, published: a long table filters by typed words, with the sort; Escape shows all; short has no box",
+   "ok": true
+  },
+  {
+   "what": "Markdown table, published: Copy on hover puts its cells on the clipboard tab-separated and as HTML",
+   "ok": true
+  },
+  {
+   "what": "Markdown table, published: a long table pins its header, a wide one its first column with a left shadow; short is plain",
+   "ok": true
+  },
+  {
+   "what": "Markdown checklist, published: ticks, keeps them on reload, Reset ticks; canvas stays disabled",
+   "ok": true
+  },
+  {
+   "what": "Code block checklist, Markdown mode: ticks and keeps them on reload; HTML mode gets no count line",
    "ok": true
   }
  ]

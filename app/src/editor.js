@@ -4218,8 +4218,9 @@ blockPanel.addEventListener('change', async (e) => {
   blockPanel.querySelector('.bp-au-err')?.remove();
   if (!file) return;
   const got = await readAudioFile(file);
-  // The note stays under the box until the next file or the panel's next drawing.
-  if (got.error) { note(got.error); blockPanel.querySelector('[data-au-act]')?.insertAdjacentHTML('afterend', `<p class="bp-au-err" role="alert">${escapeHtml(got.error)}</p>`); updateUi(); return; }
+  // The note stays under the box until the next file or the panel's next drawing. It goes in after updateUi, whose
+  // renderBlockPanel draws the panel anew and would take it straight back out.
+  if (got.error) { note(got.error); updateUi(); blockPanel.querySelector('[data-au-act]')?.insertAdjacentHTML('afterend', `<p class="bp-au-err" role="alert">${escapeHtml(got.error)}</p>`); return; }
   const b = B(sid, bid);
   if (!b) return;
   const before = JSON.stringify(model);
