@@ -5,7 +5,7 @@
  "counts": {
   "unread": 5,
   "namedNotOurs": 58,
-  "oursOnly": 308,
+  "oursOnly": 314,
   "proseOnlyOracle": 7,
   "proseOnlyOurs": 17,
   "tabs": 2,
@@ -2389,6 +2389,13 @@
    ]
   },
   {
+   "where": "Chart > Data",
+   "name": "Color for Population",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
    "where": "Chart > Design",
    "name": "Grayscale",
    "kinds": []
@@ -2578,6 +2585,13 @@
   {
    "where": "Chart phone > Data",
    "name": "Sort Population ascending",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "Color for Population",
    "kinds": [
     "button"
    ]
