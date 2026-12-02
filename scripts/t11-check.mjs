@@ -795,6 +795,17 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
     && !matchRow({ label: 'Text', type: 'text' }, ['opening']) && hay.includes('book') && hay.includes('/booking')
     && hitLine('see our opening hours below', ['hours']).includes('<mark>hours</mark>') && hitLine('see our opening hours below', ['menu']) === '', hay);
 }
+// A link to a PDF opens it in a reader dialog over the page (pdf-view.js, ours): the file name it shows, or null.
+{
+  const { pdfTarget, PDF_VIEW_SCRIPT } = await import('../app/src/pdf-view.js');
+  const { LIGHTBOX_SCRIPT: pdfLightbox } = await import('../app/src/lightbox.js');
+  const here = 'https://example.com/';
+  let parses = true;
+  try { new Function(PDF_VIEW_SCRIPT); } catch { parses = false; }
+  add('PDF viewer target', pdfTarget('/files/menu.pdf?v=2', here) === 'menu.pdf' && pdfTarget('/about', here) === null
+    && pdfTarget('mailto:a@b.c', here) === null && pdfTarget('https://other.org/a%20b.PDF', here) === 'a b.PDF'
+    && parses && pdfLightbox.includes('bindPdfView'), pdfTarget('/files/menu.pdf?v=2', here));
+}
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
