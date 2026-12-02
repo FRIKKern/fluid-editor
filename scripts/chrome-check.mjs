@@ -3009,6 +3009,41 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF one file: ${name}: ${JSON.stringify(v)}`); results.push({ name: `one file: ${name}`, same: !!ok }); }
 }
+// The single file's Page Not Found reads the #/address typed (missing-route.js, ours): the file Export Site's One file
+// saves (Page Not Found's route script through the text block, email guard and embedFonts), opened at #/abuot, fills its
+// Search the site box with abuot and offers 'Did you mean About?' linking #/about; #/servces then offers Services.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  const r = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+    const { oneFileHtml } = await import('./src/export-onefile.js'), { siteExportModels } = await import('./src/export-site.js');
+    const { embedFonts } = await import('./src/export-fonts.js'), { sitePages } = await import('./src/page-list.js');
+    const { css, models } = await siteExportModels(fe.model, null, { routes: true });
+    const { html } = await embedFonts(oneFileHtml(models, css, sitePages()[0]?.name || 'home'), fetch);
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:800px;z-index:99999'; f.src = url + '#/abuot';
+    document.body.append(f); await new Promise((res) => f.addEventListener('load', res, { once: true })); await sleep(400);
+    const d = f.contentDocument, W = f.contentWindow;
+    const read = () => { const m = [...d.querySelectorAll('main[data-page]')].filter((x) => !x.hidden), main = m[0], near = main?.querySelector('.fe-missing-near'), box = main?.querySelector('.fe-missing-search input[type="search"]');
+      const q = (box?.value || '').trim().toLowerCase(), hits = [...(main?.querySelectorAll('.fe-missing-hit') || [])];
+      return { shown: m.length, missing: !!main && 'missing' in main.dataset, page: main?.dataset.page ?? null, title: d.title, box: box?.value ?? null,
+        rows: hits.length, onlyMatching: !!q && hits.every((li) => (li.style.display !== 'none') === li.getAttribute('data-words').toLowerCase().includes(q)),
+        near: near && near.style.display !== 'none' ? near.textContent : null, nearLinks: [...(near?.querySelectorAll('a') || [])].map((a) => a.getAttribute('href')) }; };
+    const abuot = read();
+    W.location.hash = '#/servces'; await sleep(500); const servces = read();
+    W.location.hash = '#/about'; await sleep(700); const about = read();
+    f.remove(); URL.revokeObjectURL(url);
+    return JSON.stringify({ abuot, servces, about }); })()`);
+  evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
+  const v = typeof r === 'string' ? JSON.parse(r) : r;
+  const steps = [
+    ['opened at #/abuot it shows Page Not Found alone', v.abuot?.shown === 1 && v.abuot.missing],
+    ["its Search the site box holds 'abuot' and its list shows only the rows holding it", v.abuot?.box === 'abuot' && v.abuot.rows > 0 && v.abuot.onlyMatching],
+    ["it reads 'Did you mean About?', linking #/about", v.abuot?.near === 'Did you mean About?' && JSON.stringify(v.abuot.nearLinks) === JSON.stringify(['#/about'])],
+    ["#/servces then fills 'servces' and offers Services, linking #/services", v.servces?.missing && v.servces.box === 'servces' && v.servces.onlyMatching
+      && v.servces.near === 'Did you mean Services?' && JSON.stringify(v.servces.nearLinks) === JSON.stringify(['#/services'])],
+    ['#/about shows the About page, not Page Not Found', v.about?.shown === 1 && !v.about.missing && v.about.page === 'about' && v.about.title === 'About'],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF one file missing route: ${name}: ${JSON.stringify(v)}`); results.push({ name: `one file missing route: ${name}`, same: !!ok }); }
+}
 // Preview Export (export-preview.js, ours): a press opens a new tab on the open page's exported file, from a blob: address,
 // titled '... (export preview)'; its header links are blob addresses too, and the first one opens another exported page.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
