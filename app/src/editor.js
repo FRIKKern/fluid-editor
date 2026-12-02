@@ -11282,11 +11282,13 @@ const stepPeek = stepPreview({ preview: drawModel, unpreview: () => renderAll(),
 // A right press on Undo lists the last steps by name; a pick undoes back to it, each step as one press would (step-labels.js).
 // Not in Preview, nor with a text edit open: its typing is a step the list does not show.
 // A mark (Cmd+Alt+S) shows above its step, and the Marks submenu undoes back to one in one pick (history-marks.js).
-undoHistoryMenu({ button: $('undo'), stack: undoStack, kept: () => keptBelow, peek: stepPeek, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'),
+// With one block selected, a This block switch keeps the steps made while it was selected (history-block.js).
+const historyBlock = () => { const b = sel && !sel.more?.length ? B(sel.sid, sel.bid) : null; return b ? { bid: b.id, name: b.layerName || (b.label === 'form' ? 'Form' : LABELS[b.type]) || 'Block' } : null; };
+undoHistoryMenu({ button: $('undo'), stack: undoStack, kept: () => keptBelow, peek: stepPeek, block: historyBlock, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'),
   marks: () => markRows(undoStack, JSON.stringify(model)),
   undoSteps: (n) => { undoClosedLink = null; for (let i = 0; i < n && undoStack.length; i++) undo(true, true); updateUi(); } });
 // Redo's the same: its list runs from the next step Redo would bring back; a pick redoes up to that one.
-undoHistoryMenu({ side: 'redo', button: $('redo'), stack: redoStack, peek: stepPeek, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'),
+undoHistoryMenu({ side: 'redo', button: $('redo'), stack: redoStack, peek: stepPeek, block: historyBlock, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'),
   undoSteps: (n) => { for (let i = 0; i < n && redoStack.length; i++) redo(true); updateUi(); } });
 bindMarks({ frame, button: $('undo'), off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), has: () => undoStack.length > 0,
   page: () => JSON.stringify(model), live: () => [...undoStack, ...redoStack], kept: () => { keepSteps(); note('Marked this step'); } });
