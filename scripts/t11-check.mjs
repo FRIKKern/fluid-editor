@@ -786,6 +786,19 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
     && ig?.kind === 'post' && ig.profile === null && profileProblem('https://www.facebook.com/sharer/sharer.php?u=a')?.kind === 'share'
     && profileProblem('https://x.com/bakery') === null && profileProblem('mailto:a@b.c') === null, JSON.stringify(ig));
 }
+// Cmd+Shift+A: the section's other blocks, as a group (select-invert.js, ours).
+{
+  const { invertPick, isInvertKey } = await import('../app/src/select-invert.js');
+  const shown = { desktop: { x: 1 } }, hid = { desktop: { x: 1, hidden: true } };
+  const four = { blocks: ['a', 'b', 'c', 'd'].map((id) => ({ id, layout: shown })) };
+  const five = { blocks: [...four.blocks, { id: 'e', layout: hid }] };
+  const inv = (sel, s = four) => JSON.stringify(invertPick({ sel, section: () => s, view: 'desktop' }));
+  const got = inv({ sid: 's1', bid: 'a', more: ['b'] });
+  add('Select others: the rest of the section, as a group', got === JSON.stringify({ sid: 's1', bid: 'c', more: ['d'] }), got);
+  add('Select others: all picked or none picked does nothing', inv({ sid: 's1', bid: 'a', more: ['b', 'c', 'd'] }) === 'null' && inv(null) === 'null', inv(null));
+  add('Select others: a block hidden in this layout stays out', inv({ sid: 's1', bid: 'a', more: ['b', 'c', 'd'] }, five) === 'null' && !inv({ sid: 's1', bid: 'a' }, five).includes('"e"'), inv({ sid: 's1', bid: 'a' }, five));
+  add('Select others: Cmd+Shift+A, not Cmd+A', isInvertKey({ metaKey: true, shiftKey: true, code: 'KeyA' }) && isInvertKey({ ctrlKey: true, shiftKey: true, code: 'KeyA' }) && !isInvertKey({ metaKey: true, code: 'KeyA' }) && !isInvertKey({ metaKey: true, shiftKey: true, altKey: true, code: 'KeyA' }));
+}
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
