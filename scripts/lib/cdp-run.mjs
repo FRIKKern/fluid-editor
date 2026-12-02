@@ -6,6 +6,7 @@
 //   mouse type x y buttons mods | moves points gapMs held keep | wheel x y dy | drag from to steps holdMs mods pointerType
 //   touch from to steps holdMs stamped | narrow w h (the background half of a viewport under 500px)
 //   print js (eval under print media; the override ends with this call's connection)
+//   media features js [url] (eval under emulated media features, on url opened under them when given)
 // `frame` is a selector for a same-origin iframe: js and selectors run inside it, and x, y are
 // in its coordinates. Input events always go to the top page, so they are shifted by the frame's box.
 import { execFileSync, spawn } from 'node:child_process';
@@ -144,7 +145,12 @@ try {
   if (OPS[cmd.op]) await send('Page.bringToFront');
   if (cmd.op === 'eval') { const v = await evaluate(cmd.js); out = typeof v === 'string' ? v : JSON.stringify(v ?? null); }
   // media: emulate CSS media features (e.g. prefers-reduced-motion) for this one evaluation; the override ends with the connection.
-  if (cmd.op === 'media') { await send('Emulation.setEmulatedMedia', { features: cmd.features }); const v = await evaluate(cmd.js); out = typeof v === 'string' ? v : JSON.stringify(v ?? null); }
+  // With cmd.url the page is opened under the override first, so scripts that read the feature as the page loads see it too.
+  if (cmd.op === 'media') {
+    await send('Emulation.setEmulatedMedia', { features: cmd.features });
+    if (cmd.url) { await send('Page.enable'); await send('Page.navigate', { url: cmd.url }); await sleep(150); await settle(); }
+    const v = await evaluate(cmd.js); out = typeof v === 'string' ? v : JSON.stringify(v ?? null);
+  }
   if (cmd.op === 'print') { await send('Emulation.setEmulatedMedia', { media: 'print' }); const v = await evaluate(cmd.js); out = typeof v === 'string' ? v : JSON.stringify(v ?? null); }
   // noscript: open cmd.url with scripts off and evaluate cmd.js there (DevTools still evaluates), then turn scripts back on.
   if (cmd.op === 'noscript') {
