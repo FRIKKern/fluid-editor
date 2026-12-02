@@ -17,7 +17,7 @@ const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>'
 export const mdOutlineHtml = () => '<div class="md-outline-wrap"><button type="button" class="md-outline-btn" aria-haspopup="true" aria-expanded="false" data-md-outline>Outline</button><div class="md-outline" role="menu" aria-label="Outline" hidden></div></div>';
 
 const FIELD = '.bp-code textarea';
-const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
+const MAC = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || '');
 const parts = (box) => ({ btn: box?.querySelector('[data-md-outline]'), list: box?.querySelector('.md-outline'), f: box?.querySelector(FIELD) });
 const openBox = () => { const box = document.querySelector('#code-modal .code-modal-box'), { list } = parts(box); return list && !list.hidden ? box : null; };
 // The list's items, { name, line (1-based), depth }: a Markdown text's headings, else what the code's Mode reads.

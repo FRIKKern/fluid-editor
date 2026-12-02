@@ -23,7 +23,7 @@ export const MORE_ACTIONS = [
   ['#print-site', 'Print Site'],
 ];
 const NAMES = { 'This sheet': 'Keyboard Shortcuts' };
-const isMac = () => /Mac|iPhone|iPad/.test(globalThis.navigator?.userAgentData?.platform || globalThis.navigator?.platform || '');
+const isMac = () => /mac|iphone|ipad/i.test(globalThis.navigator?.userAgentData?.platform || globalThis.navigator?.platform || '');
 
 // shortcuts: the sheet's rows ({ label, keys }); hints: key-hints.js's HINTS ([selector, label, pick]).
 // A two-key row's pick names its half: 'One step forward or backward' with pick 1 is 'One step backward'.

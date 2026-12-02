@@ -23,7 +23,7 @@ export const HINTS = [
   ...MORE_HINTS,
 ];
 bindActionFind(SHORTCUTS, HINTS, isSheetOpen); // Cmd+K's Find an action box (action-find.js)
-const MAC = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
+const MAC = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || '');
 // A row's keys as one short label: 'Mod+D' → '⌘D' on a Mac, 'Ctrl+D' elsewhere; Delete is ⌫ on a Mac.
 export const hintOf = (label, pick, mac = MAC) => hintIn(SHORTCUTS, label, pick, mac);
 

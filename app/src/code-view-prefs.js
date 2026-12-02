@@ -9,7 +9,7 @@ import { viewKeyOf } from './code-view-keys.js';
 export const VIEW_SIZES = [11, 12, 13, 14, 16, 18, 20];
 export const VIEW_SIZE = 14; // the view's text size before this, .bp-code in editor-shell.css
 const KEY = 'fluid-editor:code-view:v1';
-const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
+const MAC = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || '');
 
 // The next size along VIEW_SIZES, by 1 or -1; the ends stay where they are.
 export function stepSize(size, by) {
