@@ -2,7 +2,9 @@
 // first message in message and href and up to four more in messages; Change every is 3 to 15 seconds (6 by default). With
 // two or more, the page shows one at a time, the next sliding in from the right (a fade with less motion), with Previous,
 // Pause and Next beside Close. It holds still while pointed at, focused, paused or in a hidden tab; turns on their own are
-// silent to screen readers (aria-live off), a press makes the region polite. It imports nothing: no loop with the bar.
+// silent to screen readers (aria-live off), a press or a swipe makes the region polite. On phones a sideways swipe turns
+// it too (announcement-swipe.js, which imports nothing): no loop with the bar.
+import { swipeStep, bindBarSwipe } from './announcement-swipe.js';
 export const MAX_MESSAGES = 5;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -19,7 +21,7 @@ export function nextIndex(i, n, step) { return (((i + step) % n) + n) % n; }
 export const changeEvery = (s) => { const n = Math.round(Number(s)); return Number.isFinite(n) && String(s ?? '').trim() !== '' ? Math.min(15, Math.max(3, n)) : 6; };
 
 const CSS = `.fe-announcement:has(.fe-announcement-turn){padding:8px 132px}
-.fe-announcement-track{min-width:0}.fe-announcement-left{margin:0}
+.fe-announcement:has(.fe-announcement-turn){touch-action:pan-y}.fe-announcement-track{min-width:0}.fe-announcement-left{margin:0}
 .fe-announcement-in{animation:fe-ab-in .45s ease both}.fe-announcement-back{animation:fe-ab-back .45s ease both}
 @keyframes fe-ab-in{from{opacity:0;transform:translateX(40px)}}@keyframes fe-ab-back{from{opacity:0;transform:translateX(-40px)}}
 @keyframes fe-ab-fade{from{opacity:0}}@media (prefers-reduced-motion:reduce){.fe-announcement-in,.fe-announcement-back{animation-name:fe-ab-fade}}
@@ -33,15 +35,15 @@ export function messagesHtml(a, inners, after = '') {
   return `<style>${CSS}</style><div class="fe-announcement-track" aria-live="off" data-every="${changeEvery(a?.every)}">${items}</div>${after ? `<p class="fe-announcement-left">${after}</p>` : ''}<div class="fe-announcement-turn"><button type="button" class="fe-announcement-prev" aria-label="Previous announcement">‹</button><button type="button" class="fe-announcement-pause" aria-label="Pause announcements" aria-pressed="false">❚❚</button><button type="button" class="fe-announcement-next" aria-label="Next announcement">›</button></div>`;
 }
 
-// On the page (stringified, with next as nextIndex): turns the bar's messages. A redraw stops the last bar's turning.
-export function bindRotation(bar, { next }) {
+// On the page (stringified, with next as nextIndex, swipe as bindBarSwipe and dir as swipeStep): turns the bar's messages. A redraw stops the last bar's turning.
+export function bindRotation(bar, { next, swipe, dir }) {
   const doc = bar.ownerDocument, win = doc.defaultView || globalThis, track = bar.querySelector('.fe-announcement-track');
   win.feRotateStop?.abort();
   if (!track) return;
   const items = [...track.querySelectorAll('.fe-announcement-words')], every = Number(track.dataset.every) * 1000 || 6000;
   const stop = new AbortController(), on = { signal: stop.signal }, pause = bar.querySelector('.fe-announcement-pause');
   win.feRotateStop = stop;
-  let at = 0, waited = 0, paused = false, pointed = false, focused = false;
+  let at = 0, waited = 0, paused = false, pointed = false, focused = false, held = false;
   const show = (step, pressed) => {
     track.setAttribute('aria-live', pressed ? 'polite' : 'off');
     items[at].hidden = true; at = next(at, items.length, step); waited = 0;
@@ -58,16 +60,17 @@ export function bindRotation(bar, { next }) {
   bar.addEventListener('mouseleave', () => { pointed = false; }, on);
   bar.addEventListener('focusin', () => { focused = true; }, on);
   bar.addEventListener('focusout', (e) => { focused = bar.contains(e.relatedTarget); }, on);
+  swipe(bar, (step) => show(step, true), (h) => { held = h; }, dir, on); // a swipe never unpauses
   const timer = setInterval(() => {
     if (!bar.isConnected) { stop.abort(); return; }
-    if (paused || pointed || focused || doc.hidden || bar.hidden) return;
+    if (paused || pointed || focused || held || doc.hidden || bar.hidden) return;
     waited += 250;
     if (waited >= every) show(1, false);
   }, 250);
   stop.signal.addEventListener('abort', () => clearInterval(timer));
 }
-export const turnBar = (bar) => bindRotation(bar, { next: nextIndex });
-export const TURN_SCRIPT = `(bar) => (${bindRotation})(bar, { next: ${nextIndex} })`;
+export const turnBar = (bar) => bindRotation(bar, { next: nextIndex, swipe: bindBarSwipe, dir: swipeStep });
+export const TURN_SCRIPT = `(bar) => (${bindRotation})(bar, { next: ${nextIndex}, swipe: ${bindBarSwipe}, dir: ${swipeStep} })`;
 
 // The dialog's messages: each with its Message and Link, Move up, Move down and Remove, Add message up to five, and Change
 // every. messageRows draws them; bindMessages wires them and gives read(), which Save calls for message, href, messages, every.
