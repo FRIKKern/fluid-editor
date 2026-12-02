@@ -10,7 +10,7 @@ import { modelFor } from './lib/trace-model.mjs';
 import { BASE } from './lib/base.mjs';
 import { replayLinkBox, SEE, oracleSees } from './lib/link-box-replay.mjs';
 import { PIN_READS, pinBar } from './lib/x8-phone-pin.mjs';
-import { T3, PHONE_PITCH, PHONE_STEPS, CORNER_STEPS, loadText, pull, readText } from './lib/r2-width-replay.mjs';
+import { T3, PHONE_PITCH, PHONE_STEPS, CORNER_STEPS, loadText, pull, readText, watchErrors, underPress } from './lib/r2-width-replay.mjs';
 import { PHONE_LETGO, phoneLetGo } from './lib/phone-letgo.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -325,6 +325,7 @@ const sweep = (sw, moves, release = 'pointercancel', handle = null) => evalJs(S,
   fe.select('hold', 'held'); await sleep(30);
   ${sw.other ? `{ const c = { ...o, ...mid(block('other')), shiftKey: true }; block('other').dispatchEvent(new W.PointerEvent('pointerdown', { ...c, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...c, buttons: 0 })); await sleep(30); }` : ''}
   const el = ${handle ? `d.querySelector('.fe-handle[data-dir="${handle}"]')` : 'b'}; const c = mid(el); ${sw.pressX !== undefined ? `c.clientX = el.getBoundingClientRect().left + ${sw.pressX};` : ''} const q0 = b.getBoundingClientRect(), bottom = () => d.querySelector('.fluid-engine').getBoundingClientRect().bottom;
+  const g0 = fe.measure('hold'), grid0 = { pitch: g0.pitch, rg: g0.rg, colStart: g0.colStart, colEnd: g0.colEnd, w: q0.width, h: q0.height };
   el.dispatchEvent(new W.PointerEvent('pointerdown', { ...o, ...c, buttons: 1 }));
   const go = (m) => d.dispatchEvent(new W.PointerEvent('pointermove', { ...o, clientX: c.clientX + m[0], clientY: c.clientY + m[1], buttons: 1 }));
   ${sw.pre ? `go(${JSON.stringify(sw.pre)}); await sleep(15);` : ''}
@@ -334,7 +335,7 @@ const sweep = (sw, moves, release = 'pointercancel', handle = null) => evalJs(S,
     out.push({ ring: ring ? W.getComputedStyle(ring).gridArea : null, bx: q.left - q0.left, by: q.top - q0.top, w: q.width, h: q.height, gapBelow: bottom() - q.bottom, otherTx: other ? other.getBoundingClientRect().left - ${sw.other ? `(() => { const a = fe.measure('hold'); return a.colStart[${area(sw.other || '0 / 1')[1] - 1}]; })()` : '0'} : null, feH: d.querySelector('.fluid-engine').getBoundingClientRect().height, line: !line || l.display === 'none' ? null : l.borderLeftStyle === 'solid' ? 'centered' : 'normal' }); }
   d.dispatchEvent(new W.PointerEvent('${release}', { ...o, buttons: 0 })); await sleep(30);
   const after = fe.model.sections[0].blocks.find((x) => x.id === 'held').layout['${sw.view || 'desktop'}'].area.join(' / ');
-  fe.setBp('desktop'); return JSON.stringify({ out, after }); })()`);
+  fe.setBp('desktop'); return JSON.stringify({ out, after, grid0 }); })()`);
 // HOLD.json's known miss, phone full width at -24, read again on the new trial (CAP-PHONEFULLAGAIN.json, 2 of 2): yellow to -23, none
 // from -24. Held, the oracle's block is 376 wide while its ring stays on 1 / 2 / 7 / 10 (its area 376.66, which ours keeps), so ours is yellow at -24.
 for (const sw of H.sweeps) {
@@ -386,10 +387,19 @@ for (const [file, tag, start] of [['CAP-X2WIDTHS2', 'B', 'B w12 middle coarse'],
 }
 { const r = sweep({ area: H.oneMove.before }, [H.oneMove.move], 'pointerup'); groupCases.push({ name: 'hold one move and a release', diffs: [r.out[0].ring !== null && 'a ring on the first move', r.after !== H.oneMove.after && `drop: ${r.after}`].filter(Boolean) }); }
 { const sw = { view: 'mobile', area: '1 / 2 / 7 / 10', pre: [-12, 0] }; for (const c of H.phoneResize) { const { out } = sweep(sw, [[c.dx, 0]], 'pointercancel', 'e'); groupCases.push({ name: `hold phone resize east ${c.dx}`, diffs: [out[0].ring !== c.ring && `ring: oracle ${c.ring}, ours ${out[0].ring}`, out[0].line !== c.line && `line: oracle ${c.line}, ours ${out[0].line}`].filter(Boolean) }); } }
-// X7: Alt and Shift change nothing on a resize, shape or image (CAP-ALT.json, CAP-IMAGEMODS.json).
-for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15 / 14 / 27', { rowsD: 11 }], ['image', '1 / 2 / 7 / 8', '1 / 2 / 9 / 10', { image: true }]]) for (const [mod, mods] of [['plain', {}], ['Alt', { altKey: true }], ['Shift', { shiftKey: true }]]) {
+// X7: on the oracle Alt and Shift change nothing on a resize, shape or image (CAP-ALT.json, CAP-IMAGEMODS.json), and the plain
+// pull is still read against that. Ours gives both keys a meaning (not read on the oracle): Alt sizes a lone block evenly about
+// its centre (157f18c8, resize-mirror.js), so the 2 rows and 2 columns pulled out at the south-east go out at the north-west
+// too, each stopping at line 1; Shift on a corner keeps the block's shape (e22f213d, resize-ratio.js): the columns follow the
+// pointer as in the plain pull, and the rows are the nearest whose drawn height keeps the width over height drawn at the press.
+for (const [what, area0, plain, alt, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15 / 14 / 27', '1 / 13 / 14 / 27', { rowsD: 11 }], ['image', '1 / 2 / 7 / 8', '1 / 2 / 9 / 10', '1 / 1 / 9 / 10', { image: true }]]) for (const [mod, mods] of [['plain', {}], ['Alt', { altKey: true }], ['Shift', { shiftKey: true }]]) {
   const r = sweep({ area: area0, mods, pre: [12, 8], ...extra }, [[60, 40], [125, 75]], 'pointerup', 'se');
-  groupCases.push({ name: `${mod} on a ${what} resize`, diffs: [r.after !== after && `drop: oracle ${after}, ours ${r.after}`].filter(Boolean) });
+  let want = mod === 'plain' ? plain : alt;
+  if (mod === 'Shift') {
+    const [r0, c0, , c1] = plain.split(' / ').map(Number), g = r.grid0, width = g.colEnd[c1 - 2] - g.colStart[c0 - 1];
+    want = `${r0} / ${c0} / ${r0 + Math.max(1, Math.round((width * g.h / g.w + g.rg) / g.pitch))} / ${c1}`;
+  }
+  groupCases.push({ name: `${mod} on a ${what} resize`, diffs: [r.after !== want && `drop: ${mod === 'plain' ? 'oracle' : 'want'} ${want}, ours ${r.after}`].filter(Boolean) });
 }
 // X6: 8 handles with the same cursors on every block type (CAP-HANDLES.json), a 34px hit box, and so
 // a press at the middle of a selected one-row Line is on a handle and 30 percent along is not (LINEHIT.json).
@@ -820,14 +830,15 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
   const modelOrder = (k = 0) => evalJs(S, `JSON.stringify(fe.model.sections[${k}].blocks.map((b) => b.id).join(''))`);
   const view = async (bp) => { evalJs(S, `(async () => { fe.setBp('${bp}'); await new Promise((r) => setTimeout(r, 150)); return 1; })()`); await pause(60); };
   const mid = (id) => evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), b = f.contentDocument.querySelector('.fe-block[data-block-id="${id}"]').getBoundingClientRect(); return JSON.stringify([q.left + b.left + b.width / 2, q.top + b.top + b.height / 2]); })()`);
-  const drag = async (id, dx, dy) => { const p = mid(id); mouse(S, 'move', p[0], p[1]); await pause(40); mouse(S, 'down', p[0], p[1], { buttons: 1 }); await pause(40); for (const f of [1 / 3, 2 / 3, 1]) { mouse(S, 'move', p[0] + dx * f, p[1] + dy * f, { buttons: 1 }); await pause(40); } mouse(S, 'up', p[0] + dx, p[1] + dy); await pause(160); evalJs(S, 'fe.select(null)'); await pause(60); };
+  let pressedOn = null;
+  const drag = async (id, dx, dy) => { const p = mid(id); mouse(S, 'move', p[0], p[1]); await pause(40); pressedOn = underPress(S, p[0], p[1]); mouse(S, 'down', p[0], p[1], { buttons: 1 }); await pause(40); for (const f of [1 / 3, 2 / 3, 1]) { mouse(S, 'move', p[0] + dx * f, p[1] + dy * f, { buttons: 1 }); await pause(40); } mouse(S, 'up', p[0] + dx, p[1] + dy); await pause(160); evalJs(S, 'fe.select(null)'); await pause(60); };
   // What paints on top where two blocks overlap: the real hit test, and the z the browser computes.
   const top = (x, y) => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument; const A = d.querySelector('.fe-block[data-block-id="${x}"]').getBoundingClientRect(), B = d.querySelector('.fe-block[data-block-id="${y}"]').getBoundingClientRect(); return JSON.stringify(d.elementFromPoint((Math.max(A.left, B.left) + Math.min(A.right, B.right)) / 2, (Math.max(A.top, B.top) + Math.min(A.bottom, B.bottom)) / 2)?.closest('.fe-block')?.dataset.blockId ?? null); })()`);
-  const ord = (name, got, want) => groupCases.push({ name: `A2 ${name}`, diffs: JSON.stringify(got) === JSON.stringify(want) ? [] : [`want ${JSON.stringify(want)}, got ${JSON.stringify(got)}`] });
+  const ord = (name, got, want) => groupCases.push({ name: `A2 ${name}`, diffs: JSON.stringify(got) === JSON.stringify(want) ? [] : [`want ${JSON.stringify(want)}, got ${JSON.stringify(got)}`, `last drag pressed on ${pressedOn}`] });
   const undoBtn = () => evalJs(S, `(async () => { document.getElementById('undo').click(); await new Promise((r) => setTimeout(r, 120)); return 1; })()`), redoBtn = () => evalJs(S, `(async () => { document.getElementById('redo').click(); await new Promise((r) => setTimeout(r, 120)); return 1; })()`);
   // The live read: three added, the first in DOM moved down on the phone.
   const rows3 = [bl('a', [1, 2, 3, 10], [1, 2, 3, 10], 1), bl('b', [4, 2, 6, 8], [3, 2, 5, 10], 2), bl('c', [7, 2, 9, 6], [5, 2, 6, 10], 3)];
-  await load(sec('s', rows3)); await view('mobile'); await drag('a', 0, 210); ord('first in DOM moved down on the phone', [dom(), modelOrder()], ['bca', 'bca']); await view('desktop');
+  await load(sec('s', rows3)); watchErrors(S); await view('mobile'); await drag('a', 0, 210); ord('first in DOM moved down on the phone', [dom(), modelOrder()], ['bca', 'bca']); await view('desktop');
   // A saved page in another order: untouched on load and by an edit next door; an edit in it sorts, undo brings it back, redo sorts again.
   const saved = [bl('a', [1, 2, 3, 8], [7, 2, 9, 10], 1), bl('b', [1, 10, 3, 16], [1, 2, 3, 10], 2), bl('c', [5, 2, 7, 8], [4, 2, 6, 10], 3)];
   await load(sec('s', saved), sec('t', [bl('x', [1, 2, 3, 8], [5, 2, 7, 10], 1), bl('y', [5, 2, 7, 8], [1, 2, 3, 10], 2)]));
@@ -928,13 +939,14 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
   // from the oracle's start: the phone area and rows of the before read.
   { const R = JSON.parse(readFileSync(new URL('../parity/findings/CAP-R2PHONE.json', import.meta.url))).reads, b = R['R1 before'];
     loadText(S, { html: `<p>${T3}</p>`, desktop: b.stack[0].desktop.split('/').map(Number), mobile: b.stack[0].phone.split('/').map(Number), rows: { desktop: 8, mobile: b.section.rows }, bp: 'mobile' }); await pause(200);
+    watchErrors(S);
     for (const [name, part, dx] of PHONE_STEPS) {
       const got = await pull(S, part, dx);
       // Named miss: widened back to 7 columns the oracle keeps the third row at the drop and lets it go with the block, as
       // desktop's wider 5, but rule S for any Text is desktop only: widened 2 or 4 phone columns in one drag the oracle falls at lines 8
       // and 10 (CAP-R2SANYPHONE.json). Read again on the new trial, unchanged (CAP-R2PHONEAGAIN.json).
       const known = name === 'wider 2' ? { held: 'the oracle keeps 3 rows at the drop, 2 when let go; ours takes 2 at the drop (rule S on a phone is for one line only)' } : {};
-      for (const [when, r] of [['held', got.held], ['let go', got.letGo]]) { const w = R[`R1 ${name} ${when}`].stack[0].phone; groupCases.push({ name: `R2 phone ${name}, ${when === 'held' ? 'at the drop' : 'let go'}`, diffs: r.phone === w ? [] : [`phone area: oracle ${w}, ours ${r.phone}`], ...(known[when] ? { known: known[when] } : {}) }); }
+      for (const [when, r] of [['held', got.held], ['let go', got.letGo]]) { const w = R[`R1 ${name} ${when}`].stack[0].phone; groupCases.push({ name: `R2 phone ${name}, ${when === 'held' ? 'at the drop' : 'let go'}`, diffs: r.phone === w ? [] : [`phone area: oracle ${w}, ours ${r.phone}`, `pressed on ${got.under}`], ...(known[when] ? { known: known[when] } : {}) }); }
     }
     evalJs(S, `fe.setBp('desktop')`); await pause(100);
   }

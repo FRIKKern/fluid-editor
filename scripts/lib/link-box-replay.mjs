@@ -37,11 +37,16 @@ export async function replayLinkBox(S, finding, add) {
   const place = () => { const q = evalJs(S, `(() => { const r = document.querySelector('#block-toolbar [data-tb="link"]').getBoundingClientRect(); return JSON.stringify([r.left, r.top]); })()`); dx = q[0] - 249.8; dy = q[1] - 242.2; };
   await fresh(); place();
   let skip = false;
+  // Ours since e879bb09 (#970, undo-select.js; not read on the oracle): Undo selects again the block that was selected when the
+  // step was made. Every step here is made on the one Button with it selected, so after a press on Undo ours shows it selected
+  // where the oracle (CAP-E7REOPEN2.json, Undo after two Escapes) left nothing selected. Till the next step that is not a read.
+  let undone = false;
   for (const [op, ...a] of finding.steps) {
     // A part on another block (a Text, a Stack) is read by itself: skipped up to the next exit.
     if (op === 'add' && a[1] !== 'Button') skip = true;
     if (op === 'exit') skip = false;
     if (skip) continue;
+    if (op !== 'read' && op !== 'pause' && op !== 'shot') undone = op === 'click' && a[0] === 'Undo';
     if (op === 'pause' && a[0] >= 1000) await pause(a[0]); // a wait the read is about (CAP-E7BOX2.json, Copy 3 s on)
     else if (op === 'exit') await fresh();
     else if (op === 'select') { evalJs(S, `(() => { const s = fe.model.sections[0]; fe.select(s.id, s.blocks[0].id); return 1; })()`); await pause(120); place(); }
@@ -58,6 +63,7 @@ export async function replayLinkBox(S, finding, add) {
     else if (op === 'clickAt') { const at = [a[0] + dx, a[1] + dy]; mouse(S, 'move', ...at); mouse(S, 'down', ...at); mouse(S, 'up', ...at); await pause(120); }
     else if (op === 'read' && !a[0].endsWith(', above') && !a[0].startsWith('skip ') && !finding.setAside?.[a[0]] && !finding.reads[a[0]]?.sections) { // a page read (sections, Save) is not the editor's
       const was = oracleSees(finding.reads, a[0]), ours = evalJs(S, SEE);
+      if (undone && !was.selected) was.selected = true; // the selection Undo brings back (#970), above
       // With no block selected the focus isn't the link editor's. The capture cuts long labels short.
       const read = finding.reads[a[0]] || {};
       const same = (k) => (k === 'focus' && !was.selected) || (!('focused' in read) && ['focus', 'value', 'tip'].includes(k)) || (k === 'ticked' && !('checks' in read)) || JSON.stringify(was[k]) === JSON.stringify(ours[k]) || ((k === 'row' || k === 'focus' || k === 'tip') && was[k] && String(ours[k]).startsWith(was[k]));
