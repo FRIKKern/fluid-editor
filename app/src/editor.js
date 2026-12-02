@@ -48,6 +48,7 @@ import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from '
 import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js'; import { sizeOfArea } from './toolbar-size.js';
 import { distributeAreas, matchAreas } from './group-distribute.js';
 import { centerAreas } from './section-center.js';
+import { markGridAria, cellLabel, gridName } from './grid-aria.js';
 import { heldStack, showSlot, clearSlot, fitStack } from './stack-drag.js';
 import { dropCell, placeArea } from './picture-drop.js';
 import { isViewHideAct, markViewHidden } from './section-view-hide.js';
@@ -684,11 +685,9 @@ function decorate(sid) {
   folds.draw(sectionEl(sid), S(sid));
   const fe = feEl(sid);
   fe.classList.add('is-editing');
-  fe.setAttribute('role', 'grid');
-  fe.setAttribute('aria-multiselectable', 'true');
   fe.dataset.gridIsVisible = 'false';
+  markCells(sid); // role grid, its name, each block a gridcell with aria-selected and a name (grid-aria.js)
   for (const el of fe.querySelectorAll(':scope > .fe-block')) {
-    el.setAttribute('role', 'gridcell');
     el.tabIndex = sectionEditable(model, sid) ? 0 : -1; // a part the footer mode closes takes no Tab (footer-edit.js)
     el.dataset.isSelected = String(sel?.bid === el.dataset.blockId);
     el.dataset.isNearDraggedBlock = 'false';
@@ -799,7 +798,15 @@ function startGapDrag(e, row) {
   for (const [o, t, f] of on) o.addEventListener(t, f, true);
 }
 
+// The grid's ARIA marks (A1, grid-aria.js): aria-selected follows the selection on each redraw; none in Preview.
+function markCells(sid, named = true) {
+  const k = model.sections.findIndex((x) => x.id === sid), f = model.footer?.findIndex((x) => x.id === sid) ?? -1, s = k >= 0 ? model.sections[k] : model.footer?.[f];
+  if (!s || !doc || !sectionEl(sid) || !feEl(sid)?.classList.contains('is-editing')) return; // a footer the canvas does not edit now is not a grid
+  markGridAria(feEl(sid), { on: !document.body.classList.contains('is-preview'), ids: sel?.sid === sid ? [sel.bid, ...(sel.more || [])] : [], name: k >= 0 ? gridName(s, k + 1) : s.name || `Footer section ${f + 1}`,
+    label: named ? (bid) => cellLabel(B(sid, bid), blockWords) : null });
+}
 function drawSelection() {
+  for (const s of [...model.sections, ...(model.footer || [])]) markCells(s.id, false);
   drawSelectionLayers();
   drawHover();
   placeToolbar();
@@ -11557,6 +11564,7 @@ function setPreview(on) {
   if (on) { selectionLeft.clear(); for (const o of model.sections.flatMap((x) => x.blocks)) previewed.set(o.id, o.html); } else { stopPageMotion(); if (doc) playSiteAnim(doc, null, false); }
   document.body.classList.toggle('is-preview', on);
   doc?.body.classList.toggle('is-preview', on);
+  for (const s of [...model.sections, ...(model.footer || [])]) markCells(s.id); // Preview carries no grid roles; leaving gives them back (grid-aria.js)
   syncDark(); // Preview takes the dark themes when the system asks for dark (ss-dark-mode.js)
   if (on) previewScripts?.enter(model.siteStyles); else if (redraw) renderAll(); // what those scripts opened or added goes with Preview
   if (!on) previewLinks.close(); // a page's Open or Stay note goes with Preview
