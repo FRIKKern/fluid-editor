@@ -795,6 +795,15 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
     && !matchRow({ label: 'Text', type: 'text' }, ['opening']) && hay.includes('book') && hay.includes('/booking')
     && hitLine('see our opening hours below', ['hours']).includes('<mark>hours</mark>') && hitLine('see our opening hours below', ['menu']) === '', hay);
 }
+// Favourites in Add Block (block-favs.js, ours): a star toggles a type, eight at most, drawn as its own group first.
+{
+  const { toggleFav, favGroupHtml, favBlocks } = await import('../app/src/block-favs.js');
+  const eight = ['Text', 'Image', 'Button', 'Video', 'Form', 'Shape', 'Line', 'Map'], ninth = toggleFav(eight, 'Quote');
+  const group = favGroupHtml(['Map'], ['Line', 'Map', 'Text'], (n) => n.join());
+  add('add block favourites', toggleFav([], 'Line').join() === 'Line' && toggleFav(['Line', 'Map'], 'Line').join() === 'Map'
+    && ninth.length === 8 && ninth.at(-1) === 'Quote' && group.replace(/<[^>]+>/g, '').startsWith('Favourites') && group.includes('Map')
+    && favGroupHtml([], ['Map'], (n) => n.join()) === '' && favBlocks({ getItem() { throw new Error('no storage'); } }).length === 0, JSON.stringify({ ninth, group }));
+}
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
