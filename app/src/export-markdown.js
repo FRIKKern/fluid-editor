@@ -104,7 +104,10 @@ export function blockMarkdown(b, left, ctx, model) {
       if (/^data:/i.test(b.src)) { left.push(`picture ${b.alt ? `"${b.alt}"` : b.id}`); return `*Picture left out${b.alt ? `: ${alt}` : ''}.*`; }
       const pic = `![${alt}](${url(b.src)})`;
       const notes = hotListMarkdown(b, esc, url); // its hotspots' notes, numbered as the points
-      return (b.href && !b.lightbox ? `[${pic}](${url(b.href)})` : pic) + (notes ? `\n\n${notes}` : '');
+      // An Add to calendar or Copy text link: the picture, then the link as words (md-export-links.js).
+      const words = b.href && !b.lightbox && /^(event|copy):/i.test(b.href) ? linkMarkdown(alt, b.href) : '';
+      const shown = words ? `${pic}\n\n${words}` : b.href && !b.lightbox ? `[${pic}](${url(b.href)})` : pic;
+      return shown + (notes ? `\n\n${notes}` : '');
     }
     case 'markdown': return String(b.text || '').trim();
     case 'code': return b.html != null ? fence(b.html, b.codeMode || 'html') : b.code ? fence(b.code, 'css') : '';

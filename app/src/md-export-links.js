@@ -58,3 +58,20 @@ export function linkMarkdown(label, href) {
   }
   return h ? `[${label}](${url(h)})` : label;
 }
+
+// One link as Markdown on one line, for a table cell: an event as its label in bold, its title and when in brackets; a Copy
+// text link as linkMarkdown writes it, its text on one line. pipe escapes | in the words added here (the label comes escaped).
+export function linkInline(label, href, pipe = false) {
+  const h = String(href || ''), p = (t) => (pipe ? String(t).replace(/\|/g, '\\|') : String(t));
+  if (/^event:/i.test(h)) {
+    const e = parseEvent(h), title = String(e.title || '').trim(), head = label || p(esc(title)), when = eventWhen(e);
+    const words = [head && `**${head}**${title && label && title !== label ? `: ${p(esc(title))}` : ''}`, when && (head ? `(${when})` : when)];
+    return words.filter(Boolean).join(' ');
+  }
+  if (/^copy:/i.test(h)) {
+    const text = String(parseCopy(h).text || '').replace(/\s+/g, ' ').trim();
+    if (!text) return label;
+    return label ? `${label.replace(/:\s*$/, '')}: ${p(code(text))}` : p(code(text));
+  }
+  return linkMarkdown(label, href);
+}
