@@ -1175,6 +1175,20 @@ add('Open Form button: aria-haspopup="dialog"', /<button [^>]*class="lightbox-ha
   const html = checkStepHtml([{ step: 'You', rows: [['Name', 'Ada'], ['Phone', '']] }], String);
   add('Check your answers: checkStepHtml writes an empty answer as Not answered', html.includes('Not answered') && html.includes('>Ada<') && html.includes('>You<') && (html.match(/>Change</g) || []).length === 2, html);
 }
+// Check your answers leaves out a follow-up whose option was not picked: on page.html?saved a Radio (A, B) whose B has a
+// follow-up Text, a Page Break and a Text field; A picked and two Nexts list the Radio and the Text only.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const CF = [{ kind: 'radio', label: 'Pick', options: ['A', 'B'], follow: [[], [{ kind: 'text', label: 'Why B' }]] }, { kind: 'break', label: 'More' }, { kind: 'text', label: 'Note' }];
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = { area: [1, 2, 13, 30], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'ck2', type: 'form', button: 'Send', formName: 'Check Follow Form', fields: ${JSON.stringify(CF)}, layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const cf = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('#block-ck2 .fe-form'); if (!f) return JSON.stringify(null);
+    f.querySelector('.form-step input[type=radio]').click(); await sleep(100);
+    f.querySelector('.form-step-next').click(); await sleep(150); f.querySelector('.form-step-next').click(); await sleep(150);
+    const s = f.querySelector(':scope > .form-step:not([hidden])');
+    return JSON.stringify({ checking: !!s?.classList.contains('form-check-step'), rows: [...(s?.querySelectorAll('.form-check-row') || [])].map((r) => [r.querySelector('dt').textContent, r.querySelector('.form-check-value').textContent]) }); })()`);
+  add('Check your answers: no row for a follow-up whose option was not picked', !!cf && cf.checking && JSON.stringify(cf.rows) === JSON.stringify([['Pick', 'A'], ['Note', 'Not answered']]), JSON.stringify(cf));
+}
 // half width (ours; app/src/form-width.js): a Form with Email and Phone, both Half. On the canvas and in Preview at 1200 px
 // their tops are equal and each is half the form less Space Between Columns; on the phone each is the full width.
 // Width back to Full in the Phone field's view puts Phone under Email, and one undo puts it back beside it.

@@ -37,6 +37,9 @@ export function bindCheckStep(doc, answerRows, checkStepHtml) {
   if (win.__formCheckStep) return;
   win.__formCheckStep = true;
   const ITEMS = '.form-item:not(.form-line)';
+  // A step's fields, less the follow-ups of options not picked (hidden, and left out of a send); the list and Change
+  // both read this, so a row's place still names its field.
+  const items = (s) => [...s.querySelectorAll(ITEMS)].filter((i) => !i.closest('.followup-question-container[hidden], fieldset.followup-fields[disabled]'));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const c = (s) => (s || '').replace(/\s+/g, ' ').trim();
   // One field as form-send-to.js reads it: its title less the (required) mark, its checked choices, its other answers.
@@ -53,7 +56,7 @@ export function bindCheckStep(doc, answerRows, checkStepHtml) {
   // form-steps.js calls this as the check step (box) of form f is shown, before the focus moves to its title.
   win.__feCheckStep = (f, box) => {
     const steps = [...f.querySelectorAll(':scope > .form-step:not(.form-check-step)')];
-    box.innerHTML = checkStepHtml(answerRows(steps.map((s) => ({ title: s.getAttribute('aria-label') || '', fields: [...s.querySelectorAll(ITEMS)].map(read) }))), esc);
+    box.innerHTML = checkStepHtml(answerRows(steps.map((s) => ({ title: s.getAttribute('aria-label') || '', fields: items(s).map(read) }))), esc);
   };
   // Change shows the field's step with the field focused; the form's next Next comes back here (form-steps.js).
   doc.addEventListener('click', (ev) => {
@@ -64,7 +67,7 @@ export function bindCheckStep(doc, answerRows, checkStepHtml) {
     if (!s) return;
     f.dataset.feChange = '';
     api.show(f, +a.dataset.step, false);
-    const item = s.querySelectorAll(ITEMS)[+a.dataset.item];
+    const item = items(s)[+a.dataset.item];
     const cs = item ? [...item.querySelectorAll('input, select, textarea')].filter((x) => !x.disabled && x.type !== 'hidden' && x.getClientRects().length) : [];
     (cs.find((x) => x.checked) || cs[0] || s).focus();
   });
