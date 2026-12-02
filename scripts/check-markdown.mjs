@@ -21,7 +21,7 @@ import { xIntent } from '../app/src/quote-share.js';
 import { printAddress } from '../app/src/print-qr.js';
 import { chartMarkdown, menuMarkdown, frontMatter } from '../app/src/md-export-blocks.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
-import { copyAsMarkdown, copyAsHtml, copyAsRows } from '../app/src/block-copy-as.js';
+import { copyAsMarkdown, copyAsHtml, copyAsRows, bindCopyAs } from '../app/src/block-copy-as.js';
 import { formMarkdown } from '../app/src/md-export-form.js';
 import { linkMarkdown } from '../app/src/md-export-links.js';
 import { markdownCopies, llmsTxt, withMarkdownCopies } from '../app/src/export-llms.js';
@@ -538,11 +538,24 @@ for (const [name, ok, seen] of [
   const caMd = copyAsMarkdown([caText], {}), caPic = copyAsMarkdown([caImage], {}), caHtml = copyAsHtml([caText], {}, 'https://example.com');
   const caLine = copyAsRows([{ id: 'l', type: 'line' }], {}), caRows = copyAsRows([caText], {});
   const caTwo = copyAsMarkdown([{ ...caImage, layout: { desktop: { area: [5, 2, 3, 4] } } }, { ...caText, layout: { desktop: { area: [2, 2, 2, 4] } } }], {});
+  // The menu's click, the editor at http://localhost:5178: links whole against the kept site address, else kept relative.
+  const caClick = (kept) => {
+    let on, put = '';
+    const menu = { addEventListener: (t, f) => { on = f; } };
+    const item = { disabled: false, dataset: { cm: 'copyas-html' } };
+    const win = { location: { origin: 'http://localhost:5178' }, navigator: { clipboard: { writeText: (t) => { put = t; return Promise.resolve(); } } } };
+    bindCopyAs(menu, () => ({ blocks: [caText], model: {} }), () => {}, win, () => kept);
+    on({ target: { closest: () => item }, stopPropagation: () => {} });
+    return put;
+  };
+  const caKept = caClick('https://example.com'), caNone = caClick('');
   for (const [name, ok, seen] of [
     ['copy as markdown: a Text with a heading and a link', caMd === '## Hours\n\nOpen [daily](/visit)', caMd],
     ['copy as markdown: an Image', caPic === '![Shop front](shop.jpg)', caPic],
     ['copy as markdown: two blocks in reading order', caTwo === `${caMd}\n\n${caPic}`, caTwo],
     ['copy as html: the link made whole', caHtml.includes('href="https://example.com/visit"') && caHtml.includes('<h2>Hours</h2>'), caHtml],
+    ['copy as html click: the link whole against the kept site address, not the editor', caKept.includes('href="https://example.com/visit"') && !caKept.includes('localhost'), caKept],
+    ['copy as html click: no site address kept leaves the link relative', caNone.includes('href="/visit"') && !caNone.includes('localhost'), caNone],
     ['copy as rows: both entries grey on a Line', (caLine.match(/ disabled/g) || []).length === 2 && caLine.includes('data-cm="copyas-markdown"') && caLine.includes('data-cm="copyas-html"'), caLine],
     ['copy as rows: both entries on for a Text', !caRows.includes(' disabled'), caRows],
   ]) {
