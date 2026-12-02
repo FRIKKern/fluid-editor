@@ -7933,6 +7933,14 @@ function frameToLanded(bid) {
 }
 // A new Line sits in the middle of its block, in each view (CAP-U4LINE.json).
 const NEW_ALIGN = { Line: 'center', 'Upright Line': 'center', Shape: 'center', Image: 'center' }; // CAP-S3ALIGN.json start, CAP-75IMAGE3.json
+// Several dropped files: every block added at the landing cell first, so each takes its phone place after the one
+// before it, then each filled and placed. Placed one by one, a block moved to the drop cell no longer sits where the
+// next one lands, and the next goes ahead of it on the phone and in the section's order (picture-drop.js, text-drop.js).
+function addInDropOrder(sid, kinds, fills) {
+  const ids = kinds.map((kind, n) => { addBlock(sid, kind); const b = B(sid, sel.bid); b.id = `${b.id}-${n}`; return b.id; });
+  ids.forEach((id, n) => fills[n](B(sid, id), S(sid), bp));
+  return ids;
+}
 function addBlock(sid, name) {
   const [, w, h, make] = ADD_TYPES.find((t) => t[0] === name);
   const s = S(sid);
@@ -11690,11 +11698,11 @@ function boot() {
   } });
   const pictureEd = { off: () => document.body.classList.contains('is-preview'), sectionOf: (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null), hover: (sid, bid = null) => { const to = bid ? null : sid; if (to !== hoverSid) { hoverSid = to; placeChrome(); } setHover(bid); }, isImage: (sid, bid) => B(sid, bid)?.type === 'image', read: (f) => readPicture(f).catch(() => null), refuse: (t) => { note(t); updateUi(); }, add: (sid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, 'Image'); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, 'Added an image'); },
     // A drop of several pictures: each its own Image, the ids kept apart (they share a millisecond), selected as a group.
-    addMany: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const ids = fills.map((fill, n) => { addBlock(sid, 'Image'); const b = B(sid, sel.bid); b.id = `${b.id}-${n}`; fill(b, S(sid), bp); return b.id; }); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); commit(before, `Added ${ids.length} images`); },
+    addMany: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const ids = addInDropOrder(sid, fills.map(() => 'Image'), fills); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); commit(before, `Added ${ids.length} images`); },
     // A picture dropped on an Image block: Replace's change, the block selected (picture-drop.js).
     replace: (sid, bid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); fill(B(sid, bid)); setHover(null); select({ sid, bid }); renderSectionDom(sid); commit(before, 'Image replaced'); renderBlockPanel(); } };
   bindPictureDrop(doc, pictureEd);
-  bindTextDrop(doc, { ...pictureEd, addTexts: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const kinds = fills.map((f) => f.kind || 'Text'); const ids = fills.map((fill, n) => { addBlock(sid, kinds[n]); const b = B(sid, sel.bid); b.id = `${b.id}-${n}`; fill(b, S(sid), bp); return b.id; }); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); if (bp === 'desktop') { const m = measure(feEl(sid)); for (const id of ids) { const a = B(sid, id).layout.desktop.area; a[2] = Math.max(a[2], a[0] + contentRows(B(sid, id), m)); } growRows(S(sid)); renderSectionDom(sid); } const word = kinds.every((k) => k === kinds[0]) ? kinds[0].toLowerCase() : 'block'; commit(before, ids.length > 1 ? `Added ${ids.length} ${word}s` : `Added a ${word}`); if (ids.length === 1 && kinds[0] === 'Chart') openEdit(B(sid, ids[0])); } }); // a .txt, .md, .csv or .tsv file dropped from the computer (text-drop.js, csv-drop.js)
+  bindTextDrop(doc, { ...pictureEd, addTexts: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const kinds = fills.map((f) => f.kind || 'Text'); const ids = addInDropOrder(sid, kinds, fills); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); if (bp === 'desktop') { const m = measure(feEl(sid)); for (const id of ids) { const a = B(sid, id).layout.desktop.area; a[2] = Math.max(a[2], a[0] + contentRows(B(sid, id), m)); } growRows(S(sid)); renderSectionDom(sid); } const word = kinds.every((k) => k === kinds[0]) ? kinds[0].toLowerCase() : 'block'; commit(before, ids.length > 1 ? `Added ${ids.length} ${word}s` : `Added a ${word}`); if (ids.length === 1 && kinds[0] === 'Chart') openEdit(B(sid, ids[0])); } }); // a .txt, .md, .csv or .tsv file dropped from the computer (text-drop.js, csv-drop.js)
   bindLinkDrop(doc, { off: pictureEd.off, sectionOf: pictureEd.sectionOf, hover: (sid) => pictureEd.hover(sid), add: (sid, fill, name) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, `Dropped a link as ${name === 'Image' ? 'an Image' : `a ${name}`}`); } }); // a link or picture from another tab (link-drop.js)
   watchPageDrop(doc); // a page file dropped on the canvas opens it (page-file.js)
   bindVideoPlayer(doc, () => doc.body.classList.contains('is-preview'));
