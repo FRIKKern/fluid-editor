@@ -17,10 +17,11 @@ export function nextInOrder(blocks, lay, current, back = false) {
   return order[(at + (back ? -1 : 1) + order.length) % order.length];
 }
 
-// The block Tab starts from: a keydown with Tab alone (Shift for back) on a selected block that has the focus. A group
-// goes on from its first-picked block. A field, button or text inside the block keeps its own Tab.
+// The block Tab starts from: a keydown with Tab alone (Shift for back) on a selected block that has the focus. While a
+// group is picked Tab only walks the focus over the blocks, so Shift+Enter can take one out of it or add one (J14). A
+// field, button or text inside the block keeps its own Tab.
 export function tabFrom(e, sel) {
-  if (e.key !== 'Tab' || e.metaKey || e.ctrlKey || e.altKey || !sel) return null;
+  if (e.key !== 'Tab' || e.metaKey || e.ctrlKey || e.altKey || !sel || sel.more?.length) return null;
   const blk = e.target;
   if (!blk?.matches?.('.fe-block')) return null;
   const bid = blk.dataset.blockId;
