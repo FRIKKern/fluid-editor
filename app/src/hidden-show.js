@@ -5,6 +5,8 @@
 // cannot be dragged, picked or copied. Off in Preview, never on the published page (editor layers, not the model). Kept
 // for the session.
 
+import './focus-view.js'; // Focus view, Cmd+. without Shift (focus-view.js), bound on load
+
 const KEY = 'fe-show-hidden';
 let on = (() => { try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; } })();
 
