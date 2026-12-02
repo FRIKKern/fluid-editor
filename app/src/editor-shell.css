@@ -1420,6 +1420,16 @@ body.is-preview .bs-menu { display: none !important; }
 .bar-left .tb-notes { margin-left: 8px; } /* Notes (block-notes.js, ours) */
 body.is-preview .notes-list { display: none; }
 body.is-preview #hidden-toggle, body.styles-open #hidden-toggle { display: none; }
+/* The hidden-blocks count and its list (hidden-list.js, ours) */
+.bar-left .tb-hidden-count { align-self: flex-start; min-width: 18px; height: 18px; margin: 2px 0 0 -12px; padding: 0 5px; border: 0; border-radius: 9px; background: #0e0e0e; color: #fff; font: 600 11px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; position: relative; z-index: 1; }
+.bar-left .tb-hidden-count[hidden], body.is-preview .tb-hidden-count, body.styles-open .tb-hidden-count, body.is-preview .hl-pop { display: none; }
+.hl-pop { position: fixed; z-index: 1000; min-width: 260px; max-height: 60vh; overflow: auto; padding: 6px 0; border-radius: 4px; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18); font: 400 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.hl-pop[hidden] { display: none; }
+.hl-row { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 0; }
+.hl-jump { flex: 1; min-width: 0; height: 32px; padding: 0 14px; border: 0; background: transparent; color: #0e0e0e; font: inherit; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.hl-display { flex: none; height: 24px; padding: 0 8px; border: 1px solid #d0d0d0; border-radius: 3px; background: #fff; color: #0e0e0e; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
+.hl-jump:hover, .hl-jump:focus-visible { background: #f2f2f2; outline: none; }
+.hl-display:hover, .hl-display:focus-visible { background: #f2f2f2; }
 .bar-left .tb-anim-marks { margin-left: 8px; } /* Animations (anim-badges.js, ours) */
 body.is-preview #anim-marks-toggle { display: none; }
 .bar-left .tb-anim-play { height: 28px; margin-left: 6px; padding: 0 10px; border: 1px solid #d4d4d4; border-radius: 14px; background: transparent; color: #0e0e0e; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; } /* Play all (anim-playall.js, ours) */
