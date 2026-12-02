@@ -28,7 +28,7 @@ function keepView(v) {
 export const viewStyle = ({ wrap, size }) => `--code-view-ws:${wrap ? 'pre-wrap' : 'pre'};--code-view-size:${size}px;--code-view-lh:${Math.round(size * 22 / VIEW_SIZE)}px`;
 
 // The status line's controls, drawn with the view (code-goto.js).
-export const viewPrefsHtml = ({ wrap, size } = keptView()) => `<div class="code-view-prefs"><button type="button" class="code-view-wrap" data-code-view="wrap" aria-pressed="${wrap}" title="Wrap long lines">Wrap</button><button type="button" data-code-view="-1" aria-label="Smaller text" title="Smaller text (${MAC ? '⌘−' : 'Ctrl+−'})">−</button><span class="code-view-size" aria-live="polite">${size}px</span><button type="button" data-code-view="1" aria-label="Larger text" title="Larger text (${MAC ? '⌘=' : 'Ctrl+='})">+</button></div>`;
+export const viewPrefsHtml = ({ wrap, size } = keptView()) => `<div class="code-view-prefs"><button type="button" class="code-view-wrap" data-code-view="wrap" aria-pressed="${wrap}" title="Wrap long lines">Wrap</button><button type="button" class="code-view-changes" data-code-changes aria-pressed="false" title="Mark the lines changed since the view opened">Changes</button><button type="button" data-code-view="-1" aria-label="Smaller text" title="Smaller text (${MAC ? '⌘−' : 'Ctrl+−'})">−</button><span class="code-view-size" aria-live="polite">${size}px</span><button type="button" data-code-view="1" aria-label="Larger text" title="Larger text (${MAC ? '⌘=' : 'Ctrl+='})">+</button></div>`;
 
 function apply(v) {
   const root = document.documentElement;

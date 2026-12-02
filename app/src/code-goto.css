@@ -23,6 +23,19 @@
 .code-view-prefs .code-view-wrap[aria-pressed="true"] { color: #0e0e0e; text-decoration: underline; text-underline-offset: 3px; }
 .code-modal-box:has(.bp-code.is-wrap) .code-view-wrap { opacity: .4; }
 .code-view-size { min-width: 30px; text-align: center; }
+/* Changes (code-changes.js): the button beside Wrap, and a band at the gutter's right edge on each real line, green for
+   added, blue for changed, a red wedge where lines were taken out; a press or a point on a blue or red one opens the box. */
+.code-view-prefs .code-view-changes { margin-right: 8px; white-space: nowrap; }
+.code-view-prefs .code-view-changes[aria-pressed="true"] { color: #0e0e0e; text-decoration: underline; text-underline-offset: 3px; }
+#code-modal .bp-code-n:is(.is-chg-added, .is-chg-changed)::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 3px; background: #2e9e4f; }
+#code-modal .bp-code-n.is-chg-changed::after { background: #2f6fd6; }
+#code-modal .bp-code-n:is(.is-chg-cut, .is-chg-cut-top)::before { content: ""; position: absolute; right: 0; bottom: -4px; border: 4px solid transparent; border-right-color: #d23c3c; }
+#code-modal .bp-code-n.is-chg-cut-top::before { top: -4px; bottom: auto; }
+#code-modal .bp-code-n:is(.is-chg-changed, .is-chg-cut, .is-chg-cut-top) { cursor: pointer; }
+.code-changes-box { position: absolute; z-index: 5; max-width: 60%; padding: 6px; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .16); font: 400 12px/18px Poppins, sans-serif; }
+.code-changes-box pre { max-height: 160px; margin: 0 0 6px; padding: 4px 6px; overflow: auto; background: #fdecec; color: #0e0e0e; font: 12px/18px Menlo, Consolas, monospace; white-space: pre; }
+.code-changes-box button { height: 24px; padding: 0 8px; border: 1px solid #d0d0d0; background: #fff; color: #0e0e0e; font: inherit; cursor: pointer; }
+.code-changes-box button:hover, .code-changes-box button:focus-visible { border-color: #0e0e0e; outline: none; }
 #code-modal .bp-code { font-size: var(--code-view-size, 14px); line-height: var(--code-view-lh, 22px); }
 #code-modal .bp-code-l { min-height: var(--code-view-lh, 22px); }
 #code-modal .bp-code.is-look:not(.is-wrap) textarea, #code-modal .bp-code.is-look:not(.is-wrap) .bp-code-hl { white-space: var(--code-view-ws, pre); word-break: break-word; overflow-wrap: anywhere; }

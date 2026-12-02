@@ -20,6 +20,7 @@ import { sitePages } from '../app/src/page-list.js';
 import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
 import { chapterTimes, hashTime } from '../app/src/video-chapters.js';
+import { lineChanges, changesLabel, putBack } from '../app/src/code-changes.js';
 import { themeRowsCss, ROW_GROUPS } from '../app/src/theme-rows.js';
 import { siteStylesCss } from '../app/src/site-style-packs.js';
 import { tierCss } from '../app/src/button-tiers.js';
@@ -1151,6 +1152,22 @@ const psRows = [
 const psOk = psRows.every(([got, want]) => got === want);
 console.log(`page.html runs every page script exportPage writes: ${psOk ? 'yes' : `NO ${JSON.stringify(psRows.filter(([g, w]) => g !== w))}`}`);
 if (!psOk) process.exitCode = 1;
+
+// Code changes (code-changes.js, ours): the Code Editor view's lines added, changed or taken out since it opened, the
+// button's count, and Put back writing a changed line's old text in its place.
+const ccList = lineChanges('a\nb\nc', 'a\nB\nc\nd'), ccCut = lineChanges('a\nb', 'a');
+const ccRows = [
+  [JSON.stringify(ccList), JSON.stringify([{ line: 2, kind: 'changed', old: 'b' }, { line: 4, kind: 'added' }])],
+  [JSON.stringify(ccCut), JSON.stringify([{ line: 1, kind: 'removed', old: 'b' }])],
+  [changesLabel(ccList), 'Changes 2'],
+  [changesLabel([]), 'Changes'],
+  [putBack('a\nB\nc\nd', ccList[0], 'a\nb\nc'), 'a\nb\nc\nd'],
+  [putBack('a', ccCut[0], 'a\nb'), 'a\nb'],
+  [JSON.stringify(lineChanges('x\ny', 'x\ny')), '[]'],
+];
+const ccOk = ccRows.every(([got, want]) => got === want);
+console.log(`Code changes: a changed and an added line, lines taken out, the count, and Put back: ${ccOk ? 'yes' : `NO ${JSON.stringify(ccRows.filter(([g, w]) => g !== w))}`}`);
+if (!ccOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');
