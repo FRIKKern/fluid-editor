@@ -191,7 +191,7 @@ export function bindChartGridStats(dialogEl, pie) {
       if (share) c.title = share; else c.removeAttribute('title');
     }
     grid.insertAdjacentHTML('beforeend', statsHtml(stats, base));
-    grid.style.height = `${base + 74}px`;
+    grid.style.height = `${base + 102}px`;
   };
   dialogEl.addEventListener('input', (e) => { if (e.target.closest?.('[data-dl-cell]')) draw(); });
   new MutationObserver(draw).observe(dialogEl, { childList: true }); // the dialog drawn again
