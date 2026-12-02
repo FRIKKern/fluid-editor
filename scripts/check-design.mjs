@@ -3,6 +3,7 @@
 // with designCss, and require the same CSS after collapsing white space. An empty corpus fails. Writes parity/design-check.json.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { designCss } from '../app/src/render.js';
+import { keepShape, lockStart } from '../app/src/position-shape.js';
 import { designOf } from './lib/design-read.mjs';
 import { hslToRgb, contrast, rgbToHsl, hexToRgb } from '../app/src/color-math.js';
 import { colorFromText } from '../app/src/color-names.js';
@@ -570,6 +571,20 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (wrapPref('1') !== true || wrapPref(null) !== false || wrapPref('x') !== false) throw new Error('wrapPref reads the kept choice wrong');
   new Function(CODE_COPY_SCRIPT);
   if (!CODE_COPY_SCRIPT.includes('bindCodeWrap')) throw new Error('CODE_COPY_SCRIPT lacks bindCodeWrap');
+}
+
+// position keep shape (position-shape.js): with Keep shape on, a typed Width gives the Height that keeps the block's width to
+// height (here 2 across to 1 down, square cells), rounded to whole rows, and a typed Height the Width; never under a Text's rows.
+{
+  const at = { row: 1, column: 2, width: 8, height: 4 };
+  const wide = keepShape({ ...at, width: 12 }, 'width', 2, { view: 'desktop' });
+  if (wide?.height !== 6 || wide.width !== 12) throw new Error(`keepShape width 12 gives ${JSON.stringify(wide)}`);
+  const low = keepShape({ ...at, height: 2 }, 'height', 2, { view: 'desktop' });
+  if (low?.width !== 4 || low.height !== 2) throw new Error(`keepShape height 2 gives ${JSON.stringify(low)}`);
+  const text = keepShape({ ...at, width: 4 }, 'width', 2, { minHeight: 5, view: 'desktop' });
+  if (text?.height !== 5) throw new Error(`keepShape with minHeight 5 gives ${JSON.stringify(text)}`);
+  if (keepShape({ ...at, width: 'x' }, 'width', 2, { view: 'desktop' }) !== null) throw new Error('keepShape works from a Width that is not a number');
+  if (lockStart('image') !== true || lockStart('video') !== true || lockStart('shape') !== true || lockStart('text') !== false) throw new Error('lockStart starts the lock on the wrong blocks');
 }
 
 const F = JSON.parse(readFileSync(new URL('../fixtures/design.json', import.meta.url), 'utf8'));
