@@ -1154,6 +1154,15 @@ button.vp-time:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .chart-block-caption figcaption { padding-top: 9.6px; border-top: 1px solid rgba(0, 0, 0, .1); font-size: 16px; line-height: 28.8px; }
 /* A published chart's Show data button and its table (chart-table.js; ours, inferred): the theme's text colour and the body
    font, a wide table scrolls sideways on a phone. */
+/* A published chart's Enlarge chart button and its full screen (chart-fullscreen.js): shown on hover and focus, always on a
+   touch screen; full screen, the block fills the screen on white and the plot keeps its 2:1 shape inside it. */
+.sqs-block-chart .fe-chart { position: relative; }
+.fe-chart-fs { position: absolute; top: 0; right: 0; z-index: 2; width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 2px; background: #fff; color: #333; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); cursor: pointer; opacity: 0; transition: opacity .15s; }
+.sqs-block-chart:hover .fe-chart-fs, .sqs-block-chart:focus-within .fe-chart-fs, .sqs-block-chart.is-fs .fe-chart-fs { opacity: 1; }
+@media (hover: none) { .fe-chart-fs { opacity: 1; } }
+.sqs-block-chart.is-fs { box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; padding: 24px; overflow: auto; background: #fff; color: #000; }
+.sqs-block-chart.is-fs-overlay { position: fixed; inset: 0; z-index: 2147483000; width: auto; height: auto; margin: 0; }
+.sqs-block-chart.is-fs .fe-chart { width: min(100%, calc((100vh - 220px) * 2)); min-width: min(100%, 320px); margin: 0 auto; }
 .fe-chart-data-toggle { display: block; margin: 12px auto 0; padding: 4px 12px; border: 1px solid currentColor; border-radius: 2px; background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.4; cursor: pointer; }
 .fe-chart-table-wrap { overflow-x: auto; }
 .fe-chart-data-tools { margin: 12px 0 0; text-align: center; }
@@ -1451,7 +1460,7 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
   .fe-chart-plot .fe-chart-bar { transform: none !important; }
   .fe-chart-plot .fe-chart-line, .fe-chart-plot .fe-chart-area { clip-path: none !important; }
   .fe-chart-plot .fe-chart-point { opacity: 1 !important; }
-  .fe-chart-data-toggle { display: none; }
+  .fe-chart-data-toggle, .fe-chart-fs { display: none; }
   .accordion-item__dropdown { display: block !important; height: auto !important; }
   .accordion-item[hidden] { content-visibility: visible !important; } .accordion-more { display: none !important; }
   .menu-block .menus > .menu[hidden] { display: block; }
