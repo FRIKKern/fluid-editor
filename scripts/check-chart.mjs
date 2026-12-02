@@ -272,12 +272,25 @@ if (isMainThread) {
   // Chart Data's totals line (chart-stats.js): a cell that is no number is left out and counted, an empty one left out.
   const { seriesStats, statsHtml } = await import('../app/src/chart-stats.js');
   const st = seriesStats([['', 'A', 'B'], ['x', '10', 'n/a'], ['y', '30', '4']]);
-  is(`totals: seriesStats of 10, 30 and n/a, 4 (${JSON.stringify(st)})`, JSON.stringify(st) === JSON.stringify([{ total: 40, average: 20, low: 10, high: 30, bad: 0 }, { total: 4, average: 4, low: 4, high: 4, bad: 1 }]));
+  is(`totals: seriesStats of 10, 30 and n/a, 4 (${JSON.stringify(st)})`, JSON.stringify(st) === JSON.stringify([{ total: 40, average: 20, low: 10, high: 30, bad: 0, median: 20, change: { pct: 200, dir: 'up' } }, { total: 4, average: 4, low: 4, high: 4, bad: 1, median: 4, change: null }]));
   const none = seriesStats([['', 'A'], ['x', '']]);
   is(`totals: a series with no numbers has total 0 and no average (${JSON.stringify(none)})`, none.length === 1 && none[0].total === 0 && none[0].average == null);
   const sh = statsHtml(st);
   is('totals: statsHtml names the group and holds 20 and 1 not a number', /aria-label="Series totals"/.test(sh) && /Average 20</.test(sh) && sh.includes('1 not a number'));
   is('totals: long values are shortened as the axis does, others written whole', /Total 1,250</.test(statsHtml(seriesStats([['', 'A'], ['x', '1250'], ['y', '0']]))) && /Total 15K</.test(statsHtml(seriesStats([['', 'A'], ['x', '15000'], ['y', '0']]))));
+  // stats median change (chart-stats-more.js): the middle value or the mean of the two middle ones; the last row against the
+  // first in whole per cent, null when the first is 0; empty cells left out.
+  const { medianOf: smcMedian, changeOf: smcChange } = await import('../app/src/chart-stats-more.js');
+  is(`stats median change: medianOf([3, 1, 2]) is 2 (${j(smcMedian([3, 1, 2]))})`, smcMedian([3, 1, 2]) === 2);
+  is(`stats median change: medianOf([4, 1, 3, 2]) is 2.5 (${j(smcMedian([4, 1, 3, 2]))})`, smcMedian([4, 1, 3, 2]) === 2.5);
+  is(`stats median change: changeOf([50, 60, 62]) is +24 up (${j(smcChange([50, 60, 62]))})`, j(smcChange([50, 60, 62])) === j({ pct: 24, dir: 'up' }));
+  is(`stats median change: changeOf([100, 92]) is -8 down (${j(smcChange([100, 92]))})`, j(smcChange([100, 92])) === j({ pct: -8, dir: 'down' }));
+  is(`stats median change: changeOf([0, 5]) is null (${j(smcChange([0, 5]))})`, smcChange([0, 5]) === null);
+  const smcStats = seriesStats([['', 'Sales'], ['Jan', '50'], ['Feb', ''], ['Mar', '62']]);
+  is(`stats median change: seriesStats of 50, empty, 62 gives median 56 and change 24 (${j(smcStats)})`, smcStats[0].median === 56 && smcStats[0].change?.pct === 24);
+  const smcHtml = statsHtml(seriesStats([['', 'Sales'], ['Jan', '50'], ['Feb', '60'], ['Mar', '62']]));
+  is(`stats median change: the line of 50, 60, 62 reads Median 60 and Change +24% (${smcHtml})`, /Median 60</.test(smcHtml) && /Change <span aria-hidden="true">▲<\/span> \+24%</.test(smcHtml));
+  is('stats median change: a fall reads −8% with a down arrow', /Change <span aria-hidden="true">▼<\/span> −8%</.test(statsHtml(seriesStats([['', 'A'], ['x', '100'], ['y', '92']]))));
   // A block of cells in the data grid (chart-range.js): copied as tab-separated lines, emptied in place, corners in any order.
   const { rangeOf, rangeTsv, clearRange } = await import('../app/src/chart-range.js');
   const grid = [['', 'A', 'B'], ['x', '1', '2'], ['y', '3', '4']], gridWas = JSON.stringify(grid);

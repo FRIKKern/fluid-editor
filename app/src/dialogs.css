@@ -76,7 +76,7 @@
 .dl-grid { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; } /* no bar drawn: not read */
 .dl-grid-end { width: 23px; height: 1px; }
 /* Chart Data's totals line (chart-grid.js bindChartGridStats, ours): a column of small figures under each series. */
-.dl-stats { left: 0; width: 1px; height: 74px; }
+.dl-stats { left: 0; width: 1px; height: 102px; } /* six values and the not-a-number count, 14px each */
 .dl-stat { position: absolute; top: 4px; width: 110px; padding: 0 11px; box-sizing: border-box; color: #767676; font-size: 11px; line-height: 14px; white-space: nowrap; }
 .dl-stat > span { display: block; overflow: hidden; text-overflow: ellipsis; }
 .dl-stat-bad { color: #b3261e; }
