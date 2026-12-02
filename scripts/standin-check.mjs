@@ -940,6 +940,17 @@ viewport(S, 1600, 1400);
     && mf.veg.items === 2 && mf.veg.count === 'Showing 2 of 3' && mf.veg.pressed.join() === 'true,false' && mf.both.items === 1 && mf.both.count === 'Showing 1 of 3'
     && mf.cleared.items === 3 && mf.cleared.pressed.join() === 'false,false' && mf.none === 0, JSON.stringify(mf));
 }
+// Find a dish (menu-find.js): on page.html a Menu of 14 items in Starters and Mains; typing 'saffron', which only the
+// Mains' Saffron Risotto holds, leaves that one item shown, folds Starters away and reads 'Showing 1 of 14'.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const fdText = ['Starters\\n--------', ...['Soup', 'Bread', 'Olives', 'Salad', 'Toast', 'Pate', 'Oysters'].map((n) => `${n}\\n$5`)].join('\\n\\n')
+    + '\\n\\n\\n' + ['Mains\\n--------', ...['Steak', 'Saffron Risotto', 'Fish', 'Duck', 'Lamb', 'Pie', 'Curry'].map((n) => `${n}\\n$20`)].join('\\n\\n');
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 60, mobile: 60 }; s.blocks = [{ id: 'menu1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Menu', sp: { mnText: '${fdText}' }, layout: { desktop: { area: [1, 2, 29, 50], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 29, 50], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const fd = evalJs(S, `(async () => { const b = document.getElementById('block-menu1'), input = b && b.querySelector('.menu-find-input'), vis = (sel) => [...b.querySelectorAll(sel)].filter((e) => e.getClientRects().length > 0); if (!input) return JSON.stringify({ input: false }); const a = vis('.menu-item').length; input.focus(); input.value = 'saffron'; input.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((res) => setTimeout(res, 100)); return JSON.stringify({ a, items: vis('.menu-item-title').map((e) => e.textContent), sections: vis('.menu-section').length, count: b.querySelector('.menu-find-count').textContent }); })()`);
+  add('Menu, published: Find a dish hides the items the typed word leaves out', !!fd && fd.a === 14 && fd.items?.join() === 'Saffron Risotto' && fd.sections === 1 && fd.count === 'Showing 1 of 14', JSON.stringify(fd));
+}
 // menu leaders (menu-leaders.js): a Menu with 'Soup' at 8, Price Leaders on and Dots, draws a .menu-leader whose bottom border
 // is dotted and whose right edge meets the price's left, on the canvas and on the published page; off, none.
 {

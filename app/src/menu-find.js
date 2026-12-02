@@ -42,7 +42,7 @@ export function bindMenuFind(doc, fold, matches, min) {
     const words = fold(input.value).split(/\s+/).filter(Boolean);
     if (words.length) block.dataset.find = '1'; else delete block.dataset.find;
     for (const it of block.querySelectorAll('.menus .menu-item')) it.toggleAttribute('data-find-out', !matches(textOf(it), words));
-    block.dispatchEvent(new win.Event('menu-narrow'));
+    block.dispatchEvent(new win.Event('menu-narrow', { bubbles: true }));
     count(block);
   };
   const upgrade = () => {
