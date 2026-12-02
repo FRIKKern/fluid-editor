@@ -1,9 +1,11 @@
 // The Code Editor view's Wrap and text size (ours, not read on the oracle). The status line holds a Wrap toggle and the
 // size with − and + beside it; Cmd+= and Cmd+- (Ctrl off a Mac) in the view step the size along VIEW_SIZES, Cmd+0 goes
-// back to the size the view has always had. Wrap breaks long lines at the view's width; the line numbers, Go to line,
-// folds and find still count real lines. Both are kept in this browser for every Code, Markdown and Embed view, never in
-// the page, so there is no undo step. They reach the view as CSS variables on the document (code-goto.css), so a view
-// drawn anew, as after a Mode pick, has them at once.
+// back to the size the view has always had, and Alt+Z (Option+Z on a Mac) flips Wrap (code-view-keys.js). Wrap breaks
+// long lines at the view's width; the line numbers, Go to line, folds and find still count real lines. Both are kept in
+// this browser for every Code, Markdown and Embed view, never in the page, so there is no undo step. They reach the view
+// as CSS variables on the document (code-goto.css), so a view drawn anew, as after a Mode pick, has them at once.
+import { viewKeyOf } from './code-view-keys.js';
+
 export const VIEW_SIZES = [11, 12, 13, 14, 16, 18, 20];
 export const VIEW_SIZE = 14; // the view's text size before this, .bp-code in editor-shell.css
 const KEY = 'fluid-editor:code-view:v1';
@@ -49,12 +51,12 @@ if (typeof document !== 'undefined') {
   const stop = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
   document.addEventListener('keydown', (e) => {
     const modal = e.target.closest?.('#code-modal');
-    const keys = MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
-    if (!modal || !keys || e.altKey) return;
+    const key = modal && viewKeyOf(e, MAC);
+    if (!key) return;
+    // Stopped before the text gets it, so Option+Z's Ω is never typed.
+    stop(e);
     const v = keptView();
-    if (e.code === 'Equal' || e.key === '=' || e.key === '+') { stop(e); set(modal, { ...v, size: stepSize(v.size, 1) }); }
-    else if (e.code === 'Minus' || e.key === '-') { stop(e); set(modal, { ...v, size: stepSize(v.size, -1) }); }
-    else if (!e.shiftKey && (e.code === 'Digit0' || e.key === '0')) { stop(e); set(modal, { ...v, size: VIEW_SIZE }); }
+    set(modal, key === 'wrap' ? { ...v, wrap: !v.wrap } : { ...v, size: key === 'reset' ? VIEW_SIZE : stepSize(v.size, key === 'bigger' ? 1 : -1) });
   }, true);
   // The view stops a click before it reaches the document, so the press is heard on the way down.
   document.addEventListener('click', (e) => {

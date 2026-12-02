@@ -82,6 +82,10 @@ add('PDF viewer target', pdfTarget('/files/menu.pdf?v=2', 'https://example.com/'
   && pdfTarget('mailto:a@b.c', 'https://example.com/') === null && pdfTarget('https://other.org/a%20b.PDF', 'https://example.com/') === 'a b.PDF',
   [pdfTarget('/files/menu.pdf?v=2', 'https://example.com/'), pdfTarget('https://other.org/a%20b.PDF', 'https://example.com/')].join());
 add('PDF viewer: page script parses, rides with the lightbox', (() => { try { new Function(PDF_VIEW_SCRIPT); return LIGHTBOX_SCRIPT.includes('bindPdfView'); } catch { return false; } })());
+// Code view keys (code-view-keys.js): Option+Z flips Wrap by its code, not its Ω; Cmd (Ctrl off a Mac) =, - and 0 size the text.
+const { viewKeyOf } = await import('../app/src/code-view-keys.js');
+const cvk = [viewKeyOf({ altKey: true, code: 'KeyZ', key: 'Ω' }, true), viewKeyOf({ metaKey: true, code: 'Digit0', key: '0' }, true), viewKeyOf({ ctrlKey: true, code: 'Equal', key: '=' }, false), viewKeyOf({ code: 'KeyZ', key: 'z' }, true)];
+add('code view keys', cvk.join() === 'wrap,reset,bigger,' && cvk[3] === null, cvk.join());
 
 // Social Links
 ({ id } = await fresh('Social Links'));
