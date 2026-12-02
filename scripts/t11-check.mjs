@@ -795,6 +795,14 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
     && !matchRow({ label: 'Text', type: 'text' }, ['opening']) && hay.includes('book') && hay.includes('/booking')
     && hitLine('see our opening hours below', ['hours']).includes('<mark>hours</mark>') && hitLine('see our opening hours below', ['menu']) === '', hay);
 }
+// The Undo history's This block switch keeps the steps whose kept selection held the block (history-block.js, ours).
+{
+  const { stepsWith, blockSwitchHtml } = await import('../app/src/history-block.js');
+  const hbSels = [{ before: { sid: 's', ids: ['a'] }, after: { sid: 's', ids: ['a'] } }, null, { before: { sid: 's', ids: ['b'] }, after: { sid: 's', ids: ['a', 'b'] } }];
+  const hbHtml = blockSwitchHtml(true, 'Button');
+  add('undo this block: steps made with the block selected', JSON.stringify(stepsWith(hbSels, 'a')) === '[0,2]' && JSON.stringify(stepsWith(hbSels, 'c')) === '[]'
+    && hbHtml.includes('role="switch"') && hbHtml.includes('aria-checked="true"') && hbHtml.includes('This block'), `${JSON.stringify(stepsWith(hbSels, 'a'))} ${hbHtml}`);
+}
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);

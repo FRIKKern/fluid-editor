@@ -36,3 +36,9 @@ export function passSel(side, from, to) {
   if (!rec) return undefined;
   return side === 'undo' ? rec.before : rec.after;
 }
+
+// The kept selections of one side's stack, by place ({ before, after } or null where the place's entry kept none): the
+// history's This block switch reads them (history-block.js stepsWith).
+export function selsOf(side, stack) {
+  return stack.map((entry, i) => { const k = kept[side][i]; return k && k.entry === entry ? k : null; });
+}
