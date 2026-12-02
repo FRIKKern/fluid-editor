@@ -8916,15 +8916,25 @@ function placePhoneLines() {
     return line;
   }).filter((l) => parseFloat(l.style.top) > fr.top - st.top && parseFloat(l.style.top) < st.height));
 }
+// A slider or button of Edit Section reached by the keys (:focus-visible) keeps the focus through the panel's redraw, found
+// again by what it sets: an arrow on Column gap or Row gap, or Enter on Custom gap, leaves the next key on it (J14). Ours.
+function keyedPanelSpot(a) {
+  if (!a || !sectionPanel.contains(a) || !a.matches(':focus-visible')) return null;
+  if (a.matches('input[type="range"][data-act]')) return `input[type="range"][data-act="${CSS.escape(a.dataset.act)}"]`;
+  if (a.matches('button[data-sact]')) return `button[data-sact="${CSS.escape(a.dataset.sact)}"]${a.dataset.v == null ? ':not([data-v])' : `[data-v="${CSS.escape(a.dataset.v)}"]`}`;
+  return null;
+}
 function renderSectionPanel() {
   if (!editSid || !S(editSid)) { editSid = null; sectionPanel.hidden = true; return; }
   const s = S(editSid);
   themeColors = themeColors || readThemeColors();
   const top = sectionPanel.scrollTop;
   const shownAs = panelFlat === s.id && s.flat && s.height === 'custom' ? { ...s, height: 'small', customHeight: undefined } : s;
+  const keyed = keyedPanelSpot(document.activeElement);
   sectionPanel.innerHTML = sectionPanelHtml(shownAs, { tab: sectionTab, bp, gapKind: gapKind(s), fill: fillScreen(s), minRows: Math.max(1, ...s.blocks.map((b) => b.layout[bp].area[2] - 1)), restack: bp === 'mobile' && s.phoneFollows === false, themes: THEMES, themeColors, view: secView, more: secMore, filterOpen, tipOpen, styleCopied: !!copiedStyle, anims: animatedBlocks(s, (b) => lay(b).z).map((b) => ({ id: b.id, label: layerLabel(b), animations: animRowsOf(b) })) });
   sectionPanel.hidden = false;
   sectionPanel.scrollTop = top;
+  if (keyed) sectionPanel.querySelector(keyed)?.focus({ preventScroll: true });
   const [range, field] = sectionPanel.querySelectorAll('.sp-custom-height input');
   if (range && heightShown?.[0] === s.id) { range.value = heightShown[1]; field.value = heightShown[2]; }
   if (segShown?.[0] === s.id) for (const [a, v] of Object.entries(segShown[1])) for (const b of sectionPanel.querySelectorAll(`[data-sact="${a}"]`)) { b.classList.toggle('is-on', b.dataset.v === v); b.setAttribute('aria-pressed', String(b.dataset.v === v)); }
@@ -9121,7 +9131,10 @@ document.addEventListener('mousedown', (e) => {
   if (e.target.closest('#section-chrome')) layoutsPress = true;
   closeLayouts();
 });
+// The section whose Edit Section the chrome keys opened (chrome-keys.js): Escape from it brings that chrome back (J14).
+let keyedEdit = null;
 function openEditSection(sid) {
+  keyedEdit = chromeKeys.sid() === sid ? sid : null;
   editSid = sid; segShown = null; panelFlat = S(sid).flat ? sid : null; heightShown = heightNaN.has(sid) && heightNaN.get(sid) === S(sid).customHeight ? [sid, '', ''] : null; panelPlace = null; sectionTab = 'Design'; customGap = false; secView = null; secMore = {}; filterOpen = tipOpen = false; addMenu.hidden = true; renderSectionPanel(); placeChrome(); sectionPanel.focus({ preventScroll: true });
 }
 const newId = () => Math.random().toString(16).slice(2, 14).padEnd(12, '0') + Date.now().toString(16).slice(-12);
@@ -11678,7 +11691,11 @@ function boot() {
   chromeKeys.watch(frame.contentDocument);
   // Add Block and Layers give the focus back to the section button that opened them, as Edit Section does.
   const panelBack = () => { const p = !addMenu.hidden ? addMenu : !layersPanel.hidden ? layersPanel : null; return p && p.dataset.sid === chromeSid() ? (p === addMenu ? 'add-block' : 'layers') : null; };
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const back = takeSectionEscape(), was = editSid, opener = panelBack(); closeFloating(); closeSectionPanel(); if (was && !editSid) back?.(chrome)?.focus({ preventScroll: true }); if (opener) chrome.querySelector(`[data-sc="${opener}"]`)?.focus({ preventScroll: true }); if (designOpen) { designOpen = null; updateUi(); } } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const back = takeSectionEscape(), was = editSid, opener = panelBack(); closeFloating(); closeSectionPanel();
+    // Opened by the keys, the panel gives the focus back to its own section's Edit Section, as Alt+Shift+E shows it, though
+    // Escape let the block go (J14); Save stays Save.
+    if (was && !editSid) { const to = back?.(chrome); if (back && to?.id !== 'save' && keyedEdit === was && S(was)) chromeKeys.open(was, true); else to?.focus({ preventScroll: true }); }
+    keyedEdit = null; if (opener) chrome.querySelector(`[data-sc="${opener}"]`)?.focus({ preventScroll: true }); if (designOpen) { designOpen = null; updateUi(); } } });
   frame.contentDocument.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !vAlignOpen && pinPop.hidden) { closeFloating(); closeSectionPanel(); } }); // An open toolbar menu is onKey's, and the block stays selected
   doc = frame.contentDocument;
   doc.head.insertAdjacentHTML('beforeend', `<style data-fe-list-markers>${listMarkerCss()}</style>`); // a marker picked while writing shows at once
