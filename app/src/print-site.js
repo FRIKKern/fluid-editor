@@ -6,9 +6,10 @@
 import { printPageHtml, escapeHtml } from './render.js';
 import { siteStylesHead } from './site-style-packs.js';
 import { htmlLangAttrs, pageLang } from './page-seo.js';
-import { siteModels } from './export-site.js';
+import { siteModels, pageNames } from './export-site.js';
 import { siteAddress, keptAddress } from './export-sitemap.js';
 import { contentsEntries, contentsHtml, CONTENTS_CSS } from './print-contents.js';
+import { pageQrHtml, PRINT_QR_CSS } from './print-site-qr.js';
 
 // The 'Contents page' tick beside Print Site, kept in this browser: on unless turned off.
 const CONTENTS_KEY = 'fluid-editor:print-contents:v1';
@@ -21,9 +22,12 @@ export const PRINT_CSS = '.fe-print-page { break-before: page; }\n.fe-print-page
 // One document holding every page model given, in order. `open` (the open page) gives the language, the site title the
 // print dialog names the file by, and the Site Styles every page is drawn with. With more than one page a contents sheet
 // (print-contents.js) comes first, unless `contents` is false; `address` is Export Site's, `date` the words it is dated.
+// With an address each page ends with a QR code of its own address (print-site-qr.js).
 export function printSiteHtml(models, siteCss, open = models[0] || {}, { contents = true, address = '', date = '' } = {}) {
   const sheet = contents && models.length > 1 ? `${contentsHtml(contentsEntries(models, address), { title: open.header?.title }, date)}\n` : '';
-  const pages = sheet + models.map((m, i) => `<section class="fe-print-page" id="print-${i + 1}">\n<h1 class="fe-print-title">${escapeHtml(m.title || 'Page')}</h1>\n${printPageHtml(m)}\n</section>`).join('\n');
+  const names = address ? pageNames(models) : [];
+  const qrs = models.map((m, i) => (address ? pageQrHtml(address, names[i]) : ''));
+  const pages = sheet + models.map((m, i) => `<section class="fe-print-page" id="print-${i + 1}">\n<h1 class="fe-print-title">${escapeHtml(m.title || 'Page')}</h1>\n${printPageHtml(m)}\n${qrs[i] ? `${qrs[i]}\n` : ''}</section>`).join('\n');
   return `<!doctype html>
 <html ${htmlLangAttrs(open)}>
 <head>
@@ -32,7 +36,7 @@ export function printSiteHtml(models, siteCss, open = models[0] || {}, { content
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400&display=swap">
 <style>${siteCss}</style>
 ${siteStylesHead(open.siteStyles)}
-<style>${PRINT_CSS}${sheet ? `\n${CONTENTS_CSS}` : ''}</style>
+<style>${PRINT_CSS}${sheet ? `\n${CONTENTS_CSS}` : ''}${qrs.some(Boolean) ? `\n${PRINT_QR_CSS}` : ''}</style>
 </head>
 <body>
 ${pages}
