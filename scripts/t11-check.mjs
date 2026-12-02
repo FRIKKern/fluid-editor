@@ -786,6 +786,15 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
     && ig?.kind === 'post' && ig.profile === null && profileProblem('https://www.facebook.com/sharer/sharer.php?u=a')?.kind === 'share'
     && profileProblem('https://x.com/bakery') === null && profileProblem('mailto:a@b.c') === null, JSON.stringify(ig));
 }
+// Favourites in Add Block (block-favs.js, ours): a star adds a type, a second press takes it out, eight at most.
+{
+  const { toggleFav, favGroupHtml, favBlocks } = await import('../app/src/block-favs.js');
+  const eight = ['Text', 'Image', 'Button', 'Video', 'Form', 'Shape', 'Line', 'Map'], nine = toggleFav(eight, 'Quote');
+  const favHtml = favGroupHtml(['Map'], ['Line', 'Map', 'Text'], (n) => n.join());
+  add('add block favourites', toggleFav([], 'Line').join() === 'Line' && toggleFav(['Line', 'Map'], 'Line').join() === 'Map'
+    && nine.length === 8 && nine.at(-1) === 'Quote' && favHtml.replace(/<[^>]+>/g, '').startsWith('Favourites') && favHtml.includes('Map')
+    && JSON.stringify(favBlocks({ getItem() { throw new Error('no storage'); } })) === '[]', JSON.stringify([nine, favHtml]));
+}
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);

@@ -157,6 +157,7 @@ import { bindLightbox } from './lightbox.js'; import { bindLightboxZoom } from '
 import { recentBlocks } from './recent-blocks.js'; import { isPickUnder, pickUnder, blocksUnder, bindPickList } from './pick-under.js';
 import { bindPictureDrop } from './picture-drop.js'; import { bindTextDrop } from './text-drop.js'; import { bindLinkDrop } from './link-drop.js'; import { bindSectionBgDrop } from './section-bg-drop.js'; import { heldAcross, clearAcross, landAcross, moveAcross, acrossKey, keyAreas } from './drag-across.js'; import { emptySpot, placeAtCell } from './dblclick-add.js'; import { startDrawAdd } from './draw-add.js'; import { dblClickAct, editTab, firstControl } from './dblclick-edit.js'; import { bindAddBlockDrag } from './add-block-drag.js'; import { guardLeave } from './leave-guard.js'; import { bindAutoSave } from './auto-save.js'; import { regionKeys } from './region-keys.js';
 import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
+import { favBlocks, bindFavStar } from './block-favs.js';
 import { bindHandleFit, fitArea } from './handle-fit.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { bindSectionDrag } from './section-drag.js';
@@ -9346,8 +9347,10 @@ bindSectionDrag({
 });
 // Enter in Search adds the first tile, and the arrows move across the tiles (add-block-keys.js).
 addBlockMenuKeys(addMenu);
-// The menu with this view's Phone only or Desktop only switch under Search (phone-only.js).
-function addMenuHtml(q = '') { return addBlockMenuHtml(ADD_TYPES, q, recentBlocks.list(), addOnly.html(bp)); }
+// The menu with this view's Phone only or Desktop only switch under Search (phone-only.js), and the starred types first.
+function addMenuHtml(q = '') { return addBlockMenuHtml(ADD_TYPES, q, recentBlocks.list(), addOnly.html(bp), favBlocks(localStorage)); }
+// A star on a tile, or F on it: Favourites drawn again for the same search (block-favs.js).
+bindFavStar(addMenu, localStorage, () => { addMenu.innerHTML = addMenuHtml(addMenu.querySelector('[data-am="search"]')?.value || ''); });
 addMenu.addEventListener('click', (e) => {
   const only = e.target.closest('[data-am="only"]');
   if (only) { e.preventDefault(); only.setAttribute('aria-checked', String(addOnly.toggle(bp))); return; }

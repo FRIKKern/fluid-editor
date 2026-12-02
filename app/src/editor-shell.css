@@ -641,6 +641,13 @@ button.ss-palette { display: block; border: 0; text-align: left; cursor: pointer
 .am-body.is-search { padding-top: 26px; }
 .am-tile { display: flex; align-items: center; gap: 8px; width: 146px; height: 44px; padding: 0 11px; border: 0; border-radius: 6px; background: #f9f9f9; font: 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; cursor: pointer; text-align: left; }
 .am-tile:hover { background: #ececec; }
+/* Favourites (block-favs.js, ours): a tile's star shows when pointed at or focused, and stays on a starred tile. */
+.am-tile { position: relative; }
+.am-star { position: absolute; top: 3px; right: 5px; width: 16px; height: 16px; font-size: 13px; line-height: 16px; text-align: center; color: #8a8a8a; visibility: hidden; }
+.am-star::before { content: '\2606'; }
+.am-star:hover { color: #0e0e0e; }
+.am-tile:hover .am-star, .am-tile:focus-visible .am-star, .am-star[data-on] { visibility: visible; }
+.am-star[data-on]::before { content: '\2605'; color: #d49a00; }
 .am-none { margin: 0; line-height: 22px; text-align: center; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
 .am-near { margin: 0 0 12px; font-size: 12px; line-height: 16px; color: #666; }
 .am-near b { font-weight: 500; color: #0e0e0e; }

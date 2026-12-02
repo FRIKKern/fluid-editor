@@ -9,6 +9,7 @@
 import { SEARCH_WORDS } from './search-words.js';
 import { nearHtml } from './add-block-fuzzy.js';
 import { phoneMarkHtml } from './phone-overrides.js';
+import { favGroupHtml, favStarHtml } from './block-favs.js';
 
 const svg = (d, w = 16) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const TYPE_ICON = {
@@ -66,16 +67,17 @@ const GROUPS = [
 const OWN_WORDS = { 'Upright Line': ['upright line', 'vertical line', 'vertical divider', 'vertical rule'] };
 // recent: the block types added last (recent-blocks.js), drawn first as a Recent group of the same tiles; Search hides it.
 // only: the Phone only or Desktop only switch under Search (phone-only.js), its markup as given.
-export function addBlockMenuHtml(types, query = '', recent = [], only = '') {
+// favs: the starred block types (block-favs.js), a Favourites group above Recent; every tile carries its star.
+export function addBlockMenuHtml(types, query = '', recent = [], only = '', favs = []) {
   const q = query.trim().toLowerCase();
-  const tile = (n) => `<button type="button" class="am-tile" data-add="${n}" aria-label="${n}">${svg(TYPE_ICON[n] || TYPE_ICON.Shape)}<span>${n}</span></button>`;
+  const tile = (n) => `<button type="button" class="am-tile${favs.includes(n) ? ' is-fav' : ''}" data-add="${n}" aria-label="${n}">${svg(TYPE_ICON[n] || TYPE_ICON.Shape)}<span>${n}</span>${favStarHtml(n, favs.includes(n))}</button>`;
   const names = GROUPS.flatMap(([, list]) => list).filter((n) => types.some(([t]) => t === n));
   // Ours, with no tile (the tiles stay as the oracle's): a type found by search alone, from three letters of a word's start.
   const own = q.length < 3 ? [] : Object.entries(OWN_WORDS).filter(([n, ws]) => types.some(([t]) => t === n) && ws.some((w) => w.startsWith(q))).map(([n]) => n);
   const hit = [...names.filter((n) => (SEARCH_WORDS[n] || []).some((w) => w.includes(q))), ...own];
   const grid = (list) => `<div class="am-grid">${list.map(tile).join('')}</div>`;
   const rec = [...new Set(recent)].filter((n) => names.includes(n)).slice(0, 4);
-  const top = rec.length ? `<div class="am-head">Recent</div>${grid(rec)}` : '';
+  const top = favGroupHtml(favs, names, grid) + (rec.length ? `<div class="am-head">Recent</div>${grid(rec)}` : '');
   const body = !q ? top + GROUPS.map(([head, list]) => `<div class="am-head">${head}</div>${grid(list.filter((n) => names.includes(n)))}`).join('')
     : hit.length ? grid(hit) : nearHtml(q, names, SEARCH_WORDS, grid) || '<p class="am-none">No Results</p>';
   const clear = q ? `<button type="button" class="am-clear" data-am="clear" aria-label="Clear search">${svg('<path d="M6 6l12 12M18 6L6 18"/>', 18)}</button>` : '';
