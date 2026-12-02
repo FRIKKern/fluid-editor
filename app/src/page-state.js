@@ -1,7 +1,8 @@
 // Back, Forward and a reload bring back what the visitor had open on a published page (ours, as apps keep their state on
-// Back): the accordion items open (data-is-open), each Menu block's shown tab and each Read more unfolded. The state rides
-// in this page's history entry (history.state.fePageState, beside page.html's feScroll), per block, so it is never kept
-// across visits or tabs, and a newer Save that dropped a block or item simply forgets it. An address naming an element
+// Back): the accordion items open (data-is-open), each Menu block's shown tab, each Read more and each accordion list past
+// ten unfolded (Show more). The state rides in this page's history entry (history.state.fePageState, beside page.html's
+// feScroll), per block, so it is never kept across visits or tabs, and a newer Save that dropped a block or item simply
+// forgets it. An address naming an element
 // (#button-…) leaves that element's block to the address; a ?find= search leaves the whole page to the search. Restored
 // items open at once: no slide (accordion-motion.js moves only on a press) and no focus move. READ_MORE_SCRIPT carries
 // it, so page.html, Preview and both exports run it. Each function names nothing outside itself but the others here.
@@ -13,10 +14,11 @@ export function stateKey(block, item) {
   return `${block}:${item}`;
 }
 
-// What is open now: { open: [keys], shut: [accordion blocks with none open], tabs: { block: shown tab from 0 }, more: [blocks] }.
+// What is open now: { open: [keys], shut: [accordion blocks with none open], tabs: { block: shown tab from 0 }, more: [blocks],
+// unfolded: [accordion blocks whose list past ten is shown (accordion-more.js's Show more)] }.
 export function pageState(doc) {
   const blockOf = (el) => el.closest('[id^="block-"]')?.id;
-  const state = { open: [], shut: [], tabs: {}, more: [] };
+  const state = { open: [], shut: [], tabs: {}, more: [], unfolded: [] };
   for (const ul of doc.querySelectorAll('.accordion-items-container')) {
     const id = blockOf(ul);
     if (!id) continue;
@@ -24,6 +26,8 @@ export function pageState(doc) {
     const before = state.open.length;
     items.forEach((li, i) => { if (li.hasAttribute('data-is-open')) state.open.push(stateKey(id, i + 1)); });
     if (state.open.length === before) state.shut.push(id);
+    const fold = ul.nextElementSibling;
+    if (fold?.classList.contains('accordion-more') && fold.getAttribute('aria-expanded') === 'true') state.unfolded.push(id);
   }
   for (const m of doc.querySelectorAll('.menu-block')) {
     const id = blockOf(m), k = [...m.querySelectorAll('.menu-select-labels')].findIndex((t) => t.classList.contains('is-on'));
@@ -51,6 +55,16 @@ export function restoreState(doc, state, skip) {
       if (on) li.setAttribute('data-is-open', 'true'); else li.removeAttribute('data-is-open');
       li.querySelector('.accordion-item__click-target')?.setAttribute('aria-expanded', String(on));
     });
+  }
+  // A list folded after ten (accordion-more.js) unfolds when it holds an open folded item or was unfolded: no scroll, no focus.
+  const unfolded = Array.isArray(state.unfolded) ? state.unfolded : [];
+  for (const id of new Set([...open.keys(), ...unfolded])) {
+    const items = [...(at(id)?.querySelectorAll('.accordion-item') || [])], btn = items[0]?.parentElement?.nextElementSibling;
+    if (!btn?.classList.contains('accordion-more')) continue;
+    if (!unfolded.includes(id) && !items.some((li) => li.hasAttribute('hidden') && li.hasAttribute('data-is-open'))) continue;
+    for (const li of items) li.removeAttribute('hidden');
+    btn.setAttribute('aria-expanded', 'true');
+    btn.textContent = 'Show fewer';
   }
   for (const [id, k] of Object.entries(state.tabs && typeof state.tabs === 'object' ? state.tabs : {})) {
     const block = at(id), tabs = [...(block?.querySelectorAll('.menu-select-labels') || [])], menus = [...(block?.querySelectorAll('.menus > .menu') || [])];
