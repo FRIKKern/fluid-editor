@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, reload, waitFor, viewport, pause, ensureVisible, requireSameEngine, mouse, moves, drag, cleanStart, browser, cdp, wheel } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
+import { j12FocusHover } from './j12-focus-hover.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/TOOLBARGEO.json', import.meta.url)));
@@ -80,6 +81,7 @@ for (const i of ['0', '7']) {
   }
   console.log(`section ${i}: ${total - k0} checks`);
 }
+await j12FocusHover(S, (name, ok, detail) => { total++; if (ok) pass++; else console.log(`DIFF J12 focus hover: ${name} ${detail || ''}`); results.push({ name: `J12 focus hover: ${name}`, same: !!ok }); }); // a Tab-focused block's hover ring (j12-focus-hover.mjs)
 // Move Forward and Backward on the toolbar, with real presses: one step past the next block it overlaps, or
 // the next of all with a pin (CAP-U4ZPRESS.json, CAP-U4ZSTACK.json, CAP-U4ZPIN.json).
 const SEC = 1;

@@ -100,6 +100,7 @@ import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bin
 import { bindLayersFilter } from './layers-filter.js';
 import { rowWithWords } from './layers-words.js';
 import { bindLayersFold } from './layers-fold.js';
+import { bindFocusHover } from './focus-hover.js';
 import { hitKeys } from './addsec-search.js';
 import { bindLayersWalk } from './layers-walk.js';
 import { convert, convertTargets, convertMenuHtml } from './convert-block.js';
@@ -11668,6 +11669,9 @@ function boot() {
   frame.contentDocument.addEventListener('pointermove', onHover);
   frame.contentDocument.addEventListener('pointerover', onHoverSection);
   frame.contentDocument.documentElement.addEventListener('pointerleave', () => setHover(null));
+  // A block reached by Tab shows the hover ring and pill, and its section the hover outline (J12, focus-hover.js).
+  bindFocusHover(frame.contentDocument, { setHover, hoverOf: () => hoverBid, preview: () => document.body.classList.contains('is-preview'),
+    section: (sid) => { if (sid !== hoverSid && S(sid) && sectionEditable(model, sid)) { hoverSid = sid; placeChrome(); } } });
   bindMeasureGaps(frame.contentDocument, { sel: () => sel, busy: () => !!gesture || !!editing || document.body.classList.contains('is-preview'), area: (sid, id) => { const b = S(sid) && B(sid, id); return b && lay(b)?.area; }, fe: (sid) => S(sid) && sectionEl(sid) && feEl(sid), also: window }); // Alt shows the gaps to the block pointed at (measure-gaps.js)
   frame.contentDocument.addEventListener('pointerdown', () => { closeFloating(); closeSectionPanel(); }, true);
   frame.contentDocument.addEventListener('contextmenu', onContextMenu);
