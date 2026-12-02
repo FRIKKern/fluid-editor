@@ -4,6 +4,7 @@
 // less motion) and moves focus to the Skip to content link's target, so the next Tab starts at the top. It sits above a
 // showing Cookie Banner or Mobile Information Bar, hides while a lightbox, pop-up or the phone menu is open, and is not
 // printed.
+import { progressRowsHtml } from './reading-progress.js';
 
 const ARROW = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
 const CSS = `.fe-top{position:fixed;right:24px;bottom:calc(24px + var(--fe-top-lift,0px));z-index:9100;display:flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;cursor:pointer;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .25s,transform .25s,visibility .25s}
@@ -36,10 +37,11 @@ export function backToTopHtml(styles) {
 }
 
 // The view's rows, with the panel's own list rows (site-styles.js).
-export function backToTopRowsHtml(styles, { select }) {
+export function backToTopRowsHtml(styles, parts) {
+  const { select } = parts;
   const o = optsOf(styles);
   return `<p class="ss-lead">Offer a button that takes visitors back to the top once they have scrolled down.</p>
-    ${select('backToTop.on', 'Back to Top', o.on ? 'On' : 'Off', ROWS.on)}${select('backToTop.position', 'Position', ROWS.position[o.left ? 1 : 0], ROWS.position)}${select('backToTop.look', 'Look', ROWS.look[o.plain ? 1 : 0], ROWS.look)}`;
+    ${select('backToTop.on', 'Back to Top', o.on ? 'On' : 'Off', ROWS.on)}${select('backToTop.position', 'Position', ROWS.position[o.left ? 1 : 0], ROWS.position)}${select('backToTop.look', 'Look', ROWS.look[o.plain ? 1 : 0], ROWS.look)}${progressRowsHtml(styles, parts)}`;
 }
 
 // The page's script: self-contained, it finds the button on each scroll, so a page drawn again keeps it working.
