@@ -6310,7 +6310,7 @@ blockPanel.addEventListener('change', async (e) => {
   setVideo((v) => { v.src = src; v.name = file.name; v.length = clipLength(probe.duration); v.size = file.size; v.natural = probe.videoWidth / probe.videoHeight || undefined; if (!v.natural) delete v.natural; delete v.start; delete v.end; }, 'Video added');
 }, true);
 // Start at and End at (video-trim.js): one undo step each; a new clip starts whole.
-bindTrimRows(blockPanel, () => sel && B(sel.sid, sel.bid)?.video, (change, label) => setVideo(change, label));
+bindTrimRows(blockPanel, () => sel && B(sel.sid, sel.bid)?.video, (change, label) => setVideo(change, label), () => sel && blockEl(sel.bid)?.querySelector('video'));
 // A clip stored before its length was read shows it once the preview's metadata loads; nothing is stored.
 blockPanel.addEventListener('loadedmetadata', (e) => {
   const meta = e.target.closest?.('.bp-vid')?.querySelector('[data-video-len-pending]');

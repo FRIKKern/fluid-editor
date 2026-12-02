@@ -917,6 +917,18 @@ add('Kept volume: 0 is kept as muted', k0.v === 0 && k0.m === true, JSON.stringi
 add('Time left: 1:23 of 4:00 reads -2:37', timeShown(83, 240, true, vpTime) === '-2:37', timeShown(83, 240, true, vpTime));
 add('Time left off: 1:23 of 4:00 reads 1:23 / 4:00', timeShown(83, 240, false, vpTime) === '1:23 / 4:00', timeShown(83, 240, false, vpTime));
 add('Time left: an unknown length reads 1:23', timeShown(83, NaN, true, vpTime) === '1:23', timeShown(83, NaN, true, vpTime));
+// The panel's chapter rows (plain Node, app/src/video-chapter-rows.js): each Description line with a time is a row, and a
+// row's edit, an added row, a removed row and a sort rewrite only those lines; a row past the clip's end is marked.
+{
+  const cr = await import('../app/src/video-chapter-rows.js'), chText = 'Intro\n0:00 Start\n1:30 Chorus';
+  const rows = cr.chaptersFromText(chText), added = cr.addChapter('0:00 Start', 60, 'Verse'), past = cr.chapterRowsHtml('2:00 End', 60);
+  add('Chapter rows: two times read from the Description', JSON.stringify(rows) === JSON.stringify([{ line: 1, t: 0, name: 'Start' }, { line: 2, t: 90, name: 'Chorus' }]), JSON.stringify(rows));
+  add('Chapter rows: 1:30 edited to 1:35', cr.setChapter(chText, 1, 95, 'Chorus').endsWith('1:35 Chorus'), cr.setChapter(chText, 1, 95, 'Chorus'));
+  add('Chapter rows: Add chapter writes the next line', added === '0:00 Start\n1:00 Verse', added);
+  add('Chapter rows: Remove takes its line out', cr.removeChapter(added, 1) === '0:00 Start', cr.removeChapter(added, 1));
+  add('Chapter rows: sorted by time', cr.sortChapters('1:00 B\n0:10 A') === '0:10 A\n1:00 B', cr.sortChapters('1:00 B\n0:10 A'));
+  add('Chapter rows: a row past the end is marked', /bp-vchap-row is-past/.test(past) && /Chapters/.test(past), past);
+}
 writeFileSync(new URL('../parity/video-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nVideo: ${pass}/${total}`);
 console.log(JSON.stringify(heights));
