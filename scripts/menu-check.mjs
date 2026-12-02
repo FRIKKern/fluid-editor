@@ -576,8 +576,9 @@ const sb = evalJs(S, `(async () => {
 })()`);
 add('Schedule…: a press on another block in the canvas closes the Schedule box', sb.row && sb.opened && sb.closed, JSON.stringify(sb));
 
-// J14 (ours, block-position.js): the same Shape s on 2/3/5/9. In Position and Size, Half then Centre read Column 8, Width 12;
-// Enter puts s on 2/8/5/20. Open again, Full reads Column 2, Width 24. On the phone, Third is off.
+// J14 (ours, block-position.js): the same Shape s on 2/3/5/9. In Position and Size, Half then Centre read Column 8, Width 12, and
+// Keep shape (on for a Shape) makes Height 6; Enter puts s on 2/8/8/20. Open again, Full reads Column 2, Width 24, and typing 12 in
+// Width fills Height 6 before Apply. On the phone, Third is off.
 const pp = evalJs(S, `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   fe.setBp('desktop'); await sleep(300);
@@ -603,15 +604,18 @@ const pp = evalJs(S, `(async () => {
   field(box, 'width').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(150);
   const placed = area(), closed = !box.isConnected;
   box = await open(); const full = box && (await press(box, 'full')) ? cw(box) : null;
+  if (box) { field(box, 'width').value = '12'; field(box, 'width').dispatchEvent(new Event('input', { bubbles: true })); }
+  const kept = box ? field(box, 'height').value : null;
   if (box) { box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(80); }
   fe.setBp('mobile'); await sleep(400);
   box = await open(); const third = box?.querySelector('[data-pos-preset="third"]'), halfM = box?.querySelector('[data-pos-preset="half"]');
   const phone = { box: !!box, thirdOff: !!third && third.disabled, halfOn: !!halfM && !halfM.disabled };
   if (box) { box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(80); }
   fe.setBp('desktop'); await sleep(300);
-  return JSON.stringify({ box: true, pressed, centred, placed, closed, full, phone });
+  return JSON.stringify({ box: true, pressed, centred, placed, closed, full, kept, phone });
 })()`);
-add('J14: Position and Size, Half then Centre read Column 8, Width 12; Enter puts the Shape on 2/8/5/20', pp.box && pp.pressed && pp.centred === '8/12' && pp.placed === '2/8/5/20' && pp.closed, JSON.stringify(pp));
+add('J14: Position and Size, Half then Centre read Column 8, Width 12; Keep shape gives Height 6 and Enter puts the Shape on 2/8/8/20', pp.box && pp.pressed && pp.centred === '8/12' && pp.placed === '2/8/8/20' && pp.closed, JSON.stringify(pp));
+add('J14: Position and Size, Keep shape on a 24 by 12 Shape: typing 12 in Width fills Height 6 before Apply', pp.box && pp.kept === '6', JSON.stringify({ kept: pp.kept }));
 add('J14: Position and Size, Full reads Column 2, Width 24; on the phone Third is off and Half on', pp.box && pp.full === '2/24' && pp.phone?.box && pp.phone.thirdOff && pp.phone.halfOn, JSON.stringify({ full: pp.full, phone: pp.phone }));
 
 // The section menu (ours, not read on the oracle): one 12-row section with a Text t on 2/3/5/9, selected and copied with Cmd+C;

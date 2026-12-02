@@ -72,6 +72,7 @@ import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { copyHref, linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
 import { SITE_PAGES, activeOption, anchorClash, moveActive, sectionAnchors, syncSuggest } from './link-suggest.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
+import { lockStart } from './position-shape.js';
 import { eventFormHref } from './calendar-link.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
@@ -10504,8 +10505,9 @@ function openPosition(sid, ids, focus) {
   const cur = () => (group ? boxOf(now().map((b) => lay(b).area)) : lay(now()[0]).area);
   const fr = frame.getBoundingClientRect(), rs = ids.map((id) => blockEl(id)?.getBoundingClientRect()).filter(Boolean);
   if (!rs.length) return;
-  const rect = { left: fr.left + Math.min(...rs.map((r) => r.left)), right: fr.left + Math.max(...rs.map((r) => r.right)), top: fr.top + Math.min(...rs.map((r) => r.top)) };
-  openPositionBox({ rect, fields: fieldsOf(cur()), group, locked: anyLocked(blocks) ? LOCK_NOTE : '', back: () => blockEl(ids[0]), view: bp, focus,
+  const rect = { left: fr.left + Math.min(...rs.map((r) => r.left)), right: fr.left + Math.max(...rs.map((r) => r.right)), top: fr.top + Math.min(...rs.map((r) => r.top)), bottom: fr.top + Math.max(...rs.map((r) => r.bottom)) };
+  const keep = !group && lockStart(blocks[0].type), minHeight = !group && blocks[0].type === 'text' ? contentRows(blocks[0], measure(feEl(sid))) : 1;
+  openPositionBox({ rect, fields: fieldsOf(cur()), group, locked: anyLocked(blocks) ? LOCK_NOTE : '', back: () => blockEl(ids[0]), view: bp, focus, keep, minHeight,
     apply: (typed) => {
       const bs = now();
       if (bs.some((b) => !b) || anyLocked(bs)) return null;
