@@ -2,14 +2,16 @@
 // Layers name or kind word holds every typed word, case and accents ignored; a stack stays shown, one step in, when one of
 // its children matches. ArrowDown goes to the first shown row, Enter picks that row's block, Escape empties the box (a
 // second Escape closes Layers as before). The words last while the rows are drawn again and are dropped on reset.
+// The words also find a block by what it holds (layers-words.js): such a row shows the words, marked, under its name.
 import { bindLayersChips } from './layers-chips.js';
+import { hitLine } from './layers-words.js';
 
 const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 export const filterWords = (q) => fold(q).split(/\s+/).filter(Boolean);
 
-// A row ({ label, type }) matches when its name or its kind holds each of the words.
+// A row ({ label, type, hay }) matches when its name, its kind or what its block holds has each of the words.
 export function matchRow(row, words) {
-  const hay = `${fold(row.label)} ${fold(row.type)}`;
+  const hay = `${fold(row.label)} ${fold(row.type)} ${fold(row.hay)}`;
   return words.every((w) => hay.includes(w));
 }
 
@@ -19,6 +21,18 @@ export function shownRows(rows, words) {
   const shown = new Set(rows.filter((r) => matchRow(r, words)).map((r) => r.id));
   for (const r of rows) if (r.kidOf && shown.has(r.id)) shown.add(r.kidOf);
   return shown;
+}
+
+// The grey line under a row's name with the words its block holds marked; none when line is ''.
+function showHit(li, line) {
+  let hit = li.querySelector('.lp-hit');
+  li.classList.toggle('has-hit', !!line);
+  if (!line) { hit?.remove(); return; }
+  if (!hit) { hit = document.createElement('span'); hit.className = 'lp-hit'; hit.setAttribute('aria-hidden', 'true'); li.append(hit); }
+  hit.innerHTML = line;
+  const name = li.querySelector('.lp-name'), end = li.querySelector('.lp-lock');
+  hit.style.left = `${name ? name.offsetLeft : 17}px`;
+  hit.style.right = `${end ? Math.max(17, li.clientWidth - end.offsetLeft + 6) : 17}px`;
 }
 
 // fold (layers-fold.js) may fold stacks away: its rowsShown takes the place of shownRows.
@@ -32,7 +46,12 @@ export function bindLayersFilter(panel, fold = null) {
   const shownLis = () => [...panel.querySelectorAll('li[data-layer]')].filter((li) => !li.hidden);
   const apply = () => {
     const keep = chips.narrow(rows, fold ? fold.rowsShown(rows, filterWords(box.value)) : shownRows(rows, filterWords(box.value)));
-    for (const li of panel.querySelectorAll('li[data-layer]')) li.hidden = !keep.has(li.dataset.layer);
+    const words = filterWords(box.value);
+    for (const li of panel.querySelectorAll('li[data-layer]')) {
+      li.hidden = !keep.has(li.dataset.layer);
+      const row = rows.find((r) => r.id === li.dataset.layer);
+      showHit(li, !li.hidden && words.length && row?.hay ? hitLine(row.hay, words) : '');
+    }
     none.hidden = keep.size > 0;
   };
   const chips = bindLayersChips(() => apply()); // Hidden, Locked and Phone changes chips under the box (layers-chips.js)

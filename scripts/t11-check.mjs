@@ -786,6 +786,15 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
     && ig?.kind === 'post' && ig.profile === null && profileProblem('https://www.facebook.com/sharer/sharer.php?u=a')?.kind === 'share'
     && profileProblem('https://x.com/bakery') === null && profileProblem('mailto:a@b.c') === null, JSON.stringify(ig));
 }
+// Layers' Filter box finds a block by what it holds (layers-words.js, ours): its words, a Button's label and link.
+{
+  const { blockHay, hitLine } = await import('../app/src/layers-words.js');
+  const { matchRow } = await import('../app/src/layers-filter.js');
+  const hay = blockHay({ type: 'button', label: 'Book', href: '/booking' }).toLowerCase();
+  add('Layers words: rows found by what their blocks hold, marked', matchRow({ label: 'Text', type: 'text', hay: 'see our opening hours below' }, ['opening', 'hours'])
+    && !matchRow({ label: 'Text', type: 'text' }, ['opening']) && hay.includes('book') && hay.includes('/booking')
+    && hitLine('see our opening hours below', ['hours']).includes('<mark>hours</mark>') && hitLine('see our opening hours below', ['menu']) === '', hay);
+}
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
