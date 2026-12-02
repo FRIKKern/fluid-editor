@@ -1132,6 +1132,10 @@ function select(next) {
   if (document.activeElement?.matches?.('#block-panel [data-scr-text]')) document.activeElement.blur();
   if (unsettled && (next?.sid !== unsettled.sid || next?.bid !== unsettled.bid)) settleTextRows();
   if (next) sectionMulti?.clear(); // a press on a block lets picked sections go (section-multi.js)
+  // The Align Group menu belongs to the group it opened on: another selection, or none, starts with it shut. Left open, the next
+  // group's Align Group press shut it instead of opening it.
+  const ids = (s) => (s ? [s.sid, s.bid, ...(s.more || [])].join() : '');
+  if (ids(next) !== ids(sel)) groupAlignOpen = false;
   sel = next;
   selMoved(sel, () => JSON.stringify(model)); // the selection a next step was made from (undo-select.js)
   if (!boxUp) leftRings = null;
