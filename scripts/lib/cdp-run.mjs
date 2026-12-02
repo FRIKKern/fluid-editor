@@ -7,6 +7,7 @@
 //   touch from to steps holdMs stamped | narrow w h (the background half of a viewport under 500px)
 //   print js (eval under print media; the override ends with this call's connection)
 //   media features js [url] (eval under emulated media features, on url opened under them when given)
+// `gesture: true` runs an eval as a user's gesture would, so what it does counts as the visitor's press (a play() is allowed).
 // `frame` is a selector for a same-origin iframe: js and selectors run inside it, and x, y are
 // in its coordinates. Input events always go to the top page, so they are shifted by the frame's box.
 import { execFileSync, spawn } from 'node:child_process';
@@ -63,7 +64,7 @@ async function frameContext() {
   return (frameContext.id = ctx.id);
 }
 async function evaluateIn(contextId, js) {
-  const r = await send('Runtime.evaluate', { expression: js, awaitPromise: true, returnByValue: true, ...(contextId && { contextId }) });
+  const r = await send('Runtime.evaluate', { expression: js, awaitPromise: true, returnByValue: true, ...(cmd.gesture && { userGesture: true }), ...(contextId && { contextId }) });
   if (r.result?.exceptionDetails) throw new Error(`js_error: ${r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text}`);
   return r.result?.result?.value;
 }
