@@ -114,6 +114,7 @@ import { openSaveName } from './save-section-name.js'; import { sameName, replac
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
 import { cssTooBig } from './custom-css.js'; import { wireCssLint } from './css-lint.js';
 import { bindCssPick } from './css-pick.js';
+import { bindCodeExpand, expandRoot } from './code-expand.js';
 import { bindSpacingGuide } from './ss-spacing-guide.js';
 import { presetValues } from './ss-spacing-presets.js';
 import { bindAnimPreview } from './ss-anim-preview.js';
@@ -5617,7 +5618,7 @@ document.addEventListener('selectionchange', () => { const f = document.activeEl
 // in it, and puts the caret at the fold's far end (CAP-T10FOLD7.json).
 const lookField = (e) => e.target.matches?.('.bp-code.is-look textarea') ? e.target : null;
 const foldChanged = (f) => { f.dispatchEvent(new Event('input', { bubbles: true })); paintCode(f); };
-for (const root of [blockPanel, codeModal]) {
+for (const root of [blockPanel, codeModal, expandRoot()]) { // expandRoot: the view a Code Injection or Custom CSS box opens (code-expand.js)
   root.addEventListener('mousedown', (e) => { if (e.target.closest('.bp-code-ph')) e.preventDefault(); });
   root.addEventListener('click', (e) => {
     const t = e.target.closest('[data-fold], [data-fold-open]');
@@ -5665,7 +5666,7 @@ for (const root of [blockPanel, codeModal]) {
   // The field's own change never fires for an edit written from here.
   root.addEventListener('focusout', (e) => { const f = lookField(e); if (f && foldsOf(f) && codeBefore != null && root === blockPanel) f.dispatchEvent(new Event('change', { bubbles: true })); });
 }
-for (const root of [blockPanel, codeModal]) root.addEventListener('scroll', (e) => { if (e.target.matches?.('.bp-code.is-look textarea')) scrollCode(e.target); }, true);
+for (const root of [blockPanel, codeModal, expandRoot()]) root.addEventListener('scroll', (e) => { if (e.target.matches?.('.bp-code.is-look textarea')) scrollCode(e.target); }, true);
 blockPanel.addEventListener('click', (e) => { if (sel && e.target.closest('[data-code-expand]')) openCodeModal(B(sel.sid, sel.bid)); });
 blockPanel.addEventListener('input', (e) => {
   const f = e.target.closest('textarea[data-content="code"], textarea[data-content="embedHtml"], textarea[data-content="markdown"]');
@@ -9966,6 +9967,7 @@ function typeCustomCss(box) {
 }
 wireCssLint(siteStyles); // the box's problem list under it, a short pause after typing (css-lint.js)
 bindCssPick(siteStyles, frame, () => model); // Pick a block: a press on the canvas writes its selector at the caret (css-pick.js)
+bindCodeExpand(siteStyles, { lang: 'css', paint: paintCode }); // Expand: the box in the Code Editor view, typing there writes here (code-expand.js)
 siteStyles.addEventListener('focusout', (e) => {
   if (!e.target.matches?.('[data-ss-css]')) return;
   applyCustomCss();
