@@ -1,7 +1,7 @@
 // T11: a new Line, Map and Social Links through the real menu, against parity/findings/T11.json.
 // Writes parity/t11-check.json. Usage: FLUID_SURFACE=cdp:<port> npm run t11-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser, waitFor } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { renderSection } from '../app/src/render.js';
 import { hoursLine } from '../app/src/map-hours.js';
@@ -803,6 +803,24 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
   add('add block favourites', toggleFav([], 'Line').join() === 'Line' && toggleFav(['Line', 'Map'], 'Line').join() === 'Map'
     && ninth.length === 8 && ninth.at(-1) === 'Quote' && group.replace(/<[^>]+>/g, '').startsWith('Favourites') && group.includes('Map')
     && favGroupHtml([], ['Map'], (n) => n.join()) === '' && favBlocks({ getItem() { throw new Error('no storage'); } }).length === 0, JSON.stringify({ ninth, group }));
+}
+// Q on a published page shows its QR code on screen (qr-show.js, ours): the page script, the ? sheet's row, and on
+// page.html?saved one svg with a path and the page's address, which Escape closes.
+{
+  const { QR_SHOW_SCRIPT } = await import('../app/src/qr-show.js');
+  const { CODE_COPY_SCRIPT } = await import('../app/src/code-copy.js');
+  const { PAGE_KEY_GROUPS } = await import('../app/src/page-keys.js');
+  add('QR on screen: page script parses and holds qrMatrix', (() => { try { new Function(QR_SHOW_SCRIPT); return QR_SHOW_SCRIPT.includes('qrMatrix'); } catch { return false; } })());
+  add('QR on screen: the published script holds bindQrShow', CODE_COPY_SCRIPT.includes('bindQrShow'));
+  add('QR on screen: the ? sheet has a Q row', PAGE_KEY_GROUPS.find((g) => g.name === 'Page').rows.some((r) => r[0] === 'Q'));
+  goto(S, `${BASE}/page.html?saved`); waitFor(S, `(() => document.documentElement.dataset.rendered === 'true')()`, 20); await pause(500);
+  const qrRead = () => { const r = evalJs(S, `(() => { const d = document.querySelector('.fe-qr-show [role="dialog"]'), a = location.origin + location.pathname;
+    return JSON.stringify({ open: !!d, svgs: d ? d.querySelectorAll('svg').length : 0, path: !!d?.querySelector('svg path[d^="M"]'), named: !!d?.querySelector('[aria-label="QR code of this page"]'), address: !!d && d.textContent.includes(a) }); })()`);
+    return typeof r === 'string' ? JSON.parse(r) : r; };
+  evalJs(S, `(() => { document.activeElement?.blur(); return '1'; })()`);
+  browser(S, 'press', 'q'); await pause(200); const qrOpen = qrRead();
+  browser(S, 'press', 'Escape'); await pause(200); const qrShut = qrRead();
+  add('QR on screen: Q opens one code with the address, Escape closes it', qrOpen.open && qrOpen.svgs === 1 && qrOpen.path && qrOpen.named && qrOpen.address && !qrShut.open, JSON.stringify({ qrOpen, qrShut }));
 }
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
