@@ -6,7 +6,8 @@
 // Bar is. On the published page and in Export HTML the pop-up opens as a modal dialog when its trigger fires, named by its
 // Title, holding the focus; Close, Escape, a press on the shade or Back close it, under the lightbox's scroll lock (the
 // root's feScroll and feUnlock). It shows once per visitor per period, kept in this browser.
-// A Layout (promo-layouts.js) picks Card, Side panel, Bar or Full screen; Side panel and Bar are non-modal regions instead.
+// A Layout (promo-layouts.js) picks Card, Side panel, Bar or Full screen; Side panel and Bar are non-modal regions instead,
+// which a phone visitor can also drag off toward their edge (promo-swipe.js).
 import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
 import { THANKS } from './form-thanks.js';
 import { promoCodeOf, promoCodeHtml } from './promo-code.js';
@@ -14,6 +15,7 @@ import { layoutOf, modal, layoutCss, layoutRowHtml } from './promo-layouts.js';
 import { showPreview } from './promo-preview.js';
 import { visitTerms, visitsOf, qualifies, countVisit, VISIT_WHENS, visitWhenOf, visitRowsHtml, bindVisitRows } from './promo-visits.js';
 import { onPageShown } from './promo-pageviews.js';
+import { swipeClose, bindPromoSwipe } from './promo-swipe.js';
 
 export const PROMO_KEY = 'fluid-editor:promo:v1';
 export const PROMO_DEFAULTS = { on: false, title: '', words: '', image: '', action: 'button', label: 'Learn more', href: '', post: { message: THANKS }, trigger: { seconds: 5 }, days: 7, pages: 'all', page: '', code: '', codeAfterSignUp: false, layout: 'card' };
@@ -66,7 +68,7 @@ ${layoutCss()}</style>${shut ? '<div class="fe-promo-shade"></div>' : ''}`
     + (script ? `<script>${PROMO_SCRIPT}</script>` : '');
 }
 
-// Runs on the page as written (stringified into Export HTML): it reads nothing from this module but promo-visits.js's helpers, which PROMO_SCRIPT writes ahead of it. A redraw binds afresh.
+// Runs on the page as written (stringified into Export HTML): it reads nothing from this module but promo-visits.js's and promo-swipe.js's helpers, which PROMO_SCRIPT writes ahead of it. A redraw binds afresh.
 export function bindPromoPopup(doc) {
   const w = doc.defaultView, r = doc.documentElement, box = doc.querySelector('.fe-promo');
   w.feOffPromo?.abort(); w.feClosePromo?.(); w.feClosePromo = null; w.feWaitPromo = null; // a redraw: the old pop-up stops and closes
@@ -96,6 +98,7 @@ export function bindPromoPopup(doc) {
     ac.abort(); w.feOffPromo = null; // it fires once
     try { w.localStorage.setItem(KEY, JSON.stringify({ mark, at: Date.now() })); } catch {}
     from = doc.activeElement; box.hidden = false;
+    bindPromoSwipe(box, () => close()); // the Bar and Side panel follow a finger off (promo-swipe.js)
     if (!held) return;
     lock();
     if (!w.frameElement) { w.history.pushState({ fePromo: true }, ''); pushed = true; }
@@ -139,8 +142,8 @@ export function bindPromoPopup(doc) {
   w.feWaitPromo = wait;
   if (qualifies(JSON.parse(box.dataset.visits || '{}'), w.feVisits || { sessions: 1, pages: 1 })) wait(true); // a return visit, N pages, not signed up
 }
-// Its helpers ahead of it (promo-visits.js); Export Site's one file counts each page it switches to (promo-pageviews.js).
-export const PROMO_SCRIPT = `(() => { ${visitsOf} ${qualifies} ${countVisit} ${onPageShown} (${bindPromoPopup})(document);
+// Its helpers ahead of it (promo-visits.js, promo-swipe.js); Export Site's one file counts each page it switches to (promo-pageviews.js).
+export const PROMO_SCRIPT = `(() => { ${visitsOf} ${qualifies} ${countVisit} ${onPageShown} ${swipeClose} ${bindPromoSwipe} (${bindPromoPopup})(document);
 document.addEventListener('fe-page-shown', (e) => onPageShown(window, document.querySelector('.fe-promo'), e.detail)); })();`;
 
 // The editor's dialog (page-settings.css). read(): the model's promoPopup; save(next) only when something changed.
