@@ -3,6 +3,7 @@
 // focused and briefly marked; nothing is written, so there is no undo step. An empty box leaves the cards as they are.
 import { siteStylesHtml, SUB } from './site-styles.js';
 import { TIERS, TIER_NAMES } from './button-tiers.js';
+import { FONT_ROWS, valueHits, valueHitHtml } from './ss-search-values.js';
 
 // The box's words, kept while the panel redraws; editor.js passes them to siteStylesHtml as opts.styleQuery.
 export const styleSearch = { query: '' };
@@ -41,18 +42,21 @@ export function styleRowIndex() {
   index = all.filter((r) => { const id = `${r.view}|${r.tier}|${r.path}`; if (seen.has(id)) return false; seen.add(id); return true; });
   return index;
 }
-// The rows whose name holds every typed word; none for an empty box.
-export function styleRowHits(query) {
+// The rows whose name holds every typed word, then those whose shown value holds the typed text (ss-search-values.js), each
+// with its valueHit; none for an empty box. styles: the site's styles as they stand.
+export function styleRowHits(query, styles = null) {
   const words = fold(query || '').split(/\s+/).filter(Boolean);
   if (!words.length) return [];
-  return styleRowIndex().filter((r) => { const name = fold(r.label); return words.every((w) => name.includes(w)); });
+  const named = styleRowIndex().filter((r) => { const name = fold(r.label); return words.every((w) => name.includes(w)); });
+  const draw = (view, tier) => siteStylesHtml(styles, view, [], tier ? { tier } : {});
+  return [...named, ...valueHits([...styleRowIndex(), ...FONT_ROWS].filter((r) => !named.includes(r)), styles, query, draw).map((h) => ({ ...h.row, valueHit: h }))];
 }
 // The box, and with words in it the hits that stand in for the cards ('' when it is empty).
-export function styleSearchHtml(query = '') {
+export function styleSearchHtml(query = '', styles = null) {
   const box = `<div class="ss-find"><input type="text" class="ss-find-q" aria-label="Search styles" placeholder="Search styles" value="${esc(query)}"></div>`;
   if (!query.trim()) return { box, hits: '' };
-  const hit = (r) => `<button type="button" class="ss-find-hit" data-ss-view="${r.view}"${r.tier ? ` data-ss-tier="${r.tier}"` : ''} data-ss-hit="${esc(r.key)}"><span class="ss-find-l">${esc(r.label)}</span><span class="ss-find-p">${esc(r.path.slice(0, -r.label.length - 3))}</span></button>`;
-  const hits = styleRowHits(query);
+  const hit = (r) => `<button type="button" class="ss-find-hit" data-ss-view="${r.view}"${r.tier ? ` data-ss-tier="${r.tier}"` : ''} data-ss-hit="${esc(r.key)}">${r.valueHit ? valueHitHtml(r.valueHit) : `<span class="ss-find-l">${esc(r.label)}</span>`}<span class="ss-find-p">${esc(r.path.slice(0, -r.label.length - 3))}</span></button>`;
+  const hits = styleRowHits(query, styles);
   return { box, hits: `<div class="ss-find-hits">${hits.map(hit).join('') || '<p class="ss-rf-none">No matching styles</p>'}</div>` };
 }
 
@@ -84,7 +88,7 @@ export function bindStyleSearch(panel, render) {
     if (!key) return;
     styleSearch.query = ''; // back on the cards, the box is empty again
     setTimeout(() => {
-      const el = [...panel.querySelectorAll('[data-ss-set], [data-ss-select]')].find((x) => (x.dataset.ssSet ?? x.dataset.ssSelect) === key);
+      const el = [...panel.querySelectorAll('[data-ss-set], [data-ss-select], [data-ss-fontrow]')].find((x) => (x.dataset.ssSet ?? x.dataset.ssSelect ?? x.dataset.ssFontrow) === key);
       if (!el) return;
       const row = el.closest('.ss-slide, .ss-sel-row, [role="group"], [role="radiogroup"]') || el;
       el.focus();

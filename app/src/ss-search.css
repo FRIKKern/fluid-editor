@@ -7,6 +7,8 @@
 .ss-find-hit:hover, .ss-find-hit:focus-visible { background: #f2f2f2; outline: none; }
 .ss-find-l { display: block; font-size: 14px; line-height: 20px; color: #0e0e0e; }
 .ss-find-p { display: block; font-size: 12px; line-height: 16px; color: #6f6f6f; }
+.ss-find-v { color: #6f6f6f; }
+.ss-find-v mark { background: #ffe58a; color: #0e0e0e; border-radius: 2px; }
 /* The row a hit opened, marked for a moment. */
 .ss-found { animation: ss-found 1.6s ease-out; border-radius: 3px; }
 @keyframes ss-found { from { background: #fff3c4; } to { background: transparent; } }

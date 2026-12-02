@@ -263,6 +263,19 @@ add('Swap Light and Dark: one Cmd+Z puts all five back', JSON.stringify(swap2.fi
   browser(S, 'press', 'Meta+z'); await pause(300);
 }
 
+// Style search values (ours, ss-search-values.js): Search styles also finds a row by its shown value, any case; a value hit's
+// line marks the typed part; nothing found gives none.
+{
+  const { valueHits, valueHitHtml } = await import('../app/src/ss-search-values.js');
+  const rows = [{ name: 'Paragraph 2 Font', path: 'p2.font' }, { name: 'Heading 1 Size', path: 'h1.size' }];
+  const styles = { p2: { font: 'Poppins' }, h1: { size: '4rem' } };
+  const font = valueHits(rows, styles, 'poppins'), size = valueHits(rows, styles, '4rem');
+  add('style search values: poppins is one hit, Paragraph 2 Font', font.length === 1 && font[0].row.name === 'Paragraph 2 Font', JSON.stringify(font));
+  add('style search values: 4rem is one hit, Heading 1 Size', size.length === 1 && size[0].row.name === 'Heading 1 Size', JSON.stringify(size));
+  add('style search values: zzz is no hit', JSON.stringify(valueHits(rows, styles, 'zzz')) === '[]', JSON.stringify(valueHits(rows, styles, 'zzz')));
+  add('style search values: the hit line marks Poppins', !!font[0] && valueHitHtml(font[0]).includes('<mark>Poppins</mark>'), font[0] ? valueHitHtml(font[0]) : 'no hit');
+}
+
 // Palette harmony (ours, palette-harmony.js): Triad keeps the Accent and puts its hue turned 120 and 240 degrees on the two
 // accents; Light and Dark stay at 7:1 or more; the wheel has a dot for each of the five, the Accent's larger; an unknown
 // harmony is null.

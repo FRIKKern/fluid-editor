@@ -218,7 +218,7 @@ export function siteStylesHtml(styles, view = null, rows = [], opts = {}) {
     return `${close}<button type="button" class="ss-back" data-ss-back aria-label="Back to Site Styles">${svg('<path d="M15 4l-8 8 8 8"/>', 18)}<span>Site Styles</span></button>
     <h2 class="ss-title">${view}</h2>${viewHtml(view, { styles, font, colors, bg, ink, btnStyle, rows, opts })}`;
   }
-  const find = styleSearchHtml(opts.styleQuery); // Search styles: the box, and with words in it the hits in place of the cards (ss-search.js)
+  const find = styleSearchHtml(opts.styleQuery, styles); // Search styles: the box, and with words in it the hits in place of the cards (ss-search.js)
   return `${close}
     <h2 class="ss-title">Site Styles</h2><button type="button" class="ss-compare" data-ss-compare aria-pressed="${!!opts.compareOn}"${opts.compare ? '' : ' disabled'} title="Hold to see the styles from when Site Styles opened">Compare</button><p class="ss-compare-note" role="status"${opts.compareOn ? '' : ' hidden'}>Showing original</p>${find.box}${find.hits || `
     <button type="button" class="ss-card ss-themes" aria-label="Toggle Themes style pack popover" aria-expanded="false" data-ss-pop="Themes"><span class="ss-name">Themes</span><span class="ss-theme" style="background:${bg}"><span class="ss-aa" style="${headFont};color:${ink}">Aa</span>${strip('ss-strip-theme')}<span class="ss-btn ss-btn-small" style="${btnStyle}">Button</span></span></button>
