@@ -5,8 +5,17 @@ import { assignCss } from './assign-styles.js';
 import { FONT_PACK_TABS } from './font-pack-list.js';
 import { brightness } from './color-math.js';
 import { themeRowsCss } from './theme-rows.js';
-import { tierCss } from './button-tiers.js';
+import { tierCss, tierSelector } from './button-tiers.js';
 import { formCss } from './form-rows.js';
+import { siteAnimCss } from './site-anim.js';
+import { textHighlightCss } from './text-highlight.js';
+import { linkStylesCss } from './link-styles.js';
+import { focusRingCss } from './ss-focus-ring.js';
+import { viewTransitionHead } from './view-transitions.js';
+import { imageHoverCss } from './image-hover-fx.js';
+import { customCssHead } from './custom-css.js';
+import { wrapCss } from './type-wrap.js';
+import { browserPartsCss } from './site-accent-parts.js';
 
 export const PALETTES = [
   {"id":"#D9D9D9","vars":["0,0%,100%","0,0%,0%","0,0%,85.1%","0,0%,96.08%","0,0%,47.45%","0,0%,85.1%","0,0%,0%","0,0%,0%","0,0%,0%","0,0%,100%"]},
@@ -112,7 +121,14 @@ export const fontName = (f) => f.split(',')[0].replace(/"/g, '').trim();
 export const fontFamilyCss = (f) => (isFontStack(f) ? f : `"${fontName(f)}", sans-serif`);
 const ALL_WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900].flatMap((w) => [w, `${w}i`]).join(',');
 export const fontListLink = (f) => `<link rel="stylesheet" data-fe-site-styles href="https://fonts.googleapis.com/css?family=${fontName(f).replace(/ /g, '+')}:${ALL_WEIGHTS}&display=swap">`;
-export const pickedFonts = (styles) => [...new Set(Object.values(styles?.type || {}).map((t) => t?.family).filter(Boolean))];
+// Custom fonts (ours): siteStyles.fonts holds { name, src }, the file as a data URL. The page draws one from an @font-face rule, so it asks the font service for nothing.
+// An entry whose name or src could end its CSS string or the style element (a hand-made model file) is left out.
+const customFonts = (styles) => (Array.isArray(styles?.fonts) ? styles.fonts : [])
+  .filter((f) => typeof f?.name === 'string' && f.name && !/[",\\<>]/.test(f.name) && typeof f.src === 'string' && /^data:[^"<>\\)\s]*$/.test(f.src));
+export const customFontNames = (styles) => customFonts(styles).map((f) => f.name);
+export const customFontCss = (styles) => customFonts(styles)
+  .map((f) => `@font-face { font-family: "${f.name}"; src: url("${f.src}"); font-display: swap; }\n`).join('');
+export const pickedFonts = (styles) => { const own = customFontNames(styles); return [...new Set(Object.values(styles?.type || {}).map((t) => t?.family).filter((f) => f && !own.includes(f)))]; };
 
 // Headings, Paragraphs and Spacing rows (parity/findings/CAP-SITESTYLEROWS.json): each is one of the
 // page's own values. Line Height in em, Letter Spacing in rem for headings and em for paragraphs, sizes as the value in the size formula.
@@ -121,6 +137,17 @@ export const TYPE_DEFAULTS = { h: { lh: 1.3, ls: 0.01, style: 'Normal', weight: 
   button: { style: 'Normal', weight: 500, ls: 0.02, tt: 'None', size: 1 }, misc: { style: 'Normal', weight: 500, lh: 1, ls: 0.01, tt: 'None', size: 1 } };
 export const SPACE_DEFAULTS = { width: 1400, margin: 4 };
 const TT = { Uppercase: 'uppercase', Lowercase: 'lowercase', Capitalize: 'capitalize', None: 'none' };
+// Miscellaneous ('tags and prices'): a Menu's prices, a Product's price, an Archive's dates and counts. Only the rows set are written.
+// Size 1 is each part's read size (site.css: 16px, 17.68px, and the archive list's 16px and group name's 22.4px as 1em), its lines 1.4 of it.
+const MISC_PARTS = [['.menu-item-price-bottom', '16px'], ['.product-price', '17.68px'], ['.archive-item-date-after', '1em'], ['.archive-group-count', '1em']];
+function miscCss(m) {
+  if (!m) return '';
+  const rule = [m.family ? `font-family: ${fontFamilyCss(m.family)};` : '', m.weight ? `font-weight: ${m.weight};` : '', m.style ? `font-style: ${m.style.toLowerCase()};` : '',
+    m.ls != null ? `letter-spacing: ${m.ls}em;` : '', m.tt ? `text-transform: ${TT[m.tt]};` : '', m.lh != null ? `line-height: ${m.lh}em;` : m.size != null ? 'line-height: 1.4;' : ''].join(' ').trim();
+  let out = rule ? `${MISC_PARTS.map(([sel]) => sel).join(', ')} { ${rule} }\n` : '';
+  if (m.size != null) for (const [sel, px] of MISC_PARTS) out += `${sel} { font-size: calc(var(--meta-size-value, 1) * ${px}); }\n`;
+  return out;
+}
 function typeCss(styles) {
   const h = styles?.type?.h, p = styles?.type?.p, sp = styles?.space;
   let vars = '', out = '';
@@ -147,14 +174,15 @@ function typeCss(styles) {
     if (p.s2 != null) out += `.header-nav-item, .header-action { font-size: inherit; }\n`;
   }
   // A guess: what a value here draws is not read, since Site Styles is read only (CAP-U12FONTVIEWS.json). Each tier's row goes to that tier's buttons. Miscellaneous
-  // holds its values for tags and prices, which ours doesn't draw; a form font at Miscellaneous takes its size.
+  // goes to the prices, dates and counts ours draws (miscCss); a form font at Miscellaneous takes its size.
   for (const k of ['primary', 'secondary', 'tertiary']) {
     const t = styles?.type?.[k];
     if (!t) continue;
     const rule = [t.family ? `font-family: ${fontFamilyCss(t.family)};` : '', t.weight ? `font-weight: ${t.weight};` : '', t.style ? `font-style: ${t.style.toLowerCase()};` : '', t.ls != null ? `letter-spacing: ${t.ls}em;` : '', t.tt ? `text-transform: ${TT[t.tt]};` : '', t.size != null ? `font-size: calc((${t.size} - 1) * 1.2vw + 1rem);` : ''].join(' ').trim();
-    out += `.sqs-button-element--${k}.sqs-block-button-element { ${rule} }\n`;
+    out += `${tierSelector(k)} { ${rule} }\n`;
   }
   const m = styles?.type?.misc;
+  out += miscCss(m);
   if (m?.lh != null) vars += ` --meta-font-line-height: ${m.lh}em;`;
   if (m?.ls != null) vars += ` --meta-font-letter-spacing: ${m.ls}em;`;
   if (m?.size != null) vars += ` --meta-size-value: ${m.size};`;
@@ -171,7 +199,10 @@ export function siteStylesCss(styles) {
   if (vars) {
     const v = Object.fromEntries(VARS.map((k, i) => [k, vars[i]]));
     css += `:root { ${VARS.map((k) => `--${k}-hsl: ${v[k]};`).join(' ')} --paper: hsl(${picked ? v.lightAccent : v.darkAccent}); --accent: hsl(${v.darkAccent}); --accent-2: hsl(${v.lightAccent}); }\n`
-      + `.sqsrte-text-color--accent { color: hsl(${v.accent}); }\n`;
+      // The Text Color menu's five palette names follow the edited palette; untouched, site.css draws them.
+      + ['white', 'lightAccent', 'accent', 'darkAccent', 'black'].map((k) => `.sqsrte-text-color--${k} { color: hsla(var(--${k}-hsl), 1); }\n`).join('');
+    // Selected text, scrollbars, the caret and form ticks take the accent (site-accent-parts.js); untouched, the browser's own.
+    css += browserPartsCss(v);
     // A popover's pick also ends the demo site's own mapping of Light 1 and Dark 2 (measured after a
     // pick). An edit in Edit Palette, a preset among them, leaves that mapping as it is.
     if (picked) css += `.page-section[data-section-theme=""], .page-section[data-section-theme="light"] { --section-bg: hsla(var(--lightAccent-hsl), 1); --heading-color: hsla(var(--black-hsl), 1); --section-ink: hsla(var(--black-hsl), 1); --button-bg: hsla(var(--safeDarkAccent-hsl), 1); --button-ink: hsla(var(--safeInverseDarkAccent-hsl), 1); }\n`
@@ -200,18 +231,19 @@ export function siteStylesCss(styles) {
     if (z.bw) css += `.sqs-block-button-element { font-weight: ${z.bw}; }\n`;
     if (z.bls) css += `.sqs-block-button-element { letter-spacing: ${z.bls}em; }\n`;
   }
-  css += typeCss(styles) + assignCss(styles);
+  css += typeCss(styles) + wrapCss(styles) + assignCss(styles, font);
   if (button) {
-    css += `.sqs-block-button-element { border-radius: ${button.radius}; border: ${button.border}px solid var(--button-bg, #000); padding: ${button.pad}; }\n`;
+    css += `.sqs-block-button-element { border-radius: ${button.radius}; border: ${button.border}px solid var(--tier-bg, var(--button-bg, #000)); padding: ${button.pad}; }\n`;
   }
-  return css + tierCss(styles, button) + formCss(styles, font ? family(font.h) : null) + themeRowsCss(styles);
+  return css + tierCss(styles, button) + formCss(styles, font ? family(font.h) : null) + themeRowsCss(styles) + textHighlightCss(styles, picked) + siteAnimCss(styles) + linkStylesCss(styles) + focusRingCss(styles, picked) + imageHoverCss(styles);
 }
 
 // What goes in the page head for the picks: the two fonts and the rules.
 export function siteStylesHead(styles) {
   const { font } = resolveSiteStyles(styles);
   const css = siteStylesCss(styles);
-  if (!css) return '';
+  const after = viewTransitionHead() + customCssHead(styles); // page-to-page fades (view-transitions.js), then the site's own CSS last, so it wins
+  if (!css) return after;
   const picked = pickedFonts(styles).filter((f) => !isFontStack(f)).map(fontListLink).join('');
-  return `${font ? fontLink(font.h, font.hw) + fontLink(font.p, font.pw) : ''}${picked}<style data-fe-site-styles>${css}</style>`;
+  return `${font ? fontLink(font.h, font.hw) + fontLink(font.p, font.pw) : ''}${picked}<style data-fe-site-styles>${customFontCss(styles)}${css}</style>${after}`;
 }

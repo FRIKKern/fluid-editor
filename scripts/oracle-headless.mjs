@@ -22,8 +22,17 @@ const say = (m) => console.error(`oracle-headless: ${m}`);
 if (!rawPort) { say('set CDP_PORT to your lane\'s oracle port: eval "$(CDP_PORT=<port> node scripts/oracle-headless.mjs)"'); process.exit(2); }
 if (!/^\d+$/.test(rawPort) || port < 1 || port > 65535) { say(`CDP_PORT must be a port number (1-65535), got "${rawPort}"`); process.exit(2); }
 
+// Only --from surface:N is known; anything else stops here, before a Chrome is started.
+let fromTab = null;
+for (let i = 0; i < args.length; i++) {
+  if (args[i] !== '--from') { say(`unknown argument "${args[i]}": the only flag is --from surface:N`); process.exit(2); }
+  const v = args[++i];
+  if (fromTab || !/^surface:\d+$/.test(v || '')) { say(`--from takes one cmux tab as surface:N, got "${v ?? ''}"`); process.exit(2); }
+  fromTab = v;
+}
+
 function findTab() {
-  if (args.includes('--from')) return args[args.indexOf('--from') + 1];
+  if (fromTab) return fromTab;
   try {
     return execFileSync('cmux', ['tree'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').map((l) => HOST_RE.test(l) && l.match(/surface (surface:\d+) \[browser\]/)).find(Boolean)?.[1] || null;
   } catch { return null; }

@@ -268,6 +268,13 @@ export function openFold(f, from, caretTo = false) {
   st.folds = st.folds.filter((q) => q !== was);
   if (caretTo) show(f, st, was.to); else show(f, st, s, e, dir);
 }
+// Selects real offsets a to b, opening every fold over them (code-find.js).
+export function showRange(f, a, b) {
+  const st = states.get(f);
+  if (!st) { f.setSelectionRange(a, b); return; }
+  st.folds = st.folds.filter((q) => !(q.from < b && q.to > a));
+  show(f, st, a, b);
+}
 export function dropFolds(f) { states.delete(f); }
 // Another field shows the same text now: the panel drawn anew, or the view's Mode changed.
 export function adoptFolds(f, st) { if (st) { states.set(f, st); reveal(st); f.value = st.vis; } }
@@ -398,4 +405,50 @@ export function foldCut(f) {
   const st = states.get(f), a = toReal(st, f.selectionStart), b = toReal(st, f.selectionEnd);
   edit(st, a, b, '');
   show(f, st, a);
+}
+// Cmd+Alt+[ and Cmd+Alt+] (Ctrl elsewhere): shut the innermost fold over the caret's line, the one its column's arrow
+// shuts, or open the shut one the caret's line shows. Ours, not read on the oracle. False when there is none.
+export function foldKey(f, lang, open) {
+  const st = states.get(f), full = fullOf(f), starts = lineStarts(full);
+  const line = lineAt(starts, realOf(f, f.selectionDirection === 'backward' ? f.selectionStart : f.selectionEnd));
+  if (open) {
+    const q = st?.tops.find((x) => lineAt(starts, x.from) <= line && line <= lineAt(starts, x.to));
+    if (!q) return false;
+    openFold(f, q.from);
+    return true;
+  }
+  let best = null;
+  for (const [n, [from, to]] of foldRanges(full, lang)) {
+    if (n > line || line > lineAt(starts, to) || (best && n < best.n) || st?.folds.some((q) => q.from === from && q.to === to)) continue;
+    best = { n, from, to };
+  }
+  if (!best) return false;
+  toggleFold(f, best.from, best.to);
+  return true;
+}
+// Cmd+Alt+Shift+[ and ] (Ctrl elsewhere): shut every fold the text has, or open them all. Cmd+Alt+Shift+0 to 9 shut the folds
+// at that depth or deeper, 0 the top level, and open the shallower ones. The caret keeps its real letter, or goes to the near
+// side of a fold that hides it. Ours, not read on the oracle. False when nothing changed.
+export function foldAll(f, lang, depth = 0) {
+  const full = fullOf(f), ranges = [...foldRanges(full, lang).values()];
+  const deep = (r) => ranges.filter((o) => o !== r && o[0] <= r[0] && r[1] <= o[1]).length;
+  const want = ranges.filter((r) => deep(r) >= depth), skip = ranges.filter((r) => deep(r) < depth);
+  const st = states.get(f) ?? { full, folds: [], undo: noteEarly(f).undo, redo: [] }, was = st.folds;
+  const [s, e, dir] = realSel(f);
+  const kept = was.filter((q) => !skip.some((r) => r[0] === q.from && r[1] === q.to));
+  st.folds = [...kept, ...want.filter((r) => !kept.some((q) => q.from === r[0] && q.to === r[1])).map(([from, to]) => ({ from, to }))];
+  if (st.folds.length === was.length && st.folds.every((q, i) => q === was[i])) return false;
+  states.set(f, st);
+  reveal(st);
+  const near = (x) => st.tops.find((q) => q.from < x && x < q.to)?.from ?? x;
+  show(f, st, near(s), near(e), dir);
+  return true;
+}
+export function unfoldAll(f) {
+  const st = states.get(f);
+  if (!st?.folds.length) return false;
+  const [s, e, dir] = realSel(f);
+  st.folds = [];
+  show(f, st, s, e, dir);
+  return true;
 }

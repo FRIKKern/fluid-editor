@@ -3,6 +3,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, drag, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { renderSection } from '../app/src/render.js';
+import { hoursLine } from '../app/src/map-hours.js';
+import { clockIn } from '../app/src/map-hours-zone.js';
+import { drawFrom } from '../app/src/line-draw.js';
+import { COUNT_UP_SCRIPT } from '../app/src/count-up.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/T11.json', import.meta.url)));
@@ -38,6 +43,39 @@ add('Line: 1px rule', nearAll(line.hr, F.line.hr), line.hr);
 add('Line: rule in the section ink', line.bg === line.ink, `${line.bg} ${line.ink}`);
 add('Line: Design and Animation tabs', tabs().join() === F.line.tabs.join(), tabs());
 add('Line: Design has transforms alone', q(`return JSON.stringify(!panel.querySelector('input[data-design="background"]') && !!panel.querySelector('input[data-design="opacity"]'));`));
+
+// Line style (line-style.js): a 4px Line, Dashed draws dashes of 12 and gaps of 8, Dotted with Round ends round dots 4 apart,
+// Solid as before; each pick one undo step; the published page's section draws the same.
+q(`const next = JSON.parse(JSON.stringify(fe.model)); next.sections[1].blocks.find((x) => x.id === '${id}').thickness = 4; fe.load(next); await sleep(300); fe.select(next.sections[1].id, '${id}'); await sleep(200); document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(250); return 'true';`);
+tab('Design');
+const stroke = () => q(`const l = block('${id}').querySelector('.fe-line line'), hr = block('${id}').querySelector('hr'); return JSON.stringify(l ? { dash: l.getAttribute('stroke-dasharray') || '', cap: l.getAttribute('stroke-linecap'), width: l.getAttribute('stroke-width') } : { hr: !!hr });`);
+const lineSet = (k, v) => click(`panel.querySelector('[data-line-set="${k}"][data-v="${v}"]')`, 300);
+const pubLine = () => { const s = q(`return JSON.stringify(fe.model.sections[1]);`); const h = renderSection(s, { sections: [] }); const i = h.indexOf(`id="block-${id}"`), j = i < 0 ? -1 : h.indexOf('</svg>', i), m = j < 0 ? '' : h.slice(i, j); return m ? { dash: (m.match(/stroke-dasharray="([^"]*)"/) || [])[1] || '', cap: (m.match(/stroke-linecap="([^"]*)"/) || [])[1] } : null; };
+add('Line style: Style and Ends rows', q(`return JSON.stringify(['lineStyle:solid', 'lineStyle:dashed', 'lineStyle:dotted', 'lineEnds:square', 'lineEnds:round'].every((k) => { const [a, v] = k.split(':'); return !!panel.querySelector('[data-line-set="' + a + '"][data-v="' + v + '"]'); }));`));
+add('Line draw: Draw in row with Off, From start, From middle', q(`return JSON.stringify(['off', 'start', 'middle'].every((v) => !!panel.querySelector('[data-line-set="lineDraw"][data-v="' + v + '"]')));`));
+lineSet('lineStyle', 'dashed');
+const dashed = stroke(), pubDashed = pubLine();
+add('Line style: Dashed 4px draws dashes of 12, gaps of 8', dashed.dash === '12 8' && dashed.cap === 'butt' && dashed.width === '4', JSON.stringify(dashed));
+add('Line style: published Dashed matches', pubDashed?.dash === '12 8' && pubDashed.cap === 'butt', JSON.stringify(pubDashed));
+lineSet('lineStyle', 'dotted'); lineSet('lineEnds', 'round');
+const dotted = stroke(), pubDotted = pubLine();
+add('Line style: Dotted Round draws round dots 4 apart', dotted.dash === '0 8' && dotted.cap === 'round', JSON.stringify(dotted));
+add('Line style: published Dotted Round matches', pubDotted?.dash === '0 8' && pubDotted.cap === 'round', JSON.stringify(pubDotted));
+q(`fe.undo(); await sleep(250); return 'true';`);
+const lsUndone = stroke();
+add('Line style: one undo takes Round off alone', lsUndone.dash === '4 4' && lsUndone.cap === 'butt', JSON.stringify(lsUndone));
+lineSet('lineStyle', 'solid'); lineSet('lineEnds', 'square');
+q(`const next = JSON.parse(JSON.stringify(fe.model)); delete next.sections[1].blocks.find((x) => x.id === '${id}').thickness; fe.load(next); await sleep(300); return 'true';`);
+const solid = stroke();
+add('Line style: Solid draws the 1px rule as before', solid.hr === true && !q(`const b = fe.model.sections[1].blocks.find((x) => x.id === '${id}'); return JSON.stringify(!!(b.lineStyle || b.lineEnds));`), JSON.stringify(solid));
+
+// Draw in (line-draw.js): published, the line's svg carries data-draw only with the row on; words draw from the middle; the page
+// script that grows it rides on COUNT_UP_SCRIPT and parses as source.
+const ldSec = q(`return JSON.stringify(fe.model.sections[1]);`), ldLine = (v) => { const s2 = JSON.parse(JSON.stringify(ldSec)), b = s2.blocks.find((x) => x.id === id); if (v) b.lineDraw = v; else delete b.lineDraw; return renderSection(s2, { sections: [] }); };
+add('Line draw: From start marks the published svg', ldLine('start').includes('data-draw="start"'));
+add('Line draw: unset has no data-draw', !ldLine(null).includes('data-draw'));
+add('Line draw: drawFrom start, middle, words', drawFrom('middle', false) === 'middle' && drawFrom('start', true) === 'middle' && drawFrom('start', false) === 'start' && drawFrom('off', false) === '');
+add('Line draw: page script parses and holds bindLineDraw', (() => { try { new Function(COUNT_UP_SCRIPT); return COUNT_UP_SCRIPT.includes('bindLineDraw'); } catch { return false; } })());
 
 // Social Links
 ({ id } = await fresh('Social Links'));
@@ -137,6 +175,15 @@ for (const t of F.social.typed) {
     add(`Add ${text}: named ${want}, icon ${t.aria}`, l.length === before + 1 && l.at(-1)[0] === want && l.at(-1)[1] === 'visible' && r.labels.at(-1) === t.aria, `${JSON.stringify(l.at(-1))} ${r.labels}`);
   }
 }
+// Several addresses pasted at once: the known ones are added in order as one undo step, the rest stay in the box.
+if (!q(`return JSON.stringify(!!panel.querySelector('[data-soc-add]'));`)) await click(`panel.querySelector('[data-social="add"]')`);
+const urlsNow = () => q(`return JSON.stringify(fe.model.socialLinks.map((l) => l.url));`);
+const had = urlsNow();
+const pasted = q(`const f = panel.querySelector('[data-soc-add]'); f.focus(); f.value = ''; const dt = new DataTransfer(); dt.setData('text/plain', ${JSON.stringify('https://instagram.com/a https://x.com/b\nnot a link')}); f.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(260); const g = panel.querySelector('[data-soc-add]'); return JSON.stringify({ urls: fe.model.socialLinks.map((l) => l.url), box: g?.value ?? null, err: panel.querySelector('.bp-soc-err')?.textContent ?? null });`);
+add('Paste several: Instagram then X added, the rest left with the note', JSON.stringify(pasted.urls) === JSON.stringify([...had, 'https://instagram.com/a', 'https://x.com/b']) && pasted.box === 'not a link' && /URL not found/.test(pasted.err || '') && /1 left/.test(pasted.err || ''), JSON.stringify(pasted));
+const pasteUndo = q(`fe.undo(); await sleep(280); return JSON.stringify(fe.model.socialLinks.map((l) => l.url));`);
+add('Paste several: one undo removes both', JSON.stringify(pasteUndo) === JSON.stringify(had), JSON.stringify(pasteUndo));
+if (!q(`return JSON.stringify(!!panel.querySelector('[data-soc-add]'));`)) await click(`panel.querySelector('[data-social="add"]')`);
 q(`const f = panel.querySelector('[data-soc-add]'); f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(200); return 'true';`);
 await click(`panel.querySelector('[data-social="open:0"]')`);
 const det = q(`const w = [...panel.querySelectorAll('*')].filter((e) => e.childElementCount === 0 && e.textContent.trim()).map((e) => e.textContent.trim()); w.push(panel.querySelector('.bp-back').textContent.trim()); return JSON.stringify({ w, tabs: panel.querySelectorAll('[data-btab]').length, v: panel.querySelector('[data-soc-url]').value });`);
@@ -163,6 +210,15 @@ const undone = q(`const had = fe.model.socialLinks.length; fe.undo(); await slee
 add('Undo brings a deleted row back', undone[1] === undone[0] + 1, undone);
 
 // Map
+// A published Map's hours line reads the site's time zone, not the visitor's clock (map-hours-zone.js).
+const zWeek = ['9am-6pm', '9am-6pm', '9am-6pm', '9am-6pm', '9am-6pm', 'Closed', ''];
+const zNight = hoursLine(zWeek, new Date('2026-01-05T02:00:00Z'), 'Europe/Oslo'), zDay = hoursLine(zWeek, new Date('2026-01-05T10:00:00Z'), 'Europe/Oslo');
+add('Map hours: Oslo at 02:00 UTC is closed', zNight.startsWith('Closed'), zNight);
+add('Map hours: Oslo at 10:00 UTC is open', zDay.startsWith('Open now'), zDay);
+const zNy = clockIn('America/New_York', new Date('2026-01-05T15:30:00Z'));
+add('Map hours: New York clock is Monday 10:30', zNy.day === 0 && zNy.minutes === 630, JSON.stringify(zNy));
+const zLocal = new Date(2026, 0, 5, 10);
+add('Map hours: no zone reads the visitor clock', hoursLine(zWeek, zLocal) === 'Open now · until 6 pm' && hoursLine(zWeek, zLocal, '') === 'Open now · until 6 pm', hoursLine(zWeek, zLocal));
 ({ id } = await fresh('Map'));
 const map = () => q(`const f = block('${id}'), q = f.getBoundingClientRect(), c = W.getComputedStyle(f), pm = f.querySelector('.page-map'), pin = f.querySelector('.fe-map-pin'), ctl = f.querySelector('.fe-map-controls'); return JSON.stringify({ area: [c.gridRowStart, c.gridColumnStart, c.gridRowEnd, c.gridColumnEnd].map(Number), size: [q.width, q.height], map: box(pm, q), ctx: JSON.parse(pm.dataset.context), tip: [pin.getBoundingClientRect().left + pin.getBoundingClientRect().width / 2 - q.left, pin.getBoundingClientRect().bottom - q.top], ctl: ctl && box(ctl, q), labels: !!f.querySelector('.m-label'), hills: !!f.querySelector('.m-hill'), land: W.getComputedStyle(pm).getPropertyValue('--m-land') });`);
 r = map();
@@ -254,7 +310,8 @@ const lnPress = (v) => click(`document.querySelector('#block-toolbar [data-tb="$
 const lnBar = barOf();
 add('Line bar: five buttons where the oracle has them', sameBar(lnBar, lefts(LN.reads['1 row'])), JSON.stringify(lnBar.map((b) => b[0])));
 add('Line bar: 205 wide, 207 with its halo', Math.abs(q(`return JSON.stringify(document.getElementById('block-toolbar').getBoundingClientRect().width);`) - 205) <= 0.5, q(`return JSON.stringify(document.getElementById('block-toolbar').getBoundingClientRect().width);`));
-add('Line bar: one line, before Duplicate', q(`return JSON.stringify([...document.querySelectorAll('#block-toolbar > *')].map((e) => e.getAttribute('aria-label') || 'line').join());`) === 'Edit,Align Vertically,Pin,line,Duplicate,Remove', '');
+// the size chip (toolbar-size.js, ours) hangs past the bar's end and is left out, as the bar's width rows do
+add('Line bar: one line, before Duplicate', q(`return JSON.stringify([...document.querySelectorAll('#block-toolbar > :not(.tb-size)')].map((e) => e.getAttribute('aria-label') || 'line').join());`) === 'Edit,Align Vertically,Pin,line,Duplicate,Remove', '');
 add('A new Line is Center', Math.abs(lnTop() - 6.6) <= 0.6 && q(`const f = block('${id}'); return JSON.stringify(W.getComputedStyle(f.querySelector('.sqs-block')).justifyContent);`) === 'center', lnTop());
 await lnPress('align');
 add('The menu marks Center', q(`return JSON.stringify(document.querySelector('[data-tb="valign:center"]').classList.contains('tb-open'));`), '');
@@ -623,7 +680,9 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
     const th = panel.querySelector('.bp-look-rows + .bp-thead'); if (th) { const r = rel(th); lines.push([r[1], r[0], r[2]]); }
     const ap = panel.querySelector('.bp-appear'); if (ap) { const r = rel(ap), a = getComputedStyle(ap, '::after'); lines.push([r[1] + r[3] - 1, r[0] + parseFloat(a.left), r[2] - parseFloat(a.left) - parseFloat(a.right)]); }
     const v = panel.querySelector('.bp-blend-value'), vr = rel(v);
-    return JSON.stringify({ lab, lines, normal: [vr[0] + vr[2], getComputedStyle(v).color], chev: !!panel.querySelector('.bp-blend .bp-chev'), ap: ap && [...rel(ap), getComputedStyle(ap.firstElementChild).color], max: panel.scrollHeight - panel.clientHeight });`);
+    // How far it scrolls without a Quote's Style row (ours), which the oracle's tab has not.
+    const qs = panel.querySelector('.bp-q-style'), hide = qs && qs.previousElementSibling?.textContent === 'Style' ? [qs.previousElementSibling, qs] : []; const top0 = panel.scrollTop; for (const e of hide) e.style.display = 'none'; const bare = hide.length ? panel.scrollHeight - panel.clientHeight : null; for (const e of hide) e.style.display = ''; panel.scrollTop = top0;
+    return JSON.stringify({ lab, lines, normal: [vr[0] + vr[2], getComputedStyle(v).color], chev: !!panel.querySelector('.bp-blend .bp-chev'), ap: ap && [...rel(ap), getComputedStyle(ap.firstElementChild).color], max: panel.scrollHeight - panel.clientHeight, bare });`);
   const theirs = (looks, left, top, scroll = 0) => {
     const lab = {}, lines = [];
     for (const o of looks) {
@@ -644,7 +703,9 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
   add('Design tab: Normal ends where the oracle\'s does, its colour, then a chevron', near(oq.normal[0], n.box[0] + n.box[2] - 461, 1) && oq.normal[1] === n.color && oq.chev, JSON.stringify(oq.normal));
   const ab = E.controls.find((c) => c.label === 'Appear').box, at = E2.end.looks.find((o) => o.text === 'Appear');
   add('Design tab, Quote: the Appear row\'s box and grey label', !!oq.ap && [ab[0] - 461, ab[1] - 301 + scroll, ab[2], ab[3]].every((v, i) => near(oq.ap[i], v, 1)) && oq.ap[4] === at.color, JSON.stringify(oq.ap));
-  add('Design tab, Quote: scrolls as far as the oracle\'s', near(oq.max, scroll, 1), `${oq.max} vs ${scroll}`);
+  // Our Style row (#951) stays on the Design tab, under the oracle's rows, a departure from the oracle kept on purpose (lead,
+  // 2026-12-01): so the tab scrolls as far as the oracle's with that row left out, and that row's depth further.
+  add('Design tab, Quote: scrolls as far as the oracle\'s, and our Style row further', oq.bare != null && near(oq.bare, scroll, 1) && oq.max > oq.bare + 20, `${oq.max} (${oq.bare} without Style) vs ${scroll}`);
   const opts = E2.open.controls.filter((c) => c.role === 'option');
   const l = q(`const a = panel.querySelector('[data-appear]'); if (!a) return JSON.stringify({ shown: false, opts: [] }); a.scrollIntoView({ block: 'nearest' }); await sleep(150); const r = a.getBoundingClientRect(); a.click(); await sleep(250); return JSON.stringify({ shown: !pop.hidden, opts: [...pop.querySelectorAll('[data-appear-opt]')].map((o) => [o.textContent, ...box(o, r)]), cur: pop.querySelector('.is-cur')?.textContent });`);
   const wl = opts.map((o) => [o.label, o.box[0] - ab[0], o.box[1] - ab[1], o.box[2]]);
@@ -717,6 +778,32 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
   add('Tab names, section panel: where the oracle\'s sit, and their colours', st.length === sw.length && tabsOk(st, sw), JSON.stringify(st));
 }
 
+// A Social Links address that is one post, a search or a share link, not a profile (social-profile.js, ours).
+{
+  const { profileProblem } = await import('../app/src/social-profile.js');
+  const ig = profileProblem('https://www.instagram.com/p/Cx1/');
+  add('Social profile: a post, a share link, a profile and an email', JSON.stringify(profileProblem('https://x.com/bakery/status/123')) === JSON.stringify({ kind: 'post', profile: 'https://x.com/bakery' })
+    && ig?.kind === 'post' && ig.profile === null && profileProblem('https://www.facebook.com/sharer/sharer.php?u=a')?.kind === 'share'
+    && profileProblem('https://x.com/bakery') === null && profileProblem('mailto:a@b.c') === null, JSON.stringify(ig));
+}
+// Layers' Filter box finds a block by what it holds (layers-words.js, ours): its words, a Button's label and link.
+{
+  const { blockHay, hitLine } = await import('../app/src/layers-words.js');
+  const { matchRow } = await import('../app/src/layers-filter.js');
+  const hay = blockHay({ type: 'button', label: 'Book', href: '/booking' }).toLowerCase();
+  add('Layers words: rows found by what their blocks hold, marked', matchRow({ label: 'Text', type: 'text', hay: 'see our opening hours below' }, ['opening', 'hours'])
+    && !matchRow({ label: 'Text', type: 'text' }, ['opening']) && hay.includes('book') && hay.includes('/booking')
+    && hitLine('see our opening hours below', ['hours']).includes('<mark>hours</mark>') && hitLine('see our opening hours below', ['menu']) === '', hay);
+}
+// Favourites in Add Block (block-favs.js, ours): a star toggles a type, eight at most, drawn as its own group first.
+{
+  const { toggleFav, favGroupHtml, favBlocks } = await import('../app/src/block-favs.js');
+  const eight = ['Text', 'Image', 'Button', 'Video', 'Form', 'Shape', 'Line', 'Map'], ninth = toggleFav(eight, 'Quote');
+  const group = favGroupHtml(['Map'], ['Line', 'Map', 'Text'], (n) => n.join());
+  add('add block favourites', toggleFav([], 'Line').join() === 'Line' && toggleFav(['Line', 'Map'], 'Line').join() === 'Map'
+    && ninth.length === 8 && ninth.at(-1) === 'Quote' && group.replace(/<[^>]+>/g, '').startsWith('Favourites') && group.includes('Map')
+    && favGroupHtml([], ['Map'], (n) => n.join()) === '' && favBlocks({ getItem() { throw new Error('no storage'); } }).length === 0, JSON.stringify({ ninth, group }));
+}
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
-process.exit(pass === total ? 0 : 1);
+process.exit(pass === total && total > 0 ? 0 : 1);

@@ -1,0 +1,9 @@
+/* Save Section's name box (save-section-name.js), under the card's Save Section button. */
+.save-name { position: fixed; z-index: 1000; display: flex; flex-direction: column; gap: 10px; width: 240px; padding: 12px; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .16); font: 400 12px/1.4 Poppins, sans-serif; color: #0e0e0e; }
+.save-name-label { display: flex; flex-direction: column; gap: 4px; color: #6b6b6b; }
+.save-name-input { height: 30px; box-sizing: border-box; padding: 0 8px; border: 1px solid #d0d0d0; border-radius: 0; font: inherit; color: #0e0e0e; }
+.save-name-input:focus { outline: none; border-color: #0e0e0e; }
+.save-name-row { display: flex; justify-content: flex-end; gap: 8px; }
+.save-name-row button { height: 30px; padding: 0 14px; border: 1px solid #0e0e0e; background: #fff; color: #0e0e0e; font: 500 12px/28px Poppins, sans-serif; cursor: pointer; }
+.save-name-row .save-name-save { background: #0e0e0e; color: #fff; }
+.save-name-ask { margin: 0; color: #0e0e0e; }

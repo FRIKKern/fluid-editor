@@ -3,7 +3,8 @@
 // __fxClip, is an object in the top window and in the editor's frame, read right before the key goes. Then it sends the
 // key event alone and a ClipboardEvent whose clipboardData is a DataTransfer the stub holds (the frame's __fxDt, the one
 // oracle-capture's synthClip uses). scripts/check-clip-guard.mjs tests this.
-export const isClipKey = (combo) => /^(Meta|Control)\+(Shift\+)?[cxv]$/i.test(combo);
+// Copy, cut and paste, and paste as plain text (Shift+v). Meta+Shift+x is Strike, not the clipboard, so it goes.
+export const isClipKey = (combo) => /^(Meta|Control)\+([cxv]|Shift\+v)$/i.test(combo);
 
 // The keys Chrome on a Mac turns into copy, cut and paste. The others isClipKey stops do nothing there.
 export const CLIP_EVENTS = { 'Meta+c': 'copy', 'Meta+x': 'cut', 'Meta+v': 'paste' };

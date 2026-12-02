@@ -32,21 +32,22 @@ const results = [];
 // parity/scrolling-check.json; a shard writes parity/scrolling-check.shard-k-of-N.json, which scripts/ci-shards.mjs adds up
 // against the stored total. part(name) is asked once for each part, in PARTS order. In a shard a row added outside the
 // parts it runs throws, so a row left outside part() can't run in every shard unseen. A shard's result also holds each
-// part's seconds, from its part() call to the next one or the end (secs), which ci-shards holds to its limit.
+// part's seconds, from its part() call to the next one or the end (secs), which ci-shards holds to its limit, and how many
+// rows each part added (rows), which scripts/stitch-shards.mjs needs to put the shards' rows back in PARTS order.
 const PARTS = ['walk', 'blocks', 'follow', 'views', 'drag', 'keys', 'pause', 'falls', 'below', 'jumps', 'jumps2', 'refit', 'layouts', 'pages'];
 const shardAt = process.argv.indexOf('--shard'), shardArg = shardAt < 0 ? null : /^(\d+)-of-(\d+)$/.exec(process.argv[shardAt + 1] ?? '');
 if (shardAt >= 0 && !(shardArg && Number(shardArg[1]) >= 1 && Number(shardArg[1]) <= Number(shardArg[2]))) throw new Error('--shard takes k-of-N, 1 <= k <= N');
 const shard = shardArg && { k: Number(shardArg[1]), n: Number(shardArg[2]) };
 let asked = 0, on = !shard;
-const ran = [], secs = {};
-let since = 0;
-const lap = () => { if (on && ran.length) secs[ran.at(-1)] = Math.round((Date.now() - since) / 1000); };
+const ran = [], secs = {}, rows = {};
+let since = 0, from = 0;
+const lap = () => { if (on && ran.length) { secs[ran.at(-1)] = Math.round((Date.now() - since) / 1000); rows[ran.at(-1)] = results.length - from; } };
 const part = (name) => {
   if (PARTS[asked] !== name) throw new Error(`part ${name} asked where ${PARTS[asked] ?? 'no part'} is due`);
   lap();
   on = !shard || asked % shard.n === shard.k - 1;
   asked++;
-  if (on) { ran.push(name); since = Date.now(); }
+  if (on) { ran.push(name); since = Date.now(); from = results.length; }
   return on;
 };
 const add = (what, ok, detail) => { if (!on) throw new Error(`row "${what}" outside the parts this shard runs (${ran.join(', ')}): gate it with part()`); total++; if (ok) pass++; results.push({ what, ok: !!ok }); console.log(`${what.padEnd(40)} ${ok ? 'match' : `DIFF ${detail}`}`); };
@@ -695,11 +696,11 @@ const check = 'a new Scrolling block\'s Design rows and their undo';
 if (shard) {
   const name = `${shard.k}-of-${shard.n}`;
   lap();
-  writeFileSync(new URL(`../parity/scrolling-check.shard-${name}.json`, import.meta.url), `${JSON.stringify({ check, shard: name, parts: ran, all: PARTS, secs, pass, total, results }, null, 1)}\n`);
+  writeFileSync(new URL(`../parity/scrolling-check.shard-${name}.json`, import.meta.url), `${JSON.stringify({ check, shard: name, parts: ran, all: PARTS, secs, rows, pass, total, results }, null, 1)}\n`);
   console.log(`\n${pass}/${total} match in shard ${name} (${ran.join(', ') || 'no parts'})`);
   process.exit(pass === total && total > 0 ? 0 : 1);
 }
-const CASES = 1883;
+const CASES = 1991;
 writeFileSync(new URL('../parity/scrolling-check.json', import.meta.url), `${JSON.stringify({ check, pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass}/${total} match${total === CASES ? '' : ` (expected ${CASES} cases)`}`);
 process.exit(pass === total && total === CASES ? 0 : 1);

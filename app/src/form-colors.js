@@ -32,23 +32,25 @@ const PARTS = {
   Title: ['legend:not(.question), label.title', 'color'],
   Description: ['.description', 'color'],
   Caption: ['.caption-row', 'color'],
-  Input: ['input[type=text], input[type=email], textarea, select', 'color'],
+  Input: ['input[type=text], input[type=email], input[type=date], input[type=time], textarea, select', 'color'],
   Option: ['.form-checkbox .option label, .form-signup label', 'color'],
   'Survey Title': ['.form-survey legend.question', 'color'],
   'Button Background': ['.form-submit', 'background-color'],
   'Button Text': ['.form-submit', 'color'],
   'Stroke Color': ['', 'border-color'],
 };
+// The Newsletter's parts the rows reach as well: its fields as a form's Input, Sign Up as the form button; vars carries the theme's field colours.
+export const NEWSLETTER = { vars: '.newsletter-form', Input: '.newsletter-form .field-element', 'Button Background': '.newsletter-form-button', 'Button Text': '.newsletter-form-button' };
 
 export function formColorCss(styles) {
-  let css = '.fe-form { --ff-bg: var(--white-hsl); --ff-edge: var(--black-hsl); }\n';
+  let css = '.fe-form, .newsletter-form { --ff-bg: var(--white-hsl); --ff-edge: var(--black-hsl); }\n';
   for (const theme of Object.keys(TABLE)) {
-    const sel = sections(THEME_KEYS[theme]), on = (part) => sel.flatMap((s) => (part || '').split(', ').map((p) => `${s} .fe-form ${p}`.trim())).join(', ');
+    const sel = sections(THEME_KEYS[theme]), on = (part, row) => sel.flatMap((s) => [...(part || '').split(', ').map((p) => `${s} .fe-form ${p}`.trim()), ...(NEWSLETTER[row] ? [`${s} ${NEWSLETTER[row]}`] : [])]).join(', ');
     const own = Object.keys(styles?.forms?.colors?.[theme] || {}).map((row) => [row, formColor(styles, theme, row)]);
     const bg = formColor(styles, theme, 'Field Background'), edge = formColor(styles, theme, 'Field Border'), ring = own.find(([row]) => row === 'Field Accent');
     const vars = own.map(([row, v]) => `--tweak-form-block-${slug(row)}-color: ${paint(v)};`).join(' ');
-    css += `${on('')} { --ff-bg: ${triple(bg)}; --ff-bg-a: ${bg.a ?? 1}; --ff-edge: ${triple(edge)}; --ff-edge-a: ${edge.a ?? 1}; ${vars}${ring ? ` --form-ring: ${paint(ring[1])};` : ''} }\n`;
-    for (const [row, v] of own) if (PARTS[row]) css += `${on(PARTS[row][0])} { ${PARTS[row][1]}: ${paint(v)}; }\n`;
+    css += `${on('', 'vars')} { --ff-bg: ${triple(bg)}; --ff-bg-a: ${bg.a ?? 1}; --ff-edge: ${triple(edge)}; --ff-edge-a: ${edge.a ?? 1}; ${vars}${ring ? ` --form-ring: ${paint(ring[1])};` : ''} }\n`;
+    for (const [row, v] of own) if (PARTS[row]) css += `${on(PARTS[row][0], row)} { ${PARTS[row][1]}: ${paint(v)}; }\n`;
   }
   return css;
 }

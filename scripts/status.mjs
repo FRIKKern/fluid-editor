@@ -2,6 +2,12 @@
 // Usage: npm run status [-- --offline]
 import { items, milestones, tasks } from './lib/board.mjs';
 
+const unknown = process.argv.slice(2).filter((a) => a !== '--offline');
+if (unknown.length) {
+  console.error(`status: unknown argument ${unknown.join(' ')}\nUsage: npm run status [-- --offline]`);
+  process.exit(2);
+}
+
 const all = items();
 const ms = milestones();
 let board = [];

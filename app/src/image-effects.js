@@ -79,6 +79,11 @@ export const EFFECT_ORDER = ['liquid', 'grain', 'parallax', 'circles', 'lines'];
 // Choosing a tile starts it over from these (read after Lines and back, and after None and back).
 
 export const effectDefaults = (kind) => ({ kind, ...EFFECTS[kind].defaults });
+// True while an effect holds exactly its kind's defaults (Reset Settings is greyed then).
+export function isEffectDefault(effect) {
+  const d = effectDefaults(effect.kind), keys = Object.keys(d);
+  return keys.length === Object.keys(effect).length && keys.every((k) => effect[k] === d[k]);
+}
 
 // A new set of values; Motion, Speed and Ring size stay as they are (read 24 times per effect).
 export function shuffleEffect(effect, random = Math.random) {
@@ -182,15 +187,23 @@ function effectGl(canvas, vert, frag) {
     destroy() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },
   };
 }
+// The same drawing on one canvas of the editor's own (the panel's live tile).
+export const effectRun = (canvas) => effectGl(canvas, VERT, FRAG);
 
 // Finds every effect on a page as the page changes and stops one when its block goes.
 function effectPage(doc, makeGl) {
   const W = doc.defaultView, live = new Map(), start = W.performance.now();
   let pointer = [0.5, 0.5], running = false;
-  doc.addEventListener('pointermove', (e) => { pointer = [e.clientX / W.innerWidth, e.clientY / W.innerHeight]; });
+  const at = (x, y) => { pointer = [x / W.innerWidth, y / W.innerHeight]; };
+  doc.addEventListener('pointermove', (e) => at(e.clientX, e.clientY));
+  // A touch browser stops sending pointermove once the finger scrolls the page, so a Mouse effect follows the finger's
+  // own touches too; between touches it holds where the finger left it. Passive: the page still scrolls. Inferred.
+  const touch = (e) => { const t = e.touches[0]; if (t) at(t.clientX, t.clientY); };
+  doc.addEventListener('touchstart', touch, { passive: true });
+  doc.addEventListener('touchmove', touch, { passive: true });
   const add = (box) => {
     const canvas = box.querySelector('canvas'), img = box.parentElement.querySelector(':scope > img');
-    const run = img && makeGl(canvas), state = { run, img, canvas, ready: false };
+    const run = img && makeGl(canvas), state = { run, img, canvas, ready: false, time: 0 };
     live.set(box, state);
     if (!run) return; // no WebGL: the plain image stays up
     const ready = () => { if (run.image(img)) { state.ready = true; box.classList.add('is-on'); } };
@@ -198,8 +211,17 @@ function effectPage(doc, makeGl) {
   };
   const frame = () => {
     if (!live.size) { running = false; return; }
-    const time = (W.performance.now() - start) / 1000, dpr = Math.min(W.devicePixelRatio || 1, 2);
+    // Reduced motion holds every effect at its first frame on a published page and in Preview; the editor canvas keeps
+    // moving, as marquee.js does. Inferred, not read on the oracle.
+    const editing = !!W.frameElement && !doc.body.classList.contains('is-preview');
+    const still = !editing && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const now = (W.performance.now() - start) / 1000, dpr = Math.min(W.devicePixelRatio || 1, 2);
     for (const [box, s] of live) {
+      // Each box keeps its own clock. Its Pause button (image-effect-pause.js) sets data-paused: "true" holds the frame,
+      // "false" runs on even under reduced motion; with no flag, reduced motion holds the first frame.
+      const hold = box.dataset.paused, dt = now - (s.last ?? now);
+      s.last = now;
+      s.time = hold === 'true' ? s.time : hold === 'false' || !still ? s.time + dt : 0;
       if (!s.ready) continue;
       const q = box.getBoundingClientRect();
       if (!q.width || !q.height || q.bottom < 0 || q.top > W.innerHeight) continue;
@@ -209,7 +231,7 @@ function effectPage(doc, makeGl) {
       const scroll = Math.min(1, Math.max(0, 1 - q.bottom / (W.innerHeight + q.height)));
       const ptr = e.i === 'Mouse' ? pointer : [0.5, scroll];
       const focal = (s.img.style.objectPosition || '50% 50%').split(' ').map((v) => parseFloat(v) / 100);
-      s.run.draw(e, q.width, q.height, { time, scroll: ptr[1], ptr, focal });
+      s.run.draw(e, q.width, q.height, { time: s.time, scroll: ptr[1], ptr, focal });
     }
     W.requestAnimationFrame(frame);
   };

@@ -7,6 +7,7 @@
 //              Indent data-indent="n" with margin-left n * 40px, alignment style="text-align: x"
 
 import { safeUrl } from './markdown.js';
+import { scaledFit } from './scaled-text.js';
 
 export const STYLES = [
   ['Heading 1', 'h1'], ['Heading 2', 'h2'], ['Heading 3', 'h3'], ['Heading 4', 'h4'],
@@ -32,7 +33,7 @@ export function currentStyle(root, sel) {
   return b ? styleOf(b) : 'p';
 }
 
-function retag(doc, el, style) {
+export function retag(doc, el, style) {
   const [tag, cls] = style.split('.');
   const next = doc.createElement(tag);
   for (const a of el.attributes) if (a.name !== 'class') next.setAttribute(a.name, a.value);
@@ -179,7 +180,7 @@ export function caretPlace(root, sel) {
   r.setStart(blocks[k], 0);
   return [k, r.toString().length];
 }
-function putCaret(root, sel, [k, letters]) {
+export function putCaret(root, sel, [k, letters]) {
   const block = textBlocks(root)[k];
   let left = letters;
   for (const { node } of leavesOf(block)) {
@@ -303,23 +304,13 @@ export function markTyped(root, sel, count, name, on) {
 // Scaled Text (E4, parity/findings/TEXTOPS.json): the paragraph at the selection goes into
 // <div class="sqsrte-scaled-text-container loaded"><span class="sqsrte-scaled-text"
 // style="font-size: Npx;">, N sized so the text fits the block width on one line (8.5px for the
-// probed paragraph). Applying it again inside the container takes the paragraph back out.
+// probed paragraph); the page refits it to the block's width on every screen (scaled-text.js). Applying it again inside the container takes the paragraph back out.
 export function toggleScaled(doc, root, sel) {
   const [el] = selectedBlocks(root, sel);
   if (!el) return false;
   const box = el.closest('.sqsrte-scaled-text-container');
   if (box) { box.replaceWith(...box.querySelector('.sqsrte-scaled-text').childNodes); return true; }
-  const W = doc.defaultView;
-  const width = root.getBoundingClientRect().width;
-  const probe = doc.createElement('span');
-  probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-99999px;top:0';
-  probe.style.font = W.getComputedStyle(el).font;
-  probe.textContent = el.textContent;
-  doc.body.append(probe);
-  const natural = probe.getBoundingClientRect().width;
-  const size = parseFloat(W.getComputedStyle(el).fontSize);
-  probe.remove();
-  const fit = natural ? Math.floor((size * width / natural) * 10) / 10 : size;
+  const fit = Math.floor(scaledFit(doc, el, root.getBoundingClientRect().width) * 10) / 10; // scaled-text.js refits it to every width
   const div = doc.createElement('div');
   div.className = 'sqsrte-scaled-text-container loaded';
   const span = doc.createElement('span');

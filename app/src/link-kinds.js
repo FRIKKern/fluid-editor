@@ -1,17 +1,26 @@
 import { safeUrl } from './markdown.js';
+import { copySummary } from './link-copy.js';
+import { eventSummary } from './calendar-link.js';
 
-// What a link is, read from its href (parity/findings/LINKMENU.json). URL, Email and Phone share
+export { copyHref } from './link-copy.js';
+
+// What a link is, read from its href (parity/findings/LINKMENU.json). URL, Email, Phone and Copy text (link-copy.js) share
 // one href on the block; the form in the link editor is rebuilt from it on reopening.
 export function linkKind(href) {
   const v = href || '';
   if (/^mailto:/i.test(v)) return 'email';
   if (/^(tel|sms):/i.test(v)) return 'phone';
+  if (/^copy:/i.test(v)) return 'copy';
+  if (/^event:/i.test(v)) return 'event'; // Add to calendar (calendar-link.js)
   return 'url';
 }
 
 // A typed domain gets https:// (LINKMENU.json, one read: example.com/x). A path or a lone word stays;
-// a scheme safeUrl refuses, such as javascript: or data:, is no link at all.
-export const linkValue = (v) => { const t = String(v).trim(); return /^[a-z0-9-]+(\.[a-z0-9-]+)+([/?#].*)?$/i.test(t) ? `https://${t}` : safeUrl(t) ? t : ''; };
+// a scheme safeUrl refuses, such as javascript: or data:, is no link at all. A host may hold any letters
+// (bücher.de) and a port (example.com:8080); a lone word with a port (localhost:3000) is a host too,
+// unless the word is a scheme we keep, as tel:12345 is.
+const HOST = /^(?:[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+(?::\d{1,5})?|(?!(?:https?|mailto|tel|sms):)[\p{L}\p{N}-]+:\d{1,5})(?:[/?#].*)?$/iu;
+export const linkValue = (v) => { const t = String(v).trim(); return HOST.test(t) ? `https://${t}` : safeUrl(t) ? t : ''; };
 
 const decode = (v) => { try { return decodeURIComponent(v); } catch { return v; } };
 
@@ -36,9 +45,11 @@ export const phoneDigits = (v) => (String(v).trim().startsWith('+') ? '+' : '') 
 export const phoneHref = (number, mode) => (number ? `${mode === 'text' ? 'sms' : 'tel'}:${number}` : '');
 export const parsePhone = (href) => ({ number: (href || '').replace(/^(tel|sms):/i, ''), mode: /^sms:/i.test(href || '') ? 'text' : 'call' });
 
-// The panel's link row: a page as name and path, an email as To, +n and Email, a phone as number and Call or Text.
+// The panel's link row: a page as name and path, an email as To, +n and Email, a phone as number and Call or Text, a copy as Copy: text, an event as Opening night · 12 Mar 19:00.
 export function linkSummary(href, groups = []) {
   const kind = linkKind(href);
+  if (kind === 'copy') return copySummary(href);
+  if (kind === 'event') return eventSummary(href);
   if (kind === 'email') {
     const m = parseMail(href);
     const more = [m.cc, m.bcc].flatMap((v) => v.split(',')).filter((v) => v.trim()).length;
@@ -46,5 +57,5 @@ export function linkSummary(href, groups = []) {
   }
   if (kind === 'phone') { const p = parsePhone(href); return { icon: 'phone', title: p.number, sub: p.mode === 'text' ? 'Text' : 'Call' }; }
   const page = groups.flatMap((g) => g.pages).find((p) => p.href === href);
-  return page ? { icon: 'page', title: page.label, sub: page.href } : { icon: 'url', title: href, sub: '' };
+  return page ? { icon: 'page', title: page.label, sub: page.note ?? page.href } : { icon: 'url', title: href, sub: '' };
 }

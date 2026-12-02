@@ -1,6 +1,6 @@
 // oracle-capture refuses a recipe that reads into one label twice, before anything opens (CAP-X2RESIZED.json lost a read that way),
 // a finding named after a flag or holding a slash, --steps that is not JSON or names an unknown step; --help prints the usage.
-// The other oracle scripts refuse with no named surface, and on the bad inputs listed in `others`.
+// The other oracle scripts, box-diff and publish-review refuse with no named surface, and on the bad inputs listed in `others`.
 import { spawnSync } from 'node:child_process';
 import { dirname } from 'node:path';
 const run = (steps) => spawnSync(process.execPath, [new URL('./oracle-capture.mjs', import.meta.url).pathname, '--name', 'LABELS', '--steps', JSON.stringify(steps)], { env: { ...process.env, ORACLE_SURFACE: 'cdp:1' }, encoding: 'utf8', timeout: 20000 });
@@ -32,10 +32,30 @@ const others = [
   ['color-diff.mjs', [], {}, 2, NO_SURFACE],
   ['oracle-import.mjs', [], {}, 2, NO_SURFACE],
   ['oracle-record.mjs', [], {}, 2, NO_SURFACE],
+  ['oracle-record.mjs', ['--id', 'T9', '--journey', 'J07', '--page', 'p', '--path', '/p', '--shfit'], C, 2, /oracle-record refused, nothing ran: unknown argument --shfit\./],
+  ['oracle-record.mjs', ['--id', 'T9', '--journey', 'J07', '--page', 'p', '--path', '/p', '--drag', '1,0', '--by', '1,x'], C, 2, /oracle-record refused, nothing ran: --by takes numbers, comma-separated \(got 1,x\)/],
+  ['oracle-record.mjs', ['--id', 'T9', '--section'], C, 2, /oracle-record refused, nothing ran: --section needs a value\./],
   ['oracle-coverage.mjs', [], {}, 2, /oracle-coverage: set ORACLE_SURFACE=cdp:<port>/],
   ['oracle-coverage.mjs', ['--types', 'Txt'], C, 2, /oracle-coverage: unknown --types tile Txt;/],
+  ['oracle-coverage.mjs', ['--batch', '-2'], C, 2, /oracle-coverage: --batch -2 is not a whole number above 0/],
+  ['oracle-coverage.mjs', ['--phones'], C, 2, /oracle-coverage: unknown flag --phones; known:/],
   ['oracle-build.mjs', ['--to', '20'], { ...W, ...C }, 2, /oracle-build: --from and --to must be whole numbers .*--to 20\)/],
-  ['replay.mjs', ['T9999-nope'], {}, 1, /replay: no trace in traces\/ for T9999-nope/],
+  ['oracle-sample.mjs', ['--round', '2'], C, 2, /oracle-sample refused, nothing ran: unknown argument --round;/],
+  ['oracle-sample.mjs', ['--page'], C, 2, /oracle-sample refused, nothing ran: --page needs a page title/],
+  ['replay.mjs', ['T9999-nope'], { FLUID_SURFACE: 'cdp:1' }, 1, /replay: no trace in traces\/ for T9999-nope/],
+  ['replay.mjs', [], {}, 2, /replay refused, nothing ran: set FLUID_SURFACE/],
+  ['replay.mjs', ['--surfce', 'x'], {}, 2, /replay refused, nothing ran: unknown flag --surfce/],
+  ['replay.mjs', ['--url'], { FLUID_SURFACE: 'cdp:1' }, 2, /replay refused, nothing ran: --url needs a value/],
+  ['box-diff.mjs', ['--oracle', 'x', '--swap'], {}, 2, /box-diff refused, nothing ran: set FLUID_SURFACE/],
+  ['box-diff.mjs', ['--oracle', 'x', '--swap', '--repot', 'y'], { FLUID_SURFACE: 'cdp:1' }, 2, /box-diff refused, nothing ran: unknown flag --repot, y;/],
+  ['box-diff.mjs', ['--oracle', 'x', '--swap', '--report'], { FLUID_SURFACE: 'cdp:1' }, 2, /box-diff refused, nothing ran: --report needs a value/],
+  ['publish-review.mjs', ['--shots', '/x', '--sever', 'y'], {}, 2, /publish-review refused, nothing ran: unknown argument --sever\. usage:/],
+  ['publish-review.mjs', ['--shots', '/x', '--slug'], {}, 2, /publish-review refused, nothing ran: --slug needs a value\. usage:/],
+  ['row-check.mjs', ['--ful'], {}, 2, /row-check refused, nothing ran: unknown argument --ful; it takes only --full/],
+  ['paste-check.mjs', ['--ful'], {}, 2, /paste-check refused, nothing ran: unknown argument --ful; it takes only --full/],
+  ['text-check.mjs', ['--ful'], {}, 2, /text-check refused, nothing ran: unknown argument --ful; it takes only --full/],
+  ['code-check.mjs', ['--ful'], {}, 2, /code-check refused, nothing ran: unknown argument --ful; it takes only --full/],
+  ['coverage-check.mjs', ['--stor'], { FLUID_SURFACE: 'cdp:1' }, 2, /coverage-check refused, nothing ran: unknown argument --stor; it takes only --store/],
   ['capture.mjs', ['--delay', 'x'], {}, 2, /--delay needs a number of milliseconds, 1000 or more, got "x"/],
   ['headless.mjs', [], { CDP_PORT: 'x' }, 2, /CDP_PORT must be a port number \(1-65535\), got "x"/],
   ['oracle-headless.mjs', [], { CDP_PORT: 'x' }, 2, /oracle-headless: CDP_PORT must be a port number \(1-65535\), got "x"/],

@@ -8,7 +8,8 @@ const canvas = (text) => { const c = new Array(text.length); return { text, c, a
 function toLines(p) {
   const out = [];
   let html = '', run = '', cls;
-  const flush = () => { if (run) html += cls ? `<span class="${cls}">${esc(run)}</span>` : esc(run); run = ''; };
+  // A hex colour's underline is drawn in that colour (code-colors.js).
+  const flush = () => { if (run) { const col = cls && /\bc-col-([\da-f]+)/i.exec(cls); html += cls ? `<span class="${cls}"${col ? ` style="text-decoration-color: #${col[1]}"` : ''}>${esc(run)}</span>` : esc(run); } run = ''; };
   for (let i = 0; i <= p.text.length; i++) {
     if (i === p.text.length || p.text[i] === '\n') { flush(); out.push(html); html = ''; cls = undefined; continue; }
     if (p.c[i] !== cls) { flush(); cls = p.c[i]; }
@@ -62,7 +63,7 @@ function markCss(p, from, to) {
       const c = s[i];
       if (s.startsWith('/*', i)) comment();
       else if (c === '"' || c === "'") string(c);
-      else if (c === '#') { const m = /^#[\w-]*/.exec(s.slice(i, stop)); p.add(i, i + m[0].length, 'c-num'); i += m[0].length; }
+      else if (c === '#') { const m = /^#[\w-]*/.exec(s.slice(i, stop)), hex = /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(m[0]); p.add(i, i + m[0].length, hex ? `c-num c-col c-col-${m[0].slice(1)}` : 'c-num'); i += m[0].length; }
       else if (c === '!') { const m = /^![\w-]*/.exec(s.slice(i, stop)); p.add(i, i + m[0].length, 'c-kw'); i += m[0].length; }
       else if (/\d/.test(c) || (c === '.' && /\d/.test(s[i + 1] || ''))) { const m = /^[\d.]+(%|[a-z]*)/i.exec(s.slice(i, stop)); p.add(i, i + m[0].length - m[1].length, 'c-num'); p.add(i + m[0].length - m[1].length, i + m[0].length, 'c-kw'); i += m[0].length; }
       else if (/[a-z_-]/i.test(c)) { const m = /^[\w-]+/.exec(s.slice(i, stop)); p.add(i, i + m[0].length, 'c-atom'); i += m[0].length; }
@@ -378,17 +379,29 @@ export function matchMarks(s, head, lang) {
   return (head > 0 && bracketAt(s, head - 1)) || bracketAt(s, head) || [];
 }
 
+// Where Cmd+Shift+\ takes the caret (code-keys.js): beside a bracket, to the same side of its partner's within the pair
+// or outside it; in a tag's name, to the same place in its partner's; on a tag's own brackets, to its other end. null
+// with no pair.
+export function matchOf(s, head, lang) {
+  const m = matchMarks(s, head, lang);
+  if (m.length !== 2) return null;
+  const [[a, b], [c, d]] = m;
+  if (s[a] === '<') return head === d ? a : d;
+  if (PAIRS[s[a]]) return c + (b - head);
+  return c + (head - a);
+}
+
 const READERS = { markdown: markMarkdown, html: (p) => markHtml(p, 0, p.text.length), css: (p) => markCss(p, 0, p.text.length), javascript: (p) => markJs(p, 0, p.text.length) };
-// Each line as HTML. head is the caret, for the matching marks, or null with a selection.
-export function codeLines(text, lang, head = null) {
+// Each line as HTML. head is the caret, for the matching marks, or null with a selection. more: other [from, to, class] marks.
+export function codeLines(text, lang, head = null, more = []) {
   const p = canvas(text);
   READERS[lang]?.(p);
-  for (const [a, b, cls] of matchMarks(text, head, lang)) p.add(a, b, cls);
+  for (const [a, b, cls] of [...matchMarks(text, head, lang), ...more]) p.add(a, b, cls);
   return toLines(p);
 }
 
 // An editor's markup, for editor.js to paint. attrs names its field; top goes before the gutter.
 export const lookBox = (attrs, value, lang, { placeholder = '', top = '', label = 'Code', cls = '' } = {}) => `<div class="bp-code${cls} is-look${lang === 'html' || lang === 'markdown' ? ' is-wrap' : ''}" data-lang="${lang}">${top}<div class="bp-code-lines" aria-hidden="true"></div><div class="bp-code-edit"><div class="bp-code-band"></div><div class="bp-code-sel"></div><textarea spellcheck="false" aria-label="${label}" ${attrs} placeholder="${placeholder}">${esc(value || '').replace(/"/g, '&quot;')}</textarea><div class="bp-code-hl" aria-hidden="true"></div></div></div>`;
 
-// The number column grows with the digits; the fold column beside it stays.
-export const gutterWidth = (lines) => Math.max(20, 9 + String(lines).length * 8.43) + 10.4 + 1;
+// The number column grows with the digits, each as wide as the text size makes it (8.43 at 14px); the fold column beside it stays.
+export const gutterWidth = (lines, size = 14) => Math.max(20, 9 + String(lines).length * 8.43 * size / 14) + 10.4 + 1;

@@ -18,8 +18,15 @@ const opt = (n) => { const i = args.indexOf(`--${n}`); return i < 0 ? null : arg
 const PAGE = opt('page') || 'Gestures Probe', PER = Number(opt('per') || 6);
 const COVERAGE = JSON.parse(readFileSync(new URL('../parity/findings/CAP-COVERAGE.json', import.meta.url)));
 const TYPES = opt('types') ? opt('types').split(',') : Object.keys(COVERAGE.types);
+// A misspelt tile reads nothing yet still loads the oracle and writes; a --per that is not a whole number above 0 reads no
+// Layers batch (NaN) or never ends (0). Stop before any browser call.
+const unknownTiles = TYPES.filter((t) => !Object.hasOwn(COVERAGE.types, t));
+if (unknownTiles.length) { console.error(`oracle-menus: unknown --types tile ${unknownTiles.join(', ')}; known: ${Object.keys(COVERAGE.types).join(', ')}`); process.exit(2); }
+if (!(Number.isInteger(PER) && PER > 0)) { console.error(`oracle-menus: --per ${opt('per')} is not a whole number above 0`); process.exit(2); }
 const FILE = new URL('../parity/findings/CAP-MENUS.json', import.meta.url);
 const out = existsSync(FILE) ? JSON.parse(readFileSync(FILE)) : { item: 'L5', capturedAt: new Date().toISOString().slice(0, 10), question: 'The block menu and the Layers list on every tile: rows, keys, greyed rows and the menus inside.', types: {} };
+// What this run failed to read: the exit code rests on these, never on errors stored by an earlier run.
+const failed = [];
 const save = () => writeFileSync(FILE, `${JSON.stringify(out, null, 1).replace(/https?:\/\//g, '')}\n`);
 const js = (b) => evalJs(S, b);
 const FRAME = `document.getElementById('sqs-site-frame')`;
@@ -75,6 +82,7 @@ for (const T of todo) {
       rec.closedBy = 'not closed: the next load';
     }
   } catch (e) { rec.error = e.message.slice(0, 160); }
+  if (rec.error) failed.push(`${T}: ${rec.error}`);
   out.types[T] = rec; save(); console.log(T, rec.menu ? rec.menu.rows.map((r) => r.name + (r.greyed ? '*' : '')).join(', ') : rec.error);
 }
 // Layers, by its named button, on a fresh load with a section holding a block of each tile in the batch.
@@ -100,7 +108,7 @@ for (let k = 0; k < left.length; k += PER) {
     const r0 = js(`(() => { if (!window.__layers) return JSON.stringify(null); const r = [...window.__layers.querySelectorAll('[role=button]')].filter((x) => x.getBoundingClientRect().height > 30 && x.getBoundingClientRect().height < 80); const e = r[0]; if (!e) return JSON.stringify(null); window.__row = e; const q = e.getBoundingClientRect(); return JSON.stringify([q.left + q.width / 2, q.top + q.height / 2]); })()`);
     if (r0 && layers) { mouse(S, 'move', r0[0], r0[1]); await pause(600); layers.hoverButtons = js(`(() => JSON.stringify([...window.__row.querySelectorAll('button,[role=button],[aria-label]')].filter((b) => b.getBoundingClientRect().width > 1).map((b) => b.getAttribute('aria-label') || b.textContent.trim()).filter(Boolean)))()`); }
     out.layers.push({ types: batch, ...layers }); save(); console.log('layers', JSON.stringify(layers?.rows?.map((r) => r.name)));
-  } catch (e) { (out.errors ||= []).push(`layers ${batch.join(',')}: ${e.message.slice(0, 100)}`); save(); }
+  } catch (e) { (out.errors ||= []).push(`layers ${batch.join(',')}: ${e.message.slice(0, 100)}`); failed.push(out.errors.at(-1)); save(); }
 }
 out.pressed = 'For each tile on its own load: Add Section, Add Block and the tile, a right-click on the new block, and the mouse over each menu row that opens a menu. Nothing in a menu was pressed and no menu was closed by a press: the next load ended it. Layers on its own load per batch: Open Layers Panel by name. On a probe page, unsaved, left by a load of the pages list. The first 12 tiles were read before this rule, with the menu closed by its backdrop: see closedBy.';
 save();
@@ -108,4 +116,5 @@ goto(S, `${js('(() => JSON.stringify(location.origin))()')}/config/pages`); awai
 const bar = js(`(() => JSON.stringify([...document.querySelectorAll('button')].filter((x) => x.getBoundingClientRect().width > 0).map((x) => x.textContent.trim()).filter((t) => t === 'Save' || t === 'Exit')))()`);
 if (bar.length) { console.error(`oracle-menus: the pages list still shows ${bar.join(', ')}`); process.exit(1); }
 console.log('wrote CAP-MENUS.json');
+if (failed.length) { console.error(`oracle-menus: ${failed.length} not read in this run: ${failed.join('; ')}`); process.exit(1); }
 process.exit(0);

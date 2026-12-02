@@ -2,6 +2,14 @@
 // presets with the oracle's own values, what Start blank gives, the curves fitted to the frames
 // read there, and a small player. Our own code and drawings: nothing here comes from the oracle
 // but measurements (O2).
+import { splitText } from './anim-split.js';
+import { splitLines, lineGroups } from './anim-split-lines.js';
+import { pressFlip, pressHeld } from './anim-press-toggle.js';
+import { holdLoops, motionButton } from './anim-loop-pause.js';
+import { loopRounds, loopRoundsDone, loopFinished, END_AT } from './anim-loop-count.js';
+import { waitOf, roundLength, inWait } from './loop-wait.js';
+import { tiltAt, tiltMax } from './anim-tilt.js';
+import { reducedPlan, fadeRow } from './anim-reduced.js';
 export const TRIGGERS = [['hover', 'On Hover'], ['press', 'On Press'], ['loop', 'Loop'], ['scroll', 'On Scroll'], ['appear', 'On Appear'], ['follow', 'Follow']];
 export const triggerName = (t) => TRIGGERS.find((x) => x[0] === t)[1];
 export const REST = ['100%', '0°', '100%', '100%', '0px', '0px', '0°', '0°'];
@@ -58,14 +66,14 @@ export const PRESETS = {
 export const BLANK = {
   hover: {ease: 'Out', duration: '0.4s', delay: '0s'},
   press: {ease: 'Out', duration: '0.4s', delay: '0s'},
-  loop: {type: 'Continuous', ease: 'Out', duration: '0.4s', delay: '0s'},
+  loop: {type: 'Continuous', ease: 'Out', duration: '0.4s', delay: '0s', wait: '0s'},
   scroll: {when: 'Block', action: 'Scrolls', startPasses: '0%', endPasses: '50%', ease: 'Out', iterations: '1'},
   appear: {ease: 'Out', duration: '0.4s', delay: '0s', when: 'Block', screen: '0%'},
   follow: {motion: 'Attract', on: 'Block', smoothing: '1', radius: '100%', bounce: '0.5', snap: true},
 };
 export const EASES = ['Spring', 'Ease', 'In Out', 'In Back', 'Out Back', 'In Out Back', 'In', 'Out', 'Linear', 'Custom'];
 export const CROSSINGS = ['Cover', 'Contain', 'Entry', 'Exit', 'Entry Crossing', 'Exit Crossing'];
-export const OPTIONS = { type: ['Ping Pong', 'Continuous'], ease: EASES, when: ['Block', 'Section'], on: ['Block', 'Section'], action: ['Enters', 'Leaves', 'Scrolls', 'Passes', 'Custom'], motion: ['Repel', 'Attract'], startCross: CROSSINGS, endCross: CROSSINGS };
+export const OPTIONS = { type: ['Ping Pong', 'Continuous'], ease: EASES, when: ['Block', 'Section'], on: ['Block', 'Section'], action: ['Enters', 'Leaves', 'Scrolls', 'Passes', 'Custom'], reduced: ['Nothing', 'Fade', 'Play anyway'], motion: ['Repel', 'Attract', 'Tilt'], startCross: CROSSINGS, endCross: CROSSINGS, split: ['None', 'Words', 'Letters', 'Lines'], endAt: END_AT };
 // The tabs of the editor, by trigger. Hover and Press have no note under their End values.
 export const TABS = { hover: ['End', 'Timing'], press: ['End', 'Timing'], loop: ['End', 'Timing'], scroll: ['Start', 'End', 'Timing'], appear: ['Start', 'Timing'], follow: ['Range', 'Timing'] };
 export const poseKey = (tab) => (tab === 'Start' ? 'start' : tab === 'Timing' ? null : 'end');
@@ -86,6 +94,8 @@ export function rowOn(a, bp) {
   }
   return row;
 }
+// The rows that play: a row switched off in the Animation tab (off: true) keeps its values but plays nowhere.
+export function playing(rows) { return (rows || []).filter((a) => !a.off); }
 // Every value of a row picked on a phone, so all of them are the phone's own.
 export function ownOf(row) {
   const own = {};
@@ -115,8 +125,21 @@ export const rowDetail = (a) => (a.trigger === 'scroll' ? a.action : a.trigger =
 
 // What Reset to default value goes back to: the Start blank value, for presets too.
 export function defaultOf(a, key) {
-  const d = { startEdge: 'Top', endEdge: 'Bottom', topInset: '0%', bottomInset: '0%', bounce: '0.3', ...BLANK[a.trigger] };
+  const d = { startEdge: 'Top', endEdge: 'Bottom', topInset: '0%', bottomInset: '0%', bounce: '0.3', split: 'None', stagger: '0.05s', max: '10°', repeat: 'Forever', endAt: 'Rest', ...BLANK[a.trigger] };
   return key === 'endPasses' && a.action === 'Passes' ? '100%' : d[key];
+}
+
+// Apply to section (ours, not read on the oracle): the row for each of the other blocks, in reading order by each block's
+// desktop place (top to bottom, then left to right), each copy's Delay the row's own plus one more step (s) than the last.
+// A trigger with no Delay (On Scroll, Follow) gets plain copies.
+export function staggerRows(blocks, row, step) {
+  const at = (b) => b.layout?.desktop?.area || [0, 0];
+  const base = parseFloat(row.delay) || 0;
+  return [...blocks].sort((p, q) => at(p)[0] - at(q)[0] || at(p)[1] - at(q)[1]).map((block, n) => {
+    const copy = JSON.parse(JSON.stringify(row));
+    if (row.delay != null) copy.delay = `${Math.round((base + step * (n + 1)) * 1000) / 1000}s`;
+    return { block, row: copy };
+  });
 }
 
 // A field shows thousands commas: 2000px shows 2,000px (CAP-T15CHEAP.json). The model keeps the bare number.
@@ -179,6 +202,11 @@ const SCROLL_BEZIER = { In: [0.214, 0, 0.739, 0], Out: [0.22, 0.597, 0.359, 1], 
 function scrollCurve(a, t) {
   return SCROLL_BEZIER[a.ease] ? bezier(SCROLL_BEZIER[a.ease], t) : curve(a, t);
 }
+// Custom starts from the ease it leaves, its own four numbers; a Spring or Linear has none and keeps what it had, or 0, 0, 1, 1.
+export function customStart(a) {
+  const c = (a.trigger === 'scroll' && SCROLL_BEZIER[a.ease]) || BEZIER[a.ease];
+  return c ? c.join(', ') : a.custom ?? '0, 0, 1, 1';
+}
 // A small drawing of an ease for its select: the curve itself.
 export function easeGlyph(a) {
   if (a.ease === 'Custom') return '';
@@ -191,16 +219,18 @@ export function easeGlyph(a) {
 function numbers(p) {
   const off = (s) => (String(s).endsWith('%') ? [parseFloat(s), 0] : [0, parseFloat(s)]);
   const [xp, xpx] = off(p[4]), [yp, ypx] = off(p[5]);
-  return { o: parseFloat(p[0]) / 100, r: parseFloat(p[1]), sx: parseFloat(p[2]) / 100, sy: parseFloat(p[3]) / 100, xp, xpx, yp, ypx, kx: parseFloat(p[6]), ky: parseFloat(p[7]) };
+  return { o: parseFloat(p[0]) / 100, r: parseFloat(p[1]), sx: parseFloat(p[2]) / 100, sy: parseFloat(p[3]) / 100, xp, xpx, yp, ypx, kx: parseFloat(p[6]), ky: parseFloat(p[7]), tx: 0, ty: 0 };
 }
 const REST_N = numbers(REST);
 const len = (pct, px) => (pct && px ? `calc(${pct}% + ${px}px)` : pct ? `${pct}%` : `${px}px`);
+// tx and ty, Tilt's turns about X and Y (anim-tilt.js), show only when there are some, with a little perspective.
 const css = (n, base) => ({
-  transform: `${base.transform === 'none' ? '' : `${base.transform} `}rotate(${n.r}deg) scale(${n.sx}, ${n.sy}) skewX(${n.kx}deg) skewY(${n.ky}deg)`,
+  transform: `${base.transform === 'none' ? '' : `${base.transform} `}${n.tx || n.ty ? `perspective(800px) rotateX(${n.tx}deg) rotateY(${n.ty}deg) ` : ''}rotate(${n.r}deg) scale(${n.sx}, ${n.sy}) skewX(${n.kx}deg) skewY(${n.ky}deg)`,
   translate: `${len(n.xp, n.xpx)} ${len(n.yp, n.ypx)}`,
   opacity: String(Math.max(0, Math.min(1, n.o)) * base.opacity),
 });
 const live = new WeakMap(); // element: { pose, base, raf, timer }
+const splits = new WeakMap(); // block: its text split in parts (anim-split.js) while they play
 function stateOf(el) {
   let s = live.get(el);
   if (!s) {
@@ -216,8 +246,11 @@ function clear(el) {
   const s = live.get(el);
   if (s) stop(s);
   live.delete(el);
+  const sp = splits.get(el);
+  if (sp) { splits.delete(el); sp.parts.forEach(clear); sp.undo(); }
   el.style.removeProperty('transform'); el.style.removeProperty('translate'); el.style.removeProperty('opacity');
   el.removeAttribute('data-m-id');
+  el.removeAttribute('data-appear-wait');
 }
 // Go from where the element is to a pose over the row's Duration and Delay.
 function morph(el, to, a, ms, then) {
@@ -237,6 +270,26 @@ function morph(el, to, a, ms, then) {
   s.raf = win.requestAnimationFrame(frame);
 }
 export const seconds = (a) => { const d = parseFloat(a.duration); return (Number.isFinite(d) ? Math.max(d, 0) : 0.4) * 1000; };
+// Split Words or Letters on an On Appear row of a Text block (ours, not read): each part takes the row's Start pose and
+// ease in turn, the Stagger (0.01 to 0.5 s) apart, as Apply to section staggers blocks; the block's own box stays still.
+// Lines (anim-split-lines.js): the words of one line share a step (sp.at), so the line plays as one.
+export const splitStep = (a) => { const v = parseFloat(a.stagger); return Number.isFinite(v) ? Math.min(0.5, Math.max(0.01, v)) : 0.05; };
+function splitOf(el, a) {
+  const box = a.trigger === 'appear' && ['Words', 'Letters', 'Lines'].includes(a.split) && el.querySelector('.sqs-block-html .sqs-html-content');
+  if (!box) return null;
+  const sp = splitText(box, a.split);
+  if (!sp.parts.length) { sp.undo(); return null; }
+  splits.set(el, sp);
+  return sp;
+}
+function poseParts(sp, a) { for (const p of sp.parts) { const s = stateOf(p); s.pose = numbers(a.start || REST); write(p, s); } }
+function playSplit(sp, a, then) {
+  const step = splitStep(a) / (a.slowmo || 1), base = Math.max(0, parseFloat(a.delay) || 0);
+  let left = sp.parts.length;
+  sp.play?.();
+  poseParts(sp, a);
+  sp.parts.forEach((p, i) => morph(p, REST_N, { ...a, delay: `${base + step * (sp.at?.[i] ?? i)}s` }, seconds(a), () => { if (!--left) then(); }));
+}
 const HOLD = 500; // how long a preview stays at its end (0.3s and 0.5s runs read the same)
 const SCROLL_PREVIEW = 1000; // a row's Preview on On Scroll, with no scroll needed
 
@@ -247,18 +300,28 @@ export function playPreview(el, a, done, stay) {
   clear(el);
   el.setAttribute('data-m-id', 'm-preview-sequence');
   const s = stateOf(el), end = () => { clear(el); done?.(); };
+  if (a.trigger === 'appear' && splitOf(el, a)) { playSplit(splits.get(el), a, end); return; }
   if (a.trigger === 'appear') { s.pose = numbers(a.start); write(el, s); morph(el, REST_N, a, seconds(a), end); return; }
   if (a.trigger === 'scroll') { s.pose = numbers(a.start); write(el, s); morph(el, numbers(a.end), a, SCROLL_PREVIEW, end); return; }
+  if (a.trigger === 'loop' && loopRounds(a) !== Infinity) { previewRounds(el, a, loopRounds(a), end); return; } // Repeat (anim-loop-count.js)
+  if (a.trigger === 'loop' && waitOf(a) > 0) { previewRounds(el, a, 2, end); return; } // two rounds, to show the wait (loop-wait.js)
   if (a.trigger === 'loop') { morph(el, numbers(a.end), a, seconds(a), a.type === 'Ping Pong' ? () => morph(el, REST_N, a, seconds(a), end) : end); return; }
   if (a.trigger === 'follow') { followPreview(el, a, end); return; }
   if (stay && (a.trigger === 'hover' || a.trigger === 'press')) { morph(el, numbers(a.end), a, seconds(a), end); return; }
   morph(el, numbers(a.end), a, seconds(a), () => { s.timer = setTimeout(() => morph(el, REST_N, a, seconds(a), end), HOLD); });
 }
-// The End, Start or Range tab holds the block in that pose.
-export function holdPose(el, p) {
+// A Loop with a Repeat count previews that many rounds: the Delay once, a Continuous round from rest each time, its
+// Wait between rounds at rest before the next (loop-wait.js).
+function previewRounds(el, a, n, end) {
+  const s = stateOf(el), ms = seconds(a), b = { ...a, delay: '0s' }, again = () => previewRounds(el, b, n - 1, end);
+  const next = () => { if (n <= 1) { end(); return; } s.pose = { ...REST_N }; write(el, s); if (waitOf(a) > 0) s.timer = setTimeout(again, waitOf(a) * 1000); else again(); };
+  morph(el, numbers(a.end), a, ms, a.type === 'Ping Pong' ? () => morph(el, REST_N, b, ms, next) : next);
+}
+// The End, Start or Range tab holds the block in that pose; a Tilt row's Range, turned right by its Max angle.
+export function holdPose(el, p, a) {
   clear(el);
   const s = stateOf(el);
-  s.pose = numbers(p);
+  s.pose = a?.trigger === 'follow' && a.motion === 'Tilt' ? tiltPose(a, { x: 0, y: 0, w: 2, h: 2 }, 1, 0) : numbers(p);
   write(el, s);
 }
 export const releasePose = clear;
@@ -283,7 +346,7 @@ export function playTile(square, a) {
 // about 1484 ms after its start. Inferred: the same table for every other setting and for the other Range fields.
 const FOLLOW_P = [0, 0.033, 0.083, 0.13, 0.164, 0.189, 0.214, 0.247, 0.295, 0.36, 0.449, 0.527, 0.592, 0.636, 0.661, 0.67, 0.526, 0.304, 0.105, -0.026, -0.085, -0.089, -0.065, -0.035, -0.009, 0.007, 0.012, 0.012, 0.008, 0.004, 0.001, 0];
 function followStage(el, a) {
-  const s = stateOf(el), to = numbers(a.end || REST), win = el.ownerDocument.defaultView;
+  const s = stateOf(el), to = a.motion === 'Tilt' ? tiltPose(a, { x: 0, y: 0, w: 2, h: 2 }, 1, 0) : numbers(a.end || REST), win = el.ownerDocument.defaultView;
   stop(s);
   s.win = win;
   const t0 = win.performance.now() + 751, last = FOLLOW_P.length - 1;
@@ -296,9 +359,14 @@ function followStage(el, a) {
   };
   s.raf = win.requestAnimationFrame(frame);
 }
-export function playStage(square, a) {
+const squared = (a) => {
   const t = JSON.parse(JSON.stringify(a));
   for (const k of ['start', 'end']) if (t[k]) { t[k][2] = `${parseFloat(t[k][2]) ** 2 / 100}%`; t[k][3] = `${parseFloat(t[k][3]) ** 2 / 100}%`; }
+  return t;
+};
+export function playStage(square, a) {
+  if (stageAt.has(square)) return; // a stage being scrolled follows the scroll, not the mouse
+  const t = squared(a);
   if (t.trigger === 'follow') { followStage(square, t); return; }
   if (t.trigger === 'hover' || t.trigger === 'press') { playPreview(square, { ...t, duration: `${seconds(t) * 1.5 / 1000}s` }); return; }
   if (t.trigger === 'loop' && t.type !== 'Ping Pong') {
@@ -313,28 +381,46 @@ export function playStage(square, a) {
 // The page in preview mode: Hover and Press. A press goes from where the block is to Press's End
 // and back to Hover's on release; leaving goes back to rest with the row that took it there.
 // live() says when the page answers: the editor only in Preview, the published page always.
-export function bindTriggers(doc, rowsOf, live = () => doc.body.classList.contains('is-preview')) {
+// calm (the published page, the export, Preview): a visitor who asks for less motion gets each row's With less motion
+// (anim-reduced.js): Nothing keeps only a Stay after press row, at once; Fade plays the fade; Play anyway the row.
+export function bindTriggers(doc, rowsOf, live = () => doc.body.classList.contains('is-preview'), calm = null) {
   const states = new WeakMap();
+  const less = (a) => { const plan = reducedPlan(a); return plan === 'full' ? a : plan === 'fade' ? fadeRow(a) : a.trigger === 'press' && a.stay ? a : null; };
+  const rowsAt = (el) => (calm?.matches ? playing(rowsOf(el.dataset.blockId)).map(less).filter(Boolean) : playing(rowsOf(el.dataset.blockId)));
+  const pressOf = (el) => rowsAt(el).find((a) => a.trigger === 'press');
   const go = (el) => {
-    const st = states.get(el), rows = rowsOf(el.dataset.blockId) || [];
-    const hover = rows.find((a) => a.trigger === 'hover'), press = rows.find((a) => a.trigger === 'press');
-    const a = (st.down && press) || (st.over && hover);
-    if (a) { st.last = a; morph(el, numbers(a.end), a, seconds(a)); return; }
-    if (st.last) { const last = st.last; st.last = null; morph(el, REST_N, last, seconds(last), () => clear(el)); }
+    const st = states.get(el), rows = rowsAt(el), still = !!calm?.matches;
+    const hover = rows.find((a) => a.trigger === 'hover'), press = pressOf(el);
+    const quick = (r) => still && reducedPlan(r) === 'still';
+    const run = (r) => (quick(r) ? { ...r, delay: '0s' } : r), ms = (r) => (quick(r) ? 0 : seconds(r));
+    const a = (pressHeld(st, press) && press) || (st.over && hover);
+    if (a) { st.last = a; morph(el, numbers(a.end), run(a), ms(a)); return; }
+    if (st.last) { const last = st.last; st.last = null; morph(el, REST_N, run(last), ms(last), () => clear(el)); }
   };
   const on = (type, set) => doc.addEventListener(type, (e) => {
     if (!live()) return;
     const el = e.target.closest?.('.fe-block');
-    if (!el || !rowsOf(el.dataset.blockId)?.length) return;
-    if ((type === 'pointerover' || type === 'pointerout') && e.relatedTarget && el.contains(e.relatedTarget)) return;
-    if (!states.has(el)) states.set(el, { over: false, down: false, last: null });
-    set(states.get(el));
+    if (!el || !rowsAt(el).length) return;
+    if (/^(pointerover|pointerout|focusin|focusout)$/.test(type) && e.relatedTarget && el.contains(e.relatedTarget)) return;
+    if (!states.has(el)) states.set(el, { over: false, down: false, held: false, last: null });
+    if (set(states.get(el), e, el) === false) return;
     go(el);
   });
   on('pointerover', (s) => { s.over = true; });
   on('pointerout', (s) => { s.over = false; s.down = false; });
-  on('pointerdown', (s) => { s.down = true; s.over = true; });
-  on('pointerup', (s) => { s.down = false; });
+  // A keyboard user Tabbing into or out of the block counts as the pointer coming or going.
+  on('focusin', (s) => { s.over = true; });
+  on('focusout', (s) => { s.over = false; s.down = false; });
+  on('pointerdown', (s, e, el) => { s.down = true; s.over = true; pressFlip(s, el, pressOf(el)); });
+  // A finger has no hover: lifting it (or the browser taking it back) leaves, as pointerout does for a mouse,
+  // which a touch browser only sends once something else is tapped.
+  on('pointerup', (s, e) => { s.down = false; if (e.pointerType === 'touch') s.over = false; });
+  on('pointercancel', (s, e) => { if (e.pointerType !== 'touch') return false; s.down = false; s.over = false; });
+  // Enter or Space held on a focused block presses it as the mouse does; a held key's repeats don't
+  // restart it, and the key still does its own job (no preventDefault).
+  const pressKey = (e) => e.key === 'Enter' || e.key === ' ';
+  on('keydown', (s, e, el) => { if (!pressKey(e) || e.repeat) return false; s.down = true; s.over = true; pressFlip(s, el, pressOf(el)); });
+  on('keyup', (s, e) => { if (!pressKey(e)) return false; s.down = false; });
 }
 
 // ---- The page in preview mode: Loop, On Appear and On Scroll (parity/findings/CAP-T15TRIGGERS.json).
@@ -396,19 +482,71 @@ export function scrollProgress(a, y, [from, to]) {
   if (p >= 1) return n % 1 ? scrollCurve(a, n % 1) : 1;
   return scrollCurve(a, (p * n) % 1);
 }
+// On Scroll in the editor (ours, not read: the oracle's needs the page): the wheel or a drag over the stage moves a progress
+// from 0 at the top to 1 at the end, and the square takes the row's pose there, eased and repeated as on the page, its
+// scale squared as playStage's. restStage puts it back at rest and the progress at 0.
+const stageAt = new WeakMap(); // stage square: progress
+export function scrubStage(square, a, by) {
+  const p = Math.min(1, Math.max(0, (stageAt.get(square) ?? 0) + by)), t = squared(a), s = stateOf(square);
+  stop(s);
+  stageAt.set(square, p);
+  square.setAttribute('data-m-id', 'm-scroll-preview');
+  s.pose = between(numbers(t.start || REST), numbers(t.end || REST), scrollProgress(t, p, [0, 1]));
+  write(square, s);
+  return p;
+}
+export function restStage(square) { stageAt.delete(square); clear(square); }
 const between = (from, to, p) => Object.fromEntries(Object.keys(from).map((k) => [k, from[k] + (to[k] - from[k]) * p]));
-// Continuous starts over; Ping Pong runs to its End and back, each way one Duration.
+// The editor's scrub bar on On Hover, On Press, Loop and On Appear (ours, not read): the square at a time of the row, from
+// the start of its Delay to the end of its Duration, on its ease, its scale squared as playStage's. On Appear goes from its
+// Start to rest, the others from rest to their End. Nothing is stored. timedSpan is that run in seconds.
+export const timedSpan = (a) => Math.round((Math.max(0, parseFloat(a.delay) || 0) + seconds(a) / 1000) * 100) / 100;
+function timedPose(t, sec) {
+  const d = Math.max(0, parseFloat(t.delay) || 0), ms = seconds(t), u = sec < d ? 0 : ms > 0 ? ((sec - d) * 1000) / ms : 1, p = curve(t, u);
+  const [from, to] = t.trigger === 'appear' ? [numbers(t.start || REST), REST_N] : [REST_N, numbers(t.end || REST)];
+  return p === 0 ? { ...from } : p === 1 ? { ...to } : between(from, to, p);
+}
+export function scrubTimed(square, a, sec) {
+  const s = stateOf(square);
+  stop(s);
+  stageAt.set(square, sec); // the mouse coming onto the stage leaves it where the bar put it
+  square.setAttribute('data-m-id', 'm-scrub-preview');
+  s.pose = timedPose(squared(a), sec);
+  write(square, s);
+}
+// Space on the bar plays the row on from there (from the start when it is at the end); tick hears each time.
+export function playTimedFrom(square, a, sec, tick) {
+  const span = timedSpan(a), win = square.ownerDocument.defaultView, from = sec >= span ? 0 : sec, t0 = win.performance.now() - from * 1000;
+  const frame = (now) => {
+    const at = Math.min(span, (now - t0) / 1000);
+    scrubTimed(square, a, at);
+    tick?.(at);
+    const s = stateOf(square);
+    s.win = win;
+    if (at < span) s.raf = win.requestAnimationFrame(frame);
+  };
+  frame(win.performance.now());
+}
+// Continuous starts over; Ping Pong runs to its End and back, each way one Duration; a Wait between rounds rests after each.
+// pause and resume hold it where it is: the time it was held is left out of its clock.
 function runLoop(el, a) {
   const s = stateOf(el), win = el.ownerDocument.defaultView, end = numbers(a.end), ms = seconds(a), both = a.type === 'Ping Pong';
-  const t0 = win.performance.now() + (parseFloat(a.delay) || 0) * 1000;
+  const wait = parseFloat(a.delay) || 0;
+  let t0 = win.performance.now() + wait * 1000, held = 0;
   s.win = win;
   const frame = (now) => {
+    // Its Repeat played out (anim-loop-count.js), it holds at Rest or its End pose.
+    if (loopFinished(a, (now - t0) / 1000 + wait)) { s.pose = a.endAt === 'End pose' ? { ...end } : { ...REST_N }; write(el, s); s.raf = 0; return; }
     // A 0s Loop holds its End.
-    const t = ((now - t0) / Math.max(ms, 1)) % (both ? 2 : 1);
-    if (now >= t0) { s.pose = ms <= 0 ? { ...end } : t < 1 ? between(REST_N, end, curve(a, t)) : between(end, REST_N, curve(a, t - 1)); write(el, s); }
+    const e = (now - t0) / 1000, u = waitOf(a) > 0 ? (e % roundLength(a)) * 1000 : now - t0, t = (u / Math.max(ms, 1)) % (both ? 2 : 1);
+    if (now >= t0) { s.pose = inWait(a, e + wait) ? { ...REST_N } : ms <= 0 ? { ...end } : t < 1 ? between(REST_N, end, curve(a, t)) : between(end, REST_N, curve(a, t - 1)); write(el, s); }
     s.raf = win.requestAnimationFrame(frame);
   };
   s.raf = win.requestAnimationFrame(frame);
+  return {
+    pause() { if (held) return; held = win.performance.now(); stop(s); },
+    resume() { if (!held) return; t0 += win.performance.now() - held; held = 0; s.raf = win.requestAnimationFrame(frame); },
+  };
 }
 // ---- Follow (CAP-T15FOLLOW.json). The mouse's place from the box's centre sets a pose. Attract
 // grows with the distance, Repel fades with it and pushes away; past the radius there is no pose.
@@ -421,8 +559,14 @@ export function followPose(a, dx, dy, R, away = [1, 0]) {
   return {
     o: 1 + (end.o - 1) * v, r: end.r * (ax - ay), sx: 1 + (end.sx - 1) * v, sy: 1 + (end.sy - 1) * v,
     kx: end.kx * ax, ky: end.ky * ay,
-    xp: end.xp * ax * push, xpx: end.xpx * ax * push, yp: end.yp * ay * push, ypx: end.ypx * ay * push,
+    xp: end.xp * ax * push, xpx: end.xpx * ax * push, yp: end.yp * ay * push, ypx: end.ypx * ay * push, tx: 0, ty: 0,
   };
+}
+// Tilt (anim-tilt.js): the pointer at (x, y) on the page over the box b turns the block about X and Y, the rest at rest;
+// off the box, null.
+function tiltPose(a, b, x, y) {
+  const t = tiltAt({ left: b.x - b.w / 2, top: b.y - b.h / 2, width: b.w, height: b.h }, x, y, tiltMax(a));
+  return t ? { ...REST_N, tx: t.rx, ty: t.ry } : null;
 }
 // How a block chases that pose: a spring. Its speed w and damping z are smooth in Smoothing (s)
 // and Bounce (b), fitted to the steps read at 18 pairs (CAP-T15FOLLOW.json). Smoothing .25 with
@@ -452,24 +596,29 @@ function chaser(el, a) {
     s.raf = moving ? win.requestAnimationFrame(tick) : 0;
     if (!moving) last = 0;
   };
-  return { aim(p) { to = p; if (!s.raf) s.raf = win.requestAnimationFrame(tick); } };
+  return {
+    aim(p) { to = p; if (!s.raf) s.raf = win.requestAnimationFrame(tick); },
+    pause() { stop(s); last = 0; },
+    resume() { if (!s.raf) s.raf = win.requestAnimationFrame(tick); },
+  };
 }
 function followBox(el, a) {
   const box = a.on === 'Section' ? el.closest('section') || el : el;
   let top = 0, left = 0;
   for (let e = box; e; e = e.offsetParent) { top += e.offsetTop; left += e.offsetLeft; }
   const w = box.offsetWidth, h = box.offsetHeight;
-  return { x: left + w / 2, y: top + h / 2, R: (pct(a.radius) * Math.hypot(w, h)) / 2 };
+  return { x: left + w / 2, y: top + h / 2, w, h, R: (pct(a.radius) * Math.hypot(w, h)) / 2 };
 }
 // Preview has no mouse: an imagined one goes round and out from the centre, and the block ends at rest.
 const PATH_MS = 1650, PATH_TURN = 1330, PATH_OUT = 0.27;
 function followPreview(el, a, end) {
-  const { R } = followBox(el, a), c = chaser(el, a), win = el.ownerDocument.defaultView, s = stateOf(el), t0 = win.performance.now();
+  const { R, w, h } = followBox(el, a), c = chaser(el, a), win = el.ownerDocument.defaultView, s = stateOf(el), t0 = win.performance.now();
   const step = (now) => {
     const t = now - t0;
     if (t >= PATH_MS) { end(); return; }
     const out = (PATH_OUT * R * t) / 1000, turn = (2 * Math.PI * t) / PATH_TURN;
-    c.aim(followPose(a, out * Math.cos(turn), out * Math.sin(turn), R) || REST_N);
+    const dx = out * Math.cos(turn), dy = out * Math.sin(turn);
+    c.aim((a.motion === 'Tilt' ? tiltPose(a, { x: 0, y: 0, w, h }, dx, dy) : followPose(a, dx, dy, R)) || REST_N);
     s.timer = setTimeout(() => step(win.performance.now()), 16);
   };
   step(t0);
@@ -481,24 +630,30 @@ export function stopPageMotion() {
   motion.els.forEach(clear);
   motion = null;
 }
-// The published page passes calm: a visitor who asked for less motion gets no Loop or Follow,
-// and On Appear blocks stand at rest. Preview passes nothing and keeps playing.
-export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
+// The published page passes calm: a visitor who asked for less motion gets each row's With less motion (anim-reduced.js):
+// Nothing keeps the block at rest, Fade plays a plain fade, Play anyway the row. Preview passes less when the browser asks
+// for less motion or Shift was held on its button.
+// On the published page (calm) Loop and Follow also rest while the tab is hidden and go on from where they were,
+// and a Loop rests while its block is off screen: it goes on only when the tab shows and the block is in view.
+export function startPageMotion(doc, rowsOf, { calm = false, less = false } = {}) {
   stopPageMotion();
-  const win = doc.defaultView, els = new Set(), appear = [], scroll = [], follow = [];
-  const still = calm && !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const win = doc.defaultView, els = new Set(), appear = [], scroll = [], follow = [], loops = [];
+  const still = less || (calm && !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   for (const el of doc.querySelectorAll('.fe-block')) {
-    const rows = rowsOf(el.dataset.blockId) || [];
+    const rows = playing(rowsOf(el.dataset.blockId));
     const row = (t) => rows.find((a) => a.trigger === t);
-    const a = row('scroll') || row('appear') || row('loop') || row('follow');
-    if (!a || (still && a.trigger !== 'scroll')) continue;
+    let a = row('scroll') || row('appear') || row('loop') || row('follow');
+    const plan = a && still ? reducedPlan(a) : 'full';
+    if (!a || plan === 'still' || (plan === 'fade' && a.trigger === 'follow')) continue; // Follow has no fade: it rests
+    if (plan === 'fade') a = fadeRow(a);
     els.add(el);
     if (a.trigger === 'follow') { follow.push({ el, a, c: chaser(el, a), away: [1, 0] }); continue; }
-    if (a.trigger === 'loop') { runLoop(el, a); continue; }
-    (a.trigger === 'appear' ? appear : scroll).push({ el, a, from: numbers(a.start), to: a.trigger === 'scroll' ? numbers(a.end) : REST_N });
-    const s = stateOf(el);
-    s.pose = numbers(a.start);
-    write(el, s);
+    if (a.trigger === 'loop') { loops.push({ el, a, r: runLoop(el, a), off: false }); continue; }
+    const sp = splitOf(el, a); // Split: the parts wait in the Start pose, not the block
+    (a.trigger === 'appear' ? appear : scroll).push({ el, a, sp, from: numbers(a.start), to: a.trigger === 'scroll' ? numbers(a.end) : REST_N });
+    if (sp) poseParts(sp, a); else { const s = stateOf(el); s.pose = numbers(a.start); write(el, s); }
+    // Marked while it waits: a printed page shows it at rest (site.css @media print).
+    if (a.trigger === 'appear') el.setAttribute('data-appear-wait', '');
   }
   const check = () => {
     const y = win.scrollY, view = win.innerHeight;
@@ -507,12 +662,15 @@ export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
       const span = appearSpan(watched(r.el, r.a), r.a, view);
       if (r.done || !span || y < span[0] || y > span[1]) continue;
       r.done = true;
-      morph(r.el, REST_N, r.a, seconds(r.a), () => clear(r.el));
+      if (r.sp) playSplit(r.sp, r.a, () => clear(r.el));
+      else morph(r.el, REST_N, r.a, seconds(r.a), () => clear(r.el));
     }
   };
   const moved = (e) => {
+    if (calm && doc.hidden) return;
     for (const r of follow) {
       const b = followBox(r.el, r.a), dx = e.clientX + win.scrollX - b.x, dy = e.clientY + win.scrollY - b.y, d = Math.hypot(dx, dy);
+      if (r.a.motion === 'Tilt') { r.c.aim(tiltPose(r.a, b, b.x + dx, b.y + dy) || REST_N); continue; } // off the box it goes back
       if (d) r.away = [dx / d, dy / d];
       const p = followPose(r.a, dx, dy, b.R, r.away);
       if (p) r.c.aim(p);
@@ -521,18 +679,40 @@ export function startPageMotion(doc, rowsOf, { calm = false } = {}) {
   };
   win.addEventListener('scroll', check, { passive: true });
   win.addEventListener('resize', check);
-  if (follow.length) doc.addEventListener('pointermove', moved);
+  // A finger tilts only while it is down: lifted or taken by a scroll, the block goes back.
+  const lifted = (e) => { if (e.pointerType !== 'mouse') for (const r of follow) if (r.a.motion === 'Tilt') r.c.aim(REST_N); };
+  if (follow.length) { doc.addEventListener('pointermove', moved); doc.addEventListener('pointerup', lifted); doc.addEventListener('pointercancel', lifted); }
+  // A Loop with Pause on hover holds under the pointer or the focus; the published page's Pause motion holds them all (anim-loop-pause.js).
+  const page = calm && (!still || loops.length) ? motionButton(doc, loops, () => shown()) : { paused: false, remove() {} };
+  const shown = () => {
+    for (const l of loops) if (doc.hidden || l.off || l.held || page.paused) l.r.pause(); else l.r.resume();
+    for (const f of follow) if (doc.hidden) f.c.pause(); else f.c.resume();
+  };
+  const unhold = holdLoops(loops, shown);
+  if (page.paused) shown();
+  let seen = null;
+  if (calm) {
+    doc.addEventListener('visibilitychange', shown);
+    if (doc.hidden) shown();
+    if (loops.length && win.IntersectionObserver) {
+      seen = new win.IntersectionObserver((entries) => {
+        for (const e of entries) { const l = loops.find((x) => x.el === e.target); if (l) l.off = !e.isIntersecting; }
+        shown();
+      });
+      for (const l of loops) seen.observe(l.el);
+    }
+  }
   check();
-  motion = { els, off: () => { win.removeEventListener('scroll', check); win.removeEventListener('resize', check); doc.removeEventListener('pointermove', moved); } };
+  motion = { els, off: () => { win.removeEventListener('scroll', check); win.removeEventListener('resize', check); doc.removeEventListener('pointermove', moved); doc.removeEventListener('pointerup', lifted); doc.removeEventListener('pointercancel', lifted); doc.removeEventListener('visibilitychange', shown); seen?.disconnect(); unhold(); page.remove(); } };
 }
 // The same motion for an exported .html file: the player above as one script, from its own source.
 // It defines rowOn, bindTriggers and startPageMotion where it runs.
 export const MOTION_SCRIPT = [
   `const REST = ${JSON.stringify(REST)}, BEZIER = ${JSON.stringify(BEZIER)}, SCROLL_BEZIER = ${JSON.stringify(SCROLL_BEZIER)};`,
   `const SHARE = ${JSON.stringify(SHARE)}, FOLLOW_W = ${JSON.stringify(FOLLOW_W)}, FOLLOW_Z = ${JSON.stringify(FOLLOW_Z)};`,
-  `const len = ${len}, css = ${css}, pct = ${pct}, rad = ${rad}, between = ${between}, seconds = ${seconds};`,
-  ...[rowOn, bezier, spring, curve, scrollCurve, numbers, stateOf, write, stop, clear, morph, watched, startMatrix, appearSpan,
-    scrollSpan, scrollProgress, runLoop, followPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, bindTriggers].map(String),
-  'const REST_N = numbers(REST), live = new WeakMap();',
+  `const len = ${len}, css = ${css}, pct = ${pct}, rad = ${rad}, between = ${between}, seconds = ${seconds}, splitStep = ${splitStep};`,
+  ...[rowOn, playing, bezier, spring, curve, scrollCurve, numbers, stateOf, write, stop, clear, morph, watched, startMatrix, appearSpan,
+    scrollSpan, scrollProgress, reducedPlan, fadeRow, lineGroups, splitLines, splitText, splitOf, poseParts, playSplit, runLoop, loopRounds, loopRoundsDone, loopFinished, waitOf, roundLength, inWait, holdLoops, motionButton, followPose, tiltAt, tiltMax, tiltPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, pressFlip, pressHeld, bindTriggers].map(String),
+  'const REST_N = numbers(REST), live = new WeakMap(), splits = new WeakMap();',
   'let motion = null;',
 ].join('\n');

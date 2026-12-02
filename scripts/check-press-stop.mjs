@@ -63,5 +63,5 @@ is('oracle-capture runs its steps through runSteps', /await runSteps\(recipe\.st
 const fin = src.slice(src.lastIndexOf('} finally {'));
 is('the finally exits, reads back and writes', /exitWithoutSaving\(\)[\s\S]*readBack[\s\S]*writeFileSync\(file, text\)/.test(fin));
 
-console.log(`press stop ${fails ? 'FAILS' : 'ok'}: ${total - fails} of ${total}`);
-process.exit(fails ? 1 : 0);
+console.log(`press stop ${fails || total !== 15 ? 'FAILS' : 'ok'}: ${total - fails} of ${total} (holds 15)`);
+process.exit(fails === 0 && total === 15 ? 0 : 1);

@@ -80,6 +80,8 @@ function blocks(doc, root) {
     if (tag === 'UL' || tag === 'OL') {
       const list = doc.createElement(tag.toLowerCase());
       list.setAttribute('data-rte-list', 'default');
+      const marker = String(node.className || '').match(/\bfe-list-(?:check|arrow|dash|circled|accent)\b/g); // a list's marker class (list-markers.js) stays
+      if (marker) list.className = marker.join(' ');
       for (const li of node.children) {
         const item = doc.createElement('li');
         const inner = blocks(doc, li);
@@ -107,6 +109,25 @@ export function cleanPaste(doc, html, text) {
     return blocks(doc, parsed.body);
   }
   return String(text || '').split(/\r?\n/).filter((line) => line.trim()).map((line) => block(doc, 'p', [doc.createTextNode(line.replace(/\s+/g, ' '))]));
+}
+
+// Cmd+Shift+V (Ctrl+Shift+V elsewhere) pastes plain words, as Chrome does in plain fields: the paste event does not say
+// Shift was held, so the keydown is noted here and a paste within a second of it drops the clipboard's HTML. Any other
+// keydown forgets it, so a plain Cmd+V after keeps today's cleaned paste. Ours, not read on the oracle.
+let plainAt = -Infinity;
+export function notePlainPaste(e) {
+  const v = e.code === 'KeyV' || String(e.key).toLowerCase() === 'v';
+  plainAt = v && (e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey ? Date.now() : -Infinity;
+}
+export const plainPaste = () => Date.now() - plainAt < 1000;
+
+// A clipboard holding one web address (http, https or mailto, nothing else) pasted over selected words
+// links them, as Link > Enter would. Returns the href, or null when the paste goes on as usual.
+export function linkPaste(plain, sel) {
+  if (!sel?.rangeCount || sel.isCollapsed || !sel.toString().trim()) return null;
+  const href = String(plain || '').trim();
+  if (/\s/.test(href) || !/^(?:https?:\/\/[^/?#\s]+|mailto:[^\s@]+@[^\s@]+)/i.test(href) || !safeUrl(href)) return null;
+  return href;
 }
 
 // Insert the cleaned blocks at the selection. Measured on the oracle for a paste over the whole

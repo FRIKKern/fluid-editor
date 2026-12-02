@@ -53,6 +53,7 @@ const setupCases = [
   ['CDP_PORT that is not a whole number: named as such', setup({ FLUID_ORACLE_SITE: 'new-trial', CDP_PORT: 'abc' }), (r) => r.code === 1 && /^missing +profile +CDP_PORT is "abc", not a whole number/m.test(r.out)],
   ['bases stored after the trial started: ok', setup({ FLUID_ORACLE_SITE: 'new-trial' }, '--since', '2000-01-01'), (r) => ['CAP-FOOTER', 'CAP-THEMEROWS', 'CAP-STYLEROWS'].every((n) => new RegExp(`^ok +base +${n} stored`, 'm').test(r.out))],
   ['a bad --since: exit 2', setup({}, '--since', 'nov'), (r) => r.code === 2],
+  ['a misspelt flag: exit 2, named', setup({}, '--lve'), (r) => r.code === 2 && r.out.includes('--lve')],
   ['--live with no site set stops before the site', setup({ ORACLE_SURFACE: `cdp:${port}` }, '--live'), (r) => r.code === 1 && /^missing +live +needs a valid FLUID_ORACLE_SITE/m.test(r.out) && !/^\S+ +login /m.test(r.out)],
 ];
 // --since reads capturedAt, so each store in oracle-readback (live only, not run here) must set it.

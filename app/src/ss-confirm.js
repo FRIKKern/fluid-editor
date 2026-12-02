@@ -29,9 +29,19 @@ export function closeConfirm(root) {
 }
 
 // Escape answers Cancel before any other Escape handler closes the menus behind.
+// Tab and Shift+Tab stay inside the box, moving between Cancel and the yes button.
 export function watchConfirmEscape(root) {
   root.ownerDocument.defaultView.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || root.hidden) return;
+    if (root.hidden) return;
+    if (e.key === 'Tab') {
+      const p = parts(root);
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const next = root.ownerDocument.activeElement === p.cancel ? p.yes : p.cancel;
+      next.focus({ preventScroll: true });
+      return;
+    }
+    if (e.key !== 'Escape') return;
     e.preventDefault();
     e.stopImmediatePropagation();
     parts(root).cancel.click();

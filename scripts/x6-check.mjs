@@ -4,12 +4,14 @@
 // section below another, a real press at the block's corner or side, as the oracle's was, so a one-row block's overlapping handles
 // decide the same. Rows are compared from the block's start, as the oracle's section sometimes had others above. Writes parity/x6-check.json.
 // Usage: FLUID_SURFACE=cdp:<port> npm run x6-check [-- CAP-A,CAP-B] (a comma list replays only those findings and writes no result).
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, drag, browser, mouse } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const FILES = (process.argv[2] ? process.argv[2].split(',') : ['CAP-X6PULLS', 'CAP-X6AGAIN', 'CAP-X6ONEROW', 'CAP-X6STEPS', 'CAP-X6FLOORS', 'CAP-X6FLOORSPHONE', 'CAP-X6PHONEFLOORS', 'CAP-68PULL', 'CAP-X6SUMMARYPHONE', 'CAP-X6DESKROWS', 'CAP-X6PHONEROWS', 'CAP-X6FARSETTLE', 'CAP-X6SUMMARYWALK', 'CAP-X6SUMMARYFAR', 'CAP-X6SUMMARYFAR2']);
+const missing = FILES.filter((f) => !existsSync(new URL(`../parity/findings/${f}.json`, import.meta.url)));
+if (missing.length) { console.error(`x6-check: no finding ${missing.join(', ')} in parity/findings`); process.exit(2); }
 ensureVisible(S);
 viewport(S, 1600, 1000);
 goto(S, `${BASE}/index.html`); await pause(1500);
@@ -50,6 +52,17 @@ const PHONE_ROWS_UNBUILT = /^Summary /;
 // area: nothing to compare, named. Any other read with no oracle area is a miss, so a findings change can't shrink the total.
 const NO_AREA = new Set(['CAP-X6PHONEFLOORS Summary e far in']);
 let known = 0;
+// Cmd+Shift+Arrow moves the start edges, the end edges stay, one undo step each: ours, for keyboard parity with the top and
+// left handles (not read on the oracle). Real key presses on a selected Shape at 3/2/6/8.
+if (!process.argv[2]) {
+  const at = () => Q(`return JSON.stringify(fe.model.sections[0].blocks[0].layout.desktop.area.join('/'));`);
+  Q(`fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [{ id: 'k', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 'a', type: 'shape', label: 'a', fill: '#ccc', layout: { desktop: { area: [3, 2, 6, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 4, 10], z: 1, justify: 'center', align: 'center' } } }] }] }); await sleep(200); document.activeElement?.blur?.(); fe.select('k', 'a'); await sleep(250); return 'true';`);
+  const got = [];
+  for (const k of ['Meta+Shift+ArrowUp', 'Meta+Shift+ArrowRight', 'Meta+z', 'Meta+z']) { browser(S, 'press', k); await pause(300); got.push(at()); }
+  const want = ['2/2/6/8', '2/3/6/8', '2/2/6/8', '3/2/6/8'], ok = got.join() === want.join();
+  total++; if (ok) pass++; else console.log(`DIFF Cmd+Shift+Arrow start edges: want ${want.join(' ')} ours ${got.join(' ')}`);
+  results.push({ file: 'keys', read: 'Cmd+Shift+Arrow start edges', ok });
+}
 for (const file of FILES) {
   const F = JSON.parse(readFileSync(new URL(`../parity/findings/${file}.json`, import.meta.url)));
   let off = 0, pulled = 0, upDown = null, landed = null, seen = [], last = null, hold = null;

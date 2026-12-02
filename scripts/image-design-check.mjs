@@ -2,9 +2,13 @@
 // real presses, against parity/findings/IMAGEDESIGN.json. Writes parity/image-design-check.json.
 // Usage: npm run image-design-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, mouse, browser } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, mouse, browser, wheel, drag, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
+import { KEY } from '../app/src/model-key.js';
+import { lensAt } from '../app/src/image-magnify.js';
+import { pointOnPicture } from '../app/src/image-hotspots.js';
+import { splitAt } from '../app/src/image-compare.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEDESIGN.json', import.meta.url)));
@@ -71,6 +75,14 @@ await act(`P.querySelector('.bp-focal').focus()`, 60);
 browser(S, 'press', 'ArrowRight'); await pause(300);
 add('Arrow Right moves it by 0.1', near(focalNow(), [beforeKey[0] + 0.1, beforeKey[1]], 0.001), JSON.stringify([beforeKey, focalNow()]));
 add('The block stayed selected', R(`!!P.querySelector('.bp-focal')`) === true);
+// Focal spots (ours, focal-presets.js): Middle first, then a press on Bottom right puts the point there, one undo step.
+const spotPressed = (name) => R(`P.querySelector('[data-focal-spot][aria-label="${name}"]')?.getAttribute('aria-pressed')`);
+await press(`P.querySelector('[data-focal-spot][aria-label="Middle"]')`);
+const spotFrom = focalNow();
+await press(`P.querySelector('[data-focal-spot][aria-label="Bottom right"]')`);
+add('focal spots: Bottom right', near(focalNow(), [1, 1], 0) && pos() === '100% 100%' && spotPressed('Bottom right') === 'true', JSON.stringify([focalNow(), pos(), spotPressed('Bottom right')]));
+browser(S, 'press', 'Meta+z'); await pause(350);
+add('focal spots: one Cmd+Z goes back', near(spotFrom, [0.5, 0.5], 0) && near(focalNow(), [0.5, 0.5], 0) && spotPressed('Middle') === 'true', JSON.stringify([spotFrom, focalNow(), spotPressed('Middle')]));
 
 // The rows of the Design tab, top by top.
 const labels = () => R(`[...P.querySelectorAll('.bp-modes button, .sp-label, .bp-thead > span, .bp-range-head .sp-label')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => { const r = e.getBoundingClientRect(); return [e.textContent.trim(), r.top - P0.top + r.height / 2]; })`);
@@ -176,18 +188,28 @@ await tab('Design');
 await act(`document.getElementById('preview').click()`, 500);
 const pic = R(`(() => { const r = box.getBoundingClientRect(), f = fr.getBoundingClientRect(); return [f.left + r.left + r.width / 2, f.top + Math.max(40, r.top + 40), W.getComputedStyle(blk.querySelector('img')).cursor]; })()`);
 add('Preview: the cursor is a pointer', pic[2] === 'pointer', pic[2]);
+const unlocked = R(`[W.scrollY, d.documentElement.style.overflow, d.documentElement.style.paddingRight]`);
 mouse(S, 'move', pic[0], pic[1]); await pause(40); mouse(S, 'down', pic[0], pic[1], { buttons: 1 }); await pause(40); mouse(S, 'up', pic[0], pic[1]); await pause(400);
-const big = R(`(() => { const a = d.querySelector('.cdk-image-lightbox'); if (!a) return null; const o = W.getComputedStyle(a.querySelector('.sqs-lightbox-overlay')), c = a.querySelector('.sqs-lightbox-close').getBoundingClientRect(), i = a.querySelector('.cdk-image-lightbox-padder img').getBoundingClientRect(), g = W.innerWidth, h = W.innerHeight; return { bg: o.backgroundColor, op: o.opacity, close: [c.left, c.top, c.width, c.height], color: W.getComputedStyle(a.querySelector('.sqs-lightbox-close')).color, img: [i.left, i.top, i.width, i.height], g, h }; })()`);
+const big = R(`(() => { const a = d.querySelector('.cdk-image-lightbox'); if (!a) return null; const o = W.getComputedStyle(a.querySelector('.sqs-lightbox-overlay')), c = a.querySelector('.sqs-lightbox-close').getBoundingClientRect(), i = a.querySelector('.cdk-image-lightbox-padder img').getBoundingClientRect(), g = W.innerWidth, h = W.innerHeight; return { count: !!a.querySelector('.cdk-lightbox-count'), bg: o.backgroundColor, op: o.opacity, close: [c.left, c.top, c.width, c.height], color: W.getComputedStyle(a.querySelector('.sqs-lightbox-close')).color, img: [i.left, i.top, i.width, i.height], g, h }; })()`);
 add('Preview: a press opens the lightbox', !!big, 'no lightbox');
 add('Page is black at 0.95', big?.bg === F.lightbox.preview.page.color && big.op === String(F.lightbox.preview.page.opacity), JSON.stringify(big));
 add('Light Overlay still draws dark', big?.bg === 'rgb(0, 0, 0)', JSON.stringify(big));
+add('One Lightbox picture: no counter', big?.count === false, JSON.stringify(big));
 add('Close button', big && near(big.close, [big.g - 56, 19, 24, 24], 1) && big.color === F.lightbox.preview.close.color, JSON.stringify(big));
 const wantH = big ? big.h - 38 : 0, wantW = wantH * (896 / 1200);
 add('The picture fills the height, centred', big && near(big.img, [(big.g - wantW) / 2, 19, wantW, wantH], 1), JSON.stringify(big));
 const clickAt = async (x, y) => { mouse(S, 'move', x, y); await pause(40); mouse(S, 'down', x, y, { buttons: 1 }); await pause(40); mouse(S, 'up', x, y); await pause(350); };
 const frameXY = R(`(() => { const f = fr.getBoundingClientRect(); return [f.left, f.top]; })()`);
+// The page under the lightbox does not scroll: a wheel of 300 over its black page leaves scrollY.
+const room = R(`d.documentElement.scrollHeight - W.innerHeight - W.scrollY`);
+mouse(S, 'move', frameXY[0] + 30, frameXY[1] + 400); await pause(40);
+wheel(S, frameXY[0] + 30, frameXY[1] + 400, 300); await pause(600);
+const held = R(`[W.scrollY, d.documentElement.style.overflow]`);
+add('Lightbox: a wheel of 300 does not scroll the page', room >= 300 && held[0] === unlocked[0] && held[1] === 'hidden', JSON.stringify({ room, unlocked, held }));
 if (big) await clickAt(frameXY[0] + big.close[0] + 12, frameXY[1] + big.close[1] + 12);
 add('The close button ends it', R(`!d.querySelector('.cdk-image-lightbox')`) === true);
+const back = R(`[W.scrollY, d.documentElement.style.overflow, d.documentElement.style.paddingRight]`);
+add('Closing it gives back the old overflow and scroll', JSON.stringify(back) === JSON.stringify(unlocked), JSON.stringify({ unlocked, back }));
 await clickAt(pic[0], pic[1]);
 const open2 = R(`!!d.querySelector('.cdk-image-lightbox')`);
 if (big) await clickAt(frameXY[0] + 30, frameXY[1] + 400);
@@ -200,6 +222,331 @@ add('While editing a press does not open it', R(`!d.querySelector('.cdk-image-li
 const others = evalJs(S, `(() => JSON.stringify(fe.model.sections.flatMap((s) => s.blocks).filter((b) => b.type === 'image' && b.id !== '${bid}' && (b.overlay || b.overlayColor || b.overlayBlend || b.lightbox || b.focal || b.stretch)).length))()`);
 add('No other image changed', others === 0, String(others));
 
+// Two Lightbox pictures: the arrow keys show the next and previous in page order, wrapping round,
+// the dialog takes the shown picture's alt, and Escape gives the focus to the picture last shown.
+const bid2 = `${bid}lb2`;
+evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'); const a = s.blocks.find((b) => b.id === '${bid}'); a.alt = 'First room'; const c = document.createElement('canvas'); c.width = 40; c.height = 30; const g = c.getContext('2d'); g.fillStyle = '#d62'; g.fillRect(0, 0, 40, 30); s.blocks.push({ ...JSON.parse(JSON.stringify(a)), id: '${bid2}', alt: 'Second room', src: c.toDataURL('image/png') }); fe.load(next); return 'true'; })()`);
+await pause(500);
+await act(`document.getElementById('preview').click()`, 500);
+const LB = `const lb = d.querySelector('.cdk-image-lightbox'), two = d.getElementById('block-${bid2}').querySelector('.fluid-image-container');`;
+const shown = () => R(`(() => { ${LB} if (!lb) return null; return { src: lb.querySelector('.cdk-image-lightbox-padder img').src, name: lb.getAttribute('aria-label'), second: lb.querySelector('.cdk-image-lightbox-padder img').src === two.querySelector('img').src, first: lb.querySelector('.cdk-image-lightbox-padder img').src === box.querySelector('img').src, buttons: [...lb.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')) }; })()`);
+await act(`box.click()`, 400);
+await act(`W.focus(); d.querySelector('.cdk-image-lightbox .sqs-lightbox-close')?.focus()`, 60);
+let lb = shown();
+add('Two pictures: Previous, Next, Captions, Zoom and Play by Close, then the strip', JSON.stringify(lb?.buttons) === '["Previous","Next","Captions","Zoom in","Play","Close","First room","Second room"]' && lb.first && lb.name === 'First room', JSON.stringify(lb));
+browser(S, 'press', 'ArrowRight'); await pause(300);
+lb = shown();
+add('Arrow Right shows the second picture', lb?.second && lb.name === 'Second room', JSON.stringify(lb));
+browser(S, 'press', 'ArrowRight'); await pause(300);
+lb = shown();
+add('Arrow Right on the last wraps to the first', lb?.first && lb.name === 'First room', JSON.stringify(lb));
+browser(S, 'press', 'ArrowLeft'); await pause(300);
+lb = shown();
+add('Arrow Left wraps back to the second', lb?.second && lb.name === 'Second room', JSON.stringify(lb));
+browser(S, 'press', 'Escape'); await pause(300);
+add('Escape gives the focus to the picture last shown', R(`(() => { ${LB} return !lb && d.activeElement === two; })()`) === true, R(`d.activeElement?.outerHTML.slice(0, 120)`));
+await act(`document.getElementById('preview').click()`, 400);
+
+// Three Lightbox pictures: the open one says its place, '2 of 3', as a polite live region, and
+// every step changes it, wrapping round.
+evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'); const a = s.blocks.find((b) => b.id === '${bid}'); const c = document.createElement('canvas'); c.width = 30; c.height = 40; const g = c.getContext('2d'); g.fillStyle = '#26d'; g.fillRect(0, 0, 30, 40); s.blocks.push({ ...JSON.parse(JSON.stringify(a)), id: '${bid}lb3', alt: 'Third room', src: c.toDataURL('image/png') }); fe.load(next); return 'true'; })()`);
+await pause(500);
+await act(`document.getElementById('preview').click()`, 500);
+const count = () => R(`(() => { const n = d.querySelector('.cdk-image-lightbox .cdk-lightbox-count'); return n && { text: n.textContent, live: n.getAttribute('aria-live'), shown: n.getBoundingClientRect().height > 0 }; })()`);
+await act(`d.getElementById('block-${bid2}').querySelector('.fluid-image-container').click()`, 400);
+await act(`W.focus(); d.querySelector('.cdk-image-lightbox .sqs-lightbox-close')?.focus()`, 60);
+let n = count();
+add('Three pictures: the second reads 2 of 3', n?.text === '2 of 3' && n.live === 'polite' && n.shown, JSON.stringify(n));
+browser(S, 'press', 'ArrowRight'); await pause(300);
+n = count();
+add('Arrow Right makes it 3 of 3', n?.text === '3 of 3', JSON.stringify(n));
+browser(S, 'press', 'ArrowRight'); await pause(300);
+n = count();
+add('Arrow Right again wraps to 1 of 3', n?.text === '1 of 3', JSON.stringify(n));
+browser(S, 'press', 'Escape'); await pause(300);
+// The strip and Play (lightbox-gallery.js): one thumbnail per picture, the shown one aria-current; a press on the
+// third shows it. Play steps on every 4 seconds, wrapping round, and is named Pause; a hover on the picture pauses it,
+// and once Escape closes the lightbox no timer steps on.
+const strip = () => R(`(() => { const a = d.querySelector('.cdk-image-lightbox'), n = a?.querySelector('.cdk-lightbox-count'); return a && { thumbs: [...a.querySelectorAll('.cdk-lightbox-strip button')].map((t) => [t.getAttribute('aria-label'), t.getAttribute('aria-current')]), text: n?.textContent, play: a.querySelector('.cdk-lightbox-play')?.getAttribute('aria-label') }; })()`);
+await act(`box.click()`, 400);
+let g = strip();
+add('Strip: three buttons, the first current', g?.thumbs.length === 3 && g.thumbs[0][1] === 'true' && !g.thumbs[1][1] && !g.thumbs[2][1] && g.thumbs[2][0] === 'Third room' && g.text === '1 of 3' && g.play === 'Play', JSON.stringify(g));
+await act(`d.querySelectorAll('.cdk-lightbox-strip button')[2].click()`, 300);
+g = strip();
+add('Strip: a press on the third reads 3 of 3', g?.text === '3 of 3' && g.thumbs[2][1] === 'true' && !g.thumbs[0][1], JSON.stringify(g));
+await act(`d.querySelector('.cdk-lightbox-play').click()`, 4200);
+g = strip();
+add('Play: 4 s later 1 of 3, named Pause', g?.text === '1 of 3' && g.play === 'Pause' && g.thumbs[0][1] === 'true', JSON.stringify(g));
+const over = R(`(() => { const r = d.querySelector('.cdk-image-lightbox-padder img').getBoundingClientRect(), o = fr.getBoundingClientRect(); return [o.left + r.left + r.width / 2, o.top + r.top + r.height / 2]; })()`);
+mouse(S, 'move', over[0] - 20, over[1]); await pause(30); mouse(S, 'move', over[0], over[1]); await pause(4500);
+g = strip();
+add('Play: a hover on the picture pauses it', g?.text === '1 of 3' && g.play === 'Play', JSON.stringify(g));
+await act(`d.querySelector('.cdk-lightbox-play').click()`, 100);
+browser(S, 'press', 'Escape'); await pause(300);
+const shut = strip();
+await act(`box.click()`, 4300);
+g = strip();
+add('Play: Escape closes it and no timer steps on', shut === null && g?.text === '1 of 3' && g.play === 'Play', JSON.stringify({ shut, g }));
+browser(S, 'press', 'Escape'); await pause(300);
+// A touch swipe left over the picture shows the next one and leaves the lightbox open; 20px does nothing.
+const swipe = (x0, x1) => act(`const p = d.querySelector('.cdk-image-lightbox-padder img'), r = p.getBoundingClientRect(), y = r.top + r.height / 2, o = { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientY: y }; p.dispatchEvent(new W.PointerEvent('pointerdown', { ...o, clientX: ${x0} })); p.dispatchEvent(new W.PointerEvent('pointerup', { ...o, clientX: ${x1} }))`, 300);
+await act(`box.click()`, 400);
+lb = shown();
+await swipe(300, 150);
+const swiped = shown(), sw = count();
+add('Touch swipe left shows the second picture', lb?.first && swiped?.second && sw?.text === '2 of 3', JSON.stringify({ lb, swiped, sw }));
+await swipe(300, 280);
+const still = shown();
+add('A 20px swipe changes nothing', still?.second && still.src === swiped?.src, JSON.stringify(still));
+browser(S, 'press', 'Escape'); await pause(300);
+await act(`document.getElementById('preview').click()`, 400);
+
+// The saved page: Back with a lightbox open closes it and keeps the visitor on the page; Escape
+// goes back over the entry the lightbox added, so no lightbox marker is left in the history.
+// While it is open the address names its picture (lightbox-link.js); Back returns to the address before.
+evalJs(S, `(() => { localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true'; })()`);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const H = (js) => evalJs(S, `(() => JSON.stringify(${js}))()`);
+const start = H(`[location.href, history.length]`);
+evalJs(S, `(() => { document.querySelector('.image-lightbox .fluid-image-container').click(); return 'true'; })()`); await pause(400);
+const opened = H(`[!!document.querySelector('.cdk-image-lightbox'), !!history.state?.feLightbox, location.href]`);
+evalJs(S, `(() => { history.back(); return 'true'; })()`); await pause(600);
+const after = H(`[!!document.querySelector('.cdk-image-lightbox'), location.href, history.length]`);
+add('Page: Back closes the lightbox and stays', opened[0] && opened[1] && opened[2] === `${start[0]}#image-${encodeURIComponent(bid)}` && !after[0] && after[1] === start[0] && after[2] >= start[1], JSON.stringify({ start, opened, after }));
+evalJs(S, `(() => { document.querySelector('.image-lightbox .fluid-image-container').click(); return 'true'; })()`); await pause(400);
+const again = H(`!!document.querySelector('.cdk-image-lightbox')`);
+browser(S, 'press', 'Escape'); await pause(600);
+const esc = H(`[!!document.querySelector('.cdk-image-lightbox'), !!history.state?.feLightbox, location.href]`);
+add('Page: Escape leaves no lightbox entry', again && !esc[0] && !esc[1] && esc[2] === start[0], JSON.stringify({ again, esc }));
+
+// Zoom (lightbox-zoom.js): a double-click on the centre zooms to 2x there and names the button Zoom out; a drag of
+// 100px left moves the picture 100px left; 0 fits it again, and then Arrow Right steps to the next picture.
+evalJs(S, `(() => { document.querySelector('.image-lightbox .fluid-image-container').click(); return 'true'; })()`); await pause(400);
+const zoomNow = () => H(`(() => { const a = document.querySelector('.cdk-image-lightbox'); if (!a) return null; const p = a.querySelector('.cdk-image-lightbox-padder img'), t = getComputedStyle(p).transform, m = t === 'none' ? [1, 0, 0, 1, 0, 0] : t.slice(t.indexOf('(') + 1, -1).split(',').map(Number), r = p.getBoundingClientRect(); return { s: m[0], x: m[4], y: m[5], c: [r.left + r.width / 2, r.top + r.height / 2], zoom: a.querySelector('.cdk-lightbox-zoom')?.getAttribute('aria-label'), count: a.querySelector('.cdk-lightbox-count')?.textContent }; })()`);
+browser(S, 'dblclick', '.cdk-image-lightbox-padder img'); await pause(400);
+const z2 = zoomNow();
+add('Page: a double-click zooms to 2x', Math.abs((z2?.s ?? 0) - 2) < 0.01 && Math.abs(z2.x) <= 1 && z2.zoom === 'Zoom out', JSON.stringify(z2));
+if (z2) drag(S, z2.c, [z2.c[0] - 100, z2.c[1]]);
+await pause(400);
+const zd = zoomNow();
+add('Page: a drag of 100px left moves it 100px', zd && z2 && Math.abs(zd.x - z2.x + 100) <= 1 && Math.abs(zd.s - 2) < 0.01 && !!zd.count, JSON.stringify(zd));
+browser(S, 'press', '0'); await pause(300);
+const z0 = zoomNow();
+add('Page: 0 fits it again', z0?.s === 1 && z0.x === 0 && z0.y === 0 && z0.zoom === 'Zoom in', JSON.stringify(z0));
+browser(S, 'press', 'ArrowRight'); await pause(300);
+const zn = zoomNow();
+add('Page: fitted, Arrow Right steps to 2 of', /^2 of \d+$/.test(zn?.count || ''), JSON.stringify(zn));
+browser(S, 'press', 'Escape'); await pause(600);
+
+// The morph (lightbox-morph.js): a 200px picture at the page's top-left grows into the lightbox, so 100ms after the
+// press its lightbox picture is transformed and smaller than at rest, and by 400ms it is at rest; with less motion
+// asked for it is at rest at once. Escape still leaves the focus on the picture.
+const MORPH = (calmNow) => `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); ${calmNow === 'stub' ? `const mm = matchMedia; matchMedia = (q) => (/reduced-motion: reduce/.test(q) ? { matches: true, media: q } : mm.call(window, q));` : ''} scrollTo(0, 0); const c = document.querySelector('.image-lightbox .fluid-image-container'); c.style.cssText += ';position: fixed; left: 0; top: 0; width: 200px; height: 200px; z-index: 1;'; await sleep(100); c.click(); const p = document.querySelector('.cdk-image-lightbox-padder img'), at = () => [getComputedStyle(p).transform, p.getBoundingClientRect().width, p.getBoundingClientRect().height]; await sleep(0); const now = at(); await sleep(100); const t1 = at(); await sleep(300); const t4 = at(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(400); const out = { now, t1, t4, gone: !document.querySelector('.cdk-image-lightbox'), focus: document.activeElement === c }; ${calmNow === 'stub' ? 'matchMedia = mm;' : ''} c.style.position = c.style.left = c.style.top = c.style.width = c.style.height = c.style.zIndex = ''; return JSON.stringify(out); })()`;
+const mo = evalJs(S, MORPH());
+add('Page: at 100ms the picture is still growing', mo?.t1[0] !== 'none' && mo.t1[1] < mo.t4[1] && mo.t1[2] < mo.t4[2], JSON.stringify(mo));
+add('Page: at 400ms the picture is at rest', mo?.t4[0] === 'none', JSON.stringify(mo));
+add('Page: Escape after the morph leaves focus on the picture', mo?.gone && mo.focus, JSON.stringify(mo));
+const calmMo = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js: MORPH() })) : evalJs(S, MORPH('stub'));
+add('Page: less motion opens it at rest at once', calmMo?.now[0] === 'none' && calmMo.gone && calmMo.focus, JSON.stringify(calmMo));
+
+// The caption (lightbox-caption.js): two Lightbox pictures with alts 'Harbour at dawn' and ''. The first shows its alt under
+// it, the second none; CC hides it (aria-pressed false), and after a reload the open lightbox keeps it hidden.
+evalJs(S, `(() => { const m = JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})), s = m.sections.find((x) => x.id === '${sid}'); s.blocks = s.blocks.filter((b) => b.id !== '${bid}lb3'); s.blocks.find((b) => b.id === '${bid}').alt = 'Harbour at dawn'; s.blocks.find((b) => b.id === '${bid2}').alt = ''; localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(m)); localStorage.removeItem('fe-lightbox-captions'); return 'true'; })()`);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const capNow = () => H(`(() => { const a = document.querySelector('.cdk-image-lightbox'); if (!a) return null; const c = a.querySelector('.fe-lightbox-caption'), r = c?.getBoundingClientRect(), p = a.querySelector('.cdk-image-lightbox-padder img').getBoundingClientRect(); return { text: c && !c.hidden && r.height > 0 ? c.textContent : '', under: !!c && (c.hidden || r.top >= p.bottom - 1), hidden: c?.getAttribute('aria-hidden'), cc: a.querySelector('.fe-lightbox-cc')?.getAttribute('aria-pressed'), count: a.querySelector('.cdk-lightbox-count')?.textContent }; })()`);
+evalJs(S, `(() => { document.querySelector('.image-lightbox .fluid-image-container').click(); return 'true'; })()`); await pause(500);
+let cap = capNow();
+add('Page: the caption reads the alt, under it', cap?.text === 'Harbour at dawn' && cap.under && cap.hidden === 'true' && cap.cc === 'true' && cap.count === '1 of 2', JSON.stringify(cap));
+browser(S, 'press', 'ArrowRight'); await pause(300);
+cap = capNow();
+add('Page: a picture without alt has no caption', cap?.text === '' && cap.count === '2 of 2', JSON.stringify(cap));
+browser(S, 'press', 'ArrowLeft'); await pause(300);
+const capBack = capNow();
+evalJs(S, `(() => { document.querySelector('.cdk-image-lightbox .fe-lightbox-cc').click(); return 'true'; })()`); await pause(300);
+cap = capNow();
+add('Page: CC hides the caption', capBack?.text === 'Harbour at dawn' && cap?.text === '' && cap.cc === 'false' && cap.count === '1 of 2', JSON.stringify({ capBack, cap }));
+browser(S, 'press', 'Escape'); await pause(600);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+evalJs(S, `(() => { document.querySelector('.image-lightbox .fluid-image-container').click(); return 'true'; })()`); await pause(500);
+cap = capNow();
+add('Page: after a reload captions stay hidden', cap?.text === '' && cap.cc === 'false' && cap.count === '1 of 2', JSON.stringify(cap));
+evalJs(S, `(() => { document.querySelector('.cdk-image-lightbox .fe-lightbox-cc').click(); return 'true'; })()`); await pause(300);
+cap = capNow();
+add('Page: CC shows it again', cap?.text === 'Harbour at dawn' && cap.cc === 'true', JSON.stringify(cap));
+browser(S, 'press', 'Escape'); await pause(600);
+
+// A picture's own address (lightbox-link.js), with the two Lightbox pictures above: a press on the second writes
+// #image-<block> with no history entry beyond the lightbox's own, and Escape clears it. Loading the page at that address
+// opens the lightbox on that picture, '2 of 2', with the focus inside; a hashchange to the first shows it; and Share,
+// with no share sheet, puts the address on the clipboard and reads 'Link copied'.
+const HASH2 = `#image-${encodeURIComponent(bid2)}`;
+// An address of its own: a goto to the address already shown replaces its entry and keeps the forward one the last
+// lightbox's close went back over, so the lightbox's new entry would take that one's place and the length not grow.
+goto(S, `${BASE}/page.html?saved&address`); await pause(1500);
+const pressed = evalJs(S, `(async () => { const before = history.length; document.getElementById('block-${bid2}').querySelector('.fluid-image-container').click(); await new Promise((r) => setTimeout(r, 400)); return JSON.stringify({ hash: location.hash, before, len: history.length, open: !!document.querySelector('.cdk-image-lightbox') }); })()`);
+add('Page: a press writes the picture\'s address, no new entry', pressed?.open && pressed.hash === HASH2 && pressed.len === pressed.before + 1, JSON.stringify(pressed));
+browser(S, 'press', 'Escape'); await pause(600);
+const unhashed = H(`[location.hash, !!document.querySelector('.cdk-image-lightbox')]`);
+add('Page: Escape clears the address', unhashed?.[0] === '' && !unhashed[1], JSON.stringify(unhashed));
+goto(S, `${BASE}/page.html?saved&shared${HASH2}`); await pause(1500);
+const landed = H(`(() => { const a = document.querySelector('.cdk-image-lightbox'); if (!a) return null; return { second: a.querySelector('.cdk-image-lightbox-padder img').src === document.getElementById('block-${bid2}').querySelector('img').src, count: a.querySelector('.cdk-lightbox-count')?.textContent, focus: a.contains(document.activeElement), hash: location.hash }; })()`);
+add('Page: opened at #image-<block>, the lightbox shows it', landed?.second && landed.count === '2 of 2' && landed.focus && landed.hash === HASH2, JSON.stringify(landed));
+evalJs(S, `(() => { location.hash = '#image-${encodeURIComponent(bid)}'; return 'true'; })()`); await pause(800);
+const switched = H(`[document.querySelector('.cdk-image-lightbox .cdk-lightbox-count')?.textContent, location.hash]`);
+add('Page: a hashchange to another picture shows it', switched?.[0] === '1 of 2' && switched[1] === `#image-${encodeURIComponent(bid)}`, JSON.stringify(switched));
+const shared = evalJs(S, `(async () => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__copied = t; return Promise.resolve(); } }, configurable: true }); document.querySelector('.cdk-lightbox-next').click(); await new Promise((r) => setTimeout(r, 200)); document.querySelector('.cdk-image-lightbox .fe-lightbox-share').click(); await new Promise((r) => setTimeout(r, 200)); return JSON.stringify({ copied: window.__copied || '', note: document.querySelector('.cdk-image-lightbox .fe-lightbox-share-note')?.textContent, open: !!document.querySelector('.cdk-image-lightbox') }); })()`);
+add('Page: Share copies the address, Link copied', shared?.open && shared.copied.endsWith(HASH2) && shared.copied.includes('/page.html?') && shared.note === 'Link copied', JSON.stringify(shared));
+browser(S, 'press', 'Escape'); await pause(600);
+
+// Only pictures drawn now: three Lightbox pictures with the second hidden on mobile. At 390px wide the first reads
+// '1 of 2', Next shows the third and the strip has 2 thumbnails; at 1280px wide the same page reads '1 of 3'.
+evalJs(S, `(() => { const m = JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})), s = m.sections.find((x) => x.id === '${sid}'), a = s.blocks.find((b) => b.id === '${bid}'); s.blocks = s.blocks.filter((b) => b.id !== '${bid}lb3'); const c = document.createElement('canvas'); c.width = 30; c.height = 40; const g = c.getContext('2d'); g.fillStyle = '#26d'; g.fillRect(0, 0, 30, 40); s.blocks.push({ ...JSON.parse(JSON.stringify(a)), id: '${bid}lb3', alt: 'Third room', src: c.toDataURL('image/png') }); s.blocks.find((b) => b.id === '${bid2}').layout.mobile.hidden = true; localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(m)); return 'true'; })()`);
+const drawnNow = () => H(`(() => { const a = document.querySelector('.cdk-image-lightbox'); if (!a) return null; const third = document.getElementById('block-${bid}lb3')?.querySelector('img'); return { count: a.querySelector('.cdk-lightbox-count')?.textContent, third: !!third && a.querySelector('.cdk-image-lightbox-padder img').src === third.src, thumbs: a.querySelectorAll('.cdk-lightbox-strip .cdk-lightbox-thumb').length }; })()`);
+viewport(S, 390, 844);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+evalJs(S, `(() => { document.getElementById('block-${bid}').querySelector('.fluid-image-container').click(); return 'true'; })()`); await pause(500);
+const phone1 = drawnNow();
+browser(S, 'press', 'ArrowRight'); await pause(300);
+const phone2 = drawnNow();
+add('Phone: a picture hidden on mobile is not counted', phone1?.count === '1 of 2' && phone1.thumbs === 2, JSON.stringify(phone1));
+add('Phone: Next skips it to the third picture', phone2?.count === '2 of 2' && phone2.third, JSON.stringify(phone2));
+browser(S, 'press', 'Escape'); await pause(600);
+viewport(S, 1280, 900);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+evalJs(S, `(() => { document.getElementById('block-${bid}').querySelector('.fluid-image-container').click(); return 'true'; })()`); await pause(500);
+const desk = drawnNow();
+add('Desktop: the same page counts all three', desk?.count === '1 of 3' && desk.thumbs === 3, JSON.stringify(desk));
+browser(S, 'press', 'Escape'); await pause(600);
+viewport(S, 1600, 1000);
+
+// zoom lens (image-magnify.js): lensAt puts the picture's middle at the lens's middle; in Preview the pointer over a
+// Zoom Lens 2x picture shows a .fe-lens of twice the drawn picture centred on it, away hides it; a linked one has none.
+const mid = lensAt({ left: 0, top: 0, width: 400, height: 300 }, 200, 150, 2);
+add('zoom lens: lensAt keeps the middle', mid.width === 800 && mid.height === 600 && mid.x === -400 && mid.y === -300, JSON.stringify(mid));
+const lensSetup = async (href) => {
+  goto(S, `${BASE}/index.html`); await pause(1600);
+  evalJs(S, `(() => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'); s.blocks = s.blocks.filter((b) => b.id === '${bid}'); const a = s.blocks[0]; const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#2d6'; g.fillRect(0, 0, 200, 300); g.fillStyle = '#d62'; g.fillRect(200, 0, 200, 300); Object.assign(a, { src: c.toDataURL('image/png'), lens: true, mode: 'fill' }); delete a.lightbox; delete a.lightboxTheme; delete a.focal; delete a.href; ${href ? `a.href = '${href}';` : ''} fe.load(next); return 'true'; })()`);
+  await pause(500);
+  await act(`document.getElementById('preview').click()`, 500);
+  await act(`blk.scrollIntoView({ block: 'center', behavior: 'instant' })`, 300);
+  return R(`(() => { const r = box.getBoundingClientRect(), f = fr.getBoundingClientRect(); return [f.left + r.left + r.width / 2, f.top + r.top + r.height / 2, f.left + 4, f.top + 4, box.dataset.lens || null]; })()`);
+};
+const lensNow = () => R(`(() => { const l = d.querySelector('.fe-lens'), i = blk.querySelector('img').getBoundingClientRect(), f = fr.getBoundingClientRect(), k = Math.max(i.width / 400, i.height / 300); if (!l) return { on: false }; const r = l.getBoundingClientRect(); return { on: l.classList.contains('is-on'), size: l.style.backgroundSize, pos: l.style.backgroundPosition.split(' ').map(parseFloat), want: [400 * k * 2, 300 * k * 2], mid: [f.left + r.left + r.width / 2, f.top + r.top + r.height / 2], w: r.width }; })()`);
+let at = await lensSetup('');
+mouse(S, 'move', at[0] - 20, at[1]); await pause(60); mouse(S, 'move', at[0], at[1]); await pause(300);
+let ln = lensNow();
+const sized = ln.on && /^[\d.]+px [\d.]+px$/.test(String(ln.size)) && near(String(ln.size).split(' ').map(parseFloat), ln.want, 0.001) && near(ln.mid, [at[0], at[1]], 1) && ln.w === 180; // the style writes 512.531px for 512.53125
+add('zoom lens: 2x in Preview, twice the picture under the pointer', at[4] === '2' && sized && near(ln.pos, [88 - ln.want[0] / 2, 88 - ln.want[1] / 2], 1), JSON.stringify({ at, ln }));
+mouse(S, 'move', at[2], at[3]); await pause(300);
+ln = lensNow();
+add('zoom lens: pointer away hides it', ln.on === false, JSON.stringify(ln));
+await act(`document.getElementById('preview').click()`, 400);
+mouse(S, 'move', at[0], at[1]); await pause(300);
+add('zoom lens: the canvas shows no lens', lensNow().on === false, JSON.stringify(lensNow()));
+at = await lensSetup('https://example.com/');
+mouse(S, 'move', at[0] - 20, at[1]); await pause(60); mouse(S, 'move', at[0], at[1]); await pause(300);
+ln = lensNow();
+add('zoom lens: a linked image shows no lens', at[4] === null && ln.on === false, JSON.stringify({ at, ln }));
+await act(`document.getElementById('preview').click()`, 400);
+
+// hotspots (image-hotspots.js): pointOnPicture follows a cover crop; one hotspot at 25%, 50% titled 'Lamp' is a button named
+// 'Lamp' at 25% across and 50% down the picture on the published page; in Preview a press opens its card with 'Lamp',
+// Escape closes it and gives the focus back to the button; the canvas draws the point and opens nothing.
+const pp = pointOnPicture([0.5, 0.5], { bw: 300, bh: 300, pw: 400, ph: 300, fit: 'cover' }, 0.25, 0.5);
+add('hotspots: pointOnPicture through a cover crop', pp.left === 50 && pp.top === 150 && pp.shown, JSON.stringify(pp));
+goto(S, `${BASE}/index.html`); await pause(1600);
+evalJs(S, `(() => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'); s.blocks = s.blocks.filter((b) => b.id === '${bid}'); const a = s.blocks[0]; const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#2d6'; g.fillRect(0, 0, 400, 300); Object.assign(a, { src: c.toDataURL('image/png'), mode: 'fit', aspect: 400 / 300, hotspots: [{ x: 0.25, y: 0.5, title: 'Lamp', text: 'A brass lamp' }] }); for (const k of ['lightbox', 'lightboxTheme', 'focal', 'href', 'lens', 'effect']) delete a[k]; fe.load(next); return 'true'; })()`);
+await pause(600);
+const hotOnPic = (js) => evalJs(S, `(() => { ${js} const b = root.querySelector('button.fe-hot'), i = root.querySelector('img'); if (!b || !i) return JSON.stringify(null); const r = b.getBoundingClientRect(), p = i.getBoundingClientRect(); return JSON.stringify({ name: b.getAttribute('aria-label'), at: [r.left + r.width / 2, r.top + r.height / 2], want: [p.left + p.width * 0.25, p.top + p.height * 0.5] }); })()`);
+const onCanvas = hotOnPic(`const root = document.getElementById('site-frame').contentDocument.getElementById('block-${bid}');`);
+add('hotspots: the canvas draws the point', onCanvas?.name === 'Lamp' && near(onCanvas.at, onCanvas.want, 2), JSON.stringify(onCanvas));
+await act(`blk.scrollIntoView({ block: 'center', behavior: 'instant' })`, 300);
+const pinAt = () => R(`(() => { const r = blk.querySelector('button.fe-hot').getBoundingClientRect(), f = fr.getBoundingClientRect(); return [f.left + r.left + r.width / 2, f.top + r.top + r.height / 2]; })()`);
+const hotCard = () => R(`(() => { const p = blk.querySelector('button.fe-hot'), c = blk.querySelector('.fe-hot-card'); return { open: !!c && !c.hidden, text: c?.textContent || '', expanded: p?.getAttribute('aria-expanded'), focused: d.activeElement === p, preview: document.body.classList.contains('is-preview') }; })()`);
+let hp = pinAt();
+mouse(S, 'move', hp[0], hp[1]); await pause(30); mouse(S, 'down', hp[0], hp[1], { buttons: 1 }); await pause(30); mouse(S, 'up', hp[0], hp[1]); await pause(300);
+add('hotspots: the canvas opens no card', hotCard().open === false, JSON.stringify(hotCard()));
+await act(`document.getElementById('preview').click()`, 500);
+await act(`blk.scrollIntoView({ block: 'center', behavior: 'instant' })`, 300);
+hp = pinAt();
+mouse(S, 'move', hp[0], hp[1]); await pause(30); mouse(S, 'down', hp[0], hp[1], { buttons: 1 }); await pause(30); mouse(S, 'up', hp[0], hp[1]); await pause(300);
+const hotOpen = hotCard();
+add('hotspots: in Preview a press opens the card', hotOpen.open && hotOpen.text.includes('Lamp') && hotOpen.expanded === 'true', JSON.stringify(hotOpen));
+browser(S, 'press', 'Escape'); await pause(300);
+const hotShut = hotCard();
+add('hotspots: Escape closes it, the focus on the button', !hotShut.open && hotShut.expanded === 'false' && hotShut.focused && hotShut.preview, JSON.stringify(hotShut));
+await act(`document.getElementById('preview').click()`, 400);
+evalJs(S, `(() => { localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true'; })()`);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const onPage = hotOnPic(`const root = document.getElementById('block-${bid}');`);
+add('hotspots: published, a button named Lamp at 25%, 50%', onPage?.name === 'Lamp' && near(onPage.at, onPage.want, 2), JSON.stringify(onPage));
+
+// compare (image-compare.js): an Image block with Compare on and a second picture holds two imgs and a slider named
+// 'Before and after' at 50 on the canvas and the published page; in Preview a press on the handle and ArrowRight 10 times
+// set it to 60 with the After picture cut at 60%, and End to 100.
+add('compare: splitAt across a box', splitAt({ left: 100, width: 200 }, 220) === 60 && splitAt({ left: 0, width: 200 }, 900) === 100, '');
+goto(S, `${BASE}/index.html`); await pause(1600);
+evalJs(S, `(() => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'); s.blocks = s.blocks.filter((b) => b.id === '${bid}'); const a = s.blocks[0]; const pic = (ink) => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = ink; g.fillRect(0, 0, 400, 300); return c.toDataURL('image/png'); }; Object.assign(a, { src: pic('#2d6'), mode: 'fill', aspect: 400 / 300, compare: true, compareSrc: pic('#d26'), compareAlt: 'Later' }); for (const k of ['lightbox', 'lightboxTheme', 'focal', 'href', 'lens', 'effect', 'hotspots']) delete a[k]; fe.load(next); return 'true'; })()`);
+await pause(600);
+const cmpNow = (js) => evalJs(S, `(() => { ${js} const h = root?.querySelector('.fe-compare-handle'), after = root?.querySelector('img.fe-compare-after'); return JSON.stringify({ imgs: root?.querySelectorAll('img').length, role: h?.getAttribute('role'), name: h?.getAttribute('aria-label'), now: h?.getAttribute('aria-valuenow'), clip: after ? getComputedStyle(after).clipPath : null, focused: !!h && h.ownerDocument.activeElement === h }); })()`);
+const inFrame = `const root = document.getElementById('site-frame').contentDocument.getElementById('block-${bid}');`;
+const cmpCanvas = cmpNow(inFrame);
+add('compare: the canvas draws two pictures and the handle at the middle', cmpCanvas.imgs === 2 && cmpCanvas.role === 'slider' && cmpCanvas.now === '50', JSON.stringify(cmpCanvas));
+await act(`document.getElementById('preview').click()`, 500);
+await act(`blk.scrollIntoView({ block: 'center', behavior: 'instant' })`, 1600); // the first swing (compare-hint.js) home again
+const hd = R(`(() => { const r = blk.querySelector('.fe-compare-handle').getBoundingClientRect(), f = fr.getBoundingClientRect(); return [f.left + r.left + r.width / 2, f.top + r.top + r.height / 2]; })()`);
+mouse(S, 'move', hd[0], hd[1]); await pause(30); mouse(S, 'down', hd[0], hd[1], { buttons: 1 }); await pause(30); mouse(S, 'up', hd[0], hd[1]); await pause(200);
+for (let k = 0; k < 10; k++) { browser(S, 'press', 'ArrowRight'); await pause(40); }
+await pause(200);
+const cmp60 = cmpNow(inFrame);
+add('compare: in Preview ArrowRight 10 times -> 60, After cut at 60%', cmp60.focused && cmp60.now === '60' && /60%/.test(cmp60.clip || ''), JSON.stringify(cmp60));
+browser(S, 'press', 'End'); await pause(200);
+const cmpEnd = cmpNow(inFrame);
+add('compare: End -> 100', cmpEnd.now === '100' && /100%/.test(cmpEnd.clip || ''), JSON.stringify(cmpEnd));
+await act(`document.getElementById('preview').click()`, 400);
+evalJs(S, `(() => { localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true'; })()`);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const cmpPage = cmpNow(`const root = document.getElementById('block-${bid}');`);
+add("compare: published, two imgs and a slider named 'Before and after' at 50", cmpPage.imgs === 2 && cmpPage.role === 'slider' && cmpPage.name === 'Before and after' && cmpPage.now === '50', JSON.stringify(cmpPage));
+
+// poster layout (image-layout-poster.js): Design's Layout row sets Poster, one undo step. An Image block with Layout Poster,
+// Title 'Spring' and Button 'Shop' linked to /shop holds the img and over it an h2 'Spring' and an a[href='/shop'] 'Shop',
+// on the canvas and the published page; Site Styles' Poster Text Alignment Center centres the title; Inline draws no title.
+goto(S, `${BASE}/index.html`); await pause(1600);
+const posterLoad = (extra) => evalJs(S, `(() => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'); s.blocks = s.blocks.filter((b) => b.id === '${bid}'); const a = s.blocks[0]; const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#2d6'; g.fillRect(0, 0, 400, 300); Object.assign(a, { src: c.toDataURL('image/png'), mode: 'fill', aspect: 400 / 300 }); for (const k of ['lightbox', 'lightboxTheme', 'focal', 'href', 'lens', 'effect', 'hotspots', 'compare', 'compareSrc', 'compareAlt', 'imageLayout']) delete a[k]; ${extra} fe.load(next); return 'true'; })()`);
+posterLoad(`Object.assign(a, { posterTitle: 'Spring', posterButton: 'Shop', posterHref: '/shop' });`);
+await pause(600);
+await act(`blk.scrollIntoView({ block: 'center', behavior: 'instant' })`, 300);
+const pc = R(`(() => { const r = blk.getBoundingClientRect(), f = fr.getBoundingClientRect(); return [f.left + r.left + r.width / 2, f.top + r.top + r.height / 2]; })()`);
+mouse(S, 'move', pc[0], pc[1]); await pause(30); mouse(S, 'down', pc[0], pc[1], { buttons: 1 }); await pause(30); mouse(S, 'up', pc[0], pc[1]); await pause(300);
+await act(`document.querySelector('#block-toolbar [data-tb="edit"]')?.click()`, 300);
+await tab('Design');
+const depth0 = evalJs(S, `(() => JSON.stringify(fe.undoDepth))()`);
+await act(`P.querySelector('[data-image-layout="poster"]').click()`, 300);
+const laid = evalJs(S, `(() => JSON.stringify({ layout: ${M}.imageLayout || null, depth: fe.undoDepth }))()`);
+add('poster layout: Layout Poster is one undo step', laid.layout === 'poster' && laid.depth === depth0 + 1, JSON.stringify([depth0, laid]));
+await tab('Content');
+const boxes = R(`['posterTitle', 'posterSubtitle', 'posterButton', 'posterHref'].map((k) => P.querySelector('input[data-content="' + k + '"]')?.value ?? null)`);
+add('poster layout: Content has the Title, Subtitle, Button and link boxes', JSON.stringify(boxes) === JSON.stringify(['Spring', '', 'Shop', '/shop']), JSON.stringify(boxes));
+const posterNow = (js) => evalJs(S, `(() => { ${js} const t = root?.querySelector('h2'), b = root?.querySelector("a[href='/shop']"); return JSON.stringify({ img: !!root?.querySelector('img'), title: t?.textContent ?? null, button: b?.textContent ?? null, align: t ? getComputedStyle(t).textAlign : null, over: t && root.querySelector('img') ? (() => { const r = t.getBoundingClientRect(), i = root.querySelector('img').getBoundingClientRect(); return r.top >= i.top && r.bottom <= i.bottom && r.left >= i.left && r.right <= i.right; })() : false }); })()`);
+const posterCanvas = posterNow(inFrame);
+add("poster layout: the canvas draws 'Spring' and 'Shop' over the picture", posterCanvas.img && posterCanvas.title === 'Spring' && posterCanvas.button === 'Shop' && posterCanvas.over, JSON.stringify(posterCanvas));
+await undo();
+add('poster layout: undo gives Inline back, no title', !evalJs(S, `(() => JSON.stringify(${M}.imageLayout || null))()`) && posterNow(inFrame).title === null, JSON.stringify(posterNow(inFrame)));
+posterLoad(`a.imageLayout = 'poster'; Object.assign(a, { posterTitle: 'Spring', posterButton: 'Shop', posterHref: '/shop' }); next.siteStyles = { ...(next.siteStyles || {}), imageBlocks: { poster: { TextAlignment: 'Center' } } };`);
+await pause(600);
+evalJs(S, `(() => { localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true'; })()`);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const posterPage = posterNow(`const root = document.getElementById('block-${bid}');`);
+add("poster layout: published, img, h2 'Spring', a[href='/shop'] 'Shop', centred", posterPage.img && posterPage.title === 'Spring' && posterPage.button === 'Shop' && posterPage.over && posterPage.align === 'center', JSON.stringify(posterPage));
+goto(S, `${BASE}/index.html`); await pause(1600);
+posterLoad(`Object.assign(a, { posterTitle: 'Spring', posterButton: 'Shop', posterHref: '/shop' });`);
+await pause(600);
+evalJs(S, `(() => { localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true'; })()`);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const inlinePage = posterNow(`const root = document.getElementById('block-${bid}');`);
+add('poster layout: Inline, published, draws no title or button', inlinePage.img && inlinePage.title === null && inlinePage.button === null, JSON.stringify(inlinePage));
+
 writeFileSync(new URL('../parity/image-design-check.json', import.meta.url), `${JSON.stringify({ check: 'image Focal point, Corner, Overlay, Lightbox, Stretch', pass, total, results }, null, 1)}\n`);
 console.log(`Image design: ${pass} of ${total} checks match`);
-process.exit(pass === total ? 0 : 1);
+process.exit(total && pass === total ? 0 : 1);

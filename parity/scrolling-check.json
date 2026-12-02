@@ -1,7 +1,7 @@
 {
  "check": "a new Scrolling block's Design rows and their undo",
- "pass": 1883,
- "total": 1883,
+ "pass": 1991,
+ "total": 1991,
  "results": [
   {
    "what": "Wave Intensity 150: area",
@@ -3049,6 +3049,14 @@
   },
   {
    "what": "Drag Wt: open>drag out back out no tap held 9 90 +80",
+   "ok": true
+  },
+  {
+   "what": "Drag Wt: open>drag out back out no tap held before tap",
+   "ok": true
+  },
+  {
+   "what": "Drag Wt: open>drag out back out no tap tap +80",
    "ok": true
   },
   {
@@ -7268,6 +7276,86 @@
    "ok": true
   },
   {
+   "what": "Jump XG: open>180>go>place 0 1/2/9/26>place 1 5/2/6/10>place 2 6/2/8/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XG: open>180>go>place 0 1/2/9/26>place 1 5/2/6/10>place 2 6/2/8/10>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump XG: open>180>go>place 0 1/2/9/26>place 1 5/2/6/10>place 2 6/2/8/10>open>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XG: open>180>go>place 0 1/2/9/26>place 1 5/2/6/10>place 2 6/2/8/10>open>90>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XH: open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XH: open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump XH: open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>open>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XH: open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>open>90>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XK: open>180>go>place 0 1/2/9/26>place 1 2/2/4/6>place 2 4/6/6/10>place 3 6/2/8/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XK: open>180>go>place 0 1/2/9/26>place 1 2/2/4/6>place 2 4/6/6/10>place 3 6/2/8/10>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump XK: open>180>go>place 0 1/2/9/26>place 1 2/2/4/6>place 2 4/6/6/10>place 3 6/2/8/10>open>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XK: open>180>go>place 0 1/2/9/26>place 1 2/2/4/6>place 2 4/6/6/10>place 3 6/2/8/10>open>90>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XI: open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 7/2/8/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XI: open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 7/2/8/10>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump XI: open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 7/2/8/10>open>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XI: open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 7/2/8/10>open>90>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XJ: open>180>go>place 0 1/2/9/26>place 1 7/2/9/10>place 2 5/2/6/10>place 3 6/14/8/22>place 4 2/14/4/22>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XJ: open>180>go>place 0 1/2/9/26>place 1 7/2/9/10>place 2 5/2/6/10>place 3 6/14/8/22>place 4 2/14/4/22>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump XJ: open>180>go>place 0 1/2/9/26>place 1 7/2/9/10>place 2 5/2/6/10>place 3 6/14/8/22>place 4 2/14/4/22>open>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XJ: open>180>go>place 0 1/2/9/26>place 1 7/2/9/10>place 2 5/2/6/10>place 3 6/14/8/22>place 4 2/14/4/22>open>90>go>Z",
+   "ok": true
+  },
+  {
    "what": "Jump Y1: mobile>arr ArrowUp>open",
    "ok": true
   },
@@ -7385,6 +7473,350 @@
   },
   {
    "what": "Jump Y4: mobile>arr ArrowUp>open>90>drag jump 180>0>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XL: open>180>go>place 0 1/2/9/26>place 1 4/14/6/22>place 2 6/2/8/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XL: open>180>go>place 0 1/2/9/26>place 1 4/14/6/22>place 2 6/2/8/10>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump XL: open>180>go>place 0 1/2/9/26>place 1 4/14/6/22>place 2 6/2/8/10>open>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XL: open>180>go>place 0 1/2/9/26>place 1 4/14/6/22>place 2 6/2/8/10>open>90>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XM: open>180>go>place 0 1/2/9/26>place 1 4/10/6/18>place 2 6/2/8/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XM: open>180>go>place 0 1/2/9/26>place 1 4/10/6/18>place 2 6/2/8/10>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump XM: open>180>go>place 0 1/2/9/26>place 1 4/10/6/18>place 2 6/2/8/10>open>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XM: open>180>go>place 0 1/2/9/26>place 1 4/10/6/18>place 2 6/2/8/10>open>90>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XN: open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XN: open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>open>drag jump 180>90 held 1 90 +80",
+   "ok": true
+  },
+  {
+   "what": "Jump XN: open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>open>drag jump 180>90",
+   "ok": true
+  },
+  {
+   "what": "Jump XN: open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>open>drag jump 180>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XN: open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>open>drag jump 180>90>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XO: open>90>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XO: open>90>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>open>180",
+   "ok": true
+  },
+  {
+   "what": "Jump XO: open>90>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>open>180>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XO: open>90>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>open>180>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XQ: open>Large text size>go>place 0 1/2/9/26>place 1 6/6/8/10>place 2 3/2/5/6>place 3 7/2/9/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XQ: open>Large text size>go>place 0 1/2/9/26>place 1 6/6/8/10>place 2 3/2/5/6>place 3 7/2/9/10>open>Medium text size",
+   "ok": true
+  },
+  {
+   "what": "Jump XQ: open>Large text size>go>place 0 1/2/9/26>place 1 6/6/8/10>place 2 3/2/5/6>place 3 7/2/9/10>open>Medium text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XQ: open>Large text size>go>place 0 1/2/9/26>place 1 6/6/8/10>place 2 3/2/5/6>place 3 7/2/9/10>open>Medium text size>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XR: mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XR: mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump XR: mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>open>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XR: mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>open>90>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XS: mobile>open>180>go>place 0 1/2/9/10>place 1 1/2/9/10>place 2 9/2/11/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XS: mobile>open>180>go>place 0 1/2/9/10>place 1 1/2/9/10>place 2 9/2/11/10>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump XS: mobile>open>180>go>place 0 1/2/9/10>place 1 1/2/9/10>place 2 9/2/11/10>open>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XS: mobile>open>180>go>place 0 1/2/9/10>place 1 1/2/9/10>place 2 9/2/11/10>open>90>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XT: mobile>open>180>go>place 0 1/2/9/6>place 1 5/2/7/6>place 1 5/6/7/10>place 2 9/2/11/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XT: mobile>open>180>go>place 0 1/2/9/6>place 1 5/2/7/6>place 1 5/6/7/10>place 2 9/2/11/10>open>90",
+   "ok": true
+  },
+  {
+   "what": "Jump XT: mobile>open>180>go>place 0 1/2/9/6>place 1 5/2/7/6>place 1 5/6/7/10>place 2 9/2/11/10>open>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XT: mobile>open>180>go>place 0 1/2/9/6>place 1 5/2/7/6>place 1 5/6/7/10>place 2 9/2/11/10>open>90>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XU: mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XU: mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>open>drag jump 180>90 held 1 90 +80",
+   "ok": true
+  },
+  {
+   "what": "Jump XU: mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>open>drag jump 180>90",
+   "ok": true
+  },
+  {
+   "what": "Jump XU: mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>open>drag jump 180>90>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XU: mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>open>drag jump 180>90>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump XV: mobile>open>Large text size>go>place 1 2/2/4/10>place 2 5/2/7/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump XV: mobile>open>Large text size>go>place 1 2/2/4/10>place 2 5/2/7/10>open>Medium text size",
+   "ok": true
+  },
+  {
+   "what": "Jump XV: mobile>open>Large text size>go>place 1 2/2/4/10>place 2 5/2/7/10>open>Medium text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump XV: mobile>open>Large text size>go>place 1 2/2/4/10>place 2 5/2/7/10>open>Medium text size>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KM: mobile>open",
+   "ok": true
+  },
+  {
+   "what": "Jump KM: mobile>open>Medium text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KM: mobile>open>Medium text size>Small text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KM: mobile>open>Medium text size>Small text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump KM: mobile>open>Medium text size>Small text size>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KM: mobile>open>Medium text size>Small text size>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KL: mobile>open",
+   "ok": true
+  },
+  {
+   "what": "Jump KL: mobile>open>Large text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KL: mobile>open>Large text size>Small text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KL: mobile>open>Large text size>Small text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump KL: mobile>open>Large text size>Small text size>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KL: mobile>open>Large text size>Small text size>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KC: mobile>open",
+   "ok": true
+  },
+  {
+   "what": "Jump KC: mobile>open>Large text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KC: mobile>open>Large text size>Medium text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KC: mobile>open>Large text size>Medium text size>Small text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KC: mobile>open>Large text size>Medium text size>Small text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump KF: mobile>open>Medium text size>go>place 0 1/2/4/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump KF: mobile>open>Medium text size>go>place 0 1/2/4/10>open>Small text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KF: mobile>open>Medium text size>go>place 0 1/2/4/10>open>Small text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump KF: mobile>open>Medium text size>go>place 0 1/2/4/10>open>Small text size>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KT: mobile>open>Large text size>go>place 1 1/2/5/10>place 2 5/2/7/10>open",
+   "ok": true
+  },
+  {
+   "what": "Jump KT: mobile>open>Large text size>go>place 1 1/2/5/10>place 2 5/2/7/10>open>Small text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KT: mobile>open>Large text size>go>place 1 1/2/5/10>place 2 5/2/7/10>open>Small text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump KT: mobile>open>Large text size>go>place 1 1/2/5/10>place 2 5/2/7/10>open>Small text size>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size>drag out 0>90 held 1 30 +80",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size>drag out 0>90 held 2 60 +80",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size>drag out 0>90 held 3 90 +80",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size>drag out 0>90",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size>drag out 0>90>Small text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size>drag out 0>90>Small text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size>drag out 0>90>Small text size>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size>drag out 0>90>Small text size>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KD: mobile>open>Large text size>drag out 0>90>Small text size>go>Z>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KP: mobile>open",
+   "ok": true
+  },
+  {
+   "what": "Jump KP: mobile>open>Large text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KP: mobile>open>Large text size>90",
+   "ok": true
+  },
+  {
+   "what": "Jump KP: mobile>open>Large text size>90>Small text size",
+   "ok": true
+  },
+  {
+   "what": "Jump KP: mobile>open>Large text size>90>Small text size>go",
+   "ok": true
+  },
+  {
+   "what": "Jump KP: mobile>open>Large text size>90>Small text size>go>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KP: mobile>open>Large text size>90>Small text size>go>Z>Z",
+   "ok": true
+  },
+  {
+   "what": "Jump KP: mobile>open>Large text size>90>Small text size>go>Z>Z>Z",
    "ok": true
   },
   {

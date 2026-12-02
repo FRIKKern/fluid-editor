@@ -1,0 +1,6150 @@
+{
+ "item": "CAP-T12CORNERTAB",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-11-30",
+ "engine": "chrome",
+ "question": "T12 (task-93ce55f27a40484d): Tab and Shift+Tab straight after typing in a Video block panel's Corner field, with a fill and a stroke on, and with 0 typed over 20. On Blocks Probe at a 1600 by 1000 window, a new Video block (no video) on a new section, a real press on Edit, a real press on the Design tab, then real keys (Input.dispatchKeyEvent), each read 450 ms after (900 ms after the key that follows typing). Typing: the field's text selected, then Input.insertText. F and T (fill and stroke): Tab to Add fill, Enter (opens the fill picker), Escape (the focus falls to the page), a real press on the Design tab, Tabs to the Stroke choice, ArrowRight (Solid Stroke); F: Tabs to More actions, Shift+Tabs back to the Corner field, 20 typed, Shift+Tab, 2 more Shift+Tabs; T: Tabs to the Corner field, 20 typed, Tab, Tab. Z and Y (no fill or stroke): Tabs to the Corner field, 20 typed, Tab, Shift+Tabs back to the Corner field, 0 typed; Z: Tab, Tabs to More actions; Y: Shift+Tab, 2 more Shift+Tabs. R: as Z to 0 typed, then each step also reads the Corner row's Reset button: Tab, a 1.5 s wait, Tab, 3 Shift+Tabs. Session 1: runs M1 (F, T) and M1z (Z, Y); session 2: M2 and M2z; R in sessions 3 (M3) and 4 (M4). Each run left with Exit Without Saving.",
+ "visited": "Blocks Probe",
+ "readsAre": "Per run, 'steps': [name, { focus: tag, role, text 30, aria-label, aria-expanded, aria-checked, tabindex, inside the Block Editor Form, type, name, value, checked, label text; corner: the Corner choices (buttons, role radio): aria-label, aria-checked, tabindex, focused; reset (R only): the Corner row's Reset to default value button: left, top, width, height, tabindex, opacity, visibility, display, focused, on top at its centre, disabled, aria-hidden }]. 'tours': per run, [step, where the focus is].",
+ "answer": [
+  "A Video with a fill and a solid stroke on: the Design tab's stops run Add fill's Color swatch, Remove color, the padding toggle, two padding fields, the Stroke choice (Solid Stroke), the Thickness field (6px), the stroke's Color swatch, the Corner field, the Corner choice (Uniform), More actions. Sessions 1 and 2 alike.",
+  "There, 20 typed in the Corner field and Shift+Tab straight after: the focus goes to the stroke's Color swatch (the stop before the field; the fill's Color swatch is further back), then Shift+Tab goes on to the Thickness field and Solid Stroke. Tab straight after typing goes to the Corner choice (Uniform), then More actions. Sessions 1 and 2 alike.",
+  "No fill or stroke, the corner at 20 (typed), then 0 typed over it: Tab straight after goes to the Corner row's Reset to default value button, which is still in the form but hidden (opacity 0, aria-hidden true, tabindex -1, same box as when shown); the focus stays on it (1.5 s); Tab from it goes to Uniform, and Shift+Tab from Uniform skips it (to the Corner field). Shift+Tab straight after typing 0 goes to No Stroke. Z and Y in sessions 1 and 2, R in sessions 3 and 4, alike.",
+  "Before the Tab, with 0 typed, the Reset button is still shown (opacity 1, tabindex 0): the Tab goes to the stop that was there before the value landed (as in CAP-T12VIDEOCORNER.json).",
+  "Not read: Enter or a press on the hidden Reset; a Text's or the Stack's Corner row; Individual picked; the phone view; the fill's Color swatch reached by Shift+Tab from the Corner field when there is no stroke."
+ ],
+ "runs": {
+  "S1 F": {
+   "session": {
+    "at": "2026-11-30T22:47:35.001Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "Design pressed",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-1",
+       "1",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to fill 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Add fill",
+       "false",
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter on Add fill",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Color",
+       null,
+       "true",
+       "0",
+       false,
+       "submit",
+       "",
+       "color",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Escape from the fill picker",
+     {
+      "focus": [
+       "BODY",
+       null,
+       "HomeWebsiteProducts & Services",
+       null,
+       null,
+       null,
+       null,
+       false,
+       null,
+       null,
+       null,
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Design pressed again",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-1",
+       "1",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "Color",
+       null,
+       "false",
+       null,
+       null,
+       true,
+       "button",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 2",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Remove color",
+       null,
+       null,
+       null,
+       true,
+       "button",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 3",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Show individual padding controls",
+       null,
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 4",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "6%",
+       false,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 5",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "6%",
+       false,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 6",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "No Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "none",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight on Stroke",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Solid Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "solid",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tour 1",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "6px",
+       false,
+       "Thickness"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tour 2",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Color",
+       null,
+       null,
+       null,
+       true,
+       "button",
+       "",
+       "",
+       null,
+       "Color"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tour 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tour 4",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tour 5",
+     {
+      "focus": [
+       "BUTTON",
+       "combobox",
+       "",
+       "More actions",
+       "false",
+       null,
+       "0",
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Back 1",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Back 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "typed 20",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "20",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab after 20",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Color",
+       null,
+       null,
+       null,
+       true,
+       "button",
+       "",
+       "",
+       null,
+       "Color"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab on 1",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "6px",
+       false,
+       "Thickness"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab on 2",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Solid Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "solid",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "S1 T": {
+   "session": {
+    "at": "2026-11-30T22:47:35.001Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "Design pressed",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-2",
+       "1",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to fill 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Add fill",
+       "false",
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter on Add fill",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Color",
+       null,
+       "true",
+       "0",
+       false,
+       "submit",
+       "",
+       "color",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Escape from the fill picker",
+     {
+      "focus": [
+       "BODY",
+       null,
+       "HomeWebsiteProducts & Services",
+       null,
+       null,
+       null,
+       null,
+       false,
+       null,
+       null,
+       null,
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Design pressed again",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-2",
+       "1",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "Color",
+       null,
+       "false",
+       null,
+       null,
+       true,
+       "button",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 2",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Remove color",
+       null,
+       null,
+       null,
+       true,
+       "button",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 3",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Show individual padding controls",
+       null,
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 4",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "6%",
+       false,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 5",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "6%",
+       false,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 6",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "No Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "none",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight on Stroke",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Solid Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "solid",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 1",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "6px",
+       false,
+       "Thickness"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 2",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Color",
+       null,
+       null,
+       null,
+       true,
+       "button",
+       "",
+       "",
+       null,
+       "Color"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "typed 20",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "20",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab after 20",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab on 1",
+     {
+      "focus": [
+       "BUTTON",
+       "combobox",
+       "",
+       "More actions",
+       "false",
+       null,
+       "0",
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "S1 Z": {
+   "session": {
+    "at": "2026-11-30T22:49:56.956Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "Design pressed",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-1",
+       "1",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Add fill",
+       "false",
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 2",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "No Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "none",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "typed 20",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "20",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab after 20",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Back 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Reset to default value",
+       null,
+       null,
+       "0",
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Back 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "20px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "typed 0",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab after 0",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Reset to default value",
+       null,
+       null,
+       "-1",
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab on 1",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab on 2",
+     {
+      "focus": [
+       "BUTTON",
+       "combobox",
+       "",
+       "More actions",
+       "false",
+       null,
+       "0",
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "S1 Y": {
+   "session": {
+    "at": "2026-11-30T22:49:56.956Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "Design pressed",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-2",
+       "1",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Add fill",
+       "false",
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 2",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "No Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "none",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "typed 20",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "20",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab after 20",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Back 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Reset to default value",
+       null,
+       null,
+       "0",
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Back 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "20px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "typed 0",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab after 0",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "No Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "none",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab on 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Add fill",
+       "false",
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab on 2",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-2",
+       "1",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "S2 F": {
+   "session": {
+    "at": "2026-11-30T22:52:02.350Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "Design pressed",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-1",
+       "1",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to fill 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Add fill",
+       "false",
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter on Add fill",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Color",
+       null,
+       "true",
+       "0",
+       false,
+       "submit",
+       "",
+       "color",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Escape from the fill picker",
+     {
+      "focus": [
+       "BODY",
+       null,
+       "HomeWebsiteProducts & Services",
+       null,
+       null,
+       null,
+       null,
+       false,
+       null,
+       null,
+       null,
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Design pressed again",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-1",
+       "1",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "Color",
+       null,
+       "false",
+       null,
+       null,
+       true,
+       "button",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 2",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Remove color",
+       null,
+       null,
+       null,
+       true,
+       "button",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 3",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Show individual padding controls",
+       null,
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 4",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "6%",
+       false,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 5",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "6%",
+       false,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 6",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "No Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "none",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight on Stroke",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Solid Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "solid",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tour 1",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "6px",
+       false,
+       "Thickness"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tour 2",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Color",
+       null,
+       null,
+       null,
+       true,
+       "button",
+       "",
+       "",
+       null,
+       "Color"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tour 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tour 4",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tour 5",
+     {
+      "focus": [
+       "BUTTON",
+       "combobox",
+       "",
+       "More actions",
+       "false",
+       null,
+       "0",
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Back 1",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Back 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "typed 20",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "20",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab after 20",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Color",
+       null,
+       null,
+       null,
+       true,
+       "button",
+       "",
+       "",
+       null,
+       "Color"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab on 1",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "6px",
+       false,
+       "Thickness"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab on 2",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Solid Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "solid",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "S2 T": {
+   "session": {
+    "at": "2026-11-30T22:52:02.350Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "Design pressed",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-2",
+       "1",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to fill 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Add fill",
+       "false",
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Enter on Add fill",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Color",
+       null,
+       "true",
+       "0",
+       false,
+       "submit",
+       "",
+       "color",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Escape from the fill picker",
+     {
+      "focus": [
+       "BODY",
+       null,
+       "HomeWebsiteProducts & Services",
+       null,
+       null,
+       null,
+       null,
+       false,
+       null,
+       null,
+       null,
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Design pressed again",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-2",
+       "1",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "Color",
+       null,
+       "false",
+       null,
+       null,
+       true,
+       "button",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 2",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Remove color",
+       null,
+       null,
+       null,
+       true,
+       "button",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 3",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Show individual padding controls",
+       null,
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 4",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "6%",
+       false,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 5",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "6%",
+       false,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to stroke 6",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "No Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "none",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "ArrowRight on Stroke",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Solid Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "solid",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 1",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "6px",
+       false,
+       "Thickness"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 2",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Color",
+       null,
+       null,
+       null,
+       true,
+       "button",
+       "",
+       "",
+       null,
+       "Color"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "typed 20",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "20",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab after 20",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab on 1",
+     {
+      "focus": [
+       "BUTTON",
+       "combobox",
+       "",
+       "More actions",
+       "false",
+       null,
+       "0",
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "S2 Z": {
+   "session": {
+    "at": "2026-11-30T22:54:17.761Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "Design pressed",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-1",
+       "1",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Add fill",
+       "false",
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 2",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "No Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "none",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "typed 20",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "20",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab after 20",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Back 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Reset to default value",
+       null,
+       null,
+       "0",
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Back 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "20px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "typed 0",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab after 0",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Reset to default value",
+       null,
+       null,
+       "-1",
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab on 1",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab on 2",
+     {
+      "focus": [
+       "BUTTON",
+       "combobox",
+       "",
+       "More actions",
+       "false",
+       null,
+       "0",
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "S2 Y": {
+   "session": {
+    "at": "2026-11-30T22:54:17.761Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "Design pressed",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-2",
+       "1",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Add fill",
+       "false",
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 2",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "No Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "none",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "typed 20",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "20",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab after 20",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Back 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Reset to default value",
+       null,
+       null,
+       "0",
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Back 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "20px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "typed 0",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab after 0",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "No Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "none",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab on 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Add fill",
+       "false",
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Shift+Tab on 2",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-2",
+       "1",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ]
+   ]
+  },
+  "S3 R": {
+   "session": {
+    "at": "2026-11-30T22:57:57.428Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "Design pressed",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-1",
+       "1",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Add fill",
+       "false",
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 2",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "No Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "none",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "typed 20",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "20",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab after 20",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Back 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Reset to default value",
+       null,
+       null,
+       "0",
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Back 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "20px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "typed 0",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "typed 0 (reset)",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "reset": [
+       869,
+       527,
+       16,
+       16,
+       "0",
+       "1",
+       "visible",
+       "flex",
+       false,
+       true,
+       false,
+       "false"
+      ]
+     }
+    ],
+    [
+     "Tab after 0",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Reset to default value",
+       null,
+       null,
+       "-1",
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "reset": [
+       869,
+       527,
+       16,
+       16,
+       "-1",
+       "0",
+       "visible",
+       "flex",
+       true,
+       false,
+       false,
+       "true"
+      ]
+     }
+    ],
+    [
+     "wait 1.5 s",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Reset to default value",
+       null,
+       null,
+       "-1",
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "reset": [
+       869,
+       527,
+       16,
+       16,
+       "-1",
+       "0",
+       "visible",
+       "flex",
+       true,
+       false,
+       false,
+       "true"
+      ]
+     }
+    ],
+    [
+     "Tab on 1",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "reset": [
+       869,
+       527,
+       16,
+       16,
+       "-1",
+       "0",
+       "visible",
+       "flex",
+       false,
+       false,
+       false,
+       "true"
+      ]
+     }
+    ],
+    [
+     "Shift+Tab 1",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "reset": [
+       869,
+       527,
+       16,
+       16,
+       "-1",
+       "0",
+       "visible",
+       "flex",
+       false,
+       false,
+       false,
+       "true"
+      ]
+     }
+    ],
+    [
+     "Shift+Tab 2",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "No Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "none",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "reset": [
+       869,
+       527,
+       16,
+       16,
+       "-1",
+       "0",
+       "visible",
+       "flex",
+       false,
+       false,
+       false,
+       "true"
+      ]
+     }
+    ],
+    [
+     "Shift+Tab 3",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Add fill",
+       "false",
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "reset": [
+       869,
+       527,
+       16,
+       16,
+       "-1",
+       "0",
+       "visible",
+       "flex",
+       false,
+       false,
+       false,
+       "true"
+      ]
+     }
+    ]
+   ]
+  },
+  "S4 R": {
+   "session": {
+    "at": "2026-11-30T23:00:22.293Z",
+    "frameWidth": 1600,
+    "inner": [
+     1600,
+     1000
+    ],
+    "sectionsBefore": 0,
+    "dirty": true,
+    "exitSteps": [
+     "top Exit",
+     "dialog Exit"
+    ]
+   },
+   "steps": [
+    [
+     "Design pressed",
+     {
+      "focus": [
+       "BUTTON",
+       "tab",
+       "Design",
+       "Design",
+       null,
+       null,
+       "0",
+       true,
+       "button",
+       "TabsField-1",
+       "1",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Add fill",
+       "false",
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 2",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "No Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "none",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab to corner 3",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "typed 20",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "20",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Tab after 20",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Back 1",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Reset to default value",
+       null,
+       null,
+       "0",
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "Back 2",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "20px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "typed 0",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ]
+     }
+    ],
+    [
+     "typed 0 (reset)",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "reset": [
+       869,
+       527,
+       16,
+       16,
+       "0",
+       "1",
+       "visible",
+       "flex",
+       false,
+       true,
+       false,
+       "false"
+      ]
+     }
+    ],
+    [
+     "Tab after 0",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Reset to default value",
+       null,
+       null,
+       "-1",
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "reset": [
+       869,
+       527,
+       16,
+       16,
+       "-1",
+       "0",
+       "visible",
+       "flex",
+       true,
+       false,
+       false,
+       "true"
+      ]
+     }
+    ],
+    [
+     "wait 1.5 s",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Reset to default value",
+       null,
+       null,
+       "-1",
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "reset": [
+       869,
+       527,
+       16,
+       16,
+       "-1",
+       "0",
+       "visible",
+       "flex",
+       true,
+       false,
+       false,
+       "true"
+      ]
+     }
+    ],
+    [
+     "Tab on 1",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "Uniform corner radii",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "true",
+       null,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        true
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "reset": [
+       869,
+       527,
+       16,
+       16,
+       "-1",
+       "0",
+       "visible",
+       "flex",
+       false,
+       false,
+       false,
+       "true"
+      ]
+     }
+    ],
+    [
+     "Shift+Tab 1",
+     {
+      "focus": [
+       "INPUT",
+       null,
+       "",
+       null,
+       null,
+       null,
+       null,
+       true,
+       "text",
+       "",
+       "0px",
+       false,
+       "Corner"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "reset": [
+       869,
+       527,
+       16,
+       16,
+       "-1",
+       "0",
+       "visible",
+       "flex",
+       false,
+       false,
+       false,
+       "true"
+      ]
+     }
+    ],
+    [
+     "Shift+Tab 2",
+     {
+      "focus": [
+       "BUTTON",
+       "radio",
+       "",
+       "No Stroke",
+       null,
+       "true",
+       "0",
+       true,
+       "submit",
+       "",
+       "none",
+       null,
+       "Stroke"
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "reset": [
+       869,
+       527,
+       16,
+       16,
+       "-1",
+       "0",
+       "visible",
+       "flex",
+       false,
+       false,
+       false,
+       "true"
+      ]
+     }
+    ],
+    [
+     "Shift+Tab 3",
+     {
+      "focus": [
+       "BUTTON",
+       null,
+       "",
+       "Add fill",
+       "false",
+       null,
+       null,
+       true,
+       "submit",
+       "",
+       "",
+       null,
+       ""
+      ],
+      "corner": [
+       [
+        "Uniform corner radii",
+        "true",
+        "0",
+        false
+       ],
+       [
+        "Individual corner ra",
+        "false",
+        "-1",
+        false
+       ]
+      ],
+      "reset": [
+       869,
+       527,
+       16,
+       16,
+       "-1",
+       "0",
+       "visible",
+       "flex",
+       false,
+       false,
+       false,
+       "true"
+      ]
+     }
+    ]
+   ]
+  }
+ },
+ "tours": {
+  "F": [
+   [
+    "ArrowRight on Stroke",
+    "Solid Stroke"
+   ],
+   [
+    "Tour 1",
+    "Thickness field 6px"
+   ],
+   [
+    "Tour 2",
+    "stroke Color"
+   ],
+   [
+    "Tour 3",
+    "Corner field 0px"
+   ],
+   [
+    "Tour 4",
+    "Uniform"
+   ],
+   [
+    "Tour 5",
+    "More actions"
+   ],
+   [
+    "Back 1",
+    "Uniform"
+   ],
+   [
+    "Back 2",
+    "Corner field 0px"
+   ],
+   [
+    "typed 20",
+    "Corner field 20"
+   ],
+   [
+    "Shift+Tab after 20",
+    "stroke Color"
+   ],
+   [
+    "Shift+Tab on 1",
+    "Thickness field 6px"
+   ],
+   [
+    "Shift+Tab on 2",
+    "Solid Stroke"
+   ]
+  ],
+  "T": [
+   [
+    "ArrowRight on Stroke",
+    "Solid Stroke"
+   ],
+   [
+    "Tab to corner 1",
+    "Thickness field 6px"
+   ],
+   [
+    "Tab to corner 2",
+    "stroke Color"
+   ],
+   [
+    "Tab to corner 3",
+    "Corner field 0px"
+   ],
+   [
+    "typed 20",
+    "Corner field 20"
+   ],
+   [
+    "Tab after 20",
+    "Uniform"
+   ],
+   [
+    "Tab on 1",
+    "More actions"
+   ]
+  ],
+  "Z": [
+   [
+    "Design pressed",
+    "tab Design"
+   ],
+   [
+    "Tab to corner 1",
+    "Add fill"
+   ],
+   [
+    "Tab to corner 2",
+    "No Stroke"
+   ],
+   [
+    "Tab to corner 3",
+    "Corner field 0px"
+   ],
+   [
+    "typed 20",
+    "Corner field 20"
+   ],
+   [
+    "Tab after 20",
+    "Uniform"
+   ],
+   [
+    "Back 1",
+    "Reset"
+   ],
+   [
+    "Back 2",
+    "Corner field 20px"
+   ],
+   [
+    "typed 0",
+    "Corner field 0"
+   ],
+   [
+    "Tab after 0",
+    "hidden Reset"
+   ],
+   [
+    "Tab on 1",
+    "Uniform"
+   ],
+   [
+    "Tab on 2",
+    "More actions"
+   ]
+  ],
+  "Y": [
+   [
+    "Design pressed",
+    "tab Design"
+   ],
+   [
+    "Tab to corner 1",
+    "Add fill"
+   ],
+   [
+    "Tab to corner 2",
+    "No Stroke"
+   ],
+   [
+    "Tab to corner 3",
+    "Corner field 0px"
+   ],
+   [
+    "typed 20",
+    "Corner field 20"
+   ],
+   [
+    "Tab after 20",
+    "Uniform"
+   ],
+   [
+    "Back 1",
+    "Reset"
+   ],
+   [
+    "Back 2",
+    "Corner field 20px"
+   ],
+   [
+    "typed 0",
+    "Corner field 0"
+   ],
+   [
+    "Shift+Tab after 0",
+    "No Stroke"
+   ],
+   [
+    "Shift+Tab on 1",
+    "Add fill"
+   ],
+   [
+    "Shift+Tab on 2",
+    "tab Design"
+   ]
+  ],
+  "R": [
+   [
+    "Design pressed",
+    "tab Design"
+   ],
+   [
+    "Tab to corner 1",
+    "Add fill"
+   ],
+   [
+    "Tab to corner 2",
+    "No Stroke"
+   ],
+   [
+    "Tab to corner 3",
+    "Corner field 0px"
+   ],
+   [
+    "typed 20",
+    "Corner field 20"
+   ],
+   [
+    "Tab after 20",
+    "Uniform"
+   ],
+   [
+    "Back 1",
+    "Reset"
+   ],
+   [
+    "Back 2",
+    "Corner field 20px"
+   ],
+   [
+    "typed 0",
+    "Corner field 0"
+   ],
+   [
+    "typed 0 (reset)",
+    "Corner field 0"
+   ],
+   [
+    "Tab after 0",
+    "hidden Reset"
+   ],
+   [
+    "wait 1.5 s",
+    "hidden Reset"
+   ],
+   [
+    "Tab on 1",
+    "Uniform"
+   ],
+   [
+    "Shift+Tab 1",
+    "Corner field 0px"
+   ],
+   [
+    "Shift+Tab 2",
+    "No Stroke"
+   ],
+   [
+    "Shift+Tab 3",
+    "Add fill"
+   ]
+  ]
+ }
+}

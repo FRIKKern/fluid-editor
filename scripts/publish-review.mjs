@@ -7,9 +7,17 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 const args = process.argv.slice(2);
+// Every flag takes a value. A misspelt --sever published to the default server, and a valueless
+// last --slug published a page named undefined: either refuses before the bp config is read.
+const USAGE = 'usage: node scripts/publish-review.mjs --shots <dir> [--slug <slug>] [--server <name>]';
+const refuse = (why) => { console.error(`publish-review refused, nothing ran: ${why}. ${USAGE}`); process.exit(2); };
+for (let i = 0; i < args.length; i += 2) {
+  if (!['--shots', '--slug', '--server'].includes(args[i])) refuse(`unknown argument ${args[i]}`);
+  if (args[i + 1] === undefined || args[i + 1].startsWith('--')) refuse(`${args[i]} needs a value`);
+}
 const arg = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d);
 const shots = arg('shots');
-if (!shots) throw new Error('--shots <dir> is required (the folder scripts/inventory.mjs wrote)');
+if (!shots) refuse('--shots is missing, the folder scripts/inventory.mjs wrote');
 const inv = JSON.parse(readFileSync(new URL('../parity/inventory.json', import.meta.url), 'utf8'));
 const slug = arg('slug', `fluid-editor-gap-review-${inv.capturedAt}`);
 // A saved server, not the current one: bp's current server is often another workspace.

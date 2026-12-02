@@ -1,6 +1,6 @@
 {
-  "pass": 300,
-  "total": 300,
+  "pass": 329,
+  "total": 329,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -1200,6 +1200,122 @@
     },
     {
       "what": "Thickness Text: on the custom choice, by an arrow or a press, the size it left stays checked",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: a loaded strokePx with no strokeSize starts custom at the stored value",
+      "ok": true
+    },
+    {
+      "what": "Thickness Shape: a loaded strokePx with no strokeSize starts custom at the stored value",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: custom on a loaded strokePx after M, custom, Undo and Undo keeps the stored value, custom checked",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: custom from L, Cmd+Z and Cmd+Shift+Z keep custom checked at the width they give back",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: L, custom, M, Cmd+Z checks L; custom from M, then Cmd+Z twice keeps custom checked",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: custom from L stores nothing, the panel opened again checks L",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: custom from L, the phone view and the desktop opened again check L",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: custom from L is no undo step: Cmd+Z takes L back, then Solid, then the block",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: custom from S, Cmd+Z takes the stroke away, Cmd+Shift+Z checks S",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: custom from L, the range moved checks custom, the panel opened again too",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: two range keys 0.3 s apart are one undo step, the range keeps the focus through Cmd+Z and Cmd+Shift+Z",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: two range keys 3 s apart are an undo step each",
+      "ok": true
+    },
+    {
+      "what": "Thickness Text: Shift+Tab and Tab between two quick range keys leave them one undo step",
+      "ok": true
+    },
+    {
+      "what": "Corner Video, 0: Tab and Shift+Tab through the Corner row",
+      "ok": true
+    },
+    {
+      "what": "Corner Video, 20: the Reset button between the field and the choice",
+      "ok": true
+    },
+    {
+      "what": "Background Text: the first Space does nothing, then Space turns it over, Enter never",
+      "ok": true
+    },
+    {
+      "what": "Background Text: Enter first uses up the first press, then Space turns it on",
+      "ok": true
+    },
+    {
+      "what": "Background Text: Space and Enter on the switch raise no page error",
+      "ok": true
+    },
+    {
+      "what": "Corner Video, fill and stroke: Shift+Tab after typing goes to the stroke Color",
+      "ok": true
+    },
+    {
+      "what": "Corner Video, fill and stroke: Tab after typing goes to the choice",
+      "ok": true
+    },
+    {
+      "what": "Corner Video, 0 over 20: Tab goes to the hidden Reset, then the choice",
+      "ok": true
+    },
+    {
+      "what": "Corner Video, 0 over 20: Shift+Tab after typing goes to No Stroke",
+      "ok": true
+    },
+    {
+      "what": "Corner Video, 0 over 20: a window switch away and back leaves the focus on the hidden Reset, which stays in the form",
+      "ok": true
+    },
+    {
+      "what": "Corner Video, 0 over 20: Enter on the hidden Reset puts the focus in the Corner field; the Reset stays hidden",
+      "ok": true
+    },
+    {
+      "what": "Text panel: the rows above Blend Mode at the oracle's tops and heights",
+      "ok": true
+    },
+    {
+      "what": "Text panel, Background and Stroke on: the rows to Blur at the oracle's tops and heights",
+      "ok": true
+    },
+    {
+      "what": "Text panel, Background on alone: the rows to Blur at the oracle's tops and heights",
+      "ok": true
+    },
+    {
+      "what": "Text panel, a Solid stroke alone: the rows to Blur at the oracle's tops and heights",
+      "ok": true
+    },
+    {
+      "what": "Text panel, Individual corner radii: the four fields and the rows to Blur at the oracle's tops and heights",
       "ok": true
     }
   ]

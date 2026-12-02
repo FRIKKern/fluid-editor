@@ -1,7 +1,7 @@
 // T4: an image's Shape picker through real presses, against parity/findings/IMAGESHAPES.json.
 // Writes parity/image-shape-check.json. Usage: npm run image-shape-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, mouse } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, mouse, browser } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 
@@ -63,6 +63,14 @@ for (const t of Object.keys(F.names)) {
   add(`${t}: drawn in the middle`, rows.every((r) => near([r.path[0] + r.path[2] / 2 - r.box[0], r.path[1] + r.path[3] / 2 - r.box[1]], [48, 44], 1.5)), JSON.stringify(rows.slice(0, 3).map((r) => r.path)));
   add(`${t}: fill`, rows.every((r) => r.fill === F.tile.fill), rows[0].fill);
 }
+// With a picture, every tile shows it in its shape: an <image> of the block's src, clipped by a path of the tile's own d.
+const pics = (src) => R(`(() => { const ids = new Set(); return [...P.querySelectorAll('.bp-ishape-tile')].map((e) => { const im = e.querySelector('svg image'), g = im?.closest('g[clip-path]'), id = g?.getAttribute('clip-path').match(/#([^)]+)/)?.[1], cp = id && e.querySelector('clipPath#' + CSS.escape(id)), dup = !!id && ids.has(id); if (id) ids.add(id); return { name: e.getAttribute('aria-label'), ok: !!im && im.getAttribute('href') === ${src} && !!cp && !dup && cp.querySelector('path')?.getAttribute('d') === e.querySelector('.bp-ishape-ring').getAttribute('d') }; }).filter((t) => !t.ok).map((t) => t.name); })()`);
+for (const t of Object.keys(F.names)) {
+  await tab(t);
+  const miss = pics(`${M}.src`);
+  add(`${t}: tiles show the picture in their shape`, miss.length === 0 && R(`${M}.src`)?.length > 0, JSON.stringify(miss));
+}
+await tab('1:1');
 const before = clip();
 await tab('2:3');
 add('A tab changes the list only', clip().clip === before.clip && R(`${M}.imageShape ?? null`) === null);
@@ -133,6 +141,30 @@ mouse(S, 'move', off[0], off[1]); await pause(60); mouse(S, 'down', off[0], off[
 const next = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.querySelector('[data-sc="add-block"]').click(); await sleep(200); document.querySelector('button[data-add="Image"]').click(); await sleep(450); const b = fe.model.sections[1].blocks.at(-1); document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(300); const P = document.getElementById('block-panel'); P.querySelector('[data-btab="Design"]')?.click(); await sleep(250); return JSON.stringify({ id: b.id, shape: b.imageShape ?? null, on: [...P.querySelectorAll('[data-image-mode][aria-checked="true"]')].map((e) => e.textContent) }); })()`);
 add('After a pick: a new image opens on Fit', next.id !== bid && next.shape === null && next.on.join() === F.leak.next, JSON.stringify(next));
 add('After a pick: the first image keeps its shape', R(`${M}.imageShape`) === 'gear', R(`${M}.imageShape`));
+await mode('shape'); await nav();
+add('No picture: the tiles draw no picture', R(`P.querySelectorAll('.bp-ishape-tile').length > 0 && !P.querySelector('.bp-ishape-tile image, .bp-ishape-tile clipPath')`) === true);
+// The keys (ours, shape-grid-keys.js): the grid is one Tab stop on the picked tile; ArrowRight then Enter picks the next,
+// one undo step; ArrowDown goes a row of three on; Tab leaves the grid in one press. The Shape style picker: ArrowRight, Space.
+const key = async (k, wait = 250) => { browser(S, 'press', k); await pause(wait); };
+const M2 = `fe.model.sections.find((s) => s.id === '${sid}').blocks.find((b) => b.id === '${next.id}')`;
+const focusPicked = () => act(`P.querySelector('.bp-ishape-tile.is-on').focus()`, 120);
+const ids = R(`[...P.querySelectorAll('.bp-ishape-tile')].map((e) => e.dataset.imageShape)`), at = ids.indexOf(R(`${M2}.imageShape ?? 'circle'`));
+const focused = () => R(`document.activeElement?.dataset?.imageShape ?? null`);
+add('Keys: the grid is one Tab stop, the picked tile', R(`[...P.querySelectorAll('.bp-ishape-tile')].filter((e) => e.tabIndex === 0).map((e) => e.classList.contains('is-on'))`).join() === 'true');
+await focusPicked(); await key('ArrowRight'); await key('Enter', 350);
+add('Keys: ArrowRight then Enter picks the next tile', at >= 0 && R(`${M2}.imageShape ?? 'circle'`) === ids[at + 1] && focused() === ids[at + 1], JSON.stringify([ids[at + 1], R(`${M2}.imageShape ?? null`), focused()]));
+evalJs(S, `(() => { fe.undo(); return 'true'; })()`); await pause(300);
+add('Keys: one undo gives the old shape back', R(`${M2}.imageShape ?? 'circle'`) === ids[at], R(`${M2}.imageShape ?? null`));
+await focusPicked(); await key('ArrowDown');
+add('Keys: ArrowDown moves three tiles on', focused() === ids[at + 3], JSON.stringify([ids[at + 3], focused()]));
+await key('Tab');
+add('Keys: Tab leaves the grid in one press', R(`!document.activeElement?.closest('.bp-ishape-grid')`) === true, R(`document.activeElement?.outerHTML.slice(0, 80) ?? null`));
+mouse(S, 'move', spot[0], spot[1]); await pause(350);
+// Add Block with the image let go and the pointer over section 1: a selected block takes it off the chrome (U9).
+const shp = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const s = fe.model.sections[1], had = new Set(s.blocks.map((x) => x.id)); fe.select(null); await sleep(100); const f = document.getElementById('site-frame'); f.contentDocument.querySelector('section[data-section-id="' + s.id + '"]').dispatchEvent(new f.contentWindow.PointerEvent('pointermove', { bubbles: true })); await sleep(150); document.querySelector('[data-sc="add-block"]').click(); await sleep(200); document.querySelector('button[data-add="Shape"]').click(); await sleep(400); const b = fe.model.sections[1].blocks.find((x) => !had.has(x.id)); if (!b) return JSON.stringify(null); fe.select(s.id, b.id); await sleep(150); const P = document.getElementById('block-panel'); if (P.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); P.querySelector('[data-btab="Design"]')?.click(); await sleep(150); P.querySelector('[data-shape-act="style"]').click(); await sleep(250); const pop = document.getElementById('shape-pop'), tiles = [...pop.querySelectorAll('.sh-tile')]; pop.querySelector('.sh-tile.is-on')?.focus(); return JSON.stringify({ id: b.id, ids: tiles.map((e) => e.dataset.shapePick), at: tiles.findIndex((e) => e.classList.contains('is-on')) }); })()`);
+await key('ArrowRight'); await key('Space', 350);
+const style = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((b) => b.id === '${shp?.id}')?.shape ?? 'rectangle'))()`);
+add('Keys: Shape style ArrowRight then Space picks the next', !!shp && shp.at >= 0 && style === shp.ids[shp.at + 1], JSON.stringify([shp, style]));
 writeFileSync(new URL('../parity/image-shape-check.json', import.meta.url), `${JSON.stringify({ check: 'an image Shape picker', pass, total, results }, null, 1)}\n`);
 console.log(`Image shapes: ${pass} of ${total} checks match`);
-process.exit(pass === total ? 0 : 1);
+process.exit(total && pass === total ? 0 : 1);

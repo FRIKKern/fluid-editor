@@ -5,6 +5,7 @@
 //   click sel | dblclick sel | hover sel | press key | presses keys gapMs | fill sel text | dialog accept
 //   mouse type x y buttons mods | moves points gapMs held keep | wheel x y dy | drag from to steps holdMs mods pointerType
 //   touch from to steps holdMs stamped | narrow w h (the background half of a viewport under 500px)
+//   print js (eval under print media; the override ends with this call's connection)
 // `frame` is a selector for a same-origin iframe: js and selectors run inside it, and x, y are
 // in its coordinates. Input events always go to the top page, so they are shifted by the frame's box.
 import { execFileSync, spawn } from 'node:child_process';
@@ -16,7 +17,7 @@ const cmd = JSON.parse(process.argv[2]);
 // Every op, and whether it brings the tab to front first: a tab behind another is hidden, it stops answering input,
 // and the editor stops booting. An op not named here is refused, never run as nothing.
 const OPS = { eval: 0, wait: 0, goto: 1, reload: 0, narrow: 0, viewport: 1, screenshot: 0, click: 1, dblclick: 1, hover: 1,
-  press: 1, presses: 1, fill: 1, dialog: 0, mouse: 1, moves: 1, wheel: 1, touch: 1, drag: 1 };
+  press: 1, presses: 1, fill: 1, dialog: 0, mouse: 1, moves: 1, wheel: 1, touch: 1, drag: 1, print: 0, media: 0, noscript: 1 };
 if (!Object.hasOwn(OPS, cmd.op)) { console.error(`unknown cdp op ${JSON.stringify(cmd.op)}`); process.exit(1); }
 const base = `http://127.0.0.1:${cmd.port}`;
 // No Chrome on the port, or one that goes away mid-call: fail at once, naming the port, never hang the caller.
@@ -142,6 +143,15 @@ let out = '';
 try {
   if (OPS[cmd.op]) await send('Page.bringToFront');
   if (cmd.op === 'eval') { const v = await evaluate(cmd.js); out = typeof v === 'string' ? v : JSON.stringify(v ?? null); }
+  // media: emulate CSS media features (e.g. prefers-reduced-motion) for this one evaluation; the override ends with the connection.
+  if (cmd.op === 'media') { await send('Emulation.setEmulatedMedia', { features: cmd.features }); const v = await evaluate(cmd.js); out = typeof v === 'string' ? v : JSON.stringify(v ?? null); }
+  if (cmd.op === 'print') { await send('Emulation.setEmulatedMedia', { media: 'print' }); const v = await evaluate(cmd.js); out = typeof v === 'string' ? v : JSON.stringify(v ?? null); }
+  // noscript: open cmd.url with scripts off and evaluate cmd.js there (DevTools still evaluates), then turn scripts back on.
+  if (cmd.op === 'noscript') {
+    await send('Page.enable'); await send('Emulation.setScriptExecutionDisabled', { value: true });
+    try { await send('Page.navigate', { url: cmd.url }); await sleep(150); await settle(); const v = await evaluateIn(undefined, cmd.js); out = typeof v === 'string' ? v : JSON.stringify(v ?? null); }
+    finally { await send('Emulation.setScriptExecutionDisabled', { value: false }); }
+  }
   if (cmd.op === 'wait') {
     const end = Date.now() + (cmd.timeoutSec || 45) * 1000; let ok = false;
     while (!ok && Date.now() < end) { try { ok = !!(await evaluate(cmd.js)); } catch {} if (!ok) await sleep(200); }
@@ -218,7 +228,8 @@ try {
   if (cmd.op === 'mouse') {
     const p = await toPage(cmd.x, cmd.y);
     const pressed = cmd.type === 'down' || cmd.type === 'up';
-    await mouseEvent({ move: 'mouseMoved', down: 'mousePressed', up: 'mouseReleased' }[cmd.type], p, { button: pressed ? 'left' : cmd.buttons ? 'left' : 'none', buttons: cmd.type === 'down' || (cmd.type === 'move' && cmd.buttons) ? 1 : 0, clickCount: pressed ? 1 : 0, mods: cmd.mods });
+    const btn = cmd.button || 'left'; // 'right': a right press
+    await mouseEvent({ move: 'mouseMoved', down: 'mousePressed', up: 'mouseReleased' }[cmd.type], p, { button: pressed ? btn : cmd.buttons ? btn : 'none', buttons: cmd.type === 'down' || (cmd.type === 'move' && cmd.buttons) ? (btn === 'right' ? 2 : 1) : 0, clickCount: pressed ? 1 : 0, mods: cmd.mods });
   }
   // Plain moves through each point in one process, gapMs apart: the time between them is the gap, not a node start
   // each (marks-check's way back has to beat the chrome's 200 ms timer). Prints the ms from the first move to the last.
@@ -264,9 +275,11 @@ try {
     const steps = cmd.steps || 12;
     await mouseEvent('mouseMoved', a, { mods: cmd.mods });
     await mouseEvent('mousePressed', a, { button: 'left', buttons: 1, clickCount: 1, mods: cmd.mods });
-    for (let k = 1; k <= steps; k++) { await mouseEvent('mouseMoved', { x: a.x + (b.x - a.x) * k / steps, y: a.y + (b.y - a.y) * k / steps }, { button: 'left', buttons: 1, mods: cmd.mods }); await sleep(25); }
+    // lateMods: keys pressed from the move lateFrom on, held to the let go (a Shift pressed after the drag began).
+    const at = (k) => [...(cmd.mods || []), ...(cmd.lateMods && k >= (cmd.lateFrom ?? 1) ? cmd.lateMods : [])];
+    for (let k = 1; k <= steps; k++) { await mouseEvent('mouseMoved', { x: a.x + (b.x - a.x) * k / steps, y: a.y + (b.y - a.y) * k / steps }, { button: 'left', buttons: 1, mods: at(k) }); await sleep(25); }
     await sleep(cmd.holdMs ?? 150);
-    await mouseEvent('mouseReleased', b, { button: 'left', clickCount: 1, mods: cmd.mods });
+    await mouseEvent('mouseReleased', b, { button: 'left', clickCount: 1, mods: at(steps) });
   }
 } catch (e) { console.error(String(e.message || e)); ws.close(); process.exit(1); }
 ws.close();

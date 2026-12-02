@@ -324,6 +324,16 @@ const CU = RW.customView;
 add('Custom color: its size, and its middle as it was', near(cv.size, CU.size, 1) && near([cv.mid], [smallMid], 1), JSON.stringify(cv));
 add('Custom color: six swatches 46 apart, the last ringed', near(cv.swatches, CU.swatchLefts, 1.5) && cv.sixth && near([cv.y], [CU.swatchTop], 1), JSON.stringify(cv.swatches));
 add('Custom color: thumbs and Reset where read', near(cv.map.slice(0, 2), CU.mapThumb, 1) && near(cv.hue.slice(0, 2), CU.hueThumb, 1) && near(cv.reset, CU.reset, 1.5), JSON.stringify([cv.map, cv.hue, cv.reset]));
+// The Custom map from the keyboard (J14): a Tab stop, each ArrowRight one saturation percent and one undo step, Cmd+Z takes the last back.
+const mapNow = () => q(`const h = pop.querySelector('[aria-label="Color Map"]'); return JSON.stringify({ tab: h.tabIndex, now: Number(h.getAttribute('aria-valuenow')), focused: document.activeElement === h, fill: JSON.stringify(model().color ?? null) });`);
+q(`for (const [f, v] of [['Red', 200], ['Green', 100], ['Blue', 100]]) { const e = pop.querySelector(\`[data-color-field="\${f}"]\`); e.value = String(v); e.dispatchEvent(new Event('change', { bubbles: true })); await sleep(150); } pop.querySelector('[aria-label="Color Map"]').focus(); return 'true';`);
+const k0 = mapNow(), kSteps = [];
+for (let i = 0; i < 5; i++) { browser(S, 'press', 'ArrowRight'); await pause(120); kSteps.push(mapNow()); }
+const k5 = kSteps.at(-1);
+browser(S, 'press', 'Meta+z'); await pause(250);
+const kU = mapNow();
+add('Custom map: a Tab stop, ArrowRight x5 adds 5', k0.tab === 0 && k5.focused && k5.now === Math.min(100, k0.now + 5) && k5.fill !== k0.fill, JSON.stringify([k0, k5]));
+add('Custom map: Cmd+Z takes back one key', kU.fill === kSteps[3].fill && Math.abs(kU.now - kSteps[3].now) <= 1 && kU.focused, JSON.stringify([kSteps[3], kU]));
 q(`pop.querySelector('[data-color-reset]').click(); await sleep(200); return 'true';`);
 if (!popHidden()) await press(`panel.querySelector('[data-shape-act="color"]')`);
 setUp('light', '');
@@ -540,7 +550,41 @@ view('desktop');
   q(`pop.querySelector('[data-color-reset]').click(); await sleep(200); return 'true';`);
   if (!popHidden()) act('color');
 }
+// 'shape gradient' (ours, shape-gradient.js): Color > Gradient, two stops typed as Hex at 90, on the canvas and in the published file;
+// Radial, then Solid back to the first stop; each change is one Cmd+Z.
+{
+  view('desktop');
+  setUp(q(`return JSON.stringify(fe.model.sections[1].theme ?? null);`), 'delete b.gradient;');
+  act('color'); if (popHidden()) act('color');
+  const gq = (body) => q(`const gid = 'fe-grad-${id}-desktop'; ${body}`);
+  gq(`pop.querySelector('[data-grad-tab="gradient"]').click(); await sleep(250); return 'true';`);
+  const stopHex = (n, hex) => gq(`pop.querySelector('[data-grad-stop="${n}"]').click(); await sleep(150); pop.querySelector('[data-color-custom]').click(); await sleep(200); const m = pop.querySelector('[data-color-format]'); m.value = 'hex'; m.dispatchEvent(new Event('change', { bubbles: true })); await sleep(150); const f = pop.querySelector('[data-color-field="Hex"]'); f.value = '${hex}'; f.dispatchEvent(new Event('change', { bubbles: true })); await sleep(250); return 'true';`);
+  stopHex(0, '#FF0000'); stopHex(1, '#0000FF');
+  const canvas = () => gq(`const s = block().querySelector('svg.sqs-shape'), e = s?.querySelector('rect, path'), g = s?.querySelector('#' + gid); return JSON.stringify({ fill: e?.getAttribute('fill'), tag: g?.tagName, stops: g ? [...g.querySelectorAll('stop')].map((x) => getComputedStyle(x).stopColor) : [], angle: pop.querySelector('[data-grad-angle]')?.value, swatch: panel.querySelector('[data-shape-act="color"] i')?.style.background || '' });`);
+  let g = canvas();
+  add('Gradient: the fill references a gradient', g.fill === `url(#fe-grad-${id}-desktop)` && g.tag === 'linearGradient', JSON.stringify(g));
+  add('Gradient: stops #FF0000 and #0000FF at 90', g.stops.join('|') === 'rgb(255, 0, 0)|rgb(0, 0, 255)' && g.angle === '90', JSON.stringify(g));
+  add('Gradient: the Color swatch shows it', /linear-gradient/.test(g.swatch), g.swatch);
+  const pub = gq(`const { exportHtml } = await import('./src/render.js'); const h = exportHtml(fe.model, ''); return JSON.stringify(h.includes('fill="url(#' + gid + ')"') && new RegExp('<linearGradient id="' + gid + '"[^>]*><stop offset="0" stop-color="rgb\\\\(255, 0, 0\\\\)"/><stop offset="1" stop-color="rgb\\\\(0, 0, 255\\\\)"/>').test(h));`);
+  add('Gradient: the published HTML holds it', pub === true, JSON.stringify(pub));
+  const undoStep = (label, change, read) => {
+    const was = JSON.stringify(gq(`return JSON.stringify(model().gradient ?? null);`)); gq(change); const now = read();
+    q(`document.activeElement?.blur(); return 'true';`); browser(S, 'press', 'Meta+z');
+    const back = gq(`await sleep(350); return JSON.stringify(model().gradient ?? null);`);
+    add(`Gradient: ${label}, one Cmd+Z`, now && JSON.stringify(back) === was, JSON.stringify({ now, back }));
+  };
+  undoStep('Radial is a radial gradient', `pop.querySelector('[data-grad-type="radial"]').click(); await sleep(250); return 'true';`, () => canvas().tag === 'radialGradient');
+  undoStep('Angle 45', `const f = pop.querySelector('[data-grad-angle]'); f.value = '45'; f.dispatchEvent(new Event('change', { bubbles: true })); await sleep(250); return 'true';`, () => gq(`return JSON.stringify(model().gradient.angle === 45);`));
+  if (popHidden()) act('color');
+  gq(`pop.querySelector('[data-grad-tab="solid"]').click(); await sleep(250); return 'true';`);
+  const solid = gq(`const e = block().querySelector('.sqs-shape'), r = e.tagName === 'svg' ? e.querySelector('rect, path') : e; return JSON.stringify({ gone: !model().gradient && !block().querySelector('linearGradient, radialGradient'), fill: e.tagName === 'svg' ? getComputedStyle(r).fill : getComputedStyle(e).backgroundColor, color: model().color });`);
+  add('Gradient: Solid puts back #FF0000', solid.gone && solid.fill === 'rgb(255, 0, 0)' && solid.color === 'rgb(255, 0, 0)', JSON.stringify(solid));
+  q(`document.activeElement?.blur(); return 'true';`); browser(S, 'press', 'Meta+z');
+  const again = gq(`await sleep(350); return JSON.stringify(!!model().gradient && !!block().querySelector('#' + gid));`);
+  add('Gradient: Solid is one Cmd+Z', again === true, JSON.stringify(again));
+  if (!popHidden()) act('color');
+}
 writeFileSync(new URL('../parity/shape-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nShape: ${pass}/${total}`);
 if (process.env.SHOT) screenshot(S, process.env.SHOT);
-process.exit(pass === total ? 0 : 1);
+process.exit(pass === total && total > 0 ? 0 : 1);

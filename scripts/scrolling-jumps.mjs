@@ -86,6 +86,29 @@
 // XD, XE and XF (CAP-T12TWINEDGE.json, R2; R1 read alike): the first Text block a twin on the top row ending at the old foot
 // (XD 1/2/9/10), or ending there from lower down (XE 5/2/9/10), or a twin ending above it (XF 1/2/7/10), the second on its
 // end (9/2/11/10; XF 7/2/9/10): 90 leaves both, as the foot's fall would take the second into the first.
+// XG (CAP-T12HANDGAP.json, R2; R1 read alike): a one-row block that stays at 5/2/6/10 and a follower at 6/2/8/10: 90 takes
+// the follower up by the foot's 4, to 2/2/4/10, wholly over that block with row 4 between; the section 13 rows to 10.
+// XH, XK, XI and XJ (CAP-T12HANDPASS.json, R2; R1 read alike): two blocks that stay, 2/2/4/6 and 4/6/6/10 (XK added the
+// other way round), the follower at 6/2/8/10 (XI 7/2/8/10): the foot's 4 would take it into 2/2/4/6, so 90 takes it up by 2
+// (XI 3), to 4/2/6/10 (XI 4/2/5/10), right over 4/6/6/10: the smaller move is not worked out again. XJ: followers at 7/2/9/10
+// (over a one-row block at 5/2/6/10) and 6/14/8/22 (under one at 2/14/4/22) both go up by 2, to 5/2/7/10 and 4/14/6/22.
+// XL to XR (CAP-T12HANDHOLD.json, R2; R1 read alike), at 1100: the hold rule off its first ground. XL and XM: a block that
+// stays in other columns (4/14/6/22; XM 4/10/6/18, a column line shared) holds none: the follower at 6/2/8/10 goes up by the
+// foot's 4. XN (XH's 90 by a drag 180>90 in one move), XO (XH's blocks, the Scrolling block made 1/2/9/26 at 90, then 180
+// and the Cmd+Z back) and XQ (Large, made 1/2/9/26, blocks that stay at 3/2/5/6 and 6/6/8/10, the follower at 7/2/9/10, then
+// Medium: up 2, not by the foot's 3) take the rule as a press does. XR, in the phone view: 1/2/9/10 at 180, a block that
+// stays at 5/2/7/10, 90 takes the foot up by 3 and the follower at 9/2/11/10 up by 2, to 7/2/9/10, under it.
+// XS to XV (CAP-T12PHONEHOLD.json, R2; R1 read alike), at 1100 in the phone view: the hold off XR's ground. XS: a Text
+// block on the Scrolling block made 1/2/9/10 (a top-row twin), the follower at 9/2/11/10: 90 leaves it there, held on the
+// twin's end. XT: the Scrolling block made 1/2/9/6, a block that stays at 5/6/7/10 (outside its columns, inside the
+// follower's): 90 takes the follower up by 2, to 7/2/9/10, under it. XU: XR by a drag 180>90 in one move, held and let go
+// alike. XV: Large (1/2/5/10), a block that stays at 2/2/4/10, the follower at 5/2/7/10: Medium (1/2/3/10) takes it up by 1,
+// to 4/2/6/10, under it.
+// K plans (CAP-T12PHONESIZE.json, R2; R1 read alike), at 1100 in the phone view: the other phone Text Size falls, a Text
+// block under the Scrolling block. KM Medium (1/2/4/10) to Small and KL Large (1/2/5/10) to Small leave 1/2/2/10; KC Large,
+// Medium (a line over its 2 rows), Small keeps 1/2/3/10; KF Medium, placed where it is, Small; KT a twin at 1/2/5/10 holds
+// the follower at 5/2/7/10; KD (a drag) and KP (a press): Large, 90 (1/2/8/10), Small leaves 1/2/4/10, 3 rows for a 120 px
+// line. KH (made 1/2/6/10 by hand, a Text block at 4/2/6/10 that stays) has no rows yet: ours takes the block up.
 // Y plans (CAP-T12PHONESHARE.json, R2; R1 read alike), in the phone view, built there: two Text blocks under the Scrolling
 // block, the first one row up (Y1, Y3, Y4: 2/2/4/10) or on the top row made 1/2/3/6 with the second at 5/6/7/10 (Y2). When
 // the fall takes the first onto the foot, the second goes up by its move, not by the foot's: Y1 and Y2 150 then 0, Y3 90,
@@ -104,6 +127,11 @@ const HANDLOW = runs('CAP-T12HANDLOW');
 const SPREAD = runs('CAP-T12HANDSPREAD');
 const EDGE = runs('CAP-T12HANDEDGE');
 const TWINEDGE = runs('CAP-T12TWINEDGE');
+const GAP = runs('CAP-T12HANDGAP');
+const PASS = runs('CAP-T12HANDPASS');
+const HOLD = runs('CAP-T12HANDHOLD');
+const PHONEHOLD = runs('CAP-T12PHONEHOLD');
+const PHONESIZE = runs('CAP-T12PHONESIZE');
 const FOOT = runs('CAP-T12HANDFOOT');
 // CAP-T12HANDUNDO's R2, with R3's Bb and Bd under R2's names.
 const UNDO = (() => { const r = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12HANDUNDO.json', import.meta.url))).runs; return { reads: { ...r.R2.reads, ...Object.fromEntries(Object.entries(r.R3.reads).filter(([k]) => /^R3 B[bd] /.test(k)).map(([k, v]) => [k.replace(/^R3 /, 'R2 '), v])) } }; })();
@@ -140,7 +168,6 @@ const PLANS = {
   M3: { pre: J, wave: 0, steps: [180, ['key', 'PageDown']], z: 2, src: KEYS },
   M4: { pre: J, wave: 0, steps: [90, ['key', 'PageUp']], z: 2, src: KEYS },
   // first: the presses from the section as added (its first 'open' read) before the place; place: [block, desktop area].
-  // redo: the build leaves Redo on, as the oracle's first 'open' read has it.
   N4: { pre: 'open>Medium text size>go>place 1 2/2/12/10>', first: ['Medium text size'], place: [1, '2/2/12/10'], wave: 0, steps: ['Small text size'], z: 1, src: SIZE },
   N5: { pre: 'open>30>Medium text size>go>place 1 2/2/12/10>', first: [30, 'Medium text size'], place: [1, '2/2/12/10'], wave: 0, steps: ['Small text size'], z: 1, src: SIZE },
   N6: { pre: 'open>60>Medium text size>go>place 1 2/2/12/10>', first: [60, 'Medium text size'], place: [1, '2/2/12/10'], wave: 0, steps: ['Small text size'], z: 1, src: SIZE },
@@ -156,6 +183,7 @@ const PLANS = {
   B2: { pre: L('8/2/13/10'), wave: 180, steps: [['keys', 'ArrowLeft', 6]], z: 6, src: STEPS },
   E1: { pre: '', wave: 0, steps: [180, 150, 120, 90, 60, 30, 0], z: 7, src: SNUG, win: 1100 },
   S1: { pre: '', wave: 0, steps: [180, ['slow 180>0', [180, 150, 120, 90, 60, 30, 0]]], z: 2, src: SNUGSTEPS, win: 1100 },
+  // redo (S2, Nb, Nd, TB): the build leaves Redo on, as the oracle's first 'open' read has it.
   S2: { pre: '', wave: 0, steps: [180, ['keys', 'ArrowLeft', 6]], z: 7, src: SNUGSTEPS, win: 1100, redo: true },
   C1: { pre: L('11/2/13/10'), wave: 180, steps: [150], z: 1, src: FOOT },
   C2: { pre: L('12/2/14/10'), wave: 180, steps: [150], z: 1, src: FOOT },
@@ -203,12 +231,41 @@ const PLANS = {
   XD: { pre: 'open>180>go>place 0 1/2/9/26>place 1 1/2/9/10>place 2 9/2/11/10>', wave: 180, steps: [90], z: 1, src: TWINEDGE, win: 1100 },
   XE: { pre: 'open>180>go>place 0 1/2/9/26>place 1 5/2/9/10>place 2 9/2/11/10>', wave: 180, steps: [90], z: 1, src: TWINEDGE, win: 1100 },
   XF: { pre: 'open>180>go>place 0 1/2/9/26>place 1 1/2/7/10>place 2 7/2/9/10>', wave: 180, steps: [90], z: 1, src: TWINEDGE, win: 1100 },
+  // XG (CAP-T12HANDGAP.json): the foot's fall takes the follower wholly over a block that stays, with a row between.
+  XG: { pre: 'open>180>go>place 0 1/2/9/26>place 1 5/2/6/10>place 2 6/2/8/10>', wave: 180, steps: [90], z: 1, src: GAP, win: 1100 },
+  // XH, XK, XI, XJ (CAP-T12HANDPASS.json): a move held by one block that stays takes a follower into another; not worked out again.
+  XH: { pre: 'open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>', wave: 180, steps: [90], z: 1, src: PASS, win: 1100 },
+  XK: { pre: 'open>180>go>place 0 1/2/9/26>place 1 2/2/4/6>place 2 4/6/6/10>place 3 6/2/8/10>', wave: 180, steps: [90], z: 1, src: PASS, win: 1100 },
+  XI: { pre: 'open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 7/2/8/10>', wave: 180, steps: [90], z: 1, src: PASS, win: 1100 },
+  XJ: { pre: 'open>180>go>place 0 1/2/9/26>place 1 7/2/9/10>place 2 5/2/6/10>place 3 6/14/8/22>place 4 2/14/4/22>', wave: 180, steps: [90], z: 1, src: PASS, win: 1100 },
   // Y plans, in the phone view (CAP-T12PHONESHARE.json, R2; R1 read alike): the blocks under one that lands on the foot go up
   // by its move, as on the desktop.
   Y1: { pre: 'mobile>arr ArrowUp>', wave: 0, steps: [150, 0], z: 2, src: SHARE, phone: true },
   Y2: { pre: 'mobile>arr ArrowUp ArrowUp>place 1 1/2/3/6>place 2 5/2/7/6>place 2 5/6/7/10>', wave: 0, steps: [150, 0], z: 2, src: SHARE, phone: true },
   Y3: { pre: 'mobile>arr ArrowUp>', wave: 0, steps: [90, 180, 0], z: 3, src: SHARE, phone: true },
   Y4: { pre: 'mobile>arr ArrowUp>', wave: 0, steps: [90, ['jump 180>0', [...OUT, 0]]], z: 2, src: SHARE, phone: true },
+  // XL to XR (CAP-T12HANDHOLD.json): blocks that stay in other columns; a drag's, a Cmd+Z's and a Text Size fall (size: the
+  // Text Size the build sets, Large) with blocks that hold; the phone view's fall.
+  XL: { pre: 'open>180>go>place 0 1/2/9/26>place 1 4/14/6/22>place 2 6/2/8/10>', wave: 180, steps: [90], z: 1, src: HOLD, win: 1100 },
+  XM: { pre: 'open>180>go>place 0 1/2/9/26>place 1 4/10/6/18>place 2 6/2/8/10>', wave: 180, steps: [90], z: 1, src: HOLD, win: 1100 },
+  XN: { pre: 'open>180>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>', wave: 180, steps: [['jump 180>90', [180, 90]]], z: 1, src: HOLD, win: 1100 },
+  XO: { pre: 'open>90>go>place 0 1/2/9/26>place 1 4/6/6/10>place 2 2/2/4/6>place 3 6/2/8/10>', wave: 90, steps: [180], z: 1, src: HOLD, win: 1100 },
+  XQ: { pre: 'open>Large text size>go>place 0 1/2/9/26>place 1 6/6/8/10>place 2 3/2/5/6>place 3 7/2/9/10>', wave: 0, size: 8, steps: ['Medium text size'], z: 1, src: HOLD, win: 1100 },
+  XR: { pre: 'mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>', wave: 180, steps: [90], z: 1, src: HOLD, win: 1100, phone: true },
+  // XS to XV (CAP-T12PHONEHOLD.json): the phone fall's hold for a top-row twin, a block that stays outside the Scrolling
+  // block's columns, a phone drag and a phone Text Size fall (size: Large).
+  XS: { pre: 'mobile>open>180>go>place 0 1/2/9/10>place 1 1/2/9/10>place 2 9/2/11/10>', wave: 180, steps: [90], z: 1, src: PHONEHOLD, win: 1100, phone: true },
+  XT: { pre: 'mobile>open>180>go>place 0 1/2/9/6>place 1 5/2/7/6>place 1 5/6/7/10>place 2 9/2/11/10>', wave: 180, steps: [90], z: 1, src: PHONEHOLD, win: 1100, phone: true },
+  XU: { pre: 'mobile>open>180>go>place 0 1/2/9/10>place 1 5/2/7/10>place 2 9/2/11/10>', wave: 180, steps: [['jump 180>90', [180, 90]]], z: 1, src: PHONEHOLD, win: 1100, phone: true },
+  XV: { pre: 'mobile>open>Large text size>go>place 1 2/2/4/10>place 2 5/2/7/10>', wave: 0, size: 8, steps: ['Medium text size'], z: 1, src: PHONEHOLD, win: 1100, phone: true },
+  // K plans (CAP-T12PHONESIZE.json): the other phone Text Size falls (size: the Text Size the build sets, Medium 4, Large 8).
+  KM: { pre: 'mobile>', wave: 0, steps: ['Medium text size', 'Small text size'], z: 2, src: PHONESIZE, win: 1100, phone: true },
+  KL: { pre: 'mobile>', wave: 0, steps: ['Large text size', 'Small text size'], z: 2, src: PHONESIZE, win: 1100, phone: true },
+  KC: { pre: 'mobile>', wave: 0, steps: ['Large text size', 'Medium text size', 'Small text size'], z: 0, src: PHONESIZE, win: 1100, phone: true },
+  KF: { pre: 'mobile>open>Medium text size>go>place 0 1/2/4/10>', wave: 0, size: 4, steps: ['Small text size'], z: 1, src: PHONESIZE, win: 1100, phone: true },
+  KT: { pre: 'mobile>open>Large text size>go>place 1 1/2/5/10>place 2 5/2/7/10>', wave: 0, size: 8, steps: ['Small text size'], z: 1, src: PHONESIZE, win: 1100, phone: true },
+  KD: { pre: 'mobile>', wave: 0, steps: ['Large text size', ['out 0>90', [0, 30, 60, 90]], 'Small text size'], z: 3, src: PHONESIZE, win: 1100, phone: true },
+  KP: { pre: 'mobile>', wave: 0, steps: ['Large text size', 90, 'Small text size'], z: 3, src: PHONESIZE, win: 1100, phone: true },
 };
 
 async function session(S) {
@@ -243,8 +300,8 @@ async function planRows({ qs, press, add, pause, browser, mouse, S }, names) {
     const p = PLANS[P], o = read(P, p.first ? 'open' : `${p.pre}open`).layout, me = o.all.find((b) => b.me), others = o.all.filter((b) => !b.me);
     // A phone plan's 'open' read has the phone rows; the desktop's are the section's as built.
     const rows = p.phone ? { desktop: read(P, 'default').layout.rows, mobile: o.rows } : { desktop: o.rows, mobile: 4 };
-    const spec = JSON.stringify({ rows, wave: p.wave, redo: !!(p.first || p.redo), second: p.second || 'Text', blocks: [me, ...others].map((b) => ({ desktop: area(b.desktop), mobile: area(b.phone) })) });
-    return qs(`const W = ${spec}; const next = JSON.parse(JSON.stringify(fe.model)); next.sections = [next.sections[0]]; const s = next.sections[0]; s.rows = { ...W.rows }; s.blocks = []; s.phoneFollows = true; delete s.phoneStop; delete s.phoneEdited; fe.setBp('desktop'); fe.load(next); await sleep(300); fe.addBlock(s.id, 'Scrolling', true); await sleep(300); for (let k = 1; k < W.blocks.length; k++) { fe.addBlock(s.id, k === 1 ? W.second : 'Text', true); await sleep(300); } const m = JSON.parse(JSON.stringify(fe.model)), t = m.sections[0]; t.rows = { ...W.rows }; t.blocks.forEach((b, k) => { b.layout.desktop.area = W.blocks[k].desktop; b.layout.mobile.area = W.blocks[k].mobile; }); if (W.wave) t.blocks[0].wave = W.wave; fe.load(m); await sleep(300); fe.addSection(); await sleep(300); if (W.redo) { fe.addSection(); await sleep(300); fe.undo(); await sleep(300); } return JSON.stringify(t.blocks.map((b) => b.id));`);
+    const spec = JSON.stringify({ rows, wave: p.wave, size: p.size, redo: !!(p.first || p.redo), second: p.second || 'Text', blocks: [me, ...others].map((b) => ({ desktop: area(b.desktop), mobile: area(b.phone) })) });
+    return qs(`const W = ${spec}; const next = JSON.parse(JSON.stringify(fe.model)); next.sections = [next.sections[0]]; const s = next.sections[0]; s.rows = { ...W.rows }; s.blocks = []; s.phoneFollows = true; delete s.phoneStop; delete s.phoneEdited; fe.setBp('desktop'); fe.load(next); await sleep(300); fe.addBlock(s.id, 'Scrolling', true); await sleep(300); for (let k = 1; k < W.blocks.length; k++) { fe.addBlock(s.id, k === 1 ? W.second : 'Text', true); await sleep(300); } const m = JSON.parse(JSON.stringify(fe.model)), t = m.sections[0]; t.rows = { ...W.rows }; t.blocks.forEach((b, k) => { b.layout.desktop.area = W.blocks[k].desktop; b.layout.mobile.area = W.blocks[k].mobile; }); if (W.wave) t.blocks[0].wave = W.wave; if (W.size) t.blocks[0].size = W.size; fe.load(m); await sleep(300); fe.addSection(); await sleep(300); if (W.redo) { fe.addSection(); await sleep(300); fe.undo(); await sleep(300); } return JSON.stringify(t.blocks.map((b) => b.id));`);
   };
   let ids = [];
   const OURS = () => `const s = fe.model.sections[0], bs = ${JSON.stringify(ids)}.map((id) => s.blocks.find((b) => b.id === id)), d = document.getElementById('site-frame').contentDocument, el = d.getElementById('block-' + bs[0].id), r = (v) => Math.round(v * 10) / 10; return JSON.stringify({ rows: s.rows[fe.bp], areas: bs.map((b) => b.layout.desktop.area.join('/') + '|' + b.layout.mobile.area.join('/')), line: r(el.querySelector('.marquee').getBoundingClientRect().height), undo: [!document.getElementById('undo').disabled, !document.getElementById('redo').disabled], wave: (() => { const p = document.getElementById('block-panel'), w = p.querySelector('[data-scr-range="wave"]'); return !p.hidden && w ? w.value : null; })(), size: (() => { const p = document.getElementById('block-panel'), z = p.querySelector('[data-scr-range="size"]'); return !p.hidden && z ? z.value : null; })() });`;

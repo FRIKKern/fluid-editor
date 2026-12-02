@@ -1,17 +1,124 @@
 // Model to HTML and CSS. The CSS text follows the per-section <style> that
 // Squarespace publishes for Fluid Engine sections, captured 2026-11-03.
 // Runs in the browser and in Node.
+import { embedPlayer } from './embed-players.js';
+import { cookieBannerHtml, cookieGated, gateFrames, COOKIE_BANNER_SCRIPT } from './cookie-banner.js';
+import { promoPopupHtml } from './promo-popup.js';
+import { infoBarHtml } from './info-bar.js';
+import { backToTopHtml, BACK_TO_TOP_SCRIPT } from './back-to-top.js';
+import { announcementHtml, ANNOUNCEMENT_SCRIPT } from './announcement-bar.js';
+import { soundcloudHtml } from './soundcloud-block.js';
 import { siteStylesHead } from './site-style-packs.js';
+import { NOSCRIPT_HEAD, nativeControls, NATIVE_CONTROLS_OFF_SCRIPT } from './noscript.js';
+import { withInjection } from './code-injection.js';
 import { shapeById } from './shapes.js';
-import { markdownHtml, markdownParts, safeUrl } from './markdown.js';
-import { bindPhonePrefix, formFieldHtml, formLightboxHtml, formPostHtml, formRedirectAttr, formSubmitJs, formView, phoneAlign, phoneStyle } from './form-fields.js';
+import { gradientCss, gradientSvg } from './shape-gradient.js';
+import { gradientBgHtml } from './section-bg-gradient.js';
+import { patternBgHtml } from './section-bg-pattern.js';
+import { shadowCss } from './shadow-rows.js';
+import { markdownHtml, markdownParts, safeUrl, unwrapUnsafeLinks } from './markdown.js';
+import { GLYPHS, IN_PLACE, socialKind, socialLinkLabel } from './social-networks.js';
+import { socialNameHtml, socialNamesLook } from './social-names.js';
+import { formSendAttrs, formSendHtml } from './form-send-to.js';
+import { bindPhonePrefix, formFieldHtml, formLightboxHtml, formPostHtml, formRedirectAttr, formSubmitJs, formView, FIELD_PURPOSE, otherFieldIds, purposeAttr, phoneAlign, phoneStyle } from './form-fields.js';
 import { imageShapeById } from './image-shapes.js';
 import { effectData, IMAGE_EFFECT_SCRIPT } from './image-effects.js';
+import { lensAttrs } from './image-magnify.js';
+import { hotspotsHtml } from './image-hotspots.js';
+import { hotListHtml } from './hotspots-list.js';
+import { compareHtml } from './image-compare.js';
+import { posterHtml } from './image-layout-poster.js'; // the Poster layout's Title, Subtitle and Button
+import { tintOnload, tintStyle, withTint } from './image-tint.js';
 import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
+import { fullNumber, shortNumber } from './chart-numbers.js';
+import { withUnit, unitHtml } from './chart-units.js';
+import { valueMarks } from './chart-values.js';
+import { axisTitleBox, axisTitlesOf, axisTitlesSaid, axisTitlesSvg } from './chart-axis-titles.js';
+import { axisRange, hasAxisRange } from './chart-y-range.js';
+import { goalOf, axisWithGoal, goalLineSvg, goalDescription, darkestOf } from './chart-goal.js';
+import { seriesColor } from './chart-colors.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
+import { MAP_PAN_SCRIPT, placeMap } from './map-pan.js';
+import { mapNameAttrs, mapPinHtml } from './map-place.js';
+import { htmlLangAttrs, pageLang, seoHeadHtml } from './page-seo.js';
+import { zoneLine } from './form-timezone.js';
+import { pageSeoTitle } from './page-seo-title.js';
+import { pageSchemaHtml } from './page-schema.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
+import { LIGHTBOX_GALLERY_SCRIPT } from './lightbox-gallery.js';
+import { VIDEO_VIEW_SCRIPT } from './video-view.js';
+import { VIDEO_SEEK_SCRIPT } from './video-seek.js';
+import { trimAttrs } from './video-trim.js';
+import { speedAttr } from './video-start-speed.js';
+import { labelWithIcon } from './button-icon.js';
+import { VIDEO_RESUME_SCRIPT } from './video-resume.js';
+import { soloVideos } from './video-solo.js';
+import { videoKey } from './video-keys.js';
+import { CHART_LEGEND_SCRIPT } from './chart-legend.js';
+import { linePath, areaPath } from './chart-line-style.js';
+import { CHART_KEYS_SCRIPT } from './chart-keys.js';
+import { CHART_MOTION_SCRIPT } from './chart-motion.js';
+import { appearAttr, QUOTE_APPEAR_SCRIPT } from './quote-appear.js';
+import { countUpAttr, COUNT_UP_SCRIPT } from './count-up.js';
+import { guardEmails, EMAIL_GUARD_SCRIPT } from './email-guard.js';
+import { quoteStyleAttrs } from './quote-style.js';
+import { quoteShareHtml, QUOTE_SHARE_SCRIPT } from './quote-share.js';
+import { pieSlices } from './pie-slices.js';
+import { BG_VIDEO_SCRIPT } from './bg-video.js';
+import { linkedBgHtml } from './section-bg-video-link.js';
+import { slidesBgHtml, BG_SLIDES_SCRIPT } from './section-bg-slides.js';
+import { kenBurnsCss, zoomOn, BG_ZOOM_SCRIPT } from './section-bg-kenburns.js';
+import { fixedStyle } from './section-bg-fixed.js';
+import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
+import { darkModeScript } from './ss-dark-mode.js';
+import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
+import { footerSectionsHtml } from './site-footer.js';
+import { pagerLinks, pagerHtml } from './page-pager.js';
+import { CODE_COPY_SCRIPT } from './code-copy.js';
+import { parseCopy } from './link-copy.js';
+import { MD_TABLE_SORT_SCRIPT } from './md-table-sort.js';
+import { labelCells } from './table-cards.js';
+import { TABLE_COPY_SCRIPT } from './table-copy.js';
+import { PAGE_A11Y_SCRIPT } from './page-a11y.js';
+import { MENU_TABS_SCRIPT } from './menu-tabs.js';
+import { HEADER_MENU_SCRIPT } from './header-menu.js';
+import { headerFixedAttr, headerFixedCss, HEADER_FIXED_SCRIPT } from './header-fixed.js';
+import { HEADER_FIT_SCRIPT } from './header-fit.js';
+import { SCALED_TEXT_SCRIPT } from './scaled-text.js';
+import { SEARCH_FIND_SCRIPT } from './search-find.js';
+import { QUOTE_LINK_SCRIPT } from './quote-link.js';
+import { SEARCH_PREVIEW_SCRIPT } from './search-preview.js';
+import { ARCHIVE_PICKER_SCRIPT } from './archive-tile.js';
+import { PRODUCT_BUY_SCRIPT } from './product-buy.js';
+import { AUDIO_SCRIPT } from './audio-block.js';
+import { FORM_ERRORS_SCRIPT } from './form-errors.js';
+import { FORM_POPUP_LINK_SCRIPT } from './form-popup-link.js';
+import { bindFormDraft } from './form-draft.js';
+import { bindResumePlace } from './resume-place.js';
 import { MOTION_SCRIPT } from './animations.js';
+import { SITE_ANIM_SCRIPT, siteAnimStyle, siteAnimAttr } from './site-anim.js';
+import { scheduleAttrs, shownAt, SCHEDULE_SCRIPT } from './block-schedule.js';
+import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
+import { newTabLinks } from './new-tab-links.js';
+import { stillOf } from './embed-still.js';
+import { fitFrames } from './embed-fit.js';
+import { captionAttrs, captionHtml } from './block-caption.js';
+import { pageIconHtml } from './page-icon.js';
+import { REL_ME } from './share-tags.js'; // a Mastodon, Bluesky or GitHub icon is rel="me"
+import { visibleSections } from './section-hide.js';
+import { viewHideClass } from './section-view-hide.js';
+import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
+import { listNames } from './newsletter-send-to.js';
+import { columnsCss } from './text-columns.js';
+import { dropCapCss } from './drop-cap.js';
+import { readMoreHtml, READ_MORE_SCRIPT } from './text-readmore.js';
+import { fillTokens, tokenCtx, TOKEN_SCRIPT } from './text-tokens.js';
+import { calloutHtml } from './text-callout.js';
+import { listMarkerCss } from './list-markers.js';
+import { LISTEN_SCRIPT } from './page-listen.js';
+import { withReadingLine } from './page-stats.js';
+import { lineHtml } from './line-style.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
 // Column lines: 1 is the left edge of the left gutter track,
@@ -22,10 +129,10 @@ const f1 = (n) => Number(n).toFixed(1);
 const areaText = (a) => a.join('/');
 
 // A form with Lightbox on in one view only draws both, and each view hides the one it doesn't show.
-const formBody = (b, form) => {
+const formBody = (b, form, title) => {
   const d = formView(b).lightbox, m = formView(b, 'mobile').lightbox;
-  if (d === m) return d ? formLightboxHtml(b, form) : form;
-  return `<div class="form-views form-views--${d ? 'desktop' : 'phone'}-lightbox">${formLightboxHtml(b, form)}${form}</div>`;
+  if (d === m) return d ? formLightboxHtml(b, form, title) : form;
+  return `<div class="form-views form-views--${d ? 'desktop' : 'phone'}-lightbox">${formLightboxHtml(b, otherFieldIds(form), title)}${form}</div>`;
 };
 export function escapeHtml(s) {
   return String(s)
@@ -154,7 +261,20 @@ function blockLayoutCss(b) {
 }
 
 export function sectionCss(s) {
-  return sectionGridCss(s) + '\n' + s.blocks.map(blockCss).join('');
+  return sectionGridCss(s) + '\n' + s.blocks.map(blockCss).join('') + kenBurnsCss(s) + fixedStyle(s); // Slow Zoom (section-bg-kenburns.js), Fixed (section-bg-fixed.js)
+}
+
+// The player address of a YouTube or Vimeo link, or null for any other link: the Embed block's
+// Custom thumbnail works for these alone ('Only available for embedded videos.').
+export function embedVideo(url) {
+  let u;
+  try { u = new URL(String(url || '').trim()); } catch { return null; }
+  const host = u.hostname.replace(/^(www\.|m\.)/, ''), path = u.pathname.split('/').filter(Boolean);
+  const yt = (id) => (/^[\w-]{6,}$/.test(id || '') ? `https://www.youtube-nocookie.com/embed/${id}` : null);
+  if (host === 'youtu.be') return yt(path[0]);
+  if (host === 'youtube.com' || host === 'youtube-nocookie.com') return path[0] === 'watch' || !path.length ? yt(u.searchParams.get('v')) : ['embed', 'shorts', 'live', 'v'].includes(path[0]) ? yt(path[1]) : null;
+  if ((host === 'vimeo.com' && path[0] !== 'showcase') || host === 'player.vimeo.com') { const id = path.find((x) => /^\d+$/.test(x)); return id ? `https://player.vimeo.com/video/${id}` : null; }
+  return null;
 }
 
 // A script in a code or embed block doesn't run while editing: a note stands in its place, under a
@@ -174,7 +294,7 @@ function withoutScripts(html) {
 function codeOutput(b) {
   const mode = b.codeMode || 'html';
   if (b.showSource || (mode !== 'html' && mode !== 'markdown')) return `<pre class="source-code">${escapeHtml(b.html)}</pre>`;
-  if (mode !== 'markdown') return withoutScripts(b.html);
+  if (mode !== 'markdown') return fitFrames(withoutScripts(b.html));
   let found = false;
   const parts = markdownParts(b.html, { scriptNote: SCRIPT_NOTE, onScript: () => { found = true; } });
   return (found ? SCRIPT_STATUS : '') + parts.join('');
@@ -217,26 +337,21 @@ function accordionHtml(b) {
 export const DEFAULT_SOCIAL = [{ url: 'http://instagram.com/squarespace', aria: 'instagram-unauth' }, { url: 'http://facebook.com/squarespace', aria: 'facebook-unauth' }, { url: 'http://twitter.com/squarespace', aria: 'twitter-unauth' }];
 export const SOCIAL_SIZES = { XS: ['extra-small', 16, 10, 24, 6], S: ['small', 20, 12, 28, 8], M: ['medium', 24, 14, 32, 8], L: ['large', 28, 16, 36, 10], XL: ['extra-large', 32, 18, 48, 12] };
 export const SOCIAL_STYLES = { Knockout: 'knockout', Outline: 'border', Solid: 'solid' };
-const GLYPHS = {
-  instagram: 'M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7zm5 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm5.5-3.2a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4z',
-  facebook: 'M14 8V6.2c0-.8.4-1.2 1.2-1.2H17V2h-2.8C11.5 2 10 3.6 10 6v2H7.5v3H10v11h4V11h2.7l.5-3H14z',
-  twitter: 'M22 5.6c-.7.3-1.5.5-2.3.6.8-.5 1.5-1.3 1.8-2.2-.8.5-1.7.8-2.6 1A4 4 0 0 0 12 8.7c0 .3 0 .6.1.9A11.4 11.4 0 0 1 3.8 5.4a4 4 0 0 0 1.2 5.4c-.6 0-1.3-.2-1.8-.5v.1c0 1.9 1.4 3.5 3.2 3.9-.6.2-1.2.2-1.8.1.5 1.6 2 2.7 3.8 2.8A8 8 0 0 1 2 19.3 11.3 11.3 0 0 0 8.2 21c7.4 0 11.5-6.2 11.5-11.5v-.5c.8-.6 1.5-1.3 2-2z',
-  youtube: 'M21.6 7.2a2.6 2.6 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.6 2.6 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.6 2.6 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.6 2.6 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3L10 15z',
-  facebookRound: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm1.6 6.6V7.4c0-.5.3-.8.8-.8H16V4.4h-2.2C11.9 4.4 10.8 5.6 10.8 7.4v1.2H9v2.4h1.8V20h2.8v-9H16l.4-2.4h-2.8z',
-  url: 'M8 7h3v2H8a3 3 0 0 0 0 6h3v2H8A5 5 0 0 1 8 7zm5 0h3a5 5 0 0 1 0 10h-3v-2h3a3 3 0 0 0 0-6h-3V7zM8 11h8v2H8z',
-};
 // A stored href the published page may write: a scheme safeUrl refuses, such as javascript:, becomes none.
 export const safeHref = (u) => (u && safeUrl(String(u)) ? String(u) : '');
-const NAMED = { instagram: 'Instagram', facebook: 'Facebook', twitter: 'Twitter', youtube: 'YouTube' };
-// What the list shows for a link: a site we know gets its icon and only the path as its name.
-// A scheme safeUrl refuses, such as javascript: or data:, is no link (URL not found).
-export function socialKind(url) {
-  if (!safeUrl(url)) return null;
-  let u = null;
-  try { u = new URL(url); } catch { return null; }
-  const net = /^https?:$/.test(u.protocol) ? Object.keys(NAMED).find((n) => u.hostname.replace(/^www\./, '') === `${n}.com`) : null;
-  return net ? { net, aria: NAMED[net], name: u.pathname } : { net: 'url', aria: 'URL', name: url };
+// Several addresses pasted at once into Add Social Link: split on line breaks, commas and spaces, in order.
+// A piece with no address socialKind knows stays whole, so 'not a link' is left as one piece, not three.
+export function splitSocialLinks(text) {
+  const urls = [], left = [];
+  for (const piece of String(text).split(/[\r\n,]+/)) {
+    const words = piece.trim().split(/\s+/).filter(Boolean);
+    if (!words.length) continue;
+    if (!words.some((w) => socialKind(w))) { left.push(words.join(' ')); continue; }
+    for (const w of words) (socialKind(w) ? urls : left).push(w);
+  }
+  return { urls, left };
 }
+export { GLYPHS, NETWORKS, socialKind, socialLinkLabel } from './social-networks.js';
 export const socialGlyph = (net, size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="${GLYPHS[net]}"/></svg>`;
 // On a phone a block follows the desktop until a row is pressed there, then keeps that row's value
 // (T11.json, phone). The classes stay the desktop's, so the phone's values go in variables and attributes.
@@ -247,10 +362,11 @@ export function socialHtml(b, model) {
   const m = socialLook(b, true), mStyle = m.iconBorder ? m.iconStyle || 'knockout' : 'regular';
   const [, mNone, mGap, mBoxed, mBoxedGap] = SOCIAL_SIZES[m.iconSize || 'S'];
   const phoneVars = b.socialMobile ? `;--si-size-m:${m.iconBorder ? mBoxed : mNone}px;--si-gap-m:${m.iconBorder ? mBoxedGap : mGap}px;--si-thick-m:${m.iconThick ?? 2}px` : '';
+  const names = socialNamesLook(b, m);
   const phoneAttrs = b.socialMobile ? ` data-m-style="${mStyle}" data-m-shape="${m.iconBorder || 'none'}" data-m-align="${m.align || 'left'}"` : '';
-  const vars = `--si-size:${b.iconBorder ? boxed : none}px;--si-gap:${b.iconBorder ? boxedGap : gap}px${style === 'border' ? `;--si-thick:${b.iconThick ?? 2}px` : ''}${phoneVars}`;
+  const vars = `--si-size:${b.iconBorder ? boxed : none}px;--si-gap:${b.iconBorder ? boxedGap : gap}px${style === 'border' ? `;--si-thick:${b.iconThick ?? 2}px` : ''}${phoneVars}${names.vars}`;
   const links = (model?.socialLinks || DEFAULT_SOCIAL).filter((l) => !l.hidden).map((l, i) => {
-    const k = socialKind(l.url) || { net: 'url', aria: 'URL' };
+    const k = socialLinkLabel(l.url) || { net: 'url', aria: 'URL' };
     const glyph = `<path fill-rule="evenodd" transform="translate(17 17) scale(1.25)" d="${GLYPHS[k.net]}"/>`;
     const art = (st, tag = '') => (st === 'knockout'
       ? `<mask id="si-${b.id}-${i}${tag}"><rect width="64" height="64" fill="#fff"/><g fill="#000">${glyph}</g></mask><rect class="sqs-use--mask" width="64" height="64" mask="url(#si-${b.id}-${i}${tag})"/>`
@@ -259,10 +375,13 @@ export function socialHtml(b, model) {
     const twoArts = (style === 'knockout') !== (mStyle === 'knockout');
     const svgs = twoArts ? `<svg class="sqs-svg-icon--social si-desk" viewBox="0 0 64 64">${art(style)}</svg><svg class="sqs-svg-icon--social si-phone" viewBox="0 0 64 64">${art(mStyle, '-m')}</svg>` : `<svg class="sqs-svg-icon--social" viewBox="0 0 64 64">${art(style)}</svg>`;
     // A refused or empty address keeps its icon but links nowhere, rather than to the page itself.
-    const href = safeHref(l.url), to = href ? ` href="${escapeHtml(href)}" target="_blank"` : '';
+    // Email and phone links open in place; a Mastodon, Bluesky or GitHub profile is rel="me" (share-tags.js).
+    const href = safeHref(l.url), to = href ? ` href="${escapeHtml(href)}"${IN_PLACE.has(k.net) ? '' : ` target="_blank" rel="${REL_ME.has(k.net) && /^https?:/i.test(href) ? 'me ' : ''}noopener noreferrer"`}` : '';
+    // With Show Names the link holds the icon's box and the name, so a press on the words opens the profile too.
+    if (names.on) return `<a class="si-named"${to} aria-label="${escapeHtml(l.aria || k.aria)}"><div class="sqs-svg-icon--wrapper ${k.net}-unauth"><div>${svgs}</div></div>${socialNameHtml(l)}</a>`;
     return `<a class="sqs-svg-icon--wrapper ${k.net}-unauth"${to} aria-label="${escapeHtml(l.aria || k.aria)}"><div>${svgs}</div></a>`;
   }).join('');
-  return `<div class="sqs-block socialaccountlinks-v2-block sqs-block-socialaccountlinks-v2" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-svg-icon--outer social-icon-alignment-${b.align || 'left'} social-icons-color-black social-icons-size-${word}${b.iconBorder ? ` social-icons-shape-${b.iconBorder}` : ''} social-icons-style-${style}"${phoneAttrs} style="${vars}"><nav class="sqs-svg-icon--list">${links}</nav></div></div></div>`;
+  return `<div class="sqs-block socialaccountlinks-v2-block sqs-block-socialaccountlinks-v2" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-svg-icon--outer social-icon-alignment-${b.align || 'left'} social-icons-color-black social-icons-size-${word}${b.iconBorder ? ` social-icons-shape-${b.iconBorder}` : ''} social-icons-style-${style}${names.cls}"${phoneAttrs}${names.attrs} style="${vars}"><nav class="sqs-svg-icon--list" aria-label="Social links">${links}</nav></div></div></div>`;
 }
 
 // Map (T11.json): the block's values are the oracle's; the map itself is our own drawing, as the
@@ -276,41 +395,30 @@ export const mapVars = (style) => ['land', 'water', 'park', 'hill', 'road', 'ink
 // under the picture and the caption 15 under that. The picture is our own drawing of the data, in the palette's colours
 // (the oracle draws on a canvas, so its marks aren't read; a flipped chart's bars take the palette in row order, read with
 // three series in CAP-T12CHARTSERIES.json flip3).
-const NICE_STEPS = [1, 2, 4, 5, 8];
-function lineAxis(vals) {
-  const lo = Math.min(...vals), hi = Math.max(...vals);
-  if (!(hi > lo)) { const t = Math.max(1, hi), s = 10 ** Math.floor(Math.log10(t)); return [0, (Math.floor(t / s) + 1) * s, s]; }
-  const u = 10 ** Math.floor(Math.log10(hi - lo)), on = (v, s) => Math.abs(v / s - Math.round(v / s)) < 1e-6;
-  const nice = (s) => { const e = 10 ** Math.floor(Math.log10(s) + 1e-9); return NICE_STEPS.includes(+(s / e).toFixed(6)); };
-  const from = Math.floor(lo / u) * u;
-  const top = Math.ceil(hi / u) * u;
-  for (let to = top; to <= top + 20 * u + u / 2; to += u) for (let n = 7; n >= 1; n--) { const s = (to - from) / n; if (nice(s) && on(from, s) && on(to, s)) return [from, to, s]; }
-  // No nice step sits on both ends (30 to 120, 3 to 12): the start moves down to a multiple of the smallest nice step that
-  // spans the values in at most 7 steps.
-  for (let e = u / 10; ; e *= 10) for (const k of NICE_STEPS) {
-    const s = k * e, f = Math.floor(lo / s + 1e-9) * s, t = Math.ceil(hi / s - 1e-9) * s;
-    if (Math.round((t - f) / s) <= 7) return [+f.toPrecision(12), +t.toPrecision(12), +s.toPrecision(12)];
-  }
-}
 function chartHtml(b) {
   // A series added from the + (CAP-T12CHARTCELLS3.json) is drawn beside the first: bars side by side in each label's band, a
   // line each, a legend item each, in the palette's order (the oracle's canvas marks aren't read; inferred from its picture).
   const c = chartOf(b), pal = CHART_PALETTES[c.palette], names = c.data[0].slice(1), ns = Math.max(1, names.length);
   const all = c.data.slice(1).map((r) => Array.from({ length: ns }, (_, k) => Number(r[k + 1]) || 0)), rows = c.data.slice(1).map((r, n) => [r[0], all[n][0]]);
-  const max = Math.max(1, ...all.flat()), step = 10 ** Math.floor(Math.log10(max)), top = (Math.floor(max / step) + 1) * step;
+  // A Goal (chart-goal.js) is one more value the value axis holds; a Pie has none.
+  const goal = c.type === 'Pie Chart' ? null : goalOf(b), fit = axisWithGoal(all.flat(), goal);
   // Flipped, the axes swap: a band per series under its name, a bar per row in the row's colour (CAP-T12CHARTSERIES.json flip3,
-  // CAP-T12CHARTLEGEND2.json flip2, CAP-T12CHARTASK.json legflip). The flipped chart's ticks every 50 in those shots are not built.
+  // CAP-T12CHARTLEGEND2.json flip2, CAP-T12CHARTASK.json legflip). Its value axis ticks every 50 in those shots, values up to 250
+  // and 300, where the upright one ticks every 100: half the upright step. Its end, a step past the top value as upright, is inferred.
+  const max = Math.max(1, ...fit), step = 10 ** Math.floor(Math.log10(max)) / (c.flip ? 2 : 1), top = +((Math.floor(max / step) + 1) * step).toPrecision(12);
   const groups = c.flip ? names.map((nm, k) => [nm, all.map((r) => r[k])]) : rows.map(([l], n) => [l, all[n]]), per = Math.max(1, groups[0]?.[1].length ?? 1);
   // A Line Chart's plot is its own box, wider and taller than a Bar's, its points on the band lines: the first on the axis, the
   // last on the right edge (CAP-T12LINECHART.json line1 and line3 shots, by pixel: 352 by 184 from 48.5, 16.5 in the picture).
-  const line = c.type === 'Line Chart', [L, R, T, B] = line ? [48.5, 400.5, 16.5, 200.5] : [80, 450.5, 16, 184];
+  // X Axis Title and Y Axis Title take their room off the plot's bottom and left (chart-axis-titles.js); empty, the box is as here.
+  const line = c.type === 'Line Chart', [L, R, T, B] = axisTitleBox(c, line ? [48.5, 400.5, 16.5, 200.5] : [80, 450.5, 16, 184]);
   // A Line Chart's value axis (CAP-T12YSCALE.json, the rule in CAP-T12YSCALE-REFIT2-PREDICTED.json, frozen at 5 of 9; its line
   // part predicted 6 of 6 unseen lines): start and end on multiples of u, the power of 10 under the values' range, and the most
   // even split into at most 7 steps of 1, 2, 4, 5 or 8 times a power of 10 that both ends sit on, the end moving up by u until
   // one works. Bars keep ours: the frozen rule missed D, H and I and the older bar3 there.
-  const [base, end, by] = line ? lineAxis(all.flat()) : [0, top, step];
+  // Axis Start and Axis End (chart-y-range.js) set either chart's axis; empty, a Bar Chart keeps ours from 0.
+  const [base, end, by] = line || hasAxisRange(c) ? axisRange(fit, c.yStart, c.yEnd) : [0, top, step], floor = Math.max(0, base);
   const y = (v) => B - ((B - T) * (v - base)) / (end - base), band = (R - L) / Math.max(1, groups.length), px = (n) => (groups.length > 1 ? L + ((R - L) * n) / (groups.length - 1) : (L + R) / 2);
-  const ticks = Array.from({ length: Math.round((end - base) / by) + 1 }, (_, n) => +(base + n * by).toPrecision(12));
+  const ticks = Array.from({ length: Math.floor((end - base) / by + 1e-6) + 1 }, (_, n) => +(base + n * by).toPrecision(12));
   // A Bar Chart's lines (CAP-T12CHARTCELLS3.json headplus shot, CAP-T12CHARTCELLS.json P1 shot, by pixel): a faint grid at each
   // value and each band's edge, from 3 above the top value down to the baseline; the axis, the baseline and 5px ticks past them
   // twice as dark. The right edge's line is under the dialog in both shots (inferred).
@@ -332,56 +440,94 @@ function chartHtml(b) {
   const lines = c.type === 'Pie Chart' ? '' : hl(ex(L - 5), ex(R), yl(base), 'axis') + vl(cx(L), up, B + past, 'axis')
       + ticks.filter((t) => t > base).map((t) => hl(ex(L), ex(R), yl(t), 'grid') + hl(ex(L - 5), ex(L), yl(t), 'axis')).join('')
       + edges.map((x) => vl(cx(x), up, B, 'grid') + vl(cx(x), B, B + past, 'axis')).join('');
-  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${t}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('');
-  const colour = (k) => pal[k % pal.length];
+  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${unitHtml(shortNumber(t), c)}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('') + axisTitlesSvg(c, [L, R, T, B], B + (line ? 19 : 24), escapeHtml);
+  // A series picked its own colour from its swatch in Chart Data (chart-colors.js); the rest take the palette's in order.
+  const colour = (k) => seriesColor(c, k, pal);
+  // Each bar, point and slice carries a <title>: its row's label, its series' name when there are more than one, and its value
+  // ('New York, 2024: 150'). Flipped, a group is a series and its marks are the rows. The published page moves it to a
+  // data-tip that its own label shows under the pointer and the arrow keys (chart-hover.js, chart-keys.js).
+  const tip = (g, m) => { const [r, k] = c.flip ? [m, g] : [g, m]; return `<title>${escapeHtml(`${c.data[r + 1]?.[0] || ''}${ns > 1 ? `, ${names[k] || ''}` : ''}: ${withUnit(fullNumber(all[r]?.[k] ?? 0), c)}`)}</title>`; };
+  const slices = c.type === 'Pie Chart' ? pieSlices(rows.map(([, v]) => v), c.hole) : [];
   let marks = '';
   // A 0 is drawn as a 1px line on the baseline in its colour (CAP-T12CHARTCELLS3.json headplus shot: 54 wide, the second swatch),
   // along the baseline's middle (B + 0.5, as the baseline's box).
   // Two series' bars stand 2.5 apart in the band (the same shot, by pixel; one read).
-  // The value axis starts at 0, so a negative value is drawn at the baseline as a 0 (inferred), never as a negative height.
-  const bar = (n, k, raw) => { const v = Math.max(0, raw), w = (band * 0.89 - 2.5 * (per - 1)) / per, x = L + band * n + band * 0.055 + k * (w + 2.5); return `<rect x="${x}" y="${y(v)}" width="${w}" height="${B - y(v)}" fill="${colour(k)}" class="fe-chart-bar"/>${v ? '' : `<path d="M${x} ${B + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero"/>`}`; };
+  // Bars stand on 0, or on the axis's start when Axis Start is above 0; a value under that is drawn there as a 0 (inferred),
+  // never as a negative height.
+  const barAt = (n, k) => { const w = (band * 0.89 - 2.5 * (per - 1)) / per; return [L + band * n + band * 0.055 + k * (w + 2.5), w]; };
+  const bar = (n, k, raw) => { const v = Math.max(floor, raw), [x, w] = barAt(n, k); return `<rect x="${x}" y="${y(v)}" width="${w}" height="${y(floor) - y(v)}" fill="${colour(k)}" class="fe-chart-bar" data-series="${k}">${tip(n, k)}</rect>${v > floor ? '' : `<path d="M${x} ${y(floor) + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero" data-series="${k}"/>`}`; };
   if (c.type === 'Bar Chart') marks = groups.map(([, vs], n) => vs.map((v, k) => bar(n, k, v)).join('')).join('');
   // The line is a smooth curve through every point: at a point between two others it runs along the chord from the one before to
   // the one after, its handles a fifth of that chord long; at the ends it leaves straight (curve type inferred: fitted on the
-  // CAP-T12LINECHART.json line3 shot, within 0.6 px on average over three series, unscored).
+  // CAP-T12LINECHART.json line3 shot, within 0.6 px on average over three series, unscored). The Line row (ours) can make it a
+  // monotone curve or steps instead, and Fill shades under it at 20 per cent, each series' over the ones before (chart-line-style.js).
+  // Points off keeps each point at r 0, so hover, the keys and the legend still find it; hover grows it to show it.
   else if (line) marks = Array.from({ length: per }, (_, k) => {
-    const P = groups.map(([, vs], n) => [px(n), y(vs[k])]), at = (n) => P[Math.max(0, Math.min(P.length - 1, n))];
-    const hand = (n, s) => (n === 0 || n === P.length - 1 ? P[n] : [P[n][0] + s * 0.2 * (at(n + 1)[0] - at(n - 1)[0]), P[n][1] + s * 0.2 * (at(n + 1)[1] - at(n - 1)[1])]);
-    const d = P.map((p, n) => (n ? `C${hand(n - 1, 1).join(' ')} ${hand(n, -1).join(' ')} ${p.join(' ')}` : `M${p.join(' ')}`)).join('');
+    const P = groups.map(([, vs], n) => [px(n), y(vs[k])]), d = linePath(P, c.line);
+    const area = c.fill && P.length > 1 ? `<path d="${areaPath(P, c.line, B)}" fill="${colour(k)}" fill-opacity="0.2" stroke="none" class="fe-chart-area" data-series="${k}"/>` : '';
     // Each point has a 1px ring of half white over its colour (the line3 shot, by pixel: 121 to 192, 191 to 223, 229 to 242).
-    return `<path d="${d}" fill="none" stroke="${colour(k)}" stroke-width="2" class="fe-chart-line"/>${P.map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="4" fill="${colour(k)}" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1" class="fe-chart-point"/>`).join('')}`;
+    // It also names its column, its line when there are more than one, and its value, for the column label under the pointer.
+    const who = per > 1 ? ` data-name="${escapeHtml((c.flip ? c.data[k + 1]?.[0] : names[k]) || '')}"` : '';
+    return `${area}<path d="${d}" fill="none" stroke="${colour(k)}" stroke-width="2" class="fe-chart-line" data-series="${k}"/>${P.map(([cx, cy], n) => `<circle cx="${cx}" cy="${cy}" r="${c.points ? 4 : 0}" fill="${colour(k)}" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1" class="fe-chart-point" data-series="${k}" data-col="${escapeHtml(groups[n][0] || '')}"${who} data-v="${groups[n][1][k]}" data-w="${unitHtml(fullNumber(groups[n][1][k]), c)}">${tip(n, k)}</circle>`).join('')}`;
   }).join('');
   else {
-    const sum = rows.reduce((a, [, v]) => a + v, 0) || 1;
-    let a = -Math.PI / 2;
-    marks = rows.map(([, v], n) => { const a1 = a + (2 * Math.PI * v) / sum, big = a1 - a > Math.PI ? 1 : 0, p = (t) => `${229.5 + 100 * Math.cos(t)} ${114.5 + 100 * Math.sin(t)}`, d = `M229.5 114.5L${p(a)}A100 100 0 ${big} 1 ${p(a1)}Z`; a = a1; return `<path d="${d}" fill="${pal[n % pal.length]}"/>`; }).join('');
+    // The slices come from pieSlices (pie-slices.js), which the published legend redraws with. A lone slice is the whole disc,
+    // a circle (a donut's, a ring path). A slice keeps its row's colour, as the legend does, and its words name its share ('New York: 150 (27%)');
+    // it carries its label and value, so the legend can say the shares again among the slices left.
+    marks = rows.map(([l, v], n) => { const s = slices[n]; if (!s) return ''; const t = `<title>${escapeHtml(`${l || ''}: ${withUnit(fullNumber(v), c)} (${s.share}%)`)}</title>`, at = `fill="${colour(n)}" class="fe-chart-slice" data-series="${n}" data-label="${escapeHtml(l || '')}" data-v="${v}" data-w="${unitHtml(fullNumber(v), c)}"`; return slices.filter(Boolean).length === 1 && !c.hole ? `<circle cx="229.5" cy="114.5" r="100" ${at}>${t}</circle>` : `<path d="${s.d}" ${at}>${t}</path>`; }).join('');
   }
+  // Show Values writes each mark's value on the chart (chart-values.js); off, the chart is drawn as before.
+  marks += valueMarks(c, { T, y, floor, groups, barAt, px, rows: rows.map(([, v]) => v) });
+  // The Goal line goes over the marks, so a bar past it doesn't hide it.
+  if (goal && goal.value >= base && goal.value <= end) marks += goalLineSvg(y(goal.value), L, R, goal, c, darkestOf(pal));
   // Flipped, the legend names the rows in their colours, and a one-series chart has none (CAP-T12CHARTSERIES.json, CAP-T12CHARTLEGEND2.json:
   // two and three series, the switch on; CAP-T12CHARTASK.json, CAP-T12CHARTLOOK.json: one series).
   // A Pie's slices are its rows, so its legend names the rows whatever Flip is set to (inferred: one item per slice in its colour).
   const pie = c.type === 'Pie Chart', keys = c.flip || pie ? c.data.slice(1).map((r) => r[0] || '') : Array.from({ length: ns }, (_, k) => c.data[0][k + 1] || '');
-  const legend = c.legend && (pie || !c.flip || ns > 1) ? `<div class="chart-block-legend"><figcaption class="legend-content"><ul class="${c.type === 'Line Chart' ? 'line' : 'bar'}-legend">${keys.map((t, k) => `<li><span style="background-color:${pal[k % pal.length]}"></span>${escapeHtml(t)}</li>`).join('')}</ul></figcaption></div>` : '';
-  return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot">${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true">${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}`;
+  const legend = c.legend && (pie || !c.flip || ns > 1) ? `<div class="chart-block-legend"><figcaption class="legend-content"><ul class="${c.type === 'Line Chart' ? 'line' : 'bar'}-legend">${keys.map((t, k) => `<li><span style="background-color:${colour(k)}"></span>${escapeHtml(t)}</li>`).join('')}</ul></figcaption></div>` : '';
+  // The drawing is hidden from screen readers, so the plot box names it: the type, the title, and each row's label and values,
+  // a value per series named by its series when there are more than one ('Bar Chart: New York 150, Las Vegas 250').
+  // Tab reaches the plot; on the published page its arrow keys step through the marks (chart-keys.js).
+  // A Pie names each row's value and its share, as its slices do ('Pie Chart: New York 150 (27%), ...').
+  const said = c.data.slice(1).map((r, n) => (pie ? `${r[0] || ''} ${withUnit(fullNumber(rows[n][1]), c)}${slices[n] ? ` (${slices[n].share}%)` : ''}` : `${r[0] || ''} ${ns > 1 ? all[n].map((v, k) => `${names[k] || ''} ${withUnit(fullNumber(v), c)}`).join(' ') : withUnit(fullNumber(all[n][0]), c)}`).trim()).join(', ');
+  const kind = `${c.type}${c.title ? `, ${c.title}` : ''}`, name = `${kind}${axisTitlesSaid(c)}${said ? `: ${said}` : ''}${goalDescription(goal, c)}`;
+  // Published (liveView off), the rows as typed wait in a template for the Show data button (chart-table.js): the header is the
+  // series' names, each row starts with its label, the title is its caption. The canvas and Preview keep the chart alone.
+  // data-rows holds the rows as typed, for the table's Download CSV and Copy table.
+  // A value cell that is a plain number is written in full with separators (1,500,000) and the Value prefix and suffix
+  // (chart-units.js); any other cell stays as typed.
+  const width = c.data[0].length, cells = (r, head) => Array.from({ length: width }, (_, k) => escapeHtml(!head && k && /^\s*-?\d+(\.\d+)?\s*$/.test(r[k] ?? '') ? withUnit(fullNumber(Number(r[k])), c) : r[k] ?? ''));
+  // The axis titles head the table: the X title names the labels' column in its corner, the Y title spans the values' columns
+  // in a row over the series' names. Without titles the head is as typed.
+  const axt = axisTitlesOf(c), head = cells(c.data[0], true), yHead = axt.y && width > 1 ? `<tr><td></td><th scope="colgroup" colspan="${width - 1}">${escapeHtml(axt.y)}</th></tr>` : '';
+  if (axt.x) head[0] = escapeHtml(axt.x);
+  const data = liveView ? '' : `<template class="fe-chart-data" data-rows="${escapeHtml(JSON.stringify(c.data))}"><table class="fe-chart-table" id="chart-data-${escapeHtml(b.id)}">${c.title ? `<caption>${escapeHtml(c.title)}</caption>` : ''}<thead>${yHead}<tr>${head.map((t) => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${c.data.slice(1).map((r) => `<tr>${cells(r).map((t, k) => (k ? `<td>${t}</td>` : `<th scope="row">${t}</th>`)).join('')}</tr>`).join('')}</tbody></table></template>`;
+  return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot" role="img" tabindex="0" aria-label="${escapeHtml(name)}"${pie ? ` data-kind="${escapeHtml(kind)}"` : ''}>${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true"${pie ? ` class="fe-chart-pie"${c.hole ? ` data-hole="${c.hole}"` : ''}` : ''}${line ? ` data-span="${T} ${B}"` : ''}>${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}${data}`;
 }
 export const QUOTE_TEXT = { quote: 'Whatever it is, the way you tell your story online can make all the difference.', source: 'Quote Source' };
 export const quoteOf = (b) => ({ quote: b.quote ?? QUOTE_TEXT.quote, source: b.source ?? QUOTE_TEXT.source });
 // Newsletter (CAP-T12NEWSLETTER.json): the panel's words as typed. An empty Title takes the heading away, an empty
 // Button Text shows Sign Up, and each line of Description or Disclaimer is a paragraph. Show Name Field adds First Name
-// and Last Name. The fields take nothing on the canvas, and nothing is sent.
+// and Last Name. The fields take nothing on the canvas. Published (liveView off) they take an email, and the names when
+// required; Sign Up runs the browser's own checks, then shows its Post-Submit as a Form's submit does (newsletter-post.js).
+// The oracle's own thank-you is not read.
 // A panel's rich text (CAP-T12READS-I.json) as the model keeps it: the box's own HTML, or older plain text, a paragraph a
 // line; an empty line is one line tall (CAP-T12READS-D.json).
 export const richHtml = (t) => (!t ? '' : /^\s*<(p|h[1-4]|pre)[\s>]/i.test(t) ? t : t.split('\n').map((l) => `<p>${escapeHtml(l) || '<br>'}</p>`).join(''));
 export const NEWSLETTER_TEXT = { nlFormName: 'Newsletter Form', nlTitle: 'Subscribe', nlDesc: 'Sign up with your email address to receive news and updates.', nlDisc: 'We respect your privacy.', nlButton: 'Sign Up' };
-export const newsletterOf = (b) => ({ ...Object.fromEntries(Object.entries(NEWSLETTER_TEXT).map(([k, v]) => [k, b[k] ?? v])), nlName: !!b.nlName, nlReqFirst: !!b.nlReqFirst, nlReqLast: !!b.nlReqLast, nlLayout: b.nlLayout || 'float', nlAlign: b.nlAlign || 'center' });
+export const newsletterOf = (b) => ({ ...Object.fromEntries(Object.entries(NEWSLETTER_TEXT).map(([k, v]) => [k, b[k] ?? v])), nlName: !!b.nlName, nlReqFirst: !!b.nlReqFirst, nlReqLast: !!b.nlReqLast, nlLayout: b.nlLayout || 'float', nlAlign: b.nlAlign || 'center', nlListUrl: b.nlListUrl || '' });
 function newsletterHtml(b) {
-  const n = newsletterOf(b), paras = richHtml;
-  const input = (type, label) => `<label class="newsletter-form-field-label title">${label}</label><input class="newsletter-form-field-element field-element" type="${type}" placeholder="${label}" aria-label="${label}" tabindex="-1" readonly>`;
-  const name = n.nlName ? `<fieldset class="form-item fields name required"><div class="field first-name">${input('text', 'First Name')}</div> <div class="field last-name">${input('text', 'Last Name')}</div></fieldset> ` : '';
+  const n = newsletterOf(b), paras = (t) => unwrapUnsafeLinks(richHtml(t));
+  const live = !liveView, to = live ? listNames(b) : {}; // the names a mailing list service reads, when Storage names one
+  const input = (type, label, req, purpose, as) => `<label class="newsletter-form-field-label title">${label}</label><input class="newsletter-form-field-element field-element" type="${type}"${as ? ` name="${escapeHtml(as)}"` : ''} placeholder="${label}" aria-label="${label}"${purposeAttr(purpose)}${live ? (req ? ' required' : '') : ' tabindex="-1" readonly'}>`;
+  const name = n.nlName ? `<fieldset class="form-item fields name required"><div class="field first-name">${input('text', 'First Name', n.nlReqFirst, FIELD_PURPOSE.name[0], to.first)}</div> <div class="field last-name">${input('text', 'Last Name', n.nlReqLast, FIELD_PURPOSE.name[1], to.last)}</div></fieldset> ` : '';
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
-  return `<div class="newsletter-form-wrapper newsletter-form-wrapper--layout${cap(n.nlLayout)} newsletter-form-wrapper--align${cap(n.nlAlign)}"><form class="newsletter-form" novalidate onsubmit="return false">`
+  const form = live ? newsletterFormTag(b) : '<form class="newsletter-form" novalidate onsubmit="return false">';
+  return `<div class="newsletter-form-wrapper newsletter-form-wrapper--layout${cap(n.nlLayout)} newsletter-form-wrapper--align${cap(n.nlAlign)}">${form}`
     + `<header class="newsletter-form-header">${n.nlTitle ? `<h2 class="newsletter-form-header-title">${escapeHtml(n.nlTitle)}</h2>` : ''}<div class="newsletter-form-header-description">${paras(n.nlDesc)}</div></header>`
-    + `<div class="newsletter-form-body"><div class="newsletter-form-fields-wrapper form-fields">${name}<div class="newsletter-form-field-wrapper form-item field email required">${input('email', 'Email Address')}</div></div> `
-    + `<div class="newsletter-form-button-wrapper submit-wrapper"><button class="newsletter-form-button" type="button" tabindex="-1"><span class="newsletter-form-button-label">${escapeHtml(n.nlButton || NEWSLETTER_TEXT.nlButton)}</span></button></div></div>`
+    + `<div class="newsletter-form-body"><div class="newsletter-form-fields-wrapper form-fields">${name}<div class="newsletter-form-field-wrapper form-item field email required">${input('email', 'Email Address', true, FIELD_PURPOSE.email, to.email)}</div></div> `
+    + `<div class="newsletter-form-button-wrapper submit-wrapper"><button class="newsletter-form-button" ${live ? 'type="submit"' : 'type="button" tabindex="-1"'}><span class="newsletter-form-button-label">${escapeHtml(n.nlButton || NEWSLETTER_TEXT.nlButton)}</span></button></div></div>`
+    + `${live ? newsletterPostHtml(b) : ''}`
     + `<div class="newsletter-form-footnote">${paras(n.nlDisc)}</div></form></div>`;
 }
 // The menu types whose content sets the height and follows the width (STANDINS.json). The words and
@@ -417,31 +563,33 @@ const STANDIN = {
   // shows as a space (CAP-T12QUOTEROWS.json). An empty Source takes the figcaption away.
   quote: (b) => {
     const q = quoteOf(b), lines = (t) => escapeHtml(t).replace(/\n/g, '<br>');
-    return `<figure class="sqs-quote-block-contents"><blockquote><span>“</span>${lines(q.quote)}<span>”</span></blockquote>${q.source ? `<figcaption class="source">— ${escapeHtml(q.source)}</figcaption>` : ''}</figure>`;
+    const st = quoteStyleAttrs(b); // Style: Large marks, Side bar or Card (quote-style.js); Plain adds nothing
+    return `<figure class="sqs-quote-block-contents${st.cls}"${st.style}${appearAttr(b)}><blockquote><span>“</span>${lines(q.quote)}<span>”</span></blockquote>${q.source ? `<figcaption class="source">— ${escapeHtml(q.source)}</figcaption>` : ''}${quoteShareHtml({ ...b, ...q }, '', !!liveView)}</figure>`;
   },
   newsletter: (b) => newsletterHtml(b),
   chart: (b) => chartHtml(b),
-  soundcloud: () => '<div class="fe-status"><div class="fe-status-title">SoundCloud Block</div><div class="fe-status-message">Enter a SoundCloud track, playlist, or profile URL.</div></div>',
+  // A SoundCloud address draws its player, waiting below the published page's first section as pictures do (lazyAttrs).
+  soundcloud: (b) => soundcloudHtml(b.scUrl, lazyPics) ?? '<div class="fe-status"><div class="fe-status-title">SoundCloud Block</div><div class="fe-status-message">Enter a SoundCloud track, playlist, or profile URL.</div></div>',
   // Aspect Ratio, Crop Images, Show Title and Open Links in New Window (CAP-ROWSINSTAGRAM.json, CAP-ROWSFLICKR.json): a
   // cropped tile takes the ratio; an uncropped one shows its picture whole, 16:9 as the oracle's sample pictures read
   // (56.1 high in 99.8). A title is 14px, centred, 22.4 high and 7 below its picture. Our tiles link nowhere.
   gallery: (b) => {
     const g = galleryOf(b), ratio = g.crop ? ASPECTS.find(([n]) => n === g.aspect)?.[1] ?? 1 : 9 / 16;
-    const tile = (n) => `<a class="fe-tile ${g.crop ? 'content-fill' : 'content-fit'}"${g.newWindow ? ' target="_blank"' : ''}><span style="aspect-ratio:${1 / ratio}"></span>${g.title ? `<span class="fe-tile-title">Image ${n + 1}</span>` : ''}</a>`;
+    const tile = (n) => `<a class="fe-tile ${g.crop ? 'content-fill' : 'content-fit'}"${g.newWindow ? ' target="_blank" rel="noopener noreferrer"' : ''}><span style="aspect-ratio:${1 / ratio}"></span>${g.title ? `<span class="fe-tile-title">Image ${n + 1}</span>` : ''}</a>`;
     return `<div class="fe-tiles">${Array.from({ length: 12 }, (_, n) => tile(n)).join('')}</div>`;
   },
 };
 const STANDIN_BLOCK = { quote: 'sqs-block-quote quote-block', newsletter: 'sqs-block-newsletter newsletter-block',chart: 'sqs-block-chart chart-block', soundcloud: 'sqs-block-soundcloud soundcloud-block', flickr: 'sqs-block-flickr flickr-block', instagram: 'sqs-block-instagram instagram-block' };
-export const standinHtml = (b) => `<div class="sqs-block ${STANDIN_BLOCK[b.standin]}${b.standin === 'quote' && b.quotePad === 3 ? ' quote-pad-3' : ''}" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${(STANDIN[b.standin] || STANDIN.gallery)(b)}</div></div>`;
+export const standinHtml = (b) => `<div class="sqs-block ${STANDIN_BLOCK[b.standin]}${b.standin === 'quote' && b.quotePad === 3 ? ' quote-pad-3' : ''}${b.standin === 'quote' && b.design?.background ? ' sqs-background-enabled' : ''}" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${(STANDIN[b.standin] || STANDIN.gallery)(b)}</div></div>`;
 
 export const mapOf = (b) => ({ style: b.mapStyle ?? 2, labels: b.mapLabels !== false, terrain: !!b.mapTerrain, controls: !!b.mapControls, zoom: b.mapZoom ?? 12 });
 export const mapArt = (labels = true, terrain = false) => `<rect class="m-land" x="-400" y="-400" width="1200" height="1200"/>${terrain ? '<g class="m-hill"><ellipse cx="90" cy="110" rx="90" ry="60"/><ellipse cx="320" cy="310" rx="110" ry="70"/><ellipse cx="310" cy="70" rx="70" ry="45"/></g>' : ''}<path class="m-park" d="M250 150l60-14 22 58-58 20zM60 300l58-10 14 50-60 14z"/><path class="m-water" d="M-400 330C40 300 90 240 150 170S210 30 250-400H330C300 40 260 130 210 200S120 340-400 480z"/><g class="m-road"><path d="M-400 90L800 40M-400 250L800 210M-400 370L800 330M60-400L110 800M300-400L340 800"/><path class="m-thin" d="M-400 150L800 110M-400 310L800 270M-400 30L800-10M10-400L50 800M180-400L220 800M250-400L290 800M370-400L410 800"/></g>${labels ? '<g class="m-label"><text x="262" y="122">Harbor</text><text x="42" y="214">Old Town</text><text x="238" y="286">Riverside</text><text x="120" y="368">South Park</text></g>' : ''}`;
-function mapHtml(b) {
+function mapHtml(b, model) {
   const m = mapOf(b);
   // A typed zoom past the ladder stays in the field; what the oracle's map does with it is not read, ours stops at the ladder's ends.
-  const scale = 2 ** ((Math.max(0, Math.min(MAP_ZOOMS.length - 1, m.zoom)) - 12) / 2);
+  const z = Math.max(0, Math.min(MAP_ZOOMS.length - 1, m.zoom)), scale = 2 ** ((z - 12) / 2);
   const ctx = escapeHtml(JSON.stringify({ style: m.style, labels: m.labels, terrain: m.terrain, controls: m.controls, location: { mapZoom: m.zoom } }));
-  return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-map map-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="page-map" role="img" aria-label="Map" style="${mapVars(m.style)}" data-context="${ctx}"><svg class="fe-map" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(200 200) scale(${scale}) translate(-200 -200)">${mapArt(m.labels, m.terrain)}</g></svg><svg class="fe-map-pin" viewBox="0 0 24 32" width="24" height="32" aria-hidden="true"><path d="M12 0a12 12 0 0 1 12 12c0 8-12 20-12 20S0 20 0 12A12 12 0 0 1 12 0z"/><circle cx="12" cy="12" r="4" fill="#fff"/></svg>${m.controls ? '<div class="fe-map-controls" aria-hidden="true"><span>+</span><span>−</span></div>' : ''}</div></div></div>`;
+  return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-map map-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="page-map" ${mapNameAttrs(b, !liveView)}${liveView ? '' : ' tabindex="0"'} style="${mapVars(m.style)}" data-context="${ctx}"><svg class="fe-map" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(200 200) scale(${scale}) translate(-200 -200)">${mapArt(m.labels, m.terrain)}</g></svg>${mapPinHtml(b, !liveView, '<svg class="fe-map-pin" viewBox="0 0 24 32" width="24" height="32" aria-hidden="true"><path d="M12 0a12 12 0 0 1 12 12c0 8-12 20-12 20S0 20 0 12A12 12 0 0 1 12 0z"/><circle cx="12" cy="12" r="4" fill="#fff"/></svg>', model)}${m.controls ? `<div class="fe-map-controls"><button type="button" data-map-step="1" aria-label="Zoom in"${z >= MAP_ZOOMS.length - 1 ? ' aria-disabled="true"' : ''}>+</button><button type="button" data-map-step="-1" aria-label="Zoom out"${z <= 0 ? ' aria-disabled="true"' : ''}>−</button></div>` : ''}</div></div></div>`;
 }
 
 const VIDEO_PLACEHOLDER = '<div class="sqs-block-video-placeholder sqs-block-video-placeholder--empty"><div class="sqs-block-video-placeholder__ui"><div class="sqs-block-video-placeholder__icon"><svg viewBox="0 0 26 21" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2" aria-hidden="true"><rect x="1" y="1" width="24" height="19"/><path d="M10.5 7v7l6-3.5z" fill="currentColor" stroke="none"/></svg></div></div></div>';
@@ -457,20 +605,24 @@ function videoPlayerHtml(b) {
   const controls = v.controls || 'minimal';
   // Autoplay plays muted, as the panel says; a browser blocks an unmuted autoplay.
   const muted = on('muted') || on('autoPlay');
-  const settings = { aspectRatio: aspect, muted, autoPlay: on('autoPlay'), loop: on('loop'), controls, ...(v.lazy ? { loading: v.lazy } : {}) };
+  // The stored settings keep the panel's own Mute choice (VIDEOPLAYER.json toggles); only the <video> and its buttons play muted.
+  const settings = { aspectRatio: aspect, muted: on('muted'), autoPlay: on('autoPlay'), loop: on('loop'), controls, ...(v.lazy ? { loading: v.lazy } : {}) };
   const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   // Settings (CAP-T7SETTINGS.json): one row, Speed, which swaps for the list. The player's look is ours.
   const speeds = ['0.5x', '0.75x', 'Normal', '1.25x', '1.5x', '1.75x', '2x'].map((s) => `<button type="button" role="menuitemradio" class="vp-row" aria-checked="${s === 'Normal'}" data-vp-rate="${s === 'Normal' ? 1 : parseFloat(s)}">${s}</button>`).join('');
   const menu = `<div class="vp-menu" hidden><div class="vp-home" role="menu" aria-label="Settings"><button type="button" role="menuitem" class="vp-row" data-vp-menu="speed"><span>Speed</span><span class="vp-now">Normal</span></button></div><div class="vp-speeds" role="menu" aria-label="Speed" hidden><button type="button" role="menuitem" class="vp-row vp-back" data-vp-menu="home" aria-label="Go back to previous menu">Speed</button>${speeds}</div></div>`;
-  const full = controls !== 'full' ? '' : `<button type="button" class="vp-btn" data-vp="mute" aria-label="${muted ? 'Unmute' : 'Mute'}">${svg('M4 9v6h4l5 4V5L8 9z')}</button><input class="vp-volume" data-vp="volume" type="range" min="0" max="1" step="0.05" value="${muted ? 0 : 1}" aria-label="Volume"><button type="button" class="vp-btn" data-vp="settings" aria-label="Settings" aria-haspopup="menu" aria-expanded="false">${svg('M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z')}</button><button type="button" class="vp-btn" data-vp="fullscreen" aria-label="Enter fullscreen">${svg('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')}</button>`;
-  const ui = controls === 'none' ? '' : `<button type="button" class="vp-play" data-vp="play" aria-label="Play">${svg('M8 5v14l11-7z')}</button><div class="vp-bar"><input class="vp-seek" data-vp="seek" type="range" min="0" max="100" step="0.01" value="0" aria-label="Seek">${full}</div>${controls === 'full' ? menu : ''}`;
-  return `<div class="${videoBoxClass(b)}" style="max-width:100%"><div class="embed-block-wrapper"><div class="sqs-native-video" data-config-settings="${escapeHtml(JSON.stringify(settings))}" data-config-loading="${v.lazy === 'eager' ? 'eager' : 'lazy'}"><div class="native-video-player video-player" style="aspect-ratio:${ratio};"><video src="${escapeHtml(v.src)}"${v.thumb && v.thumbSrc ? ` poster="${escapeHtml(v.thumbSrc)}"` : ''} playsinline${muted ? ' muted' : ''}${on('loop') ? ' loop' : ''}${on('autoPlay') ? ' autoplay' : ''}></video>${ui}</div></div></div></div>`;
+  const full = controls !== 'full' ? '' : `<button type="button" class="vp-btn" data-vp="mute" aria-label="${muted ? 'Unmute' : 'Mute'}">${svg('M4 9v6h4l5 4V5L8 9z')}</button><input class="vp-volume" data-vp="volume" type="range" min="0" max="1" step="0.05" value="${muted ? 0 : 1}" aria-label="Volume" aria-valuetext="${muted ? 'Muted' : '100%'}"><button type="button" class="vp-btn" data-vp="settings" aria-label="Settings" aria-haspopup="menu" aria-expanded="false">${svg('M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z')}</button><button type="button" class="vp-btn" data-vp="fullscreen" aria-label="Enter fullscreen">${svg('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')}</button>`;
+  const ui = controls === 'none' ? '' : `<button type="button" class="vp-play" data-vp="play" aria-label="Play">${svg('M8 5v14l11-7z')}</button><div class="vp-bar"><input class="vp-seek" data-vp="seek" type="range" min="0" max="100" step="0.01" value="0" aria-label="Seek">${controls === 'full' ? `<span class="vp-time" aria-hidden="true">0:00 / ${escapeHtml(v.length || '0:00')}</span>` : ''}${full}</div>${controls === 'full' ? menu : ''}`;
+  // Published and exported only: below the first section (Auto), or with Lazy Loading Enabled, the file waits; Full
+  // controls fetch its metadata so the length shows. Disabled, the first section and the editor's canvas load it at once.
+  const wait = !liveView && v.lazy !== 'eager' && (lazyPics || v.lazy === 'lazy');
+  return `<div class="${videoBoxClass(b)}" style="max-width:100%"><div class="embed-block-wrapper"><div class="sqs-native-video" data-config-settings="${escapeHtml(JSON.stringify(settings))}" data-config-loading="${v.lazy === 'eager' ? 'eager' : 'lazy'}"><div class="native-video-player video-player" style="aspect-ratio:${ratio};"><video src="${escapeHtml(v.src)}"${trimAttrs(v)}${speedAttr(v)}${wait ? ` preload="${controls === 'full' ? 'metadata' : 'none'}"` : ''}${v.thumb && v.thumbSrc ? ` poster="${escapeHtml(v.thumbSrc)}"` : ''} playsinline${muted ? ' muted' : ''}${on('loop') ? ' loop' : ''}${on('autoPlay') ? ' autoplay' : ''}></video>${ui}</div></div></div></div>`;
 }
 
 function blockInner(b, model) {
   switch (b.type) {
     case 'text':
-      return `<div class="sqs-block html-block sqs-block-html${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" data-block-type="2" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-html-content">${b.html}</div></div></div>`;
+      return `<div class="sqs-block html-block sqs-block-html${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" data-block-type="2" id="block-${b.id}"><div class="sqs-block-content">${calloutHtml(b, readMoreHtml(b, `<div class="sqs-html-content">${liveView ? unwrapUnsafeLinks(b.html) : noopener(unwrapUnsafeLinks(fillTokens(b.html, tokenCtx(model))))}</div>`, !!liveView), model?.siteStyles)}</div></div>${/\bfe-list-/.test(b.html || '') ? `<style class="fe-list-markers">${listMarkerCss()}</style>` : ''}`;
     case 'button':
       // Button style (parity/findings/BUTTONSTYLE.json): Primary is medium, Secondary large,
       // Tertiary small; the oracle writes both on the container and the link.
@@ -480,22 +632,28 @@ function blockInner(b, model) {
         // Fit, Fill and Alignment per view (parity/findings/BUTTONDESIGN.json): a phone follows the
         // desktop until it is changed; then it has a container of its own. A button stacked once
         // stops filling its block (parity/findings/S3.json fitButton).
-        const box = (sys, o = {}) => `<div class="sqs-block-button-container sqs-button-block-container-system_${sys} sqs-block-button-container--${o.align || 'center'}${o.fit ? '' : ' sqs-stretched'}" data-button-size="${size}" data-button-type="${type}"><a class="sqs-block-button-element--${size} sqs-button-element--${type} sqs-block-button-element" href="${escapeHtml(safeHref(b.href))}"${b.newTab && safeHref(b.href) ? ' target="_blank"' : ''}>${escapeHtml(b.label)}</a></div>`;
+        // No safe link: no href at all, so a press does not reload the page (as socialHtml). A Copy text link is a real
+        // button with its text and words and no address (link-copy.js).
+        const href = safeHref(b.href), copy = /^copy:/i.test(href) && parseCopy(href), tag = copy ? 'button' : 'a';
+        const link = copy ? ` type="button" data-copy="${escapeHtml(copy.text)}" data-copied="${escapeHtml(copy.after)}"` : href ? ` href="${escapeHtml(href)}"${b.newTab ? ' target="_blank" rel="noopener noreferrer"' : ''}` : '';
+        const box = (sys, o = {}) => `<div class="sqs-block-button-container sqs-button-block-container-system_${sys} sqs-block-button-container--${o.align || 'center'}${o.fit ? '' : ' sqs-stretched'}" data-button-size="${size}" data-button-type="${type}"><${tag} class="sqs-block-button-element--${size} sqs-button-element--${type} sqs-block-button-element"${link}>${labelWithIcon(b, escapeHtml(b.label))}</${tag}></div>`;
         return `<div class="sqs-block button-block sqs-block-button" data-block-type="53" id="block-${b.id}"><div class="sqs-block-content">${box('desktop', { fit: b.fit, align: b.halign })}${b.btnMobile ? box('mobile', b.btnMobile) : ''}</div></div>`;
       }
     case 'shape': {
       if (b.standin) return standinHtml(b);
-      if (tileOf(b)) return tileHtml(b, b.phoneHeight ? phoneH(b) : null);
+      if (tileOf(b)) return tileHtml(b, b.phoneHeight ? phoneH(b) : null, !liveView, model);
       const kind = shapeById(b.shape), rect = !kind.d, stretched = b.stretch !== false;
       const label = b.label ? `<span class="sqs-shape-label">${escapeHtml(b.label)}</span>` : '';
       // Stroke (SHAPESTYLES.json): black, 2, 6 or 15px unless set, dashes of 5 with a gap of the width
       // plus 15, the same px however the block stretches.
       const drawnIn = (bp) => {
-        const dg = designFor(b, bp), fill = shapeFill(b, bp) || 'var(--shape-theme-fill)', corner = cornerFor(b, bp), radius = corner.css || '0';
-        const style = `--shape-fill:${fill};--shape-radius:${radius};--shape-ink:${b.ink || 'inherit'}${stretched ? '' : `;--shape-ratio:${kind.w / kind.h}`}`;
+        // A gradient (shape-gradient.js) fills the outline from an SVG gradient, or a box from CSS; a phone's own colour stays solid.
+        const own = shapeFill(b, bp), grad = b.gradient && own === b.color ? b.gradient : null, gid = `fe-grad-${b.id}-${bp}`;
+        const dg = designFor(b, bp), fill = grad ? `url(#${gid})` : own || 'var(--shape-theme-fill)', corner = cornerFor(b, bp), radius = corner.css || '0';
+        const style = `--shape-fill:${grad ? gradientCss(grad) : fill};--shape-radius:${radius};--shape-ink:${b.ink || 'inherit'}${stretched ? '' : `;--shape-ratio:${kind.w / kind.h}`}`;
         const w = !dg.stroke ? 0 : dg.strokeSize === 'custom' ? dg.strokePx ?? 6 : STROKE_PX[dg.strokeSize || 'M'];
         const ink = w ? ` stroke="${dg.strokeColor || 'var(--shape-theme-stroke)'}" stroke-width="${w}" vector-effect="non-scaling-stroke"${rect ? ' stroke-linecap="square"' : ''}${dg.stroke === 'dashed' ? ` stroke-dasharray="5 ${w + 15}"` : ''}` : '';
-        const svg = (attrs, inner) => `<svg class="sqs-shape${rect ? ' sqs-shape-rectangle' : ''}${stretched ? '' : ' is-square'}" preserveAspectRatio="none"${attrs} style="${style};background:none;overflow:visible">${inner}</svg>`;
+        const svg = (attrs, inner) => `<svg class="sqs-shape${rect ? ' sqs-shape-rectangle' : ''}${stretched ? '' : ' is-square'}" preserveAspectRatio="none"${attrs} style="${style};background:none;overflow:visible">${grad ? gradientSvg(grad, gid) : ''}${inner}</svg>`;
         // A rectangle's stroke sits outside its box. With a corner it is a path, starting at the top's
         // middle, drawn at the box's size once that is known (CAP-T6CORNERS.json, watchShapeRects).
         const radii = corner.corners || [corner.first, corner.first, corner.first, corner.first];
@@ -528,33 +686,40 @@ function blockInner(b, model) {
       const aspect = b.mode === 'fit' ? `--image-aspect:${Number(b.aspect) || 1.5};` : b.mode === 'shape' && b.shapeRatio ? `--image-aspect:${Number(b.shapeRatio)};` : '';
       const alt = escapeHtml(b.alt || '');
       // Focal point and Overlay (parity/findings/IMAGEDESIGN.json): off, the overlay keeps its color and blend at opacity 0.
+      // Without a color of its own it takes the theme's Image Block Overlay Color row (overlay-colors.js).
       const focal = b.focal ? ` style="object-position:${b.focal[0] * 100}% ${b.focal[1] * 100}%"` : '';
-      const overlay = b.overlay || b.overlayColor || b.overlayBlend ? `<div class="fluidImageOverlay" style="opacity:${b.overlay ? 1 : 0};background-color:${escapeHtml(b.overlayColor || 'rgba(0, 0, 0, 0.5)')};mix-blend-mode:${b.overlayBlend || 'normal'}"></div>` : '';
+      const overlay = b.overlay || b.overlayColor || b.overlayBlend ? `<div class="fluidImageOverlay" style="opacity:${b.overlay ? 1 : 0};background-color:${escapeHtml(b.overlayColor || 'var(--image-overlay, rgba(0, 0, 0, 0.5))')};mix-blend-mode:${b.overlayBlend || 'normal'}"></div>` : '';
       // The chosen shape clips the picture's box and stretches with it (IMAGESHAPES.json). Circle is the CSS default.
       const shape = b.mode === 'shape' && b.imageShape ? imageShapeById(b.imageShape) : null;
       const clip = shape ? `clip-path:url(#fe-image-clip-${b.id});` : '';
       const clipDef = shape ? `<svg class="fe-image-clip" width="0" height="0" aria-hidden="true"><clipPath id="fe-image-clip-${b.id}" clipPathUnits="objectBoundingBox"><path d="${shape.d}"/></clipPath></svg>` : '';
       // Image Effect (IMAGEEFFECT.json): over the picture and under the overlay. The picture hides once it draws.
       const effect = b.effect && b.src ? `<div class="imageEffectContainer" data-effect="${escapeHtml(effectData(b.effect))}"><canvas></canvas></div>` : '';
-      const inner = b.src ? `<div class="fluid-image-container has-picture" style="${r}${aspect}${clip}"><img src="${escapeHtml(b.src)}" alt="${alt}"${focal}>${effect}${overlay}</div>${clipDef}`
+      // With Lightbox on the picture is a button: Tab reaches it, Enter or Space opens it (lightbox.js).
+      const opens = b.lightbox ? ` tabindex="0" role="button" aria-label="${alt || 'Open image'}"` : '';
+      // Its kept main colour (image-tint.js) fills the box until the picture loads.
+      // Zoom Lens (image-magnify.js): the page's lens finds the picture by its data-lens.
+      const inner = b.src ? `<div class="fluid-image-container has-picture" style="${r}${aspect}${clip}${tintStyle(b.tint)}"${opens}${lensAttrs(b, !!safeHref(b.href))}><img src="${escapeHtml(b.src)}" alt="${alt}"${focal}${lazyAttrs()}${tintOnload(b.tint, 'this.parentNode')}>${effect}${overlay}${compareHtml(b, safeHref, focal)}${hotspotsHtml(b, safeHref)}</div>${hotListHtml(b, safeHref)}${clipDef}`
         : `<div class="fluid-image-container" style="${r}${aspect}${clip}"${alt ? ` role="img" aria-label="${alt}"` : ''}>${overlay}</div>${clipDef}`;
       // A new block has no picture yet (MEDIAEMPTY.json): the editor shows a white box with a +.
       if (b.empty) return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-image image-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="fluid-image-component-empty-state-node"><input class="fluid-image-input" type="file" accept="image/*" tabindex="-1" aria-hidden="true"><span class="fluid-image-add" aria-hidden="true"><svg viewBox="0 0 22 22" width="22" height="22"><path d="M11 3v16M3 11h16" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div></div></div>`;
       // A link around a picture with no alt is named by where it goes.
-      const pic = safeHref(b.href) && !b.lightbox ? `<a class="sqs-block-image-link" href="${escapeHtml(safeHref(b.href))}"${alt ? '' : ` aria-label="${escapeHtml(b.href)}"`}${b.newTab ? ' target="_blank"' : ''}>${inner}</a>` : inner;
+      const pic = safeHref(b.href) && !b.lightbox ? `<a class="sqs-block-image-link" href="${escapeHtml(safeHref(b.href))}"${alt ? '' : ` aria-label="${escapeHtml(b.href)}"`}${b.newTab ? ' target="_blank" rel="noopener noreferrer"' : ''}>${inner}</a>` : inner;
       // The measured chain (parity/findings/BLOCKTYPES.json): an image holds the alignment wrapper.
-      return `<div class="sqs-block image-block sqs-block-image sqs-stretched${mode}" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="fluid-image-component-root image-block-outer-wrapper design-layout-fluid image-position-center"><div class="fluid-image-animation-wrapper sqs-image sqs-block-alignment-wrapper">${pic}</div></div></div></div>`;
+      return `<div class="sqs-block image-block sqs-block-image sqs-stretched${mode}" data-block-type="1337" id="block-${b.id}"${b.lightbox && b.lightboxTheme === 'light' ? ' data-lightbox-theme="light"' : ''}><div class="sqs-block-content"><div class="fluid-image-component-root image-block-outer-wrapper design-layout-fluid image-position-center${b.imageLayout === 'poster' ? ' design-layout-poster' : ''}"><div class="fluid-image-animation-wrapper sqs-image sqs-block-alignment-wrapper"${b.imageLayout === 'poster' ? ' style="position:relative;height:100%"' : ''}>${pic}${posterHtml(b, model?.siteStyles, escapeHtml, safeHref)}</div></div></div></div>`;
     }
     case 'accordion':
-      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-accordion accordion-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${accordionHtml(b)}</div></div>`;
+      // A Background on marks the block, so its dividers and icon take the theme's "on Background" rows (theme-rows.js).
+      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-accordion accordion-block${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${accordionHtml(b)}</div></div>`;
     case 'form': {
       // Form block (T9), sized to the oracle Contact form (parity/findings/T9.json).
       const e = escapeHtml;
       // First Input Highlight (FORMADD.json): a layer over the form's first control only.
       let fx = b.highlight;
+      const zone = zoneLine(model?.siteStyles, pageLang(model)); // a Time field's line (form-timezone.js)
       const ctl = (html) => { if (!fx) return html; const k = fx; fx = null; return `<span class="form-fx-box">${html}<span class="form-input-effects"><span class="form-fx form-fx--${k}"></span></span></span>`; };
-      const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form"${formRedirectAttr(b)} onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl)).join('')}<div class="form-button-wrapper form-button-wrapper--align-${formView(b).buttonAlign}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${formView(b).buttonStyle}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
-      return `<div class="sqs-block form-block sqs-block-form" id="block-${b.id}"><div class="sqs-block-content">${formBody(b, form)}</div></div>`;
+      const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form" data-name="${e(b.formName || `${model?.title || 'Page'} Form`)}"${formRedirectAttr(b)}${formSendAttrs(b)} onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl, zone)).join('')}${formSendHtml(b)}<div class="form-button-wrapper form-button-wrapper--align-${formView(b).buttonAlign}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${formView(b).buttonStyle}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
+      return `<div class="sqs-block form-block sqs-block-form" id="block-${b.id}"><div class="sqs-block-content">${formBody(b, form, model?.title)}</div></div>`;
     }
     case 'scrolling': {
       // Scrolling text (T12): the oracle draws the line along a wave path; its height is
@@ -568,30 +733,48 @@ function blockInner(b, model) {
       // Attach link puts one link over the whole block, target _self (CAP-T12SCROLLLIST.json scroll10-a: a page pick, /about).
       // The link carries the words as its name, so the hidden words beside it leave the accessibility tree: read once.
       const motion = ` data-marquee-id="${escapeHtml(b.id)}" data-wave="${b.wave ?? 120}"${b.waveMobile != null ? ` data-wave-m="${b.waveMobile}"` : ''} data-spacing="${b.spacing ?? 0.5}" data-speed="${b.speed ?? 1}" data-direction="${b.direction || 'left'}"${b.pauseHover ? ' data-pause="true"' : ''}`;
-      return `<div class="sqs-block scrolling-block sqs-block-scrolling" id="block-${b.id}">${safeHref(b.href) ? `<a class="marquee-hitbox" href="${escapeHtml(safeHref(b.href))}" aria-label="${escapeHtml((b.items || [b.text || '']).join(' ').trim() || b.href)}" target="${b.newTab ? '_blank' : '_self'}"></a>` : ''}<div class="sqs-block-content"><div class="marquee${b.scrollStyle === 'paragraph' ? ' is-paragraph' : ''}${b.fadeEdges ? ' is-fade' : ''}" style="--marquee-font-size-value:${b.size || 5}${b.wave != null ? `;--marquee-wave:${b.wave}px` : ''}${b.waveMobile != null ? `;--marquee-wave-m:${b.waveMobile}px` : ''}"${motion}><div class="marquee-display"><span class="marquee-text"${safeHref(b.href) ? ' aria-hidden="true"' : ''}>${words}</span><svg class="marquee-svg" aria-hidden="true"></svg></div></div></div></div>`;
+      return `<div class="sqs-block scrolling-block sqs-block-scrolling${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" id="block-${b.id}">${safeHref(b.href) ? `<a class="marquee-hitbox" href="${escapeHtml(safeHref(b.href))}" aria-label="${escapeHtml((b.items || [b.text || '']).join(' ').trim() || b.href)}" target="${b.newTab ? '_blank" rel="noopener noreferrer' : '_self'}"></a>` : ''}<div class="sqs-block-content"><div class="marquee${b.scrollStyle === 'paragraph' ? ' is-paragraph' : ''}${b.fadeEdges ? ' is-fade' : ''}" style="--marquee-font-size-value:${b.size || 5}${b.wave != null ? `;--marquee-wave:${b.wave}px` : ''}${b.waveMobile != null ? `;--marquee-wave-m:${b.waveMobile}px` : ''}"${motion}><div class="marquee-display"><span class="marquee-text"${safeHref(b.href) ? ' aria-hidden="true"' : ''}>${words}</span><svg class="marquee-svg" aria-hidden="true"></svg></div></div></div></div>`;
     }
     case 'line': {
-      // Line block (T11.json): a 17px content box in the middle of the block, a 1px rule in the middle of that.
-      return `<div class="sqs-block horizontalrule-block sqs-block-horizontalrule" id="block-${b.id}"><div class="sqs-block-content"><div><hr></div></div></div>`;
+      // Line block (T11.json): a 17px content box in the middle of the block, a 1px rule in the middle of that; Dashed, Dotted or Round ends draw it as a stroke (line-style.js).
+      // Upright (ours, line-vertical.js) it runs the block's height, as the canvas's view draws it, or each width when published.
+      return `<div class="sqs-block horizontalrule-block sqs-block-horizontalrule" id="block-${b.id}"><div class="sqs-block-content"><div>${lineHtml(b, liveView)}</div></div></div>`;
     }
     case 'social': return socialHtml(b, model);
-    case 'map': return mapHtml(b);
+    case 'map': return mapHtml(b, model);
     // Code, Embed and Video (T7, T10; parity/findings/CODEEMBED.json, T7.json): the published
     // class strings and block type 1337 of the corpus pages. An empty embed and an empty video
     // show a placeholder in the editor only. Our demo's code blocks show source text in <pre>.
     case 'embed': {
+      const found = b.embedAs !== 'code' && embedPlayer(b.embedUrl), player = found && found.src, video = found && found.kind === 'video';
+      // With the Cookie Banner on, the published page's frames wait for the visitor's Accept (cookie-banner.js).
+      const gate = !liveView && cookieGated(model), code = b.html && (gate ? gateFrames(fitFrames(withoutScripts(b.html))) : fitFrames(withoutScripts(b.html)));
+      if (player) {
+        // A video link plays in its own player; with a Custom thumbnail the picture stands in front, a play
+        // mark over it, and a press swaps the player in (bindVideoPlayer). Inferred: the oracle's was not read.
+        // Below the published page's first section the player waits until it nears the view, as pictures do (lazyAttrs).
+        const frame = `<iframe ${gate ? 'data-src' : 'src'}="${escapeHtml(player)}" title="${video ? 'Embedded video' : escapeHtml(found.title || 'Embedded player')}"${lazyPics ? ' loading="lazy"' : ''} allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+        // Published with no Custom thumbnail, a YouTube video shows its own still the same way (embed-still.js);
+        // the editor's canvas and Preview keep the frame.
+        const pic = !video || gate ? null : b.embedThumb && b.embedThumbSrc ? b.embedThumbSrc : !liveView && stillOf(player);
+        const inner = pic
+          ? `<button type="button" class="fe-embed-thumb" aria-label="${pic === b.embedThumbSrc ? 'Play' : 'Play video'}" data-embed-player="${escapeHtml(frame.replace(player, `${player}${player.includes('?') ? '&' : '?'}autoplay=1`))}"><img src="${escapeHtml(pic)}" alt=""${lazyAttrs()}><span class="fe-embed-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></button>`
+          : frame;
+        return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container"><div class="fe-embed-video"${found.height ? ` style="aspect-ratio:auto;height:${found.height}px"` : ''}${captionAttrs(b)}>${inner}</div>${captionHtml(b)}</div></div></div>`;
+      }
       const status = `<div class="sqs-blockStatus"${b.embedInvalid ? ' data-state="invalid"' : ''}><div class="sqs-blockStatus-box"><div class="sqs-blockStatus-box-title">Embed Block</div><div class="sqs-blockStatus-box-message">${b.embedInvalid ? 'Enter a valid embed URL or code.' : 'Add an embed URL or code.'}</div></div></div>`;
-      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container">${b.html ? withoutScripts(b.html) : status}</div></div></div>`;
+      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-embed embed-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-embed-container">${!b.html ? status : captionAttrs(b) ? `<div${captionAttrs(b)}>${code}</div>${captionHtml(b)}` : code}</div></div></div>`;
     }
     case 'video':
       {
-      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-video video-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${b.html ? `<div>${b.html}</div>` : b.video?.src ? `<div>${videoPlayerHtml(b)}</div>` : `<div class="${videoBoxClass(b)}">${VIDEO_PLACEHOLDER}</div>`}</div></div>`;
+      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-video video-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${b.html ? `<div${captionAttrs(b)}>${b.html}</div>${captionHtml(b)}` : b.video?.src ? `<div${captionAttrs(b)}>${videoPlayerHtml(b)}</div>${captionHtml(b)}` : `<div class="${videoBoxClass(b)}">${VIDEO_PLACEHOLDER}</div>`}</div></div>`;
     }
     // A Markdown block (parity/findings/CAP-T10PRE.json, CAP-T10MD.json): its placeholder shows in the editor and in Preview (CAP-T10MD9.json); hidden on the published page, inferred.
+    // Its table cells carry their header as data-label, for a phone's card layout (table-cards.js).
     case 'markdown':
-      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-markdown markdown-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${markdownHtml(b.text || '') || '<div class="sqs-blockStatus sqs-html-content">\n      <p>Double-click to edit...</p>\n    </div>'}</div></div>`;
+      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-markdown markdown-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${labelCells(markdownHtml(b.text || '')) || '<div class="sqs-blockStatus sqs-html-content">\n      <p>Double-click to edit...</p>\n    </div>'}</div></div>`;
     case 'code': {
-      if (b.html != null) return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-code code-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-code-container">${codeOutput(b)}</div></div></div>`;
+      if (b.html != null) return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-code code-block" data-block-type="1337" data-code-mode="${escapeHtml(b.codeMode || 'html')}" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-code-container">${codeOutput(b)}</div></div></div>`;
       const src = b.codeOf ? sectionGridCss(model.sections.find((s) => s.id === b.codeOf)).trim() : b.code;
       return `<div class="sqs-block code-block sqs-block-code" data-block-type="23" id="block-${b.id}"><div class="sqs-block-content"><pre><code>${escapeHtml(src)}</code></pre></div></div>`;
     }
@@ -655,10 +838,10 @@ export function liveStyle(b, bp, rule = null) {
   // A Shape's blur is on its contents, a Text's on the block (CAP-T15BLUR.json).
   if (d.blur) (b.type === 'shape' ? inner : block).push(`${b.type !== 'shape' && d.blurKind !== 'element' ? 'backdrop-filter' : 'filter'}: blur(${d.blurPx ?? 15}px)`);
   // A Text's Background on is a class on its box, its white from site.css; a picked color is in the attribute (CAP-T15WHERE-A.json, -B).
-  if (d.background && (b.type !== 'text' || d.bgColor || d.bgClear)) inner.push(`background-color: ${d.bgClear ? 'transparent' : d.bgColor || 'rgb(255, 255, 255)'}`);
+  if (d.background && (b.type !== 'text' || d.bgColor || d.bgClear)) inner.push(`background-color: ${d.bgClear ? 'transparent' : d.bgColor || (b.type === 'social' ? 'var(--social-bg, rgb(255, 255, 255))' : 'var(--block-bg, rgb(255, 255, 255))')}`);
   // A Text's Stroke and Corner are on its box's attribute too (CAP-T15WHERE-A.json, text stroke, text corner 12); its padding is not.
   if (b.type === 'text' && (d.stroke || d.background)) {
-    if (d.stroke) inner.push(`border: ${d.strokeSize === 'custom' ? d.strokePx ?? 2 : STROKE_PX[d.strokeSize || 'S']}px ${d.stroke} ${d.strokeColor || 'rgb(0, 0, 0)'}`);
+    if (d.stroke) inner.push(`border: ${d.strokeSize === 'custom' ? d.strokePx ?? 2 : STROKE_PX[d.strokeSize || 'S']}px ${d.stroke} ${d.strokeColor || 'var(--text-stroke, rgb(0, 0, 0))'}`);
     inner.push(`border-radius: ${d.corners ? d.corners.map((v) => `${v}px`).join(' ') : `${d.corner || 0}px`}`);
   }
   return { block: block.join('; '), inner: inner.join('; ') };
@@ -694,7 +877,7 @@ function designRule(b, d, phone, live = false) {
       opacity: var(--opacity, 1);
       transform: var(--block-transform);
       transform-origin: var(--origin-x) var(--origin-y);${b.type === 'shape' || live ? '' : d.blur ? `\n      ${d.blurKind === 'element' ? 'filter' : 'backdrop-filter'}: blur(${d.blurPx ?? 15}px);${phone && off ? ` ${d.blurKind === 'element' ? 'backdrop-filter' : 'filter'}: none;` : ''}` : off ? '\n      backdrop-filter: none; filter: none;' : ''}
-    }${contentsBlur}${live ? '' : d.background ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: ${d.bgClear ? 'transparent' : d.bgColor || (b.type === 'text' ? 'var(--text-bg, rgb(255, 255, 255))' : 'rgb(255, 255, 255)')}; }` : clear ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: transparent; }` : ''}${ink}
+    }${contentsBlur}${live ? '' : d.background ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: ${d.bgClear ? 'transparent' : d.bgColor || (b.type === 'text' ? 'var(--text-bg, rgb(255, 255, 255))' : b.type === 'social' ? 'var(--social-bg, rgb(255, 255, 255))' : 'var(--block-bg, rgb(255, 255, 255))')}; }` : clear ? `\n    .fe-block-${b.id}${b.type === 'stack' ? ' >' : ''} .sqs-block { background-color: transparent; }` : ''}${ink}
   `;
 }
 export function designCss(b, live = false, rule = null) {
@@ -758,7 +941,7 @@ export const STROKE_PAD = { S: '3%', M: '6%', L: '12%' };
 function blendRule(b, g, phone, live = false) {
   const base = b.design || {};
   // Drop Shadow on a shape (SHAPEDESIGN.json): drop-shadow(2px 2px 3px) on the block contents,
-  // in the text color as no color is given.
+  // in the text color as no color is given; its rows set the offsets, blur and colour (shadow-rows.js).
   // Stroke on a text block (parity/findings/STROKE.json): a solid or dashed black border on
   // .sqs-block, 2, 6 or 15px, and padding inside it of 3, 6 or 12% (6% unless set). Corner is
   // ours: the block's corner radius (not measured).
@@ -773,10 +956,10 @@ function blendRule(b, g, phone, live = false) {
   const vPad = !vBoxed ? '0' : g.padFour ? `${g.padT ?? vY}% ${g.padR ?? vX}% ${g.padB ?? vY}% ${g.padL ?? vX}%` : `${vY}% ${vX}%`;
   const video = g.corner || g.corners || vBoxed || phone ? `${vAt} .sqs-block, ${vAt} .sqs-block-content { border-radius: ${radius}; } ${vAt} .intrinsic { border-radius: ${radius}; padding: ${vPad}; background-color: ${g.background && !g.bgClear ? g.bgColor || 'rgb(255, 255, 255)' : 'transparent'}; border: ${g.stroke ? `${g.strokePx ?? 6}px ${g.stroke} ${g.strokeColor || 'rgb(255, 255, 255)'}` : '0'}; }` : '';
   const tl = live && b.type === 'text'; // the frame draws a Text's stroke and corner from its box's attribute (liveStyle)
-  const stroke = b.type === 'video' ? video : b.type === 'shape' ? '' : (g.stroke ? tl ? '' : `${on} { border: ${w}px ${g.stroke} ${g.strokeColor || 'rgb(0, 0, 0)'}; border-radius: ${b.type === 'stack' ? `${g.corner || 0}px` : radius}; }` : phone && base.stroke && !tl ? `${on} { border: 0; }` : '')
+  const stroke = b.type === 'video' ? video : b.type === 'shape' ? '' : (g.stroke ? tl ? '' : `${on} { border: ${w}px ${g.stroke} ${g.strokeColor || (b.type === 'social' ? 'var(--social-stroke, rgb(0, 0, 0))' : 'var(--block-stroke, rgb(0, 0, 0))')}; border-radius: ${b.type === 'stack' ? `${g.corner || 0}px` : radius}; }` : phone && base.stroke && !tl ? `${on} { border: 0; }` : '')
     + (boxed ? `${g.stroke || tl ? '' : ` ${on} { border-radius: ${radius}; }`} .fe-block-${b.id} { border-radius: ${radius}; } .fe-block-${b.id} ${inner} { padding: ${pad}; }`
       : phone && b.type !== 'shape' && b.type !== 'stack' && (base.stroke || base.background) ? ` .fe-block-${b.id} ${inner} { padding: 0; }${tl ? '' : ` ${on} { border-radius: 0; }`} .fe-block-${b.id} { border-radius: 0; }` : '');
-  const drop = g.shadow ? `.fe-block-${b.id} .sqs-block { filter: drop-shadow(2px 2px 3px); }` : phone && base.shadow ? `.fe-block-${b.id} .sqs-block { filter: none; }` : '';
+  const drop = g.shadow ? `.fe-block-${b.id} .sqs-block { filter: ${shadowCss(g.shadowColor === FOLLOW_DESKTOP ? { ...g, shadowColor: base.shadowColor } : g)}; }` : phone && base.shadow ? `.fe-block-${b.id} .sqs-block { filter: none; }` : '';
   const shadow = drop + (stroke ? ` ${stroke}` : '');
   const m = g.blend && g.blend !== 'normal' ? g.blend : phone && base.blend && base.blend !== 'normal' ? 'normal' : null;
   if (!m) return shadow;
@@ -797,6 +980,10 @@ function kidDesign(b, c) {
   return `<style class="transform-vars">${css.replaceAll(`.fe-block-${c.id} .sqs-block`, on).replaceAll(`.fe-block-${c.id}`, on)}</style>`;
 }
 
+// A published link that opens a new window carries rel="noopener noreferrer", so the opened page cannot
+// reach window.opener. The editor's frame keeps the text as stored (target first, no rel; text-format.js).
+export const noopener = (html) => String(html ?? '').replace(/<a\b[^>]*>/gi, (tag) => (/\starget\s*=\s*["']?_blank\b/i.test(tag) && !/\srel\s*=/i.test(tag) ? tag.replace(/^<a\b/i, '<a rel="noopener noreferrer"') : tag));
+
 export function renderBlock(b, model) {
   const blend = blendCss(b, !!liveView);
   const designed = b.design || b.designMobile, rule = liveView ? ruleValues(b) : null, live = rule && designed ? liveStyle(b, liveView, rule) : null;
@@ -804,7 +991,7 @@ export function renderBlock(b, model) {
   // A block with animations says so on its .sqs-block (ANIMFLOW.json).
   let inner = b.animations?.length ? blockInner(b, model).replace('<div class="sqs-block ', '<div data-has-block-animations="" class="sqs-block ') : blockInner(b, model);
   if (live?.inner) inner = inner.replace(/^<div /, `<div style="${live.inner}" `);
-  return `<div class="fe-block fe-block-${b.id}" data-block-id="${b.id}"${live?.block ? ` style="${live.block}"` : ''}>${inner}${design}</div>`;
+  return `<div class="fe-block fe-block-${b.id}" data-block-id="${b.id}"${scheduleAttrs(b)}${countUpAttr(b, liveView)}${b.animations?.length && siteAnimStyle(model?.siteStyles) ? ' data-site-anim-skip' : ''}${live?.block ? ` style="${live.block}"` : ''}>${inner}${design}${columnsCss(b, liveView)}${dropCapCss(b, model?.siteStyles)}</div>`;
 }
 
 // Section divider (P5), measured on the oracle (parity/findings/DIVIDER.json, CAP-DIVSHAPES.json):
@@ -885,16 +1072,30 @@ export const artDefaults = (name) => (ART.find((a) => a[0] === name)?.[2] || [])
 export const artCss = (name, colors) => ART.find((a) => a[0] === name)?.[3](colors) ?? '';
 // Video filter: the strength is 0 to 100; what it does to a video needs an upload on the oracle (0005), so this mapping is ours.
 const FILTERS = { Blur: (v) => `blur(${v / 5}px)`, Brightness: (v) => `brightness(${100 + v}%)`, Contrast: (v) => `contrast(${100 + v}%)`, Invert: (v) => `invert(${v}%)`, Opacity: (v) => `opacity(${100 - v}%)`, Saturate: (v) => `saturate(${100 + v}%)`, Sepia: (v) => `sepia(${v}%)` };
-const bgMedia = (s) => {
+const bgMedia = (s, model) => {
+  if (s.bgKind === 'Gradient' && s.bgGradient) return gradientBgHtml(s);
+  if (s.bgKind === 'Slideshow') return slidesBgHtml(s, bgOverlayHtml(s)); // section-bg-slides.js
   if (s.bgKind === 'Art' && s.bgArt) return `<div class="section-background-art" data-art="${s.bgArt.name}" style="background: ${escapeHtml(artCss(s.bgArt.name, s.bgArt.colors))};"></div>`;
+  if (s.bgKind === 'Video' && !s.bgVideo && s.bgVideoLink) return linkedBgHtml(s, !liveView && cookieGated(model)); // a YouTube or Vimeo link (section-bg-video-link.js)
   if (s.bgKind === 'Video' && s.bgVideo) {
     const filter = s.bgFilter && FILTERS[s.bgFilter] ? FILTERS[s.bgFilter](s.bgFilterStrength || 0) : '';
-    return `<video class="section-background-image section-background-video" muted loop autoplay playsinline src="${escapeHtml(s.bgVideo)}"${filter ? ` style="filter: ${filter};"` : ''}${s.bgSpeed && s.bgSpeed !== 1 ? ` onloadedmetadata="this.playbackRate=${+s.bgSpeed}"` : ''}></video>${s.bgFallback ? `<img class="section-background-image section-background-fallback" alt="" src="${escapeHtml(s.bgFallback)}">` : ''}`;
+    return `<video class="section-background-image section-background-video" muted loop autoplay playsinline src="${escapeHtml(s.bgVideo)}"${filter ? ` style="filter: ${filter};"` : ''}${s.bgSpeed && s.bgSpeed !== 1 ? ` onloadedmetadata="this.playbackRate=${+s.bgSpeed}"` : ''}></video>${s.bgFallback ? `<img class="section-background-image section-background-fallback" alt="" src="${escapeHtml(s.bgFallback)}"${lazyAttrs()}>` : ''}`;
   }
-  return s.bgKind !== 'Video' && s.bgKind !== 'Art' && s.bgImage ? `<img class="section-background-image" alt="" src="${escapeHtml(s.bgImage)}">` : '';
+  // The picture's focal point and overlay (section-bg-look.js), its kept main colour while it loads (image-tint.js).
+  return s.bgKind !== 'Video' && s.bgKind !== 'Art' && s.bgKind !== 'Gradient' && s.bgImage ? `<img class="section-background-image" alt="" src="${escapeHtml(s.bgImage)}"${withTint(bgFocalStyle(s), s.bgTint)}${zoomOn(s) ? ' data-kb' : ''}${lazyAttrs()}${tintOnload(s.bgTint, 'this')}>${bgOverlayHtml(s)}` : '';
 };
 
-export function renderSection(s, model) {
+// A published page (page.html, Export) fetches the pictures below its first section as the visitor scrolls; the first
+// section loads at once so the top does not flash. The editor's canvas (liveView set) loads every picture.
+let lazyPics = false;
+const lazyAttrs = () => (lazyPics ? ' loading="lazy" decoding="async"' : '');
+export function renderSection(s, model, index = 0) {
+  const was = lazyPics;
+  lazyPics = !liveView && index > 0;
+  // The published page's new-tab links say so to screen readers; the editor canvas stays as it is.
+  try { return liveView ? sectionHtml(s, model) : newTabLinks(sectionHtml(s, model)); } finally { lazyPics = was; }
+}
+function sectionHtml(s, model) {
   // Section settings (P3, P4, P5): height S/M/L, vertical alignment, content width, background width.
   const cls = [
     'page-section',
@@ -907,11 +1108,12 @@ export function renderSection(s, model) {
     s.divider ? 'has-section-divider' : '',
     s.flat && !s.gutter && s.height !== 'custom' ? 'section-pad--flat' : '',
     s.gutter ? 'section-pad--gutter' : '',
+    liveView ? '' : viewHideClass(s), // Hide on Mobile / Desktop: site.css hides it at that width; the canvas keeps it to edit
   ].filter(Boolean).join(' ');
   const themeName = (s.theme || '').replace(/^theme-/, '');
   const vars = [s.height === 'custom' ? `--custom-height: ${s.flat ? 0 : s.customHeight ?? 0};` : '', s.divider && dividerBand(s) !== 6 ? `--divider-h: ${dividerBand(s)}vw;` : ''].filter(Boolean).join(' ');
   const style = vars ? ` style="${vars}"` : '';
-  return `<section class="${cls}"${s.anchor ? ` id="${escapeHtml(s.anchor)}"` : ''} data-section-id="${s.id}" data-section-theme="${themeName}"${style}><div class="section-background"${s.divider && dividerClip(s) ? ` style="clip-path: ${dividerClip(s)};"` : ''}>${bgMedia(s)}</div>${s.divider ? dividerSvg(s) : ''}<div class="content-wrapper"><div class="content"><style data-fe-css>${sectionCss(s)}</style><div class="fluid-engine fe-${s.id}">${s.blocks.map((b) => renderBlock(b, model)).join('')}</div></div></div></section>`;
+  return `<section class="${cls}"${s.anchor ? ` id="${escapeHtml(s.anchor)}"` : ''} data-section-id="${s.id}" data-section-theme="${themeName}"${style}><div class="section-background"${s.divider && dividerClip(s) ? ` style="clip-path: ${dividerClip(s)};"` : ''}>${bgMedia(s, model)}${patternBgHtml(s)}</div>${s.divider ? dividerSvg(s) : ''}<div class="content-wrapper"><div class="content"><style data-fe-css>${sectionCss(s)}</style><div class="fluid-engine fe-${s.id}">${s.blocks.map((b) => renderBlock(b, model)).join('')}</div></div></div></section>`;
 }
 
 // Site header (P7), measured on the oracle (parity/findings/P7.json): it lies over the
@@ -923,11 +1125,14 @@ export function renderSection(s, model) {
 // The header takes the first section's theme (parity/findings/CAP-HEADERTHEME.json).
 export const headerTheme = (model) => (model.sections?.[0]?.theme || '').replace(/^theme-/, '');
 // The menu button names the nav it opens (aria-controls), so assistive tech links the two.
-export function renderHeader(h, theme = '') {
+// The page a nav link opens: /about is about, / is home; any other link is none.
+const navPage = (href) => { const m = /^\/([a-z0-9-]*)\/?(?=[?#]|$)/.exec(href || ''); return m ? m[1] || 'home' : null; };
+// current is the slug of the page shown ('home' for the bare page); its nav link carries aria-current.
+export function renderHeader(h, theme = '', current = '') {
   if (!h) return '';
-  const nav = (h.nav || []).map((n) => `<a class="header-nav-item" href="${escapeHtml(safeHref(n.href) || '#')}">${escapeHtml(n.label)}</a>`).join('');
+  const nav = (h.nav || []).map((n) => `<a class="header-nav-item" href="${escapeHtml(safeHref(n.href) || '#')}"${current && navPage(n.href) === current ? ' aria-current="page"' : ''}>${escapeHtml(n.label)}</a>`).join('');
   const actions = (h.actions || []).map((n) => `<a class="header-action" href="${escapeHtml(safeHref(n.href) || '#')}">${escapeHtml(n.label)}</a>`).join('');
-  return `<header class="site-header" id="header" data-section-theme="${escapeHtml(theme)}" data-collapse-below="${h.collapseBelow || 817}"><div class="header-inner"><a class="header-title" href="/">${escapeHtml(h.title)}</a><nav class="header-nav" id="header-nav">${nav}</nav><div class="header-actions">${actions}</div><button class="header-burger" type="button" aria-label="Open Menu" aria-controls="header-nav"><span></span><span></span></button></div></header>`;
+  return `<header class="site-header" id="header" data-section-theme="${escapeHtml(theme)}" data-collapse-below="${h.collapseBelow || 817}"${headerFixedAttr(h)}>${headerFixedCss(h.fixed) && `<style>${headerFixedCss(h.fixed)}</style>`}<div class="header-inner"><a class="header-title" href="/">${escapeHtml(h.title)}</a><nav class="header-nav" id="header-nav" aria-label="Main">${nav}</nav><div class="header-actions">${actions}</div><button class="header-burger" type="button" aria-label="Open Menu" aria-controls="header-nav"><span></span><span></span></button></div></header>`;
 }
 
 export const HEADER_SCRIPT = `(() => {
@@ -936,35 +1141,60 @@ export const HEADER_SCRIPT = `(() => {
   const fit = () => {
     header.classList.remove('is-collapsed');
     const inner = header.querySelector('.header-inner');
-    // The oracle switched at 817px for this title and menu (measured); its rule for
-    // other content is not known, so the width is stored on the header.
+    // The oracle switched at 817px for this title and menu (measured): the width is stored on
+    // the header as a floor; header-fit.js, appended, collapses it wider too when the row does not fit.
     if (window.innerWidth < Number(header.dataset.collapseBelow || 817)) header.classList.add('is-collapsed');
+    // An Announcement Bar (announcement-bar.js) sits above the header in the flow: the header moves down by its height.
+    const bar = document.querySelector('.fe-announcement');
+    header.style.top = bar && !bar.hidden ? bar.getBoundingClientRect().height + 'px' : '';
     const first = document.querySelector('main#page .page-section');
     if (first) first.style.paddingTop = header.getBoundingClientRect().height + 'px';
   };
   fit();
   addEventListener('resize', fit);
   document.fonts && document.fonts.ready.then(fit);
-})();`;
+})();
+${HEADER_FIT_SCRIPT}`;
 
 // On a published page the collapsed header's button shows and hides the menu (CAP-COVERAGE.json names it
 // 'Open Menu' and 'Close Menu'); Escape closes it too. The editor frame does not run this.
+// header-menu.js, appended, slides the menu open, holds the page still and closes it on a press outside.
 export const MENU_SCRIPT = `(() => {
   const header = document.getElementById('header'), b = header && header.querySelector('.header-burger');
   if (!b) return;
-  const set = (open) => { header.classList.toggle('is-menu-open', open); b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', open ? 'Close Menu' : 'Open Menu'); };
+  const set = (open) => { header.classList.toggle('is-menu-open', open); b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', open ? 'Close Menu' : 'Open Menu'); header.feMenuMoved?.(open); };
+  const isOpen = () => header.classList.contains('is-menu-open');
+  // While open, Tab goes round the menu's links and the button: the first link takes the focus on open,
+  // and closing gives it back to the button (ours, J14).
+  const ring = () => [...header.querySelectorAll('.header-nav a, .header-actions a'), b];
   set(false);
-  b.addEventListener('click', () => set(!header.classList.contains('is-menu-open')));
+  b.addEventListener('click', () => { const open = !isOpen(); set(open); (open ? ring()[0] : b).focus(); });
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || !isOpen()) return;
+    const r = ring(), i = r.indexOf(document.activeElement), n = i < 0 ? 0 : i + (e.shiftKey ? -1 : 1);
+    if (i < 0 || n < 0 || n >= r.length) { e.preventDefault(); r[(n + r.length) % r.length].focus(); }
+  });
   // Escape folds an open menu away and gives the focus back to the button.
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && header.classList.contains('is-menu-open')) { set(false); b.focus(); } });
   addEventListener('resize', () => { if (!header.classList.contains('is-collapsed')) set(false); });
-})();`;
+  // Following a menu link (an #anchor on this page too) folds the menu away.
+  header.addEventListener('click', (e) => { if (e.target.closest('.header-nav a, .header-actions a')) set(false); });
+})();
+${HEADER_MENU_SCRIPT}`;
 
-// The player's own buttons, on a published page and in preview. In edit mode a click there selects, and
+// The player's own buttons and keys, on a published page and in preview. In edit mode a click there selects, and
 // `live` says no. The published page gets this function's own text.
-export function bindVideoPlayer(document, live = () => true) {
+export function bindVideoPlayer(document, live = () => true, calm = false, keys = videoKey) {
+  // The published page and the export pass calm: a visitor who asked for less motion gets no autoplay, on a block
+  // video or a section background; a block video's Play button still starts it. Inferred, not read on the oracle.
+  if (calm && document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    for (const v of document.querySelectorAll('video[autoplay]')) { v.removeAttribute('autoplay'); v.autoplay = false; v.pause(); }
+  }
   const vpOf = (e) => e.target.closest('.native-video-player');
-  const vpClose = () => { for (const m of document.querySelectorAll('.vp-menu')) { m.hidden = true; m.querySelector('.vp-home').hidden = false; m.querySelector('.vp-speeds').hidden = true; m.closest('.native-video-player').querySelector('[data-vp="settings"]').setAttribute('aria-expanded', 'false'); } };
+  // A video's part (video-trim.js): where it starts and how long it runs, so Seek and the time read the part alone.
+  const partOf = (v) => { const a = Number(v.dataset.trimStart) || 0, z = Number(v.dataset.trimEnd); return [a, Math.min(z > a ? z : Infinity, v.duration) - a]; };
+  // vpClose(keep) closes every menu but the one inside the player keep.
+  const vpClose = (keep) => { for (const m of document.querySelectorAll('.vp-menu')) { if (m.closest('.native-video-player') === keep) continue; m.hidden = true; m.querySelector('.vp-home').hidden = false; m.querySelector('.vp-speeds').hidden = true; m.closest('.native-video-player').querySelector('[data-vp="settings"]').setAttribute('aria-expanded', 'false'); } };
   // The rows of the list that shows, Settings or Speed. Opening or swapping a list focuses its first row.
   const vpRows = (menu) => [...menu.querySelectorAll('[role="menu"]:not([hidden]) .vp-row')];
   // Escape closes the menus; if the focus was inside one, it goes back to that player's Settings button.
@@ -972,16 +1202,28 @@ export function bindVideoPlayer(document, live = () => true) {
   document.addEventListener('keydown', (e) => {
     const held = document.activeElement?.closest?.('.vp-menu');
     if (held && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { const rows = vpRows(held), at = rows.indexOf(document.activeElement); rows[(at + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]?.focus(); e.preventDefault(); return; }
-    if (e.key !== 'Escape') return; vpClose(); held?.closest('.native-video-player')?.querySelector('[data-vp="settings"]')?.focus();
+    // With the focus in a player (not its menu), its keys (video-keys.js).
+    const foc = document.activeElement, kp = !held && live() && foc?.closest?.('.native-video-player');
+    if (kp && !e.ctrlKey && !e.metaKey && !e.altKey && keys(e, kp, foc, document)) { e.preventDefault(); return; }
+    if (e.key !== 'Escape') return;
+    const open = [...document.querySelectorAll('.vp-menu')].some((m) => !m.hidden);
+    vpClose(); held?.closest('.native-video-player')?.querySelector('[data-vp="settings"]')?.focus();
+    // An open menu takes this Escape alone: in the editor, Preview stays on (its Escape listener on the frame comes after this one).
+    if (open) e.stopImmediatePropagation();
   });
   // Each button's name says what a press will do (VIDEOPLAYER.json).
   const name = (p, k, label) => p?.querySelector(`[data-vp="${k}"]`)?.setAttribute('aria-label', label);
   for (const t of ['play', 'pause', 'ended']) document.addEventListener(t, (e) => { const p = e.target.closest?.('.native-video-player'); p?.classList.toggle('is-playing', t === 'play'); name(p, 'play', t === 'play' ? 'Pause' : 'Play'); }, true);
-  // While muted the Volume slider sits at 0; otherwise it shows the video's volume.
-  document.addEventListener('volumechange', (e) => { const p = e.target.closest?.('.native-video-player'), s = p?.querySelector('.vp-volume'); name(p, 'mute', e.target.muted ? 'Unmute' : 'Mute'); if (s) s.value = e.target.muted ? 0 : e.target.volume; }, true);
+  // While muted the Volume slider sits at 0; otherwise it shows the video's volume. A screen reader reads it as '35%' or 'Muted', not 0.35.
+  document.addEventListener('volumechange', (e) => { const p = e.target.closest?.('.native-video-player'), s = p?.querySelector('.vp-volume'); name(p, 'mute', e.target.muted ? 'Unmute' : 'Mute'); if (s) { s.value = e.target.muted ? 0 : e.target.volume; s.setAttribute('aria-valuetext', e.target.muted ? 'Muted' : `${Math.round(e.target.volume * 100)}%`); } }, true);
   document.addEventListener('fullscreenchange', () => { for (const p of document.querySelectorAll('.native-video-player')) name(p, 'fullscreen', document.fullscreenElement === p ? 'Exit fullscreen' : 'Enter fullscreen'); });
   document.addEventListener('click', (e) => {
-    const p = live() && vpOf(e); if (!p) return;
+    if (!live()) return;
+    // An embedded video's Custom thumbnail: a press puts the player in its place.
+    const shot = e.target.closest?.('.fe-embed-thumb');
+    if (shot) { shot.outerHTML = shot.dataset.embedPlayer; return; }
+    // A press outside a player closes the menu open in it.
+    const p = vpOf(e); vpClose(p); if (!p) return;
     const v = p.querySelector('video'), act = e.target.closest('[data-vp]')?.dataset.vp, menu = p.querySelector('.vp-menu');
     const swap = e.target.closest('[data-vp-menu]'), rate = e.target.closest('[data-vp-rate]');
     if (swap || rate) {
@@ -1002,20 +1244,29 @@ export function bindVideoPlayer(document, live = () => true) {
   document.addEventListener('input', (e) => {
     const p = live() && vpOf(e); if (!p) return;
     const v = p.querySelector('video'), act = e.target.dataset.vp;
-    if (act === 'seek' && Number.isFinite(v.duration)) v.currentTime = e.target.value / 100 * v.duration;
+    const [from, len] = partOf(v);
+    if (act === 'seek' && Number.isFinite(len)) v.currentTime = from + e.target.value / 100 * len;
     // Moving Volume above 0 unmutes the video (they start muted); 0 mutes it.
     if (act === 'volume') { v.volume = Number(e.target.value); v.muted = v.volume === 0; }
   });
-  document.addEventListener('timeupdate', (e) => {
-    const p = e.target.closest?.('.native-video-player'), s = p?.querySelector('.vp-seek');
-    if (!s || !Number.isFinite(e.target.duration)) return;
-    s.value = e.target.currentTime / e.target.duration * 100;
+  // Metadata sets the text too, so an unplayed video's slider reads '0:00 of 1:05', not a bare 0.
+  const seekText = (e) => {
+    const p = e.target.closest?.('.native-video-player'), s = p?.querySelector('.vp-seek'), [from, len] = s ? partOf(e.target) : [];
+    if (!s || !Number.isFinite(len)) return;
+    const now = Math.max(0, Math.min(len, e.target.currentTime - from));
+    s.value = len > 0 ? now / len * 100 : 0;
     // A screen reader reads the slider as a time, '0:12 of 1:05', not as a percent.
     const t = (x) => { x = Math.floor(x); const h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, sec = String(x % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`; };
-    s.setAttribute('aria-valuetext', `${t(e.target.currentTime)} of ${t(e.target.duration)}`);
-  }, true);
+    s.setAttribute('aria-valuetext', `${t(now)} of ${t(len)}`);
+    // Full controls show it too, '0:12 / 1:05', hidden from a screen reader, which has the slider's text.
+    const shown = p.querySelector('.vp-time');
+    if (shown) shown.textContent = `${t(now)} / ${t(len)}`;
+  };
+  // A recorded clip learns its length late, so durationchange writes the time too.
+  for (const k of ['timeupdate', 'loadedmetadata', 'durationchange']) document.addEventListener(k, seekText, true);
 }
-export const VIDEO_SCRIPT = `(${bindVideoPlayer})(document);`;
+// Starting a video with sound pauses any other playing with sound (video-solo.js).
+export const VIDEO_SCRIPT = `(${bindVideoPlayer})(document, undefined, true, ${videoKey});\n(${soloVideos})(document);`;
 
 // The path of a rectangle with corners, as read (CAP-T6CORNERS.json). W and H are the box in whole px, w the
 // stroke, radii top left, top right, bottom right, bottom left. Radii that don't fit shrink together as
@@ -1056,63 +1307,210 @@ export const ACCORDION_SCRIPT = `document.addEventListener('click', (e) => {
   if (open && ul.dataset.shouldAllowMultipleOpenItems !== 'true') for (const o of ul.querySelectorAll('[data-is-open]')) { o.removeAttribute('data-is-open'); o.querySelector('.accordion-item__click-target').setAttribute('aria-expanded', 'false'); }
   if (open) li.setAttribute('data-is-open', 'true'); else li.removeAttribute('data-is-open');
   b.setAttribute('aria-expanded', String(open));
-});`;
+  // On the published page the address names the open item, so it can be shared; replaceState keeps Back clean
+  // and fires no hashchange. Closing the item the address names clears it. Preview and a frame leave it alone.
+  if (window.top !== window || !b.id) return;
+  let named = '';
+  try { named = decodeURIComponent(location.hash.slice(1)); } catch {}
+  if (open) history.replaceState(history.state, '', '#' + encodeURIComponent(b.id));
+  else if (named === b.id) history.replaceState(history.state, '', location.pathname + location.search);
+});
+// The WAI-ARIA accordion keys: the arrows move between a block's titles, wrapping round; Home and End go to the ends.
+document.addEventListener('keydown', (e) => {
+  const step = { ArrowDown: 1, ArrowUp: -1, Home: 0, End: 0 }[e.key];
+  const b = e.target.closest?.('.accordion-item__click-target');
+  if (step === undefined || !b || e.altKey || e.ctrlKey || e.metaKey || (window.frameElement && !document.body.classList.contains('is-preview'))) return;
+  const all = [...b.closest('.accordion-item').parentElement.children].map((li) => li.querySelector('.accordion-item__click-target')).filter(Boolean);
+  const i = all.indexOf(b), n = all.length;
+  const to = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (i + step + n) % n;
+  e.preventDefault();
+  all[to].focus();
+});
+// A link ending in a title's id, page.html#button-<block>-2, opens that item and shows it, on load and on a later hashchange.
+{
+  const openFromHash = () => {
+    let id = '';
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    const b = id && document.getElementById(id);
+    if (!b || !b.classList.contains('accordion-item__click-target') || (window.frameElement && !document.body.classList.contains('is-preview'))) return;
+    const li = b.closest('.accordion-item'), ul = li.parentElement;
+    if (ul.dataset.shouldAllowMultipleOpenItems !== 'true') for (const o of ul.querySelectorAll('[data-is-open]')) if (o !== li) { o.removeAttribute('data-is-open'); o.querySelector('.accordion-item__click-target').setAttribute('aria-expanded', 'false'); }
+    li.setAttribute('data-is-open', 'true');
+    b.setAttribute('aria-expanded', 'true');
+    b.scrollIntoView({ block: 'start' });
+  };
+  openFromHash();
+  window.addEventListener('hashchange', openFromHash);
+}
+${ACCORDION_MOTION_SCRIPT}
+${READ_MORE_SCRIPT}
+${TOKEN_SCRIPT}`;
 
+// A published Map's Zoom in and Zoom out (ours, not read on the oracle): a press moves one step along MAP_ZOOMS and rescales the
+// drawn map about the view's centre, keeping a pan (map-pan.js placeMap). The saved zoom stays as it is; a button at its end
+// of the ladder is greyed.
+function bindMapZoom(doc, last, place) {
+  doc.addEventListener('click', (e) => {
+    const btn = e.target.closest?.('.fe-map-controls [data-map-step]');
+    if (!btn || (doc.defaultView.frameElement && !doc.body.classList.contains('is-preview'))) return; // while editing a press selects
+    const pm = btn.closest('.page-map'), saved = Number(JSON.parse(pm.dataset.context || '{}').location?.mapZoom ?? 12);
+    const was = Math.max(0, Math.min(last, pm.dataset.mapAt !== undefined ? Number(pm.dataset.mapAt) : saved));
+    const at = Math.max(0, Math.min(last, was + Number(btn.dataset.mapStep)));
+    if (at === was) return;
+    pm.dataset.mapAt = String(at);
+    place(pm, last);
+    for (const b of pm.querySelectorAll('[data-map-step]')) {
+      const end = Number(b.dataset.mapStep) > 0 ? at >= last : at <= 0;
+      if (end) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+    }
+  });
+}
+export const MAP_SCRIPT = `(${bindMapZoom})(document, ${MAP_ZOOMS.length - 1}, ${placeMap});\n${MAP_PAN_SCRIPT(MAP_ZOOMS.length - 1)}`;
+
+// Reading time on (model.readingTime, page-stats.js): 'n min read' under the first heading, never on the editor's canvas.
 export function renderPage(model) {
-  return model.sections.map((s) => renderSection(s, model)).join('\n');
+  const html = model.sections.map((s, i) => renderSection(s, model, i)).join('\n');
+  return model.readingTime && !liveView ? withReadingLine(html, model) : html;
 }
 
-// The site footer: Fluid Engine sections of their own (P7).
-export function renderFooter(model) {
-  if (!model.footer?.length) return '';
-  return `<footer class="sections" id="footer-sections">${model.footer.map((s) => renderSection(s, model)).join('')}</footer>`;
+// The site footer: Fluid Engine sections of their own (P7). A published page (`pager` { current, pages, hrefOf }, page-pager.js)
+// with Page Links on puts its Previous and Next links above it; the editor's canvas gives no pager and draws none.
+export function renderFooter(model, pager = null) {
+  const links = pager && model.pageLinks ? pagerHtml(pagerLinks(model.header?.nav, pager.current, pager.pages, pager.hrefOf)) : '';
+  if (!model.footer?.length) return links;
+  return `${links}<footer class="sections" id="footer-sections">${footerSectionsHtml(model, renderSection)}</footer>`;
 }
 
-export function exportHtml(model, siteCss) {
+// The page's description for search and link previews (ours, not read on the oracle): the model's own, else the
+// first paragraph's plain text cut at a word under 160 characters. '' when the page has neither.
+export function pageDescription(model) {
+  const own = String(model.description || '').replace(/\s+/g, ' ').trim();
+  let text = own;
+  if (!text) {
+    for (const s of model.sections || []) for (const b of s.blocks || []) {
+      const p = !text && b.type === 'text' && shownAt(b) && /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(fillTokens(b.html || '', tokenCtx(model))); // text-tokens.js
+      if (!p) continue;
+      text = p[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+    }
+  }
+  if (text.length < 160) return text;
+  const cut = text.slice(0, 160), sp = cut.lastIndexOf(' ');
+  return (sp > 0 ? cut.slice(0, sp) : cut.slice(0, 159)).replace(/[\s,;:]+$/, '');
+}
+// The head tags that carry it, with the title as og:title; an empty page gets no description tags. Beside them the tab
+// icon and link-preview picture (page-icon.js); `base`, page.html's own address, makes a site-path picture absolute.
+// Last, the structured data search engines read (page-schema.js). A page marked noindex (page-missing.js), or hidden from search (page-seo.js), asks them to skip it.
+export function pageMetaHtml(model, base) {
+  const title = escapeHtml(pageSeoTitle(model)), d = escapeHtml(pageDescription(model)); // the SEO Title (page-seo-title.js)
+  return `<meta property="og:title" content="${title}">${model.noindex ? '\n<meta name="robots" content="noindex">' : ''}${seoHeadHtml(model)}${d ? `\n<meta name="description" content="${d}">\n<meta property="og:description" content="${d}">` : ''}\n${pageIconHtml(model, base)}\n${pageSchemaHtml(model)}`;
+}
+
+// slug: the page's own name ('home' for the demo), whose header link the file marks aria-current, as page.html does.
+// pager: Export Site's { pages, hrefOf } for Page Links (page-pager.js); one page's export links them by site path.
+export function exportHtml(model, siteCss, slug = '', pager = {}) {
   const was = liveView;
   liveView = null;
-  try { return exportPage(model, siteCss); } finally { liveView = was; }
+  try { return withInjection(exportPage(visibleSections(model), siteCss, slug, pager), model); } finally { liveView = was; } // Code Injection (code-injection.js)
+}
+// Print Site (print-site.js): the page's shown sections and the site footer as Export HTML draws them, without its
+// header, pop-ups or scripts.
+export function printPageHtml(model) {
+  const was = liveView;
+  liveView = null;
+  try { const m = visibleSections(model); return `<main>\n${renderPage(m)}\n</main>\n${renderFooter(m)}`; } finally { liveView = was; }
+}
+// Every block the page shows: its sections' and the site footer's. Animation rows are looked up here, on page.html and in the file.
+export function pageBlocks(model) {
+  return [...(model.sections || []), ...(model.footer || [])].flatMap((sec) => sec.blocks || []);
 }
 // Block animations play in the file as on the published page (page.html): each block's rows as JSON, and the player.
 function motionScript(model) {
   const rows = {};
-  for (const sec of model.sections || []) for (const b of sec.blocks || []) if (b.animations?.length) rows[b.id] = b.animations;
+  for (const b of pageBlocks(model)) if (b.animations?.some((a) => !a.off)) rows[b.id] = b.animations.filter((a) => !a.off); // an off row stays out of the file
   if (!Object.keys(rows).length) return '';
   return `
 (() => { ${MOTION_SCRIPT}
 const ROWS = ${JSON.stringify(rows).replace(/</g, '\\u003c')}, phone = matchMedia('(max-width: 767px)');
 const rowsOf = (id) => ROWS[id] && ROWS[id].map((a) => rowOn(a, phone.matches ? 'mobile' : 'desktop'));
-bindTriggers(document, rowsOf, () => true);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+bindTriggers(document, rowsOf, () => true, calm); // less motion: only Stay after press, at once
 startPageMotion(document, rowsOf, { calm: true });
 phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm: true }));
 })();`;
 }
-function exportPage(model, siteCss) {
+function exportPage(model, siteCss, slug, pager) {
   return `<!doctype html>
-<html lang="en">
+<html ${htmlLangAttrs(model)}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(model.title || 'Page')}</title>
+<title>${escapeHtml(pageSeoTitle(model))}</title>
+${pageMetaHtml(model)}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400&display=swap">
 <style>${siteCss}</style>
 ${siteStylesHead(model.siteStyles)}
+${NOSCRIPT_HEAD}
 </head>
-<body>
-${renderHeader(model.header, headerTheme(model))}
-<main id="page">
-${renderPage(model)}
+<body${siteAnimAttr(model.siteStyles)}>
+<a class="skip-link" href="#page">Skip to content</a>
+${announcementHtml(model)}
+${renderHeader(model.header, headerTheme(model), slug)}
+<main id="page" tabindex="-1">
+${guardEmails(nativeControls(renderPage(model)))}
 </main>
-${renderFooter(model)}
+${guardEmails(nativeControls(renderFooter(model, { ...pager, current: slug })))}
+${cookieBannerHtml(model)}
+${promoPopupHtml(model, true)}
+${guardEmails(infoBarHtml(model.infoBar, true))}
+${backToTopHtml(model.siteStyles) && `${backToTopHtml(model.siteStyles)}<script>${BACK_TO_TOP_SCRIPT}</script>`}
+<script>${NATIVE_CONTROLS_OFF_SCRIPT}</script>
+<script>${EMAIL_GUARD_SCRIPT}</script>
 <script>${HEADER_SCRIPT}
 ${MENU_SCRIPT}
+${HEADER_FIXED_SCRIPT}
 ${ACCORDION_SCRIPT}
 ${VIDEO_SCRIPT}
+${VIDEO_VIEW_SCRIPT}
+${VIDEO_SEEK_SCRIPT}
+${VIDEO_RESUME_SCRIPT}
 ${LIGHTBOX_SCRIPT}
+${LIGHTBOX_GALLERY_SCRIPT}
 ${SHAPE_SCRIPT}
 ${MARQUEE_SCRIPT}
+${MAP_SCRIPT}
+${CHART_LEGEND_SCRIPT}
+${CHART_KEYS_SCRIPT}
+${CHART_MOTION_SCRIPT}
+${QUOTE_APPEAR_SCRIPT}
+${COUNT_UP_SCRIPT}
+${BG_VIDEO_SCRIPT}
+${BG_SLIDES_SCRIPT}
+${BG_ZOOM_SCRIPT}
+${CODE_COPY_SCRIPT}
+${PAGE_A11Y_SCRIPT}
+${MD_TABLE_SORT_SCRIPT}
+${TABLE_COPY_SCRIPT}
+${MENU_TABS_SCRIPT}
+${SEARCH_FIND_SCRIPT}
+${QUOTE_LINK_SCRIPT}
+${QUOTE_SHARE_SCRIPT}
+${SEARCH_PREVIEW_SCRIPT}
+${ARCHIVE_PICKER_SCRIPT}
+${PRODUCT_BUY_SCRIPT}
+${AUDIO_SCRIPT}
+${FORM_ERRORS_SCRIPT}
+${FORM_POPUP_LINK_SCRIPT}
+${SCALED_TEXT_SCRIPT}
+${SCHEDULE_SCRIPT}
 (${bindPhonePrefix})(document);
-(() => { ${IMAGE_EFFECT_SCRIPT} })();${motionScript(model)}</script>
+(${bindFormDraft})(document);
+(${bindResumePlace})(document);${darkModeScript(model.siteStyles)}
+(() => { ${IMAGE_EFFECT_SCRIPT} })();
+${IMAGE_EFFECT_PAUSE_SCRIPT}${model.listen ? `
+${LISTEN_SCRIPT}` : ''}${announcementHtml(model) ? `
+${ANNOUNCEMENT_SCRIPT}` : ''}${cookieGated(model) ? `
+${COOKIE_BANNER_SCRIPT}` : ''}${motionScript(model)}${siteAnimStyle(model.siteStyles) ? `
+${SITE_ANIM_SCRIPT}` : ''}</script>
 </body>
 </html>
 `;

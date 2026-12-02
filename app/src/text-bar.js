@@ -4,8 +4,11 @@
 // Alignment (a menu of four) | Quote, Bullet List, Numbered List | Strike | Outdent, Indent |
 // Clear Formatting, on a 40px pitch. Our icons are our own (O2). AI is out of scope
 // (docs/decisions/0005). Link opens the link editor (E7);
-// Text Color opens the palette, Text Highlight applies at once.
+// Text Color opens the palette, Text Highlight applies at once. Ours: Special Characters (Ω) before Strike (text-symbols.js).
 import { STYLES, TEXT_COLORS } from './text-format.js';
+import { mapAria, hueAria } from './color-math.js';
+import { recentEyeHtml, recentRowHtml } from './color-recent.js';
+import { listMarkerMenuHtml } from './list-markers.js';
 
 const svg = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const I = {
@@ -27,8 +30,10 @@ const I = {
   outdent: '<path d="M4 6h16M11 10h9M11 14h9M4 18h16M8 9l-3 3 3 3"/>',
   indent: '<path d="M4 6h16M11 10h9M11 14h9M4 18h16M5 9l3 3-3 3"/>',
   clear: '<path d="M6 6h11M11 6l-3 13M15 15l5 5M20 15l-5 5"/>',
+  symbols: '<path d="M5 19h4v-2.5a6 6 0 1 1 6 0V19h4"/>',
   ai: '<circle cx="8" cy="8" r="3" fill="currentColor"/><circle cx="16" cy="11" r="2" fill="currentColor"/><circle cx="9" cy="16" r="1.5" fill="currentColor"/>',
   chevron: '<path d="M8 10l4 4 4-4"/>',
+  marker: '<path d="M3.5 7l1.5 1.5L8 5.5M3.5 13l1.5 1.5L8 11.5M4 18h3M11 7h9M11 13h9M11 18h9"/>',
 };
 // A toggle is role=checkbox with aria-checked, as the oracle's are (text-toggles.js). A <button> still
 // takes Space and Enter, so the keys and presses stay as they were.
@@ -50,7 +55,7 @@ export function messageBarHtml(style, open, on = {}, linkOff = false) {
   const items = [
     `<button type="button" class="tx-btn" aria-label="Squarespace AI" title="Squarespace AI (out of scope)" data-unbuilt disabled>${svg(I.ai)}</button>`,
     sep,
-    `<button type="button" class="tx-style" style="width:${STYLE_WIDTHS[style] || 121}px" data-fmt="style-menu" aria-label="Text Style" aria-expanded="${open === 'style'}">${styleLabel}${svg(I.chevron)}</button>`,
+    `<button type="button" class="tx-style" style="width:${STYLE_WIDTHS[style] || 121}px" data-fmt="style-menu" aria-label="Text Style" aria-haspopup="menu" aria-expanded="${open === 'style'}">${styleLabel}${svg(I.chevron)}</button>`,
     sep,
     mark('bold', 'Bold'), mark('italic', 'Italic'), mark('underline', 'Underline'),
     `<button type="button" class="tx-btn${on.link ? ' is-on' : ''}${linkOff ? ' is-faded' : ''}" data-fmt="link" aria-label="Link" title="Link"${linkOff ? ' aria-disabled="true"' : ''}>${svg(I.link)}</button>`,
@@ -61,20 +66,24 @@ export function messageBarHtml(style, open, on = {}, linkOff = false) {
 }
 
 // `checked` holds which toggles are on (text-toggles.js), for their aria-checked only: nothing here shows lit.
-export function textBarHtml(style, open, color = null, custom = null, checked = {}) {
+// `swatches`: the five [label, key, rgb] of the site's palette as it stands (editor.js), TEXT_COLORS by default.
+// `list`: the list the caret is in, if any: a Marker button follows Numbered List and opens its menu (list-markers.js, ours).
+// `count`: the block's word count, drawn last in the row (text-count.js, ours).
+export function textBarHtml(style, open, color = null, custom = null, checked = {}, swatches = TEXT_COLORS, list = null, count = '') {
   const styleLabel = (STYLES.find(([, v]) => v === style) || STYLES[5])[0];
   const items = [
     `<button type="button" class="tx-btn" aria-label="Squarespace AI" title="Squarespace AI (out of scope)" data-unbuilt disabled>${svg(I.ai)}</button>`,
     sep,
-    `<button type="button" class="tx-style" data-fmt="style-menu" aria-label="Text Style" aria-expanded="${open === 'style'}">${styleLabel}${svg(I.chevron)}</button>`,
+    `<button type="button" class="tx-style" data-fmt="style-menu" aria-label="Text Style" aria-haspopup="menu" aria-expanded="${open === 'style'}">${styleLabel}${svg(I.chevron)}</button>`,
     sep,
-    btn('bold', 'Bold', { checked: checked.bold }), btn('italic', 'Italic', { checked: checked.italic }), `<button type="button" class="tx-btn" data-fmt="color-menu" aria-label="Text Color" title="Text Color" aria-expanded="${open === 'color'}">${svg(I.color)}</button>`, btn('scaled', 'Scaled Text', { checked: checked.scaled }), btn('highlight', 'Text Highlight'), btn('link', 'Link'),
+    btn('bold', 'Bold', { checked: checked.bold }), btn('italic', 'Italic', { checked: checked.italic }), `<button type="button" class="tx-btn" data-fmt="color-menu" aria-label="Text Color" title="Text Color" aria-haspopup="dialog" aria-expanded="${open === 'color'}">${svg(I.color)}</button>`, btn('scaled', 'Scaled Text', { checked: checked.scaled }), btn('highlight', 'Text Highlight'), btn('link', 'Link'),
     sep,
-    `<button type="button" class="tx-btn" data-fmt="align-menu" aria-label="Text Alignment" aria-expanded="${open === 'align'}">${svg(I['align:left'])}</button>`,
+    `<button type="button" class="tx-btn" data-fmt="align-menu" aria-label="Text Alignment" aria-haspopup="menu" aria-expanded="${open === 'align'}">${svg(I['align:left'])}</button>`,
     sep,
     btn('quote', 'Quote', { checked: checked.quote }), btn('bullet', 'Bullet List', { checked: checked.bullet }), btn('numbered', 'Numbered List', { checked: checked.numbered }),
+    list ? `<button type="button" class="tx-btn" data-fmt="marker-menu" aria-label="List Marker" title="List Marker" aria-haspopup="menu" aria-expanded="${open === 'marker'}">${svg(I.marker)}</button>` : '',
     sep,
-    btn('strike', 'Strike', { checked: checked.strike }),
+    btn('symbols', 'Special Characters'), btn('strike', 'Strike', { checked: checked.strike }),
     sep,
     btn('outdent', 'Outdent'), btn('indent', 'Indent'),
     sep,
@@ -84,12 +93,16 @@ export function textBarHtml(style, open, color = null, custom = null, checked = 
   const alignMenu = open === 'align' ? `<div class="tx-pop tx-aligns" role="menu">${['left', 'center', 'right', 'justify'].map((a) => btn(`align:${a}`, `Text align: ${a}`, { checked: checked[`align:${a}`] })).join('')}</div>` : '';
   // Text Color (parity/findings/TEXTCOLOR.json): Palette and Custom tabs, five 34px swatches
   // named after the site colors, the current one checked. Custom: a color map, a hue bar, Hex and
-  // an Alpha field that changes nothing (`custom` holds the tab's color, null for Palette).
-  const tab = (label, on) => `<button type="button" role="tab" class="tx-ctab${on ? ' is-on' : ''}" aria-selected="${on}" data-ctab="${label}">${label}</button>`;
-  const palette = `<div class="tx-swatches">${TEXT_COLORS.map(([l, k, rgb]) => `<label class="tx-swatch"><span style="background:${rgb}"></span><input type="checkbox" aria-label="${l}" data-fmt="color" data-v="${k}" ${color === k ? 'checked' : ''}></label>`).join('')}</div>`;
-  const customTab = custom && `<div class="tx-cmap"><i class="tx-cthumb" role="slider" aria-label="Color Map"></i></div><div class="tx-chue"><i class="tx-cthumb" role="slider" aria-label="Hue slider"></i></div><div class="tx-cfields"><input type="text" aria-label="Hex" spellcheck="false" value="${custom.hex}"><input type="text" aria-label="Alpha" value="100%"></div>`;
+  // an Alpha field that changes nothing (`custom` holds the tab's color, null for Palette). Ours: the eyedropper in the
+  // Hex field and the Recent row hung under the popover, out of its box (color-recent.js).
+  // The tabs are one Tab stop and the swatches another, on the selected tab and the current swatch (else Lightest); the arrow
+  // keys move within them (text-menu-keys.js).
+  const tab = (label, on) => `<button type="button" role="tab" class="tx-ctab${on ? ' is-on' : ''}" aria-selected="${on}" tabindex="${on ? 0 : -1}" data-ctab="${label}">${label}</button>`;
+  const stop = swatches.some(([, k]) => k === color) ? color : swatches[0]?.[1];
+  const palette = `<div class="tx-swatches">${swatches.map(([l, k, rgb]) => `<label class="tx-swatch"><span style="background:${rgb}"></span><input type="checkbox" aria-label="${l}" data-fmt="color" data-v="${k}" tabindex="${k === stop ? 0 : -1}" ${color === k ? 'checked' : ''}></label>`).join('')}</div>`;
+  const customTab = custom && `<div class="tx-cmap"><i class="tx-cthumb" role="slider" tabindex="0" aria-label="Color Map" ${mapAria(custom.s ?? 0, custom.v ?? 0)}></i></div><div class="tx-chue"><i class="tx-cthumb" role="slider" tabindex="0" aria-label="Hue slider" ${hueAria(custom.h ?? 0)}></i></div><div class="tx-cfields"><input type="text" aria-label="Hex" spellcheck="false" value="${custom.hex}"><input type="text" aria-label="Alpha" value="100%">${recentEyeHtml('tx-ceye')}</div>${recentRowHtml('tx-crecent')}`;
   const colorMenu = open === 'color' ? `<div class="tx-pop tx-colors${custom ? ' is-custom' : ''}" role="dialog" aria-label="Text Color"><div class="tx-ctabs" role="tablist">${tab('Palette', !custom)}${tab('Custom', !!custom)}</div>${custom ? customTab : palette}</div>` : '';
-  return `<div class="tx-row">${items}</div>${styleMenu}${alignMenu}${colorMenu}`;
+  return `<div class="tx-row">${items}${count}</div>${styleMenu}${alignMenu}${colorMenu}${open === 'marker' && list ? listMarkerMenuHtml(list) : ''}`;
 }
 
 // 58px above the block's top edge, its left edge on the block's (oracle screenshot), kept

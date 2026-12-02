@@ -1,0 +1,11 @@
+/* Broken in-page links in the Markdown Preview (md-anchor-check.js): a red underline on the link, and a count at the
+   head's left, after Outline, whose list of links drops under it. Shown only while the Preview is on. */
+.code-modal-preview a.md-anchor-bad { text-decoration: underline wavy #c2362b; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.md-anchors-wrap { position: absolute; left: 156px; top: 0; z-index: 6; height: 44px; }
+.code-modal-box:not(.is-preview) .md-anchors-wrap, .md-anchors-btn[hidden], .md-anchors[hidden] { display: none; }
+.md-anchors-btn { height: 44px; padding: 0; border: 0; background: none; color: #c2362b; font: 500 12px/44px Poppins, sans-serif; letter-spacing: .5px; text-transform: uppercase; cursor: pointer; }
+.md-anchors { position: absolute; left: 0; top: 44px; width: 320px; max-height: 360px; overflow: auto; padding: 6px 0; border: 1px solid #d8d8d8; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .12); text-align: left; }
+.md-anchors-row { display: block; width: 100%; padding: 0 12px; border: 0; background: none; color: #0e0e0e; font: 400 13px/30px Poppins, sans-serif; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.md-anchors-row:hover, .md-anchors-row:focus-visible { background: #f2f2f2; outline: none; }
+.md-anchors-at { color: #6b6b6b; }
+.md-anchors-to { color: #c2362b; }

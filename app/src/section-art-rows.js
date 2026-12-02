@@ -51,11 +51,11 @@ export function artRowsHtml(name, set, more) {
 // The Images tile: Presets or Custom image above the colors, then its open rows with Filter and Pattern color.
 export function artImagesTop(set, more) {
   const custom = !!more.artCustom, on = value(set, 'preset', 'Brush 2');
-  const tab = (act, label, is) => `<button type="button" class="ar-tab${is ? ' is-on' : ''}" data-sact="artTab" data-v="${act}" aria-label="${label}">${label}</button>`;
+  const tab = (act, label, is) => `<button type="button" role="tab" class="ar-tab${is ? ' is-on' : ''}" aria-selected="${is}" data-sact="artTab" data-v="${act}" aria-label="${label}">${label}</button>`;
   const pane = custom
     ? `<button type="button" class="ar-add" data-sact="artAddImage">${set?.custom ? 'Replace Image' : 'Add an Image'}</button><input type="file" accept="image/*" hidden data-art-image>`
     : `<div class="ar-presets">${IMAGE_PRESETS.map((p) => `<button type="button" class="ar-preset${p === on ? ' is-on' : ''}" data-sact="artPreset" data-v="${p}" aria-label="${p}" title="${p}" aria-pressed="${p === on}"><i style="clip-path:${PRESET_SHAPE[p]}"></i></button>`).join('')}</div>`;
-  return `<div class="ar-box"><div class="ar-tabs">${tab('', 'Presets', !custom)}${tab('custom', 'Custom image', custom)}</div>${pane}</div>`;
+  return `<div class="ar-box"><div class="ar-tabs" role="tablist">${tab('', 'Presets', !custom)}${tab('custom', 'Custom image', custom)}</div>${pane}</div>`;
 }
 export function artImagesRows(set, more, patternRow) {
   const [scale, count, wave] = ART_ROWS.images[0].rows, f = value(set, 'filter', 'Stitch'), open = more.artFilterOpen;

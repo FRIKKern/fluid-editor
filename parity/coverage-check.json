@@ -1,27 +1,27 @@
 {
  "check": "coverage",
  "oracleCaptured": "2026-11-07",
- "matched": 542,
+ "matched": 543,
  "counts": {
   "unread": 5,
-  "namedNotOurs": 60,
-  "oursOnly": 154,
+  "namedNotOurs": 58,
+  "oursOnly": 308,
   "proseOnlyOracle": 7,
-  "proseOnlyOurs": 16,
-  "tabs": 0,
+  "proseOnlyOurs": 17,
+  "tabs": 2,
   "toolbar": 0,
-  "bars": 12,
+  "bars": 50,
   "kinds": 4,
-  "oursOff": 87
+  "oursOff": 85
  },
  "summary": {
   "note": "Desktop. On a stand-in every oracle row counts: ours shows a Shape's rows there.",
-  "controls": 14,
+  "controls": 13,
   "headings": 7,
   "outside": 8,
   "states": 2,
   "byKind": {
-   "button": 3,
+   "button": 2,
    "menu": 2,
    "switch": 2,
    "choice": 6,
@@ -115,7 +115,8 @@
     "oursTabs": [
      "Content",
      "Design",
-     "Animation"
+     "Animation",
+     "Storage"
     ],
     "control": [],
     "heading": [
@@ -385,14 +386,12 @@
      "Design",
      "Animation"
     ],
-    "control": [
-     "UPLOAD FILE (button)"
-    ],
+    "control": [],
     "heading": [],
     "outside": [],
     "state": [],
     "help": 0,
-    "matched": 20,
+    "matched": 21,
     "common": 0,
     "oursOff": []
    },
@@ -717,9 +716,7 @@
     "help": 0,
     "matched": 1,
     "common": 0,
-    "oursOff": [
-     "Enter a SoundCloud URL here"
-    ]
+    "oursOff": []
    },
    "Flickr": {
     "dialog": "Grid",
@@ -1167,20 +1164,6 @@
    ]
   },
   {
-   "where": "Audio > Content",
-   "name": "UPLOAD FILE",
-   "kinds": [
-    "button"
-   ]
-  },
-  {
-   "where": "Audio phone > Content",
-   "name": "UPLOAD FILE",
-   "kinds": [
-    "button"
-   ]
-  },
-  {
    "where": "Page Link > (one view)",
    "name": "Blocks Probe",
    "kinds": []
@@ -1248,8 +1231,57 @@
    ]
   },
   {
+   "where": "Text > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Text > Design",
+   "name": "Columns",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Text > Design",
+   "name": "Drop Cap",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
+   "where": "Text > Design",
+   "name": "Read more",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
+   "where": "Text > Design",
+   "name": "Callout",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Text > Design",
+   "name": "Count Up Numbers",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
    "where": "Text > Animation",
    "name": "Animation list actions",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Text phone > Design",
+   "name": "Link Scale X and Y",
    "kinds": [
     "button"
    ]
@@ -1269,6 +1301,13 @@
    ]
   },
   {
+   "where": "Image > Design",
+   "name": "Layout",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
    "where": "Image > Animation",
    "name": "Animation list actions",
    "kinds": [
@@ -1283,10 +1322,24 @@
    ]
   },
   {
+   "where": "Image phone > Design",
+   "name": "Layout",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
    "where": "Button > Design",
    "name": "Aa",
    "kinds": [
     "button"
+   ]
+  },
+  {
+   "where": "Button > Design",
+   "name": "Icon",
+   "kinds": [
+    "choice"
    ]
   },
   {
@@ -1311,6 +1364,13 @@
    ]
   },
   {
+   "where": "Button phone > Design",
+   "name": "Icon",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
    "where": "Video > Content",
    "name": "Video Storage",
    "kinds": []
@@ -1330,6 +1390,13 @@
   {
    "where": "Video > Design",
    "name": "More actions",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Video > Design",
+   "name": "Link Scale X and Y",
    "kinds": [
     "button"
    ]
@@ -1359,16 +1426,18 @@
    ]
   },
   {
-   "where": "Form > Content",
-   "name": "Site owner's email",
+   "where": "Video phone > Design",
+   "name": "Link Scale X and Y",
    "kinds": [
     "button"
    ]
   },
   {
-   "where": "Form > Design",
-   "name": "Text",
-   "kinds": []
+   "where": "Form > Content",
+   "name": "Site owner's email",
+   "kinds": [
+    "button"
+   ]
   },
   {
    "where": "Form > Design",
@@ -1380,6 +1449,13 @@
   {
    "where": "Form > Design",
    "name": "More actions",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Form > Design",
+   "name": "Link Scale X and Y",
    "kinds": [
     "button"
    ]
@@ -1392,16 +1468,18 @@
    ]
   },
   {
+   "where": "Form > Storage",
+   "name": "Send to",
+   "kinds": [
+    "menu"
+   ]
+  },
+  {
    "where": "Form phone > Content",
    "name": "Site owner's email",
    "kinds": [
     "button"
    ]
-  },
-  {
-   "where": "Form phone > Design",
-   "name": "Text",
-   "kinds": []
   },
   {
    "where": "Form phone > Design",
@@ -1411,6 +1489,20 @@
    ]
   },
   {
+   "where": "Form phone > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Form phone > Storage",
+   "name": "Send to",
+   "kinds": [
+    "menu"
+   ]
+  },
+  {
    "where": "Accordion > Content",
    "name": "T",
    "kinds": []
@@ -1423,6 +1515,13 @@
    ]
   },
   {
+   "where": "Accordion > Content",
+   "name": "Questions and answers (FAQ)",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
    "where": "Accordion phone > Content",
    "name": "T",
    "kinds": []
@@ -1432,6 +1531,13 @@
    "name": "Delete Accordion Item 3",
    "kinds": [
     "button"
+   ]
+  },
+  {
+   "where": "Accordion phone > Content",
+   "name": "Questions and answers (FAQ)",
+   "kinds": [
+    "switch"
    ]
   },
   {
@@ -1444,6 +1550,13 @@
   {
    "where": "Shape > Design",
    "name": "More actions",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Shape > Design",
+   "name": "Link Scale X and Y",
    "kinds": [
     "button"
    ]
@@ -1460,6 +1573,13 @@
    "name": "Corner radius",
    "kinds": [
     "field"
+   ]
+  },
+  {
+   "where": "Shape phone > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
    ]
   },
   {
@@ -1516,7 +1636,75 @@
   },
   {
    "where": "Line > Design",
+   "name": "Line",
+   "kinds": []
+  },
+  {
+   "where": "Line > Design",
+   "name": "Direction",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line > Design",
+   "name": "Style",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line > Design",
+   "name": "Ends",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line > Design",
+   "name": "Start",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line > Design",
+   "name": "End",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line > Design",
+   "name": "Label",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Line > Design",
+   "name": "Label Position",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line > Design",
+   "name": "Draw in",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line > Design",
    "name": "More actions",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Line > Design",
+   "name": "Link Scale X and Y",
    "kinds": [
     "button"
    ]
@@ -1524,6 +1712,74 @@
   {
    "where": "Line > Animation",
    "name": "Animation list actions",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Line phone > Design",
+   "name": "Line",
+   "kinds": []
+  },
+  {
+   "where": "Line phone > Design",
+   "name": "Direction",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line phone > Design",
+   "name": "Style",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line phone > Design",
+   "name": "Ends",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line phone > Design",
+   "name": "Start",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line phone > Design",
+   "name": "End",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line phone > Design",
+   "name": "Label",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Line phone > Design",
+   "name": "Label Position",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line phone > Design",
+   "name": "Draw in",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
+   "where": "Line phone > Design",
+   "name": "Link Scale X and Y",
    "kinds": [
     "button"
    ]
@@ -1564,6 +1820,13 @@
    ]
   },
   {
+   "where": "Product > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
    "where": "Product > Animation",
    "name": "Animation list actions",
    "kinds": [
@@ -1596,6 +1859,13 @@
    "name": "Original",
    "kinds": [
     "menu"
+   ]
+  },
+  {
+   "where": "Product phone > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
    ]
   },
   {
@@ -1655,6 +1925,27 @@
    ]
   },
   {
+   "where": "Newsletter > Storage",
+   "name": "Mailing list form address",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Newsletter phone > Storage",
+   "name": "Mailing list form address",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Quote > Content",
+   "name": "Share Quote",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
    "where": "Quote > Design",
    "name": "More actions",
    "kinds": [
@@ -1662,10 +1953,45 @@
    ]
   },
   {
+   "where": "Quote > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Quote > Design",
+   "name": "Style",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
    "where": "Quote > Animation",
    "name": "Animation list actions",
    "kinds": [
     "button"
+   ]
+  },
+  {
+   "where": "Quote phone > Content",
+   "name": "Share Quote",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
+   "where": "Quote phone > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Quote phone > Design",
+   "name": "Style",
+   "kinds": [
+    "choice"
    ]
   },
   {
@@ -1677,14 +2003,21 @@
   },
   {
    "where": "Audio > Content",
-   "name": "Needs an outside account (0005)",
+   "name": "Transcript",
+   "kinds": [
+    "area"
+   ]
+  },
+  {
+   "where": "Audio > Design",
+   "name": "More actions",
    "kinds": [
     "button"
    ]
   },
   {
    "where": "Audio > Design",
-   "name": "More actions",
+   "name": "Link Scale X and Y",
    "kinds": [
     "button"
    ]
@@ -1705,7 +2038,14 @@
   },
   {
    "where": "Audio phone > Content",
-   "name": "Needs an outside account (0005)",
+   "name": "Transcript",
+   "kinds": [
+    "area"
+   ]
+  },
+  {
+   "where": "Audio phone > Design",
+   "name": "Link Scale X and Y",
    "kinds": [
     "button"
    ]
@@ -1728,11 +2068,98 @@
    ]
   },
   {
+   "where": "Map > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
    "where": "Map > Animation",
    "name": "Animation list actions",
    "kinds": [
     "button"
    ]
+  },
+  {
+   "where": "Map phone > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu > Content",
+   "name": "Add Menu Page",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu > Content",
+   "name": "Add Section",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu > Content",
+   "name": "Add Item",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu > Content",
+   "name": "Marks",
+   "kinds": []
+  },
+  {
+   "where": "Menu > Content",
+   "name": "Vegetarian",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu > Content",
+   "name": "Vegan",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu > Content",
+   "name": "Gluten free",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu > Content",
+   "name": "Dairy free",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu > Content",
+   "name": "Contains nuts",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu > Content",
+   "name": "Spicy",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu > Content",
+   "name": "2 pages, 3 sections, 8 items",
+   "kinds": []
   },
   {
    "where": "Menu > Design",
@@ -1742,6 +2169,93 @@
    ]
   },
   {
+   "where": "Menu > Design",
+   "name": "Price Leaders",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
+   "where": "Menu > Design",
+   "name": "Print Button",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
+   "where": "Menu phone > Content",
+   "name": "Add Menu Page",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu phone > Content",
+   "name": "Add Section",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu phone > Content",
+   "name": "Add Item",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu phone > Content",
+   "name": "Marks",
+   "kinds": []
+  },
+  {
+   "where": "Menu phone > Content",
+   "name": "Vegetarian",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu phone > Content",
+   "name": "Vegan",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu phone > Content",
+   "name": "Gluten free",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu phone > Content",
+   "name": "Dairy free",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu phone > Content",
+   "name": "Contains nuts",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu phone > Content",
+   "name": "Spicy",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Menu phone > Content",
+   "name": "2 pages, 3 sections, 8 items",
+   "kinds": []
+  },
+  {
    "where": "Menu phone > Design",
    "name": "$ Dollar",
    "kinds": [
@@ -1749,8 +2263,106 @@
    ]
   },
   {
+   "where": "Menu phone > Design",
+   "name": "Price Leaders",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
+   "where": "Menu phone > Design",
+   "name": "Print Button",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "Swap Rows and Series",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "Row 5, Column 6",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "Population, header",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
    "where": "Chart > Data",
    "name": "Add a series",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "New York, label",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "New York, Population",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "Remove row New York",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "Las Vegas, label",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "Las Vegas, Population",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "Remove row Las Vegas",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "San Francisco, label",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "San Francisco, Population",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "Remove row San Francisco",
    "kinds": [
     "button"
    ]
@@ -1763,6 +2375,123 @@
    ]
   },
   {
+   "where": "Chart > Data",
+   "name": "Sort Label ascending",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Chart > Data",
+   "name": "Sort Population ascending",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Chart > Design",
+   "name": "Grayscale",
+   "kinds": []
+  },
+  {
+   "where": "Chart > Design",
+   "name": "Show Values",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
+   "where": "Chart > Design",
+   "name": "X Axis Title",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Design",
+   "name": "Y Axis Title",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Design",
+   "name": "Axis Start",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Design",
+   "name": "Axis End",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Design",
+   "name": "Value prefix",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Design",
+   "name": "Value suffix",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Design",
+   "name": "Goal",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Design",
+   "name": "Goal Label",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart > Import / Export",
+   "name": "OPEN .CSV FILE",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Chart > Import / Export",
+   "name": "DOWNLOAD .CSV",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "Swap Rows and Series",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "Row 5, Column 6",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "Population, header",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
    "where": "Chart phone > Data",
    "name": "Add a series",
    "kinds": [
@@ -1771,7 +2500,166 @@
   },
   {
    "where": "Chart phone > Data",
+   "name": "New York, label",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "New York, Population",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "Remove row New York",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "Las Vegas, label",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "Las Vegas, Population",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "Remove row Las Vegas",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "San Francisco, label",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "San Francisco, Population",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "Remove row San Francisco",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
    "name": "Add a row",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "Sort Label ascending",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Chart phone > Data",
+   "name": "Sort Population ascending",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Chart phone > Design",
+   "name": "Grayscale",
+   "kinds": []
+  },
+  {
+   "where": "Chart phone > Design",
+   "name": "Show Values",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
+   "where": "Chart phone > Design",
+   "name": "X Axis Title",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Design",
+   "name": "Y Axis Title",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Design",
+   "name": "Axis Start",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Design",
+   "name": "Axis End",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Design",
+   "name": "Value prefix",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Design",
+   "name": "Value suffix",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Design",
+   "name": "Goal",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Design",
+   "name": "Goal Label",
+   "kinds": [
+    "field"
+   ]
+  },
+  {
+   "where": "Chart phone > Import / Export",
+   "name": "OPEN .CSV FILE",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Chart phone > Import / Export",
+   "name": "DOWNLOAD .CSV",
    "kinds": [
     "button"
    ]
@@ -1808,6 +2696,13 @@
    ]
   },
   {
+   "where": "Code > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
    "where": "Code > Animation",
    "name": "Animation list actions",
    "kinds": [
@@ -1837,6 +2732,13 @@
    "where": "Code phone > Content",
    "name": "p",
    "kinds": []
+  },
+  {
+   "where": "Code phone > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
+   ]
   },
   {
    "where": "Markdown > Content",
@@ -1881,6 +2783,13 @@
    ]
   },
   {
+   "where": "Embed > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
    "where": "Embed > Animation",
    "name": "Animation list actions",
    "kinds": [
@@ -1892,6 +2801,13 @@
    "name": "Embed URL",
    "kinds": [
     "field"
+   ]
+  },
+  {
+   "where": "Embed phone > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
    ]
   },
   {
@@ -1907,6 +2823,20 @@
    ]
   },
   {
+   "where": "Social Links > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Social Links > Design",
+   "name": "Show Names",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
    "where": "Social Links > Animation",
    "name": "Animation list actions",
    "kinds": [
@@ -1917,6 +2847,20 @@
    "where": "Social Links phone > Content",
    "name": "visible",
    "kinds": []
+  },
+  {
+   "where": "Social Links phone > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Social Links phone > Design",
+   "name": "Show Names",
+   "kinds": [
+    "switch"
+   ]
   },
   {
    "where": "Search Field > Content",
@@ -1931,6 +2875,13 @@
   {
    "where": "Search Field > Design",
    "name": "More actions",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Search Field > Design",
+   "name": "Link Scale X and Y",
    "kinds": [
     "button"
    ]
@@ -1951,6 +2902,13 @@
    "where": "Search Field phone > Content",
    "name": "No collections found",
    "kinds": []
+  },
+  {
+   "where": "Search Field phone > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
+   ]
   },
   {
    "where": "Page Link > (one view)",
@@ -2004,6 +2962,13 @@
    ]
   },
   {
+   "where": "Archive > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
    "where": "Archive > Animation",
    "name": "Animation list actions",
    "kinds": [
@@ -2022,6 +2987,13 @@
    "name": "Index",
    "kinds": [
     "menu"
+   ]
+  },
+  {
+   "where": "Archive phone > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
    ]
   },
   {
@@ -2076,6 +3048,13 @@
    ]
   },
   {
+   "where": "OpenTable > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
    "where": "OpenTable > Animation",
    "name": "Animation list actions",
    "kinds": [
@@ -2093,6 +3072,13 @@
    "kinds": []
   },
   {
+   "where": "OpenTable phone > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
    "where": "Zola > Design",
    "name": "More actions",
    "kinds": [
@@ -2100,8 +3086,22 @@
    ]
   },
   {
+   "where": "Zola > Design",
+   "name": "Link Scale X and Y",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
    "where": "Zola > Animation",
    "name": "Animation list actions",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Zola phone > Design",
+   "name": "Link Scale X and Y",
    "kinds": [
     "button"
    ]
@@ -2115,6 +3115,13 @@
    "where": "Bandsintown phone > (one view)",
    "name": "Bandsintown",
    "kinds": []
+  },
+  {
+   "where": "Section panel > Design",
+   "name": "Fit rows to blocks",
+   "kinds": [
+    "button"
+   ]
   },
   {
    "where": "Section panel > Design",
@@ -2187,6 +3194,61 @@
    ]
   },
   {
+   "where": "Section panel > Design",
+   "name": "Style",
+   "kinds": []
+  },
+  {
+   "where": "Section panel > Design",
+   "name": "COPY STYLE",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Section panel > Design",
+   "name": "PASTE STYLE",
+   "kinds": [
+    "button"
+   ]
+  },
+  {
+   "where": "Section panel > Design",
+   "name": "Visibility",
+   "kinds": []
+  },
+  {
+   "where": "Section panel > Design",
+   "name": "Hide on Published Page",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
+   "where": "Section panel > Design",
+   "name": "Hide on Mobile",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
+   "where": "Section panel > Design",
+   "name": "Hide on Desktop",
+   "kinds": [
+    "switch"
+   ]
+  },
+  {
+   "where": "Section panel > Design",
+   "name": "Animations",
+   "kinds": []
+  },
+  {
+   "where": "Section panel > Design",
+   "name": "No animations in this section",
+   "kinds": []
+  },
+  {
    "where": "Section panel > Background",
    "name": "Background type",
    "kinds": [
@@ -2205,6 +3267,13 @@
    "name": "Inset",
    "kinds": [
     "button"
+   ]
+  },
+  {
+   "where": "Section panel > Background",
+   "name": "Pattern",
+   "kinds": [
+    "choice"
    ]
   },
   {
@@ -2353,9 +3422,43 @@
    "where": "Flickr phone > Design",
    "name": "Images with links will open in a new window.",
    "kinds": []
+  },
+  {
+   "where": "Section panel > Design",
+   "name": "A hidden section stays here to edit, but visitors do not see it.",
+   "kinds": []
   }
  ],
- "tabs": [],
+ "tabs": [
+  {
+   "type": "Form",
+   "oracle": [
+    "Content",
+    "Design",
+    "Animation"
+   ],
+   "ours": [
+    "Content",
+    "Design",
+    "Animation",
+    "Storage"
+   ]
+  },
+  {
+   "type": "Form phone",
+   "oracle": [
+    "Content",
+    "Design",
+    "Animation"
+   ],
+   "ours": [
+    "Content",
+    "Design",
+    "Animation",
+    "Storage"
+   ]
+  }
+ ],
  "toolbar": [],
  "bars": [
   {
@@ -2377,8 +3480,83 @@
   {
    "where": "Hovered section",
    "side": "ours only",
+   "name": "Autosave"
+  },
+  {
+   "where": "Hovered section",
+   "side": "ours only",
+   "name": "Show Hidden Blocks"
+  },
+  {
+   "where": "Hovered section",
+   "side": "ours only",
+   "name": "Animations"
+  },
+  {
+   "where": "Hovered section",
+   "side": "ours only",
+   "name": "Changes"
+  },
+  {
+   "where": "Hovered section",
+   "side": "ours only",
+   "name": "Reading order"
+  },
+  {
+   "where": "Hovered section",
+   "side": "ours only",
+   "name": "Notes"
+  },
+  {
+   "where": "Hovered section",
+   "side": "ours only",
+   "name": "Page name, press to rename"
+  },
+  {
+   "where": "Hovered section",
+   "side": "ours only",
+   "name": "Pages"
+  },
+  {
+   "where": "Hovered section",
+   "side": "ours only",
+   "name": "Sections"
+  },
+  {
+   "where": "Hovered section",
+   "side": "ours only",
    "name": "Drag to change the row count",
    "why": "the oracle has a row-resize handle here with no name (CAP-U9BARNAMES.json); ours names it"
+  },
+  {
+   "where": "Hovered section",
+   "side": "ours only",
+   "name": "Lock Section"
+  },
+  {
+   "where": "Hovered section",
+   "side": "ours only",
+   "name": "Drag to move section"
+  },
+  {
+   "where": "Hovered section",
+   "side": "ours only",
+   "name": "Fold Section"
+  },
+  {
+   "where": "Hovered section",
+   "side": "ours only",
+   "name": "Desktop width, Fit"
+  },
+  {
+   "where": "Hovered section",
+   "side": "ours only",
+   "name": "Add an Image"
+  },
+  {
+   "where": "Hovered section",
+   "side": "ours only",
+   "name": "Pick a Layout"
   },
   {
    "where": "Hovered section, phone",
@@ -2399,8 +3577,93 @@
   {
    "where": "Hovered section, phone",
    "side": "ours only",
+   "name": "Autosave"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
+   "name": "Show Hidden Blocks"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
+   "name": "Animations"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
+   "name": "Changes"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
+   "name": "Reading order"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
+   "name": "Notes"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
+   "name": "Page name, press to rename"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
+   "name": "Pages"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
+   "name": "Sections"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
    "name": "Drag to change the row count",
    "why": "the oracle has a row-resize handle here with no name (CAP-U9BARNAMES.json); ours names it"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
+   "name": "Lock Section"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
+   "name": "Fold Section"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
+   "name": "Phone width, 428 px"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
+   "name": "Phone order"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
+   "name": "Add Block"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
+   "name": "Add an Image"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
+   "name": "Pick a Layout"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
+   "name": "Switch to Desktop"
   },
   {
    "where": "Add Section menu",
@@ -2425,6 +3688,36 @@
    "side": "ours only",
    "name": "Large",
    "why": "the oracle has this button with no name (CAP-ADDSECTIONVIEWS.json, CAP-U9BARNAMES.json); ours names it"
+  },
+  {
+   "where": "Add Section menu",
+   "side": "ours only",
+   "name": "Other Pages"
+  },
+  {
+   "where": "Add Section menu",
+   "side": "ours only",
+   "name": "Add Intro: Heading and picture"
+  },
+  {
+   "where": "Add Section menu",
+   "side": "ours only",
+   "name": "Add Intro: Centered heading"
+  },
+  {
+   "where": "Add Section menu",
+   "side": "ours only",
+   "name": "Add Intro: Picture above heading"
+  },
+  {
+   "where": "Hovered section",
+   "side": "ours only",
+   "name": "Autosave options"
+  },
+  {
+   "where": "Hovered section, phone",
+   "side": "ours only",
+   "name": "Autosave options"
   }
  ],
  "kinds": [
@@ -2697,14 +3990,6 @@
   {
    "where": "Instagram phone > Design",
    "name": "Lightbox"
-  },
-  {
-   "where": "SoundCloud > (one view)",
-   "name": "Enter a SoundCloud URL here"
-  },
-  {
-   "where": "SoundCloud phone > (one view)",
-   "name": "Enter a SoundCloud URL here"
   },
   {
    "where": "Flickr > Account",

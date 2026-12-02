@@ -1,0 +1,73 @@
+// The page map (ours, not read on the oracle): a narrow strip at the canvas's right edge draws the page's sections top
+// to bottom as bands sized by their height, with a box over the part of the page in view. Pointing at a band names its
+// section as the Sections list does (section-outline.js); a press scrolls the canvas to that section's top, and dragging
+// the box scrolls with it. The selected block's section has a coloured band, a hidden one (section-hide.js) is faded.
+// It is aria-hidden and takes no keys (the Sections list is the keyboard way); Preview hides it (editor-shell.css).
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+// Pure: each band's top and height, and the view box, as parts (0..1) of the sections' summed height. viewTop is measured
+// from the first section's top; the box is kept inside the strip.
+export function bands(heights, viewTop, viewHeight) {
+  const total = heights.reduce((a, h) => a + Math.max(0, h), 0);
+  if (!total) return { bands: heights.map(() => ({ top: 0, height: 0 })), view: { top: 0, height: 0 }, total: 0 };
+  let at = 0;
+  const out = heights.map((h) => { const b = { top: at / total, height: Math.max(0, h) / total }; at += Math.max(0, h); return b; });
+  const height = Math.min(1, Math.max(0, viewHeight) / total);
+  const top = Math.min(1 - height, Math.max(0, viewTop / total));
+  return { bands: out, view: { top, height }, total };
+}
+
+const INSET = 18; // clear of the canvas's scrollbar
+const GAP = 8; // from the frame's right edge when the strip sits beside it
+export function bindPageMap(stage, frame, { sections, selectedSid, name, sectionEl }) {
+  const strip = document.createElement('div');
+  strip.className = 'page-map'; strip.id = 'page-map'; strip.setAttribute('aria-hidden', 'true'); strip.hidden = true;
+  strip.innerHTML = '<div class="pm-bands"></div><div class="pm-view"></div>';
+  stage.append(strip);
+  const list = strip.querySelector('.pm-bands'), box = strip.querySelector('.pm-view');
+  let total = 0, drag = null;
+  const win = () => frame.contentWindow;
+  // Each drawn section's top in the canvas page, and its height.
+  const measure = (secs) => secs.map((s) => { const el = sectionEl(s.id), r = el?.getBoundingClientRect(); return r ? { top: r.top + win().scrollY, height: r.height } : { top: 0, height: 0 }; });
+  function draw() {
+    const w = win(), all = sections(), m = w && w.document?.body ? measure(all) : [];
+    if (!m.length) { strip.hidden = true; return; }
+    strip.hidden = false;
+    const fr = frame.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    // Beside the frame when the canvas has room there (the phone view), so the strip never lies over a block at the
+    // frame's right edge and its handles; else inside the frame's edge, clear of its scrollbar.
+    strip.style.left = `${sr.right - fr.right >= 10 + 2 * GAP ? fr.right - sr.left + GAP : fr.right - sr.left - INSET - 10}px`;
+    strip.style.top = `${fr.top - sr.top + 24}px`;
+    strip.style.height = `${Math.max(0, fr.height - 48)}px`;
+    const b = bands(m.map((x) => x.height), w.scrollY - m[0].top, w.innerHeight);
+    total = b.total;
+    const sel = selectedSid();
+    list.innerHTML = all.map((s, i) => `<div class="pm-band${s.id === sel ? ' is-selected' : ''}${s.hidden ? ' is-hidden' : ''}" data-sid="${esc(s.id)}" title="${esc(name(s))}" style="top:${b.bands[i].top * 100}%;height:${b.bands[i].height * 100}%"></div>`).join('');
+    box.style.top = `${b.view.top * 100}%`;
+    box.style.height = `${b.view.height * 100}%`;
+  }
+  // A press on a band: that section's top at the canvas's top.
+  const goTo = (band) => { const el = band && sectionEl(band.dataset.sid); if (el) win().scrollTo({ top: el.getBoundingClientRect().top + win().scrollY, behavior: 'instant' }); };
+  list.addEventListener('click', (e) => goTo(e.target.closest('.pm-band')));
+  // Dragging the box: the canvas scrolls by the same part of the page as the box moves along the strip.
+  box.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !total) return;
+    e.preventDefault(); box.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, y: e.clientY, from: win().scrollY };
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const h = strip.getBoundingClientRect().height;
+    if (h) win().scrollTo({ top: drag.from + ((e.clientY - drag.y) / h) * total, behavior: 'instant' });
+  });
+  // A press on the box that does not drag is a press on the band under it.
+  const end = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const still = e.type === 'pointerup' && Math.abs(e.clientY - drag.y) < 3;
+    drag = null;
+    if (still) goTo([...list.children].find((b) => { const r = b.getBoundingClientRect(); return e.clientY >= r.top && e.clientY < r.bottom; }));
+  };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  window.addEventListener('resize', draw);
+  return { draw };
+}

@@ -1,0 +1,15 @@
+/* Site Styles' Search styles box and its hits (ss-search.js, ours). */
+.ss-find { width: 276px; margin: -10px 0 14px; }
+.ss-find-q { display: block; width: 100%; height: 28px; box-sizing: border-box; border: 0; border-radius: 3px; padding: 0 8px; background: #f2f2f2; font: 13px/28px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; outline: none; }
+.ss-find-q:focus-visible { box-shadow: 0 0 0 2px #0e0e0e; }
+.ss-find-hits { width: 276px; }
+.ss-find-hit { display: block; width: 100%; padding: 8px; border: 0; border-radius: 3px; background: none; text-align: left; font: inherit; cursor: pointer; }
+.ss-find-hit:hover, .ss-find-hit:focus-visible { background: #f2f2f2; outline: none; }
+.ss-find-l { display: block; font-size: 14px; line-height: 20px; color: #0e0e0e; }
+.ss-find-p { display: block; font-size: 12px; line-height: 16px; color: #6f6f6f; }
+.ss-find-v { color: #6f6f6f; }
+.ss-find-v mark { background: #ffe58a; color: #0e0e0e; border-radius: 2px; }
+/* The row a hit opened, marked for a moment. */
+.ss-found { animation: ss-found 1.6s ease-out; border-radius: 3px; }
+@keyframes ss-found { from { background: #fff3c4; } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .ss-found { animation: none; background: #fff3c4; } }

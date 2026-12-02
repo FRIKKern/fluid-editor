@@ -1,0 +1,34 @@
+/* The Code Editor view's status line and Go to line box (code-goto.js). The line sits in the view's bottom padding, so
+   nothing above it moves. */
+.code-status { position: absolute; left: 33px; right: 33px; bottom: 6px; display: flex; justify-content: space-between; gap: 16px; height: 22px; padding: 0; border: 0; background: none; color: #6b6b6b; font: 400 12px/22px Poppins, sans-serif; text-align: left; cursor: pointer; }
+/* A Markdown text's words sit beside the caret's place, the Mode's name still at the right. */
+.code-status-words { margin-right: auto; }
+.code-status-uses { margin-right: auto; }
+.code-status-uses:empty { display: none; }
+.code-status-uses:not(:empty) ~ .code-status-words { margin-right: 0; }
+.code-status:hover, .code-status:focus-visible { color: #0e0e0e; outline: none; }
+.code-goto { position: absolute; left: 50%; top: 8px; z-index: 5; transform: translateX(-50%); padding: 6px; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .16); }
+.code-goto input { width: 220px; height: 30px; box-sizing: border-box; padding: 0 8px; border: 1px solid #d0d0d0; border-radius: 0; font: 400 12px/30px Poppins, sans-serif; color: #0e0e0e; }
+.code-goto input:focus { outline: none; border-color: #0e0e0e; }
+/* The colour under the caret (code-colors.js): a press on it opens the picker held inside. */
+.code-swatch { position: absolute; left: 50%; bottom: 9px; z-index: 1; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid rgba(0, 0, 0, .25); transform: translateX(-50%); cursor: pointer; }
+.code-swatch[hidden] { display: none; }
+.code-swatch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+/* Wrap and text size (code-view-prefs.js): to the right of the swatch, over the status line, and read from the
+   variables that module sets on the document. HTML and Markdown wrap already, so their Wrap is shown faded. */
+.code-view-prefs { position: absolute; left: calc(50% + 28px); bottom: 6px; z-index: 1; display: flex; align-items: center; gap: 2px; height: 22px; color: #6b6b6b; font: 400 12px/22px Poppins, sans-serif; }
+.code-view-prefs button { height: 22px; min-width: 20px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.code-view-prefs button:hover, .code-view-prefs button:focus-visible { color: #0e0e0e; outline: none; }
+.code-view-prefs .code-view-wrap { margin-right: 8px; }
+.code-view-prefs .code-view-wrap[aria-pressed="true"] { color: #0e0e0e; text-decoration: underline; text-underline-offset: 3px; }
+.code-modal-box:has(.bp-code.is-wrap) .code-view-wrap { opacity: .4; }
+.code-view-size { min-width: 30px; text-align: center; }
+#code-modal .bp-code { font-size: var(--code-view-size, 14px); line-height: var(--code-view-lh, 22px); }
+#code-modal .bp-code-l { min-height: var(--code-view-lh, 22px); }
+#code-modal .bp-code.is-look:not(.is-wrap) textarea, #code-modal .bp-code.is-look:not(.is-wrap) .bp-code-hl { white-space: var(--code-view-ws, pre); word-break: break-word; overflow-wrap: anywhere; }
+/* The Outline's box (md-outline.js, Cmd+Shift+O): a field over the code and the matching names under it. */
+.code-outline-find { position: absolute; left: 50%; top: 8px; z-index: 5; transform: translateX(-50%); width: 300px; padding: 6px; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .16); }
+.code-outline-find input { width: 100%; height: 30px; box-sizing: border-box; padding: 0 8px; border: 1px solid #d0d0d0; border-radius: 0; font: 400 12px/30px Poppins, sans-serif; color: #0e0e0e; }
+.code-outline-find input:focus { outline: none; border-color: #0e0e0e; }
+.code-outline-hits { max-height: 240px; overflow: auto; }
+.code-outline-hits .md-outline-row.is-current { background: #f2f2f2; }

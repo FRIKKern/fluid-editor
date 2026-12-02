@@ -6,6 +6,8 @@ import { messageBarHtml } from './text-bar.js';
 import { setToggles } from './text-toggles.js';
 import { cleanPaste, insertPaste } from './paste.js';
 import { safeUrl } from './markdown.js';
+import { typeMark, markUndo, typePlain } from './text-inlinemark.js';
+import { smartPunctOn } from './text-smartpunct.js';
 
 const KEEP = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'PRE', 'CODE', 'STRONG', 'EM', 'U', 'A', 'BR', 'MARK']);
 const STYLE_KEYS = { Digit6: 'h1', Digit5: 'h2', Digit4: 'h3', Digit3: 'h4', Digit2: 'p.sqsrte-large', Digit1: 'p', Digit0: 'p.sqsrte-small', KeyM: 'pre' };
@@ -87,7 +89,7 @@ function cutBar(bar, kind) {
 export function messageBox({ panel, bar, stage, linkPop, openLink }) {
   const doc = panel.ownerDocument;
   const win = doc.defaultView;
-  let box = null, menu = null, under = null;
+  let box = null, menu = null, under = null, lit = -1, inline = null;
   const current = () => (box?.isConnected ? box : null);
   const fire = (type) => box.dispatchEvent(new Event(type, { bubbles: true }));
   const place = () => {
@@ -124,7 +126,7 @@ export function messageBox({ panel, bar, stage, linkPop, openLink }) {
     link?.classList.toggle('is-faded', linkOff);
     if (linkOff) link?.setAttribute('aria-disabled', 'true'); else link?.removeAttribute('aria-disabled');
   };
-  function hide() { bar.hidden = true; menu = null; under = null; box = null; }
+  function hide() { bar.hidden = true; menu = null; lit = -1; under = null; box = null; }
   // A press is one undo step. What was typed before it is its own.
   const change = (act) => {
     fire('change');
@@ -166,6 +168,7 @@ export function messageBox({ panel, bar, stage, linkPop, openLink }) {
     const b = e.target.closest('[data-fmt]');
     if (!b || !current()) return;
     const act = b.dataset.fmt;
+    lit = -1;
     if (act === 'style-menu') { menu = menu ? null : 'style'; draw(); return; }
     if (act === 'style') { menu = null; press('style', b.dataset.v); return; }
     menu = null;
@@ -183,11 +186,29 @@ export function messageBox({ panel, bar, stage, linkPop, openLink }) {
     if (bar.contains(e.relatedTarget) || linkPop.contains(e.relatedTarget) || !linkPop.hidden) return;
     hide();
   });
+  // With the Text Style menu open and the caret in the box, Escape shuts just the menu, Up and Down walk its styles
+  // and Enter takes the lit one, as a press does (inferred: not read on the oracle). The next Escape is the panel's.
+  const menuKey = (e) => {
+    const items = [...bar.querySelectorAll('.tx-styles [data-fmt="style"]')], n = items.length, step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (e.key === 'Escape') { menu = null; lit = -1; draw(); }
+    else if (step && n) {
+      lit = lit < 0 ? (step > 0 ? 0 : n - 1) : (lit + step + n) % n;
+      items.forEach((b, i) => b.classList.toggle('is-key', i === lit));
+    } else if (e.key === 'Enter' && items[lit]) { const v = items[lit].dataset.v; menu = null; lit = -1; press('style', v); }
+    else return false;
+    e.preventDefault();
+    e.stopPropagation();
+    return true;
+  };
   panel.addEventListener('keydown', (e) => {
-    if (!current() || e.target !== box || !(e.metaKey || e.ctrlKey)) return;
+    if (!current() || e.target !== box) return;
+    if (menu === 'style' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && menuKey(e)) return;
+    if (!(e.metaKey || e.ctrlKey)) return;
     const kind = box.dataset.rt;
     if (e.altKey && STYLE_KEYS[e.code]) { e.preventDefault(); if (!kind) press('style', STYLE_KEYS[e.code]); }
     else if (!e.altKey && !e.shiftKey && MARK_KEYS[e.code]) { e.preventDefault(); if (!(kind === 'notes' && e.code === 'KeyU')) press(MARK_KEYS[e.code]); }
+    // Cmd+K opens the Link menu, as a press on the bar's Link does: on the selected words, or as the faded Link at a caret.
+    else if (!e.altKey && !e.shiftKey && e.code === 'KeyK') { e.preventDefault(); menu = null; lit = -1; press('link'); }
   });
   panel.addEventListener('paste', (e) => {
     if (!current() || !box.contains(e.target)) return;
@@ -215,6 +236,19 @@ export function messageBox({ panel, bar, stage, linkPop, openLink }) {
         under = null;
       }
     }
+    // **words**, *words* or _words_ typed: Bold or Italic as in a Text block (text-inlinemark.js; the box keeps no Strike).
+    const last = inline;
+    inline = null;
+    if (e.inputType === 'insertText' && !e.isComposing) {
+      typePlain(box, win.getSelection(), last, e.data);
+      if (smartPunctOn()) inline = typeMark(doc, box, win.getSelection(), e.data, ['bold', 'italic']);
+    }
+  }, true);
+  // Backspace right after puts the typed marks back.
+  panel.addEventListener('beforeinput', (e) => {
+    if (e.target !== box || e.inputType !== 'deleteContentBackward' || !markUndo(box, win.getSelection(), inline)) return;
+    e.preventDefault();
+    fire('input');
   }, true);
   doc.addEventListener('selectionchange', () => {
     if (!current() || bar.hidden) return;

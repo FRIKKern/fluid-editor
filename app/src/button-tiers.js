@@ -1,3 +1,6 @@
+import { hoverCss } from './button-hover.js';
+import { shadowCss } from './button-shadow.js';
+
 // A button type's own rows (U12, parity/findings/CAP-BUTTONROWS.json). Each type starts from the pack
 // or theme in use and keeps only what was changed, in styles.buttons[type]. A stretched button takes
 // its Left and Right; its Top and Bottom show only when it fits its text.
@@ -42,20 +45,32 @@ export function tierPadding(v) {
   const [y, x] = PADS[v.pad];
   return [`${y}rem`, `${x}rem`, `${y}rem`, `${x}rem`];
 }
+// Each type's own pair from its theme rows (site.css sets --tier-bg and --tier-ink on the button).
+const BG = 'var(--tier-bg, var(--button-bg))', INK = 'var(--tier-ink, var(--button-ink))';
 const tierColors = (v) => {
-  if (v.shape === 'Underline') return { bg: v.fill ? 'var(--button-ink)' : 'transparent', ink: 'var(--button-bg)', edge: 'var(--button-bg)' };
-  return v.fill ? { bg: 'var(--button-bg)', ink: 'var(--button-ink)', edge: 'var(--button-ink)' } : { bg: 'transparent', ink: 'var(--button-bg)', edge: 'var(--button-bg)' };
+  if (v.shape === 'Underline') return { bg: v.fill ? INK : 'transparent', ink: BG, edge: BG };
+  return v.fill ? { bg: BG, ink: INK, edge: INK } : { bg: 'transparent', ink: BG, edge: BG };
 };
 
-// The rules for the types that were changed: after the pack's, and stronger.
+// Where each type draws: a Button block of that type, a form's Send and Open Form buttons at that Button Style, and,
+// as Primary, the Newsletter's Sign Up. Site Styles' rows and Fonts > Buttons both take this list.
+const formButtons = (tier) => [`.fe-form .form-submit.sqs-button-element--${tier}`, `.lightbox-handle.sqs-button-element--${tier}`, ...(tier === 'primary' ? ['.newsletter-form-button'] : [])];
+export const tierSelector = (tier, scope = '') => [...formButtons(tier), `.sqs-button-element--${tier}.sqs-block-button-element`].map((s) => scope + s).join(', ');
+
+// The rules for the types that were changed: after the pack's, and stronger. A form's buttons take their type's
+// colours as a Button block does (site.css sets those only on the Button block), and always fit their text.
 export function tierCss(styles, pack) {
   let css = '';
   for (const tier of TIERS) {
     if (!styles?.buttons?.[tier]) continue;
     const v = tierValues(styles, pack, tier), c = tierColors(v), [t, r, b, l] = tierPadding(v), el = `.sqs-button-element--${tier}.sqs-block-button-element`;
+    const forms = formButtons(tier).map((s) => `.page-section ${s}`).join(', ');
     const border = v.shape === 'Underline' ? `border: none; border-bottom: ${v.outline}px solid ${c.edge};` : `border: ${v.outline}px solid ${c.edge};`;
-    css += `.page-section ${el} { border-radius: ${tierRadius(v)}; ${border} background: ${c.bg}; color: ${c.ink}; padding: 0 ${r} 0 ${l}; }\n`;
-    css += `.page-section .sqs-block-button-container:not(.sqs-stretched) > ${el} { padding: ${t} ${r} ${b} ${l}; }\n`;
+    if (tier !== 'primary') css += `${forms} { --tier-bg: var(--button-bg-${tier}, var(--button-bg)); --tier-ink: var(--button-ink-${tier}, var(--button-ink)); }\n`;
+    css += `${tierSelector(tier, '.page-section ')} { border-radius: ${tierRadius(v)}; ${border} background: ${c.bg}; color: ${c.ink}; padding: 0 ${r} 0 ${l}; }\n`;
+    css += `.page-section .sqs-block-button-container:not(.sqs-stretched) > ${el}, ${forms} { padding: ${t} ${r} ${b} ${l}; }\n`;
+    css += hoverCss(tierSelector(tier, '.page-section ').split(', '), v.hover, { bg: c.bg, sweep: c.edge, over: c.edge === INK ? BG : INK });
+    css += shadowCss(tierSelector(tier, '.page-section ').split(', '), v.shadow, c.bg === 'transparent' ? c.edge : c.bg, v.hover === 'Lift');
   }
   return css;
 }

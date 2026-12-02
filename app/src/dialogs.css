@@ -18,16 +18,33 @@
 .dl-row.is-out * { cursor: default; }
 .dl-learn { display: inline; padding: 0; border: 0; border-bottom: 1px solid #797979; background: none; color: inherit; font: inherit; line-height: 15px; cursor: pointer; }
 .dl-help { color: #797979; font-size: 11px; }
+.dl-note { color: #797979; font-size: 11px; line-height: 22px; }
 .dl-help .dl-learn { line-height: 14px; }
 .dl-label { font-weight: 500; }
+/* Chart Data's Swap Rows and Series (ours): a text button at the label row's right end, off while there is nothing to turn. */
+.dl-swap { position: absolute; top: 0; right: 0; height: 22px; padding: 0 4px; border: 0; border-radius: 2px; background: none; color: #3e3e3e; font: inherit; font-size: 11px; font-weight: 400; text-decoration: underline; cursor: pointer; }
+.dl-swap:focus-visible { outline: 2px solid #3e3e3e; outline-offset: 0; }
+.dl-swap:disabled { color: #b4b4b4; text-decoration: none; cursor: default; }
 .dl-heading { font-weight: 500; letter-spacing: .5px; text-transform: uppercase; }
 .dl-select { background: #e4e4e4; }
 .dl-select:focus-within { outline: 2px solid #3e3e3e; outline-offset: -2px; }
 .dl-sel-text { position: absolute; top: 11px; left: 11px; right: 33px; height: 22px; overflow: hidden; white-space: nowrap; }
 .dl-chev { position: absolute; top: 16px; right: 16px; }
 .dl-select select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font: inherit; }
+/* Chart's Color Palette list (ours): under its row, each option its name and three swatches, the stored one ticked. */
+.dl-palette > button { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; outline: 0; background: none; cursor: pointer; }
+.dl-pal-list { position: absolute; top: 44px; left: 0; right: 0; z-index: 1; max-height: 264px; overflow: hidden auto; background: #fff; border-radius: 0 0 3px 3px; box-shadow: rgba(0, 0, 0, .18) 0 4px 12px; }
+.dl-pal-opt { position: relative; display: flex; align-items: center; height: 44px; padding: 0 11px 0 33px; cursor: pointer; }
+.dl-pal-opt.is-active { background: #ececec; }
+.dl-pal-tick { position: absolute; top: 16px; left: 11px; width: 12px; height: 12px; }
+.dl-pal-tick svg { display: block; }
+.dl-pal-name { flex: 1; overflow: hidden; white-space: nowrap; }
+.dl-pal-sw { display: flex; }
+.dl-pal-sw i { display: block; width: 22px; height: 22px; }
 .dl-field input { width: 100%; height: 100%; box-sizing: border-box; padding: 0 11px; border: 0; outline: 0; background: #fff; color: #3e3e3e; font: inherit; }
 .dl-field input::placeholder { color: #c4c4c4; }
+/* A refused address (SoundCloud's box): a red ring inside the box (ours). */
+.dl-field input[aria-invalid] { box-shadow: inset 0 0 0 1px rgb(204, 51, 51); }
 .dl-code { position: absolute; top: 12px; right: 13px; color: #a1a1a1; }
 .dl-box { position: absolute; top: 0; left: 0; width: 22px; height: 22px; padding: 0; border: 1px solid #d0d0d0; border-radius: 50%; background: none; cursor: pointer; }
 .dl-box.is-on { border-color: #3e3e3e; background: #3e3e3e; }
@@ -48,6 +65,8 @@
 .dl-notice { padding: 11px; background: #fce713; }
 .dl-notice strong, .dl-text strong { font-weight: 500; }
 .dl-pages { padding: 0 11px; background: #e7e7e7; line-height: 44px; }
+.dl-pages[data-dl-page] { cursor: pointer; }
+.dl-page-tick { position: absolute; top: 16px; right: 16px; display: flex; color: #3e3e3e; }
 .dl-layouts { display: flex; }
 .dl-layout { position: relative; flex: 1; padding: 0; border: 0; background: none; color: #3e3e3e; font: inherit; }
 .dl-layout.is-on { background: rgba(0, 0, 0, .043); }
@@ -56,14 +75,35 @@
 .dl-grid > * { position: absolute; box-sizing: border-box; }
 .dl-grid { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; } /* no bar drawn: not read */
 .dl-grid-end { width: 23px; height: 1px; }
+/* Chart Data's totals line (chart-grid.js bindChartGridStats, ours): a column of small figures under each series. */
+.dl-stats { left: 0; width: 1px; height: 102px; } /* six values and the not-a-number count, 14px each */
+.dl-stat { position: absolute; top: 4px; width: 110px; padding: 0 11px; box-sizing: border-box; color: #767676; font-size: 11px; line-height: 14px; white-space: nowrap; }
+.dl-stat > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.dl-stat-bad { color: #b3261e; }
+/* A value cell that is no number, and the offer of a typed sign as the Chart's unit (chart-cell-numbers.js; ours, not read). */
+.dl-cell.is-nan { text-decoration: underline; text-decoration-color: #b3261e; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.dl-unit-offer { left: 0; height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 11px; color: #3e3e3e; font-size: 12px; white-space: nowrap; }
+.dl-unit-offer button { height: 26px; padding: 0 10px; border: 1px solid #d0d0d0; border-radius: 3px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
 .dl-cell { height: 44px; padding: 0 11px; border: 0; background: none; color: #3e3e3e; font: inherit; }
 .dl-cell.is-head { border-bottom: 1px solid #d0d0d0; }
 .dl-cell.is-alt { background: #e4e4e4; }
+/* A block of cells (chart-range.js, ours): a tint on each, a ring round the block; its focused cell stays white. */
+.dl-cell.is-range { background: rgba(0, 0, 0, .08); }
+.dl-range { border: 2px solid #3e3e3e; pointer-events: none; }
 /* A focused cell: white, no ring (CAP-T12CHARTCELLS3.json focused: outline none, bg rgb(255, 255, 255)). */
 .dl-cell:focus { outline: none; background: #fff; }
-.dl-grip { left: 41px; width: 6px; height: 12px; margin-top: 16px; background: radial-gradient(circle, #b4b4b4 .8px, transparent 1px) 0 0 / 3px 3px; pointer-events: none; }
+.dl-grip { left: 41px; width: 6px; height: 12px; margin-top: 16px; background: radial-gradient(circle, #b4b4b4 .8px, transparent 1px) 0 0 / 3px 3px; cursor: grab; }
+/* Where a dragged row will land (chart-grid.js bindChartGridMove, ours). */
+.dl-drop { left: 33px; width: 506px; height: 2px; background: #3e3e3e; pointer-events: none; }
 /* The + is a 35.6 by 44 box, its 24px glyph centred (CAP-T12DCHART.json). */
 .dl-plus { display: flex; align-items: center; justify-content: center; width: 35.6px; height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 0; cursor: pointer; } /* the box keeps its "+" as the read has it; the cross draws it */
+/* A row's or series' Remove (chart-grid.js, not on the oracle): a 22 box over the grip or at the header's right end, shown
+   while its row or column is hovered or focused. */
+.dl-remove { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 2px; background: #fff; color: #3e3e3e; cursor: pointer; opacity: 0; }
+.dl-remove:hover, .dl-remove:focus-visible, .dl-remove.is-hover, .dl-remove.is-focus { opacity: 1; }
+/* A header's Sort (dialogs.js bindChartGridSort, not on the oracle): a 22 box left of the series' Remove, shown as it is. */
+.dl-sort { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 2px; background: #fff; color: #3e3e3e; cursor: pointer; opacity: 0; }
+.dl-sort:hover, .dl-sort:focus-visible, .dl-sort.is-hover, .dl-sort.is-focus { opacity: 1; }
 .dl-plus-x { flex: none; transform: translate(-0.6px, -0.9px); }
 .dl-area textarea { width: 100%; height: 100%; box-sizing: border-box; padding: 11px; border: 0; background: #fff; color: #3e3e3e; font: inherit; resize: vertical; }
 .dl-button button { width: 100%; height: 100%; padding: 11px; border: 0; background: #3e3e3e; color: #fff; font: 500 11px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .5px; text-transform: uppercase; }
@@ -81,3 +121,16 @@
 .dl-confirm button:focus { outline: none; }
 .dl-confirm.is-key button:focus { outline: 2px solid #3e3e3e; outline-offset: -2px; }
 .dl-veil { position: absolute; z-index: 3; left: 0; top: 0; width: 100%; }
+/* A series' own colour (chart-colors.js, chart-color-pop.js, ours): a 14 swatch at the start of its header, or of a row's
+   label where the rows take the colours, and the popup a press opens under it. */
+.dl-series-sw { width: 14px; height: 14px; padding: 0; border: 0; border-radius: 50%; box-shadow: rgba(0, 0, 0, .25) 0 0 0 1px inset; cursor: pointer; }
+.dl-series-sw:focus-visible, .dl-cc-pick:focus-visible, .dl-cc-reset:focus-visible { outline: 2px solid #3e3e3e; outline-offset: 1px; }
+.dl-cell.has-sw { padding-left: 30px; }
+.dl-cc-pop { z-index: 4; padding: 0 11px 11px; background: #fff; border-radius: 4px; box-shadow: rgba(0, 0, 0, .18) 0 4px 12px; }
+.dl-cc-sw { display: flex; flex-wrap: wrap; gap: 6px; margin: 11px 0; }
+.dl-cc-pick { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; box-shadow: rgba(14, 14, 14, .16) 0 0 0 1px inset; cursor: pointer; }
+.dl-cc-pick.is-on { box-shadow: #fff 0 0 0 2px inset, #3e3e3e 0 0 0 2px; }
+.dl-cc-hex { display: flex; align-items: center; gap: 8px; }
+.dl-cc-hex input { flex: 1; min-width: 0; height: 30px; padding: 0 8px; border: 1px solid #d0d0d0; border-radius: 2px; color: #3e3e3e; font: inherit; }
+.dl-cc-hex input[aria-invalid="true"] { border-color: #b3261e; }
+.dl-cc-reset { display: block; margin-top: 8px; padding: 0; border: 0; background: none; color: #3e3e3e; font: inherit; text-decoration: underline; cursor: pointer; }

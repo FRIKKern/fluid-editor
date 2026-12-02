@@ -31,7 +31,8 @@ const act = (name) => click(`panel.querySelector('[data-shape-act="${name}"]')`)
 const onoff = (key) => click(`panel.querySelector('input[data-design="${key}"]')`);
 const type = (sel, v) => { q(`const e = ${sel}; e.value = '${v}'; e.dispatchEvent(new Event('change', { bubbles: true })); await sleep(260); return 'true';`); };
 const labels = () => q(`return JSON.stringify([...panel.querySelectorAll('.sp-label, .bp-subhead, .bp-thead > span:first-child')].map((e) => e.textContent.trim()));`);
-const rowsOk = (want) => { const got = labels().filter((x) => !['Opacity', 'Rotate', 'Scale', 'Offset', 'Skew', 'Anchor'].includes(x)); return [want.join() === got.join(), got.join()]; };
+// Rows of ours, not on the oracle's Text panel, are left out of the oracle's list: Read more (7bfecbfe) and Count Up Numbers (#1096) too.
+const rowsOk = (want) => { const got = labels().filter((x) => !['Opacity', 'Rotate', 'Scale', 'Offset', 'Skew', 'Anchor', 'Columns', 'Drop Cap', 'Lines', 'Font', 'Callout', 'Read more', 'Count Up Numbers'].includes(x)); return [want.join() === got.join(), got.join()]; };
 
 openDesign();
 let r = read();
@@ -97,7 +98,7 @@ onoff('background');
 
 // Blur.
 onoff('blur');
-const blur0 = q(`return JSON.stringify({ seg: [...panel.querySelectorAll('.bp-seg2 button')].map((x) => x.textContent.trim()), on: panel.querySelector('.bp-seg2 .is-on')?.textContent.trim(), note: panel.querySelector('.bp-blur-note')?.textContent, range: (() => { const e = panel.querySelector('input[type="range"][data-design="blurPx"]'); return e && [e.min, e.max, e.step, e.value].map(Number); })(), text: panel.querySelector('input[type="text"][data-design="blurPx"]')?.value });`);
+const blur0 = q(`return JSON.stringify({ seg: [...panel.querySelectorAll('.bp-seg2[aria-label="Blur type"] button')].map((x) => x.textContent.trim()), on: panel.querySelector('.bp-seg2[aria-label="Blur type"] .is-on')?.textContent.trim(), note: panel.querySelector('.bp-blur-note')?.textContent, range: (() => { const e = panel.querySelector('input[type="range"][data-design="blurPx"]'); return e && [e.min, e.max, e.step, e.value].map(Number); })(), text: panel.querySelector('input[type="text"][data-design="blurPx"]')?.value });`);
 const b = F.blur;
 add('Blur: Element or Backdrop, note, 0 to 100', blur0.seg.join() === b.options.join() && blur0.on === b.default && blur0.note === b.note && blur0.range.join() === [b.amount.min, b.amount.max, b.amount.step, b.amount.start].join() && blur0.text === '15px', JSON.stringify(blur0));
 add('It starts as a backdrop at 15px', read().blurB === 'blur(15px)', read().blurB);
@@ -208,8 +209,11 @@ sameT('Field: Reset is a black chip, as read', pa.reset, [175, 14, 16, 16, TF.re
 sameT('Field: its cross, 22 wide, 3 out', pa.glyph, [-3, 22]);
 sameT('Single: <> hidden at rest, on the place read', pa.arrows, ['0', 149, 8, TF.arrows.color]);
 add('Pair: a letter and no <>', pb.arrows === null && pb.letter === 'X' && pb.letterColor === TF.letter.color, JSON.stringify([pb.arrows, pb.letter, pb.letterColor]));
+// Its place read again: part('sx') scrolled the panel, so the place read before it is stale and the mouse would miss the field.
+pa = part('rotate');
 mouse(S, 'move', pa.at[0] + 20, pa.at[1] + 22); await pause(120);
-add('Hover: <> on, no ring', part('rotate').arrows[0] === '1' && part('rotate').outline.startsWith('none'), JSON.stringify(part('rotate')));
+const hv = part('rotate');
+add('Hover: <> on, no ring', hv.arrows[0] === '1' && hv.outline.startsWith('none'), JSON.stringify(hv));
 await realPress([pa.at[0] + 20, pa.at[1] + 22]); mouse(S, 'move', 5, 500); await pause(120);
 pa = part('rotate');
 add('Focus, mouse away: <> stays, fill stays', pa.focus && pa.arrows[0] === '1' && pa.bg === TF.field.background, JSON.stringify(pa));
@@ -243,7 +247,8 @@ await fresh2();
 const STAYS = '.sp-tabs, .bp-sub, .bp-ishape-head, .an-foot';
 const covered = `const stays = [...panel.querySelectorAll(${JSON.stringify(STAYS)})]; const coverOf = (e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return null; const o = stays.find((t) => { if (t.contains(e)) return false; const q = t.getBoundingClientRect(); return Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 1 && r.left < q.right && r.right > q.left; }); return o ? (e.getAttribute('aria-label') || e.dataset.design || e.dataset.afield || e.textContent.trim().slice(0, 20) || e.tagName) + ' under ' + o.className : null; };`;
 const FOCUSABLE = `[...panel.querySelectorAll('button, input:not([type=hidden]), select, textarea, [tabindex="0"]')].filter((e) => e.getBoundingClientRect().width > 0 && !e.disabled)`;
-async function neverUnder(name, overflow = true) {
+// minStops: the fewest Tab stops a walk must make, so a walk with nothing to check fails.
+async function neverUnder(name, overflow = true, minStops = 3) {
   const scrolls = q(`return JSON.stringify(panel.scrollHeight - panel.clientHeight);`);
   if (overflow) add(`${name}: the panel scrolls`, scrolls > 0, scrolls);
   const bad = q(`${covered} const out = []; let n = 0; for (const e of ${FOCUSABLE}) { if (e.closest(${JSON.stringify(STAYS)})) continue; panel.scrollTop = panel.scrollHeight; e.scrollIntoView({ block: 'nearest' }); await sleep(10); const a = coverOf(e); if (a) out.push(a); panel.scrollTop = 0; e.scrollIntoView({ block: 'nearest' }); await sleep(10); const b = coverOf(e); if (b) out.push(b); n++; } panel.scrollTop = 0; return JSON.stringify({ out, n });`);
@@ -257,7 +262,7 @@ async function neverUnder(name, overflow = true) {
     if (h.out) break;
     if (h.c) under.push(h.c);
   }
-  add(`${name}: Tab, ${steps} stops`, !under.length && steps > 2, under.slice(0, 3).join(' ; '));
+  add(`${name}: Tab, ${steps} stops`, !under.length && steps >= minStops, under.slice(0, 3).join(' ; '));
   // And back up with Shift+Tab, from the bottom: that is where a row can meet the tabs.
   q(`const all = ${FOCUSABLE}; all.at(-1).focus(); await sleep(30); return 'true';`);
   const back = []; let up = 0;
@@ -267,7 +272,7 @@ async function neverUnder(name, overflow = true) {
     if (h.out) break;
     if (h.c) back.push(h.c);
   }
-  add(`${name}: Shift+Tab, ${up} stops`, !back.length && up > 2, back.slice(0, 3).join(' ; '));
+  add(`${name}: Shift+Tab, ${up} stops`, !back.length && up >= minStops, back.slice(0, 3).join(' ; '));
   q(`document.activeElement?.blur?.(); panel.scrollTop = 0; return 'true';`);
 }
 const addOpen = (name) => q(`const s = fe.model.sections[1]; fe.addBlock(s.id, ${JSON.stringify(name)}); await sleep(300); const b = s.blocks.at(-1); fe.select(s.id, b.id); await sleep(150); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(350); return JSON.stringify(b.id);`);
@@ -281,7 +286,8 @@ await neverUnder('Form field list, a Back row, no tabs');
 addOpen('Image');
 q(`fe.model.sections[1].blocks.at(-1).mode = 'shape'; const s = fe.model.sections[1]; fe.select(s.id, s.blocks[0].id); await sleep(100); fe.select(s.id, s.blocks.at(-1).id); await sleep(150); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(300); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(200); return 'true';`);
 await click(`panel.querySelector('[data-image-nav="shape"]')`);
-await neverUnder('Image Shape, a Back row, no tabs');
+// Back, the Basic/Abstract tabs and the shape grid are one Tab stop each (roving tabindex, shape-grid-keys.js): from Back, two stops.
+await neverUnder('Image Shape, a Back row, no tabs', true, 2);
 addOpen('Shape');
 await click(`panel.querySelector('[data-btab="Animation"]')`);
 await click(`panel.querySelector('[data-anim="add"]')`);
@@ -336,6 +342,27 @@ add('Shape Blur: the amount alone, 15px', sb.kinds === 0 && !sb.note && sb.text 
 add('Shape Blur 15: filter on its contents', sb.contents.join() === 'blur(15px),none' && sb.block.join() === 'none,none', JSON.stringify(sb));
 sb = shapeBlur(40);
 add('Shape Blur 40: filter on its contents', sb.contents.join() === 'blur(40px),none' && sb.block.join() === 'none,none', JSON.stringify(sb));
+// Drop Shadow's rows (shadow-rows.js; ours, not read on the oracle): on a new Shape, the switch shows Offset X, Offset Y,
+// Blur and Color, and the contents' filter is the shadow drawn before the rows, 2, 2 and 3px in the text colour. Offset X 6
+// and Blur 10 move it; one Cmd+Z puts Blur back alone; off hides the rows, drops the filter and keeps the values.
+{
+  const sh = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const panel = document.getElementById('block-panel'), fr = document.getElementById('site-frame');
+    const k = () => fe.model.sections[1].blocks.at(-1), filter = () => fr.contentWindow.getComputedStyle(fr.contentDocument.querySelector('.fe-block-' + k().id + ' .sqs-block')).filter;
+    const rows = () => [...panel.querySelectorAll('.bp-shadow-row .sp-label')].map((e) => e.textContent.trim()).join();
+    const open = async () => { if (!panel.hidden && panel.querySelector('input[data-design="shadow"]')) return; fe.select(fe.model.sections[1].id, k().id); await sleep(150); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(150); };
+    const put = async (key, v) => { const e = panel.querySelector('input[type="text"][data-design="' + key + '"]'); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); await sleep(260); };
+    ${body} })()`);
+  const on = sh(`const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; fe.load(next); await sleep(250); fe.addBlock(s.id, 'Shape'); await sleep(300); await open(); panel.querySelector('input[data-design="shadow"]').click(); await sleep(260); return JSON.stringify({ rows: rows(), filter: filter() });`);
+  add('Drop Shadow on: four rows, 2px 2px 3px as before', on.rows === 'Offset X,Offset Y,Blur,Color' && /^drop-shadow\(rgba?\([^)]*\) 2px 2px 3px\)$/.test(on.filter), JSON.stringify(on));
+  const moved = sh(`await put('shadowX', '6'); await put('shadowBlur', '10'); document.activeElement?.blur?.(); return JSON.stringify({ filter: filter() });`);
+  add('Offset X 6, Blur 10: the shadow follows', moved.filter.includes('6px 2px 10px'), JSON.stringify(moved));
+  browser(S, 'press', 'Meta+z'); await pause(400);
+  const undone = sh(`return JSON.stringify({ filter: filter(), d: k().design || {} });`);
+  add('One Cmd+Z: Blur back to 3px, Offset X stays', undone.filter.includes('6px 2px 3px') && undone.d.shadowX === 6, JSON.stringify(undone));
+  const off = sh(`await open(); panel.querySelector('input[data-design="shadow"]').click(); await sleep(260); return JSON.stringify({ rows: rows(), filter: filter(), d: k().design || {} });`);
+  add('Drop Shadow off: rows hidden, no filter, values kept', off.rows === '' && off.filter === 'none' && off.d.shadowX === 6, JSON.stringify(off));
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
 // Where the editor keeps them (CAP-T15WHERE-A.json, -B, -C): Blur and Background color in style attributes for the view
 // shown, a Text's blur on the block, a Shape's on its contents; the transform-vars rule holds desktop's variables alone.
 const WH = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T15WHERE-A.json', import.meta.url))).reads;
@@ -1062,6 +1089,563 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   browser(S, 'press', 'Escape'); await pause(400);
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// A loaded Text block that stores a strokePx but no strokeSize (a saved page can hold one; the panel does not make it) keeps the
+// stored value when custom Thickness is picked: the range shows it, the border draws it, and custom is checked (no size is left).
+// One that stores strokeSize S next to an older strokePx shows custom at S's own and stores nothing (CAP-T12THICKUNDO.json). Not on the oracle: a
+// saved page keeps what it stored (task-9d1cce7d9f69dc8e).
+{
+  const pick = (design) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); fe.select(null); const n = JSON.parse(JSON.stringify(fe.model)); const x = n.sections[1].blocks.at(-1); x.design = ${JSON.stringify(design)}; delete x.designMobile; fe.load(n); await sleep(350); const id = x.id, p = document.getElementById('block-panel'), fr = document.getElementById('site-frame'); fe.select(s.id, id); await sleep(200); if (p.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(250); p.querySelector('[data-btab="Design"]')?.click(); await sleep(200); const looks = () => { const r = [...p.querySelectorAll('[role=radio][data-dset="strokeSize"]')], rg = p.querySelector('input[type=range][data-design="strokePx"]'), tx = p.querySelector('input[type=text][data-design="strokePx"]'), m = fe.model.sections[1].blocks.find((o) => o.id === id), sq = fr.contentDocument.querySelector('.fe-block-' + id + ' .sqs-block'); return { checked: r.filter((e) => e.getAttribute('aria-checked') === 'true').map((e) => e.dataset.v), range: rg ? [rg.value, tx?.value ?? null] : [], model: [m.design?.strokeSize ?? null, m.design?.strokePx ?? null], border: sq ? fr.contentWindow.getComputedStyle(sq).borderTopWidth : null }; }; const before = looks(); p.querySelector('[data-dset="strokeSize"][data-v="custom"]').click(); await sleep(400); const after = looks(); document.activeElement?.blur?.(); fe.select(null); await sleep(200); return JSON.stringify({ before, after }); })()`);
+  const kept = pick({ stroke: 'solid', strokePx: 9 }), fromS = pick({ stroke: 'solid', strokeSize: 'S', strokePx: 9 });
+  const want = { before: { checked: ['S'], range: [], model: [null, 9], border: '2px' }, after: { checked: ['custom'], range: ['9', '9px'], model: ['custom', 9], border: '9px' } };
+  const wantS = { before: { checked: ['S'], range: [], model: ['S', 9], border: '2px' }, after: { checked: ['S'], range: ['2', '2px'], model: ['S', 9], border: '2px' } };
+  add('Thickness Text: a loaded strokePx with no strokeSize starts custom at the stored value', JSON.stringify(kept) === JSON.stringify(want) && JSON.stringify(fromS) === JSON.stringify(wantS), JSON.stringify([kept, fromS]));
+}
+// The same kept rule on a Shape (default M: its svg draws 6 until custom is picked), and on a loaded Text reached after an earlier
+// custom pick and two Undos (M, custom from M: nothing stored, Undo takes M back with custom on at S's 2, the second has nothing
+// to undo, then custom): the stored value is kept and custom is checked, not the M an older custom started from. Not on the
+// oracle: a saved page keeps what it stored (task-69c3558be3a479b2).
+{
+  const run = (type, design, steps) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, ${JSON.stringify(type)}, true); await sleep(400); fe.select(null); const n = JSON.parse(JSON.stringify(fe.model)); const x = n.sections[1].blocks.at(-1); x.design = ${JSON.stringify(design)}; delete x.designMobile; fe.load(n); await sleep(350); const id = x.id, p = document.getElementById('block-panel'), fr = document.getElementById('site-frame'); const open = async () => { if (p.hidden || p.dataset.bid !== id) { fe.select(s.id, id); await sleep(200); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(250); } if (!p.querySelector('[data-btab="Design"].is-on')) { p.querySelector('[data-btab="Design"]')?.click(); await sleep(200); } }; fe.select(s.id, id); await sleep(200); await open(); const looks = () => { const r = [...p.querySelectorAll('[role=radio][data-dset="strokeSize"]')], rg = p.querySelector('input[type=range][data-design="strokePx"]'), tx = p.querySelector('input[type=text][data-design="strokePx"]'), m = fe.model.sections[1].blocks.find((o) => o.id === id), el = fr.contentDocument.querySelector('.fe-block-' + id + ' .sqs-block'), ink = el?.querySelector('.sqs-shape-block-container-system_desktop [stroke-width]'); return { checked: r.filter((e) => e.getAttribute('aria-checked') === 'true').map((e) => e.dataset.v), range: rg ? [rg.value, tx?.value ?? null] : [], model: [m.design?.strokeSize ?? null, m.design?.strokePx ?? null], border: ${JSON.stringify(type)} === 'Shape' ? ink?.getAttribute('stroke-width') ?? null : el ? fr.contentWindow.getComputedStyle(el).borderTopWidth : null }; }; const out = [looks()]; for (const st of ${JSON.stringify(steps)}) { if (st === 'undo') { fe.undo(); await sleep(350); } else { await open(); p.querySelector('[data-dset="strokeSize"][data-v="' + st + '"]').click(); await sleep(400); } await open(); out.push(looks()); } document.activeElement?.blur?.(); fe.select(null); await sleep(200); return JSON.stringify(out); })()`);
+  const shape = run('Shape', { stroke: 'solid', strokePx: 9 }, ['custom']);
+  const wantShape = [{ checked: ['M'], range: [], model: [null, 9], border: '6' }, { checked: ['custom'], range: ['9', '9px'], model: ['custom', 9], border: '9' }];
+  add('Thickness Shape: a loaded strokePx with no strokeSize starts custom at the stored value', JSON.stringify(shape) === JSON.stringify(wantShape), JSON.stringify(shape));
+  const back = run('Text', { stroke: 'solid', strokePx: 9 }, ['M', 'custom', 'undo', 'undo', 'custom']);
+  const wantBack = [{ checked: ['S'], range: [], model: [null, 9], border: '2px' }, { checked: ['M'], range: [], model: ['M', 9], border: '6px' }, { checked: ['M'], range: ['6', '6px'], model: ['M', 9], border: '6px' }, { checked: ['custom'], range: ['2', '2px'], model: [null, 9], border: '2px' }, { checked: ['custom'], range: ['2', '2px'], model: [null, 9], border: '2px' }, { checked: ['custom'], range: ['9', '9px'], model: ['custom', 9], border: '9px' }];
+  add('Thickness Text: custom on a loaded strokePx after M, custom, Undo and Undo keeps the stored value, custom checked', JSON.stringify(back) === JSON.stringify(wantBack), JSON.stringify(back));
+}
+// Custom Thickness from S, M or L is the panel's alone, as on the oracle (CAP-T12THICKUNDO.json, three sessions, each phase read
+// alike two or three times; task-88eede2f059e119c): no undo step, nothing stored; Cmd+Z and Cmd+Shift+Z keep it on, checked at the
+// width they give back; S, M or L, a Cmd+Z that takes the stroke away, or the panel opened again (desktop or phone) end it. Per
+// phase a new Text, Edit, Design, Solid by a press, then the oracle's steps: real presses on the choices, Cmd+Z and Cmd+Shift+Z
+// as real keys, Escape (the panel closed), the panel opened again, the phone view. Per step: the checked and the tabindex 0
+// choices, the range's value, Redo on, the panel open. G's two range keys go in one cdp call 300 ms apart, each read at its
+// keyup: on the oracle keys under a second apart are one undo step (CAP-T12THICKJOIN.json: 0.30 and 0.95 s join, 1.1 s not).
+{
+  const TU = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12THICKUNDO.json', import.meta.url))).runs;
+  // READ(f): the state as an expression, with the focus on the range too when f.
+  const READ = (f) => `(() => { const p = document.getElementById('block-panel'), r = p.hidden ? [] : [...p.querySelectorAll('[role=radio][data-dset="strokeSize"]')], rg = p.hidden ? null : p.querySelector('input[type=range][data-design="strokePx"]'); return [r.filter((e) => e.getAttribute('aria-checked') === 'true').map((e) => e.dataset.v), r.filter((e) => e.getAttribute('tabindex') === '0').map((e) => e.dataset.v), rg ? rg.value : null, !document.getElementById('redo').disabled, !p.hidden${f ? ', !!rg && document.activeElement === rg' : ''}]; })()`;
+  const now = (f = false) => evalJs(S, `JSON.stringify(${READ(f)})`);
+  // Keys in one cdp call, gapMs apart; the state read at each ArrowRight's keyup, when its change has landed.
+  const keyRun = (keys, gapMs, f = false) => {
+    evalJs(S, `(() => { window.__tuReads = []; const k = (e) => { if (e.key === 'ArrowRight') window.__tuReads.push(${READ(f)}); }; document.addEventListener('keyup', k, true); window.__tuOff = () => document.removeEventListener('keyup', k, true); return 'true'; })()`);
+    cdp(S, { op: 'presses', keys, gapMs });
+    return evalJs(S, `(() => { window.__tuOff(); return JSON.stringify(window.__tuReads); })()`);
+  };
+  const open = () => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)), p = document.getElementById('block-panel'); fe.select(window.__tu.sid, window.__tu.id); await sleep(250); if (p.hidden) document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(300); if (!p.hidden && !p.querySelector('[data-btab="Design"].is-on')) { p.querySelector('[data-btab="Design"]')?.click(); await sleep(250); } return 'true'; })()`);
+  const close = async () => { browser(S, 'press', 'Escape'); await pause(600); evalJs(S, `(async () => { if (!document.getElementById('block-panel').hidden) { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); } return 'true'; })()`); };
+  const view = (v) => evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); fe.setBp(${JSON.stringify(v)}); await new Promise((r) => setTimeout(r, 600)); return 'true'; })()`);
+  const press = async (v) => { const r = evalJs(S, `(() => { const e = document.querySelector('#block-panel [data-dset="strokeSize"][data-v="${v}"]'); if (!e) return JSON.stringify(null); const q = e.getBoundingClientRect(); return JSON.stringify([q.left + q.width / 2, q.top + q.height / 2]); })()`); if (r) { mouse(S, 'move', r[0], r[1]); await pause(150); mouse(S, 'down', r[0], r[1], { buttons: 1 }); await pause(40); mouse(S, 'up', r[0], r[1]); } await pause(500); };
+  const range = () => evalJs(S, `(() => { const e = document.querySelector('#block-panel input[type=range][data-design="strokePx"]'); e?.focus(); return JSON.stringify(!!e); })()`);
+  const act = async (n) => {
+    if (n.startsWith('pressed ')) await press(n.slice(8));
+    else if (n === 'Cmd+Z' || n === 'Cmd+Shift+Z') { browser(S, 'press', n === 'Cmd+Z' ? 'Meta+z' : 'Meta+Shift+z'); await pause(1200); }
+    else if (n.startsWith('cleanup Escape')) await close();
+    else if (n === 'opened again' || n === 'opened a third time') await open();
+    else if (n === 'phone opened') { await view('mobile'); await open(); }
+    else if (n === 'desktop opened again') { await view('desktop'); await open(); }
+    else if (n === 'Tab') range();
+  };
+  const PH = [
+    ['A undo', 'Thickness Text: custom from L, Cmd+Z and Cmd+Shift+Z keep custom checked at the width they give back'],
+    ['B undo M', 'Thickness Text: L, custom, M, Cmd+Z checks L; custom from M, then Cmd+Z twice keeps custom checked'],
+    ['C reopen', 'Thickness Text: custom from L stores nothing, the panel opened again checks L'],
+    ['D phone', 'Thickness Text: custom from L, the phone view and the desktop opened again check L'],
+    ['E undo steps', 'Thickness Text: custom from L is no undo step: Cmd+Z takes L back, then Solid, then the block'],
+    ['F custom from S', 'Thickness Text: custom from S, Cmd+Z takes the stroke away, Cmd+Shift+Z checks S'],
+    ['G range', 'Thickness Text: custom from L, the range moved checks custom, the panel opened again too'],
+  ];
+  const fresh = async () => {
+    evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); fe.setBp('desktop'); await sleep(400); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); window.__tu = { sid: s.id, id: b.id }; fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); return 'true'; })()`);
+    await open();
+    evalJs(S, `(async () => { const p = document.getElementById('block-panel'); p.querySelector('[data-dset="stroke"][data-v="solid"]').click(); await new Promise((r) => setTimeout(r, 400)); p.querySelector('[data-dset="strokeSize"][data-v="S"]')?.focus(); return 'true'; })()`);
+    await pause(300);
+  };
+  for (const [P, title] of PH) {
+    const runs = Object.entries(TU).filter(([k]) => k.endsWith(` ${P}`)).map(([, v]) => v);
+    await fresh();
+    const got = [], steps = runs[0] || [];
+    for (let i = 0; i < steps.length; i++) {
+      const n = steps[i][0];
+      if (n === 'ArrowRight') { range(); for (const st of keyRun(['ArrowRight', 'ArrowRight'], 300)) got.push([n, ...st]); i++; await pause(800); continue; }
+      await act(n); got.push([n, ...now()]);
+    }
+    add(title, runs.length >= 2 && runs.every((w) => JSON.stringify(w) === JSON.stringify(got)), JSON.stringify([got, runs[0]]));
+    await close();
+  }
+  // Arrow keys on the Thickness range: under a second apart one undo step, as on the oracle (CAP-T12THICKJOIN.json, a Text,
+  // sessions O1 to O3, each phase below read alike in two). Per phase as above, L, custom, the range focused, then the keys in
+  // one cdp call (H 300 ms apart: the oracle's H was 0.95 s and its L 0.30 s, both one step; I 3 s apart; P ArrowRight,
+  // Shift+Tab, Tab, ArrowRight 150 ms apart, read once after), then Cmd+Z and Cmd+Shift+Z as real keys. Each read has the
+  // focus on the range too.
+  const TJ = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12THICKJOIN.json', import.meta.url))).runs;
+  const JP = [
+    ['H two keys', ['ArrowRight', 'ArrowRight'], 300, 'Thickness Text: two range keys 0.3 s apart are one undo step, the range keeps the focus through Cmd+Z and Cmd+Shift+Z'],
+    ['I gap 3 s', ['ArrowRight', 'ArrowRight'], 3000, 'Thickness Text: two range keys 3 s apart are an undo step each'],
+    ['P quick focus out and back', ['ArrowRight', 'Shift+Tab', 'Tab', 'ArrowRight'], 150, 'Thickness Text: Shift+Tab and Tab between two quick range keys leave them one undo step'],
+  ];
+  for (const [P, keys, gap, title] of JP) {
+    const runs = Object.entries(TJ).filter(([k]) => k.endsWith(` ${P}`)).map(([, v]) => v);
+    await fresh();
+    const got = [], steps = runs[0] || [];
+    for (let i = 0; i < steps.length; i++) {
+      const n = steps[i][0];
+      if (n === 'Tab') { range(); got.push([n, ...now(true)]); continue; }
+      if (n.startsWith('Right') || n === 'ArrowRight') { const rs = keyRun(keys, gap, true), one = !n.startsWith('Right') && steps[i + 1]?.[0] === 'ArrowRight'; for (const st of one ? rs : rs.slice(-1)) got.push([one ? 'ArrowRight' : n, ...st]); if (one) i++; await pause(800); continue; }
+      await act(n); got.push([n, ...now(true)]);
+    }
+    add(title, runs.length >= 2 && runs.every((w) => JSON.stringify(w) === JSON.stringify(got)), JSON.stringify([got, runs[0]]));
+    await close();
+  }
+  await view('desktop');
+}
+// A Video block panel's Corner row in the Tab order (CAP-T12VIDEOCORNER.json, sessions 1 and 2; task-7085544d67333449). From the
+// Design tab Tab goes to Add fill, the Stroke choice (No Stroke), the Corner field, the Uniform/Individual choice (one stop), then
+// More actions; Shift+Tab back the same way. With the corner at 20 a Reset button sits between the field and the choice; Tab
+// straight after typing 20 goes from the field to the choice. A new Video, a real press on Edit, the Design tab by a script click
+// with the focus put on it (the oracle's real press on the tab leaves the focus there), then real keys; 20 typed over the field's
+// text (Input.insertText), as on the oracle. Per step where the focus is, the choice's tabindexes, and the focus in the panel.
+{
+  const VC = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12VIDEOCORNER.json', import.meta.url))).runs;
+  const now = () => evalJs(S, `(() => { const a = document.activeElement, p = document.getElementById('block-panel'), r = [...p.querySelectorAll('[role=radio][data-stack^="corners:"]')]; const where = !a || a === document.body ? 'body' : a.getAttribute('role') === 'tab' ? 'tab ' + a.textContent.trim() : a.matches('[data-stack-field="corner"]') ? 'Corner field ' + a.value : a.matches('[data-stack^="corners:"]') ? (a.dataset.stack === 'corners:1' ? 'Individual' : 'Uniform') : a.matches('[data-stack="cornerreset"]') ? 'Reset' : a.getAttribute('aria-label') || '?' + (a.textContent || '').trim().slice(0, 30); return JSON.stringify({ panel: !p.hidden && p.contains(a), where, ti: r.map((x) => x.getAttribute('tabindex')).join() }); })()`);
+  const where = (q) => { const f = q.focus; if (f[1] === 'tab') return `tab ${f[2]}`; if (f[0] === 'INPUT' && f[8] === 'text' && f[12] === 'Corner') return `Corner field ${f[10]}`; if (/corner radii/.test(f[3] || '')) return f[3].split(' ')[0]; if (f[3] === 'Reset to default value') return 'Reset'; return f[3] || `?${f[2]}`; };
+  const wantOf = (run) => run.steps.map(([n, q]) => [n, where(q), q.corner.map((x) => x[2]).join(), q.focus[7]]);
+  const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Video', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+  mouse(S, 'move', c[0], c[1]); await pause(250); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(1000);
+  const toDesign = () => evalJs(S, `(async () => { const p = document.getElementById('block-panel'); p.querySelector('[data-btab="Design"]').click(); await new Promise((r) => setTimeout(r, 400)); p.querySelector('[data-btab="Design"]').focus(); return 'true'; })()`);
+  toDesign(); await pause(300);
+  const step = async (name, k, wait = 450) => { if (k) browser(S, 'press', k); await pause(wait); const q = now(); return [name, q.where, q.ti, q.panel]; };
+  const zero = [await step('Design pressed')];
+  for (const [n] of VC['S1 corner 0'].steps.slice(1)) zero.push(await step(n, n.startsWith('Shift+Tab') ? 'Shift+Tab' : 'Tab'));
+  const want0 = ['S1 corner 0', 'S2 corner 0'].map((k) => wantOf(VC[k]));
+  add('Corner Video, 0: Tab and Shift+Tab through the Corner row', want0.every((w) => JSON.stringify(w) === JSON.stringify(zero)), JSON.stringify([zero, want0[0]]));
+  // Corner 20, on the same block: the focus is back on the Design tab.
+  const twenty = [await step('Design pressed')];
+  for (const [n] of VC['S1 corner 20'].steps.slice(1)) {
+    if (n === 'typed 20') { browser(S, 'fill', '#block-panel input[data-stack-field="corner"]', '20'); twenty.push(await step(n, null, 300)); continue; }
+    twenty.push(await step(n, n.startsWith('Shift+Tab') ? 'Shift+Tab' : 'Tab', n === 'Tab after 20' ? 900 : 450));
+  }
+  const want20 = ['S1 corner 20', 'S2 corner 20'].map((k) => wantOf(VC[k]));
+  add('Corner Video, 20: the Reset button between the field and the choice', want20.every((w) => JSON.stringify(w) === JSON.stringify(twenty)), JSON.stringify([twenty, want20[0]]));
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// Space and Enter on a Text block panel's Background switch (CAP-T12BGKEYS.json; task-ca1a05e6bffb4f3d). The first Space or Enter
+// after Edit opened the panel does nothing; then each Space turns the switch over and Enter never does; the focus stays on it.
+// Each oracle run's keys on a new Text: a real press on Edit, the focus put on the switch (a script focus is no key), then real
+// keys. G (Space, Enter, Space, Space, Enter, Enter) in sessions 1 to 4; Enter first: H (session 2) and Q (session 4). Per step:
+// the focus on the switch, the switch on, the focus in the panel.
+{
+  const BG = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12BGKEYS.json', import.meta.url))).runs;
+  const now = () => evalJs(S, `(() => { const a = document.activeElement, p = document.getElementById('block-panel'), on = !!a?.matches?.('input[data-design="background"]'); return JSON.stringify([on, on ? a.checked : null, !p.hidden && p.contains(a)]); })()`);
+  const wantOf = (run) => run.steps.map(([n, q]) => { const on = q.focus[3] === 'Background' && q.focus[8] === 'checkbox'; return [n, on, on ? q.focus[11] : null, q.focus[7]]; });
+  const play = async (keys) => {
+    const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+    mouse(S, 'move', c[0], c[1]); await pause(250); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(1000);
+    evalJs(S, `(() => { document.querySelector('#block-panel input[data-design="background"]').focus(); return 'true'; })()`);
+    await pause(250);
+    const seq = [['arrived', ...now()]];
+    for (const k of keys) { browser(S, 'press', k); await pause(900); seq.push([k, ...now()]); }
+    browser(S, 'press', 'Escape'); await pause(400);
+    evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+    return seq;
+  };
+  // A page error while the keys play fails a row: a Space that turned the switch over threw in caretAtEnd (setSelectionRange
+  // on a checkbox; task-fc7fb33adb392ea3).
+  evalJs(S, `(() => { window.__bgErrs = []; if (!window.__bgErrOn) { window.__bgErrOn = true; addEventListener('error', (e) => window.__bgErrs.push(String(e.message))); } return 'true'; })()`);
+  const runs = (re) => Object.entries(BG).filter(([k]) => re.test(k)).map(([, run]) => wantOf(run));
+  const G = runs(/ G$/), E = runs(/ [HQ]$/), longest = (w) => w.reduce((a, x) => (x.length > a.length ? x : a), []);
+  // The Enter-first runs play first, so G only passes if Edit gives the next panel its first press back.
+  const e = [];
+  for (const w of E) e.push(await play(w.slice(1).map((x) => x[0])));
+  const g = await play(longest(G).slice(1).map((x) => x[0]));
+  add('Background Text: the first Space does nothing, then Space turns it over, Enter never', G.length >= 4 && G.every((w) => JSON.stringify(w) === JSON.stringify(g.slice(0, w.length))), JSON.stringify([g, longest(G)]));
+  add('Background Text: Enter first uses up the first press, then Space turns it on', E.length >= 2 && E.every((w, i) => JSON.stringify(w) === JSON.stringify(e[i])), JSON.stringify([e, E]));
+  const errs = evalJs(S, `(() => JSON.stringify(window.__bgErrs ?? null))()`);
+  add('Background Text: Space and Enter on the switch raise no page error', Array.isArray(errs) && errs.length === 0, JSON.stringify(errs));
+}
+// Tab and Shift+Tab straight after typing in a Video's Corner field (CAP-T12CORNERTAB.json; task-93ce55f27a40484d). With a fill
+// and a solid stroke on, Shift+Tab after 20 goes to the stroke's Color swatch (not the fill's) and Tab to the choice. With 0
+// typed over 20, Tab goes to the Corner row's Reset, hidden now (tabindex -1), and on to the choice; Shift+Tab to No Stroke.
+// Each run on a new Video, a real press on Edit, the Design tab by a script click with the focus put on it; F and T turn the
+// fill and the solid stroke on by script clicks and put the focus on Solid Stroke (the oracle's set-up keys are not compared).
+// Typing as in #905's rows. Per step: where the focus is, the choice's tabindexes, and the focus in the panel.
+{
+  const CT = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12CORNERTAB.json', import.meta.url))).runs;
+  const now = () => evalJs(S, `(() => { const a = document.activeElement, p = document.getElementById('block-panel'), r = [...p.querySelectorAll('[role=radio][data-stack^="corners:"]')]; const where = !a || a === document.body ? 'body' : a.getAttribute('role') === 'tab' ? 'tab ' + a.textContent.trim() : a.matches('[data-stack-field="corner"]') ? 'Corner field ' + a.value : a.matches('input[type="text"][data-design="strokePx"]') ? 'Thickness field ' + a.value : a.matches('[data-stack^="corners:"]') ? (a.dataset.stack === 'corners:1' ? 'Individual' : 'Uniform') : a.matches('.st-corner-reset') ? (a.tabIndex < 0 ? 'hidden Reset' : 'Reset') : a.matches('[data-shape-act="strokeColor"]') ? 'stroke Color' : a.matches('[data-shape-act="bgColor"]') ? 'fill Color' : a.getAttribute('aria-label') || '?' + (a.textContent || '').trim().slice(0, 30); const rb = p.querySelector('.st-row-corner [aria-label="Reset to default value"]'); return JSON.stringify({ panel: !p.hidden && p.contains(a), where, ti: r.map((x) => x.getAttribute('tabindex')).join(), rs: rb ? [rb.getAttribute('tabindex'), getComputedStyle(rb).opacity, rb.getAttribute('aria-hidden')] : null }); })()`);
+  const where = (q) => { const f = q.focus; if (f[0] === 'BODY') return 'body'; if (f[1] === 'tab') return `tab ${f[2]}`; if (f[0] === 'INPUT' && f[8] === 'text' && ['Corner', 'Thickness'].includes(f[12])) return `${f[12]} field ${f[10]}`; if (/corner radii/.test(f[3] || '')) return f[3].split(' ')[0]; if (f[3] === 'Reset to default value') return f[6] === '-1' ? 'hidden Reset' : 'Reset'; if (f[3] === 'Color' && f[12] === 'Color' && !f[2]) return 'stroke Color'; if (f[2] === 'Color' && !f[3]) return 'fill Color'; return f[3] || `?${f[2]}`; };
+  const from = { F: 'ArrowRight on Stroke', T: 'ArrowRight on Stroke' };
+  const wantOf = (k, run) => { const i = from[k] ? run.steps.findIndex(([n]) => n === from[k]) : 0; return run.steps.slice(i).map(([n, q]) => [n, where(q), q.corner.map((x) => x[2]).join(), q.focus[7]]); };
+  // A window switch as the page sees one, sent into the page as the oracle's read sent it (CAP-T12CORNERRESET.json W).
+  const AWAY = `(() => { const a = document.activeElement; a.dispatchEvent(new FocusEvent('blur', { relatedTarget: null })); a.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null })); window.dispatchEvent(new FocusEvent('blur')); return 'true'; })()`;
+  const BACK = `(() => { window.dispatchEvent(new FocusEvent('focus')); const a = document.activeElement; if (a && a !== document.body) { a.dispatchEvent(new FocusEvent('focus', { relatedTarget: null })); a.dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: null })); } return 'true'; })()`;
+  const play = async (k, names, rsFrom = null) => {
+    const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Video', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+    mouse(S, 'move', c[0], c[1]); await pause(250); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(1000);
+    evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const p = document.getElementById('block-panel'); p.querySelector('[data-btab="Design"]').click(); await sleep(400); ${from[k] ? `p.querySelector('[aria-label="Add fill"]').click(); await sleep(400); p.querySelector('[aria-label="Solid Stroke"]').click(); await sleep(400); p.querySelector('[aria-label="Solid Stroke"]').focus();` : `p.querySelector('[data-btab="Design"]').focus();`} return 'true'; })()`);
+    await pause(300);
+    const seq = [];
+    for (const n of names) {
+      const typed = /^typed (\d+)$/.exec(n);
+      if (typed) browser(S, 'fill', '#block-panel input[data-stack-field="corner"]', typed[1]);
+      else if (/^(Tab|Tour)/.test(n)) browser(S, 'press', 'Tab');
+      else if (/^(Shift\+Tab|Back)/.test(n)) browser(S, 'press', 'Shift+Tab');
+      else if (n === 'Enter') browser(S, 'press', 'Enter');
+      else if (n === 'window left' || n === 'window back') evalJs(S, n === 'window left' ? AWAY : BACK);
+      await pause(typed ? 300 : n === 'wait 1.5 s' || n.startsWith('window ') ? 1500 : n === 'Enter' ? 1200 : / after /.test(n) ? 900 : 450);
+      const q = now(); seq.push(rsFrom ? [n, q.where, q.ti, q.panel, names.indexOf(n) >= names.indexOf(rsFrom) ? q.rs : null] : [n, q.where, q.ti, q.panel]);
+    }
+    browser(S, 'press', 'Escape'); await pause(400);
+    evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+    return seq;
+  };
+  const rows = { F: 'fill and stroke: Shift+Tab after typing goes to the stroke Color', T: 'fill and stroke: Tab after typing goes to the choice', Z: '0 over 20: Tab goes to the hidden Reset, then the choice', Y: '0 over 20: Shift+Tab after typing goes to No Stroke' };
+  for (const [k, row] of Object.entries(rows)) {
+    const runs = Object.entries(CT).filter(([n]) => n.endsWith(` ${k}`) || (k === 'Z' && n.endsWith(' R'))).map(([n, run]) => [n, wantOf(n.endsWith(' R') ? 'R' : k, run)]);
+    const got = {};
+    for (const [n, w] of runs) got[n] = await play(n.endsWith(' R') ? 'R' : k, w.map((x) => x[0]));
+    add(`Corner Video, ${row}`, runs.length >= 2 && runs.every(([n, w]) => JSON.stringify(w) === JSON.stringify(got[n])), JSON.stringify(runs.map(([n, w]) => [n, got[n], w])));
+  }
+  // With the focus on the hidden Reset (0 over 20, Tab): a window switch away and back leaves it there, and Enter puts the focus
+  // in the Corner field (CAP-T12CORNERRESET.json, W and E in sessions C2 and C3; task-e44a888c8781c7a7). From that Tab on, each
+  // step also holds the Reset: in the form, tabindex -1, opacity 0, aria-hidden, after the focus has left it too.
+  const CR = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12CORNERRESET.json', import.meta.url))).runs;
+  const rowsR = { W: '0 over 20: a window switch away and back leaves the focus on the hidden Reset, which stays in the form', E: '0 over 20: Enter on the hidden Reset puts the focus in the Corner field; the Reset stays hidden' };
+  for (const [k, row] of Object.entries(rowsR)) {
+    const runs = Object.entries(CR).filter(([n]) => n.endsWith(` ${k}`)).map(([n, run]) => [n, run.steps.map(([s, q]) => [s, where(q), q.corner.map((x) => x[2]).join(), q.focus[7], q.reset ? [q.reset[4], q.reset[5], q.reset[11]] : null])]);
+    const got = {};
+    for (const [n, w] of runs) got[n] = await play('R', w.map((x) => x[0]), 'Tab after 0');
+    add(`Corner Video, ${row}`, runs.length >= 2 && runs.every(([n, w]) => JSON.stringify(w) === JSON.stringify(got[n])), JSON.stringify(runs.map(([n, w]) => [n, got[n], w])));
+  }
+}
+// The rows above a Text panel's Blend Mode toggle (CAP-T12TEXTROWS.json, runs L1b, L2, L3, L4; task-f4afca0f85829df7): under the
+// panel's top, the tab bar 0 to 55, Background 55 to 101, Stroke 101 to 146, Blend Mode 145 to 191 (1 over the Stroke line),
+// Blur from 190. A new Text, a real press on Edit, nothing picked. Per row its top and its height to the foot of its line.
+{
+  const TR = Object.values(JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12TEXTROWS.json', import.meta.url))).runs).map((run) => run.rows);
+  const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+  mouse(S, 'move', c[0], c[1]); await pause(250); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(1000);
+  const got = evalJs(S, `(() => { const p = document.getElementById('block-panel'), P = p.getBoundingClientRect().top, row = (x) => x?.closest('.sp-row'); const box = (n, e, foot = true) => { if (!e) return [n, null, null]; const q = e.getBoundingClientRect(), cs = getComputedStyle(e); return [n, Math.round((q.top - P) * 100) / 100, foot ? Math.round(q.height * 100) / 100 : null, cs.borderBottomWidth, cs.marginTop]; }; return JSON.stringify(p.hidden || p.querySelector('.sp-tab.is-on')?.dataset.btab !== 'Design' ? null : [box('tabs', p.querySelector('.sp-tabs')), box('Background', row(p.querySelector('input[data-design="background"]'))), box('Stroke', row(p.querySelector('[data-dset="stroke"]'))), box('Blend Mode', p.querySelector('[data-blend-toggle]')), box('Blur', row(p.querySelector('input[data-design="blur"]')), false)]); })()`);
+  const ok = Array.isArray(got) && TR.length >= 4 && TR.every((w) => w.length === 5 && w.every(([n, t, h], i) => got[i][0] === n && got[i][1] !== null && Math.abs(got[i][1] - t) <= 0.3 && (h === null ? got[i][2] === null : Math.abs(got[i][2] - h) <= 0.3)));
+  add('Text panel: the rows above Blend Mode at the oracle\'s tops and heights', ok, JSON.stringify([got, TR[0]]));
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// The same panel with the Background switch on and a Solid stroke (CAP-T12TEXTBGROWS.json, runs T1 and T2 alike;
+// task-c8d1f02bd1855d25): under the panel's top, the tab bar, Background, Background Color, Stroke, Stroke Color and Thickness
+// rows to their lines' feet, Corner's field and choice, the line under Corner, the PADDING label and its choice's box, Blend Mode,
+// and Blur to the foot of the line over Transforms. A new Text, a real press on Edit, the switch and Solid by presses in the panel.
+// The same with Background on alone, a Solid stroke alone, and both with Individual corner radii, whose first field is read too
+// (CAP-T12TEXTLOOKROWS.json U, V and W, two sessions each alike; task-ffaad998c0a27c3c). A row a variant does not draw is left out.
+{
+  const OPT = ['Background Color', 'Stroke Color', 'Thickness', 'Corner fields'];
+  const TB = Object.values(JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12TEXTBGROWS.json', import.meta.url))).runs).map((run) => run.rows);
+  const TL = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12TEXTLOOKROWS.json', import.meta.url))).runs;
+  const lk = (ph) => Object.entries(TL).filter(([k]) => k.endsWith(` ${ph}`)).map(([, run]) => run.rows);
+  const BG = `p.querySelector('input[data-design="background"]')?.click(); await sleep(400);`, SOLID = `p.querySelector('[data-dset="stroke"][data-v="solid"]')?.click(); await sleep(500);`;
+  const VARIANTS = [
+    ['Text panel, Background and Stroke on: the rows to Blur at the oracle\'s tops and heights', TB, BG + SOLID],
+    ['Text panel, Background on alone: the rows to Blur at the oracle\'s tops and heights', lk('U background'), BG],
+    ['Text panel, a Solid stroke alone: the rows to Blur at the oracle\'s tops and heights', lk('V stroke'), SOLID],
+    ['Text panel, Individual corner radii: the four fields and the rows to Blur at the oracle\'s tops and heights', lk('W individual'), BG + SOLID + `p.querySelector('[data-rove="corner"] > [role=radio][aria-label="Individual corner radii"]')?.click(); await sleep(500);`],
+  ];
+  for (const [title, want, setup] of VARIANTS) {
+    const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+    mouse(S, 'move', c[0], c[1]); await pause(250); mouse(S, 'down', c[0], c[1], { buttons: 1 }); await pause(40); mouse(S, 'up', c[0], c[1]); await pause(1000);
+    evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)), p = document.getElementById('block-panel'); ${setup} document.activeElement?.blur?.(); return 'true'; })()`);
+    const got = evalJs(S, `(() => { const p = document.getElementById('block-panel'), P = p.getBoundingClientRect().top, row = (x) => x?.closest('.sp-row'); const box = (n, e, h = true) => { if (!e) return [n, null, null]; const q = e.getBoundingClientRect(); return [n, Math.round((q.top - P) * 100) / 100, h ? Math.round(q.height * 100) / 100 : null]; }; const foot = (n, e) => { if (!e) return [n, null, null]; const q = e.getBoundingClientRect(), b = parseFloat(getComputedStyle(e).borderBottomWidth) || 0; return [n, Math.round((q.bottom - b - P) * 100) / 100, b]; }; return JSON.stringify(p.hidden || p.querySelector('.sp-tab.is-on')?.dataset.btab !== 'Design' ? null : [box('tabs', p.querySelector('.sp-tabs')), box('Background', row(p.querySelector('input[data-design="background"]'))), box('Background Color', row(p.querySelector('[data-shape-act="bgColor"]'))), box('Stroke', row(p.querySelector('[data-dset="stroke"]'))), box('Stroke Color', row(p.querySelector('[data-shape-act="strokeColor"]'))), box('Thickness', row(p.querySelector('[data-dset="strokeSize"]'))), box('Corner field', p.querySelector('input[data-stack-field="corner"]')), box('Corner choice', p.querySelector('[data-rove="corner"] > [role=radio]')), box('Corner fields', p.querySelector('input[data-stack-field="c0"]')), foot('Corner line', p.querySelector('.st-row-corner')), box('Padding', p.querySelector('.bp-subhead')), box('Padding choice', p.querySelector('[data-rove="pad"]')), box('Blend Mode', p.querySelector('[data-blend-toggle]')), (() => { const b = row(p.querySelector('input[data-design="blur"]')), t = p.querySelector('.bp-look-rows + .bp-thead'); if (!b || !t) return ['Blur', null, null]; const y = b.getBoundingClientRect().top; return ['Blur', Math.round((y - P) * 100) / 100, Math.round((t.getBoundingClientRect().top + (parseFloat(getComputedStyle(t).borderTopWidth) || 0) - y) * 100) / 100]; })()].filter((r) => r[1] !== null || !${JSON.stringify(OPT)}.includes(r[0]))); })()`);
+    const ok = Array.isArray(got) && want.length >= 2 && want.every((w) => w.length === got.length && w.every(([n, t, h], i) => got[i][0] === n && got[i][1] !== null && Math.abs(got[i][1] - t) <= 0.3 && (h === null ? got[i][2] === null : Math.abs(got[i][2] - h) <= 0.3)));
+    add(title, ok, JSON.stringify([got, want[0]]));
+    browser(S, 'press', 'Escape'); await pause(400);
+    evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+  }
+}
+// A Stack's fill and stroke colours (T15): two Texts stacked with Shift+S, Add fill and its Color swatch, a solid stroke and its
+// Stroke Color swatch. Each swatch opens the colour popup, a pick repaints the stack's box at once as one undo step, and one undo
+// puts the colour before it back.
+{
+  const st = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(300); fe.select(null); const m = JSON.parse(JSON.stringify(fe.model)), bl = m.sections[1].blocks, a = bl[0].layout.desktop.area, h = a[2] - a[0]; bl[1].layout.desktop.area = [a[2] + 1, a[1], a[2] + 1 + h, a[3]]; fe.load(m); await sleep(400); const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; d.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); const shift = (id) => { const e = d.querySelector('.fe-block[data-block-id="' + id + '"]'), r = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0, pointerId: 1, isPrimary: true, shiftKey: true }; e.dispatchEvent(new W.PointerEvent('pointerdown', { ...o, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...o, buttons: 0 })); }; fe.select(s.id, bl[0].id); await sleep(100); shift(bl[1].id); await sleep(150); d.dispatchEvent(new KeyboardEvent('keydown', { key: 'S', code: 'KeyS', shiftKey: true, bubbles: true, cancelable: true })); await sleep(400); const k = fe.model.sections[1].blocks.find((b) => b.type === 'stack'); if (!k) return JSON.stringify(null); fe.select(s.id, k.id); await sleep(300); document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(400); document.querySelector('#block-panel [data-btab="Design"]')?.click(); await sleep(300); return JSON.stringify(k.id); })()`);
+  const sq = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const panel = document.getElementById('block-panel'), pop = document.getElementById('shape-pop'), W = document.getElementById('site-frame').contentWindow; const box = () => W.document.querySelector('.fe-block-${st} > .sqs-block'); const look = () => { const c = W.getComputedStyle(box()); return { bg: c.backgroundColor, border: c.borderTopColor, depth: fe.undoDepth }; }; const hex = (h) => 'rgb(' + [1, 3, 5].map((n) => parseInt(h.slice(n, n + 2), 16)).join(', ') + ')'; ${body} })()`);
+  // Opens the swatch's popup, picks the n-th listed colour unlike the one shown, and reads the box before and after.
+  const pickOn = (act, n) => sq(`const was = look(), sw = panel.querySelector('[data-shape-act="${act}"]'); if (!sw || sw.disabled) return JSON.stringify({ was, sw: !!sw }); sw.click(); await sleep(300); const opts = [...pop.querySelectorAll('[data-color-pick^="#"]')].filter((x) => hex(x.dataset.colorPick) !== was.${act === 'bgColor' ? 'bg' : 'border'}); if (pop.hidden || !opts[${n}]) return JSON.stringify({ was, open: !pop.hidden, opts: opts.length }); const want = hex(opts[${n}].dataset.colorPick); opts[${n}].click(); await sleep(300); const now = look(); fe.undo(); await sleep(300); const back = look(); return JSON.stringify({ was, want, now, back, panelSwatch: panel.querySelector('[data-shape-act="${act}"] i')?.style.background ?? null });`);
+  if (!st) add('Stack colours: two Texts stack with Shift+S', false, 'no stack');
+  else {
+    click(`document.querySelector('#block-panel [data-stack="fill"]')`, 400);
+    const f = pickOn('bgColor', 2);
+    add('Stack: the fill Color swatch picks the background, one undo step', !!f.now && f.now.bg === f.want && f.now.depth === f.was.depth + 1 && f.back.bg === f.was.bg, JSON.stringify(f));
+    click(`document.querySelector('#block-panel [aria-label="Solid Stroke"]')`, 400);
+    const k = pickOn('strokeColor', 3);
+    add('Stack: Stroke Color picks the border colour, one undo step', !!k.now && k.now.border === k.want && k.now.depth === k.was.depth + 1 && k.back.border === k.was.border, JSON.stringify(k));
+  }
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// Recent custom colours and the eyedropper (ours): two Hex colours typed in a Shape's colour popup show in its Recent row, newest
+// first, and in Text Color's Custom tab; a press there colours the word as one undo step. With EyeDropper stubbed to give #00FF00,
+// the popup's eyedropper paints the Shape.
+{
+  const rc = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const out = {}; const hadEye = window.EyeDropper;
+    window.EyeDropper = class { open() { return Promise.resolve({ sRGBHex: '#00ff00' }); } };
+    try {
+      document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300);
+      const panel = document.getElementById('block-panel'), pop = document.getElementById('shape-pop'), fr = document.getElementById('site-frame'), d = fr.contentDocument, W = fr.contentWindow;
+      fe.addBlock(s.id, 'Shape', true); await sleep(300); const shape = fe.model.sections[1].blocks.at(-1).id; fe.select(s.id, shape); await sleep(200);
+      document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(300); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(200);
+      panel.querySelector('[data-shape-act="color"]').click(); await sleep(250); pop.querySelector('[aria-label="Custom color"]').click(); await sleep(250);
+      const fmt = pop.querySelector('[data-color-format]'); fmt.value = 'hex'; fmt.dispatchEvent(new Event('change', { bubbles: true })); await sleep(200);
+      for (const h of ['#336699', '#CC0000']) { const f = pop.querySelector('[data-color-field="Hex"]'); f.value = h; f.dispatchEvent(new Event('change', { bubbles: true })); await sleep(250); }
+      const names = (root) => [...(root?.querySelectorAll('.cr-row [data-recent-color]') || [])].map((e) => e.getAttribute('aria-label'));
+      out.shapeRow = names(pop);
+      const fill = () => { const x = d.querySelector('.fe-block-' + shape + ' .sqs-shape'); if (!x) return null; const e = x.tagName === 'svg' ? x.querySelector('path, rect') : x, c = W.getComputedStyle(e); return x.tagName === 'svg' ? c.fill : c.backgroundColor; };
+      const eye = pop.querySelector('[data-recent-eye]'); out.eye = !!eye; eye?.click(); await sleep(400); out.fill = fill();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(200); fe.select(null); await sleep(200);
+      fe.addBlock(s.id, 'Text', true); await sleep(300); const text = fe.model.sections[1].blocks.at(-1).id; fe.select(null); await sleep(150);
+      // A new Text is one empty paragraph: give it words to select and colour.
+      { const m = JSON.parse(JSON.stringify(fe.model)); m.sections[1].blocks.find((b) => b.id === text).html = '<p style="white-space:pre-wrap;" data-rte-preserve-empty="true">Harbour at dawn</p>'; fe.load(m); await sleep(300); }
+      fe.edit(s.id, text); await sleep(500);
+      const ce = d.querySelector('.fe-block[data-block-id="' + text + '"] .sqs-html-content'), t = d.createTreeWalker(ce, NodeFilter.SHOW_TEXT).nextNode();
+      const end = t.textContent.indexOf(' ') > 0 ? t.textContent.indexOf(' ') : t.textContent.length, r = d.createRange(); r.setStart(t, 0); r.setEnd(t, end); W.getSelection().removeAllRanges(); W.getSelection().addRange(r);
+      const bar = document.getElementById('text-bar'); bar.querySelector('[data-fmt="color-menu"]').click(); await sleep(150); bar.querySelector('[data-ctab="Custom"]').click(); await sleep(150);
+      out.textRow = names(bar);
+      const depth = fe.undoDepth; bar.querySelector('[data-recent-color="#336699"]')?.click(); await sleep(250);
+      out.span = [...ce.querySelectorAll('span')].map((e) => e.style.color).find(Boolean) || null;
+      fe.undo(); await sleep(300); out.depth = [depth, fe.undoDepth]; out.after = /336699|51, 102, 153/i.test(fe.model.sections[1].blocks.find((b) => b.id === text)?.html || '');
+    } finally { if (hadEye) window.EyeDropper = hadEye; else delete window.EyeDropper; localStorage.removeItem('fe.recentColors'); }
+    return JSON.stringify(out); })()`);
+  add('Recent: a Shape\'s popup lists #CC0000 then #336699', rc.shapeRow?.slice(0, 2).join() === '#CC0000,#336699', JSON.stringify(rc.shapeRow));
+  // By then the eyedropper's #00FF00, painted on the Shape, is the newest custom colour: it leads the row.
+  add('Recent: Text Color Custom shows the same row', rc.textRow?.slice(0, 3).join() === '#00FF00,#CC0000,#336699', JSON.stringify(rc.textRow));
+  add('Recent: a press colours the word, one undo takes it off', rc.span === 'rgb(51, 102, 153)' && rc.after === false, JSON.stringify([rc.span, rc.after, rc.depth]));
+  add('Eyedropper: the stubbed #00FF00 paints the Shape', rc.eye && rc.fill === 'rgb(0, 255, 0)', JSON.stringify([rc.eye, rc.fill]));
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// The Scale link (ours, scale-link.js): on, a change to Scale X or Y sets both, one undo step; off, they move apart.
+// In the Animation editor's Scale too, with ArrowUp on Y.
+{
+  const lid = addOpen('Text');
+  const lb = `fe.model.sections[1].blocks.find((o) => o.id === ${JSON.stringify(lid)})`;
+  const scale = () => q(`const d = ${lb}.design || {}; return JSON.stringify([d.sx ?? 100, d.sy ?? 100]);`);
+  await click(`panel.querySelector('[data-btab="Design"]')`);
+  const link = (g) => q(`const e = panel.querySelector('[data-scale-link="${g}"]'); if (!e) return JSON.stringify(null); const was = e.getAttribute('aria-pressed'); e.click(); await sleep(260); const n = panel.querySelector('[data-scale-link="${g}"]'); return JSON.stringify([was, n.getAttribute('aria-pressed'), n.getAttribute('aria-label')]);`);
+  const l1 = link('design');
+  add('Scale link: off, then on, named Unlink', l1?.join() === 'false,true,Unlink Scale X and Y', JSON.stringify(l1));
+  type(`panel.querySelector('input[data-design="sx"]')`, '150');
+  const both = scale();
+  const undone = q(`fe.undo(); await sleep(300); const d = ${lb}.design || {}; return JSON.stringify([d.sx ?? 100, d.sy ?? 100]);`);
+  add('Scale link on: X 150 sets Y 150, one undo 100/100', both.join() === '150,150' && undone.join() === '100,100', JSON.stringify([both, undone]));
+  type(`panel.querySelector('input[data-design="sx"]')`, '150');
+  const l2 = link('design');
+  type(`panel.querySelector('input[data-design="sx"]')`, '80');
+  const apart = scale();
+  add('Scale link off: X 80, Y stays 150', l2?.join() === 'true,false,Link Scale X and Y' && apart.join() === '80,150', JSON.stringify([l2, apart]));
+  await click(`panel.querySelector('[data-btab="Animation"]')`);
+  await click(`panel.querySelector('[data-anim="add"]')`);
+  await click(`panel.querySelector('[data-anim-tile="hover-1"]')`);
+  await click(`panel.querySelector('[data-anim="gear"]')`);
+  await click(`[...panel.querySelectorAll('.an-tab')].find((e) => e.textContent === 'End')`);
+  const l3 = link('pose');
+  const yKey = q(`const y = panel.querySelector('input[data-afield$=":3Y"]'); y.focus(); await sleep(60); return JSON.stringify(y.dataset.afield);`);
+  const pose = () => q(`const k = ${JSON.stringify(yKey)}.split(':')[0], a = ${lb}.animations[0][k]; return JSON.stringify([a[2], a[3]]);`);
+  const p0 = pose();
+  browser(S, 'press', 'ArrowUp'); await pause(400);
+  const p1 = pose();
+  add('Animation Scale link: ArrowUp on Y moves X too', l3?.[1] === 'true' && p0[0] === p0[1] && p1[0] === p1[1] && parseFloat(p1[1]) === parseFloat(p0[1]) + 1, JSON.stringify([l3, p0, p1]));
+  browser(S, 'press', 'Escape'); await pause(300);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// Every choice group in the block panel is one Tab stop moved by the arrow keys, as the Stroke one is (stroke-keys.js
+// choiceArrows; ours, not read on the oracle). A Social Links block set to Left, its Design tab: real Tabs from the Design tab
+// reach Border's picked choice once, then Alignment's picked Left, its stops 0,-1,-1; ArrowRight picks Center (the block's align)
+// with the focus on it and the block's area the same; one more Tab leaves the group. On an Embed block, ArrowRight on Link picks
+// Code Snippet. The Stroke rows above hold the Stroke group.
+{
+  const now = () => evalJs(S, `(() => { const a = document.activeElement, p = document.getElementById('block-panel'), g = a?.closest?.('[role=radiogroup]'); const al = p.querySelector('[role=radiogroup][aria-label="Alignment"]'); const b = fe.model.sections[1].blocks.at(-1); return JSON.stringify({ panel: !p.hidden && p.contains(a), group: g?.getAttribute('aria-label') ?? null, name: a?.getAttribute('aria-label') ?? null, stops: al ? [...al.querySelectorAll('[role=radio]')].map((x) => x.getAttribute('tabindex')).join() : null, align: b?.align ?? null, as: b?.embedAs ?? 'link', area: b?.layout.desktop.area.join('/') ?? null }); })()`);
+  const open = (kind, tab, set) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); let next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, ${JSON.stringify(kind)}, true); await sleep(400); next = JSON.parse(JSON.stringify(fe.model)); Object.assign(next.sections[1].blocks.at(-1), ${JSON.stringify(set)}); fe.load(next); await sleep(300); const b = fe.model.sections[1].blocks.at(-1); fe.select(s.id, b.id); await sleep(300); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(400); const p = document.getElementById('block-panel'); p.querySelector('[data-btab="${tab}"]').click(); await sleep(300); p.querySelector('[data-btab="${tab}"]').focus(); return JSON.stringify(!p.hidden); })()`);
+  const shown = open('Social Links', 'Design', { align: 'left' });
+  const path = [];
+  for (let t = 1; t <= 10; t++) { browser(S, 'press', 'Tab'); await pause(250); const q = now(); path.push([q.group, q.name]); if (q.group === 'Alignment') break; }
+  const at = now();
+  add('Choice groups: Tab reaches Alignment on the picked Left', shown && at.panel && at.group === 'Alignment' && at.name === 'Left' && at.stops === '0,-1,-1' && path.filter(([g]) => g === 'Border').length === 1, JSON.stringify([path, at]));
+  browser(S, 'press', 'ArrowRight'); await pause(600);
+  const moved = now();
+  add('Choice groups: ArrowRight picks Center, the block stays', moved.align === 'center' && moved.group === 'Alignment' && moved.name === 'Center' && moved.stops === '-1,0,-1' && moved.area === at.area, JSON.stringify([moved, at.area]));
+  browser(S, 'press', 'Tab'); await pause(300);
+  const left = now();
+  add('Choice groups: one Tab leaves the group', left.panel && left.group !== 'Alignment', JSON.stringify(left));
+  browser(S, 'press', 'Escape'); await pause(400);
+  open('Embed', 'Content', {});
+  evalJs(S, `(() => { const r = document.querySelector('#block-panel [role=radiogroup][aria-label="Embed as"] [aria-checked="true"]'); r?.focus(); return JSON.stringify(!!r); })()`);
+  const e0 = now();
+  browser(S, 'press', 'ArrowRight'); await pause(600);
+  const e1 = now();
+  add('Choice groups: ArrowRight on Embed as Link picks Code Snippet', e0.group === 'Embed as' && e0.as === 'link' && e1.as === 'code' && e1.group === 'Embed as' && e1.area === e0.area, JSON.stringify([e0, e1]));
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// Section animations (section-anims.js; ours, not read on the oracle): a section with two Text blocks, the first given an
+// On Appear row and a switched-off On Hover row. Edit Section's Design tab ends with an Animations group of one row, '2
+// animations' with one icon faded; a press closes Edit Section, picks that block and opens its panel on the Animation tab.
+{
+  const sleepJs = 'const sleep = (ms) => new Promise((res) => setTimeout(res, ms));';
+  const made = evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); let next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); fe.addBlock(s.id, 'Text', true); await sleep(400); fe.select(null); next = JSON.parse(JSON.stringify(fe.model)); const b = next.sections[1].blocks[0]; b.animations = [{ trigger: 'appear', name: 'Pop', start: ['100%', '0°', '0%', '0%', '0px', '0px', '0°', '0°'], ease: 'Spring', bounce: '0.1', duration: '0.7s', delay: '0s', when: 'Block', edge: 'Middle', screen: '0%' }, { trigger: 'hover', name: 'Grow', end: ['100%', '0°', '110%', '110%', '0px', '0px', '0°', '0°'], ease: 'Spring', bounce: '0.3', duration: '0.5s', delay: '0s', off: true }]; fe.load(next); await sleep(300); return JSON.stringify({ sid: s.id, bid: b.id, n: fe.model.sections[1].blocks.length }); })()`);
+  const h = evalJs(S, `(() => { const f = document.getElementById('site-frame'), r = f.contentDocument.querySelectorAll('.page-section')[1].getBoundingClientRect(), o = f.getBoundingClientRect(); return JSON.stringify([o.left + r.left + 300, o.top + r.top + 60]); })()`);
+  mouse(S, 'move', h[0], h[1]); await pause(400);
+  const group = evalJs(S, `(async () => { ${sleepJs} document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(400); const p = document.getElementById('section-panel'); const t = p.querySelector('[data-sact="tab"][data-v="Design"]'); if (t && !t.classList.contains('is-on')) { t.click(); await sleep(300); } const rows = [...p.querySelectorAll('.sa-row')]; return JSON.stringify({ open: !p.hidden, rows: rows.length, bid: rows[0]?.dataset.sanim ?? null, count: rows[0]?.querySelector('.sa-count')?.textContent ?? null, icons: rows[0]?.querySelectorAll('.sa-ico').length ?? 0, faded: rows[0]?.querySelectorAll('.sa-ico.is-off').length ?? 0 }); })()`);
+  add('Section animations: one row, 2 animations, one faded', made.n === 2 && group.open && group.rows === 1 && group.bid === made.bid && group.count === '2 animations' && group.icons === 2 && group.faded === 1, JSON.stringify([made, group]));
+  const after = evalJs(S, `(async () => { ${sleepJs} document.querySelector('#section-panel .sa-row').click(); await sleep(500); const p = document.getElementById('block-panel'), t = p.querySelector('[data-btab="Animation"]'); return JSON.stringify({ section: !document.getElementById('section-panel').hidden, sel: fe.sel?.bid ?? null, panel: !p.hidden, tab: t?.getAttribute('aria-selected') ?? null }); })()`);
+  add('Section animations: a press opens the block on Animation', !after.section && after.sel === made.bid && after.panel && after.tab === 'true', JSON.stringify([after, made.bid]));
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// Text columns (text-columns.js; ours, not read on the oracle): a Text with six paragraphs, Columns 2 on the Design tab -> the
+// canvas text's column-count 2 and column-gap 32px, one undo step; Rule on -> column-rule-style solid; the phone layout is one
+// column; the published page at 1200 px has 2 columns, and under 640 px one.
+{
+  const sleepJs = 'const sleep = (ms) => new Promise((res) => setTimeout(res, ms));';
+  const tc = evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); fe.setBp('desktop'); await sleep(400); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const m = JSON.parse(JSON.stringify(fe.model)), b = m.sections[1].blocks.at(-1); b.html = Array.from({ length: 6 }, (_, n) => '<p>Paragraph ' + (n + 1) + ' has words enough to wrap across a line or two of the block.</p>').join(''); fe.load(m); await sleep(400); return JSON.stringify({ sid: s.id, id: b.id }); })()`);
+  const look = (bp) => evalJs(S, `(async () => { ${sleepJs} fe.setBp('${bp}'); await sleep(600); const W = document.getElementById('site-frame').contentWindow, e = W.document.querySelector('.fe-block-${tc.id} .sqs-html-content'), c = e && W.getComputedStyle(e); return JSON.stringify(c ? { n: c.columnCount, gap: c.columnGap, rule: c.columnRuleStyle } : null); })()`);
+  const press = (sel) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.select('${tc.sid}', '${tc.id}'); await sleep(150); const panel = document.getElementById('block-panel'); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(150); const e = panel.querySelector('${sel}'); if (!e) return JSON.stringify(false); e.click(); await sleep(350); return JSON.stringify(true); })()`);
+  const steps = () => evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((o) => o.id === '${tc.id}').design || null))()`);
+  const one = look('desktop');
+  const pressed = press('[data-dset="cols"][data-v="2"]');
+  const two = look('desktop');
+  add('Text columns: Columns 2, a gap of 32px', pressed && one?.n === 'auto' && two?.n === '2' && two.gap === '32px', JSON.stringify([one, two]));
+  press('input[data-design="colRule"]');
+  const ruled = look('desktop');
+  add('Text columns: Rule on draws a solid rule', ruled?.rule === 'solid', JSON.stringify([ruled, steps()]));
+  const phone = look('mobile');
+  add('Text columns: the phone layout is one column', phone && (phone.n === '1' || phone.n === 'auto'), JSON.stringify(phone));
+  look('desktop');
+  const pub = evalJs(S, `(async () => { ${sleepJs} const { exportHtml } = await import('./src/render.js'); const read = async (w) => { const x = document.createElement('iframe'); x.style.cssText = 'position:fixed;left:0;top:0;width:' + w + 'px;height:900px'; const done = new Promise((res) => { x.onload = res; }); x.srcdoc = exportHtml(fe.model, ''); document.body.append(x); await done; await sleep(300); const e = x.contentDocument.querySelector('.fe-block-${tc.id} .sqs-html-content'), n = e ? x.contentWindow.getComputedStyle(e).columnCount : null; x.remove(); return n; }; return JSON.stringify([await read(1200), await read(400)]); })()`);
+  add('Text columns: published at 1200 px has 2, under 640 one', pub[0] === '2' && (pub[1] === '1' || pub[1] === 'auto'), JSON.stringify(pub));
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// Drop cap (drop-cap.js; ours, not read on the oracle): a Text 'Once upon a time…' (one paragraph), Drop Cap on and Lines 3
+// on the Design tab, each one undo step -> the first p's ::first-letter computed font-size at least 2.5 times the paragraph's;
+// the published page HTML holds the rule; a block starting with an h2 -> no rule applies to its h2 or its p.
+{
+  const sleepJs = 'const sleep = (ms) => new Promise((res) => setTimeout(res, ms));';
+  const dc = evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); fe.setBp('desktop'); await sleep(400); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const m = JSON.parse(JSON.stringify(fe.model)), b = m.sections[1].blocks.at(-1); b.html = '<p>Once upon a time… there was a block of text long enough to wrap over a few lines of the page.</p>'; fe.load(m); await sleep(400); return JSON.stringify({ sid: s.id, id: b.id }); })()`);
+  const press = (sel) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.select('${dc.sid}', '${dc.id}'); await sleep(150); const panel = document.getElementById('block-panel'); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(150); const e = panel.querySelector('${sel}'); if (!e) return JSON.stringify(false); const was = fe.undoDepth; e.click(); await sleep(350); return JSON.stringify(fe.undoDepth - was); })()`);
+  const size = () => evalJs(S, `(() => { const W = document.getElementById('site-frame').contentWindow, c = W.document.querySelector('.fe-block-${dc.id} .sqs-html-content'), p = c?.querySelector(':scope > p'), h = c?.querySelector(':scope > h2'); if (!p) return JSON.stringify(null); const fs = (e, pe) => parseFloat(W.getComputedStyle(e, pe).fontSize); return JSON.stringify({ p: fs(p), cap: fs(p, '::first-letter'), h: h ? fs(h) : null, hcap: h ? fs(h, '::first-letter') : null }); })()`);
+  const off = size();
+  const on = press('input[data-design="dropCap"]');
+  const three = press('[data-dset="dropLines"][data-v="4"]') === 1 && press('[data-dset="dropLines"][data-v=""]');
+  const design = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((o) => o.id === '${dc.id}').design || null))()`);
+  const big = size();
+  add('Drop cap: off, the first letter is the paragraph size', off && off.cap === off.p, JSON.stringify(off));
+  add('Drop cap: on and Lines 3, each one undo step', on === 1 && three === 1 && design?.dropCap === true && design.dropLines == null, JSON.stringify([on, three, design]));
+  add('Drop cap: the first letter at least 2.5x the paragraph', big && big.cap >= 2.5 * big.p, JSON.stringify(big));
+  const pub = evalJs(S, `(async () => { const { exportHtml } = await import('./src/render.js'); const html = exportHtml(fe.model, ''); return JSON.stringify(html.includes('.fe-block-${dc.id} .sqs-html-content > p:first-child::first-letter') && /initial-letter: 3/.test(html)); })()`);
+  add('Drop cap: the published page HTML holds the rule', pub === true, JSON.stringify(pub));
+  evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.select(null); await sleep(200); const m = JSON.parse(JSON.stringify(fe.model)), b = m.sections[1].blocks.find((o) => o.id === '${dc.id}'); b.html = '<h2>Chapter one</h2><p>Once upon a time…</p>'; fe.load(m); await sleep(400); return 'true'; })()`);
+  const head = size();
+  add('Drop cap: a block starting with an h2 draws none', head && head.h && head.hcap === head.h && head.cap === head.p, JSON.stringify(head));
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// Read more (text-readmore.js; ours, not read on the oracle): a Text of 20 lines, Read more on and Lines 8 then 6 on the
+// Design tab, each one undo step -> the canvas shows all 20 lines and no button; in Preview the text box is 6 lines tall and
+// 'Read more' shows; a press -> all 20 lines and 'Show less'; a 4-line block -> no button; the export holds the wrapper.
+{
+  const sleepJs = 'const sleep = (ms) => new Promise((res) => setTimeout(res, ms));';
+  const lines = (n) => `<p>${Array.from({ length: n }, (_, i) => `Line ${i + 1}`).join('<br>')}</p>`;
+  const setHtml = (id, n) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); await sleep(200); const m = JSON.parse(JSON.stringify(fe.model)), b = m.sections[1].blocks.find((o) => o.id === '${id}'); b.html = '${lines(n)}'; fe.load(m); await sleep(500); return 'true'; })()`);
+  const rm = evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); fe.setBp('desktop'); await sleep(400); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 40, mobile: 40 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); return JSON.stringify({ sid: s.id, id: fe.model.sections[1].blocks.at(-1).id }); })()`);
+  setHtml(rm.id, 20);
+  const panel = (js) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.select('${rm.sid}', '${rm.id}'); await sleep(150); const panel = document.getElementById('block-panel'); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(150); const was = fe.undoDepth; ${js} await sleep(350); return JSON.stringify(fe.undoDepth - was); })()`);
+  const on = panel(`const e = panel.querySelector('input[data-design="readMore"]'); if (!e) return JSON.stringify(false); e.click();`);
+  const type = (v) => panel(`const e = panel.querySelector('input[type="text"][data-design="moreLines"]'); if (!e) return JSON.stringify(false); e.value = '${v}'; e.dispatchEvent(new Event('change', { bubbles: true }));`);
+  const eight = type(8), six = type(6);
+  const design = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((o) => o.id === '${rm.id}').design || null))()`);
+  add('Read more: on, Lines 8 then 6, each one undo step', on === 1 && eight === 1 && six === 1 && design?.readMore === true && design.moreLines == null, JSON.stringify([on, eight, six, design]));
+  // The box's height in lines of the text, and the button as shown.
+  const look = () => evalJs(S, `(() => { const W = document.getElementById('site-frame').contentWindow, d = W.document, w = d.querySelector('.fe-block-${rm.id} .fe-more'), box = w?.querySelector('.fe-more-box'), p = box?.querySelector('p'), btn = w?.querySelector('.fe-more-btn'); if (!p) return JSON.stringify(null); const t = [...p.childNodes].filter((n) => n.nodeType === 3), r = d.createRange(), top = (n) => { r.selectNodeContents(n); return r.getBoundingClientRect().top; }; const pitch = t.length > 1 ? top(t[1]) - top(t[0]) : 0; return JSON.stringify({ lines: pitch ? Math.round((box.getBoundingClientRect().height / pitch) * 10) / 10 : null, button: btn && W.getComputedStyle(btn).display !== 'none' ? btn.textContent : null, cut: w.classList.contains('is-cut') }); })()`);
+  const preview = (on) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.select(null); await sleep(150); if (document.body.classList.contains('is-preview') !== ${on}) document.getElementById('preview').click(); await sleep(450); return 'true'; })()`);
+  const canvas = look();
+  add('Read more: the canvas shows all 20 lines and no button', canvas && canvas.lines >= 19.5 && canvas.button === null && canvas.cut === true, JSON.stringify(canvas));
+  preview(true);
+  const shut = look();
+  add('Read more: in Preview the text is 6 lines tall with a Read more button', shut && shut.lines >= 5.5 && shut.lines <= 6.6 && shut.button === 'Read more', JSON.stringify(shut));
+  evalJs(S, `(async () => { document.getElementById('site-frame').contentDocument.querySelector('.fe-block-${rm.id} .fe-more-btn')?.click(); await new Promise((r) => setTimeout(r, 500)); return 'true'; })()`);
+  const opened = look();
+  add('Read more: a press shows all 20 lines and Show less', opened && opened.lines >= 19.5 && opened.button === 'Show less', JSON.stringify(opened));
+  const pub = evalJs(S, `(async () => { const { exportHtml } = await import('./src/render.js'); const html = exportHtml(fe.model, ''); return JSON.stringify(html.includes('<div class="fe-more" data-lines="6"><div class="fe-more-box" id="fe-more-${rm.id}">') && html.includes('>Read more</button>') && html.includes('__readMore')); })()`);
+  add('Read more: the published page HTML holds the cut, the button and its script', pub === true, JSON.stringify(pub));
+  preview(false);
+  setHtml(rm.id, 4);
+  preview(true);
+  const short = look();
+  add('Read more: a 4-line block shows no button', short && short.button === null && short.cut === false && short.lines >= 3.5, JSON.stringify(short));
+  preview(false);
+}
+// Blend preview (blend-preview.js; ours, not read on the oracle): a Shape over a picture on a new section, a real press on Edit,
+// then on the Blend Mode toggle. The pointer on Multiply for 300 ms: the block's computed mix-blend-mode is multiply while the
+// model's blend is still none and the undo stack as it was; the pointer off the list: normal again; a press on Multiply: stored.
+{
+  const c = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 20, mobile: 20 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Image', true); await sleep(400); fe.addBlock(s.id, 'Shape', true); await sleep(400); const b = fe.model.sections[1].blocks.at(-1); fe.select(null); await sleep(100); document.getElementById('site-frame').contentDocument.querySelectorAll('.page-section')[1].scrollIntoView(); await sleep(300); fe.select(s.id, b.id); await sleep(300); const r = document.querySelector('#block-toolbar [data-tb="edit"]').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+  const press = async (p, wait) => { mouse(S, 'move', p[0], p[1]); await pause(150); mouse(S, 'down', p[0], p[1], { buttons: 1 }); await pause(40); mouse(S, 'up', p[0], p[1]); await pause(wait); };
+  await press(c, 1000);
+  const t = evalJs(S, `(() => { const r = document.querySelector('#block-panel [data-blend-toggle]')?.getBoundingClientRect(); return JSON.stringify(r ? [r.left + r.width / 2, r.top + r.height / 2] : null); })()`);
+  if (t) await press(t, 800);
+  const now = () => evalJs(S, `(() => { const b = fe.model.sections[1].blocks.at(-1), el = document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + b.id + '"]'); return JSON.stringify({ type: b.type, shown: el ? getComputedStyle(el).mixBlendMode : null, blend: b.design?.blend ?? null, steps: fe.undoDepth, open: document.querySelectorAll('#block-panel [role=listbox]').length }); })()`);
+  const m = evalJs(S, `(() => { const o = document.querySelector('#block-panel [data-blend="multiply"]'); if (!o) return JSON.stringify(null); const r = o.getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); })()`);
+  const before = now();
+  let on = null, off = null, picked = null;
+  if (m) {
+    mouse(S, 'move', m[0], m[1]); await pause(300); on = now();
+    mouse(S, 'move', 4, 4); await pause(300); off = now();
+    await press(m, 800); picked = now();
+  }
+  add('Blend preview: pointing at Multiply shows it, nothing stored', !!on && before.type === 'shape' && before.shown === 'normal' && on.shown === 'multiply' && on.blend === null && on.steps === before.steps && on.open === 1, JSON.stringify([before, on]));
+  add('Blend preview: off the list puts it back, no undo step', !!off && off.shown === 'normal' && off.blend === null && off.steps === before.steps, JSON.stringify(off));
+  add('Blend preview: a press on Multiply stores it', !!picked && picked.blend === 'multiply' && picked.shown === 'multiply', JSON.stringify(picked));
+  browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// Quote style (quote-style.js; ours, not read on the oracle): a new Quote, its Design tab's Style row. Side bar -> the
+// blockquote has a 4px left border; Large marks -> a ::before holding \201C; Card -> the figure is rounded and padded;
+// Plain -> as before, no class, no bar, no mark. Each pick is one undo step, and one Cmd+Z takes one back.
+{
+  const sleepJs = 'const sleep = (ms) => new Promise((res) => setTimeout(res, ms));';
+  const qs = evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); fe.setBp('desktop'); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Quote', true); await sleep(400); return JSON.stringify({ sid: s.id, id: fe.model.sections[1].blocks.at(-1).id }); })()`);
+  const look = () => evalJs(S, `(() => { const W = document.getElementById('site-frame').contentWindow, f = W.document.querySelector('.fe-block-${qs.id} .sqs-quote-block-contents'), bq = f?.querySelector('blockquote'); if (!bq) return JSON.stringify(null); const c = W.getComputedStyle(f), b = W.getComputedStyle(bq), m = W.getComputedStyle(bq, '::before'); return JSON.stringify({ cls: f.className, bar: b.borderLeftWidth, barStyle: b.borderLeftStyle, mark: m.content, radius: parseFloat(c.borderTopLeftRadius), pad: parseFloat(c.paddingTop), style: fe.model.sections[1].blocks.find((o) => o.id === '${qs.id}').quoteStyle ?? null }); })()`);
+  const pick = (label) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.select('${qs.sid}', '${qs.id}'); await sleep(150); const panel = document.getElementById('block-panel'); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(150); const e = panel.querySelector('[role=radiogroup][aria-label="Style"] [aria-label="${label}"]'); if (!e) return JSON.stringify(null); const was = fe.undoDepth; e.click(); await sleep(400); const on = panel.querySelector('[role=radiogroup][aria-label="Style"] [aria-checked="true"]')?.getAttribute('aria-label') ?? null; return JSON.stringify({ steps: fe.undoDepth - was, on }); })()`);
+  const plain0 = look();
+  add('Quote style: Plain at the start, no bar, no mark', plain0 && plain0.cls === 'sqs-quote-block-contents' && plain0.bar === '0px' && (plain0.mark === 'none' || plain0.mark === 'normal') && plain0.radius === 0 && plain0.style === null, JSON.stringify(plain0));
+  const bp = pick('Side bar'), bar = look();
+  add('Quote style: Side bar draws a 4px bar on the left, one step', bp?.steps === 1 && bp.on === 'Side bar' && bar?.bar === '4px' && bar.barStyle === 'solid' && bar.style === 'bar', JSON.stringify([bp, bar]));
+  const mp = pick('Large marks'), marks = look();
+  add('Quote style: Large marks draws a \\201C mark, one step', mp?.steps === 1 && mp.on === 'Large marks' && marks?.mark === '"“"' && marks.bar === '0px' && marks.style === 'marks', JSON.stringify([mp, marks]));
+  const cp = pick('Card'), card = look();
+  add('Quote style: Card is rounded and padded, one step', cp?.steps === 1 && card?.radius > 0 && card.pad > 0 && card.style === 'card', JSON.stringify([cp, card]));
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); await new Promise((r) => setTimeout(r, 150)); return 'true'; })()`);
+  browser(S, 'press', 'Meta+z'); await pause(450);
+  const back = look();
+  add('Quote style: one Cmd+Z takes Card back to Large marks', back?.style === 'marks' && back.radius === 0, JSON.stringify(back));
+  const pub = evalJs(S, `(async () => { const { exportHtml } = await import('./src/render.js'); return JSON.stringify(exportHtml(fe.model, '').includes('class="sqs-quote-block-contents quote-style-marks"')); })()`);
+  add('Quote style: the published page HTML holds the style', pub === true, JSON.stringify(pub));
+  const pp = pick('Plain'), plain = look();
+  add('Quote style: Plain is the quote as before, one step', pp?.steps === 1 && plain?.cls === 'sqs-quote-block-contents' && plain.bar === '0px' && plain.radius === 0 && plain.style === null && plain.mark === plain0.mark, JSON.stringify([pp, plain]));
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// Callout (text-callout.js; ours, not read on the oracle): a Text with Callout Warning on the Design tab, one undo step ->
+// the canvas draws the box; the published block has role=note, a band with computed border-left-width 4px and a title
+// 'Warning' before the words; the title's contrast on the box is at least 4.5 by contrastOf; None -> as before, one step.
+{
+  const sleepJs = 'const sleep = (ms) => new Promise((res) => setTimeout(res, ms));';
+  const co = evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); fe.setBp('desktop'); await sleep(400); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const m = JSON.parse(JSON.stringify(fe.model)), b = m.sections[1].blocks.at(-1); b.html = '<p>Back up the site before you change its domain.</p>'; fe.load(m); await sleep(400); return JSON.stringify({ sid: s.id, id: b.id }); })()`);
+  const pick = (v) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.select('${co.sid}', '${co.id}'); await sleep(150); const panel = document.getElementById('block-panel'); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(150); const e = panel.querySelector('[data-dset="callout"][data-v="${v}"]'); if (!e) return JSON.stringify(null); const was = fe.undoDepth; e.click(); await sleep(400); return JSON.stringify({ steps: fe.undoDepth - was, callout: fe.model.sections[1].blocks.find((o) => o.id === '${co.id}').design?.callout ?? null }); })()`);
+  const canvas = () => evalJs(S, `(() => { const W = document.getElementById('site-frame').contentWindow, box = W.document.querySelector('.fe-block-${co.id} .fe-callout'); return JSON.stringify(box ? { role: box.getAttribute('role'), band: W.getComputedStyle(box).borderLeftWidth } : null); })()`);
+  const published = () => evalJs(S, `(async () => { ${sleepJs} const { exportHtml } = await import('./src/render.js'); const { contrastOf } = await import('./src/theme-rows.js'); const x = document.createElement('iframe'); x.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; const done = new Promise((res) => { x.onload = res; }); x.srcdoc = exportHtml(fe.model, ''); document.body.append(x); await done; await sleep(300); const W = x.contentWindow, blk = x.contentDocument.querySelector('.fe-block-${co.id}'), box = blk?.querySelector('.fe-callout'), words = blk?.querySelector('.sqs-html-content'); const rgb = (c) => ({ rgb: c.match(/[\\d.]+/g).slice(0, 3).map(Number) }); let out = { words: !!words, box: null }; if (box) { const t = box.querySelector('.fe-callout-title'), c = W.getComputedStyle(box); out.box = { role: box.getAttribute('role'), band: c.borderLeftWidth, bandStyle: c.borderLeftStyle, title: t?.textContent.trim() ?? null, first: !!t && !!words && !!(t.compareDocumentPosition(words) & 4), named: box.getAttribute('aria-labelledby') === t?.id, ratio: t ? contrastOf(rgb(W.getComputedStyle(t).color), rgb(c.backgroundColor), {}) : 0 }; } x.remove(); return JSON.stringify(out); })()`);
+  const before = published();
+  const w = pick('warning'), onCanvas = canvas(), pub = published();
+  add('Callout: Warning is one undo step, drawn on the canvas', w?.steps === 1 && w.callout === 'warning' && onCanvas?.role === 'note' && onCanvas.band === '4px', JSON.stringify([w, onCanvas]));
+  add('Callout: published, a note with a 4px band, Warning first', pub.box?.role === 'note' && pub.box.band === '4px' && pub.box.bandStyle === 'solid' && pub.box.title === 'Warning' && pub.box.first && pub.box.named, JSON.stringify(pub));
+  add('Callout: the title reads at 4.5 or more on the box', pub.box?.ratio >= 4.5, JSON.stringify(pub.box?.ratio));
+  const n = pick(''), after = published();
+  add('Callout: None is the Text as before, one step', before.words && before.box === null && n?.steps === 1 && n.callout === null && after.words && after.box === null && canvas() === null, JSON.stringify([before, n, after]));
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nBlock design: ${pass}/${total}`);
-process.exit(pass === total ? 0 : 1);
+process.exit(pass === total && total > 0 ? 0 : 1);

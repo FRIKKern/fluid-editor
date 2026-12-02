@@ -126,10 +126,11 @@ const PLANS = {
   // emulation on, as the oracle's: as the drag's foot falls, a block at or under the old foot follows it up and one above it
   // stays; the growth out again takes every block below down. Wt and Wl: W's Text blocks, 0 out to 180, back to 90 and out
   // again; Wl taps the Wave Intensity label by touch half a gap after the way back reaches 90, the mouse still holding the
-  // range (a second pointer: no change to the rows). Wd: the first Text block as added, the second at 8/2/10/10, 90 pressed,
+  // range (a second pointer: no change to the rows); Wt reads at the same two instants with no touch, the control (the
+  // oracle's probe waited the tap's 100 ms instead). Wd: the first Text block as added, the second at 8/2/10/10, 90 pressed,
   // then 90 out to 180, back and out again. Redo is not read while held (with touch emulation on the oracle shows none).
   // Cmd+Z rows only back to the place: the oracle's later ones take back its place steps, ours is built with none.
-  Wt: { phone: false, vals: WB, gap: 300, name: 'out back out no tap', z: 1, od: 'WT', pre: 'place 1 6/2/8/10>place 2 8/2/10/10>', start: true, fall: true, touch: true, held: { each: [80], end: [80] } },
+  Wt: { phone: false, vals: WB, gap: 300, name: 'out back out no tap', z: 1, od: 'WT', pre: 'place 1 6/2/8/10>place 2 8/2/10/10>', start: true, fall: true, touch: true, tapAt: 9, noTap: true, held: { each: [80], end: [80] } },
   Wl: { phone: false, vals: WB, gap: 300, name: 'out back out tap label', z: 1, od: 'WL', pre: 'place 1 6/2/8/10>place 2 8/2/10/10>', start: true, fall: true, touch: true, tapAt: 9, held: { each: [80], end: [80] } },
   Wd: { phone: false, vals: OBO, gap: 300, name: 'out back out from 90', z: 2, od: 'WD', pre: 'place 2 8/2/10/10>', fall: true, touch: true, held: { each: [80], end: [80] } },
   Cs: { phone: false, vals: [0, 30, 60, 90, 120, 90, 60, 30, 0, 30, 60, 90, 120], gap: 300, name: '0>120>0>120', z: 1, od: 'C', pre: 'place 0 1/2/4/26>', start: true, kind: 'Scrolling', short: true, held: { each: [80], end: [80] } },
@@ -178,6 +179,12 @@ export async function dragRows({ qs, press, add, pause, browser, mouse, S }) {
     add(what, ok, `${JSON.stringify({ ...(picked || read.value != null ? w : { ...w, sel: undefined, wave: undefined }), focus: read.focus == null ? undefined : w.focus })} (oracle ${JSON.stringify({ rows: o.rows, me: [me.desktop, me.phone], other: other ? [other.desktop, other.phone] : null, more: more.map((b) => [b.desktop, b.phone]), line: o.marquee[1], undo: o.undo, ...(picked ? { sel, wave } : {}), ...(read.value != null ? { wave: read.value } : {}), ...(read.focus != null ? { focus: read.focus } : {}) })})`);
   };
   const rangeX = (v) => qs(`const e = document.querySelector('#block-panel [data-scr-range="wave"]'); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return JSON.stringify([r.left + r.width * ${Math.min(0.995, Math.max(0.005, v / 180))}, r.top + r.height / 2]);`);
+  // A row on an oracle state that holds the range (st: its value and focus): a state with no value or no focus is a red row,
+  // not one that passes on the areas alone (the mid, undoHeld and key rows; the held rows' heldRow below is the same test).
+  const stRow = (what, read, st, w) => {
+    if (st?.value == null || typeof st?.focus?.isRange !== 'boolean') add(what, false, `the oracle's state has no range value or focus (st ${JSON.stringify(st ?? null)}) to check ours' ${JSON.stringify(w ? { wave: w.wave, focus: w.focus } : null)} against`);
+    else same(what, { ...read, value: st.value, focus: st.focus.isRange }, false, w);
+  };
   for (const [P, p] of Object.entries(PLANS)) {
     ids = build(P);
     if (p.phone) qs(`fe.setBp('mobile'); await sleep(800); return 'true';`);
@@ -203,7 +210,7 @@ export async function dragRows({ qs, press, add, pause, browser, mouse, S }) {
         // The tap's point: the label's left third, or the stage beside the frame and the panel near the window's foot.
         const tp = p.where === 'label' ? qs(`const e = document.querySelector('#block-panel .bp-scr-wave .sp-label'), r = e.getBoundingClientRect(); return JSON.stringify([r.left + r.width * 0.3, r.top + r.height / 2]);`)
           : qs(`const p = document.getElementById('block-panel').getBoundingClientRect(), f = document.getElementById('site-frame').getBoundingClientRect(); const x = Math.max(p.right, f.right) + 20 < innerWidth ? Math.max(p.right, f.right) + 20 : p.left - 20; return JSON.stringify([x, innerHeight - 60]);`);
-        const row = async (n) => same(`Drag ${P}: ${k}>drag ${p.name} ${n}`, { layout: states[n].L, value: states[n].st.value, focus: states[n].st.focus.isRange }, false, await oursIn());
+        const row = async (n) => stRow(`Drag ${P}: ${k}>drag ${p.name} ${n}`, { layout: states[n].L }, states[n].st, await oursIn());
         const [n0, n1] = p.mid === 'tap' ? ['held before tap', 'tap +80'] : ['held before blur', 'blur +80'];
         await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: xs[0][0], y, button: 'none', buttons: 0 }); await sleep(200);
         await c.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: xs[0][0], y, button: 'left', buttons: 1, clickCount: 1 });
@@ -232,7 +239,7 @@ export async function dragRows({ qs, press, add, pause, browser, mouse, S }) {
         await c.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: xs[0][0], y, button: 'left', buttons: 1, clickCount: 1 });
         for (let i = 1; i < xs.length; i++) { await sleep(p.gap); await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: xs[i][0], y, button: 'left', buttons: 1 }); }
         await sleep(p.gap);
-        const row = async (n) => same(`Drag ${P}: ${k}>drag ${p.name} ${n}`, { layout: states[n].L, value: states[n].st.value, focus: states[n].st.focus.isRange }, false, await oursIn());
+        const row = async (n) => stRow(`Drag ${P}: ${k}>drag ${p.name} ${n}`, { layout: states[n].L }, states[n].st, await oursIn());
         await row('held');
         const Z = { key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 4 };
         await c.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...Z, commands: ['undo'] });
@@ -242,6 +249,13 @@ export async function dragRows({ qs, press, add, pause, browser, mouse, S }) {
         await c.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: xs.at(-1)[0], y, button: 'left', buttons: 0, clickCount: 1 });
         await sleep(80); await row('up +80');
       } else if (p.held) {
+        // A held row checks the range's value as well as the areas: a state the oracle read with no value is a red row, not one
+        // that passes on the areas alone.
+        const heldRow = async (n) => {
+          const what = `Drag ${P}: ${k}>drag ${p.name} ${n}`, w = await oursIn(), v = states[n].st?.value;
+          if (v == null) add(what, false, `the oracle's state '${n}' has no range value (st.value) to check ours' ${JSON.stringify(w.wave)} against`);
+          else same(what, { layout: states[n].L, value: v }, false, w);
+        };
         if (p.touch) await c.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
         await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: xs[0][0], y, button: 'none', buttons: 0 }); await sleep(200);
         await c.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: xs[0][0], y, button: 'left', buttons: 1, clickCount: 1 });
@@ -254,17 +268,21 @@ export async function dragRows({ qs, press, add, pause, browser, mouse, S }) {
             const n = `held ${i} ${p.vals[i]} +${o}`;
             // The range's value too (the oracle's st.value), as the jumps module's held rows check it: a range left behind while
             // held is a miss.
-            same(`Drag ${P}: ${k}>drag ${p.name} ${n}`, { layout: states[n].L, value: states[n].st?.value }, false, await oursIn());
+            await heldRow(n);
           }
           // Wl: half a gap after the move to vals[tapAt], a real touch tap (touch emulation on) on the Wave Intensity label,
-          // as the oracle's; rows before it and 80 ms after its touchEnd.
+          // as the oracle's; rows before it and 80 ms after its touchEnd. Wt (noTap): the same rows, a 100 ms wait for the tap.
           if (p.tapAt === i) {
             const tp = qs(`const e = document.querySelector('#block-panel .bp-scr-wave .sp-label'), r = e.getBoundingClientRect(); return JSON.stringify([r.left + r.width * 0.3, r.top + r.height / 2]);`);
             await sleep(p.gap / 2 - t); t = p.gap / 2;
-            same(`Drag ${P}: ${k}>drag ${p.name} held before tap`, { layout: states['held before tap'].L, value: states['held before tap'].st?.value }, false, await oursIn());
-            await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: tp[0], y: tp[1], id: 7, radiusX: 2, radiusY: 2, force: 1 }] }); await sleep(100);
-            await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(80); t += 180;
-            same(`Drag ${P}: ${k}>drag ${p.name} tap +80`, { layout: states['tap +80'].L, value: states['tap +80'].st?.value }, false, await oursIn());
+            await heldRow('held before tap');
+            if (p.noTap) await sleep(100);
+            else {
+              await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: tp[0], y: tp[1], id: 7, radiusX: 2, radiusY: 2, force: 1 }] }); await sleep(100);
+              await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            }
+            await sleep(80); t += 180;
+            await heldRow('tap +80');
           }
           if (i < xs.length - 1) await sleep(Math.max(0, p.gap - t));
         }
@@ -303,7 +321,7 @@ export async function dragRows({ qs, press, add, pause, browser, mouse, S }) {
     if (p.key) {
       browser(S, 'press', p.key); await pause(1200); k += `>${p.key} x1 1200`;
       const st = p.mid ? MIDS[mr(p)].keys[`${mr(p)} ${p.od} ${k}`].states.find(([t]) => t === `${p.key} 1`)[1] : null;
-      same(`Drag ${P}: ${k}`, st ? { ...read(P, k), value: st.value, focus: st.focus.isRange } : read(P, k));
+      if (p.mid) stRow(`Drag ${P}: ${k}`, read(P, k), st, ours()); else same(`Drag ${P}: ${k}`, read(P, k));
     }
     qs(`fe.select(null); await sleep(300); return 'true';`);
     k += '>go';

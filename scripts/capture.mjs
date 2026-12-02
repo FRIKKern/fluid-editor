@@ -17,6 +17,12 @@ const opt = (name, def, ok, want) => {
   }
   return n;
 };
+// A misspelt flag (--page 5) would be ignored and its value skipped: 3 pages per site. Refuse it.
+const unknown = args.find((a, i) => a.startsWith('-') && !['--pages', '--delay'].includes(a) && !['--pages', '--delay'].includes(args[i - 1]));
+if (unknown) {
+  console.error(`unknown flag ${unknown}: capture takes only [sites file] --pages and --delay`);
+  process.exit(2);
+}
 const sitesFile = args.find((a) => !a.startsWith('--') && !/^\d+$/.test(a)) || 'fixtures/sites.txt';
 const PAGES = opt('pages', 3, (n) => Number.isInteger(n) && n > 0, 'a whole number above 0');
 const DELAY = opt('delay', 1000, (n) => Number.isFinite(n) && n >= 1000, 'a number of milliseconds, 1000 or more');

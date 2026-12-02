@@ -1,0 +1,85 @@
+// Print Site (the developer menu, under Export Site; ours, not read on the oracle): every page Export Site writes, in the
+// Pages menu's order, the open page as it is now and the others from their last Save here, else their import (siteModels
+// in export-site.js). They go into one hidden frame, one after another, each on a new sheet under an <h1> of its title and
+// with the site footer, then the frame's print dialog opens, so the whole site prints or saves as one PDF. The published
+// page's print rules (site.css @media print) apply; hidden sections stay out (section-hide.js). No page scripts run in it.
+import { printPageHtml, escapeHtml } from './render.js';
+import { siteStylesHead } from './site-style-packs.js';
+import { htmlLangAttrs, pageLang } from './page-seo.js';
+import { siteModels } from './export-site.js';
+import { siteAddress, keptAddress } from './export-sitemap.js';
+import { contentsEntries, contentsHtml, CONTENTS_CSS } from './print-contents.js';
+
+// The 'Contents page' tick beside Print Site, kept in this browser: on unless turned off.
+const CONTENTS_KEY = 'fluid-editor:print-contents:v1';
+const keptContents = () => { try { return localStorage.getItem(CONTENTS_KEY) !== 'off'; } catch { return true; } };
+
+// Each page starts a sheet; the first needs no break of its own.
+export const PRINT_CSS = '.fe-print-page { break-before: page; }\n.fe-print-page:first-child { break-before: auto; }\n'
+  + '.fe-print-title { margin: 0; padding: 24px 4%; font: 600 28px/1.2 sans-serif; color: #000; background: #fff; }';
+
+// One document holding every page model given, in order. `open` (the open page) gives the language, the site title the
+// print dialog names the file by, and the Site Styles every page is drawn with. With more than one page a contents sheet
+// (print-contents.js) comes first, unless `contents` is false; `address` is Export Site's, `date` the words it is dated.
+export function printSiteHtml(models, siteCss, open = models[0] || {}, { contents = true, address = '', date = '' } = {}) {
+  const sheet = contents && models.length > 1 ? `${contentsHtml(contentsEntries(models, address), { title: open.header?.title }, date)}\n` : '';
+  const pages = sheet + models.map((m, i) => `<section class="fe-print-page" id="print-${i + 1}">\n<h1 class="fe-print-title">${escapeHtml(m.title || 'Page')}</h1>\n${printPageHtml(m)}\n</section>`).join('\n');
+  return `<!doctype html>
+<html ${htmlLangAttrs(open)}>
+<head>
+<meta charset="utf-8">
+<title>${escapeHtml(open.header?.title || 'Site')}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400&display=swap">
+<style>${siteCss}</style>
+${siteStylesHead(open.siteStyles)}
+<style>${PRINT_CSS}${sheet ? `\n${CONTENTS_CSS}` : ''}</style>
+</head>
+<body>
+${pages}
+</body>
+</html>
+`;
+}
+
+// Settles once every picture in doc has loaded or failed and its fonts are in, or after `ms`, whichever is first. A
+// picture the page loads lazily is asked for at once, as the hidden frame never scrolls to it.
+export function picturesReady(doc, ms = 10000) {
+  const pics = [...doc.images].map((im) => {
+    im.loading = 'eager';
+    return im.complete ? null : new Promise((done) => { im.addEventListener('load', done, { once: true }); im.addEventListener('error', done, { once: true }); });
+  }).filter(Boolean);
+  return Promise.race([Promise.all([...pics, doc.fonts?.ready]), new Promise((done) => (doc.defaultView || globalThis).setTimeout(done, ms))]);
+}
+
+// read(): the open model, any open edit closed first. current: the open page's name (null for the demo).
+// told(text): the editor's own note of what happened, 'Printing 5 pages'.
+export function bindPrintSite({ read, current, told }) {
+  const tick = document.getElementById('print-contents');
+  if (tick) {
+    tick.checked = keptContents();
+    tick.addEventListener('change', () => { try { localStorage.setItem(CONTENTS_KEY, tick.checked ? 'on' : 'off'); } catch {} });
+  }
+  document.getElementById('print-site').addEventListener('click', async () => {
+    const open = read(); // the words still in the edit are printed
+    const [css, models] = await Promise.all([fetch('src/site.css').then((r) => r.text()), siteModels(current, open)]);
+    const text = `Printing ${models.length} page${models.length === 1 ? '' : 's'}`;
+    document.getElementById('page-file-note').textContent = text;
+    told(text);
+    document.querySelector('iframe.fe-print-frame')?.remove(); // a press before the last dialog closed
+    const x = document.createElement('iframe');
+    x.className = 'fe-print-frame';
+    x.setAttribute('aria-hidden', 'true');
+    x.tabIndex = -1;
+    x.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px';
+    x.addEventListener('load', async () => {
+      await picturesReady(x.contentDocument);
+      if (!x.isConnected) return;
+      x.contentWindow.addEventListener('afterprint', () => x.remove(), { once: true });
+      x.contentWindow.focus();
+      x.contentWindow.print();
+    }, { once: true });
+    const date = new Date().toLocaleDateString(pageLang(open), { year: 'numeric', month: 'long', day: 'numeric' });
+    x.srcdoc = printSiteHtml(models, css, open, { contents: keptContents(), address: siteAddress(keptAddress()) || '', date });
+    document.body.append(x);
+  });
+}
