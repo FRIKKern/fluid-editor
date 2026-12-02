@@ -84,7 +84,7 @@ export const SHORTCUTS = [
   ['Keyboard reach', 'This sheet', '?'],
 ].map(([group, label, keys, more]) => ({ group, label, keys, hold: more === 'hold', ...(typeof more === 'object' && { own: more }) }));
 
-const MAC = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
+const MAC = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || '');
 // 'Mod+Shift+Z' as its keys on this system, one <kbd> each: ⌘ ⇧ Z on a Mac, Ctrl Shift Z elsewhere.
 export const keysOf = (keys, mac = MAC) => keysOn(keys, mac ? 'mac' : 'win');
 const KEY = 'fe-shortcuts-system';

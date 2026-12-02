@@ -9,7 +9,7 @@ import { countText } from './md-count.js';
 import { usesIn } from './code-same.js';
 import { viewPrefsHtml } from './code-view-prefs.js'; // Wrap and text size, beside the swatch
 
-const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
+const MAC = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || '');
 
 // The 1-based line and column of an offset in text: lineCol('a\nbc', 3) is [2, 2].
 export function lineCol(text, offset) {
