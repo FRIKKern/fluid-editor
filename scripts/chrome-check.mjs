@@ -172,6 +172,8 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF section chrome keys: ${name}: ${JSON.stringify({ before, shown, tab, back, esc, enter })}`); results.push({ name: `section chrome keys: ${name}`, same: !!ok }); }
 }
+// A1 grid roles (grid-aria.js): roles, names and aria-selected after real keys, Mobile, Preview and page.html none (a1-grid-roles.mjs).
+for (const [name, ok, read] of await (await import('./a1-grid-roles.mjs')).gridRoleRows(S)) { total++; if (ok) pass++; else console.log(`DIFF A1 grid roles: ${name}: ${JSON.stringify(read)}`); results.push({ name: `A1 grid roles: ${name}`, same: ok }); }
 // With no block selected, Alt+Shift+E takes the section across the canvas middle, here a blank one no block key can
 // reach: Edit Section focused; Escape leaves the focus on the canvas; Enter opens Edit Section for it (chrome-keys.js).
 { const read = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, a = document.activeElement, c = document.getElementById('section-chrome');
