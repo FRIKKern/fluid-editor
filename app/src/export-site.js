@@ -26,6 +26,7 @@ import { bindOneFile } from './export-onefile.js';
 import { withRedirects } from './url-mappings.js';
 import { withFeed } from './site-feed.js';
 import { withMarkdownCopies } from './export-llms.js';
+import { withSearchIndex } from './export-search-index.js';
 
 // Each page model's file: its title's name (as Export HTML names it) and the exported page. A name met twice gets -2, -3.
 // slugs[i] is page i's name ('home' for the demo): its header link to itself is marked aria-current. The site CSS and
@@ -42,10 +43,12 @@ export function pageNames(models) {
   });
 }
 // Page Links (page-pager.js) name each page by its title and description and open its file, so they work inside the zip.
+// With a Search Field on any page, search-index.js goes in after site.css (export-search-index.js).
 export function siteBundle(models, siteCss, slugs = []) {
   const names = pageNames(models);
   const pager = { pages: models.map((m, i) => ({ slug: slugs[i], title: m.title, description: pageDescription(m) })), hrefOf: (s) => names[slugs.indexOf(s)] };
-  return shareAssets(models.map((m, i) => ({ name: names[i], text: exportHtml(m, siteCss, slugs[i] || '', pager) })), siteCss);
+  const { files, saved } = shareAssets(models.map((m, i) => ({ name: names[i], text: exportHtml(m, siteCss, slugs[i] || '', pager) })), siteCss);
+  return { files: withSearchIndex(files, models, names), saved }; // a Search Field also finds words on the other pages (export-search-index.js)
 }
 export const siteFiles = (models, siteCss, slugs = []) => siteBundle(models, siteCss, slugs).files;
 
