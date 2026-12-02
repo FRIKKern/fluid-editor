@@ -1161,6 +1161,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF live save: ${name}: ${JSON.stringify({ before, after, other, bad })}`); results.push({ name: `live save: ${name}`, same: !!ok }); }
 }
+await (await import('./j13-preview-published.mjs')).run({ S, add: (name, ok, detail) => { total++; if (ok) pass++; else console.log(`DIFF ${name}: ${detail}`); results.push({ name, same: !!ok }); } }); // J13: Preview equals page.html?saved
 // Published-page access (app/src/page-a11y.js, ours): an Embed block's untitled <iframe> takes a title from its address's site,
 // and a Code block's source wider than its 4-column block becomes a named region the Tab key reaches and ArrowRight scrolls;
 // a short one takes nothing. The editor's canvas never runs this.
