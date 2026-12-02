@@ -28,6 +28,7 @@ import { IMAGE_COMPARE_SCRIPT } from './image-compare.js'; // and its Compare sl
 import { LIGHTBOX_MORPH_SCRIPT } from './lightbox-morph.js'; // it grows out of the picture and shrinks back
 import { VIDEO_LINK_SCRIPT } from './video-link.js'; // a link to a YouTube or Vimeo video plays it over the page
 import { INLINE_LIGHTBOX_SCRIPT } from './lightbox-inline.js'; // pictures in Markdown, Text and Code blocks join in
+import { PDF_VIEW_SCRIPT } from './pdf-view.js'; // a link to a PDF opens it in a reader dialog over the page
 export function bindLightbox(d, live = () => true) {
   let from = null, pushed = false, going = 0, touch = null, swiped = 0, at = null;
   const w0 = d.defaultView;
@@ -140,4 +141,4 @@ export function bindLightbox(d, live = () => true) {
     if (box && pushed && !(i != null && at != null && i >= at)) close(box, true);
   });
 }
-export const LIGHTBOX_SCRIPT = `(${bindLightbox})(document);\n${LIGHTBOX_ZOOM_SCRIPT}\n${IMAGE_MAGNIFY_SCRIPT}\n${IMAGE_HOTSPOTS_SCRIPT}\n${IMAGE_COMPARE_SCRIPT}\n${LIGHTBOX_MORPH_SCRIPT}\n${VIDEO_LINK_SCRIPT}\n${INLINE_LIGHTBOX_SCRIPT}`;
+export const LIGHTBOX_SCRIPT = `(${bindLightbox})(document);\n${LIGHTBOX_ZOOM_SCRIPT}\n${IMAGE_MAGNIFY_SCRIPT}\n${IMAGE_HOTSPOTS_SCRIPT}\n${IMAGE_COMPARE_SCRIPT}\n${LIGHTBOX_MORPH_SCRIPT}\n${VIDEO_LINK_SCRIPT}\n${INLINE_LIGHTBOX_SCRIPT}\n${PDF_VIEW_SCRIPT}`;

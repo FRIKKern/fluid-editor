@@ -8,6 +8,8 @@ import { hoursLine } from '../app/src/map-hours.js';
 import { clockIn } from '../app/src/map-hours-zone.js';
 import { drawFrom } from '../app/src/line-draw.js';
 import { COUNT_UP_SCRIPT } from '../app/src/count-up.js';
+import { pdfTarget, PDF_VIEW_SCRIPT } from '../app/src/pdf-view.js';
+import { LIGHTBOX_SCRIPT } from '../app/src/lightbox.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/T11.json', import.meta.url)));
@@ -76,6 +78,10 @@ add('Line draw: From start marks the published svg', ldLine('start').includes('d
 add('Line draw: unset has no data-draw', !ldLine(null).includes('data-draw'));
 add('Line draw: drawFrom start, middle, words', drawFrom('middle', false) === 'middle' && drawFrom('start', true) === 'middle' && drawFrom('start', false) === 'start' && drawFrom('off', false) === '');
 add('Line draw: page script parses and holds bindLineDraw', (() => { try { new Function(COUNT_UP_SCRIPT); return COUNT_UP_SCRIPT.includes('bindLineDraw'); } catch { return false; } })());
+add('PDF viewer target', pdfTarget('/files/menu.pdf?v=2', 'https://example.com/') === 'menu.pdf' && pdfTarget('/about', 'https://example.com/') === null
+  && pdfTarget('mailto:a@b.c', 'https://example.com/') === null && pdfTarget('https://other.org/a%20b.PDF', 'https://example.com/') === 'a b.PDF',
+  [pdfTarget('/files/menu.pdf?v=2', 'https://example.com/'), pdfTarget('https://other.org/a%20b.PDF', 'https://example.com/')].join());
+add('PDF viewer: page script parses, rides with the lightbox', (() => { try { new Function(PDF_VIEW_SCRIPT); return LIGHTBOX_SCRIPT.includes('bindPdfView'); } catch { return false; } })());
 
 // Social Links
 ({ id } = await fresh('Social Links'));
