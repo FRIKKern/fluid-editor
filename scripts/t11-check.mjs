@@ -804,6 +804,18 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
     && ninth.length === 8 && ninth.at(-1) === 'Quote' && group.replace(/<[^>]+>/g, '').startsWith('Favourites') && group.includes('Map')
     && favGroupHtml([], ['Map'], (n) => n.join()) === '' && favBlocks({ getItem() { throw new Error('no storage'); } }).length === 0, JSON.stringify({ ninth, group }));
 }
+// Cmd+Shift+A swaps the selection to the section's other shown blocks (select-invert.js, ours).
+{
+  const { invertPick, isInvertKey } = await import('../app/src/select-invert.js');
+  const shown = (id, hidden) => ({ id, layout: { desktop: hidden ? { hidden: true } : {} } });
+  const four = { blocks: ['a', 'b', 'c', 'd'].map((id) => shown(id)) }, withHidden = { blocks: [...four.blocks, shown('h', true)] };
+  const pick = (sel, s = four) => invertPick({ sel, section: (sid) => (sid === 's1' ? s : null), view: 'desktop' });
+  const others = pick({ sid: 's1', bid: 'a', more: ['b'] }), one = pick({ sid: 's1', bid: 'a' }, withHidden);
+  add('select others', JSON.stringify(others) === JSON.stringify({ sid: 's1', bid: 'c', more: ['d'] })
+    && pick({ sid: 's1', bid: 'a', more: ['b', 'c', 'd'] }) === null && pick(null) === null
+    && JSON.stringify(one) === JSON.stringify({ sid: 's1', bid: 'b', more: ['c', 'd'] })
+    && isInvertKey({ metaKey: true, shiftKey: true, code: 'KeyA' }) && !isInvertKey({ metaKey: true, code: 'KeyA' }), JSON.stringify({ others, one }));
+}
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
