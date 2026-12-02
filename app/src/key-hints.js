@@ -6,6 +6,7 @@
 // two always match. The labels are aria-hidden: the buttons' own names and tips already say the keys.
 import { SHORTCUTS, isSheetOpen } from './shortcuts-sheet.js';
 import { MORE_HINTS, hintIn } from './key-hints-more.js';
+import { bindActionFind } from './action-find.js';
 
 const WAIT = 700;
 // [the buttons, the sheet row's label, which of 'Shift+↑ ↓' (0 or 1) when the row holds two keys]
@@ -21,6 +22,7 @@ export const HINTS = [
   ['#hidden-toggle', 'Show hidden blocks'],
   ...MORE_HINTS,
 ];
+bindActionFind(SHORTCUTS, HINTS, isSheetOpen); // Cmd+K's Find an action box (action-find.js)
 const MAC = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
 // A row's keys as one short label: 'Mod+D' → '⌘D' on a Mac, 'Ctrl+D' elsewhere; Delete is ⌫ on a Mac.
 export const hintOf = (label, pick, mac = MAC) => hintIn(SHORTCUTS, label, pick, mac);
