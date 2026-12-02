@@ -24,6 +24,11 @@ export function keepSel(stack, before, sel, json) {
   holdSel(sel, json);
 }
 
+// The kept selection of each step on `stack` (side 'undo' or 'redo'), by place: null where it kept none (history-block.js).
+export function selsOf(side, stack) {
+  return stack.map((entry, i) => { const k = kept[side][i]; return k && k.entry === entry ? k : null; });
+}
+
 // The undo history drops its oldest step (step-labels.js pushStep): its selection goes with it.
 export function dropOldestSel() { kept.undo.shift(); }
 
