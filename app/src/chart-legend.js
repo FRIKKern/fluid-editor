@@ -1,4 +1,5 @@
 import { CHART_TABLE_SCRIPT } from './chart-table.js';
+import { CHART_FULLSCREEN_SCRIPT } from './chart-fullscreen.js';
 import { pieSlices } from './pie-slices.js';
 import { pieValues } from './chart-values.js';
 // A published chart's legend (ours, inferred: not read on the oracle). With more than one item, each item is a button
@@ -69,5 +70,5 @@ export function bindChartLegends(doc, pie, values) {
   // A redraw of the page (page.html draws a newer Save in place) brings new legends.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }
-// The Show data button and its table come with it (chart-table.js).
-export const CHART_LEGEND_SCRIPT = `(${bindChartLegends})(document, ${pieSlices}, ${pieValues});\n${CHART_TABLE_SCRIPT}`;
+// The Show data button and its table come with it (chart-table.js), and the Enlarge chart button (chart-fullscreen.js).
+export const CHART_LEGEND_SCRIPT = `(${bindChartLegends})(document, ${pieSlices}, ${pieValues});\n${CHART_TABLE_SCRIPT}\n${CHART_FULLSCREEN_SCRIPT}`;

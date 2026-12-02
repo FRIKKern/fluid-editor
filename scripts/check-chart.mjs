@@ -431,5 +431,15 @@ if (isMainThread) {
   const pieFills = [...render({ chartType: 'Pie Chart', chartColors: { 'Las Vegas': '#00ff00' } }).matchAll(/fill="([^"]*)" class="fe-chart-slice"/g)].map((m) => m[1]);
   is(`chart colours: a Pie's Las Vegas slice takes its own, the others the palette's (${pieFills.join(', ')})`, j(pieFills) === j([CHART_PALETTES.Grayscale[0], '#00ff00', CHART_PALETTES.Grayscale[2]]));
 
+  // chart full screen (chart-fullscreen.js): the button's words, the native or window choice, and the page script carries it.
+  const { fsLabelFor, chartFsMode } = await import('../app/src/chart-fullscreen.js');
+  const { CHART_LEGEND_SCRIPT } = await import('../app/src/chart-legend.js');
+  is(`chart full screen: the button reads Enlarge chart, then Exit full screen (${fsLabelFor(false)}, ${fsLabelFor(true)})`, fsLabelFor(false) === 'Enlarge chart' && fsLabelFor(true) === 'Exit full screen');
+  is('chart full screen: a browser with requestFullscreen goes native', chartFsMode({ documentElement: { requestFullscreen() {} } }) === 'native');
+  is('chart full screen: a browser without it (iPhone) covers the window', chartFsMode({ documentElement: {} }) === 'overlay');
+  let parses = true;
+  try { new Function(CHART_LEGEND_SCRIPT); } catch { parses = false; }
+  is('chart full screen: the published chart script holds bindChartFullscreen and parses', CHART_LEGEND_SCRIPT.includes('bindChartFullscreen') && parses);
+
   parentPort.postMessage({ fails, total, lines });
 }
