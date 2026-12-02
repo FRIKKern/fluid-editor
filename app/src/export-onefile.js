@@ -77,7 +77,10 @@ export function oneFileHtml(models, siteCss, slug = '') {
     const styles = (head.match(STYLE) || []).filter((s) => s !== `<style>${siteCss}</style>`)
       .map((s) => s.replace(/^<style\b/, `<style data-page-style="${escapeHtml(routes[i])}" media="${i ? 'not all' : 'all'}"`));
     const label = sitePages()[i]?.title || m.title || 'Page';
+    // Its own canonical link, for the code a print of it ends with (print-qr.js); the head keeps only the first page's.
+    const canonical = head.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
     const main = `<main data-page="${escapeHtml(routes[i])}" data-title="${escapeHtml(m.title || 'Page')}" data-label="${escapeHtml(label)}"`
+      + `${canonical ? ` data-canonical="${canonical}"` : ''}`
       + `${m.file === '404.html' ? ' data-missing' : ''} tabindex="-1"${i ? ' hidden' : ' id="page"'}>\n${html.slice(from + MAIN_OPEN.length, to)}\n</main>`;
     // Its block animations (render.js motionScript), which the first page's script does not hold.
     const at = i ? html.indexOf(`\n(() => { ${MOTION_SCRIPT}`) : -1, stop = at < 0 ? -1 : html.indexOf('\n})();', html.indexOf('const ROWS = ', at));

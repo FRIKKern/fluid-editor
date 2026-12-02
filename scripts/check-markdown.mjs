@@ -18,6 +18,7 @@ import { wordAt, sameWordSpans, replaceAllSpans } from '../app/src/code-same.js'
 import { safeHref, socialKind, socialHtml, renderSection, standinHtml } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 import { xIntent } from '../app/src/quote-share.js';
+import { printAddress } from '../app/src/print-qr.js';
 import { chartMarkdown, menuMarkdown, frontMatter } from '../app/src/md-export-blocks.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
 import { copyAsMarkdown, copyAsHtml, copyAsRows } from '../app/src/block-copy-as.js';
@@ -547,6 +548,19 @@ for (const [name, ok, seen] of [
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }
+  }
+}
+// print QR route (print-qr.js, ours): a printed page of Export Site's single file leads to the page shown, #/about kept, or
+// about.html of the site's address; a plain #part is dropped and a file: page gets no code.
+{
+  for (const [name, got, want] of [
+    ['print QR route: #/about kept', printAddress('https://example.com/site.html#/about', null, 'about'), 'https://example.com/site.html#/about'],
+    ['print QR route: a #section dropped', printAddress('https://example.com/site.html#team', null), 'https://example.com/site.html'],
+    ['print QR route: the canonical names about.html', printAddress('x', 'https://example.com/', 'about'), 'https://example.com/about.html'],
+    ['print QR route: a file: page gets none', printAddress('file:///a.html#/about', null, 'about'), null],
+  ]) {
+    n++;
+    if (got !== want) { bad++; console.error(`${name}: ${JSON.stringify(got)}`); }
   }
 }
 if (bad) { console.error(`Markdown: ${bad} of ${n} wrong`); process.exit(1); }
