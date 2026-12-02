@@ -5,10 +5,13 @@
 // then for a Text; a field is checked here). Ours, not read on the oracle.
 //
 // Returns the selection to set ({ sid, bid, more }), or null when the key is not this one or there is nothing to pick:
-// then the browser's own Cmd+A goes on.
+// then the browser's own Cmd+A goes on. Cmd+Shift+A picks the section's other blocks instead (select-invert.js).
+import { invertPick, isInvertKey } from './select-invert.js';
+
 export function selectAllPick(e, { sel, hoverSid, section, view, busy }) {
-  if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.code !== 'KeyA' || busy) return null;
+  if (!(e.metaKey || e.ctrlKey) || e.altKey || e.code !== 'KeyA' || busy) return null;
   if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return null;
+  if (isInvertKey(e)) return sel?.sid ? invertPick({ sel, section: section(sel.sid), view }) : null;
   const sid = sel?.sid || hoverSid;
   const s = sid && section(sid);
   if (!s) return null;

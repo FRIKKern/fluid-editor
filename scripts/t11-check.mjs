@@ -795,6 +795,19 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
     && !matchRow({ label: 'Text', type: 'text' }, ['opening']) && hay.includes('book') && hay.includes('/booking')
     && hitLine('see our opening hours below', ['hours']).includes('<mark>hours</mark>') && hitLine('see our opening hours below', ['menu']) === '', hay);
 }
+// Cmd+Shift+A picks the section's other blocks shown in this layout (select-invert.js, ours).
+{
+  const { invertPick, isInvertKey } = await import('../app/src/select-invert.js');
+  const shown = (id, hidden) => ({ id, layout: { desktop: hidden ? { hidden: true } : {} } });
+  const four = { blocks: ['a', 'b', 'c', 'd'].map((id) => shown(id)) };
+  const others = invertPick({ sel: { sid: 's1', bid: 'a', more: ['b'] }, section: four, view: 'desktop' });
+  const hid = invertPick({ sel: { sid: 's1', bid: 'a' }, section: { blocks: [shown('a'), shown('b', true), shown('c')] }, view: 'desktop' });
+  add('select others: the section\'s other shown blocks, as a group', JSON.stringify(others) === JSON.stringify({ sid: 's1', bid: 'c', more: ['d'] })
+    && invertPick({ sel: { sid: 's1', bid: 'a', more: ['b', 'c', 'd'] }, section: four, view: 'desktop' }) === null
+    && invertPick({ sel: null, section: four, view: 'desktop' }) === null
+    && JSON.stringify(hid) === JSON.stringify({ sid: 's1', bid: 'c', more: [] })
+    && isInvertKey({ metaKey: true, shiftKey: true, code: 'KeyA' }) && !isInvertKey({ metaKey: true, code: 'KeyA' }), JSON.stringify({ others, hid }));
+}
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
