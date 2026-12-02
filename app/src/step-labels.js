@@ -1,4 +1,4 @@
-import { dropOldestSel } from './undo-select.js'; import { filterSteps, agoText, placeText, filterStyle, FILTER_BOX, NO_STEPS } from './history-filter.js';
+import { dropOldestSel, selsOf } from './undo-select.js'; import { stepsWith, blockSwitchHtml } from './history-block.js'; import { filterSteps, agoText, placeText, filterStyle, FILTER_BOX, NO_STEPS } from './history-filter.js';
 // The top bar's Undo and Redo name the step they would take: title "Undo Moved t to 3/2/7/8", falling back to plain
 // "Undo" or "Redo" when the step on top has no name (a text step's marks, a fresh page). aria-label stays "Undo" and
 // "Redo": the oracle's buttons read that way and its probes find them by it (ours, the oracle's title is not read).
@@ -50,10 +50,13 @@ export function nameSteps(undoBtn, redoBtn, undoStack, redoStack, typing) {
 // elsewhere closes it. A Filter box over the rows (history-filter.js) lists, from the whole stack, the steps whose name holds
 // every typed word, each with its place; a letter typed on a row goes to it, ArrowDown from it to the rows, ArrowUp from
 // the first row back to it, and Escape in it empties it, then closes. Each row shows how long ago its step was made.
+// block(): the one selected block ({ bid, name }), else null; with it a This block switch sits beside the box (history-block.js):
+// on, the rows are the steps made while that block was selected, from the whole stack, each with its place. Kept for the visit.
 // off(): no menu (Preview, a text edit open, a drag); nothing to take: none.
 // peek (step-preview.js): a row pointed at or reached with the keys draws the page as that pick would leave it, until a
 // pick, the pointer leaves the menu or it closes.
 export const HISTORY_ROWS = 15;
+let blockOn = false;
 export function stepNames(stack, n = HISTORY_ROWS, side = 'undo') {
   const out = [];
   for (let i = stack.length - 1; i >= 0 && out.length < n; i--) {
@@ -71,7 +74,7 @@ const BEFORE_RELOAD = '<div role="separator" class="undo-kept" style="margin:4px
 const MARK = (name) => `<div role="separator" class="undo-mark" style="margin:4px 0 2px;padding:3px 12px 0;border-top:1px solid #c9c9c9;font-size:11px;color:#444;cursor:default;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Mark: ${esc(name)}</div>`;
 const marksRows = (list) => !list.length ? '' : `<button type="button" class="cm-item" role="menuitem" tabindex="-1" data-marks aria-haspopup="menu" aria-expanded="false"><span>Marks</span><span aria-hidden="true" style="margin-left:auto">\u203a</span></button>`
   + `<div role="menu" aria-label="Marks" class="undo-marks" hidden style="padding-left:12px;border-bottom:1px solid #e7e7e7">${list.map(([name, n]) => `<button type="button" class="cm-item" role="menuitem" tabindex="-1" data-mark data-steps="${n}" title="${esc(name)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span></button>`).join('')}</div>`;
-export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo', kept = () => 0, marks = null, peek = null }) {
+export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo', kept = () => 0, marks = null, peek = null, block = () => null }) {
   const menu = document.createElement('div');
   Object.assign(menu, { className: 'cm-menu', id: `${side}-history`, hidden: true });
   menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', side === 'redo' ? 'Redo history' : 'Undo history');
@@ -96,13 +99,14 @@ export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo', 
   // The rows under the box: the newest HISTORY_ROWS, or with words in the box every step that holds them, with its place.
   // A 'Before reload' divider sits above the first listed kept step, a mark's above its step.
   const draw = () => {
-    const q = box().value.trim(), now = Date.now();
+    const q = box().value.trim(), now = Date.now(), b = menu.querySelector('[data-block-switch]') && blockOn ? block() : null;
+    const mine = b && new Set(stepsWith(selsOf(side, stack), b.bid).map((p) => stack.length - 1 - p)), all = stepNames(stack, q || mine ? stack.length : HISTORY_ROWS, side);
     const from = kept() > 0 ? stack.length - kept() : -1; // the row of the newest kept step
     const m = marks?.(), markAt = (k) => (m ? m.at(stack.length - 1 - k) : '');
-    const all = stepNames(stack, q ? stack.length : HISTORY_ROWS, side), list = q ? filterSteps(all, q) : all.map((name, i) => ({ i, name }));
+    const list = (q ? filterSteps(all, q) : all.map((name, i) => ({ i, name }))).filter(({ i }) => !mine || mine.has(i));
     let reload = from >= 0;
     const rowsHtml = list.map(({ i: k, name }) => {
-      const at = stepTimeAt(stack, stack.length - 1 - k, side), ago = [q ? placeText(k + 1, side) : '', at ? agoText(now - at) : ''].filter(Boolean).join(' \u00b7 ');
+      const at = stepTimeAt(stack, stack.length - 1 - k, side), ago = [q || mine ? placeText(k + 1, side) : '', at ? agoText(now - at) : ''].filter(Boolean).join(' \u00b7 ');
       const divider = reload && k >= from ? (reload = false, BEFORE_RELOAD) : '';
       return `${divider}${markAt(k) ? MARK(markAt(k)) : ''}<button type="button" class="cm-item" role="menuitem" tabindex="-1" data-steps="${k + 1}"${ago ? ` data-ago="${esc(ago)}"` : ''} title="${esc(name)}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span></button>`;
     }).join('');
@@ -121,11 +125,20 @@ export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo', 
   const close = (back) => { if (menu.hidden) return; peek?.hide(); menu.hidden = true; if (back) button.focus(); };
   const open = () => {
     if (off() || button.disabled || !stack.length) return;
-    menu.innerHTML = FILTER_BOX; draw();
+    menu.innerHTML = FILTER_BOX;
+    const b = block();
+    if (b) { const f = menu.querySelector('.undo-filter'); f.style.cssText += ';display:flex;align-items:center;gap:6px'; box().style.minWidth = '0'; f.insertAdjacentHTML('beforeend', blockSwitchHtml(blockOn, b.name)); }
+    draw();
     const r = button.getBoundingClientRect();
     menu.style.left = `${Math.round(r.left)}px`; menu.style.top = `${Math.round(r.bottom + 4)}px`;
     menu.hidden = false;
-    rows()[0].focus();
+    (rows()[0] || box()).focus(); // the switch on may leave no rows
+  };
+  const flip = () => { // the switch's insides are drawn again in place, so it keeps the focus and the menu stays open
+    const b = block(), sw = menu.querySelector('[data-block-switch]');
+    if (!b || !sw) return;
+    blockOn = !blockOn; const t = document.createElement('div'); t.innerHTML = blockSwitchHtml(blockOn, b.name);
+    sw.replaceChildren(...t.firstElementChild.childNodes); sw.setAttribute('aria-checked', String(blockOn)); peek?.hide(); draw();
   };
   const pick = (row) => { if (row.matches('[data-marks]')) { showMarks(sub().hidden); return; } const n = Number(row.dataset.steps); close(true); undoSteps(n); };
   button.addEventListener('contextmenu', (e) => { e.preventDefault(); open(); });
@@ -135,9 +148,10 @@ export function undoHistoryMenu({ button, stack, off, undoSteps, side = 'undo', 
   });
   menu.addEventListener('mousedown', (e) => { if (!e.target.closest('.undo-filter')) e.preventDefault(); }); // the focus stays on the row, so the menu stays open
   menu.addEventListener('input', (e) => { if (e.target === box()) { peek?.hide(); draw(); } });
-  menu.addEventListener('click', (e) => { const row = e.target.closest('[role="menuitem"]'); if (row) pick(row); });
+  menu.addEventListener('click', (e) => { if (e.target.closest('[data-block-switch]')) { flip(); return; } const row = e.target.closest('[role="menuitem"]'); if (row) pick(row); });
   menu.addEventListener('keydown', (e) => {
     if (e.target === box()) { boxKey(e); return; }
+    if (e.target.closest('[data-block-switch]') && ['Enter', ' ', 'ArrowDown'].includes(e.key)) { if (e.key === 'ArrowDown') { rows()[0]?.focus(); peekAt(document.activeElement); } else flip(); e.preventDefault(); e.stopPropagation(); return; }
     const list = rows(), at = list.indexOf(document.activeElement);
     if (e.key.length === 1 && e.key !== ' ' && !e.metaKey && !e.ctrlKey && !e.altKey) { const b = box(); b.focus(); b.value += e.key; peek?.hide(); draw(); e.preventDefault(); e.stopPropagation(); return; }
     if (e.key === 'ArrowUp' && at === 0) { box().focus(); peek?.hide(); e.preventDefault(); e.stopPropagation(); return; }

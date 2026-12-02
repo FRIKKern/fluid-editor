@@ -786,6 +786,14 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
     && ig?.kind === 'post' && ig.profile === null && profileProblem('https://www.facebook.com/sharer/sharer.php?u=a')?.kind === 'share'
     && profileProblem('https://x.com/bakery') === null && profileProblem('mailto:a@b.c') === null, JSON.stringify(ig));
 }
+// The Undo history's This block switch: the steps made while one block was selected (history-block.js, ours).
+{
+  const { stepsWith, blockSwitchHtml } = await import('../app/src/history-block.js');
+  const hbSels = [{ before: { sid: 's', ids: ['a'] }, after: { sid: 's', ids: ['a'] } }, null, { before: { sid: 's', ids: ['b'] }, after: { sid: 's', ids: ['a', 'b'] } }];
+  const hbOn = blockSwitchHtml(true, 'Button');
+  add('Undo this block: the steps whose selection held the block, a switch named This block', JSON.stringify(stepsWith(hbSels, 'a')) === '[0,2]' && JSON.stringify(stepsWith(hbSels, 'c')) === '[]'
+    && hbOn.includes('role="switch"') && hbOn.includes('aria-checked="true"') && hbOn.includes('This block'), JSON.stringify(stepsWith(hbSels, 'a')));
+}
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
