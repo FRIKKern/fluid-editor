@@ -945,6 +945,20 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   add('custom css: a box over 100 KB writes nothing', !siteStylesHead({ css: big }).includes('data-fe-custom-css'), String(big.length));
 }
 
+// hover on touch (ours, button-touch.js): a type's Hover effect plays on :hover away from finger pointers and under (hover: none)
+// on :active, so a phone shows it while the Button is pressed; None writes nothing; Nudge keeps its less-motion rule.
+{
+  const { hoverCss: touchHover } = await import('../app/src/button-hover.js');
+  const { moreHoverCss } = await import('../app/src/button-hover-more.js');
+  const tc = { bg: '#123456', sweep: '#000000', over: '#ffffff' };
+  const both = (css) => css.includes('@media (hover: none)') && css.includes('.btn:active') && css.includes('@media not all and (pointer: coarse) { ') && css.includes('.btn:hover');
+  const tDarken = touchHover(['.btn'], 'Darken', tc), tGlow = moreHoverCss(['.btn'], 'Glow', tc), tNudge = touchHover(['.btn'], 'Nudge', tc);
+  add('hover on touch: Darken plays on :hover and, with no hover, on :active', both(tDarken), tDarken);
+  add('hover on touch: Glow plays on :hover and, with no hover, on :active', both(tGlow), tGlow);
+  add('hover on touch: None writes nothing', touchHover(['.btn'], 'None', tc) === '', touchHover(['.btn'], 'None', tc));
+  add('hover on touch: Nudge keeps its less-motion rule', both(tNudge) && /prefers-reduced-motion: reduce\) \{[^}]*\.btn:active[^}]*\{ transform: none; \}/.test(tNudge), tNudge);
+}
+
 // button hover (ours, button-hover.js): Buttons > Primary ends with Hover effect tiles. Lift is one undo step and one Cmd+Z
 // puts None back; on the published page a Primary Button block and a form's Send button rise 2px with a shadow while
 // hovered, and not before; None leaves them still.
