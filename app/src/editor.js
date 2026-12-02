@@ -103,7 +103,7 @@ import { bindLayersFold } from './layers-fold.js';
 import { hitKeys } from './addsec-search.js';
 import { bindLayersWalk } from './layers-walk.js';
 import { convert, convertTargets, convertMenuHtml } from './convert-block.js';
-import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
+import { addBlockMenuHtml, addTileNames, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
 import { blockCountHtml } from './text-count.js';
@@ -1533,7 +1533,9 @@ function onDown(e) {
   const blk = e.target.closest('.fe-block');
   if (editing) {
     const same = blk && blk.dataset.blockId === editing.bid;
-    if (same && !editing.soft && !editing.barGone) return;
+    // A press on the open Text outside its words (below a short text: a double-click's second press) keeps the keys in the
+    // text; left to the browser it would focus the block itself, a Tab stop, and the typing after it would go nowhere.
+    if (same && !editing.soft && !editing.barGone) { if (!editing.ce.contains(e.target)) e.preventDefault(); return; }
     // After one Escape a press on the block takes the keys from the text and opens nothing (CAP-ESC2.json); the same once a step
     // has pulled the frame's scroll and taken the bar (CAP-Y2BAR3.json).
     pressedAfterEscape = same;
@@ -9350,8 +9352,9 @@ bindSectionDrag({
   },
   key: (act) => { chrome.querySelector(`button[data-sc="${act}"]`)?.click(); chrome.querySelector('.sc-grip')?.focus({ preventScroll: true }); },
 });
-// Enter in Search adds the first tile, and the arrows move across the tiles (add-block-keys.js).
-addBlockMenuKeys(addMenu);
+// Enter in Search adds the first tile, or the one whose whole name is typed, and the arrows move across the tiles (add-block-keys.js).
+const pickTile = (type) => addPicked(type, addMenu.dataset.sid, addMenu.dataset.cell?.split(',').map(Number), addMenu.dataset.box?.split(',').map(Number));
+addBlockMenuKeys(addMenu, { named: (q) => addTileNames(ADD_TYPES).find((n) => n.toLowerCase() === q), add: pickTile });
 // The menu with this view's Phone only or Desktop only switch under Search (phone-only.js).
 function addMenuHtml(q = '') { return addBlockMenuHtml(ADD_TYPES, q, recentBlocks.list(), addOnly.html(bp), favBlocks(localStorage)); }
 // A tile's star, or F on it, stars its type (block-favs.js): the menu drawn again with the same Search, that type's tile in
@@ -9370,7 +9373,7 @@ addMenu.addEventListener('click', (e) => {
     return;
   }
   const b = e.target.closest('button[data-add]');
-  if (b) addPicked(b.dataset.add, addMenu.dataset.sid, addMenu.dataset.cell?.split(',').map(Number), addMenu.dataset.box?.split(',').map(Number));
+  if (b) pickTile(b.dataset.add);
 });
 // A tile picked, or dropped at a cell (add-block-drag.js): the block added, one undo step.
 function addPicked(type, sid, cell, box) {

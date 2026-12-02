@@ -65,13 +65,15 @@ const GROUPS = [
 ];
 
 const OWN_WORDS = { 'Upright Line': ['upright line', 'vertical line', 'vertical divider', 'vertical rule'] };
+// The tiles' names, in the menu's order, of the types given ([name, ...] rows).
+export const addTileNames = (types) => GROUPS.flatMap(([, list]) => list).filter((n) => types.some(([t]) => t === n));
 // recent: the block types added last (recent-blocks.js), drawn first as a Recent group of the same tiles; Search hides it.
 // only: the Phone only or Desktop only switch under Search (phone-only.js), its markup as given.
 // favs: the starred block types (block-favs.js), drawn as a Favourites group above Recent; every tile holds its star.
 export function addBlockMenuHtml(types, query = '', recent = [], only = '', favs = []) {
   const q = query.trim().toLowerCase();
   const tile = (n) => `<button type="button" class="am-tile" data-add="${n}" aria-label="${n}">${svg(TYPE_ICON[n] || TYPE_ICON.Shape)}<span>${n}</span>${starHtml(n, favs.includes(n))}</button>`;
-  const names = GROUPS.flatMap(([, list]) => list).filter((n) => types.some(([t]) => t === n));
+  const names = addTileNames(types);
   // Ours, with no tile (the tiles stay as the oracle's): a type found by search alone, from three letters of a word's start.
   const own = q.length < 3 ? [] : Object.entries(OWN_WORDS).filter(([n, ws]) => types.some(([t]) => t === n) && ws.some((w) => w.startsWith(q))).map(([n]) => n);
   const hit = [...names.filter((n) => (SEARCH_WORDS[n] || []).some((w) => w.includes(q))), ...own];
