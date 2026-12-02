@@ -11810,7 +11810,9 @@ function boot() {
   bindBlockNav(doc, { sel: () => sel, busy: () => !!gesture || !!editing || document.body.classList.contains('is-preview'), view: () => bp,
     sections: () => [...model.sections, ...(model.footer || [])].filter((s) => sectionEditable(model, s.id)),
     select: (sid, bid) => select({ sid, bid }), blockEl, sectionEl });
-  keyLift = bindKeyLift(doc, { sel: () => sel, busy: () => !!gesture || !!editing || document.body.classList.contains('is-preview'), locked: () => anyLocked(selBlocks()), heldLock: () => note(sayLocked()), parentStack, model: () => JSON.stringify(model), commit, say: (t) => { keySay.textContent = t; },
+  // A lift takes its before from the normalized rows, as a drag's start does (prepare): one Cmd+Z after a phone resize by keys
+  // gives the oracle's undo, its stretched rows already remapped (T0017, j14-trace-resizes.mjs).
+  keyLift = bindKeyLift(doc, { sel: () => sel, busy: () => !!gesture || !!editing || document.body.classList.contains('is-preview'), locked: () => anyLocked(selBlocks()), heldLock: () => note(sayLocked()), parentStack, model: () => { normalize(sel.sid); return JSON.stringify(model); }, commit, say: (t) => { keySay.textContent = t; },
     restore: (sid, before) => { const i = model.sections.findIndex((s) => s.id === sid), was = JSON.parse(before).sections.find((s) => s.id === sid); if (i < 0 || !was) return; model.sections[i] = was; renderSectionDom(sid); updateUi(); } }, [document]); // before onKey (key-lift.js)
   doc.addEventListener('keydown', onKey); doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('is-preview')) setPreview(false); }); // a press on the previewed page moves keys here
   doc.addEventListener('click', (e) => {
