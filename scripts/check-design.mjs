@@ -504,6 +504,21 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (printSiteQr([{ title: 'Home', sections: [] }, { title: 'About', sections: [] }], '').includes('class="fe-print-qr"')) throw new Error('printSiteHtml with no site address prints a QR code');
 }
 
+// Print Site QR codes with Folders (print-site.js): with Export Site's Folders choice on, each page's code and contents row
+// name its folder (https://example.com/about/, the home page https://example.com/), as the canonical links do; off, about.html.
+{
+  const { printSiteHtml: printFolders } = await import('../app/src/print-site.js');
+  const two = [{ title: 'Home', sections: [] }, { title: 'About', sections: [] }];
+  const on = printFolders(two, '', undefined, { address: 'https://example.com', folders: true });
+  const onQr = on.split('<div class="fe-print-qr">').slice(1);
+  if (onQr.length !== 2 || !onQr[0].includes('Scan to open this page: https://example.com/<') || !onQr[1].includes('Scan to open this page: https://example.com/about/<')) throw new Error(`Print Site with Folders on gives QR blocks ${onQr.map((b) => b.match(/Scan to open this page: [^<]*/)?.[0]).join(' | ')}`);
+  const onRows = [...on.matchAll(/class="fe-print-contents-address">([^<]*)</g)].map((m) => m[1]);
+  if (onRows.join(' ') !== 'https://example.com/ https://example.com/about/') throw new Error(`Print Site's contents with Folders on gives ${onRows.join(' ')}`);
+  const off = printFolders(two, '', undefined, { address: 'https://example.com' });
+  const offRows = [...off.matchAll(/class="fe-print-contents-address">([^<]*)</g)].map((m) => m[1]);
+  if (!off.includes('Scan to open this page: https://example.com/about.html<') || !off.includes('Scan to open this page: https://example.com/home.html<') || offRows.join(' ') !== 'https://example.com/home.html https://example.com/about.html') throw new Error(`Print Site with Folders off gives contents ${offRows.join(' ')}`);
+}
+
 // A Shape gradient's third stop and places (shape-gradient-stops.js): two stops sit at 0 and 100; Add stop puts one at 50;
 // a stop moved past the last goes after it; a three-stop CSS gradient names each place; a saved two-stop one draws as before.
 {
