@@ -512,11 +512,17 @@ for (const [name, ok, seen] of [
   const party = linkMarkdown('Party', ev), copy = linkMarkdown('Discount code', 'copy:SPRING10'), site = linkMarkdown('Site', 'https://a.io');
   const page = pageMarkdown({ title: 'P', sections: [{ id: 's', blocks: [{ id: 'b', type: 'button', label: 'Party', href: ev },
     { id: 't', type: 'text', html: `<p>Join <a href="${ev}">the launch</a> or <a href="copy:SPRING10">Discount code</a>.</p>` }] }] });
+  const cells = pageMarkdown({ title: 'P', sections: [{ id: 's', blocks: [{ id: 't2', type: 'text',
+    html: `<table><tr><th>What</th><th>Link</th></tr><tr><td>Sale</td><td><a href="copy:SPRING10">Code</a></td></tr><tr><td>Launch</td><td><a href="${ev}">Party</a></td></tr></table>` },
+  { id: 'i', type: 'image', src: 'https://a.io/p.png', alt: 'Poster', href: ev }, { id: 'i2', type: 'image', src: 'https://a.io/q.png', alt: 'Coupon', href: 'copy:SPRING10' }] }] });
   for (const [name, ok, seen] of [
     ['Export Markdown event and copy links: an event as words', ['**Party**', 'Thursday 12 March 2026, 19:00-21:00 UTC', 'Oslo', 'calendar.google.com'].every((t) => party.includes(t)) && !party.includes('event:'), party],
     ['Export Markdown event and copy links: a copy text', copy === 'Discount code: `SPRING10`', copy],
     ['Export Markdown event and copy links: other links as before', site === '[Site](https://a.io)', site],
     ['Export Markdown event and copy links: the page has no event: or copy: link', !page.includes('(event:') && !page.includes('(copy:') && page.includes('**the launch**') && page.includes('Discount code: `SPRING10`'), page],
+    ['Export Markdown event and copy links: a table cell and an Image hold no event: or copy: link', !cells.includes('(event:') && !cells.includes('(copy:'), cells],
+    ['Export Markdown event and copy links: a table cell writes the words on one line', cells.includes('| Sale | Code: `SPRING10` |') && cells.includes('| Launch | **Party**: Launch (Thursday 12 March 2026, 19:00-21:00 UTC) |'), cells],
+    ['Export Markdown event and copy links: an Image is its picture, then the link as words', cells.includes('![Poster](https://a.io/p.png)\n\n**Poster**: Launch') && cells.includes('![Coupon](https://a.io/q.png)\n\nCoupon: `SPRING10`'), cells],
   ]) {
     n++;
     if (!ok) { bad++; console.error(`${name}: ${JSON.stringify(seen)}`); }

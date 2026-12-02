@@ -1,6 +1,8 @@
 // Export Markdown's Text and Accordion forms (ours, export-markdown.js): a Text table as a pipe table, a callout as a
 // GitHub-style alert, an Accordion item as a <details> section, so tools that read GitHub's Markdown show them whole.
-// Reads strings only; nothing imported, so no module loop can form.
+// An Add to calendar or Copy text link in a cell is written as words on one line (md-export-links.js, which imports nothing
+// from here, so no module loop can form).
+import { linkInline } from './md-export-links.js';
 
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const decode = (s) => s.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] !== '#' ? ENT[e.toLowerCase()] ?? m
@@ -26,8 +28,8 @@ function cellMarkdown(inner) {
     else if (name === 'code') s += '`';
     else if ((name === 'p' || name === 'div' || name === 'li') && close) s += '<br>';
     else if (name === 'a') {
-      if (!close) { const href = attr(tag, 'href'); links.push(href); if (href) s += '['; }
-      else { const href = links.pop(); if (href) s += `](${url(href)})`; }
+      if (!close) { const href = attr(tag, 'href'), words = /^(event|copy):/i.test(href || ''); links.push({ href, at: s.length, words }); if (href && !words) s += '['; }
+      else { const l = links.pop(); if (l?.words && s.length >= l.at) s = s.slice(0, l.at) + linkInline(s.slice(l.at).trim(), l.href, true); else if (l?.href) s += `](${url(l.href)})`; }
     }
   }
   return s.replace(/(\s*<br>\s*)+$/, '').replace(/^(\s*<br>\s*)+/, '').trim();
