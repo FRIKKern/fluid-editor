@@ -490,6 +490,20 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (printAddress('file:///x/index.html', null) !== null) throw new Error('printAddress gives a file: page a code');
 }
 
+// Print Site QR codes (print-site-qr.js): each page's sheets end with a code of its own address, the site address joined
+// with its file; none with no site address or for Page Not Found; printSiteHtml writes one block per page.
+{
+  const { pageQrHtml } = await import('../app/src/print-site-qr.js'), { printSiteHtml: printSiteQr } = await import('../app/src/print-site.js');
+  const qrAbout = pageQrHtml('https://example.com/', 'about.html');
+  if (!qrAbout.includes('<svg') || (qrAbout.match(/<path/g) || []).length !== 1 || !qrAbout.includes('Scan to open this page: https://example.com/about.html')) throw new Error(`pageQrHtml('https://example.com/', 'about.html') gives ${qrAbout.slice(0, 200)}`);
+  if (pageQrHtml('', 'about.html') !== '') throw new Error('pageQrHtml with no site address is not empty');
+  if (pageQrHtml('https://example.com/', '404.html') !== '') throw new Error('pageQrHtml for 404.html is not empty');
+  const qrSite = printSiteQr([{ title: 'Home', sections: [] }, { title: 'About', sections: [] }], '', undefined, { address: 'https://example.com' });
+  const qrBlocks = qrSite.split('<div class="fe-print-qr">').slice(1);
+  if (qrBlocks.length !== 2 || !qrBlocks[1].includes('Scan to open this page: https://example.com/about.html')) throw new Error(`printSiteHtml of two pages with a site address gives ${qrBlocks.length} QR blocks`);
+  if (printSiteQr([{ title: 'Home', sections: [] }, { title: 'About', sections: [] }], '').includes('class="fe-print-qr"')) throw new Error('printSiteHtml with no site address prints a QR code');
+}
+
 // A Shape gradient's third stop and places (shape-gradient-stops.js): two stops sit at 0 and 100; Add stop puts one at 50;
 // a stop moved past the last goes after it; a three-stop CSS gradient names each place; a saved two-stop one draws as before.
 {
