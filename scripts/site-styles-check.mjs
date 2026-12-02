@@ -1127,6 +1127,21 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   evalJs(S, `(() => { if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); return 'true'; })()`); await pause(300);
 }
 
+// reading progress (reading-progress.js, ours): Back to Top's view has a Reading progress switch; on, the page head holds a CSS
+// scroll-driven bar on the root scroller inside @supports, its height held to 2 to 6px; off writes nothing.
+{
+  const { progressCss, progressRowsHtml } = await import('../app/src/reading-progress.js');
+  const { siteStylesHead } = await import('../app/src/site-style-packs.js');
+  const rp = progressCss({ readingProgress: { on: true, height: 4 } });
+  add('reading progress: on, a scroll(root) bar 4px high inside @supports', rp.includes('animation-timeline: scroll(root)') && rp.includes('height: 4px') && rp.includes('@supports') && rp.includes('pointer-events: none') && rp.includes('@media print'), rp);
+  add('reading progress: off or unset writes nothing', progressCss({}) === '' && progressCss({ readingProgress: { on: false } }) === '' && progressCss({ readingProgress: { on: 'Off' } }) === '', progressCss({}));
+  add('reading progress: a height of 40 is held to 6px', progressCss({ readingProgress: { on: 'On', height: 40 } }).includes('height: 6px'), progressCss({ readingProgress: { on: 'On', height: 40 } }));
+  const rpHead = siteStylesHead({ readingProgress: { on: true } });
+  add('reading progress: the page head holds the rule', rpHead.includes('animation-timeline: scroll(root)') && !siteStylesHead({}).includes('scroll(root)'), rpHead);
+  const rpRows = progressRowsHtml({}, { select: (k, l, v) => `[${k}|${l}|${v}]`, slide: (k, l, v) => `[${k}|${l}|${v}]` });
+  add('reading progress: the rows read Off, Accent and 3', rpRows.includes('[readingProgress.on|Reading progress|Off]') && rpRows.includes('[readingProgress.color|Colour|Accent]') && rpRows.includes('[readingProgress.height|Height|3]'), rpRows);
+}
+
 console.log(`Site Styles: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/site-styles-check.json', import.meta.url), `${JSON.stringify({ pass, total, fails }, null, 2)}\n`);
 if (!total || pass !== total) process.exit(1);
