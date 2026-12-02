@@ -173,6 +173,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF section chrome keys: ${name}: ${JSON.stringify({ before, shown, tab, back, esc, enter })}`); results.push({ name: `section chrome keys: ${name}`, same: !!ok }); }
 }
 await (await import('./j14-trace-moves.mjs')).run({ S, add: (name, ok, detail) => { total++; if (ok) pass++; else console.log(`DIFF ${name}: ${detail}`); results.push({ name, same: !!ok }); } }); // J14: the key and drag traces by the keyboard alone
+await (await import('./j14-trace-buttons.mjs')).run({ S, add: (name, ok, detail) => { total++; if (ok) pass++; else console.log(`DIFF ${name}: ${detail}`); results.push({ name, same: !!ok }); } }); // J14: the toolbar-button traces by Alt+F10 and the z keys alone
 // A1 grid roles (grid-aria.js): roles, names and aria-selected after real keys, Mobile, Preview and page.html none (a1-grid-roles.mjs).
 for (const [name, ok, read] of await (await import('./a1-grid-roles.mjs')).gridRoleRows(S)) { total++; if (ok) pass++; else console.log(`DIFF A1 grid roles: ${name}: ${JSON.stringify(read)}`); results.push({ name: `A1 grid roles: ${name}`, same: ok }); }
 // With no block selected, Alt+Shift+E takes the section across the canvas middle, here a blank one no block key can
