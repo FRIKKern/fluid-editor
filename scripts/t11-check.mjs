@@ -83,6 +83,19 @@ add('PDF viewer target', pdfTarget('/files/menu.pdf?v=2', 'https://example.com/'
   [pdfTarget('/files/menu.pdf?v=2', 'https://example.com/'), pdfTarget('https://other.org/a%20b.PDF', 'https://example.com/')].join());
 add('PDF viewer: page script parses, rides with the lightbox', (() => { try { new Function(PDF_VIEW_SCRIPT); return LIGHTBOX_SCRIPT.includes('bindPdfView'); } catch { return false; } })());
 
+{
+  const { invertPick, isInvertKey } = await import('../app/src/select-invert.js');
+  const on = { desktop: { x: 1 } }, sec = { blocks: ['a', 'b', 'c', 'd'].map((id) => ({ id, layout: on })) };
+  const two = invertPick({ sel: { sid: 's', bid: 'a', more: ['b'] }, section: sec, view: 'desktop' });
+  const hid = { blocks: [...sec.blocks, { id: 'h', layout: { desktop: { hidden: true } } }] };
+  const fromHid = invertPick({ sel: { sid: 's', bid: 'a' }, section: () => hid, view: 'desktop' });
+  add('Select others: the section\'s other blocks, as a group', JSON.stringify(two) === JSON.stringify({ sid: 's', bid: 'c', more: ['d'] })
+    && invertPick({ sel: { sid: 's', bid: 'a', more: ['b', 'c', 'd'] }, section: sec, view: 'desktop' }) === null
+    && invertPick({ sel: null, section: sec, view: 'desktop' }) === null
+    && fromHid && !fromHid.more.includes('h') && fromHid.bid !== 'h'
+    && isInvertKey({ metaKey: true, shiftKey: true, code: 'KeyA' }) && !isInvertKey({ metaKey: true, code: 'KeyA' }), JSON.stringify([two, fromHid]));
+}
+
 // Social Links
 ({ id } = await fresh('Social Links'));
 const soc = () => q(`const f = block('${id}'), q = f.getBoundingClientRect(), c = W.getComputedStyle(f), o = f.querySelector('.sqs-svg-icon--outer'), n = f.querySelector('nav'), as = [...f.querySelectorAll('nav a')], first = as[0], svg = first?.querySelector('svg'), ct = f.querySelector('.sqs-block-content'); const s1 = first && W.getComputedStyle(first); return JSON.stringify({ turn: first && W.getComputedStyle(first.querySelector(':scope > div')).transform, rows: Number(c.gridRowEnd) - Number(c.gridRowStart), area: [c.gridRowStart, c.gridColumnStart, c.gridRowEnd, c.gridColumnEnd].map(Number), size: [q.width, q.height], content: [ct.getBoundingClientRect().top - q.top, ct.getBoundingClientRect().height], gap: W.getComputedStyle(n).gap, cls: o.className, n: as.length, labels: as.map((a) => a.getAttribute('aria-label')), first: first && box(first, q), svg: first && box(svg, first.getBoundingClientRect()), radius: s1?.borderRadius, shadow: s1?.boxShadow, bg: s1?.backgroundColor, blockBg: W.getComputedStyle(f.querySelector('.sqs-block')).backgroundColor, firstFill: svg && W.getComputedStyle(svg.querySelector('.sqs-use--icon') || svg).fill, mask: !!svg?.querySelector('mask') });`);
