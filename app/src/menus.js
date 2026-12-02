@@ -139,6 +139,7 @@ export function contextMenuHtml({ canPaste, canEarlier = false, phone = false, t
     ...(revert ? [item('revert-block', 'Revert Block', '', { ours: true })] : []), // block-revert.js, a block Changes rings
     ...(convert ? [item('convert', 'Convert to', '', { ours: true, more: true })] : []), // convert-block.js
     ...(kindRow ? [item('select-kind', kindRow, '', { ours: true, off: kindOff })] : []), // select-kind.js
+    item('copy-as', 'Copy as', '', { ours: true, more: true }), // block-copy-as.js: Markdown and HTML
     item('center-section', 'Center in Section', '', { ours: true }), // section-center.js
     item('position', 'Position and Size', '', { ours: true }), // block-position.js
     item('schedule', 'Schedule…', '', { ours: true }), // block-schedule.js

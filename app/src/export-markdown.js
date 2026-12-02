@@ -91,7 +91,7 @@ const noted = (what) => `*${what} is on the web page only.*`;
 const playable = (u) => (u && !/^(data|blob):/i.test(u) ? u : '');
 
 // One block as Markdown ('' for nothing to say); left gathers what the file could not hold.
-function blockMarkdown(b, left, ctx, model) {
+export function blockMarkdown(b, left, ctx, model) {
   switch (b.type) {
     case 'text': { // {year}, {site}, {page} (text-tokens.js); a callout as a GitHub alert, its title first
       const md = htmlMarkdown(fillTokens(b.html, ctx), left), c = calloutOf(b.design);

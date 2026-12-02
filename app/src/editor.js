@@ -126,6 +126,7 @@ import { lockedShuffle, toggleLock } from './palette-locks.js';
 import { fixFor } from './palette-contrast.js';
 import { colorFromText, namedColor, namedHex } from './color-names.js';
 import { frameSeeAs } from './palette-cvd.js';
+import { copyAsRows, bindCopyAs } from './block-copy-as.js';
 import { bindImageHotspots } from './image-hotspots.js';
 import { addRecentColor } from './color-recent.js';
 import { bindChartSeriesColors } from './chart-color-pop.js'; import { colorsAfterEdit } from './chart-colors.js'; import { bindChartCellNumbers, cleanCell } from './chart-cell-numbers.js';
@@ -11119,6 +11120,8 @@ function arrangeIds(sid, ids, how) {
   groupArrange(S(sid).blocks, ids, how, (b) => lay(b).z).forEach((m) => (m.ids ? groupZSwap(sid, m.ids, m.how === 'forward') : arrange(sid, m.id, m.how)));
 }
 const arrangeMenu = $('arrange-menu');
+// Copy as Markdown or HTML (block-copy-as.js): the chosen blocks to the clipboard; the page is unchanged, so no undo step.
+bindCopyAs(arrangeMenu, () => ({ blocks: sel ? menuIds().map((id) => B(sel.sid, id)) : [], model }), (words) => { arrangeMenu.hidden = true; contextMenu.hidden = true; subClosed(); note(words); updateUi(); });
 // The section menu's Copy to Page and Move to Page (section-menu.js); bound before Arrange's click, which a page row skips.
 const toPage = bindSectionPages({ menu: contextMenu, sub: arrangeMenu, stage, current: page, section: S, newId, say: (t) => { note(t); updateUi(); },
   start: async (name) => (name ? pageStart(name) : demoModel()),
@@ -11142,6 +11145,7 @@ function openSubmenu(it) {
   const html = earlier ? earlierMenuHtml(clipHistory(), blockWords)
     : act === 'arrange' ? arrangeMenuHtml(arrangeEnds(S(sel.sid).blocks, menuIds(), (o) => lay(o).z))
       : act === 'copy-props' ? copyPropsMenuHtml({ hasAnimations: animRows().length > 0, hasDesign: takesDesign(B(sel.sid, sel.bid)) })
+        : act === 'copy-as' ? copyAsRows(menuIds().map((id) => B(sel.sid, id)), model)
         : act === 'paste-props' ? pastePropsMenuHtml({ canTransforms: !!transformClip, canAnimations: !!animClip, canDesign: !!designClip })
           : act === 'convert' ? convertMenuHtml(convertTargets(B(sel.sid, sel.bid))) || null : null;
   if (!html) return false;
