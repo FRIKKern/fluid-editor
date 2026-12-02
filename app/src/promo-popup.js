@@ -13,6 +13,7 @@ import { promoCodeOf, promoCodeHtml } from './promo-code.js';
 import { layoutOf, modal, layoutCss, layoutRowHtml } from './promo-layouts.js';
 import { showPreview } from './promo-preview.js';
 import { visitTerms, visitsOf, qualifies, countVisit, VISIT_WHENS, visitWhenOf, visitRowsHtml, bindVisitRows } from './promo-visits.js';
+import { onPageShown } from './promo-pageviews.js';
 
 export const PROMO_KEY = 'fluid-editor:promo:v1';
 export const PROMO_DEFAULTS = { on: false, title: '', words: '', image: '', action: 'button', label: 'Learn more', href: '', post: { message: THANKS }, trigger: { seconds: 5 }, days: 7, pages: 'all', page: '', code: '', codeAfterSignUp: false, layout: 'card' };
@@ -68,16 +69,15 @@ ${layoutCss()}</style>${shut ? '<div class="fe-promo-shade"></div>' : ''}`
 // Runs on the page as written (stringified into Export HTML): it reads nothing from this module but promo-visits.js's helpers, which PROMO_SCRIPT writes ahead of it. A redraw binds afresh.
 export function bindPromoPopup(doc) {
   const w = doc.defaultView, r = doc.documentElement, box = doc.querySelector('.fe-promo');
-  w.feOffPromo?.abort(); w.feClosePromo?.(); w.feClosePromo = null; // a redraw: the old pop-up stops and closes
+  w.feOffPromo?.abort(); w.feClosePromo?.(); w.feClosePromo = null; w.feWaitPromo = null; // a redraw: the old pop-up stops and closes
   if (!box) return;
   const KEY = 'fluid-editor:promo-shown:v1', mark = box.dataset.mark, age = (+box.dataset.days || 0) * 864e5;
   if (!w.feVisits) try { w.feVisits = countVisit(w.localStorage, Date.now(), age); } catch {} // this page, counted once (promo-visits.js)
   try { const k = JSON.parse(w.localStorage.getItem(KEY)); if (k && k.mark === mark && Date.now() - k.at < age) return; } catch {}
-  if (!qualifies(JSON.parse(box.dataset.visits || '{}'), w.feVisits || { sessions: 1, pages: 1 })) return; // a return visit, N pages, not signed up
   const ac = new AbortController(), signal = ac.signal;
   w.feOffPromo = ac;
   const held = !!box.querySelector('[aria-modal="true"]'); // a Side panel or Bar leaves the page usable: no scroll lock, no Back step, no focus hold
-  let from = null, pushed = false, going = 0, timer = 0, locked = false;
+  let from = null, pushed = false, going = 0, locked = false;
   const lock = () => { // the lightbox's lock (lightbox.js): one count on the root, the last to close puts the page back
     locked = true;
     if (r.feScroll) { r.feScroll.n++; return; }
@@ -121,17 +121,27 @@ export function bindPromoPopup(doc) {
     all[i < 0 ? 0 : (i + (e.shiftKey ? -1 : 1) + all.length) % all.length]?.focus();
   });
   w.addEventListener('popstate', () => { if (going) { going--; return; } if (!box.hidden && pushed) close(true); });
-  const [kind, n] = box.dataset.after.split(':');
-  if (kind === 'p') {
-    const seen = () => { const h = r.scrollHeight - w.innerHeight; if (h > 0 && (w.scrollY / h) * 100 >= +n) open(); };
-    w.addEventListener('scroll', seen, { passive: true, signal });
-    seen();
-  } else {
-    timer = setTimeout(open, (+n || 0) * 1000);
-    signal.addEventListener('abort', () => clearTimeout(timer));
-  }
+  let waiting = null;
+  const wait = (on) => { // the trigger's seconds or scroll wait; wait(false) stops it (a page switch in the one file, promo-pageviews.js)
+    waiting?.abort(); waiting = null;
+    if (!on || signal.aborted) return;
+    const c = waiting = new AbortController(), s = c.signal, [kind, n] = box.dataset.after.split(':');
+    signal.addEventListener('abort', () => c.abort(), { signal: s });
+    if (kind === 'p') {
+      const seen = () => { const h = r.scrollHeight - w.innerHeight; if (h > 0 && (w.scrollY / h) * 100 >= +n) open(); };
+      w.addEventListener('scroll', seen, { passive: true, signal: s });
+      seen();
+    } else {
+      const timer = setTimeout(open, (+n || 0) * 1000);
+      s.addEventListener('abort', () => clearTimeout(timer));
+    }
+  };
+  w.feWaitPromo = wait;
+  if (qualifies(JSON.parse(box.dataset.visits || '{}'), w.feVisits || { sessions: 1, pages: 1 })) wait(true); // a return visit, N pages, not signed up
 }
-export const PROMO_SCRIPT = `(() => { ${visitsOf} ${qualifies} ${countVisit} (${bindPromoPopup})(document); })();`; // its helpers ahead of it (promo-visits.js)
+// Its helpers ahead of it (promo-visits.js); Export Site's one file counts each page it switches to (promo-pageviews.js).
+export const PROMO_SCRIPT = `(() => { ${visitsOf} ${qualifies} ${countVisit} ${onPageShown} (${bindPromoPopup})(document);
+document.addEventListener('fe-page-shown', (e) => onPageShown(window, document.querySelector('.fe-promo'), e.detail)); })();`;
 
 // The editor's dialog (page-settings.css). read(): the model's promoPopup; save(next) only when something changed.
 export function openPromoPopup({ read, save, back }) {

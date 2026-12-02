@@ -3,7 +3,7 @@
 // and scripts once, and each page's sections in a <main data-page hidden> of their own, its own <style>s in the head,
 // switched on with it. Links to the site's pages (header, text links, Buttons) become #/about; a small script shows the
 // page the address names (an unknown one shows Page Not Found, page-missing.js), so Back and Forward move between pages,
-// and each switch sets the tab's title and scrolls to the top. The page scripts find blocks in every page, as they come;
+// and each switch sets the tab's title and scrolls to the top, and counts for a Promotional Pop-up's page views. The page scripts find blocks in every page, as they come;
 // each other page's block animation rows play beside the first page's.
 // A Search Field's 'Also on' list (search-pages.js) counts the file's other pages and links to their #/page.
 import { exportHtml, escapeHtml } from './render.js';
@@ -43,6 +43,8 @@ function switchPages(doc, win) {
       if (scroll) win.scrollTo({ top: 0, behavior: 'instant' });
     };
     if (scroll && fadeWanted(win, from, on.dataset.page)) swapWithFade(win, swap); else swap();
+    // Another page: a Promotional Pop-up counts it as a page seen (promo-pageviews.js); the one at load it counted already.
+    if (from !== shown) doc.dispatchEvent(new win.CustomEvent('fe-page-shown', { detail: { route: shown, missing: 'missing' in on.dataset, first: from === null } }));
   };
   win.addEventListener('hashchange', () => { const r = routeNow(); if (r !== null) show(r, true); }); // #page (Skip to content) stays put
   show(routeNow() ?? '', false);
@@ -86,7 +88,9 @@ export function oneFileHtml(models, siteCss, slug = '') {
   });
   const [first] = pages, headAt = first.html.indexOf('<head>') + 6;
   const ownHead = (head) => head.replace(STYLE, (s) => (s === `<style>${siteCss}</style>` ? s : ''));
-  const tail = first.html.slice(first.to + MAIN_CLOSE.length), end = tail.lastIndexOf('</body>');
+  // A Promotional Pop-up for one page only is here when it is the first page's: it waits only while that page is shown.
+  const only = models[0]?.promoPopup?.pages === 'this' ? '<div data-route="" class="fe-promo ' : '<div class="fe-promo ';
+  const tail = first.html.slice(first.to + MAIN_CLOSE.length).replace('<div class="fe-promo ', only), end = tail.lastIndexOf('</body>');
   const text = `${first.html.slice(0, headAt)}${ownHead(first.head)}<style>main[data-page][hidden]{display:none!important}</style>\n`
     + `${pages.flatMap((p) => p.styles).join('\n')}\n${first.html.slice(first.html.indexOf('</head>'), first.from)}`
     + `${pages.map((p) => p.main).join('\n')}\n${tail.slice(0, end)}<script>(() => { const fadeWanted = ${fadeWanted}; const swapWithFade = ${swapWithFade};\n(${switchPages})(document, window); })();\n${SEARCH_SCRIPT}${pages.map((p) => p.motion).join('')}</script>\n${tail.slice(end)}`;
