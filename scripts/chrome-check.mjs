@@ -1409,6 +1409,8 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF scripts off: ${name}: ${JSON.stringify({ off, on })}`); results.push({ name: `scripts off: ${name}`, same: !!ok }); }
 }
+// Y5 (scripts/y5-noscript-boxes.mjs): the demo's Export HTML lays out every block the same with scripts off and on, at the 5 Gate B widths.
+await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail) => { total++; if (ok) pass++; else console.log(`DIFF ${name}: ${detail || ''}`); results.push({ name, same: !!ok }); } });
 // A pasted frame fits its block (embed-fit.js, site.css; ours): on page.html?saved at 375 wide an Embed block's
 // <iframe width="560" height="315"> is no wider than its block, 315/560 as tall as it is wide (±1), and the page has no sideways scroll.
 { const KEY = 'fluid-editor:model:v2';
