@@ -266,6 +266,7 @@ for (const [name, ok, read] of await (await import('./a1-grid-roles.mjs')).gridR
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF region keys: ${name}: ${JSON.stringify({ before, panel, top, block, again, back, closed, bar, round })}`); results.push({ name: `region keys: ${name}`, same: !!ok }); }
 }
+await (await import('./j14-add-type.mjs')).run({ S, add: (name, ok, detail) => { total++; if (ok) pass++; else console.log(`DIFF J14 add and type: ${name}: ${detail || ''}`); results.push({ name: `J14 add and type: ${name}`, same: !!ok }); } }); // Add Block and typing by the keys alone (J14)
 // Download Page File gives the model as JSON; Open Page File with an edited copy shows the edit as one undo step, unsaved,
 // and Cmd+Z puts the old page back; a file holding {} is refused and changes nothing (page-file.js; ours, not on the oracle).
 { const block = (html) => ({ id: 't', type: 'text', html, layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
