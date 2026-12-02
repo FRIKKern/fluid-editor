@@ -188,6 +188,7 @@ import { rowHandleKeys, markRowHandle } from './row-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
 import { bindShapeGridKeys } from './shape-grid-keys.js'; import { textBarKeys } from './text-bar-keys.js'; import { textMenuKeys } from './text-menu-keys.js'; import { textPreview } from './text-preview.js'; import { textListKey } from './text-list-keys.js';
 import { addBlockMenuKeys } from './add-block-keys.js';
+import { favBlocks, bindFavStars } from './block-favs.js';
 import { ffTileKeys } from './ff-tile-keys.js';
 import { drawBlankHint, bindBlankHint, pickPicture } from './blank-hint.js';
 import { layoutsPanelKeys } from './layouts-keys.js';
@@ -9348,7 +9349,13 @@ bindSectionDrag({
 // Enter in Search adds the first tile, and the arrows move across the tiles (add-block-keys.js).
 addBlockMenuKeys(addMenu);
 // The menu with this view's Phone only or Desktop only switch under Search (phone-only.js).
-function addMenuHtml(q = '') { return addBlockMenuHtml(ADD_TYPES, q, recentBlocks.list(), addOnly.html(bp)); }
+function addMenuHtml(q = '') { return addBlockMenuHtml(ADD_TYPES, q, recentBlocks.list(), addOnly.html(bp), favBlocks(localStorage)); }
+// A tile's star, or F on it, stars its type (block-favs.js): the menu drawn again with the same Search, that type's tile in
+// its own group focused.
+bindFavStars(addMenu, localStorage, (name) => {
+  addMenu.innerHTML = addMenuHtml(addMenu.querySelector('[data-am="search"]')?.value || '');
+  [...addMenu.querySelectorAll('button[data-add]')].filter((b) => b.dataset.add === name).pop()?.focus({ preventScroll: true });
+});
 addMenu.addEventListener('click', (e) => {
   const only = e.target.closest('[data-am="only"]');
   if (only) { e.preventDefault(); only.setAttribute('aria-checked', String(addOnly.toggle(bp))); return; }

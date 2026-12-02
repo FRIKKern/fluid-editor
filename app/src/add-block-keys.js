@@ -1,3 +1,4 @@
+import { isFavKey } from './block-favs.js';
 // The Add Block menu from the keyboard (J14). Ours, not read on the oracle. Enter in Search adds the first tile shown, as a
 // press on it does (nothing on No Results); ArrowDown there focuses the first tile. On a tile ArrowLeft and ArrowRight go
 // one tile back or on, ArrowUp and ArrowDown a row of the grid (ArrowUp from the top row back to Search), Home and End to
@@ -37,6 +38,7 @@ export function addBlockMenuKeys(menu) {
     const at = list.indexOf(e.target);
     if (at < 0) return;
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); list[at].click(); }
+    else if (isFavKey(e)) { e.preventDefault(); list[at].querySelector('[data-fav]')?.click(); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); go(list[Math.min(n - 1, Math.max(0, at + (e.key === 'ArrowRight' ? 1 : -1)))]); }
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
