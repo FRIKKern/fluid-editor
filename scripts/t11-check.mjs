@@ -828,6 +828,14 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
     && mob.length === 1 && mob[0].rows.map((r) => r.bid).join() === 'b2' && hiddenCount(desk) === 1 && hiddenCount([]) === 0
     && (html.match(/>Display Block</g) || []).length === 1 && html.includes('role="menu"') && html.includes('Hero · Button'), JSON.stringify({ desk, mob }));
 }
+// The Undo history's This block switch (history-block.js, ours): the stack places whose kept selection held the block.
+{
+  const { stepsWith, blockSwitchHtml } = await import('../app/src/history-block.js');
+  const sels = [{ before: { sid: 's', ids: ['a'] }, after: { sid: 's', ids: ['a'] } }, null, { before: { sid: 's', ids: ['b'] }, after: { sid: 's', ids: ['a', 'b'] } }];
+  const sw = blockSwitchHtml(true, 'Button');
+  add('undo this block', stepsWith(sels, 'a').join() === '0,2' && stepsWith(sels, 'c').length === 0
+    && sw.includes('role="switch"') && sw.includes('aria-checked="true"') && sw.includes('This block'), JSON.stringify({ a: stepsWith(sels, 'a'), sw }));
+}
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);

@@ -36,3 +36,8 @@ export function passSel(side, from, to) {
   if (!rec) return undefined;
   return side === 'undo' ? rec.before : rec.after;
 }
+
+// The kept selections of the steps on `stack` (side 'undo' or 'redo'), by place: null where a step kept none (history-block.js).
+export function selsOf(side, stack) {
+  return stack.map((e, i) => { const k = kept[side][i]; return k && k.entry === e ? k : null; });
+}
