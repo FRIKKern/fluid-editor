@@ -169,6 +169,7 @@ for (const [file, pin, phone] of [['CAP-U4ZPRESS', false], ['CAP-U4ZSTACK', fals
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF section chrome keys: ${name}: ${JSON.stringify({ before, shown, tab, back, esc, enter })}`); results.push({ name: `section chrome keys: ${name}`, same: !!ok }); }
 }
+await (await import('./j14-trace-moves.mjs')).run({ S, add: (name, ok, detail) => { total++; if (ok) pass++; else console.log(`DIFF ${name}: ${detail}`); results.push({ name, same: !!ok }); } }); // J14 keys: the trace moves by keyboard alone
 // With no block selected, Alt+Shift+E takes the section across the canvas middle, here a blank one no block key can
 // reach: Edit Section focused; Escape leaves the focus on the canvas; Enter opens Edit Section for it (chrome-keys.js).
 { const read = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, a = document.activeElement, c = document.getElementById('section-chrome');

@@ -83,7 +83,7 @@ import { stepPreview } from './step-preview.js';
 import { bindKeyLift } from './key-lift.js'; import { bindBlockNav } from './block-nav.js';
 import { strokeArrows, choiceArrows, cornerFieldTab, backgroundKeys, bgKeysFresh, thickKeys } from './stroke-keys.js';
 import { bindReadingOrder } from './reading-order.js';
-import { blockKeyAction } from './block-keys.js'; import { nextInOrder, tabFrom } from './block-tab.js'; import { selectAllPick } from './select-all.js'; import { sameKind, selectKindLabel } from './select-kind.js';
+import { blockKeyAction } from './block-keys.js'; import { nextInOrder, tabFrom, focusFrom } from './block-tab.js'; import { selectAllPick } from './select-all.js'; import { sameKind, selectKindLabel } from './select-kind.js';
 import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, showStepsAs, stepTimeAt, undoHistoryMenu } from './step-labels.js'; import { stepWords } from './step-words.js'; import { holdSel, keepSel, passSel, selMoved } from './undo-select.js';
 import { CODE_STARTER, detectMode } from './code-detect.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, foldAll, unfoldAll, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
@@ -2457,6 +2457,8 @@ function onKey(e) {
   if (sel && !gesture && !inField && isBarKey(e) && !toolbar.hidden && !document.body.classList.contains('is-preview')) { e.preventDefault(); barKeys.open(); return; }
   // Tab and Shift+Tab on the focused selected block: the section's next or previous block in reading order, selected and focused (block-tab.js).
   { const from = !gesture && !document.body.classList.contains('is-preview') && tabFrom(e, sel), next = from && S(sel.sid) && nextInOrder(S(sel.sid).blocks, lay, from, e.shiftKey); if (next) { e.preventDefault(); select({ sid: sel.sid, bid: next }); blockEl(next)?.focus(); return; } }
+  // Alt+Tab and Alt+Shift+Tab: the focus alone goes on in reading order, the selection kept, for Shift+Enter (block-tab.js).
+  { const from = !gesture && !document.body.classList.contains('is-preview') && focusFrom(e, sel), next = from && S(sel.sid) && nextInOrder(S(sel.sid).blocks, lay, from, e.shiftKey); if (next) { e.preventDefault(); blockEl(next)?.focus(); return; } }
   if (sel && !gesture && !inField && styleKey(e) && !e.target.closest?.('[contenteditable="true"]') && !document.body.classList.contains('is-preview') && styleTexts(styleKey(e))) { e.preventDefault(); return; } // Cmd+Alt+digit on picked Texts (group-text-style.js)
   const blockKey = !gesture && !document.body.classList.contains('is-preview') && blockKeyAction(e, sel, (bid) => B(e.target.closest('section').dataset.sectionId, bid)?.type, (sid) => sectionEditable(model, sid));
   if (blockKey) {

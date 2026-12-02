@@ -26,3 +26,12 @@ export function tabFrom(e, sel) {
   const bid = blk.dataset.blockId;
   return bid === sel.bid || sel.more?.includes(bid) ? sel.bid : null;
 }
+
+// Alt+Tab and Alt+Shift+Tab on a focused block of the selection's section: the focus alone goes to the next or previous
+// block in reading order, the selection kept, so Shift+Enter can add that block to it from the keyboard (J14; ours, not
+// read on the oracle). Tab alone selects as it goes. The block the focus leaves, or null.
+export function focusFrom(e, sel) {
+  if (e.key !== 'Tab' || !e.altKey || e.metaKey || e.ctrlKey || !sel) return null;
+  const blk = e.target;
+  return blk?.matches?.('.fe-block') ? blk.dataset.blockId : null;
+}
