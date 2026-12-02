@@ -1,5 +1,6 @@
 import { SEARCH_RECENT_SCRIPT } from './search-recent.js';
 import { searchStem } from './search-stem.js';
+import { SEARCH_SUGGEST_SCRIPT } from './search-suggest.js';
 // A published Search Field finds words on its own page (ours: the oracle's search opens a results page, out of scope).
 // Enter marks every match of the box's words in the page's sections with <mark class="fe-find">, scrolls to the first and
 // says '3 results' or 'No results' in the polite status line under the box. With matches, Previous result and Next result
@@ -158,6 +159,8 @@ export function bindSearchFind(doc, stem) {
   };
   // A search with matches is told to its listeners (search-recent.js keeps it among the visitor's recent searches).
   const found = (query) => doc.dispatchEvent(new win.CustomEvent('fe-search-found', { detail: query }));
+  // One with none is told too (search-suggest.js offers 'Did you mean shoes?').
+  const none = (input, query) => doc.dispatchEvent(new win.CustomEvent('fe-search-none', { detail: { input, query } }));
   const inputOf = (e) => {
     const t = e.target;
     if (t && t.matches?.('.search-block .search-step')) return t.closest('.search-block').querySelector('.search-input');
@@ -179,7 +182,7 @@ export function bindSearchFind(doc, stem) {
         if (state.marks.length) { state.steps = stepsFor(input, status); found(query); }
       }
       const n = state.marks.length;
-      if (!n) { if (status) status.textContent = 'No results'; return; }
+      if (!n) { if (status) status.textContent = 'No results'; none(input, query); return; }
       show(Math.min(Math.max(k, 0), n - 1));
       if (status) status.textContent = `${state.at + 1} of ${n}`;
     },
@@ -215,7 +218,7 @@ export function bindSearchFind(doc, stem) {
     state = { query: query.toLowerCase(), marks: find(query), at: -1, steps: null };
     const n = state.marks.length;
     if (status) status.textContent = n ? `${n} result${n === 1 ? '' : 's'}` : 'No results';
-    if (n) { show(0); state.steps = stepsFor(input, status); found(query); }
+    if (n) { show(0); state.steps = stepsFor(input, status); found(query); } else none(input, query);
   });
   doc.addEventListener('input', (e) => {
     const input = inputOf(e);
@@ -225,4 +228,4 @@ export function bindSearchFind(doc, stem) {
     if (status) status.textContent = '';
   });
 }
-export const SEARCH_FIND_SCRIPT = `(${bindSearchFind})(document, (${searchStem})());${SEARCH_RECENT_SCRIPT}`;
+export const SEARCH_FIND_SCRIPT = `(${bindSearchFind})(document, (${searchStem})());${SEARCH_RECENT_SCRIPT}${SEARCH_SUGGEST_SCRIPT}`;

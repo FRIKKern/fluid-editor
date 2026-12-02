@@ -1290,6 +1290,9 @@ button.vp-time:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .search-status { min-height: 1.4em; font-size: 14px; line-height: 1.4; color: rgb(0, 0, 0); }
 .search-block.color-light .search-status { color: rgb(247, 247, 247); }
 .search-status:empty { min-height: 0; }
+/* No results offers the page's closest word (ours, search-suggest.js): the word a button that reads as a link. */
+.search-suggest { font-size: 14px; line-height: 1.4; color: inherit; }
+.search-suggest-word { appearance: none; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 .search-pages { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: inherit; }
 .search-pages a { color: inherit; text-decoration: underline; }
 /* A link to another page of the site shows that page's card under it (ours, link-peek.js). */

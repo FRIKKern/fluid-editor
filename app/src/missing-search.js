@@ -8,6 +8,7 @@
 import { demoModel } from './demo.js';
 import { fileName } from './page-file.js';
 import { escapeHtml } from './render.js';
+import { editDistance } from './search-suggest.js';
 import { PAGE as ABOUT } from './pages/about.js';
 import { PAGE as CONTACT } from './pages/contact.js';
 import { PAGE as HOME } from './pages/home.js';
@@ -18,20 +19,8 @@ const IMPORTED = { about: ABOUT, contact: CONTACT, home: HOME, services: SERVICE
 // A page's link: the exported .html file (files), else page.html's address.
 export const missingHref = ({ name, title }, files) => (files ? fileName(title, 'html') : name ? `/${name}` : 'page.html');
 
-// Letters typed wrong, missing, extra or two swapped, each one step (optimal string alignment).
-export function editDistance(a, b) {
-  a = String(a); b = String(b);
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
-  for (let j = 1; j <= b.length; j++) d[0][j] = j;
-  for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
-    }
-  }
-  return d[a.length][b.length];
-}
+// Letters typed wrong, missing, extra or two swapped, each one step (search-suggest.js keeps it for the Search Field too).
+export { editDistance };
 
 // The missing address as words: '/opening-hours' is 'opening hours'; '' when it holds none ('/12', '/-').
 export function wordsOf(address) {

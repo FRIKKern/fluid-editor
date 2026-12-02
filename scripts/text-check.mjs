@@ -13,6 +13,8 @@ import { replay } from './lib/text-replay.mjs';
 import { takesText } from './oracle/takes-text.mjs';
 import { smartPunct } from '../app/src/text-smartpunct.js';
 import { inlineMark } from '../app/src/text-inlinemark.js';
+import { closestWord, editDistance } from '../app/src/search-suggest.js';
+import { SEARCH_FIND_SCRIPT } from '../app/src/search-find.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const FULL = process.argv.includes('--full');
@@ -530,6 +532,17 @@ for (const [before, typed, want] of [['', '"', '“'], ['word', '"', '”'], ['d
   const got = smartPunct(before, typed);
   results.push({ name: `Smart punctuation: ${JSON.stringify(typed)} after ${JSON.stringify(before)} writes ${JSON.stringify(want)} (ours)`, ok: got === want });
   if (got !== want) console.log(`Smart punctuation ${JSON.stringify([before, typed])} DIFF ${JSON.stringify(got)}`);
+}
+// Did you mean (search-suggest.js; ours, not read on the oracle): a search with No results offers the page's closest word.
+for (const [word, counts, want] of [['shose', { shoes: 4, shore: 1 }, 'shoes'], ['bokking', { booking: 2 }, 'booking'], ['xyzzy', { shoes: 4 }, null], ['ab', { at: 3 }, null], ['1234', { 1235: 2 }, null]]) {
+  const got = closestWord(word, counts, editDistance);
+  results.push({ name: `Did you mean: ${JSON.stringify(word)} among ${JSON.stringify(counts)} offers ${JSON.stringify(want)} (ours)`, ok: got === want });
+  if (got !== want) console.log(`Did you mean ${JSON.stringify(word)} DIFF ${JSON.stringify(got)}`);
+}
+{
+  let parses = false;
+  try { new Function(SEARCH_FIND_SCRIPT); parses = true; } catch (e) { console.log(`Did you mean: SEARCH_FIND_SCRIPT does not parse: ${e.message}`); }
+  results.push({ name: "Did you mean: the published search script holds closestWord and parses (ours)", ok: SEARCH_FIND_SCRIPT.includes('closestWord') && parses });
 }
 // The same with real keys in a new Text: 'say "hi"' curls both quotes, Backspace right after puts the straight one back;
 // '--' in a Monospace block stays two hyphens.
