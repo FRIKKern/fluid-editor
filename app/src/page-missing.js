@@ -3,7 +3,8 @@
 // named as the Pages menu names them (page-list.js). The tab reads Page Not Found and the head carries robots noindex
 // (pageMetaHtml). Export Site adds the same page as 404.html (file), which a host serves for a missing address.
 // files: the links name the exported .html files (Export Site) rather than page.html's addresses. Above the list,
-// 'Did you mean About?' and a Search the site box (missing-search.js).
+// 'Did you mean About?' and a Search the site box (missing-search.js). routes: Export Site's single file, which fills
+// them from the #/route the visitor typed (missing-route.js).
 import { demoModel } from './demo.js';
 import { sitePages } from './page-list.js';
 import { escapeHtml } from './render.js';
@@ -11,11 +12,11 @@ import { missingHref as hrefFor, missingSearchHtml } from './missing-search.js';
 
 export const MISSING_TITLE = 'Page Not Found';
 
-export function missingModel(name = '', { files = false } = {}) {
+export function missingModel(name = '', { files = false, routes = false } = {}) {
   const links = sitePages().map((p) => `<li><a href="${escapeHtml(hrefFor(p, files))}">${escapeHtml(p.title)}</a></li>`).join('');
   const html = `<h1 style="white-space:pre-wrap;">${MISSING_TITLE}</h1>`
     + `<p style="white-space:pre-wrap;">The page${name ? ` “${escapeHtml(name)}”` : ''} could not be found.</p>`
-    + missingSearchHtml(name, sitePages(), files)
+    + missingSearchHtml(name, sitePages(), files, { routes })
     + '<p style="white-space:pre-wrap;">Or try one of these:</p>'
     + `<ul>${links}</ul>`;
   const area = (a) => ({ area: a, z: 1, justify: 'flex-start', align: 'flex-start' });

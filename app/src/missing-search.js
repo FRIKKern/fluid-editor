@@ -31,7 +31,7 @@ export function wordsOf(address) {
 }
 
 // How far the address is from a page: its whole name or title, or 0.5 for a word in common (or one letter off a long one).
-function farness(said, page) {
+export function farness(said, page) {
   const names = [page.name, page.title].filter(Boolean).map((n) => wordsOf(n)).filter(Boolean);
   let best = Infinity;
   for (const n of names) {
@@ -80,15 +80,22 @@ export function firstWords(text, needle) {
 const INPUT_JS = "var q=this.value.trim().toLowerCase();this.form.querySelectorAll('.fe-missing-hit').forEach(function(li){var t=li.getAttribute('data-words'),i=q?t.toLowerCase().indexOf(q):-1,a=Math.max(0,i-24),e=Math.min(t.length,i+q.length+36);li.style.display=i==-1?'none':'';li.lastChild.textContent=i==-1?'':' '+(a?'…':'')+t.slice(a,e)+(e==t.length?'':'…')})";
 const SUBMIT_JS = "event.preventDefault();var h=[].find.call(this.querySelectorAll('.fe-missing-hit'),function(li){return li.style.display!='none'});if(h)location.href=h.querySelector('a').href";
 
-// pages: [{ name, title }] (sitePages); a page's words are its imported model's (the demo's for the demo).
-export function missingSearchHtml(name, pages, files = false) {
+// The box's form resets to the address in Export Site's single file (missing-route.js showRoute, which the file's script
+// sets): the route the visitor typed fills it and its 'Did you mean'. No < or > in it either.
+const RESET_JS = "event.preventDefault();if(window.__feMissingRoute)window.__feMissingRoute(this)";
+
+// pages: [{ name, title }] (sitePages); a page's words are its imported model's (the demo's for the demo). routes: Export
+// Site's single file, whose Page Not Found is written once from no address: the links are its #/pages (the first page #/),
+// each row names its page, and the 'Did you mean' line and the box are filled in the file from the #/route (missing-route.js).
+export function missingSearchHtml(name, pages, files = false, { routes = false } = {}) {
   const near = nearPages(name, pages).map((n) => pages.find((p) => p.name === n));
-  const link = (p, cls) => `<a class="${cls}" href="${escapeHtml(missingHref(p, files))}">${escapeHtml(p.title)}</a>`;
+  const href = (p) => (routes ? `#/${pages.indexOf(p) ? fileName(p.title, 'html').replace(/\.html$/, '') : ''}` : missingHref(p, files));
+  const link = (p, cls) => `<a class="${cls}" href="${escapeHtml(href(p))}">${escapeHtml(p.title)}</a>`;
   const said = near.length ? `<p class="fe-missing-near" style="white-space:pre-wrap;">Did you mean ${near.map((p, k) => `${k ? (k === near.length - 1 ? ' or ' : ', ') : ''}${link(p, 'fe-missing-near-link')}`).join('')}?</p>` : '';
   const q = wordsOf(name);
   const rows = (pages || []).map((p) => {
     const text = pageWords(p.name ? IMPORTED[p.name] : demoModel()), shown = firstWords(text, q);
-    return `<li class="fe-missing-hit" data-words="${escapeHtml(text)}"${shown ? '' : ' style="display:none"'}>${link(p, 'fe-missing-hit-link')}<span>${shown ? escapeHtml(` ${shown}`) : ''}</span></li>`;
+    return `<li class="fe-missing-hit"${routes && p.name ? ` data-name="${escapeHtml(p.name)}"` : ''} data-words="${escapeHtml(text)}"${shown ? '' : ' style="display:none"'}>${link(p, 'fe-missing-hit-link')}<span>${shown ? escapeHtml(` ${shown}`) : ''}</span></li>`;
   }).join('');
-  return `${said}<form class="fe-missing-search" role="search" onsubmit="${escapeHtml(SUBMIT_JS)}"><label>Search the site <input type="search" name="q" value="${escapeHtml(q)}" autocomplete="off" style="font:inherit;padding:4px 8px;" oninput="${escapeHtml(INPUT_JS)}"></label><ul style="list-style:none;padding:0;">${rows}</ul></form>`;
+  return `${said}<form class="fe-missing-search" role="search" onsubmit="${escapeHtml(SUBMIT_JS)}"${routes ? ` onreset="${escapeHtml(RESET_JS)}"` : ''}><label>Search the site <input type="search" name="q" value="${escapeHtml(q)}" autocomplete="off" style="font:inherit;padding:4px 8px;" oninput="${escapeHtml(INPUT_JS)}"></label><ul style="list-style:none;padding:0;">${rows}</ul></form>`;
 }

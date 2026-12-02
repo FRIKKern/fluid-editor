@@ -533,6 +533,21 @@ for (const [before, typed, want] of [['', '"', '“'], ['word', '"', '”'], ['d
   results.push({ name: `Smart punctuation: ${JSON.stringify(typed)} after ${JSON.stringify(before)} writes ${JSON.stringify(want)} (ours)`, ok: got === want });
   if (got !== want) console.log(`Smart punctuation ${JSON.stringify([before, typed])} DIFF ${JSON.stringify(got)}`);
 }
+// Missing route (missing-route.js; ours, not read on the oracle): Export Site's single file reads the #/route the visitor
+// typed for Page Not Found's 'Did you mean' and search box; only the single file's markup links #/pages and holds the handler.
+{
+  const { routeName } = await import('../app/src/missing-route.js');
+  const { missingSearchHtml } = await import('../app/src/missing-search.js');
+  const { sitePages } = await import('../app/src/page-list.js');
+  const withRoutes = missingSearchHtml('', sitePages(), false, { routes: true }), without = missingSearchHtml('', sitePages(), false);
+  for (const [what, ok] of [["routeName('#/abuot') is 'abuot'", routeName('#/abuot') === 'abuot'], ["routeName('#/12') is ''", routeName('#/12') === ''],
+    ["routeName('') is ''", routeName('') === ''],
+    ["missingSearchHtml with routes holds '#/about' links and the route handler", withRoutes.includes('href="#/about"') && withRoutes.includes('onreset="') && withRoutes.includes('__feMissingRoute')],
+    ['missingSearchHtml without routes holds neither', !without.includes('href="#/') && !without.includes('onreset=') && !without.includes('__feMissingRoute')]]) {
+    results.push({ name: `Missing route: ${what} (ours)`, ok });
+    if (!ok) console.log(`Missing route ${what} DIFF`);
+  }
+}
 // Special Characters by code (symbol-codes.js; ours, not read on the oracle): a code, HTML name or number typed finds its character.
 {
   const { codeOf, charFor, codeLabel } = await import('../app/src/symbol-codes.js');

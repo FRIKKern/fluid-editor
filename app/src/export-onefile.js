@@ -5,7 +5,8 @@
 // page the address names (an unknown one shows Page Not Found, page-missing.js), so Back and Forward move between pages,
 // and each switch sets the tab's title and scrolls to the top, and counts for a Promotional Pop-up's page views. The page scripts find blocks in every page, as they come;
 // each other page's block animation rows play beside the first page's.
-// A Search Field's 'Also on' list (search-pages.js) counts the file's other pages and links to their #/page.
+// A Search Field's 'Also on' list (search-pages.js) counts the file's other pages and links to their #/page. Page Not Found
+// offers 'Did you mean' and fills its search box from the #/route typed (missing-route.js ROUTE_SCRIPT).
 import { exportHtml, escapeHtml } from './render.js';
 import { MOTION_SCRIPT } from './animations.js';
 import { fileOf } from './export-preview.js';
@@ -17,6 +18,7 @@ import { shrinkNote } from './export-shrink.js';
 import { pageNames, siteExportModels } from './export-site.js';
 import { sitePages } from './page-list.js';
 import { fadeWanted, swapWithFade } from './onefile-fade.js';
+import { ROUTE_SCRIPT } from './missing-route.js';
 
 const MAIN_OPEN = '<main id="page" tabindex="-1">\n', MAIN_CLOSE = '\n</main>\n';
 const STYLE = /<style\b[^>]*>[\s\S]*?<\/style>/g;
@@ -96,7 +98,7 @@ export function oneFileHtml(models, siteCss, slug = '') {
   const tail = first.html.slice(first.to + MAIN_CLOSE.length).replace('<div class="fe-promo ', only), end = tail.lastIndexOf('</body>');
   const text = `${first.html.slice(0, headAt)}${ownHead(first.head)}<style>main[data-page][hidden]{display:none!important}</style>\n`
     + `${pages.flatMap((p) => p.styles).join('\n')}\n${first.html.slice(first.html.indexOf('</head>'), first.from)}`
-    + `${pages.map((p) => p.main).join('\n')}\n${tail.slice(0, end)}<script>(() => { const fadeWanted = ${fadeWanted}; const swapWithFade = ${swapWithFade};\n(${switchPages})(document, window); })();\n${SEARCH_SCRIPT}${pages.map((p) => p.motion).join('')}</script>\n${tail.slice(end)}`;
+    + `${pages.map((p) => p.main).join('\n')}\n${tail.slice(0, end)}<script>(() => { const fadeWanted = ${fadeWanted}; const swapWithFade = ${swapWithFade};\n(${switchPages})(document, window); })();\n${ROUTE_SCRIPT}\n${SEARCH_SCRIPT}${pages.map((p) => p.motion).join('')}</script>\n${tail.slice(end)}`;
   // Each link to one of the site's pages opens its #/page; a #part or ?query of it cannot ride along.
   return text.replace(/(\shref=")([^"]*)"/g, (all, pre, href) => {
     const to = fileOf(href, names);
@@ -112,7 +114,7 @@ export function bindOneFile(button, { read, current, told }) {
   button.after(one);
   one.addEventListener('click', async () => {
     const open = read();
-    const { css, models, shrunk } = await siteExportModels(open, current);
+    const { css, models, shrunk } = await siteExportModels(open, current, { routes: true });
     const { html, ...fonts } = await embedFonts(oneFileHtml(models, css, sitePages()[0]?.name || 'home'), fetch);
     const name = saveFile(html, fileName(open.header?.title || 'site', 'html'), 'text/html');
     const kb = Math.max(1, Math.round(new TextEncoder().encode(html).length / 1024)).toLocaleString('en-US');
