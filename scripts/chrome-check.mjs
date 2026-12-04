@@ -1981,6 +1981,34 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF find replace: ${name}: ${JSON.stringify({ typed, opened, all, undone })}`); results.push({ name: `find replace: ${name}`, same: !!ok }); }
 }
+// The Find bar's Look in menu from the keyboard (find-lookin.js lookInKey, ours): real presses of ArrowDown on Look in open
+// it on Words, ArrowDown moves to Link addresses, Space turns that on with the focus kept in the menu, Tab shuts it.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
+  evalJs(S, `(async () => { fe.setBp('desktop'); localStorage.removeItem('fluid-editor:find-lookin:v1');
+    fe.load({ version: 1, title: 't', sections: [{ id: 'a', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 24, mobile: 24 }, blocks: [
+      { id: 't1', type: 'text', html: '<p>apple</p>', layout: { desktop: { area: [1, 2, 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] }); await new Promise((r) => setTimeout(r, 300));
+    fe.select(null); const f = document.getElementById('site-frame'); f.focus(); f.contentDocument.body.focus(); await new Promise((r) => setTimeout(r, 150)); return 1; })()`);
+  const read = () => evalJs(S, `(() => { const bar = document.querySelector('.find-blocks'), menu = bar?.querySelector('.find-lookin-menu'), a = document.activeElement;
+    return JSON.stringify({ bar: !!bar, shut: menu ? menu.hidden : null, expanded: bar?.querySelector('.find-lookin-btn')?.getAttribute('aria-expanded') ?? null, on: a?.dataset?.findLook || (a?.matches?.('.find-lookin-btn') ? 'btn' : a?.className || a?.tagName),
+      checked: bar ? [...bar.querySelectorAll('[data-find-look]')].filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.dataset.findLook).join() : null }); })()`);
+  browser(S, 'press', 'Meta+f'); await pause(250);
+  evalJs(S, `(() => { document.querySelector('.find-lookin-btn')?.focus(); return 1; })()`); await pause(100);
+  const start = read();
+  browser(S, 'press', 'ArrowDown'); await pause(200); const opened = read();
+  browser(S, 'press', 'ArrowDown'); await pause(200); const moved = read();
+  browser(S, 'press', 'Space'); await pause(300); const flipped = read();
+  browser(S, 'press', 'Tab'); await pause(200); const tabbed = read();
+  browser(S, 'press', 'Escape'); await pause(200);
+  evalJs(S, `(() => { localStorage.removeItem('fluid-editor:find-lookin:v1'); fe.select(null); return 1; })()`);
+  const steps = [
+    ['the bar opens with Look in shut and Words alone on', start.bar && start.shut === true && start.expanded === 'false' && start.on === 'btn' && start.checked === 'words'],
+    ['ArrowDown on Look in opens the menu on Words', opened.shut === false && opened.expanded === 'true' && opened.on === 'words'],
+    ['ArrowDown moves to Link addresses', moved.shut === false && moved.on === 'links'],
+    ['Space turns Link addresses on with the focus kept in the menu', flipped.checked === 'words,links' && flipped.shut === false && flipped.on === 'links'],
+    ['Tab shuts the menu', tabbed.shut === true && tabbed.expanded === 'false' && !['words', 'links', 'alt', 'labels'].includes(tabbed.on)],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF find look in keys: ${name}: ${JSON.stringify({ start, opened, moved, flipped, tabbed })}`); results.push({ name: `find look in keys: ${name}`, same: !!ok }); }
+}
 // Keyboard focus shows on the Image focal point and the link pill (ours): a real Tab lands on each with a 2px solid ring,
 // and a mouse press on the focal point shows none.
 { const obj = (v) => (typeof v === 'string' ? JSON.parse(v) : v);

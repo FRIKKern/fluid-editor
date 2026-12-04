@@ -15,7 +15,7 @@ import { matchAt, spansAt, putFor, caseHtml, loadCase, saveCase } from './find-c
 import { patternProblem } from './find-pattern.js';
 import { drawMarks } from './find-marks.js';
 import { keepSearch, stepRecent, recentListHtml, recentHtml, readRecent, writeRecent } from './find-recent.js';
-import { findText, lookText, foundWhere, replaceInPlaces, loadLookIn, saveLookIn, lookInHtml } from './find-lookin.js';
+import { findText, lookText, foundWhere, replaceInPlaces, loadLookIn, saveLookIn, lookInHtml, lookInKey } from './find-lookin.js';
 
 export { findText };
 
@@ -245,6 +245,7 @@ export function blockFind(stage, ed) {
         e.stopPropagation();
         const menu = bar.querySelector('.find-lookin-menu');
         if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); menu.hidden = true; bar.querySelector('.find-lookin-btn').setAttribute('aria-expanded', 'false'); bar.querySelector('.find-lookin-btn').focus(); return; }
+        if (lookInKey(e, menu, bar.querySelector('.find-lookin-btn'))) return;
         const rl = bar.querySelector('.find-recent-list'), row = e.target.closest('[data-find-recent]');
         if (e.key === 'Escape' && !rl.hidden) { e.preventDefault(); showRecent(false); box().focus(); return; }
         if (row && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); forget(+row.dataset.findRecent); return; }
