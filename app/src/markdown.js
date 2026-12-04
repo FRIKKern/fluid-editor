@@ -81,7 +81,7 @@ export function unwrapUnsafeLinks(html) {
   });
 }
 const TAG = /^<(\/?)([a-z][a-z\d-]*)((?:\s+[^\s=/"'<>`]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>/i;
-function tag(m) {
+function tag(m, taken) {
   const name = m[2].toLowerCase();
   if (!KEPT_TAGS.has(name)) return '';
   if (m[1]) return VOID.has(name) ? '' : `</${name}>`;
@@ -93,7 +93,8 @@ function tag(m) {
     if (seen.has(k)) continue;
     seen.add(k);
     const v = keptValue(k, raw === undefined ? '' : decode(raw.replace(/^["']|["']$/g, '')));
-    if (v == null) continue;
+    // An id the page already gives a section (its anchor) stays that section's: a #link must not land on raw HTML.
+    if (v == null || (k === 'id' && taken?.has(v))) continue;
     out += ` ${k}="${attr(v)}"`;
   }
   if (name === 'a' && seen.has('target') && /\starget="/.test(out)) out += ' rel="noopener noreferrer"';
@@ -114,7 +115,7 @@ function rawHtml(s, ctx) {
     const m = rest.match(TAG);
     if (m) {
       if (!m[1] && DROPPED_WITH_CONTENT.test(m[2])) { if (/script/i.test(m[2])) ctx.onScript?.(); i += m[0].length + pastDropped(rest.slice(m[0].length), m[2]); out += ctx.scriptNote && /script/i.test(m[2]) ? ctx.scriptNote : ''; continue; }
-      out += tag(m); i += m[0].length; continue;
+      out += tag(m, ctx.takenIds); i += m[0].length; continue;
     }
     const lt = rest.indexOf('<', 1), run = lt < 0 ? rest : rest.slice(0, lt);
     out += text(run); i += run.length;
@@ -138,7 +139,7 @@ function inline(s, ctx) {
       const t = rest.match(TAG);
       if (t) {
         if (!t[1] && DROPPED_WITH_CONTENT.test(t[2])) { if (/script/i.test(t[2])) ctx.onScript?.(); i += t[0].length + pastDropped(rest.slice(t[0].length), t[2]); out += ctx.scriptNote && /script/i.test(t[2]) ? ctx.scriptNote : ''; continue; }
-        out += tag(t); i += t[0].length; continue;
+        out += tag(t, ctx.takenIds); i += t[0].length; continue;
       }
       // Anything else that looks like a tag: the oracle's reader marks it as one and then shows it as text.
       const like = rest.match(/^<([a-z][^\s<>]*)>/i);
@@ -398,7 +399,8 @@ export function markdownLineKinds(lines) {
 }
 export const refKey = (label) => label.toLowerCase().replace(/\s+/g, ' ').trim();
 
-// The blocks, each ending in a new line. Options: scriptNote is written where a script was, onScript is told of one.
+// The blocks, each ending in a new line. Options: scriptNote is written where a script was, onScript is told of one,
+// takenIds (a Set) holds ids the page already uses (its sections' anchors), which raw HTML may not take.
 export function markdownParts(source, opts = {}) {
   const refs = new Map(), lines = [];
   const raws = String(source).replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n'), kinds = markdownLineKinds(raws);
@@ -408,5 +410,5 @@ export function markdownParts(source, opts = {}) {
   });
   return blocks(lines, { refs, ...opts });
 }
-// The Markdown block's page: no new lines between blocks. A script is dropped.
-export const markdownHtml = (source) => markdownParts(source).map((p) => p.replace(/\n$/, '')).join('');
+// The Markdown block's page: no new lines between blocks. A script is dropped. opts.takenIds as in markdownParts.
+export const markdownHtml = (source, opts = {}) => markdownParts(source, { takenIds: opts.takenIds }).map((p) => p.replace(/\n$/, '')).join('');
