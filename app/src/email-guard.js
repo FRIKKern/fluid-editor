@@ -25,6 +25,10 @@ const textHtml = (addr) => {
   return `<span data-fe-mail-text="${encodeEmail(addr)}">${entities(name)}<span> [at] </span>${host.split('.').map(entities).join('<span> [dot] </span>')}</span>`;
 };
 
+// Plain text (the page's automatic description in the head, Page Links, llms.txt and the feed): each address as the
+// guarded page reads with scripts off, "ada [at] x [dot] io".
+export const guardEmailText = (s) => String(s ?? '').replace(EMAIL, (a) => `${a.slice(0, a.lastIndexOf('@'))} [at] ${a.slice(a.lastIndexOf('@') + 1).split('.').join(' [dot] ')}`);
+
 // One stretch of HTML outside the kept parts: tags have a mailto: href swapped, text between tags its addresses.
 const guardPart = (html) => html.split(/(<[^>]*>)/).map((p, i) => (i % 2
   ? (/^<a\b/i.test(p) ? p.replace(MAIL_HREF, (_, pre, d, s) => `${pre}"#" data-fe-mail="${encodeEmail(unescape(d ?? s))}"`) : p)
