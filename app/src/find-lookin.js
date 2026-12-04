@@ -98,3 +98,29 @@ export function lookInHtml(places) {
     + LOOK_IN.map((p) => `<button type="button" role="menuitemcheckbox" data-find-look="${p.key}" aria-checked="${places.includes(p.key)}">${p.label}</button>`).join('')
     + '</span></span>';
 }
+
+// The Look in menu from the keyboard, as the editor's other menus: ArrowDown on Look in opens it on its first row; in it
+// the arrows go round, Home and End go to the ends, Space and Enter flip a row as a press does and keep the focus, and Tab
+// closes it (the focus moves on as Tab moves it). True when the key was the menu's; Escape stays with the bar.
+export function lookInKey(e, menu, btn) {
+  if (!menu || !btn || e.metaKey || e.ctrlKey || e.altKey) return false;
+  const rows = [...menu.querySelectorAll('[data-find-look]')], i = rows.indexOf(e.target);
+  if (e.target === btn && e.key === 'ArrowDown' && rows.length) {
+    e.preventDefault();
+    menu.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    rows[0].focus();
+    return true;
+  }
+  if (menu.hidden) return false;
+  if (e.key === 'Tab' && (i >= 0 || e.target === btn)) {
+    menu.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+    return true;
+  }
+  if (i < 0) return false;
+  const to = { ArrowDown: (i + 1) % rows.length, ArrowUp: (i - 1 + rows.length) % rows.length, Home: 0, End: rows.length - 1 }[e.key];
+  if (to != null) { e.preventDefault(); rows[to].focus(); return true; }
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.target.click(); return true; }
+  return false;
+}
