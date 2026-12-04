@@ -79,6 +79,7 @@ import { eventFormHref } from './calendar-link.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
+import { buttonStyleKeys } from './button-style-keys.js';
 import { phoneCopies } from './export-srcset.js';
 import { stepPreview } from './step-preview.js';
 import { bindKeyLift } from './key-lift.js'; import { bindBlockNav } from './block-nav.js';
@@ -1007,6 +1008,7 @@ toolbar.addEventListener('mousedown', (e) => e.preventDefault());
 // The size chip is a span with role button (toolbar-size.js): Enter or Space presses it, as on a button.
 toolbar.addEventListener('keydown', (e) => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-tb="size"]')) { e.preventDefault(); e.stopPropagation(); e.target.click(); }
+  if (e.target.matches?.('[data-tb="primary"]')) styleKeys.onButtonKey(e); // the Button's style menu (button-style-keys.js)
 });
 toolbar.addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-tb], [data-tb="size"]');
@@ -10388,6 +10390,9 @@ styleMenu.addEventListener('click', (e) => {
   markLinkBar();
   setButtonStyle(styleMenu.dataset.sid, styleMenu.dataset.bid, o.dataset.bstyle);
 });
+// Its keys: open on the current style, arrows round, Enter or Space picks, the focus back on the bar (button-style-keys.js).
+const styleKeys = buttonStyleKeys({ menu: styleMenu, button: () => toolbar.querySelector('[data-tb="primary"]'), open: () => toolbar.querySelector('[data-tb="primary"]')?.click() });
+styleMenu.addEventListener('keydown', (e) => styleKeys.onMenuKey(e));
 
 const pinPop = $('pin-popover');
 // Each option keeps its own Offset with its unit, and one never set starts at 0px (97, CAP-U4PINTO.json, CAP-U4PINTO2.json:
