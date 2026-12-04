@@ -1,8 +1,9 @@
 // A Text or Text Area field's Character Limit (ours, inferred: not read on the oracle). An empty box means no limit,
 // else a whole number from 1 to 5000. The published control takes no more than that many characters (maxlength, and the
 // page script cuts what a paste or a script put past it) and shows '12 / 200' under itself as the visitor types. The
-// count is hidden from screen readers; a status line reads '20 characters left' and 'Character limit reached' as each is
-// reached. The canvas draws the counter at 0 / <limit>; only the published page and Preview run the script.
+// count is hidden from screen readers; a status line reads 'N characters left' when the count crosses to 20 or fewer
+// left (a paste may jump past 20) and 'Character limit reached' at the limit. The canvas draws the counter at
+// 0 / <limit>; only the published page and Preview run the script.
 import { FORM_NUMBER_SCRIPT } from './form-number-format.js';
 
 export const LIMIT_KEY = 'limit';
@@ -41,8 +42,12 @@ export function bindFormLimit(doc) {
     if (c.value.length > max) c.value = c.value.slice(0, max);
     const left = max - c.value.length, say = n.nextElementSibling;
     n.textContent = `${c.value.length} / ${max}`;
-    if (say && (left === 20 || left === 0) && say.dataset.at !== String(left)) say.textContent = left ? '20 characters left' : 'Character limit reached';
-    if (say) say.dataset.at = String(left);
+    if (!say) return;
+    // Spoken once on crossing to 20 or fewer left, so a paste from 30 left to 5 left is heard too, and once at 0.
+    const was = say.dataset.at ? Number(say.dataset.at) : max;
+    if (was !== left && left === 0) say.textContent = 'Character limit reached';
+    else if (was !== left && left > 0 && left <= 20 && was > 20) say.textContent = `${left} character${left === 1 ? '' : 's'} left`;
+    say.dataset.at = String(left);
   };
   doc.addEventListener('input', update);
   doc.addEventListener('change', update);
