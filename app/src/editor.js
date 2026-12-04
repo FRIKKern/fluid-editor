@@ -2846,7 +2846,7 @@ function renderBlockPanel() {
     : b.type === 'code' && b.html != null ? { kind: 'code', html: b.html, mode: b.codeMode || 'html', showSource: !!b.showSource }
     : b.type === 'accordion' ? { kind: 'accordion', items: b.items, faq: b.faq, expandFirst: b.expandFirst, multiple: b.multiple, dividers: b.dividers, showFirst: b.showFirst, showLast: b.showLast, iconSize: b.iconSize, iconThickness: b.iconThickness, iconLeft: b.iconLeft, rowPadding: b.rowPadding, icon: b.icon, titleStyle: b.titleStyle, titleAlign: b.titleAlign, descStyle: b.descStyle, descWidth: b.descWidth, descPad: b.descPad, descAlign: b.descAlign, descPlace: b.descPlace, dividerSize: b.dividerSize, dividerOpacity: b.dividerOpacity }
     : b.type === 'line' ? { kind: 'line', lineDir: b.lineDir, lineAlign: b.lineAlign, lineStyle: b.lineStyle, lineEnds: b.lineEnds, lineStart: b.lineStart, lineEnd: b.lineEnd }
-    : b.type === 'social' ? (() => { const l = socialLook(b, bp === 'mobile'); return { kind: 'social', links: socialList(), err: socErr, iconBorder: l.iconBorder, iconStyle: l.iconStyle, iconThick: l.iconThick, iconSize: l.iconSize, align: l.align, showNames: l.showNames, socialLayout: l.socialLayout }; })()
+    : b.type === 'social' ? (() => { const l = socialLook(b, bp === 'mobile'); return { kind: 'social', links: socialList(), err: socErr, socialMode: b.socialMode, shareOff: b.shareOff, iconBorder: l.iconBorder, iconStyle: l.iconStyle, iconThick: l.iconThick, iconSize: l.iconSize, align: l.align, showNames: l.showNames, socialLayout: l.socialLayout }; })()
     : b.type === 'map' ? { kind: 'map', ...mapOf(b), mapName: b.mapName, mapAddress: b.mapAddress, mapCity: b.mapCity, mapCountry: b.mapCountry }
     : b.type === 'form' ? { kind: 'form', sendTo: b.sendTo, sendAddress: b.sendAddress, sendEmail: b.sendEmail, fieldShape: formValues(model.siteStyles).shape, formName: b.formName || `${pageTitle()} Form`, button: b.button || 'Send', ...formView(b, bp), highlight: b.highlight || 'none', fihOpen, lightboxBg: shapeColorOf(b, 'lightboxBg'), fields: b.fields || [], post: postOf(b), pages: siteLinkGroups() }
     : b.type === 'embed' ? { kind: 'embed', html: b.html, as: b.embedAs || 'link', url: b.embedUrl, invalid: b.embedInvalid, description: b.description, video: b.embedAs !== 'code' && !!embedVideo(b.embedUrl), thumb: !!b.embedThumb, thumbSrc: b.embedThumbSrc }
@@ -4532,6 +4532,9 @@ blockPanel.addEventListener('click', (e) => {
   const set = e.target.closest('[data-soc-set]');
   // On a phone a row keeps its own value (T11.json, phone); None is kept as an empty value there.
   if (set) { const { socSet: k, v } = set.dataset; setSocial((b) => { if (bp === 'mobile') (b.socialMobile ||= {})[k] = v; else if (v) b[k] = v; else delete b[k]; }, `${k} ${v}`); return; }
+  // Mode and the share switches (social-share.js) are the block's, the same on a phone; the profile list stays as it is.
+  const mode = e.target.closest('[data-soc-mode]');
+  if (mode) { const v = mode.dataset.socMode; setSocial((b) => { if (v === 'share') b.socialMode = 'share'; else delete b.socialMode; }, v === 'share' ? 'Mode Share this page' : 'Mode Profiles'); return; }
   const z = e.target.closest('[data-map-zoom]');
   if (z) { const d = Number(z.dataset.mapZoom); setMap((b) => { b.mapZoom = Math.max(0, Math.min(MAP_ZOOMS.length - 1, mapOf(b).zoom + d)); }, 'Map zoom'); return; }
   // Use <profile> under a post's address writes the profile as one undo step.
@@ -4595,6 +4598,8 @@ blockPanel.addEventListener('change', (e) => {
   // Show Names is one undo step; a phone keeps its own, off kept as an empty value there.
   const names = e.target.closest('[data-soc-names]');
   if (names) { const on = names.checked; setSocial((b) => { if (bp === 'mobile') (b.socialMobile ||= {}).showNames = on ? 'on' : ''; else if (on) b.showNames = true; else delete b.showNames; }, on ? 'Names shown' : 'Names hidden'); return; }
+  const shareSw = e.target.closest('[data-soc-share]');
+  if (shareSw) { const k = shareSw.dataset.socShare, on = shareSw.checked; setSocial((b) => { const off = new Set(b.shareOff || []); if (on) off.delete(k); else off.add(k); if (off.size) b.shareOff = [...off]; else delete b.shareOff; }, on ? 'Share button shown' : 'Share button hidden'); return; }
   const show = e.target.closest('[data-soc-show]');
   if (show) { const n = Number(show.dataset.socShow), on = show.checked; changeSocialList((l) => { if (on) delete l[n].hidden; else l[n].hidden = true; delete l[n].aria; }, 'Social icon shown or hidden'); return; }
   const url = e.target.closest('[data-soc-url]');
