@@ -2508,7 +2508,7 @@ function onKey(e) {
   // Cmd+Shift+L locks the selection, or unlocks it (block-lock.js).
   if (sel && !gesture && !inField && isLockKey(e) && !document.body.classList.contains('is-preview')) { e.preventDefault(); lockBlocks(sel.sid, [sel.bid, ...(sel.more || [])]); return; }
   // Cmd+Shift+V pastes the block clip in place (paste-place.js); like Cmd+V it lets the paste event decide first.
-  if (isPlaceKey(e) && !gesture && !document.body.classList.contains('is-preview') && !e.target.closest?.('input, textarea, select, [contenteditable="true"]') && readClip() && (sel?.sid || hoverSid)) { const to = sel?.sid || hoverSid, wait = pasteWait = { place: true }; setTimeout(() => { if (pasteWait === wait) { wait.done = true; pasteClipTo(to, true); } }, 0); return; }
+  if (isPlaceKey(e) && !gesture && !document.body.classList.contains('is-preview') && !e.target.closest?.('input, textarea, select, [contenteditable="true"]') && readClip() && (sel?.sid || hoverSid)) { const to = sel?.sid || hoverSid, wait = pasteWait = { place: true }; setTimeout(() => { if (pasteWait === wait) { wait.done = true; pasteFell = performance.now(); pasteClipTo(to, true); } }, 0); return; }
   // Cmd+C and Cmd+V copy and paste blocks (the oracle's right-click menu shows the shortcuts). Not in Preview: the
   // pointer may still be over a section there, and a paste would add a block to the previewed page.
   if (mod && !e.shiftKey && !e.altKey && !gesture && !document.body.classList.contains('is-preview') && (e.code === 'KeyC' || e.code === 'KeyV' || e.code === 'KeyX') && !e.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
@@ -2521,7 +2521,7 @@ function onKey(e) {
     // app (text-paste.js). No paste event by the next turn (no clipboard access): the block clip pastes, as before.
     if (e.code === 'KeyV' && readClip() && to) {
       const wait = pasteWait = {};
-      setTimeout(() => { if (pasteWait === wait) { wait.done = true; pasteClipTo(to); } }, 0);
+      setTimeout(() => { if (pasteWait === wait) { wait.done = true; pasteFell = performance.now(); pasteClipTo(to); } }, 0);
       return;
     }
   }
@@ -8088,6 +8088,9 @@ let pasteWait = null; // Cmd+V's fallback, until its paste event comes
 // a paste event later than the next turn pastes the clip a second time.
 const pasteUp = (e) => { if (pasteWait?.done && e.code === 'KeyV') pasteWait = null; };
 let placeNext = false; // the paste event that came was Cmd+Shift+V's: the block clip pastes in place
+// When Cmd+V's fallback last pasted the clip. That key's own paste event, come late (after the next turn), finds the clip
+// pasted already and does not paste it twice.
+let pasteFell = -Infinity;
 function copyBlocks(d = document) {
   const clip = [sel.bid, ...(sel.more || [])].map((id) => JSON.parse(JSON.stringify(B(sel.sid, id))));
   writeClip(clip);
@@ -11815,7 +11818,7 @@ function boot() {
   bindAudioPlayers(doc, () => !doc.body.classList.contains('is-preview')); // an Audio block plays in Preview only (audio-block.js)
   bindTranscripts(doc, () => !doc.body.classList.contains('is-preview')); // its transcript opens and seeks in Preview only (audio-transcript.js)
   soloVideos(doc, () => doc.body.classList.contains('is-preview')); // one video with sound at a time, in Preview only
-  bindTextPaste(doc, { off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, came: () => { const w = pasteWait; pasteWait = null; placeNext = !!w?.place && !w.done; return !!w?.done; }, clip: (sid) => { const p = placeNext; placeNext = false; pasteClipTo(sid, p); }, picture: pictureEd, add: (sid, fill, name = 'Text') => { const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, name === 'Text' ? 'Pasted text' : `Pasted a link as ${name === 'Image' ? 'an Image' : 'a Video'}`); } }); // text from another app (text-paste.js)
+  bindTextPaste(doc, { off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, came: () => { const w = pasteWait; pasteWait = null; placeNext = !!w?.place && !w.done; if (w?.done) pasteFell = -Infinity; return !!w?.done; }, clip: (sid) => { const p = placeNext; placeNext = false; if (performance.now() - pasteFell < 500) { pasteFell = -Infinity; return; } pasteClipTo(sid, p); }, picture: pictureEd, add: (sid, fill, name = 'Text') => { const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, name === 'Text' ? 'Pasted text' : `Pasted a link as ${name === 'Image' ? 'an Image' : 'a Video'}`); } }); // text from another app (text-paste.js)
   new win.Function(IMAGE_EFFECT_SCRIPT)();
   new win.Function(MARQUEE_SCRIPT + ACCORDION_SCRIPT + MAP_SCRIPT)(); // the Scrolling block's moving text (marquee.js), Preview's accordion titles and map zoom
   previewScripts = bindPreviewScripts(win, () => document.body.classList.contains('is-preview')); // the published page's other scripts, live in Preview only (preview-scripts.js)
