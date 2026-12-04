@@ -5,8 +5,11 @@
 // the rest by the visitor's language with accents and case folded; empty cells stay last. A line under the table reads
 // 'Sorted by Price, down' as a polite live region. A table of one row is left alone. The editor canvas and Preview keep
 // plain headers: only page.html and the exported page run this. Self-contained, as it runs as page source. The script
-// also carries a long table's Filter box (table-filter.js).
+// also carries a long table's Filter box (table-filter.js) and its pinned header and first column (table-sticky.js), and
+// a [[contents]] line's On this page list (md-contents.js).
 import { TABLE_FILTER_SCRIPT } from './table-filter.js';
+import { TABLE_STICKY_SCRIPT } from './table-sticky.js';
+import { TOC_SCRIPT } from './md-contents.js';
 
 export function bindMdTableSort(doc) {
   const win = doc.defaultView;
@@ -82,4 +85,4 @@ export function bindMdTableSort(doc) {
   // A redraw of the page (page.html draws a newer Save in place) brings new blocks.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }
-export const MD_TABLE_SORT_SCRIPT = `(${bindMdTableSort})(document);${TABLE_FILTER_SCRIPT}`;
+export const MD_TABLE_SORT_SCRIPT = `(${bindMdTableSort})(document);${TABLE_FILTER_SCRIPT}${TABLE_STICKY_SCRIPT}${TOC_SCRIPT}`;

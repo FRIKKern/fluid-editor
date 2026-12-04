@@ -6,6 +6,8 @@ import { fullOf, realOf, lineOf, showRange } from './code-fold.js';
 import { offsetOf } from './code-goto.js';
 import { mdTaskToggle } from './markdown-edit.js';
 import { write } from './code-keys.js';
+import { markAnchors } from './md-anchor-check.js';
+import './md-emoji.js'; // :name in the field offers emoji (md-emoji.js)
 
 const SWITCH = 'input[data-md-preview]';
 export const mdPreviewSwitchHtml = () => '<label class="code-modal-preview-switch"><span>Preview</span><span class="sp-switch"><input type="checkbox" aria-label="Preview" data-md-preview><span aria-hidden="true"></span></span></label>';
@@ -26,6 +28,7 @@ function paint(box) {
   }
   // The reader draws each task item's box disabled, as the page shows it; here, in the Preview only, a box can be pressed.
   for (const b of pane.querySelectorAll(TASK_BOX)) { b.disabled = false; b.dataset.mdTask = ''; }
+  markAnchors(box, fullOf(f)); // a #link to no heading or section goes red, and the head counts them
 }
 // A task item's box: the reader puts it first in its item, or first in the item's paragraph.
 const TASK_BOX = 'li > input[type="checkbox"]:first-child, li > p:first-child > input[type="checkbox"]:first-child';
@@ -107,7 +110,7 @@ function lineFrom(pane, el, full) {
 // The caret at the start of that line, a fold over the line opened, the line in sight and the focus on the source; its
 // band flashes once.
 export function goTo(box, line) {
-  const f = box.querySelector('.bp-code textarea[data-content="markdown"]'), full = fullOf(f), at = offsetOf(full, line + 1);
+  const f = box.querySelector('.bp-code textarea'), full = fullOf(f), at = offsetOf(full, line + 1);
   f.focus();
   showRange(f, at, full.indexOf('\n', at) < 0 ? full.length : full.indexOf('\n', at));
   showRange(f, at, at);
@@ -144,10 +147,11 @@ if (typeof document !== 'undefined') {
     if (!e.target.matches?.(`#code-modal ${SWITCH}`)) return;
     toggle(e.target.closest('.code-modal-box'), e.target.checked);
   });
+  // On the way down: the code modal stops its clicks on the way up (editor.js), and a site link let through would leave the page.
   document.addEventListener('click', (e) => {
     const a = e.target.closest?.('#code-modal .code-modal-preview a[href]');
     if (a && !WEB.test(a.getAttribute('href').trim())) e.preventDefault();
-  });
+  }, true);
   // A press on a drawn block puts the source's caret on its line; a link keeps its own press, a task box ticks its line,
   // and a selection made to copy words moves nothing.
   document.addEventListener('click', (e) => {

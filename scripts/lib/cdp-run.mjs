@@ -6,6 +6,8 @@
 //   mouse type x y buttons mods | moves points gapMs held keep | wheel x y dy | drag from to steps holdMs mods pointerType
 //   touch from to steps holdMs stamped | narrow w h (the background half of a viewport under 500px)
 //   print js (eval under print media; the override ends with this call's connection)
+//   media features js [url] (eval under emulated media features, on url opened under them when given)
+// `gesture: true` runs an eval as a user's gesture would, so what it does counts as the visitor's press (a play() is allowed).
 // `frame` is a selector for a same-origin iframe: js and selectors run inside it, and x, y are
 // in its coordinates. Input events always go to the top page, so they are shifted by the frame's box.
 import { execFileSync, spawn } from 'node:child_process';
@@ -17,7 +19,7 @@ const cmd = JSON.parse(process.argv[2]);
 // Every op, and whether it brings the tab to front first: a tab behind another is hidden, it stops answering input,
 // and the editor stops booting. An op not named here is refused, never run as nothing.
 const OPS = { eval: 0, wait: 0, goto: 1, reload: 0, narrow: 0, viewport: 1, screenshot: 0, click: 1, dblclick: 1, hover: 1,
-  press: 1, presses: 1, fill: 1, dialog: 0, mouse: 1, moves: 1, wheel: 1, touch: 1, drag: 1, print: 0, media: 0 };
+  press: 1, presses: 1, fill: 1, dialog: 0, mouse: 1, moves: 1, wheel: 1, touch: 1, drag: 1, print: 0, media: 0, noscript: 1 };
 if (!Object.hasOwn(OPS, cmd.op)) { console.error(`unknown cdp op ${JSON.stringify(cmd.op)}`); process.exit(1); }
 const base = `http://127.0.0.1:${cmd.port}`;
 // No Chrome on the port, or one that goes away mid-call: fail at once, naming the port, never hang the caller.
@@ -62,7 +64,7 @@ async function frameContext() {
   return (frameContext.id = ctx.id);
 }
 async function evaluateIn(contextId, js) {
-  const r = await send('Runtime.evaluate', { expression: js, awaitPromise: true, returnByValue: true, ...(contextId && { contextId }) });
+  const r = await send('Runtime.evaluate', { expression: js, awaitPromise: true, returnByValue: true, ...(cmd.gesture && { userGesture: true }), ...(contextId && { contextId }) });
   if (r.result?.exceptionDetails) throw new Error(`js_error: ${r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text}`);
   return r.result?.result?.value;
 }
@@ -144,8 +146,19 @@ try {
   if (OPS[cmd.op]) await send('Page.bringToFront');
   if (cmd.op === 'eval') { const v = await evaluate(cmd.js); out = typeof v === 'string' ? v : JSON.stringify(v ?? null); }
   // media: emulate CSS media features (e.g. prefers-reduced-motion) for this one evaluation; the override ends with the connection.
-  if (cmd.op === 'media') { await send('Emulation.setEmulatedMedia', { features: cmd.features }); const v = await evaluate(cmd.js); out = typeof v === 'string' ? v : JSON.stringify(v ?? null); }
+  // With cmd.url the page is opened under the override first, so scripts that read the feature as the page loads see it too.
+  if (cmd.op === 'media') {
+    await send('Emulation.setEmulatedMedia', { features: cmd.features });
+    if (cmd.url) { await send('Page.enable'); await send('Page.navigate', { url: cmd.url }); await sleep(150); await settle(); }
+    const v = await evaluate(cmd.js); out = typeof v === 'string' ? v : JSON.stringify(v ?? null);
+  }
   if (cmd.op === 'print') { await send('Emulation.setEmulatedMedia', { media: 'print' }); const v = await evaluate(cmd.js); out = typeof v === 'string' ? v : JSON.stringify(v ?? null); }
+  // noscript: open cmd.url with scripts off and evaluate cmd.js there (DevTools still evaluates), then turn scripts back on.
+  if (cmd.op === 'noscript') {
+    await send('Page.enable'); await send('Emulation.setScriptExecutionDisabled', { value: true });
+    try { await send('Page.navigate', { url: cmd.url }); await sleep(150); await settle(); const v = await evaluateIn(undefined, cmd.js); out = typeof v === 'string' ? v : JSON.stringify(v ?? null); }
+    finally { await send('Emulation.setScriptExecutionDisabled', { value: false }); }
+  }
   if (cmd.op === 'wait') {
     const end = Date.now() + (cmd.timeoutSec || 45) * 1000; let ok = false;
     while (!ok && Date.now() < end) { try { ok = !!(await evaluate(cmd.js)); } catch {} if (!ok) await sleep(200); }

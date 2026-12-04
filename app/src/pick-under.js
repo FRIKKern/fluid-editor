@@ -5,7 +5,7 @@
 // Cmd counts everywhere, as the editor's other Cmd keys do; Ctrl only off a Mac, where Ctrl+click is the context menu.
 import { TYPE_ICON } from './menus.js';
 
-const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.userAgentData?.platform || globalThis.navigator?.platform || '');
+const MAC = /mac|iphone|ipad/i.test(globalThis.navigator?.userAgentData?.platform || globalThis.navigator?.platform || '');
 export const isPickUnder = (e) => (e.metaKey || (!MAC && e.ctrlKey)) && !e.shiftKey && !e.altKey;
 
 // els: the frame's elementsFromPoint at the press; fe: the section's .fluid-engine; blocks: the section's blocks;

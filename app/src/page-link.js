@@ -6,6 +6,7 @@ import { sitePages } from './page-list.js';
 import { keyFor } from './model-key.js';
 import { safeUrl } from './markdown.js';
 import { pageDescription } from './render.js';
+import { readingLine } from './page-link-time.js';
 import { PAGE as ABOUT } from './pages/about.js';
 import { PAGE as CONTACT } from './pages/contact.js';
 import { PAGE as HOME } from './pages/home.js';
@@ -27,16 +28,18 @@ const firstPicture = (m) => {
   }
   return null;
 };
-// The page a Content Link draws: { name, href, title, description, picture }, or null when the site has no such page.
-export function pageLinkOf(name, store = globalThis.localStorage) {
+// The page a Content Link draws: { name, href, title, description, picture, read }, or null when the site has no such
+// page. read is its reading line in lang, the language of the page the card is on (page-link-time.js), or ''.
+export function pageLinkOf(name, store = globalThis.localStorage, lang = 'en') {
   const page = name && sitePages().find((p) => p.name === name);
   if (!page) return null;
   const m = modelOf(name, store) || {};
-  return { name, href: pageLinkHref(name), title: m.title || page.title, description: pageDescription(m), picture: firstPicture(m) };
+  return { name, href: pageLinkHref(name), title: m.title || page.title, description: pageDescription(m), picture: firstPicture(m), read: readingLine(m, lang) };
 }
-export function pageLinkHtml(b) {
-  const p = pageLinkOf(b.linkPage);
+// model: the page the card is on, for its language (standin-tiles.js tileHtml).
+export function pageLinkHtml(b, published, model) {
+  const p = pageLinkOf(b.linkPage, globalThis.localStorage, model?.lang);
   if (!p) return '<div class="page-link-card page-link-missing">Page not found</div>';
   const pic = p.picture ? `<span class="page-link-thumb"><img src="${esc(p.picture.src)}" alt="${esc(p.picture.alt)}"></span>` : '';
-  return `<a class="page-link-card${pic ? ' has-thumb' : ''}" href="${esc(p.href)}">${pic}<span class="page-link-text"><span class="page-link-title">${esc(p.title)}</span>${p.description ? `<span class="page-link-desc">${esc(p.description)}</span>` : ''}</span></a>`;
+  return `<a class="page-link-card${pic ? ' has-thumb' : ''}" href="${esc(p.href)}">${pic}<span class="page-link-text"><span class="page-link-title">${esc(p.title)}</span>${p.description ? `<span class="page-link-desc">${esc(p.description)}</span>` : ''}${p.read ? `<span class="page-link-time">${esc(p.read)}</span>` : ''}</span></a>`;
 }

@@ -5,6 +5,7 @@
 // preview tag, so it is passed over; a site path counts only when a base address is given (page.html passes its own).
 import { resolveSiteStyles, VARS, BASE_VARS } from './site-style-packs.js';
 import { rowValue, SECTION_BG, THEME_KEYS } from './theme-rows.js';
+import { shareTagsHtml } from './share-tags.js';
 
 const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const attr = xml;
@@ -42,14 +43,16 @@ const addressOf = (b, base) => {
 // model.socialImage (Page Settings): 'none' shows no picture; a block id shows that block's, and none when it has no
 // address (an uploaded data: picture), never another one; unset, or a block since removed, is Automatic, the first
 // picture with an address.
-export function pagePictureUrl(model, base) {
+// pagePicture gives the block with its address ({ block, url }, url '' for none), for the picture's alt (share-tags.js).
+export function pagePicture(model, base) {
   const pics = pagePictures(model), pick = model?.socialImage;
-  if (pick === 'none') return '';
+  if (pick === 'none') return { block: null, url: '' };
   const picked = pick && pics.find((b) => b.id === pick);
-  if (picked) return addressOf(picked, base);
-  for (const b of pics) { const url = addressOf(b, base); if (url) return url; }
-  return '';
+  if (picked) return { block: picked, url: addressOf(picked, base) };
+  for (const b of pics) { const url = addressOf(b, base); if (url) return { block: b, url }; }
+  return { block: null, url: '' };
 }
+export const pagePictureUrl = (model, base) => pagePicture(model, base).url;
 
 // Add to Home Screen (ours): a web app manifest as a data: address, named after the site title (else the page title),
 // opening standalone, with the tab icon at 192 and 512 and the accent as theme colour; the browser bar takes the first
@@ -72,12 +75,14 @@ export function pageManifestHref(model) {
   return `data:application/manifest+json,${encodeURIComponent(JSON.stringify(manifest))}`;
 }
 
-// The head tags: one icon link, the Home Screen tags, and with a picture og:image and a large-picture card.
+// The head tags: one icon link, the Home Screen tags, and with a picture og:image and a large-picture card; then the
+// site name, type, locale, card text and profile links (share-tags.js).
 export function pageIconHtml(model, base) {
   const pic = pagePictureUrl(model, base);
   return `<link rel="icon" href="${attr(pageIconHref(model))}">`
     + `\n<link rel="manifest" href="${attr(pageManifestHref(model))}">`
     + `\n<meta name="theme-color" content="${attr(pageThemeColor(model))}">`
     + `\n<meta name="apple-mobile-web-app-title" content="${attr(siteName(model))}">`
-    + (pic ? `\n<meta property="og:image" content="${attr(pic)}">\n<meta name="twitter:card" content="summary_large_image">` : '');
+    + (pic ? `\n<meta property="og:image" content="${attr(pic)}">\n<meta name="twitter:card" content="summary_large_image">` : '')
+    + shareTagsHtml(model, base);
 }

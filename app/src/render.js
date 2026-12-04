@@ -5,34 +5,52 @@ import { embedPlayer } from './embed-players.js';
 import { cookieBannerHtml, cookieGated, gateFrames, COOKIE_BANNER_SCRIPT } from './cookie-banner.js';
 import { promoPopupHtml } from './promo-popup.js';
 import { infoBarHtml } from './info-bar.js';
+import { backToTopHtml, BACK_TO_TOP_SCRIPT } from './back-to-top.js';
 import { announcementHtml, ANNOUNCEMENT_SCRIPT } from './announcement-bar.js';
 import { soundcloudHtml } from './soundcloud-block.js';
 import { siteStylesHead } from './site-style-packs.js';
+import { NOSCRIPT_HEAD, nativeControls, NATIVE_CONTROLS_OFF_SCRIPT } from './noscript.js';
 import { withInjection } from './code-injection.js';
 import { shapeById } from './shapes.js';
 import { gradientCss, gradientSvg } from './shape-gradient.js';
 import { gradientBgHtml } from './section-bg-gradient.js';
+import { patternBgHtml } from './section-bg-pattern.js';
 import { shadowCss } from './shadow-rows.js';
 import { markdownHtml, markdownParts, safeUrl, unwrapUnsafeLinks } from './markdown.js';
 import { GLYPHS, IN_PLACE, socialKind, socialLinkLabel } from './social-networks.js';
+import { socialNameHtml, socialNamesLook } from './social-names.js';
+import { formSendAttrs, formSendHtml } from './form-send-to.js';
 import { bindPhonePrefix, formFieldHtml, formLightboxHtml, formPostHtml, formRedirectAttr, formSubmitJs, formView, FIELD_PURPOSE, otherFieldIds, purposeAttr, phoneAlign, phoneStyle } from './form-fields.js';
 import { imageShapeById } from './image-shapes.js';
 import { effectData, IMAGE_EFFECT_SCRIPT } from './image-effects.js';
 import { lensAttrs } from './image-magnify.js';
+import { hotspotsHtml } from './image-hotspots.js';
+import { hotListHtml } from './hotspots-list.js';
+import { compareHtml } from './image-compare.js';
+import { posterHtml } from './image-layout-poster.js'; // the Poster layout's Title, Subtitle and Button
+import { tintOnload, tintStyle, withTint } from './image-tint.js';
 import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { fullNumber, shortNumber } from './chart-numbers.js';
+import { withUnit, unitHtml } from './chart-units.js';
 import { valueMarks } from './chart-values.js';
+import { axisTitleBox, axisTitlesOf, axisTitlesSaid, axisTitlesSvg } from './chart-axis-titles.js';
+import { axisRange, hasAxisRange } from './chart-y-range.js';
+import { goalOf, axisWithGoal, goalLineSvg, goalDescription, darkestOf } from './chart-goal.js';
+import { seriesColor } from './chart-colors.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
 import { MAP_PAN_SCRIPT, placeMap } from './map-pan.js';
 import { mapNameAttrs, mapPinHtml } from './map-place.js';
-import { htmlLangAttrs, seoHeadHtml } from './page-seo.js';
+import { htmlLangAttrs, pageLang, seoHeadHtml } from './page-seo.js';
+import { zoneLine } from './form-timezone.js';
+import { pageSeoTitle } from './page-seo-title.js';
 import { pageSchemaHtml } from './page-schema.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
 import { LIGHTBOX_GALLERY_SCRIPT } from './lightbox-gallery.js';
 import { VIDEO_VIEW_SCRIPT } from './video-view.js';
 import { VIDEO_SEEK_SCRIPT } from './video-seek.js';
 import { trimAttrs } from './video-trim.js';
+import { speedAttr } from './video-start-speed.js';
 import { labelWithIcon } from './button-icon.js';
 import { VIDEO_RESUME_SCRIPT } from './video-resume.js';
 import { soloVideos } from './video-solo.js';
@@ -42,46 +60,64 @@ import { linePath, areaPath } from './chart-line-style.js';
 import { CHART_KEYS_SCRIPT } from './chart-keys.js';
 import { CHART_MOTION_SCRIPT } from './chart-motion.js';
 import { appearAttr, QUOTE_APPEAR_SCRIPT } from './quote-appear.js';
+import { countUpAttr, COUNT_UP_SCRIPT } from './count-up.js';
+import { guardEmails, EMAIL_GUARD_SCRIPT } from './email-guard.js';
 import { quoteStyleAttrs } from './quote-style.js';
+import { quoteShareHtml, QUOTE_SHARE_SCRIPT } from './quote-share.js';
 import { pieSlices } from './pie-slices.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
+import { linkedBgHtml } from './section-bg-video-link.js';
 import { slidesBgHtml, BG_SLIDES_SCRIPT } from './section-bg-slides.js';
+import { kenBurnsCss, zoomOn, BG_ZOOM_SCRIPT } from './section-bg-kenburns.js';
+import { fixedStyle } from './section-bg-fixed.js';
 import { IMAGE_EFFECT_PAUSE_SCRIPT } from './image-effect-pause.js';
+import { darkModeScript } from './ss-dark-mode.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
 import { footerSectionsHtml } from './site-footer.js';
+import { pagerLinks, pagerHtml } from './page-pager.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
 import { parseCopy } from './link-copy.js';
 import { MD_TABLE_SORT_SCRIPT } from './md-table-sort.js';
+import { labelCells } from './table-cards.js';
 import { TABLE_COPY_SCRIPT } from './table-copy.js';
 import { PAGE_A11Y_SCRIPT } from './page-a11y.js';
 import { MENU_TABS_SCRIPT } from './menu-tabs.js';
 import { HEADER_MENU_SCRIPT } from './header-menu.js';
+import { headerFixedAttr, headerFixedCss, HEADER_FIXED_SCRIPT } from './header-fixed.js';
 import { HEADER_FIT_SCRIPT } from './header-fit.js';
 import { SCALED_TEXT_SCRIPT } from './scaled-text.js';
 import { SEARCH_FIND_SCRIPT } from './search-find.js';
 import { QUOTE_LINK_SCRIPT } from './quote-link.js';
 import { SEARCH_PREVIEW_SCRIPT } from './search-preview.js';
 import { ARCHIVE_PICKER_SCRIPT } from './archive-tile.js';
+import { PRODUCT_BUY_SCRIPT } from './product-buy.js';
 import { AUDIO_SCRIPT } from './audio-block.js';
 import { FORM_ERRORS_SCRIPT } from './form-errors.js';
 import { FORM_POPUP_LINK_SCRIPT } from './form-popup-link.js';
 import { bindFormDraft } from './form-draft.js';
+import { bindResumePlace } from './resume-place.js';
 import { MOTION_SCRIPT } from './animations.js';
 import { SITE_ANIM_SCRIPT, siteAnimStyle, siteAnimAttr } from './site-anim.js';
+import { scheduleAttrs, shownAt, SCHEDULE_SCRIPT } from './block-schedule.js';
 import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
 import { newTabLinks } from './new-tab-links.js';
 import { stillOf } from './embed-still.js';
 import { fitFrames } from './embed-fit.js';
 import { captionAttrs, captionHtml } from './block-caption.js';
 import { pageIconHtml } from './page-icon.js';
+import { REL_ME } from './share-tags.js'; // a Mastodon, Bluesky or GitHub icon is rel="me"
 import { visibleSections } from './section-hide.js';
 import { viewHideClass } from './section-view-hide.js';
 import { newsletterFormTag, newsletterPostHtml } from './newsletter-post.js';
+import { listNames } from './newsletter-send-to.js';
 import { columnsCss } from './text-columns.js';
 import { dropCapCss } from './drop-cap.js';
 import { readMoreHtml, READ_MORE_SCRIPT } from './text-readmore.js';
+import { fillTokens, tokenCtx, TOKEN_SCRIPT } from './text-tokens.js';
 import { calloutHtml } from './text-callout.js';
+import { listMarkerCss } from './list-markers.js';
 import { LISTEN_SCRIPT } from './page-listen.js';
+import { withReadingLine } from './page-stats.js';
 import { lineHtml } from './line-style.js';
 
 export const COLS = { mobile: 8, desktop: 24 };
@@ -225,7 +261,7 @@ function blockLayoutCss(b) {
 }
 
 export function sectionCss(s) {
-  return sectionGridCss(s) + '\n' + s.blocks.map(blockCss).join('');
+  return sectionGridCss(s) + '\n' + s.blocks.map(blockCss).join('') + kenBurnsCss(s) + fixedStyle(s); // Slow Zoom (section-bg-kenburns.js), Fixed (section-bg-fixed.js)
 }
 
 // The player address of a YouTube or Vimeo link, or null for any other link: the Embed block's
@@ -326,8 +362,9 @@ export function socialHtml(b, model) {
   const m = socialLook(b, true), mStyle = m.iconBorder ? m.iconStyle || 'knockout' : 'regular';
   const [, mNone, mGap, mBoxed, mBoxedGap] = SOCIAL_SIZES[m.iconSize || 'S'];
   const phoneVars = b.socialMobile ? `;--si-size-m:${m.iconBorder ? mBoxed : mNone}px;--si-gap-m:${m.iconBorder ? mBoxedGap : mGap}px;--si-thick-m:${m.iconThick ?? 2}px` : '';
+  const names = socialNamesLook(b, m);
   const phoneAttrs = b.socialMobile ? ` data-m-style="${mStyle}" data-m-shape="${m.iconBorder || 'none'}" data-m-align="${m.align || 'left'}"` : '';
-  const vars = `--si-size:${b.iconBorder ? boxed : none}px;--si-gap:${b.iconBorder ? boxedGap : gap}px${style === 'border' ? `;--si-thick:${b.iconThick ?? 2}px` : ''}${phoneVars}`;
+  const vars = `--si-size:${b.iconBorder ? boxed : none}px;--si-gap:${b.iconBorder ? boxedGap : gap}px${style === 'border' ? `;--si-thick:${b.iconThick ?? 2}px` : ''}${phoneVars}${names.vars}`;
   const links = (model?.socialLinks || DEFAULT_SOCIAL).filter((l) => !l.hidden).map((l, i) => {
     const k = socialLinkLabel(l.url) || { net: 'url', aria: 'URL' };
     const glyph = `<path fill-rule="evenodd" transform="translate(17 17) scale(1.25)" d="${GLYPHS[k.net]}"/>`;
@@ -338,11 +375,13 @@ export function socialHtml(b, model) {
     const twoArts = (style === 'knockout') !== (mStyle === 'knockout');
     const svgs = twoArts ? `<svg class="sqs-svg-icon--social si-desk" viewBox="0 0 64 64">${art(style)}</svg><svg class="sqs-svg-icon--social si-phone" viewBox="0 0 64 64">${art(mStyle, '-m')}</svg>` : `<svg class="sqs-svg-icon--social" viewBox="0 0 64 64">${art(style)}</svg>`;
     // A refused or empty address keeps its icon but links nowhere, rather than to the page itself.
-    // Email and phone links open in place.
-    const href = safeHref(l.url), to = href ? ` href="${escapeHtml(href)}"${IN_PLACE.has(k.net) ? '' : ' target="_blank" rel="noopener noreferrer"'}` : '';
+    // Email and phone links open in place; a Mastodon, Bluesky or GitHub profile is rel="me" (share-tags.js).
+    const href = safeHref(l.url), to = href ? ` href="${escapeHtml(href)}"${IN_PLACE.has(k.net) ? '' : ` target="_blank" rel="${REL_ME.has(k.net) && /^https?:/i.test(href) ? 'me ' : ''}noopener noreferrer"`}` : '';
+    // With Show Names the link holds the icon's box and the name, so a press on the words opens the profile too.
+    if (names.on) return `<a class="si-named"${to} aria-label="${escapeHtml(l.aria || k.aria)}"><div class="sqs-svg-icon--wrapper ${k.net}-unauth"><div>${svgs}</div></div>${socialNameHtml(l)}</a>`;
     return `<a class="sqs-svg-icon--wrapper ${k.net}-unauth"${to} aria-label="${escapeHtml(l.aria || k.aria)}"><div>${svgs}</div></a>`;
   }).join('');
-  return `<div class="sqs-block socialaccountlinks-v2-block sqs-block-socialaccountlinks-v2" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-svg-icon--outer social-icon-alignment-${b.align || 'left'} social-icons-color-black social-icons-size-${word}${b.iconBorder ? ` social-icons-shape-${b.iconBorder}` : ''} social-icons-style-${style}"${phoneAttrs} style="${vars}"><nav class="sqs-svg-icon--list" aria-label="Social links">${links}</nav></div></div></div>`;
+  return `<div class="sqs-block socialaccountlinks-v2-block sqs-block-socialaccountlinks-v2" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-svg-icon--outer social-icon-alignment-${b.align || 'left'} social-icons-color-black social-icons-size-${word}${b.iconBorder ? ` social-icons-shape-${b.iconBorder}` : ''} social-icons-style-${style}${names.cls}"${phoneAttrs}${names.attrs} style="${vars}"><nav class="sqs-svg-icon--list" aria-label="Social links">${links}</nav></div></div></div>`;
 }
 
 // Map (T11.json): the block's values are the oracle's; the map itself is our own drawing, as the
@@ -356,46 +395,30 @@ export const mapVars = (style) => ['land', 'water', 'park', 'hill', 'road', 'ink
 // under the picture and the caption 15 under that. The picture is our own drawing of the data, in the palette's colours
 // (the oracle draws on a canvas, so its marks aren't read; a flipped chart's bars take the palette in row order, read with
 // three series in CAP-T12CHARTSERIES.json flip3).
-const NICE_STEPS = [1, 2, 4, 5, 8];
-function lineAxis(vals) {
-  const lo = Math.min(...vals), hi = Math.max(...vals);
-  // Equal values: from 0 up past them, or, when they are below 0, from a step below them up to 0 (inferred).
-  if (!(hi > lo)) {
-    const t = hi < 0 ? -hi : Math.max(1, hi), s = 10 ** Math.floor(Math.log10(t)), past = +((Math.floor(t / s) + 1) * s).toPrecision(12);
-    return hi < 0 ? [-past, 0, s] : [0, past, s];
-  }
-  const u = 10 ** Math.floor(Math.log10(hi - lo)), on = (v, s) => Math.abs(v / s - Math.round(v / s)) < 1e-6;
-  const nice = (s) => { const e = 10 ** Math.floor(Math.log10(s) + 1e-9); return NICE_STEPS.includes(+(s / e).toFixed(6)); };
-  const from = Math.floor(lo / u) * u;
-  const top = Math.ceil(hi / u) * u;
-  for (let to = top; to <= top + 20 * u + u / 2; to += u) for (let n = 7; n >= 1; n--) { const s = (to - from) / n; if (nice(s) && on(from, s) && on(to, s)) return [from, to, s]; }
-  // No nice step sits on both ends (30 to 120, 3 to 12): the start moves down to a multiple of the smallest nice step that
-  // spans the values in at most 7 steps.
-  for (let e = u / 10; ; e *= 10) for (const k of NICE_STEPS) {
-    const s = k * e, f = Math.floor(lo / s + 1e-9) * s, t = Math.ceil(hi / s - 1e-9) * s;
-    if (Math.round((t - f) / s) <= 7) return [+f.toPrecision(12), +t.toPrecision(12), +s.toPrecision(12)];
-  }
-}
 function chartHtml(b) {
   // A series added from the + (CAP-T12CHARTCELLS3.json) is drawn beside the first: bars side by side in each label's band, a
   // line each, a legend item each, in the palette's order (the oracle's canvas marks aren't read; inferred from its picture).
   const c = chartOf(b), pal = CHART_PALETTES[c.palette], names = c.data[0].slice(1), ns = Math.max(1, names.length);
   const all = c.data.slice(1).map((r) => Array.from({ length: ns }, (_, k) => Number(r[k + 1]) || 0)), rows = c.data.slice(1).map((r, n) => [r[0], all[n][0]]);
+  // A Goal (chart-goal.js) is one more value the value axis holds; a Pie has none.
+  const goal = c.type === 'Pie Chart' ? null : goalOf(b), fit = axisWithGoal(all.flat(), goal);
   // Flipped, the axes swap: a band per series under its name, a bar per row in the row's colour (CAP-T12CHARTSERIES.json flip3,
   // CAP-T12CHARTLEGEND2.json flip2, CAP-T12CHARTASK.json legflip). Its value axis ticks every 50 in those shots, values up to 250
   // and 300, where the upright one ticks every 100: half the upright step. Its end, a step past the top value as upright, is inferred.
-  const max = Math.max(1, ...all.flat()), step = 10 ** Math.floor(Math.log10(max)) / (c.flip ? 2 : 1), top = +((Math.floor(max / step) + 1) * step).toPrecision(12);
+  const max = Math.max(1, ...fit), step = 10 ** Math.floor(Math.log10(max)) / (c.flip ? 2 : 1), top = +((Math.floor(max / step) + 1) * step).toPrecision(12);
   const groups = c.flip ? names.map((nm, k) => [nm, all.map((r) => r[k])]) : rows.map(([l], n) => [l, all[n]]), per = Math.max(1, groups[0]?.[1].length ?? 1);
   // A Line Chart's plot is its own box, wider and taller than a Bar's, its points on the band lines: the first on the axis, the
   // last on the right edge (CAP-T12LINECHART.json line1 and line3 shots, by pixel: 352 by 184 from 48.5, 16.5 in the picture).
-  const line = c.type === 'Line Chart', [L, R, T, B] = line ? [48.5, 400.5, 16.5, 200.5] : [80, 450.5, 16, 184];
+  // X Axis Title and Y Axis Title take their room off the plot's bottom and left (chart-axis-titles.js); empty, the box is as here.
+  const line = c.type === 'Line Chart', [L, R, T, B] = axisTitleBox(c, line ? [48.5, 400.5, 16.5, 200.5] : [80, 450.5, 16, 184]);
   // A Line Chart's value axis (CAP-T12YSCALE.json, the rule in CAP-T12YSCALE-REFIT2-PREDICTED.json, frozen at 5 of 9; its line
   // part predicted 6 of 6 unseen lines): start and end on multiples of u, the power of 10 under the values' range, and the most
   // even split into at most 7 steps of 1, 2, 4, 5 or 8 times a power of 10 that both ends sit on, the end moving up by u until
   // one works. Bars keep ours: the frozen rule missed D, H and I and the older bar3 there.
-  const [base, end, by] = line ? lineAxis(all.flat()) : [0, top, step];
+  // Axis Start and Axis End (chart-y-range.js) set either chart's axis; empty, a Bar Chart keeps ours from 0.
+  const [base, end, by] = line || hasAxisRange(c) ? axisRange(fit, c.yStart, c.yEnd) : [0, top, step], floor = Math.max(0, base);
   const y = (v) => B - ((B - T) * (v - base)) / (end - base), band = (R - L) / Math.max(1, groups.length), px = (n) => (groups.length > 1 ? L + ((R - L) * n) / (groups.length - 1) : (L + R) / 2);
-  const ticks = Array.from({ length: Math.round((end - base) / by) + 1 }, (_, n) => +(base + n * by).toPrecision(12));
+  const ticks = Array.from({ length: Math.floor((end - base) / by + 1e-6) + 1 }, (_, n) => +(base + n * by).toPrecision(12));
   // A Bar Chart's lines (CAP-T12CHARTCELLS3.json headplus shot, CAP-T12CHARTCELLS.json P1 shot, by pixel): a faint grid at each
   // value and each band's edge, from 3 above the top value down to the baseline; the axis, the baseline and 5px ticks past them
   // twice as dark. The right edge's line is under the dialog in both shots (inferred).
@@ -417,20 +440,22 @@ function chartHtml(b) {
   const lines = c.type === 'Pie Chart' ? '' : hl(ex(L - 5), ex(R), yl(base), 'axis') + vl(cx(L), up, B + past, 'axis')
       + ticks.filter((t) => t > base).map((t) => hl(ex(L), ex(R), yl(t), 'grid') + hl(ex(L - 5), ex(L), yl(t), 'axis')).join('')
       + edges.map((x) => vl(cx(x), up, B, 'grid') + vl(cx(x), B, B + past, 'axis')).join('');
-  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${shortNumber(t)}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('');
-  const colour = (k) => pal[k % pal.length];
+  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${unitHtml(shortNumber(t), c)}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('') + axisTitlesSvg(c, [L, R, T, B], B + (line ? 19 : 24), escapeHtml);
+  // A series picked its own colour from its swatch in Chart Data (chart-colors.js); the rest take the palette's in order.
+  const colour = (k) => seriesColor(c, k, pal);
   // Each bar, point and slice carries a <title>: its row's label, its series' name when there are more than one, and its value
   // ('New York, 2024: 150'). Flipped, a group is a series and its marks are the rows. The published page moves it to a
   // data-tip that its own label shows under the pointer and the arrow keys (chart-hover.js, chart-keys.js).
-  const tip = (g, m) => { const [r, k] = c.flip ? [m, g] : [g, m]; return `<title>${escapeHtml(`${c.data[r + 1]?.[0] || ''}${ns > 1 ? `, ${names[k] || ''}` : ''}: ${fullNumber(all[r]?.[k] ?? 0)}`)}</title>`; };
+  const tip = (g, m) => { const [r, k] = c.flip ? [m, g] : [g, m]; return `<title>${escapeHtml(`${c.data[r + 1]?.[0] || ''}${ns > 1 ? `, ${names[k] || ''}` : ''}: ${withUnit(fullNumber(all[r]?.[k] ?? 0), c)}`)}</title>`; };
   const slices = c.type === 'Pie Chart' ? pieSlices(rows.map(([, v]) => v), c.hole) : [];
   let marks = '';
   // A 0 is drawn as a 1px line on the baseline in its colour (CAP-T12CHARTCELLS3.json headplus shot: 54 wide, the second swatch),
   // along the baseline's middle (B + 0.5, as the baseline's box).
   // Two series' bars stand 2.5 apart in the band (the same shot, by pixel; one read).
-  // The value axis starts at 0, so a negative value is drawn at the baseline as a 0 (inferred), never as a negative height.
+  // Bars stand on 0, or on the axis's start when Axis Start is above 0; a value under that is drawn there as a 0 (inferred),
+  // never as a negative height.
   const barAt = (n, k) => { const w = (band * 0.89 - 2.5 * (per - 1)) / per; return [L + band * n + band * 0.055 + k * (w + 2.5), w]; };
-  const bar = (n, k, raw) => { const v = Math.max(0, raw), [x, w] = barAt(n, k); return `<rect x="${x}" y="${y(v)}" width="${w}" height="${B - y(v)}" fill="${colour(k)}" class="fe-chart-bar" data-series="${k}">${tip(n, k)}</rect>${v ? '' : `<path d="M${x} ${B + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero" data-series="${k}"/>`}`; };
+  const bar = (n, k, raw) => { const v = Math.max(floor, raw), [x, w] = barAt(n, k); return `<rect x="${x}" y="${y(v)}" width="${w}" height="${y(floor) - y(v)}" fill="${colour(k)}" class="fe-chart-bar" data-series="${k}">${tip(n, k)}</rect>${v > floor ? '' : `<path d="M${x} ${y(floor) + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero" data-series="${k}"/>`}`; };
   if (c.type === 'Bar Chart') marks = groups.map(([, vs], n) => vs.map((v, k) => bar(n, k, v)).join('')).join('');
   // The line is a smooth curve through every point: at a point between two others it runs along the chord from the one before to
   // the one after, its handles a fifth of that chord long; at the ends it leaves straight (curve type inferred: fitted on the
@@ -443,33 +468,40 @@ function chartHtml(b) {
     // Each point has a 1px ring of half white over its colour (the line3 shot, by pixel: 121 to 192, 191 to 223, 229 to 242).
     // It also names its column, its line when there are more than one, and its value, for the column label under the pointer.
     const who = per > 1 ? ` data-name="${escapeHtml((c.flip ? c.data[k + 1]?.[0] : names[k]) || '')}"` : '';
-    return `${area}<path d="${d}" fill="none" stroke="${colour(k)}" stroke-width="2" class="fe-chart-line" data-series="${k}"/>${P.map(([cx, cy], n) => `<circle cx="${cx}" cy="${cy}" r="${c.points ? 4 : 0}" fill="${colour(k)}" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1" class="fe-chart-point" data-series="${k}" data-col="${escapeHtml(groups[n][0] || '')}"${who} data-v="${groups[n][1][k]}" data-w="${fullNumber(groups[n][1][k])}">${tip(n, k)}</circle>`).join('')}`;
+    return `${area}<path d="${d}" fill="none" stroke="${colour(k)}" stroke-width="2" class="fe-chart-line" data-series="${k}"/>${P.map(([cx, cy], n) => `<circle cx="${cx}" cy="${cy}" r="${c.points ? 4 : 0}" fill="${colour(k)}" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1" class="fe-chart-point" data-series="${k}" data-col="${escapeHtml(groups[n][0] || '')}"${who} data-v="${groups[n][1][k]}" data-w="${unitHtml(fullNumber(groups[n][1][k]), c)}">${tip(n, k)}</circle>`).join('')}`;
   }).join('');
   else {
     // The slices come from pieSlices (pie-slices.js), which the published legend redraws with. A lone slice is the whole disc,
     // a circle (a donut's, a ring path). A slice keeps its row's colour, as the legend does, and its words name its share ('New York: 150 (27%)');
     // it carries its label and value, so the legend can say the shares again among the slices left.
-    marks = rows.map(([l, v], n) => { const s = slices[n]; if (!s) return ''; const t = `<title>${escapeHtml(`${l || ''}: ${fullNumber(v)} (${s.share}%)`)}</title>`, at = `fill="${pal[n % pal.length]}" class="fe-chart-slice" data-series="${n}" data-label="${escapeHtml(l || '')}" data-v="${v}" data-w="${fullNumber(v)}"`; return slices.filter(Boolean).length === 1 && !c.hole ? `<circle cx="229.5" cy="114.5" r="100" ${at}>${t}</circle>` : `<path d="${s.d}" ${at}>${t}</path>`; }).join('');
+    marks = rows.map(([l, v], n) => { const s = slices[n]; if (!s) return ''; const t = `<title>${escapeHtml(`${l || ''}: ${withUnit(fullNumber(v), c)} (${s.share}%)`)}</title>`, at = `fill="${colour(n)}" class="fe-chart-slice" data-series="${n}" data-label="${escapeHtml(l || '')}" data-v="${v}" data-w="${unitHtml(fullNumber(v), c)}"`; return slices.filter(Boolean).length === 1 && !c.hole ? `<circle cx="229.5" cy="114.5" r="100" ${at}>${t}</circle>` : `<path d="${s.d}" ${at}>${t}</path>`; }).join('');
   }
   // Show Values writes each mark's value on the chart (chart-values.js); off, the chart is drawn as before.
-  marks += valueMarks(c, { T, y, groups, barAt, px, rows: rows.map(([, v]) => v) });
+  marks += valueMarks(c, { T, y, floor, groups, barAt, px, rows: rows.map(([, v]) => v) });
+  // The Goal line goes over the marks, so a bar past it doesn't hide it.
+  if (goal && goal.value >= base && goal.value <= end) marks += goalLineSvg(y(goal.value), L, R, goal, c, darkestOf(pal));
   // Flipped, the legend names the rows in their colours, and a one-series chart has none (CAP-T12CHARTSERIES.json, CAP-T12CHARTLEGEND2.json:
   // two and three series, the switch on; CAP-T12CHARTASK.json, CAP-T12CHARTLOOK.json: one series).
   // A Pie's slices are its rows, so its legend names the rows whatever Flip is set to (inferred: one item per slice in its colour).
   const pie = c.type === 'Pie Chart', keys = c.flip || pie ? c.data.slice(1).map((r) => r[0] || '') : Array.from({ length: ns }, (_, k) => c.data[0][k + 1] || '');
-  const legend = c.legend && (pie || !c.flip || ns > 1) ? `<div class="chart-block-legend"><figcaption class="legend-content"><ul class="${c.type === 'Line Chart' ? 'line' : 'bar'}-legend">${keys.map((t, k) => `<li><span style="background-color:${pal[k % pal.length]}"></span>${escapeHtml(t)}</li>`).join('')}</ul></figcaption></div>` : '';
+  const legend = c.legend && (pie || !c.flip || ns > 1) ? `<div class="chart-block-legend"><figcaption class="legend-content"><ul class="${c.type === 'Line Chart' ? 'line' : 'bar'}-legend">${keys.map((t, k) => `<li><span style="background-color:${colour(k)}"></span>${escapeHtml(t)}</li>`).join('')}</ul></figcaption></div>` : '';
   // The drawing is hidden from screen readers, so the plot box names it: the type, the title, and each row's label and values,
   // a value per series named by its series when there are more than one ('Bar Chart: New York 150, Las Vegas 250').
   // Tab reaches the plot; on the published page its arrow keys step through the marks (chart-keys.js).
   // A Pie names each row's value and its share, as its slices do ('Pie Chart: New York 150 (27%), ...').
-  const said = c.data.slice(1).map((r, n) => (pie ? `${r[0] || ''} ${fullNumber(rows[n][1])}${slices[n] ? ` (${slices[n].share}%)` : ''}` : `${r[0] || ''} ${ns > 1 ? all[n].map((v, k) => `${names[k] || ''} ${fullNumber(v)}`).join(' ') : fullNumber(all[n][0])}`).trim()).join(', ');
-  const kind = `${c.type}${c.title ? `, ${c.title}` : ''}`, name = `${kind}${said ? `: ${said}` : ''}`;
+  const said = c.data.slice(1).map((r, n) => (pie ? `${r[0] || ''} ${withUnit(fullNumber(rows[n][1]), c)}${slices[n] ? ` (${slices[n].share}%)` : ''}` : `${r[0] || ''} ${ns > 1 ? all[n].map((v, k) => `${names[k] || ''} ${withUnit(fullNumber(v), c)}`).join(' ') : withUnit(fullNumber(all[n][0]), c)}`).trim()).join(', ');
+  const kind = `${c.type}${c.title ? `, ${c.title}` : ''}`, name = `${kind}${axisTitlesSaid(c)}${said ? `: ${said}` : ''}${goalDescription(goal, c)}`;
   // Published (liveView off), the rows as typed wait in a template for the Show data button (chart-table.js): the header is the
   // series' names, each row starts with its label, the title is its caption. The canvas and Preview keep the chart alone.
   // data-rows holds the rows as typed, for the table's Download CSV and Copy table.
-  // A value cell that is a plain number is written in full with separators (1,500,000); any other cell stays as typed.
-  const width = c.data[0].length, cells = (r, head) => Array.from({ length: width }, (_, k) => escapeHtml(!head && k && /^\s*-?\d+(\.\d+)?\s*$/.test(r[k] ?? '') ? fullNumber(Number(r[k])) : r[k] ?? ''));
-  const data = liveView ? '' : `<template class="fe-chart-data" data-rows="${escapeHtml(JSON.stringify(c.data))}"><table class="fe-chart-table" id="chart-data-${escapeHtml(b.id)}">${c.title ? `<caption>${escapeHtml(c.title)}</caption>` : ''}<thead><tr>${cells(c.data[0], true).map((t) => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${c.data.slice(1).map((r) => `<tr>${cells(r).map((t, k) => (k ? `<td>${t}</td>` : `<th scope="row">${t}</th>`)).join('')}</tr>`).join('')}</tbody></table></template>`;
+  // A value cell that is a plain number is written in full with separators (1,500,000) and the Value prefix and suffix
+  // (chart-units.js); any other cell stays as typed.
+  const width = c.data[0].length, cells = (r, head) => Array.from({ length: width }, (_, k) => escapeHtml(!head && k && /^\s*-?\d+(\.\d+)?\s*$/.test(r[k] ?? '') ? withUnit(fullNumber(Number(r[k])), c) : r[k] ?? ''));
+  // The axis titles head the table: the X title names the labels' column in its corner, the Y title spans the values' columns
+  // in a row over the series' names. Without titles the head is as typed.
+  const axt = axisTitlesOf(c), head = cells(c.data[0], true), yHead = axt.y && width > 1 ? `<tr><td></td><th scope="colgroup" colspan="${width - 1}">${escapeHtml(axt.y)}</th></tr>` : '';
+  if (axt.x) head[0] = escapeHtml(axt.x);
+  const data = liveView ? '' : `<template class="fe-chart-data" data-rows="${escapeHtml(JSON.stringify(c.data))}"><table class="fe-chart-table" id="chart-data-${escapeHtml(b.id)}">${c.title ? `<caption>${escapeHtml(c.title)}</caption>` : ''}<thead>${yHead}<tr>${head.map((t) => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${c.data.slice(1).map((r) => `<tr>${cells(r).map((t, k) => (k ? `<td>${t}</td>` : `<th scope="row">${t}</th>`)).join('')}</tr>`).join('')}</tbody></table></template>`;
   return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot" role="img" tabindex="0" aria-label="${escapeHtml(name)}"${pie ? ` data-kind="${escapeHtml(kind)}"` : ''}>${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true"${pie ? ` class="fe-chart-pie"${c.hole ? ` data-hole="${c.hole}"` : ''}` : ''}${line ? ` data-span="${T} ${B}"` : ''}>${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}${data}`;
 }
 export const QUOTE_TEXT = { quote: 'Whatever it is, the way you tell your story online can make all the difference.', source: 'Quote Source' };
@@ -483,17 +515,17 @@ export const quoteOf = (b) => ({ quote: b.quote ?? QUOTE_TEXT.quote, source: b.s
 // line; an empty line is one line tall (CAP-T12READS-D.json).
 export const richHtml = (t) => (!t ? '' : /^\s*<(p|h[1-4]|pre)[\s>]/i.test(t) ? t : t.split('\n').map((l) => `<p>${escapeHtml(l) || '<br>'}</p>`).join(''));
 export const NEWSLETTER_TEXT = { nlFormName: 'Newsletter Form', nlTitle: 'Subscribe', nlDesc: 'Sign up with your email address to receive news and updates.', nlDisc: 'We respect your privacy.', nlButton: 'Sign Up' };
-export const newsletterOf = (b) => ({ ...Object.fromEntries(Object.entries(NEWSLETTER_TEXT).map(([k, v]) => [k, b[k] ?? v])), nlName: !!b.nlName, nlReqFirst: !!b.nlReqFirst, nlReqLast: !!b.nlReqLast, nlLayout: b.nlLayout || 'float', nlAlign: b.nlAlign || 'center' });
+export const newsletterOf = (b) => ({ ...Object.fromEntries(Object.entries(NEWSLETTER_TEXT).map(([k, v]) => [k, b[k] ?? v])), nlName: !!b.nlName, nlReqFirst: !!b.nlReqFirst, nlReqLast: !!b.nlReqLast, nlLayout: b.nlLayout || 'float', nlAlign: b.nlAlign || 'center', nlListUrl: b.nlListUrl || '' });
 function newsletterHtml(b) {
   const n = newsletterOf(b), paras = (t) => unwrapUnsafeLinks(richHtml(t));
-  const live = !liveView;
-  const input = (type, label, req, purpose) => `<label class="newsletter-form-field-label title">${label}</label><input class="newsletter-form-field-element field-element" type="${type}" placeholder="${label}" aria-label="${label}"${purposeAttr(purpose)}${live ? (req ? ' required' : '') : ' tabindex="-1" readonly'}>`;
-  const name = n.nlName ? `<fieldset class="form-item fields name required"><div class="field first-name">${input('text', 'First Name', n.nlReqFirst, FIELD_PURPOSE.name[0])}</div> <div class="field last-name">${input('text', 'Last Name', n.nlReqLast, FIELD_PURPOSE.name[1])}</div></fieldset> ` : '';
+  const live = !liveView, to = live ? listNames(b) : {}; // the names a mailing list service reads, when Storage names one
+  const input = (type, label, req, purpose, as) => `<label class="newsletter-form-field-label title">${label}</label><input class="newsletter-form-field-element field-element" type="${type}"${as ? ` name="${escapeHtml(as)}"` : ''} placeholder="${label}" aria-label="${label}"${purposeAttr(purpose)}${live ? (req ? ' required' : '') : ' tabindex="-1" readonly'}>`;
+  const name = n.nlName ? `<fieldset class="form-item fields name required"><div class="field first-name">${input('text', 'First Name', n.nlReqFirst, FIELD_PURPOSE.name[0], to.first)}</div> <div class="field last-name">${input('text', 'Last Name', n.nlReqLast, FIELD_PURPOSE.name[1], to.last)}</div></fieldset> ` : '';
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
   const form = live ? newsletterFormTag(b) : '<form class="newsletter-form" novalidate onsubmit="return false">';
   return `<div class="newsletter-form-wrapper newsletter-form-wrapper--layout${cap(n.nlLayout)} newsletter-form-wrapper--align${cap(n.nlAlign)}">${form}`
     + `<header class="newsletter-form-header">${n.nlTitle ? `<h2 class="newsletter-form-header-title">${escapeHtml(n.nlTitle)}</h2>` : ''}<div class="newsletter-form-header-description">${paras(n.nlDesc)}</div></header>`
-    + `<div class="newsletter-form-body"><div class="newsletter-form-fields-wrapper form-fields">${name}<div class="newsletter-form-field-wrapper form-item field email required">${input('email', 'Email Address', true, FIELD_PURPOSE.email)}</div></div> `
+    + `<div class="newsletter-form-body"><div class="newsletter-form-fields-wrapper form-fields">${name}<div class="newsletter-form-field-wrapper form-item field email required">${input('email', 'Email Address', true, FIELD_PURPOSE.email, to.email)}</div></div> `
     + `<div class="newsletter-form-button-wrapper submit-wrapper"><button class="newsletter-form-button" ${live ? 'type="submit"' : 'type="button" tabindex="-1"'}><span class="newsletter-form-button-label">${escapeHtml(n.nlButton || NEWSLETTER_TEXT.nlButton)}</span></button></div></div>`
     + `${live ? newsletterPostHtml(b) : ''}`
     + `<div class="newsletter-form-footnote">${paras(n.nlDisc)}</div></form></div>`;
@@ -532,7 +564,7 @@ const STANDIN = {
   quote: (b) => {
     const q = quoteOf(b), lines = (t) => escapeHtml(t).replace(/\n/g, '<br>');
     const st = quoteStyleAttrs(b); // Style: Large marks, Side bar or Card (quote-style.js); Plain adds nothing
-    return `<figure class="sqs-quote-block-contents${st.cls}"${st.style}${appearAttr(b)}><blockquote><span>“</span>${lines(q.quote)}<span>”</span></blockquote>${q.source ? `<figcaption class="source">— ${escapeHtml(q.source)}</figcaption>` : ''}</figure>`;
+    return `<figure class="sqs-quote-block-contents${st.cls}"${st.style}${appearAttr(b)}><blockquote><span>“</span>${lines(q.quote)}<span>”</span></blockquote>${q.source ? `<figcaption class="source">— ${escapeHtml(q.source)}</figcaption>` : ''}${quoteShareHtml({ ...b, ...q }, '', !!liveView)}</figure>`;
   },
   newsletter: (b) => newsletterHtml(b),
   chart: (b) => chartHtml(b),
@@ -584,13 +616,13 @@ function videoPlayerHtml(b) {
   // Published and exported only: below the first section (Auto), or with Lazy Loading Enabled, the file waits; Full
   // controls fetch its metadata so the length shows. Disabled, the first section and the editor's canvas load it at once.
   const wait = !liveView && v.lazy !== 'eager' && (lazyPics || v.lazy === 'lazy');
-  return `<div class="${videoBoxClass(b)}" style="max-width:100%"><div class="embed-block-wrapper"><div class="sqs-native-video" data-config-settings="${escapeHtml(JSON.stringify(settings))}" data-config-loading="${v.lazy === 'eager' ? 'eager' : 'lazy'}"><div class="native-video-player video-player" style="aspect-ratio:${ratio};"><video src="${escapeHtml(v.src)}"${trimAttrs(v)}${wait ? ` preload="${controls === 'full' ? 'metadata' : 'none'}"` : ''}${v.thumb && v.thumbSrc ? ` poster="${escapeHtml(v.thumbSrc)}"` : ''} playsinline${muted ? ' muted' : ''}${on('loop') ? ' loop' : ''}${on('autoPlay') ? ' autoplay' : ''}></video>${ui}</div></div></div></div>`;
+  return `<div class="${videoBoxClass(b)}" style="max-width:100%"><div class="embed-block-wrapper"><div class="sqs-native-video" data-config-settings="${escapeHtml(JSON.stringify(settings))}" data-config-loading="${v.lazy === 'eager' ? 'eager' : 'lazy'}"><div class="native-video-player video-player" style="aspect-ratio:${ratio};"><video src="${escapeHtml(v.src)}"${trimAttrs(v)}${speedAttr(v)}${wait ? ` preload="${controls === 'full' ? 'metadata' : 'none'}"` : ''}${v.thumb && v.thumbSrc ? ` poster="${escapeHtml(v.thumbSrc)}"` : ''} playsinline${muted ? ' muted' : ''}${on('loop') ? ' loop' : ''}${on('autoPlay') ? ' autoplay' : ''}></video>${ui}</div></div></div></div>`;
 }
 
 function blockInner(b, model) {
   switch (b.type) {
     case 'text':
-      return `<div class="sqs-block html-block sqs-block-html${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" data-block-type="2" id="block-${b.id}"><div class="sqs-block-content">${calloutHtml(b, readMoreHtml(b, `<div class="sqs-html-content">${liveView ? unwrapUnsafeLinks(b.html) : noopener(unwrapUnsafeLinks(b.html))}</div>`, !!liveView), model?.siteStyles)}</div></div>`;
+      return `<div class="sqs-block html-block sqs-block-html${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" data-block-type="2" id="block-${b.id}"><div class="sqs-block-content">${calloutHtml(b, readMoreHtml(b, `<div class="sqs-html-content">${liveView ? unwrapUnsafeLinks(b.html) : noopener(unwrapUnsafeLinks(fillTokens(b.html, tokenCtx(model))))}</div>`, !!liveView), model?.siteStyles)}</div></div>${/\bfe-list-/.test(b.html || '') ? `<style class="fe-list-markers">${listMarkerCss()}</style>` : ''}`;
     case 'button':
       // Button style (parity/findings/BUTTONSTYLE.json): Primary is medium, Secondary large,
       // Tertiary small; the oracle writes both on the container and the link.
@@ -609,7 +641,7 @@ function blockInner(b, model) {
       }
     case 'shape': {
       if (b.standin) return standinHtml(b);
-      if (tileOf(b)) return tileHtml(b, b.phoneHeight ? phoneH(b) : null, !liveView);
+      if (tileOf(b)) return tileHtml(b, b.phoneHeight ? phoneH(b) : null, !liveView, model);
       const kind = shapeById(b.shape), rect = !kind.d, stretched = b.stretch !== false;
       const label = b.label ? `<span class="sqs-shape-label">${escapeHtml(b.label)}</span>` : '';
       // Stroke (SHAPESTYLES.json): black, 2, 6 or 15px unless set, dashes of 5 with a gap of the width
@@ -665,15 +697,16 @@ function blockInner(b, model) {
       const effect = b.effect && b.src ? `<div class="imageEffectContainer" data-effect="${escapeHtml(effectData(b.effect))}"><canvas></canvas></div>` : '';
       // With Lightbox on the picture is a button: Tab reaches it, Enter or Space opens it (lightbox.js).
       const opens = b.lightbox ? ` tabindex="0" role="button" aria-label="${alt || 'Open image'}"` : '';
+      // Its kept main colour (image-tint.js) fills the box until the picture loads.
       // Zoom Lens (image-magnify.js): the page's lens finds the picture by its data-lens.
-      const inner = b.src ? `<div class="fluid-image-container has-picture" style="${r}${aspect}${clip}"${opens}${lensAttrs(b, !!safeHref(b.href))}><img src="${escapeHtml(b.src)}" alt="${alt}"${focal}${lazyAttrs()}>${effect}${overlay}</div>${clipDef}`
+      const inner = b.src ? `<div class="fluid-image-container has-picture" style="${r}${aspect}${clip}${tintStyle(b.tint)}"${opens}${lensAttrs(b, !!safeHref(b.href))}><img src="${escapeHtml(b.src)}" alt="${alt}"${focal}${lazyAttrs()}${tintOnload(b.tint, 'this.parentNode')}>${effect}${overlay}${compareHtml(b, safeHref, focal)}${hotspotsHtml(b, safeHref)}</div>${hotListHtml(b, safeHref)}${clipDef}`
         : `<div class="fluid-image-container" style="${r}${aspect}${clip}"${alt ? ` role="img" aria-label="${alt}"` : ''}>${overlay}</div>${clipDef}`;
       // A new block has no picture yet (MEDIAEMPTY.json): the editor shows a white box with a +.
       if (b.empty) return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-image image-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="fluid-image-component-empty-state-node"><input class="fluid-image-input" type="file" accept="image/*" tabindex="-1" aria-hidden="true"><span class="fluid-image-add" aria-hidden="true"><svg viewBox="0 0 22 22" width="22" height="22"><path d="M11 3v16M3 11h16" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div></div></div>`;
       // A link around a picture with no alt is named by where it goes.
       const pic = safeHref(b.href) && !b.lightbox ? `<a class="sqs-block-image-link" href="${escapeHtml(safeHref(b.href))}"${alt ? '' : ` aria-label="${escapeHtml(b.href)}"`}${b.newTab ? ' target="_blank" rel="noopener noreferrer"' : ''}>${inner}</a>` : inner;
       // The measured chain (parity/findings/BLOCKTYPES.json): an image holds the alignment wrapper.
-      return `<div class="sqs-block image-block sqs-block-image sqs-stretched${mode}" data-block-type="1337" id="block-${b.id}"${b.lightbox && b.lightboxTheme === 'light' ? ' data-lightbox-theme="light"' : ''}><div class="sqs-block-content"><div class="fluid-image-component-root image-block-outer-wrapper design-layout-fluid image-position-center"><div class="fluid-image-animation-wrapper sqs-image sqs-block-alignment-wrapper">${pic}</div></div></div></div>`;
+      return `<div class="sqs-block image-block sqs-block-image sqs-stretched${mode}" data-block-type="1337" id="block-${b.id}"${b.lightbox && b.lightboxTheme === 'light' ? ' data-lightbox-theme="light"' : ''}><div class="sqs-block-content"><div class="fluid-image-component-root image-block-outer-wrapper design-layout-fluid image-position-center${b.imageLayout === 'poster' ? ' design-layout-poster' : ''}"><div class="fluid-image-animation-wrapper sqs-image sqs-block-alignment-wrapper"${b.imageLayout === 'poster' ? ' style="position:relative;height:100%"' : ''}>${pic}${posterHtml(b, model?.siteStyles, escapeHtml, safeHref)}</div></div></div></div>`;
     }
     case 'accordion':
       // A Background on marks the block, so its dividers and icon take the theme's "on Background" rows (theme-rows.js).
@@ -683,8 +716,9 @@ function blockInner(b, model) {
       const e = escapeHtml;
       // First Input Highlight (FORMADD.json): a layer over the form's first control only.
       let fx = b.highlight;
+      const zone = zoneLine(model?.siteStyles, pageLang(model)); // a Time field's line (form-timezone.js)
       const ctl = (html) => { if (!fx) return html; const k = fx; fx = null; return `<span class="form-fx-box">${html}<span class="form-input-effects"><span class="form-fx form-fx--${k}"></span></span></span>`; };
-      const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form" data-name="${e(b.formName || `${model?.title || 'Page'} Form`)}"${formRedirectAttr(b)} onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl)).join('')}<div class="form-button-wrapper form-button-wrapper--align-${formView(b).buttonAlign}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${formView(b).buttonStyle}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
+      const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form" data-name="${e(b.formName || `${model?.title || 'Page'} Form`)}"${formRedirectAttr(b)}${formSendAttrs(b)} onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl, zone)).join('')}${formSendHtml(b)}<div class="form-button-wrapper form-button-wrapper--align-${formView(b).buttonAlign}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${formView(b).buttonStyle}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
       return `<div class="sqs-block form-block sqs-block-form" id="block-${b.id}"><div class="sqs-block-content">${formBody(b, form, model?.title)}</div></div>`;
     }
     case 'scrolling': {
@@ -703,7 +737,8 @@ function blockInner(b, model) {
     }
     case 'line': {
       // Line block (T11.json): a 17px content box in the middle of the block, a 1px rule in the middle of that; Dashed, Dotted or Round ends draw it as a stroke (line-style.js).
-      return `<div class="sqs-block horizontalrule-block sqs-block-horizontalrule" id="block-${b.id}"><div class="sqs-block-content"><div>${lineHtml(b)}</div></div></div>`;
+      // Upright (ours, line-vertical.js) it runs the block's height, as the canvas's view draws it, or each width when published.
+      return `<div class="sqs-block horizontalrule-block sqs-block-horizontalrule" id="block-${b.id}"><div class="sqs-block-content"><div>${lineHtml(b, liveView)}</div></div></div>`;
     }
     case 'social': return socialHtml(b, model);
     case 'map': return mapHtml(b, model);
@@ -718,7 +753,7 @@ function blockInner(b, model) {
         // A video link plays in its own player; with a Custom thumbnail the picture stands in front, a play
         // mark over it, and a press swaps the player in (bindVideoPlayer). Inferred: the oracle's was not read.
         // Below the published page's first section the player waits until it nears the view, as pictures do (lazyAttrs).
-        const frame = `<iframe ${gate ? 'data-src' : 'src'}="${escapeHtml(player)}" title="${video ? 'Embedded video' : 'Embedded player'}"${lazyPics ? ' loading="lazy"' : ''} allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+        const frame = `<iframe ${gate ? 'data-src' : 'src'}="${escapeHtml(player)}" title="${video ? 'Embedded video' : escapeHtml(found.title || 'Embedded player')}"${lazyPics ? ' loading="lazy"' : ''} allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
         // Published with no Custom thumbnail, a YouTube video shows its own still the same way (embed-still.js);
         // the editor's canvas and Preview keep the frame.
         const pic = !video || gate ? null : b.embedThumb && b.embedThumbSrc ? b.embedThumbSrc : !liveView && stillOf(player);
@@ -735,10 +770,11 @@ function blockInner(b, model) {
       return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-video video-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${b.html ? `<div${captionAttrs(b)}>${b.html}</div>${captionHtml(b)}` : b.video?.src ? `<div${captionAttrs(b)}>${videoPlayerHtml(b)}</div>${captionHtml(b)}` : `<div class="${videoBoxClass(b)}">${VIDEO_PLACEHOLDER}</div>`}</div></div>`;
     }
     // A Markdown block (parity/findings/CAP-T10PRE.json, CAP-T10MD.json): its placeholder shows in the editor and in Preview (CAP-T10MD9.json); hidden on the published page, inferred.
+    // Its table cells carry their header as data-label, for a phone's card layout (table-cards.js).
     case 'markdown':
-      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-markdown markdown-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${markdownHtml(b.text || '') || '<div class="sqs-blockStatus sqs-html-content">\n      <p>Double-click to edit...</p>\n    </div>'}</div></div>`;
+      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-markdown markdown-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${labelCells(markdownHtml(b.text || '')) || '<div class="sqs-blockStatus sqs-html-content">\n      <p>Double-click to edit...</p>\n    </div>'}</div></div>`;
     case 'code': {
-      if (b.html != null) return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-code code-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-code-container">${codeOutput(b)}</div></div></div>`;
+      if (b.html != null) return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-code code-block" data-block-type="1337" data-code-mode="${escapeHtml(b.codeMode || 'html')}" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-code-container">${codeOutput(b)}</div></div></div>`;
       const src = b.codeOf ? sectionGridCss(model.sections.find((s) => s.id === b.codeOf)).trim() : b.code;
       return `<div class="sqs-block code-block sqs-block-code" data-block-type="23" id="block-${b.id}"><div class="sqs-block-content"><pre><code>${escapeHtml(src)}</code></pre></div></div>`;
     }
@@ -955,7 +991,7 @@ export function renderBlock(b, model) {
   // A block with animations says so on its .sqs-block (ANIMFLOW.json).
   let inner = b.animations?.length ? blockInner(b, model).replace('<div class="sqs-block ', '<div data-has-block-animations="" class="sqs-block ') : blockInner(b, model);
   if (live?.inner) inner = inner.replace(/^<div /, `<div style="${live.inner}" `);
-  return `<div class="fe-block fe-block-${b.id}" data-block-id="${b.id}"${b.animations?.length && siteAnimStyle(model?.siteStyles) ? ' data-site-anim-skip' : ''}${live?.block ? ` style="${live.block}"` : ''}>${inner}${design}${columnsCss(b, liveView)}${dropCapCss(b, model?.siteStyles)}</div>`;
+  return `<div class="fe-block fe-block-${b.id}" data-block-id="${b.id}"${scheduleAttrs(b)}${countUpAttr(b, liveView)}${b.animations?.length && siteAnimStyle(model?.siteStyles) ? ' data-site-anim-skip' : ''}${live?.block ? ` style="${live.block}"` : ''}>${inner}${design}${columnsCss(b, liveView)}${dropCapCss(b, model?.siteStyles)}</div>`;
 }
 
 // Section divider (P5), measured on the oracle (parity/findings/DIVIDER.json, CAP-DIVSHAPES.json):
@@ -1036,16 +1072,17 @@ export const artDefaults = (name) => (ART.find((a) => a[0] === name)?.[2] || [])
 export const artCss = (name, colors) => ART.find((a) => a[0] === name)?.[3](colors) ?? '';
 // Video filter: the strength is 0 to 100; what it does to a video needs an upload on the oracle (0005), so this mapping is ours.
 const FILTERS = { Blur: (v) => `blur(${v / 5}px)`, Brightness: (v) => `brightness(${100 + v}%)`, Contrast: (v) => `contrast(${100 + v}%)`, Invert: (v) => `invert(${v}%)`, Opacity: (v) => `opacity(${100 - v}%)`, Saturate: (v) => `saturate(${100 + v}%)`, Sepia: (v) => `sepia(${v}%)` };
-const bgMedia = (s) => {
+const bgMedia = (s, model) => {
   if (s.bgKind === 'Gradient' && s.bgGradient) return gradientBgHtml(s);
   if (s.bgKind === 'Slideshow') return slidesBgHtml(s, bgOverlayHtml(s)); // section-bg-slides.js
   if (s.bgKind === 'Art' && s.bgArt) return `<div class="section-background-art" data-art="${s.bgArt.name}" style="background: ${escapeHtml(artCss(s.bgArt.name, s.bgArt.colors))};"></div>`;
+  if (s.bgKind === 'Video' && !s.bgVideo && s.bgVideoLink) return linkedBgHtml(s, !liveView && cookieGated(model)); // a YouTube or Vimeo link (section-bg-video-link.js)
   if (s.bgKind === 'Video' && s.bgVideo) {
     const filter = s.bgFilter && FILTERS[s.bgFilter] ? FILTERS[s.bgFilter](s.bgFilterStrength || 0) : '';
     return `<video class="section-background-image section-background-video" muted loop autoplay playsinline src="${escapeHtml(s.bgVideo)}"${filter ? ` style="filter: ${filter};"` : ''}${s.bgSpeed && s.bgSpeed !== 1 ? ` onloadedmetadata="this.playbackRate=${+s.bgSpeed}"` : ''}></video>${s.bgFallback ? `<img class="section-background-image section-background-fallback" alt="" src="${escapeHtml(s.bgFallback)}"${lazyAttrs()}>` : ''}`;
   }
-  // The picture's focal point and overlay (section-bg-look.js).
-  return s.bgKind !== 'Video' && s.bgKind !== 'Art' && s.bgKind !== 'Gradient' && s.bgImage ? `<img class="section-background-image" alt="" src="${escapeHtml(s.bgImage)}"${bgFocalStyle(s)}${lazyAttrs()}>${bgOverlayHtml(s)}` : '';
+  // The picture's focal point and overlay (section-bg-look.js), its kept main colour while it loads (image-tint.js).
+  return s.bgKind !== 'Video' && s.bgKind !== 'Art' && s.bgKind !== 'Gradient' && s.bgImage ? `<img class="section-background-image" alt="" src="${escapeHtml(s.bgImage)}"${withTint(bgFocalStyle(s), s.bgTint)}${zoomOn(s) ? ' data-kb' : ''}${lazyAttrs()}${tintOnload(s.bgTint, 'this')}>${bgOverlayHtml(s)}` : '';
 };
 
 // A published page (page.html, Export) fetches the pictures below its first section as the visitor scrolls; the first
@@ -1076,7 +1113,7 @@ function sectionHtml(s, model) {
   const themeName = (s.theme || '').replace(/^theme-/, '');
   const vars = [s.height === 'custom' ? `--custom-height: ${s.flat ? 0 : s.customHeight ?? 0};` : '', s.divider && dividerBand(s) !== 6 ? `--divider-h: ${dividerBand(s)}vw;` : ''].filter(Boolean).join(' ');
   const style = vars ? ` style="${vars}"` : '';
-  return `<section class="${cls}"${s.anchor ? ` id="${escapeHtml(s.anchor)}"` : ''} data-section-id="${s.id}" data-section-theme="${themeName}"${style}><div class="section-background"${s.divider && dividerClip(s) ? ` style="clip-path: ${dividerClip(s)};"` : ''}>${bgMedia(s)}</div>${s.divider ? dividerSvg(s) : ''}<div class="content-wrapper"><div class="content"><style data-fe-css>${sectionCss(s)}</style><div class="fluid-engine fe-${s.id}">${s.blocks.map((b) => renderBlock(b, model)).join('')}</div></div></div></section>`;
+  return `<section class="${cls}"${s.anchor ? ` id="${escapeHtml(s.anchor)}"` : ''} data-section-id="${s.id}" data-section-theme="${themeName}"${style}><div class="section-background"${s.divider && dividerClip(s) ? ` style="clip-path: ${dividerClip(s)};"` : ''}>${bgMedia(s, model)}${patternBgHtml(s)}</div>${s.divider ? dividerSvg(s) : ''}<div class="content-wrapper"><div class="content"><style data-fe-css>${sectionCss(s)}</style><div class="fluid-engine fe-${s.id}">${s.blocks.map((b) => renderBlock(b, model)).join('')}</div></div></div></section>`;
 }
 
 // Site header (P7), measured on the oracle (parity/findings/P7.json): it lies over the
@@ -1095,7 +1132,7 @@ export function renderHeader(h, theme = '', current = '') {
   if (!h) return '';
   const nav = (h.nav || []).map((n) => `<a class="header-nav-item" href="${escapeHtml(safeHref(n.href) || '#')}"${current && navPage(n.href) === current ? ' aria-current="page"' : ''}>${escapeHtml(n.label)}</a>`).join('');
   const actions = (h.actions || []).map((n) => `<a class="header-action" href="${escapeHtml(safeHref(n.href) || '#')}">${escapeHtml(n.label)}</a>`).join('');
-  return `<header class="site-header" id="header" data-section-theme="${escapeHtml(theme)}" data-collapse-below="${h.collapseBelow || 817}"><div class="header-inner"><a class="header-title" href="/">${escapeHtml(h.title)}</a><nav class="header-nav" id="header-nav" aria-label="Main">${nav}</nav><div class="header-actions">${actions}</div><button class="header-burger" type="button" aria-label="Open Menu" aria-controls="header-nav"><span></span><span></span></button></div></header>`;
+  return `<header class="site-header" id="header" data-section-theme="${escapeHtml(theme)}" data-collapse-below="${h.collapseBelow || 817}"${headerFixedAttr(h)}>${headerFixedCss(h.fixed) && `<style>${headerFixedCss(h.fixed)}</style>`}<div class="header-inner"><a class="header-title" href="/">${escapeHtml(h.title)}</a><nav class="header-nav" id="header-nav" aria-label="Main">${nav}</nav><div class="header-actions">${actions}</div><button class="header-burger" type="button" aria-label="Open Menu" aria-controls="header-nav"><span></span><span></span></button></div></header>`;
 }
 
 export const HEADER_SCRIPT = `(() => {
@@ -1306,7 +1343,8 @@ document.addEventListener('keydown', (e) => {
   window.addEventListener('hashchange', openFromHash);
 }
 ${ACCORDION_MOTION_SCRIPT}
-${READ_MORE_SCRIPT}`;
+${READ_MORE_SCRIPT}
+${TOKEN_SCRIPT}`;
 
 // A published Map's Zoom in and Zoom out (ours, not read on the oracle): a press moves one step along MAP_ZOOMS and rescales the
 // drawn map about the view's centre, keeping a pan (map-pan.js placeMap). The saved zoom stays as it is; a button at its end
@@ -1329,14 +1367,18 @@ function bindMapZoom(doc, last, place) {
 }
 export const MAP_SCRIPT = `(${bindMapZoom})(document, ${MAP_ZOOMS.length - 1}, ${placeMap});\n${MAP_PAN_SCRIPT(MAP_ZOOMS.length - 1)}`;
 
+// Reading time on (model.readingTime, page-stats.js): 'n min read' under the first heading, never on the editor's canvas.
 export function renderPage(model) {
-  return model.sections.map((s, i) => renderSection(s, model, i)).join('\n');
+  const html = model.sections.map((s, i) => renderSection(s, model, i)).join('\n');
+  return model.readingTime && !liveView ? withReadingLine(html, model) : html;
 }
 
-// The site footer: Fluid Engine sections of their own (P7).
-export function renderFooter(model) {
-  if (!model.footer?.length) return '';
-  return `<footer class="sections" id="footer-sections">${footerSectionsHtml(model, renderSection)}</footer>`;
+// The site footer: Fluid Engine sections of their own (P7). A published page (`pager` { current, pages, hrefOf }, page-pager.js)
+// with Page Links on puts its Previous and Next links above it; the editor's canvas gives no pager and draws none.
+export function renderFooter(model, pager = null) {
+  const links = pager && model.pageLinks ? pagerHtml(pagerLinks(model.header?.nav, pager.current, pager.pages, pager.hrefOf)) : '';
+  if (!model.footer?.length) return links;
+  return `${links}<footer class="sections" id="footer-sections">${footerSectionsHtml(model, renderSection)}</footer>`;
 }
 
 // The page's description for search and link previews (ours, not read on the oracle): the model's own, else the
@@ -1346,7 +1388,7 @@ export function pageDescription(model) {
   let text = own;
   if (!text) {
     for (const s of model.sections || []) for (const b of s.blocks || []) {
-      const p = !text && b.type === 'text' && /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(b.html || '');
+      const p = !text && b.type === 'text' && shownAt(b) && /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(fillTokens(b.html || '', tokenCtx(model))); // text-tokens.js
       if (!p) continue;
       text = p[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
     }
@@ -1359,15 +1401,16 @@ export function pageDescription(model) {
 // icon and link-preview picture (page-icon.js); `base`, page.html's own address, makes a site-path picture absolute.
 // Last, the structured data search engines read (page-schema.js). A page marked noindex (page-missing.js), or hidden from search (page-seo.js), asks them to skip it.
 export function pageMetaHtml(model, base) {
-  const title = escapeHtml(model.title || 'Page'), d = escapeHtml(pageDescription(model));
+  const title = escapeHtml(pageSeoTitle(model)), d = escapeHtml(pageDescription(model)); // the SEO Title (page-seo-title.js)
   return `<meta property="og:title" content="${title}">${model.noindex ? '\n<meta name="robots" content="noindex">' : ''}${seoHeadHtml(model)}${d ? `\n<meta name="description" content="${d}">\n<meta property="og:description" content="${d}">` : ''}\n${pageIconHtml(model, base)}\n${pageSchemaHtml(model)}`;
 }
 
 // slug: the page's own name ('home' for the demo), whose header link the file marks aria-current, as page.html does.
-export function exportHtml(model, siteCss, slug = '') {
+// pager: Export Site's { pages, hrefOf } for Page Links (page-pager.js); one page's export links them by site path.
+export function exportHtml(model, siteCss, slug = '', pager = {}) {
   const was = liveView;
   liveView = null;
-  try { return withInjection(exportPage(visibleSections(model), siteCss, slug), model); } finally { liveView = was; } // Code Injection (code-injection.js)
+  try { return withInjection(exportPage(visibleSections(model), siteCss, slug, pager), model); } finally { liveView = was; } // Code Injection (code-injection.js)
 }
 // Print Site (print-site.js): the page's shown sections and the site footer as Export HTML draws them, without its
 // header, pop-ups or scripts.
@@ -1395,31 +1438,36 @@ startPageMotion(document, rowsOf, { calm: true });
 phone.addEventListener('change', () => startPageMotion(document, rowsOf, { calm: true }));
 })();`;
 }
-function exportPage(model, siteCss, slug) {
+function exportPage(model, siteCss, slug, pager) {
   return `<!doctype html>
 <html ${htmlLangAttrs(model)}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(model.title || 'Page')}</title>
+<title>${escapeHtml(pageSeoTitle(model))}</title>
 ${pageMetaHtml(model)}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400&display=swap">
 <style>${siteCss}</style>
 ${siteStylesHead(model.siteStyles)}
+${NOSCRIPT_HEAD}
 </head>
 <body${siteAnimAttr(model.siteStyles)}>
 <a class="skip-link" href="#page">Skip to content</a>
 ${announcementHtml(model)}
 ${renderHeader(model.header, headerTheme(model), slug)}
 <main id="page" tabindex="-1">
-${renderPage(model)}
+${guardEmails(nativeControls(renderPage(model)))}
 </main>
-${renderFooter(model)}
+${guardEmails(nativeControls(renderFooter(model, { ...pager, current: slug })))}
 ${cookieBannerHtml(model)}
 ${promoPopupHtml(model, true)}
-${infoBarHtml(model.infoBar, true)}
+${guardEmails(infoBarHtml(model.infoBar, true))}
+${backToTopHtml(model.siteStyles) && `${backToTopHtml(model.siteStyles)}<script>${BACK_TO_TOP_SCRIPT}</script>`}
+<script>${NATIVE_CONTROLS_OFF_SCRIPT}</script>
+<script>${EMAIL_GUARD_SCRIPT}</script>
 <script>${HEADER_SCRIPT}
 ${MENU_SCRIPT}
+${HEADER_FIXED_SCRIPT}
 ${ACCORDION_SCRIPT}
 ${VIDEO_SCRIPT}
 ${VIDEO_VIEW_SCRIPT}
@@ -1434,8 +1482,10 @@ ${CHART_LEGEND_SCRIPT}
 ${CHART_KEYS_SCRIPT}
 ${CHART_MOTION_SCRIPT}
 ${QUOTE_APPEAR_SCRIPT}
+${COUNT_UP_SCRIPT}
 ${BG_VIDEO_SCRIPT}
 ${BG_SLIDES_SCRIPT}
+${BG_ZOOM_SCRIPT}
 ${CODE_COPY_SCRIPT}
 ${PAGE_A11Y_SCRIPT}
 ${MD_TABLE_SORT_SCRIPT}
@@ -1443,14 +1493,18 @@ ${TABLE_COPY_SCRIPT}
 ${MENU_TABS_SCRIPT}
 ${SEARCH_FIND_SCRIPT}
 ${QUOTE_LINK_SCRIPT}
+${QUOTE_SHARE_SCRIPT}
 ${SEARCH_PREVIEW_SCRIPT}
 ${ARCHIVE_PICKER_SCRIPT}
+${PRODUCT_BUY_SCRIPT}
 ${AUDIO_SCRIPT}
 ${FORM_ERRORS_SCRIPT}
 ${FORM_POPUP_LINK_SCRIPT}
 ${SCALED_TEXT_SCRIPT}
+${SCHEDULE_SCRIPT}
 (${bindPhonePrefix})(document);
 (${bindFormDraft})(document);
+(${bindResumePlace})(document);${darkModeScript(model.siteStyles)}
 (() => { ${IMAGE_EFFECT_SCRIPT} })();
 ${IMAGE_EFFECT_PAUSE_SCRIPT}${model.listen ? `
 ${LISTEN_SCRIPT}` : ''}${announcementHtml(model) ? `

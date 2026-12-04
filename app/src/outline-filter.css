@@ -1,0 +1,10 @@
+/* The Sections list's Filter box (outline-filter.js, ours): first in the list, kept in view while the rows scroll. */
+.so-filter { position: sticky; top: 0; z-index: 1; padding: 4px 12px 6px; background: #fff; }
+.so-filter-box { box-sizing: border-box; width: 100%; padding: 6px 8px; border: 1px solid #d4d4d4; border-radius: 3px; font: 400 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; }
+.so-filter-box:focus { border-color: #4894ff; outline: none; }
+.so-row[hidden], .so-none[hidden] { display: none; }
+.section-outline.is-filtered .so-row { cursor: pointer; }
+.so-name b { font-weight: 700; }
+.so-none { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 16px; font: 400 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #6f6f6f; }
+.so-clear { padding: 2px 8px; border: 1px solid #d4d4d4; border-radius: 3px; background: #fff; font: inherit; font-size: 12px; color: #0e0e0e; cursor: pointer; }
+.so-clear:hover, .so-clear:focus-visible { background: #f2f2f2; }

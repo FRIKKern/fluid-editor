@@ -3,7 +3,10 @@
 // screen and the focus stays where it was. A playing player shows 'Up next: <Title>' under its bar. Each player gets an
 // Autoplay next switch (aria-pressed, on by default), kept in this browser for the site, so one switch turns all. The last
 // block stops at its end. Pausing, seeking or a Video starting with sound (video-solo.js) break the chain until the next
-// play. AUDIO_SCRIPT runs it beside bindAudioPlayers, so it names nothing outside itself.
+// play. AUDIO_SCRIPT runs it beside bindAudioPlayers, so it names nothing outside itself. A playing player scrolled out of
+// view docks at the window's foot (audio-dock.js). A player left part way offers to resume next visit (audio-resume.js).
+import { AUDIO_DOCK_SCRIPT } from './audio-dock.js';
+import { AUDIO_RESUME_SCRIPT } from './audio-resume.js';
 export function bindAudioNext(doc) {
   const win = doc.defaultView;
   if (!win || win.__audioNext) return;
@@ -87,4 +90,4 @@ export function bindAudioNext(doc) {
     a.play().catch(() => {});
   }, true);
 }
-export const AUDIO_NEXT_SCRIPT = `(${bindAudioNext})(document);`;
+export const AUDIO_NEXT_SCRIPT = `(${bindAudioNext})(document);\n${AUDIO_DOCK_SCRIPT}\n${AUDIO_RESUME_SCRIPT}`;

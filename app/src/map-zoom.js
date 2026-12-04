@@ -7,6 +7,7 @@
 //   map point under p = centre + (p - view centre) / u        u = px per map unit as shown (placeMap)
 //   after the step:     centre' = that point - (p - view centre) / u'
 import { placeMap } from './map-pan.js';
+import { MAP_FULLSCREEN_SCRIPT } from './map-fullscreen.js';
 
 // Shows zoom step `at` (clamped to 0..last) keeping the map point under `point` ({ x, y } client px; null = the view's centre)
 // where it was, and greys a zoom button at its end of the ladder as bindMapZoom (render.js) does.
@@ -32,7 +33,7 @@ function bindMapZoomGestures(doc, last) {
   const win = doc.defaultView, editing = () => win.frameElement && !doc.body.classList.contains('is-preview');
   const saved = (pm) => Number(JSON.parse(pm.dataset.context || '{}').location?.mapZoom ?? 12);
   const shown = (pm) => Math.max(0, Math.min(last, pm.dataset.mapAt !== undefined ? Number(pm.dataset.mapAt) : saved(pm)));
-  const mapOf = (e) => { const pm = e.target.closest?.('.page-map'); return pm && !e.target.closest('.fe-map-controls') && !editing() ? pm : null; };
+  const mapOf = (e) => { const pm = e.target.closest?.('.page-map'); return pm && !e.target.closest('.fe-map-controls, .fe-map-fs') && !editing() ? pm : null; };
   doc.addEventListener('dblclick', (e) => {
     const pm = mapOf(e);
     if (!pm) return;
@@ -101,5 +102,7 @@ function bindMapZoomGestures(doc, last) {
   });
 }
 
-// Appended to MAP_PAN_SCRIPT (map-pan.js): the functions as text, so the published page needs no module.
-export const MAP_ZOOM_SCRIPT = (last) => `{ const placeMap = ${placeMap};\n${zoomAt}\n(${bindMapZoomGestures})(document, ${last}); }`;
+// Appended to MAP_PAN_SCRIPT (map-pan.js): the functions as text, so the published page needs no module. Full screen
+// (map-fullscreen.js) rides along.
+export const MAP_ZOOM_SCRIPT = (last) => `{ const placeMap = ${placeMap};\n${zoomAt}\n(${bindMapZoomGestures})(document, ${last});
+${MAP_FULLSCREEN_SCRIPT(last)} }`;

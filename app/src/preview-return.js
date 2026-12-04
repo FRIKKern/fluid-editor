@@ -14,13 +14,16 @@ export function keep(state) {
   };
 }
 
-// Puts kept back through ed: has(sid, bid?) tells a section or block is still there; select(sel), openEdit(bid, panel),
-// openSection(sid, tab) and openLayers(sid) do the rest.
+// Puts kept back through ed: has(sid, bid?) tells a section or block is still there; shown(sid, bid) that the block shows
+// in the view now (the view may have switched in Preview), else it is left out and hidden() gives the note, as the view
+// switch does; select(sel), openEdit(bid, panel), openSection(sid, tab) and openLayers(sid) do the rest.
 export function give(kept, ed) {
   if (!kept) return;
   const { sel, panel, section, layers } = kept;
   if (sel && ed.has(sel.sid)) {
-    const ids = [sel.bid, ...sel.more].filter((id) => ed.has(sel.sid, id));
+    const there = [sel.bid, ...sel.more].filter((id) => ed.has(sel.sid, id));
+    const ids = there.filter((id) => !ed.shown || ed.shown(sel.sid, id));
+    if (ids.length < there.length) ed.hidden?.();
     if (ids.length) ed.select(ids.length > 1 ? { sid: sel.sid, bid: ids[0], more: ids.slice(1) } : { sid: sel.sid, bid: ids[0] });
     if (panel && ids[0] === sel.bid) ed.openEdit(sel.bid, panel);
   }

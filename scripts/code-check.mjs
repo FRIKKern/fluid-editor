@@ -382,7 +382,7 @@ add('Go to: lineCol of a, bc at 3 is [2, 2]', lineCol('a\nbc', 3).join() === '2,
 {
   const L = Array.from({ length: 50 }, (_, i) => (i === 29 ? '<div>' : i === 44 ? '</div>' : i > 29 && i < 44 ? '<p>x</p>' : `line ${i + 1}`)), T = L.join('\n');
   const at = (ln, col) => L.slice(0, ln - 1).join('\n').length + (ln > 1 ? 1 : 0) + col - 1;
-  const goKey = evalJs(S, `(() => JSON.stringify(/Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '') ? 'Control+g' : 'Alt+g'))()`);
+  const goKey = evalJs(S, `(() => JSON.stringify(/mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || '') ? 'Control+g' : 'Alt+g'))()`);
   evalJs(S, `(async () => { if (!document.querySelector('#block-panel [data-code-expand]')) { fe.select(fe.model.sections[1].id, '${code3}'); await new Promise((r) => setTimeout(r, 150)); if (document.getElementById('block-panel').hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await new Promise((r) => setTimeout(r, 200)); } return 'true'; })()`);
   open(); await pause(100);
   typeModal(T); await pause(150);
@@ -390,7 +390,7 @@ add('Go to: lineCol of a, bc at 3 is [2, 2]', lineCol('a\nbc', 3).join() === '2,
   caretAt(at(12, 5)); await pause(150);
   const s1 = evalJs(S, `(() => JSON.stringify([document.querySelector('#code-modal .code-status-at')?.textContent, document.querySelector('#code-modal .code-status-mode')?.textContent]))()`);
   add('Go to: the status line reads Ln 12, Col 5', s1.join('|') === 'Ln 12, Col 5|HTML', JSON.stringify(s1));
-  const where = () => evalJs(S, `(async () => { const { fullOf, realOf, foldsOf } = await import('/src/code-fold.js'); const t = document.querySelector('#code-modal textarea'), x = realOf(t, t.selectionStart); return JSON.stringify({ x, one: x === realOf(t, t.selectionEnd), same: fullOf(t) === ${JSON.stringify(T)}, box: !!document.querySelector('#code-modal .code-goto'), inCode: document.activeElement === t, folds: foldsOf(t)?.tops.length ?? 0, scrolled: t.scrollTop > 0, status: document.querySelector('#code-modal .code-status-at')?.textContent, open: !document.getElementById('code-modal').hidden }); })()`);
+  const where = () => evalJs(S, `(async () => { const { fullOf, realOf, foldsOf } = await import('/src/code-fold.js'); const t = document.querySelector('#code-modal textarea'), x = realOf(t, t.selectionStart); return JSON.stringify({ x, one: x === realOf(t, t.selectionEnd), same: fullOf(t) === ${JSON.stringify(T)}, box: !!document.querySelector('#code-modal .code-goto'), inCode: document.activeElement === t, folds: foldsOf(t)?.tops.length ?? 0, scrolled: t.scrollTop > 0, status: document.querySelector('#code-modal .code-status-at')?.textContent, open: !document.getElementById('code-modal').hidden, at: document.activeElement ? document.activeElement.tagName + '.' + document.activeElement.className : null }); })()`);
   const jump = async () => { browser(S, 'press', goKey); await pause(150); evalJs(S, `(() => { document.execCommand('insertText', false, '40:7'); return 'true'; })()`); browser(S, 'press', 'Enter'); await pause(250); };
   await jump();
   const j1 = where();
@@ -415,7 +415,7 @@ add('Go to: lineCol of a, bc at 3 is [2, 2]', lineCol('a\nbc', 3).join() === '2,
 {
   add('css colour swatch: #abc stays short, same case', recolour(cssColourAt('a{color:#ABC}', 10, 'css'), '#112233') === '#123' && recolour(cssColourAt('p{color:rgba(1, 2, 3, .5)}', 12, 'css'), '#00ff00') === 'rgba(0, 255, 0, .5)', 'no');
   const id = start('code', `html: 'a { color: #ff0000; }', codeMode: 'css',`);
-  const undoKey = evalJs(S, `(() => JSON.stringify(/Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '') ? 'Meta+z' : 'Control+z'))()`);
+  const undoKey = evalJs(S, `(() => JSON.stringify(/mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || '') ? 'Meta+z' : 'Control+z'))()`);
   const swatch = (x) => evalJs(S, `(async () => { const t = document.querySelector('#code-modal textarea'); t.focus(); t.setSelectionRange(${x}, ${x}); t.dispatchEvent(new Event('keyup', { bubbles: true })); await new Promise((r) => setTimeout(r, 150)); const w = document.querySelector('#code-modal .code-swatch'); return JSON.stringify({ shown: !!w && !w.hidden && w.getBoundingClientRect().width > 0, bg: w ? getComputedStyle(w).backgroundColor : null, code: t.value }); })()`);
   evalJs(S, `(async () => { document.querySelector('#block-panel [data-code-expand]').click(); await new Promise((r) => setTimeout(r, 200)); return 'true'; })()`);
   const s1 = swatch(14);
@@ -480,7 +480,8 @@ for (let k = 0; k < MD.steps.length; k++) {
   if (MD.steps[k][0] !== 'setCode') continue;
   const name = MD.steps.slice(k + 1, k + 4).find((x) => x[0] === 'read')[1];
   await setMd(MD.steps[k][1]);
-  add(`Block ${name}`, htmlNorm(mdBlock(md)) === htmlNorm(MD.reads[name].htmlOf), mdBlock(md));
+  // A table cell's data-label (its column's name, for a phone's card layout, #1179) is ours; the rest is the oracle's.
+  add(`Block ${name}`, htmlNorm(mdBlock(md).replace(/(<td) data-label="[^"]*"/g, '$1')) === htmlNorm(MD.reads[name].htmlOf), mdBlock(md));
   if (MD.reads[name].areas) add(`Block ${name} rows`, areasOf(md)[0] === MD.reads[name].areas[0][0], `${areasOf(md)[0]} want ${MD.reads[name].areas[0][0]}`);
 }
 
@@ -528,7 +529,7 @@ const bulletOn = () => evalJs(S, `(() => JSON.stringify(document.querySelector('
 await setMd('a\nb'); selAll(); await key('Meta+Shift+8');
 add('Cmd+Shift+8 bullets the lines as Bulleted List does', mdVal() === '* a\n* b' && bulletOn() === 'true', JSON.stringify([mdVal(), bulletOn()]));
 await key('Meta+Shift+8'); add('Cmd+Shift+8 again takes them off', mdVal() === 'a\nb', JSON.stringify(mdVal()));
-await key('Meta+Shift+7'); add('Cmd+Shift+7 numbers them', mdVal() === '1. a\n1. b', JSON.stringify(mdVal()));
+await key('Meta+Shift+7'); add('Cmd+Shift+7 numbers them', mdVal() === '1. a\n2. b', JSON.stringify(mdVal()));
 await setMd('a\nb'); selAll(); await key('Meta+Shift+9'); add('Cmd+Shift+9 quotes them', mdVal() === '> a\n> b', JSON.stringify(mdVal()));
 const sheetSrc = readFileSync(new URL('../app/src/shortcuts-sheet.js', import.meta.url), 'utf8');
 const sheetDigits = (/'Heading 1 to 4', 'Mod\+Alt\+([\d ]+)'/.exec(sheetSrc)?.[1] || '').split(' ');
@@ -548,7 +549,7 @@ add('A pasted address links the selection', pastedLink.join() === 'see [docs](ht
 await pressOn('Bold', 'one\ntwo', 'Bold over two lines', line('bold over two lines', MD7));
 await pressOn('Bulleted List', 'one\ntwo', 'Bullets on two lines', '* one\n* two');
 await pressAt(mdBtn('Bulleted List')); add('Bullets again', mdVal() === 'one\ntwo', JSON.stringify(mdVal()));
-await pressOn('Numbered List', 'one\ntwo', 'Numbers on two lines', '1. one\n1. two');
+await pressOn('Numbered List', 'one\ntwo', 'Numbers on two lines', '1. one\n2. two'); // the oracle writes 1. 1. (CAP-T10MD2.json); ours counts 1 2 since #1141, the same list
 await pressOn('Quote', 'one\ntwo', 'Quote on two lines', '> one\n> two');
 await pressOn('Quote', 'word', 'Quote', '> word'); await pressAt(mdBtn('Quote')); add('Quote twice', mdVal() === line('quote twice', MD6), JSON.stringify(mdVal()));
 await pressOn('Numbered List', 'word', 'Number', '1. word'); await pressAt(mdBtn('Numbered List')); add('Number twice', mdVal() === line('number twice', MD6), JSON.stringify(mdVal()));
@@ -919,6 +920,7 @@ await key('Escape'); await pause(150);
 }
 // The editors' look, against CAP-T10LOOK: every coloured span of the same text, the number column, the band, the selection.
 const LOOK = read('CAP-T10LOOK'), LOOK_TEXT = '# h1\n## h2\nplain **bold** *ital* `code` [a](/x) ~~del~~\n* item\n1. item\n> quote\n---\n```js\nfence\n```\n<b>html</b>\n![i](/y)\n[r]: /z';
+// A CSS hex colour's underline in its own colour (.c-col) is ours, from the colour swatch (525d7276); its colour, weight and style are still the oracle's.
 const lookIn = (root = '#block-panel') => evalJs(S, `(() => {
   const B = document.querySelector('${root} .bp-code.is-look'), R = B.getBoundingClientRect(), f = B.querySelector('textarea');
   const rel = (e) => { const q = e.getBoundingClientRect(); return [q.left - R.left, q.top - R.top, q.width, q.height]; };
@@ -926,7 +928,7 @@ const lookIn = (root = '#block-panel') => evalJs(S, `(() => {
   return JSON.stringify({
     box: [R.width, R.height], bg: getComputedStyle(B).backgroundColor, value: f.value, scrollH: f.scrollHeight, hlH: hl.offsetHeight, wrap: getComputedStyle(hl).whiteSpace,
     under: [...hl.children].map((l) => l.textContent).join('\\n'),
-    spans: [...hl.querySelectorAll('span')].map((e) => { const c = getComputedStyle(e); return [e.textContent, c.color, c.fontWeight, c.fontStyle, c.textDecorationLine, e.getBoundingClientRect().left - R.left]; }),
+    spans: [...hl.querySelectorAll('span')].map((e) => { const c = getComputedStyle(e); return [e.textContent, c.color, c.fontWeight, c.fontStyle, e.matches('.c-col') && c.textDecorationLine === 'underline' ? 'none' : c.textDecorationLine, e.getBoundingClientRect().left - R.left]; }),
     gutter: rel(B.querySelector('.bp-code-lines')), gutterColor: getComputedStyle(B.querySelector('.bp-code-lines')).color, rows: [...B.querySelectorAll('.bp-code-n')].map((e) => [e.textContent, ...rel(e)]),
     on: on && rel(on), onBg: on && getComputedStyle(on).backgroundColor, band: rel(B.querySelector('.bp-code-band')), bandBg: getComputedStyle(B.querySelector('.bp-code-band')).backgroundColor,
     sels: [...B.querySelectorAll('.bp-code-sel div')].map((e) => [...rel(e), getComputedStyle(e).backgroundColor]), placeholder: getComputedStyle(f, '::placeholder').color,

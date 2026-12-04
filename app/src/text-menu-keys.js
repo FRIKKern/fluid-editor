@@ -5,7 +5,7 @@
 // Text Color opens the same way, on its current swatch (else Lightest) or, on Custom, its selected tab. Its swatches are one Tab
 // stop and its Palette and Custom tabs another: ArrowLeft and ArrowRight go round each, Enter or Space presses one as a press
 // does, and a swatch then gives Text Color the focus. Escape anywhere in it closes it alone.
-const MENUS = { 'style-menu': '.tx-styles', 'align-menu': '.tx-aligns', 'color-menu': '.tx-colors' };
+const MENUS = { 'style-menu': '.tx-styles', 'align-menu': '.tx-aligns', 'color-menu': '.tx-colors', 'marker-menu': '.tx-markers' }; // List Marker: list-markers.js
 const items = (menu) => [...menu.querySelectorAll('button')];
 const selectedTab = (menu) => menu.querySelector('[data-ctab][aria-selected="true"]');
 const checkedItem = (menu) => menu && (menu.matches('.tx-colors')

@@ -12,7 +12,13 @@ import { BASE } from './lib/base.mjs';
 import { replay } from './lib/text-replay.mjs';
 import { takesText } from './oracle/takes-text.mjs';
 import { smartPunct } from '../app/src/text-smartpunct.js';
+import { routeName } from '../app/src/missing-route.js';
+import { missingSearchHtml } from '../app/src/missing-search.js';
 import { inlineMark } from '../app/src/text-inlinemark.js';
+import { closestWord, editDistance } from '../app/src/search-suggest.js';
+import { SEARCH_FIND_SCRIPT } from '../app/src/search-find.js';
+import { foldWords, itemMatches } from '../app/src/menu-find.js';
+import { MENU_TABS_SCRIPT } from '../app/src/menu-tabs.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const FULL = process.argv.includes('--full');
@@ -334,12 +340,13 @@ for (const file of ['CAP-E4ENDS2', 'CAP-E4ENDS3']) {
 // Cmd+Shift+Z brings the caret back, not the bar (CAP-Y2BAR.json); with the frame at its top the same Cmd+Z keeps both
 // (CAP-Y2BAR2.json). After that Cmd+Z, scrolling back brings nothing, the block shows a grab cursor, and a press on it closes the
 // edit and leaves it selected (CAP-Y2BAR3.json). A Heading 1 in a new section with an empty one under it, as the probe page's footer
-// (the page 587px under the section, the oracle's 633: the demo's long section kept ours from pulling), by real keys.
+// (the page 587px under the section, the oracle's 633: the demo's long section kept ours from pulling), by real keys. The
+// empty section stands in for that footer, so the site footer the canvas draws under the page (4223ccc7) is left out.
 { const barNow = () => evalJs(S, `(() => { const f = document.getElementById('site-frame'), W = f.contentWindow, ce = f.contentDocument.querySelector('[contenteditable="true"]'), sl = W.getSelection(); return JSON.stringify({ bar: !document.getElementById('text-bar').hidden, open: !!ce, caret: sl.rangeCount > 0, y: Math.round(W.scrollY) }); })()`);
   for (const mode of ['pull', 'top', 'press']) {
     const top = mode === 'top';
     dropDrafts(); goto(S, `${BASE}/index.html`); await pause(1200);
-    evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); next.sections = next.sections.slice(0, 2); next.sections[0].blocks = []; next.sections[0].rows = { desktop: 8, mobile: 8 }; Object.assign(next.sections[1], { blocks: [], rows: { desktop: 8, mobile: 8 } }); fe.setBp('desktop'); fe.load(next); await new Promise((r) => setTimeout(r, 300)); fe.addBlock(fe.model.sections[0].id, 'Text', true); return 1; })()`);
+    evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); next.sections = next.sections.slice(0, 2); delete next.footer; next.sections[0].blocks = []; next.sections[0].rows = { desktop: 8, mobile: 8 }; Object.assign(next.sections[1], { blocks: [], rows: { desktop: 8, mobile: 8 } }); fe.setBp('desktop'); fe.load(next); await new Promise((r) => setTimeout(r, 300)); fe.addBlock(fe.model.sections[0].id, 'Text', true); return 1; })()`);
     browser(S, 'press', 'Escape'); await pause(200);
     evalJs(S, `(() => { const f = document.getElementById('site-frame').contentDocument, s = fe.model.sections[0], id = s.blocks.at(-1).id; fe.edit(s.id, id); f.querySelector('.fe-block[data-block-id="' + id + '"] .sqs-html-content').focus(); return 1; })()`); await pause(300);
     cdp(S, { op: 'presses', keys: ['a', 'b', 'c'] }); await pause(300);
@@ -529,6 +536,51 @@ for (const [before, typed, want] of [['', '"', '“'], ['word', '"', '”'], ['d
   const got = smartPunct(before, typed);
   results.push({ name: `Smart punctuation: ${JSON.stringify(typed)} after ${JSON.stringify(before)} writes ${JSON.stringify(want)} (ours)`, ok: got === want });
   if (got !== want) console.log(`Smart punctuation ${JSON.stringify([before, typed])} DIFF ${JSON.stringify(got)}`);
+}
+// Missing route (missing-route.js; ours, not read on the oracle): the single file's Page Not Found reads the #/address typed.
+{
+  const pages = [{ name: null, title: 'Home' }, { name: 'about', title: 'About' }];
+  const on = missingSearchHtml('', pages, false, { routes: true }), off = missingSearchHtml('', pages, false);
+  for (const [what, ok] of [["routeName('#/abuot') is 'abuot'", routeName('#/abuot') === 'abuot'], ["routeName('#/12') is ''", routeName('#/12') === ''],
+    ["routeName('') is ''", routeName('') === ''],
+    ["missingSearchHtml(..., { routes: true }) holds '#/about' links and the route handler", on.includes('href="#/about"') && on.includes('bindMissingRoute')],
+    ['missingSearchHtml without routes holds neither', !off.includes('#/about') && !off.includes('bindMissingRoute')]]) {
+    results.push({ name: `missing route: ${what} (ours)`, ok });
+    if (!ok) console.log(`missing route ${what} DIFF`);
+  }
+}
+// Find a dish (menu-find.js; ours, not read on the oracle): a long published menu's items narrowed by typed words, accents ignored.
+{
+  for (const [what, got, want] of [["foldWords('Crème Brûlée')", foldWords('Crème Brûlée'), 'creme brulee'],
+    ["itemMatches('Crème brûlée, vanilla', ['creme', 'van'])", itemMatches('Crème brûlée, vanilla', ['creme', 'van']), true],
+    ["itemMatches('Tomato soup', ['creme'])", itemMatches('Tomato soup', ['creme']), false], ["itemMatches('x', [])", itemMatches('x', []), true]]) {
+    results.push({ name: `menu find: ${what} is ${JSON.stringify(want)} (ours)`, ok: got === want });
+    if (got !== want) console.log(`menu find ${what} DIFF ${JSON.stringify(got)}`);
+  }
+  let parses = false;
+  try { new Function(MENU_TABS_SCRIPT); parses = true; } catch (e) { console.log(`menu find: MENU_TABS_SCRIPT does not parse: ${e.message}`); }
+  results.push({ name: 'menu find: the published menu script holds bindMenuFind and parses (ours)', ok: MENU_TABS_SCRIPT.includes('bindMenuFind') && parses });
+}
+// Special Characters by code (symbol-codes.js; ours, not read on the oracle): a code, HTML name or number typed finds its character.
+{
+  const { codeOf, charFor, codeLabel } = await import('../app/src/symbol-codes.js');
+  for (const [what, got, want] of [["codeOf('U+2014')", codeOf('U+2014'), 0x2014], ["codeOf('&mdash;')", codeOf('&mdash;'), 0x2014], ["codeOf('&#8212;')", codeOf('&#8212;'), 8212],
+    ["codeOf('2014')", codeOf('2014'), 0x2014], ["codeOf('hello')", codeOf('hello'), null], ['charFor(0x7)', charFor(0x7), null],
+    ['charFor(0x1F600)', charFor(0x1f600), '\u{1F600}'], ['codeLabel(0x2014)', codeLabel(0x2014), 'U+2014']]) {
+    results.push({ name: `Special Characters by code: ${what} is ${JSON.stringify(want)} (ours)`, ok: got === want });
+    if (got !== want) console.log(`Special Characters by code ${what} DIFF ${JSON.stringify(got)}`);
+  }
+}
+// Did you mean (search-suggest.js; ours, not read on the oracle): a search with No results offers the page's closest word.
+for (const [word, counts, want] of [['shose', { shoes: 4, shore: 1 }, 'shoes'], ['bokking', { booking: 2 }, 'booking'], ['xyzzy', { shoes: 4 }, null], ['ab', { at: 3 }, null], ['1234', { 1235: 2 }, null]]) {
+  const got = closestWord(word, counts, editDistance);
+  results.push({ name: `Did you mean: ${JSON.stringify(word)} among ${JSON.stringify(counts)} offers ${JSON.stringify(want)} (ours)`, ok: got === want });
+  if (got !== want) console.log(`Did you mean ${JSON.stringify(word)} DIFF ${JSON.stringify(got)}`);
+}
+{
+  let parses = false;
+  try { new Function(SEARCH_FIND_SCRIPT); parses = true; } catch (e) { console.log(`Did you mean: SEARCH_FIND_SCRIPT does not parse: ${e.message}`); }
+  results.push({ name: "Did you mean: the published search script holds closestWord and parses (ours)", ok: SEARCH_FIND_SCRIPT.includes('closestWord') && parses });
 }
 // The same with real keys in a new Text: 'say "hi"' curls both quotes, Backspace right after puts the straight one back;
 // '--' in a Monospace block stays two hyphens.

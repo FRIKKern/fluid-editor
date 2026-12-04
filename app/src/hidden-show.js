@@ -5,6 +5,9 @@
 // cannot be dragged, picked or copied. Off in Preview, never on the published page (editor layers, not the model). Kept
 // for the session.
 
+import './focus-view.js'; // Focus view, Cmd+. without Shift (focus-view.js), bound on load
+import { bindHiddenList } from './hidden-list.js'; // the switch's count and its list (hidden-list.js)
+
 const KEY = 'fe-show-hidden';
 let on = (() => { try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; } })();
 
@@ -26,8 +29,9 @@ const EYE_OFF = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" str
 
 // sections(): the model's sections on the canvas; view(): 'desktop' or 'mobile'; fe(sid): the section's grid element, or
 // null; name(sid, bid): the block's name; show(sid, bid): Display Block; preview(): the canvas is previewed;
-// button: the top bar switch.
-export function bindShowHidden({ sections, view, fe, name, show, preview, button }) {
+// button: the top bar switch; title(s, i): a section's name, for the list.
+export function bindShowHidden({ sections, view, fe, name, title, show, preview, button }) {
+  let list = null;
   const paint = (sids) => {
     const all = sections(), want = new Set(sids || all.map((s) => s.id));
     const boxes = !on || preview() ? [] : hiddenOf(all.filter((s) => want.has(s.id)), view());
@@ -56,6 +60,7 @@ export function bindShowHidden({ sections, view, fe, name, show, preview, button
       box.append(tag);
       host.append(box);
     }
+    list?.update();
   };
   const mark = () => { button?.setAttribute('aria-checked', String(on)); button?.classList.toggle('is-on', on); };
   const toggle = () => {
@@ -65,7 +70,16 @@ export function bindShowHidden({ sections, view, fe, name, show, preview, button
     paint();
     return on;
   };
-  mark();
+  // A row of the list: on if off, then to the block's box, its Display Block focused.
+  const jump = (sid, bid) => {
+    if (preview()) return;
+    if (!on) toggle();
+    const box = [...(fe(sid)?.querySelectorAll(':scope > .fe-hidden-box') || [])].find((el) => el.dataset.for === bid);
+    box?.scrollIntoView({ block: 'center' });
+    box?.querySelector('.fe-hidden-display')?.focus({ preventScroll: true });
+  };
+  list = bindHiddenList(button, { sections, view, name, title, show, jump, preview });
+  mark(); // the count is drawn with the first paint, when the canvas is
   button?.addEventListener('click', () => toggle());
   return { redraw: paint, toggle };
 }

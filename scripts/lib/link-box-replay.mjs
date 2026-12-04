@@ -4,6 +4,10 @@
 import { browser, cdp, evalJs, goto, mouse, pause, viewport, waitFor } from './cmux.mjs';
 import { BASE } from './base.mjs';
 
+// A check's own earlier edits are no closed tab's lost work: before it opens a page the drafts the editor keeps (draft-keep.js,
+// c77e2161) go, so the page opens as a first visit, with no Unsaved changes bar over the top of the canvas taking presses.
+export const dropDrafts = (S) => evalJs(S, `(() => { try { for (const k of Object.keys(localStorage)) if (k.endsWith(':draft')) localStorage.removeItem(k); } catch {} return 1; })()`);
+
 const BUTTONS = { 'Open link editor popover': '#block-toolbar [data-tb="link"]', Copy: '#link-popover [data-link-box="copy"]', 'Remove Link': '#link-popover [data-link-box="remove"]', Edit: '#block-toolbar [data-tb="edit"]', 'Attach link': '#block-panel [data-link="open"]', 'Open link in new tab': '#link-popover .lk-box', URL: '#link-popover .lk-pill', Email: '#link-popover .lk-kind[data-kind="email"]', Phone: '#link-popover .lk-kind[data-kind="phone"]', 'Clear selected page': '#link-popover .lk-row .lk-clear', Undo: '#undo' };
 const FIELDS = { To: '#link-popover [data-f="to"]', 'Enter phone number': '#link-popover [data-f="phone"]' };
 export const SEE = `(() => { const P = document.getElementById('link-popover'), a = document.activeElement, q = (s) => P.querySelector(s), on = (e) => !!e && e.getBoundingClientRect().width > 0;
@@ -23,11 +27,12 @@ export function oracleSees(reads, name) {
   return { selected: has('Primary'), view, row, focus, value: f?.tag === 'input' ? fix(f.value) : null, list: labels.some((c) => /^Services/.test(c.label)), ticked: view === 'url' ? r.checks?.[0]?.checked ?? null : null, tip: above ? above.text.replace('<site>', '') : null, copy: view === 'box' ? (has('Link Copied') ? 'Link Copied' : 'Copy') : null, clear: view === 'url' ? has('Clear selected page') : null }; // the × shows only on a field with text (CAP-E7BOX2.json)
 }
 
-export async function replayLinkBox(S, finding, add) {
+// meant: by read name, values of ours that differ from the oracle's on purpose, each named where the call passes it.
+export async function replayLinkBox(S, finding, add, meant = {}) {
   viewport(S, 1600, 945);
   let dx = 0, dy = 0;
   const fresh = async () => {
-    goto(S, `${BASE}/index.html?replay`); waitFor(S, '(() => !!window.fe)()', 20);
+    dropDrafts(S); goto(S, `${BASE}/index.html?replay`); waitFor(S, '(() => !!window.fe)()', 20);
     evalJs(S, `(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return null; }; return 1; })()`); // no real tab here
     // Copy writes the clipboard, which in headless Chrome may be the Mac's own: stub it in the page and its frame, with a marker.
     evalJs(S, `(() => { const stub = (w) => { Object.defineProperty(w.navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__clip.push(String(t)); }, readText: async () => '', write: async () => { window.__clip.push('item'); }, read: async () => [] } }); w.__clipStub = 'replay'; }; window.__clip = []; stub(window); stub(document.getElementById('site-frame').contentWindow); return 1; })()`);
@@ -60,7 +65,8 @@ export async function replayLinkBox(S, finding, add) {
       const was = oracleSees(finding.reads, a[0]), ours = evalJs(S, SEE);
       // With no block selected the focus isn't the link editor's. The capture cuts long labels short.
       const read = finding.reads[a[0]] || {};
-      const same = (k) => (k === 'focus' && !was.selected) || (!('focused' in read) && ['focus', 'value', 'tip'].includes(k)) || (k === 'ticked' && !('checks' in read)) || JSON.stringify(was[k]) === JSON.stringify(ours[k]) || ((k === 'row' || k === 'focus' || k === 'tip') && was[k] && String(ours[k]).startsWith(was[k]));
+      const want = (k) => (k in (meant[a[0]] || {}) ? meant[a[0]][k] : was[k]);
+      const same = (k) => (k === 'focus' && !was.selected) || (!('focused' in read) && ['focus', 'value', 'tip'].includes(k)) || (k === 'ticked' && !('checks' in read)) || JSON.stringify(want(k)) === JSON.stringify(ours[k]) || ((k === 'row' || k === 'focus' || k === 'tip') && was[k] && String(ours[k]).startsWith(was[k]));
       add(a[0], Object.keys(was).filter((k) => !same(k)).map((k) => `${k}: oracle ${JSON.stringify(was[k])}, ours ${JSON.stringify(ours[k])}`), ours);
     }
   }

@@ -1,4 +1,5 @@
 import { hoverCss } from './button-hover.js';
+import { shadowCss } from './button-shadow.js';
 
 // A button type's own rows (U12, parity/findings/CAP-BUTTONROWS.json). Each type starts from the pack
 // or theme in use and keeps only what was changed, in styles.buttons[type]. A stretched button takes
@@ -69,6 +70,7 @@ export function tierCss(styles, pack) {
     css += `${tierSelector(tier, '.page-section ')} { border-radius: ${tierRadius(v)}; ${border} background: ${c.bg}; color: ${c.ink}; padding: 0 ${r} 0 ${l}; }\n`;
     css += `.page-section .sqs-block-button-container:not(.sqs-stretched) > ${el}, ${forms} { padding: ${t} ${r} ${b} ${l}; }\n`;
     css += hoverCss(tierSelector(tier, '.page-section ').split(', '), v.hover, { bg: c.bg, sweep: c.edge, over: c.edge === INK ? BG : INK });
+    css += shadowCss(tierSelector(tier, '.page-section ').split(', '), v.shadow, c.bg === 'transparent' ? c.edge : c.bg, v.hover === 'Lift');
   }
   return css;
 }

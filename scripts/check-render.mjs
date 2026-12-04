@@ -4,37 +4,63 @@
 // Usage: node scripts/check-render.mjs [--verbose]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { sectionCss, renderSection, renderPage, renderFooter, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml } from '../app/src/render.js';
+import { sectionCss, renderBlock, renderSection, renderPage, renderFooter, renderHeader, headerTheme, exportHtml, setLiveView, socialKind, socialHtml, standinHtml } from '../app/src/render.js';
+import { listTarget } from '../app/src/newsletter-send-to.js';
+import { altRows, altListHtml } from '../app/src/alt-list.js';
+import { outlineMenuItems, outlineMenuHtml } from '../app/src/outline-menu.js';
+import { sendTargetOf, mailtoBody, trapHtml, looksLikeBot, formPayload, formSendAttrs, formStorageHtml } from '../app/src/form-send-to.js';
 import { pageLang } from '../app/src/page-seo.js';
 import { demoModel } from '../app/src/demo.js';
 import { siteFiles, zipFiles, crc32 } from '../app/src/export-site.js';
 import { sitemapXml, robotsTxt, withCanonical, siteAddress } from '../app/src/export-sitemap.js';
+import { parseUrlMappings, redirectsFile, redirectPage, withRedirects } from '../app/src/url-mappings.js';
 import { exportFiles } from '../app/src/export-pictures.js';
 import { missingModel } from '../app/src/page-missing.js';
 import { sitePages } from '../app/src/page-list.js';
 import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
 import { chapterTimes, hashTime } from '../app/src/video-chapters.js';
+import { lineChanges, changesLabel, putBack } from '../app/src/code-changes.js';
 import { themeRowsCss, ROW_GROUPS } from '../app/src/theme-rows.js';
 import { siteStylesCss } from '../app/src/site-style-packs.js';
 import { tierCss } from '../app/src/button-tiers.js';
 import { formCss } from '../app/src/form-rows.js';
+import { zoneName } from '../app/src/form-timezone.js';
 import { assignCss } from '../app/src/assign-styles.js';
 import { ASSIGN_GROUPS } from '../app/src/assign-names.js';
 import { textHighlightCss } from '../app/src/text-highlight.js';
 import { visibleSections } from '../app/src/section-hide.js';
 import { embedMedia } from '../app/src/export-media.js';
 import { shrinkPictures } from '../app/src/export-shrink.js';
+import { pageScriptGaps } from '../app/src/page-script-parity.js';
+import { withPhoneCopies, phoneCopies, copyName } from '../app/src/export-srcset.js';
 import { embedFonts } from '../app/src/export-fonts.js';
 import { embedPlayer } from '../app/src/embed-players.js';
 import { pageSchemaHtml } from '../app/src/page-schema.js';
+import { hoursLine, openingHoursSpec } from '../app/src/map-hours.js';
+import { mapPinHtml, MAP_PLACE_SCRIPT } from '../app/src/map-place.js';
+import { faqSchema } from '../app/src/faq-schema.js';
+import { menuSchema } from '../app/src/menu-event-schema.js';
 import { keepSiteCode, withSiteCode } from '../app/src/code-injection.js';
 import { pageIconHtml } from '../app/src/page-icon.js';
+import { shareTagsHtml } from '../app/src/share-tags.js';
 import { pageMarkdown } from '../app/src/export-markdown.js';
+import { fillTokens } from '../app/src/text-tokens.js';
+import { untilWords, countdownWords } from '../app/src/text-until.js';
 import { soundcloudPlayer } from '../app/src/soundcloud-block.js';
 import { vcard } from '../app/src/contact-card.js';
 import { infoBarHtml, openNow } from '../app/src/info-bar.js';
+import { waHref, smsHref } from '../app/src/info-bar-chat.js';
 import { marksOf } from '../app/src/menu-filter.js';
+import { autoLinks } from '../app/src/text-autolink.js';
+import { averageColour } from '../app/src/image-tint.js';
+import { exportProblems } from '../app/src/export-check.js';
+import { guardEmails, restoreEmail } from '../app/src/email-guard.js';
+import { promoPopupHtml } from '../app/src/promo-popup.js';
+import { promoCodeOf } from '../app/src/promo-code.js';
+import { readingStats, statsLine } from '../app/src/page-stats.js';
+import { phoneProblem, PHONE_CHECK_SCRIPT } from '../app/src/phone-check.js';
+import { FORM_ERRORS_SCRIPT } from '../app/src/form-errors.js';
 
 const verbose = process.argv.includes('--verbose');
 const root = new URL('../fixtures/', import.meta.url);
@@ -224,7 +250,8 @@ const demoCut = 'Each section on this page is a CSS grid with 24 columns on desk
 const ampModel = { header: { title: 'x' }, title: 'A & B', sections: [{ ...base, blocks: [{ id: 't', layout, type: 'text', html: '<h1>Head</h1><p>Tom &amp; <em>Jerry</em></p>' }] }] };
 const metaOk = metaOf(exportHtml(demoModel(), '')) === demoCut
   && metaOf(exportHtml(ampModel, '')) === 'Tom &amp; Jerry'
-  && exportHtml(ampModel, '').includes('<meta property="og:title" content="A &amp; B">')
+  && exportHtml(ampModel, '').includes('<meta property="og:title" content="A &amp; B — x">') // the SEO Title: Title — site name
+  && exportHtml({ ...ampModel, seoTitle: 'Our Story' }, '').includes('<title>Our Story</title>')
   && metaOf(exportHtml({ ...ampModel, description: 'Our own' }, '')) === 'Our own'
   && !/name="description"|og:description/.test(exportHtml({ header: { title: 'x' }, title: 'x', sections: [] }, ''));
 console.log(`Exported page carries a meta description: ${metaOk ? 'yes' : `NO ${JSON.stringify(metaOf(exportHtml(demoModel(), '')))}`}`);
@@ -237,6 +264,15 @@ const seoOk = seoPage.startsWith('<!doctype html>\n<html lang="ar" dir="rtl">') 
   && plainPage.includes('<html lang="en">') && !plainPage.includes('name="robots"') && pageLang({ lang: 'xx' }) === 'en';
 console.log(`Export carries Hide from Search Engines and the page's Language: ${seoOk ? 'yes' : `NO ${seoPage.slice(0, 60)}`}`);
 if (!seoOk) process.exitCode = 1;
+
+// Scripts off (noscript.js, ours): the export's <head> holds one <noscript><style> that opens the accordion items; a video
+// with its own Play button is written with the browser's controls too, and the export's first script takes them off.
+const nsPage = exportHtml({ header: { title: 'x' }, title: 'x', sections: [{ ...base, blocks: [{ id: 'nsv', layout, type: 'video', video: { src: 'https://example.com/v.mp4' } }] }] }, '');
+const nsHead = nsPage.slice(0, nsPage.indexOf('</head>'));
+const nsOk = nsPage.split('<noscript><style>').length === 2 && nsHead.includes('<noscript><style>') && nsHead.includes('.accordion-item__dropdown { display: block !important')
+  && /<video controls data-noscript-controls src="https:\/\/example\.com\/v\.mp4"/.test(nsPage) && nsPage.includes("<script>for (const v of document.querySelectorAll('video[data-noscript-controls]'))");
+console.log(`Export reads with scripts off (one <noscript><style>, video controls): ${nsOk ? 'yes' : 'NO'}`);
+if (!nsOk) process.exitCode = 1;
 
 // Export puts an uploaded (blob:) video in the file as a data: address of its own type; one that cannot be read is left
 // out with no src and listed; an https video and the model itself stay as they were.
@@ -267,6 +303,18 @@ const shrinkOk = srcOf(picBig) === redrawn && picBig.count === 1 && picBig.befor
 console.log(`Export shrinks a large data: picture and leaves the rest: ${shrinkOk ? 'yes' : `NO ${JSON.stringify([picBig, picSmall, picWeb, picWorse].map((r) => [srcOf(r).length, r.count, r.before, r.after]))}`}`);
 if (!shrinkOk) process.exitCode = 1;
 
+// Export gives a large picture a phone copy: its <img> names the 1200 px copy and itself in srcset, sizes 100vw; an <img>
+// with no copy stays as written; a picture 900 px wide gets none; the copy's file is cat-1200.jpg beside cat.jpg.
+const phoneHtml = withPhoneCopies('<img src="data:image/jpeg;base64,AAA" alt="">', { 'data:image/jpeg;base64,AAA': { src: 'data:image/jpeg;base64,BB', width: 2400 } });
+const phonePlain = '<img src="data:image/jpeg;base64,CCC" alt="">';
+const phoneNone = await phoneCopies(shrinkModel(bigPic), async () => ({ width: 900, shrink: async () => smallPic }));
+const phoneSome = await phoneCopies(shrinkModel(bigPic), async () => ({ width: 2400, shrink: async () => smallPic }));
+const phoneOk = phoneHtml.includes('srcset="data:image/jpeg;base64,BB 1200w, data:image/jpeg;base64,AAA 2400w"') && phoneHtml.includes('sizes="100vw"')
+  && withPhoneCopies(phonePlain, { 'data:image/jpeg;base64,AAA': { src: 'data:image/jpeg;base64,BB', width: 2400 } }) === phonePlain
+  && Object.keys(phoneNone).length === 0 && phoneSome[bigPic]?.src === smallPic && phoneSome[bigPic]?.width === 2400 && copyName('cat.jpg') === 'cat-1200.jpg';
+console.log(`Export gives a large picture a 1200 px phone copy in its srcset: ${phoneOk ? 'yes' : `NO ${JSON.stringify([phoneHtml, Object.keys(phoneNone).length, Object.keys(phoneSome).length])}`}`);
+if (!phoneOk) process.exitCode = 1;
+
 // Export puts the page's fonts in the file: a font-service link becomes its Latin @font-face rules with each font file as
 // a data: address; with the service unreachable the link stays and its family is named.
 const fontPage = '<head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400&display=swap"><style>p{}</style></head>';
@@ -287,14 +335,15 @@ console.log(`Export puts the page's fonts in the file: ${fontsOk ? 'yes' : `NO $
 if (!fontsOk) process.exitCode = 1;
 
 // Export's page carries a tab icon from the site title: one data: SVG icon holding Y for Your Site Title. The first Image
-// block's address picture becomes og:image with a large-picture card; a page whose only picture is data: gets neither.
+// block's address picture becomes og:image with a large-picture card; a page whose only picture is data: gets neither
+// (only the small summary card, share-tags.js).
 const iconHtml = exportHtml(demoModel(), ''), icons = iconHtml.match(/<link rel="icon" href="([^"]*)">/g) || [];
 const iconSvg = decodeURIComponent((/<link rel="icon" href="data:image\/svg\+xml,([^"]*)">/.exec(iconHtml) || [])[1] || '');
 const picModel = (src) => ({ header: { title: 'x' }, title: 'x', sections: [{ ...base, blocks: [{ id: 't', layout, type: 'text', html: '<p>Hi</p>' }, { id: 'i', layout, type: 'image', alt: 'a', src }] }] });
 const urlPage = exportHtml(picModel('https://example.com/a.jpg'), ''), dataPage = exportHtml(picModel('data:image/png;base64,iVBORw0KGgo='), '');
 const iconOk = icons.length === 1 && /^<svg\b[\s\S]*>Y<\/text>[\s\S]*<\/svg>$/.test(iconSvg)
   && urlPage.includes('<meta property="og:image" content="https://example.com/a.jpg">') && urlPage.includes('<meta name="twitter:card" content="summary_large_image">')
-  && !/og:image|twitter:card/.test(dataPage) && /<link rel="icon" href="data:image\/svg\+xml,/.test(dataPage);
+  && !/og:image|summary_large_image/.test(dataPage) && /<link rel="icon" href="data:image\/svg\+xml,/.test(dataPage);
 console.log(`Exported page carries a tab icon and a link-preview picture: ${iconOk ? 'yes' : `NO ${JSON.stringify(iconSvg)}`}`);
 if (!iconOk) process.exitCode = 1;
 
@@ -417,6 +466,15 @@ const stillRing = /\.form-fx--wave::before[^{]*\.form-fx--double::after\s*\{[^}]
 console.log(`First Input Highlight is a still ring under reduced motion: ${stillRing ? 'yes' : 'NO'}`);
 if (!stillRing) process.exitCode = 1;
 
+// A form's Time field names the site's time zone (form-timezone.js): its long generic name from Intl, and a site with no
+// zone keeps the trial site's 'in Central European Time'.
+const zoneNames = [['Europe/Berlin', 'Central European Time'], ['America/Los_Angeles', 'Pacific Time'], ['Asia/Tokyo', 'Japan Standard Time']].map(([z, want]) => [z, want, zoneName(z, 'en')]);
+const tzModel = (siteStyles) => ({ siteStyles, sections: [{ ...base, blocks: [{ id: 'tz', layout, type: 'form', button: 'Send', fields: [{ kind: 'time', label: 'Time' }] }] }] });
+const tzTokyo = renderPage(tzModel({ timeZone: 'Asia/Tokyo' })), tzNone = renderPage(tzModel({}));
+const tzOk = zoneNames.every(([, want, got]) => got === want) && tzTokyo.includes('in Japan Standard Time') && !tzTokyo.includes('in Central European Time') && tzNone.includes('in Central European Time');
+console.log(`A form's Time field names the site's time zone, else Central European Time: ${tzOk ? 'yes' : `NO ${JSON.stringify([zoneNames, tzTokyo.match(/<p class="caption-text">[^<]*/g), tzNone.match(/<p class="caption-text">[^<]*/g)])}`}`);
+if (!tzOk) process.exitCode = 1;
+
 // Export Site: one .html per page, named by its title, in a stored zip with each file's CRC-32.
 const { PAGE: aboutPage } = await import('../app/src/pages/about.js');
 const siteOut = siteFiles([demoModel(), { header: demoModel().header, ...aboutPage }], siteCss);
@@ -471,11 +529,29 @@ const allPages = await Promise.all(sitePages().map(async ({ name }) => (name ? {
 const missingFiles = siteFiles([...allPages, missingModel('', { files: true })], siteCss).map((f) => f.name).filter((n) => n.endsWith('.html'));
 const missingOk = missing.sections.length === 1 && missing.sections[0].blocks[0].type === 'text' && missingText.includes('Page Not Found')
   && sitePages().length === 5 && JSON.stringify(missingLinks) === JSON.stringify(sitePages().map((p) => p.title))
-  && missingOut.includes('<title>Page Not Found</title>') && missingOut.includes('content="noindex"')
+  && missingOut.includes(`<title>Page Not Found — ${demoModel().header.title}</title>`) && missingOut.includes('content="noindex"')
   && !exportHtml(demoModel(), '').includes('noindex')
   && missingFiles.length === 6 && missingFiles.includes('404.html');
 console.log(`A page address naming no page shows Page Not Found with the site's pages, and Export Site adds 404.html: ${missingOk ? 'yes' : `NO ${JSON.stringify({ missingLinks, missingFiles })}`}`);
 if (!missingOk) process.exitCode = 1;
+
+// Export Site with Folders (export-folders.js): the home page is index.html, every other page <page>/index.html; in
+// about/index.html the header link to Contact is ../contact/ (a ?find link keeps its query and #part) and site.css is
+// ../site.css; in index.html the link is contact/; off-site links and #parts stay as they are.
+const { folderFiles } = await import('../app/src/export-folders.js');
+const findNav = { ...navMore, nav: [...navMore.nav, { label: 'Find', href: '/contact?find=hours#s2' }] };
+const folderOut = folderFiles(siteFiles(allPages.map((m, i) => (i === 1 ? { ...m, header: findNav } : m)), siteCss));
+const folderText = (n) => folderOut.find((f) => f.name === n)?.text || '';
+const folderAbout = folderText('about/index.html'), folderHome = folderText('index.html');
+const folderNames = folderOut.map((f) => f.name).filter((n) => n.endsWith('.html'));
+const foldersOk = JSON.stringify(folderNames) === JSON.stringify(['index.html', 'about/index.html', 'contact/index.html', 'home/index.html', 'services/index.html'])
+  && /<a class="header-nav-item" href="\.\.\/contact\/"/.test(folderAbout) && !folderAbout.includes('href="/contact"')
+  && folderAbout.includes('href="../site.css"') && folderAbout.includes('src="../site.js"')
+  && folderAbout.includes('href="../contact/?find=hours#s2"')
+  && folderAbout.includes('href="https://example.com"') && folderAbout.includes('href="#s2"')
+  && /<a class="header-nav-item" href="contact\/"/.test(folderHome) && folderHome.includes('href="site.css"');
+console.log(`Export Site with Folders puts each page in its folder with relative links: ${foldersOk ? 'yes' : `NO ${JSON.stringify([folderNames, [...folderAbout.matchAll(/href="([^"]*)"/g)].map((m) => m[1])])}`}`);
+if (!foldersOk) process.exitCode = 1;
 
 // Export Site writes the site CSS and the page scripts once, as site.css and site.js, which every page links; each page
 // keeps only its own parts, so the pages are under a third of their size. Export HTML of one page still holds it all.
@@ -488,12 +564,23 @@ const sharedOk = sharedOut.some((f) => f.name === 'site.css' && f.text === siteC
 console.log(`Export Site links one shared site.css and site.js from every page: ${sharedOk ? 'yes' : `NO ${JSON.stringify({ names: sharedOut.map((f) => f.name), htmlBefore, htmlAfter })}`}`);
 if (!sharedOk) process.exitCode = 1;
 
+// Export Site as One file (export-onefile.js): the five pages in one .html, each in a <main data-page>, the first shown,
+// the site CSS once, the header and footer once, the header's link to About '#/about'.
+const { oneFileHtml } = await import('../app/src/export-onefile.js');
+const oneOut = oneFileHtml(allPages, siteCss, 'home');
+const oneMains = [...oneOut.matchAll(/<main data-page="([^"]*)"[^>]*>/g)];
+const oneOk = oneMains.length === 5 && oneMains.filter((m) => !/\shidden\b/.test(m[0])).length === 1 && !/\shidden\b/.test(oneMains[0][0])
+  && oneOut.split(siteCss).length === 2 && /<a class="header-nav-item" href="#\/about"/.test(oneOut) && !oneOut.includes('href="/about"')
+  && (oneOut.match(/<header class="site-header"/g) || []).length === 1 && (oneOut.match(/<footer class="sections"/g) || []).length <= 1;
+console.log(`Export Site as One file holds every page in its own main, the site CSS once, its links #/page: ${oneOk ? 'yes' : `NO ${JSON.stringify({ mains: oneMains.map((m) => m[0]), css: oneOut.split(siteCss).length - 1 })}`}`);
+if (!oneOk) process.exitCode = 1;
+
 // Print Site (print-site.js): the five pages in one document, in the Pages menu's order, each a .fe-print-page that starts
 // with an <h1> of its title and breaks onto a new sheet. A hidden section's words stay out; shown, the same section prints.
 const { printSiteHtml } = await import('../app/src/print-site.js');
 const hiddenPrint = { ...base, id: 'hp', hidden: true, blocks: [{ id: 'hpt', type: 'text', html: '<p>Kept off paper 41</p>', layout }] };
 const printOut = printSiteHtml(allPages.map((m, i) => (i === 1 ? { ...m, sections: [...m.sections, hiddenPrint] } : m)), siteCss);
-const printTitles = [...printOut.matchAll(/<section class="fe-print-page">\s*<h1 class="fe-print-title">([^<]*)<\/h1>/g)].map((m) => m[1]);
+const printTitles = [...printOut.matchAll(/<section class="fe-print-page"[^>]*>\s*<h1 class="fe-print-title">([^<]*)<\/h1>/g)].map((m) => m[1]);
 const printOk = printOut.split('class="fe-print-page"').length - 1 === 5 && JSON.stringify(printTitles) === JSON.stringify(sitePages().map((p) => p.title))
   && /\.fe-print-page\s*\{[^}]*break-before:\s*page/.test(printOut) && !printOut.includes('Kept off paper 41')
   && printSiteHtml([{ ...allPages[1], sections: [{ ...hiddenPrint, hidden: false }] }], siteCss).includes('Kept off paper 41');
@@ -644,6 +731,51 @@ const schemaOk = schemaGraph(schemaRaw).some((n) => n['@type'] === 'WebSite' && 
 console.log(`The published page names the site and a Map's business for search engines: ${schemaOk ? 'yes' : `NO ${schemaRaw}`}`);
 if (!schemaOk) process.exitCode = 1;
 
+// A published Map card names the business's hours from the site's Hours (map-hours.js): open with its closing time, or
+// closed with the next opening day; schema.org's openingHours per open day; no Hours, no line.
+const mhWeek = ['9am-6pm', '9am-6pm', '9am-6pm', '9am-6pm', '9am-6pm', 'Closed', ''];
+const mhCard = mapPinHtml(schemaMap, true, '<svg class="fe-map-pin"></svg>', { infoBar: { hours: mhWeek } });
+const mhRows = [
+  [hoursLine(mhWeek, new Date(2026, 0, 5, 10)), 'Open now · until 6 pm'],
+  [hoursLine(mhWeek, new Date(2026, 0, 9, 19)), 'Closed · opens Monday 9 am'],
+  [hoursLine(mhWeek, new Date(2026, 0, 5, 7)), 'Closed · opens 9 am'],
+  [hoursLine(mhWeek, new Date(2026, 0, 5, 18, 30)), 'Closed · opens 9 am tomorrow'],
+  [hoursLine(['Closed', '', '', '', '', '', ''], new Date(2026, 0, 5, 10)), ''],
+  [openingHoursSpec(mhWeek), ['Mo 09:00-18:00', 'Tu 09:00-18:00', 'We 09:00-18:00', 'Th 09:00-18:00', 'Fr 09:00-18:00']],
+];
+const mhModel = { header: { title: 'Studio' }, title: 'Studio', infoBar: { hours: mhWeek }, sections: [{ ...base, blocks: [schemaMap] }] };
+const mhOk = mhRows.every(([got, want]) => JSON.stringify(got) === JSON.stringify(want))
+  && /class="fe-map-hours"/.test(mhCard) && /<button[^>]*class="fe-map-hours-btn"[^>]*>Hours<\/button>/.test(mhCard) && mhCard.includes('<li data-day="5"><span>Sat</span><span>Closed</span></li>')
+  && !mapPinHtml(schemaMap, true, '<svg class="fe-map-pin"></svg>', {}).includes('fe-map-hours') && MAP_PLACE_SCRIPT.includes('hoursLine')
+  && JSON.stringify(schemaGraph(pageSchemaHtml(mhModel)).find((n) => n['@type'] === 'LocalBusiness')?.openingHours) === JSON.stringify(mhRows[5][1])
+  && !('openingHours' in (schemaBiz || {})) && exportHtml(mhModel, '').includes('"openingHours":["Mo 09:00-18:00"');
+console.log(`A published Map card reads Open now or Closed with the next opening from the site's Hours: ${mhOk ? 'yes' : `NO ${JSON.stringify(mhRows.map(([g]) => g))}`}`);
+if (!mhOk) process.exitCode = 1;
+
+// An Accordion marked as FAQ tells search engines its filled items are questions and answers (faq-schema.js): the
+// description as plain words; an item with no title is left out; off gives nothing; a hidden section's items are left out.
+const faqAcc = { id: 'fq', layout, type: 'accordion', faq: true, items: [{ title: 'Do you ship?', description: 'Yes, <b>worldwide</b> &amp; fast' }, { title: '', description: 'x' }] };
+const faqWant = { '@type': 'FAQPage', mainEntity: [{ '@type': 'Question', name: 'Do you ship?', acceptedAnswer: { '@type': 'Answer', text: 'Yes, worldwide & fast' } }] };
+const faqHtml = pageSchemaHtml({ title: 'Studio', sections: [{ ...base, blocks: [faqAcc] }] });
+const faqOk = JSON.stringify(faqSchema([faqAcc])) === JSON.stringify(faqWant) && faqSchema([{ ...faqAcc, faq: false }]) === null
+  && faqHtml.includes('"FAQPage"') && !faqHtml.includes('<b>')
+  && !pageSchemaHtml({ title: 'Studio', sections: [{ ...base, hidden: true, blocks: [faqAcc] }] }).includes('FAQPage');
+console.log(`An FAQ accordion's items reach search engines as questions and answers: ${faqOk ? 'yes' : `NO ${JSON.stringify(faqSchema([faqAcc]))}`}`);
+if (!faqOk) process.exitCode = 1;
+
+// A Menu block and an Add to calendar Button reach search engines as a Menu and an Event (menu-event-schema.js): the item's
+// name without its mark, its price, its diet; a hidden section's blocks are left out.
+const meMenu = { id: 'mm', layout, type: 'shape', label: 'Menu', sp: { mnText: 'Mains\n===\nMargherita (V)\nTomato, basil\n$12' } };
+const meBtn = { id: 'mb', layout, type: 'button', label: 'Add', href: 'event:Launch?start=2026-03-12T19%3A00%3A00Z&location=Oslo' };
+const meGraph = (hidden) => schemaGraph(pageSchemaHtml({ title: 'Studio', sections: [{ ...base, hidden, blocks: [meMenu, meBtn] }] }));
+const meFirst = (n) => (n?.hasMenuItem?.[0] || meFirst(n?.hasMenuSection?.[0]));
+const meItem = meFirst(meGraph(false).find((n) => n['@type'] === 'Menu')), meEvent = meGraph(false).find((n) => n['@type'] === 'Event');
+const meOk = meItem?.name === 'Margherita' && meItem.offers?.price === '12' && meItem.offers.priceCurrency === 'USD' && meItem.suitableForDiet === 'https://schema.org/VegetarianDiet'
+  && meEvent?.name === 'Launch' && meEvent.startDate === '2026-03-12T19:00:00Z' && meEvent.location?.name === 'Oslo'
+  && !meGraph(true).some((n) => n['@type'] === 'Menu' || n['@type'] === 'Event') && menuSchema([{ ...meMenu, sp: { mnText: '' } }]).length === 0;
+console.log(`A Menu block and an Add to calendar link reach search engines as a Menu and an Event: ${meOk ? 'yes' : `NO ${JSON.stringify(meGraph(false).slice(2))}`}`);
+if (!meOk) process.exitCode = 1;
+
 // The published page can go on a phone's Home Screen (page-icon.js): a data: manifest named after the site title, opening
 // standalone with the tab icon at 192 and 512, the first section's background as the browser bar's colour, and iOS's title.
 const homeHtml = pageIconHtml({ header: { title: 'Nord Studio' }, title: 'Home', sections: [{ ...base, blocks: [] }] });
@@ -657,6 +789,23 @@ const homeOk = homeManifest.name === 'Nord Studio' && homeManifest.short_name ==
   && pageIconHtml({ title: 'Home', sections: [] }).includes('<meta name="apple-mobile-web-app-title" content="Home">');
 console.log(`The published page can be added to a Home Screen with the site's name, icon and colour: ${homeOk ? 'yes' : `NO ${homeHtml}`}`);
 if (!homeOk) process.exitCode = 1;
+
+// A shared page names its site, kind and language to link previews (share-tags.js): og:site_name, og:locale, og:type,
+// an X link's account as twitter:site, a Mastodon profile as <link rel="me"> (and rel="me" on its icon); a page with no
+// picture gets the small summary card, one with a picture its alt as og:image:alt; a refused address writes nothing.
+const shareModel = { title: 'About', lang: 'fr', header: { title: 'Agaro' }, socialLinks: [{ url: 'https://x.com/agaro' }, { url: 'https://mastodon.social/@agaro' }] };
+const shareHtml = shareTagsHtml(shareModel);
+const sharePic = shareTagsHtml({ ...shareModel, socialLinks: [{ url: 'javascript:alert(1)//@x' }], sections: [{ ...base, blocks: [{ id: 'sp', layout, type: 'image', alt: 'A loaf', src: 'https://example.com/l.jpg' }] }] });
+const shareDemo = exportHtml(demoModel(), '');
+const shareIcons = socialHtml({ id: 'sx', type: 'social' }, shareModel);
+const shareOk = ['<meta property="og:site_name" content="Agaro">', '<meta property="og:locale" content="fr_FR">', '<meta property="og:type" content="article">',
+  '<meta name="twitter:site" content="@agaro">', '<link rel="me" href="https://mastodon.social/@agaro">', '<meta name="twitter:card" content="summary">'].every((t) => shareHtml.includes(t))
+  && shareTagsHtml({ title: 'Home' }).includes('<meta property="og:type" content="website">') && !shareTagsHtml({ title: 'Home' }).includes('og:site_name')
+  && sharePic.includes('<meta property="og:image:alt" content="A loaf">') && !sharePic.includes('twitter:card') && !/rel="me"|twitter:site/.test(sharePic)
+  && /<meta property="og:site_name" content="Your Site Title">/.test(shareDemo) && /<meta property="og:locale" content="en_US">/.test(shareDemo)
+  && /href="https:\/\/mastodon\.social\/@agaro" target="_blank" rel="me noopener noreferrer"/.test(shareIcons) && !/x\.com\/agaro"[^>]*rel="me/.test(shareIcons);
+console.log(`A shared page names its site, kind and language, and its profiles verify the site: ${shareOk ? 'yes' : `NO ${shareHtml}`}`);
+if (!shareOk) process.exitCode = 1;
 
 // A pasted iframe with width and height keeps that shape as site.css narrows it to its block (embed-fit.js): in an Embed
 // and a Code block's HTML; one without both numbers, and a Code block's source text, stay as typed.
@@ -677,7 +826,7 @@ const mdText = pageMarkdown({ title: 'Notes', sections: [
     { id: 'mi', layout: mdLower, type: 'image', alt: 'Dog', src: 'https://e/d.jpg' },
     { id: 'mt', layout, type: 'text', html: '<h2>Hi</h2><p>A <strong>b</strong> <a href="/x">c</a></p><ul><li>d</li></ul>' }] },
   { ...base, id: 'md2', hidden: true, blocks: [{ id: 'mg', layout, type: 'text', html: '<p>gone</p>' }] }] });
-const mdOk = mdText === '## Hi\n\nA **b** [c](/x)\n\n- d\n\n![Dog](https://e/d.jpg)\n' && !mdText.includes('gone');
+const mdOk = mdText === '---\ntitle: Notes\ndescription: A b c\nlang: en\n---\n\n## Hi\n\nA **b** [c](/x)\n\n- d\n\n![Dog](https://e/d.jpg)\n' && !mdText.includes('gone');
 console.log(`Export Markdown writes the page's words, links, lists and pictures and leaves hidden sections out: ${mdOk ? 'yes' : `NO ${JSON.stringify(mdText)}`}`);
 if (!mdOk) process.exitCode = 1;
 
@@ -725,6 +874,18 @@ const ibOk = ibOn.includes('href="tel:+471234"') && ibOn.includes('href="mailto:
 console.log(`A Mobile Information Bar holds Call, Email and Hours, and reads Open now from the clock: ${ibOk ? 'yes' : `NO ${ibOn}`}`);
 if (!ibOk) process.exitCode = 1;
 
+// Its WhatsApp and Text buttons (info-bar-chat.js): wa.me takes the digits after the country code and the message as
+// ?text=; a number without + gives none; Apple's sms: takes &body=. Past four buttons, the rest go under More.
+const ibChat = infoBarHtml({ on: true, phone: '+4712345678', whatsapp: 'same', sms: true });
+const ibFull = infoBarHtml({ on: true, phone: '+4712345678', whatsapp: 'same', sms: true, email: 'a@b.co', address: 'Oslo' });
+const ibChatOk = waHref('+47 123 45 678', 'Hi there') === 'https://wa.me/4712345678?text=Hi%20there' && waHref('123', '') === null
+  && smsHref('+4712345678', 'Hi', true) === 'sms:+4712345678&body=Hi' && smsHref('+4712345678', 'Hi') === 'sms:+4712345678?body=Hi'
+  && ibChat.includes('href="https://wa.me/4712345678"') && /<a[^>]*href="sms:\+4712345678"[^>]*>Text<\/a>/.test(ibChat) && !ibChat.includes('data-info-more')
+  && /data-info-more[^>]*>More<\/button><div class="fe-info-list" id="fe-info-more-list" hidden><a[^>]*mailto:a@b\.co[^>]*>Email<\/a><a[^>]*>Directions<\/a><\/div>/.test(ibFull)
+  && infoBarHtml({ on: true, phone: '1234', whatsapp: 'same' }).includes('wa.me') === false;
+console.log(`A Mobile Information Bar offers WhatsApp and Text, the rest under More past four: ${ibChatOk ? 'yes' : `NO ${ibChat} | ${ibFull}`}`);
+if (!ibChatOk) process.exitCode = 1;
+
 // Code Injection (code-injection.js): Export HTML writes Site Header then This Page Header just before </head> and Site
 // Footer just before </body>; with all three empty the file is the same as without. A page read back takes the site's two
 // as last saved, keeping its own header.
@@ -754,11 +915,259 @@ const smOk = smXml.includes('<loc>https://ex.com/</loc><lastmod>2026-12-01</last
 console.log(`Export Site with an address adds sitemap.xml, robots.txt and canonical links: ${smOk ? 'yes' : `NO ${smXml} | ${smPage}`}`);
 if (!smOk) process.exitCode = 1;
 
+// Export Site's URL Mappings (url-mappings.js): good lines become _redirects and a noindex page per old path, which the
+// sitemap leaves out; a line with no /, a code other than 301 or 302, or an exported page's own address is named by line.
+const umGot = parseUrlMappings('/old-about -> /about 301\nabout -> /x\n/a -> /b 307', ['about.html']);
+const umPage = redirectPage('/about'), umZip = withRedirects([{ name: 'about.html', text: '' }], umGot.mappings);
+const umOk = JSON.stringify(umGot.mappings) === JSON.stringify([{ from: '/old-about', to: '/about', code: 301 }])
+  && umGot.errors.length === 2 && umGot.errors[0].startsWith('Line 2:') && umGot.errors[1].startsWith('Line 3:')
+  && redirectsFile(umGot.mappings) === '/old-about /about 301\n'
+  && umPage.includes('<meta http-equiv="refresh" content="0; url=/about">') && umPage.includes('content="noindex"')
+  && parseUrlMappings('/about/ -> /x 302', ['about.html']).errors[0]?.startsWith('Line 1:') && parseUrlMappings('/n -> https://ex.com/n 302').mappings[0]?.code === 302
+  && JSON.stringify(umZip.map((f) => f.name)) === '["about.html","_redirects","old-about.html"]' && withRedirects(umZip.slice(0, 1), []).length === 1
+  && !sitemapXml('https://ex.com', umZip).includes('old-about');
+console.log(`Export Site's URL Mappings write _redirects and a noindex page per old path: ${umOk ? 'yes' : `NO ${JSON.stringify(umGot)} | ${umPage}`}`);
+if (!umOk) process.exitCode = 1;
+
 // A Menu item's marks (menu-filter.js): bracketed or between slashes, each once, in order; plain words and slashes carry none.
 const mfOk = JSON.stringify(marksOf('Falafel wrap (V) (GF)')) === '["V","GF"]' && JSON.stringify(marksOf('Tea / no marks')) === '[]'
   && JSON.stringify(marksOf('Soup /vg/ (add) (V) (V)')) === '["VG","V"]';
 console.log(`A Menu item's marks are read from its words: ${mfOk ? 'yes' : `NO ${JSON.stringify([marksOf('Falafel wrap (V) (GF)'), marksOf('Tea / no marks')])}`}`);
 if (!mfOk) process.exitCode = 1;
+
+// Plain-text addresses on the published page (text-autolink.js): a phone with + and spaces, an email and a www address
+// link, in order; a date, a price and a year do not.
+const alHits = autoLinks('Call +47 123 45 678 or mail a@b.co, see www.ex.com. Open 2024-05-01, $1,234,567');
+const alOk = JSON.stringify(alHits.map((h) => h.href)) === '["tel:+4712345678","mailto:a@b.co","https://www.ex.com"]'
+  && alHits[0].text === '+47 123 45 678' && autoLinks('(555) 123-4567')[0]?.href === 'tel:5551234567'
+  && autoLinks('From 1999 to 2024, 2010 - 2020, on 01.05.2024, for €1 234 567 or 12345678').length === 0;
+console.log(`Plain-text phones, emails and web addresses become links: ${alOk ? 'yes' : `NO ${JSON.stringify(alHits)}`}`);
+if (!alOk) process.exitCode = 1;
+
+// A picture's kept main colour (image-tint.js): the average of its pixels, painted on the Image's box while it loads.
+const tintBlock = (tint) => renderBlock({ id: 'tint', type: 'image', src: 'a.jpg', ...(tint ? { tint } : {}), layout: { desktop: { area: [1, 1, 3, 3] } } }, demoModel());
+const tintBox = (html) => html.match(/<div class="fluid-image-container[^>]*>/)?.[0] || '';
+const tintOk = averageColour([255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255]) === 'rgb(128, 0, 128)'
+  && tintBox(tintBlock('rgb(10, 20, 30)')).includes('background-color:rgb(10, 20, 30)') && tintBox(tintBlock()) !== '' && !tintBox(tintBlock()).includes('background-color');
+console.log(`A picture's kept main colour fills its box while it loads: ${tintOk ? 'yes' : `NO ${tintBox(tintBlock('rgb(10, 20, 30)'))} | ${tintBox(tintBlock())}`}`);
+if (!tintOk) process.exitCode = 1;
+
+// Export HTML and Export Site look the pages over first (export-check.js): a Button to a page the site lacks, a #name
+// the page lacks and a picture the tab no longer holds are named; a link to the About page's 'team' anchor is not. The
+// site as imported, the demo first, is clean.
+const ecSite = [
+  { name: null, title: 'Home', model: { sections: [{ id: 'e1', blocks: [
+    { id: 'eb', type: 'button', label: 'Book', href: '/pricing' },
+    { id: 'et', type: 'text', html: '<p><a href="#nowhere">Jump</a> to <a href="/about#team">the team</a></p>' },
+    { id: 'ei', type: 'image', alt: 'Cat', src: 'blob:x' }] }] } },
+  { name: 'about', title: 'About', model: { sections: [{ id: 'a1', anchor: 'team', blocks: [] }] } },
+];
+const ecRows = await exportProblems(ecSite, async (src) => { if (src === 'blob:x') throw new Error('gone'); return { size: 1 }; }, [null]);
+const ecClean = await exportProblems(sitePages().map((p, i) => ({ ...p, model: allPages[i] })), async () => ({ size: 1 }));
+const ecOk = ecRows.length === 3 && ecRows[0].bid === 'eb' && ecRows[0].text.includes('/pricing is not a page of this site')
+  && ecRows[1].bid === 'et' && ecRows[1].text.includes('#nowhere') && ecRows[2].bid === 'ei' && ecRows[2].text.startsWith('Home, section 1, Image "Cat"')
+  && ecClean.length === 0;
+console.log(`Export names broken site links, missing anchors and lost pictures first: ${ecOk ? 'yes' : `NO ${JSON.stringify([ecRows, ecClean])}`}`);
+if (!ecOk) process.exitCode = 1;
+
+// A Text block's {year}, {site} and {page} (text-tokens.js): filled, {{year}} a literal, unknown names and code as typed.
+const tkCtx = { year: 2026, site: 'Agaro', page: 'About' };
+const tkRows = [
+  [fillTokens('<p>© {year} {site}</p>', tkCtx), '<p>© <span data-token="year">2026</span> Agaro</p>'],
+  [fillTokens('<p>{{year}} {foo}</p>', tkCtx), '<p>{year} {foo}</p>'],
+  [fillTokens('<p><code>{year}</code></p>', tkCtx), '<p><code>{year}</code></p>'],
+];
+const tkOk = tkRows.every(([got, want]) => got === want);
+console.log(`Text tokens fill {year} and {site}, keep {{year}} literal and {foo} and code as typed: ${tkOk ? 'yes' : `NO ${JSON.stringify(tkRows.filter(([g, w]) => g !== w))}`}`);
+if (!tkOk) process.exitCode = 1;
+
+// {days until DATE} and {countdown DATE} (text-until.js): days as words, the last day as a clock, filled in a span the page
+// script keeps current; {{...}} a literal, a bad date as typed.
+const tuRows = [
+  [untilWords('2027-05-17', new Date(2027, 3, 5)), 'in 42 days'],
+  [untilWords('2027-05-17', new Date(2027, 4, 16, 23)), 'tomorrow'],
+  [untilWords('2027-05-17', new Date(2027, 4, 17, 9)), 'today'],
+  [untilWords('2027-05-17', new Date(2027, 4, 20)), '3 days ago'],
+  [countdownWords('2027-05-17T18:00:00Z', Date.parse('2027-05-15T12:00:00Z')), '2 days 6 hours'],
+  [countdownWords('2027-05-17T18:00:00Z', Date.parse('2027-05-17T17:59:30Z')), '00:00:30'],
+  [countdownWords('2027-05-17T18:00:00Z', Date.parse('2027-05-17T18:00:01Z')), 'Started'],
+  [fillTokens('<p>{days until 2027-05-17}</p>', tkCtx).includes('data-token="until"'), true],
+  [fillTokens('<p>{countdown 2027-05-17T18:00:00Z}</p>', { ...tkCtx, now: Date.parse('2027-05-17T17:00:00Z') }).includes('aria-label="1 hour 0 minutes left"><span aria-hidden="true">01:00:00</span>'), true],
+  [fillTokens('<p>{{days until 2027-05-17}}</p>', tkCtx), '<p>{days until 2027-05-17}</p>'],
+  [fillTokens('<p>{days until 2027-02-30}</p>', tkCtx), '<p>{days until 2027-02-30}</p>'],
+];
+const tuOk = tuRows.every(([got, want]) => got === want);
+console.log(`Text tokens write {days until} and {countdown} as days and a clock, keep {{...}} literal and a bad date as typed: ${tuOk ? 'yes' : `NO ${JSON.stringify(tuRows.filter(([g, w]) => g !== w))}`}`);
+if (!tuOk) process.exitCode = 1;
+
+// A Newsletter's mailing list form address (newsletter-send-to.js): each service's field names, https:// only, empty is none;
+// published, Sign Up posts the fields there in a hidden frame, and without an address nothing is sent.
+const mc = 'https://x.us1.list-manage.com/subscribe/post?u=ab&id=cd';
+const ltRows = [
+  [listTarget(mc), { action: mc, names: { email: 'EMAIL', first: 'FNAME', last: 'LNAME' } }],
+  [listTarget('https://buttondown.com/api/emails/embed-subscribe/agaro')?.names.email, 'email'],
+  [listTarget('http://x.test'), { error: 'Use an address starting with https://' }],
+  [listTarget('not an address'), { error: 'Use an address starting with https://' }],
+  [listTarget(''), null],
+];
+const ltSent = standinHtml({ id: 'nl1', standin: 'newsletter', nlName: true, nlListUrl: mc }), ltNone = standinHtml({ id: 'nl2', standin: 'newsletter' });
+const ltOk = ltRows.every(([got, want]) => JSON.stringify(got) === JSON.stringify(want))
+  && ltSent.includes(' action="https://x.us1.list-manage.com/subscribe/post?u=ab&amp;id=cd" method="post" target="fe-nl-nl1"')
+  && ['EMAIL', 'FNAME', 'LNAME'].every((n) => ltSent.includes(`name="${n}"`)) && ltSent.includes('<iframe name="fe-nl-nl1"') && ltSent.includes('f.submit()')
+  && !/ action=| name=|<iframe|f\.submit/.test(ltNone);
+console.log(`A Newsletter with a mailing list form address posts its fields there under the service's names: ${ltOk ? 'yes' : `NO ${JSON.stringify([ltRows.filter(([g, w]) => JSON.stringify(g) !== JSON.stringify(w)), ltSent])}`}`);
+if (!ltOk) process.exitCode = 1;
+
+// A Form's Send to (form-send-to.js): https:// only, Email as a mailto: of 'Label: value' lines, a hidden trap and a 2-second floor.
+const fsPay = formPayload([['Name', 'Ada'], ['Name', 'Bo'], ['', 'x']]);
+const fsRows = [
+  [sendTargetOf({ sendTo: 'service', sendAddress: 'http://x.test' }), { error: 'Use an address starting with https://' }],
+  [sendTargetOf({ sendTo: 'service', sendAddress: 'https://x.test/f/1' }), { action: 'https://x.test/f/1' }],
+  [sendTargetOf({}), null],
+  [mailtoBody('Contact', [['Name', 'Ada'], ['Email', 'a@x.io']], 'owner@example.com'), 'mailto:owner%40example.com?subject=Contact&body=Name%3A%20Ada%0AEmail%3A%20a%40x.io'],
+  [sendTargetOf({ sendTo: 'email', sendEmail: ' owner@example.com ' }), { mailto: 'owner@example.com' }],
+  [sendTargetOf({ sendTo: 'email' }), { error: 'Use an email address, like name@example.com' }],
+  [sendTargetOf({ sendTo: 'email', sendEmail: 'owner at example' }), { error: 'Use an email address, like name@example.com' }],
+  [formSendAttrs({ sendTo: 'email' }), ''],
+  [restoreEmail(/data-send-to="([^"]*)"/.exec(formSendAttrs({ sendTo: 'email', sendEmail: 'owner@example.com' }))?.[1]), 'owner@example.com'],
+  [formSendAttrs({ sendTo: 'email', sendEmail: 'owner@example.com' }).includes('owner@'), false],
+  [[formStorageHtml({ sendTo: 'email' }), formStorageHtml({ sendTo: 'service', sendAddress: 'http://x.test' })].map((h) => h.includes('aria-invalid="true"')), [true, true]],
+  [formStorageHtml({ sendTo: 'email', sendEmail: 'owner@example.com' }).includes('aria-invalid'), false],
+  [['name="_gotcha"', 'tabindex="-1"', 'autocomplete="off"'].every((a) => trapHtml().includes(a)), true],
+  [looksLikeBot({ trap: '', ms: 1200 }), true],
+  [looksLikeBot({ trap: '', ms: 5000 }), false],
+  [looksLikeBot({ trap: 'x', ms: 5000 }), true],
+  [[fsPay.getAll('Name'), fsPay.get('Field')], [['Ada', 'Bo'], 'x']],
+  [formSendAttrs({ sendTo: 'service', sendAddress: 'https://x.test/f/1' }), ' data-send="service" data-send-to="https://x.test/f/1"'],
+  [formSendAttrs({ sendTo: 'service', sendAddress: 'http://x.test' }), ''],
+];
+const fsOk = fsRows.every(([got, want]) => JSON.stringify(got) === JSON.stringify(want));
+console.log(`A Form's Send to: https:// only, a mailto: of its answers to the address set (none refused), and a trap and fill time that drop bots: ${fsOk ? 'yes' : `NO ${JSON.stringify(fsRows.filter(([g, w]) => JSON.stringify(g) !== JSON.stringify(w)))}`}`);
+if (!fsOk) process.exitCode = 1;
+
+// Email addresses on the published page (email-guard.js, ours): a mailto: href and an address in the text are written
+// unreadable, the href's data gives the address back, code keeps it as typed, and the exported page holds none of it.
+const egLink = guardEmails('<p><a href="mailto:ada@x.io?subject=Hi">ada@x.io</a></p>'), egText = guardEmails('<p>Write to ada@x.io</p>');
+const egDemo = demoModel(), egSec = egDemo.sections[0];
+egSec.blocks = [...egSec.blocks, { id: 'eg1', type: 'text', layout: egSec.blocks[0].layout, html: '<p>Mail <a href="mailto:ada@x.io">ada@x.io</a></p>' }];
+const egPage = exportHtml(egDemo, '');
+const egOk = !egLink.includes('ada@x.io') && !egLink.includes('mailto:') && restoreEmail(/data-fe-mail="([^"]*)"/.exec(egLink)?.[1]) === 'mailto:ada@x.io?subject=Hi'
+  && !egText.includes('ada@x.io') && egText.includes('<span> [at] </span>') && guardEmails('<pre>ada@x.io</pre>') === '<pre>ada@x.io</pre>'
+  && egPage.includes('data-fe-mail="') && !egPage.includes('ada@x.io') && !egPage.includes('mailto:ada');
+console.log(`Email addresses are written unreadable on the published page and come back from their data: ${egOk ? 'yes' : `NO ${JSON.stringify([egLink, egText])}`}`);
+if (!egOk) process.exitCode = 1;
+
+// The Promotional Pop-up's discount code (promo-code.js): kept in capitals, other letters named; the pop-up shows it with a
+// Copy code button, and with Email sign-up and 'Show code after sign-up' only inside the thank-you message.
+const pcHtml = promoPopupHtml({ promoPopup: { on: true, title: 'Sale', code: 'SPRING20' } }, true);
+const pcAfter = promoPopupHtml({ promoPopup: { on: true, title: 'Sale', code: 'SPRING20', action: 'email', codeAfterSignUp: true } }, true);
+const pcThanks = pcAfter.match(/<div class="newsletter-form-submission-text"[\s\S]*?<\/form>/)?.[0] || '';
+const pcRows = [
+  [JSON.stringify(promoCodeOf({ code: ' spring-20 ' })), JSON.stringify({ code: 'SPRING-20' })],
+  [JSON.stringify(promoCodeOf({ code: 'no way!' })), JSON.stringify({ error: 'Use letters, digits, - and _' })],
+  [pcHtml.includes('SPRING20') && /<button[^>]*class="fe-promo-copy"[^>]*>Copy code<\/button>/.test(pcHtml), true],
+  [pcAfter.split('SPRING20').length - 1 === 1 && pcThanks.includes('SPRING20') && pcThanks.includes('Copy code'), true],
+];
+const pcOk = pcRows.every(([got, want]) => got === want);
+console.log(`A Promotional Pop-up's code shows with Copy code, after sign-up only inside the thank-you: ${pcOk ? 'yes' : `NO ${JSON.stringify(pcRows.filter(([g, w]) => g !== w))}`}`);
+if (!pcOk) process.exitCode = 1;
+
+// Reading time (page-stats.js): the page's words, pictures and links from the blocks shown on desktop, at 230 words a
+// minute; with model.readingTime the published page has 'n min read' once, after its first heading, and without it none.
+const rtDemo = demoModel(), rtLay = rtDemo.sections[0].blocks[0].layout, rtHidden = { ...structuredClone(rtLay), desktop: { ...structuredClone(rtLay.desktop), hidden: true } };
+rtDemo.sections = [{ ...rtDemo.sections[0], blocks: [
+  { id: 'rt1', type: 'text', layout: rtLay, html: `<h1>Reading time test</h1><p>${Array(457).fill('word').join(' ')}</p>` },
+  { id: 'rt2', type: 'button', layout: rtLay, label: 'Go', href: '/a' },
+  { id: 'rt3', type: 'image', layout: rtLay, src: 'https://example.com/a.jpg' },
+  { id: 'rt4', type: 'image', layout: rtLay },
+  { id: 'rt5', type: 'text', layout: rtHidden, html: `<p>${Array(100).fill('more').join(' ')}</p>` },
+] }];
+const rtOn = renderPage({ ...rtDemo, readingTime: true }), rtOff = renderPage(rtDemo);
+const rtRows = [
+  [JSON.stringify(readingStats(rtDemo)), JSON.stringify({ words: 461, minutes: 3, pictures: 1, links: 1 })],
+  [statsLine({ words: 1240, minutes: 6, pictures: 8, links: 1 }), '1,240 words, 6 min read, 8 pictures, 1 link'],
+  [rtOn.split('3 min read').length - 1, 1],
+  [rtOn.includes('</h1><p class="sqsrte-small fe-read-time">3 min read</p>'), true],
+  [/min read/.test(rtOff), false],
+];
+const rtOk = rtRows.every(([got, want]) => got === want);
+console.log(`Reading time counts the shown words, pictures and links, and puts 'n min read' under the first heading when on: ${rtOk ? 'yes' : `NO ${JSON.stringify(rtRows.filter(([g, w]) => g !== w))}`}`);
+if (!rtOk) process.exitCode = 1;
+
+// A published Phone field's number fits its country (phone-check.js): digits only, a trunk 0 allowed where the place
+// dials one, 6 to 15 for a place the table does not know; the page runs it with the form's own checks.
+const phRows = [
+  [phoneProblem('NO', '1234 567'), 'Phone should have 8 digits for Norway (+47).'],
+  [phoneProblem('NO', '123 45 678'), ''],
+  [phoneProblem('GB', '07700 900123'), ''],
+  [phoneProblem('ZZ', '12345'), 'Phone should have 6 to 15 digits.'],
+  [phoneProblem('NO', ''), ''],
+  [FORM_ERRORS_SCRIPT.includes(PHONE_CHECK_SCRIPT), true],
+];
+const phOk = phRows.every(([got, want]) => got === want);
+console.log(`A Phone number is checked against its country's digit count, and the page's form script runs it: ${phOk ? 'yes' : `NO ${JSON.stringify(phRows.filter(([g, w]) => g !== w))}`}`);
+if (!phOk) process.exitCode = 1;
+
+// Alt Text list (alt-list.js): every Image with a picture, the ones without alt text first and marked; a decorative one is not
+// missing, one with no picture is left out; one alt box per row holding the alt text.
+const altLay = (r) => ({ desktop: { area: [r, 1, r + 2, 6] } });
+const altModel = { sections: [
+  { id: 's1', name: 'Front', blocks: [{ id: 'door', type: 'image', src: 'door.png', alt: 'Door', layout: altLay(1) }, { id: 'none', type: 'image', alt: '', layout: altLay(4) }] },
+  { id: 's2', name: 'Back', blocks: [{ id: 'a', type: 'image', src: 'a.png', layout: altLay(1) }, { id: 'deco', type: 'image', src: 'line.png', decorative: true, layout: altLay(4) }] },
+] };
+const altGot = altRows(altModel, () => ''), altHtml = altListHtml(altGot);
+const altOk = [
+  [altGot.map((r) => r.bid).join(), 'a,door,deco'],
+  [altGot.map((r) => r.missing).join(), 'true,false,false'],
+  [altGot[0].where, 'Back'],
+  [(altHtml.match(/<input type="text"[^>]*data-alt-box/g) || []).length, altGot.length],
+  [(/data-bid="door"[^]*?data-alt-box value="([^"]*)"/.exec(altHtml) || [])[1], 'Door'],
+].every(([got, want]) => got === want);
+console.log(`Alt Text list: the picture without alt text first and marked, a decorative one not, none without a picture, one alt box per row: ${altOk ? 'yes' : `NO ${JSON.stringify(altGot.map(({ src, ...r }) => r))}`}`);
+if (!altOk) process.exitCode = 1;
+
+// Sections list menu (outline-menu.js, ours): a row's entries in order, Move to Top left out on the first row, Move to
+// Bottom on the last, Remove and both moves on the only section; seven menu items for a middle row, Remove last.
+const omHtml = outlineMenuHtml(outlineMenuItems(1, 3, false)), omItems = omHtml.match(/<button[^>]*role="menuitem"[^>]*>[^<]*<\/button>/g) || [];
+const omRows = [
+  [outlineMenuItems(0, 3, false).join(), 'duplicate,rename,hide,copy-link,bottom,remove'],
+  [outlineMenuItems(2, 3, true).join(), 'duplicate,rename,show,copy-link,top,remove'],
+  [['remove', 'top', 'bottom'].some((id) => outlineMenuItems(0, 1, false).includes(id)), false],
+  [omItems.length, 7],
+  [/>Remove<\/button>$/.test(omItems.at(-1) || ''), true],
+];
+const omOk = omRows.every(([got, want]) => got === want);
+console.log(`Sections list menu: a row's entries in order, the ones that cannot act left out, seven menu items with Remove last: ${omOk ? 'yes' : `NO ${JSON.stringify(omRows.filter(([g, w]) => g !== w))}`}`);
+if (!omOk) process.exitCode = 1;
+
+// page.html runs every page script exportPage writes (page-script-parity.js, ours): a script only the file runs left a
+// published Product's + and - doing nothing. A script page.html neither runs nor replaces by name is listed.
+const psGaps = pageScriptGaps(readFileSync(new URL('../app/src/render.js', import.meta.url), 'utf8'), readFileSync(new URL('../app/page.html', import.meta.url), 'utf8'));
+const psRows = [
+  [psGaps.join(), ''],
+  [pageScriptGaps('${A_SCRIPT}${B_SCRIPT}', 'new Function(A_SCRIPT)()').join(), 'B_SCRIPT'],
+  [pageScriptGaps('${EMAIL_GUARD_SCRIPT}', 'restoreEmails(document);').join(), ''],
+  [pageScriptGaps('${NATIVE_CONTROLS_OFF_SCRIPT}', 'nativeControls(html)').join(), 'NATIVE_CONTROLS_OFF_SCRIPT'],
+];
+const psOk = psRows.every(([got, want]) => got === want);
+console.log(`page.html runs every page script exportPage writes: ${psOk ? 'yes' : `NO ${JSON.stringify(psRows.filter(([g, w]) => g !== w))}`}`);
+if (!psOk) process.exitCode = 1;
+
+// Code changes (code-changes.js, ours): the Code Editor view's lines added, changed or taken out since it opened, the
+// button's count, and Put back writing a changed line's old text in its place.
+const ccList = lineChanges('a\nb\nc', 'a\nB\nc\nd'), ccCut = lineChanges('a\nb', 'a');
+const ccRows = [
+  [JSON.stringify(ccList), JSON.stringify([{ line: 2, kind: 'changed', old: 'b' }, { line: 4, kind: 'added' }])],
+  [JSON.stringify(ccCut), JSON.stringify([{ line: 1, kind: 'removed', old: 'b' }])],
+  [changesLabel(ccList), 'Changes 2'],
+  [changesLabel([]), 'Changes'],
+  [putBack('a\nB\nc\nd', ccList[0], 'a\nb\nc'), 'a\nb\nc\nd'],
+  [putBack('a', ccCut[0], 'a\nb'), 'a\nb'],
+  [JSON.stringify(lineChanges('x\ny', 'x\ny')), '[]'],
+];
+const ccOk = ccRows.every(([got, want]) => got === want);
+console.log(`Code changes: a changed and an added line, lines taken out, the count, and Put back: ${ccOk ? 'yes' : `NO ${JSON.stringify(ccRows.filter(([g, w]) => g !== w))}`}`);
+if (!ccOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

@@ -199,13 +199,17 @@ add('One undo leaves one row', model().length === 1, JSON.stringify(model()));
 await clickSel(`panel.querySelector('[data-anim="listacts"]')`);
 add('List actions: no Duplicate', q(`return JSON.stringify(!!pop.querySelector('[data-an-clip="copy"]') && !pop.querySelector('[data-an-clip="duplicate"]'));`));
 
+// The load closes the block panel and keeps its last Animation tab in the page, so the tab is opened again when its add
+// button is not on screen.
 // split appear (ours, not read): 'Hello big world' with Pop, Split Words and a Stagger of 0.1 s. Preview plays its three
 // words 0, 0.1 and 0.2 s apart while the block's own box stays still, and leaves the text's HTML as it was; Split None
 // plays the block whole and makes no spans.
 { await fresh();
-  q(`const next = JSON.parse(JSON.stringify(fe.model)); next.sections[1].blocks.find((b) => b.id === ${JSON.stringify(id)}).html = '<p>Hello big world</p>'; fe.load(next); await sleep(300); fe.select(next.sections[1].id, ${JSON.stringify(id)}); await sleep(120); if (!panel.querySelector('[data-anim="add"]')) { document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(200); panel.querySelector('[data-btab="Animation"]')?.click(); await sleep(150); } return 'true';`);
+  q(`const next = JSON.parse(JSON.stringify(fe.model)); next.sections[1].blocks.find((b) => b.id === ${JSON.stringify(id)}).html = '<p>Hello big world</p>'; fe.load(next); await sleep(300); fe.select(next.sections[1].id, ${JSON.stringify(id)}); await sleep(120); if (!panel.querySelector('[data-anim="add"]')?.getBoundingClientRect().width) { document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(200); panel.querySelector('[data-btab="Animation"]')?.click(); await sleep(150); } return 'true';`);
   await clickSel(act('add')); await pickTrigger('On Appear'); await clickRadio('appear-1', 80); await clickSel(act('gear'), 300); await clickTab('Timing');
-  const pickSplit = async (v) => { await clickSel(`panel.querySelector('.an-sel[data-key="split"]')`); await clickSel(`[...pop.querySelectorAll('[data-an-opt]')].find((e) => e.textContent === ${JSON.stringify(v)})`); };
+  // Split is the Timing tab's last row, below the panel's fold: scrolled to the panel's middle first, clear of the foot's Save
+  // button that stands over the panel's bottom, as the Saved tile is; then back to the top, where Back is pressed next.
+  const pickSplit = async (v) => { q(`panel.querySelector('.an-sel[data-key="split"]').scrollIntoView({ block: 'center' }); await sleep(100); return 'true';`); await clickSel(`panel.querySelector('.an-sel[data-key="split"]')`); await clickSel(`[...pop.querySelectorAll('[data-an-opt]')].find((e) => e.textContent === ${JSON.stringify(v)})`); q(`panel.querySelector('.an-back').scrollIntoView({ block: 'nearest' }); await sleep(100); return 'true';`); };
   add('split appear: Timing has Split None, no Stagger yet', q(`const s = panel.querySelector('.an-sel[data-key="split"]'); return JSON.stringify(!!s && s.textContent.trim() === 'None' && !panel.querySelector('[data-afield="stagger"]'));`));
   await pickSplit('Words');
   add('split appear: Split Words shows Stagger 0.05s', q(`return JSON.stringify(panel.querySelector('[data-afield="stagger"]')?.value === '0.05s');`));
@@ -225,6 +229,27 @@ add('List actions: no Duplicate', q(`return JSON.stringify(!!pop.querySelector('
   await clickSel(`panel.querySelector('.an-back')`); await clickSel(`panel.querySelector('.an-back')`);
   const n = play();
   add('split appear: Split None makes no spans', n.words.length === 0 && n.same, JSON.stringify(n)); }
+
+// stage ghosts (anim-ghost.js, ours): the editor's stage draws the row's start and end poses as two faint squares, with a
+// dotted line between their centres, and names the motion for screen readers. Pure: no page needed.
+{ const { poseTransform, ghostsOf, ghostLabel, pathLine } = await import('../app/src/anim-ghost.js');
+  const { newAnimation, REST } = await import('../app/src/animations.js');
+  const { animEditorHtml } = await import('../app/src/anim-panel.js');
+  const hover = newAnimation('hover'); hover.end[4] = '120px';
+  const scroll = newAnimation('scroll', 'scroll-1'), appear = newAnimation('appear', 'appear-2');
+  const g = ghostsOf(hover), s = ghostsOf(scroll), ap = ghostsOf(appear), l = pathLine(scroll.start, scroll.end, 36);
+  add('stage ghosts: poseTransform(REST) is no move, turn, scale or skew', poseTransform(REST) === 'translate(0px, 0px) rotate(0deg) scale(1, 1) skewX(0deg) skewY(0deg)', poseTransform(REST));
+  add('stage ghosts: an On Hover row with End Move X 120px goes from translate(0px to translate(120px', g.from.startsWith('translate(0px, 0px) ') && g.to.startsWith('translate(120px, 0px) '), JSON.stringify(g));
+  add('stage ghosts: an On Scroll row starts at its Start pose', s.from.startsWith('translate(-25%, 25%) rotate(15deg) ') && s.to.startsWith('translate(0%, 0px) rotate(0deg) '), JSON.stringify(s));
+  add('stage ghosts: an On Appear row goes from its Start to rest', ap.from.startsWith('translate(0px, 100%) rotate(-10deg) ') && ap.to === poseTransform(REST), JSON.stringify(ap));
+  add('stage ghosts: the dotted line joins the centres, a % move of the 36px square', JSON.stringify(l) === JSON.stringify({ x1: -9, y1: 9, x2: 0, y2: 0 }), JSON.stringify(l));
+  add("stage ghosts: ghostLabel of the hover row says 'From 0 px to 120 px'", ghostLabel(hover) === 'From 0 px to 120 px', ghostLabel(hover));
+  const turned = { ...hover, end: [...hover.end] }; turned.end[1] = '45°';
+  add("stage ghosts: with Rotate 45 it says 'From 0 px to 120 px, turning 45 degrees'", ghostLabel(turned) === 'From 0 px to 120 px, turning 45 degrees', ghostLabel(turned));
+  const html = animEditorHtml(hover, 'End');
+  add('stage ghosts: the editor stage has two ghosts, its name and a Ghosts switch', (html.match(/class="an-ghost"/g) || []).length === 2 && html.includes('aria-label="From 0 px to 120 px"') && html.includes('role="switch"') && html.includes('translate(120px, 0px)'), html.slice(0, 600));
+  add('stage ghosts: an On Scroll editor has the switch with no scrub bar', /data-an-ghosts/.test(animEditorHtml(scroll, 'Start')) && !/data-an-scrub[ >]/.test(animEditorHtml(scroll, 'Start')));
+}
 
 // Apply to section (ours, not read): Text A (row 1, col 1) with an On Appear row at Delay 0s, B (row 1, col 7) and C (row 4,
 // col 1); a Stagger of 0.15s gives B 0.15s and C 0.3s, A's pose and time otherwise, as one undo step named for it.
@@ -488,7 +513,7 @@ add('Follow Range: its fields and note', fieldsNow().join() === F.poses.follow1.
 add('Follow Range: the block moved by its offset', q(`const b = d.querySelector('.fe-block[data-block-id="${id}"]'); return JSON.stringify(W.getComputedStyle(b).translate);`) === F.poses.follow1.Range[0][2], '');
 await clickSel(`panel.querySelector('.an-back')`);
 await pickTrigger('Loop'); await clickRadio('loop-2', 80); await clickSel(act('gear')); await clickTab('Timing');
-add('Loop: its rows, then our Pause on hover', labels().join() === 'Type,Ease,Duration,Delay,Pause on hover', labels());
+add('Loop: its rows, then our Repeat and Pause on hover', labels().join() === 'Type,Ease,Duration,Delay,Repeat,Wait between rounds,Pause on hover', labels());
 await clickSel(`panel.querySelector('.an-sel')`);
 add('Type: Ping Pong and Continuous', q(`return JSON.stringify([...pop.querySelectorAll('[data-an-opt]')].map((e) => e.textContent));`).join() === F.options.type.map((x) => x.split(' @')[0]).join(), '');
 await clickSel(`[...pop.querySelectorAll('[data-an-opt]')][1]`);
@@ -997,7 +1022,7 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
   await clickTab('Timing'); await setField('duration', '1.2');
   await clickTab('End'); await setField('end:0', '40');
   const mine = (await model())[0];
-  add('Save as preset: on the foot beside Preview', q(`const b = [...panel.querySelectorAll('.an-foot .an-footbtn')].map((e) => e.textContent); return JSON.stringify(b[0] === 'Preview' && b[1] === 'Save as preset');`));
+  add('Save as preset: on the foot beside Preview', q(`const b = [...panel.querySelectorAll('.an-foot .an-footbtn:not(.an-speed)')].map((e) => e.textContent); /* the speed chip (anim-slowmo.js, ours) sits between */ return JSON.stringify(b[0] === 'Preview' && b[1] === 'Save as preset');`));
   await clickSel(act('saveas'));
   add('Save as preset: asks for a name, On Hover 1 by default', q(`return JSON.stringify(panel.querySelector('[data-anim-name]')?.value === 'On Hover 1');`), q(`return JSON.stringify(panel.querySelector('[data-anim-name]')?.value ?? null);`));
   q(`const n = panel.querySelector('[data-anim-name]'); n.value = 'Soft'; n.dispatchEvent(new Event('input', { bubbles: true })); return 'true';`);
@@ -1283,7 +1308,8 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
   viewport(S, 1600, 1000);
   await fresh();
   await clickSel(act('add')); await pickTrigger('Loop'); await clickRadio('loop-1', 300); await clickSel(act('gear')); await clickTab('Timing');
-  await clickSel(`panel.querySelector('input[data-afield="hoverPause"]').closest('label')`);
+  // Pause on hover ends the Loop's Timing rows, under Repeat (anim-loop-count.js): scrolled to the panel's middle, clear of the sticky foot.
+  await clickSel(`(() => { const e = panel.querySelector('input[data-afield="hoverPause"]').closest('label'); e.scrollIntoView({ block: 'center', behavior: 'instant' }); return e; })()`);
   const on = model()[0]?.hoverPause === true;
   add('loop pause: the Timing switch sets Pause on hover', on, JSON.stringify(model()));
   q(`document.getElementById('preview').click(); await sleep(1000); return 'true';`);
@@ -1344,9 +1370,11 @@ add('After a pick: the first block keeps its row', (await model()).length === 1)
   viewport(S, 1600, 1000);
   await fresh();
   await clickSel(act('add')); await pickTrigger('On Appear'); await clickRadio('appear-1', 300); await clickSel(act('gear')); await clickTab('Timing');
-  await clickSel(`panel.querySelector('.an-sel[data-key="reduced"]')`); await clickSel(`[...pop.querySelectorAll('[data-an-opt]')].find((e) => e.textContent === 'Fade')`);
+  // With less motion ends the Timing tab, past the panel's 500px on a Text's On Appear: scrolled to the panel's middle, clear of
+  // the sticky foot, as pickSplit does; Back is scrolled to before its press after.
+  await clickSel(`(() => { const e = panel.querySelector('.an-sel[data-key="reduced"]'); e?.scrollIntoView({ block: 'center', behavior: 'instant' }); return e; })()`); await clickSel(`[...pop.querySelectorAll('[data-an-opt]')].find((e) => e.textContent === 'Fade')`);
   add('less motion: Timing keeps With less motion Fade, and the preset', model()[0]?.reduced === 'Fade' && model()[0]?.preset === 'appear-1', JSON.stringify(model()[0]));
-  for (let n = 0; n < 3 && !q(`return JSON.stringify(!!panel.querySelector('.an-list'));`); n++) await clickSel(`panel.querySelector('.an-back')`);
+  for (let n = 0; n < 3 && !q(`return JSON.stringify(!!panel.querySelector('.an-list'));`); n++) await clickSel(`(() => { const e = panel.querySelector('.an-back'); e?.scrollIntoView({ block: 'nearest', behavior: 'instant' }); return e; })()`);
   add('less motion: the list row shows its mark', q(`return JSON.stringify(!!panel.querySelector('.an-item .an-less'));`));
   const js = `(async () => { ${lib} const e = d.querySelector('.fe-block[data-block-id="${id}"]'); e.scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(150); const seen = [];
     const read = () => { const c = W.getComputedStyle(e); seen.push([Number(c.opacity), c.transform, c.translate]); };

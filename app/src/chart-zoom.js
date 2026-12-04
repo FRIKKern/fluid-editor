@@ -1,13 +1,15 @@
 // A published Line or Bar Chart zoomed into some of its columns (ours, inferred: not read on the oracle). With six or more
 // columns, a press and drag across the plot draws a shaded band; letting go draws the chart again with only the columns
-// under the band, from the left edge of the plot to its right. A drag that covers one column is a press, as before; touch
-// scrolls the page, as before. Shift+ArrowLeft and Shift+ArrowRight on the focused plot drop a column from the right or the
-// left end, down to two. A Reset zoom button shows over the plot while zoomed; it, a double-click on the plot or Escape on
+// under the band, from the left edge of the plot to its right. A drag that covers one column is a press, as before; one
+// finger scrolls the page, as before, and two fingers pinch and pan through __chartZoomTo (chart-pinch.js). Shift+ArrowLeft
+// and Shift+ArrowRight on the focused plot drop a column from the right or the left end, down to two. A Reset zoom button shows over the plot while zoomed; it, a double-click on the plot or Escape on
 // it shows every column again. The value axis keeps its drawn scale, so heights stay comparable.
 // The redraw moves each mark, column label and band line along x (render.js chartHtml's own places, read off the drawn
 // column labels); the marks of columns left out are hidden (display none), so the hover label (chart-hover.js) and the keys
 // (chart-keys.js) skip them, and the lines are clipped to the plot. Show data's rows (or columns, flipped) follow.
 // Pie Charts are left alone. Only the published page (page.html, exportPage) runs this; it binds on the document.
+import { CHART_PINCH_SCRIPT } from './chart-pinch.js';
+
 export function bindChartZoom(doc) {
   const win = doc.defaultView;
   if (win.__chartZoom) return;
@@ -95,6 +97,7 @@ export function bindChartZoom(doc) {
     Object.assign(z, { a: 0, b: z.cs.length - 1, f: (x) => x, zoomed: false });
     follow(z, () => true);
     button(z, false);
+    z.plot.dispatchEvent(new win.CustomEvent('fe-chart-zoom', { bubbles: true })); // chart-tools.js fits its trend lines again
   };
   // Columns a to b (in the drawn order) across the whole plot.
   const zoom = (z, a, b) => {
@@ -127,6 +130,7 @@ export function bindChartZoom(doc) {
     Object.assign(z, { a, b, f, zoomed: true });
     follow(z, shown);
     button(z, true);
+    z.plot.dispatchEvent(new win.CustomEvent('fe-chart-zoom', { bubbles: true }));
   };
   // The shown column nearest a point on the screen.
   const colAt = (z, clientX) => {
@@ -181,6 +185,22 @@ export function bindChartZoom(doc) {
     plot.focus();
     reset(z);
   });
+  // chart-pinch.js's way in: no range reads [a, b, n, left, width] (the screen span of the shown columns), null resets.
+  win.__chartZoomTo = (plot, range) => {
+    const z = read(plot);
+    if (!z) return null;
+    if (range === null) { if (z.zoomed) reset(z); }
+    else if (range) { const a = Math.max(0, range[0]), b = Math.min(z.cs.length - 1, range[1]); if (b > a) zoom(z, a, b); }
+    const m = z.svg.getScreenCTM(), sx = (x) => (m ? m.a * x + m.e : x), left = sx(z.L);
+    return [z.a, z.b, z.cs.length, left, sx(z.R) - left];
+  };
+  // Sort bars (chart-tools.js) moves the columns: a zoom is undone first, and the plot is read again from the new places.
+  doc.addEventListener('fe-chart-reorder', (e) => {
+    const z = state.get(e.target);
+    if (!z) return;
+    if (z.zoomed) reset(z);
+    state.delete(e.target);
+  });
   doc.addEventListener('keydown', (e) => {
     const plot = e.target.closest?.('.fe-chart-plot');
     if (!plot || e.target !== plot || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -195,4 +215,4 @@ export function bindChartZoom(doc) {
 }
 // bindChartZoom's keys in words, for the page's ? sheet (page-keys.js, through chart-keys.js).
 export const CHART_ZOOM_KEY_ROWS = [['Shift+Left and Shift+Right', 'Show one column fewer, from the right or the left'], ['Escape', 'Show every column again']];
-export const CHART_ZOOM_SCRIPT = `(${bindChartZoom})(document);`;
+export const CHART_ZOOM_SCRIPT = `(${bindChartZoom})(document);\n${CHART_PINCH_SCRIPT}`;

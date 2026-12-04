@@ -2,9 +2,11 @@
 // one .html beside an images folder. Every picture the model holds as a base64 data: address (Image blocks, section
 // backgrounds, video and Embed thumbnails, a stack's children too) becomes a file there, and the page points at it.
 // An Image block's file takes its Alternate Filename; any other picture is named by its page and block, as
-// about-image.webp. A name met twice gets -2, -3; one picture used twice is one file.
+// about-image.webp. A name met twice gets -2, -3; one picture used twice is one file. A picture's phone copy
+// (model.phoneCopies, export-srcset.js) is a file beside it, as team-photo-1200.jpg.
 import { exportHtml } from './render.js';
 import { fileName } from './page-file.js';
+import { copyName, PHONE_WIDTH } from './export-srcset.js';
 
 const DATA_PIC = /^data:image\/([a-z0-9.+-]+);base64,([a-z0-9+/=\s]*)$/i;
 const EXT = { jpeg: 'jpg', 'svg+xml': 'svg', 'x-icon': 'ico', 'vnd.microsoft.icon': 'ico' };
@@ -44,6 +46,16 @@ export function liftPictures(model, slug = '') {
     return byAddress.get(node);
   };
   for (const key of ['sections', 'footer']) if (copy[key]) walk(copy[key], null);
+  const phones = {};
+  for (const [src, c] of Object.entries(model.phoneCopies || {})) {
+    const name = byAddress.get(src), pic = typeof c?.src === 'string' && DATA_PIC.exec(c.src);
+    if (!name || !pic) continue;
+    const file = copyName(name, EXT[pic[1].toLowerCase()] || pic[1].toLowerCase());
+    taken.add(file);
+    files.push({ name: file, text: bytesOf(pic[2]), phone: PHONE_WIDTH });
+    phones[name] = { src: file, width: c.width };
+  }
+  copy.phoneCopies = phones;
   return { model: copy, files };
 }
 

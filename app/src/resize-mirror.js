@@ -1,7 +1,7 @@
 // Alt held during a handle pull on one block resizes it evenly about its centre (ours, not read on the oracle): what the
 // pulled edge moved from the press, the opposite edge moves the other way. A corner does it on both axes. The mirrored
-// edge stops at the grid's sides and at row 1; a shrink stops where the block would go under its floor. A group keeps
-// today's pull. Read on every move, so pressing or letting go of Alt mid-pull switches at the next one.
+// edge stops at the grid's sides and at row 1; a shrink stops where the block would go under its floor. A group's box
+// does the same (group-ratio.js). Read on every move, so pressing or letting go of Alt mid-pull switches at the next one.
 
 // A lone block's pull with Alt held now.
 export const mirrorsPull = (e, group) => !!e.altKey && !group;

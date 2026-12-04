@@ -586,14 +586,14 @@ viewport(S, 1600, 1400);
 // two steps, as render.js draws it; the block's saved zoom stays; at the ladder's end the button is aria-disabled.
 {
   goto(S, `${BASE}/index.html`); await pause(1800);
-  const mz = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const d = document.getElementById('site-frame').contentDocument, pm = () => d.querySelector('#block-map1 .page-map'), scale = () => Number(pm().querySelector('.fe-map > g').getAttribute('transform').match(/scale\(([^)]+)\)/)[1]), btn = (l) => pm().querySelector('[aria-label="' + l + '"]'), saved = () => fe.model.sections[1].blocks.find((b) => b.id === 'map1').mapZoom; ${body} })()`);
+  const mz = (body) => evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const d = document.getElementById('site-frame').contentDocument, pm = () => d.querySelector('#block-map1 .page-map'), scale = () => Number(pm().querySelector('.fe-map > g').getAttribute('transform').match(/scale\\(([^)]+)\\)/)[1]), btn = (l) => pm().querySelector('[aria-label="' + l + '"]'), saved = () => fe.model.sections[1].blocks.find((b) => b.id === 'map1').mapZoom; ${body} })()`);
   const loadMap = (zoom) => mz(`const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'map1', type: 'map', mapControls: true, mapZoom: ${zoom}, layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(next); await sleep(400); if (!document.body.classList.contains('is-preview')) document.getElementById('preview').click(); await sleep(350); return 'true';`);
   loadMap(12);
   const zin = mz(`const a = scale(); btn('Zoom in').click(); await sleep(50); const b = scale(); btn('Zoom in').click(); await sleep(50); return JSON.stringify({ a, b, c: scale(), saved: saved(), preview: d.body.classList.contains('is-preview') });`);
   add('Map: Zoom in in Preview doubles per two steps; saved zoom stays', zin.preview && zin.a === 1 && Math.abs(zin.b - Math.SQRT2) < 1e-9 && zin.c === 2 && zin.saved === 12, JSON.stringify(zin));
   loadMap(1);
   const zout = mz(`const a = scale(), was = btn('Zoom out').getAttribute('aria-disabled'); btn('Zoom out').click(); await sleep(50); const b = scale(); btn('Zoom out').click(); await sleep(50); return JSON.stringify({ a, b, c: scale(), was, now: btn('Zoom out').getAttribute('aria-disabled'), inOn: btn('Zoom in').getAttribute('aria-disabled'), saved: saved() });`);
-  add('Map: Zoom out stops at the ladder\'s end, greyed there', zout.a === 2 ** (-11 / 2) && zout.b === 2 ** -6 && zout.c === 2 ** -6 && zout.was === null && zout.now === 'true' && zout.inOn === null && zout.saved === 1, JSON.stringify(zout));
+  add('Map: Zoom out stops at the ladder\'s end, greyed there', Math.abs(zout.a - 2 ** (-11 / 2)) < 1e-9 && zout.b === 2 ** -6 && zout.c === 2 ** -6 && zout.was === null && zout.now === 'true' && zout.inOn === null && zout.saved === 1, JSON.stringify(zout));
   mz(`if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); await sleep(300); return 'true';`);
 }
 // A published Map pans (ours, inferred; map-pan.js): on page.html a drag from its centre 60px left moves the drawing 60px left
@@ -639,7 +639,8 @@ viewport(S, 1600, 1400);
 // A published Map card's Copy address and directions menu (ours; map-place.js): Kafe at 1 Main St, Oslo; Copy address puts
 // the three lines on a stubbed clipboard and reads Copied; Get directions lists Google Maps, Apple Maps and OpenStreetMap
 // directions links, ArrowDown walks them and Escape goes back to its button with the card open; after picking Apple Maps
-// the menu opens with Apple Maps first on reload.
+// the menu opens with Apple Maps first on reload. Each link opens a new tab, so its text ends with the hidden words
+// (opens in a new tab) that new-tab-links.js gives every such published link (12d77adb).
 {
   goto(S, `${BASE}/index.html`); await pause(1800);
   evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'map1', type: 'map', mapZoom: 12, mapName: 'Kafe', mapAddress: '1 Main St', mapCity: 'Oslo', layout: { desktop: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); localStorage.removeItem('fluid-editor:map-directions'); return 'true'; })()`);
@@ -659,10 +660,10 @@ viewport(S, 1600, 1400);
   const hrefs = d2.items?.map((i) => i.href) ?? [];
   add('Map card: Copy address, the directions menu and its last pick first',
     d0.copied === 'Kafe\n1 Main St\nOslo' && d0.label === 'Copied' && d0.after === 'Copy address' && !d0.open && d1.focus
-    && d2.open && d2.expanded === 'true' && d2.items.map((i) => i.name).join() === 'Google Maps,Apple Maps,OpenStreetMap' && d2.items.every((i) => i.target === '_blank')
+    && d2.open && d2.expanded === 'true' && d2.items.map((i) => i.name).join() === 'Google Maps (opens in a new tab),Apple Maps (opens in a new tab),OpenStreetMap (opens in a new tab)' && d2.items.every((i) => i.target === '_blank')
     && hrefs[0].startsWith('https://www.google.com/maps/dir/') && hrefs[1].startsWith('https://maps.apple.com/?daddr=') && hrefs[2].startsWith('https://www.openstreetmap.org/directions')
-    && d2.at === 'Google Maps' && d3.at === 'Apple Maps' && !d4.open && d4.back && d4.card && d4.closed
-    && d5.first === 'Apple Maps' && d5.n === 3, JSON.stringify({ d0, d1, d2, d3, d4, d5 }));
+    && d2.at === 'Google Maps (opens in a new tab)' && d3.at === 'Apple Maps (opens in a new tab)' && !d4.open && d4.back && d4.card && d4.closed
+    && d5.first === 'Apple Maps (opens in a new tab)' && d5.n === 3, JSON.stringify({ d0, d1, d2, d3, d4, d5 }));
 }
 // A published Map card's Save contact (ours; map-place.js, contact-card.js): Kafé; Ørken at 1 Main St, Oslo, 0150, with
 // the site's phone and email in Social Links; the button sits beside Get directions and saves 'Kafé; Ørken.vcf', a vCard
@@ -678,7 +679,7 @@ viewport(S, 1600, 1400);
     return JSON.stringify({ shown: !card.hidden, acts, name: got[0]?.name ?? null, type: got[0]?.blob.type ?? '', text: got[0] ? await got[0].blob.text() : '' }); })()`);
   add('Map card: Save contact saves <Business Name>.vcf with the name, address, phone and email',
     sv.shown && sv.acts.join() === 'Copy address,Get directions,Save contact' && sv.name === 'Kafé; Ørken.vcf' && sv.type.startsWith('text/vcard')
-    && sv.text.startsWith('BEGIN:VCARD\r\nVERSION:3.0') && sv.text.includes('FN:Kafé\; Ørken') && sv.text.includes('ADR:;;1 Main St;Oslo;;0150;Norway')
+    && sv.text.startsWith('BEGIN:VCARD\r\nVERSION:3.0') && sv.text.includes('FN:Kafé\\; Ørken') && sv.text.includes('ADR:;;1 Main St;Oslo;;0150;Norway')
     && sv.text.includes('TEL:+4712345678') && sv.text.includes('EMAIL:a@b.co'), JSON.stringify(sv));
 }
 // A published Map zooms about a point (ours, inferred; map-zoom.js): with it focused, + is one step (scale √2) and the saved
@@ -768,7 +769,7 @@ viewport(S, 1600, 1400);
     const shown = (e) => !!e && e.getClientRects().length > 0, tools = [...blk.querySelectorAll('[data-chart-act]')], by = (t) => tools.find((b) => b.textContent.trim() === t), note = () => blk.querySelector('.fe-chart-data-note')?.textContent || '';
     const names = tools.filter(shown).map((b) => b.textContent.trim());
     let copied = null; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { copied = t; } } });
-    by('Copy table').click(); await sleep(50); const copy = { copied, label: by('Copy table').textContent, note: note() };
+    const cp = by('Copy table'); cp.click(); await sleep(50); const copy = { copied, label: cp.textContent, note: note() };
     const made = URL.createObjectURL, click = HTMLAnchorElement.prototype.click; let got = []; URL.createObjectURL = (x) => { got.push({ blob: x }); return made.call(URL, x); }; HTMLAnchorElement.prototype.click = function () { got[got.length - 1].name = this.download; };
     try { by('Download CSV').click(); await sleep(50); by('Save as picture').click(); for (let i = 0; i < 40 && got.length < 2; i++) await sleep(100); } finally { URL.createObjectURL = made; HTMLAnchorElement.prototype.click = click; }
     const csv = got[0] ? { text: await got[0].blob.text(), name: got[0].name } : null, png = got[1] ? { type: got[1].blob.type, name: got[1].name, size: got[1].blob.size } : null;
@@ -781,7 +782,8 @@ viewport(S, 1600, 1400);
 }
 // A published chart under the pointer (chart-hover.js, ours, inferred): on the same three-row Bar Chart the pointer at the
 // second bar's centre shows 'Two: 150' and no mark keeps a <title>; on a two-series Line Chart the pointer at the second
-// column's x, 20px above the axis, draws the guide at that column and reads 'Two: A 150, B 50'; out of the plot the label hides.
+// column's x, 20px above the axis, draws the guide at that column and reads 'Two: A 150 (+50, +50%), B 50 (-150, -75%)', each
+// series with its change since the column before (#1221); out of the plot the label hides.
 {
   const hover = async (id, data, type) => {
     goto(S, `${BASE}/index.html`); await pause(1800);
@@ -802,7 +804,7 @@ viewport(S, 1600, 1400);
   mouse(S, 'move', 2, 2); await pause(100);
   const l2 = ql(`return JSON.stringify({ label: label() });`);
   add('Chart, published: the pointer reads a bar; on a Line Chart a column with its guide; leaving hides it', b0.titles === 0 && b1.label === 'Two: 150'
-    && l1.label === 'Two: A 150, B 50' && l1.guide !== null && Math.abs(l1.guide - l0.x) <= 1 && l2.label === null, JSON.stringify({ b0, b1, l0, l1, l2 }));
+    && l1.label === 'Two: A 150 (+50, +50%), B 50 (-150, -75%)' && l1.guide !== null && Math.abs(l1.guide - l0.x) <= 1 && l2.label === null, JSON.stringify({ b0, b1, l0, l1, l2 }));
 }
 // A published Line Chart of 10 columns zoomed by a drag (chart-zoom.js, ours, inferred): dragged from the 3rd column's x to the
 // 6th's, 4 column labels show and a Reset zoom button; ArrowRight on the focused plot steps through those 4 points only; a
@@ -840,19 +842,51 @@ viewport(S, 1600, 1400);
     && l2.labels.length === 10 && l2.reset === 0
     && p0.d.length === 10 && JSON.stringify(p1.d) === JSON.stringify(p0.d) && p1.shown === 10 && p1.reset === 0, JSON.stringify({ l0, l1, steps, l2, p0, p1 }));
 }
+// A published Bar Chart's switches (chart-tools.js, ours): on groups A 3, B 9, C 6, D 2 (a second series T hidden from the
+// legend first), Sort bars makes the column labels read B, C, A, D, the first bar the keys reach is B's and the plot's name says
+// 'sorted, highest first'; a second press reads A, B, C, D again. Average draws one line, labelled 'Avg 5'; hiding S from the
+// legend takes it away.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'chart8', type: 'shape', standin: 'chart', label: 'Chart', chartType: 'Bar Chart', chartLegend: true, chartData: [['', 'S', 'T'], ['A', '3', '1'], ['B', '9', '1'], ['C', '6', '1'], ['D', '2', '1']], layout: { desktop: { area: [1, 2, 21, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 21, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const tl = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const blk = document.querySelector('#block-chart8'), p = blk && blk.querySelector('.fe-chart-plot'); if (!p) return JSON.stringify({ plot: false });
+    const tool = (t) => [...blk.querySelectorAll('button')].find((b) => b.textContent.trim() === t), lis = [...blk.querySelectorAll('.chart-block-legend li')];
+    const labels = () => [...p.querySelectorAll('svg text.fe-chart-text[text-anchor="middle"]')].sort((a, b) => +a.getAttribute('x') - +b.getAttribute('x')).map((t) => t.textContent).join(',');
+    const firstBar = () => { const m = [...p.querySelectorAll('svg .fe-chart-bar')].find((b) => getComputedStyle(b).display !== 'none'); return m ? m.dataset.tip ?? m.querySelector('title')?.textContent : null; };
+    const avg = () => [...p.querySelectorAll('svg .fe-chart-avg')].filter((g) => getComputedStyle(g).display !== 'none').map((g) => g.textContent.trim());
+    const sort = tool('Sort bars'), average = tool('Average');
+    if (!sort || !average || lis.length !== 2) return JSON.stringify({ sort: !!sort, average: !!average, lis: lis.length });
+    lis[1].click(); await sleep(100);
+    const a = { labels: labels(), pressed: sort.getAttribute('aria-pressed') };
+    sort.click(); await sleep(600);
+    const b = { labels: labels(), pressed: sort.getAttribute('aria-pressed'), first: firstBar(), name: p.getAttribute('aria-label') };
+    sort.click(); await sleep(600);
+    const c = { labels: labels(), pressed: sort.getAttribute('aria-pressed'), first: firstBar(), name: p.getAttribute('aria-label') };
+    const d0 = avg(); average.click(); await sleep(100);
+    const d = { before: d0, after: avg(), pressed: average.getAttribute('aria-pressed') };
+    lis[0].click(); await sleep(100);
+    return JSON.stringify({ a, b, c, d, e: avg() }); })()`);
+  add('Chart, published: Sort bars orders bars high to low; Average draws a mean line',
+    tl.a?.labels === 'A,B,C,D' && tl.a.pressed === 'false'
+    && tl.b.labels === 'B,C,A,D' && tl.b.pressed === 'true' && /^B\b/.test(tl.b.first || '') && /sorted, highest first/.test(tl.b.name || '')
+    && tl.c.labels === 'A,B,C,D' && tl.c.pressed === 'false' && /^A\b/.test(tl.c.first || '') && !/sorted/.test(tl.c.name || '')
+    && tl.d.before.length === 0 && JSON.stringify(tl.d.after) === JSON.stringify(['Avg 5']) && tl.d.pressed === 'true'
+    && Array.isArray(tl.e) && tl.e.length === 0, JSON.stringify(tl));
+}
 // A published Bar Chart below the fold draws itself once it comes into view (chart-motion.js, ours, inferred): before any
 // scroll its first bar is scaled down (scaleY under 1); scrolled into view, a second later it stands at full height (none or
 // scale 1). Under emulated reduced motion it is at full height before any scroll (headless Chrome only, required here).
 {
   goto(S, `${BASE}/index.html`); await pause(1800);
   evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 120, mobile: 120 }; s.blocks = [{ id: 'chart3', type: 'shape', standin: 'chart', label: 'Chart', chartData: [['', 'A'], ['One', '100'], ['Two', '150'], ['Three', '50']], layout: { desktop: { area: [101, 2, 121, 12], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [101, 2, 121, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
-  goto(S, `${BASE}/page.html?saved`); await pause(1500);
   const read = `(() => { const p = document.querySelector('#block-chart3 .fe-chart-plot'), bar = p && p.querySelector('.fe-chart-bar'); if (!bar) return JSON.stringify(null); const t = getComputedStyle(bar).transform, m = /^matrix\\((.*)\\)$/.exec(t); return JSON.stringify({ top: p.getBoundingClientRect().top, h: innerHeight, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, t, sy: t === 'none' ? 1 : m ? +m[1].split(',')[3] : null }); })()`;
-  const before = evalJs(S, read);
-  const calm = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js: read })) : null;
-  evalJs(S, `(() => { document.querySelector('#block-chart3 .fe-chart-plot').scrollIntoView({ block: 'center', behavior: 'instant' }); return 'true'; })()`);
-  await pause(1000);
-  const after = evalJs(S, read);
+  // The page opens under an emulated media feature each time, so the row reads the same on a Mac whose system asks for
+  // reduced motion (the macOS runners do: every read there gave reduced true) as on one that does not.
+  const media = (value, js) => (String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value }], url: `${BASE}/page.html?saved`, js })) : null);
+  const moved = media('no-preference', `(async () => { await new Promise((res) => setTimeout(res, 1500)); const before = JSON.parse(${read}); document.querySelector('#block-chart3 .fe-chart-plot').scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((res) => setTimeout(res, 1000)); return JSON.stringify({ before, after: JSON.parse(${read}) }); })()`);
+  const before = moved?.before, after = moved?.after;
+  const calm = media('reduce', `(async () => { await new Promise((res) => setTimeout(res, 1500)); return ${read}; })()`);
   add('Chart, published: bars rise once scrolled into view', !!before && !!after && before.top > before.h && !before.reduced && before.sy !== null && before.sy < 1
     && after.top < after.h && after.sy === 1 && !!calm?.reduced && calm.sy === 1, JSON.stringify({ before, calm, after }));
 }
@@ -861,17 +895,20 @@ viewport(S, 1600, 1400);
 // opacity 1 before any scroll. Under emulated reduced motion the Slide Up quote is at opacity 1 before any scroll.
 {
   goto(S, `${BASE}/index.html`); await pause(1800);
+  // The third section is put back after the row: its quotes say 'story', which the Search Field rows below look for elsewhere.
+  const third = evalJs(S, `(() => JSON.stringify(fe.model.sections[2]))()`);
   evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); m.sections[1].rows = { desktop: 120, mobile: 120 }; const s = m.sections[2]; s.rows = { desktop: 12, mobile: 24 }; const q = (id, appear, c) => ({ id, type: 'shape', standin: 'quote', label: 'Quote', appear, layout: { desktop: { area: [1, c, 9, c + 6], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 9, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }); s.blocks = [q('qslide', 'Slide Up', 2), q('qnone', 'None', 8)]; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
-  goto(S, `${BASE}/page.html?saved`); await pause(1500);
   const read = `(() => { const f = (id) => document.querySelector('#block-' + id + ' figure'), a = f('qslide'), n = f('qnone'); if (!a || !n) return JSON.stringify(null); const s = getComputedStyle(a); return JSON.stringify({ top: a.getBoundingClientRect().top, h: innerHeight, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, mark: a.dataset.appear, op: +s.opacity, t: s.transform, none: +getComputedStyle(n).opacity, noneMark: n.hasAttribute('data-appear') }); })()`;
-  const before = evalJs(S, read);
-  const calm = String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value: 'reduce' }], js: read })) : null;
-  evalJs(S, `(() => { document.querySelector('#block-qslide figure').scrollIntoView({ block: 'center', behavior: 'instant' }); return 'true'; })()`);
-  await pause(1500);
-  const after = evalJs(S, read);
+  // The page opens under an emulated media feature each time, so the row reads the same on a Mac whose system asks for
+  // reduced motion (the macOS runners do: every read there gave reduced true) as on one that does not.
+  const media = (value, js) => (String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-reduced-motion', value }], url: `${BASE}/page.html?saved`, js })) : null);
+  const moved = media('no-preference', `(async () => { await new Promise((res) => setTimeout(res, 1500)); const before = JSON.parse(${read}); document.querySelector('#block-qslide figure').scrollIntoView({ block: 'center', behavior: 'instant' }); await new Promise((res) => setTimeout(res, 1500)); return JSON.stringify({ before, after: JSON.parse(${read}) }); })()`);
+  const before = moved?.before, after = moved?.after;
+  const calm = media('reduce', `(async () => { await new Promise((res) => setTimeout(res, 1500)); return ${read}; })()`);
   add('Quote, published: Slide Up plays once scrolled into view; None at once', !!before && !!after && before.top > before.h && !before.reduced
     && before.mark === 'Slide Up' && before.op === 0 && before.none === 1 && !before.noneMark
     && after.top < after.h && after.op === 1 && after.t === 'none' && !!calm?.reduced && calm.op === 1, JSON.stringify({ before, calm, after }));
+  evalJs(S, `(() => { const m = JSON.parse(localStorage.getItem('fluid-editor:model:v2')); m.sections[2] = ${JSON.stringify(third)}; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
 }
 // A published Menu with the default text (ours, inferred: the oracle's second menu was not read): its names are tabs; a press
 // on DRINKS shows the wine in place of the meals and marks DRINKS aria-selected. The canvas shows the first menu alone.
@@ -907,6 +944,17 @@ viewport(S, 1600, 1400);
   add('Menu, published: filter chips Vegetarian and Gluten free show the items carrying them', !!mf && !!mf.a && mf.a.names.join() === 'Vegetarian,Gluten free' && mf.a.live === 'polite' && mf.a.tag === 'BUTTON' && mf.a.items === 3 && mf.a.pressed.join() === 'false,false'
     && mf.veg.items === 2 && mf.veg.count === 'Showing 2 of 3' && mf.veg.pressed.join() === 'true,false' && mf.both.items === 1 && mf.both.count === 'Showing 1 of 3'
     && mf.cleared.items === 3 && mf.cleared.pressed.join() === 'false,false' && mf.none === 0, JSON.stringify(mf));
+}
+// Find a dish (menu-find.js): on page.html a Menu of 14 items in Starters and Mains; typing 'saffron', which only the
+// Mains' Saffron Risotto holds, leaves that one item shown, folds Starters away and reads 'Showing 1 of 14'.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const fdText = ['Starters\\n--------', ...['Soup', 'Bread', 'Olives', 'Salad', 'Toast', 'Pate', 'Oysters'].map((n) => `${n}\\n$5`)].join('\\n\\n')
+    + '\\n\\n\\n' + ['Mains\\n--------', ...['Steak', 'Saffron Risotto', 'Fish', 'Duck', 'Lamb', 'Pie', 'Curry'].map((n) => `${n}\\n$20`)].join('\\n\\n');
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 60, mobile: 60 }; s.blocks = [{ id: 'menu1', type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Menu', sp: { mnText: '${fdText}' }, layout: { desktop: { area: [1, 2, 29, 50], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 29, 50], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const fd = evalJs(S, `(async () => { const b = document.getElementById('block-menu1'), input = b && b.querySelector('.menu-find-input'), vis = (sel) => [...b.querySelectorAll(sel)].filter((e) => e.getClientRects().length > 0); if (!input) return JSON.stringify({ input: false }); const a = vis('.menu-item').length; input.focus(); input.value = 'saffron'; input.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((res) => setTimeout(res, 100)); return JSON.stringify({ a, items: vis('.menu-item-title').map((e) => e.textContent), sections: vis('.menu-section').length, count: b.querySelector('.menu-find-count').textContent }); })()`);
+  add('Menu, published: Find a dish hides the items the typed word leaves out', !!fd && fd.a === 14 && fd.items?.join() === 'Saffron Risotto' && fd.sections === 1 && fd.count === 'Showing 1 of 14', JSON.stringify(fd));
 }
 // menu leaders (menu-leaders.js): a Menu with 'Soup' at 8, Price Leaders on and Dots, draws a .menu-leader whose bottom border
 // is dotted and whose right edge meets the price's left, on the canvas and on the published page; off, none.
@@ -1205,6 +1253,9 @@ viewport(S, 1600, 1400);
     && big.note === 'That sound file is over 20 MB' && !big.stored && big.steps === 0 && classic.classic && !classic.minimal
     && pub.play === 'Play Song' && pub.src === 'data:audio', JSON.stringify({ added, big, classic, pub }));
 }
+// A press on a published player's Play is a visitor's gesture, and Chrome lets a page play() only after one: the macOS
+// runner refused every play() from an eval (NotAllowedError). These rows run their presses as a gesture.
+const asVisitor = (js) => JSON.parse(cdp(S, { op: 'eval', gesture: true, js }));
 // A published Audio block fills the system's now-playing controls (ours; media-session.js): its play button sets the
 // title, artist and 'playing'; the registered pause action pauses its <audio>; a second Audio started after takes the title.
 {
@@ -1217,7 +1268,7 @@ viewport(S, 1600, 1400);
   goto(S, `${BASE}/index.html`); await pause(1800);
   evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = ${JSON.stringify(blocks)}; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
   goto(S, `${BASE}/page.html?saved`); await pause(1500);
-  const ms = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const s = navigator.mediaSession, a1 = document.querySelector('#block-ms1 audio'), a2 = document.querySelector('#block-ms2 audio'); if (!s || !a1 || !a2) return JSON.stringify({ session: !!s, a1: !!a1, a2: !!a2 }); a1.muted = a2.muted = true; const look = () => ({ title: s.metadata && s.metadata.title, artist: s.metadata && s.metadata.artist, state: s.playbackState }); document.querySelector('#block-ms1 button.audio-play').click(); await sleep(400); const one = { ...look(), playing: !a1.paused }; window.__mediaActions.pause(); await sleep(200); const paused = { ...look(), paused: a1.paused }; document.querySelector('#block-ms2 button.audio-play').click(); await sleep(400); const two = { ...look(), playing: !a2.paused }; a2.pause(); return JSON.stringify({ one, paused, two }); })()`);
+  const ms = asVisitor(`(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const s = navigator.mediaSession, a1 = document.querySelector('#block-ms1 audio'), a2 = document.querySelector('#block-ms2 audio'); if (!s || !a1 || !a2) return JSON.stringify({ session: !!s, a1: !!a1, a2: !!a2 }); a1.muted = a2.muted = true; const look = () => ({ title: s.metadata && s.metadata.title, artist: s.metadata && s.metadata.artist, state: s.playbackState }); const said = []; const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { const r = play.call(this); r.catch((e) => said.push(e.name + ': ' + e.message)); return r; }; document.querySelector('#block-ms1 button.audio-play').click(); await sleep(400); HTMLMediaElement.prototype.play = play; const one = { ...look(), playing: !a1.paused, ready: a1.readyState, net: a1.networkState, error: a1.error && a1.error.code, said }; window.__mediaActions.pause(); await sleep(200); const paused = { ...look(), paused: a1.paused }; document.querySelector('#block-ms2 button.audio-play').click(); await sleep(400); const two = { ...look(), playing: !a2.paused }; a2.pause(); return JSON.stringify({ one, paused, two }); })()`);
   add('Audio, published: now-playing title, artist, Pause action, follows the next',
     ms.one && ms.one.title === 'Night Song' && ms.one.artist === 'Ana' && ms.one.state === 'playing' && ms.one.playing
     && ms.paused.paused && ms.paused.state === 'paused' && ms.two.title === 'Day Song' && ms.two.artist === 'Bo' && ms.two.state === 'playing' && ms.two.playing, JSON.stringify(ms));
@@ -1234,7 +1285,7 @@ viewport(S, 1600, 1400);
   goto(S, `${BASE}/index.html`); await pause(1800);
   evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = ${JSON.stringify([block('sp1', 1), block('sp2', 6)])}; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); localStorage.removeItem('fluid-editor:audio-rate'); return 'true'; })()`);
   goto(S, `${BASE}/page.html?saved`); await pause(1500);
-  const sp = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const b1 = document.querySelector('#block-sp1 .audio-player'), b2 = document.querySelector('#block-sp2 .audio-player'), a1 = b1 && b1.querySelector('audio'), a2 = b2 && b2.querySelector('audio'), btn = b1 && b1.querySelector('button.audio-speed'); if (!a1 || !a2 || !btn) return JSON.stringify({ a1: !!a1, a2: !!a2, btn: !!btn }); a1.muted = a2.muted = true; const menu = b1.querySelector('.audio-speeds'); const got = { first: btn.textContent }; btn.click(); await sleep(50); got.open = !menu.hidden && btn.getAttribute('aria-expanded') === 'true'; got.rows = [...menu.querySelectorAll('[role=menuitemradio]')].map((x) => x.textContent).join(); got.focusChecked = document.activeElement && document.activeElement.textContent; [...menu.querySelectorAll('[role=menuitemradio]')].find((x) => x.textContent === '1.5x').click(); await sleep(50); got.picked = { rate: a1.playbackRate, btn: btn.textContent, closed: menu.hidden, back: document.activeElement === btn, checked: menu.querySelector('[aria-checked=true]').textContent }; btn.click(); await sleep(50); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(50); got.esc = { closed: menu.hidden, back: document.activeElement === btn }; const key = (k) => b1.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); b1.focus(); key('>'); await sleep(50); got.up = { rate: a1.playbackRate, btn: btn.textContent }; key('<'); key('<'); await sleep(50); got.down = { rate: a1.playbackRate, btn: btn.textContent }; b2.querySelector('button.audio-play').click(); await sleep(400); got.next = { rate: a2.playbackRate, btn: b2.querySelector('button.audio-speed').textContent, playing: !a2.paused }; a2.pause(); return JSON.stringify(got); })()`);
+  const sp = asVisitor(`(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const b1 = document.querySelector('#block-sp1 .audio-player'), b2 = document.querySelector('#block-sp2 .audio-player'), a1 = b1 && b1.querySelector('audio'), a2 = b2 && b2.querySelector('audio'), btn = b1 && b1.querySelector('button.audio-speed'); if (!a1 || !a2 || !btn) return JSON.stringify({ a1: !!a1, a2: !!a2, btn: !!btn }); a1.muted = a2.muted = true; const menu = b1.querySelector('.audio-speeds'); const got = { first: btn.textContent }; btn.click(); await sleep(50); got.open = !menu.hidden && btn.getAttribute('aria-expanded') === 'true'; got.rows = [...menu.querySelectorAll('[role=menuitemradio]')].map((x) => x.textContent).join(); got.focusChecked = document.activeElement && document.activeElement.textContent; [...menu.querySelectorAll('[role=menuitemradio]')].find((x) => x.textContent === '1.5x').click(); await sleep(50); got.picked = { rate: a1.playbackRate, btn: btn.textContent, closed: menu.hidden, back: document.activeElement === btn, checked: menu.querySelector('[aria-checked=true]').textContent }; btn.click(); await sleep(50); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(50); got.esc = { closed: menu.hidden, back: document.activeElement === btn }; const key = (k) => b1.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); b1.focus(); key('>'); await sleep(50); got.up = { rate: a1.playbackRate, btn: btn.textContent }; key('<'); key('<'); await sleep(50); got.down = { rate: a1.playbackRate, btn: btn.textContent }; b2.querySelector('button.audio-play').click(); await sleep(400); got.next = { rate: a2.playbackRate, btn: b2.querySelector('button.audio-speed').textContent, playing: !a2.paused }; a2.pause(); return JSON.stringify(got); })()`);
   add('Audio, published: Speed menu picks 1.5x; > and < step it; the next Audio starts at the kept speed',
     sp.first === '1x' && sp.open && sp.rows === '0.5x,0.75x,1x,1.25x,1.5x,1.75x,2x' && sp.focusChecked === '1x'
     && sp.picked.rate === 1.5 && sp.picked.btn === '1.5x' && sp.picked.closed && sp.picked.back && sp.picked.checked === '1.5x'
@@ -1254,9 +1305,9 @@ viewport(S, 1600, 1400);
   evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = ${JSON.stringify([block('an1', 'One', 1), block('an2', 'Two', 6)])}; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); localStorage.removeItem('fluid-editor:audio-next'); return 'true'; })()`);
   goto(S, `${BASE}/page.html?saved`); await pause(1500);
   const parts = `const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const b1 = document.querySelector('#block-an1 .audio-player'), b2 = document.querySelector('#block-an2 .audio-player'), a1 = b1 && b1.querySelector('audio'), a2 = b2 && b2.querySelector('audio'), sw1 = b1 && b1.querySelector('button.audio-autonext'), sw2 = b2 && b2.querySelector('button.audio-autonext'); if (!a1 || !a2 || !sw1 || !sw2) return JSON.stringify({ a1: !!a1, a2: !!a2, sw1: !!sw1, sw2: !!sw2 }); a1.muted = a2.muted = true; const toEnd = async () => { for (let i = 0; i < 40 && !a1.ended; i++) await sleep(50); return a1.ended; };`;
-  const on = evalJs(S, `(async () => { ${parts} const got = { pressed: sw1.getAttribute('aria-pressed') }; b1.querySelector('button.audio-play').click(); await sleep(150); const up = b1.querySelector('.audio-upnext'); got.upnext = up && !up.hidden ? up.textContent : null; got.ended = await toEnd(); let played = false; for (let i = 0; i < 20 && !played; i++) { await sleep(50); played = !a2.paused; } got.twoPlays = played; a2.pause(); sw1.click(); await sleep(50); got.off = [sw1.getAttribute('aria-pressed'), sw2.getAttribute('aria-pressed')].join(); return JSON.stringify(got); })()`);
+  const on = asVisitor(`(async () => { ${parts} const got = { pressed: sw1.getAttribute('aria-pressed') }; b1.querySelector('button.audio-play').click(); await sleep(150); const up = b1.querySelector('.audio-upnext'); got.upnext = up && !up.hidden ? up.textContent : null; got.ended = await toEnd(); let played = false; for (let i = 0; i < 20 && !played; i++) { await sleep(50); played = !a2.paused; } got.twoPlays = played; a2.pause(); sw1.click(); await sleep(50); got.off = [sw1.getAttribute('aria-pressed'), sw2.getAttribute('aria-pressed')].join(); return JSON.stringify(got); })()`);
   goto(S, `${BASE}/page.html?saved`); await pause(1500);
-  const off = evalJs(S, `(async () => { ${parts} const got = { pressed: sw2.getAttribute('aria-pressed') }; b1.querySelector('button.audio-play').click(); got.ended = await toEnd(); await sleep(1000); got.twoPaused = a2.paused; return JSON.stringify(got); })()`);
+  const off = asVisitor(`(async () => { ${parts} const got = { pressed: sw2.getAttribute('aria-pressed') }; b1.querySelector('button.audio-play').click(); got.ended = await toEnd(); await sleep(1000); got.twoPaused = a2.paused; return JSON.stringify(got); })()`);
   evalJs(S, `(() => { localStorage.removeItem('fluid-editor:audio-next'); return 'true'; })()`);
   add('Audio, published: One plays into Two with Up next; Autoplay next off is kept and stops at the end',
     on.pressed === 'true' && on.upnext === 'Up next: Two' && on.ended && on.twoPlays && on.off === 'false,false'
@@ -1306,6 +1357,26 @@ viewport(S, 1600, 1400);
   add('Markdown table, published: Copy on hover puts its cells on the clipboard tab-separated and as HTML',
     before && before.opacity === '0' && before.text === 'Copy' && tc.button && tc.shown === '1'
     && tc.text === 'A\tB\n1\t2\n3\t4' && typeof tc.html === 'string' && tc.html.includes('<table') && tc.label === 'Copied', JSON.stringify({ before, tc }));
+}
+// A long published table pins its header and a wide one its first column (ours, inferred; table-sticky.js): a table of 60
+// rows (taller than the 1400 px window; 40 were not) scrolled so its 20th row is at the window's top has its thead at the window's top; a 12-column table in a narrow
+// block, scrolled sideways 200 px, keeps its first column at the scroll box's left and the box reads has-more-left; a
+// 3-row table's thead is not sticky.
+{
+  const md = (cols, rows) => `| ${cols.join(' | ')} |\n| ${cols.map(() => '---').join(' | ')} |\n${Array.from({ length: rows }, (_, r) => `| ${cols.map((c, k) => (k ? `${c} ${r + 1}` : `Row ${r + 1}`)).join(' | ')} |`).join('\n')}\n`;
+  const place = { justify: 'flex-start', align: 'flex-start', z: 1 };
+  const block = (id, text, area) => ({ id, type: 'markdown', text, layout: { desktop: { area, ...place }, mobile: { area, ...place } } });
+  const twelve = Array.from({ length: 12 }, (_, k) => `Column${k + 1}`);
+  const blocks = [block('mds1', md(['Name', 'City'], 60), [1, 2, 15, 10]), block('mds2', md(twelve, 3), [17, 2, 22, 6]), block('mds3', md(['A', 'B'], 3), [24, 2, 28, 10])];
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 60, mobile: 60 }; s.blocks = ${JSON.stringify(blocks)}; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const st = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const long = document.querySelector('#block-mds1 table'), wide = document.querySelector('#block-mds2 table'), short = document.querySelector('#block-mds3 table'); if (!long || !wide || !short) return JSON.stringify({ long: !!long, wide: !!wide, short: !!short }); const got = { tall: long.offsetHeight > innerHeight, sizes: { long: long.offsetHeight, window: innerHeight, box: wide.parentElement.clientWidth, first: wide.tHead.rows[0].cells[0].offsetWidth }, longPos: getComputedStyle(long.tHead).position, shortPos: getComputedStyle(short.tHead).position }; const row = long.tBodies[0].rows[19]; scrollTo({ top: scrollY + row.getBoundingClientRect().top, behavior: 'instant' }); await sleep(200); got.rowTop = row.getBoundingClientRect().top; got.headTop = long.tHead.getBoundingClientRect().top; scrollTo({ top: 0, behavior: 'instant' }); await sleep(100); const box = wide.parentElement; got.before = box.className; box.scrollLeft = 200; await sleep(200); got.scrolled = box.scrollLeft; got.after = box.className; const left = box.getBoundingClientRect().left + box.clientLeft; got.headLeft = wide.tHead.rows[0].cells[0].getBoundingClientRect().left - left; got.cellLeft = wide.tBodies[0].rows[0].cells[0].getBoundingClientRect().left - left; got.secondLeft = wide.tBodies[0].rows[0].cells[1].getBoundingClientRect().left - left; return JSON.stringify(got); })()`);
+  add('Markdown table, published: a long table pins its header, a wide one its first column with a left shadow; short is plain',
+    st.tall && st.longPos === 'sticky' && Math.abs(st.rowTop) <= 1 && Math.abs(st.headTop) <= 1 && st.shortPos !== 'sticky'
+    && /\bfe-scrollbox\b/.test(st.before) && !/\bhas-more-left\b/.test(st.before) && /\bhas-more-right\b/.test(st.before)
+    && st.scrolled === 200 && /\bhas-more-left\b/.test(st.after) && Math.abs(st.headLeft) <= 1 && Math.abs(st.cellLeft) <= 1
+    && st.secondLeft < 0, JSON.stringify(st));
 }
 // A published Markdown checklist can be ticked by a visitor (ours, inferred; md-checklist.js): '1 of 3 done' and three enabled
 // boxes; a press on the first ticks it, strikes it and reads '2 of 3 done'; a reload keeps it; Reset ticks leaves only 'b'

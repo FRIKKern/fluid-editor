@@ -14,11 +14,18 @@ html { scroll-behavior: auto; }
 
 .fe-grid-row { position: absolute; inset: 0; pointer-events: none; opacity: 0.65; }
 .fe-grid-row.is-fresh, .fe-center-line { animation: fe-fade-in 0.1s ease-in; }
-/* Show Grid's numbers (grid-numbers.js): each in its own track, the columns above the first row, the rows in the left margin. */
-.fe-grid-num { position: absolute; pointer-events: none; user-select: none; color: #B7B7B7; font: 400 10px/1 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; white-space: nowrap; }
+/* Show Grid's numbers (grid-numbers.js): each in its own track, the columns above the first row, the rows in the left margin.
+   A press on one pins its guide (grid-guides.js). */
+.fe-grid-num { position: absolute; cursor: pointer; user-select: none; color: #B7B7B7; font: 400 10px/1 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; white-space: nowrap; }
 .fe-grid-num.is-col { left: 0; bottom: calc(100% + 3px); }
 .fe-grid-num.is-row { right: 4px; top: 2px; }
 .fe-grid-num.is-held { font-weight: 700; }
+/* Show Grid's guides (grid-guides.js): dashed on the column's left line or the row's top line, solid while a held block's edge is on it. */
+.fe-grid-guide { position: absolute; pointer-events: none; z-index: 9999; border: 0 dashed #2072ff; }
+.fe-grid-guide.is-col { top: 0; bottom: 0; left: 0; width: 0; border-left-width: 1px; }
+.fe-grid-guide.is-row { left: 0; right: 0; top: 0; height: 0; border-top-width: 1px; }
+.fe-grid-guide.is-touched { border-style: solid; }
+.fluid-engine.is-gesture > .fe-grid-num { pointer-events: none; }
 @keyframes fe-fade-in { from { opacity: 0; } }
 
 /* Selection (U3, parity/findings/TOOLBARGEO.json): two 1px rings outside the block, #027aff inside and #6ca4f4 outside. */
@@ -88,6 +95,8 @@ body.is-preview .fluid-engine .sqs-html-content.is-text-empty > p:first-child::b
 .fluid-engine .sqs-block-markdown .sqs-blockStatus { display: block; position: relative; z-index: 1001; color: rgba(0, 0, 0, 0.3); }
 .fluid-engine .sqs-block-markdown .sqs-blockStatus p { margin: 0; color: inherit; }
 body.is-preview .fluid-engine .sqs-block-markdown .sqs-blockStatus { color: inherit; } /* Preview keeps it, at the block's own colour (CAP-T10MD9.json) */
+/* A [[contents]] line's place (md-contents.js): its list is drawn on the published page only. */
+.fluid-engine .sqs-block-markdown .fe-toc:empty::before { content: 'On this page (published page)'; display: block; padding: 0.6em 0.8em; border: 1px dashed currentColor; opacity: 0.55; font-size: 0.85em; }
 /* A script's status box and note (CAP-T10MD2.json). */
 .fluid-engine .sqs-code-container .sqs-blockStatus, .fluid-engine .sqs-embed-container .sqs-blockStatus:has(.sqs-blockStatus-box-button) { display: block; color: #3e3e3e; position: relative; z-index: 1001; background: none; border-radius: 0; box-shadow: none; font: inherit; }
 .fluid-engine .sqs-blockStatus:has(.sqs-blockStatus-box-button) .sqs-blockStatus-box { height: auto; border-radius: 4px; box-shadow: -2px 1px 6px 1px rgba(0, 0, 0, 0.1); }
@@ -117,7 +126,9 @@ body:not(.is-preview) .fluid-engine.is-editing .vp-play, body:not(.is-preview) .
 .fluid-engine .sqs-block-video:has(.sqs-block-video-placeholder--empty), .fluid-engine .sqs-block-video:has(.sqs-block-video-placeholder--empty) .sqs-block-content { height: auto; }
 
 /* Preview mode: no editor outlines, handles or grab cursors in the canvas. */
-body.is-preview .fluid-engine.is-editing .fe-block { cursor: default; }
+/* Preview plays the page's rows (startPageMotion), which write a block's opacity at once and then each frame: the 0.1s edit-mode
+   fade above would trail them, so a less-motion Fade would start at full opacity and dip instead of rising from 0. */
+body.is-preview .fluid-engine.is-editing .fe-block { cursor: default; transition: none; }
 body.is-preview .fe-indicator, body.is-preview .fe-grid-row, body.is-preview .fe-label { display: none; }
 body.is-preview .fe-note-tab, body.is-preview .fe-note-box { display: none; } /* Notes (block-notes.js) */
 
@@ -126,6 +137,7 @@ body.is-preview .fe-note-tab, body.is-preview .fe-note-box { display: none; } /*
 .fe-label { position: absolute; top: -22px; left: 0; z-index: 1000000; display: flex; height: 16px; border-radius: 3px; overflow: hidden; opacity: 0; pointer-events: auto; }
 .fe-label.is-on { opacity: 1; }
 /* Ours (alt-hint.js): an image with no alt text gets a dot on its pill; it sits over the tag, so the pill keeps its size. */
+.fe-label-only { z-index: 1001; display: block; height: 16px; padding: 0 6px; background: rgb(0, 86, 186); color: #fff; pointer-events: none; white-space: nowrap; font: 500 9.75px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.75px; text-transform: uppercase; }
 .fe-label-noalt { position: absolute; top: 2px; right: 2px; width: 5px; height: 5px; border-radius: 50%; background: rgb(255, 196, 0); pointer-events: none; z-index: 1002; }
 .fe-label-tag {
   z-index: 1001; display: block; height: 16px; padding: 0 8px; background: rgb(2, 122, 255); color: #fff; pointer-events: none; white-space: nowrap;
@@ -157,8 +169,8 @@ body.is-preview .fe-note-tab, body.is-preview .fe-note-box { display: none; } /*
 .stack-child-container { position: relative; }
 .fe-indicator.is-kid { position: absolute; inset: 0; }
 /* A hidden block's place, while its Layers row is pointed at or focused (layers-point.js). */
-.fe-layer-ghost { pointer-events: none; z-index: 999998; border: 1px dashed rgb(2, 122, 255); background: rgba(2, 122, 255, 0.06); }
-body.is-preview .fe-layer-ghost { display: none; }
+.fe-layer-ghost, .fe-paste-ghost { pointer-events: none; z-index: 999998; border: 1px dashed rgb(2, 122, 255); background: rgba(2, 122, 255, 0.06); }
+body.is-preview .fe-layer-ghost, body.is-preview .fe-paste-ghost { display: none; }
 /* Show Hidden Blocks (hidden-show.js): a block hidden in this view as a faded dashed box; only its button takes the pointer. */
 .fe-hidden-box { position: relative; pointer-events: none; z-index: 999997; box-sizing: border-box; border: 1px dashed rgba(14, 14, 14, 0.45); background: rgba(14, 14, 14, 0.04); opacity: 0.85; }
 .fe-hidden-tag { position: absolute; top: 4px; left: 4px; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 8px); padding: 2px 4px 2px 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.9); color: #555; font: 400 12px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; white-space: nowrap; overflow: hidden; }
@@ -178,11 +190,20 @@ body.is-preview .fe-anim-mark-box { display: none; }
 .fe-change-ring.is-moved { box-shadow: 0 0 0 2px rgb(47, 111, 222); }
 .fe-change-ring.is-edited { box-shadow: 0 0 0 2px rgb(224, 161, 0); }
 .fe-change-removed { border: 2px dashed rgb(217, 48, 37); background: rgba(217, 48, 37, 0.05); }
+.fe-change-removed[role="button"] { pointer-events: auto; cursor: pointer; } /* a press puts the block back (block-revert.js) */
 body.is-preview .fe-change-ring, body.is-preview .fe-change-removed { display: none; }
 /* Phone order (phone-numbers.js): a round number at the top left of each block the phone shows; never takes the pointer. */
 .fe-phone-num { position: relative; pointer-events: none; z-index: 999996; }
 .fe-phone-num > span { position: absolute; top: 4px; left: 4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: rgb(2, 122, 255); color: #fff; font: 600 11px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: center; }
 body.is-preview .fe-phone-num { display: none; }
+/* Reading order (reading-order.js): the page's order on each shown block, red where it jumps the layout; off in Preview. */
+.fe-read-num { position: relative; pointer-events: none; z-index: 999996; }
+.fe-read-n { pointer-events: auto; position: absolute; bottom: 4px; left: 4px; min-width: 20px; height: 20px; padding: 0 5px; border: 0; box-sizing: border-box; border-radius: 10px; background: #0e0e0e; color: #fff; font: 600 11px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: center; cursor: default; }
+.fe-read-n.is-jump { background: rgb(217, 48, 37); }
+.fe-read-n:focus-visible { outline: 2px solid rgb(2, 122, 255); outline-offset: 2px; }
+.fe-read-match-box { grid-area: 1 / 1 / 2 / -1; position: relative; pointer-events: none; z-index: 999997; }
+.fe-read-match { pointer-events: auto; position: absolute; top: 4px; right: 4px; padding: 0 8px; height: 22px; border: 1px solid #0e0e0e; border-radius: 11px; background: #fff; color: #0e0e0e; font: 500 11px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
+body.is-preview .fe-read-num, body.is-preview .fe-read-match-box { display: none; }
 .sqs-block-stack { position: relative; }
 /* A page with no sections: one Add Section button in the middle of the canvas (section-chrome.js EMPTY_PAGE_HTML), as the section edges' own. */
 .fe-empty-page { min-height: 70vh; display: grid; place-items: center; }
@@ -216,6 +237,9 @@ body.is-preview .blank-hint { display: none; }
 .page-section[data-fe-view-hidden] { outline: 2px dashed rgba(0, 0, 0, 0.35); outline-offset: -2px; }
 .page-section[data-fe-view-hidden] > .section-background, .page-section[data-fe-view-hidden] > .content-wrapper, .page-section[data-fe-view-hidden] > svg { opacity: 0.4; }
 .page-section[data-fe-view-hidden]::after { content: attr(data-fe-view-hidden); position: absolute; top: 6px; left: 6px; z-index: 5; padding: 2px 8px; border-radius: 3px; background: rgba(0, 0, 0, 0.7); color: #fff; font: 500 11px/16px system-ui, sans-serif; pointer-events: none; }
+/* Sections picked together (section-multi.js, ours): a blue outline and the count chip, top right. */
+body:not(.is-preview) .page-section[data-fe-picked] { outline: 3px solid #4894ff; outline-offset: -3px; }
+body:not(.is-preview) .page-section[data-fe-picked]::before { content: attr(data-fe-picked); position: absolute; top: 6px; right: 6px; z-index: 6; padding: 2px 8px; border-radius: 10px; background: #027aff; color: #fff; font: 500 11px/16px system-ui, sans-serif; pointer-events: none; }
 /* Fold (section-fold.js, ours): outside Preview a folded section is a 44 px bar; its own parts are not drawn, so it takes no drops. */
 .fe-fold-bar { display: none; }
 body:not(.is-preview) .page-section[data-fe-folded] { height: 44px !important; min-height: 0 !important; padding: 0 !important; overflow: hidden; }
@@ -230,6 +254,9 @@ body:not(.is-preview) .page-section[data-fe-folded] > .fe-fold-bar { display: fl
 .fe-footer-rule { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 22px; border-top: 1px solid #e7e7e7; background: #fafafa; color: #6b6b6b; font: 500 11px/16px system-ui, sans-serif; letter-spacing: 0.5px; text-transform: uppercase; }
 .fe-footer-rule button { padding: 6px 12px; border: 1px solid #e7e7e7; border-radius: 3px; background: #fff; color: #313131; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
 .fe-footer-rule button[aria-pressed="true"] { border-color: #027aff; background: #027aff; color: #fff; }
+.fe-footer-acts, .fe-footer-sec { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.fe-footer-sec { margin-right: 12px; }
+.fe-footer-rule button:disabled { opacity: 0.4; cursor: default; }
 body.is-preview .fe-footer-rule { display: none; }
 body:not(.is-preview):not(.fe-footer-on) #footer-sections, body:not(.is-preview):not(.fe-footer-on) #footer-sections *,
 body.fe-footer-on:not(.is-preview) main#page, body.fe-footer-on:not(.is-preview) main#page * { pointer-events: none !important; }

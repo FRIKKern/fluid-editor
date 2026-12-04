@@ -1,0 +1,21 @@
+// Case files: the plain-Node checks whose cases were one long list that every feature appended to (check-chrome,
+// check-search, check-anim) also run one file per feature, so two PRs that add cases never edit the same lines and
+// never conflict. A case file is scripts/cases/<check>/<feature>.mjs; its default export takes the helpers its check
+// hands it and checks one feature:
+//   chrome  ({ errors })        push a message for each problem
+//   search  ({ errors, query }) query(ok, what) counts one query, and pushes what when ok is false
+//   anim    ({ is })            is(what, ok), as in check-anim
+// They run in file-name order (a plain code-unit sort, the same on every machine), before the cases still written
+// inline. A .mjs file without a default function stops the check: a case file is never skipped.
+import { existsSync, readdirSync } from 'node:fs';
+
+export async function runCaseFiles(check, helpers) {
+  const dir = new URL(`../cases/${check}/`, import.meta.url);
+  const names = existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('.mjs')).sort() : [];
+  for (const name of names) {
+    const mod = await import(new URL(name, dir).href);
+    if (typeof mod.default !== 'function') throw new Error(`scripts/cases/${check}/${name}: its default export is not a function`);
+    await mod.default(helpers);
+  }
+  return names.length;
+}

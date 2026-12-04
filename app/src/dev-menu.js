@@ -1,7 +1,9 @@
 // The developer menu (#dev-toggle, #dev-pop) opens and closes on its button, and closes on a press anywhere outside
 // .dev-menu (the editor or the page canvas, which is an iframe and so needs its own listener) or on Escape, which moves
 // the focus to the button when it was inside the menu.
-// aria-expanded on the button always says whether #dev-pop is open.
+// aria-expanded on the button always says whether #dev-pop is open. Picture storage's row and panel: picture-store.js.
+import { bindPictureStorage } from './picture-store.js';
+
 const toggle = document.getElementById('dev-toggle');
 const pop = document.getElementById('dev-pop');
 const frame = document.getElementById('site-frame');
@@ -32,3 +34,4 @@ function bindFrame() {
 }
 frame?.addEventListener('load', bindFrame);
 bindFrame();
+bindPictureStorage(pop);

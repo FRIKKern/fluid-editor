@@ -6,6 +6,7 @@ import { soloVideos } from './video-solo.js';
 import { holdFree, freeHeld } from './drag-free.js';
 import { openFrameView } from './video-frame.js';
 import { bindTrimRows } from './video-trim.js';
+import { startRates, startRate } from './video-start-speed.js';
 import { SHADOW_LIMITS } from './shadow-rows.js';
 import { escapeHtml, embedVideo, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
 import { embedPlayer } from './embed-players.js';
@@ -13,17 +14,20 @@ import { imageShapeById } from './image-shapes.js';
 import { renewIds, copySectionIds } from './block-ids.js';
 import { dropCopies, DRAG_COPY_LABEL } from './drag-copy.js'; import { bindMeasureGaps } from './measure-gaps.js'; import { heldGap, clearGap, newSectionAreas, dressLike, NEW_SECTION_LABEL } from './drop-new-section.js';
 import { dragAxis } from './drag-axis.js';
+import { showSpacing, clearSpacing } from './drag-spacing.js';
 import { duplicateGroup } from './group-dup.js';
-import { isBesideKey, besideArea } from './duplicate-beside.js';
+import { isBesideKey, besideArea, boxOf } from './duplicate-beside.js'; import { bindTidy, tidy } from './tidy-section.js';
 import { keepsShape, ratioOf, shapeRows } from './resize-ratio.js';
 import { mirrorsPull, mirrorArea, mirrorSpan } from './resize-mirror.js';
+import { shapeGroupBox } from './group-ratio.js';
 import { showSizeBadge, clearSizeBadge, flashSizeBadge, keyPlaceRegion } from './gesture-badge.js';
 import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { clipHistory, earlierMenuHtml, hasEarlier } from './clip-history.js';
 import { runPropsKey, sayProps } from './props-keys.js';
 import { copyDesign, pasteDesign, takesDesign, designNote, isDesignPasteKey } from './design-clip.js';
-import { removeSelection } from './block-cut.js'; import { blockTrash } from './block-trash.js';
+import { removeSelection } from './block-cut.js'; import { blockTrash, placeBack } from './block-trash.js';
 import { undoToast } from './undo-toast.js';
+import { revertBlock, revertable } from './block-revert.js';
 import { isPlaceKey, PLACE_STEP } from './paste-place.js';
 import { isLockKey, anyLocked, toggleLocked, lockHeldKey, blocksStack, dragIds, sayLocked, phoneMoveHeld, LOCK_ICON, LOCK_NOTE } from './block-lock.js';
 import { setSectionOf, toggleSectionLock, SECTION_LOCK_NOTE } from './section-lock.js';
@@ -35,71 +39,105 @@ import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION
 import * as fmt from './text-format.js';
 import { splitHtml, joinHtml, isSplitKey, isJoinKey } from './text-split.js'; import { STYLE_KEYS, styleKey, styleName, styleHtml } from './group-text-style.js';
 import { fitScaledText } from './scaled-text.js';
+import { bindPaletteCopy } from './palette-copy.js';
 import { autoList } from './text-autolist.js';
 import { typeMark, markUndo, typePlain } from './text-inlinemark.js';
 import { smartType, smartUndo, smartPunctOn, setSmartPunct } from './text-smartpunct.js';
 import { LINK_ENDINGS } from './link-endings.js';
 import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js';
-import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js';
+import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js'; import { sizeOfArea } from './toolbar-size.js';
 import { distributeAreas, matchAreas } from './group-distribute.js';
 import { centerAreas } from './section-center.js';
+import { markGridAria, cellLabel, gridName } from './grid-aria.js';
 import { heldStack, showSlot, clearSlot, fitStack } from './stack-drag.js';
 import { dropCell, placeArea } from './picture-drop.js';
 import { isViewHideAct, markViewHidden } from './section-view-hide.js';
 import { swapAreas } from './group-swap.js';
 import { copySectionStyle, pasteSectionStyle } from './section-style-copy.js';
-import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, boldNumbers, gridShown, isGridKey, paintNumbers } from './grid-toggle.js'; import { bindShowHidden, isHiddenKey } from './hidden-show.js'; import { bindChanges } from './changes-view.js';
+import { bindSectionMulti } from './section-multi.js';
+import { markHiddenSection } from './section-hide.js'; import { bindShowGrid, boldNumbers, gridShown, isGridKey, numberPressed, paintNumbers } from './grid-toggle.js'; import { pressGuide } from './grid-guides.js'; import { bindGapDrag } from './gap-drag.js'; import { bindShowHidden, isHiddenKey } from './hidden-show.js'; import { bindChanges } from './changes-view.js';
 import { overlayColorOf, writeOverlayColor, writeOverlayOpacity, wireBgFocal } from './section-bg-look.js';
 import { newSectionGradient, roleCss, stopRole, defaultStop, wireBgGradient } from './section-bg-gradient.js';
 import { wireBgSlides } from './section-bg-slides.js';
+import { bindDarkMode, darkKeys } from './ss-dark-mode.js';
+import { wireBgKenBurns } from './section-bg-kenburns.js';
+import { patternColorOf, writePatternColor, wireBgPattern } from './section-bg-pattern.js';
 import { footerEditing, FOOTER_ACTS, isFooterSection, sectionEditable, drawFooter, bindFooterEdit } from './footer-edit.js';
+import { bindFooterSections, footerSectionAct } from './footer-sections.js';
 import { animatedBlocks } from './section-anims.js';
 import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
 const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
 import { sectionFolds } from './section-fold.js';
+import { stepSections, placeWords, viewSection } from './step-where.js';
 import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutHeld, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { copyHref, linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
 import { SITE_PAGES, activeOption, anchorClash, moveActive, sectionAnchors, syncSuggest } from './link-suggest.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
+import { lockStart } from './position-shape.js';
+import { eventFormHref } from './calendar-link.js';
 import { phoneOrder, resizedAhead, newBlockSlot, stoppedSlot, followDesktopEdit, followNewBlock, closeUp, phoneOverlaps, restackFromDesktop } from './phone-order.js';
 import { codeLines, gutterWidth } from './code-find.js'; // code-look.js, with the find bar's marks
 import { tabArrows } from './tab-keys.js';
-import { bindKeyLift } from './key-lift.js';
+import { phoneCopies } from './export-srcset.js';
+import { stepPreview } from './step-preview.js';
+import { bindKeyLift } from './key-lift.js'; import { bindBlockNav } from './block-nav.js';
 import { strokeArrows, choiceArrows, cornerFieldTab, backgroundKeys, bgKeysFresh, thickKeys } from './stroke-keys.js';
+import { bindReadingOrder } from './reading-order.js';
 import { blockKeyAction } from './block-keys.js'; import { nextInOrder, tabFrom } from './block-tab.js'; import { selectAllPick } from './select-all.js'; import { sameKind, selectKindLabel } from './select-kind.js';
-import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, showStepsAs, undoHistoryMenu } from './step-labels.js'; import { stepWords } from './step-words.js'; import { holdSel, keepSel, passSel, selMoved } from './undo-select.js';
+import { zKeyStep, zEndOrder, groupArrange, arrangeEnds } from './z-keys.js'; import { keepLabel, labelOf, nameSteps, pushStep, showStepsAs, stepTimeAt, undoHistoryMenu } from './step-labels.js'; import { stepWords } from './step-words.js'; import { holdSel, keepSel, passSel, selMoved, textStepSel } from './undo-select.js';
 import { CODE_STARTER, detectMode } from './code-detect.js';
 import { foldRanges, foldRows, foldedLine, lineOf, foldsOf, fullOf, realOf, toggleFold, openFold, foldKey, foldAll, unfoldAll, dropFolds, adoptFolds, foldArrow, foldDelete, noteSelection, syncFolds, foldUndo, foldReplace, foldCopy, foldCut } from './code-fold.js';
 import { mdWrap, mdLines as mdLinesEdit, mdHeading, mdState, mdEnter, mdBackspace, mdKey, mdHeadingKey, mdCode, mdFence, mdCodeKey, mdLinkIn, mdSetLink, mdPasteLink, mdPasteTable, mdAddDefinition, mdChangeLink, mdRemoveLink } from './markdown-edit.js';
+import { mdShiftHeadings, mdHeadingShiftKey } from './md-heading-shift.js';
+import { mdPasteRich } from './md-html-paste.js';
 import { APPEAR_FROM, APPEAR_MS, APPEAR_EASE } from './quote-appear.js';
 import { usedLinks } from './link-used.js';
 import { FOCAL_SPOTS, markSpots } from './focal-presets.js';
 import { anchorPopHtml, APPEAR, anchorText, blockPanelHtml, blockPanelPosition, CODE_MODES, CODE_PANEL_WIDTH, codeGuessHtml, codeModalHtml, embedModalHtml, mdModalHtml, mdLinkSummaryHtml, linkBoxHtml, shapePickerHtml, shapeColorHtml, mapStylesHtml, DESIGN_FIELDS, designText, designRange, PAD_PCT, linkPopoverHtml, linkPopoverPosition, pinPopoverHtml, pinRangeValue , blendValue, clipLength, clipMeta, dataUrlBytes, picSize } from './block-panel.js';
+import { profileProblem, noteHtml } from './social-profile.js';
 import { soundcloudPlayer } from './soundcloud-block.js';
 import { dialogOf, dialogHtml, DIALOG_DEFAULTS, chartOf, chartCsv, parseCsv, bindChartGridSort, bindChartPaletteList } from './dialogs.js';
 import { bindLayersFilter } from './layers-filter.js';
+import { rowWithWords } from './layers-words.js';
+import { bindLayersFold } from './layers-fold.js';
+import { bindFocusHover } from './focus-hover.js';
+import { hitKeys } from './addsec-search.js';
 import { bindLayersWalk } from './layers-walk.js';
 import { convert, convertTargets, convertMenuHtml } from './convert-block.js';
-import { addBlockMenuHtml, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
+import { addBlockMenuHtml, addTileNames, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
 import { textBarHtml, textBarPosition } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
-import { addSectionPanelHtml, blankSection } from './add-section.js'; import { sectionTrash } from './section-trash.js'; import { loadOtherPages } from './page-sections.js';
+import { blockCountHtml } from './text-count.js';
+import { currentList, setListMarker, setListAccent, listMarkerCss } from './list-markers.js';
+import { addSectionPanelHtml, blankSection } from './add-section.js'; import { templateSection, templateName } from './section-templates.js'; import { starterModel, starterListHtml } from './page-starters.js'; import { keepOwnStarter, removeOwnStarter } from './page-own-starters.js'; import { sectionTrash } from './section-trash.js'; import { loadOtherPages } from './page-sections.js';
 import { savedSections, writeSaved, removeSavedKeep, restoreSaved, savedRename, savedSearch, savedTileKeys, mergeSaved, SAVED_FILE_MAX } from './saved-sections.js';
-import { openSaveName } from './save-section-name.js'; import { openPositionBox, areaFrom, fieldsOf } from './block-position.js'; import { sectionOfBlocks } from './group-save.js';
+import { openSaveName } from './save-section-name.js'; import { sameName, replaceSaved, nextName } from './saved-replace.js'; import { openPositionBox, areaFrom, fieldsOf } from './block-position.js'; import { sectionOfBlocks } from './group-save.js';
 import { SUB as SS_SUB, siteStylesHtml, stylePopoverHtml, stylePopoverPosition, packFontLinks, slideKey } from './site-styles.js';
-import { cssTooBig } from './custom-css.js';
+import { cssTooBig } from './custom-css.js'; import { wireCssLint } from './css-lint.js';
+import { bindCssPick } from './css-pick.js';
+import { bindCodeExpand, expandRoot } from './code-expand.js';
 import { bindSpacingGuide } from './ss-spacing-guide.js';
+import { presetValues } from './ss-spacing-presets.js';
 import { bindAnimPreview } from './ss-anim-preview.js';
 import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js';
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
 import { formColor } from './form-colors.js';
 import { customFontFaces, fontFileName, fontFileRefusal, fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
-import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim, siteAnimStyle } from './site-anim.js'; import { bindAnimMarks } from './anim-badges.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { blendPreview } from './blend-preview.js';
+import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim, siteAnimStyle } from './site-anim.js'; import { bindAnimMarks } from './anim-badges.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { styleChanges, changesHtml } from './ss-changes.js'; import { putBackStyle, putBackAll } from './ss-put-back.js'; import { blendPreview } from './blend-preview.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
-import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, shufflePalette, swapEnds } from './site-palette.js';
+import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, swapEnds } from './site-palette.js';
+import { harmonyPalette } from './palette-harmony.js';
+import { lockedShuffle, toggleLock } from './palette-locks.js';
 import { fixFor } from './palette-contrast.js';
+import { colorFromText, namedColor, namedHex } from './color-names.js';
+import { frameSeeAs } from './palette-cvd.js';
+import { copyAsRows, bindCopyAs } from './block-copy-as.js';
+import { bindImageHotspots } from './image-hotspots.js';
 import { addRecentColor } from './color-recent.js';
+import { bindChartSeriesColors } from './chart-color-pop.js'; import { colorsAfterEdit } from './chart-colors.js'; import { bindChartCellNumbers, cleanCell } from './chart-cell-numbers.js';
+import { bindImageCompare } from './image-compare.js';
+import { bindCompareHint, swingAt, SWING_MS } from './compare-hint.js';
 import { palettesFromPixels } from './palette-from-image.js';
 import { rowValue, copyThemeRows } from './theme-rows.js';
 import { PRESETS as PALETTE_PRESETS } from './theme-rows-data.js';
@@ -108,12 +146,15 @@ import { rowOn, ownOf, animPhoneOrder, TABS, REST, newAnimation, poseKey, typed,
 import { animListHtml, animPickerHtml, animEditorHtml, animOptionsHtml, animClipMenuHtml, animStaggerHtml, staggerOf, barAt, POSE_RANGE } from './anim-panel.js';
 import { savedPresets, fromSaved } from './anim-presets.js';
 import { tiltMax } from './anim-tilt.js';
+import { repeatTyped } from './anim-loop-count.js'; import { waitOf } from './loop-wait.js'; import { slowedRow } from './anim-slowmo.js';
 import { messageBox, cleanMessage } from './form-message.js';
 import { showPostHtml } from './form-post-html.js';
+import { setRowName, bindAnimRename } from './anim-name.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
 import { tileOf } from './standin-tiles.js';
 import { bindImageMagnify } from './image-magnify.js';
 import { readAudioFile, bindAudioPlayers } from './audio-block.js';
+import { bindTranscripts } from './audio-transcript.js';
 import { wireMenuPatterns } from './menu-patterns.js';
 import { scrollOf, scrollItems, wireScrolling, showHeldLink, SCROLL_ITEMS, waveIn } from './scrolling-panel.js';
 import { MARQUEE_SCRIPT } from './marquee.js';
@@ -124,17 +165,24 @@ import { watchSectionEscape, takeSectionEscape } from './section-escape.js';
 import { bindHandleFit, fitArea } from './handle-fit.js';
 import { keepSectionInView, refocusChrome } from './section-moves.js';
 import { bindSectionDrag } from './section-drag.js';
-import { blockFind, isFindKey } from './find-blocks.js';
+import { blockFind, isFindKey } from './find-blocks.js'; import { siteFind, takeFind } from './find-pages.js';
 import { bindPageCheck } from './page-check.js';
+import { bindAltList } from './alt-list.js';
+import { selectWords } from './page-check-words.js';
 import { revealChange } from './undo-reveal.js';
+import { addOnly, onlyIn, ONLY_LABEL } from './phone-only.js';
 import { holdPanelPaging } from './panel-keys.js';
 import { scaleLinked, designTwin, poseTwin, scaleStep } from './scale-link.js';
 import { bindRotateDial } from './rotate-dial.js';
 import { gradientCss, gradAngle, newGradient, dialAngle } from './shape-gradient.js';
+import { stopsOf, addStop, removeStop, moveStopAt } from './shape-gradient-stops.js';
 import { readMoreValue } from './text-readmore.js';
+import { countSecsValue } from './count-up.js';
 import { calloutTitleValue } from './text-callout.js';
-import { colGapOf } from './text-columns.js';
+import { dupArea, pasteAreas, bindPasteGhost } from './paste-ghost.js';
+import { colGapOf, textCols } from './text-columns.js';
 import { blockMenuKeys } from './menu-keys.js'; import { sectionMenuHtml, cellShift, bindSectionPages } from './section-menu.js'; import { canSplit, splitAt, mergeNext } from './section-split.js';
+import { copySectionLink } from './section-link-copy.js';
 import { insertRows, removeRow, removeEmptyRows, emptyRows, rowBlocker, bindRowCount } from './row-insert.js';
 import { sectionChromeKeys, isChromeKey, pickSection } from './chrome-keys.js';
 import { bindSectionClip } from './section-clip.js';
@@ -144,29 +192,39 @@ import { rowHandleKeys, markRowHandle } from './row-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
 import { bindShapeGridKeys } from './shape-grid-keys.js'; import { textBarKeys } from './text-bar-keys.js'; import { textMenuKeys } from './text-menu-keys.js'; import { textPreview } from './text-preview.js'; import { textListKey } from './text-list-keys.js';
 import { addBlockMenuKeys } from './add-block-keys.js';
+import { favBlocks, bindFavStars } from './block-favs.js';
 import { ffTileKeys } from './ff-tile-keys.js';
 import { drawBlankHint, bindBlankHint, pickPicture } from './blank-hint.js';
 import { layoutsPanelKeys } from './layouts-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, openPhoneMenu } from './phone-overrides.js';
 import { NUMBER_BOUNDS } from './form-number.js';
+import { siteZone, seedZone } from './form-timezone.js';
 import { LIMIT_KEY } from './form-limit.js';
-import { newField, changeFieldKind, writeFieldText, writeFieldSet, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, optionMenuHtml, optionMenuAct, OPTION_MENU_LABELS, pasteOptions, formView, setFormView, bindPhonePrefix } from './form-fields.js';
-import { setFields } from './form-field-sets.js';
+import { newField, changeFieldKind, writeFieldText, writeFieldSet, fieldBoxText, postOf, followOf, addFollow, deleteFollow, deleteOption, moveOption, optionMenuHtml, optionMenuAct, OPTION_MENU_LABELS, pasteOptions, formView, setFormView, bindPhonePrefix } from './form-fields.js';
+import { setFields, pastedFields } from './form-field-sets.js';
+import { fieldsFromText, previewHtml as pastePreviewHtml } from './form-paste-fields.js';
+import { bindPreviewDevice } from './preview-device.js';
 import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
-import './code-keys.js'; import './code-pairs.js';
-import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
+import './code-keys.js'; import './code-pairs.js'; import './key-hints.js';
+import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
-import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { openPageSettings } from './page-settings.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles } from './export-site.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
+import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js'; import { styleSearch, bindStyleSearch } from './ss-search.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels } from './export-site.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
+import { openHeaderFixed, keepSiteHeaderFixed, withSiteHeaderFixed } from './header-fixed.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
 import { bindPageMap } from './page-map.js';
+import { bindReloadPlace, keepPlace, reopenPlace } from './reload-place.js';
 import { openCodeInjection, keepSiteCode, withSiteCode } from './code-injection.js';
 import { setIcon } from './button-icon.js';
+import { bindLightboxGrid, gridCols, gridMove } from './lightbox-grid.js';
 import { bindNotes, isNoteKey, setNote } from './block-notes.js';
+import { setNoteDone } from './notes-done.js';
+import { drawScheduleBadges, openScheduleBox, setSchedule } from './block-schedule.js';
 import { bindLineStyle } from './line-style.js';
 import { bindExportPreview } from './export-preview.js';
+import { keepTint, tintOf, tintOfUrl } from './image-tint.js';
 const $ = (id) => document.getElementById(id);
 const frame = $('site-frame');
 const panel = $('panel');
@@ -186,7 +244,7 @@ let page = new URLSearchParams(location.search).get('page') || null;
 const pageModel = page && await pageStart(page);
 if (!pageModel) page = null; // an unknown or odd name edits the demo
 const startModel = () => (page ? structuredClone(pageModel) : demoModel());
-let model = withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter((await fillPictures(load())) ?? startModel())), page)); // and the Mobile Information Bar (info-bar.js) // the footer and the Announcement Bar (announcement-bar.js) as last saved on any page (site-footer.js); its pictures from the store (picture-store.js)
+let model = withSiteHeaderFixed(withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter((await fillPictures(load())) ?? startModel())), page))); // and the Mobile Information Bar (info-bar.js) // the footer and the Announcement Bar (announcement-bar.js) as last saved on any page (site-footer.js); its pictures from the store (picture-store.js)
 model = withSiteCode(model); // Code Injection's Site Header and Footer as last saved on any page (code-injection.js)
 let savedJson = JSON.stringify(model);
 let bp = 'desktop';
@@ -206,6 +264,7 @@ const keepSteps = () => keepUndo(keyFor(page), () => ({ modelJson: JSON.stringif
 let undoRuns = 0;
 let stepsMade = 0; // every commit, so Autosave's wait starts again (auto-save.js)
 let autoSave = null; // bound beside Save
+let saveConflict = null; // Save asks first when another tab saved this page since (save-conflict.js), bound beside Save
 // The 'Removed …' note with its Undo at the canvas's foot after a section or blocks go (undo-toast.js).
 const removedNote = undoToast({ host: stage, top: () => [undoStack.length, undoStack.at(-1)], undo: () => { undo(); updateUi(); } });
 window.addEventListener('keydown', removedNote.key, true);
@@ -239,8 +298,10 @@ async function persist(json) {
 // A page section, else a section of the site footer (footer-edit.js).
 const S = (sid) => model.sections.find((s) => s.id === sid) || model.footer?.find((s) => s.id === sid);
 let sectionOutline = null; // the top bar's Sections list (section-outline.js), drawn again on each update
+let sectionMulti = null; // sections picked together with Shift (section-multi.js)
 let pageMap = null; // the strip at the canvas's right edge (page-map.js), drawn again on each update, scroll and reflow
 let pageCheck = null; // Check Page (page-check.js), drawn again on each update
+let altList = null; // Alt Text (alt-list.js), drawn again on each update
 // A block in the section, or a child of a stack there (picked from Layers, S3).
 const B = (sid, bid) => { for (const b of S(sid).blocks) { if (b.id === bid) return b; const k = b.children?.find((c) => c.id === bid); if (k) return k; } return undefined; };
 // The section holding a block, so a locked section holds its blocks (section-lock.js).
@@ -433,7 +494,7 @@ function undo(button = false, pick = false) {
   const held = leaveField();
   if (shapeUi && !shapeUi.section && sel && B(sel.sid, sel.bid)?.type === 'video') closeShapePop(); // CAP-T7COLOR3.json
   const now = JSON.stringify(model);
-  redoStack.push(textRises.get(now) ?? now); keepLabel('redo', redoStack, labelOf('undo', undoStack));
+  redoStack.push(textRises.get(now) ?? now); keepLabel('redo', redoStack, labelOf('undo', undoStack), stepTimeAt(undoStack, undoStack.length - 1) || undefined);
   const selWas = passSel('undo', undoStack, redoStack); // the selection held before the step (undo-select.js)
   if (hold) holdUndone = { hold, json: redoStack.at(-1) };
   // The layout a section shows before Undo sets the step of the one it goes back to, with the Layouts panel open or
@@ -475,7 +536,7 @@ function redo(pick = false) {
   unsettled = null;
   stored = null; if (thickCustom) thickCustom.from = null; // custom stays, checked (thickCustom)
   const held = leaveField();
-  undoStack.push(JSON.stringify(model)); keepLabel('undo', undoStack, labelOf('redo', redoStack));
+  undoStack.push(JSON.stringify(model)); keepLabel('undo', undoStack, labelOf('redo', redoStack), stepTimeAt(redoStack, redoStack.length - 1, 'redo') || undefined);
   const selAfter = passSel('redo', redoStack, undoStack); // the selection held after the step (undo-select.js)
   const had = new Set(model.sections.flatMap((o) => o.blocks.map((x) => x.id)));
   const json = redoStack.pop();
@@ -552,6 +613,15 @@ function applySiteStyles() {
   doc.head.insertAdjacentHTML('beforeend', siteStylesHead(model.siteStyles));
   themeColors = null;
   onStylesApplied?.();
+  syncDark();
+}
+// Dark Mode (ss-dark-mode.js): Preview follows the visitor's system as the published page does; Dark preview in the
+// Colors view shows the dark themes while editing too. Otherwise the canvas draws each section's own theme.
+let darkPreview = false;
+function syncDark() {
+  if (!doc) return;
+  const keys = darkPreview || document.body.classList.contains('is-preview') ? darkKeys(model.siteStyles) : null;
+  if (keys || doc.defaultView.__feDark) bindDarkMode(doc, keys, { force: darkPreview ? 'dark' : null });
 }
 // A redraw swaps in new block elements; when the focus sat on a block there, it goes to the selected block again
 // instead of falling to the body. A frame keeps its activeElement when the focus moves to the side panel, so it
@@ -564,7 +634,7 @@ function renderAll() {
   renderHeaderOnce();
   const page = doc.getElementById('page'), had = blockHadFocus(page);
   page.innerHTML = renderPage(model) || EMPTY_PAGE_HTML; // a page with no sections keeps an Add Section button (section-chrome.js)
-  drawFooter(doc, renderFooter(model)); // the site footer under the page, edited after Edit Footer (footer-edit.js)
+  drawFooter(doc, renderFooter(model), model); // the site footer under the page, edited after Edit Footer (footer-edit.js)
   fitHeader();
   for (const s of model.sections) decorate(s.id);
   if (footerEditing()) for (const s of model.footer) decorate(s.id);
@@ -617,11 +687,9 @@ function decorate(sid) {
   folds.draw(sectionEl(sid), S(sid));
   const fe = feEl(sid);
   fe.classList.add('is-editing');
-  fe.setAttribute('role', 'grid');
-  fe.setAttribute('aria-multiselectable', 'true');
   fe.dataset.gridIsVisible = 'false';
+  markCells(sid); // role grid, its name, each block a gridcell with aria-selected and a name (grid-aria.js)
   for (const el of fe.querySelectorAll(':scope > .fe-block')) {
-    el.setAttribute('role', 'gridcell');
     el.tabIndex = sectionEditable(model, sid) ? 0 : -1; // a part the footer mode closes takes no Tab (footer-edit.js)
     el.dataset.isSelected = String(sel?.bid === el.dataset.blockId);
     el.dataset.isNearDraggedBlock = 'false';
@@ -655,11 +723,15 @@ function drawLabels(sid) {
     g.append(tag);
     // An image with no alt text: a dot on its pill, so a page's missing ones can be found (alt-hint.js).
     if (b.type === 'image' && needsAlt(b)) { const dot = doc.createElement('span'); dot.className = 'fe-label-noalt'; dot.title = 'No alt text'; g.append(dot); }
+    // A block shown on this layout alone says so after its name: Phone only or Desktop only (phone-only.js).
+    if (onlyIn(b, bp)) { const only = doc.createElement('span'); only.className = 'fe-label-only'; only.textContent = ONLY_LABEL[bp]; g.append(only); }
     fe.append(g);
   }
+  readOrder.draw([sid]); // Reading order (reading-order.js): each shown block's place in the page's order, jumps in red
   phoneNums.draw([sid]); // Phone order (phone-numbers.js): each shown block's place in the phone's order, Mobile view only
   changes.redraw([sid]); // Changes (changes-view.js): the rings of what differs from the last Save, in this view
   blockNotes.draw(sid); // Notes (block-notes.js): a yellow tab on each block with a note, and the open note's box
+  drawScheduleBadges(fe, S(sid).blocks, (b) => (lay(b) && !lay(b).hidden ? lay(b).area : null), document.body.classList.contains('is-preview')); // a scheduled block's clock badge (block-schedule.js)
   animMarks.redraw([sid]); // Animations (anim-badges.js): each animated block's trigger mark in this view
 }
 
@@ -728,7 +800,15 @@ function startGapDrag(e, row) {
   for (const [o, t, f] of on) o.addEventListener(t, f, true);
 }
 
+// The grid's ARIA marks (A1, grid-aria.js): aria-selected follows the selection on each redraw; none in Preview.
+function markCells(sid, named = true) {
+  const k = model.sections.findIndex((x) => x.id === sid), f = model.footer?.findIndex((x) => x.id === sid) ?? -1, s = k >= 0 ? model.sections[k] : model.footer?.[f];
+  if (!s || !doc || !sectionEl(sid) || !feEl(sid)?.classList.contains('is-editing')) return; // a footer the canvas does not edit now is not a grid
+  markGridAria(feEl(sid), { on: !document.body.classList.contains('is-preview'), ids: sel?.sid === sid ? [sel.bid, ...(sel.more || [])] : [], name: k >= 0 ? gridName(s, k + 1) : s.name || `Footer section ${f + 1}`,
+    label: named ? (bid) => cellLabel(B(sid, bid), blockWords) : null });
+}
 function drawSelection() {
+  for (const s of [...model.sections, ...(model.footer || [])]) markCells(s.id, false);
   drawSelectionLayers();
   drawHover();
   placeToolbar();
@@ -870,8 +950,10 @@ function placeGroupToolbar() {
   const g = doc.querySelector('.fe-indicator.is-group');
   if (!g) { toolbar.hidden = true; return; }
   const z = groupZ(sel.sid, [sel.bid, ...sel.more]);
-  const key = `group|${sel.bid}|${sel.more.join(',')}|${groupAlignOpen}|${z.shows}|${z.above}|${z.below}|${bp}`;
-  if (toolbar.dataset.key !== key) { toolbar.innerHTML = groupToolbarHtml(groupAlignOpen, z, bp === 'mobile', sel.more.length + 1); toolbar.dataset.key = key; }
+  const gb = [sel.bid, ...sel.more].map((id) => B(sel.sid, id)).filter(Boolean);
+  const size = gb.length ? sizeOfArea(boxOf(gb.map((o) => lay(o).area)), bp) : null; // the size chip reads the group's box (toolbar-size.js)
+  const key = `group|${sel.bid}|${sel.more.join(',')}|${groupAlignOpen}|${z.shows}|${z.above}|${z.below}|${bp}|${size?.w}x${size?.h}`;
+  if (toolbar.dataset.key !== key) { toolbar.innerHTML = groupToolbarHtml(groupAlignOpen, z, bp === 'mobile', sel.more.length + 1, size); toolbar.dataset.key = key; }
   const phone = bp === 'mobile';
   const p = toolbarPosition(frame.getBoundingClientRect(), stage.getBoundingClientRect(), g.getBoundingClientRect(), phone);
   toolbar.style.left = `${p.left - (phone ? 1 : 7)}px`; // CAP-GROUPBAR.json
@@ -888,10 +970,11 @@ function placeToolbar() {
   const el = blockEl(sel.bid);
   if (!b || !el) { toolbar.hidden = true; return; }
   const z = zInfo(sel.sid, b);
-  const align = { current: lay(b).justify || 'flex-start', open: vAlignOpen === sel.bid, menu: barMenu, stackDir: stackAxes(b, bp).direction, hAlign: b.halign || 'center', hNamed: b.type === 'image', popover: barPopover() };
+  // A stack child picked from Layers has no grid place of its own, so no size chip (toolbar-size.js).
+  const inStack = !!parentStack(sel.sid, sel.bid);
+  const align = { current: lay(b).justify || 'flex-start', open: vAlignOpen === sel.bid, menu: barMenu, stackDir: stackAxes(b, bp).direction, hAlign: b.halign || 'center', hNamed: b.type === 'image', popover: barPopover(), size: inStack || !lay(b)?.area ? null : sizeOfArea(lay(b).area, bp) };
   const key = `${sel.bid}|${bp}|${JSON.stringify(z)}|${b.buttonStyle || ""}|${b.fit || ''}|${b.video?.src ? 1 : ''}|${JSON.stringify(align)}`;
   if (toolbar.dataset.key !== key) {
-    const inStack = !!parentStack(sel.sid, sel.bid);
     toolbar.innerHTML = toolbarHtml(toolbarItems(b.type === 'shape' && b.label ? 'stand-in' : b.type, bp, z, !!b.fit, inStack), z, align);
     markLinkBar();
     toolbar.dataset.key = key;
@@ -921,11 +1004,16 @@ function openEdit(b, first = false) {
   if (!blockPanel.hidden) (first ? firstControl(blockPanel) : blockPanel).focus({ preventScroll: true });
 }
 toolbar.addEventListener('mousedown', (e) => e.preventDefault());
+// The size chip is a span with role button (toolbar-size.js): Enter or Space presses it, as on a button.
+toolbar.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-tb="size"]')) { e.preventDefault(); e.stopPropagation(); e.target.click(); }
+});
 toolbar.addEventListener('click', (e) => {
-  const btn = e.target.closest('button[data-tb]');
+  const btn = e.target.closest('button[data-tb], [data-tb="size"]');
   if (!btn || !sel || btn.classList.contains('is-off')) return;
   const act = btn.dataset.tb;
   const { sid, bid } = sel;
+  if (act === 'size') { openPosition(sid, [bid, ...(sel.more || [])], 'width'); return; } // nothing written until Apply
   if (!/^(align|stackopts|halign|valign:.*|sopt:.*|halign:.*)$/.test(act) && vAlignOpen) { vAlignOpen = null; placeToolbar(); }
   if (sel.more?.length) {
     // The group toolbar.
@@ -1043,11 +1131,17 @@ function select(next) {
   // A Scrolling item's Text left by a press on the canvas: its step is taken before the selection moves (scrolling-panel.js).
   if (document.activeElement?.matches?.('#block-panel [data-scr-text]')) document.activeElement.blur();
   if (unsettled && (next?.sid !== unsettled.sid || next?.bid !== unsettled.bid)) settleTextRows();
+  if (next) sectionMulti?.clear(); // a press on a block lets picked sections go (section-multi.js)
+  // The Align Group menu belongs to the group it opened on: another selection, or none, starts with it shut. Left open, the next
+  // group's Align Group press shut it instead of opening it.
+  const ids = (s) => (s ? [s.sid, s.bid, ...(s.more || [])].join() : '');
+  if (ids(next) !== ids(sel)) groupAlignOpen = false;
   sel = next;
   selMoved(sel, () => JSON.stringify(model)); // the selection a next step was made from (undo-select.js)
   if (!boxUp) leftRings = null;
   drawSelection();
   updateUi();
+  keepPlace(); // a reload selects it again (reload-place.js)
 }
 
 // ---------- geometry ----------
@@ -1187,12 +1281,19 @@ function flagNeighbours(g, t) {
     if (marks) setMarks(marks, { near: !mine && gapC <= 1 && gapR <= 1, w, h });
   }
   setMarks(g.tind, { w: anyW, h: anyH });
+  markSpacing(g, t);
   if (gridShown()) boldNumbers(feEl(g.sid), t); // Show Grid: the held block's columns and rows in bold
   // The target's size in columns and rows, and for a move where it lands (gesture-badge.js).
   showSizeBadge(g.tind, t, g.type === 'move');
   // The center line turns solid yellow when the target is centered (GUIDES.json).
   // A held block sets this itself in updateMove, from where it is and not from its target.
   if (g.type !== 'move') g.line?.classList.toggle('is-centered', t[1] + t[3] === 2 * centerLine());
+}
+
+// Gaps from the target (a group's box) equal to another gap are marked; the held blocks are not measured (drag-spacing.js).
+function markSpacing(g, t) {
+  const held = new Set([g.bid, ...(g.members || []), ...(g.more || []).map((o) => o.id)]);
+  showSpacing(feEl(g.sid), t, S(g.sid).blocks.filter((o) => !held.has(o.id)).map((o) => lay(o).area));
 }
 
 function setMarks(el, { near = false, w = false, h = false }) {
@@ -1211,6 +1312,7 @@ function marksLayer(fe, cls, area, z) {
 
 function clearFlags(sid) {
   clearSizeBadge(feEl(sid));
+  clearSpacing(feEl(sid));
   for (const el of feEl(sid).querySelectorAll(':scope > .fe-block')) {
     el.dataset.isNearDraggedBlock = 'false';
     el.dataset.isMatchingWidth = 'false';
@@ -1257,7 +1359,7 @@ function autoScroll(g) {
 function showGrid(sid, rowCount, rest = false) {
   const fe = feEl(sid);
   fe.dataset.gridIsVisible = 'true';
-  for (const el of fe.querySelectorAll('.fe-grid-row, .fe-grid-num')) el.remove();
+  for (const el of fe.querySelectorAll('.fe-grid-row, .fe-grid-num, .fe-grid-guide')) el.remove();
   const cs = win.getComputedStyle(fe);
   const gap = parseFloat(cs.columnGap);
   const margin = Math.round(parseFloat(cs.gridTemplateColumns) + gap);
@@ -1275,26 +1377,43 @@ function showGrid(sid, rowCount, rest = false) {
   }
   fe.prepend(frag);
   // Show Grid numbers its columns and rows; a held block's are bold (grid-numbers.js).
-  if (gridShown()) paintNumbers(fe, measure(fe), rowCount, gesture && !rest ? gesture.target : null);
+  if (gridShown()) paintNumbers(fe, measure(fe), rowCount, gesture && !rest ? gesture.target : null, S(sid)?.guides);
   if (gesture && !rest) gesture.shownRows = rowCount;
 }
 const grid = bindShowGrid({ ids: () => model.sections.map((s) => s.id), fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null), rows: (sid) => S(sid).rows[bp], paint: (sid, n) => showGrid(sid, n, true), preview: () => document.body.classList.contains('is-preview'), held: () => (gesture?.type && gesture.type !== 'pending' ? gesture.sid : null) });
+// Show Grid's guides (grid-guides.js): a press on a column or row number pins its guide or takes it away, Alt+press clears
+// the section's guides; one undo step. Nothing else takes the press (no selection change, no marquee).
+function pressGridNumber(e) {
+  const hit = e.button === 0 && !gesture && gridShown() && !document.body.classList.contains('is-preview') ? numberPressed(e.target) : null;
+  const s = hit && S(hit.sid);
+  if (!s) return;
+  e.preventDefault(); e.stopPropagation();
+  if (editing) finishTextEdit();
+  const before = JSON.stringify(model), next = pressGuide(s.guides, hit.axis, hit.n, e.altKey);
+  if (next.length) s.guides = next; else delete s.guides;
+  grid.redraw([hit.sid]);
+  commit(before, e.altKey ? `Section ${hit.sid} guides cleared` : `Section ${hit.sid} guide on ${hit.axis} ${hit.n}`);
+}
 // Show Hidden Blocks (hidden-show.js): Display Block on a box is Layers' eye, one undo step.
-const hiddenShow = bindShowHidden({ sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null), name: (sid, bid) => (B(sid, bid) ? layerLabel(B(sid, bid)) : ''),
+const hiddenShow = bindShowHidden({ sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null), name: (sid, bid) => (B(sid, bid) ? layerLabel(B(sid, bid)) : ''), title: (s) => sectionName(s, blockWords),
   show: (sid, bid) => { if (editing) finishTextEdit(); unhideBlock(sid, bid); }, preview: () => document.body.classList.contains('is-preview'), button: $('hidden-toggle') });
 // Animations (anim-badges.js): a press on a block's mark picks it and opens its Edit panel on the Animation tab.
 const animMarks = bindAnimMarks({ sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null), lay: (b) => lay(b),
   siteAnim: () => siteAnimStyle(model.siteStyles), name: (b) => layerLabel(b), preview: () => document.body.classList.contains('is-preview'), button: $('anim-marks-toggle'),
+  win: () => win, el: (bid) => blockEl(bid), styles: () => model.siteStyles, // Play all (anim-playall.js)
   open: (sid, bid) => { const b = B(sid, bid); if (!b) return; if (editing) finishTextEdit(); closeSectionPanel(); select({ sid, bid }); openEdit(b); designTab = 'Animation'; updateUi(); if (!blockPanel.hidden) blockPanel.focus({ preventScroll: true }); } });
 // Changes (changes-view.js): the blocks that differ from the last Save, ringed; Revert Section on the chrome puts one section back.
 const changes = bindChanges({ saved: () => savedJson, sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null),
-  preview: () => document.body.classList.contains('is-preview'), button: $('changes-toggle'), changed: () => placeChrome() });
+  preview: () => document.body.classList.contains('is-preview'), button: $('changes-toggle'), changed: () => placeChrome(),
+  selected: (sid) => (sel?.sid === sid ? sel.bid : null), restore: (sid, bid) => revertBlockAt(sid, bid) });
 // Notes (block-notes.js): words for the editors kept with a block as b.note, never published; each change one undo step.
 const blockNotes = bindNotes({ model: () => model, block: (sid, bid) => S(sid) && B(sid, bid), fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null),
   area: (b) => (lay(b) && !lay(b).hidden ? lay(b).area : null), name: (sid, bid) => (B(sid, bid) ? layerLabel(B(sid, bid)) : ''), sectionName: (sid) => sectionName(S(sid), blockWords),
   selected: () => (sel ? { sid: sel.sid, bid: sel.bid } : null), preview: () => document.body.classList.contains('is-preview'), button: $('notes-toggle'),
-  reveal: (sid, bid) => { if (editing) finishTextEdit(); select({ sid, bid }); blockEl(bid)?.scrollIntoView({ block: 'center' }); },
-  change: (sid, bid, text) => { const b = S(sid) && B(sid, bid); if (!b) return; const before = JSON.stringify(model), label = setNote(b, text); if (!label) return; renderSectionDom(sid); commit(before, label); } });
+  reveal: (sid, bid) => { if (editing) finishTextEdit(); select({ sid, bid }); blockEl(bid)?.scrollIntoView({ block: 'center' }); }, say: (t) => { note(t); sayProps(t); },
+  change: (sid, bid, text) => { const b = S(sid) && B(sid, bid); if (!b) return; const before = JSON.stringify(model), label = setNote(b, text); if (!label) return; renderSectionDom(sid); commit(before, label); },
+  tick: (sid, bid, on) => { const b = S(sid) && B(sid, bid); if (!b) return; const before = JSON.stringify(model), label = setNoteDone(b, on); if (!label) return; renderSectionDom(sid); commit(before, label); },
+  reply: (sid, bid, edit) => { const b = S(sid) && B(sid, bid); if (!b) return; const before = JSON.stringify(model), label = edit(b); if (!label) return; renderSectionDom(sid); commit(before, label); } });
 // The section as at the last Save, blocks and look, as one undo step; the other sections stay. A saved block now in another
 // section stays there, so no id is on the page twice. Its phone places are the saved ones: the phone order does not run on it.
 function revertSection(sid) {
@@ -1308,6 +1427,36 @@ function revertSection(sid) {
   commit(before, `Reverted ${sid} to the last Save`, false, JSON.stringify(model));
   renderAll();
 }
+// Revert Block (block-revert.js): one ringed block, or a removed one, back as at the last Save in this view, one undo step
+// named for the block. As with Revert Section, the phone order does not run on it.
+function revertBlockAt(sid, bid) {
+  const k = model.sections.findIndex((o) => o.id === sid), back = changes.savedSection(sid);
+  if (k < 0 || !bid) return;
+  if (B(sid, bid) && anyLocked([B(sid, bid)])) { note(sayLocked()); updateUi(); return; }
+  const next = revertBlock(model.sections, back ? [back] : [], sid, bid, bp);
+  if (next === model.sections) return;
+  if (editing) finishTextEdit();
+  const b = next[k].blocks.find((x) => x.id === bid) || B(sid, bid), before = JSON.stringify(model);
+  model.sections[k] = next[k];
+  if (sel?.sid === sid && [sel.bid, ...(sel.more || [])].some((id) => !B(sid, id))) sel = null;
+  commit(before, `Reverted ${b ? layerLabel(b) : 'Block'}`, false, JSON.stringify(model));
+  renderAll();
+}
+// Reading order (reading-order.js): Match Layout and Alt+Arrow on a number set the section's blocks order, one undo step. Only the
+// order changes, so the phone places stay as they are (base: the model after it).
+const readOrder = bindReadingOrder({ sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null), button: $('reading-toggle'),
+  reorder: (sid, blocks, label) => {
+    const s = S(sid);
+    if (!s) return;
+    if (s.locked) { sayHeld(); updateUi(); return; }
+    if (editing) finishTextEdit();
+    const before = JSON.stringify(model);
+    s.blocks.splice(0, s.blocks.length, ...blocks);
+    const after = JSON.stringify(model);
+    if (after === before) return;
+    renderSectionDom(sid);
+    commit(before, label, false, after);
+  } });
 const phoneNums = bindPhoneOrder({ sections: () => model.sections, view: () => bp, fe: (sid) => (S(sid) && sectionEl(sid) ? feEl(sid) : null) });
 
 function layer(fe, cls, a, z) {
@@ -1396,7 +1545,9 @@ function onDown(e) {
   const blk = e.target.closest('.fe-block');
   if (editing) {
     const same = blk && blk.dataset.blockId === editing.bid;
-    if (same && !editing.soft && !editing.barGone) return;
+    // A press on the open Text outside its words (below a short text: a double-click's second press) keeps the keys in the
+    // text; left to the browser it would focus the block itself, a Tab stop, and the typing after it would go nowhere.
+    if (same && !editing.soft && !editing.barGone) { if (!editing.ce.contains(e.target)) e.preventDefault(); return; }
     // After one Escape a press on the block takes the keys from the text and opens nothing (CAP-ESC2.json); the same once a step
     // has pulled the frame's scroll and taken the bar (CAP-Y2BAR3.json).
     pressedAfterEscape = same;
@@ -1426,8 +1577,19 @@ function onDown(e) {
   const bid = blk.dataset.blockId;
   // Shift-click adds or removes a block from the selection, as on the oracle (X8).
   if (e.shiftKey && sel && sel.sid === sid) { shiftPick(sid, bid); return; }
-  // Cmd+click selects the next block underneath, by z; it only selects (pick-under.js).
-  if (isPickUnder(e)) { pressedAfterEscape = false; pressFresh = false; const s = S(sid); select({ sid, bid: pickUnder({ els: doc.elementsFromPoint(e.clientX, e.clientY), fe: feEl(sid), blocks: s.blocks, lay, sel, sid }) || bid }); return; }
+  // Cmd+click selects the next block underneath, by z; it only selects (pick-under.js). When the pick is the pressed block
+  // itself (none under it to go to), Cmd held from the press still drags it past 10px, freed from the center snap
+  // (drag-free.js); let go short of that, it is only picked.
+  if (isPickUnder(e)) {
+    pressedAfterEscape = false; pressFresh = false;
+    const s = S(sid), to = pickUnder({ els: doc.elementsFromPoint(e.clientX, e.clientY), fe: feEl(sid), blocks: s.blocks, lay, sel, sid }) || bid;
+    select({ sid, bid: to });
+    if (to === bid && !anyLocked([B(sid, bid)])) {
+      const r = (blockEl(bid) || blk).getBoundingClientRect();
+      gesture = { type: 'pending', sid, bid, pointerId: e.pointerId, t0: e.timeStamp, wasSelected: false, pick: null, alt: false, shiftFree: true, x0: e.clientX, y0: e.clientY, grabX: e.clientX - r.left, grabY: e.clientY - r.top, before: JSON.stringify(model) };
+    }
+    return;
+  }
   const wasSelected = !pressedAfterEscape && sel && sel.sid === sid && sel.bid === bid && !sel.more?.length;
   pressedAfterEscape = false;
   const keep = sel && sel.sid === sid && [sel.bid, ...(sel.more || [])].includes(bid) && sel.more?.length;
@@ -1612,6 +1774,7 @@ function keyAcross(dir) {
   if (to.locked) { sayHeld(); return; }
   const before = JSON.stringify(model), areas = keyAreas(ids, from, to);
   if (!areas || !moveAcross(ids, areas, from, to)) { note('A block in a stack stays in its section'); return; }
+  sel = null; // its blocks have left `from`: drawn there, the old selection reads a block that is gone (drawSelection)
   renderSectionDom(from.id);
   renderSectionDom(to.id);
   select({ sid: to.id, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) });
@@ -1804,6 +1967,7 @@ function prepare(e, type, extra = {}) {
   g.rows0 = s.rows[bp];
   g.target = [...g.orig];
   g.m = measure(fe);
+  g.secH0 = fe.closest('section')?.getBoundingClientRect().height; // the section's height before the grid follows (drop-new-section.js)
   // A block the stored rows moved is held where they put it (CAP-X8LAG.json, l3 and l6).
   if (shift?.get(g.bid) && g.grabY != null) g.grabY -= shift.get(g.bid) * g.m.pitch;
   fe.style.gridAutoRows = `${g.m.rowMin}px`;
@@ -1840,7 +2004,7 @@ function beginMove(e) {
   const g = prepare(e, 'move');
   g.more = (sel?.more || []).map((id) => ({ id, orig: [...lay(B(g.sid, id)).area] }));
   // A group's ring is around all its blocks from the start.
-  if (g.more.length) { const box = boxOf([g.orig, ...g.more.map((o) => o.orig)]); setArea(g.tind, box); showSizeBadge(g.tind, box, true); }
+  if (g.more.length) { const box = boxOf([g.orig, ...g.more.map((o) => o.orig)]); setArea(g.tind, box); showSizeBadge(g.tind, box, true); markSpacing(g, box); }
   const el = blockEl(g.bid);
   el.classList.add('is-dragging');
 }
@@ -1933,8 +2097,12 @@ function updateMove(e) {
     g.target = t;
     setArea(g.tind, box);
     flagNeighbours(g, box);
-    // The grid follows the target down and back up, never below its own rows (HOLD.json).
-    const rows = Math.max(g.rows0, box[2] - 1);
+    // The grid follows the target down and back up, never below its own rows (HOLD.json); held on the line below the
+    // section for a new one (drop-new-section.js), it keeps its own rows, so the line stays under the pointer.
+    const rows = g.gap ? g.rows0 : Math.max(g.rows0, box[2] - 1);
+    if (rows !== g.shownRows) showGrid(g.sid, rows);
+  } else if (g.shownRows != null) {
+    const rows = g.gap ? g.rows0 : Math.max(g.rows0, box[2] - 1);
     if (rows !== g.shownRows) showGrid(g.sid, rows);
   }
   // On phones a group's line goes by where the box is, like a lone block's (HOLD.json).
@@ -2072,6 +2240,7 @@ function updateGroupResize(e) {
   if (g.dir.includes('w')) c0 = snapColumn(m, c0, dx, 1, c1 - 1);
   if (g.dir.includes('s')) r1 = Math.max(r0 + 1, snapRow(m, r1, dy));
   if (g.dir.includes('n')) r0 = Math.min(r1 - 1, Math.max(1, snapRow(m, r0, dy)));
+  [r0, c0, r1, c1] = shapeGroupBox(e, g.box0, [r0, c0, r1, c1], g.dir, LAST_LINE[bp]); // Shift keeps its shape, Alt its centre (group-ratio.js)
   const place = (id, a) => placeMember(g.sid, m, g.kept, g.box0, [r0, c0, r1, c1], g.dir.includes('w'), g.dir.includes('n'), id, a);
   const moved = [g.orig, ...g.more.map((o) => o.orig)].map((a, k) => place(k ? g.more[k - 1].id : g.bid, a));
   g.target = moved[0];
@@ -2211,7 +2380,7 @@ function endGesture() {
   clearFlags(g.sid);
   fe.classList.remove('is-gesture');
   g.line?.remove();
-  for (const el of fe.querySelectorAll('.fe-grid-row, .fe-grid-num, .fe-original-position, .fe-marks')) el.remove();
+  for (const el of fe.querySelectorAll('.fe-grid-row, .fe-grid-num, .fe-grid-guide, .fe-original-position, .fe-marks')) el.remove();
   grid.redraw([g.sid]); // with Show Grid on, the resting grid comes back
   for (const o of g.more || []) { const el2 = blockEl(o.id); if (el2) { el2.style.transform = ''; el2.style.gridArea = ''; } }
   const el = blockEl(g.bid);
@@ -2332,6 +2501,8 @@ function onKey(e) {
   if (sel?.more?.length && !gesture && !inField && isJoinKey(e) && !document.body.classList.contains('is-preview') && joinTexts()) { e.preventDefault(); return; }
   // Alt+Shift+C opens the selected block's note (block-notes.js).
   if (sel && !editing && !gesture && !inField && isNoteKey(e) && !e.target.closest?.('[contenteditable="true"]') && !document.body.classList.contains('is-preview')) { e.preventDefault(); blockNotes.open(sel.sid, sel.bid); return; }
+  // Alt+] and Alt+[ step to the next or previous block note, selected and opened (notes-walk.js).
+  if (!editing && !gesture && !inField && blockNotes.stepKey(e) && !e.target.closest?.('[contenteditable="true"]') && !document.body.classList.contains('is-preview')) { e.preventDefault(); blockNotes.step(blockNotes.stepKey(e)); return; }
   // Cmd+Shift+L locks the selection, or unlocks it (block-lock.js).
   if (sel && !gesture && !inField && isLockKey(e) && !document.body.classList.contains('is-preview')) { e.preventDefault(); lockBlocks(sel.sid, [sel.bid, ...(sel.more || [])]); return; }
   // Cmd+Shift+V pastes the block clip in place (paste-place.js); like Cmd+V it lets the paste event decide first.
@@ -2640,7 +2811,10 @@ bindChartGridSort(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : nul
 bindChartTranspose(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // Chart Data's Swap Rows and Series
 bindChartGridKeys(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // arrows and Enter go cell to cell
 bindChartGridMove(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)).data : null), (data) => setDialogValue('chartData', data)); // a Chart row or series moved by its grip or Alt+Arrow
+bindChartGridStats(dialogEl, () => !!sel && chartOf(B(sel.sid, sel.bid)).type === 'Pie Chart'); // Chart Data's totals line under the grid
+bindChartCellNumbers(dialogEl, () => (sel ? [sel.bid, chartOf(B(sel.sid, sel.bid))] : null), (u) => setDialogValue(u.prefix ? 'chartPrefix' : 'chartSuffix', u.prefix ?? u.suffix)); // a cell that is no number marked; a typed sign offered as the unit
 const chartPaletteList = bindChartPaletteList(dialogEl, () => (sel ? { el: blockEl(sel.bid), palette: chartOf(B(sel.sid, sel.bid)).palette } : null), (name) => setDialogValue('chartPalette', name)); // Color Palette's list previews on the canvas
+const chartSeriesColors = bindChartSeriesColors(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)) : null), (colors) => setDialogValue('chartColors', colors), () => textSwatches().map(([l, , rgb]) => [l, toHex(colorParts(rgb).rgb).toUpperCase()])); // a series' own colour from its swatch
 bindChartCsvFile(dialogEl, () => (sel ? chartOf(B(sel.sid, sel.bid)) : null)); // Chart's Open .csv file and Download .csv
 let dlgTab = null; // the open tab of T12's dialog
 let shapeUi = null; // the open popup of a shape's Design tab: { kind, bid, custom }
@@ -2664,33 +2838,33 @@ function renderBlockPanel() {
   if (b.type !== 'accordion' || (accView?.startsWith('acc-item:') && !b.items[Number(accView.slice(9))])) accView = null; // undo can take the item away
   if (scrView && (scrView.bid !== b.id || b.type !== 'scrolling' || scrView.n >= (b.items || [0]).length)) scrView = null; // undo can take the item away
   if (scrMore !== b.id) scrMore = null;
-  const content = b.type === 'button' ? { label: b.label, href: b.href, pages: siteLinkGroups() } : b.type === 'image' ? { src: b.src, href: b.href, pages: siteLinkGroups(), alt: b.alt, filename: b.filename, empty: !!b.empty, focal: b.focal, aspect: b.aspect, lightbox: !!b.lightbox }
+  const content = b.type === 'button' ? { label: b.label, href: b.href, pages: siteLinkGroups() } : b.type === 'image' ? { src: b.src, href: b.href, pages: siteLinkGroups(), alt: b.alt, filename: b.filename, title: b.title, caption: b.caption, description: b.description, empty: !!b.empty, focal: b.focal, aspect: b.aspect, lightbox: !!b.lightbox, hotspots: b.hotspots, compare: !!b.compare, compareSrc: b.compareSrc, compareAlt: b.compareAlt, beforeLabel: b.beforeLabel, afterLabel: b.afterLabel, compareDir: b.compareDir, layout: b.imageLayout, posterTitle: b.posterTitle, posterSubtitle: b.posterSubtitle, posterButton: b.posterButton, posterHref: b.posterHref }
     : b.type === 'video' && !b.html ? { kind: 'video', description: b.description, video: b.video }
     : b.type === 'markdown' ? { kind: 'markdown', text: b.text || '' }
     : b.type === 'code' && b.html != null ? { kind: 'code', html: b.html, mode: b.codeMode || 'html', showSource: !!b.showSource }
-    : b.type === 'accordion' ? { kind: 'accordion', items: b.items, expandFirst: b.expandFirst, multiple: b.multiple, dividers: b.dividers, showFirst: b.showFirst, showLast: b.showLast, iconSize: b.iconSize, iconThickness: b.iconThickness, iconLeft: b.iconLeft, rowPadding: b.rowPadding, icon: b.icon, titleStyle: b.titleStyle, titleAlign: b.titleAlign, descStyle: b.descStyle, descWidth: b.descWidth, descPad: b.descPad, descAlign: b.descAlign, descPlace: b.descPlace, dividerSize: b.dividerSize, dividerOpacity: b.dividerOpacity }
-    : b.type === 'line' ? { kind: 'line', lineStyle: b.lineStyle, lineEnds: b.lineEnds }
-    : b.type === 'social' ? (() => { const l = socialLook(b, bp === 'mobile'); return { kind: 'social', links: socialList(), err: socErr, iconBorder: l.iconBorder, iconStyle: l.iconStyle, iconThick: l.iconThick, iconSize: l.iconSize, align: l.align }; })()
+    : b.type === 'accordion' ? { kind: 'accordion', items: b.items, faq: b.faq, expandFirst: b.expandFirst, multiple: b.multiple, dividers: b.dividers, showFirst: b.showFirst, showLast: b.showLast, iconSize: b.iconSize, iconThickness: b.iconThickness, iconLeft: b.iconLeft, rowPadding: b.rowPadding, icon: b.icon, titleStyle: b.titleStyle, titleAlign: b.titleAlign, descStyle: b.descStyle, descWidth: b.descWidth, descPad: b.descPad, descAlign: b.descAlign, descPlace: b.descPlace, dividerSize: b.dividerSize, dividerOpacity: b.dividerOpacity }
+    : b.type === 'line' ? { kind: 'line', lineDir: b.lineDir, lineAlign: b.lineAlign, lineStyle: b.lineStyle, lineEnds: b.lineEnds, lineStart: b.lineStart, lineEnd: b.lineEnd }
+    : b.type === 'social' ? (() => { const l = socialLook(b, bp === 'mobile'); return { kind: 'social', links: socialList(), err: socErr, iconBorder: l.iconBorder, iconStyle: l.iconStyle, iconThick: l.iconThick, iconSize: l.iconSize, align: l.align, showNames: l.showNames, socialLayout: l.socialLayout }; })()
     : b.type === 'map' ? { kind: 'map', ...mapOf(b), mapName: b.mapName, mapAddress: b.mapAddress, mapCity: b.mapCity, mapCountry: b.mapCountry }
-    : b.type === 'form' ? { kind: 'form', fieldShape: formValues(model.siteStyles).shape, formName: b.formName || `${pageTitle()} Form`, button: b.button || 'Send', ...formView(b, bp), highlight: b.highlight || 'none', fihOpen, lightboxBg: shapeColorOf(b, 'lightboxBg'), fields: b.fields || [], post: postOf(b), pages: siteLinkGroups() }
+    : b.type === 'form' ? { kind: 'form', sendTo: b.sendTo, sendAddress: b.sendAddress, sendEmail: b.sendEmail, fieldShape: formValues(model.siteStyles).shape, formName: b.formName || `${pageTitle()} Form`, button: b.button || 'Send', ...formView(b, bp), highlight: b.highlight || 'none', fihOpen, lightboxBg: shapeColorOf(b, 'lightboxBg'), fields: b.fields || [], post: postOf(b), pages: siteLinkGroups() }
     : b.type === 'embed' ? { kind: 'embed', html: b.html, as: b.embedAs || 'link', url: b.embedUrl, invalid: b.embedInvalid, description: b.description, video: b.embedAs !== 'code' && !!embedVideo(b.embedUrl), thumb: !!b.embedThumb, thumbSrc: b.embedThumbSrc }
-    : b.standin === 'quote' ? { kind: 'quote', ...quoteOf(b), appear: b.appear, quoteStyle: b.quoteStyle }
+    : b.standin === 'quote' ? { kind: 'quote', ...quoteOf(b), appear: b.appear, quoteStyle: b.quoteStyle, quoteShare: !!b.quoteShare }
     : b.standin === 'newsletter' ? { kind: 'newsletter', ...newsletterOf(b), post: postOf(b), pages: siteLinkGroups() }
     : b.type === 'scrolling' ? { kind: 'scrolling', ...scrollOf(b, bp), sizeMore: scrMore === b.id, href: b.href, linkHeld: scrollLinkHeld(b), pages: siteLinkGroups(), item: scrView?.bid === b.id && designTab === 'Content' ? scrView.n : null }
     : standinPanelOf(b) ? { kind: 'standin', name: b.label, values: b.sp || {} } : null;
   if (spView && (spView.bid !== b.id || content?.kind !== 'standin')) spView = null;
   if ((!content || content.kind === 'line') && designTab === 'Content') designTab = 'Design';
   if (b.type === 'markdown') designTab = 'Content'; // it has no other tab (CAP-T10MD3.json)
-  if (content?.kind === 'newsletter' ? designTab === 'Animation' : designTab === 'Storage') designTab = content ? 'Content' : 'Design'; // only a Newsletter has Storage, and it has no Animation
+  if (content?.kind === 'newsletter' ? designTab === 'Animation' : designTab === 'Storage' && content?.kind !== 'form') designTab = content ? 'Content' : 'Design'; // a Newsletter and a Form have Storage (form-send-to.js); a Newsletter has no Animation
   if (b.type !== 'social') { socView = null; socErr = ''; } else if (socView?.startsWith('soc-row:') && !socialList()[Number(socView.slice(8))]) socView = null; // undo can take the row away
   if ((b.type !== 'form' && b.standin !== 'newsletter') || blockPanel.dataset.bid !== b.id) ffView = null; else if (ffOpen() && !(ffField(b) && (!ffView.startsWith('ff-opt:') || followOf(ffField(b), ffView.split(':')[2]).length))) ffView = 'ff-list'; // undo can take the field away
   showFormPost(b);
   const mdField = b.type === 'markdown' && blockPanel.querySelector('textarea[data-content="markdown"]');
   if (mdField && mdField === document.activeElement && fullOf(mdField) !== (b.text || '')) { dropFolds(mdField); mdField.value = b.text || ''; mdLines(mdField); paintMdBar(mdField); } // undo with the field still in focus
   if (codeCommit) return; // the field's own text changed nothing else here, and a redraw would take a press on Mode from under it
-  if (blockPanel.contains(document.activeElement) && document.activeElement.matches('[data-content],[data-afield],[data-ff-field],[data-ff-opt],[data-ff-post],[data-form-lbtext],.bp-rt')) return; // keep a field being typed in
+  if (blockPanel.contains(document.activeElement) && document.activeElement.matches('[data-content],[data-hot],[data-compare],[data-afield],[data-ff-field],[data-ff-opt],[data-ff-post],[data-form-lbtext],.bp-rt')) return; // keep a field being typed in
   const shape = b.type === 'shape' && b.standin !== 'quote' && b.standin !== 'newsletter' && !standinPanelOf(b) ? { radius: cornerFor(b, bp).first, stretch: b.stretch !== false, shape: b.shape, corners: shownCorners(b), color: shapeFill(b, bp) || themeInk(b, 'fill'), paint: gradOn(b) ? gradientCss(b.gradient) : null, strokeInk: themeInk(b, 'stroke') } : null;
-  const image = b.type === 'image' ? { mode: b.mode || 'fill', shapeId: b.imageShape || 'circle', src: b.empty ? '' : b.src || '', focal: b.focal, aspect: b.aspect, corner: cornerFor(b, bp).first, corners: shownCorners(b), empty: !!b.empty, stretch: !!b.stretch, overlay: !!b.overlay, overlayColor: shapeColorOf(b, 'overlay'), blendName: BLEND_MODES.find((m) => blendValue(m) === (b.overlayBlend || 'normal')), lightbox: !!b.lightbox, lens: !!b.lens, lensStrength: Number(b.lensStrength) || 2, lensSize: b.lensSize || 'M', themeName: b.lightboxTheme === 'light' ? 'Light Overlay' : 'Dark Overlay', fxView, fxOpen, effect: b.effect } : null;
+  const image = b.type === 'image' ? { layout: b.imageLayout, mode: b.mode || 'fill', shapeId: b.imageShape || 'circle', src: b.empty ? '' : b.src || '', focal: b.focal, aspect: b.aspect, corner: cornerFor(b, bp).first, corners: shownCorners(b), empty: !!b.empty, stretch: !!b.stretch, overlay: !!b.overlay, overlayColor: shapeColorOf(b, 'overlay'), blendName: BLEND_MODES.find((m) => blendValue(m) === (b.overlayBlend || 'normal')), lightbox: !!b.lightbox, lens: !!b.lens, lensStrength: Number(b.lensStrength) || 2, lensSize: b.lensSize || 'M', themeName: b.lightboxTheme === 'light' ? 'Light Overlay' : 'Dark Overlay', fxView, fxOpen, effect: b.effect } : null;
   const stack = b.type === 'stack' ? { ...stackAxes(b, bp), gap: b.gap ?? 20, gapOpen: stackGapOpen, pad: b.padding, four: !!b.padFour } : null;
   const kidBox = parentStack(sel.sid, sel.bid) ? blockEl(sel.bid)?.getBoundingClientRect() : null;
   const kid = kidBox ? { ...kidSize(b, bp), open: kidSizeOpen, noHug: b.type === 'shape' && b.stretch !== false, fixed: { w: `${Math.round(kidBox.width)}px`, h: `${Math.round(kidBox.height)}px` } } : null;
@@ -2753,11 +2927,11 @@ function renderDialog(b) {
 // max(fit, rows - 1 - ceil(drop / pitch)), new or not, after keys or a pull (CAP-T12INSTAFLOOR-2.json: 5 of 5 unseen, frozen).
 // One that grows the content fits it.
 // Chart's rows only grow: a title over its 8 rows kept them, and a Flip that took 44 off kept 11 (CAP-T12CHARTLOOK.json).
-function setDialogValue(k, v) {
+function setDialogValue(k, v, more = {}) { // more: other keys written in the same undo step
   const b = B(sel.sid, sel.bid), before = JSON.stringify(model);
   const content = () => blockEl(b.id)?.querySelector('.sqs-block-content')?.getBoundingClientRect().height;
   const was = content();
-  if (JSON.stringify(v) === JSON.stringify(DIALOG_DEFAULTS[k])) delete b[k]; else b[k] = v;
+  for (const [key, val] of Object.entries({ ...more, [k]: v })) if (JSON.stringify(val) === JSON.stringify(DIALOG_DEFAULTS[key])) delete b[key]; else b[key] = val;
   renderSectionDom(sel.sid);
   const now = content();
   if (b.standin && now !== was) {
@@ -2855,9 +3029,10 @@ dialogEl.addEventListener('keydown', (e) => {
 dialogEl.addEventListener('change', (e) => {
   const cell = e.target.closest('[data-dl-cell]');
   if (cell && sel) {
-    const [r, k] = cell.dataset.dlCell.split(',').map(Number), data = chartOf(B(sel.sid, sel.bid)).data.map((row) => [...row]);
+    const [r, k] = cell.dataset.dlCell.split(',').map(Number), c = chartOf(B(sel.sid, sel.bid)), data = c.data.map((row) => [...row]);
     data[r][k] = cell.value;
-    setDialogValue('chartData', data);
+    data[r][k] = cleanCell(data, r, k); // '$1,200' is stored as 1200 in the same undo step (chart-cell-numbers.js)
+    setDialogValue('chartData', data, { chartColors: colorsAfterEdit(c, r, k, data[r][k]) }); // a renamed series keeps its colour
     return;
   }
   const c = e.target.closest('[data-dl]');
@@ -2870,7 +3045,7 @@ dialogEl.addEventListener('change', (e) => {
 const dialogOpen = () => !dialogEl.hidden && sel && designOpen === sel.bid;
 function holdDialogEscape(e) {
   if (dialogOpen()) dialogEl.querySelector('.dl-confirm')?.classList.add('is-key'); // a key shows Confirm's ring (CAP-T12CHARTASK.json escape)
-  if (e.key === 'Escape' && dialogOpen()) { chartPaletteList.close(); e.preventDefault(); e.stopImmediatePropagation(); } // an open Color Palette list closes, the dialog stays
+  if (e.key === 'Escape' && dialogOpen()) { chartPaletteList.close(); chartSeriesColors.close(); e.preventDefault(); e.stopImmediatePropagation(); } // an open Color Palette list or series colour popup closes, the dialog stays
 }
 window.addEventListener('keydown', holdDialogEscape, true);
 function dialogPress(e) {
@@ -2977,7 +3152,7 @@ function animPreview(a) {
   const el = blockEl(sel.bid);
   if (!el || !a) return;
   animPlaying = true;
-  playPreview(el, a, () => { animPlaying = false; if (sel && designOpen === sel.bid) syncAnimView(B(sel.sid, sel.bid)); }, anim.view === 'editor' && anim.tab === 'End');
+  playPreview(el, anim.view === 'editor' ? slowedRow(a) : a, () => { animPlaying = false; if (sel && designOpen === sel.bid) syncAnimView(B(sel.sid, sel.bid)); }, anim.view === 'editor' && anim.tab === 'End');
 }
 function openAnimOptions(mode, target, extra = {}) {
   shapeUi = { kind: 'animopts', bid: sel.bid, custom: null, mode, rect: target.getBoundingClientRect(), ...extra };
@@ -2998,7 +3173,7 @@ let stageOpenTimer = 0;
 function stageOnOpen() {
   clearTimeout(stageOpenTimer);
   const sq = blockPanel.querySelector('.an-stage .an-sq'), at = anim.i;
-  stageOpenTimer = setTimeout(() => { const a = animRows()[at]; if (a && sq?.isConnected && anim.view === 'editor' && anim.i === at) playStage(sq, a); }, 470);
+  stageOpenTimer = setTimeout(() => { const a = animRows()[at]; if (a && sq?.isConnected && anim.view === 'editor' && anim.i === at) playStage(sq, slowedRow(a)); }, 470);
 }
 function animAction(el) {
   if (el.dataset.anim !== 'play') animStopPreview();
@@ -3045,8 +3220,10 @@ function animPick(id) {
 }
 // A pick: a new row, or on this row. On a phone it stays the phone's alone, and desktop keeps its row.
 function animPlace(l, at, a) {
+  const named = l[at]?.name; // a row's own name stays when it takes another preset (anim-name.js)
   if (bp === 'mobile' && l[at]) l[at] = { ...l[at], phone: ownOf(a) };
   else l[at] = l[at]?.phone ? { ...a, phone: l[at].phone } : a;
+  if (named && !l[at].name) l[at] = { ...l[at], name: named };
 }
 // One value, in the layout being edited.
 function animPut(l, i, key, v) {
@@ -3066,7 +3243,8 @@ function animWrite(a, key, v) {
 }
 // After a change the stage square stays still, on every trigger; the mouse on the stage plays it (CAP-T15STAGE2.json, CAP-T15STAGE6-*.json).
 function animSet(key, v) {
-  animEdit(`Animation ${key}`, (l) => { animPut(l, anim.i, key, v); });
+  const own = B(sel.sid, sel.bid).animations?.[anim.i]?.name; // a named row's step says its name (anim-name.js)
+  animEdit(own ? `Changed ${own}` : `Animation ${key}`, (l) => { animPut(l, anim.i, key, v); });
 }
 blockPanel.addEventListener('change', (e) => {
   const input = e.target.closest('[data-afield]');
@@ -3075,14 +3253,21 @@ blockPanel.addEventListener('change', (e) => {
   if (key === 'snap' || key === 'stay' || key === 'hoverPause') { animSet(key, input.checked); return; }
   if (key === 'custom') { const c = input.value.split(',').map(Number); if (c.length === 4 && c.every(Number.isFinite)) animSet(key, c.join(', ')); else { input.blur(); renderBlockPanel(); } return; }
   const cur = key.includes(':') ? a[key.split(':')[0]][parseInt(key.split(':')[1], 10)] : a[key] ?? defaultOf(a, key);
-  let v = typed(input.value, cur);
+  let v = key === 'repeat' ? repeatTyped(input.value) : typed(input.value, cur); // a Loop's Repeat (anim-loop-count.js)
   if (key === 'stagger' && v != null) v = `${splitStep({ stagger: v })}s`; // held to 0.01..0.5 s
   if (key === 'max' && v != null) v = `${tiltMax({ max: v })}°`; // Tilt's Max angle, held to 2..30
+  if (key === 'wait' && v != null) v = `${waitOf({ wait: v })}s`; // a Loop's Wait between rounds, held to 0..10 s (loop-wait.js)
   input.blur();
   if (v == null || v === cur) { renderBlockPanel(); return; }
   const twin = scaleLinked(B(sel.sid, sel.bid), 'pose') && poseTwin(key); // a linked Scale pair: both, one step (scale-link.js)
   if (twin) animEdit(`Animation ${key}`, (l) => { animPut(l, anim.i, key, v); animPut(l, anim.i, twin, v); });
   else animSet(key, v);
+});
+// A row's own name (anim-name.js): its box in the list, and each rename one undo step on the model's row, not its phone values.
+bindAnimRename(blockPanel, {
+  row: (i) => (sel ? animRows()[i] : null),
+  rename: (i, text) => { const r = sel && B(sel.sid, sel.bid).animations?.[i] && { ...B(sel.sid, sel.bid).animations[i] }, label = r && setRowName(r, text); if (label) animEdit(label, (l) => { l[i] = r; }); },
+  back: () => { animStopPreview(); anim = { ...ANIM_LIST, tab: anim.tab }; renderBlockPanel(); },
 });
 // The preset name in the editor's foot: Enter saves, Escape leaves it and the panel stays. Delete on a focused Saved tile removes it.
 blockPanel.addEventListener('input', (e) => { if (e.target.matches('[data-anim-name]')) anim.naming = e.target.value; });
@@ -3192,7 +3377,7 @@ blockPanel.addEventListener('pointerdown', (e) => {
 });
 blockPanel.addEventListener('mouseover', (e) => {
   const st = e.target.closest?.('.an-stage');
-  if (st && !st.contains(e.relatedTarget) && sel) { const a = animRows()[anim.i]; if (a) playStage(st.querySelector('.an-sq'), a); return; } // once each time the mouse comes onto it (CAP-T15STAGE3.json, CAP-T15STAGE6-*.json)
+  if (st && !st.contains(e.relatedTarget) && sel) { const a = animRows()[anim.i]; if (a) playStage(st.querySelector('.an-sq'), slowedRow(a)); return; } // once each time the mouse comes onto it (CAP-T15STAGE3.json, CAP-T15STAGE6-*.json)
   const t = e.target.closest?.('.an-tile[data-anim-tile]');
   if (!t || t.contains(e.relatedTarget)) return;
   const a = tileRow(t.dataset.animTile);
@@ -3265,6 +3450,8 @@ blockPanel.addEventListener('click', (e) => {
   if (bset && sel) { setButtonView(bset.dataset.btnSet, bset.dataset.v); return; }
   const biat = e.target.closest('[data-btn-icon-at]');
   if (biat && sel) { setButtonIcon('at', biat.dataset.btnIconAt); return; }
+  const bic = e.target.closest('[data-btn-icon]');
+  if (bic && sel) { if (!bic.classList.contains('is-on')) setButtonIcon('icon', bic.dataset.btnIcon); return; }
   if (bstyleOpen && !e.target.closest('.bp-bs-list')) { bstyleOpen = false; renderBlockPanel(); }
   const l = e.target.closest('[data-link]');
   if (l && sel) { onLinkAction(l.dataset.link, l); return; }
@@ -3405,12 +3592,6 @@ function setButtonIcon(key, v) {
   renderSectionDom(sel.sid);
   commit(before, key === 'at' ? 'Button icon place' : 'Button icon');
 }
-blockPanel.addEventListener('change', (e) => {
-  const s = e.target.closest('select[data-btn-icon]');
-  if (!s || !sel) return;
-  e.stopImmediatePropagation();
-  setButtonIcon('icon', s.value);
-});
 function setButtonView(key, v) {
   const b = B(sel.sid, sel.bid);
   const before = JSON.stringify(model);
@@ -3501,6 +3682,18 @@ function blendBoxKey(e) {
   }
 }
 
+// Image Layout, Inline or Poster (image-layout-poster.js), one undo step each.
+blockPanel.addEventListener('click', (e) => {
+  const m = e.target.closest('[data-image-layout]');
+  if (!m || !sel) return;
+  const b = B(sel.sid, sel.bid), v = m.dataset.imageLayout;
+  if (!b || b.type !== 'image' || (b.imageLayout || 'inline') === v) return;
+  const before = JSON.stringify(model);
+  if (v === 'inline') delete b.imageLayout; else b.imageLayout = v; // not b.layout: that is the block's place on the grid
+  renderSectionDom(sel.sid);
+  commit(before, `image layout ${v} on ${b.id}`);
+  renderBlockPanel();
+});
 // Image Fit, Fill and Shape (parity/findings/IMAGEMODES.json), one undo step each.
 blockPanel.addEventListener('click', (e) => {
   const m = e.target.closest('[data-image-mode]');
@@ -3647,7 +3840,7 @@ blockPanel.addEventListener('click', (e) => {
 });
 blockPanel.addEventListener('pointerdown', (e) => {
   const fr = e.target.closest('.bp-pic-frame');
-  if (!fr || !sel || e.button) return;
+  if (!fr || !sel || e.button || e.target.closest('[data-hot-pin]')) return; // a hotspot's point drags itself (below)
   e.preventDefault();
   const ring = fr.querySelector('.bp-focal'), q = fr.getBoundingClientRect(), before = JSON.stringify(model);
   const at = (ev) => [focalAt((ev.clientX - q.left) / q.width), focalAt((ev.clientY - q.top) / q.height)];
@@ -3684,6 +3877,99 @@ blockPanel.addEventListener('keydown', (e) => {
   showFocal(ring, xy);
   writeFocal(before, xy);
 });
+// Hotspots (image-hotspots.js): Add Hotspot, Remove, a field left, a point dragged on the stage or moved by an arrow, one
+// undo step each. Escape mid-drag puts the point back with no step, as the focal point's ring.
+function setHot(change, label) {
+  const hs = (B(sel.sid, sel.bid).hotspots || []).map((h) => ({ ...h })), was = JSON.stringify(hs);
+  change(hs);
+  if (JSON.stringify(hs) === was) return;
+  setButton((b) => { if (hs.length) b.hotspots = hs; else delete b.hotspots; }, label);
+  renderBlockPanel();
+}
+blockPanel.addEventListener('click', (e) => {
+  const add = e.target.closest('[data-hot-add]'), rm = e.target.closest('[data-hot-remove]');
+  if (!sel || (!add && !rm)) return;
+  const n = (B(sel.sid, sel.bid).hotspots || []).length;
+  if (add) setHot((hs) => hs.push({ x: 0.5, y: 0.5 }), 'Hotspot added');
+  else setHot((hs) => hs.splice(Number(rm.dataset.hotRemove), 1), 'Hotspot removed');
+  blockPanel.querySelector(add ? `[data-hot="${n}:title"]` : '[data-hot-add]')?.focus();
+});
+blockPanel.addEventListener('change', (e) => {
+  const f = e.target.closest('[data-hot]');
+  if (!f || !sel) return;
+  e.stopImmediatePropagation();
+  const [i, key] = f.dataset.hot.split(':'), v = f.value.trim() ? f.value : '';
+  f.blur();
+  setHot((hs) => { if (!hs[i]) return; if (v) hs[i][key] = v; else delete hs[i][key]; }, `Hotspot ${key} changed`);
+}, true);
+const hotPart = (v) => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000;
+blockPanel.addEventListener('pointerdown', (e) => {
+  const pin = e.target.closest('[data-hot-pin]'), i = Number(pin?.dataset.hotPin), h = pin && sel && B(sel.sid, sel.bid).hotspots?.[i];
+  if (!h || e.button) return;
+  e.preventDefault();
+  const q = pin.parentElement.getBoundingClientRect(), from = [h.x ?? 0.5, h.y ?? 0.5];
+  let xy = from;
+  const show = ([x, y]) => { pin.style.left = `${x * 100}%`; pin.style.top = `${y * 100}%`; };
+  const move = (ev) => { xy = [hotPart((ev.clientX - q.left) / q.width), hotPart((ev.clientY - q.top) / q.height)]; show(xy); };
+  const up = (ev) => {
+    pin.removeEventListener('pointermove', move); pin.removeEventListener('pointerup', up); pin.removeEventListener('pointercancel', up);
+    removeEventListener('keydown', esc, true);
+    if (pin.hasPointerCapture(e.pointerId)) pin.releasePointerCapture(e.pointerId);
+    if (ev.type !== 'pointerup') show(from);
+    else setHot((hs) => { hs[i].x = xy[0]; hs[i].y = xy[1]; }, 'Hotspot moved');
+    blockPanel.querySelector(`[data-hot-pin="${i}"]`)?.focus({ focusVisible: false });
+  };
+  const esc = (ev) => { if (ev.key !== 'Escape') return; ev.preventDefault(); ev.stopPropagation(); up(ev); };
+  addEventListener('keydown', esc, true);
+  pin.setPointerCapture(e.pointerId);
+  pin.addEventListener('pointermove', move);
+  pin.addEventListener('pointerup', up);
+  pin.addEventListener('pointercancel', up);
+});
+blockPanel.addEventListener('keydown', (e) => {
+  const pin = e.target.closest('[data-hot-pin]'), d = e.shiftKey ? 0.1 : 0.02;
+  const step = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
+  if (!pin || !step || !sel) return;
+  e.preventDefault(); e.stopPropagation();
+  const i = Number(pin.dataset.hotPin);
+  setHot((hs) => { if (!hs[i]) return; hs[i].x = hotPart((hs[i].x ?? 0.5) + step[0]); hs[i].y = hotPart((hs[i].y ?? 0.5) + step[1]); }, 'Hotspot moved');
+  blockPanel.querySelector(`[data-hot-pin="${i}"]`)?.focus();
+});
+// Compare (image-compare.js): the switch, the After picture (20 MB at most), its alt text, the labels and Direction, one
+// undo step each. A label left at its word is kept as no value; an empty one hides it.
+blockPanel.addEventListener('click', (e) => {
+  const add = e.target.closest('[data-compare-add]'), dir = e.target.closest('[data-compare-dir]');
+  if (!sel || (!add && !dir)) return;
+  if (add) { blockPanel.querySelector('[data-compare-file]').click(); return; }
+  const v = dir.dataset.compareDir;
+  setButton((b) => { if (v === 'vertical') b.compareDir = v; else delete b.compareDir; }, `Compare direction ${v}`);
+  renderBlockPanel();
+  blockPanel.querySelector(`[data-compare-dir="${v}"]`)?.focus();
+});
+blockPanel.addEventListener('change', async (e) => {
+  const t = e.target;
+  if (!sel || !t.matches?.('[data-compare-on], [data-compare], [data-compare-file]')) return;
+  e.stopImmediatePropagation();
+  if (t.matches('[data-compare-on]')) {
+    setButton((b) => { if (t.checked) b.compare = true; else delete b.compare; }, `Compare ${t.checked ? 'on' : 'off'}`);
+    renderBlockPanel();
+    blockPanel.querySelector('[data-compare-on]')?.focus();
+    return;
+  }
+  if (t.matches('[data-compare]')) {
+    const k = t.dataset.compare, v = t.value, word = { beforeLabel: 'Before', afterLabel: 'After', compareAlt: '' }[k];
+    t.blur();
+    setButton((b) => { if (v === word) delete b[k]; else b[k] = v; }, `Compare ${k} changed`);
+    return;
+  }
+  const file = t.files[0];
+  if (!file) return;
+  if (file.size > 20 * 1024 * 1024) { t.value = ''; note('That picture is over 20 MB'); updateUi(); return; }
+  const pic = await readPicture(file).catch(() => null);
+  if (!pic) { t.value = ''; note('That file is not a picture'); updateUi(); return; }
+  setButton((b) => { b.compareSrc = pic.src; }, 'After picture added');
+  renderBlockPanel();
+}, true);
 // Shape Corner radius and Stretch (parity/findings/SHAPEDESIGN.json), one undo step each.
 // Corner is per layout (CAP-L6CORNER.json): four equal corners read as Uniform when the view comes back.
 let cornerFour = null; // the block and view that just pressed Individual
@@ -3932,12 +4218,13 @@ blockPanel.addEventListener('change', async (e) => {
   blockPanel.querySelector('.bp-au-err')?.remove();
   if (!file) return;
   const got = await readAudioFile(file);
-  // The note stays under the box until the next file or the panel's next drawing.
-  if (got.error) { note(got.error); blockPanel.querySelector('[data-au-act]')?.insertAdjacentHTML('afterend', `<p class="bp-au-err" role="alert">${escapeHtml(got.error)}</p>`); updateUi(); return; }
+  // The note stays under the box until the next file or the panel's next drawing. It goes in after updateUi, whose
+  // renderBlockPanel draws the panel anew and would take it straight back out.
+  if (got.error) { note(got.error); updateUi(); blockPanel.querySelector('[data-au-act]')?.insertAdjacentHTML('afterend', `<p class="bp-au-err" role="alert">${escapeHtml(got.error)}</p>`); return; }
   const b = B(sid, bid);
   if (!b) return;
   const before = JSON.stringify(model);
-  b.sp = { ...b.sp, auSrc: got.src, auName: got.name, auLength: got.length };
+  b.sp = { ...b.sp, auSrc: got.src, auName: got.name, auLength: got.length, auPeaks: got.peaks };
   renderSectionDom(sid);
   commit(before, 'Audio file added');
   renderBlockPanel();
@@ -3996,6 +4283,15 @@ blockPanel.addEventListener('click', (e) => {
   const before = JSON.stringify(model);
   refitStandin(b, () => { if (v) b.quoteStyle = v; else delete b.quoteStyle; });
   commit(before, 'Quote style');
+});
+// A Quote's Share Quote switch (quote-share.js): one undo step; the rows follow the row it adds or takes away.
+blockPanel.addEventListener('change', (e) => {
+  const t = e.target.closest('input[data-quote-share]');
+  if (!t || !sel) return;
+  standinFlush?.();
+  const b = B(sel.sid, sel.bid), before = JSON.stringify(model);
+  refitStandin(b, () => { if (t.checked) b.quoteShare = true; else delete b.quoteShare; });
+  commit(before, 'Share Quote');
 });
 // What a form's rows answer to: the form or its message, and any padding and stroke round it.
 function formHeight(b) {
@@ -4105,6 +4401,21 @@ ffTileKeys(blockPanel, (t) => {
   if (t.dataset.ff.startsWith('tile:')) showFf(`ff-edit:${B(sel.sid, sel.bid).fields.length - 1}`);
   blockPanel.querySelector('[data-ff-field="label"]')?.focus({ preventScroll: true });
 });
+// A set or pasted questions add their fields at the end as one step; the list shows the first of them.
+function addFormFields(list, label) {
+  let at = 0;
+  ffView = 'ff-list';
+  setForm((b) => { at = b.fields.length; b.fields.push(...list); if (list.some((f) => f.kind === 'time')) model.siteStyles = seedZone(model.siteStyles); }, label);
+  blockPanel.querySelector(`[data-ff="edit:${at}"]`)?.scrollIntoView({ block: 'nearest' });
+}
+// Paste Questions shows what Add will make as it is typed; Add waits for a list it can take.
+blockPanel.addEventListener('input', (e) => {
+  const t = e.target.closest('[data-ff-paste]');
+  if (!t) return;
+  const got = fieldsFromText(t.value), box = t.closest('.bp-ff-paste-box');
+  box.querySelector('.bp-ff-paste-preview').innerHTML = got.fields.length || got.note ? pastePreviewHtml(got) : '';
+  box.querySelector('[data-ff="paste-add"]').disabled = !!got.note || !got.fields.length;
+});
 blockPanel.addEventListener('click', (e) => {
   const a = e.target.closest('[data-ff]');
   if (!a || !sel || e.target.closest('.bp-ff-grip, .bp-ffo-grip')) return;
@@ -4133,13 +4444,18 @@ blockPanel.addEventListener('click', (e) => {
   else if (act === 'opt-del') { ffView = `ff-edit:${n}`; setForm((b) => deleteOption(b.fields[n], o), 'Option deleted', true); blockPanel.scrollTop = 0; }
   else if (act === 'add') showFf('ff-add');
   else if (act === 'edit') showFf(`ff-edit:${n}`);
-  else if (act === 'tile') { ffView = 'ff-list'; setForm((b) => b.fields.push(newField(arg)), `${arg} field added`); blockPanel.scrollTop = 0; }
-  // A set adds its fields at the end as one step; the list shows the first of them.
-  else if (act === 'set') {
-    let at = 0;
-    ffView = 'ff-list';
-    setForm((b) => { at = b.fields.length; b.fields.push(...setFields(arg)); }, 'Field set added');
-    blockPanel.querySelector(`[data-ff="edit:${at}"]`)?.scrollIntoView({ block: 'nearest' });
+  else if (act === 'tile') { ffView = 'ff-list'; setForm((b) => { b.fields.push(newField(arg)); if (b.fields.at(-1).kind === 'time') model.siteStyles = seedZone(model.siteStyles); }, `${arg} field added`); blockPanel.scrollTop = 0; }
+  else if (act === 'set') addFormFields(setFields(arg), 'Field set added');
+  // Paste Questions opens its box; Add makes the pasted fields (form-paste-fields.js).
+  else if (act === 'paste') {
+    const box = blockPanel.querySelector('.bp-ff-paste-box');
+    box.hidden = !box.hidden;
+    a.setAttribute('aria-expanded', String(!box.hidden));
+    if (!box.hidden) box.querySelector('[data-ff-paste]').focus({ preventScroll: true });
+  }
+  else if (act === 'paste-add') {
+    const got = fieldsFromText(blockPanel.querySelector('[data-ff-paste]')?.value);
+    if (!got.note && got.fields.length) addFormFields(pastedFields(got.fields), 'Questions pasted');
   }
   else if (act === 'delete' || act === 'del') { ffView = 'ff-list'; setForm((b) => b.fields.splice(n, 1), 'Field deleted', true); blockPanel.scrollTop = 0; }
   else if (act === 'dup') { ffView = 'ff-list'; setForm((b) => b.fields.splice(n + 1, 0, JSON.parse(JSON.stringify(b.fields[n]))), 'Field duplicated'); blockPanel.scrollTop = 0; }
@@ -4178,8 +4494,8 @@ blockPanel.addEventListener('change', (e) => {
   }
   if (!sel || !ffOpen()) return;
   if (e.target.closest('[data-ff-field],[data-ff-opt]')) {
-    const t = e.target, k = t.dataset.ffField; // a refused Minimum, Maximum, Step or Character Limit shows the kept value again
-    if (NUMBER_BOUNDS.includes(k) || k === LIMIT_KEY) t.value = ffField(B(sel.sid, sel.bid))[k] ?? '';
+    const t = e.target, k = t.dataset.ffField; // a refused Minimum, Maximum, Step, Character Limit or date bound shows the kept value again
+    if (NUMBER_BOUNDS.includes(k) || k === LIMIT_KEY || k === 'earliest' || k === 'latest') t.value = fieldBoxText(ffField(B(sel.sid, sel.bid)), k);
     const before = ffBefore;
     ffBefore = null;
     if (before) commit(before, 'Field changed');
@@ -4194,6 +4510,8 @@ blockPanel.addEventListener('change', (e) => {
 bindOptionPaste(blockPanel, (i, lines) => {
   if (!sel || !ffOpen()) return false;
   if (ffBefore) { commit(ffBefore, 'Field changed'); ffBefore = null; }
+  // The panel keeps an option box being typed in (renderBlockPanel), so the box lets go first and the new options are drawn.
+  blockPanel.querySelector('input[data-ff-opt]:focus')?.blur();
   setForm((b) => pasteOptions(ffField(b), i, lines), 'Options pasted');
   return true;
 });
@@ -4214,6 +4532,9 @@ blockPanel.addEventListener('click', (e) => {
   if (set) { const { socSet: k, v } = set.dataset; setSocial((b) => { if (bp === 'mobile') (b.socialMobile ||= {})[k] = v; else if (v) b[k] = v; else delete b[k]; }, `${k} ${v}`); return; }
   const z = e.target.closest('[data-map-zoom]');
   if (z) { const d = Number(z.dataset.mapZoom); setMap((b) => { b.mapZoom = Math.max(0, Math.min(MAP_ZOOMS.length - 1, mapOf(b).zoom + d)); }, 'Map zoom'); return; }
+  // Use <profile> under a post's address writes the profile as one undo step.
+  const use = e.target.closest('[data-soc-use]');
+  if (use) { const n = Number(use.dataset.socUse), v = use.dataset.v; socErr = ''; changeSocialList((l) => { l[n].url = v; delete l[n].aria; }, 'Social link set to profile'); return; }
   const a = e.target.closest('[data-social]');
   if (!a || e.target.closest('.bp-soc-grip')) return;
   const [act, arg] = a.dataset.social.split(':');
@@ -4222,6 +4543,12 @@ blockPanel.addEventListener('click', (e) => {
   else if (act === 'add') { socView = 'soc-add'; socErr = ''; renderBlockPanel(); blockPanel.querySelector('[data-soc-add]')?.focus(); }
   else if (act === 'delete') showSocialConfirm(Number(arg));
 });
+// The post-not-profile note follows the Profile Link box as it is typed or pasted; a press on Use keeps the box focused.
+blockPanel.addEventListener('input', (e) => {
+  const f = e.target.closest?.('[data-soc-url]'), note = f && blockPanel.querySelector('[data-soc-note]');
+  if (note) note.outerHTML = noteHtml(profileProblem(f.value), Number(f.dataset.socUrl));
+});
+blockPanel.addEventListener('mousedown', (e) => { if (e.target.closest('[data-soc-use]')) e.preventDefault(); });
 // A one-line box drops line breaks, so a pasted list keeps them as commas for Enter to split on.
 blockPanel.addEventListener('paste', (e) => {
   const f = e.target.closest?.('[data-soc-add]'), text = e.clipboardData?.getData('text/plain') || '';
@@ -4263,6 +4590,9 @@ blockPanel.addEventListener('change', (e) => {
     if (Number.isFinite(n)) setSocial((b) => { if (bp === 'mobile') (b.socialMobile ||= {}).iconThick = v; else b.iconThick = v; }, `Thickness ${v}`); else renderBlockPanel();
     return;
   }
+  // Show Names is one undo step; a phone keeps its own, off kept as an empty value there.
+  const names = e.target.closest('[data-soc-names]');
+  if (names) { const on = names.checked; setSocial((b) => { if (bp === 'mobile') (b.socialMobile ||= {}).showNames = on ? 'on' : ''; else if (on) b.showNames = true; else delete b.showNames; }, on ? 'Names shown' : 'Names hidden'); return; }
   const show = e.target.closest('[data-soc-show]');
   if (show) { const n = Number(show.dataset.socShow), on = show.checked; changeSocialList((l) => { if (on) delete l[n].hidden; else l[n].hidden = true; delete l[n].aria; }, 'Social icon shown or hidden'); return; }
   const url = e.target.closest('[data-soc-url]');
@@ -4276,7 +4606,7 @@ blockPanel.addEventListener('change', (e) => {
   if (m) { const k = m.dataset.mapSet, on = m.checked; setMap((b) => { b[k] = on; }, `${k} ${on}`); return; }
   const zf = e.target.closest('[data-map-zoomfield]');
   if (zf) { if (zf.value !== zoomShown()) commitZoomText(zf.value); return; }
-  const c = e.target.closest('input[data-content^="map"], input[data-content="formName"], input[data-content="button"]');
+  const c = e.target.closest('input[data-content^="map"], input[data-content="formName"], input[data-content="button"], select[data-content="sendTo"], input[data-content="sendAddress"], input[data-content="sendEmail"]');
   if (c) { const k = c.dataset.content, v = c.value; c.blur(); setMap((b) => { if (v) b[k] = v; else delete b[k]; }, `${k} changed`); }
 });
 let socConfirmRow = null;
@@ -4344,7 +4674,7 @@ function themeInk(b, which) {
   probe.remove();
   return c;
 }
-const shapeColorOf = (b, key) => (key === 'shadowColor' ? designFor(b, bp).shadowColor || blockInk(b) : key === 'overlay' ? b.overlayColor || 'rgba(0, 0, 0, 0.5)' : key === 'color' ? (gradOn(b) ? b.gradient.stops[shapeUi?.stop || 0] : shapeFill(b, bp) || themeInk(b, 'fill')) : key === 'lightboxBg' ? formView(b, bp).lightboxBg : b.type === 'video' && designFor(b, bp)[key] === '' ? 'rgb(0, 0, 0)' : key === 'bgColor' ? designFor(b, bp).bgColor || 'rgb(255, 255, 255)' : designFor(b, bp).strokeColor || (b.type === 'video' ? 'rgb(255, 255, 255)' : b.type === 'shape' ? themeInk(b, 'stroke') : 'rgb(0, 0, 0)'));
+const shapeColorOf = (b, key) => (key === 'shadowColor' ? designFor(b, bp).shadowColor || blockInk(b) : key === 'overlay' ? b.overlayColor || 'rgba(0, 0, 0, 0.5)' : key === 'color' ? (gradOn(b) ? b.gradient.stops[shapeUi?.stop || 0] ?? b.gradient.stops[0] : shapeFill(b, bp) || themeInk(b, 'fill')) : key === 'lightboxBg' ? formView(b, bp).lightboxBg : b.type === 'video' && designFor(b, bp)[key] === '' ? 'rgb(0, 0, 0)' : key === 'bgColor' ? designFor(b, bp).bgColor || 'rgb(255, 255, 255)' : designFor(b, bp).strokeColor || (b.type === 'video' ? 'rgb(255, 255, 255)' : b.type === 'shape' ? themeInk(b, 'stroke') : 'rgb(0, 0, 0)'));
 // On a phone a color set means its own: one that flows down from desktop shows no Reset and no Opacity (CAP-T6RESET.json).
 // A value that flows down shows Reset and Opacity on the phone too, until Reset says to follow (CAP-L6ROWS.json).
 const phoneSet = (b, k, desk) => (bp !== 'mobile' ? !!desk : phoneOwn(b, k) || (!(b.designMobile && k in b.designMobile) && !!desk));
@@ -4352,7 +4682,7 @@ const strokeColorSet = (b) => phoneSet(b, 'strokeColor', b.design?.strokeColor);
 // A shape's gradient (shape-gradient.js) is the desktop's: its Color popup then edits the chosen stop, the first one kept as b.color.
 function gradOn(b) { return b.type === 'shape' && !!b.gradient && bp !== 'mobile'; }
 function writeShapeColor(b, key, css) {
-  if (key === 'color' && gradOn(b) && css) { const n = shapeUi?.stop || 0, stops = [...b.gradient.stops]; stops[n] = css; b.gradient = { ...b.gradient, stops }; if (!n) b.color = css; return; }
+  if (key === 'color' && gradOn(b) && css) { const n = Math.min(shapeUi?.stop || 0, b.gradient.stops.length - 1), stops = [...b.gradient.stops]; stops[n] = css; b.gradient = { ...b.gradient, stops }; if (!n) b.color = css; return; }
   if (key === 'color' && bp !== 'mobile') { if (!css) delete b.gradient; if (css) b.color = css; else delete b.color; return; }
   if (key === 'overlay') { if (css) b.overlayColor = css; else delete b.overlayColor; return; }
   if (key === 'lightboxBg') { setFormView(b, bp, key, css); return; }
@@ -4373,27 +4703,29 @@ function settleVideoColors() {
   for (const k of ['bgColor', 'strokeColor']) if (d[k] === '') delete d[k];
 }
 // The section panel's color rows: the divider stroke, or an Art color. Null writes the default back.
-const secColorOf = (u) => { const s = S(u.sid); if (u.section.startsWith('grad:')) return gradStopColor(s.bgGradient?.stops[Number(u.section.slice(5))]); if (u.section === 'overlay') return overlayColorOf(s); if (u.section === 'divider') return s.dividerColor || 'rgb(0, 0, 0)'; return s.bgArt?.colors[Number(u.section.slice(4))] || '#000000'; };
+const secColorOf = (u) => { const s = S(u.sid); if (u.section.startsWith('grad:')) return gradStopColor(s.bgGradient?.stops[Number(u.section.slice(5))]); if (u.section === 'pattern') return gradStopColor(patternColorOf(s)); if (u.section === 'overlay') return overlayColorOf(s); if (u.section === 'divider') return s.dividerColor || 'rgb(0, 0, 0)'; return s.bgArt?.colors[Number(u.section.slice(4))] || '#000000'; };
 function writeSecColor(u, css) {
   const s = S(u.sid);
   if (u.section.startsWith('grad:')) { writeGradStop(s, Number(u.section.slice(5)), css); return; }
+  if (u.section === 'pattern') { writePatternColor(s, css && tiedCss(css)); return; }
   if (u.section === 'overlay') { writeOverlayColor(s, css); return; }
   if (u.section === 'divider') { if (css) s.dividerColor = css; else delete s.dividerColor; return; }
   const k = Number(u.section.slice(4)), colors = [...s.bgArt.colors];
   colors[k] = css || artDefaults(s.bgArt.name)[k] || '#000000';
   s.bgArt = { ...s.bgArt, colors };
 }
-const secColorSet = (u) => { const s = S(u.sid); if (u.section.startsWith('grad:')) return true; if (u.section === 'overlay') return !!s.bgOverlay; if (u.section === 'divider') return !!s.dividerColor; const k = Number(u.section.slice(4)); return s.bgArt?.colors[k] !== artDefaults(s.bgArt?.name)[k]; };
+const secColorSet = (u) => { const s = S(u.sid); if (u.section.startsWith('grad:') || u.section === 'pattern') return true; if (u.section === 'overlay') return !!s.bgOverlay; if (u.section === 'divider') return !!s.dividerColor; const k = Number(u.section.slice(4)); return s.bgArt?.colors[k] !== artDefaults(s.bgArt?.name)[k]; };
 // A gradient stop (section-bg-gradient.js): a palette swatch, or a colour that is one, stays tied to the palette at its opacity.
 function gradStopColor(css) {
   const r = stopRole(css), sw = r && textSwatches().find(([, k]) => k === r.role);
   return sw ? colorCss({ rgb: colorParts(sw[2]).rgb, a: r.a }) : css || '#000000';
 }
+// A colour that is a palette swatch, as its palette variable at its opacity; any other as it is.
+const tiedCss = (css) => { const c = colorParts(css), sw = textSwatches().find(([, , rgb]) => toHex(colorParts(rgb).rgb) === toHex(c.rgb)); return sw ? roleCss(sw[1], c.a) : css; };
 function writeGradStop(s, k, css) {
   if (!s.bgGradient) return;
-  const c = css && colorParts(css), sw = c && textSwatches().find(([, , rgb]) => toHex(colorParts(rgb).rgb) === toHex(c.rgb));
   const stops = [...s.bgGradient.stops];
-  stops[k] = !css ? defaultStop(k) : sw ? roleCss(sw[1], c.a) : css;
+  stops[k] = !css ? defaultStop(k) : tiedCss(css);
   s.bgGradient = { ...s.bgGradient, stops };
 }
 function setSecColor(css) {
@@ -4409,7 +4741,7 @@ function renderSectionPop() {
   if (custom) u.custom = custom;
   shapePop.className = 'is-color';
   popRole('dialog', 'Section color');
-  const swatches = (u.section.startsWith('grad:') ? textSwatches() : fmt.TEXT_COLORS).map(([, , rgb]) => toHex(colorParts(rgb).rgb).toUpperCase()); // a stop's are the palette now
+  const swatches = (u.section.startsWith('grad:') || u.section === 'pattern' ? textSwatches() : fmt.TEXT_COLORS).map(([, , rgb]) => toHex(colorParts(rgb).rgb).toUpperCase()); // a stop's are the palette now
   shapePop.innerHTML = shapeColorHtml({ swatches, rgb: c.rgb, a: c.a, hsl: hslOf(c.rgb), custom, set: secColorSet(u), opacity: secColorSet(u) });
   shapePop.hidden = false;
   const a = sectionPanel.querySelector(`[data-sp-color="${u.section}"]`)?.getBoundingClientRect(), h = shapePop.offsetHeight;
@@ -4546,7 +4878,7 @@ shapePop.addEventListener('click', (e) => {
     const i = Number(shapeUi.key.split(':')[1]), [, n] = ffView.split(':');
     closeShapePop();
     if (fp.dataset.ffPop === 'follow') { ffReturn = ffView; showFf(`ff-fuadd:${n}:${i}`); }
-    else { const act = fp.dataset.ffPop; setForm((b) => optionMenuAct(ffField(b), i, act), OPTION_MENU_LABELS[act], act === 'delete'); }
+    else { const act = fp.dataset.ffPop; let at; setForm((b) => { at = optionMenuAct(ffField(b), i, act); }, OPTION_MENU_LABELS[act], act === 'delete'); if (at >= 0) blockPanel.querySelector(`[data-ff-opt="${at}"]`)?.focus(); }
     return;
   }
   if (shapeUi?.section) {
@@ -4560,7 +4892,7 @@ shapePop.addEventListener('click', (e) => {
     closeShapePop();
     // Fit to block in Crop takes the block's own shape as it is drawn on the canvas.
     const r = blockEl(bid)?.getBoundingClientRect(), blockAspect = r?.width && r.height ? r.width / r.height : null;
-    openImageEditor({ src: b.src, opener, blockAspect, onFail: () => note('The picture could not be opened'), onSave: ({ src, aspect }) => { if (sel?.bid === bid) setShape((x) => { x.src = src; x.aspect = aspect; }, `image edit on ${bid}`); } });
+    openImageEditor({ src: b.src, opener, blockAspect, focal: b.focal, vars: resolveSiteStyles(model.siteStyles).vars, onFail: () => note('The picture could not be opened'), onSave: async ({ src, aspect, rename }) => { const tint = await tintOfUrl(src); if (sel?.bid === bid) setShape((x) => { x.src = src; x.aspect = aspect; if (rename && x.filename) x.filename = rename(x.filename); keepTint(x, 'tint', tint); }, `image edit on ${bid}`); } });
     return;
   }
   const fxc = e.target.closest('[data-fx-clip]');
@@ -4637,13 +4969,19 @@ shapePop.addEventListener('click', (e) => {
 });
 // The Gradient part of a shape's Color popup: each change one undo step; picking a stop changes nothing.
 const setGradient = (change, label) => { setShape((b) => { b.gradient = { ...b.gradient, ...change(b.gradient) }; }, label); renderShapePop(); };
+// Stops added, removed or moved (shape-gradient-stops.js): the first stays b.color; i is the chosen stop after.
+const setStops = (g, label, i) => { if (i !== (shapeUi.stop || 0)) { shapeUi.stop = i; shapeUi.custom = null; } setShape((b) => { b.gradient = g; b.color = g.stops[0]; }, label); renderShapePop(); };
+let gradDragged = false; // a stop let go after a drag: its click picks nothing more
 shapePop.addEventListener('click', (e) => {
   if (!sel || shapeUi?.kind !== 'color') return;
-  const b = B(sel.sid, sel.bid), t = e.target.closest('[data-grad-tab],[data-grad-stop],[data-grad-type],[data-grad-dial]');
+  const b = B(sel.sid, sel.bid), t = e.target.closest('[data-grad-tab],[data-grad-stop],[data-grad-type],[data-grad-dial],[data-grad-add],[data-grad-remove]');
   if (!t || b.type !== 'shape') return;
   if (t.dataset.gradTab === 'solid') { shapeUi.stop = 0; if (b.gradient) { setShape((x) => { x.color = x.gradient.stops[0]; delete x.gradient; }, 'Color solid'); renderShapePop(); } return; }
   if (t.dataset.gradTab === 'gradient') { shapeUi.stop = 0; if (!b.gradient) { const now = shapeColorOf(b, 'color'); setShape((x) => { x.gradient = newGradient(now); x.color = now; }, 'Color gradient'); renderShapePop(); } return; }
   if (!b.gradient) return;
+  if (t.dataset.gradAdd != null) { setStops(addStop(b.gradient), 'Gradient stop added', 1); return; }
+  if (t.dataset.gradRemove != null) { const n = Math.min(shapeUi.stop || 0, b.gradient.stops.length - 1); setStops(removeStop(b.gradient, n), 'Gradient stop removed', Math.max(0, n - 1)); return; }
+  if (t.dataset.gradStop && gradDragged) { gradDragged = false; return; }
   if (t.dataset.gradStop) { shapeUi.stop = Number(t.dataset.gradStop); shapeUi.custom = null; renderShapePop(); return; }
   if (t.dataset.gradType) { if ((b.gradient.type || 'linear') !== t.dataset.gradType) setGradient(() => ({ type: t.dataset.gradType }), `Gradient ${t.dataset.gradType}`); return; }
   const angle = dialAngle(t.getBoundingClientRect(), e.clientX, e.clientY);
@@ -4662,6 +5000,42 @@ shapePop.addEventListener('keydown', (e) => {
   const b = B(sel.sid, sel.bid), step = (e.shiftKey ? 15 : 1) * (e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 1);
   if (b.gradient) setGradient((g) => ({ angle: gradAngle(g.angle + step) }), 'Gradient angle');
   shapePop.querySelector('[data-grad-dial]')?.focus();
+});
+// A stop's place: typed in Place, ArrowLeft and ArrowRight on the stop (1, Shift 10), or dragged along the bar, one undo
+// step when let go; past another stop it swaps with it.
+shapePop.addEventListener('change', (e) => {
+  if (!sel || shapeUi?.kind !== 'color' || !e.target.matches('[data-grad-place]')) return;
+  const b = B(sel.sid, sel.bid), n = shapeUi.stop || 0, m = b.gradient && moveStopAt(b.gradient, n, e.target.value.trim());
+  if (m) setStops(m.g, 'Gradient stop place', m.i); else e.target.value = b.gradient ? stopsOf(b.gradient)[Math.min(n, b.gradient.stops.length - 1)].at : '';
+});
+shapePop.addEventListener('keydown', (e) => {
+  if (!sel || shapeUi?.kind !== 'color' || !e.target.matches('[data-grad-stop]') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+  e.preventDefault();
+  const b = B(sel.sid, sel.bid), n = Number(e.target.dataset.gradStop), at = b.gradient && stopsOf(b.gradient)[n]?.at;
+  const m = at != null && moveStopAt(b.gradient, n, at + (e.shiftKey ? 10 : 1) * (e.key === 'ArrowLeft' ? -1 : 1));
+  if (m) setStops(m.g, 'Gradient stop place', m.i);
+  shapePop.querySelector(`[data-grad-stop="${shapeUi?.stop || 0}"]`)?.focus();
+});
+shapePop.addEventListener('pointerdown', (e) => {
+  gradDragged = false;
+  const pin = e.target.closest('[data-grad-stop]'), b = pin && sel && shapeUi?.kind === 'color' && B(sel.sid, sel.bid);
+  if (!b?.gradient || e.button) return;
+  const n = Number(pin.dataset.gradStop), q = pin.parentElement.getBoundingClientRect(), x0 = e.clientX;
+  let at = null;
+  const move = (ev) => {
+    if (!gradDragged && Math.abs(ev.clientX - x0) < 3) return;
+    gradDragged = true; at = Math.round(Math.min(100, Math.max(0, ((ev.clientX - q.left) / q.width) * 100))); pin.style.left = `${at}%`;
+  };
+  const up = (ev) => {
+    pin.removeEventListener('pointermove', move); pin.removeEventListener('pointerup', up); pin.removeEventListener('pointercancel', up);
+    if (pin.hasPointerCapture(e.pointerId)) pin.releasePointerCapture(e.pointerId);
+    const g = sel && B(sel.sid, sel.bid).gradient, m = ev.type === 'pointerup' && at != null && g && moveStopAt(g, n, at);
+    if (m) setStops(m.g, 'Gradient stop moved', m.i); else if (gradDragged) renderShapePop();
+  };
+  pin.setPointerCapture(e.pointerId);
+  pin.addEventListener('pointermove', move);
+  pin.addEventListener('pointerup', up);
+  pin.addEventListener('pointercancel', up);
 });
 function pickedShapeColor(hex) {
   const key = shapeUi.kind, rgb = rgbOf(hex), a = colorParts(shapeColorOf(B(sel.sid, sel.bid), key)).a;
@@ -4750,7 +5124,7 @@ shapePop.addEventListener('change', (e) => {
     // A bad entry redraws the popup, so the field shows the current color again; numbers clamp to their range.
     const f = t.dataset.colorField, n = parseFloat(t.value), clamp = (hi) => Math.max(0, Math.min(hi, n));
     const pick = (next) => { if (!shapeUi.section) addRecentColor(toHex(next.rgb)); write(next); }; // a block's typed colour is kept as recent
-    if (f === 'Hex') { if (/^#?[0-9a-f]{6}$/i.test(t.value.trim())) pick({ rgb: rgbOf(`#${t.value.trim().replace('#', '')}`), a: c.a }); else renderShapePop(); return; }
+    if (f === 'Hex') { const v = t.value.trim(), rgb = /^#?[0-9a-f]{6}$/i.test(v) ? rgbOf(`#${v.replace('#', '')}`) : namedColor(v); if (rgb) pick({ rgb, a: c.a }); else renderShapePop(); return; }
     if (!Number.isFinite(n)) { renderShapePop(); return; }
     if (f === 'Alpha') { write({ rgb: c.rgb, a: clamp(100) / 100 }); return; }
     if (['Red', 'Green', 'Blue'].includes(f)) { const rgb = [...c.rgb]; rgb[['Red', 'Green', 'Blue'].indexOf(f)] = Math.round(clamp(255)); pick({ rgb, a: c.a }); return; }
@@ -4983,7 +5357,7 @@ function paintCode(f) {
   hl.innerHTML = shown.map((r) => `<div class="bp-code-l">${r.html || '<br>'}</div>`).join('');
   // The band and the number's mark are on the caret's line: none when a fold hides that line (CAP-T10FOLD5.json).
   const headLine = lineOf(full, head), on = shown.findIndex((r) => r.line === headLine), rows = [...hl.children], can = foldRanges(full, lang);
-  nums.style.flexBasis = `${gutterWidth(colour.length)}px`;
+  nums.style.flexBasis = `${gutterWidth(colour.length, parseFloat(getComputedStyle(f).fontSize) || 14)}px`; // the view's text size (code-view-prefs.js)
   nums.innerHTML = rows.map((r, n) => {
     const line = shown[n].line, folded = foldedLine(f, line), fold = !folded && can.get(line);
     const chev = folded ? `<span class="bp-code-chev" title="Unfold line" data-fold-open="${folded.from}">›</span>` : fold ? `<span class="bp-code-chev" title="Fold line" data-fold="${fold[0]},${fold[1]}">⌄</span>` : '';
@@ -5202,6 +5576,7 @@ codeModal.addEventListener('keydown', (e) => {
   if (!all.length) return;
   if (at < 0 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
 });
+bindCodeChanges(codeModal); // the lines changed since the view opened, and Put back (code-changes.js)
 bindCodeFile(codeModal, { field: () => codeModal.querySelector('.code-modal-box textarea'), text: fullOf, mode: () => (codeDraft?.mode ?? 'markdown'), markdown: () => !codeDraft?.mode, title: () => pageTitle(), open: openCodeFile });
 codeModal.addEventListener('input', (e) => {
   if (!e.target.matches('textarea')) return;
@@ -5230,18 +5605,23 @@ for (const root of [blockPanel, codeModal]) {
     // Cmd+E and Cmd+Alt+C: inline code and a fence, one undo step each, with no bar button.
     const code = md && sel ? mdCodeKey(e) : null;
     if (code) { e.preventDefault(); const f = e.target; flushMdStep(); writeMd(f, (code === 'code' ? mdCode : mdFence)(fullOf(f), realOf(f, f.selectionStart), realOf(f, f.selectionEnd))); flushMdStep(); return; }
+    // Cmd+Alt+= and Cmd+Alt+- raise and lower the selected lines' headings, one undo step (md-heading-shift.js).
+    const by = md && sel ? mdHeadingShiftKey(e) : null;
+    if (by) { e.preventDefault(); const f = e.target, v = fullOf(f), r = mdShiftHeadings(v, realOf(f, f.selectionStart), realOf(f, f.selectionEnd), by); if (r.value !== v) { flushMdStep(); writeMd(f, r); flushMdStep(); } return; }
     const level = md && sel ? mdHeadingKey(e) : null;
     if (level != null) { e.preventDefault(); pickMdHeading(root, level); return; }
     if (!md || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
     const f = e.target, v = fullOf(f), s = realOf(f, f.selectionStart), en = realOf(f, f.selectionEnd), r = e.key === 'Enter' ? mdEnter(v, s, en) : e.key === 'Backspace' ? mdBackspace(v, s, en) : null;
     if (r) { e.preventDefault(); writeMd(f, r); }
   });
-  // Spreadsheet cells pasted make a table; a web address pasted over words in a line makes them its link. One undo step of the page.
+  // Spreadsheet cells pasted make a table; a web address pasted over words in a line makes them its link; rich text (a web
+  // page's, a document's) comes as Markdown, but for Shift+Cmd+V (md-html-paste.js). One undo step of the page.
+  root.addEventListener('keydown', notePlainPaste);
   root.addEventListener('paste', (e) => {
     const f = e.target;
     if (!sel || !f.matches?.('textarea[data-content="markdown"]')) return;
     const v = fullOf(f), s = realOf(f, f.selectionStart), en = realOf(f, f.selectionEnd), plain = e.clipboardData?.getData('text/plain');
-    const r = mdPasteTable(v, s, en, plain) || mdPasteLink(v, s, en, plain);
+    const r = mdPasteTable(v, s, en, plain) || mdPasteLink(v, s, en, plain) || (plainPaste() ? null : mdPasteRich(v, s, en, e.clipboardData?.getData('text/html')));
     if (!r) return;
     e.preventDefault();
     flushMdStep();
@@ -5255,7 +5635,7 @@ document.addEventListener('selectionchange', () => { const f = document.activeEl
 // in it, and puts the caret at the fold's far end (CAP-T10FOLD7.json).
 const lookField = (e) => e.target.matches?.('.bp-code.is-look textarea') ? e.target : null;
 const foldChanged = (f) => { f.dispatchEvent(new Event('input', { bubbles: true })); paintCode(f); };
-for (const root of [blockPanel, codeModal]) {
+for (const root of [blockPanel, codeModal, expandRoot()]) { // expandRoot: the view a Code Injection or Custom CSS box opens (code-expand.js)
   root.addEventListener('mousedown', (e) => { if (e.target.closest('.bp-code-ph')) e.preventDefault(); });
   root.addEventListener('click', (e) => {
     const t = e.target.closest('[data-fold], [data-fold-open]');
@@ -5303,7 +5683,7 @@ for (const root of [blockPanel, codeModal]) {
   // The field's own change never fires for an edit written from here.
   root.addEventListener('focusout', (e) => { const f = lookField(e); if (f && foldsOf(f) && codeBefore != null && root === blockPanel) f.dispatchEvent(new Event('change', { bubbles: true })); });
 }
-for (const root of [blockPanel, codeModal]) root.addEventListener('scroll', (e) => { if (e.target.matches?.('.bp-code.is-look textarea')) scrollCode(e.target); }, true);
+for (const root of [blockPanel, codeModal, expandRoot()]) root.addEventListener('scroll', (e) => { if (e.target.matches?.('.bp-code.is-look textarea')) scrollCode(e.target); }, true);
 blockPanel.addEventListener('click', (e) => { if (sel && e.target.closest('[data-code-expand]')) openCodeModal(B(sel.sid, sel.bid)); });
 blockPanel.addEventListener('input', (e) => {
   const f = e.target.closest('textarea[data-content="code"], textarea[data-content="embedHtml"], textarea[data-content="markdown"]');
@@ -5890,15 +6270,15 @@ blockPanel.addEventListener('click', (e) => {
 
 // Image Alternate Filename and alt text, one undo step when the field is left; empty removes it.
 blockPanel.addEventListener('change', (e) => {
-  const f = e.target.closest('input[data-content="alt"], input[data-content="filename"]');
+  const f = e.target.closest('input[data-content="alt"], input[data-content="filename"], input[data-content^="poster"]');
   if (!f) return;
   e.stopImmediatePropagation();
   const key = f.dataset.content, v = f.value;
   f.blur();
-  setButton((b) => { if (v) b[key] = v; else delete b[key]; }, key === 'alt' ? 'Image alt text changed' : 'Alternate Filename changed');
+  setButton((b) => { if (v) b[key] = v; else delete b[key]; }, key === 'alt' ? 'Image alt text changed' : key === 'filename' ? 'Alternate Filename changed' : `${f.getAttribute('aria-label')} changed`);
   renderBlockPanel();
 }, true);
-// No alt text: the note's button writes words from the file name, one undo step (alt-hint.js).
+// No alt text: the note's buttons write words from the file name or the block's own, or mark it decoration, one undo step (alt-hint.js).
 bindAltHint(blockPanel, (words) => { setButton((b) => { b.alt = words; }, 'Image alt text changed'); renderBlockPanel(); });
 // A video's settings (VIDEOPLAYER.json): one undo step each. The file stays in this tab only: the
 // browser's storage holds a few MB, so after a reload the block keeps its name but not its picture.
@@ -5931,7 +6311,7 @@ blockPanel.addEventListener('click', (e) => {
       onFail: () => { note('Could not read a frame'); updateUi(); },
     });
   }
-  else setVideo((v) => { for (const k of ['src', 'name', 'length', 'size', 'natural', 'aspect', 'autoPlay', 'loop', 'muted', 'controls', 'start', 'end']) delete v[k]; }, 'Video removed');
+  else setVideo((v) => { for (const k of ['src', 'name', 'length', 'size', 'natural', 'aspect', 'autoPlay', 'loop', 'muted', 'controls', 'start', 'end', 'startRate', 'endScreen', 'endLabel', 'endHref']) delete v[k]; }, 'Video removed');
 });
 blockPanel.addEventListener('change', async (e) => {
   if (!sel) return;
@@ -5968,7 +6348,7 @@ blockPanel.addEventListener('change', async (e) => {
   setVideo((v) => { v.src = src; v.name = file.name; v.length = clipLength(probe.duration); v.size = file.size; v.natural = probe.videoWidth / probe.videoHeight || undefined; if (!v.natural) delete v.natural; delete v.start; delete v.end; }, 'Video added');
 }, true);
 // Start at and End at (video-trim.js): one undo step each; a new clip starts whole.
-bindTrimRows(blockPanel, () => sel && B(sel.sid, sel.bid)?.video, (change, label) => setVideo(change, label));
+bindTrimRows(blockPanel, () => sel && B(sel.sid, sel.bid)?.video, (change, label) => setVideo(change, label), () => sel && blockEl(sel.bid)?.querySelector('video'));
 // A clip stored before its length was read shows it once the preview's metadata loads; nothing is stored.
 blockPanel.addEventListener('loadedmetadata', (e) => {
   const meta = e.target.closest?.('.bp-vid')?.querySelector('[data-video-len-pending]');
@@ -5998,7 +6378,7 @@ blockPanel.addEventListener('click', (e) => {
     return;
   }
   if (a.dataset.imageAct === 'download') { const b = B(sel.sid, sel.bid); downloadPicture(b?.src, b?.filename).then((name) => { note(name ? `Downloaded ${name}` : 'That picture could not be read'); updateUi(); }); return; }
-  setButton((b) => { delete b.src; delete b.aspect; b.empty = true; }, 'Image removed');
+  setButton((b) => { delete b.src; delete b.aspect; delete b.tint; b.empty = true; }, 'Image removed');
   renderBlockPanel();
 });
 blockPanel.addEventListener('change', async (e) => {
@@ -6010,7 +6390,7 @@ blockPanel.addEventListener('change', async (e) => {
   if (file.size > 20 * 1024 * 1024) { f.value = ''; note('That picture is over 20 MB'); updateUi(); return; }
   const pic = await readPicture(file).catch(() => null);
   if (!pic) { f.value = ''; note('That file is not a picture'); updateUi(); return; }
-  setButton((b) => { b.src = pic.src; b.aspect = pic.aspect; b.filename = file.name; delete b.empty; }, 'Image replaced');
+  setButton((b) => { b.src = pic.src; b.aspect = pic.aspect; b.filename = file.name; keepTint(b, 'tint', pic.tint); delete b.empty; }, 'Image replaced');
   renderBlockPanel();
 }, true);
 // The editor saves to the browser, which holds only a few MB: a picture is kept at most 1600px wide or tall.
@@ -6020,7 +6400,7 @@ async function readPicture(file) {
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-  return { src: c.toDataURL('image/webp', 0.85), aspect: bmp.width / bmp.height };
+  return { src: c.toDataURL('image/webp', 0.85), aspect: bmp.width / bmp.height, tint: tintOf(bmp) }; // its main colour (image-tint.js)
 }
 // Keys typed in a panel field stay in the field: a Backspace there must not remove the block.
 // Cmd+Z in a transform field with nothing typed in it is the page's: the last step goes and the focus stays (CAP-T15CHEAP.json).
@@ -6046,7 +6426,7 @@ blockPanel.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') keptField(e);
   if (e.key !== 'Escape' && e.target.matches('input, textarea, select, [contenteditable]') && !pageUndoIn(e)) e.stopPropagation();
 });
-blockPanel.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input[data-content]')) e.target.dispatchEvent(new Event('change', { bubbles: true })); });
+blockPanel.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input[data-content], input[data-hot], input[data-compare]')) e.target.dispatchEvent(new Event('change', { bubbles: true })); });
 
 const linkPop = $('link-popover');
 // A run of typing in an Email or Phone field on a button is one undo step, up to CC, BCC or the
@@ -6263,6 +6643,7 @@ function linkFormHref() {
   const v = (f) => linkPop.querySelector(`[data-f="${f}"]`).value;
   if (linkPop.dataset.kind === 'email') return mailHref({ to: v('to'), cc: v('cc'), bcc: v('bcc'), subject: v('subject'), body: v('body') });
   if (linkPop.dataset.kind === 'copy') return copyHref(v('copy'), v('after'));
+  if (linkPop.dataset.kind === 'event') return eventFormHref(linkPop);
   return phoneHref(v('phone'), linkPop.querySelector('.lk-radio[aria-checked="true"]').dataset.mode);
 }
 // On a button the link follows the form; on text it waits for the close.
@@ -6541,7 +6922,9 @@ function onDesignChange(e) {
     const val = parseFloat(input.value.replace(/,/g, '').replace(/^(-?[\d.]*)(?:%|px|°|s)(?=[\d.])/, '$1'));
     if (k in SHADOW_LIMITS) { if (!Number.isFinite(val)) return; const [lo, hi] = SHADOW_LIMITS[k]; d[k] = Math.max(lo, Math.min(hi, Math.round(val))); }
     else if (k === 'colGap') { const g = colGapOf(val); if (g == null) return; d[k] = g; } // a Text's Gap, 8 to 96 (text-columns.js)
+    else if (k === 'colBalance') { if (input.checked) delete d[k]; else d[k] = false; } // a Text's Balance, on unless set off
     else if (k === 'moreLines' || k === 'moreText') { const v = readMoreValue(k, input.value); if (v === undefined) return; if (v === null) delete d[k]; else d[k] = v; } // a Text's Read more (text-readmore.js)
+    else if (k === 'countSecs') { const v = countSecsValue(input.value); if (v === undefined) return; if (v === null) delete d[k]; else d[k] = v; } // a Text's Count Up Duration (count-up.js)
     else if (k === 'calloutTitle') { const v = calloutTitleValue(input.value, d.callout); if (v === null) delete d[k]; else d[k] = v; } // a Text's Callout title (text-callout.js)
     else if (k in RANGE_LIMITS) { if (!Number.isFinite(val)) return; d[k] = Math.max(0, Math.min(RANGE_LIMITS[k], val)); if (k === 'strokePx' && thickOn(b)) { d.strokeSize = 'custom'; thickCustom.from = null; } }
     // A value set on the phone stays the phone's, even at the default (PERLAYOUT.json).
@@ -6680,18 +7063,22 @@ function textSwatches() {
   if (!v) return fmt.TEXT_COLORS;
   return fmt.TEXT_COLORS.map(([l, k]) => [l, k, `rgb(${hslToRgb(v[PALETTE_VARS.indexOf(k)]).join(', ')})`]);
 }
+// The words selected inside the block being written, '' when none (the text bar's count, text-count.js).
+const selectedIn = (ce) => { const sel = win.getSelection(); return sel?.rangeCount && !sel.isCollapsed && ce.contains(sel.getRangeAt(0).commonAncestorContainer) ? sel.toString() : ''; };
 function renderTextBar() {
   if (editing) txPreview.end(); // a redraw is a pick, a close or a new selection: the previewed words go back first
   if (!editing || editing.soft || editing.barGone || document.body.classList.contains('is-preview')) { textBar.hidden = true; textMenu = null; return; }
   // A bar button holding the focus keeps it through the redraw: a style picked from the keyboard moves the selection, and
   // the selectionchange that follows draws the bar again after text-menu-keys.js gave Text Style the focus (ours, J14).
   const kept = textBar.contains(document.activeElement) && document.activeElement.matches('.tx-row button[data-fmt]') ? document.activeElement.dataset.fmt : null;
-  textBar.innerHTML = textBarHtml(fmt.currentStyle(editing.ce, win.getSelection()), textMenu, textMenu === 'color' ? currentColorKey() : null, textMenu === 'color' ? customColor : null, toggleStates(editing.ce, win.getSelection(), editing.strikeNext), textMenu === 'color' ? textSwatches() : undefined);
+  textBar.innerHTML = textBarHtml(fmt.currentStyle(editing.ce, win.getSelection()), textMenu, textMenu === 'color' ? currentColorKey() : null, textMenu === 'color' ? customColor : null, toggleStates(editing.ce, win.getSelection(), editing.strikeNext), textMenu === 'color' ? textSwatches() : undefined, currentList(editing.ce, win.getSelection()), blockCountHtml(editing.ce.innerText, selectedIn(editing.ce), model.lang || 'en'));
   if (kept) textBar.querySelector(`.tx-row button[data-fmt="${kept}"]`)?.focus({ preventScroll: true });
   paintCustomColor();
   // The color popover is centred under its button, 6px below it (TEXTCOLOR.json).
   const cp = textBar.querySelector('.tx-colors'), cb = textBar.querySelector('[data-fmt="color-menu"]');
   if (cp && cb) { cp.style.left = `${cb.offsetLeft + cb.offsetWidth / 2 - 127}px`; cp.style.top = `${cb.offsetTop + cb.offsetHeight + 6}px`; }
+  const mp = textBar.querySelector('.tx-markers'), mb = textBar.querySelector('[data-fmt="marker-menu"]'); // List Marker's menu, under its button
+  if (mp && mb) mp.style.left = `${mb.offsetLeft}px`;
   placeTextBar();
   textBar.hidden = false;
 }
@@ -6724,6 +7111,8 @@ function applyFormat(act, value) {
   if (kind === 'color' && !ed.keysOff) fmt.setTextColor(ed.ce, sel, value);
   if (kind === 'highlight' && fmt.addHighlight(doc, ed.ce, sel)) { ed.ce.blur(); ed.keysOff = true; }
   if (kind === 'scaled') fmt.toggleScaled(doc, ed.ce, sel);
+  // A list's marker or its Accent is a class on the list the caret is in, one undo step of its own (list-markers.js).
+  if (kind === 'marker' || kind === 'marker-accent') { ed.stepNext = true; if (kind === 'marker') setListMarker(currentList(ed.ce, sel), value); else setListAccent(currentList(ed.ce, sel), value === 'on'); }
   if (!ed.keysOff) ed.ce.focus();
   if (ed.ce.innerHTML !== was) { ed.strikeNext = null; joinOrStep(ed); onTextInput(); }
 }
@@ -6740,7 +7129,7 @@ const hexToHsv = (hex) => {
   const h = !d ? 0 : v === r ? ((g - b) / d + 6) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return { h: h * 60, s: v ? d / v : 0, v };
 };
-const fullHex = (t) => (/^#[0-9a-f]{6}$/i.test(t) ? t : /^#[0-9a-f]{3}$/i.test(t) ? t.replace(/[0-9a-f]/gi, '$&$&') : null)?.toUpperCase();
+const fullHex = (t) => (/^#[0-9a-f]{6}$/i.test(t) ? t : /^#[0-9a-f]{3}$/i.test(t) ? t.replace(/[0-9a-f]/gi, '$&$&') : null)?.toUpperCase() ?? namedHex(t);
 // What the selection has now: its color as hex, and whether it is a custom one.
 function selectionColor() {
   const s0 = win.getSelection();
@@ -6879,9 +7268,9 @@ textBar.addEventListener('click', (e) => {
   const act = b.dataset.fmt;
   if (act === 'link') { openTextLink(b); return; }
   if (act === 'color-menu') { customColor = null; if (textMenu !== 'color' && fmt.currentTextColor(editing.ce, win.getSelection()) === 'custom') openCustomColor(); }
-  if (act === 'style-menu' || act === 'align-menu' || act === 'color-menu') { const m = act.replace('-menu', ''); textMenu = textMenu === m ? null : m; renderTextBar(); return; }
+  if (act === 'style-menu' || act === 'align-menu' || act === 'color-menu' || act === 'marker-menu') { const m = act.replace('-menu', ''); textMenu = textMenu === m ? null : m; renderTextBar(); return; }
   textMenu = null;
-  if (act === 'style') applyFormat('style', b.dataset.v); else applyFormat(act);
+  if (act === 'style' || act === 'marker' || act === 'marker-accent') applyFormat(act, b.dataset.v); else applyFormat(act);
   renderTextBar();
 });
 // Pointing at or focusing a Text Style or a Text Color swatch shows it on the selected words until a pick or a leave (text-preview.js).
@@ -7307,8 +7696,9 @@ function commitTextSteps(ed, height) {
   }
   for (const m of steps.slice(0, -1)) undoStack.push(m);
   // What Cmd+Z took stays for Redo after the edit closes (CAP-Y2KEYS.json).
-  const undone = [...redoStack];
+  const undone = [...redoStack], made = stepsMade;
   commit(steps.at(-1) ?? ed.before, `Edited text in ${ed.bid}`, false, ed.laid ?? steps.at(-1) ?? ed.before);
+  if (stepsMade > made) textStepSel(undoStack); // its Undo and Redo bring no selection back (undo-select.js)
   redoStack.push(...undone.slice(redoStack.length));
   updateUi();
   return now;
@@ -7461,7 +7851,7 @@ function updateUi() {
   autoSave?.watch(`${stepsMade}/${undoRuns}/${undoStack.length}/${redoStack.length}`); // auto-save.js
   // The oracle's status line stays "Page · Published" with unsaved changes; only Save
   // turns on (parity/findings/EXIT.json).
-  $('page-state').textContent = document.body.classList.contains('is-preview') ? 'Previewing' : 'Page · Published'; showPageName();
+  $('page-state').textContent = document.body.classList.contains('is-preview') ? 'Previewing' : saveConflict?.note() || 'Page · Published'; showPageName(); // save-conflict.js
   renderPanel();
   if (editSid) renderSectionPanel();
   renderBlockPanel();
@@ -7474,6 +7864,7 @@ function updateUi() {
   sectionOutline?.refresh();
   pageMap?.draw();
   pageCheck?.refresh();
+  altList?.refresh();
 }
 
 function renderPanel() {
@@ -7535,6 +7926,7 @@ const ADD_TYPES = [
   ['Shape', 6, 6, () => ({ type: 'shape', radius: '0' })],
   ['Scrolling', 24, 2, () => ({ type: 'scrolling', text: 'Dream it 〰️', items: [...SCROLL_ITEMS], size: 1.5, wave: 0 })],
   ['Line', 4, 1, () => ({ type: 'line' })],
+  ['Upright Line', 1, 4, () => ({ type: 'line', lineDir: 'upright' })], // ours (line-vertical.js): found by Add Block's search, no tile
   ['Map', 8, 12, () => ({ type: 'map' })],
   ['Social Links', 4, 2, () => ({ type: 'social', align: 'center' })],
   // From the menu search (parity/findings/T10.json): Code 4 by 6, Embed 8 by 8.
@@ -7569,7 +7961,15 @@ function frameToLanded(bid) {
   if (c) win.scrollBy({ top: c.top + c.height / 2 - win.innerHeight / 2, behavior: 'instant' });
 }
 // A new Line sits in the middle of its block, in each view (CAP-U4LINE.json).
-const NEW_ALIGN = { Line: 'center', Shape: 'center', Image: 'center' }; // CAP-S3ALIGN.json start, CAP-75IMAGE3.json
+const NEW_ALIGN = { Line: 'center', 'Upright Line': 'center', Shape: 'center', Image: 'center' }; // CAP-S3ALIGN.json start, CAP-75IMAGE3.json
+// Several dropped files: every block added at the landing cell first, so each takes its phone place after the one
+// before it, then each filled and placed. Placed one by one, a block moved to the drop cell no longer sits where the
+// next one lands, and the next goes ahead of it on the phone and in the section's order (picture-drop.js, text-drop.js).
+function addInDropOrder(sid, kinds, fills) {
+  const ids = kinds.map((kind, n) => { addBlock(sid, kind); const b = B(sid, sel.bid); b.id = `${b.id}-${n}`; return b.id; });
+  ids.forEach((id, n) => fills[n](B(sid, id), S(sid), bp));
+  return ids;
+}
 function addBlock(sid, name) {
   const [, w, h, make] = ADD_TYPES.find((t) => t[0] === name);
   const s = S(sid);
@@ -7639,10 +8039,7 @@ function duplicateBlock(sid, bid, suffix = '') {
     sel = { sid, bid: copy.id };
     return;
   }
-  const d = copy.layout.desktop.area;
-  const w = d[3] - d[1];
-  const c0 = Math.min(d[1] + 1, LAST_LINE.desktop - w);
-  copy.layout.desktop.area = [d[0] + 1, c0, d[2] + 1, c0 + w];
+  copy.layout.desktop.area = dupArea(copy.layout.desktop.area, LAST_LINE.desktop); // the box pointing at Duplicate drew (paste-ghost.js)
   copy.layout.desktop.z = Math.max(...s.blocks.map((b) => b.layout.desktop.z)) + 1;
   // A section built here, on desktop: the copy goes last on the phone with its source's z + 1, even if
   // another block has that z (CAP-A2EDITS n, CAP-A2ROUND1 e).
@@ -7676,8 +8073,9 @@ function duplicateBlock(sid, bid, suffix = '') {
 // The oracle's read held its clip in the capture tool, not the real clipboard: that a real clipboard keeps it is inferred.
 let transformClip = null;
 let designClip = null; // Copy Properties > Design (design-clip.js), kept in this editor session
-function selBlocks() { return sel ? [sel.bid, ...(sel.more || [])].map((id) => B(sel.sid, id)) : []; }
-const removeSel = (cut) => anyLocked(selBlocks()) ? note(sayLocked()) : removeSelection(sel, { snapshot: () => JSON.stringify(model), removeOne, unselect: () => { sel = null; }, render: renderSectionDom, commit, removed: (t) => removedNote.show(t) }, cut);
+function selBlocks(pick = sel) { return pick ? [pick.bid, ...(pick.more || [])].map((id) => B(pick.sid, id)) : []; }
+// pick: the blocks to remove, the selection unless told (the block menu's group, menuIds()).
+const removeSel = (cut, pick = sel) => anyLocked(selBlocks(pick)) ? note(sayLocked()) : removeSelection(pick, { snapshot: () => JSON.stringify(model), removeOne, unselect: () => { sel = null; }, render: renderSectionDom, commit, removed: (t) => removedNote.show(t) }, cut);
 let pasteWait = null; // Cmd+V's fallback, until its paste event comes
 let placeNext = false; // the paste event that came was Cmd+Shift+V's: the block clip pastes in place
 function copyBlocks(d = document) {
@@ -7707,20 +8105,12 @@ function pasteEarlier(n) {
 // place: Paste in Place, the clip's own areas on top of the section's blocks, no step (paste-place.js).
 function pasteBlocks(sid, cell = null, place = false) {
   const s = S(sid), clip = readClip();
-  // A group moves together, one row and one column a step, while any of its areas is taken,
-  // so its blocks keep their places relative to each other; the right edge stops the columns.
-  const taken = (a) => s.blocks.some((b) => b.layout.desktop.area.join() === a.join());
-  const at = (a, dr, dc) => [a[0] + dr, a[1] + dc, a[2] + dr, a[3] + dc];
-  const right = Math.max(...clip.map((src) => src.layout.desktop.area[3]));
-  let [dr, dc] = cell ? cellShift(clip, cell, s.rows.desktop) : [0, 0]; // Paste here: the group's top left at the cell (section-menu.js)
-  for (let k = 0; !cell && !place && k < 50 && clip.some((src) => taken(at(src.layout.desktop.area, dr, dc))); k++) {
-    dr++;
-    dc = Math.min(dc + 1, LAST_LINE.desktop - right);
-  }
+  // The step while cells are taken, Paste here's cell, or in place: the areas the box pointing at the row drew (paste-ghost.js).
+  const areas = pasteAreas(clip, s.blocks, cell, { rows: s.rows.desktop, lastLine: LAST_LINE.desktop, place });
   const ids = clip.map((src, n) => {
     const copy = JSON.parse(JSON.stringify(src));
     renewIds(copy, `${src.type}-${Date.now().toString(36)}-${n}`);
-    copy.layout.desktop.area = at(src.layout.desktop.area, dr, dc);
+    copy.layout.desktop.area = areas[n];
     const m = copy.layout.mobile.area;
     const top = Math.max(1, ...s.blocks.map((b) => b.layout.mobile.area[2]));
     copy.layout.mobile.area = [top, m[1], top + m[2] - m[0], m[3]];
@@ -8052,7 +8442,8 @@ function onSectionClick(e) {
   if (act === 'bgWidth') s.bgWidth = v;
   // Restack from Desktop: one step, and the section's own phone places stand, so the commit doesn't take it as a hand move.
   if (act === 'restack') { if (bp !== 'mobile' || s.phoneFollows !== false) return; restackFromDesktop(s); renderSectionDom(s.id); commit(before, 'Restacked the phone layout from desktop', false, before, s.id); return; }
-  if (act === 'pasteStyle' && copiedStyle) { pasteSectionStyle(s, copiedStyle); customGap = false; panelFlat = null; heightShown = null; }
+  // With sections picked together, every picked one takes it in the same step (section-multi.js).
+  if (act === 'pasteStyle' && copiedStyle) { for (const x of sectionMulti?.pasteTargets(s) || [s]) { pasteSectionStyle(x, copiedStyle); if (x !== s) renderSectionDom(x.id); } customGap = false; panelFlat = null; heightShown = null; }
   if (act === 'theme') s.theme = v;
   if (act === 'dividerStroke') { if (v === 'solid') delete s.dividerStroke; else s.dividerStroke = v; }
   if (act === 'dividerThickness') { secMore = { ...secMore, dividerThickness: false }; if (v === 'M') delete s.dividerThickness; else s.dividerThickness = v; }
@@ -8257,6 +8648,9 @@ const rowKeys = rowHandleKeys({
 });
 let editSid = null;
 let panelPlace = null;
+let panelKeyed = false;
+sectionPanel.addEventListener('keydown', () => { panelKeyed = true; }, true);
+sectionPanel.addEventListener('pointerdown', () => { panelKeyed = false; }, true);
 const secSid = () => editSid || sel?.sid || null;
 panel.addEventListener('click', onSectionClick, true);
 panel.addEventListener('change', onSectionChange);
@@ -8314,6 +8708,8 @@ for (const host of [panel, sectionPanel]) {
   };
   wireBgFocal(host, bgCtx);
   wireBgGradient(host, bgCtx); // Background > Gradient's bar, Angle and type (section-bg-gradient.js)
+  wireBgPattern(host, bgCtx); // Background > Pattern's kind, Size and Opacity (section-bg-pattern.js)
+  wireBgKenBurns(host, bgCtx); // Background > Image > Slow Zoom (section-bg-kenburns.js)
   wireBgSlides(host, { ...bgCtx, read: (f) => readPicture(f), refuse: (t) => { note(t); updateUi(); } }); // Background > Slideshow (section-bg-slides.js)
   host.addEventListener('click', (e) => {
     const a = e.target.closest('[data-sbg]');
@@ -8328,7 +8724,7 @@ for (const host of [panel, sectionPanel]) {
     const s = S(secSid());
     if (act === 'removeVideo') delete s.bgVideo;
     else if (act === 'removeFallback') delete s.bgFallback;
-    else { delete s.bgImage; delete s.bgFocal; delete s.bgFocalMobile; delete s.bgOverlay; }
+    else { delete s.bgImage; delete s.bgTint; delete s.bgFocal; delete s.bgFocalMobile; delete s.bgOverlay; }
     renderSectionDom(s.id);
     commit(before, 'Section background image removed');
   });
@@ -8357,7 +8753,7 @@ async function setSectionBgImage(file, step) {
   const s = S(secSid());
   if (!s) return;
   const before = JSON.stringify(model);
-  s.bgImage = pic.src; renderSectionDom(s.id); commit(before, step);
+  s.bgImage = pic.src; keepTint(s, 'bgTint', pic.tint); renderSectionDom(s.id); commit(before, step);
 }
 async function setSectionBgVideo(file, step) {
   const src = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(file); });
@@ -8436,6 +8832,7 @@ function hideChrome(fade) {
 function placeChrome() {
   phonePeek?.draw(); // the section being edited, at phone width, after each step, hover and selection (phone-peek.js)
   followCopies();
+  sectionMulti?.draw(); // picked sections' outlines and chips (section-multi.js)
   // Keys opened alone end once a block is selected or their section is gone; opened on a block, once it is let go.
   { const ks = chromeKeys.sid(); if (ks && (chromeKeys.alone() ? !!sel || !S(ks) : ks !== sel?.sid)) chromeKeys.forget(); }
   const sid = chromeSid();
@@ -8468,11 +8865,13 @@ function placeChrome() {
   if (chrome.dataset.key !== key && !newSection) { if (blockSelected) addSectionAway(); chrome.classList.toggle('is-add-in', chrome.dataset.key?.split('|')[4] === 'true' && !blockSelected); }
   if (chrome.dataset.key !== key) { if (!newSection) chrome.classList.remove('is-outline-in'); chrome.innerHTML = sectionChromeHtml({ first: k === 0, last: k === model.sections.length - 1, phone, blockSelected, layouts: hasLayouts, open: chromeOpen(sid), footer, locked: !!S(sid)?.locked }); chrome.dataset.key = key; }
   markChromeOpen();
+  sectionMulti?.draw(); // the card's count chip
   changes.chrome(chrome.querySelector('[data-sc-part="card"]'), footer ? null : sid); // '3 changes' and Revert Section (changes-view.js)
   { const s = S(sid); if (s) markRowHandle(chrome, s.rows[bp], rowNeed(s)); }
   if (appears) { chrome.classList.remove('is-in'); void chrome.offsetWidth; chrome.classList.add('is-in'); }
   if (newSection) { chrome.classList.remove('is-outline-in', 'is-add-in'); void chrome.offsetWidth; chrome.classList.add('is-add-in'); if (!outlineStays) chrome.classList.add('is-outline-in'); runCopiesBack(sid); }
   if (outlineMoves) { chrome.classList.remove('is-outline-in'); void chrome.offsetWidth; chrome.classList.add('is-outline-in'); runCopiesBack(oSid); }
+  sectionNameTag(chrome.querySelector('.sc-outline'), S(oSid)?.name); // its own name, top left (section-name.js)
   const header = k === 0 ? doc.getElementById('header') : null;
   const grid = el.querySelector('.fluid-engine')?.getBoundingClientRect() || null;
   // The Add Section buttons sit on the sum of the rounded heights above, not on the section's edge
@@ -8546,7 +8945,7 @@ function renderSectionPanel() {
   if (!editSid || !S(editSid)) { editSid = null; sectionPanel.hidden = true; return; }
   const s = S(editSid);
   themeColors = themeColors || readThemeColors();
-  const top = sectionPanel.scrollTop;
+  const top = sectionPanel.scrollTop, keep = panelKeyed ? keptControl(sectionPanel) : null;
   const shownAs = panelFlat === s.id && s.flat && s.height === 'custom' ? { ...s, height: 'small', customHeight: undefined } : s;
   sectionPanel.innerHTML = sectionPanelHtml(shownAs, { tab: sectionTab, bp, gapKind: gapKind(s), fill: fillScreen(s), minRows: Math.max(1, ...s.blocks.map((b) => b.layout[bp].area[2] - 1)), restack: bp === 'mobile' && s.phoneFollows === false, themes: THEMES, themeColors, view: secView, more: secMore, filterOpen, tipOpen, styleCopied: !!copiedStyle, anims: animatedBlocks(s, (b) => lay(b).z).map((b) => ({ id: b.id, label: layerLabel(b), animations: animRowsOf(b) })) });
   sectionPanel.hidden = false;
@@ -8554,6 +8953,17 @@ function renderSectionPanel() {
   const [range, field] = sectionPanel.querySelectorAll('.sp-custom-height input');
   if (range && heightShown?.[0] === s.id) { range.value = heightShown[1]; field.value = heightShown[2]; }
   if (segShown?.[0] === s.id) for (const [a, v] of Object.entries(segShown[1])) for (const b of sectionPanel.querySelectorAll(`[data-sact="${a}"]`)) { b.classList.toggle('is-on', b.dataset.v === v); b.setAttribute('aria-pressed', String(b.dataset.v === v)); }
+  if (keep) sectionPanel.querySelector(keep)?.focus({ preventScroll: true });
+}
+// A key on a slider or a button of Edit Section draws the panel again: the focus stays on that control, so the next key
+// reaches it too (J14). A pointer press ends it, so a drag or a click leaves the focus as before.
+function keptControl(p) {
+  const a = document.activeElement;
+  if (!a || a === p || !p.contains(a)) return null;
+  const q = (k, v) => `[${k}="${CSS.escape(v)}"]`;
+  if (a.matches('input[type="range"][data-act]')) return `input[type="range"]${q('data-act', a.dataset.act)}`;
+  if (a.matches('button[data-sact]')) return `button${q('data-sact', a.dataset.sact)}${a.dataset.v != null ? q('data-v', a.dataset.v) : ''}${a.dataset.k != null ? q('data-k', a.dataset.k) : ''}`;
+  return null;
 }
 function closeSectionPanel() { if (!editSid) return; settleHeight(''); editSid = null; panelPlace = null; renderSectionPanel(); placeChrome(); }
 // View Layouts (parity/findings/CAP-VIEWLAYOUTS.json): stays open through picks, each one undo step.
@@ -8756,6 +9166,7 @@ chrome.addEventListener('click', (e) => {
   if (layoutsPress) { layoutsPress = false; return; }
   const btn = e.target.closest('button[data-sc]');
   const sid = chromeSid();
+  if (e.shiftKey && e.target.closest('[data-sc-part="card"]') ? sectionMulti?.toggle(sid) : btn && sectionMulti?.act(btn.dataset.sc, sid)) return; // several sections (section-multi.js)
   if (!btn || !sid || btn.classList.contains('is-off')) return;
   const act = btn.dataset.sc;
   if (isFooterSection(model, sid) && !FOOTER_ACTS.has(act)) return; // the footer is one for the whole site (footer-edit.js)
@@ -8764,12 +9175,13 @@ chrome.addEventListener('click', (e) => {
   // S2, R1 and R2 alike; read again in rowC's End reads). Not read: Edit Section pressed by a key; a ring on the panel (ours draws none).
   if (act === 'edit') { openEditSection(sid); return; }
   if (act === 'revert-section') { revertSection(sid); return; } // Changes (changes-view.js)
+  if (act === 'revert-block') { revertBlockAt(sid, sel?.sid === sid ? sel.bid : null); return; } // block-revert.js
   // Add Block and Layers open over the section's top left (oracle screenshots: the Add Block
   // panel at the Layers box plus 5px, the Layers panel under the Layers button).
   const pill = chrome.querySelector('[data-sc-part="layers"]').getBoundingClientRect(), st = stage.getBoundingClientRect();
   if (act === 'add-block') {
     closeFloating();
-    addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES, '', recentBlocks.list());
+    addMenu.innerHTML = addMenuHtml();
     addMenu.style.left = `${pill.left - st.left + 5}px`; addMenu.style.top = `${pill.top - st.top + 1}px`;
     addMenu.dataset.sid = sid; delete addMenu.dataset.cell; delete addMenu.dataset.box; addMenu.hidden = false;
     addMenu.querySelector('input')?.focus();
@@ -8780,6 +9192,7 @@ chrome.addEventListener('click', (e) => {
     closeFloating();
     layersPanel.dataset.sid = sid;
     layersFilter.reset();
+    layersFold.reset();
     renderLayersPanel();
     layersPanel.style.left = `${pill.left - st.left}px`; layersPanel.style.top = `${pill.bottom - st.top + 11}px`;
     layersPanel.hidden = false;
@@ -8788,7 +9201,7 @@ chrome.addEventListener('click', (e) => {
   }
   if (act === 'add-section-above' || act === 'add-section-below') { if (e.altKey) quickAdd.add(sid, act.endsWith('below')); else openAddSection(sid, act.endsWith('below'), btn); return; } // Alt: a blank one at once (addsec-quick.js)
   // Save Section asks for the name first, the first words filled in (save-section-name.js).
-  if (act === 'save') { openSaveName({ opener: btn, name: sectionName(S(sid), blockWords), save: (name) => { if (S(sid)) saveSection(sid, name); }, again: () => chrome.querySelector('button[data-sc="save"]') }); return; }
+  if (act === 'save') { openSaveName({ opener: btn, name: sectionName(S(sid), blockWords), save: (name, how) => { if (S(sid)) saveSection(sid, name, how); }, taken: savedTaken, again: () => chrome.querySelector('button[data-sc="save"]') }); return; }
   if (act === 'fold') { foldSection(sid, e.altKey); return; } // Alt: every other section (section-fold.js)
   if (act === 'layouts') { if (!btn.hasAttribute('data-unbuilt')) openLayouts(sid); else { note('View Layouts: not built for these blocks'); updateUi(); } return; }
   // The lock: one undo step; a locked section, or the one it would trade places with, is not moved or removed (section-lock.js).
@@ -8835,6 +9248,7 @@ function foldSection(sid, others) {
 const findBar = blockFind(stage, {
   model: () => model,
   words: blockWords,
+  site: siteFind({ current: () => page, start: async (name) => (name ? pageStart(name) : demoModel()), go: (href) => goPage(href), words: blockWords }), // All pages (find-pages.js)
   shown: (sid, b) => sectionEditable(model, sid) && !b?.layout?.[bp]?.hidden, // a block hidden in this view, or outside the part being edited, is no match
   select: (sid, bid) => { if (!S(sid) || !B(sid, bid)) return; if (folds.open(sid)) renderSectionDom(sid); select({ sid, bid }); }, // a folded section opens (section-fold.js)
   reveal: (sid) => { if (sectionEl(sid) && keepSectionInView(sectionEl(sid), frame.contentWindow)) placeChrome(); placeToolbar(); },
@@ -8849,8 +9263,12 @@ const findBar = blockFind(stage, {
     return { box: { left: q.left, top: q.top, width: q.width, height: q.height }, top: q.top + frame.contentWindow.scrollY };
   },
 });
-// Check Page (page-check.js): a row selects its block, brings it into view and opens the panel tab that fixes it.
-pageCheck = bindPageCheck($('dev-pop'), frame, { model: () => model, words: blockWords, blockEl, busy: () => !!gesture || document.body.classList.contains('is-preview'), fix: (r) => { const b = S(r.sid) && B(r.sid, r.bid); if (!b) return; if (editing) finishTextEdit(); select({ sid: r.sid, bid: r.bid }); if (blockEl(r.bid) && keepSectionInView(blockEl(r.bid), frame.contentWindow)) placeChrome(); placeToolbar(); if (!r.tab) { frame.focus({ preventScroll: true }); blockEl(r.bid)?.focus({ preventScroll: true }); return; } openEdit(b); designTab = r.tab; updateUi(); (blockPanel.querySelector(r.field) || blockPanel).focus({ preventScroll: true }); } });
+// Check Page (page-check.js): a row selects its block, brings it into view and opens the panel tab that fixes it; a Words
+// row on a Text opens it for writing with those words selected. A heading row's Fix is one step (page-check-fix.js).
+pageCheck = bindPageCheck($('dev-pop'), frame, { model: () => model, words: blockWords, blockEl, busy: () => !!gesture || document.body.classList.contains('is-preview'), fix: (r) => { const b = S(r.sid) && B(r.sid, r.bid); if (!b) return; if (editing) finishTextEdit(); if (r.view && r.view !== bp) setBp(r.view); select({ sid: r.sid, bid: r.bid }); if (blockEl(r.bid) && keepSectionInView(blockEl(r.bid), frame.contentWindow)) placeChrome(); placeToolbar(); if (r.words && b.type === 'text') { frame.focus({ preventScroll: true }); startTextEdit(r.sid, r.bid); if (editing) selectWords(editing.ce, r.words); return; } if (!r.tab) { frame.focus({ preventScroll: true }); blockEl(r.bid)?.focus({ preventScroll: true }); return; } openEdit(b); designTab = r.tab; updateUi(); (blockPanel.querySelector(r.field) || blockPanel).focus({ preventScroll: true }); }, fillAlt: () => altList?.open(), step: (label, edit) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); for (const sid of edit(model)) renderSectionDom(sid); commit(before, label); } });
+// Alt Text (alt-list.js): every picture's alt box in one list; a box's words or a Decorative switch are one undo step, and a
+// press on a thumbnail selects that block on the canvas.
+altList = bindAltList($('dev-pop'), { model: () => model, words: blockWords, busy: () => !!gesture || document.body.classList.contains('is-preview'), change: (sid, bid, fn, label) => { const b = S(sid) && B(sid, bid); if (!b) return; const before = JSON.stringify(model); fn(b); renderSectionDom(sid); commit(before, label); }, select: (sid, bid) => { if (!(S(sid) && B(sid, bid))) return; if (editing) finishTextEdit(); select({ sid, bid }); if (blockEl(bid) && keepSectionInView(blockEl(bid), frame.contentWindow)) placeChrome(); placeToolbar(); } });
 // The Sections list (section-outline.js): a row's move takes the section to any place in one undo step, as Move Up and
 // Move Down do one place at a time, and brings it into view outlined; a press on a row shows its section the same way.
 const showSection = (sid) => {
@@ -8872,9 +9290,33 @@ const quickAdd = bindQuickAdd({
     chrome.querySelector('button[data-sc="add-block"]')?.click();
   },
 });
+// A row's name is given from the row (section-name.js): one undo step; an empty name gives the section its first words back.
+bindSectionRename($('section-outline'), { rename: (sid, name) => {
+  const s = S(sid);
+  if (!s || (s.name || '') === name) return;
+  if (editing) finishTextEdit();
+  const before = JSON.stringify(model);
+  if (name) s.name = name; else delete s.name;
+  commit(before, `Renamed section ${sid}`);
+} });
 pageMap = bindPageMap(stage, frame, { sections: () => model.sections, selectedSid: () => sel?.sid ?? null, name: (s) => sectionName(s, blockWords), sectionEl: (sid) => doc && sectionEl(sid) });
+sectionMulti = bindSectionMulti({
+  model: () => model,
+  can: (sid) => model.sections.some((s) => s.id === sid) && !isFooterSection(model, sid),
+  change: (label, fn) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); fn(model); if (JSON.stringify(model) === before) return; renderAll(); renderSectionPanel(); commit(before, label); placeChrome(); },
+  copy: (s, all) => copySectionIds(JSON.parse(JSON.stringify(s)), all, newId),
+  gone: (s) => { sectionsRemoved.keep(s, sectionName(s, blockWords)); if (sel?.sid === s.id) sel = null; if (editSid === s.id) editSid = null; hoverSid = null; },
+  held: () => sayHeld(),
+  removed: (n) => removedNote.show(`Removed ${n} sections`),
+  sectionEl: (sid) => doc && sectionEl(sid),
+  card: () => (chrome.hidden ? null : chrome.querySelector('[data-sc-part="card"]')),
+  redraw: () => { placeChrome(); sectionOutline?.refresh(); },
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sectionMulti.clear(); });
 sectionOutline = bindSectionOutline($('sections-toggle'), $('section-outline'), {
   sections: () => model.sections,
+  picked: () => sectionMulti.ids(), // Shift+press on a row picks its section (section-multi.js)
+  pick: (sid) => sectionMulti.toggle(sid),
   words: blockWords,
   thumbs: bindSectionThumbs({ model: () => model, view: () => bp }).fill, // each row's picture (section-thumbs.js)
   move: (from, to) => {
@@ -8898,7 +9340,30 @@ sectionOutline = bindSectionOutline($('sections-toggle'), $('section-outline'), 
     renderSectionDom(sid);
     commit(before, `Section ${sid} hidden set to ${!!s.hidden}`);
   },
+  // A row's menu (outline-menu.js): Duplicate, Remove and Copy Link to Section, as the section's own buttons and menu do them.
+  duplicate: (sid) => listSectionAct('duplicate', sid), remove: (sid) => listSectionAct('remove', sid), copyLink: copyLinkOf,
 });
+// Duplicate Section and Remove Section for a Sections list row, one undo step each named as the section's buttons name it; a
+// locked section is not removed (section-lock.js), and Remove gives the Undo note.
+function listSectionAct(act, sid) {
+  const k = model.sections.findIndex((x) => x.id === sid), s = model.sections[k];
+  if (!s) return;
+  if (act === 'remove' && s.locked) { sayHeld(); return; }
+  if (editing) finishTextEdit();
+  const before = JSON.stringify(model);
+  if (act === 'duplicate') model.sections.splice(k + 1, 0, copySectionIds(JSON.parse(JSON.stringify(s)), model.sections, newId));
+  else {
+    sectionsRemoved.keep(s, sectionName(s, blockWords)); // Add a Section's Removed list (section-trash.js)
+    model.sections.splice(k, 1);
+    if (sel?.sid === sid) sel = null;
+    if (editSid === sid) editSid = null;
+    hoverSid = null;
+  }
+  renderAll();
+  renderSectionPanel();
+  commit(before, `${act === 'duplicate' ? 'Duplicate Section' : 'Remove Section'} ${sid}`);
+  if (act === 'remove') removedNote.show('Removed a section');
+}
 // The card's grip drags its section to another place on the page, one undo step; focused, its arrows press Move Up and Move
 // Down and the focus comes back to the grip (section-drag.js). A locked section stays (section-lock.js).
 bindSectionDrag({
@@ -8920,25 +9385,39 @@ bindSectionDrag({
   },
   key: (act) => { chrome.querySelector(`button[data-sc="${act}"]`)?.click(); chrome.querySelector('.sc-grip')?.focus({ preventScroll: true }); },
 });
-// Enter in Search adds the first tile, and the arrows move across the tiles (add-block-keys.js).
-addBlockMenuKeys(addMenu);
+// Enter in Search adds the first tile, or the one whose whole name is typed, and the arrows move across the tiles (add-block-keys.js).
+const pickTile = (type) => addPicked(type, addMenu.dataset.sid, addMenu.dataset.cell?.split(',').map(Number), addMenu.dataset.box?.split(',').map(Number));
+addBlockMenuKeys(addMenu, { named: (q) => addTileNames(ADD_TYPES).find((n) => n.toLowerCase() === q), add: pickTile });
+// The menu with this view's Phone only or Desktop only switch under Search (phone-only.js).
+function addMenuHtml(q = '') { return addBlockMenuHtml(ADD_TYPES, q, recentBlocks.list(), addOnly.html(bp), favBlocks(localStorage)); }
+// A tile's star, or F on it, stars its type (block-favs.js): the menu drawn again with the same Search, that type's tile in
+// its own group focused.
+bindFavStars(addMenu, localStorage, (name) => {
+  addMenu.innerHTML = addMenuHtml(addMenu.querySelector('[data-am="search"]')?.value || '');
+  [...addMenu.querySelectorAll('button[data-add]')].filter((b) => b.dataset.add === name).pop()?.focus({ preventScroll: true });
+});
 addMenu.addEventListener('click', (e) => {
+  const only = e.target.closest('[data-am="only"]');
+  if (only) { e.preventDefault(); only.setAttribute('aria-checked', String(addOnly.toggle(bp))); return; }
   if (e.target.closest('[data-am="clear"]')) {
     e.preventDefault();
-    addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES, '', recentBlocks.list());
+    addMenu.innerHTML = addMenuHtml();
     addMenu.querySelector('input').focus();
     return;
   }
   const b = e.target.closest('button[data-add]');
-  if (b) addPicked(b.dataset.add, addMenu.dataset.sid, addMenu.dataset.cell?.split(',').map(Number), addMenu.dataset.box?.split(',').map(Number));
+  if (b) pickTile(b.dataset.add);
 });
 // A tile picked, or dropped at a cell (add-block-drag.js): the block added, one undo step.
 function addPicked(type, sid, cell, box) {
   const before = JSON.stringify(model), s = S(sid);
   // A box drawn on the phone: the phone stack stays as it was, the new block on the box (draw-add.js).
   const phone = box && bp === 'mobile' ? { rows: s.rows.mobile, areas: s.blocks.map((o) => [o, o.layout.mobile.area]) } : null;
+  // Phone only or Desktop only on (phone-only.js): the other layout's blocks and rows stay as they were, the new block hidden there.
+  const hide = addOnly.hides(bp), other = hide ? { rows: s.rows[hide], areas: s.blocks.map((o) => [o, o.layout[hide].area]) } : null;
   addBlock(sid, type); recentBlocks.add(type);
   if (phone) { s.rows.mobile = phone.rows; for (const [o, a] of phone.areas) o.layout.mobile.area = a; }
+  if (other) { s.rows[hide] = other.rows; for (const [o, a] of other.areas) o.layout[hide].area = a; B(sid, sel.bid).layout[hide].hidden = true; }
   // Opened by a Cmd+drag box: the block fills it in this view, a Text's rows grown to its words (draw-add.js).
   if (box) { lay(B(sid, sel.bid)).area = box; landedPast = false; growRows(s); if (bp === 'desktop' && s.phoneFollows) followDesktopEdit(s); }
   // Opened by a double-click on an empty spot, or dropped there: the block at that cell on desktop (dblclick-add.js).
@@ -8953,7 +9432,7 @@ function addPicked(type, sid, cell, box) {
   commit(before, `Added ${type} to ${sid}`);
 }
 // A tile dragged onto a section lands at the cell where it is let go, on desktop (add-block-drag.js).
-const unAddGrid = (sid) => { const fe = S(sid) && sectionEl(sid) && feEl(sid); if (!fe || gesture) return; fe.dataset.gridIsVisible = 'false'; for (const el of fe.querySelectorAll('.fe-grid-row, .fe-grid-num, .fe-add-ring')) el.remove(); };
+const unAddGrid = (sid) => { const fe = S(sid) && sectionEl(sid) && feEl(sid); if (!fe || gesture) return; fe.dataset.gridIsVisible = 'false'; for (const el of fe.querySelectorAll('.fe-grid-row, .fe-grid-num, .fe-grid-guide, .fe-add-ring')) el.remove(); };
 bindAddBlockDrag(addMenu, {
   on: () => bp === 'desktop' && !gesture && !document.body.classList.contains('is-preview'),
   frame,
@@ -8990,7 +9469,7 @@ function drawAdd(e, fe) {
 }
 function showAddAt(spot, x, y) {
   closeFloating();
-  addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES, '', recentBlocks.list());
+  addMenu.innerHTML = addMenuHtml();
   addMenu.dataset.sid = spot.sid; addMenu.dataset.cell = spot.cell.join(); addMenu.hidden = false;
   if (spot.box) addMenu.dataset.box = spot.box.join(); else delete addMenu.dataset.box;
   atPointer(addMenu, x, y);
@@ -9011,7 +9490,7 @@ const contextMenu = $('context-menu');
 const siteStyles = $('site-styles');
 let ssView = null;
 let ssSelect = null, ssHelp = false, ssTheme = null, ssThemeList = false, ssTier = 'primary', ssFormKind = 'check', ssFormFont = 'Title', ssFormTheme = null, ssAssign = 0, ssPackTab = 'Sans-serif', ssTierFont = false, ssRowQuery = '', ssRowChanged = false, ssRowLow = false, ssPackQuery = '', ssCopyList = false, ssCopyNote = '';
-const pal = { swatch: 'accent', tab: 'Presets', format: 'Hex', list: false }; // Edit Palette's own view state
+const pal = { swatch: 'accent', tab: 'Presets', format: 'Hex', list: false, locks: [] }; // Edit Palette's own view state; locks are never saved
 let ssSheetBack = null; // the view a Type Sheet line opened: its Back returns to the sheet (ss-type-sheet.js)
 let ssStylesNote = ''; // Miscellaneous: what Save styles to a file or Open a styles file last did (styles-file.js)
 let fontPop = null; // the open font list: { key, query, watch }
@@ -9031,7 +9510,7 @@ function renderSsPanel() {
   customFontFaces(document, model.siteStyles);
   let rows = [];
   if (ssView === 'Colors') rows = themeRows();
-  let opts = { select: ssSelect, help: ssHelp, pal, fontRow: fontPop?.key, compare: ssCompare.changed, compareOn: ssCompare.active };
+  let opts = { select: ssSelect, help: ssHelp, darkPreview, pal, fontRow: fontPop?.key, compare: ssCompare.changed, compareOn: ssCompare.active, changes: ssCompare.changed ? changesHtml(styleChanges(ssCompare.base, model.siteStyles), { held: ssCompare.active, open: ssChangesOpen }) : '', styleQuery: styleSearch.query };
   if (ssView === 'ButtonTier') opts = { ...opts, tier: ssTier, pageTiers: pageButtonTiers() };
   if (ssView === 'ThemeRows') {
     themeColors = themeColors || readThemeColors();
@@ -9049,6 +9528,7 @@ function renderSsPanel() {
   if (ssView === 'FormColors') { const list = themeRows(); opts = { ...opts, themeRows: list, formTheme: ssFormTheme || list.find((t) => t.used)?.name || 'Light 1', colorRow: dot?.form ? dot.row : null }; }
   const top = siteStyles.scrollTop, keep = ssFocusKeep(siteStyles);
   siteStyles.innerHTML = siteStylesHtml(model.siteStyles, ssView, rows, opts);
+  frameSeeAs(frame, ssView === 'EditPalette' && pal.tab === 'Contrast' ? pal.see : null); // See as draws the page too, only while the tab shows
   siteStyles.scrollTop = top;
   ssRoving(siteStyles); ssFocusBack(siteStyles, keep); // the row or choice that held the focus keeps it (ss-list-keys.js)
   placeTierFont();
@@ -9082,7 +9562,7 @@ $('theme-chips').addEventListener('click', (e) => {
 });
 function setSiteStyles(on) {
   if (on) {
-    closeFloating(); closeSectionPanel(); ssView = null; if (siteStyles.hidden) ssCompare.open();
+    closeFloating(); closeSectionPanel(); ssView = null; if (siteStyles.hidden) { ssCompare.open(); ssChangesOpen = false; }
     if (!packFontsLoaded) { document.head.insertAdjacentHTML('beforeend', packFontLinks()); packFontsLoaded = true; }
     renderSsPanel();
   }
@@ -9090,7 +9570,7 @@ function setSiteStyles(on) {
   closeDotPop();
   closeFontList();
   hideStyleConfirm();
-  if (!on) { ssView = null; compareEnd(); }
+  if (!on) { ssView = null; ssSelect = null; compareEnd(); pal.see = null; frameSeeAs(frame, null); }
   placeThemeChips();
   siteStyles.hidden = !on;
   document.body.classList.toggle('styles-open', on);
@@ -9163,9 +9643,14 @@ siteStyles.addEventListener('click', (e) => {
   if (saved) { const p = savedPalettes.list()[Number(saved.dataset.palSaved)]; if (p) setPalette(p, 'saved palette'); return; }
   const from = e.target.closest('[data-pal-from]');
   if (from) { setPalette(fromColor(palette().accent, Number(from.dataset.palFrom)), from.getAttribute('aria-label')); return; }
+  const harm = e.target.closest('[data-pal-harm]');
+  if (harm) { const p = harmonyPalette(palette(), harm.dataset.palHarm); if (p) setPalette(p, harm.dataset.palHarm); return; }
   if (e.target.closest('[data-pal-swap]')) { setPalette(swapEnds(palette()), 'Swap Light and Dark'); return; }
   // Shuffle (ours): a new readable palette each press, one undo step; Shift+press keeps the Accent.
-  if (e.target.closest('[data-pal-shuffle]')) { const p = shufflePalette(palette(), Math.random, e.shiftKey); if (p) setPalette(p, 'Shuffle palette'); else note('No readable palette fits this Accent'); return; }
+  // A padlock keeps its colour through Shuffle (palette-locks.js); a lock is panel state, so it adds no undo step.
+  const lock = e.target.closest('[data-pal-lock]');
+  if (lock) { pal.locks = toggleLock(pal.locks, lock.dataset.palLock); renderSsPanel(); return; }
+  if (e.target.closest('[data-pal-shuffle]')) { const p = lockedShuffle(palette(), Math.random, e.shiftKey ? [...pal.locks, 'accent'] : pal.locks); if (p) setPalette(p, 'Shuffle palette'); else note('No readable palette fits the locked colours'); return; }
   const fromImg = e.target.closest('[data-pal-img]');
   if (fromImg) { setPalette(pal.image.rows[Number(fromImg.dataset.palImg)], fromImg.getAttribute('aria-label')); return; }
   // The eyedropper sets the swatch selected at the press, one undo step, as a typed hex does; a cancelled pick changes nothing.
@@ -9181,6 +9666,9 @@ siteStyles.addEventListener('click', (e) => {
     return;
   }
   if (sel0) { ssSelect = ssSelect === sel0.dataset.ssSelect ? null : sel0.dataset.ssSelect; renderSsPanel(); return; }
+  // Spacing presets (ss-spacing-presets.js): Page Width and Site Margin together, one undo step; the tile keeps the focus.
+  const spName = e.target.closest('[data-ss-preset]')?.dataset.ssPreset, spPair = spName && presetValues(spName);
+  if (spPair) { setSiteStyleKeys(`Spacing ${spName}`, (st) => ({ ...st, space: { ...(st.space || {}), ...spPair } })); siteStyles.querySelector(`[data-ss-preset="${spName}"]`)?.focus(); return; }
   const set0 = e.target.closest('button[data-ss-set]');
   // Headings' Scale (type-scale.js): Heading 3, 2 and 1 from Heading 4 by the ratio, one undo step; None changes nothing.
   if (set0?.dataset.ssSet === 'type.h.scale') { ssSelect = null; const r = scaleRatio(set0.dataset.v), h = model.siteStyles?.type?.h || {}; if (r) setSiteStyleKeys(`Scale ${set0.dataset.v}`, (st) => ({ ...st, type: { ...(st.type || {}), h: { ...h, ...scaled(h.s4 ?? TYPE_DEFAULTS.h.s4, r) } } })); else renderSsPanel(); return; }
@@ -9238,7 +9726,7 @@ function colorFormatPress(e, state) {
 function typedColor(input) {
   const boxes = [...input.closest('.ss-hex').querySelectorAll('input[data-cformat]')].map((b) => b.value);
   const fmt = input.dataset.cformat;
-  if (fmt === 'Hex') return hexToRgb(boxes[0]);
+  if (fmt === 'Hex') return colorFromText(boxes[0]);
   const n = boxes.map((b) => parseFloat(b));
   if (n.some((v) => !Number.isFinite(v))) return null;
   if (fmt === 'RGB') return n.map(clampByte);
@@ -9306,7 +9794,9 @@ siteStyles.addEventListener('keydown', (e) => {
   refocusHandle(siteStyles, out.kind);
 });
 // A list row opens from the keys with the focus on its current option; the segmented choices pick by the arrows (ss-list-keys.js).
-bindSsListKeys(siteStyles, { close: () => { ssSelect = null; renderSsPanel(); } });
+siteStyles.addEventListener('click', (e) => { if (!e.target.closest?.('[data-ss-dark-preview]')) return; darkPreview = !darkPreview; syncDark(); renderSsPanel(); }); // Colors: Dark preview
+bindPaletteCopy(siteStyles); // Edit Palette's Copy menu (palette-copy.js)
+bindSsListKeys(siteStyles, { close: () => { ssSelect = null; renderSsPanel(); } }); bindStyleSearch(siteStyles, renderSsPanel); // Search styles (ss-search.js)
 // A value box's arrows step it by its slider's step, one undo step a press; the redraw gives the focus back to the box.
 siteStyles.addEventListener('keydown', (e) => { const k = slideKey(e); if (!k) return; e.preventDefault(); e.stopPropagation(); if (k.to !== k.now) setSsValue(k.path, k.to); siteStyles.querySelector(`.ss-slide > input[type="text"][data-ss-set="${k.path}"]`)?.focus(); });
 bindSpacingGuide(siteStyles, () => doc); // Page Width and Site Margin draw the content's edges on the canvas (ss-spacing-guide.js)
@@ -9429,7 +9919,8 @@ function clearRow(i) {
 }
 function renderDotPop() {
   if (!dot) return;
-  const changed = rowChanged(dot.row);
+  // Reset row is the small popover's only: the Custom color view keeps the oracle's 430 (CAP-THEMEROWS.json custom).
+  const changed = !dot.custom && rowChanged(dot.row);
   dotPop.innerHTML = dotPopHtml(rowNow(dot.row), dot, palette(), changed);
   dotPop.classList.toggle('is-custom', dot.custom);
   dotPop.classList.toggle('has-reset', changed);
@@ -9495,7 +9986,8 @@ dotPop.addEventListener('change', (e) => {
 });
 document.addEventListener('pointerdown', (e) => { if (dot && !dotPop.contains(e.target) && !e.target.closest?.('[data-ss-row],[data-ss-fc-theme]')) closeDotPop(); }, true);
 document.addEventListener('keydown', (e) => { if (dot && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeDotPop(); } }, true);
-document.addEventListener('keydown', (e) => { if ((ssSelect === 'tier-shape' || ssSelect?.startsWith('form-')) && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ssSelect = null; renderSsPanel(); } }, true);
+// Only while Site Styles is open: a list left open there must not take Escape from the rest of the editor.
+document.addEventListener('keydown', (e) => { if (!siteStyles.hidden && (ssSelect === 'tier-shape' || ssSelect?.startsWith('form-')) && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ssSelect = null; renderSsPanel(); } }, true);
 // Custom CSS (custom-css.js): the canvas follows the box a short pause after typing, without the panel being drawn again
 // under the caret; the whole edit is one undo step when the box lets go of the focus. Over 100 KB is refused with a note.
 let cssBefore = null, cssTimer = 0, cssLive = false;
@@ -9511,6 +10003,9 @@ function typeCustomCss(box) {
   model.siteStyles = st;
   clearTimeout(cssTimer); cssTimer = setTimeout(applyCustomCss, 300);
 }
+wireCssLint(siteStyles); // the box's problem list under it, a short pause after typing (css-lint.js)
+bindCssPick(siteStyles, frame, () => model); // Pick a block: a press on the canvas writes its selector at the caret (css-pick.js)
+bindCodeExpand(siteStyles, { lang: 'css', paint: paintCode }); // Expand: the box in the Code Editor view, typing there writes here (code-expand.js)
 siteStyles.addEventListener('focusout', (e) => {
   if (!e.target.matches?.('[data-ss-css]')) return;
   applyCustomCss();
@@ -9644,6 +10139,7 @@ siteStyles.addEventListener('paste', (e) => {
   setPalette(colors, 'paste palette');
 });
 siteStyles.addEventListener('change', (e) => {
+  if (e.target.matches('[data-pal-see]')) { pal.see = e.target.value; renderSsPanel(); return; }
   if (e.target.matches('[data-pal-image]')) { paletteImage(e.target.files[0]); e.target.value = ''; return; }
   if (e.target.matches('[data-cformat]')) { const rgb = typedColor(e.target); if (rgb) setPalette({ [pal.swatch]: rgbToHsl(rgb) }, 'palette color'); else renderSsPanel(); return; }
   if (e.target.matches('[data-ss-othickin]')) {
@@ -9801,7 +10297,24 @@ function compareShow(on) {
   const b = siteStyles.querySelector('[data-ss-compare]'), n = siteStyles.querySelector('.ss-compare-note');
   b?.setAttribute('aria-pressed', String(on));
   if (n) n.hidden = !on;
+  // The changes list (ss-changes.js) shows while held; let go, its 'Changes (n)' button takes its place.
+  const cb = siteStyles.querySelector('[data-ss-changes]'), cl = siteStyles.querySelector('.ss-chg');
+  if (cb) cb.hidden = on;
+  if (cl) cl.hidden = !(on || ssChangesOpen);
 }
+let ssChangesOpen = false; // the 'Changes (n)' button was pressed; reset when Site Styles opens
+siteStyles.addEventListener('click', (e) => {
+  const btn = e.target.closest?.('[data-ss-changes]'), row = e.target.closest?.('[data-ss-chg-view]');
+  if (btn) { ssChangesOpen = !ssChangesOpen; btn.setAttribute('aria-expanded', String(ssChangesOpen)); compareShow(ssCompare.active); return; }
+  // Put back (ss-put-back.js): one style, or every listed one when the key is empty, as it was at open; one undo step.
+  const put = e.target.closest?.('[data-ss-put-back]'), base = ssCompare.base, k = put?.dataset.ssPutBack;
+  if (put && base) { setSiteStyleKeys(put.getAttribute('aria-label'), (st) => (k ? putBackStyle(st, base, k) : putBackAll(st, base, styleChanges(base, st)))); return; }
+  if (!row) return;
+  // A row opens the view holding its style; its data-ss-hit brings the row into sight (ss-search.js).
+  ssChangesOpen = false; closeStylePopover(); closeDotPop(); closeFontList(); ssSelect = null; ssHelp = false;
+  ssView = row.dataset.ssChgView; if (row.dataset.ssChgTier) ssTier = row.dataset.ssChgTier;
+  renderSsPanel(); siteStyles.scrollTop = 0;
+});
 function compareHold(b) { if (!b || b.disabled) return; stylePreview.end(); if (ssCompare.hold()) compareShow(true); }
 function compareEnd() { if (ssCompare.end()) compareShow(false); }
 const compareBtn = (e) => e.target.closest?.('[data-ss-compare]');
@@ -9970,7 +10483,7 @@ pinPop.addEventListener('keydown', (e) => {
 const addSectionPanel = $('add-section-panel');
 let addSectionAt = null, addSectionOpener = null;
 let addSectionCat = 'Intro';
-const sectionsRemoved = sectionTrash();
+const sectionsRemoved = sectionTrash(undefined, { page }); // kept in the tab's sessionStorage for this page (trash-keep.js)
 let addSectionSize = 'medium';
 // Other Pages' list, read once each time the panel opens (null while it is read).
 let otherPages = null, otherPagesRead = 0;
@@ -9986,15 +10499,41 @@ function readOtherPages() {
 const rename = savedRename(addSectionPanel);
 savedTileKeys(addSectionPanel, rename);
 const search = savedSearch(addSectionPanel, () => renderAddSection());
+hitKeys(addSectionPanel); // Add a Section's search hits from the keyboard (addsec-search.js)
 // The last Remove in Saved, kept for its Undo note: { entry, index }. The note goes after 8 s, on the next Remove
 // (which takes its place) or when the panel closes.
 let unsaved = null, unsavedTimer = 0;
 function dropUnsaved() { clearTimeout(unsavedTimer); unsaved = null; }
-function saveSection(sid, typed) {
+function saveSection(sid, typed, how) {
   const s = S(sid);
   const name = typed?.trim() || sectionName(s, blockWords); // a stack's blocks count too (section-outline.js)
-  note(writeSaved([...savedSections(), { id: newId(), name, section: JSON.parse(JSON.stringify(s)) }]) ? `Saved section: ${name}` : 'This browser has no room to save the section');
+  keepSaved(name, JSON.parse(JSON.stringify(s)), how);
   updateUi();
+}
+// A name already in Saved (saved-replace.js): Replace puts the new copy in that entry's place, with an Undo note that
+// puts the old one back while the new one is still there; Keep Both saves it as 'Hero 2'.
+const savedTaken = (name) => !!sameName(savedSections(), name);
+let replaced = null; // { id, old }: the last Replace, for its note's Undo
+const replacedNote = undoToast({ host: stage, top: () => [0, replaced], undo: () => {
+  const r = replaced; replaced = null;
+  if (r && savedSections().some((x) => x?.id === r.id)) writeSaved(replaceSaved(savedSections(), r.id, r.old));
+  if (!addSectionPanel.hidden && addSectionCat === 'Saved') renderAddSection();
+  updateUi();
+} });
+window.addEventListener('keydown', replacedNote.key, true);
+function keepSaved(name, section, how) {
+  const list = savedSections(), old = sameName(list, name), entry = { id: newId(), name, section };
+  if (old && how === 'replace') {
+    entry.name = old.name;
+    if (!writeSaved(replaceSaved(list, old.id, entry))) { note('This browser has no room to save the section'); return; }
+    replaced = { id: entry.id, old };
+    note(`Updated saved section: ${old.name}`);
+    removedNote.hide();
+    replacedNote.show(`Updated saved section: ${old.name}`);
+    return;
+  }
+  if (old && how === 'keep') entry.name = nextName(list, name);
+  note(writeSaved([...list, entry]) ? `Saved section: ${entry.name}` : 'This browser has no room to save the section');
 }
 // Save Blocks as Section (group-save.js): the menu's block, or the group it was pressed in, kept as a saved section
 // under the name typed in Save Section's box. The page does not change: no undo step.
@@ -10002,16 +10541,15 @@ function saveBlocksAsSection(sid, ids, at) {
   const s = sid && sectionOfBlocks(S(sid) || { blocks: [] }, ids, newId);
   if (!s) return;
   const opener = { isConnected: false, getBoundingClientRect: () => ({ left: at.left, bottom: at.top }) };
-  openSaveName({ opener, name: sectionName(s, blockWords), again: () => blockEl(ids[0]), save: (typed) => {
-    const name = typed?.trim() || sectionName(s, blockWords);
-    note(writeSaved([...savedSections(), { id: newId(), name, section: s }]) ? `Saved section: ${name}` : 'This browser has no room to save the section');
+  openSaveName({ opener, name: sectionName(s, blockWords), taken: savedTaken, again: () => blockEl(ids[0]), save: (typed, how) => {
+    keepSaved(typed?.trim() || sectionName(s, blockWords), s, how);
     if (!addSectionPanel.hidden && addSectionCat === 'Saved') renderAddSection();
     updateUi();
   } });
 }
 // Position and Size from the block menu (block-position.js): the block, or the group's box, placed by typed cells in one
 // undo step; the section grows rows when needed. A Text's height may not go under its words.
-function openPosition(sid, ids) {
+function openPosition(sid, ids, focus) {
   normalize(sid);
   const now = () => ids.map((id) => B(sid, id));
   const blocks = now(), group = blocks.length > 1;
@@ -10019,8 +10557,9 @@ function openPosition(sid, ids) {
   const cur = () => (group ? boxOf(now().map((b) => lay(b).area)) : lay(now()[0]).area);
   const fr = frame.getBoundingClientRect(), rs = ids.map((id) => blockEl(id)?.getBoundingClientRect()).filter(Boolean);
   if (!rs.length) return;
-  const rect = { left: fr.left + Math.min(...rs.map((r) => r.left)), right: fr.left + Math.max(...rs.map((r) => r.right)), top: fr.top + Math.min(...rs.map((r) => r.top)) };
-  openPositionBox({ rect, fields: fieldsOf(cur()), group, locked: anyLocked(blocks) ? LOCK_NOTE : '', back: () => blockEl(ids[0]),
+  const rect = { left: fr.left + Math.min(...rs.map((r) => r.left)), right: fr.left + Math.max(...rs.map((r) => r.right)), top: fr.top + Math.min(...rs.map((r) => r.top)), bottom: fr.top + Math.max(...rs.map((r) => r.bottom)) };
+  const keep = !group && lockStart(blocks[0].type), minHeight = !group && blocks[0].type === 'text' ? contentRows(blocks[0], measure(feEl(sid))) : 1;
+  openPositionBox({ rect, fields: fieldsOf(cur()), group, locked: anyLocked(blocks) ? LOCK_NOTE : '', back: () => blockEl(ids[0]), view: bp, focus, keep, minHeight,
     apply: (typed) => {
       const bs = now();
       if (bs.some((b) => !b) || anyLocked(bs)) return null;
@@ -10056,9 +10595,9 @@ function renderAddSection(pressed) {
   if (had) (addSectionPanel.querySelector(key) || addSectionPanel.querySelector('.as-close')).focus({ preventScroll: true });
   search.restore();
 }
-function openAddSection(sid, below, opener, replace = false) {
+function openAddSection(sid, below, opener, replace = false, footer = false) {
   closeFloating(); closeSectionPanel();
-  addSectionAt = { sid, below, replace }; // replace: the pick takes the section's place (blank-hint.js, Pick a Layout)
+  addSectionAt = { sid, below, replace, footer }; // replace: the pick takes the section's place (blank-hint.js, Pick a Layout); footer: the pick goes in model.footer (footer-sections.js)
   addSectionOpener = opener || null;
   addSectionCat = 'Intro';
   addSectionSize = 'medium';
@@ -10078,12 +10617,14 @@ function closeAddSection(back = true) {
 }
 addSectionPanel.addEventListener('click', (e) => {
   if (e.target === addSectionPanel) { closeAddSection(); return; }
-  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-page-section], [data-as-unsave], [data-as-undo], [data-as-rename], [data-as-file], [data-as-removed], .as-item, .as-classic');
+  const a = e.target.closest('[data-as], [data-as-cat], [data-as-view], [data-as-saved], [data-as-page-section], [data-as-unsave], [data-as-undo], [data-as-rename], [data-as-file], [data-as-removed], [data-as-template], [data-as-clear], .as-item, .as-classic');
   if (!a) return;
   e.preventDefault();
   if (a.dataset.as === 'close') { closeAddSection(); return; }
   if (a.dataset.asView) { addSectionSize = a.dataset.asView; renderAddSection(a); return; }
-  if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; renderAddSection(a); return; }
+  if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; search.reset(); renderAddSection(a); return; }
+  // No sections match's Clear: the search box empty again, the focus in it.
+  if (a.dataset.asClear != null) { search.reset(); renderAddSection(); addSectionPanel.querySelector('[data-as-search]')?.focus({ preventScroll: true }); return; }
   if (a.dataset.asUnsave) {
     dropUnsaved();
     unsaved = removeSavedKeep(a.dataset.asUnsave);
@@ -10109,14 +10650,17 @@ addSectionPanel.addEventListener('click', (e) => {
   if (a.dataset.asFile === 'open') { const f = addSectionPanel.querySelector('[data-as-file-input]'); f.value = ''; f.click(); return; }
   const insert = (s, label) => {
     const before = JSON.stringify(model);
-    const i = model.sections.findIndex((x) => x.id === addSectionAt.sid), swap = addSectionAt.replace && i >= 0;
-    model.sections.splice(i < 0 ? model.sections.length : i + (addSectionAt.below && !swap ? 1 : 0), swap ? 1 : 0, s);
+    const list = addSectionAt.footer ? model.footer : model.sections, i = list.findIndex((x) => x.id === addSectionAt.sid), swap = addSectionAt.replace && i >= 0;
+    list.splice(i < 0 ? list.length : i + (addSectionAt.below && !swap ? 1 : 0), swap ? 1 : 0, s);
     closeAddSection(false);
     commit(before, label);
     renderAll();
     feEl(s.id)?.closest('section')?.scrollIntoView({ block: 'center' });
   };
   if (a.dataset.as === 'blank' && addSectionAt) insert(blankSection(newId()), 'Added a blank section');
+  // A template (section-templates.js): its blocks with new ids, one undo step named after it.
+  const tpl = a.dataset.asTemplate && addSectionAt && templateSection(a.dataset.asTemplate, newId);
+  if (tpl) insert(tpl, `Added ${templateName(a.dataset.asTemplate)}`);
   // Removed: the section as it was, its own ids kept (none of them is on the page), off the list.
   const back = a.dataset.asRemoved != null && addSectionAt && sectionsRemoved.list(model.sections).some((x) => x.id === a.dataset.asRemoved) && sectionsRemoved.take(a.dataset.asRemoved);
   if (back) insert(back, 'Put back a section');
@@ -10167,7 +10711,7 @@ function closeFloating() { if (vAlignOpen) { vAlignOpen = null; placeToolbar(); 
 addMenu.addEventListener('input', (e) => {
   if (!e.target.matches('[data-am="search"]')) return;
   const q = e.target.value;
-  addMenu.innerHTML = addBlockMenuHtml(ADD_TYPES, q, recentBlocks.list());
+  addMenu.innerHTML = addMenuHtml(q);
   const input = addMenu.querySelector('input'); input.focus(); input.setSelectionRange(q.length, q.length);
 });
 // A text block is named by its text, cut by CSS (the oracle row label holds at least the
@@ -10177,7 +10721,7 @@ const tileName = (b) => { const n = b.label && b.type === 'shape' ? b.label : b.
 const layerLabel = (b) => b.layerName || (b.type === 'text' ? blockWords(b) || 'Text' : tileName(b));
 function layerRows(s) {
   const picked = sel?.sid === s.id ? [sel.bid, ...(sel.more || [])] : [];
-  const row = (b, kidOf) => ({ id: b.id, kidOf, type: tileName(b), on: picked.includes(b.id), hidden: !!lay(b).hidden, locked: !!b.locked, own: hasOverrides(b), label: layerLabel(b) });
+  const row = (b, kidOf) => rowWithWords({ id: b.id, kidOf, type: tileName(b), on: picked.includes(b.id), hidden: !!lay(b).hidden, locked: !!b.locked, own: hasOverrides(b), label: layerLabel(b), only: onlyIn(b, bp) ? ONLY_LABEL[bp] : '' }, b, blockWords); // and what its block holds (layers-words.js)
   // A stack's children follow it, one step in (S3.json children).
   return [...s.blocks].sort((a, b) => lay(b).z - lay(a).z).flatMap((b) => [row(b), ...(b.children || []).map((c) => row(c, b.id))]);
 }
@@ -10197,13 +10741,18 @@ function renderLayersPanel() {
   layersWalk.draw(() => keepLayersFocus(layersPanel, () => layersFilter.draw(() => { layersPanel.innerHTML = layersPanelHtml(rows, bp === 'mobile') + trash.footHtml(s.id, model); }, rows)));
 }
 // The Filter blocks box under the title narrows the rows (layers-filter.js); its words last until Layers opens again.
-const layersFilter = bindLayersFilter(layersPanel);
+// A stack's row folds its blocks away and opens them again (layers-fold.js); the folds last until Layers opens again.
+const layersFold = bindLayersFold(layersPanel, { redraw: () => renderLayersPanel() });
+const layersFilter = bindLayersFilter(layersPanel, layersFold);
 // Layers' Removed (n) row: Put Back brings a block removed in this visit back at its old cells, or the first free rows below
-// them, as Paste steps; it is selected, and the step is one undo step (block-trash.js; ours, not read on the oracle).
-const trash = blockTrash(layersPanel, { redraw: () => renderLayersPanel(), putBack: (sid, id, b) => {
+// them, as Paste steps (a stack's child into its stack at its old place, or on the stack's cells when the stack is gone);
+// it is selected, and the step is one undo step (block-trash.js; ours, not read on the oracle).
+const trash = blockTrash(layersPanel, { redraw: () => renderLayersPanel(), putBack: (sid, id, b, where) => {
   const s = S(sid);
   if (!s) return;
-  const before = JSON.stringify(model), a = b.layout.desktop.area;
+  const before = JSON.stringify(model);
+  if (placeBack(s, b, where)) { sel = { sid, bid: id }; renderSectionDom(sid); commit(before, 'Put back a block'); renderLayersPanel(); return; }
+  const a = b.layout.desktop.area;
   // Any block on part of its cells counts, not only one on exactly the same cells.
   const taken = (r) => s.blocks.some((o) => overlaps(o.layout.desktop.area, r));
   for (let k = 0; k < 50 && taken(a); k++) { a[0]++; a[2]++; }
@@ -10423,7 +10972,7 @@ function onContextMenu(e) {
   if (sel?.bid !== blk.dataset.blockId || sel.more?.length) select({ sid, bid: blk.dataset.blockId });
   closeFloating();
   const kin = sameKind(S(sid), blk.dataset.blockId, bp, tileName);
-  contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2, kindRow: selectKindLabel(tileName(B(sid, blk.dataset.blockId))), kindOff: kin.length < 2, convert: convertTargets(B(sid, blk.dataset.blockId)).length > 0 });
+  contextMenu.innerHTML = contextMenuHtml({ canPaste: !!readClip(), canEarlier: hasEarlier(clipHistory(), readClip()), phone: bp === 'mobile', tile: tileName(B(sid, blk.dataset.blockId)), alone: S(sid).blocks.length < 2, kindRow: selectKindLabel(tileName(B(sid, blk.dataset.blockId))), kindOff: kin.length < 2, convert: convertTargets(B(sid, blk.dataset.blockId)).length > 0, revert: revertable(changes.diff(), sid, blk.dataset.blockId) });
   contextMenu.hidden = false;
   atPointer(contextMenu, e.clientX, e.clientY);
 
@@ -10469,6 +11018,16 @@ function sectionMenuAct(act) {
   } else if (act === 'sm-edit') openEditSection(sid);
   else if (act.startsWith('sm-row') || act === 'sm-rows-empty') rowsAct(sid, act, cell[0], +(contextMenu.querySelector('[data-cm="sm-row-in"]')?.dataset.n || 1));
   else if (act === 'sm-split' || act === 'sm-merge') splitAct(sid, act, cell[0]);
+  else if (act === 'sm-link') copyLinkOf(sid);
+}
+// Copy Link to Section (section-link-copy.js), from the section menu or the Sections list's row menu.
+function copyLinkOf(sid) {
+  const s = S(sid), list = model.sections.includes(s) ? model.sections : model.footer;
+  if (!s) return;
+  copySectionLink({ s, list, all: [...model.sections, ...(model.footer || [])], page,
+    setAnchor: (name) => { const before = JSON.stringify(model); s.anchor = name; renderSectionDom(sid); commit(before, `Section ${sid} anchor set to ${name}`); if (editSid === sid) renderSectionPanel(); },
+    write: (text) => navigator.clipboard?.writeText(text).catch(() => {}), say: note });
+  updateUi();
 }
 // Split Section Here and Merge with Next Section (section-split.js), one undo step each. A footer section splits within the
 // footer; Merge is for the page's sections alone. A locked section, or the next one Merge would take, is held.
@@ -10514,6 +11073,21 @@ function rowsAct(sid, act, row, n) {
   commit(before, label);
 }
 contextMenu.addEventListener('mousedown', (e) => e.preventDefault());
+// Pointing at Duplicate, Paste or Paste here draws a dashed box where each copy will land, on the desktop grid (paste-ghost.js).
+bindPasteGhost([toolbar, contextMenu], (el) => {
+  if (bp !== 'desktop') return null;
+  const act = el.dataset.tb || el.dataset.cm, clip = /paste$/.test(act) ? readClip() : null;
+  const sid = act === 'sm-paste' ? contextMenu.dataset.sid : sel?.sid;
+  if (!S(sid) || !sectionEl(sid)) return null;
+  const pasted = (cell) => clip && pasteAreas(clip, S(sid).blocks, cell, { rows: S(sid).rows.desktop, lastLine: LAST_LINE.desktop });
+  const dup = (ids) => ids.filter((id) => B(sid, id) && !parentStack(sid, id)).map((id) => dupArea(B(sid, id).layout.desktop.area, LAST_LINE.desktop));
+  const areas = act === 'sm-paste' ? pasted(contextMenu.dataset.cell.split(',').map(Number))
+    : act === 'paste' && el.dataset.cm ? pasted(null)
+    : act === 'duplicate' && el.dataset.tb ? dup([sel.bid])
+    : act === 'gduplicate' || (act === 'duplicate' && el.dataset.cm) ? dup(act === 'gduplicate' ? [sel.bid, ...(sel.more || [])] : menuIds())
+    : null;
+  return areas ? { fe: feEl(sid), areas } : null;
+});
 contextMenu.addEventListener('click', (e) => {
   const it = e.target.closest('button[data-cm]');
   if (it && !it.disabled && it.dataset.cm.startsWith('sm-')) {
@@ -10528,7 +11102,18 @@ contextMenu.addEventListener('click', (e) => {
   contextMenu.hidden = true; arrangeMenu.hidden = true; subClosed();
   if (act === 'select-kind') { const ids = sameKind(S(sel.sid), sel.bid, bp, tileName); if (ids.length > 1) select({ sid: sel.sid, bid: ids[0], more: ids.slice(1) }); return; } // select-kind.js, no undo step
   if (act === 'position') { openPosition(sel.sid, menuIds()); return; }
+  if (act === 'schedule') { // block-schedule.js: the picked blocks take the box's schedule, one undo step
+    const sid = sel.sid, ids = menuIds();
+    openScheduleBox(document, { x: at.left, y: at.top, b: B(sid, sel.bid), also: [doc], keep: (next) => {
+      if (!S(sid)) return;
+      const before = JSON.stringify(model);
+      if (!setSchedule(ids.map((id) => B(sid, id)).filter(Boolean), next)) return;
+      renderSectionDom(sid); commit(before, next ? 'Scheduled blocks' : 'Cleared schedule');
+    } });
+    return;
+  }
   if (act === 'save-blocks') { saveBlocksAsSection(sel.sid, menuIds(), at); return; }
+  if (act === 'revert-block') { revertBlockAt(sel.sid, sel.bid); return; } // block-revert.js
   if (it.hasAttribute('data-unbuilt')) { note(`${it.getAttribute('aria-label')}: not built yet`); updateUi(); return; }
   if (act === 'copy') { copyBlocks(); return; }
   if (blocksStack(act) && anyLocked(selBlocks())) { note(sayLocked()); return; }
@@ -10537,7 +11122,9 @@ contextMenu.addEventListener('click', (e) => {
   if (act === 'paste-place') { if (!readClip()) return; pasteBlocks(sid, null, true); renderSectionDom(sid); commit(before, PLACE_STEP); return; }
   if (act === 'paste') pasteBlocks(sid);
   if (act === 'duplicate') duplicateSel(sid, menuIds());
-  if (act === 'delete') { removeSel(); return; } // the Delete key's path (block-cut.js): lock check, the note with its Undo
+  // The Delete key's path (block-cut.js): lock check, the note with its Undo. A right press on a group leaves one block
+  // selected, so the menu's group is removed, as Arrange moves it.
+  if (act === 'delete') { const ids = menuIds(); removeSel(false, { sid, bid: ids[0], more: ids.slice(1) }); return; }
   if (act === 'stack') stackBlocks();
   if (act.startsWith('z-')) arrangeIds(sid, menuIds(), act.slice(2));
   if (act === 'center-section') { if (anyLocked(menuIds().map((id) => B(sid, id)))) { note(sayLocked()); return; } centerInSection(sid, menuIds()); }
@@ -10595,6 +11182,8 @@ function arrangeIds(sid, ids, how) {
   groupArrange(S(sid).blocks, ids, how, (b) => lay(b).z).forEach((m) => (m.ids ? groupZSwap(sid, m.ids, m.how === 'forward') : arrange(sid, m.id, m.how)));
 }
 const arrangeMenu = $('arrange-menu');
+// Copy as Markdown or HTML (block-copy-as.js): the chosen blocks to the clipboard; the page is unchanged, so no undo step.
+bindCopyAs(arrangeMenu, () => ({ blocks: sel ? menuIds().map((id) => B(sel.sid, id)) : [], model }), (words) => { arrangeMenu.hidden = true; contextMenu.hidden = true; subClosed(); note(words); updateUi(); });
 // The section menu's Copy to Page and Move to Page (section-menu.js); bound before Arrange's click, which a page row skips.
 const toPage = bindSectionPages({ menu: contextMenu, sub: arrangeMenu, stage, current: page, section: S, newId, say: (t) => { note(t); updateUi(); },
   start: async (name) => (name ? pageStart(name) : demoModel()),
@@ -10618,6 +11207,7 @@ function openSubmenu(it) {
   const html = earlier ? earlierMenuHtml(clipHistory(), blockWords)
     : act === 'arrange' ? arrangeMenuHtml(arrangeEnds(S(sel.sid).blocks, menuIds(), (o) => lay(o).z))
       : act === 'copy-props' ? copyPropsMenuHtml({ hasAnimations: animRows().length > 0, hasDesign: takesDesign(B(sel.sid, sel.bid)) })
+        : act === 'copy-as' ? copyAsRows(menuIds().map((id) => B(sel.sid, id)), model)
         : act === 'paste-props' ? pastePropsMenuHtml({ canTransforms: !!transformClip, canAnimations: !!animClip, canDesign: !!designClip })
           : act === 'convert' ? convertMenuHtml(convertTargets(B(sel.sid, sel.bid))) || null : null;
   if (!html) return false;
@@ -10719,22 +11309,36 @@ document.querySelector('.bar').addEventListener('pointerenter', () => { if (hove
 document.addEventListener('click', (e) => {
   if (!editing?.soft || e.target.closest?.('#undo, [data-tb="write"]')) return;
   finishTextEdit();
-  if (e.target.closest?.('#bp-desktop, #bp-mobile')) select(null); // The other view lets the block go (CAP-ESC2.json)
+  // The other view lets the block go, and so does Preview: a Text left by Escape is not given back on leaving it
+  // (CAP-ESC2.json "the phone and back", "Preview and back").
+  if (e.target.closest?.('#bp-desktop, #bp-mobile, #preview')) select(null);
 }, true);
 $('undo').addEventListener('click', (e) => { const skip = !!undoClosedLink && e.detail > 0 && undoClosedLink === undoStepNow(); undoClosedLink = null; if (skip) { updateUi(); return; } undo(true); });
 $('redo').addEventListener('click', () => redo());
-showStepsAs((label) => stepWords(label, model)); // Undo, Redo and their lists name a step in plain words (step-words.js)
+// Undo, Redo and their lists name a step in plain words (step-words.js), and the section it happened in when that is not
+// the one in view (step-where.js).
+showStepsAs((label) => label && `${stepWords(label, model)}${placeWords(stepSections(label, model), model, doc ? viewSection(model.sections, sectionEl, frame.contentWindow) : null)}`);
+// A model drawn in the canvas for a moment, the model and the selection put back before anything else runs; renderAll() draws
+// the page again (the earlier-saves menu and the Undo and Redo history rows pointed at: save-versions.js, step-preview.js).
+const drawModel = (m) => { const keep = model, kept = sel; model = structuredClone(m); try { doc.getElementById('page').innerHTML = renderPage(model) || EMPTY_PAGE_HTML; fitHeader(); for (const s of model.sections) decorate(s.id); } finally { model = keep; sel = kept; } };
+// The history's This block switch shows while one block is selected (not a group): its steps alone (history-block.js).
+const historyBlock = () => { const b = sel && !sel.more?.length && S(sel.sid) && B(sel.sid, sel.bid); return b ? { bid: b.id, name: b.layerName || tileName(b) } : null; };
+const stepPeek = stepPreview({ preview: drawModel, unpreview: () => renderAll(), current: () => model, win: () => frame.contentWindow, sectionEl, canvas: stage });
 // A right press on Undo lists the last steps by name; a pick undoes back to it, each step as one press would (step-labels.js).
 // Not in Preview, nor with a text edit open: its typing is a step the list does not show.
 // A mark (Cmd+Alt+S) shows above its step, and the Marks submenu undoes back to one in one pick (history-marks.js).
-undoHistoryMenu({ button: $('undo'), stack: undoStack, kept: () => keptBelow, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'),
+undoHistoryMenu({ block: historyBlock, button: $('undo'), stack: undoStack, kept: () => keptBelow, peek: stepPeek, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'),
   marks: () => markRows(undoStack, JSON.stringify(model)),
   undoSteps: (n) => { undoClosedLink = null; for (let i = 0; i < n && undoStack.length; i++) undo(true, true); updateUi(); } });
 // Redo's the same: its list runs from the next step Redo would bring back; a pick redoes up to that one.
-undoHistoryMenu({ side: 'redo', button: $('redo'), stack: redoStack, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'),
+undoHistoryMenu({ block: historyBlock, side: 'redo', button: $('redo'), stack: redoStack, peek: stepPeek, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'),
   undoSteps: (n) => { for (let i = 0; i < n && redoStack.length; i++) redo(true); updateUi(); } });
 bindMarks({ frame, button: $('undo'), off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), has: () => undoStack.length > 0,
   page: () => JSON.stringify(model), live: () => [...undoStack, ...redoStack], kept: () => { keepSteps(); note('Marked this step'); } });
+// Alt+Shift+T tidies the selected block's section, or the one under the pointer, in one undo step (tidy-section.js).
+bindTidy({ frame, off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), sid: () => sel?.sid || (hoverBid && blockEl(hoverBid)?.closest('section')?.dataset.sectionId) || null,
+  run: (sid) => { const s = S(sid); if (!s) return null; if (s.locked) { sayHeld(); return null; } normalize(sid); const before = JSON.stringify(model), m = measure(feEl(sid));
+    const t = tidy(s.blocks, bp, (b) => contentRows(b, m), (b) => !!b.locked); s.blocks.forEach((b, i) => { lay(b).area = t.areas[i]; }); growRows(s); renderSectionDom(sid); commit(before, t.note); return t.note; } });
 function isDirty() { return JSON.stringify(model) !== savedJson || !!(editing && !editing.atMark && editing.ce.innerHTML !== B(editing.sid, editing.bid).html); } guardLeave(window, isDirty); // leave-guard.js
 // Save's path, for the button and for Autosave: true when the page is kept.
 // The page as it was when Save was pressed is what is kept, though the pictures are written first.
@@ -10747,6 +11351,7 @@ async function savePage() {
   if (kept === 'ok') {
     keepSiteFooter(model); // every page draws this footer from now on (site-footer.js)
     keepSiteAnnouncement(model); // and this Announcement Bar (announcement-bar.js)
+    keepSiteHeaderFixed(model); // and the header's Fixed Position (header-fixed.js)
     keepSitePromo(model); // and this Promotional Pop-up (promo-popup.js)
     keepSiteInfo(model); // and this Mobile Information Bar (info-bar.js)
     keepSiteCode(model); // and Code Injection's Site Header and Footer (code-injection.js)
@@ -10759,8 +11364,28 @@ async function savePage() {
   updateUi();
   return kept === 'ok';
 }
-$('save').addEventListener('click', async () => autoSave.saved(await savePage()));
-autoSave = bindAutoSave({ toggle: $('autosave'), saveButton: $('save'), save: savePage, dirty: isDirty, busy: () => !!editing || !!gesture || document.body.classList.contains('is-preview') }); // auto-save.js
+// Open theirs (save-conflict.js): the page another tab saved, as one undo step, so Cmd+Z brings this tab's work back; it is
+// the saved page now. The steps kept for a reload go, as when another tab's Save opens on a reload (undo-keep.js).
+async function openTheirs() {
+  const stored = load();
+  if (!stored?.sections) return false;
+  const theirs = withSiteCode(withSiteHeaderFixed(withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter((await fillPictures(stored)) ?? startModel())), page))));
+  if (editing) finishTextEdit();
+  closeFloating(); closeSectionPanel();
+  const before = JSON.stringify(model), label = 'Opened the page saved in another tab';
+  select(null); model = theirs; ruleForget(); renderAll();
+  savedJson = JSON.stringify(model);
+  if (savedJson !== before) { pushStep(undoStack, before, label); redoStack.length = 0; }
+  clearDraft(keyFor(page)); keepUndo(keyFor(page), () => ({ modelJson: savedJson, stack: [], redo: [] }));
+  note(label); updateUi();
+  return true;
+}
+saveConflict = bindSaveConflict({ win: window, key: keyFor(page), save: savePage, open: openTheirs, status: () => updateUi(), back: $('save') });
+// Save by hand: Cancel and Open theirs keep nothing, so Autosave's mark is left as it was.
+const saveAsked = async () => { const kept = await saveConflict.save(); if (kept !== null) autoSave.saved(kept); return kept; };
+$('save').addEventListener('click', saveAsked);
+// Autosave waits while another tab's Save is unanswered: only Save asks.
+autoSave = bindAutoSave({ toggle: $('autosave'), saveButton: $('save'), save: () => saveConflict.save(), dirty: isDirty, busy: () => !!editing || !!gesture || document.body.classList.contains('is-preview') || saveConflict.stale() }); // auto-save.js
 // Exit (Y3, parity/findings/EXIT.json): with unsaved changes the oracle asks "Exit Without
 // Saving?" with Save and Exit and no Cancel; Escape closes the question and keeps editing.
 // Exit discards the changes. Ours then opens the published page with the saved model.
@@ -10788,13 +11413,13 @@ function goPage(href) {
 const previewLinks = bindPreviewLinks({ host: stage, current: () => page, open: (name) => goPage(pageHref(name)) });
 // Code Injection (code-injection.js): the three boxes, coloured as an HTML Code block is; Save is one undo step.
 const openCode = () => openCodeInjection({ back: $('pages-toggle'), read: () => model.codeInjection, paint: paintCode, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.codeInjection = next; commit(before, 'Changed code injection'); } });
-bindPageList($('pages-toggle'), $('page-list'), { current: page, go: goPage, code: openCode, announce: () => openAnnouncementBar({ back: $('pages-toggle'), read: () => model.announcement || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.announcement = next; commit(before, 'Changed announcement bar'); } }), cookies: () => openCookieBanner({ back: $('pages-toggle'), read: () => model.cookieBanner || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.cookieBanner = next; commit(before, 'Changed cookie banner'); } }), promo: () => openPromoPopup({ back: $('pages-toggle'), read: () => model.promoPopup || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.promoPopup = { ...next, page: page || '' }; commit(before, 'Changed promotional pop-up'); } }), info: () => openInfoBar({ back: $('pages-toggle'), read: () => model.infoBar, seed: infoSeed(model), save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.infoBar = next; commit(before, 'Changed mobile information bar'); } }), blank: () => ({ version: 1, header: demoModel().header, sections: [blankSection(`section-${Date.now().toString(36)}`)] }), copy: () => structuredClone(model), settings: () => openPageSettings({ back: $('pages-toggle'), read: () => ({ title: pageTitle(), description: model.description || '', auto: pageDescription({ ...model, description: '' }), address: `${location.host}/${page || ''}`, pictures: pagePictures(model), social: model.socialImage || '', hideFromSearch: !!model.hideFromSearch, lang: pageLang(model), listen: !!model.listen }),
-  save: ({ title, description, socialImage, hideFromSearch, lang, listen }) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.title = title; if (description) model.description = description; else delete model.description; if (socialImage) model.socialImage = socialImage; else delete model.socialImage; if (hideFromSearch) model.hideFromSearch = true; else delete model.hideFromSearch; if (lang && lang !== 'en') model.lang = lang; else delete model.lang; if (listen) model.listen = true; else delete model.listen; commit(before, 'Changed page settings'); showPageName(); } }) }); // page-list.js, page-settings.js
-$('exit-save').addEventListener('click', async () => { showExitDialog(false); if (!$('save').disabled) autoSave.saved(await savePage()); if (JSON.stringify(model) === savedJson) leave(); });
+bindPageList($('pages-toggle'), $('page-list'), { current: page, go: goPage, code: openCode, headerFixed: () => model.header && openHeaderFixed({ back: $('pages-toggle'), read: () => model.header.fixed, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.header = { ...model.header, fixed: next }; commit(before, 'Changed header position'); } }), announce: () => openAnnouncementBar({ back: $('pages-toggle'), read: () => model.announcement || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.announcement = next; commit(before, 'Changed announcement bar'); } }), cookies: () => openCookieBanner({ back: $('pages-toggle'), read: () => model.cookieBanner || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.cookieBanner = next; commit(before, 'Changed cookie banner'); } }), promo: () => openPromoPopup({ back: $('pages-toggle'), read: () => model.promoPopup || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.promoPopup = { ...next, page: page || '' }; commit(before, 'Changed promotional pop-up'); } }), info: () => openInfoBar({ back: $('pages-toggle'), read: () => model.infoBar, seed: infoSeed(model), save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.infoBar = next; commit(before, 'Changed mobile information bar'); } }), blank: () => ({ version: 1, header: demoModel().header, sections: [blankSection(`section-${Date.now().toString(36)}`)] }), copy: () => structuredClone(model), starters: { list: starterListHtml, model: (kind) => starterModel(kind, newId), keep: (name, m) => keepOwnStarter(name, m), remove: (kind) => removeOwnStarter(kind) }, settings: () => openPageSettings({ back: $('pages-toggle'), read: () => ({ title: pageTitle(), seoTitle: model.seoTitle || '', site: model.header?.title || '', description: model.description || '', auto: pageDescription({ ...model, description: '' }), address: `${location.host}/${page || ''}`, pictures: pagePictures(model), social: model.socialImage || '', hideFromSearch: !!model.hideFromSearch, lang: pageLang(model), listen: !!model.listen, readingTime: !!model.readingTime, timeZone: siteZone(model.siteStyles), stats: readingStats(model) }),
+  save: ({ title, seoTitle, description, socialImage, hideFromSearch, lang, listen, readingTime, timeZone }) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.title = title; if (seoTitle) model.seoTitle = seoTitle; else delete model.seoTitle; if (description) model.description = description; else delete model.description; if (socialImage) model.socialImage = socialImage; else delete model.socialImage; if (hideFromSearch) model.hideFromSearch = true; else delete model.hideFromSearch; if (lang && lang !== 'en') model.lang = lang; else delete model.lang; if (listen) model.listen = true; else delete model.listen; if (readingTime) model.readingTime = true; else delete model.readingTime; if (timeZone !== siteZone(model.siteStyles)) { const st = { ...(model.siteStyles || {}) }; if (timeZone) st.timeZone = timeZone; else delete st.timeZone; model.siteStyles = st; } commit(before, 'Changed page settings'); renderAll(); showPageName(); } }) }); // page-list.js, page-settings.js
+$('exit-save').addEventListener('click', async () => { showExitDialog(false); const kept = $('save').disabled || (await saveAsked()); if (kept && JSON.stringify(model) === savedJson) leave(); }); // Open theirs stays
 // A right press on Save lists the last saves by time; a pick puts that page on the canvas as one undo step, Save then on (save-versions.js).
 // A row pointed at draws its page in the canvas for a moment, the model and the selection put back before anything else runs.
-savesMenu({ button: $('save'), key: keyFor(page), off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), current: () => model, canvas: stage,
-  preview: (m) => { const keep = model, kept = sel; model = structuredClone(m); try { doc.getElementById('page').innerHTML = renderPage(model) || EMPTY_PAGE_HTML; fitHeader(); for (const s of model.sections) decorate(s.id); } finally { model = keep; sel = kept; } },
+savesMenu({ button: $('save'), key: keyFor(page), off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), current: () => model, canvas: stage, told: note,
+  preview: drawModel,
   unpreview: () => renderAll(),
   restore: (m, at) => {
     const before = JSON.stringify(model), label = `Went back to the save of ${clockOf(at)}`;
@@ -10885,8 +11510,22 @@ function replacePage(next, label) {
 }
 $('reset').addEventListener('click', () => replacePage(startModel(), page ? 'Reset to the imported page' : 'Reset to the demo page'));
 const watchPageDrop = bindPageFile({ read: () => { if (editing) finishTextEdit(); return model; }, replace: (next) => replacePage(next, 'Opened a page file'), told: (t) => { note(t); updateUi(); } });
+// Before a byte is written: broken site links, missing anchors and lost pictures, with Export anyway, Cancel and Show (export-check.js).
+const exportCheck = (only, back) => checkBeforeExport({ models: siteModels(page, model), current: page, open: model, only, back, read: (src) => fetch(src).then((r) => r.blob()),
+  show: (r) => { if ((r.name ?? null) === (page ?? null)) showProblem(r); else { handShow(r); goPage(pageHref(r.name)); } } });
+// Show: the block selected with its panel open, or the section's own panel for its background.
+function showProblem(r) {
+  if (!S(r.sid)) return;
+  if (!r.bid) { openEditSection(r.sid); return; }
+  const b = B(r.sid, r.bid);
+  if (!b) return;
+  select({ sid: r.sid, bid: r.bid });
+  if (blockEl(r.bid) && keepSectionInView(blockEl(r.bid), frame.contentWindow)) placeChrome();
+  placeToolbar(); openEdit(b);
+}
 $('export').addEventListener('click', async () => {
   if (editing) finishTextEdit(); // The words still in the edit go in the file
+  if (!(await exportCheck([page], $('export')))) return;
   const css = await (await fetch('src/site.css')).text();
   // An uploaded video goes in the file as a data: address; one the tab no longer holds is left out and named (export-media.js).
   const { model: media, left } = await embedMedia(model, (src) => fetch(src).then((r) => r.blob()));
@@ -10902,14 +11541,17 @@ $('export-md').addEventListener('click', () => { if (editing) finishTextEdit(); 
 // Export HTML with pictures (.zip): the page's data: pictures as files in an images folder beside it (export-pictures.js).
 $('export-zip').addEventListener('click', async () => {
   if (editing) finishTextEdit();
+  if (!(await exportCheck([page], $('export-zip')))) return;
   const css = await (await fetch('src/site.css')).text();
   const { model: out, left } = await embedMedia(model, (src) => fetch(src).then((r) => r.blob()));
+  out.phoneCopies = await phoneCopies(out, canvasRedraw); // a picture wider than 1200 px gets a -1200 copy beside it (export-srcset.js)
   const files = exportFiles(out, css, page || 'home'), fonts = await embedFonts(files[0].text, fetch);
   files[0].text = fonts.html;
-  note(`Exported ${saveFile(zipFiles(files), fileName(model.title, 'zip'), 'application/zip')} with ${files.length - 1} picture${files.length === 2 ? '' : 's'}${fontsNote(fonts)}${leftOutNote(left)}`);
+  const pics = files.filter((f) => f.name.startsWith('images/') && !f.phone).length;
+  note(`Exported ${saveFile(zipFiles(files), fileName(model.title, 'zip'), 'application/zip')} with ${pics} picture${pics === 1 ? '' : 's'}${shrinkNote({ phones: files.length - 1 - pics })}${fontsNote(fonts)}${leftOutNote(left)}`);
   updateUi();
 });
-bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // export-site.js
+bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); }, check: exportCheck }); // export-site.js
 bindPrintSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // print-site.js
 bindExportPreview({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // export-preview.js
 
@@ -10932,7 +11574,8 @@ function setBp(next, keep = false) {
   const place = keep ? readPlace(doc, sel && blockEl(sel.bid)) : null;
   bp = next; keepView(page, bp); // a reload opens this view again (model-key.js)
   setLiveView(bp);
-  for (const s of model.sections) if (s.blocks.some((b) => b.designMobile)) renderSectionDom(s.id);
+  // A Text in columns draws one column on the phone (text-columns.js columnsCss), so its section draws again too.
+  for (const s of model.sections) if (s.blocks.some((b) => b.designMobile || (b.type === 'text' && textCols(b.design)))) renderSectionDom(s.id);
   for (const s of model.sections) markViewHidden(sectionEl(s.id), s, bp); // faded in the view it is hidden in
   $('bp-desktop').classList.toggle('is-on', bp === 'desktop');
   $('bp-mobile').classList.toggle('is-on', bp === 'mobile');
@@ -10973,13 +11616,17 @@ function setPreview(on) {
   if (on) { selectionLeft.clear(); for (const o of model.sections.flatMap((x) => x.blocks)) previewed.set(o.id, o.html); } else { stopPageMotion(); if (doc) playSiteAnim(doc, null, false); }
   document.body.classList.toggle('is-preview', on);
   doc?.body.classList.toggle('is-preview', on);
-  if (on) previewScripts?.enter(); else if (redraw) renderAll(); // what those scripts opened or added goes with Preview
+  for (const s of [...model.sections, ...(model.footer || [])]) markCells(s.id); // Preview carries no grid roles; leaving gives them back (grid-aria.js)
+  syncDark(); // Preview takes the dark themes when the system asks for dark (ss-dark-mode.js)
+  if (on) previewScripts?.enter(model.siteStyles); else if (redraw) renderAll(); // what those scripts opened or added goes with Preview
   if (!on) previewLinks.close(); // a page's Open or Stay note goes with Preview
   if (!on) { doc?.querySelectorAll('.cdk-image-lightbox, body > .form-lightbox').forEach((x) => x.remove()); doc?.documentElement.feUnlock?.(true); }
   if (!on) doc?.querySelectorAll('.followup-question-container').forEach((x) => { x.hidden = true; if (x.firstElementChild) x.firstElementChild.disabled = true; });
   if (!on) { doc?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); doc?.querySelectorAll('.native-video-player video, .audio-player audio').forEach((v) => v.pause()); } // no controls while editing
+  previewDevice.preview(on); // Rotate shows in Preview only; leaving draws the phone upright (preview-device.js)
+  deskWidth.preview(on); // and a tablet width's Rotate (desk-width.js)
   $('preview').setAttribute('aria-pressed', String(on));
-  $('page-state').textContent = on ? 'Previewing' : 'Page · Published';
+  $('page-state').textContent = on ? 'Previewing' : saveConflict?.note() || 'Page · Published';
   if (on) { closeFloating(); closeSectionPanel(); designOpen = null; animStopPreview(); if (editing) finishTextEdit(); select(null); syncAnimView(null); startPageMotion(doc, rowsOfBlock, { less: lessMotion() }); playSiteAnim(doc, model.siteStyles); } // Site Styles Animations play here as on the page
   grid.redraw(); // Show Grid is off in Preview and back after it
   hiddenShow.redraw(); // and Show Hidden Blocks
@@ -10987,9 +11634,13 @@ function setPreview(on) {
 }
 let previewKept = null;
 const previewReturn = { has: (sid, bid) => !!S(sid) && (bid == null || !!B(sid, bid)), select,
+  shown: (sid, bid) => !B(sid, bid)?.layout?.[bp]?.hidden, hidden: () => { note(`Hidden on ${bp}`); renderPanel(); }, // nothing may be selected after, so draw the note now
   openEdit: (bid, p) => { const b = B(sel.sid, bid); dblPanel = null; kidSizeOpen = null; designOpen = bid; if (dialogOf(b)) dlgTab = p.dlgTab; else designTab = p.tab; updateUi(); },
   openSection: (sid, tab) => { openEditSection(sid); sectionTab = tab; renderSectionPanel(); placeChrome(); },
   openLayers: (sid) => { layersPanel.dataset.sid = sid; renderLayersPanel(); layersPanel.hidden = false; markChromeOpen(); } };
+// A reload reopens the place the tab was left at: the canvas's scroll and what was picked, as Preview gives it back (reload-place.js; ours).
+bindReloadPlace({ name: () => page, doc: () => doc, sectionEl, give: (k) => givePicked(k, previewReturn),
+  picked: () => (document.body.classList.contains('is-preview') ? previewKept : keepPicked({ sel, designOpen, designTab, dlgTab, editSid, sectionTab, layersSid: layersPanel.hidden ? null : layersPanel.dataset.sid })) });
 // Preview plays each row's With less motion (anim-reduced.js) when the browser asks for less motion, or Shift is held on the button.
 let previewLess = false;
 const lessMotion = () => previewLess || !!doc?.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -11000,11 +11651,14 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defau
 $('bp-desktop').addEventListener('click', () => setBp('desktop', true));
 $('bp-mobile').addEventListener('click', () => setBp('mobile', true));
 // A picked phone width redraws the canvas; its body's ResizeObserver moves the chrome, this catches the rest (phone-width.js).
-const phoneWidth = bindPhoneWidth({ stage, redraw: () => requestAnimationFrame(() => { placeChrome(); placePhoneLines(); drawSelection(); placeToolbar(); placeBlockPanel(); }) });
+const phoneWidth = bindPhoneWidth({ stage, redraw: () => { previewDevice.draw(); requestAnimationFrame(() => { placeChrome(); placePhoneLines(); drawSelection(); placeToolbar(); placeBlockPanel(); }); } });
 // A picked desktop width draws the frame narrower, centred on grey; the chrome follows as for a phone width (desk-width.js).
 const deskWidth = bindDeskWidth({ stage, redraw: () => requestAnimationFrame(() => { placeChrome(); grid.redraw(); drawSelection(); placeToolbar(); placeBlockPanel(); }) });
 deskWidth.show(bp === 'desktop');
 stage.querySelector('.phone-width .pw-chip').after(phoneNums.button); // the Phone order switch beside the chip (phone-numbers.js)
+// Preview's Rotate beside the chip turns the phone sideways (preview-device.js); the chrome follows as for a picked width.
+const previewDevice = bindPreviewDevice({ stage, phoneWidth, redraw: () => requestAnimationFrame(() => { placeChrome(); placePhoneLines(); drawSelection(); placeToolbar(); placeBlockPanel(); }) });
+phoneNums.button.after(previewDevice.button);
 // A press on a block in the peek opens the Mobile view with that block selected and in view; elsewhere, at its section.
 phonePeek = bindPhonePeek({ stage, toggle: $('phone-peek-toggle'), model: () => model, sid: () => sel?.sid || editSid || hoverSid, bid: () => sel?.bid, view: () => bp,
   canvas: () => frame.contentDocument,
@@ -11076,6 +11730,9 @@ function boot() {
   frame.contentDocument.addEventListener('pointermove', onHover);
   frame.contentDocument.addEventListener('pointerover', onHoverSection);
   frame.contentDocument.documentElement.addEventListener('pointerleave', () => setHover(null));
+  // A block reached by Tab shows the hover ring and pill, and its section the hover outline (J12, focus-hover.js).
+  bindFocusHover(frame.contentDocument, { setHover, hoverOf: () => hoverBid, preview: () => document.body.classList.contains('is-preview'),
+    section: (sid) => { if (sid !== hoverSid && S(sid) && sectionEditable(model, sid)) { hoverSid = sid; placeChrome(); } } });
   bindMeasureGaps(frame.contentDocument, { sel: () => sel, busy: () => !!gesture || !!editing || document.body.classList.contains('is-preview'), area: (sid, id) => { const b = S(sid) && B(sid, id); return b && lay(b)?.area; }, fe: (sid) => S(sid) && sectionEl(sid) && feEl(sid), also: window }); // Alt shows the gaps to the block pointed at (measure-gaps.js)
   frame.contentDocument.addEventListener('pointerdown', () => { closeFloating(); closeSectionPanel(); }, true);
   frame.contentDocument.addEventListener('contextmenu', onContextMenu);
@@ -11087,32 +11744,57 @@ function boot() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const back = takeSectionEscape(), was = editSid, opener = panelBack(); closeFloating(); closeSectionPanel(); if (was && !editSid) back?.(chrome)?.focus({ preventScroll: true }); if (opener) chrome.querySelector(`[data-sc="${opener}"]`)?.focus({ preventScroll: true }); if (designOpen) { designOpen = null; updateUi(); } } });
   frame.contentDocument.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !vAlignOpen && pinPop.hidden) { closeFloating(); closeSectionPanel(); } }); // An open toolbar menu is onKey's, and the block stays selected
   doc = frame.contentDocument;
+  doc.head.insertAdjacentHTML('beforeend', `<style data-fe-list-markers>${listMarkerCss()}</style>`); // a marker picked while writing shows at once
   win = frame.contentWindow; grid.watch(win);
   win.addEventListener('resize', () => fitScaledText(doc)); // a resize or a view switch refits Scaled Text
   doc.addEventListener('pointerdown', dialogPress, true);
   win.addEventListener('keydown', holdDialogEscape, true);
   win.addEventListener('keydown', removedNote.key, true); // Escape on the canvas hides the Removed note
   doc.addEventListener('pointerdown', closeLinkOutside, true);
+  doc.addEventListener('pointerdown', pressGridNumber, true);
+  // Show Grid's gutters (gap-drag.js): a drag sets the section's Column gap or Row gap as Edit Section's Custom rows do, one undo step.
+  bindGapDrag({ ready: () => gridShown() && !gesture && !editing && !document.body.classList.contains('is-preview'), measure: (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null),
+    section: (t) => { const el = t.closest?.('section[data-section-id]'), sid = el?.dataset.sectionId; return sid && S(sid) && !S(sid).locked && el.querySelector('.fluid-engine')?.contains(t) && !t.closest('.fe-block') ? sid : null; },
+    begin: (sid) => { const s = S(sid), before = JSON.stringify(model), was = [s.gap, s.rowGap]; let act = 'gap', v = s.gap;
+      return { set: (axis, n) => { act = axis === 'col' ? 'gap' : 'rowGap'; v = n; if (axis === 'col') { s.rowGap = s.rowGap ?? s.gap; s.gap = n; } else s.rowGap = n; renderSectionDom(sid); },
+        end: (keep) => { if (keep) { commit(before, `Section ${sid} ${act} set to ${v}`); return; } [s.gap, s.rowGap] = was; if (was[1] === undefined) delete s.rowGap; renderSectionDom(sid); updateUi(); } }; } }).watch(doc);
   bindLightbox(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxZoom(doc, () => doc.body.classList.contains('is-preview'));
   bindImageMagnify(doc, () => doc.body.classList.contains('is-preview')); // the canvas shows no lens
+  bindImageHotspots(doc, () => doc.body.classList.contains('is-preview')); // the canvas draws the points, Preview opens them
+  bindImageCompare(doc, () => doc.body.classList.contains('is-preview')); // the canvas holds the handle at the middle
+  bindCompareHint(doc, () => doc.body.classList.contains('is-preview'), swingAt, SWING_MS); // Preview swings it once in view
   bindLightboxMorph(doc, () => doc.body.classList.contains('is-preview'));
   bindLightboxGallery(doc);
+  bindLightboxGrid(doc, gridCols, gridMove); // All pictures, the open lightbox as a grid
   bindLightboxCaption(doc);
   bindPhonePrefix(doc);
   // Edit Footer and Done Editing Footer: the selection and the hovered section let go, the canvas drawn again (footer-edit.js).
   bindFooterEdit(doc, () => { if (editing) finishTextEdit(); hoverSid = null; select(null); renderAll(); placeChrome(); });
+  // The rule's Add Section, Add from List, Duplicate, Move Up, Move Down and Remove for the footer's sections, one undo step each (footer-sections.js).
+  bindFooterSections(doc, { on: footerEditing, model: () => model, act: (act, sid, btn) => {
+    if (editing) finishTextEdit();
+    if (act === 'add-list') { openAddSection(model.footer.at(-1)?.id ?? null, true, btn, false, true); return; }
+    const before = JSON.stringify(model);
+    const label = footerSectionAct(model, act, { newId, blank: blankSection, copy: copySectionIds, ask: (q) => window.confirm(q) });
+    if (!label) return;
+    if (act === 'remove') { if (sel?.sid === sid) sel = null; if (editSid === sid) closeSectionPanel(); hoverSid = null; }
+    renderAll(); placeChrome();
+    commit(before, label);
+  } });
   const pictureEd = { off: () => document.body.classList.contains('is-preview'), sectionOf: (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null), hover: (sid, bid = null) => { const to = bid ? null : sid; if (to !== hoverSid) { hoverSid = to; placeChrome(); } setHover(bid); }, isImage: (sid, bid) => B(sid, bid)?.type === 'image', read: (f) => readPicture(f).catch(() => null), refuse: (t) => { note(t); updateUi(); }, add: (sid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, 'Image'); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, 'Added an image'); },
     // A drop of several pictures: each its own Image, the ids kept apart (they share a millisecond), selected as a group.
-    addMany: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const ids = fills.map((fill, n) => { addBlock(sid, 'Image'); const b = B(sid, sel.bid); b.id = `${b.id}-${n}`; fill(b, S(sid), bp); return b.id; }); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); commit(before, `Added ${ids.length} images`); },
+    addMany: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const ids = addInDropOrder(sid, fills.map(() => 'Image'), fills); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); commit(before, `Added ${ids.length} images`); },
     // A picture dropped on an Image block: Replace's change, the block selected (picture-drop.js).
     replace: (sid, bid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); fill(B(sid, bid)); setHover(null); select({ sid, bid }); renderSectionDom(sid); commit(before, 'Image replaced'); renderBlockPanel(); } };
   bindPictureDrop(doc, pictureEd);
-  bindTextDrop(doc, { ...pictureEd, addTexts: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const ids = fills.map((fill, n) => { addBlock(sid, 'Text'); const b = B(sid, sel.bid); b.id = `${b.id}-${n}`; fill(b, S(sid), bp); return b.id; }); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); if (bp === 'desktop') { const m = measure(feEl(sid)); for (const id of ids) { const a = B(sid, id).layout.desktop.area; a[2] = Math.max(a[2], a[0] + contentRows(B(sid, id), m)); } growRows(S(sid)); renderSectionDom(sid); } commit(before, ids.length > 1 ? `Added ${ids.length} texts` : 'Added a text'); } }); // a .txt or .md file dropped from the computer (text-drop.js)
+  bindTextDrop(doc, { ...pictureEd, addTexts: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const kinds = fills.map((f) => f.kind || 'Text'); const ids = addInDropOrder(sid, kinds, fills); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); if (bp === 'desktop') { const m = measure(feEl(sid)); for (const id of ids) { const a = B(sid, id).layout.desktop.area; a[2] = Math.max(a[2], a[0] + contentRows(B(sid, id), m)); } growRows(S(sid)); renderSectionDom(sid); } const word = kinds.every((k) => k === kinds[0]) ? kinds[0].toLowerCase() : 'block'; commit(before, ids.length > 1 ? `Added ${ids.length} ${word}s` : `Added a ${word}`); if (ids.length === 1 && kinds[0] === 'Chart') openEdit(B(sid, ids[0])); } }); // a .txt, .md, .csv or .tsv file dropped from the computer (text-drop.js, csv-drop.js)
   bindLinkDrop(doc, { off: pictureEd.off, sectionOf: pictureEd.sectionOf, hover: (sid) => pictureEd.hover(sid), add: (sid, fill, name) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, `Dropped a link as ${name === 'Image' ? 'an Image' : `a ${name}`}`); } }); // a link or picture from another tab (link-drop.js)
   watchPageDrop(doc); // a page file dropped on the canvas opens it (page-file.js)
   bindVideoPlayer(doc, () => doc.body.classList.contains('is-preview'));
+  startRates(doc, startRate, false); // a Video block plays at its Starting speed (video-start-speed.js)
   bindAudioPlayers(doc, () => !doc.body.classList.contains('is-preview')); // an Audio block plays in Preview only (audio-block.js)
+  bindTranscripts(doc, () => !doc.body.classList.contains('is-preview')); // its transcript opens and seeks in Preview only (audio-transcript.js)
   soloVideos(doc, () => doc.body.classList.contains('is-preview')); // one video with sound at a time, in Preview only
   bindTextPaste(doc, { off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), to: () => sel?.sid || hoverSid, section: S, came: () => { placeNext = !!pasteWait?.place; pasteWait = null; }, clip: (sid) => { const p = placeNext; placeNext = false; pasteClipTo(sid, p); }, picture: pictureEd, add: (sid, fill, name = 'Text') => { const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid)); renderSectionDom(sid); commit(before, name === 'Text' ? 'Pasted text' : `Pasted a link as ${name === 'Image' ? 'an Image' : 'a Video'}`); } }); // text from another app (text-paste.js)
   new win.Function(IMAGE_EFFECT_SCRIPT)();
@@ -11151,13 +11833,20 @@ function boot() {
     chrome.querySelector('button[data-sc="add-block"]')?.click();
   });
   doc.addEventListener('keydown', regionKey, true); // F6 from the canvas (region-keys.js)
-  keyLift = bindKeyLift(doc, { sel: () => sel, busy: () => !!gesture || !!editing || document.body.classList.contains('is-preview'), locked: () => anyLocked(selBlocks()), heldLock: () => note(sayLocked()), parentStack, model: () => JSON.stringify(model), commit, say: (t) => { keySay.textContent = t; },
+  // Home and End: the section's first and last block; PageUp and PageDown: the first block of the section above or below (block-nav.js).
+  bindBlockNav(doc, { sel: () => sel, busy: () => !!gesture || !!editing || document.body.classList.contains('is-preview'), view: () => bp,
+    sections: () => [...model.sections, ...(model.footer || [])].filter((s) => sectionEditable(model, s.id)),
+    select: (sid, bid) => select({ sid, bid }), blockEl, sectionEl });
+  // A lift takes its before from the normalized rows, as a drag's start does (prepare): one Cmd+Z after a phone resize by keys
+  // gives the oracle's undo, its stretched rows already remapped (T0017, j14-trace-resizes.mjs).
+  keyLift = bindKeyLift(doc, { sel: () => sel, busy: () => !!gesture || !!editing || document.body.classList.contains('is-preview'), locked: () => anyLocked(selBlocks()), heldLock: () => note(sayLocked()), parentStack, model: () => { normalize(sel.sid); return JSON.stringify(model); }, commit, say: (t) => { keySay.textContent = t; },
     restore: (sid, before) => { const i = model.sections.findIndex((s) => s.id === sid), was = JSON.parse(before).sections.find((s) => s.id === sid); if (i < 0 || !was) return; model.sections[i] = was; renderSectionDom(sid); updateUi(); } }, [document]); // before onKey (key-lift.js)
   doc.addEventListener('keydown', onKey); doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('is-preview')) setPreview(false); }); // a press on the previewed page moves keys here
   doc.addEventListener('click', (e) => {
     if (e.target.closest('a')) { e.preventDefault(); if (document.body.classList.contains('is-preview')) previewLinks.press(e.target.closest('a')); } else if (e.target.closest('[data-empty-add]')) openAddSection(null, true, e.target.closest('[data-empty-add]')); // appended: no section to place it by
   });
   renderAll(); setBp(viewToReopen(page)); // a reload reopens the view the page was left in, as a press on it (model-key.js)
+  reopenPlace(); // and the canvas's place, the picked block and its panel (reload-place.js)
   // A reload that opens the page as the model its kept steps lead to gives them back, Undo's and Redo's, names and all (undo-keep.js).
   const keptSteps = keptUndo(keyFor(page), JSON.stringify(model));
   for (const [entry, name, mark] of keptSteps.undo) { pushStep(undoStack, entry, name); setMark(entry, mark); }
@@ -11165,7 +11854,9 @@ function boot() {
   setMark(JSON.stringify(model), keptSteps.here); // marks come back with their steps (history-marks.js)
   if (keptSteps.undo.length || keptSteps.redo.length) updateUi();
   // Changes a closed tab left unsaved come back with Restore as one undo step: Cmd+Z goes back to the saved page (draft-keep.js).
+  { const q = takeFind(page); if (q) requestAnimationFrame(() => requestAnimationFrame(() => findBar.open(q))); } // opened from Find's All pages (find-pages.js)
   { const at = new URLSearchParams(location.search).get('section'); if (at && S(at)) requestAnimationFrame(() => requestAnimationFrame(() => sectionEl(at)?.scrollIntoView({ block: 'start', behavior: 'instant' }))); } // ?section=id, from a published page's Edit button (page-edit-link.js)
+  { const r = takeShow(page); if (r) requestAnimationFrame(() => requestAnimationFrame(() => showProblem(r))); } // Show from Export's check on another page (export-check.js)
   offerDraft(keyFor(page), savedJson, (m) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); select(null); model = m; ruleForget(); renderAll(); pushStep(undoStack, before, 'Restored unsaved changes'); redoStack.length = 0; keepSteps(); note('Restored unsaved changes'); updateUi(); });
   // Expose state for automated checks (cmux / Playwright).
   // Replay mode (?replay) always hides the inspector so the canvas width matches the oracle frame.

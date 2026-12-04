@@ -1,0 +1,5 @@
+/* Check Page's heading Fix (page-check-fix.js, ours): a Fix button at the right of a heading row. */
+.page-check-has-fix { display: flex; align-items: center; }
+.page-check-has-fix .page-check-row { flex: 1; min-width: 0; }
+.page-check-fix { flex: none; margin-right: 12px; padding: 2px 10px; border: 1px solid #ccc; border-radius: 4px; background: #fff; font: inherit; font-size: 13px; color: inherit; cursor: pointer; }
+.page-check-fix:hover, .page-check-fix:focus-visible { background: #f2f2f2; }

@@ -6,12 +6,13 @@
 .ps-label { display: flex; flex-direction: column; gap: 4px; color: #6b6b6b; }
 .ps-title, .ps-desc { box-sizing: border-box; padding: 6px 8px; border: 1px solid #d0d0d0; border-radius: 0; font: inherit; color: #0e0e0e; resize: vertical; }
 .ps-title:focus, .ps-desc:focus { outline: none; border-color: #0e0e0e; }
-.ps-count { align-self: flex-end; margin-top: -6px; color: #6b6b6b; font-size: 11px; }
+.ps-count, .ps-seo-count { align-self: flex-end; margin-top: -6px; color: #6b6b6b; font-size: 11px; }
 .ps-why { align-self: flex-start; margin: -4px 0 0; } /* Export Site's address note (export-sitemap.js) */
 .ps-preview { padding: 12px; border: 1px solid #e6e6e6; font-family: Arial, sans-serif; overflow-wrap: anywhere; }
 .ps-p-title { color: #1a0dab; font-size: 18px; line-height: 1.3; }
 .ps-p-url { color: #006621; font-size: 13px; }
 .ps-p-desc { color: #4d5156; font-size: 13px; }
+.ps-stats { color: #6b6b6b; font-size: 12px; } /* the page's words, reading time, pictures and links (page-stats.js) */
 .ps-row { display: flex; justify-content: flex-end; gap: 8px; }
 .ps-row button { height: 30px; padding: 0 14px; border: 1px solid #0e0e0e; background: #fff; color: #0e0e0e; font: 500 12px/28px Poppins, sans-serif; cursor: pointer; }
 .ps-row .ps-save { background: #0e0e0e; color: #fff; }
@@ -30,3 +31,6 @@
 .ci-dialog { width: 560px; max-height: calc(100vh - 32px); overflow-y: auto; }
 .ci-dialog .ps-note { margin: 0; color: #6b6b6b; }
 .ci-dialog .bp-code.ci-box { height: 140px; flex: none; margin-top: 0; }
+.ci-problems { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.ci-problem { all: unset; cursor: pointer; color: #b3261e; font-size: 12px; }
+.ci-problem:hover, .ci-problem:focus-visible { text-decoration: underline; }

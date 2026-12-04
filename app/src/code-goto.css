@@ -1,6 +1,11 @@
 /* The Code Editor view's status line and Go to line box (code-goto.js). The line sits in the view's bottom padding, so
    nothing above it moves. */
 .code-status { position: absolute; left: 33px; right: 33px; bottom: 6px; display: flex; justify-content: space-between; gap: 16px; height: 22px; padding: 0; border: 0; background: none; color: #6b6b6b; font: 400 12px/22px Poppins, sans-serif; text-align: left; cursor: pointer; }
+/* A Markdown text's words sit beside the caret's place, the Mode's name still at the right. */
+.code-status-words { margin-right: auto; }
+.code-status-uses { margin-right: auto; }
+.code-status-uses:empty { display: none; }
+.code-status-uses:not(:empty) ~ .code-status-words { margin-right: 0; }
 .code-status:hover, .code-status:focus-visible { color: #0e0e0e; outline: none; }
 .code-goto { position: absolute; left: 50%; top: 8px; z-index: 5; transform: translateX(-50%); padding: 6px; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .16); }
 .code-goto input { width: 220px; height: 30px; box-sizing: border-box; padding: 0 8px; border: 1px solid #d0d0d0; border-radius: 0; font: 400 12px/30px Poppins, sans-serif; color: #0e0e0e; }
@@ -9,3 +14,34 @@
 .code-swatch { position: absolute; left: 50%; bottom: 9px; z-index: 1; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid rgba(0, 0, 0, .25); transform: translateX(-50%); cursor: pointer; }
 .code-swatch[hidden] { display: none; }
 .code-swatch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+/* Wrap and text size (code-view-prefs.js): to the right of the swatch, over the status line, and read from the
+   variables that module sets on the document. HTML and Markdown wrap already, so their Wrap is shown faded. */
+.code-view-prefs { position: absolute; left: calc(50% + 28px); bottom: 6px; z-index: 1; display: flex; align-items: center; gap: 2px; height: 22px; color: #6b6b6b; font: 400 12px/22px Poppins, sans-serif; }
+.code-view-prefs button { height: 22px; min-width: 20px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.code-view-prefs button:hover, .code-view-prefs button:focus-visible { color: #0e0e0e; outline: none; }
+.code-view-prefs .code-view-wrap { margin-right: 8px; }
+.code-view-prefs .code-view-wrap[aria-pressed="true"] { color: #0e0e0e; text-decoration: underline; text-underline-offset: 3px; }
+.code-modal-box:has(.bp-code.is-wrap) .code-view-wrap { opacity: .4; }
+.code-view-size { min-width: 30px; text-align: center; }
+/* Changes (code-changes.js): the button beside Wrap, and a band at the gutter's right edge on each real line, green for
+   added, blue for changed, a red wedge where lines were taken out; a press or a point on a blue or red one opens the box. */
+.code-view-prefs .code-view-changes { margin-right: 8px; white-space: nowrap; }
+.code-view-prefs .code-view-changes[aria-pressed="true"] { color: #0e0e0e; text-decoration: underline; text-underline-offset: 3px; }
+#code-modal .bp-code-n:is(.is-chg-added, .is-chg-changed)::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 3px; background: #2e9e4f; }
+#code-modal .bp-code-n.is-chg-changed::after { background: #2f6fd6; }
+#code-modal .bp-code-n:is(.is-chg-cut, .is-chg-cut-top)::before { content: ""; position: absolute; right: 0; bottom: -4px; border: 4px solid transparent; border-right-color: #d23c3c; }
+#code-modal .bp-code-n.is-chg-cut-top::before { top: -4px; bottom: auto; }
+#code-modal .bp-code-n:is(.is-chg-changed, .is-chg-cut, .is-chg-cut-top) { cursor: pointer; }
+.code-changes-box { position: absolute; z-index: 5; max-width: 60%; padding: 6px; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .16); font: 400 12px/18px Poppins, sans-serif; }
+.code-changes-box pre { max-height: 160px; margin: 0 0 6px; padding: 4px 6px; overflow: auto; background: #fdecec; color: #0e0e0e; font: 12px/18px Menlo, Consolas, monospace; white-space: pre; }
+.code-changes-box button { height: 24px; padding: 0 8px; border: 1px solid #d0d0d0; background: #fff; color: #0e0e0e; font: inherit; cursor: pointer; }
+.code-changes-box button:hover, .code-changes-box button:focus-visible { border-color: #0e0e0e; outline: none; }
+#code-modal .bp-code { font-size: var(--code-view-size, 14px); line-height: var(--code-view-lh, 22px); }
+#code-modal .bp-code-l { min-height: var(--code-view-lh, 22px); }
+#code-modal .bp-code.is-look:not(.is-wrap) textarea, #code-modal .bp-code.is-look:not(.is-wrap) .bp-code-hl { white-space: var(--code-view-ws, pre); word-break: break-word; overflow-wrap: anywhere; }
+/* The Outline's box (md-outline.js, Cmd+Shift+O): a field over the code and the matching names under it. */
+.code-outline-find { position: absolute; left: 50%; top: 8px; z-index: 5; transform: translateX(-50%); width: 300px; padding: 6px; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .16); }
+.code-outline-find input { width: 100%; height: 30px; box-sizing: border-box; padding: 0 8px; border: 1px solid #d0d0d0; border-radius: 0; font: 400 12px/30px Poppins, sans-serif; color: #0e0e0e; }
+.code-outline-find input:focus { outline: none; border-color: #0e0e0e; }
+.code-outline-hits { max-height: 240px; overflow: auto; }
+.code-outline-hits .md-outline-row.is-current { background: #f2f2f2; }

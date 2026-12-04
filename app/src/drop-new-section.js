@@ -1,4 +1,5 @@
-// A block or a group held in a desktop drag over the line between two sections, or the line under the last one, shows a
+// A block or a group held in a desktop drag over the line between two sections, or the line under the last one (from
+// another section: under its own last section a drag down grows it), shows a
 // 'New section' slot there; let go, a blank section takes that place holding the held blocks at their own columns from
 // row 1, with the old section's background and colours, in one undo step. An Alt drag adds the copies and keeps the
 // originals. Ours, not read on the oracle. The Mobile view keeps today's rule.
@@ -22,9 +23,14 @@ export function gapAt(rects, y) {
 // While held: the slot under the pointer, as { after: the section id it follows }, else null. open(sid): an editable section.
 export function heldGap(doc, g, e, view, open) {
   const secs = view === 'desktop' ? [...doc.querySelectorAll(SECTION)].filter((s) => open(s.dataset.sectionId)) : [];
-  const rects = secs.map((s) => s.getBoundingClientRect());
+  // The held block's section stands at its height before the drag: its grid follows the held block down (HOLD.json), which
+  // would push the line below it away from the pointer; held on the line, the grid goes back (updateMove).
+  const i = secs.findIndex((s) => s.dataset.sectionId === g.sid), grown = i < 0 || g.secH0 == null ? 0 : Math.max(0, secs[i].getBoundingClientRect().height - g.secH0);
+  const rects = secs.map((s, n) => { const r = s.getBoundingClientRect(); return n < i || !grown ? r : { left: r.left, width: r.width, top: n > i ? r.top - grown : r.top, bottom: r.bottom - grown }; });
   const k = gapAt(rects, e.clientY);
-  if (k < 0) { clearGap(doc, g); return null; }
+  // Under the held block's own section when it is the last, a drag down grows that section, as on the oracle (HOLD.json,
+  // CAP-DESKMOVE5 t5 and CAP-DESKMOVE9 v4 in neworder-check): no slot there.
+  if (k < 0 || (k === rects.length && secs[k - 1].dataset.sectionId === g.sid)) { clearGap(doc, g); return null; }
   let slot = doc.querySelector('.fe-gap-slot');
   if (!slot) {
     slot = doc.createElement('div');

@@ -1,6 +1,9 @@
 // A Markdown reader of our own (parity/findings/CAP-T10MD.json): what the oracle's page holds for each
 // kind of syntax. Raw HTML in it is untrusted, so no tag goes through as typed: each is read and written
 // again from a short list of tags and attributes. Script and style go with what's in them.
+import { alertHtml } from './md-alerts.js';
+import { alertHead, foldedAlertHtml } from './md-alert-fold.js';
+
 const KEPT_TAGS = new Set('a abbr address article aside b bdi bdo big blockquote br caption center cite code col colgroup dd del details dfn div dl dt em figcaption figure footer h1 h2 h3 h4 h5 h6 header hr i img ins kbd li main mark nav ol p pre q s samp section small span strike strong sub summary sup table tbody td tfoot th thead time tr tt u ul var wbr'.split(' '));
 const KEPT_ATTR = /^(?:class|id|title|alt|href|src|width|height|align|colspan|rowspan|start|reversed|lang|dir|name|target|rel|style|role|tabindex|open|datetime|aria-[\w-]+|data-[\w-]+)$/;
 const VOID = new Set(['br', 'col', 'hr', 'img', 'wbr']);
@@ -25,12 +28,12 @@ const decode = (s) => String(s).replace(/&(#\d{1,7}|#x[\da-f]{1,6}|[a-z][a-z\d]{
   const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
   return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '';
 });
-// A link goes where it says only on a plain web scheme or a relative path; copy: only copies its text (link-copy.js). A browser skips controls and
+// A link goes where it says only on a plain web scheme or a relative path; copy: only copies its text (link-copy.js), event: saves a calendar file (calendar-link.js). A browser skips controls and
 // spaces in a scheme, and entities come undone first, so both go before the look.
 export function safeUrl(u) {
   const bare = decode(u).replace(/[\x00-\x20\x7f-\xa0\xad\u{200b}-\u{200f}\u{2028}\u{2029}\u{feff}]/gu, '');
   const scheme = bare.match(/^([^/?#:]*):/);
-  return !scheme || /^(?:https?|mailto|tel|sms|copy)$/i.test(scheme[1]);
+  return !scheme || /^(?:https?|mailto|tel|sms|copy|event)$/i.test(scheme[1]);
 }
 
 const ATTRS = /([^\s=/"'<>`]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g;
@@ -187,7 +190,7 @@ function link(s, i, ctx) {
 }
 
 const HR = /^ {0,3}([-*_])(?: *\1){2,} *$/;
-const FENCE = /^ {0,3}(`{3,}|~{3,})[ ]*([^\s`]*)[^`]*$/;
+const FENCE = /^ {0,3}(`{3,}|~{3,})[ ]*([^\s`]*)([^`]*)$/;
 const HEADING = /^ {0,3}(#{1,6})(?:[ ]+(.*?))??(?:[ ]+#+)?[ ]*$/;
 const QUOTE = /^ {0,3}>/;
 const ITEM = /^( {0,3})([-+*]|\d{1,9}[.)])( +|$)/;
@@ -232,7 +235,9 @@ function blocks(lines, ctx, tight = false) {
       const close = new RegExp(`^ {0,3}${fence[1][0]}{${fence[1].length},} *$`), body = [];
       for (i++; i < lines.length && !close.test(lines[i]); i++) body.push(lines[i]);
       i++;
-      out.push(`<pre><code${fence[2] ? ` class="language-${attr(fence[2])}"` : ''}>${body.length ? `${code(body.join('\n'))}\n` : ''}</code></pre>\n`);
+      // A file name after the language (```js app.js) names the published Download's file (code-download.js).
+      const file = /^[\w-][\w.-]*\.[A-Za-z0-9]+$/.exec(fence[3].trim().split(/\s+/)[0])?.[0];
+      out.push(`<pre><code${fence[2] ? ` class="language-${attr(fence[2])}"` : ''}${file ? ` data-file="${attr(file)}"` : ''}>${body.length ? `${code(body.join('\n'))}\n` : ''}</code></pre>\n`);
       continue;
     }
     const h = HR.test(line) ? null : line.match(HEADING);
@@ -241,7 +246,9 @@ function blocks(lines, ctx, tight = false) {
     if (QUOTE.test(line)) {
       const body = [];
       while (i < lines.length && lines[i].trim() && (QUOTE.test(lines[i]) || (!startsBlock(lines[i]) && !ITEM.test(lines[i])))) body.push(lines[i++].replace(/^ {0,3}> ?/, ''));
-      out.push(`<blockquote>\n${blocks(body, ctx).join('')}</blockquote>\n`);
+      const alert = alertHead(body[0]); // > [!NOTE] and its kin draw as a callout (md-alerts.js), > [!TIP]- Title folded (md-alert-fold.js)
+      if (alert && body.slice(1).some((l) => l.trim())) { const inner = blocks(body.slice(1), ctx).join(''); out.push(alert.fold ? foldedAlertHtml(alert.kind, alert.title, alert.fold === 'open', inner) : alertHtml(alert.kind, inner, alert.title)); }
+      else out.push(`<blockquote>\n${blocks(body, ctx).join('')}</blockquote>\n`);
       continue;
     }
     const item = line.match(ITEM);
@@ -285,6 +292,9 @@ function blocks(lines, ctx, tight = false) {
     const setext = i < lines.length ? lines[i].match(SETEXT) : null;
     const body = para.map((p, k) => (k ? p.replace(/^ +/, '') : p.replace(/^ {0,3}/, ''))).join('\n').replace(/\s+$/, '');
     if (setext) { const n = setext[1][0] === '=' ? 1 : 2; out.push(`<h${n}>${inline(body, ctx)}</h${n}>\n`); i++; continue; }
+    // [[contents]] alone on its line: the page's On this page list goes here (md-contents.js), [[contents 2-3]] for Heading 2 to 3.
+    const toc = !tight && para.length === 1 && body.trim().match(/^\[\[contents(?: +([1-6](?:-[1-6])?))?\]\]$/);
+    if (toc) { out.push(`<nav class="fe-toc"${toc[1] ? ` data-levels="${toc[1]}"` : ''}></nav>\n`); continue; }
     out.push(tight ? `${inline(body, ctx)}` : `<p>${inline(body, ctx)}</p>\n`);
   }
   return out;

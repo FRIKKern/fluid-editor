@@ -1366,12 +1366,13 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
   // A click on a tile: its default place, one undo.
   const added = evalJs(S, `(() => { const had = new Set(fe.model.sections[1].blocks.map((x) => x.id)); const s = fe.model.sections[1], n = s.blocks.length; document.querySelector('button[data-add="Quote"]').click(); const b = fe.model.sections[1].blocks.find((x) => !had.has(x.id)); const r = [fe.model.sections[1].blocks.length - n, b.layout.desktop.area.join('/'), b.label]; fe.undo(); return JSON.stringify([...r, fe.model.sections[1].blocks.length - n]); })()`);
   add('A tile adds its block, one undo', added.join() === '1,1/2/7/8,Quote,0', added.join());
-  // Every type's default size, on an empty section.
-  const sizes = evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); m.sections = [{ ...m.sections[0], blocks: [] }]; fe.load(m); const sid = fe.model.sections[0].id, out = {}; for (const n of ${JSON.stringify(Object.keys(U.sizes))}) { const had = new Set(fe.model.sections[0].blocks.map((x) => x.id)); fe.addBlock(sid, n); const b = fe.model.sections[0].blocks.find((x) => !had.has(x.id)), a = b.layout.desktop.area; out[n] = [a[3] - a[1], a[2] - a[0], a[0], a[1]]; fe.model.sections[0].blocks = []; } return JSON.stringify(out); })()`);
+  // Every type's default size, on an empty section. The site footer the canvas draws under the page (4223ccc7) is left out
+  // here and in the phone Line below, as when these were read: with it the page is taller and the frame keeps its scroll.
+  const sizes = evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); m.sections = [{ ...m.sections[0], blocks: [] }]; delete m.footer; fe.load(m); const sid = fe.model.sections[0].id, out = {}; for (const n of ${JSON.stringify(Object.keys(U.sizes))}) { const had = new Set(fe.model.sections[0].blocks.map((x) => x.id)); fe.addBlock(sid, n); const b = fe.model.sections[0].blocks.find((x) => !had.has(x.id)), a = b.layout.desktop.area; out[n] = [a[3] - a[1], a[2] - a[0], a[0], a[1]]; fe.model.sections[0].blocks = []; } return JSON.stringify(out); })()`);
   add('Every type lands at its size, row 1, column 2', Object.entries(U.sizes).every(([n, wh]) => near(sizes[n], [...wh, 1, 2])), JSON.stringify(Object.entries(U.sizes).filter(([n, wh]) => !near(sizes[n], [...wh, 1, 2])).map(([n]) => [n, sizes[n]])));
   // A new block on phones (CAP-PHONE.json, new line): after the block in the same row, the rest move down.
   const CP = JSON.parse(readFileSync(new URL('../parity/findings/CAP-PHONE.json', import.meta.url))).reads;
-  const ph = evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); const pad = (id, d, p) => ({ id, type: 'shape', fill: '#fff', radius: '0', layout: { desktop: { area: d.split('/').map(Number), z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: p.split('/').map(Number), z: 1, justify: 'flex-start', align: 'flex-start' } } }); m.sections = [{ ...m.sections[0], rows: { desktop: 11, mobile: 10 }, blocks: ${JSON.stringify(CP['before add'].areas)}.map(([d, p], n) => pad('b' + n, d, p)) }]; fe.load(m); const sid = fe.model.sections[0].id; fe.addBlock(sid, 'Line'); const s = fe.model.sections[0]; return JSON.stringify({ line: s.blocks.find((x) => x.type === 'line').layout, rest: ['b0', 'b1', 'b2'].map((id) => s.blocks.find((x) => x.id === id).layout.mobile.area.join('/')), rows: s.rows.mobile }); })()`);
+  const ph = evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); delete m.footer; const pad = (id, d, p) => ({ id, type: 'shape', fill: '#fff', radius: '0', layout: { desktop: { area: d.split('/').map(Number), z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: p.split('/').map(Number), z: 1, justify: 'flex-start', align: 'flex-start' } } }); m.sections = [{ ...m.sections[0], rows: { desktop: 11, mobile: 10 }, blocks: ${JSON.stringify(CP['before add'].areas)}.map(([d, p], n) => pad('b' + n, d, p)) }]; fe.load(m); const sid = fe.model.sections[0].id; fe.addBlock(sid, 'Line'); const s = fe.model.sections[0]; return JSON.stringify({ line: s.blocks.find((x) => x.type === 'line').layout, rest: ['b0', 'b1', 'b2'].map((id) => s.blocks.find((x) => x.id === id).layout.mobile.area.join('/')), rows: s.rows.mobile }); })()`);
   add('A new Line on phones', ph.line.desktop.area.join('/') === CP['new line desktop'].block.desktop && ph.line.mobile.area.join('/') === CP['new line phone'].block.mobile && ph.rows === 11 && ph.rest.join() === '1/2/3/10,4/2/6/10,6/2/12/10', JSON.stringify(ph));
   evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
 }
@@ -3220,6 +3221,10 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
   const now = () => js(`const m = fe.model.sections[0]; return JSON.stringify({ th: m.theme || '', dv: !!m.divider, shape: m.dividerShape || '', stroke: m.dividerStroke || 'solid', rows: m.rows.desktop });`);
   const top = () => js(`return JSON.stringify(Math.round(document.getElementById('layouts-panel').getBoundingClientRect().top));`);
   const frameTo = async (y) => { js(`document.getElementById('site-frame').contentWindow.scrollTo({ top: ${y}, behavior: 'instant' }); return 'true';`); await pause(120); };
+  // The pointer off the panel: the press leaves it on a tile, and a hovered tile draws its layout on the section (ours,
+  // not read on the oracle) once the scroll moves the page under it, so the section the panel keeps to is not the one read.
+  // Onto the canvas left of it, at its top + 40: a move only, no press, so it stays open.
+  const away = async () => { const p = js(`return JSON.stringify([document.getElementById('site-frame').getBoundingClientRect().left + 400, document.getElementById('layouts-panel').getBoundingClientRect().top + 40]);`); mouse(S, 'move', p[0], p[1]); await pause(200); };
 
   // The theme table holds on this mix (CAP-U10THEME1.json, CAP-U10THEME2.json).
   for (const from of ['bright-inverse', 'dark-bold']) {
@@ -3318,7 +3323,7 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
   // The top while the page scrolls (CAP-U10WALK2.json). These reads ran ahead of the rule by up to one step, with no rule yet: not compared.
   const AHEAD = ['w 06', 'x 00', 'x 01', 'x 06', 'x 09'], W = read('CAP-U10WALK2');
   for (const [tag, rows] of [['w', 8], ['x', 9]]) {
-    await setup({ rows, more: 1 }); await open();
+    await setup({ rows, more: 1 }); await open(); await away();
     const open0 = top(), want0 = W[`${tag} open`].tiles.box[1];
     add(`Scrolling, ${rows} rows: opens as read`, Math.abs(open0 - want0) <= 1.5, JSON.stringify([open0, want0]));
     const off = [];
@@ -3338,13 +3343,13 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
   await setup({ more: 2, second: true });
   await frameTo(600);
   const below = js(`const f = document.getElementById('site-frame'), r = f.getBoundingClientRect(), q = f.contentDocument.querySelectorAll('.page-section')[1].getBoundingClientRect(); return JSON.stringify([r.left + 800, r.top + q.top + 200]);`);
-  mouse(S, 'move', below[0], below[1]); await pause(200); await press('#section-chrome [data-sc="layouts"]');
+  mouse(S, 'move', below[0], below[1]); await pause(200); await press('#section-chrome [data-sc="layouts"]'); await away();
   const secTop = () => js(`const f = document.getElementById('site-frame'); return JSON.stringify(f.getBoundingClientRect().top + f.contentDocument.querySelectorAll('.page-section')[1].getBoundingClientRect().top);`);
   await frameTo(1040); await frameTo(800); await frameTo(600);
   const cwTop = js(`const f = document.getElementById('site-frame'); return JSON.stringify(f.getBoundingClientRect().top + f.contentDocument.querySelectorAll('.page-section')[1].querySelector('.content-wrapper').getBoundingClientRect().top);`);
   add('Scrolling, second section: up with its content box top + 1', shut() === false && Math.abs(top() - cwTop - 1) <= 1.5 && Math.abs(top() - secTop() - 48.4) <= 1.5, JSON.stringify([top(), secTop(), cwTop]));
   // It closes where Edit Section's does (CAP-U10READ5.json).
-  await setup({ more: 3 }); await open();
+  await setup({ more: 3 }); await open(); await away();
   await frameTo(640);
   add('Scrolling: still open at frame 640', shut() === false);
   await frameTo(680);
@@ -3387,7 +3392,7 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
     const o = R2['V open'].panelBox, shift = secAt()[0] - (o.secTop + o.scrollY);
     await frameTo(o.scrollY + shift);
     const at = secAt()[1], fl = js(`return JSON.stringify(document.getElementById('site-frame').getBoundingClientRect().left + 800);`);
-    mouse(S, 'move', fl, at + 200); await pause(200); await press('#section-chrome [data-sc="layouts"]');
+    mouse(S, 'move', fl, at + 200); await pause(200); await press('#section-chrome [data-sc="layouts"]'); await away();
     const t0 = top(), want0 = R2['V open tiles'].tiles.box[1];
     add('View Layouts opens on V at 341, the band\'s high edge', Math.abs(t0 - want0) <= 1.5, JSON.stringify([t0, want0]));
     let ok = 0, n = 0; const miss = [];
@@ -3679,6 +3684,8 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
   add('Font list: search lands', same(box('#ss-font-list input'), R.search.input) && same(box('[aria-label="Filter by language or script"]'), R.search.filter) && same(box('[aria-label="Upload and manage custom fonts"]'), R.search.upload), JSON.stringify([box('#ss-font-list input'), box('[aria-label="Filter by language or script"]'), box('[aria-label="Upload and manage custom fonts"]')]));
   add('Font list: the filter is faded, Upload is built', js(`return JSON.stringify(document.querySelector('[aria-label="Filter by language or script"]').hasAttribute('data-unbuilt') && !document.querySelector('[aria-label="Upload and manage custom fonts"]').hasAttribute('data-unbuilt'));`) === true);
   add('Font list: the scroller', same(box('.ss-fl-scroll'), R.scroller.box), JSON.stringify(box('.ss-fl-scroll')));
+  // Pairs with <font> (ours, font-pairs.js) is not on the oracle: its head and rows go before the read, so the rest are read where the oracle has them.
+  js(`const h = [...document.querySelectorAll('.ss-fl-h')].find((e) => e.textContent.startsWith('Pairs with ')); if (!h) return 'false'; for (let e = h.nextElementSibling; e?.matches('.ss-fl-row');) { const n = e.nextElementSibling; e.remove(); e = n; } h.remove(); return 'true';`);
   const h = heads(), at = Object.fromEntries(h);
   add('Font list: heads in order', h.map((x) => x[0]).join() === 'In Use,Sans Serif,Serif,Mono,Other', h.map((x) => x[0]).join());
   add('Font list: heads land', ['In Use', 'Sans Serif', 'Serif'].every((n) => Math.abs(at[n] - R.tops[n]) <= 1), JSON.stringify(at));

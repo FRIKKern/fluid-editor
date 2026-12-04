@@ -9,8 +9,10 @@ import { words } from './section-layouts.js';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
-// The section's first five words, a stack's blocks counted too; 'Blank section' when it holds no words.
+// The section's own name (section-name.js), else its first five words, a stack's blocks counted too; 'Blank section' when
+// it holds no words.
 export function firstWords(s) {
+  if (s?.name) return s.name;
   const text = (s?.blocks || []).flatMap((b) => [b, ...(b?.children || [])]).map((b) => { try { return words(b); } catch { return ''; } })
     .join(' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
     .replace(/\s+/g, ' ').trim();
@@ -34,10 +36,11 @@ export function otherPagesHtml(pages) {
 }
 
 // The other pages with their sections. start(name) gives a page's model as it opens (null when it cannot); store is
-// the browser's storage. A kept model that does not parse, or holds no list of sections, counts as unreadable.
-export async function loadOtherPages(current, start, store = globalThis.localStorage) {
+// the browser's storage; list the pages to read (Find's All pages adds the pages made here, find-pages.js). A kept model
+// that does not parse, or holds no list of sections, counts as unreadable.
+export async function loadOtherPages(current, start, store = globalThis.localStorage, list = sitePages()) {
   const sectionsOf = (m) => (Array.isArray(m?.sections) ? m.sections.filter((s) => Array.isArray(s?.blocks)) : null);
-  return Promise.all(sitePages().filter((p) => (p.name ?? null) !== (current ?? null)).map(async ({ name, title }) => {
+  return Promise.all(list.filter((p) => (p.name ?? null) !== (current ?? null)).map(async ({ name, title }) => {
     let kept = null;
     try { kept = store?.getItem(keyFor(name)) ?? null; } catch {}
     if (kept != null) {

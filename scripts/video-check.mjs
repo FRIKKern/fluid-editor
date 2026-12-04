@@ -9,6 +9,10 @@ import { KEY } from '../app/src/model-key.js';
 import { renderSection } from '../app/src/render.js';
 import { demoModel } from '../app/src/demo.js';
 import { parseTime, formatTime } from '../app/src/video-trim.js';
+import { loopRowHtml } from '../app/src/video-loop-menu.js';
+import { keptVolume, volumeToKeep } from '../app/src/media-volume.js';
+import { timeShown } from '../app/src/video-time-left.js';
+import { vpTime } from '../app/src/video-seek.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/VIDEOPLAYER.json', import.meta.url)));
@@ -186,6 +190,15 @@ const live = q(`{ const m = JSON.parse(JSON.stringify(fe.model)), vb = m.section
 add('Published: the player shows, no placeholder', live && live.hover && !live.placeholder, JSON.stringify(live));
 add('Published: Play pauses and plays', live?.play, JSON.stringify(live));
 add('Published: Mute and Volume work', live?.mute && live?.volume, JSON.stringify(live));
+// The visitor's volume is kept in this browser for the next visit (app/src/media-volume.js; ours, inferred): Volume set
+// to 0.4 on the published page, then the page opened again, the video starts at 0.4. The kept setting is forgotten after.
+const keptVol = q(`const VK = 'fluid-editor:media-volume'; localStorage.removeItem(VK); const open = async () => { const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; }); for (let i = 0; i < 40 && !fr.contentDocument.querySelector('.native-video-player video'); i++) await sleep(100); return fr; }; let fr = await open(); const vol = fr.contentDocument.querySelector('[data-vp="volume"]'); if (!vol) { fr.remove(); return JSON.stringify(null); } vol.value = 0.4; vol.dispatchEvent(new Event('input', { bubbles: true })); await sleep(400); const kept = localStorage.getItem(VK); fr.remove(); fr = await open(); await sleep(300); const v = fr.contentDocument.querySelector('.native-video-player video'), out = { kept, volume: v ? v.volume : null, muted: v ? v.muted : null }; fr.remove(); localStorage.removeItem(VK); return JSON.stringify(out);`);
+add('Published: Volume 0.4 is kept after a reload', keptVol?.volume === 0.4, JSON.stringify(keptVol));
+// A press on the published time label turns it to the time left, '-0:01', kept in this browser for the next video and
+// visit (app/src/video-time-left.js; ours, inferred). The kept choice is forgotten after.
+const timeLeft = q(`const TK = 'fluid-editor:video-time-left'; localStorage.removeItem(TK); { const m = JSON.parse(JSON.stringify(fe.model)), vb = m.sections[1].blocks.find((x) => x.id === '${id}'); vb.video = { ...vb.video, autoPlay: false, controls: 'full' }; localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(m)); } const open = async () => { const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; }); for (let i = 0; i < 40 && !fr.contentDocument.querySelector('.native-video-player button.vp-time'); i++) await sleep(100); const v = fr.contentDocument.querySelector('.native-video-player video'); for (let i = 0; i < 40 && v && v.readyState < 1; i++) await sleep(100); await sleep(200); return fr; }; let fr = await open(); const b = fr.contentDocument.querySelector('.native-video-player button.vp-time'); if (!b) { fr.remove(); return JSON.stringify(null); } const before = b.textContent; b.click(); await sleep(200); const after = b.textContent, label = b.getAttribute('aria-label'), v = fr.contentDocument.querySelector('.native-video-player video'), paused = v.paused, kept = localStorage.getItem(TK); fr.remove(); fr = await open(); const again = fr.contentDocument.querySelector('.native-video-player button.vp-time')?.textContent ?? null; fr.remove(); localStorage.removeItem(TK); return JSON.stringify({ before, after, label, paused, kept, again });`);
+add('Published: a press on the time shows time left', timeLeft && / \/ /.test(timeLeft.before) && timeLeft.after.startsWith('-') && timeLeft.paused && /left, press to show elapsed time$/.test(timeLeft.label), JSON.stringify(timeLeft));
+add('Published: the time left is kept after a reload', timeLeft?.kept === '1' && timeLeft.again?.startsWith('-'), JSON.stringify(timeLeft));
 // Published, an Autoplay video in the first section rests while it is out of view and plays when back; one the
 // visitor paused with its Play button stays paused (video-view.js; ours, inferred).
 const away = q(`const next = JSON.parse(JSON.stringify(fe.model)), b = next.sections[1].blocks.find((x) => x.id === '${id}'); b.video = { ...b.video, autoPlay: true, loop: true, muted: true }; next.sections[0].blocks = [b]; next.sections[0].rows = next.sections[1].rows; next.sections[1].blocks = next.sections[1].blocks.filter((x) => x.id !== '${id}'); localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(next)); const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; }); for (let i = 0; i < 40 && !fr.contentDocument.querySelector('.native-video-player video'); i++) await sleep(100); const d = fr.contentDocument, w = fr.contentWindow, v = d.querySelector('.native-video-player video'); if (!v) { fr.remove(); return JSON.stringify(null); } d.body.style.paddingBottom = '4000px'; const until = async (f, ms) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await sleep(20); return f() ? Math.round(performance.now() - t) : null; }; const out = { autoplay: v.autoplay, first: await until(() => !v.paused, 3000) !== null }; w.scrollTo({ top: w.scrollY + v.getBoundingClientRect().bottom + 200, behavior: 'instant' }); await sleep(50); out.gone = v.getBoundingClientRect().bottom < 0; out.paused = await until(() => v.paused, 500); w.scrollTo({ top: 0, behavior: 'instant' }); out.back = await until(() => !v.paused, 1000) !== null; d.querySelector('[data-vp="play"]').click(); await sleep(200); out.byHand = v.paused; w.scrollTo({ top: w.scrollY + v.getBoundingClientRect().bottom + 200, behavior: 'instant' }); await sleep(400); w.scrollTo({ top: 0, behavior: 'instant' }); await sleep(600); out.stays = v.paused; fr.remove(); return JSON.stringify(out);`);
@@ -207,9 +220,16 @@ add('Edit mode: the controls do not show', shown().play.join() === '0,none' && s
 const inPlayer = (body) => q(`const d = document.getElementById('site-frame').contentDocument, p = block().querySelector('.native-video-player'), v = p.querySelector('video'), m = p.querySelector('.vp-menu'), set = p.querySelector('[data-vp="settings"]'), box = (x) => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.width, r.height, r.right, r.bottom]; }, press = async (x) => { p.querySelector(x).click(); await sleep(120); }; ${body}`);
 q(`document.getElementById('preview').click(); await sleep(350); return 'true';`);
 add('Preview: the controls show and take a press', inPlayer(`v.pause(); set.scrollIntoView({ block: 'center' }); await sleep(150); const r = set.getBoundingClientRect(), on = d.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return JSON.stringify(!!on?.closest('[data-vp="settings"]') && getComputedStyle(p.querySelector('.vp-bar')).opacity === '1');`));
-const home = inPlayer(`v.pause(); await sleep(100); await press('[data-vp="settings"]'); const M = box(m), b = box(p.querySelector('.vp-bar')), last = box([...p.querySelectorAll('.vp-bar .vp-btn')].pop()), row = m.querySelector('.vp-home .vp-row'); return JSON.stringify({ open: !m.hidden, exp: set.getAttribute('aria-expanded'), w: M[2], h: M[3], right: M[4] - last[4], above: last[1] - M[5], row: row.getBoundingClientRect().height, rowAt: row.getBoundingClientRect().top - M[1], text: row.innerText.split(/\\s+/).join(' '), playing: !v.paused });`);
+const home = inPlayer(`v.pause(); await sleep(100); await press('[data-vp="settings"]'); const M = box(m), b = box(p.querySelector('.vp-bar')), last = box([...p.querySelectorAll('.vp-bar .vp-btn')].pop()), row = m.querySelector('.vp-home .vp-row'); return JSON.stringify({ open: !m.hidden, exp: set.getAttribute('aria-expanded'), w: M[2], h: M[3], right: M[4] - last[4], above: last[1] - M[5], row: row.getBoundingClientRect().height, rowAt: row.getBoundingClientRect().top - M[1], text: row.innerText.split(/\\s+/).join(' '), link: m.querySelector('.vp-home [data-vp-link]')?.textContent, playing: !v.paused });`);
 add('Settings opens a menu, expanded', home.open && home.exp === 'true', JSON.stringify(home));
-add('Menu 164 by 48.4, one row 32.4 at +8', near(home.w, 164) && near(home.h, 48.4) && near(home.row, 32.4) && near(home.rowAt, 8), JSON.stringify(home));
+// The oracle's menu is 48.4 tall with its one row; ours adds Copy link under Speed (video-time-link.js), one row more.
+add('Menu 164 by 48.4 + 32.4 (Copy link, ours), first row 32.4 at +8', near(home.w, 164) && near(home.h, 48.4 + 32.4) && near(home.row, 32.4) && near(home.rowAt, 8) && /^Copy link( at \d+:\d\d)?$/.test(home.link || ''), JSON.stringify(home));
+// Published, Full controls: Settings lists Speed, Copy link and Loop (video-loop-menu.js, ours); a press on Loop ticks it
+// and the video loops. The canvas and Preview keep their menu (above). The row's markup: ticked when on, greyed for the owner's Loop.
+const loopLive = q(`{ const m = JSON.parse(JSON.stringify(fe.model)), vb = m.sections[1].blocks.find((x) => x.id === '${id}'); vb.video = { ...vb.video, autoPlay: false, loop: false, controls: 'full' }; localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(m)); } const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; fr.src = 'page.html?saved'; document.body.append(fr); await new Promise((res) => { fr.onload = res; }); for (let i = 0; i < 40 && !fr.contentDocument.querySelector('.native-video-player [data-vp="settings"]'); i++) await sleep(100); const d = fr.contentDocument, p = d.querySelector('.native-video-player'), v = p?.querySelector('video'); if (!v || !p.querySelector('[data-vp="settings"]')) { fr.remove(); return JSON.stringify(null); } v.pause(); p.querySelector('[data-vp="settings"]').click(); await sleep(150); const rows = [...p.querySelectorAll('.vp-home .vp-row')].map((x) => (x.firstElementChild?.textContent ?? x.textContent).trim().replace(/ at .*$/, '')); const row = p.querySelector('.vp-home [data-vp-loop]'), out = { rows, was: v.loop, role: row?.getAttribute('role') }; row?.click(); await sleep(100); out.checked = row?.getAttribute('aria-checked'); out.loop = v.loop; out.open = !p.querySelector('.vp-menu').hidden; fr.remove(); return JSON.stringify(out);`);
+add('Published: Settings lists Speed, Copy link, Loop', loopLive?.rows.join() === 'Speed,Copy link,Loop' && loopLive.role === 'menuitemcheckbox', JSON.stringify(loopLive));
+add('Published: a press on Loop ticks it, the video loops', loopLive?.was === false && loopLive.checked === 'true' && loopLive.loop === true, JSON.stringify(loopLive));
+add('The Loop row: ticked when on, greyed for the owner\'s Loop', loopRowHtml(true, false).includes('aria-checked="true"') && loopRowHtml(false, true).includes('aria-disabled="true"') && !loopRowHtml(false, false).includes('aria-disabled'), loopRowHtml(false, true));
 add('Its right edge is the last button\'s, 12 above', near(home.right, 0) && near(home.above, 12), JSON.stringify(home));
 add('The row says Speed Normal, and play stays off', home.text === 'Speed Normal' && !home.playing, JSON.stringify(home));
 const list = inPlayer(`await press('[data-vp-menu="speed"]'); const M = box(m); return JSON.stringify({ w: M[2], h: M[3], labels: [...m.querySelectorAll('.vp-speeds [data-vp-rate]')].map((x) => x.textContent), on: m.querySelector('[aria-checked="true"]').textContent, home: m.querySelector('.vp-home').hidden, back: !!m.querySelector('.vp-back'), open: !m.hidden, playing: !v.paused });`);
@@ -888,6 +908,47 @@ const played = (video) => { const h = renderSection({ ...vbase, blocks: [{ id: '
 const autoOn = played({ autoPlay: true, muted: false }), autoOff = played({ autoPlay: false, muted: false });
 add('Mute off is stored off with Autoplay on', autoOn.settings?.muted === false && autoOn.settings.autoPlay === true, JSON.stringify(autoOn));
 add('Mute off and Autoplay off: the button is named Mute', autoOff.mute === 'Mute' && autoOff.settings?.muted === false, JSON.stringify(autoOff));
+// The kept volume's stored text (plain Node): read back, refused when unreadable, and volume 0 kept as muted.
+const kv = keptVolume('{"v":0.4,"m":false}'), k0 = volumeToKeep(0, false);
+add('Kept volume reads { volume: 0.4, muted: false }', kv?.volume === 0.4 && kv.muted === false, JSON.stringify(kv));
+add('Kept volume: junk reads as none', keptVolume('junk') === null, JSON.stringify(keptVolume('junk')));
+add('Kept volume: 0 is kept as muted', k0.v === 0 && k0.m === true, JSON.stringify(k0));
+// The time left's text (plain Node): '-2:37' of 4:00 at 1:23, the plain time off, and a stream's time played alone.
+add('Time left: 1:23 of 4:00 reads -2:37', timeShown(83, 240, true, vpTime) === '-2:37', timeShown(83, 240, true, vpTime));
+add('Time left off: 1:23 of 4:00 reads 1:23 / 4:00', timeShown(83, 240, false, vpTime) === '1:23 / 4:00', timeShown(83, 240, false, vpTime));
+add('Time left: an unknown length reads 1:23', timeShown(83, NaN, true, vpTime) === '1:23', timeShown(83, NaN, true, vpTime));
+// The panel's chapter rows (plain Node, app/src/video-chapter-rows.js): each Description line with a time is a row, and a
+// row's edit, an added row, a removed row and a sort rewrite only those lines; a row past the clip's end is marked.
+{
+  const cr = await import('../app/src/video-chapter-rows.js'), chText = 'Intro\n0:00 Start\n1:30 Chorus';
+  const rows = cr.chaptersFromText(chText), added = cr.addChapter('0:00 Start', 60, 'Verse'), past = cr.chapterRowsHtml('2:00 End', 60);
+  add('Chapter rows: two times read from the Description', JSON.stringify(rows) === JSON.stringify([{ line: 1, t: 0, name: 'Start' }, { line: 2, t: 90, name: 'Chorus' }]), JSON.stringify(rows));
+  add('Chapter rows: 1:30 edited to 1:35', cr.setChapter(chText, 1, 95, 'Chorus').endsWith('1:35 Chorus'), cr.setChapter(chText, 1, 95, 'Chorus'));
+  add('Chapter rows: Add chapter writes the next line', added === '0:00 Start\n1:00 Verse', added);
+  add('Chapter rows: Remove takes its line out', cr.removeChapter(added, 1) === '0:00 Start', cr.removeChapter(added, 1));
+  add('Chapter rows: sorted by time', cr.sortChapters('1:00 B\n0:10 A') === '0:10 A\n1:00 B', cr.sortChapters('1:00 B\n0:10 A'));
+  add('Chapter rows: a row past the end is marked', /bp-vchap-row is-past/.test(past) && /Chapters/.test(past), past);
+}
+// The starting speed (plain Node, app/src/video-start-speed.js): the block's speed, the visitor's own kept speed winning,
+// a speed not on the player's list read as Normal, and Normal not written into the page.
+{
+  const ss = await import('../app/src/video-start-speed.js');
+  add('starting speed: 1.5x starts at 1.5', ss.startRate({ startRate: 1.5 }, null) === 1.5, String(ss.startRate({ startRate: 1.5 }, null)));
+  add('starting speed: the visitor\'s own 0.75 wins', ss.startRate({ startRate: 1.5 }, 0.75) === 0.75, String(ss.startRate({ startRate: 1.5 }, 0.75)));
+  add('starting speed: none set is 1', ss.startRate({}, null) === 1, String(ss.startRate({}, null)));
+  add('starting speed: 3 is not a player speed, so 1', ss.startRate({ startRate: 3 }, null) === 1, String(ss.startRate({ startRate: 3 }, null)));
+  add('starting speed: 1.5x writes data-start-rate', ss.speedAttr({ startRate: 1.5 }) === ' data-start-rate="1.5"' && ss.speedAttr({ startRate: 1 }) === '', JSON.stringify([ss.speedAttr({ startRate: 1.5 }), ss.speedAttr({ startRate: 1 })]));
+  let threw = null; try { new Function(ss.START_RATE_SCRIPT); } catch (e) { threw = e.message; }
+  add('starting speed: its page script parses', threw === null, threw ?? 'ok');
+}
+// The Cookie Banner Preview's held-back backgrounds (plain Node, app/src/cookie-preview-bg.js): only a section with a
+// linked background video waits, as a video, and its note names the kind.
+{
+  const cb = await import('../app/src/cookie-preview-bg.js');
+  const held = cb.gatedBackgrounds([{ id: 's1', bgKind: 'Video', bgVideoLink: 'https://vimeo.com/1' }, { id: 's2', bgKind: 'Video' }, { id: 's3' }]), note = cb.bgNoteHtml('Videos');
+  add('cookie preview backgrounds: only s1 waits, for videos', JSON.stringify(held) === JSON.stringify([{ id: 's1', kind: 'videos' }]), JSON.stringify(held));
+  add('cookie preview backgrounds: the note names Videos', note.includes('Background video waits for Videos') && note.includes('role="note"'), note);
+}
 writeFileSync(new URL('../parity/video-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nVideo: ${pass}/${total}`);
 console.log(JSON.stringify(heights));

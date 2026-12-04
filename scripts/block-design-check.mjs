@@ -31,7 +31,8 @@ const act = (name) => click(`panel.querySelector('[data-shape-act="${name}"]')`)
 const onoff = (key) => click(`panel.querySelector('input[data-design="${key}"]')`);
 const type = (sel, v) => { q(`const e = ${sel}; e.value = '${v}'; e.dispatchEvent(new Event('change', { bubbles: true })); await sleep(260); return 'true';`); };
 const labels = () => q(`return JSON.stringify([...panel.querySelectorAll('.sp-label, .bp-subhead, .bp-thead > span:first-child')].map((e) => e.textContent.trim()));`);
-const rowsOk = (want) => { const got = labels().filter((x) => !['Opacity', 'Rotate', 'Scale', 'Offset', 'Skew', 'Anchor', 'Columns', 'Drop Cap', 'Lines', 'Font', 'Callout'].includes(x)); return [want.join() === got.join(), got.join()]; };
+// Rows of ours, not on the oracle's Text panel, are left out of the oracle's list: Read more (7bfecbfe) and Count Up Numbers (#1096) too.
+const rowsOk = (want) => { const got = labels().filter((x) => !['Opacity', 'Rotate', 'Scale', 'Offset', 'Skew', 'Anchor', 'Columns', 'Drop Cap', 'Lines', 'Font', 'Callout', 'Read more', 'Count Up Numbers'].includes(x)); return [want.join() === got.join(), got.join()]; };
 
 openDesign();
 let r = read();
@@ -97,7 +98,7 @@ onoff('background');
 
 // Blur.
 onoff('blur');
-const blur0 = q(`return JSON.stringify({ seg: [...panel.querySelectorAll('.bp-seg2 button')].map((x) => x.textContent.trim()), on: panel.querySelector('.bp-seg2 .is-on')?.textContent.trim(), note: panel.querySelector('.bp-blur-note')?.textContent, range: (() => { const e = panel.querySelector('input[type="range"][data-design="blurPx"]'); return e && [e.min, e.max, e.step, e.value].map(Number); })(), text: panel.querySelector('input[type="text"][data-design="blurPx"]')?.value });`);
+const blur0 = q(`return JSON.stringify({ seg: [...panel.querySelectorAll('.bp-seg2[aria-label="Blur type"] button')].map((x) => x.textContent.trim()), on: panel.querySelector('.bp-seg2[aria-label="Blur type"] .is-on')?.textContent.trim(), note: panel.querySelector('.bp-blur-note')?.textContent, range: (() => { const e = panel.querySelector('input[type="range"][data-design="blurPx"]'); return e && [e.min, e.max, e.step, e.value].map(Number); })(), text: panel.querySelector('input[type="text"][data-design="blurPx"]')?.value });`);
 const b = F.blur;
 add('Blur: Element or Backdrop, note, 0 to 100', blur0.seg.join() === b.options.join() && blur0.on === b.default && blur0.note === b.note && blur0.range.join() === [b.amount.min, b.amount.max, b.amount.step, b.amount.start].join() && blur0.text === '15px', JSON.stringify(blur0));
 add('It starts as a backdrop at 15px', read().blurB === 'blur(15px)', read().blurB);
@@ -208,8 +209,11 @@ sameT('Field: Reset is a black chip, as read', pa.reset, [175, 14, 16, 16, TF.re
 sameT('Field: its cross, 22 wide, 3 out', pa.glyph, [-3, 22]);
 sameT('Single: <> hidden at rest, on the place read', pa.arrows, ['0', 149, 8, TF.arrows.color]);
 add('Pair: a letter and no <>', pb.arrows === null && pb.letter === 'X' && pb.letterColor === TF.letter.color, JSON.stringify([pb.arrows, pb.letter, pb.letterColor]));
+// Its place read again: part('sx') scrolled the panel, so the place read before it is stale and the mouse would miss the field.
+pa = part('rotate');
 mouse(S, 'move', pa.at[0] + 20, pa.at[1] + 22); await pause(120);
-add('Hover: <> on, no ring', part('rotate').arrows[0] === '1' && part('rotate').outline.startsWith('none'), JSON.stringify(part('rotate')));
+const hv = part('rotate');
+add('Hover: <> on, no ring', hv.arrows[0] === '1' && hv.outline.startsWith('none'), JSON.stringify(hv));
 await realPress([pa.at[0] + 20, pa.at[1] + 22]); mouse(S, 'move', 5, 500); await pause(120);
 pa = part('rotate');
 add('Focus, mouse away: <> stays, fill stays', pa.focus && pa.arrows[0] === '1' && pa.bg === TF.field.background, JSON.stringify(pa));
@@ -243,7 +247,8 @@ await fresh2();
 const STAYS = '.sp-tabs, .bp-sub, .bp-ishape-head, .an-foot';
 const covered = `const stays = [...panel.querySelectorAll(${JSON.stringify(STAYS)})]; const coverOf = (e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return null; const o = stays.find((t) => { if (t.contains(e)) return false; const q = t.getBoundingClientRect(); return Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 1 && r.left < q.right && r.right > q.left; }); return o ? (e.getAttribute('aria-label') || e.dataset.design || e.dataset.afield || e.textContent.trim().slice(0, 20) || e.tagName) + ' under ' + o.className : null; };`;
 const FOCUSABLE = `[...panel.querySelectorAll('button, input:not([type=hidden]), select, textarea, [tabindex="0"]')].filter((e) => e.getBoundingClientRect().width > 0 && !e.disabled)`;
-async function neverUnder(name, overflow = true) {
+// minStops: the fewest Tab stops a walk must make, so a walk with nothing to check fails.
+async function neverUnder(name, overflow = true, minStops = 3) {
   const scrolls = q(`return JSON.stringify(panel.scrollHeight - panel.clientHeight);`);
   if (overflow) add(`${name}: the panel scrolls`, scrolls > 0, scrolls);
   const bad = q(`${covered} const out = []; let n = 0; for (const e of ${FOCUSABLE}) { if (e.closest(${JSON.stringify(STAYS)})) continue; panel.scrollTop = panel.scrollHeight; e.scrollIntoView({ block: 'nearest' }); await sleep(10); const a = coverOf(e); if (a) out.push(a); panel.scrollTop = 0; e.scrollIntoView({ block: 'nearest' }); await sleep(10); const b = coverOf(e); if (b) out.push(b); n++; } panel.scrollTop = 0; return JSON.stringify({ out, n });`);
@@ -257,7 +262,7 @@ async function neverUnder(name, overflow = true) {
     if (h.out) break;
     if (h.c) under.push(h.c);
   }
-  add(`${name}: Tab, ${steps} stops`, !under.length && steps > 2, under.slice(0, 3).join(' ; '));
+  add(`${name}: Tab, ${steps} stops`, !under.length && steps >= minStops, under.slice(0, 3).join(' ; '));
   // And back up with Shift+Tab, from the bottom: that is where a row can meet the tabs.
   q(`const all = ${FOCUSABLE}; all.at(-1).focus(); await sleep(30); return 'true';`);
   const back = []; let up = 0;
@@ -267,7 +272,7 @@ async function neverUnder(name, overflow = true) {
     if (h.out) break;
     if (h.c) back.push(h.c);
   }
-  add(`${name}: Shift+Tab, ${up} stops`, !back.length && up > 2, back.slice(0, 3).join(' ; '));
+  add(`${name}: Shift+Tab, ${up} stops`, !back.length && up >= minStops, back.slice(0, 3).join(' ; '));
   q(`document.activeElement?.blur?.(); panel.scrollTop = 0; return 'true';`);
 }
 const addOpen = (name) => q(`const s = fe.model.sections[1]; fe.addBlock(s.id, ${JSON.stringify(name)}); await sleep(300); const b = s.blocks.at(-1); fe.select(s.id, b.id); await sleep(150); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(350); return JSON.stringify(b.id);`);
@@ -281,7 +286,8 @@ await neverUnder('Form field list, a Back row, no tabs');
 addOpen('Image');
 q(`fe.model.sections[1].blocks.at(-1).mode = 'shape'; const s = fe.model.sections[1]; fe.select(s.id, s.blocks[0].id); await sleep(100); fe.select(s.id, s.blocks.at(-1).id); await sleep(150); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(300); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(200); return 'true';`);
 await click(`panel.querySelector('[data-image-nav="shape"]')`);
-await neverUnder('Image Shape, a Back row, no tabs');
+// Back, the Basic/Abstract tabs and the shape grid are one Tab stop each (roving tabindex, shape-grid-keys.js): from Back, two stops.
+await neverUnder('Image Shape, a Back row, no tabs', true, 2);
 addOpen('Shape');
 await click(`panel.querySelector('[data-btab="Animation"]')`);
 await click(`panel.querySelector('[data-anim="add"]')`);
@@ -1393,6 +1399,8 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
       const eye = pop.querySelector('[data-recent-eye]'); out.eye = !!eye; eye?.click(); await sleep(400); out.fill = fill();
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(200); fe.select(null); await sleep(200);
       fe.addBlock(s.id, 'Text', true); await sleep(300); const text = fe.model.sections[1].blocks.at(-1).id; fe.select(null); await sleep(150);
+      // A new Text is one empty paragraph: give it words to select and colour.
+      { const m = JSON.parse(JSON.stringify(fe.model)); m.sections[1].blocks.find((b) => b.id === text).html = '<p style="white-space:pre-wrap;" data-rte-preserve-empty="true">Harbour at dawn</p>'; fe.load(m); await sleep(300); }
       fe.edit(s.id, text); await sleep(500);
       const ce = d.querySelector('.fe-block[data-block-id="' + text + '"] .sqs-html-content'), t = d.createTreeWalker(ce, NodeFilter.SHOW_TEXT).nextNode();
       const end = t.textContent.indexOf(' ') > 0 ? t.textContent.indexOf(' ') : t.textContent.length, r = d.createRange(); r.setStart(t, 0); r.setEnd(t, end); W.getSelection().removeAllRanges(); W.getSelection().addRange(r);
@@ -1404,7 +1412,8 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
     } finally { if (hadEye) window.EyeDropper = hadEye; else delete window.EyeDropper; localStorage.removeItem('fe.recentColors'); }
     return JSON.stringify(out); })()`);
   add('Recent: a Shape\'s popup lists #CC0000 then #336699', rc.shapeRow?.slice(0, 2).join() === '#CC0000,#336699', JSON.stringify(rc.shapeRow));
-  add('Recent: Text Color Custom shows the same row', rc.textRow?.slice(0, 2).join() === '#CC0000,#336699', JSON.stringify(rc.textRow));
+  // By then the eyedropper's #00FF00, painted on the Shape, is the newest custom colour: it leads the row.
+  add('Recent: Text Color Custom shows the same row', rc.textRow?.slice(0, 3).join() === '#00FF00,#CC0000,#336699', JSON.stringify(rc.textRow));
   add('Recent: a press colours the word, one undo takes it off', rc.span === 'rgb(51, 102, 153)' && rc.after === false, JSON.stringify([rc.span, rc.after, rc.depth]));
   add('Eyedropper: the stubbed #00FF00 paints the Shape', rc.eye && rc.fill === 'rgb(0, 255, 0)', JSON.stringify([rc.eye, rc.fill]));
   browser(S, 'press', 'Escape'); await pause(400);

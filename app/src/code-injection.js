@@ -6,6 +6,10 @@
 // Site Footer before </body>; scripts there run there, as a Code block's do. The canvas and Preview never run them.
 import { lookBox } from './code-look.js';
 import { fullOf } from './code-fold.js';
+import { expandButtonHtml, bindCodeExpand } from './code-expand.js';
+import { withPhoneCopies } from './export-srcset.js';
+import { lintBoxes } from './inject-lint.js';
+import { sayLocked } from './block-lock.js';
 
 export const CODE_KEY = 'fluid-editor:code-injection:v1';
 const PARTS = [['siteHeader', 'Site Header'], ['siteFooter', 'Site Footer'], ['pageHeader', 'This Page Header']];
@@ -27,9 +31,11 @@ export function withSiteCode(model, store = globalThis.localStorage) {
   return k && typeof k === 'object' ? { ...model, codeInjection: { ...(model.codeInjection || {}), siteHeader: str(k.siteHeader), siteFooter: str(k.siteFooter) } } : model;
 }
 
-// An exported page with the code in: the head parts before its </head>, the footer before its </body>.
+// An exported page with the code in: the head parts before its </head>, the footer before its </body>. Its large
+// pictures name their phone copies first (model.phoneCopies, export-srcset.js).
 export function withInjection(html, model) {
   const c = codeOf(model), head = headOf(c), foot = footOf(c);
+  html = withPhoneCopies(html, model?.phoneCopies);
   const h = head ? html.indexOf('</head>') : -1;
   let out = h < 0 ? html : html.slice(0, h) + head + html.slice(h);
   const b = foot ? out.lastIndexOf('</body>') : -1;
@@ -71,16 +77,21 @@ export function openCodeInjection({ read, save, paint, back }) {
   host.className = 'page-settings';
   host.innerHTML = `<div class="ps-shade" data-ps="cancel"></div><div class="ps-dialog ci-dialog" role="dialog" aria-modal="true" aria-labelledby="ci-head"><h2 class="ps-head" id="ci-head">Code Injection</h2>
 <p class="ps-note">HTML here is added to the published page and the export. Scripts run there, not in the editor.</p>
-${PARTS.map(([k, label]) => `<div class="ps-label" id="ci-${k}">${esc(label)}${lookBox(`data-ci="${k}"`, was[k], 'html', { label, cls: ' ci-box' })}</div>`).join('\n')}
+${PARTS.map(([k, label]) => `<div class="ps-label" id="ci-${k}">${esc(label)}${lookBox(`data-ci="${k}"`, was[k], 'html', { label, cls: ' ci-box', top: expandButtonHtml(label) })}</div>`).join('\n')}
 <div class="ps-row"><button type="button" class="ps-cancel" data-ps="cancel">Cancel</button><button type="button" class="ps-save" data-ps="save">Save</button></div></div>`;
   document.body.append(host);
   const boxes = [...host.querySelectorAll('[data-ci]')];
   for (const f of boxes) paint?.(f);
+  bindCodeExpand(host, { lang: 'html', paint }); // Expand: a box in the Code Editor view, typing there writes into it (code-expand.js)
   host.addEventListener('input', (e) => { if (e.target.matches('[data-ci]')) paint?.(e.target); });
+  const problems = lintBoxes(host, boxes); // warns under each box, never blocks Save (inject-lint.js)
   const close = (keep) => {
     const next = Object.fromEntries(boxes.map((f) => [f.dataset.ci, fullOf(f)]));
     host.remove(); back?.focus?.();
-    if (keep && JSON.stringify(codeOf({ codeInjection: next })) !== JSON.stringify(was)) save(codeOf({ codeInjection: next }));
+    if (!keep || JSON.stringify(codeOf({ codeInjection: next })) === JSON.stringify(was)) return;
+    const n = problems();
+    save(codeOf({ codeInjection: next }));
+    if (n) sayLocked(document, `Saved with ${n} problem${n === 1 ? '' : 's'}`);
   };
   host.addEventListener('click', (e) => { const b = e.target.closest('[data-ps]'); if (b) close(b.dataset.ps === 'save'); });
   host.addEventListener('keydown', (e) => {

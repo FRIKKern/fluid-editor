@@ -13,6 +13,7 @@ import { pastePicture } from './picture-drop.js';
 import { cleanPaste } from './paste.js';
 import { mdToText } from './paste-md.js';
 import { safeUrl } from './markdown.js';
+import { keepTint, tintOfUrl } from './image-tint.js';
 import { LAST_LINE, embedVideo, escapeHtml } from './render.js';
 
 const W = 6, H = 2;
@@ -36,7 +37,7 @@ export function linkBlock(text) {
   if (!/^https?:\/\/\S+$/i.test(t) || !safeUrl(t)) return null;
   let u;
   try { u = new URL(t); } catch { return null; }
-  if (/\.(?:png|jpe?g|gif|webp|svg)$/i.test(u.pathname)) return ['Image', (b) => { b.src = t; delete b.empty; }];
+  if (/\.(?:png|jpe?g|gif|webp|svg)$/i.test(u.pathname)) return ['Image', (b) => { b.src = t; delete b.tint; delete b.empty; tintOfUrl(t).then((c) => { if (c && b.src === t) keepTint(b, 'tint', c); }); }];
   const player = embedVideo(t);
   if (player) return ['Video', (b) => { b.videoUrl = t; b.html = `<iframe src="${escapeHtml(player)}" title="Embedded video" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen style="display:block;width:100%;aspect-ratio:16/9;border:0"></iframe>`; }];
   return null;

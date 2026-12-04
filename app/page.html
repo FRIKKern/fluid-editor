@@ -15,14 +15,17 @@
 <div id="header-slot"></div>
 <main id="page" tabindex="-1"></main>
 <script type="module">
-import { renderPage, renderHeader, headerTheme, renderFooter, pageBlocks, pageMetaHtml, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT, MAP_SCRIPT } from './src/render.js';
+import { renderPage, renderHeader, headerTheme, renderFooter, pageBlocks, pageMetaHtml, pageDescription, HEADER_SCRIPT, MENU_SCRIPT, ACCORDION_SCRIPT, VIDEO_SCRIPT, SHAPE_SCRIPT, MAP_SCRIPT } from './src/render.js';
 import { demoModel } from './src/demo.js';
 import { missingModel } from './src/page-missing.js';
 import { pageLang, pageDir } from './src/page-seo.js';
+import { pageSeoTitle } from './src/page-seo-title.js';
 import { visibleSections } from './src/section-hide.js';
 import { cookieBannerHtml, bindCookieBanner } from './src/cookie-banner.js';
 import { promoPopupHtml, bindPromoPopup, withSitePromo, PROMO_KEY } from './src/promo-popup.js';
 import { infoBarHtml, bindInfoBar, withSiteInfo, INFO_KEY } from './src/info-bar.js';
+import { guardEmails, restoreEmails } from './src/email-guard.js';
+import { backToTopHtml, BACK_TO_TOP_SCRIPT } from './src/back-to-top.js';
 import { IMAGE_EFFECT_SCRIPT } from './src/image-effects.js';
 import { siteStylesHead } from './src/site-style-packs.js';
 import { MARQUEE_SCRIPT } from './src/marquee.js';
@@ -35,8 +38,11 @@ import { CHART_LEGEND_SCRIPT } from './src/chart-legend.js';
 import { CHART_KEYS_SCRIPT } from './src/chart-keys.js';
 import { CHART_MOTION_SCRIPT } from './src/chart-motion.js';
 import { QUOTE_APPEAR_SCRIPT } from './src/quote-appear.js';
+import { COUNT_UP_SCRIPT } from './src/count-up.js';
+import { bindSchedule } from './src/block-schedule.js';
 import { BG_VIDEO_SCRIPT } from './src/bg-video.js';
 import { BG_SLIDES_SCRIPT } from './src/section-bg-slides.js';
+import { BG_ZOOM_SCRIPT } from './src/section-bg-kenburns.js';
 import { IMAGE_EFFECT_PAUSE_SCRIPT } from './src/image-effect-pause.js';
 import { CODE_COPY_SCRIPT } from './src/code-copy.js';
 import { MD_TABLE_SORT_SCRIPT } from './src/md-table-sort.js';
@@ -45,10 +51,12 @@ import { PAGE_A11Y_SCRIPT } from './src/page-a11y.js';
 import { MENU_TABS_SCRIPT } from './src/menu-tabs.js';
 import { SEARCH_FIND_SCRIPT } from './src/search-find.js';
 import { QUOTE_LINK_SCRIPT } from './src/quote-link.js';
+import { QUOTE_SHARE_SCRIPT } from './src/quote-share.js';
 import { bindSearchPages } from './src/search-pages.js';
 import { bindLinkPeek } from './src/link-peek.js';
 import { SEARCH_PREVIEW_SCRIPT } from './src/search-preview.js';
 import { ARCHIVE_PICKER_SCRIPT } from './src/archive-tile.js';
+import { PRODUCT_BUY_SCRIPT } from './src/product-buy.js';
 import { AUDIO_SCRIPT } from './src/audio-block.js';
 import { FORM_ERRORS_SCRIPT } from './src/form-errors.js';
 import { FORM_POPUP_LINK_SCRIPT } from './src/form-popup-link.js';
@@ -60,9 +68,15 @@ import { readSavedPage, fillPictures } from './src/picture-store.js';
 import { withSiteFooter, FOOTER_KEY } from './src/site-footer.js';
 import { withSiteCode, placeCode } from './src/code-injection.js';
 import { announcementHtml, bindAnnouncement, withSiteAnnouncement, ANNOUNCE_KEY } from './src/announcement-bar.js';
+import { bindCountdown, countdownText } from './src/announce-countdown.js';
+import { turnBar } from './src/announcement-rotate.js';
+import { withSiteHeaderFixed, HEADER_FIXED_SCRIPT } from './src/header-fixed.js';
 import { listenPage } from './src/page-listen.js';
+import { bindListenFrom } from './src/listen-from.js';
 import { rowOn, bindTriggers, startPageMotion } from './src/animations.js';
 import { bindEditLink } from './src/page-edit-link.js';
+import { bindResumePlace } from './src/resume-place.js';
+import { bindDarkMode, darkKeys } from './src/ss-dark-mode.js';
 import { SCALED_TEXT_SCRIPT } from './src/scaled-text.js';
 // ?page=home renders another imported trial-site page (app/src/pages/home.js).
 const slug = new URLSearchParams(location.search).get('page');
@@ -81,15 +95,17 @@ const pageModel = async (name) => {
 };
 // Opened with ?saved, the page draws the site footer as last saved on any page (site-footer.js).
 // The Announcement Bar likewise, as last saved on any page (announcement-bar.js).
-const siteFooter = (m) => (keep ? withSiteCode(withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter(m)), slug))) : m); // and the Promotional Pop-up (promo-popup.js)
+const siteFooter = (m) => (keep ? withSiteHeaderFixed(withSiteCode(withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter(m)), slug)))) : m); // and the Promotional Pop-up (promo-popup.js)
 let model = siteFooter(saved || (slug ? await pageModel(slug) : demoModel()));
 // The site's pages: the demo ('') and the files in app/src/pages.
 const PAGES = new Set(['home', 'services', 'about', 'contact']);
+// Page Links (page-pager.js): the site's pages by title and description, read once when the switch is on.
+const pagerPages = model.pageLinks ? await Promise.all([...PAGES].map(async (s) => { const m = s === (slug || 'home') ? model : await pageModel(s); return { slug: s, title: m.title, description: pageDescription(m) }; })) : [];
 // draw() puts the model on the page; a newer Save of this page draws it again (below). What it put in the head goes
 // first, and the header's own listeners are let go with an AbortController, so a redraw never binds them twice.
 let headNodes = [], headerOff = null;
 const draw = () => {
-  if (model.title) document.title = model.title;
+  if (model.title || model.seoTitle) document.title = pageSeoTitle(model); // the SEO Title (page-seo-title.js)
   document.documentElement.lang = pageLang(model); document.documentElement.dir = pageDir(model); // page-seo.js
   for (const n of headNodes) n.remove();
   const mark = document.head.lastChild;
@@ -98,14 +114,18 @@ const draw = () => {
   headNodes = []; for (let n = mark.nextSibling; n; n = n.nextSibling) headNodes.push(n);
   // A page without a header keeps the empty slot, so the next draw has a place to put one.
   (document.getElementById('header') || document.getElementById('header-slot')).outerHTML = renderHeader(model.header, headerTheme(visibleSections(model)), slug || 'home') || '<div id="header-slot"></div>';
-  document.querySelector('.fe-announcement')?.remove(); document.getElementById(document.getElementById('header') ? 'header' : 'header-slot').insertAdjacentHTML('beforebegin', announcementHtml(model)); bindAnnouncement(document); // the bar above the header
-  document.getElementById('page').innerHTML = renderPage(visibleSections(model)); // a hidden section stays out (section-hide.js)
-  document.getElementById('footer-sections')?.remove();
-  document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(visibleSections(model)));
+  document.querySelector('.fe-announcement')?.remove(); document.getElementById(document.getElementById('header') ? 'header' : 'header-slot').insertAdjacentHTML('beforebegin', announcementHtml(model)); bindAnnouncement(document, turnBar); bindCountdown(document, countdownText); // the bar above the header, its messages taking turns, counting down to its end
+  document.getElementById('page').innerHTML = guardEmails(renderPage(visibleSections(model))); // a hidden section stays out (section-hide.js)
+  bindSchedule(document); // a scheduled block shows only between its dates, by the visitor's clock (block-schedule.js)
+  document.getElementById('footer-sections')?.remove(); document.querySelector('main#page ~ .fe-pager')?.remove();
+  document.getElementById('page').insertAdjacentHTML('afterend', renderFooter(visibleSections(model), { current: slug || 'home', pages: pagerPages })); // Page Links above it (page-pager.js)
   document.querySelector('.fe-cookie-ui')?.remove(); document.body.insertAdjacentHTML('beforeend', cookieBannerHtml(model)); bindCookieBanner(document); // the Cookie Banner, and frames that wait for it
   document.querySelector('.fe-promo')?.remove(); document.body.insertAdjacentHTML('beforeend', promoPopupHtml(model)); bindPromoPopup(document); // the Promotional Pop-up, waiting for its trigger
   document.querySelector('.fe-info-ui')?.remove(); document.body.insertAdjacentHTML('beforeend', infoBarHtml(model.infoBar)); bindInfoBar(document); // the Mobile Information Bar, phones only (info-bar.js)
+  restoreEmails(document); // addresses were written guarded (email-guard.js); the visitor gets them back as links and text
+  document.querySelector('.fe-top-ui')?.remove(); document.body.insertAdjacentHTML('beforeend', backToTopHtml(model.siteStyles)); // Back to Top, shown once scrolled down (back-to-top.js)
   listenPage(document, !!model.listen); // the Listen button at the top of the first section, when Page Settings has it on (page-listen.js)
+  if (model.listen) bindListenFrom(document); // selected words, a double-click or Enter start Listen from there (listen-from.js)
   // A link to / or /<slug> of an imported page opens that page here; /contact alone is a missing file.
   // A form's After Submit redirect is its data-redirect, which its submit reads, so it follows too.
   for (const [el, attr] of [...document.querySelectorAll('a[href^="/"]')].map((a) => [a, 'href']).concat([...document.querySelectorAll('form[data-redirect^="/"]')].map((f) => [f, 'data-redirect']))) {
@@ -130,7 +150,9 @@ const draw = () => {
   const add = (type, fn, o) => addEventListener(type, fn, { ...(typeof o === 'object' ? o : { capture: !!o }), signal });
   new Function('addEventListener', HEADER_SCRIPT)(add);
   new Function('addEventListener', MENU_SCRIPT)(add);
+  new Function('addEventListener', HEADER_FIXED_SCRIPT)(add); // a fixed header stays at the top, or comes back on a scroll up (header-fixed.js)
   new Function('addEventListener', SCALED_TEXT_SCRIPT)(add); // a Scaled Text line fills its block at this width, and again on resize
+  bindDarkMode(document, darkKeys(model.siteStyles), { toggle: true }); // Dark Mode: Follow visitor gives each section its dark theme (ss-dark-mode.js)
 };
 draw();
 // These bind on the document once and find the blocks as they come.
@@ -149,8 +171,10 @@ new Function(CHART_LEGEND_SCRIPT)(); // a multi-series chart's legend items hide
 new Function(CHART_KEYS_SCRIPT)(); // the arrow keys step through a chart's marks, each read out
 new Function(CHART_MOTION_SCRIPT)(); // a Bar or Line Chart draws itself the first time it comes into view
 new Function(QUOTE_APPEAR_SCRIPT)(); // a Quote with an Appear effect plays it the first time it comes into view
+new Function(COUNT_UP_SCRIPT)(); // a Text block with Count Up Numbers counts its numbers up the first time it comes into view
 new Function(BG_VIDEO_SCRIPT)(); // a section's background video gets a Pause button
 new Function(BG_SLIDES_SCRIPT)(); // a section's background slideshow fades from one picture to the next
+new Function(BG_ZOOM_SCRIPT)(); // a section's background picture with Slow Zoom grows and shrinks
 new Function(IMAGE_EFFECT_PAUSE_SCRIPT)(); // an Image Effect that moves on its own gets a Pause button
 new Function(CODE_COPY_SCRIPT)(); // code shown as source gets a Copy button
 new Function(PAGE_A11Y_SCRIPT)(); // untitled embedded frames get a title; code and tables wider than their block take the keyboard
@@ -158,6 +182,7 @@ new Function(MD_TABLE_SORT_SCRIPT)(); // a Markdown table's headers sort its row
 new Function(TABLE_COPY_SCRIPT)(); // a table gets a Copy button for a spreadsheet or a document
 new Function(MENU_TABS_SCRIPT)(); // a Menu block's names switch which menu it shows
 new Function(SEARCH_FIND_SCRIPT)(); // a Search Field finds and marks words on the page
+new Function(BACK_TO_TOP_SCRIPT)(); // the Back to Top button fades in once scrolled down and glides to the top (back-to-top.js)
 // It also lists the site's other pages that hold the words, each from its last Save here when opened with ?saved.
 {
   const LABELS = { '': 'Demo', home: 'Home', services: 'Services', about: 'About', contact: 'Contact' };
@@ -173,8 +198,10 @@ new Function(SEARCH_FIND_SCRIPT)(); // a Search Field finds and marks words on t
   if (words) window.__searchFind?.mark(words);
 }
 new Function(QUOTE_LINK_SCRIPT)(); // selected words offer Copy link to highlight; a #:~:text= address is marked where the browser does not
+new Function(QUOTE_SHARE_SCRIPT)(); // a Quote with Share Quote on points its X, LinkedIn and Copy link at this page
 new Function(SEARCH_PREVIEW_SCRIPT)(); // with Quick preview on, typing lists its matches under the box
 new Function(ARCHIVE_PICKER_SCRIPT)(); // a Drop down Archive shows the picked group's posts
+new Function(PRODUCT_BUY_SCRIPT)(); // a Product's + and - step its quantity, and Buy now's address carries it
 new Function(AUDIO_SCRIPT)(); // an Audio block's player plays, seeks and takes Space and the arrows
 new Function(FORM_ERRORS_SCRIPT)(); // a form held back on Send names what is missing under each field
 new Function(FORM_POPUP_LINK_SCRIPT)(); // a link to #form-<id> opens that form's popup; Back closes it
@@ -255,6 +282,7 @@ if (key) addEventListener('storage', async (e) => {
   addEventListener('pointerout', () => clearTimeout(wait));
   addEventListener('focusout', () => clearTimeout(wait));
 }
+bindResumePlace(document); // a fresh visit to a long page offers Continue where you left off (resume-place.js)
 // Opened from the editor (?saved), an Edit page button goes back to it at the section in view (page-edit-link.js).
 if (keep) bindEditLink(document, slug);
 document.documentElement.dataset.rendered = 'true';

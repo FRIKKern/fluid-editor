@@ -1,12 +1,20 @@
 // A button type's Hover effect (ours): Site Styles > Buttons > a type ends with these tiles, kept in styles.buttons[type].hover.
-// Every button of that type takes it while hovered or focused; visitors who ask for less motion get the colour change only.
-export const HOVERS = ['None', 'Darken', 'Lift', 'Grow', 'Fill from left'];
+// Every button of that type takes it while hovered or focused (pressed, on a touch screen: button-touch.js); visitors who ask for less motion get the colour change only.
+import { MORE_HOVERS, moreHoverCss } from './button-hover-more.js';
+import { pressSelectors, touchWrap } from './button-touch.js';
+
+export const HOVERS = ['None', 'Darken', 'Lift', 'Grow', 'Fill from left', ...MORE_HOVERS];
 const slug = (n) => n.toLowerCase().replace(/ /g, '-');
 
 // sels: the type's selectors; c: its fill (bg), the colour that sweeps in (sweep) and the words' colour over it (over).
 export function hoverCss(sels, hover, c) {
   if (!HOVERS.includes(hover) || hover === 'None') return '';
-  const all = sels.join(', '), on = sels.map((s) => `${s}:is(:hover, :focus-visible)`).join(', ');
+  if (MORE_HOVERS.includes(hover)) return moreHoverCss(sels, hover, c);
+  return touchWrap(effectCss(sels, hover, c));
+}
+
+function effectCss(sels, hover, c) {
+  const all = sels.join(', '), on = pressSelectors(sels);
   const ease = `@media (prefers-reduced-motion: no-preference) { ${all} { transition: background-color .2s ease, background-size .3s ease, color .2s ease, transform .2s ease, box-shadow .2s ease; } }\n`;
   if (hover === 'Darken') return `${ease}${on} { background-color: color-mix(in srgb, ${c.bg} 88%, #000); }\n`;
   if (hover === 'Lift') return `${ease}@media (prefers-reduced-motion: no-preference) { ${on} { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); } }\n`;

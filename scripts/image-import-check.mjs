@@ -38,14 +38,14 @@ goto(S, `${BASE}/index.html`); await pause(1000);
 evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
 goto(S, `${BASE}/index.html`); await pause(1600);
 const dropped = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 40, mobile: 40 }; fe.load(next); await sleep(350);
-  const d = document.getElementById('site-frame').contentDocument, sec = d.querySelectorAll('.page-section')[1], grid = sec.querySelector('.fluid-engine'); sec.scrollIntoView(); await sleep(200);
+  const d = document.getElementById('site-frame').contentDocument, grid = () => d.querySelectorAll('.page-section')[1].querySelector('.fluid-engine'); grid().scrollIntoView(); await sleep(200);
   const m = fe.measure(s.id), x = m.colStart[4] + 3, y = m.r.top + m.rows[0] + m.rg + 3;
-  const drop = async (file) => { const dt = new DataTransfer(); dt.items.add(file); const over = new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y }); grid.dispatchEvent(over); grid.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y })); await sleep(700); return over.defaultPrevented; };
+  const drop = async (file) => { const g = grid(), dt = new DataTransfer(); dt.items.add(file); const over = new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y }); g.dispatchEvent(over); g.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y })); await sleep(700); return over.defaultPrevented; };
   const c = document.createElement('canvas'); c.width = 40; c.height = 20; const g = c.getContext('2d'); g.fillStyle = '#0a0'; g.fillRect(0, 0, 40, 20);
   const blob = await new Promise((res) => c.toBlob(res, 'image/png')), depth = fe.undoDepth, out = {};
   out.taken = await drop(new File([blob], 'green.png', { type: 'image/png' }));
   const b = fe.model.sections[1].blocks.find((o) => o.type === 'image');
-  out.src = (b?.src || '').slice(0, 11); out.area = b?.layout.desktop.area; out.aspect = b?.aspect; out.empty = !!b?.empty; out.steps = fe.undoDepth - depth;
+  out.src = (b?.src || '').slice(0, 10); out.area = b?.layout.desktop.area; out.aspect = b?.aspect; out.empty = !!b?.empty; out.steps = fe.undoDepth - depth;
   out.selected = d.querySelector('.fe-block[data-block-id="' + b?.id + '"]')?.dataset.isSelected === 'true';
   out.drawn = !!d.querySelector('.fe-block[data-block-id="' + b?.id + '"] img');
   const src0 = b?.src; document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(300); const P = document.getElementById('block-panel'); P.querySelector('[data-btab="Content"]')?.click(); await sleep(150);
@@ -74,9 +74,9 @@ const batch = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) 
   const n0 = fe.model.sections[1].blocks.length, depth = fe.undoDepth, out = { n0 };
   grid.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y }));
   grid.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y })); await sleep(1000);
-  const imgs = fe.model.sections[1].blocks.filter((o) => o.type === 'image');
+  const imgs = fe.model.sections[1].blocks.filter((o) => o.type === 'image').sort((p, q) => p.layout.desktop.area[1] - q.layout.desktop.area[1]);
   out.count = imgs.length; out.names = imgs.map((o) => o.filename); out.areas = imgs.map((o) => o.layout.desktop.area); out.steps = fe.undoDepth - depth;
-  out.selected = grid.querySelectorAll('.fe-indicator.is-member').length; out.group = !!d.querySelector('.fe-indicator.is-group');
+  out.selected = d.querySelectorAll('.page-section')[1].querySelectorAll('.fe-indicator.is-member').length; out.group = !!d.querySelector('.fe-indicator.is-group');
   out.note = (document.querySelector('#panel pre.log')?.textContent || '').split('\\n')[0];
   fe.undo(); await sleep(250); out.undone = fe.model.sections[1].blocks.length === n0;
   return JSON.stringify(out); })()`);
@@ -90,9 +90,9 @@ add('The skipped file is named in the note', batch.note === '3 added, notes.txt 
 // Ours, not on the oracle: a .md file dropped on the demo's first section at row 4, line 3 adds a Text there with its
 // heading and paragraph; a .txt pair adds two Texts in one undo step; a 2 MB .txt adds nothing, named in the note (text-drop.js).
 const texts = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const s = fe.model.sections[0];
-  const d = document.getElementById('site-frame').contentDocument, sec = d.querySelectorAll('.page-section')[0], grid = sec.querySelector('.fluid-engine'); sec.scrollIntoView(); await sleep(300);
+  const d = document.getElementById('site-frame').contentDocument; d.querySelectorAll('.page-section')[0].scrollIntoView(); await sleep(300);
   const m = fe.measure(s.id), x = m.colStart[2] + 3, y = m.r.top + m.rows[0] + m.rows[1] + m.rows[2] + 3 * m.rg + 3;
-  const drop = async (files) => { const ids = fe.model.sections[0].blocks.map((o) => o.id), depth = fe.undoDepth, dt = new DataTransfer(); for (const f of files) dt.items.add(f);
+  const drop = async (files) => { const grid = d.querySelectorAll('.page-section')[0].querySelector('.fluid-engine'), ids = fe.model.sections[0].blocks.map((o) => o.id), depth = fe.undoDepth, dt = new DataTransfer(); for (const f of files) dt.items.add(f);
     grid.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y }));
     grid.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y })); await sleep(700);
     const added = fe.model.sections[0].blocks.filter((o) => !ids.includes(o.id));
@@ -117,7 +117,7 @@ const swap = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) =
   const d = document.getElementById('site-frame').contentDocument, grid = d.querySelectorAll('.page-section')[1].querySelector('.fluid-engine'); await sleep(200);
   const m = fe.measure(s.id), x = m.colStart[4] + 3, y = m.r.top + m.rows[0] + m.rg + 3;
   const png = async (color) => { const c = document.createElement('canvas'); c.width = 40; c.height = 20; const g = c.getContext('2d'); g.fillStyle = color; g.fillRect(0, 0, 40, 20); return new Promise((res) => c.toBlob(res, 'image/png')); };
-  const drop = async (el, file, px, py) => { const dt = new DataTransfer(); dt.items.add(file); el.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: px, clientY: py })); const ring = !!grid.querySelector('.fe-indicator.is-hover'); el.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: px, clientY: py })); await sleep(700); return ring; };
+  const drop = async (el, file, px, py) => { const dt = new DataTransfer(); dt.items.add(file); el.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: px, clientY: py })); const ring = !!d.querySelectorAll('.page-section')[1].querySelector('.fe-indicator.is-hover'); el.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: px, clientY: py })); await sleep(700); return ring; };
   await drop(grid, new File([await png('#0a0')], 'a.png', { type: 'image/png' }), x, y);
   const a = fe.model.sections[1].blocks.find((o) => o.type === 'image'), out = { made: !!a };
   if (!a) return JSON.stringify(out);
@@ -160,10 +160,10 @@ add('A pasted .txt file adds nothing', pasted.txtAdded === 0 && pasted.txtSteps 
 // adds a block there: a picture's address an Image showing it, a YouTube address a Video, any other address a Button
 // labelled with the link's words linking there, each one undo step; a javascript: address adds nothing (app/src/link-drop.js).
 const linked = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const d = document.getElementById('site-frame').contentDocument;
-  const s = fe.model.sections[0], sec = d.querySelectorAll('.page-section')[0], grid = sec.querySelector('.fluid-engine'); fe.select(null); sec.scrollIntoView(); await sleep(200);
+  const s = fe.model.sections[0]; fe.select(null); d.querySelectorAll('.page-section')[0].scrollIntoView(); await sleep(200);
   const m = fe.measure(s.id), x = m.colStart[3] + 3, y = m.r.top + m.rows[0] + m.rg + m.rows[1] + m.rg + 3;
   const sect = () => fe.model.sections.find((o) => o.id === s.id), out = {};
-  const drop = async (data) => { const ids = sect().blocks.map((o) => o.id), depth = fe.undoDepth, dt = new DataTransfer(); for (const [k, v] of Object.entries(data)) dt.setData(k, v);
+  const drop = async (data) => { const grid = d.querySelectorAll('.page-section')[0].querySelector('.fluid-engine'), ids = sect().blocks.map((o) => o.id), depth = fe.undoDepth, dt = new DataTransfer(); for (const [k, v] of Object.entries(data)) dt.setData(k, v);
     const over = new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y }); grid.dispatchEvent(over);
     grid.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y })); await sleep(500);
     const added = sect().blocks.filter((o) => !ids.includes(o.id)), b = added[0];

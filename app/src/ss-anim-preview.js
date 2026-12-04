@@ -6,6 +6,7 @@
 import { FROM, SPEED, EASE } from './site-anim.js';
 import { resolveSiteStyles, VARS, BASE_VARS, fontFamilyCss } from './site-style-packs.js';
 import { fontInRow } from './font-list.js';
+import { staggerRowHtml } from './site-anim-stagger.js';
 
 const RADIO = 'input[data-ss-set="anim.style"]';
 const q = (s) => s.replace(/"/g, '&quot;');
@@ -15,7 +16,7 @@ export function animSampleHtml(styles) {
   const v = Object.fromEntries(VARS.map((k, i) => [k, `hsl(${(resolveSiteStyles(styles).vars || BASE_VARS)[i]})`]));
   const h = q(fontFamilyCss(fontInRow(styles, 'h'))), p = q(fontFamilyCss(fontInRow(styles, 'p')));
   const none = !String(styles?.anim?.style || '') || styles.anim.style === 'None';
-  return `<div class="ss-group ss-group-sample">Sample</div><div class="ss-anim-frame" style="background:${v.lightAccent}"><div class="ss-anim-card" style="color:${v.black}">`
+  return `${staggerRowHtml(styles)}<div class="ss-group ss-group-sample">Sample</div><div class="ss-anim-frame" style="background:${v.lightAccent}"><div class="ss-anim-card" style="color:${v.black}">`
     + `<div class="ss-anim-h" style="font-family:${h}">Heading</div><div class="ss-anim-p" style="font-family:${p}">Blocks come in like this</div><div class="ss-anim-p" style="font-family:${p}">as visitors scroll to them.</div></div></div>`
     + `<button type="button" class="ss-anim-play"${none ? ' disabled' : ''}>Play</button>`;
 }

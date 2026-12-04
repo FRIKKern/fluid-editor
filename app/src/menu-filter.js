@@ -7,13 +7,15 @@
 // MENU_TABS_SCRIPT, so it names nothing outside itself and its arguments.
 export const MARK_NAMES = { V: 'Vegetarian', VG: 'Vegan', VE: 'Vegan', GF: 'Gluten free', DF: 'Dairy free', N: 'Contains nuts', S: 'Spicy' };
 
-// The marks in a line, in order, each once, upper case: '(V)' or '/gf/' of one to three letters. A known mark may be
-// written in any case; another must be capitals in brackets, so '(add)' or 'Tea / no marks' carry none.
+// The marks in a line, in order, each once, upper case: '(V)', '(V, GF)' or '/gf/' of one to three letters each. A known
+// mark may be written in any case; another must be capitals in brackets, so '(add)' or 'Tea / no marks' carry none.
 export function marksOf(text) {
   const known = { V: 1, VG: 1, VE: 1, GF: 1, DF: 1, N: 1, S: 1 }, out = [];
-  for (const m of String(text ?? '').matchAll(/\(([A-Za-z]{1,3})\)|(?:^|\s)\/([A-Za-z]{1,3})\/(?=\s|$|[.,;])/g)) {
-    const raw = m[1] ?? m[2], k = raw.toUpperCase();
-    if ((known[k] || (m[1] && raw === k)) && !out.includes(k)) out.push(k);
+  for (const m of String(text ?? '').matchAll(/\(([A-Za-z]{1,3}(?:\s*,\s*[A-Za-z]{1,3})*)\)|(?:^|\s)\/([A-Za-z]{1,3})\/(?=\s|$|[.,;])/g)) {
+    for (const raw of (m[1] ?? m[2]).split(/\s*,\s*/)) {
+      const k = raw.toUpperCase();
+      if ((known[k] || (m[1] && raw === k)) && !out.includes(k)) out.push(k);
+    }
   }
   return out;
 }
@@ -27,21 +29,23 @@ export function bindMenuFilter(doc, marksOf, names) {
   const itemMarks = (it) => marksOf([...it.querySelectorAll('.menu-item-title, .menu-item-description')].map((e) => e.textContent).join(' '));
   const apply = (block) => {
     const row = block.querySelector(':scope > .menu-filter');
-    if (!row) return;
-    const on = [...row.querySelectorAll('.menu-filter-chip[aria-pressed="true"]')].map((b) => b.dataset.mark);
-    picks.set(keyOf(block), on);
+    const on = row ? [...row.querySelectorAll('.menu-filter-chip[aria-pressed="true"]')].map((b) => b.dataset.mark) : [];
+    if (row) picks.set(keyOf(block), on);
+    const narrowed = on.length > 0 || !!block.querySelector('.menus .menu-item[data-find-out]');
     for (const sec of block.querySelectorAll('.menus > .menu .menu-section')) {
       let any = false;
       for (const it of sec.querySelectorAll('.menu-item')) {
-        const has = itemMarks(it), ok = on.every((k) => has.includes(k));
-        it.hidden = !ok;
+        const has = itemMarks(it), ok = on.every((k) => has.includes(k)) && !it.hasAttribute('data-find-out');
+        if (it.hidden !== !ok) it.hidden = !ok;
         any = any || ok;
       }
-      sec.hidden = !any && on.length > 0;
+      if (sec.hidden !== (!any && narrowed)) sec.hidden = !any && narrowed;
     }
+    if (!row) return;
     const shown = block.querySelector('.menus > .menu:not([hidden])'), all = shown ? shown.querySelectorAll('.menu-item') : [];
     row.querySelector('.menu-filter-clear').hidden = !on.length;
-    row.querySelector('.menu-filter-count').textContent = on.length ? `Showing ${[...all].filter((e) => !e.hidden).length} of ${all.length}` : '';
+    // Words in the Find a dish box (menu-find.js): its own line gives the count.
+    row.querySelector('.menu-filter-count').textContent = on.length && !block.dataset.find ? `Showing ${[...all].filter((e) => !e.hidden).length} of ${all.length}` : '';
   };
   const upgrade = () => {
     for (const block of doc.querySelectorAll('.menu-block')) {
@@ -83,6 +87,8 @@ export function bindMenuFilter(doc, marksOf, names) {
     } else b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
     apply(block);
   });
+  // The Find a dish box marked items data-find-out (menu-find.js): hide them with the chips' pick.
+  doc.addEventListener('menu-narrow', (e) => { if (e.target.matches?.('.menu-block')) apply(e.target); });
   upgrade();
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }

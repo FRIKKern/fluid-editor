@@ -7,7 +7,11 @@ import { sectionLockHtml } from './section-lock.js';
 import { sectionGripHtml } from './section-drag.js';
 import { bgLookPadHtml, bgLookRowsHtml } from './section-bg-look.js';
 import { gradientRowsHtml } from './section-bg-gradient.js';
+import { patternRowsHtml } from './section-bg-pattern.js';
 import { slidesRowsHtml } from './section-bg-slides.js';
+import { kenBurnsRowsHtml } from './section-bg-kenburns.js';
+import { fixedRowHtml } from './section-bg-fixed.js';
+import { linkFieldHtml } from './section-bg-video-link.js';
 import { ART, DIVIDER_FLIPS, DIVIDER_SHAPES, DIVIDER_SHAPE_NAMES, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artCss, artDefaults } from './render.js';
 
 // Section chrome (U9, U10), measured on the oracle at a 1600 by 1000 window
@@ -285,7 +289,7 @@ export function sectionPanelHtml(s, o) {
     let pane = '';
     if (kindNow === 'Image') {
       const image = s.bgImage
-        ? `<div class="bp-pic">${bgLookPadHtml(s, o.bp === 'mobile')}<div class="bp-pic-actions"><button type="button" data-sbg="add">Replace</button><button type="button" class="bp-link-remove" data-sbg="remove">Remove</button></div></div>${bgLookRowsHtml(s)}`
+        ? `<div class="bp-pic">${bgLookPadHtml(s, o.bp === 'mobile')}<div class="bp-pic-actions"><button type="button" data-sbg="add">Replace</button><button type="button" class="bp-link-remove" data-sbg="remove">Remove</button></div></div>${bgLookRowsHtml(s)}${fixedRowHtml(s)}${kenBurnsRowsHtml(s)}`
         : card('add', 'Add an Image', '20 MB max');
       pane = `${image}<input type="file" accept="image/*" hidden data-sbg-file>${widthRow}`;
     } else if (kindNow === 'Video') {
@@ -294,7 +298,7 @@ export function sectionPanelHtml(s, o) {
         : card('addVideo', 'Add a Video', '1 minute max');
       const f = s.bgFilter || 'None', sp = s.bgSpeed ?? 1;
       const list = o.filterOpen ? `<div class="sp-options" role="listbox" style="top:${-45 * VIDEO_FILTERS.indexOf(f)}px">${VIDEO_FILTERS.map((n) => `<button type="button" role="option" class="sp-option${n === f ? ' is-on' : ''}" aria-selected="${n === f}" data-sact="bgFilter" data-v="${n}">${n}</button>`).join('')}</div>` : '';
-      pane = `${video}<input type="file" accept="video/*" hidden data-sbg-video>`
+      pane = `${video}${linkFieldHtml(s)}<input type="file" accept="video/*" hidden data-sbg-video>`
         + `<div class="sp-storage"><span class="sp-storage-label">Video Storage</span><span class="sp-storage-left">30 min left</span><button type="button" class="sp-seg" data-sact="storageTip" aria-label="Open storage dialog" aria-expanded="${!!o.tipOpen}">${pi(PI.help)}</button><i></i></div>`
         + (o.tipOpen ? '<div class="sp-tip" role="dialog" aria-label="Video Storage">Your plan includes 30 minutes of free uploaded video storage.</div>' : '')
         + widthRow + head('Filter') + `<div class="sp-select-wrap"><button type="button" class="sp-select" data-sact="filterOpen" aria-label="Filter" aria-expanded="${!!o.filterOpen}"><span>${f}</span>${pi(PI.chevron)}</button>${list}</div>`
@@ -313,7 +317,7 @@ export function sectionPanelHtml(s, o) {
       pane = `<div class="sp-art-grid">${tile('none', 'None', '#f6f6f6')}${ART.map(([id, name]) => tile(id, name, artCss(id, s.bgArt?.name === id ? s.bgArt.colors : artDefaults(id)))).join('')}</div>`
         + '<p class="sp-help sp-art-note">Background art will only appear in browsers that support WebGL.</p>' + widthRow;
     }
-    body = `<div class="sp-kinds" role="radiogroup" aria-label="Background type">${['Image', 'Video', 'Art', 'Gradient', 'Slideshow'].map(kind).join('')}</div>${pane}`;
+    body = `<div class="sp-kinds" role="radiogroup" aria-label="Background type">${['Image', 'Video', 'Art', 'Gradient', 'Slideshow'].map(kind).join('')}</div>${pane}${patternRowsHtml(s)}`; // Pattern (section-bg-pattern.js) over every kind
   } else {
     const cur = (s.theme || '').replace(/^theme-/, '');
     body = `<a href="#" class="sp-theme-editor" data-sbg="themes">Color Theme Editor</a><div class="sp-themes">${o.themes.map(([label, v]) => { const c = o.themeColors[v] || {}; return `<button type="button" class="sp-theme${cur === v ? ' is-on' : ''}" data-sact="theme" data-v="${v}" aria-label="Aa${label}" aria-pressed="${cur === v}" style="background:${c.bg || '#fff'};color:${c.ink || '#000'}"><span class="sp-aa">Aa</span><span class="sp-tname">${label}</span></button>`; }).join('')}</div>`;
