@@ -1388,20 +1388,25 @@ export function renderFooter(model, pager = null) {
 }
 
 // The page's description for search and link previews (ours, not read on the oracle): the model's own, else the
-// first paragraph's plain text cut at a word under 160 characters. '' when the page has neither.
+// first paragraph's plain text cut at a word under 160 characters. '' when the page has neither. The paragraph is the
+// first the published page shows: hidden sections are skipped, blocks read desktop row then column (as pageMarkdown).
+// The cut counts whole characters, so an emoji is never halved.
+const descAt = (b) => b.layout?.desktop?.area || [0, 0];
+const descOrder = (x, y) => descAt(x)[0] - descAt(y)[0] || descAt(x)[1] - descAt(y)[1];
 export function pageDescription(model) {
   const own = String(model.description || '').replace(/\s+/g, ' ').trim();
   let text = own;
   if (!text) {
-    for (const s of model.sections || []) for (const b of s.blocks || []) {
+    for (const s of visibleSections(model).sections || []) for (const b of [...(s.blocks || [])].sort(descOrder)) {
       const p = !text && b.type === 'text' && shownAt(b) && /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(fillTokens(b.html || '', tokenCtx(model))); // text-tokens.js
       if (!p) continue;
       text = p[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
     }
   }
-  if (text.length < 160) return text;
-  const cut = text.slice(0, 160), sp = cut.lastIndexOf(' ');
-  return (sp > 0 ? cut.slice(0, sp) : cut.slice(0, 159)).replace(/[\s,;:]+$/, '');
+  const chars = [...text];
+  if (chars.length < 160) return text;
+  const cut = chars.slice(0, 160).join(''), sp = cut.lastIndexOf(' ');
+  return (sp > 0 ? cut.slice(0, sp) : chars.slice(0, 159).join('')).replace(/[\s,;:]+$/, '');
 }
 // The head tags that carry it, with the title as og:title; an empty page gets no description tags. Beside them the tab
 // icon and link-preview picture (page-icon.js); `base`, page.html's own address, makes a site-path picture absolute.
