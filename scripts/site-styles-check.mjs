@@ -709,6 +709,35 @@ add('Pack preview: hovering a palette tile draws its accent, model and undo unch
 add('Pack preview: moving off puts the old accent back', pv.r2.accent === pv.r0.accent && pv.r2.styles === pv.r0.styles, JSON.stringify(pv));
 add('Pack preview: a press stores the palette in one undo step, one undo restores the old', pv.r3.palette === pv.id && pv.r3.depth === pv.r0.depth + 1 && pv.r4.styles === pv.r0.styles && pv.r4.accent === pv.r0.accent, JSON.stringify(pv));
 
+// Pack popovers from the keyboard (ss-pack-keys.js; ours): with the second font pack picked, Enter on the Fonts card (a click
+// with detail 0) focuses that tile; the arrows go round, End and Home go to the ends; Escape closes it onto the card.
+goto(S, `${BASE}/index.html`); await pause(800);
+evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
+goto(S, `${BASE}/index.html`); await pause(1500);
+browser(S, 'click', '#site-styles-toggle'); await pause(300);
+const pk = evalJs(S, `(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const card = () => document.querySelector('#site-styles [data-ss-pop="Fonts"]'), pop = document.getElementById('ss-popover');
+  const tiles = () => [...pop.querySelectorAll('button[data-ss-pick="font"]')];
+  const at = () => tiles().indexOf(document.activeElement);
+  const key = (k) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+  const r = { popup: card()?.getAttribute('aria-haspopup'), n: 0 };
+  card().click(); await sleep(300);
+  r.n = tiles().length; const second = tiles()[1]?.dataset.v; tiles()[1].click(); await sleep(300);
+  card().click(); await sleep(200); r.closed = pop.hidden;
+  card().focus(); card().click(); await sleep(300);
+  r.open = !pop.hidden; r.first = at(); r.picked = document.activeElement?.dataset?.v === second;
+  key('ArrowRight'); await sleep(100); r.right = at();
+  key('End'); await sleep(100); r.end = at();
+  key('ArrowDown'); await sleep(100); r.wrap = at();
+  key('End'); key('Home'); await sleep(100); r.home = at();
+  key('Escape'); await sleep(200);
+  r.escHidden = pop.hidden; r.escCard = document.activeElement === card(); r.expanded = card()?.getAttribute('aria-expanded');
+  return JSON.stringify(r); })()`);
+add('Pack keys: the Fonts card says it opens a dialog', pk.popup === 'dialog', JSON.stringify(pk));
+add('Pack keys: Enter on the Fonts card focuses the picked font pack tile', pk.closed && pk.open && pk.first === 1 && pk.picked, JSON.stringify(pk));
+add('Pack keys: arrows go round, End and Home go to the ends', pk.n > 2 && pk.right === 2 && pk.end === pk.n - 1 && pk.wrap === 0 && pk.home === 0, JSON.stringify(pk));
+add('Pack keys: Escape closes the popover and focuses the Fonts card', pk.escHidden && pk.escCard && pk.expanded === 'false', JSON.stringify(pk));
+
 // Compare held (ss-compare.js; ours): with a palette picked since Site Styles opened, holding Compare draws the first section
 // as it was at open with Showing original; letting go draws the pick; Space held does the same; the model and undo stay.
 goto(S, `${BASE}/index.html`); await pause(800);
