@@ -289,15 +289,17 @@ function withoutScripts(html) {
   const out = String(html).replace(/<script\b[^>]*>[\s\S]*?(?:<\/script\s*>|$)/gi, () => { found = true; return SCRIPT_NOTE; });
   return found ? SCRIPT_STATUS + out : out;
 }
+// The ids the page's sections (and footer sections) take as anchors: raw HTML in Markdown may not take one too.
+const sectionAnchors = (model) => new Set([...(model?.sections || []), ...(model?.footer || [])].map((s) => s.anchor).filter(Boolean));
 // What a code block shows (parity/findings/CODEEMBED.json): HTML as it is, Markdown read
 // (app/src/markdown.js), and with Display Source Code the text in <pre class="source-code">, which
 // CSS, JavaScript and Plain Text always use.
-function codeOutput(b) {
+function codeOutput(b, model) {
   const mode = b.codeMode || 'html';
   if (b.showSource || (mode !== 'html' && mode !== 'markdown')) return `<pre class="source-code">${escapeHtml(b.html)}</pre>`;
   if (mode !== 'markdown') return fitFrames(withoutScripts(b.html));
   let found = false;
-  const parts = markdownParts(b.html, { scriptNote: SCRIPT_NOTE, onScript: () => { found = true; } });
+  const parts = markdownParts(b.html, { scriptNote: SCRIPT_NOTE, onScript: () => { found = true; }, takenIds: sectionAnchors(model) });
   return (found ? SCRIPT_STATUS : '') + parts.join('');
 }
 
@@ -775,9 +777,9 @@ function blockInner(b, model) {
     // A Markdown block (parity/findings/CAP-T10PRE.json, CAP-T10MD.json): its placeholder shows in the editor and in Preview (CAP-T10MD9.json); hidden on the published page, inferred.
     // Its table cells carry their header as data-label, for a phone's card layout (table-cards.js).
     case 'markdown':
-      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-markdown markdown-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${labelCells(markdownHtml(b.text || '')) || '<div class="sqs-blockStatus sqs-html-content">\n      <p>Double-click to edit...</p>\n    </div>'}</div></div>`;
+      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-markdown markdown-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${labelCells(markdownHtml(b.text || '', { takenIds: sectionAnchors(model) })) || '<div class="sqs-blockStatus sqs-html-content">\n      <p>Double-click to edit...</p>\n    </div>'}</div></div>`;
     case 'code': {
-      if (b.html != null) return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-code code-block" data-block-type="1337" data-code-mode="${escapeHtml(b.codeMode || 'html')}" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-code-container">${codeOutput(b)}</div></div></div>`;
+      if (b.html != null) return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-code code-block" data-block-type="1337" data-code-mode="${escapeHtml(b.codeMode || 'html')}" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-code-container">${codeOutput(b, model)}</div></div></div>`;
       const src = b.codeOf ? sectionGridCss(model.sections.find((s) => s.id === b.codeOf)).trim() : b.code;
       return `<div class="sqs-block code-block sqs-block-code" data-block-type="23" id="block-${b.id}"><div class="sqs-block-content"><pre><code>${escapeHtml(src)}</code></pre></div></div>`;
     }
