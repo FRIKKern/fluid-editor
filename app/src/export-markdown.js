@@ -21,8 +21,11 @@ import { linkMarkdown } from './md-export-links.js';
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const decode = (s) => s.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] !== '#' ? ENT[e.toLowerCase()] ?? m
   : String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1)))));
-// Plain words: the marks Markdown reads as formatting are escaped.
-const esc = (t) => String(t ?? '').replace(/([\\`*_[\]])/g, '\\$1');
+// Plain words: the marks Markdown reads as formatting are escaped, < (a tag) and ~ (strikethrough) too.
+const esc = (t) => String(t ?? '').replace(/([\\`*_[\]<~])/g, '\\$1');
+// At a line's start also the marks that open a heading, list, quote or underline ('1984.', '# ', '- ', '> '), so words stay words.
+const atStart = (t) => String(t).replace(/^([ \t]*)(?:([#>+=-])|(\d{1,9})([.)])(?=\s|$))/gm, (m, sp, mark, n, dot) => (mark ? `${sp}\\${mark}` : `${sp}${n}\\${dot}`));
+const words = (t) => atStart(esc(t));
 const url = (u) => String(u).replace(/ /g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29');
 const attr = (tag, name) => { const m = new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag); return m ? decode(m[2] ?? m[3] ?? m[4]) : null; };
 const fence = (text, mode) => { const f = '`'.repeat(Math.max(3, ...[...String(text).matchAll(/`+/g)].map((m) => m[0].length + 1))); return `${f}${mode || ''}\n${String(text).replace(/\n$/, '')}\n${f}`; };
@@ -51,7 +54,10 @@ function flowMarkdown(html) {
   for (const [, tag, text] of String(html || '').matchAll(/(<[^>]*>)|([^<]+)/g)) {
     if (text != null) {
       if (pre != null) pre += decode(text);
-      else line += esc(decode(text).replace(/\s+/g, ' ')).replace(/^ /, line && !line.endsWith(' ') ? ' ' : '');
+      else {
+        const w = esc(decode(text).replace(/\s+/g, ' ')).replace(/^ /, line && !line.endsWith(' ') ? ' ' : '');
+        line += !line || line.endsWith('\n') ? atStart(w) : w;
+      }
       continue;
     }
     const m = /^<(\/?)([a-z0-9]+)/i.exec(tag);
@@ -97,7 +103,7 @@ export function blockMarkdown(b, left, ctx, model) {
       const md = htmlMarkdown(fillTokens(b.html, ctx), left), c = calloutOf(b.design);
       return c && md ? alertMarkdown(c.kind, c.title, md) : md;
     }
-    case 'button': return b.label ? (b.href ? linkMarkdown(esc(b.label), b.href) : esc(b.label)) : ''; // event: and copy: as words
+    case 'button': return b.label ? (b.href ? linkMarkdown(words(b.label), b.href) : words(b.label)) : ''; // event: and copy: as words
     case 'image': {
       if (!b.src || b.empty) return '';
       const alt = esc(b.alt || '');
@@ -111,13 +117,13 @@ export function blockMarkdown(b, left, ctx, model) {
     }
     case 'markdown': return String(b.text || '').trim();
     case 'code': return b.html != null ? fence(b.html, b.codeMode || 'html') : b.code ? fence(b.code, 'css') : '';
-    case 'accordion': return (b.items || []).map((it) => detailsMarkdown(it.title, esc(it.description || ''))).join('\n\n');
+    case 'accordion': return (b.items || []).map((it) => detailsMarkdown(it.title, words(it.description || ''))).join('\n\n');
     case 'video': case 'embed': {
       const to = b.type === 'embed' ? b.embedAs !== 'code' && b.embedUrl : b.videoUrl || playable(b.video?.src);
       if (!to) { left.push(b.type === 'video' ? 'a video' : 'an embed'); return noted(b.type === 'video' ? 'A video' : 'An embed'); }
       return `[${esc(b.description?.trim() || to)}](${url(to)})`;
     }
-    case 'scrolling': return esc((b.items || [b.text || '']).join(' ').trim());
+    case 'scrolling': return words((b.items || [b.text || '']).join(' ').trim());
     case 'line': return '---';
     case 'form': return formMarkdown(b, esc);
     case 'stack': return (b.children || []).map((c) => blockMarkdown(c, left, ctx, model)).filter(Boolean).join('\n\n');
@@ -126,7 +132,7 @@ export function blockMarkdown(b, left, ctx, model) {
     case 'shape': {
       if (b.standin === 'quote') {
         const q = quoteOf(b);
-        return `${String(q.quote).split('\n').map((l) => `> ${esc(l)}`).join('\n')}${q.source ? `\n>\n> — ${esc(q.source)}` : ''}`;
+        return `${String(q.quote).split('\n').map((l) => `> ${words(l)}`).join('\n')}${q.source ? `\n>\n> — ${esc(q.source)}` : ''}`;
       }
       if (b.standin === 'chart') return chartMarkdown(b);
       if (!b.standin) return tileOf(b) === 'Menu' ? menuMarkdown(b) : tileOf(b) === 'Audio' ? transcriptMarkdown(b.sp, esc) : '';
