@@ -64,6 +64,7 @@ import { countUpAttr, COUNT_UP_SCRIPT } from './count-up.js';
 import { guardEmails, EMAIL_GUARD_SCRIPT } from './email-guard.js';
 import { quoteStyleAttrs } from './quote-style.js';
 import { quoteShareHtml, QUOTE_SHARE_SCRIPT } from './quote-share.js';
+import { shareBarHtml, SOCIAL_SHARE_SCRIPT } from './social-share.js';
 import { pieSlices } from './pie-slices.js';
 import { BG_VIDEO_SCRIPT } from './bg-video.js';
 import { linkedBgHtml } from './section-bg-video-link.js';
@@ -362,18 +363,20 @@ export function socialHtml(b, model) {
   const m = socialLook(b, true), mStyle = m.iconBorder ? m.iconStyle || 'knockout' : 'regular';
   const [, mNone, mGap, mBoxed, mBoxedGap] = SOCIAL_SIZES[m.iconSize || 'S'];
   const phoneVars = b.socialMobile ? `;--si-size-m:${m.iconBorder ? mBoxed : mNone}px;--si-gap-m:${m.iconBorder ? mBoxedGap : mGap}px;--si-thick-m:${m.iconThick ?? 2}px` : '';
-  const names = socialNamesLook(b, m);
+  const share = b.socialMode === 'share', names = share ? { on: false, cls: '', vars: '', attrs: '' } : socialNamesLook(b, m); // Share this page (social-share.js)
   const phoneAttrs = b.socialMobile ? ` data-m-style="${mStyle}" data-m-shape="${m.iconBorder || 'none'}" data-m-align="${m.align || 'left'}"` : '';
   const vars = `--si-size:${b.iconBorder ? boxed : none}px;--si-gap:${b.iconBorder ? boxedGap : gap}px${style === 'border' ? `;--si-thick:${b.iconThick ?? 2}px` : ''}${phoneVars}${names.vars}`;
-  const links = (model?.socialLinks || DEFAULT_SOCIAL).filter((l) => !l.hidden).map((l, i) => {
-    const k = socialLinkLabel(l.url) || { net: 'url', aria: 'URL' };
-    const glyph = `<path fill-rule="evenodd" transform="translate(17 17) scale(1.25)" d="${GLYPHS[k.net]}"/>`;
+  const icon = (d, i) => {
+    const glyph = `<path fill-rule="evenodd" transform="translate(17 17) scale(1.25)" d="${d}"/>`;
     const art = (st, tag = '') => (st === 'knockout'
       ? `<mask id="si-${b.id}-${i}${tag}"><rect width="64" height="64" fill="#fff"/><g fill="#000">${glyph}</g></mask><rect class="sqs-use--mask" width="64" height="64" mask="url(#si-${b.id}-${i}${tag})"/>`
       : `<g class="sqs-use--icon">${glyph}</g>`);
     // Knockout draws differently, so a phone that differs from the desktop on it carries its own picture.
     const twoArts = (style === 'knockout') !== (mStyle === 'knockout');
-    const svgs = twoArts ? `<svg class="sqs-svg-icon--social si-desk" viewBox="0 0 64 64">${art(style)}</svg><svg class="sqs-svg-icon--social si-phone" viewBox="0 0 64 64">${art(mStyle, '-m')}</svg>` : `<svg class="sqs-svg-icon--social" viewBox="0 0 64 64">${art(style)}</svg>`;
+    return twoArts ? `<svg class="sqs-svg-icon--social si-desk" viewBox="0 0 64 64">${art(style)}</svg><svg class="sqs-svg-icon--social si-phone" viewBox="0 0 64 64">${art(mStyle, '-m')}</svg>` : `<svg class="sqs-svg-icon--social" viewBox="0 0 64 64">${art(style)}</svg>`;
+  };
+  const links = share ? shareBarHtml(b, icon, !!liveView) : (model?.socialLinks || DEFAULT_SOCIAL).filter((l) => !l.hidden).map((l, i) => {
+    const k = socialLinkLabel(l.url) || { net: 'url', aria: 'URL' }, svgs = icon(GLYPHS[k.net], i);
     // A refused or empty address keeps its icon but links nowhere, rather than to the page itself.
     // Email and phone links open in place; a Mastodon, Bluesky or GitHub profile is rel="me" (share-tags.js).
     const href = safeHref(l.url), to = href ? ` href="${escapeHtml(href)}"${IN_PLACE.has(k.net) ? '' : ` target="_blank" rel="${REL_ME.has(k.net) && /^https?:/i.test(href) ? 'me ' : ''}noopener noreferrer"`}` : '';
@@ -381,7 +384,7 @@ export function socialHtml(b, model) {
     if (names.on) return `<a class="si-named"${to} aria-label="${escapeHtml(l.aria || k.aria)}"><div class="sqs-svg-icon--wrapper ${k.net}-unauth"><div>${svgs}</div></div>${socialNameHtml(l)}</a>`;
     return `<a class="sqs-svg-icon--wrapper ${k.net}-unauth"${to} aria-label="${escapeHtml(l.aria || k.aria)}"><div>${svgs}</div></a>`;
   }).join('');
-  return `<div class="sqs-block socialaccountlinks-v2-block sqs-block-socialaccountlinks-v2" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-svg-icon--outer social-icon-alignment-${b.align || 'left'} social-icons-color-black social-icons-size-${word}${b.iconBorder ? ` social-icons-shape-${b.iconBorder}` : ''} social-icons-style-${style}${names.cls}"${phoneAttrs}${names.attrs} style="${vars}"><nav class="sqs-svg-icon--list" aria-label="Social links">${links}</nav></div></div></div>`;
+  return `<div class="sqs-block socialaccountlinks-v2-block sqs-block-socialaccountlinks-v2" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-svg-icon--outer social-icon-alignment-${b.align || 'left'} social-icons-color-black social-icons-size-${word}${b.iconBorder ? ` social-icons-shape-${b.iconBorder}` : ''} social-icons-style-${style}${names.cls}"${phoneAttrs}${names.attrs} style="${vars}"><nav class="sqs-svg-icon--list" aria-label="${share ? 'Share this page' : 'Social links'}">${links}</nav></div></div></div>`;
 }
 
 // Map (T11.json): the block's values are the oracle's; the map itself is our own drawing, as the
@@ -1494,6 +1497,7 @@ ${MENU_TABS_SCRIPT}
 ${SEARCH_FIND_SCRIPT}
 ${QUOTE_LINK_SCRIPT}
 ${QUOTE_SHARE_SCRIPT}
+${SOCIAL_SHARE_SCRIPT}
 ${SEARCH_PREVIEW_SCRIPT}
 ${ARCHIVE_PICKER_SCRIPT}
 ${PRODUCT_BUY_SCRIPT}

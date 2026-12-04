@@ -14,6 +14,7 @@ import { compareRowsHtml } from './image-compare.js';
 import { richHtml, ACCORDION_STYLES, escapeHtml as esc, DESIGN_DEFAULTS, BLEND_MODES, STROKE_PX, MAP_STYLES, MAP_ZOOMS, mapArt, mapVars, socialGlyph, socialKind, socialLinkLabel, SOCIAL_SIZES, SOCIAL_STYLES } from './render.js';
 import { socialNamesRows } from './social-names.js';
 import { profileProblem, noteHtml, markHtml } from './social-profile.js';
+import { shareSwitchesHtml, shareModeHtml } from './social-share.js';
 import { linkKind, linkSummary, parseMail, parsePhone } from './link-kinds.js';
 import { copyBodyHtml } from './link-copy.js';
 import { eventBodyHtml } from './calendar-link.js';
@@ -570,13 +571,14 @@ function socialContentHtml(c, open) {
       + `<div class="sp-row"><span class="sp-label">Display Social Icon</span><label class="sp-switch"><input type="checkbox" aria-label="Display Social Icon" data-soc-show="${n}"${l.hidden ? '' : ' checked'}><span aria-hidden="true"></span></label></div>`
       + `<button type="button" class="bp-soc-del" data-social="delete:${n}">Delete Social Link</button>`;
   }
+  if (c.socialMode === 'share') return shareSwitchesHtml(c, esc) + shareModeHtml(c); // Share this page (social-share.js)
   const rows = c.links.map((l, n) => {
     const k = socialLinkLabel(l.url) || { net: 'url', name: l.url };
     return `<div class="bp-soc-row" data-social="open:${n}">${GRIP}<span class="bp-soc-ic">${socialGlyph(k.net === 'facebook' ? 'facebookRound' : k.net)}</span><span class="bp-soc-name">${esc(k.name)}</span><span class="bp-soc-state">${l.hidden ? 'hidden' : 'visible'}</span>${markHtml(profileProblem(l.url))}<button type="button" class="bp-soc-go" aria-label="Navigate to ${esc(k.name)}">${pi('<path d="M9 6l6 6-6 6"/>')}</button></div>`;
   }).join('');
   return rows + (open === 'soc-add'
     ? `<input class="bp-socf bp-soc-new" type="text" aria-label="Add Social Link" data-soc-add>${c.err ? `<div class="bp-soc-err" role="alert">${esc(c.err)}</div>` : ''}`
-    : '<button type="button" class="bp-soc-add" data-social="add">Add Social Link</button>');
+    : '<button type="button" class="bp-soc-add" data-social="add">Add Social Link</button>') + shareModeHtml(c);
 }
 const socIcon = { None: '<circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/>', Square: '<rect x="5" y="5" width="14" height="14"/>', Circle: '<circle cx="12" cy="12" r="8"/>', Rounded: '<rect x="5" y="5" width="14" height="14" rx="3.5"/>', Left: '<path d="M5 5v14M19 12H9M12 8.5L8.5 12l3.5 3.5"/>', Center: '<path d="M12 5v14M3 12h6M6.5 8.5L10 12l-3.5 3.5M21 12h-6M17.5 8.5L14 12l3.5 3.5"/>', Right: '<path d="M19 5v14M5 12h10M12 8.5l3.5 3.5-3.5 3.5"/>' };
 function socialDesignHtml(c, d, open, pairs) {
