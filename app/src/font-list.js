@@ -36,7 +36,7 @@ export function fontFileRefusal(name, size) {
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const customRow = (f, now) => `<div class="ss-fl-custom">${row(f, now, true)}<button type="button" class="ss-fl-rm" data-ss-font-remove="${esc(f)}" aria-label="Remove ${esc(f)}">Remove</button></div>`;
 
-const row = (f, now, own, extra = '') => `<button type="button" class="ss-fl-row${f === now ? ' is-on' : ''}${extra ? ' ss-fl-paired' : ''}" data-ss-font="${f.replace(/"/g, '&quot;')}"${own ? ' data-ss-custom' : ''} aria-label="${fontName(f)}" aria-pressed="${f === now}" tabindex="-1"${isFontStack(f) ? ` style="font-family:${fontFamilyCss(f).replace(/"/g, '&quot;')}"` : ''}><span>${fontName(f)}</span>${f === now ? CHECK : ''}${extra}</button>`;
+const row = (f, now, own, extra = '') => `<button type="button" class="ss-fl-row${f === now ? ' is-on' : ''}${extra ? ' ss-fl-paired' : ''}" data-ss-font="${f.replace(/"/g, '&quot;')}"${own ? ' data-ss-custom' : ''} aria-label="${esc(fontName(f))}" aria-pressed="${f === now}" tabindex="-1"${isFontStack(f) ? ` style="font-family:${fontFamilyCss(f).replace(/"/g, '&quot;')}"` : ''}><span>${esc(fontName(f))}</span>${f === now ? CHECK : ''}${extra}</button>`;
 // extra(f), when given, draws under a row's name (the Pairs with sample, font-pair-preview.js).
 const group = (head, names, now, extra) => (names.length ? `<h3 class="ss-fl-h">${head}</h3>${names.map((f) => row(f, now, false, extra?.(f) || '')).join('')}` : '');
 

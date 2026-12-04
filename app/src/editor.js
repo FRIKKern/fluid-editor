@@ -7883,8 +7883,8 @@ function renderPanel() {
     const L = lay(b);
     const [r0, c0, r1, c1] = L.area;
     parts.push(`<div class="group"><h3 data-dev>Block</h3><dl data-dev>
-      <dt>Id</dt><dd>${b.id}</dd>
-      <dt>Type</dt><dd>${b.type}</dd>
+      <dt>Id</dt><dd>${escapeHtml(b.id)}</dd>
+      <dt>Type</dt><dd>${escapeHtml(b.type)}</dd>
       <dt>Layout</dt><dd>${bp}</dd>
       <dt>grid-area</dt><dd>${L.area.join(' / ')}</dd>
       <dt>Size</dt><dd>${c1 - c0} cols, ${r1 - r0} rows</dd>
