@@ -16,6 +16,8 @@ import { menuSchema, eventSchema } from './menu-event-schema.js';
 
 export { cityParts };
 
+const flat = (blocks) => (blocks || []).filter((b) => b && typeof b === 'object').flatMap((b) => [b, ...flat(b.children)]);
+
 function business(b, openingHours) {
   const p = placeOf(b);
   if (!p.name) return null;
@@ -30,13 +32,14 @@ export function pageSchemaHtml(model) {
   const site = { '@type': 'WebSite', ...(siteName && { name: siteName }), ...(sameAs.length && { sameAs }) };
   const description = pageDescription(model);
   const page = { '@type': 'WebPage', name: String(model?.title || 'Page'), ...(description && { description }) };
-  const blocks = [...(model?.sections || []), ...(model?.footer || [])].flatMap((s) => s.blocks || []);
+  // The blocks the page shows, a Stack's children included: a section hidden (or hidden on mobile and desktop) adds none.
+  const shownIn = (list) => (list || []).filter((s) => s && !s.hidden && !(s.hideMobile && s.hideDesktop)).flatMap((s) => s.blocks || []);
   const opening = openingHoursSpec(siteHours(model));
-  const places = blocks.filter((b) => b.type === 'map').map((b) => business(b, opening)).filter(Boolean);
-  // An FAQ accordion's items, as the page shows them: a hidden section's and the site footer's are left out (faq-schema.js).
-  const shown = (model?.sections || []).filter((s) => !s.hidden).flatMap((s) => s.blocks || []);
-  const faq = faqSchema(shown);
-  // Menu blocks and Add to calendar links, from the same shown blocks (menu-event-schema.js).
+  const places = flat(shownIn([...(model?.sections || []), ...(model?.footer || [])])).filter((b) => b.type === 'map').map((b) => business(b, opening)).filter(Boolean);
+  // An FAQ accordion's items, as the page shows them: the site footer's are left out (faq-schema.js).
+  const shown = shownIn(model?.sections);
+  const faq = faqSchema(flat(shown));
+  // Menu blocks and Add to calendar links, from the same shown blocks; menu-event-schema.js reads a Stack's children itself.
   const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': [site, page, ...places, ...(faq ? [faq] : []), ...videoSchema(model), ...menuSchema(shown), ...eventSchema(shown)] })
     .replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   return `<script type="application/ld+json">${json}</script>`;
