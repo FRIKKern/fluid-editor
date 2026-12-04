@@ -46,11 +46,12 @@ export function linkBlock(text) {
 // ed: { off() no paste onto the page now (text being written, a gesture, Preview), to() the section id or null,
 // section(sid), add(sid, fill, name = 'Text') Add Block's new block of that name, selected, given to fill(block), drawn,
 // one undo step,
-// clip(sid) paste the block clip there, one undo step, came() a paste event came, so Cmd+V's own fallback stands down,
+// clip(sid) paste the block clip there, one undo step, came() a paste event came, so Cmd+V's own fallback stands down;
+// true when that fallback already pasted for the same press, so this late event stands down instead,
 // picture: picture-drop.js's ed, for a pasted picture file }.
 export function bindTextPaste(doc, ed) {
   doc.addEventListener('paste', (e) => {
-    ed.came();
+    if (ed.came()) { e.preventDefault(); return; }
     if (e.defaultPrevented || ed.off() || e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
     const sid = ed.to(), s = sid && ed.section(sid), dt = e.clipboardData;
     if (!s) return;
