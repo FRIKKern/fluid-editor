@@ -69,7 +69,7 @@ export default ({ query }) => {
   // lightbox or overlay, or answer the page's getElementById. A new plain-named class or id of ours fails here until
   // markdown.js PAGE_CLASSES or PAGE_ID lists it.
   const read = (dir, ext) => readdirSync(dir).filter((n) => n.endsWith(ext)).map((n) => readFileSync(new URL(n, dir), 'utf8'));
-  const classes = new Set(), ids = new Set();
+  const classes = new Set(), ids = new Set(), prefixes = new Set(), globals = new Set();
   for (let css of read(src, '.css')) {
     css = css.replace(/\/\*[\s\S]*?\*\//g, '');
     while (/\{[^{}]*\}/.test(css)) css = css.replace(/\{[^{}]*\}/g, ','); // selectors only: declarations and @media bodies go
@@ -81,10 +81,24 @@ export default ({ query }) => {
     for (const [, c] of text.matchAll(/classList\.(?:add|remove|toggle|contains|replace)\(\s*["']([A-Za-z][\w-]*)["']/g)) classes.add(c);
     for (const [, i] of text.matchAll(/[\s.]id\s*=\s*\\?["']([A-Za-z][\w-]*)\\?["']/g)) ids.add(i);
     for (const [, i] of text.matchAll(/getElementById\(\s*["']([A-Za-z][\w-]*)["']\)/g)) ids.add(i);
+    // Ids built in a template ("chart-data-${id}") and every reference to one (#, url(#, aria-controls, for): the
+    // writer can read a block's id off the published page and take the first match.
+    const ref = /(?:\bid\s*[=:]\s*|["']id["'],\s*|#|aria-(?:controls|describedby|labelledby|activedescendant|owns)\s*=\s*|\b(?:for|htmlFor)\s*=\s*)\\?["'`]?#?([a-z][\w-]*?)\$\{/g;
+    for (const [, head] of text.matchAll(ref)) prefixes.add(head);
+    // An element's id is also a window property, so the page's own globals (win.feVisits) are ids it must not take.
+    for (const [, g] of text.matchAll(/\b(?:win|w|window|globalThis|self)\.([A-Za-z_$][\w$]*)/g)) globals.add(g);
   }
   query(classes.size > 500 && ids.size > 100, `the app's classes and ids are read: ${classes.size} classes, ${ids.size} ids`);
   const wornClass = [...classes].filter((c) => / class="/.test(markdownHtml(`<span class="${c}">t</span>`)));
   query(!wornClass.length, `raw HTML wears none of the page's classes: kept ${wornClass.join(', ')}`);
   const wornId = [...ids].filter((i) => / id="/.test(markdownHtml(`<span id="${i}">t</span>`)));
   query(!wornId.length, `raw HTML takes none of the page's ids: kept ${wornId.join(', ')}`);
+  query(prefixes.size > 15, `the app's template ids are read: ${prefixes.size} prefixes`);
+  const wornPrefix = [...prefixes].filter((p) => / id="/.test(markdownHtml(`<span id="${p}x1">t</span>`)));
+  query(!wornPrefix.length, `raw HTML takes none of the page's built ids: kept ${wornPrefix.map((p) => `${p}…`).join(', ')}`);
+  const wornGlobal = [...globals].filter((g) => / id="/.test(markdownHtml(`<span id="${g}">t</span>`)));
+  query(!wornGlobal.length, `raw HTML clobbers none of the page's window globals: kept ${wornGlobal.join(', ')}`);
+  for (const md of ['<b id="feOffPromo">t</b>', '<span id="feRotateStop">t</span>', '<b id="feVisits">t</b>', '<div id="chart-data-abc123">Fake</div>', '<span id="marquee-path-1">t</span>'])
+    no(md, ([, k]) => k === 'id', 'no id the page uses');
+  no('<div role="dialog" aria-modal="true">x</div><div role="alertdialog">y</div>', ([, k, v]) => k === 'aria-modal' || (k === 'role' && /dialog/i.test(v)), 'no modal role');
 };
