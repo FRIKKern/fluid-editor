@@ -10,7 +10,9 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const served = (p) => p.replace(/^\/+/, '').replace(/\/+$/, '').replace(/\.html$/, '').replace(/(^|\/)index$/, '') || 'index';
 
 // The box's text as { mappings: [{ from, to, code }], errors: ['Line 2: ...'] }. pageNames are the exported pages' files
-// ('about.html', or 'about/index.html' with Folders): an old path that is one of them is refused. Blank lines are skipped.
+// ('about.html', or 'about/index.html' with Folders): an old path that is one of them is refused, as is a line that leads
+// to its own address ('/old -> /old/') and an old path whose page file another line already takes ('/old' and '/old.html').
+// Blank lines are skipped.
 export function parseUrlMappings(text, pageNames = []) {
   const pages = new Set(pageNames.map(served)), mappings = [], errors = [], seen = new Map();
   String(text || '').split('\n').forEach((raw, i) => {
@@ -24,8 +26,10 @@ export function parseUrlMappings(text, pageNames = []) {
     if (!to || more.length || !/^(\/|https?:\/\/)/.test(to)) return say('the new address starts with / or https://');
     if (code !== '301' && code !== '302') return say('use 301 or 302');
     if (pages.has(served(from))) return say(`${from} is an exported page's own address`);
-    if (seen.has(from)) return say(`${from} is already mapped on line ${seen.get(from)}`);
-    seen.set(from, n);
+    if (to.startsWith('/') && served(to.replace(/[?#].*$/, '')) === served(from)) return say(`${from} leads to itself`);
+    const file = fileFor(from) || from, was = seen.get(file);
+    if (was) return say(was.from === from ? `${from} is already mapped on line ${was.n}` : `${from} is the same file as line ${was.n}`);
+    seen.set(file, { from, n });
     mappings.push({ from, to, code: Number(code) });
   });
   return { mappings, errors };
