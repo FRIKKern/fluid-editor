@@ -31,7 +31,8 @@ const act = (name) => click(`panel.querySelector('[data-shape-act="${name}"]')`)
 const onoff = (key) => click(`panel.querySelector('input[data-design="${key}"]')`);
 const type = (sel, v) => { q(`const e = ${sel}; e.value = '${v}'; e.dispatchEvent(new Event('change', { bubbles: true })); await sleep(260); return 'true';`); };
 const labels = () => q(`return JSON.stringify([...panel.querySelectorAll('.sp-label, .bp-subhead, .bp-thead > span:first-child')].map((e) => e.textContent.trim()));`);
-const rowsOk = (want) => { const got = labels().filter((x) => !['Opacity', 'Rotate', 'Scale', 'Offset', 'Skew', 'Anchor', 'Columns', 'Drop Cap', 'Lines', 'Font'].includes(x)); return [want.join() === got.join(), got.join()]; };
+// Rows of ours, not on the oracle's Text panel, are left out of the oracle's list: Read more (7bfecbfe) and Count Up Numbers (#1096) too.
+const rowsOk = (want) => { const got = labels().filter((x) => !['Opacity', 'Rotate', 'Scale', 'Offset', 'Skew', 'Anchor', 'Columns', 'Drop Cap', 'Lines', 'Font', 'Callout', 'Read more', 'Count Up Numbers'].includes(x)); return [want.join() === got.join(), got.join()]; };
 
 openDesign();
 let r = read();
@@ -97,7 +98,7 @@ onoff('background');
 
 // Blur.
 onoff('blur');
-const blur0 = q(`return JSON.stringify({ seg: [...panel.querySelectorAll('.bp-seg2 button')].map((x) => x.textContent.trim()), on: panel.querySelector('.bp-seg2 .is-on')?.textContent.trim(), note: panel.querySelector('.bp-blur-note')?.textContent, range: (() => { const e = panel.querySelector('input[type="range"][data-design="blurPx"]'); return e && [e.min, e.max, e.step, e.value].map(Number); })(), text: panel.querySelector('input[type="text"][data-design="blurPx"]')?.value });`);
+const blur0 = q(`return JSON.stringify({ seg: [...panel.querySelectorAll('.bp-seg2[aria-label="Blur type"] button')].map((x) => x.textContent.trim()), on: panel.querySelector('.bp-seg2[aria-label="Blur type"] .is-on')?.textContent.trim(), note: panel.querySelector('.bp-blur-note')?.textContent, range: (() => { const e = panel.querySelector('input[type="range"][data-design="blurPx"]'); return e && [e.min, e.max, e.step, e.value].map(Number); })(), text: panel.querySelector('input[type="text"][data-design="blurPx"]')?.value });`);
 const b = F.blur;
 add('Blur: Element or Backdrop, note, 0 to 100', blur0.seg.join() === b.options.join() && blur0.on === b.default && blur0.note === b.note && blur0.range.join() === [b.amount.min, b.amount.max, b.amount.step, b.amount.start].join() && blur0.text === '15px', JSON.stringify(blur0));
 add('It starts as a backdrop at 15px', read().blurB === 'blur(15px)', read().blurB);
@@ -208,8 +209,11 @@ sameT('Field: Reset is a black chip, as read', pa.reset, [175, 14, 16, 16, TF.re
 sameT('Field: its cross, 22 wide, 3 out', pa.glyph, [-3, 22]);
 sameT('Single: <> hidden at rest, on the place read', pa.arrows, ['0', 149, 8, TF.arrows.color]);
 add('Pair: a letter and no <>', pb.arrows === null && pb.letter === 'X' && pb.letterColor === TF.letter.color, JSON.stringify([pb.arrows, pb.letter, pb.letterColor]));
+// Its place read again: part('sx') scrolled the panel, so the place read before it is stale and the mouse would miss the field.
+pa = part('rotate');
 mouse(S, 'move', pa.at[0] + 20, pa.at[1] + 22); await pause(120);
-add('Hover: <> on, no ring', part('rotate').arrows[0] === '1' && part('rotate').outline.startsWith('none'), JSON.stringify(part('rotate')));
+const hv = part('rotate');
+add('Hover: <> on, no ring', hv.arrows[0] === '1' && hv.outline.startsWith('none'), JSON.stringify(hv));
 await realPress([pa.at[0] + 20, pa.at[1] + 22]); mouse(S, 'move', 5, 500); await pause(120);
 pa = part('rotate');
 add('Focus, mouse away: <> stays, fill stays', pa.focus && pa.arrows[0] === '1' && pa.bg === TF.field.background, JSON.stringify(pa));
@@ -243,7 +247,8 @@ await fresh2();
 const STAYS = '.sp-tabs, .bp-sub, .bp-ishape-head, .an-foot';
 const covered = `const stays = [...panel.querySelectorAll(${JSON.stringify(STAYS)})]; const coverOf = (e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return null; const o = stays.find((t) => { if (t.contains(e)) return false; const q = t.getBoundingClientRect(); return Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 1 && r.left < q.right && r.right > q.left; }); return o ? (e.getAttribute('aria-label') || e.dataset.design || e.dataset.afield || e.textContent.trim().slice(0, 20) || e.tagName) + ' under ' + o.className : null; };`;
 const FOCUSABLE = `[...panel.querySelectorAll('button, input:not([type=hidden]), select, textarea, [tabindex="0"]')].filter((e) => e.getBoundingClientRect().width > 0 && !e.disabled)`;
-async function neverUnder(name, overflow = true) {
+// minStops: the fewest Tab stops a walk must make, so a walk with nothing to check fails.
+async function neverUnder(name, overflow = true, minStops = 3) {
   const scrolls = q(`return JSON.stringify(panel.scrollHeight - panel.clientHeight);`);
   if (overflow) add(`${name}: the panel scrolls`, scrolls > 0, scrolls);
   const bad = q(`${covered} const out = []; let n = 0; for (const e of ${FOCUSABLE}) { if (e.closest(${JSON.stringify(STAYS)})) continue; panel.scrollTop = panel.scrollHeight; e.scrollIntoView({ block: 'nearest' }); await sleep(10); const a = coverOf(e); if (a) out.push(a); panel.scrollTop = 0; e.scrollIntoView({ block: 'nearest' }); await sleep(10); const b = coverOf(e); if (b) out.push(b); n++; } panel.scrollTop = 0; return JSON.stringify({ out, n });`);
@@ -257,7 +262,7 @@ async function neverUnder(name, overflow = true) {
     if (h.out) break;
     if (h.c) under.push(h.c);
   }
-  add(`${name}: Tab, ${steps} stops`, !under.length && steps > 2, under.slice(0, 3).join(' ; '));
+  add(`${name}: Tab, ${steps} stops`, !under.length && steps >= minStops, under.slice(0, 3).join(' ; '));
   // And back up with Shift+Tab, from the bottom: that is where a row can meet the tabs.
   q(`const all = ${FOCUSABLE}; all.at(-1).focus(); await sleep(30); return 'true';`);
   const back = []; let up = 0;
@@ -267,7 +272,7 @@ async function neverUnder(name, overflow = true) {
     if (h.out) break;
     if (h.c) back.push(h.c);
   }
-  add(`${name}: Shift+Tab, ${up} stops`, !back.length && up > 2, back.slice(0, 3).join(' ; '));
+  add(`${name}: Shift+Tab, ${up} stops`, !back.length && up >= minStops, back.slice(0, 3).join(' ; '));
   q(`document.activeElement?.blur?.(); panel.scrollTop = 0; return 'true';`);
 }
 const addOpen = (name) => q(`const s = fe.model.sections[1]; fe.addBlock(s.id, ${JSON.stringify(name)}); await sleep(300); const b = s.blocks.at(-1); fe.select(s.id, b.id); await sleep(150); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(350); return JSON.stringify(b.id);`);
@@ -281,7 +286,8 @@ await neverUnder('Form field list, a Back row, no tabs');
 addOpen('Image');
 q(`fe.model.sections[1].blocks.at(-1).mode = 'shape'; const s = fe.model.sections[1]; fe.select(s.id, s.blocks[0].id); await sleep(100); fe.select(s.id, s.blocks.at(-1).id); await sleep(150); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(300); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(200); return 'true';`);
 await click(`panel.querySelector('[data-image-nav="shape"]')`);
-await neverUnder('Image Shape, a Back row, no tabs');
+// Back, the Basic/Abstract tabs and the shape grid are one Tab stop each (roving tabindex, shape-grid-keys.js): from Back, two stops.
+await neverUnder('Image Shape, a Back row, no tabs', true, 2);
 addOpen('Shape');
 await click(`panel.querySelector('[data-btab="Animation"]')`);
 await click(`panel.querySelector('[data-anim="add"]')`);
@@ -1409,6 +1415,8 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
       const eye = pop.querySelector('[data-recent-eye]'); out.eye = !!eye; eye?.click(); await sleep(400); out.fill = fill();
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(200); fe.select(null); await sleep(200);
       fe.addBlock(s.id, 'Text', true); await sleep(300); const text = fe.model.sections[1].blocks.at(-1).id; fe.select(null); await sleep(150);
+      // A new Text is one empty paragraph: give it words to select and colour.
+      { const m = JSON.parse(JSON.stringify(fe.model)); m.sections[1].blocks.find((b) => b.id === text).html = '<p style="white-space:pre-wrap;" data-rte-preserve-empty="true">Harbour at dawn</p>'; fe.load(m); await sleep(300); }
       fe.edit(s.id, text); await sleep(500);
       const ce = d.querySelector('.fe-block[data-block-id="' + text + '"] .sqs-html-content'), t = d.createTreeWalker(ce, NodeFilter.SHOW_TEXT).nextNode();
       const end = t.textContent.indexOf(' ') > 0 ? t.textContent.indexOf(' ') : t.textContent.length, r = d.createRange(); r.setStart(t, 0); r.setEnd(t, end); W.getSelection().removeAllRanges(); W.getSelection().addRange(r);
@@ -1420,7 +1428,8 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
     } finally { if (hadEye) window.EyeDropper = hadEye; else delete window.EyeDropper; localStorage.removeItem('fe.recentColors'); }
     return JSON.stringify(out); })()`);
   add('Recent: a Shape\'s popup lists #CC0000 then #336699', rc.shapeRow?.slice(0, 2).join() === '#CC0000,#336699', JSON.stringify(rc.shapeRow));
-  add('Recent: Text Color Custom shows the same row', rc.textRow?.slice(0, 2).join() === '#CC0000,#336699', JSON.stringify(rc.textRow));
+  // By then the eyedropper's #00FF00, painted on the Shape, is the newest custom colour: it leads the row.
+  add('Recent: Text Color Custom shows the same row', rc.textRow?.slice(0, 3).join() === '#00FF00,#CC0000,#336699', JSON.stringify(rc.textRow));
   add('Recent: a press colours the word, one undo takes it off', rc.span === 'rgb(51, 102, 153)' && rc.after === false, JSON.stringify([rc.span, rc.after, rc.depth]));
   add('Eyedropper: the stubbed #00FF00 paints the Shape', rc.eye && rc.fill === 'rgb(0, 255, 0)', JSON.stringify([rc.eye, rc.fill]));
   browser(S, 'press', 'Escape'); await pause(400);
@@ -1550,6 +1559,41 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   add('Drop cap: a block starting with an h2 draws none', head && head.h && head.hcap === head.h && head.cap === head.p, JSON.stringify(head));
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
+// Read more (text-readmore.js; ours, not read on the oracle): a Text of 20 lines, Read more on and Lines 8 then 6 on the
+// Design tab, each one undo step -> the canvas shows all 20 lines and no button; in Preview the text box is 6 lines tall and
+// 'Read more' shows; a press -> all 20 lines and 'Show less'; a 4-line block -> no button; the export holds the wrapper.
+{
+  const sleepJs = 'const sleep = (ms) => new Promise((res) => setTimeout(res, ms));';
+  const lines = (n) => `<p>${Array.from({ length: n }, (_, i) => `Line ${i + 1}`).join('<br>')}</p>`;
+  const setHtml = (id, n) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); await sleep(200); const m = JSON.parse(JSON.stringify(fe.model)), b = m.sections[1].blocks.find((o) => o.id === '${id}'); b.html = '${lines(n)}'; fe.load(m); await sleep(500); return 'true'; })()`);
+  const rm = evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); fe.setBp('desktop'); await sleep(400); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 40, mobile: 40 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); return JSON.stringify({ sid: s.id, id: fe.model.sections[1].blocks.at(-1).id }); })()`);
+  setHtml(rm.id, 20);
+  const panel = (js) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.select('${rm.sid}', '${rm.id}'); await sleep(150); const panel = document.getElementById('block-panel'); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(150); const was = fe.undoDepth; ${js} await sleep(350); return JSON.stringify(fe.undoDepth - was); })()`);
+  const on = panel(`const e = panel.querySelector('input[data-design="readMore"]'); if (!e) return JSON.stringify(false); e.click();`);
+  const type = (v) => panel(`const e = panel.querySelector('input[type="text"][data-design="moreLines"]'); if (!e) return JSON.stringify(false); e.value = '${v}'; e.dispatchEvent(new Event('change', { bubbles: true }));`);
+  const eight = type(8), six = type(6);
+  const design = evalJs(S, `(() => JSON.stringify(fe.model.sections[1].blocks.find((o) => o.id === '${rm.id}').design || null))()`);
+  add('Read more: on, Lines 8 then 6, each one undo step', on === 1 && eight === 1 && six === 1 && design?.readMore === true && design.moreLines == null, JSON.stringify([on, eight, six, design]));
+  // The box's height in lines of the text, and the button as shown.
+  const look = () => evalJs(S, `(() => { const W = document.getElementById('site-frame').contentWindow, d = W.document, w = d.querySelector('.fe-block-${rm.id} .fe-more'), box = w?.querySelector('.fe-more-box'), p = box?.querySelector('p'), btn = w?.querySelector('.fe-more-btn'); if (!p) return JSON.stringify(null); const t = [...p.childNodes].filter((n) => n.nodeType === 3), r = d.createRange(), top = (n) => { r.selectNodeContents(n); return r.getBoundingClientRect().top; }; const pitch = t.length > 1 ? top(t[1]) - top(t[0]) : 0; return JSON.stringify({ lines: pitch ? Math.round((box.getBoundingClientRect().height / pitch) * 10) / 10 : null, button: btn && W.getComputedStyle(btn).display !== 'none' ? btn.textContent : null, cut: w.classList.contains('is-cut') }); })()`);
+  const preview = (on) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.select(null); await sleep(150); if (document.body.classList.contains('is-preview') !== ${on}) document.getElementById('preview').click(); await sleep(450); return 'true'; })()`);
+  const canvas = look();
+  add('Read more: the canvas shows all 20 lines and no button', canvas && canvas.lines >= 19.5 && canvas.button === null && canvas.cut === true, JSON.stringify(canvas));
+  preview(true);
+  const shut = look();
+  add('Read more: in Preview the text is 6 lines tall with a Read more button', shut && shut.lines >= 5.5 && shut.lines <= 6.6 && shut.button === 'Read more', JSON.stringify(shut));
+  evalJs(S, `(async () => { document.getElementById('site-frame').contentDocument.querySelector('.fe-block-${rm.id} .fe-more-btn')?.click(); await new Promise((r) => setTimeout(r, 500)); return 'true'; })()`);
+  const opened = look();
+  add('Read more: a press shows all 20 lines and Show less', opened && opened.lines >= 19.5 && opened.button === 'Show less', JSON.stringify(opened));
+  const pub = evalJs(S, `(async () => { const { exportHtml } = await import('./src/render.js'); const html = exportHtml(fe.model, ''); return JSON.stringify(html.includes('<div class="fe-more" data-lines="6"><div class="fe-more-box" id="fe-more-${rm.id}">') && html.includes('>Read more</button>') && html.includes('__readMore')); })()`);
+  add('Read more: the published page HTML holds the cut, the button and its script', pub === true, JSON.stringify(pub));
+  preview(false);
+  setHtml(rm.id, 4);
+  preview(true);
+  const short = look();
+  add('Read more: a 4-line block shows no button', short && short.button === null && short.cut === false && short.lines >= 3.5, JSON.stringify(short));
+  preview(false);
+}
 // Blend preview (blend-preview.js; ours, not read on the oracle): a Shape over a picture on a new section, a real press on Edit,
 // then on the Blend Mode toggle. The pointer on Multiply for 300 ms: the block's computed mix-blend-mode is multiply while the
 // model's blend is still none and the undo stack as it was; the pointer off the list: normal again; a press on Multiply: stored.
@@ -1572,6 +1616,50 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
   add('Blend preview: off the list puts it back, no undo step', !!off && off.shown === 'normal' && off.blend === null && off.steps === before.steps, JSON.stringify(off));
   add('Blend preview: a press on Multiply stores it', !!picked && picked.blend === 'multiply' && picked.shown === 'multiply', JSON.stringify(picked));
   browser(S, 'press', 'Escape'); await pause(400);
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// Quote style (quote-style.js; ours, not read on the oracle): a new Quote, its Design tab's Style row. Side bar -> the
+// blockquote has a 4px left border; Large marks -> a ::before holding \201C; Card -> the figure is rounded and padded;
+// Plain -> as before, no class, no bar, no mark. Each pick is one undo step, and one Cmd+Z takes one back.
+{
+  const sleepJs = 'const sleep = (ms) => new Promise((res) => setTimeout(res, ms));';
+  const qs = evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); fe.setBp('desktop'); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Quote', true); await sleep(400); return JSON.stringify({ sid: s.id, id: fe.model.sections[1].blocks.at(-1).id }); })()`);
+  const look = () => evalJs(S, `(() => { const W = document.getElementById('site-frame').contentWindow, f = W.document.querySelector('.fe-block-${qs.id} .sqs-quote-block-contents'), bq = f?.querySelector('blockquote'); if (!bq) return JSON.stringify(null); const c = W.getComputedStyle(f), b = W.getComputedStyle(bq), m = W.getComputedStyle(bq, '::before'); return JSON.stringify({ cls: f.className, bar: b.borderLeftWidth, barStyle: b.borderLeftStyle, mark: m.content, radius: parseFloat(c.borderTopLeftRadius), pad: parseFloat(c.paddingTop), style: fe.model.sections[1].blocks.find((o) => o.id === '${qs.id}').quoteStyle ?? null }); })()`);
+  const pick = (label) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.select('${qs.sid}', '${qs.id}'); await sleep(150); const panel = document.getElementById('block-panel'); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(150); const e = panel.querySelector('[role=radiogroup][aria-label="Style"] [aria-label="${label}"]'); if (!e) return JSON.stringify(null); const was = fe.undoDepth; e.click(); await sleep(400); const on = panel.querySelector('[role=radiogroup][aria-label="Style"] [aria-checked="true"]')?.getAttribute('aria-label') ?? null; return JSON.stringify({ steps: fe.undoDepth - was, on }); })()`);
+  const plain0 = look();
+  add('Quote style: Plain at the start, no bar, no mark', plain0 && plain0.cls === 'sqs-quote-block-contents' && plain0.bar === '0px' && (plain0.mark === 'none' || plain0.mark === 'normal') && plain0.radius === 0 && plain0.style === null, JSON.stringify(plain0));
+  const bp = pick('Side bar'), bar = look();
+  add('Quote style: Side bar draws a 4px bar on the left, one step', bp?.steps === 1 && bp.on === 'Side bar' && bar?.bar === '4px' && bar.barStyle === 'solid' && bar.style === 'bar', JSON.stringify([bp, bar]));
+  const mp = pick('Large marks'), marks = look();
+  add('Quote style: Large marks draws a \\201C mark, one step', mp?.steps === 1 && mp.on === 'Large marks' && marks?.mark === '"“"' && marks.bar === '0px' && marks.style === 'marks', JSON.stringify([mp, marks]));
+  const cp = pick('Card'), card = look();
+  add('Quote style: Card is rounded and padded, one step', cp?.steps === 1 && card?.radius > 0 && card.pad > 0 && card.style === 'card', JSON.stringify([cp, card]));
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); await new Promise((r) => setTimeout(r, 150)); return 'true'; })()`);
+  browser(S, 'press', 'Meta+z'); await pause(450);
+  const back = look();
+  add('Quote style: one Cmd+Z takes Card back to Large marks', back?.style === 'marks' && back.radius === 0, JSON.stringify(back));
+  const pub = evalJs(S, `(async () => { const { exportHtml } = await import('./src/render.js'); return JSON.stringify(exportHtml(fe.model, '').includes('class="sqs-quote-block-contents quote-style-marks"')); })()`);
+  add('Quote style: the published page HTML holds the style', pub === true, JSON.stringify(pub));
+  const pp = pick('Plain'), plain = look();
+  add('Quote style: Plain is the quote as before, one step', pp?.steps === 1 && plain?.cls === 'sqs-quote-block-contents' && plain.bar === '0px' && plain.radius === 0 && plain.style === null && plain.mark === plain0.mark, JSON.stringify([pp, plain]));
+  evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
+}
+// Callout (text-callout.js; ours, not read on the oracle): a Text with Callout Warning on the Design tab, one undo step ->
+// the canvas draws the box; the published block has role=note, a band with computed border-left-width 4px and a title
+// 'Warning' before the words; the title's contrast on the box is at least 4.5 by contrastOf; None -> as before, one step.
+{
+  const sleepJs = 'const sleep = (ms) => new Promise((res) => setTimeout(res, ms));';
+  const co = evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.finishEdit(); fe.select(null); fe.setBp('desktop'); await sleep(400); const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections[1]; s.blocks = []; s.rows = { desktop: 30, mobile: 30 }; fe.load(next); await sleep(300); fe.addBlock(s.id, 'Text', true); await sleep(400); const m = JSON.parse(JSON.stringify(fe.model)), b = m.sections[1].blocks.at(-1); b.html = '<p>Back up the site before you change its domain.</p>'; fe.load(m); await sleep(400); return JSON.stringify({ sid: s.id, id: b.id }); })()`);
+  const pick = (v) => evalJs(S, `(async () => { ${sleepJs} document.activeElement?.blur?.(); fe.select('${co.sid}', '${co.id}'); await sleep(150); const panel = document.getElementById('block-panel'); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); panel.querySelector('[data-btab="Design"]')?.click(); await sleep(150); const e = panel.querySelector('[data-dset="callout"][data-v="${v}"]'); if (!e) return JSON.stringify(null); const was = fe.undoDepth; e.click(); await sleep(400); return JSON.stringify({ steps: fe.undoDepth - was, callout: fe.model.sections[1].blocks.find((o) => o.id === '${co.id}').design?.callout ?? null }); })()`);
+  const canvas = () => evalJs(S, `(() => { const W = document.getElementById('site-frame').contentWindow, box = W.document.querySelector('.fe-block-${co.id} .fe-callout'); return JSON.stringify(box ? { role: box.getAttribute('role'), band: W.getComputedStyle(box).borderLeftWidth } : null); })()`);
+  const published = () => evalJs(S, `(async () => { ${sleepJs} const { exportHtml } = await import('./src/render.js'); const { contrastOf } = await import('./src/theme-rows.js'); const x = document.createElement('iframe'); x.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; const done = new Promise((res) => { x.onload = res; }); x.srcdoc = exportHtml(fe.model, ''); document.body.append(x); await done; await sleep(300); const W = x.contentWindow, blk = x.contentDocument.querySelector('.fe-block-${co.id}'), box = blk?.querySelector('.fe-callout'), words = blk?.querySelector('.sqs-html-content'); const rgb = (c) => ({ rgb: c.match(/[\\d.]+/g).slice(0, 3).map(Number) }); let out = { words: !!words, box: null }; if (box) { const t = box.querySelector('.fe-callout-title'), c = W.getComputedStyle(box); out.box = { role: box.getAttribute('role'), band: c.borderLeftWidth, bandStyle: c.borderLeftStyle, title: t?.textContent.trim() ?? null, first: !!t && !!words && !!(t.compareDocumentPosition(words) & 4), named: box.getAttribute('aria-labelledby') === t?.id, ratio: t ? contrastOf(rgb(W.getComputedStyle(t).color), rgb(c.backgroundColor), {}) : 0 }; } x.remove(); return JSON.stringify(out); })()`);
+  const before = published();
+  const w = pick('warning'), onCanvas = canvas(), pub = published();
+  add('Callout: Warning is one undo step, drawn on the canvas', w?.steps === 1 && w.callout === 'warning' && onCanvas?.role === 'note' && onCanvas.band === '4px', JSON.stringify([w, onCanvas]));
+  add('Callout: published, a note with a 4px band, Warning first', pub.box?.role === 'note' && pub.box.band === '4px' && pub.box.bandStyle === 'solid' && pub.box.title === 'Warning' && pub.box.first && pub.box.named, JSON.stringify(pub));
+  add('Callout: the title reads at 4.5 or more on the box', pub.box?.ratio >= 4.5, JSON.stringify(pub.box?.ratio));
+  const n = pick(''), after = published();
+  add('Callout: None is the Text as before, one step', before.words && before.box === null && n?.steps === 1 && n.callout === null && after.words && after.box === null && canvas() === null, JSON.stringify([before, n, after]));
   evalJs(S, `(async () => { document.activeElement?.blur?.(); fe.select(null); await new Promise((r) => setTimeout(r, 300)); return 'true'; })()`);
 }
 writeFileSync(new URL('../parity/block-design-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');

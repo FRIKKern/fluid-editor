@@ -29,8 +29,10 @@ const rows = () => evalJs(S, `(() => JSON.stringify([...document.querySelectorAl
 const press = async (label) => { evalJs(S, `(() => { document.querySelector('#block-panel [aria-label="${label}"]').click(); return 'true'; })()`); await pause(250); };
 const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument; const fe = d.querySelector('.fe-block-${id}'); const q = fe.getBoundingClientRect(); const all = [...fe.querySelectorAll('.sqs-block-button-container')]; const k = all.find((e) => e.offsetHeight) || all[0]; const a = k.querySelector('a'); const r = a.getBoundingClientRect(); const rd = (v) => Math.round(v * 10) / 10; return JSON.stringify({ count: all.length, area: fe && window.fe.model.sections[1].blocks.find((b) => b.id === ${J}).layout[document.getElementById('bp-mobile').classList.contains('is-on') ? 'mobile' : 'desktop'].area, block: [rd(q.width), rd(q.height)], a: [r.x - q.x, r.y - q.y, r.width, r.height].map(rd), pad: getComputedStyle(a).padding, cls: all.map((e) => [...e.classList].filter((c) => /--|stretched|system/.test(c)).join(' ')) }); })()`);
 const classes = (x, want) => x.split(' ').filter((c) => /--|stretched/.test(c)).sort().join() === want.split(' ').sort().join();
+// A handle off the frame's window (the phone view opens scrolled away from the block) is brought into view first; a press
+// there would land on nothing.
 const pull = async (dir, cols, rowsBy) => {
-  const p = evalJs(S, `(async () => { ${sleep} fe.select(${JSON.stringify(sid)}, ${J}); await sleep(150); const f = document.getElementById('site-frame'), o = f.getBoundingClientRect(), r = f.contentDocument.querySelector('.fe-handle[data-dir="${dir}"]').getBoundingClientRect(), m = fe.measure(${JSON.stringify(sid)}); return JSON.stringify({ x: o.left + r.x + r.width / 2, y: o.top + r.y + r.height / 2, col: m.colStart[2] - m.colStart[1], row: m.pitch }); })()`);
+  const p = evalJs(S, `(async () => { ${sleep} fe.select(${JSON.stringify(sid)}, ${J}); await sleep(150); const f = document.getElementById('site-frame'), o = f.getBoundingClientRect(), h = () => f.contentDocument.querySelector('.fe-handle[data-dir="${dir}"]').getBoundingClientRect(); if (h().top < 0 || h().bottom > f.contentWindow.innerHeight) { f.contentDocument.querySelector('.fe-block-${id}').scrollIntoView({ block: 'center' }); await sleep(250); } const r = h(), m = fe.measure(${JSON.stringify(sid)}); return JSON.stringify({ x: o.left + r.x + r.width / 2, y: o.top + r.y + r.height / 2, col: m.colStart[2] - m.colStart[1], row: m.pitch }); })()`);
   drag(S, [p.x, p.y], [p.x + cols * p.col, p.y + rowsBy * p.row]); await pause(350);
   return read();
 };
@@ -161,7 +163,9 @@ const anc = evalJs(S, `(async () => { ${sleep} fe.select(${JSON.stringify(sid)},
   out.model = fe.model.sections[1].blocks.find((x) => x.id === ${J}).href || '';
   out.a = document.getElementById('site-frame').contentDocument.querySelector('.fe-block-${id} a')?.getAttribute('href');
   for (let n = 0; n < 2 && !P.hidden; n++) { inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(60); }
-  const s3 = fe.model.sections[2]; fe.select(s3.id, s3.blocks[0].id); await sleep(200);
+  // Edit Section is on section 3's chrome with nothing selected and the pointer over it: a selected block takes it off (U9).
+  const s3 = fe.model.sections[2], f3 = document.getElementById('site-frame'); fe.select(null); await sleep(100);
+  f3.contentDocument.querySelector('section[data-section-id="' + s3.id + '"]').dispatchEvent(new f3.contentWindow.PointerEvent('pointermove', { bubbles: true })); await sleep(200);
   document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(400);
   const box = document.querySelector('#section-panel input[data-act="anchor"]');
   box.value = 'services'; box.dispatchEvent(new Event('change', { bubbles: true })); await sleep(150);
@@ -234,7 +238,7 @@ const iconRead = () => evalJs(S, `(async () => { const a = document.getElementBy
   const svg = a.querySelector('svg'), name = a.getAttribute('aria-label') || kids.filter((n) => !(n.nodeType === 1 && n.getAttribute('aria-hidden') === 'true')).map((n) => n.textContent).join('').trim();
   const { exportHtml } = await import('./src/render.js'); const pub = new DOMParser().parseFromString(exportHtml(fe.model, ''), 'text/html').querySelector('.fe-block-${id} .sqs-block-button-element svg');
   return JSON.stringify({ order: kids.map((n) => (n.nodeType === 1 ? n.tagName.toLowerCase() : 'text')), hidden: svg?.getAttribute('aria-hidden') || null, name, pub: pub ? pub.outerHTML === svg?.outerHTML : false }); })()`);
-const iconPick = async (v) => { evalJs(S, `(() => { const s = document.querySelector('#block-panel select[data-btn-icon]'); s.value = ${JSON.stringify(v)}; s.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(250); };
+const iconPick = async (v) => { evalJs(S, `(() => { document.querySelector('#block-panel [data-btn-icon="${v}"]').click(); return 'true'; })()`); await pause(250); };
 await openDesign(); await iconPick('arrow'); await press('After'); x = iconRead();
 add('button icon: Arrow After on the canvas', x.order.join() === 'text,svg' && x.hidden === 'true' && x.name === 'Shop', JSON.stringify(x));
 add('button icon: the published page has the svg', x.pub === true, JSON.stringify(x));
@@ -242,6 +246,37 @@ await press('Before'); x = iconRead();
 add('button icon: Place Before puts it first', x.order.join() === 'svg,text' && x.name === 'Shop', JSON.stringify(x));
 await iconPick(''); x = iconRead();
 add('button icon: None takes it off', x.order.join() === 'text' && x.hidden === null, JSON.stringify(x));
+
+// copy link: a Button set to Copy text 'SAVE10' through the link editor -> the panel's link row reads 'Copy: SAVE10', the change is
+// one undo step, and the published HTML holds a button with the text, no a[href]. In Preview, with a stubbed clipboard in the
+// canvas, a press puts SAVE10 on it and the button reads Copied for 2 s, then its words again (app/src/link-copy.js).
+evalJs(S, `(async () => { ${sleep} fe.select(null); const next = JSON.parse(window.__start); const one = next.sections[1].blocks.find((x) => x.id === '${id}'); one.label = 'Get code'; delete one.href; delete one.newTab; delete one.btnIcon; delete one.btnIconAt; fe.load(next); await sleep(300); return 'true'; })()`); await pause(100);
+const cp = evalJs(S, `(async () => { ${sleep} fe.select(${JSON.stringify(sid)}, ${J}); await sleep(200);
+  const P = document.getElementById('link-popover'), Q = document.getElementById('block-panel'), q = (s) => P.querySelector(s), out = {};
+  document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(200); Q.querySelector('[data-btab="Content"]').click(); await sleep(150);
+  const depth = fe.undoDepth; Q.querySelector('[data-link="open"]').click(); await sleep(150);
+  q('.lk-pill').click(); await sleep(60); q('.lk-kind[data-kind="copy"]').click(); await sleep(100);
+  out.pill = q('.lk-pill').textContent; out.after = q('[data-f="after"]')?.value;
+  const f = q('[data-f="copy"]'); f.value = 'SAVE10'; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(60);
+  for (let n = 0; n < 2 && !P.hidden; n++) { q('.lk-pill').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(80); }
+  out.href = fe.model.sections[1].blocks.find((x) => x.id === ${J}).href; out.steps = fe.undoDepth - depth; await sleep(150);
+  out.row = Q.querySelector('.bp-link-url')?.textContent.trim();
+  const { exportHtml } = await import('./src/render.js'); const pub = new DOMParser().parseFromString(exportHtml(fe.model, ''), 'text/html').querySelector('#block-${id}');
+  const pb = pub?.querySelector('.sqs-block-button-element'); out.pub = { tag: pb?.tagName, type: pb?.getAttribute('type'), copy: pb?.dataset.copy, links: pub?.querySelectorAll('a[href]').length };
+  fe.select(null); await sleep(100); document.getElementById('preview').click(); await sleep(600);
+  const fr = document.getElementById('site-frame'), w = fr.contentWindow, c = { data: null };
+  Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async (t) => { c.data = String(t); }, readText: async () => c.data ?? '' }, configurable: true });
+  const btn = () => fr.contentDocument.querySelector('#block-${id} .sqs-block-button-element');
+  btn().click(); await sleep(150); out.press = { clip: c.data, words: btn().textContent.trim() };
+  await sleep(2100); out.later = btn().textContent.trim();
+  document.getElementById('preview').click(); await sleep(300);
+  fe.undo(); await sleep(200); out.undone = fe.model.sections[1].blocks.find((x) => x.id === ${J}).href ?? null;
+  return JSON.stringify(out); })()`);
+add('copy link: the kind menu has Copy text', cp.pill.trim() === 'Copy text' && cp.after === 'Copied', JSON.stringify(cp));
+add("copy link: the panel's row reads Copy: SAVE10", cp.href === 'copy:SAVE10' && cp.row === 'Copy: SAVE10', JSON.stringify(cp));
+add('copy link: one undo step', cp.steps === 1 && cp.undone === null, JSON.stringify(cp));
+add('copy link: published as a button, no a[href]', cp.pub.tag === 'BUTTON' && cp.pub.type === 'button' && cp.pub.copy === 'SAVE10' && cp.pub.links === 0, JSON.stringify(cp.pub));
+add('copy link: Preview press copies SAVE10, reads Copied, then its words', cp.press.clip === 'SAVE10' && cp.press.words === 'Copied' && cp.later === 'Get code', JSON.stringify(cp));
 
 console.log(`Button: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/button-check.json', import.meta.url), `${JSON.stringify({ check: 'button design tab as on the oracle', pass, total, results }, null, 2)}\n`);

@@ -8,8 +8,15 @@ import { mapAria, hueAria } from './color-math.js';
 import { recentEyeHtml, recentRowHtml } from './color-recent.js';
 import { SHAPES, shapeById } from './shapes.js';
 import { IMAGE_SHAPE_TABS, imageShapesOf } from './image-shapes.js';
+import { lensRowsHtml } from './image-magnify.js';
+import { hotPinsHtml, hotRowsHtml } from './image-hotspots.js';
+import { compareRowsHtml } from './image-compare.js';
 import { richHtml, ACCORDION_STYLES, escapeHtml as esc, DESIGN_DEFAULTS, BLEND_MODES, STROKE_PX, MAP_STYLES, MAP_ZOOMS, mapArt, mapVars, socialGlyph, socialKind, socialLinkLabel, SOCIAL_SIZES, SOCIAL_STYLES } from './render.js';
+import { socialNamesRows } from './social-names.js';
+import { profileProblem, noteHtml, markHtml } from './social-profile.js';
 import { linkKind, linkSummary, parseMail, parsePhone } from './link-kinds.js';
+import { copyBodyHtml } from './link-copy.js';
+import { eventBodyHtml } from './calendar-link.js';
 import { SUGGEST_ID } from './link-suggest.js';
 import { HITS, resetBtn, ARROWS, barHtml, POSE_RANGE } from './anim-panel.js';
 import { scaleLinkHtml } from './scale-link.js';
@@ -30,8 +37,18 @@ import { dialHtml } from './rotate-dial.js';
 import { gradientPopHtml } from './shape-gradient.js';
 import { columnsRows } from './text-columns.js';
 import { dropCapRows } from './drop-cap.js';
+import { readMoreRows } from './text-readmore.js';
+import { calloutRows } from './text-callout.js';
+import { countUpRows } from './count-up.js';
+import { quoteStyleRowHtml } from './quote-style.js';
 import { trimRowsHtml } from './video-trim.js';
+import { speedRowHtml } from './video-start-speed.js';
+import { chapterRowsHtml } from './video-chapter-rows.js';
 import { iconRowsHtml } from './button-icon.js';
+import { posterFieldsHtml } from './image-layout-poster.js';
+import { listFieldHtml } from './newsletter-send-to.js';
+import { formStorageHtml } from './form-send-to.js';
+import { faqRowHtml } from './faq-schema.js';
 
 const pi = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
 
@@ -97,13 +114,15 @@ function imageContentHtml(c) {
   const text = (key, label, value) => `<div class="bp-field"><span class="bp-flabel">${label}</span><input class="bp-text" type="text" aria-label="${label}" data-content="${key}" value="${esc(value || '')}"></div>`;
   // The picture stands on a checker, 125 high, with the focal point's ring on it (IMAGEDESIGN.json).
   const h = c.src ? Math.min(125, 276 / (c.aspect || 1.5)) : 0, w = h * (c.aspect || 1.5), [fx, fy] = c.focal || [0.5, 0.5];
-  const pic = c.src ? `<div class="bp-pic-stage"><div class="bp-pic-frame" style="width:${w}px;height:${h}px"><img class="bp-pic-img" alt="" src="${esc(c.src)}"><div class="bp-focal" role="button" tabindex="0" aria-label="Focal point" style="left:${fx * 100}%;bottom:${(1 - fy) * 100}%"></div></div></div><div class="bp-pic-name">${esc(c.filename || '')}</div><div class="bp-pic-kind">Image<span data-pic-size></span></div>` : '';
+  const pic = c.src ? `<div class="bp-pic-stage"><div class="bp-pic-frame" style="width:${w}px;height:${h}px"><img class="bp-pic-img" alt="" src="${esc(c.src)}"><div class="bp-focal" role="button" tabindex="0" aria-label="Focal point" style="left:${fx * 100}%;bottom:${(1 - fy) * 100}%"></div>${hotPinsHtml(c.hotspots)}</div></div><div class="bp-pic-name">${esc(c.filename || '')}</div><div class="bp-pic-kind">Image<span data-pic-size></span></div>` : '';
   const trash = pi('<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 10v6M14 10v6"/>');
   return `<div class="bp-pic">${pic}<div class="bp-pic-actions"><button type="button" data-image-act="replace">Replace</button><button type="button" data-image-act="edit"${c.src ? '' : ' disabled'}>Edit</button>${c.src ? '<button type="button" data-image-act="download">Download</button>' : ''}<button type="button" class="bp-link-remove" data-image-act="remove" aria-label="Remove"${c.src ? '' : ' disabled'}>${trash}<span class="bp-sr">Remove</span></button></div><input class="bp-pic-file" type="file" accept="image/*" hidden data-image-file>${c.src ? focalSpotsHtml(c.focal) : ''}</div>`
     + (c.lightbox ? '' : linkField(c.href, c.pages))
     + text('filename', 'Alternate Filename', c.filename)
     + text('alt', 'Image alt text', c.alt)
-    + altHintHtml(c);
+    + altHintHtml(c)
+    + posterFieldsHtml(c, text) // the Poster layout's boxes (image-layout-poster.js)
+    + (c.src ? hotRowsHtml(c) + compareRowsHtml(c) : ''); // ours (image-hotspots.js, image-compare.js)
 }
 
 // Content tab of a video (MEDIAEMPTY.json, VIDEOPLAYER.json). The file comes from this computer,
@@ -134,8 +153,8 @@ function videoContentHtml(c) {
   if (!v.src) return head + file + store + thumb + select('lazy', v.lazy || 'auto') + help + `<div class="bp-video-head">Elements</div>${desc}`;
   return head + file + store + thumb + select('aspect', v.aspect || 'auto') + select('lazy', v.lazy || 'auto') + help
     + `<div class="bp-vtoggles">${toggle('autoPlay', 'Autoplay', 'Stop Autoplay', '<path d="M18 7a8 8 0 1 0 2 5M18 3v4h-4M10 9v6l5-3z"/>')}${toggle('loop', 'Loop', 'Unloop', '<path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/>')}${toggle('muted', 'Mute', 'Unmute', '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/>')}</div>`
-    + '<p class="bp-help">Videos are automatically muted on autoplay.</p>' + trimRowsHtml(v)
-    + `<div class="bp-video-head">Elements</div>${select('controls', v.controls || 'minimal')}${desc}`;
+    + '<p class="bp-help">Videos are automatically muted on autoplay.</p>' + speedRowHtml(v) + trimRowsHtml(v)
+    + `<div class="bp-video-head">Elements</div>${select('controls', v.controls || 'minimal')}${desc}${chapterRowsHtml(c.description, v.length)}`;
 }
 
 // Content tab of a code block (parity/findings/CODEEMBED.json): Mode, Display Source Code and the
@@ -153,7 +172,7 @@ function codeContentHtml(c, expand = true) {
     + `<div class="sp-row bp-code-source${c.mode === 'html' || c.mode === 'markdown' ? '' : ' is-locked'}"><span class="sp-label">Display Source Code</span><label class="sp-switch"><input type="checkbox" aria-label="Display Source Code" data-content="showSource" ${c.showSource ? 'checked' : ''}${c.mode === 'html' || c.mode === 'markdown' ? '' : ' disabled'}><span aria-hidden="true"></span></label></div></div>`
     + lookEditor('code', c.html, c.mode, '', expand);
 }
-export const codeModalHtml = (c) => `<div class="code-modal-scrim" data-code-modal="close"></div><div class="code-modal-box" role="dialog" aria-modal="true" aria-label="Code Editor"><div class="code-modal-head"><button type="button" class="code-modal-close" data-code-modal="close">Close</button><span>Code Editor</span>${codeFileHtml()}</div>${codeContentHtml(c, false)}${codeStatusHtml(CODE_MODES.find(([, v]) => v === c.mode)?.[0] ?? 'HTML')}</div>`;
+export const codeModalHtml = (c) => `<div class="code-modal-scrim" data-code-modal="close"></div><div class="code-modal-box" role="dialog" aria-modal="true" aria-label="Code Editor"><div class="code-modal-head"><button type="button" class="code-modal-close" data-code-modal="close">Close</button><span>Code Editor</span>${mdOutlineHtml()}${codeFileHtml()}</div>${codeContentHtml(c, false)}${codeStatusHtml(CODE_MODES.find(([, v]) => v === c.mode)?.[0] ?? 'HTML')}</div>`;
 
 export const embedModalHtml = (text) => `<div class="code-modal-scrim" data-code-modal="close"></div><div class="code-modal-box" role="dialog" aria-modal="true" aria-label="Code Editor"><div class="code-modal-head"><button type="button" class="code-modal-close" data-code-modal="close">Close</button><span>Embed data</span>${codeFileHtml()}</div>${lookEditor('embedHtml', text, 'html', 'Add code…')}${codeStatusHtml('HTML')}</div>`;
 
@@ -171,7 +190,7 @@ const MD_HEADINGS = ['Paragraph', 'Heading 1', 'Heading 2', 'Heading 3', 'Headin
 const mdButton = (key, label, role = 'checkbox') => `<button type="button" role="${role}"${role === 'checkbox' ? ' aria-checked="false"' : ''} class="bp-md-btn" aria-label="${label}" data-md="${key}">${pi(MD_ICONS[key])}</button>`;
 const mdBar = () => `<div class="bp-md-bar"><div class="bp-md-head"><button type="button" class="bp-md-heading" aria-label="Heading" aria-expanded="false" data-md="heading"><span>Paragraph</span>${pi('<path d="M6 9l6 6 6-6"/>')}</button><div class="bp-md-list" hidden>${MD_HEADINGS.map((h, n) => `<button type="button" data-md-level="${n}">${h}</button>`).join('')}</div></div><i class="bp-md-sep"></i>${mdButton('bold', 'Bold')}${mdButton('italic', 'Italic')}${mdButton('link', 'Link', 'button')}<i class="bp-md-sep"></i>${mdButton('bullet', 'Bulleted List')}${mdButton('number', 'Numbered List')}<i class="bp-md-sep"></i>${mdButton('quote', 'Quote')}</div>`;
 const markdownContentHtml = (c) => mdBar() + lookEditor('markdown', c.text, 'markdown', 'Add markdown…', true) + '<p class="bp-md-note">New to Markdown? <a href="help-markdown.html" target="_blank" rel="noopener">See the syntax cheatsheet</a>.</p>';
-export const mdModalHtml = (text) => `<div class="code-modal-scrim" data-code-modal="close"></div><div class="code-modal-box is-md" role="dialog" aria-modal="true" aria-label="Code Editor"><div class="code-modal-head"><button type="button" class="code-modal-close" data-code-modal="close">Close</button><span>Code Editor</span>${mdOutlineHtml()}${codeFileHtml()}${mdPreviewSwitchHtml()}</div>${mdBar()}${lookEditor('markdown', text, 'markdown', 'Add markdown…')}${codeStatusHtml('Markdown')}</div>`;
+export const mdModalHtml = (text) => `<div class="code-modal-scrim" data-code-modal="close"></div><div class="code-modal-box is-md" role="dialog" aria-modal="true" aria-label="Code Editor"><div class="code-modal-head"><button type="button" class="code-modal-close" data-code-modal="close">Close</button><span>Code Editor</span>${mdOutlineHtml()}${codeFileHtml()}${mdPreviewSwitchHtml()}</div>${mdBar()}${lookEditor('markdown', text, 'markdown', 'Add markdown…')}${codeStatusHtml('Markdown', true)}</div>`;
 export const mdLinkSummaryHtml = (href) => `<div class="lk-md-sum"><span class="lk-md-icon">${LINK_ICONS.url}</span><span class="lk-md-href">${esc(href)}</span></div><div class="lk-md-acts"><button type="button" data-md-link="edit">Edit</button><button type="button" data-md-link="copy">Copy</button><button type="button" data-md-link="remove">Remove Link</button></div>`;
 
 // Content tab of an embed block (CODEEMBED.json): Embed as Link or Code Snippet. A link goes
@@ -208,7 +227,7 @@ export function accordionContentHtml(c, open) {
       + `<div class="bp-item-actions"><button type="button" data-acc="dup:${n}">Duplicate</button><button type="button" class="bp-link-remove" data-acc="del:${n}">Delete</button></div>`;
   }
   return c.items.map((it, n) => `<div class="bp-acc-row"><span class="bp-acc-grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="bp-acc-t" aria-hidden="true">T</span><button type="button" class="bp-acc-name" data-acc="open:${n}" aria-label="${rowName(it.title, n)}">${esc(it.title)}</button><button type="button" class="bp-acc-trash" data-acc="del:${n}" aria-label="Delete ${rowName(it.title, n)}">${pi('<path d="M5 7h14M10 7V4h4v3M7 7v13h10V7M10.5 11v5M13.5 11v5"/>')}</button><button type="button" class="bp-acc-go" data-acc="open:${n}" aria-hidden="true" tabindex="-1">${pi('<path d="M9 6l6 6-6 6"/>')}</button></div>`).join('')
-    + '<button type="button" class="bp-acc-add" data-acc="add">Add Item</button>';
+    + '<button type="button" class="bp-acc-add" data-acc="add">Add Item</button>' + faqRowHtml(c.faq);
 }
 // Design tab of an accordion, in the oracle's order (parity/findings/ACCORDIONSTYLES.json). Icon
 // Background, Stroke, Blend Mode and Blur are the rows every block has.
@@ -278,7 +297,7 @@ function imageShapeHtml(cur, tab, pic = {}) {
 const row2 = (label, control) => `<div class="sp-row"><span class="sp-label">${label}</span><span class="sp-ctl">${control}</span></div>`;
 
 // The link editor popover (BUTTONEDIT.json, the gap review's button-link state). A pill names the
-// kind of link and opens its menu: URL, File, Email, Phone, Learn more (parity/findings/LINKMENU.json).
+// kind of link and opens its menu: URL, File, Email, Phone, Learn more (parity/findings/LINKMENU.json), and our Copy text (link-copy.js).
 // File stays off: file links need an upload (decision 0005). URL has the field Enter link, search,
 // or add files, Open link in new tab and Clear selected page; the site pages lie over the box while
 // the field is in use, as name and path, grouped by navigation (parity/findings/LINKBOX.json), so a
@@ -290,10 +309,12 @@ const LINK_ICONS = {
   email: svgIcon('<rect x="2.5" y="4.5" width="15" height="11"/><path d="M3 5l7 6 7-6"/>'),
   phone: svgIcon('<path d="M4 3l3 .5L8.500 7l-2 1.500c.8 2 2.500 3.700 4.500 4.500l1.500-2 3.500 1.500.5 3c-.3 1-1.200 1.500-2 1.500C8.500 17 3 11.500 2.500 5c0-.8.5-1.700 1.500-2z"/>'),
   page: svgIcon('<path d="M8 4h5v12H7V6.5zM8 4v2.5H5.5"/>'),
+  event: svgIcon('<rect x="3" y="4.5" width="14" height="12.5" rx="1.5"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/>'),
+  copy: svgIcon('<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M13 4.5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h.5"/>'),
   info: '<svg class="lk-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><circle cx="7" cy="7" r="6"/><path d="M7 6v4M7 4v1"/></svg>',
 };
 const PAGE_ROW_ICON = '<svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5.5 6.5 1H14v16H2z"/></svg>';
-const LINK_KINDS = [['url', 'URL'], ['file', 'File'], ['email', 'Email'], ['phone', 'Phone']];
+const LINK_KINDS = [['url', 'URL'], ['file', 'File'], ['email', 'Email'], ['phone', 'Phone'], ['copy', 'Copy text'], ['event', 'Event']];
 const CHEVRON = '<svg class="lk-chevron" width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>';
 const CHECK = '<svg class="lk-check" width="14" height="12" viewBox="0 0 14 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 6.5l4 4 8-9"/></svg>';
 function linkHeadHtml(kind) {
@@ -334,7 +355,7 @@ function phoneBodyHtml(href) {
     + `<div class="lk-seg" role="radiogroup" aria-label="Phone link type">${radio('call', 'Call')}${radio('text', 'Text')}</div>`;
 }
 export function linkPopoverHtml(href, groups, newTab = false, kind = linkKind(href)) {
-  const body = kind === 'email' ? emailBodyHtml(href) : kind === 'phone' ? phoneBodyHtml(href) : urlBodyHtml(href, groups, newTab);
+  const body = kind === 'email' ? emailBodyHtml(href) : kind === 'phone' ? phoneBodyHtml(href) : kind === 'copy' ? copyBodyHtml(href) : kind === 'event' ? eventBodyHtml(href) : urlBodyHtml(href, groups, newTab);
   return linkHeadHtml(kind) + body;
 }
 
@@ -545,13 +566,13 @@ function socialContentHtml(c, open) {
     const n = Number(open.slice(8)), l = c.links[n], k = socialLinkLabel(l.url) || { name: l.url };
     return `<div class="bp-sub"><button type="button" class="bp-back" data-social="back">${pi('<path d="M15 6l-6 6 6 6"/>')}Back</button><span>${esc(k.name)}</span></div>`
       + `<label class="bp-soccap bp-soccap-top" for="bp-soc-url">Profile Link</label><input class="bp-socf" id="bp-soc-url" type="text" aria-label="Profile Link" data-soc-url="${n}" value="${esc(l.url)}">`
-      + (c.err ? `<div class="bp-soc-err" role="alert">${esc(c.err)}</div>` : '')
+      + (c.err ? `<div class="bp-soc-err" role="alert">${esc(c.err)}</div>` : '') + noteHtml(profileProblem(l.url), n)
       + `<div class="sp-row"><span class="sp-label">Display Social Icon</span><label class="sp-switch"><input type="checkbox" aria-label="Display Social Icon" data-soc-show="${n}"${l.hidden ? '' : ' checked'}><span aria-hidden="true"></span></label></div>`
       + `<button type="button" class="bp-soc-del" data-social="delete:${n}">Delete Social Link</button>`;
   }
   const rows = c.links.map((l, n) => {
     const k = socialLinkLabel(l.url) || { net: 'url', name: l.url };
-    return `<div class="bp-soc-row" data-social="open:${n}">${GRIP}<span class="bp-soc-ic">${socialGlyph(k.net === 'facebook' ? 'facebookRound' : k.net)}</span><span class="bp-soc-name">${esc(k.name)}</span><span class="bp-soc-state">${l.hidden ? 'hidden' : 'visible'}</span><button type="button" class="bp-soc-go" aria-label="Navigate to ${esc(k.name)}">${pi('<path d="M9 6l6 6-6 6"/>')}</button></div>`;
+    return `<div class="bp-soc-row" data-social="open:${n}">${GRIP}<span class="bp-soc-ic">${socialGlyph(k.net === 'facebook' ? 'facebookRound' : k.net)}</span><span class="bp-soc-name">${esc(k.name)}</span><span class="bp-soc-state">${l.hidden ? 'hidden' : 'visible'}</span>${markHtml(profileProblem(l.url))}<button type="button" class="bp-soc-go" aria-label="Navigate to ${esc(k.name)}">${pi('<path d="M9 6l6 6-6 6"/>')}</button></div>`;
   }).join('');
   return rows + (open === 'soc-add'
     ? `<input class="bp-socf bp-soc-new" type="text" aria-label="Add Social Link" data-soc-add>${c.err ? `<div class="bp-soc-err" role="alert">${esc(c.err)}</div>` : ''}`
@@ -568,7 +589,8 @@ function socialDesignHtml(c, d, open, pairs) {
     + '<div class="bp-soccap">Alignment</div>' + group(3, 'Alignment', [['Left', 'left'], ['Center', 'center'], ['Right', 'right']].map(([l, v]) => seg('align', v, (c.align || 'left') === v, l, true)).join(''))
     + '<div class="bp-soccap">Size</div>' + group(5, 'Size', Object.keys(SOCIAL_SIZES).map((k) => seg('iconSize', k, (c.iconSize || 'S') === k, k)).join(''))
     + appearanceRows(d) + blendRow(d.blend || 'normal', open === 'blend') + blurRows(d)
-    + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs}`;
+    + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>${pairs}`
+    + socialNamesRows(c, seg, group); // Show Names (ours) last, so the oracle's rows keep their places (T11.json), as a Quote's Style row
 }
 // Map (T11.json): the map's values stay on the block.
 const mapThumb = (id) => `<svg class="bp-map-thumb" viewBox="0 0 400 400" style="${mapVars(id)}" aria-hidden="true">${mapArt(false)}</svg>`;
@@ -606,11 +628,13 @@ function formDesignHtml(c, open) {
 }
 // Quote's Content tab (CAP-T12QUOTE.json): a caption and a field that grows by 22px lines, with a rule 10px under it.
 const quoteContentHtml = (c) => [['quote', 'Quote', 'Add a quote'], ['source', 'Source', 'Add a quote source']]
-  .map(([k, l, ph]) => `<div class="bp-qf"><label class="bp-soccap" for="bp-q-${k}">${l}</label><textarea id="bp-q-${k}" class="bp-qta" rows="1" aria-label="${l}" placeholder="${ph}" data-content="${k}" spellcheck="false">${esc(c[k])}</textarea></div>`).join('');
+  .map(([k, l, ph]) => `<div class="bp-qf"><label class="bp-soccap" for="bp-q-${k}">${l}</label><textarea id="bp-q-${k}" class="bp-qta" rows="1" aria-label="${l}" placeholder="${ph}" data-content="${k}" spellcheck="false">${esc(c[k])}</textarea></div>`).join('')
+  // Share Quote (quote-share.js, ours): X, LinkedIn and Copy link under the source.
+  + `<div class="sp-row bp-sp-row"><span class="sp-label">Share Quote</span><label class="sp-switch"><input type="checkbox" aria-label="Share Quote" data-quote-share${c.quoteShare ? ' checked' : ''}><span aria-hidden="true"></span></label></div>`;
 // Newsletter's tabs (CAP-T12NEWSLETTER.json). Title, Description, Disclaimer, Button Text and Show Name Field change the
 // block; Form Name is kept. Description and Disclaimer are rich text boxes on the short bar (nlArea, below).
 // The Form Name tip, Require First and Last Name and Post-Submit as CAP-T12NLPOST.json read them. Learn More and the
-// Storage rows are out of scope (0005): a link out, and form storage.
+// Storage rows are out of scope (0005): a link out, and form storage. Ours adds a mailing list form address (newsletter-send-to.js).
 const nlCap = (k, label) => `<label class="bp-nl-cap" for="bp-nl-${k}">${label}</label>`;
 const nlLine = (k, label, ph, v) => `<div class="bp-nl-f">${nlCap(k, label)}<input id="bp-nl-${k}" class="bp-nl-in" type="text" aria-label="${label}" placeholder="${ph}" data-content="${k}" value="${esc(v)}" autocomplete="off" spellcheck="false"></div>`;
 // Description and Disclaimer are rich text on a short bar (CAP-T12READS-I.json, form-message.js).
@@ -669,8 +693,10 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
     body = standinHelpHtml(content);
   } else if (tab === 'Content' && content) {
     body = image ? imageContentHtml(content) : content.kind === 'social' ? socialContentHtml(content, open) : content.kind === 'form' ? formContentHtml(content) : content.kind === 'map' ? mapContentHtml(content) : content.kind === 'quote' ? quoteContentHtml(content) : content.kind === 'newsletter' ? newsletterContentHtml(content) : content.kind === 'markdown' ? markdownContentHtml(content) : content.kind === 'code' ? codeContentHtml(content) : content.kind === 'embed' ? embedContentHtml(content, open) : content.kind === 'accordion' ? accordionContentHtml(content, open) : content.kind === 'scrolling' ? scrollingContentHtml(content) : content.kind === 'video' ? videoContentHtml(content) : buttonContentHtml(content);
+  } else if (tab === 'Storage' && content?.kind === 'form') {
+    body = formStorageHtml(content);
   } else if (tab === 'Storage') {
-    body = newsletterStorageHtml();
+    body = newsletterStorageHtml() + listFieldHtml(content?.nlListUrl);
   } else if (tab === 'Design' && content?.kind === 'newsletter') {
     body = newsletterDesignHtml(content) + appearanceRows(d) + blendRow(d.blend || 'normal', open === 'blend') + blurRows(d); // no transforms
   } else if (tab === 'Design' && content?.kind === 'accordion') {
@@ -733,6 +759,8 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
       const fld = (n, label) => `<input type="text" class="sh-corner" aria-label="${label} corner radius" data-shape="corner:${n}" value="${four[n]}">`;
       // Corner: Uniform or Individual radii, as a shape's (IMAGEDESIGN.json); Individual starts from the Uniform value.
       const corner = `<div class="sp-row bp-image-corner"><span class="sp-label">Corner</span><span class="sh-radii"><span class="bp-radii"><button type="button" role="radio" aria-checked="${!four}" class="sp-seg${four ? '' : ' is-on'}" aria-label="Uniform corner radii" data-shape-act="uniform">${pi('<rect x="5" y="5" width="14" height="14" rx="3"/>')}</button><button type="button" role="radio" aria-checked="${!!four}" class="sp-seg${four ? ' is-on' : ''}" aria-label="Individual corner radii" data-shape-act="individual">${pi('<path d="M5 9V7a2 2 0 0 1 2-2h2M15 5h2a2 2 0 0 1 2 2v2M19 15v2a2 2 0 0 1-2 2h-2M9 19H7a2 2 0 0 1-2-2v-2"/>')}</button></span><label class="bp-box sc-box bp-radius">${barHtml(mixed ? 0 : four ? four[0] : image.corner, [0, 1000])}<input type="text" data-shape="radius" aria-label="Corner" value="${mixed ? 'Mixed' : `${four ? four[0] : image.corner}px`}">${HITS}${resetBtn('data-corner-reset', mixed || (four ? four[0] : image.corner) !== 0)}</label></span></div>${four ? `<div class="sp-row sh-corners">${fld(0, 'Top left')}${fld(1, 'Top right')}${fld(2, 'Bottom right')}${fld(3, 'Bottom left')}</div>` : ''}`;
+      // Layout (ours, last): Inline is the picture alone, Poster lays the Content tab's Title, Subtitle and Button over it (image-layout-poster.js).
+      const lay = (v, l) => `<button type="button" role="radio" class="sp-seg${(image.layout || 'inline') === v ? ' is-on' : ''}" aria-checked="${(image.layout || 'inline') === v}" data-image-layout="${v}">${l}</button>`;
       body = `<div class="bp-modes bp-image-modes" role="radiogroup" aria-label="Image mode">${seg('fit', 'Fit')}${seg('fill', 'Fill')}${seg('shape', 'Shape')}</div><div class="bp-image-rows">`
         + (image.mode === 'shape' ? `<button type="button" class="sp-row bp-rowbtn" data-image-nav="shape" aria-label="Navigate to Shape"><span class="sp-label">Shape</span><span class="bp-chip-v">${CHEV_R}</span></button>` + sw('Stretch', 'stretch', image.stretch) + '<div class="bp-image-gap"></div>' : corner)
         + (image.empty ? '' : `<button type="button" class="sp-row bp-rowbtn" data-fx-nav="list" aria-label="Navigate to Image Effect"><span class="sp-label">Image Effect</span><span class="bp-chip-v">${CHEV_R}</span></button>`
@@ -740,7 +768,9 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
           + sw('Lightbox', 'lightbox', image.lightbox) + (image.lightbox ? sel('Lightbox Theme', 'theme', image.themeName) : ''))
         + '</div>'
         + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>`
-        + pairs.join('');
+        + pairs.join('')
+        + (image.empty ? '' : sw('Zoom Lens', 'lens', image.lens) + (image.lens ? lensRowsHtml(image) : '')) // ours, under the oracle's rows (image-magnify.js)
+        + `<div class="sp-row bp-image-layout"><span class="sp-label">Layout</span><span class="sp-ctl sp-segs" role="radiogroup" aria-label="Layout">${lay('inline', 'Inline')}${lay('poster', 'Poster')}</span></div>`; // ours too, last (image-layout-poster.js)
     }
     else if (stack) body = stackLayoutHtml(stack) + '<div class="bp-thead st-appearance"><span>Appearance</span></div>' + stackFillRow(d)
       + strokeRows(d, true) + stackCornerRow(d)
@@ -748,9 +778,10 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
       + blurRows(d)
       + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>`
       + pairs.join('');
+    // A Quote's Style (ours) goes last, under its Effects, so the rows the oracle draws keep their places (QUOTE.json).
     else body = (content?.kind === 'scrolling' ? scrollingDesignHtml(content) : '') + `<div class="bp-look-rows">${appearanceRows(d)}${blendRow(d.blend || 'normal', open === 'blend', true)}${blurRows(d)}</div>`
       + `<div class="bp-thead"><span>Transforms</span>${MORE}</div>`
-      + pairs.join('') + (content?.kind === 'quote' ? effectsRows(content.appear) : '') + (d.textCols ? columnsRows(d) + dropCapRows(d) : '');
+      + pairs.join('') + (content?.kind === 'quote' ? effectsRows(content.appear) + quoteStyleRowHtml(content.quoteStyle) : '') + (d.textCols ? columnsRows(d) + dropCapRows(d) + readMoreRows(d) + calloutRows(d) + countUpRows(d) : '');
   } else {
     // The Animation tab's list (anim-panel.js); its picker and editor replace the whole panel.
     body = open;
@@ -758,7 +789,7 @@ export function blockPanelHtml(d, tab, content = null, open = null, shape = null
   if (kid && tab === 'Design') body = kidSizeHtml(kid) + body;
   if (content?.kind === 'form' && tab === 'Design') body = formDesignHtml(content, open === 'bstyle') + body;
   if ((tab === 'Content' && (open === 'embed-data' || (content?.kind === 'scrolling' && content.item != null) || open?.startsWith('acc-item:') || open?.startsWith('soc-row:'))) || open === 'acc-dividers' || open === 'acc-title' || open === 'acc-desc') return `<div class="sp-body">${body}</div>`;
-  const tabs = content?.kind === 'standin' ? standinTabs(content.name) : content?.kind === 'markdown' ? ['Content'] : content?.kind === 'newsletter' ? ['Content', 'Design', 'Storage'] : content?.kind === 'accordion' ? ['Content', 'Design'] : content?.kind === 'line' ? ['Design', 'Animation'] : content ? ['Content', 'Design', 'Animation'] : ['Design', 'Animation'];
+  const tabs = content?.kind === 'standin' ? standinTabs(content.name) : content?.kind === 'markdown' ? ['Content'] : content?.kind === 'newsletter' ? ['Content', 'Design', 'Storage'] : content?.kind === 'form' ? ['Content', 'Design', 'Animation', 'Storage'] : content?.kind === 'accordion' ? ['Content', 'Design'] : content?.kind === 'line' ? ['Design', 'Animation'] : content ? ['Content', 'Design', 'Animation'] : ['Design', 'Animation'];
   // The header is also the drag handle (U13): the oracle labels it Click and drag to reposition block editor form.
   // Tock's panel has no tab row (CAP-T12PANELS-C.json): its body is the whole panel.
   if (content?.kind === 'standin' && STANDIN_PANELS[content.name].bare) return `<div class="bp-drag is-bare" role="button" aria-label="Click and drag to reposition block editor form" data-drag-panel></div><div class="sp-body is-bare">${body}</div>`;

@@ -8,6 +8,9 @@
 
 import { VIDEO_CHAPTERS_SCRIPT } from './video-chapters.js';
 import { VIDEO_TRIM_SCRIPT } from './video-trim.js';
+import { VIDEO_TIME_LINK_SCRIPT } from './video-time-link.js';
+import { seekFramesScript } from './video-scrub.js';
+import { MEDIA_VOLUME_SCRIPT } from './media-volume.js';
 
 // A time as the player writes it: 0:42, 1:05:09.
 export const vpTime = (x) => { x = Math.floor(x); const h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, sec = String(x % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`; };
@@ -77,5 +80,7 @@ export function bindVideoSeek(document, fmt) {
     if (document.fullscreenElement === p) document.exitFullscreen?.(); else p.requestFullscreen?.()?.catch?.(() => {});
   }, true);
 }
-// Times in a Video's Description run with it: one script, so the page and Export HTML name nothing new.
-export const VIDEO_SEEK_SCRIPT = `(${bindVideoSeek})(document, ${vpTime});\n${VIDEO_CHAPTERS_SCRIPT}\n${VIDEO_TRIM_SCRIPT}`;
+// Times in a Video's Description run with it, and the picture over the label (video-scrub.js, after the chapters so
+// the label is whole), and the visitor's volume and Mute kept for the next video and visit (media-volume.js): one
+// script, so the page and Export HTML name nothing new.
+export const VIDEO_SEEK_SCRIPT = `(${bindVideoSeek})(document, ${vpTime});\n${VIDEO_CHAPTERS_SCRIPT}\n${VIDEO_TRIM_SCRIPT}\n${VIDEO_TIME_LINK_SCRIPT}\n${seekFramesScript(vpTime)}\n${MEDIA_VOLUME_SCRIPT}`;

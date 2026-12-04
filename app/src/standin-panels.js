@@ -7,8 +7,13 @@
 import { escapeHtml as esc, richHtml, PLAN_PARTS, planHeight } from './render.js';
 import { IMAGE_SHAPE_TABS, imageShapesOf } from './image-shapes.js';
 import { MENU_TEXT } from './standin-tiles.js';
+import { checkoutOf } from './product-buy.js';
 import { AUDIO_ACCEPT } from './audio-block.js';
+import { TRANSCRIPT_MAX } from './audio-transcript.js';
 import { MENU_PATTERNS, menuCount } from './menu-patterns.js';
+import { marksRowHtml } from './menu-marks.js';
+import { leaderRows } from './menu-leaders.js';
+import { printRows } from './menu-print.js';
 
 const pi = (p) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const CHEV = pi('<path d="M9 6l6 6-6 6"/>');
@@ -62,8 +67,9 @@ const focal = () => () => `<button type="button" class="bp-sp-focal" disabled>${
 // Menu's rows: the menu's text in a code box that grows with it, a layout tile with its menu, help texts with code boxes.
 // The default text lives with the tile that draws it (standin-tiles.js).
 const code = (key, label, def) => (v) => `<div class="bp-sp-code"><textarea aria-label="${label}" data-sp-field="${key}" spellcheck="false">${esc(v[key] ?? def)}</textarea></div>`;
-// Under the text: a button per Formatting Help pattern and a line counting what the text reads (menu-patterns.js).
-const patterns = (key, def) => (v) => `<div class="bp-sp-mpats">${Object.entries(MENU_PATTERNS).map(([k, [l]]) => `<button type="button" class="bp-sp-mpat" data-mn-add="${k}">${l}</button>`).join('')}</div><p class="bp-sp-mcount" aria-live="polite">${menuCount(v[key] ?? def)}</p>`;
+// Under the text: a button per Formatting Help pattern, the Marks row, off until the caret is on an item (menu-marks.js),
+// and a line counting what the text reads (menu-patterns.js).
+const patterns = (key, def) => (v) => `<div class="bp-sp-mpats">${Object.entries(MENU_PATTERNS).map(([k, [l]]) => `<button type="button" class="bp-sp-mpat" data-mn-add="${k}">${l}</button>`).join('')}</div>${marksRowHtml(null)}<p class="bp-sp-mcount" aria-live="polite">${menuCount(v[key] ?? def)}</p>`;
 const LAYOUT_ICON = '<path d="M5 7h3M5 12h3M5 17h3M11 7h8M11 12h8M11 17h8"/>';
 const layout = (key, opts, def, icon = LAYOUT_ICON) => (v) => `<label class="bp-sp-layout"><span class="bp-sp-ltile">${pi(icon)}</span><span class="bp-sp-lname">${esc(v[key] ?? def)}</span>${pi('<path d="M7 10l5 5 5-5"/>')}<select aria-label="Layout" data-sp-set="${key}">${opts.map((o) => `<option${(v[key] ?? def) === o ? ' selected' : ''}>${o}</option>`).join('')}</select></label>`;
 const hhead = (t) => () => `<h4 class="bp-sp-hhead">${t}</h4>`;
@@ -121,8 +127,9 @@ export const STANDIN_PANELS = {
   Audio: {
     // Upload File reads a file from this computer into the block, nothing uploaded; Add File Link's field loads an outside file
     // (0005): the choice keeps its value.
-    // Podcast opens a view of its own (VIEWS below).
-    content: [pair('auSource', [['embedded', 'Upload File'], ['external', 'Add File Link']], 'embedded'), upload('Upload File'), head('Elements'), side('auTitle', 'Title'), side('auArtist', 'Artist'), toggle('auDownload', 'Download Link'), rule(), head('Metadata'), view('Podcast')],
+    // Podcast opens a view of its own (VIEWS below). Transcript (ours, last: the rows above
+    // stay at the read's places) draws under the published player (audio-transcript.js).
+    content: [pair('auSource', [['embedded', 'Upload File'], ['external', 'Add File Link']], 'embedded'), upload('Upload File'), head('Elements'), side('auTitle', 'Title'), side('auArtist', 'Artist'), toggle('auDownload', 'Download Link'), rule(), head('Metadata'), view('Podcast'), rule(), (v) => lta('auTranscript', 'Transcript', 'is-transcript', 'Paste the words; 1:30 at a line\'s start seeks there')(v).replace('<textarea', `<textarea maxlength="${TRANSCRIPT_MAX}"`)],
     // Classic hides the Color row (CAP-T12PRESS-D.json).
     design: [head('Appearance'), seg('auStyle', 'Style', [['legacy', 'Classic'], ['minimal', 'Minimal']], 'minimal'), when((v) => (v.auStyle ?? 'minimal') !== 'legacy', seg('auColor', 'Color', [['dark', 'Dark'], ['light', 'Light']], 'dark')), rule()], transforms: true,
   },
@@ -135,7 +142,7 @@ export const STANDIN_PANELS = {
     // What the text, Layout and Currency Symbol draw: standin-tiles.js (CAP-T12PRESS-C.json).
     tabs: ['Content', 'Design', 'Formatting Help'],
     content: [note('Add your menu items, descriptions, and prices.<br>When you follow the format patterns below, your<br>text will transform into different menu sections.', ' bp-sp-mnote'), code('mnText', 'Menu text', MENU_TEXT), patterns('mnText', MENU_TEXT)],
-    design: [layout('mnLayout', ['Centered', 'Multi-Column'], 'Multi-Column'), select('mnCurrency', 'Currency Symbol', ['$ Dollar', '€ Euro', '£ Pound', '¥ Yen'], '$ Dollar')],
+    design: [layout('mnLayout', ['Centered', 'Multi-Column'], 'Multi-Column'), select('mnCurrency', 'Currency Symbol', ['$ Dollar', '€ Euro', '£ Pound', '¥ Yen'], '$ Dollar'), ...leaderRows({ toggle, seg, when }), ...printRows({ toggle })],
     help: [hpara(`Use the formatting shown below to create your<br>menu. ${link('Learn More.')}`), hhead('Menu Sections'), hpara('Sections define groups of items on your menu.<br>Section descriptions are optional.'), hcode('Section\n-------\nOptional section description'),
       hhead('Menu Items'), hpara('To add an item to your menu, type in the<br>following format. Separate multiple menu items<br>with 2 spaces. Options can be added to an item<br>by using the “+” format on a new line. Both<br>prices and descriptions are optional.'), hcode('Title of Menu Item\nDescription of food item.\n$10'), hcode('Another Menu Item\nA different description.\n$20\n+ Option\n+ Another Option'),
       hhead('Multiple Menu Pages'), hpara('Menu blocks can support multi-page menus<br>(lunch, dinner, etc). Menu pages will be rendered<br>as tabs. To create a menu page within a block,<br>type:'), hcode('Lunch\n========\nOptional menu description')],
@@ -168,7 +175,7 @@ export const STANDIN_PANELS = {
   Product: {
     // Create new product makes a product in the store (0005). Its rows follow neither the switches nor its content box by the
     // frozen rule (CAP-T12PRESS-A.json, -E.json): the switches and Ratio keep its rows (named misses).
-    content: [phead('Product'), newOut('Create new product'), phead('Elements'), erow('pdImage', 'Image', true), erow('pdTitle', 'Title', true), erow('pdPrice', 'Price', true), erow('pdDesc', 'Description', false), erow('pdCart', 'Add to Cart Button', false), erow('pdQuick', 'Product Quick View', false), note('On hover, a button will appear that lets<br>customers dynamically access product details<br>without leaving the page.', ' bp-sp-qnote')],
+    content: [phead('Product'), newOut('Create new product'), phead('Elements'), erow('pdImage', 'Image', true), erow('pdTitle', 'Title', true), erow('pdPrice', 'Price', true), erow('pdDesc', 'Description', false), erow('pdCart', 'Add to Cart Button', false), when((v) => v.pdCart, field('pdCheckout', 'Checkout Link', '')), when((v) => v.pdCart && checkoutOf(v)?.error, (v) => `<p class="bp-sp-note bp-sp-err" role="alert">${checkoutOf(v).error}</p>`), when((v) => v.pdCart && checkoutOf(v)?.url, field('pdBuyLabel', 'Button Label', 'Buy now')), erow('pdQuick', 'Product Quick View', false), note('On hover, a button will appear that lets<br>customers dynamically access product details<br>without leaving the page.', ' bp-sp-qnote')],
     design: [phead('Image'), picker('pdShape'), when((v) => (v.pdShape ?? 'rectangle') === 'rectangle', corner('pdCorner', 'pdRadius')), select('pdRatio', 'Ratio', ['1:1', '3:2', '2:3', '4:3', '3:4', '16:9', 'Original'], 'Original'), focal(), balign('pdAlign', 'Block Alignment')], look: true, transforms: true,
   },
 };

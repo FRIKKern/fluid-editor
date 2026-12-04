@@ -9,7 +9,9 @@ import { near } from './lib/near.mjs';
 import { formFieldHtml, formLightboxHtml, FORM_SENDING_MS } from '../app/src/form-fields.js';
 import { standinHtml } from '../app/src/render.js';
 import { stepsOf } from '../app/src/form-steps.js';
+import { checkStepHtml } from '../app/src/form-check-step.js';
 import { wordsFor } from '../app/src/form-words.js';
+import { readNumber, groupNumber } from '../app/src/form-number-format.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/FORMADD.json', import.meta.url)));
@@ -243,7 +245,8 @@ add('A tile adds its field at the end and goes back to the list', made.at(-1) ==
 
 // Add Field from the keyboard (ff-tile-keys.js; ours): the focus opens on the first tile, a letter goes to its kind,
 // Enter adds it and opens it on its Label, Escape goes back to the list on Add Field.
-const keyed = inPage(`const k = async (key) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); await sleep(120); }; const on = () => document.activeElement; const out = {}; await ff('add'); out.first = on().textContent; out.stops = [...P.querySelectorAll('.bp-ff-tile')].filter((t) => t.tabIndex === 0).length; await k('ArrowDown'); out.down = on().textContent; await k('End'); out.end = on().textContent; await k('Home'); await k('f'); out.f = on().textContent; await k('Enter'); out.kind = b().fields.at(-1).kind; out.label = on().matches('[data-ff-field="label"]'); P.querySelector('[data-ff^="del:"]').click(); await sleep(150); await ff('add'); await k('Escape'); out.esc = on().matches('[data-ff="add"]'); return JSON.stringify(out);`);
+// Delete is pressed as a pointer does, taking the focus from the Label: the panel keeps a field being typed in as it is.
+const keyed = inPage(`const k = async (key) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); await sleep(120); }; const on = () => document.activeElement; const out = {}; await ff('add'); out.first = on().textContent; out.stops = [...P.querySelectorAll('.bp-ff-tile')].filter((t) => t.tabIndex === 0).length; await k('ArrowDown'); out.down = on().textContent; await k('End'); out.end = on().textContent; await k('Home'); await k('f'); out.f = on().textContent; await k('Enter'); out.kind = b().fields.at(-1).kind; out.label = on().matches('[data-ff-field="label"]'); { const d = P.querySelector('[data-ff^="del:"]'); d.focus(); d.click(); } await sleep(150); await ff('add'); await k('Escape'); out.esc = on().matches('[data-ff="add"]'); return JSON.stringify(out);`);
 add('Add Field keys: the focus opens on Name', keyed.first === 'Name' && keyed.stops === 1, JSON.stringify(keyed));
 add('Add Field keys: ArrowDown a row, End the last', keyed.down === FF.addField.tiles[2] && keyed.end === OUR_TILES.at(-1), JSON.stringify(keyed));
 add('Add Field keys: f then Enter adds File Upload', keyed.f === 'File Upload' && keyed.kind === 'file' && keyed.label, JSON.stringify(keyed));
@@ -328,11 +331,22 @@ add('List: Duplicate is one undo step', rdUndo === 'Name,Email,Subject,Message',
 const sets = inPage(`const out = { n: b().fields.length }; await ff('add'); out.sets = [...P.querySelectorAll('.bp-ff-set > span')].map((e) => e.textContent).join(); await ff('set:contact'); await sleep(60); const f = b().fields; out.after = f.length; out.last = f.slice(-4).map((x) => x.label.replace('(required)', '')).join(); out.req = f.at(-4).parts.every((p) => p.endsWith('(required)')) && f.at(-3).label.endsWith('(required)') && !f.at(-2).label.endsWith('(required)'); out.list = !!P.querySelector('[data-ff="add"]'); const r = P.querySelector('[data-ff="edit:' + out.n + '"]').getBoundingClientRect(), q = P.getBoundingClientRect(); out.seen = r.top >= q.top && r.bottom <= q.bottom; document.activeElement?.blur(); return JSON.stringify(out);`);
 browser(S, 'press', 'Meta+z'); await pause(300);
 const setsUndo = inPage(`return JSON.stringify(b().fields.length);`);
-add('Field sets: Contact, Event Sign-up, Feedback', sets.sets === 'Contact,Event Sign-up,Feedback', sets.sets);
+add('Field sets: Contact, Event Sign-up, Feedback, Booking, Newsletter, Job application, Order', sets.sets === 'Contact,Event Sign-up,Feedback,Booking,Newsletter,Job application,Order', sets.sets);
 add('Field sets: Contact adds four at the end', sets.after === sets.n + 4 && sets.last === 'Name,Email,Phone,Message', JSON.stringify(sets));
 add('Field sets: Name and Email required', sets.req === true, JSON.stringify(sets));
 add('Field sets: back on the list, the first in sight', sets.list && sets.seen, JSON.stringify(sets));
 add('Field sets: one undo step', setsUndo === sets.n, `${setsUndo} of ${sets.n}`);
+// Paste Questions (ours; form-paste-fields.js): one field a line, a * required, choices a Dropdown, 'one of' a Radio,
+// a kind word its kind, an empty line none, more than 40 refused.
+{
+  const { fieldFromLine, fieldsFromText } = await import('../app/src/form-paste-fields.js');
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const name = fieldFromLine('Your name*'), size = fieldFromLine('Size: Small, Medium, Large'), many = fieldsFromText(Array.from({ length: 41 }, (_, i) => `Question ${i + 1}`).join('\n'));
+  add('paste questions: Your name* is a required Text', same(name, { tile: 'Text', label: 'Your name', required: true }), JSON.stringify(name));
+  add('paste questions: Size: Small, Medium, Large is a Dropdown', size?.tile === 'Dropdown' && same(size.options, ['Small', 'Medium', 'Large']), JSON.stringify(size));
+  add('paste questions: [one of …] is a Radio, Email address an Email', fieldFromLine('Delivery [one of Pickup | Post]')?.tile === 'Radio' && fieldFromLine('Email address')?.tile === 'Email', JSON.stringify([fieldFromLine('Delivery [one of Pickup | Post]'), fieldFromLine('Email address')]));
+  add('paste questions: a blank line none, 41 lines refused', fieldFromLine('   ') === null && !many.fields.length && !!many.note, JSON.stringify(many));
+}
 
 // A real pointer: a press on a row opens it, a drag on a grip moves the field.
 const gripAt = inPage(`const g = P.querySelectorAll('.bp-ff-grip'), r = (e) => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }; return JSON.stringify({ g: r(g[3]), row: r(P.querySelectorAll('.bp-ff-name')[1]) });`);
@@ -368,7 +382,7 @@ for (const t of PS.view.text.slice(1)) {
   add(`Post-Submit: ${m[1].slice(0, 26)} at ${Math.round(at)}`, hit.some((o) => Math.abs(o[2] + o[4] / 2 - at) <= 5), JSON.stringify(hit.map((o) => o[2] + o[4] / 2)));
 }
 add('Post-Submit: the block shows the message, the form keeps its place', ps.post && ps.shown === 'flex' && ps.hidden === 'hidden' && ps.word === 'visible' && !ps.tabs, JSON.stringify(ps));
-const pos = inPage(`const T = () => { const F = form().getBoundingClientRect(), t = doc.querySelector('#block-${id} .form-submission-text'), r = t.getBoundingClientRect(); return [Math.round((r.top - F.top) * 10) / 10, Math.round(r.height * 10) / 10, doc.defaultView.getComputedStyle(t).textAlign]; }; const out = {}; const H = form().getBoundingClientRect().height, A0 = b().layout.desktop.area.join(); out.top = T(); await ff('post-position:middle'); out.middle = T(); await ff('post-position:bottom'); out.bottom = T(); await ff('post-position:top'); await ff('post-align:right'); out.areaSame = b().layout.desktop.area.join() === A0; out.right = T(); document.getElementById('undo').click(); await sleep(120); out.undo = T(); out.stillView = !!P.querySelector('.bp-ffp') && form().parentNode.classList.contains('is-post-view'); out.H = H; const m = P.querySelector('[data-ff-post="message"]'); m.focus(); m.innerHTML = '<p>Thanks a lot</p>'; m.dispatchEvent(new Event('input', { bubbles: true })); out.live = doc.querySelector('#block-${id} .form-submission-text p').textContent; m.dispatchEvent(new Event('change', { bubbles: true })); m.blur(); const h = P.querySelector('[data-ff-post="html"]'); h.focus(); h.value = '<b>Bold</b>'; h.dispatchEvent(new Event('input', { bubbles: true })); h.dispatchEvent(new Event('change', { bubbles: true })); h.blur(); await sleep(60); const F = form().getBoundingClientRect(), hb = doc.querySelector('#block-${id} .form-submission-html'), q = hb.getBoundingClientRect(); out.html = [Math.round((q.top - F.top) * 10) / 10, Math.round(q.height * 10) / 10, !!hb.querySelector('b')]; await ff('post-mode:redirect'); out.redirect = [!!P.querySelector('.bp-attach'), !!P.querySelector('[data-ff-post]'), doc.querySelector('#block-${id} .form-submission-text p').textContent, box(P.querySelector('.bp-attach'))]; P.querySelector('.bp-attach').click(); await sleep(150); const lp = document.querySelector('.lk-input'); out.menu = !!lp && !document.querySelector('.lk-input').closest('[hidden]'); out.list = [...document.querySelectorAll('.lk-set')].length; document.querySelector('.lk-page').click(); await sleep(120); out.href = b().post.href; return JSON.stringify(out);`);
+const pos = inPage(`const T = () => { const F = form().getBoundingClientRect(), t = doc.querySelector('#block-${id} .form-submission-text'), r = t.getBoundingClientRect(); return [Math.round((r.top - F.top) * 10) / 10, Math.round(r.height * 10) / 10, doc.defaultView.getComputedStyle(t).textAlign]; }; const out = {}; const H = form().getBoundingClientRect().height, A0 = b().layout.desktop.area.join(); out.top = T(); await ff('post-position:middle'); out.middle = T(); await ff('post-position:bottom'); out.bottom = T(); await ff('post-position:top'); await ff('post-align:right'); out.areaSame = b().layout.desktop.area.join() === A0; out.right = T(); document.getElementById('undo').click(); await sleep(120); out.undo = T(); out.stillView = !!P.querySelector('.bp-ffp') && form().parentNode.classList.contains('is-post-view'); out.H = H; const m = P.querySelector('[data-ff-post="message"]'); m.focus(); m.innerHTML = '<p>Thanks a lot</p>'; m.dispatchEvent(new Event('input', { bubbles: true })); out.live = doc.querySelector('#block-${id} .form-submission-text p').textContent; m.dispatchEvent(new Event('change', { bubbles: true })); m.blur(); const h = P.querySelector('[data-ff-post="html"]'); h.focus(); h.value = '<b>Bold</b>'; h.dispatchEvent(new Event('input', { bubbles: true })); h.dispatchEvent(new Event('change', { bubbles: true })); h.blur(); await sleep(60); const F = form().getBoundingClientRect(), hb = doc.querySelector('#block-${id} .form-submission-html'), q = hb.getBoundingClientRect(); out.html = [Math.round((q.top - F.top) * 10) / 10, Math.round(q.height * 10) / 10, !!hb.querySelector('b')]; await ff('post-mode:redirect'); out.redirect = [!!P.querySelector('.bp-attach'), !!P.querySelector('[data-ff-post]'), doc.querySelector('#block-${id} .form-submission-text p').textContent, box(P.querySelector('.bp-attach'))]; P.querySelector('.bp-attach').click(); await sleep(150); const lp = document.querySelector('.lk-input'); out.menu = !!lp && !document.querySelector('.lk-input').closest('[hidden]'); out.list = [...document.querySelectorAll('.lk-set')].map((x) => x.getAttribute('aria-label')); document.querySelector('.lk-page').click(); await sleep(120); out.href = b().post.href; return JSON.stringify(out);`);
 const H0 = pos.H;
 add('Position Top: the message 20 down, one line 54.4', near(pos.top.slice(0, 2), [20, 54.4], 1), JSON.stringify(pos.top));
 add('Position Middle: in the middle of the form', Math.abs(pos.middle[0] - (H0 - 54.4 + 20) / 2) <= 1.5, JSON.stringify([pos.middle, H0]));
@@ -378,11 +392,12 @@ add('Alignment Right, one undo step back, the view stays', pos.right[2] === 'rig
 add('Message: shows while typing', pos.live === 'Thanks a lot', pos.live);
 add('HTML: drawn as HTML under the message', near(pos.html.slice(0, 2), [74.4, 22.4], 1) && pos.html[2], JSON.stringify(pos.html));
 add('Redirect: Attach link in place, the message stays on the block', pos.redirect[0] && !pos.redirect[1] && pos.redirect[2] === 'Thanks a lot' && near(pos.redirect[3], [22, 177, 276, 44], 2), JSON.stringify(pos.redirect));
-add('Attach link: the link menu with its lists, a page sets it', pos.menu && pos.list === 2 && !!pos.href, JSON.stringify([pos.menu, pos.list, pos.href]));
+// Its two lists, Main and Hidden Navigation, as the oracle's; ours' This page (anchors) and Used on this site groups are left out.
+add('Attach link: the link menu with its lists, a page sets it', pos.menu && pos.list.filter((x) => x !== 'This page' && x !== 'Used on this site').join() === 'Main Navigation,Hidden Navigation' && !!pos.href, JSON.stringify([pos.menu, pos.list, pos.href]));
 const back = inPage(`document.querySelector('.lk-input') && document.body.click(); await sleep(60); await ff('post-mode:message'); P.scrollTop = 200; await sleep(60); const r = P.querySelector('[data-ff="back"]').getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const stay = [P.scrollTop > 0, !!hit.closest('[data-ff="back"]')]; P.scrollTop = 0; await ff('back'); const W = form().parentNode; const out = { stay, home: !!P.querySelector('.sp-tab'), view: W.classList.contains('is-post-view'), form: doc.defaultView.getComputedStyle(form()).visibility, kept: b().post.message }; return JSON.stringify(out);`);
 add('Post-Submit scrolled: Back stays on top', back.stay[0] && back.stay[1], JSON.stringify(back.stay));
 add('Back: the form returns, the words are kept', back.home && !back.view && back.form === 'visible' && back.kept === '<p>Thanks a lot</p>', JSON.stringify(back));
-const sent = inPage(`const W = form().parentNode, held = () => [...form().querySelectorAll('input, select, textarea')].filter((c) => !c.checkValidity()); const empty = held().length; form().requestSubmit(); await sleep(60); const kept = W.classList.contains('is-submitted'); for (const c of held()) { if (c.type === 'radio' || c.type === 'checkbox') c.checked = true; else if (c.tagName === 'SELECT') c.selectedIndex = [...c.options].findIndex((o) => o.value); else c.value = { email: 'a@b.co', date: '2026-01-01', time: '12:00' }[c.type] || 'a'; } const left = held().length; form().requestSubmit(); await sleep(${FORM_SENDING_MS + 100}); const out = [W.classList.contains('is-submitted'), doc.defaultView.getComputedStyle(W.querySelector('.form-post')).display, doc.defaultView.getComputedStyle(form()).visibility, doc.defaultView.getComputedStyle(form().querySelector('.form-submit')).visibility]; W.classList.remove('is-submitted'); form().reset(); return JSON.stringify({ out, empty, kept, left });`);
+const sent = inPage(`const W = form().parentNode, held = () => [...form().querySelectorAll('input, select, textarea')].filter((c) => !c.checkValidity()); const empty = held().length; form().requestSubmit(); await sleep(60); const kept = W.classList.contains('is-submitted'); for (const c of held()) { if (c.type === 'radio' || c.type === 'checkbox') c.checked = true; else if (c.tagName === 'SELECT') c.selectedIndex = [...c.options].findIndex((o) => o.value); else c.value = { email: 'a@b.co', date: '2026-01-01', time: '12:00' }[c.type] || (c.inputMode === 'tel' ? '12345678' : 'a'); } const left = held().length; form().requestSubmit(); await sleep(${FORM_SENDING_MS + 100}); const out = [W.classList.contains('is-submitted'), doc.defaultView.getComputedStyle(W.querySelector('.form-post')).display, doc.defaultView.getComputedStyle(form()).visibility, doc.defaultView.getComputedStyle(form().querySelector('.form-submit')).visibility]; W.classList.remove('is-submitted'); form().reset(); return JSON.stringify({ out, empty, kept, left });`);
 add('A submit with a required field empty is held, no message', sent.empty > 0 && sent.kept === false, JSON.stringify(sent));
 add('A submit in the Preview frame draws the message, the form goes', sent.left === 0 && sent.out.join() === 'true,flex,hidden,hidden', JSON.stringify(sent));
 // Follow-up questions: an option's menu, each tile's editor, the routes back, what draws in Preview.
@@ -521,7 +536,7 @@ add('The rows still hold the form', final.rows === final.need, JSON.stringify(fi
 // An option's Duplicate, Move to Top and Move to Bottom (ours, not read on the oracle): each one undo step.
 fuHome();
 const om = inPage(`${fuHelp} await ff('add'); await ff('tile:Dropdown'); await sleep(100); const n = b().fields.length - 1, opts = () => b().fields[n].options.join(); await ff('edit:' + n); await sleep(60); while (b().fields[n].options.length < 3) await ff('opt-add'); while (b().fields[n].options.length > 3) { await menu(3); await pop('delete'); } for (const [k, v] of ['A', 'B', 'C'].entries()) { const i = P.querySelectorAll('[data-ff-opt]')[k]; i.focus(); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); i.blur(); await sleep(60); } const out = { start: opts() }; await menu(2); out.rowsC = [...document.querySelectorAll('#shape-pop [data-ff-pop]')].map((e) => e.textContent.trim()).join(); await pop('top'); out.top = opts(); await menu(1); await pop('dup'); out.dup = opts(); document.activeElement?.blur(); return JSON.stringify(out);`);
-add('Option menu on the last option: Duplicate and Move to Top, no Move to Bottom', om.start === 'A,B,C' && om.rowsC === 'Add follow-up question,Duplicate,Move to Top,Delete Option', JSON.stringify(om));
+add('Option menu on the last option: Duplicate, Move to Top and Sort Z to A, no Move to Bottom', om.start === 'A,B,C' && om.rowsC === 'Add follow-up question,Duplicate,Move to Top,Sort Z to A,Delete Option', JSON.stringify(om));
 add('Option menu: Move to Top on C gives C, A, B', om.top === 'C,A,B', om.top);
 add('Option menu: Duplicate on A gives C, A, A, B', om.dup === 'C,A,A,B', om.dup);
 const omOpts = () => inPage(`return JSON.stringify(b().fields.at(-1).options.join());`);
@@ -902,12 +917,13 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
 }
 // A form's Post-Submit HTML runs after a send, not when the page opens (ours, inferred; app/src/form-post-html.js): on
 // page.html?saved a form whose HTML counts window.__sent leaves it undefined after load; with its required Email filled,
-// 800 ms after Send it is 1 and the Thank you shows. The exported file of the same page does the same.
+// 800 ms after Send it is 1 and the Thank you shows. The exported file of the same page does the same, with site.css in
+// it as Export HTML puts it (editor.js): with none the message never shows as a flex box.
 {
   goto(S, `${BASE}/index.html`); await pause(1800);
   const SEND = `const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = d.querySelector('#block-ph1 .fe-form'); if (!f) return null; const before = W.__sent; const i = f.querySelector('input[type=email]'); i.value = 'a@b.co'; i.dispatchEvent(new W.Event('input', { bubbles: true })); f.querySelector('.form-submit').click(); await sleep(800); const p = f.parentNode.querySelector('.form-post'); return { before, after: W.__sent, thanks: W.getComputedStyle(p).display === 'flex' && p.querySelector('.form-submission-text').textContent.trim() === 'Thank you!' };`;
   const file = evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = { area: [1, 2, 13, 20], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'ph1', type: 'form', button: 'Send', formName: 'Script Form', fields: [{ kind: 'email', label: 'Email(required)' }], post: { html: '<script>window.__sent = (window.__sent || 0) + 1<\\/script>' }, layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m));
-    const { exportHtml } = await import('./src/render.js'); const x = document.createElement('iframe'); x.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; const done = new Promise((res) => { x.onload = res; }); x.srcdoc = exportHtml(m, ''); document.body.append(x); await done; await new Promise((res) => setTimeout(res, 300));
+    const { exportHtml } = await import('./src/render.js'); const x = document.createElement('iframe'); x.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:900px'; const done = new Promise((res) => { x.onload = res; }); x.srcdoc = exportHtml(m, await (await fetch('src/site.css')).text()); document.body.append(x); await done; await new Promise((res) => setTimeout(res, 300));
     const out = await (async (d, W) => { ${SEND} })(x.contentDocument, x.contentWindow); x.remove(); return JSON.stringify(out); })()`);
   goto(S, `${BASE}/page.html?saved`); await pause(1500);
   const page = evalJs(S, `(async () => JSON.stringify(await (async (d, W) => { ${SEND} })(document, window)))()`);
@@ -933,6 +949,23 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
     !!kc && K.shown && /^Keep a copy\s*Download\s*Print$/.test(K.line) && /^Contact - \d{4}-\d\d-\d\d\.txt$/.test(K.name || '')
     && /^Contact\n/.test(K.text || '') && K.text.includes('Name: Ana') && K.text.includes('Message: Hi') && K.text.includes('Sent: '), JSON.stringify(kc));
   add('Keep a copy: none on a form set to redirect', K.away?.sent === true && K.away.copy === false, JSON.stringify(K.away));
+}
+// Send another response keeps the visitor's details (ours; app/src/form-keep-details.js): on page.html?saved a form with
+// Name (First and Last), Email and Message, sent, offers Keep my details ticked; pressed so, First, Last and Email hold
+// the sent words, Message is empty and has the focus, and the status says the details were kept. Sent again with the
+// box unticked, all four are empty.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { sessionStorage.clear(); const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 60, mobile: 60 }; const at = { area: [1, 2, 25, 30], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'sa1', type: 'form', button: 'Send', formName: 'Again', fields: [{ kind: 'name', label: 'Name', parts: ['First Name', 'Last Name'] }, { kind: 'email', label: 'Email' }, { kind: 'textarea', label: 'Message' }], layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const sa = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('#block-sa1 .fe-form'); if (!f) return JSON.stringify(null); const wr = f.parentNode, cs = () => [...f.querySelectorAll('input[type=text], input[type=email], textarea')];
+    const type = (c, v) => { c.value = v; c.dispatchEvent(new Event('input', { bubbles: true })); };
+    const send = async (box) => { const [a, b, c, m] = cs(); if (!m.value) type(m, 'Hello there'); if (!a.value) { type(a, 'Ada'); type(b, 'Lovelace'); type(c, 'a@b.co'); } f.querySelector('.form-submit').click(); await sleep(${FORM_SENDING_MS + 150}); const k = wr.querySelector('.form-again-keep input'), out = { box: k ? k.checked : null }; if (k && !box) k.click(); wr.querySelector('.form-again-button')?.click(); await sleep(200); out.words = cs().map((x) => x.value); out.focus = document.activeElement === cs()[3]; out.say = wr.querySelector('.form-again-say')?.textContent; return out; };
+    const kept = await send(true), cleared = await send(false); return JSON.stringify({ kept, cleared }); })()`);
+  add('Send another response: Keep my details keeps Name and Email',
+    !!sa && sa.kept.box === true && sa.kept.words.join('|') === 'Ada|Lovelace|a@b.co|' && sa.kept.focus && sa.kept.say === 'Form ready for another response, your details kept', JSON.stringify(sa?.kept));
+  add('Send another response: unticked, every field is empty',
+    !!sa && sa.cleared.box === true && sa.cleared.words.join('|') === '|||' && sa.cleared.say === 'Form ready for another response', JSON.stringify(sa?.cleared));
 }
 // A link to #form-<id> opens that form's popup (ours, inferred; app/src/form-popup-link.js): on page.html?saved a Text
 // link to #form-fm1 shows Lightbox form fm1's popup with the focus on its first field and no # in the address; Back
@@ -975,7 +1008,8 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
 }
 // number bounds: a Number field's Minimum, Maximum and Step (ours, inferred; app/src/form-number.js): Guests given
 // Minimum 1 and Maximum 10 in its view; Maximum 0 is refused and the box shows 10 again; in Preview a send of 0 is held
-// with 'Guests must be 1 or more.' under it, 11 with 'Guests must be 10 or less.', and 4 is sent.
+// with 'Guests must be 1 or more.' under it, 11 with 'Guests must be 10 or less.', and 4 is sent. Without a Step it is a
+// grouped text box (form-number-format.js), its bounds checked on the number read from it.
 {
   goto(S, `${BASE}/index.html`); await pause(1800);
   const nb = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = { area: [1, 2, 13, 20], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'nb1', type: 'form', button: 'Send', formName: 'Number Form', fields: [{ kind: 'number', label: 'Guests' }], layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await sleep(400);
@@ -997,11 +1031,33 @@ for (const [pick, want] of [['Spinner', 'spinner'], ['Label', 'label']]) {
   add('number bounds: Minimum, Maximum, Step; a Maximum under the Minimum refused',
     !!nb && N.boxes.every(Boolean) && N.box === '10' && N.kept?.join() === '1,10', JSON.stringify(nb));
   add('number bounds: a send outside them is held with its line',
-    N.attrs?.join() === 'number,1,10' && N.low?.lines.join() === 'Guests must be 1 or more.' && !N.low.sent
+    N.attrs?.join() === 'text,1,10' && N.low?.lines.join() === 'Guests must be 1 or more.' && !N.low.sent
     && N.high?.lines.join() === 'Guests must be 10 or less.' && !N.high.sent && !N.good?.lines.length && N.good?.sent, JSON.stringify(nb));
   const pub = formFieldHtml({ kind: 'number', label: 'Guests', min: '0', step: '0.5' }, (h) => h), plain = formFieldHtml({ kind: 'number', label: 'Guests' }, (h) => h);
-  add('number bounds: published as a number input, none as a decimal box',
-    /<input type="number" inputmode="decimal" min="0" step="0.5"/.test(pub) && /<input type="text" inputmode="decimal" id=/.test(plain), pub.slice(0, 300));
+  add('number bounds: published as a number input with a Step, else a grouped decimal box',
+    /<input type="number" inputmode="decimal" min="0" step="0.5"/.test(pub) && /<input type="text" inputmode="decimal" data-fe-num id=/.test(plain), pub.slice(0, 300));
+}
+// number format: a published Currency field writes thousands as the page's language does (ours, inferred;
+// app/src/form-number-format.js): on page.html?saved in English '12500.5' typed and left shows '12,500.5', back in the
+// field '12500.5'; 'abc' holds the send with 'Enter a number, like 12,500'; the copy kept after sending reads 12500.5.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'nf1', type: 'form', button: 'Send', formName: 'Price Form', fields: [{ kind: 'currency', label: 'Price', symbol: '$' }], layout: { desktop: { area: [1, 2, 13, 24], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 13, 24], z: 1, justify: 'flex-start', align: 'flex-start' } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const nf = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); document.documentElement.lang = 'en'; const f = document.querySelector('#block-nf1 .fe-form'); if (!f) return JSON.stringify(null); const c = f.querySelector('input[data-fe-num]'); if (!c) return JSON.stringify({ marked: false }); const w = f.parentNode, at = (t) => c.dispatchEvent(new FocusEvent(t, { bubbles: true })), type = (v) => { at('focusin'); c.value = v; c.dispatchEvent(new Event('input', { bubbles: true })); at('focusout'); }, out = {}; let sent = '';
+    f.addEventListener('fe-form-sent', () => { sent = c.value; });
+    type('abc'); f.querySelector('.form-submit').click(); await sleep(${FORM_SENDING_MS + 100}); out.bad = { lines: [...f.querySelectorAll('.form-error')].map((l) => l.textContent), sent: w.classList.contains('is-submitted') };
+    type('12500.5'); out.left = c.value; at('focusin'); out.back = c.value; at('focusout'); out.again = c.value;
+    f.querySelector('.form-submit').click(); await sleep(${FORM_SENDING_MS + 100}); out.sent = sent; out.done = w.classList.contains('is-submitted'); return JSON.stringify(out); })()`);
+  const NF = nf || {};
+  add('number format: Currency grouped on leaving, plain in the field and when sent',
+    !!nf && NF.left === '12,500.5' && NF.back === '12500.5' && NF.again === '12,500.5'
+    && NF.bad?.lines.join() === 'Enter a number, like 12,500' && !NF.bad.sent && NF.sent === '12500.5' && NF.done, JSON.stringify(nf));
+  add('number format: read and written in the page\'s language',
+    readNumber('12 500,5', 'nb') === 12500.5 && readNumber('$1,200', 'en') === 1200 && readNumber('abc', 'en') === null
+    && readNumber('12.500,5', 'de') === 12500.5 && readNumber('NOK 1 200', 'nb') === 1200 && readNumber('12,5', 'en') === 12.5
+    && groupNumber(12500.5, 'de') === '12.500,5' && groupNumber(12500.5, 'nb') === '12 500,5' && groupNumber(12500.5, 'en') === '12,500.5',
+    JSON.stringify([readNumber('12 500,5', 'nb'), readNumber('$1,200', 'en'), groupNumber(12500.5, 'de')]));
 }
 // character limit: a Text Area's Character Limit (ours, inferred; app/src/form-limit.js): given 10 in its view, the
 // canvas draws 0 / 10; 'x' is refused and the box shows 10 again; in Preview 'abcdefghijkl' is held to 'abcdefghij' and
@@ -1077,8 +1133,8 @@ add('Survey: its title names the questions, no label for an absent id', !!group 
 // The Open Form button says it opens a dialog.
 add('Open Form button: aria-haspopup="dialog"', /<button [^>]*class="lightbox-handle[^"]*"[^>]*aria-haspopup="dialog"/.test(formLightboxHtml({ lightbox: true }, '<form></form>')));
 // page break (ours, inferred; app/src/form-steps.js): a Form with Name, Email(required), Page Break 'More' and Text Area
-// shows in Preview only Name and Email with 'Step 1 of 2', Next and no Send; Next with Email empty shows its line and
-// stays; filled, Next shows the Text Area and Send; Back shows Name again with its typed value kept. stepsOf agrees.
+// shows in Preview only Name and Email with 'Step 1 of 3', Next and no Send; Next with Email empty shows its line and
+// stays; filled, Next shows the Text Area and Next, Send waiting for Check your answers; Back shows Name again with its typed value kept. stepsOf agrees.
 {
   goto(S, `${BASE}/index.html`); await pause(1800);
   const PB = [{ kind: 'name', label: 'Name', parts: ['First Name', 'Last Name'] }, { kind: 'email', label: 'Email(required)' }, { kind: 'break', label: 'More' }, { kind: 'textarea', label: 'Text Area' }];
@@ -1101,13 +1157,54 @@ add('Open Form button: aria-haspopup="dialog"', /<button [^>]*class="lightbox-ha
   const Q = pb || {}, st = stepsOf(PB);
   add('page break: the canvas draws every field and the break\'s title', !!pb && Q.canvas.line === 'More' && Q.canvas.fields === 4, JSON.stringify(Q.canvas));
   add('page break: Preview shows step 1 with Next and no Send',
-    !!Q.first && Q.first.name && Q.first.email && !Q.first.area && !Q.first.send && Q.first.next && !Q.first.back && Q.first.count === 'Step 1 of 2', JSON.stringify(Q.first));
+    !!Q.first && Q.first.name && Q.first.email && !Q.first.area && !Q.first.send && Q.first.next && !Q.first.back && Q.first.count === 'Step 1 of 3', JSON.stringify(Q.first));
   add('page break: Next with Email empty shows its line and stays',
     !!Q.held && Q.held.email && !Q.held.area && Q.held.lines.join() === 'Email is required.' && Q.heldFocus === 'email', JSON.stringify(Q.held));
-  add('page break: filled, Next shows the Text Area and Send',
-    !!Q.second && !Q.second.name && Q.second.area && Q.second.send && !Q.second.next && Q.second.back && Q.second.count === 'Step 2 of 2' && Q.focus === 'TEXTAREA', JSON.stringify(Q.second));
+  add('page break: filled, Next shows the Text Area and Next, no Send yet',
+    !!Q.second && !Q.second.name && Q.second.area && !Q.second.send && Q.second.next && Q.second.back && Q.second.count === 'Step 2 of 3' && Q.focus === 'TEXTAREA', JSON.stringify(Q.second));
   add('page break: Back shows Name again with its value kept', !!Q.back && Q.back.name && !Q.back.area && Q.kept === 'Ada', JSON.stringify(Q.back));
   add('page break: stepsOf gives 2 steps', st.length === 2 && st[0].fields.length === 2 && st[1].title === 'More' && st[1].fields[0].kind === 'textarea', JSON.stringify(st));
+}
+// Check your answers (ours; app/src/form-check-step.js): on page.html?saved a form of Name, Page Break 'More' and Phone,
+// with Name 'Ada' and two Nexts, shows 'Step 3 of 3' titled Check your answers, focused, with Name: Ada and a Change, the
+// empty Phone as Not answered, and Send; Change shows step 1 with the Name box focused, and Next comes straight back.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const CK = [{ kind: 'text', label: 'Name' }, { kind: 'break', label: 'More' }, { kind: 'text', label: 'Phone' }];
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = { area: [1, 2, 13, 30], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'ck1', type: 'form', button: 'Send', formName: 'Check Form', fields: ${JSON.stringify(CK)}, layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const ck = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('#block-ck1 .fe-form'); if (!f) return JSON.stringify(null);
+    const now = () => f.querySelector(':scope > .form-step:not([hidden])'), seen = (q) => !!f.querySelector(q) && f.querySelector(q).getClientRects().length > 0, out = {};
+    const name = f.querySelector('.form-step input[type=text]'); name.value = 'Ada'; name.dispatchEvent(new Event('input', { bubbles: true }));
+    f.querySelector('.form-step-next').click(); await sleep(150); f.querySelector('.form-step-next').click(); await sleep(150);
+    const s = now(); out.check = { title: s?.querySelector('h3')?.textContent, label: s?.getAttribute('aria-label'), count: f.querySelector('.form-step-count').textContent, send: seen('.form-submit'), next: seen('.form-step-next'), focus: document.activeElement?.textContent,
+      rows: [...(s?.querySelectorAll('.form-check-row') || [])].map((r) => [r.querySelector('dt').textContent, r.querySelector('.form-check-value').textContent, r.querySelector('.form-check-change')?.textContent]) };
+    s.querySelector('.form-check-change').click(); await sleep(150);
+    out.change = { count: f.querySelector('.form-step-count').textContent, focus: document.activeElement === name, value: name.value };
+    f.querySelector('.form-step-next').click(); await sleep(150);
+    out.back = { count: f.querySelector('.form-step-count').textContent, checking: !!now()?.classList.contains('form-check-step') };
+    return JSON.stringify(out); })()`);
+  const K = ck || {};
+  add('Check your answers: the last step lists Name: Ada with Change, then Send', !!K.check && K.check.title === 'Check your answers' && K.check.label === 'Check your answers' && K.check.count === 'Step 3 of 3' && K.check.send && !K.check.next && K.check.focus === 'Check your answers'
+    && JSON.stringify(K.check.rows) === JSON.stringify([['Name', 'Ada', 'Change'], ['Phone', 'Not answered', 'Change']]), JSON.stringify(K.check));
+  add('Check your answers: Change shows step 1 with the Name box focused', !!K.change && K.change.count === 'Step 1 of 3' && K.change.focus && K.change.value === 'Ada', JSON.stringify(K.change));
+  add('Check your answers: after a Change, Next goes straight back', !!K.back && K.back.count === 'Step 3 of 3' && K.back.checking, JSON.stringify(K.back));
+  const html = checkStepHtml([{ step: 'You', rows: [['Name', 'Ada'], ['Phone', '']] }], String);
+  add('Check your answers: checkStepHtml writes an empty answer as Not answered', html.includes('Not answered') && html.includes('>Ada<') && html.includes('>You<') && (html.match(/>Change</g) || []).length === 2, html);
+}
+// Check your answers leaves out a follow-up whose option was not picked: on page.html?saved a Radio (A, B) whose B has a
+// follow-up Text, a Page Break and a Text field; A picked and two Nexts list the Radio and the Text only.
+{
+  goto(S, `${BASE}/index.html`); await pause(1800);
+  const CF = [{ kind: 'radio', label: 'Pick', options: ['A', 'B'], follow: [[], [{ kind: 'text', label: 'Why B' }]] }, { kind: 'break', label: 'More' }, { kind: 'text', label: 'Note' }];
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)); const s = m.sections[1]; s.rows = { desktop: 40, mobile: 40 }; const at = { area: [1, 2, 13, 30], z: 1, justify: 'flex-start', align: 'flex-start' }; s.blocks = [{ id: 'ck2', type: 'form', button: 'Send', formName: 'Check Follow Form', fields: ${JSON.stringify(CF)}, layout: { desktop: { ...at }, mobile: { ...at } } }]; fe.load(m); await new Promise((res) => setTimeout(res, 400)); localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const cf = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const f = document.querySelector('#block-ck2 .fe-form'); if (!f) return JSON.stringify(null);
+    f.querySelector('.form-step input[type=radio]').click(); await sleep(100);
+    f.querySelector('.form-step-next').click(); await sleep(150); f.querySelector('.form-step-next').click(); await sleep(150);
+    const s = f.querySelector(':scope > .form-step:not([hidden])');
+    return JSON.stringify({ checking: !!s?.classList.contains('form-check-step'), rows: [...(s?.querySelectorAll('.form-check-row') || [])].map((r) => [r.querySelector('dt').textContent, r.querySelector('.form-check-value').textContent]) }); })()`);
+  add('Check your answers: no row for a follow-up whose option was not picked', !!cf && cf.checking && JSON.stringify(cf.rows) === JSON.stringify([['Pick', 'A'], ['Note', 'Not answered']]), JSON.stringify(cf));
 }
 // half width (ours; app/src/form-width.js): a Form with Email and Phone, both Half. On the canvas and in Preview at 1200 px
 // their tops are equal and each is half the form less Space Between Columns; on the phone each is the full width.
@@ -1178,7 +1275,7 @@ add('Open Form button: aria-haspopup="dialog"', /<button [^>]*class="lightbox-ha
 {
   goto(S, `${BASE}/index.html`); await pause(1800);
   evalJs(S, `(async () => { localStorage.removeItem('fluid-editor:promo-shown:v1'); localStorage.removeItem('fluid-editor:promo:v1'); const m = JSON.parse(JSON.stringify(fe.model)); m.promoPopup = { on: true, title: 'Join us', action: 'email', trigger: { scroll: 50 } }; localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
-  const PP = (tail) => `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const dlg = () => [...document.querySelectorAll('[role=dialog]')].find((d) => d.getClientRects().length > 0) || null; const named = (d) => { const by = d && d.getAttribute('aria-labelledby'); return by ? document.getElementById(by)?.textContent : d && d.getAttribute('aria-label'); }; const to = async (f) => { scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * f); await sleep(300); }; const out = { tall: document.documentElement.scrollHeight - innerHeight }; ${tail}; return JSON.stringify(out); })()`;
+  const PP = (tail) => `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms)); const dlg = () => [...document.querySelectorAll('[role=dialog]')].find((d) => d.getClientRects().length > 0) || null; const named = (d) => { const by = d && d.getAttribute('aria-labelledby'); return by ? document.getElementById(by)?.textContent : d && d.getAttribute('aria-label'); }; const to = async (f) => { scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) * f, behavior: 'instant' }); await sleep(300); }; const out = { tall: document.documentElement.scrollHeight - innerHeight }; ${tail}; return JSON.stringify(out); })()`;
   goto(S, `${BASE}/page.html?saved`); await pause(1500);
   const p1 = evalJs(S, PP(`await to(0); out.top = !!dlg(); await to(0.6); const d = dlg(); out.name = named(d); out.focus = !!d && d.contains(document.activeElement); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(300); out.closed = !dlg(); out.back = !!d && !d.contains(document.activeElement)`));
   goto(S, `${BASE}/page.html?saved`); await pause(1500);
@@ -1189,6 +1286,17 @@ add('Open Form button: aria-haspopup="dialog"', /<button [^>]*class="lightbox-ha
   add('Promotional Pop-up: Escape closes it and the focus leaves it', !!p1 && p1.closed && p1.back, JSON.stringify(p1));
   add('Promotional Pop-up: not again after a reload', !!p2 && p2.tall > 0 && p2.again === false, JSON.stringify(p2));
   add('Promotional Pop-up: a sign-up with a@b.co shows Thank you!', !!p3 && p3.thanks === 'Thank you!', JSON.stringify(p3));
+}
+// option sort (ours; app/src/form-option-sort.js): A to Z with Other last, each follow-up with its option; numbers as numbers;
+// an A to Z list is sorted; two options get no sort rows.
+{
+  const { sortOptions, isSorted, sortRowsHtml } = await import('../app/src/form-option-sort.js');
+  const sf = { options: ['b', 'Other', 'A', 'c'], follow: [['x'], [], ['y'], []] }, moved = sortOptions(sf, 'az');
+  add('option sort: A to Z, Other last, follow-ups with their options', moved && sf.options.join() === 'A,b,c,Other' && JSON.stringify(sf.follow) === JSON.stringify([['y'], ['x'], [], []]), JSON.stringify(sf));
+  const sz = { options: ['Size 10', 'Size 2'], follow: [] }; sortOptions(sz, 'az');
+  add('option sort: Size 2 before Size 10', sz.options[0] === 'Size 2', JSON.stringify(sz.options));
+  add('option sort: a, b, c is sorted A to Z', isSorted({ options: ['a', 'b', 'c'] }, 'az') === true);
+  add('option sort: two options get no sort rows', sortRowsHtml({ options: ['a', 'b'] }) === '', sortRowsHtml({ options: ['a', 'b'] }));
 }
 writeFileSync(new URL('../parity/form-check.json', import.meta.url), `${JSON.stringify({ check: 'Add Block > Form', pass, total, results }, null, 1)}\n`);
 console.log(`Form: ${pass} of ${total} checks match`);

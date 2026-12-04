@@ -3,7 +3,7 @@
 // theme with the readings after one palette pick. Writes parity/site-styles-check.json.
 // Usage: npm run site-styles-check (FLUID_SURFACE=cdp:<port> FLUID_PORT=<port>).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible, browser } from './lib/cmux.mjs';
+import { evalJs, goto, viewport, pause, ensureVisible, browser, mouse, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -235,6 +235,20 @@ browser(S, 'press', 'Meta+z'); await pause(300);
 const swap2 = evalJs(S, swapRead);
 add('Swap Light and Dark: one Cmd+Z puts all five back', JSON.stringify(swap2.five) === JSON.stringify(swap0.five) && swap2.bg === swap0.bg && swap2.depth === swap0.depth, `before ${JSON.stringify(swap0)}, after the undo ${JSON.stringify(swap2)}`);
 
+// Code expand (ours, code-expand.js): Custom CSS's and Code Injection's boxes have an Expand that opens their text in the Code
+// Editor view; the view is the block's view markup in the box's language, its text escaped in the field.
+{
+  const { expandButtonHtml, modalFor } = await import('../app/src/code-expand.js');
+  const { customCssHtml } = await import('../app/src/custom-css.js');
+  const btn = expandButtonHtml('Custom CSS');
+  add('code expand: the button reads Open Custom CSS in the Code Editor', btn.includes('aria-label="Open Custom CSS in the Code Editor"') && btn.includes('data-code-expand-box'), btn);
+  add('code expand: the Custom CSS view has the button', customCssHtml({ css: 'a {}' }).includes('aria-label="Open Custom CSS in the Code Editor"'), customCssHtml({ css: 'a {}' }));
+  const css = modalFor('css', 'a { color: red }');
+  add('code expand: the CSS view is the Code Editor view with the text', css.includes('id="code-modal"') && css.includes('data-lang="css"') && css.includes('a { color: red }') && css.includes('code-status'), css);
+  const html = modalFor('html', '<b>x</b>');
+  add('code expand: the HTML view escapes its text', html.includes('&lt;b&gt;x&lt;/b&gt;</textarea>') && !html.includes('<b>x</b>'), html);
+}
+
 // Palette shuffle (ours): shufflePalette with a seeded rand gives the same five twice, Dark on Light at 7:1 or more and Accent
 // on Light at 3:1 or more. In the page, Shuffle changes all five swatches in one undo step, Shift+press keeps the Accent,
 // and one Cmd+Z after the plain press puts the five back.
@@ -263,6 +277,60 @@ add('Swap Light and Dark: one Cmd+Z puts all five back', JSON.stringify(swap2.fi
   browser(S, 'press', 'Meta+z'); await pause(300);
 }
 
+// Style search values (ours, ss-search-values.js): Search styles also finds a row by its shown value, any case; a value hit's
+// line marks the typed part; nothing found gives none.
+{
+  const { valueHits, valueHitHtml } = await import('../app/src/ss-search-values.js');
+  const rows = [{ name: 'Paragraph 2 Font', path: 'p2.font' }, { name: 'Heading 1 Size', path: 'h1.size' }];
+  const styles = { p2: { font: 'Poppins' }, h1: { size: '4rem' } };
+  const font = valueHits(rows, styles, 'poppins'), size = valueHits(rows, styles, '4rem');
+  add('style search values: poppins is one hit, Paragraph 2 Font', font.length === 1 && font[0].row.name === 'Paragraph 2 Font', JSON.stringify(font));
+  add('style search values: 4rem is one hit, Heading 1 Size', size.length === 1 && size[0].row.name === 'Heading 1 Size', JSON.stringify(size));
+  add('style search values: zzz is no hit', JSON.stringify(valueHits(rows, styles, 'zzz')) === '[]', JSON.stringify(valueHits(rows, styles, 'zzz')));
+  add('style search values: the hit line marks Poppins', !!font[0] && valueHitHtml(font[0]).includes('<mark>Poppins</mark>'), font[0] ? valueHitHtml(font[0]) : 'no hit');
+}
+
+// Changes put back (ours, ss-put-back.js): Put back on a row of Compare's changes list sets that one style to its value from
+// when Site Styles opened and leaves the others; Put back all sets every listed one; the button is named for its style.
+{
+  const { putBackStyle, putBackAll, putBackLabel } = await import('../app/src/ss-put-back.js');
+  const now = { h1: { size: 4.5 }, p: { size: 1.1 } }, was = { h1: { size: 4 }, p: { size: 1 } };
+  const keep = JSON.stringify([now, was]), one = putBackStyle(now, was, 'h1.size');
+  add('changes put back: one style goes back, the other stays', JSON.stringify(one) === JSON.stringify({ h1: { size: 4 }, p: { size: 1.1 } }) && JSON.stringify([now, was]) === keep, JSON.stringify({ one, now, was }));
+  const all = putBackAll(now, was, ['h1.size', 'p.size']);
+  add('changes put back: Put back all gives the styles from the start', JSON.stringify(all) === JSON.stringify(was) && JSON.stringify([now, was]) === keep, JSON.stringify(all));
+  add('changes put back: the button reads Put back Heading 1 Size', putBackLabel({ name: 'Heading 1 Size' }) === 'Put back Heading 1 Size', putBackLabel({ name: 'Heading 1 Size' }));
+}
+
+// Palette harmony (ours, palette-harmony.js): Triad keeps the Accent and puts its hue turned 120 and 240 degrees on the two
+// accents; Light and Dark stay at 7:1 or more; the wheel has a dot for each of the five, the Accent's larger; an unknown
+// harmony is null.
+{
+  const { harmonyPalette, wheelDots } = await import('../app/src/palette-harmony.js');
+  const { contrast } = await import('../app/src/color-math.js');
+  const base = { white: '0,0%,100%', lightAccent: '0,0%,90%', accent: '210,60%,40%', darkAccent: '0,0%,20%', black: '0,0%,0%' };
+  const t = harmonyPalette(base, 'Triad'), hue = (c) => parseFloat(c);
+  add('palette harmony: Triad keeps the Accent and puts hues 330 and 90 on the accents', t?.accent === '210,60%,40%' && hue(t.lightAccent) === 330 && hue(t.darkAccent) === 90, JSON.stringify(t));
+  add('palette harmony: Dark on Light reads 7:1 or more', !!t && contrast(t.black, t.white) >= 7, JSON.stringify(t));
+  const dots = wheelDots(base), acc = dots.find((d) => d.key === 'accent');
+  add('palette harmony: the wheel has five dots, the Accent\'s larger', dots.length === 5 && !!acc && dots.every((d) => d === acc || acc.r > d.r), JSON.stringify(dots));
+  add('palette harmony: an unknown harmony is null', harmonyPalette(base, 'Nope') === null, JSON.stringify(harmonyPalette(base, 'Nope')));
+}
+
+// CSS complete (ours, css-complete.js): letters after { read as a property, the shortest match first; after display's
+// colon the values hold flex; nothing in a comment; a property pick gets ': ' with the caret after it.
+{
+  const { cssContext, cssSuggest, completeAt } = await import('../app/src/css-complete.js');
+  const p = cssContext('a { back', 8);
+  add('css complete: letters after { are a property', JSON.stringify(p) === JSON.stringify({ kind: 'property', typed: 'back' }), JSON.stringify(p));
+  add('css complete: back offers background first', cssSuggest(p)[0] === 'background', JSON.stringify(cssSuggest(p)));
+  const v = cssContext('a { display: fl', 15);
+  add('css complete: after display: the values hold flex', v?.kind === 'value' && v.property === 'display' && cssSuggest(v).includes('flex'), JSON.stringify({ v, s: cssSuggest(v) }));
+  add('css complete: nothing inside a comment', cssContext('/* back', 7) === null, JSON.stringify(cssContext('/* back', 7)));
+  const c = completeAt('a { back', 8, 'background-color');
+  add('css complete: a property pick gets a colon, the caret at its end', c.text === 'a { background-color: ' && c.caret === c.text.length, JSON.stringify(c));
+}
+
 // Paste a palette (ours): five colours make the palette by lightness and saturation; one colour is no palette. Pasted into
 // Edit Palette's Hex box, the five swatches take them as one undo step.
 {
@@ -282,6 +350,33 @@ add('Swap Light and Dark: one Cmd+Z puts all five back', JSON.stringify(swap2.fi
   evalJs(S, `(() => { fe.undo(); return 'true'; })()`); await pause(300);
   const paste2 = evalJs(S, pasteRead);
   add('Paste a palette: one undo gives the old palette', JSON.stringify(paste2.five) === JSON.stringify(paste0.five) && paste2.depth === paste0.depth, `before ${JSON.stringify(paste0)}, after the undo ${JSON.stringify(paste2)}`);
+}
+
+// Palette contrast (ours, palette-contrast.js): pairGrid of the default palette reads Dark on Light at 7 or more, AAA;
+// fixFor moves a 60% grey on white to 4.5 or more with its hue kept. In the page, Edit Palette > Contrast shows 25 cells and
+// Fix on a failing pair makes it pass as one undo step.
+{
+  const { pairGrid, fixFor } = await import('../app/src/palette-contrast.js');
+  const { VARS, BASE_VARS } = await import('../app/src/site-style-packs.js');
+  const { contrast } = await import('../app/src/color-math.js');
+  const v = Object.fromEntries(VARS.map((k, i) => [k, BASE_VARS[i]]));
+  const dl = pairGrid(v).flat().find((c) => c.text === 'black' && c.back === 'white');
+  add('palette contrast: the default Dark on Light reads 7 or more, AAA', !!dl && dl.ratio >= 7 && dl.mark === 'AAA', JSON.stringify(dl));
+  const fixed = fixFor('0,0%,60%', '0,0%,100%');
+  add('palette contrast: Fix gives 4.5 or more with the same hue', !!fixed && contrast(fixed, '0,0%,100%') >= 4.5 && parseFloat(fixed) === 0 && parseFloat(fixed.split(',')[2]) < 60, String(fixed));
+  evalJs(S, `(() => { document.querySelector('#site-styles [data-pal-tab="Contrast"]').click(); return 'true'; })()`); await pause(300);
+  const pcRead = `(() => { const fail = [...document.querySelectorAll('#site-styles [data-pal-pair].is-fail')].map((b) => b.dataset.palPair).filter((id) => { const [t, b] = id.split('|'); return t !== b; });
+    return JSON.stringify({ cells: document.querySelectorAll('#site-styles [data-pal-pair]').length, fail, marks: Object.fromEntries([...document.querySelectorAll('#site-styles [data-pal-pair]')].map((b) => [b.dataset.palPair, b.querySelector('.ss-pc-m').textContent])), depth: fe.undoDepth }); })()`;
+  const pc0 = evalJs(S, pcRead);
+  add('palette contrast: the Contrast tab shows 25 cells', pc0.cells === 25, JSON.stringify(pc0.cells));
+  const id = pc0.fail[0];
+  evalJs(S, `(() => { document.querySelector('#site-styles [data-pal-pair="${id}"]').click(); return 'true'; })()`); await pause(200);
+  evalJs(S, `(() => { document.querySelector('#site-styles [data-pal-fix]')?.click(); return 'true'; })()`); await pause(300);
+  const pc1 = evalJs(S, pcRead);
+  add('palette contrast: Fix makes a failing pair pass in one undo step', !!id && ['AA', 'AAA'].includes(pc1.marks[id]) && pc1.depth === pc0.depth + 1, JSON.stringify({ id, before: pc0.marks[id], after: pc1.marks[id], depth: [pc0.depth, pc1.depth] }));
+  evalJs(S, `(() => { fe.undo(); return 'true'; })()`); await pause(300);
+  const pc2 = evalJs(S, pcRead);
+  add('palette contrast: one undo puts the failing pair back', !!id && pc2.marks[id] === pc0.marks[id] && pc2.depth === pc0.depth, JSON.stringify({ id, before: pc0.marks[id], after: pc2.marks[id] }));
 }
 
 // Edit Color Theme's search box and Changed switch (ours): typed words keep the rows whose name holds them,
@@ -718,6 +813,28 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   add('spacing guide: blurring the slider takes the lines away', sg2.xs.length === 0 && sg2.label === null, JSON.stringify(sg2));
 }
 
+// spacing presets (ours, ss-spacing-presets.js): Narrow, Standard and Wide set Page Width and Site Margin together; the
+// tile matching the values is pressed. In the page, Wide sets 2400 px and 2 vw in one undo step and one Cmd+Z puts them back.
+{
+  const { presetValues, presetOf, presetTilesHtml } = await import('../app/src/ss-spacing-presets.js');
+  add('spacing presets: Narrow is 1000 px and 6 vw', JSON.stringify(presetValues('Narrow')) === JSON.stringify({ width: 1000, margin: 6 }), JSON.stringify(presetValues('Narrow')));
+  add('spacing presets: 1000 px and 6 vw is Narrow', presetOf({ width: 1000, margin: 6 }) === 'Narrow', String(presetOf({ width: 1000, margin: 6 })));
+  add('spacing presets: the defaults are Standard', presetOf({}) === 'Standard', String(presetOf({})));
+  add('spacing presets: a hand-set width is no preset', presetOf({ width: 1234, margin: 6 }) === null, String(presetOf({ width: 1234, margin: 6 })));
+  const spTiles = presetTilesHtml({ width: 2400, margin: 2 });
+  add('spacing presets: 2400 px and 2 vw press the Wide tile', /data-ss-preset="Wide" aria-pressed="true"/.test(spTiles) && (spTiles.match(/aria-pressed="true"/g) || []).length === 1, spTiles);
+  await openView('Misc');
+  browser(S, 'click', '[data-ss-view="Spacing"]'); await pause(300);
+  const spRead = `(() => JSON.stringify({ space: fe.model.siteStyles?.space ?? null, depth: fe.undoDepth, on: [...document.querySelectorAll('#site-styles [data-ss-preset][aria-pressed="true"]')].map((b) => b.dataset.ssPreset) }))()`;
+  const sp0 = evalJs(S, spRead);
+  evalJs(S, `(() => { document.querySelector('#site-styles [data-ss-preset="Wide"]').click(); return 'true'; })()`); await pause(300);
+  const sp1 = evalJs(S, spRead);
+  add('spacing presets: Wide sets 2400 px and 2 vw in one undo step and is pressed', sp1.space?.width === 2400 && sp1.space?.margin === 2 && sp1.depth === sp0.depth + 1 && JSON.stringify(sp1.on) === '["Wide"]', JSON.stringify({ sp0, sp1 }));
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const sp2 = evalJs(S, spRead);
+  add('spacing presets: one Cmd+Z puts the width and margin back', JSON.stringify(sp2.space) === JSON.stringify(sp0.space) && sp2.depth === sp0.depth, JSON.stringify({ sp0, sp2 }));
+}
+
 // animation sample (ours): pointing at a style in Animations plays it on the view's sample card at the picked speed, and
 // back to still after the style's time; Slow plays longer than Fast; pointing writes nothing to the site's styles.
 {
@@ -737,7 +854,8 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   const now = evalJs(S, `JSON.stringify(fe.model.siteStyles ?? null)`);
   add('animation sample: pointing at Slide moves the card within 100 ms', an1.tf && an1.tf !== 'none' && an1.ms < 100, JSON.stringify(an1));
   add('animation sample: still again after the style\'s time plus 200 ms', an2.tf === 'none', JSON.stringify(an2));
-  add('animation sample: pointing leaves the site styles as they were', now === was && JSON.parse(now)?.anim?.style === 'Fade', JSON.stringify({ was, now }));
+  // evalJs hands back the parsed object, so compare the two as JSON text.
+  add('animation sample: pointing leaves the site styles as they were', JSON.stringify(now) === JSON.stringify(was) && now?.anim?.style === 'Fade', JSON.stringify({ was, now }));
   const at = Math.round((SPEED.Fast + SPEED.Slow) * 500); // after Fast ends, before Slow does
   await pickAnim('.ss-speed[data-v="Slow"]');
   const slow = point(at);
@@ -746,10 +864,26 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   add('animation sample: Slow plays longer than Fast', slow.tf !== 'none' && fast.tf === 'none', JSON.stringify({ at, slow, fast }));
 }
 
+// browser parts (ours, site-accent-parts.js): with a teal palette accent the published file selects text in teal and ticks
+// its checkboxes in teal; a light accent takes the darkest colour as selection ink; the default palette writes no rule.
+{
+  const { exportHtml } = await import('../app/src/render.js');
+  const { browserPartsCss } = await import('../app/src/site-accent-parts.js');
+  const { rgbToHsl, hexToRgb } = await import('../app/src/color-math.js');
+  const bpModel = (siteStyles) => ({ header: { title: 'x' }, title: 'x', siteStyles, sections: [{ id: 'a', theme: 'white', blocks: [], rows: { desktop: 8, mobile: 8 } }] });
+  const bpTeal = exportHtml(bpModel({ colors: { accent: rgbToHsl(hexToRgb('#0f766e')) } }), '');
+  add('browser parts: a teal accent selects text and ticks boxes in teal', /::selection \{ background: #0f766e;/.test(bpTeal) && bpTeal.includes('accent-color: #0f766e'), String(bpTeal.match(/::selection[^}]*\}/)?.[0]));
+  const bpPal = { white: '0,0%,100%', black: '0,0%,0%', accent: '50,90%,80%', lightAccent: '50,60%,95%', darkAccent: '50,60%,20%' };
+  const bpLight = browserPartsCss(bpPal);
+  add('browser parts: a light accent takes the darkest colour as selection ink', /::selection \{ background: #[0-9a-f]{6}; color: #000000; \}/.test(bpLight), bpLight.split('\n')[1]);
+  const bpDefault = exportHtml(bpModel(undefined), '');
+  add('browser parts: the default palette writes no ::selection', typeof bpDefault === 'string' && !bpDefault.includes('::selection'), String(bpDefault?.length));
+}
+
 // link styles (ours): Site Styles > Links sets how a Text block's link looks: Underline On hover takes the line away until
 // a hover, Thickness 3 draws it 3px; a Button keeps its own decoration; each change is one Cmd+Z; the published page has it.
 {
-  const { renderPage } = await import('../app/src/render.js');
+  const { exportHtml } = await import('../app/src/render.js');
   goto(S, `${BASE}/index.html`); await pause(800);
   evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
   goto(S, `${BASE}/index.html`); await pause(1500);
@@ -774,7 +908,7 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   const ls2 = evalJs(S, lsRead);
   add('link styles: Thickness 3 draws the line 3px', ls2.thick === '3px' && ls2.depth === ls1.depth + 1, JSON.stringify(ls2));
   add('link styles: a Button keeps its decoration', ls2.btn === ls0.btn, JSON.stringify({ before: ls0.btn, after: ls2.btn }));
-  const lsHtml = renderPage(evalJs(S, `JSON.stringify(fe.model)`));
+  const lsHtml = exportHtml(evalJs(S, `JSON.stringify(fe.model)`), ''); // the whole file: renderPage writes the sections only, no head
   add('link styles: the published page has the link look', typeof lsHtml === 'string' && lsHtml.includes('text-decoration-thickness: 3px') && lsHtml.includes('a:not(.sqs-block-button-element):hover'), String(lsHtml?.length));
   evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`); // Cmd+Z in the value box would undo its text
   browser(S, 'press', 'Meta+z'); await pause(300);
@@ -809,6 +943,217 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   add("custom css: '</style' in any case cannot end the style element", shut('</style><b>x') && shut('h1{}</STYLE ><b>x') && shut('a{}</Style'), siteStylesHead({ css: '</style><b>x' }));
   const big = 'a{}'.repeat(40000);
   add('custom css: a box over 100 KB writes nothing', !siteStylesHead({ css: big }).includes('data-fe-custom-css'), String(big.length));
+}
+
+// hover on touch (ours, button-touch.js): a type's Hover effect plays on :hover away from finger pointers and under (hover: none)
+// on :active, so a phone shows it while the Button is pressed; None writes nothing; Nudge keeps its less-motion rule.
+{
+  const { hoverCss: touchHover } = await import('../app/src/button-hover.js');
+  const { moreHoverCss } = await import('../app/src/button-hover-more.js');
+  const tc = { bg: '#123456', sweep: '#000000', over: '#ffffff' };
+  const both = (css) => css.includes('@media (hover: none)') && css.includes('.btn:active') && css.includes('@media not all and (pointer: coarse) { ') && css.includes('.btn:hover');
+  const tDarken = touchHover(['.btn'], 'Darken', tc), tGlow = moreHoverCss(['.btn'], 'Glow', tc), tNudge = touchHover(['.btn'], 'Nudge', tc);
+  add('hover on touch: Darken plays on :hover and, with no hover, on :active', both(tDarken), tDarken);
+  add('hover on touch: Glow plays on :hover and, with no hover, on :active', both(tGlow), tGlow);
+  add('hover on touch: None writes nothing', touchHover(['.btn'], 'None', tc) === '', touchHover(['.btn'], 'None', tc));
+  add('hover on touch: Nudge keeps its less-motion rule', both(tNudge) && /prefers-reduced-motion: reduce\) \{[^}]*\.btn:active[^}]*\{ transform: none; \}/.test(tNudge), tNudge);
+}
+
+// button hover (ours, button-hover.js): Buttons > Primary ends with Hover effect tiles. Lift is one undo step and one Cmd+Z
+// puts None back; on the published page a Primary Button block and a form's Send button rise 2px with a shadow while
+// hovered, and not before; None leaves them still.
+{
+  await openView('Buttons');
+  browser(S, 'click', '[data-ss-view="ButtonTier"][data-ss-tier="primary"]'); await pause(300);
+  const bhRead = `(() => JSON.stringify({ hover: fe.model.siteStyles?.buttons?.primary?.hover ?? null, on: document.querySelector('#site-styles .ss-bh-grid[aria-label="Hover effect"] .ss-bh.is-on')?.dataset.v ?? null, tiles: [...document.querySelectorAll('#site-styles .ss-bh-grid[aria-label="Hover effect"] .ss-bh')].map((b) => b.dataset.v).join(), depth: fe.undoDepth }))()`;
+  const lift = '#site-styles [data-ss-set="buttons.primary.hover"][data-v="Lift"]';
+  const pickLift = async () => { evalJs(S, `(() => { document.querySelector('${lift}')?.scrollIntoView({ block: 'center', behavior: 'instant' }); return 'true'; })()`); await pause(100); browser(S, 'click', lift); await pause(300); };
+  const bh0 = evalJs(S, bhRead);
+  await pickLift();
+  const bh1 = evalJs(S, bhRead);
+  add('button hover: Primary shows None, Darken, Lift, Grow, Fill from left and the five more; Lift is one undo step', bh0.tiles === 'None,Darken,Lift,Grow,Fill from left,Underline slide,Shine,Outline fill,Glow,Nudge' && bh0.on === 'None' && bh1.hover === 'Lift' && bh1.on === 'Lift' && bh1.depth === bh0.depth + 1, JSON.stringify({ bh0, bh1 }));
+  evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const bh2 = evalJs(S, bhRead);
+  add('button hover: one Cmd+Z puts None back', bh2.hover === null && bh2.on === 'None' && bh2.depth === bh0.depth, JSON.stringify(bh2));
+  await pickLift();
+  const place = (area) => ({ area, z: 1, justify: 'flex-start', align: 'flex-start' });
+  const save = (hover) => evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)), s = m.sections[1]; m.siteStyles = { ...(m.siteStyles || {}), buttons: { ...(m.siteStyles?.buttons || {}), primary: { ...(m.siteStyles?.buttons?.primary || {}), hover: '${hover}' } } };
+    s.rows = { desktop: 40, mobile: 40 }; s.blocks = [{ id: 'bh1', type: 'button', label: 'Go', href: '#', layout: { desktop: ${JSON.stringify(place([1, 2, 6, 6]))}, mobile: ${JSON.stringify(place([1, 2, 6, 6]))} } },
+      { id: 'bh2', type: 'form', button: 'Send', formName: 'Hover Form', fields: [{ kind: 'email', label: 'Email' }], layout: { desktop: ${JSON.stringify(place([7, 2, 13, 30]))}, mobile: ${JSON.stringify(place([1, 8, 13, 36]))} } }];
+    localStorage.setItem('fluid-editor:model:v2', JSON.stringify(m)); return 'true'; })()`);
+  // The pointer goes to the corner first: left where the last button was, the next one scrolled to the middle sits under it.
+  const feel = async (sel) => {
+    mouse(S, 'move', 2, 2); await pause(300);
+    evalJs(S, `(() => { document.querySelector('${sel}')?.scrollIntoView({ block: 'center', behavior: 'instant' }); return 'true'; })()`); await pause(200);
+    const rd = `(() => { const e = document.querySelector('${sel}'); if (!e) return JSON.stringify(null); const c = getComputedStyle(e); return JSON.stringify({ t: c.transform, s: c.boxShadow }); })()`;
+    const off = evalJs(S, rd);
+    browser(S, 'hover', sel); await pause(600);
+    return { off, on: evalJs(S, rd) };
+  };
+  const rises = (r) => r.off?.t === 'none' && r.on?.t === 'matrix(1, 0, 0, 1, 0, -2)' && r.on.s !== 'none' && r.on.s !== r.off.s;
+  save('Lift');
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const pb = await feel('#block-bh1 .sqs-block-button-element'), pf = await feel('#block-bh2 .form-submit');
+  add('button hover: Lift, a published Primary button rises 2px with a shadow while hovered', rises(pb), JSON.stringify(pb));
+  add("button hover: Lift, a published form's Send button does the same", rises(pf), JSON.stringify(pf));
+  goto(S, `${BASE}/index.html`); await pause(1500);
+  save('None');
+  goto(S, `${BASE}/page.html?saved`); await pause(1500);
+  const nb = await feel('#block-bh1 .sqs-block-button-element');
+  add('button hover: None, a hovered published Primary button stays still', nb.off?.t === 'none' && nb.on?.t === 'none', JSON.stringify(nb));
+}
+
+// focus ring (ss-focus-ring.js, ours): Miscellaneous > Focus Ring, Thickness 4 and Style Dashed, one undo step each and one
+// Cmd+Z per change. In Preview a button reached by Tab draws a 4px dashed outline; the same button pressed with the mouse none.
+{
+  await openView('Misc');
+  browser(S, 'click', '[data-ss-view="FocusRing"]'); await pause(300);
+  const frRead = `(() => JSON.stringify({ title: document.querySelector('#site-styles .ss-title')?.textContent ?? null, focus: fe.model.siteStyles?.focus ?? null, depth: fe.undoDepth }))()`;
+  const fr0 = evalJs(S, frRead);
+  evalJs(S, `(() => { const b = document.querySelector('#site-styles .ss-slide > input[type="text"][data-ss-set="focus.w"]'); b.value = '4px'; b.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(300);
+  const fr1 = evalJs(S, frRead);
+  evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`);
+  browser(S, 'click', '[data-ss-select="focus.style"]'); await pause(200);
+  browser(S, 'click', '[data-ss-set="focus.style"][data-v="Dashed"]'); await pause(300);
+  const fr2 = evalJs(S, frRead);
+  add('focus ring: the view opens from Miscellaneous; Thickness 4 and Style Dashed, one undo step each', fr0.title === 'Focus Ring' && fr0.focus === null && fr1.focus?.w === 4 && fr1.depth === fr0.depth + 1 && fr2.focus?.style === 'Dashed' && fr2.focus?.w === 4 && fr2.depth === fr1.depth + 1, JSON.stringify({ fr0, fr1, fr2 }));
+  evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const fr3 = evalJs(S, frRead);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const fr4 = evalJs(S, frRead);
+  add('focus ring: one Cmd+Z per change', fr3.focus?.w === 4 && fr3.focus?.style === undefined && !fr4.focus?.w && fr4.depth === fr0.depth, JSON.stringify({ fr3, fr4 }));
+  // Preview: the site's styles hold the ring and the first section holds one Button block.
+  const place = (area) => ({ area, z: 1, justify: 'flex-start', align: 'flex-start' });
+  evalJs(S, `(async () => { const m = JSON.parse(JSON.stringify(fe.model)), s = m.sections[0]; m.siteStyles = { ...(m.siteStyles || {}), focus: { w: 4, style: 'Dashed' } };
+    s.blocks = [{ id: 'fr1', type: 'button', label: 'Go', href: '#fr', layout: { desktop: ${JSON.stringify(place([1, 2, 6, 6]))}, mobile: ${JSON.stringify(place([1, 2, 6, 6]))} } }];
+    fe.load(m); await new Promise((r) => setTimeout(r, 400)); if (!document.body.classList.contains('is-preview')) document.getElementById('preview').click(); await new Promise((r) => setTimeout(r, 400));
+    const d = document.getElementById('site-frame').contentDocument; d.defaultView.focus(); d.activeElement?.blur(); return 'true'; })()`); await pause(300);
+  const btnRead = `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, b = d.querySelector('[data-block-id="fr1"] .sqs-block-button-element, #block-fr1 .sqs-block-button-element'); if (!b) return JSON.stringify(null);
+    const c = f.contentWindow.getComputedStyle(b), r = b.getBoundingClientRect(), o = f.getBoundingClientRect(); return JSON.stringify({ on: d.activeElement === b, w: c.outlineWidth, s: c.outlineStyle, x: Math.round(o.left + r.left + r.width / 2), y: Math.round(o.top + r.top + r.height / 2) }); })()`;
+  let tab = evalJs(S, btnRead);
+  for (let t = 0; t < 40 && tab && !tab.on; t++) { browser(S, 'press', 'Tab'); await pause(80); tab = evalJs(S, btnRead); }
+  add('focus ring: in Preview a button reached by Tab has a 4px dashed outline', tab?.on === true && tab.w === '4px' && tab.s === 'dashed', JSON.stringify(tab));
+  evalJs(S, `(() => { document.getElementById('site-frame').contentDocument.activeElement?.blur(); return 'true'; })()`); await pause(100);
+  const at = evalJs(S, btnRead);
+  mouse(S, 'move', at.x, at.y); await pause(40); mouse(S, 'down', at.x, at.y, { buttons: 1 }); await pause(80);
+  const press = evalJs(S, btnRead);
+  mouse(S, 'up', at.x, at.y); await pause(200);
+  add('focus ring: the same button pressed with the mouse has no outline', press?.on === true && press.s === 'none', JSON.stringify(press));
+  evalJs(S, `(() => { if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); return 'true'; })()`); await pause(300);
+}
+
+// image hover (image-hover-fx.js, ours): Miscellaneous > Image Hover shows five tiles; Zoom is one undo step and one Cmd+Z puts
+// None back. In Preview a linked Image block's picture, hovered, is scaled 1.06 after the speed's time and not before;
+// Colour from grey draws it grey at rest; None leaves it as it is.
+{
+  await openView('Misc');
+  browser(S, 'click', '[data-ss-view="ImageHover"]'); await pause(300);
+  const ihRead = `(() => JSON.stringify({ title: document.querySelector('#site-styles .ss-title')?.textContent ?? null, style: fe.model.siteStyles?.imageHover?.style ?? null, on: document.querySelector('#site-styles .ss-ih.is-on')?.dataset.v ?? null, tiles: [...document.querySelectorAll('#site-styles .ss-ih')].map((b) => b.dataset.v).join(), depth: fe.undoDepth }))()`;
+  const zoom = '#site-styles [data-ss-set="imageHover.style"][data-v="Zoom"]';
+  const ih0 = evalJs(S, ihRead);
+  browser(S, 'click', zoom); await pause(300);
+  const ih1 = evalJs(S, ihRead);
+  add('image hover: the view shows None, Zoom, Lift, Colour from grey, Brighten; Zoom is one undo step', ih0.title === 'Image Hover' && ih0.tiles === 'None,Zoom,Lift,Colour from grey,Brighten' && ih0.on === 'None' && ih1.style === 'Zoom' && ih1.on === 'Zoom' && ih1.depth === ih0.depth + 1, JSON.stringify({ ih0, ih1 }));
+  evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`);
+  browser(S, 'press', 'Meta+z'); await pause(300);
+  const ih2 = evalJs(S, ihRead);
+  add('image hover: one Cmd+Z puts None back', ih2.style === null && ih2.on === 'None' && ih2.depth === ih0.depth, JSON.stringify(ih2));
+  // Preview: the first section holds one Image block with a picture and a link.
+  const place = (area) => ({ area, z: 1, justify: 'flex-start', align: 'flex-start' });
+  const pic = { id: 'ih1', type: 'image', alt: 'Sample', src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='%2336c'/%3E%3C/svg%3E", href: '#ih', layout: { desktop: place([1, 2, 7, 14]), mobile: place([1, 2, 13, 14]) } };
+  const show = (style) => evalJs(S, `(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await wait(300); }
+    const m = JSON.parse(JSON.stringify(fe.model)); m.siteStyles = { ...(m.siteStyles || {}), imageHover: { style: '${style}', speed: 'Medium' } }; m.sections[0].blocks = [${JSON.stringify(pic)}];
+    fe.load(m); await wait(400); document.getElementById('preview').click(); await wait(400); return 'true'; })()`);
+  const imgRead = `(() => { const f = document.getElementById('site-frame'), i = f.contentDocument.querySelector('#block-ih1 img'); if (!i) return JSON.stringify(null);
+    const c = f.contentWindow.getComputedStyle(i), r = i.getBoundingClientRect(), o = f.getBoundingClientRect(); return JSON.stringify({ t: c.transform, f: c.filter, x: Math.round(o.left + r.left + r.width / 2), y: Math.round(o.top + r.top + r.height / 2) }); })()`;
+  const feel = async (style) => {
+    await show(style); mouse(S, 'move', 2, 2); await pause(500);
+    const off = evalJs(S, imgRead);
+    if (off) { mouse(S, 'move', off.x, off.y); await pause(700); }
+    const on = evalJs(S, imgRead); mouse(S, 'move', 2, 2); await pause(200);
+    return { off, on };
+  };
+  const z = await feel('Zoom');
+  add('image hover: Zoom, a linked picture hovered in Preview is scaled 1.06, and not before', z.off?.t === 'none' && z.on?.t === 'matrix(1.06, 0, 0, 1.06, 0, 0)', JSON.stringify(z));
+  const g = await feel('Colour from grey');
+  add('image hover: Colour from grey, the picture is grey at rest and in colour hovered', g.off?.f === 'grayscale(1)' && g.on?.f === 'grayscale(0)', JSON.stringify(g));
+  const n = await feel('None');
+  add('image hover: None, a hovered picture stays as it is', n.off?.t === 'none' && n.on?.t === 'none' && n.off.f === 'none' && n.on.f === 'none', JSON.stringify(n));
+  evalJs(S, `(() => { if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); return 'true'; })()`); await pause(300);
+}
+
+// type sheet (ss-type-sheet.js, ours): Fonts > Type Sheet lists 14 text styles. Heading 1 draws in the Headings font and its
+// label is a canvas h1's size in px; a press opens Headings, Back returns to the sheet, and Heading 1 at 5rem grows its label.
+{
+  await openView('Fonts');
+  const headFont = evalJs(S, `(() => JSON.stringify(document.querySelector('#site-styles .ss-dis[data-ss-view="Headings"] .ss-dis-v')?.textContent ?? null))()`);
+  const depth0 = evalJs(S, `(() => JSON.stringify(fe.undoDepth))()`);
+  browser(S, 'click', '#site-styles [data-ss-view="TypeSheet"]'); await pause(300);
+  const tsRead = `(() => { const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; let h = d.querySelector('h1'), probe = null;
+    if (!h) { probe = d.createElement('h1'); probe.textContent = 'x'; d.body.append(probe); h = probe; }
+    const canvas = Math.round(parseFloat(W.getComputedStyle(h).fontSize)); probe?.remove();
+    const lines = [...document.querySelectorAll('#site-styles .ss-ts-line')], h1 = lines.find((l) => l.querySelector('.ss-ts-s')?.textContent === 'Heading 1');
+    return JSON.stringify({ title: document.querySelector('#site-styles .ss-title')?.textContent ?? null, back: document.querySelector('#site-styles .ss-back span')?.textContent ?? null, n: lines.length,
+      ff: h1 ? getComputedStyle(h1.querySelector('.ss-ts-s')).fontFamily : null, label: h1 ? parseFloat(h1.querySelector('.ss-ts-px').textContent) : null, canvas, depth: fe.undoDepth }); })()`;
+  const ts0 = evalJs(S, tsRead);
+  add('type sheet: Fonts > Type Sheet lists 14 lines and writes nothing', ts0.title === 'Type Sheet' && ts0.n === 14 && ts0.depth === depth0, JSON.stringify(ts0));
+  add('type sheet: Heading 1 draws in the Headings font, its label a canvas h1\'s size', !!headFont && fam(ts0.ff) === headFont && ts0.label === ts0.canvas, JSON.stringify({ headFont, ts0 }));
+  browser(S, 'click', '#site-styles .ss-ts-line[aria-label^="Heading 1,"]'); await pause(300);
+  const ts1 = evalJs(S, tsRead);
+  add('type sheet: a press on Heading 1 opens Headings, its Back names the sheet', ts1.title === 'Headings' && ts1.back === 'Type Sheet', JSON.stringify(ts1));
+  browser(S, 'click', '#site-styles [data-ss-back]'); await pause(300);
+  const ts2 = evalJs(S, tsRead);
+  add('type sheet: Back returns to the sheet', ts2.title === 'Type Sheet' && ts2.n === 14, JSON.stringify(ts2));
+  browser(S, 'click', '#site-styles .ss-ts-line[aria-label^="Heading 1,"]'); await pause(300);
+  evalJs(S, `(() => { const b = document.querySelector('#site-styles .ss-slide > input[type="text"][data-ss-set="type.h.s1"]'); b.value = '5rem'; b.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(300);
+  evalJs(S, `(() => { document.activeElement?.blur(); return 'true'; })()`);
+  browser(S, 'click', '#site-styles [data-ss-back]'); await pause(300);
+  const ts3 = evalJs(S, tsRead);
+  add('type sheet: Heading 1 at 5rem grows its label, still a canvas h1\'s size', ts3.title === 'Type Sheet' && ts3.label > ts0.label && ts3.label === ts3.canvas, JSON.stringify({ ts0, ts3 }));
+}
+
+// dark mode (ss-dark-mode.js, ours): Colors has a Dark Mode row, Off at first. With Follow visitor, Preview draws a Lightest 1
+// section as Darkest 1 while the system asks for dark, and as itself in light; Off leaves it in dark too. The export carries it.
+{
+  await openView('Colors');
+  const row = evalJs(S, `(() => JSON.stringify(document.querySelector('#site-styles .ss-dis[data-ss-view="DarkMode"] .ss-dis-v')?.textContent ?? null))()`);
+  add('dark mode: Colors shows a Dark Mode row, Off', row === 'Off', JSON.stringify(row));
+  const pure = evalJs(S, `(async () => { const { darkTheme, DEFAULT_MAP } = await import('./src/ss-dark-mode.js'); return JSON.stringify([darkTheme('Lightest 1', DEFAULT_MAP), darkTheme('Light 2', DEFAULT_MAP), darkTheme('Bright 1', DEFAULT_MAP), darkTheme('Light 1', { 'Light 1': 'Dark 2' })]); })()`);
+  add("dark mode: darkTheme maps Lightest 1 to Darkest 1, Light 2 to Dark 2, keeps Bright 1, takes an edited map", JSON.stringify(pure) === JSON.stringify(['Darkest 1', 'Dark 2', 'Bright 1', 'Dark 2']), JSON.stringify(pure));
+  const show = (follow) => evalJs(S, `(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); if (document.body.classList.contains('is-preview')) { document.getElementById('preview').click(); await wait(300); }
+    const m = JSON.parse(JSON.stringify(fe.model)); m.siteStyles = { ...(m.siteStyles || {}), darkMode: { follow: '${follow}' } }; m.sections[0].theme = 'white'; m.sections[1].theme = 'black';
+    fe.load(m); await wait(400); document.getElementById('preview').click(); await wait(400); return JSON.stringify(m.sections.length); })()`);
+  const read = `(async () => { await new Promise((r) => setTimeout(r, 400)); const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+    const s = [...d.querySelectorAll('main#page .page-section')], bg = (e) => e ? W.getComputedStyle(e.querySelector('.section-background')).backgroundColor : null;
+    return JSON.stringify({ dark: W.matchMedia('(prefers-color-scheme: dark)').matches, theme: s[0]?.dataset.sectionTheme ?? null, first: bg(s[0]), darkest: bg(s[1]) }); })()`;
+  const as = (value) => (String(S).startsWith('cdp:') ? JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-color-scheme', value }], js: read })) : null);
+  show('Follow visitor'); await pause(300);
+  const dk = as('dark'), lt = as('light');
+  add('dark mode: Follow visitor, dark emulated in Preview, a Lightest 1 section draws as Darkest 1', !!dk?.dark && dk.theme === 'black' && !!dk.first && dk.first === dk.darkest, JSON.stringify(dk));
+  add('dark mode: Follow visitor, light emulated, the Lightest 1 section is unchanged', !!lt && !lt.dark && lt.theme === 'white' && lt.first !== lt.darkest, JSON.stringify(lt));
+  const file = evalJs(S, `(async () => { const { exportHtml } = await import('./src/render.js'); return JSON.stringify(exportHtml(fe.model, '').includes('fe-dark-mode')); })()`);
+  add('dark mode: the export carries Follow visitor', file === true, JSON.stringify(file));
+  show('Off'); await pause(300);
+  const off = as('dark');
+  add('dark mode: Off, dark emulated, the Lightest 1 section is unchanged', !!off?.dark && off.theme === 'white' && off.first !== off.darkest && off.first === lt?.first, JSON.stringify({ off, lt }));
+  evalJs(S, `(() => { if (document.body.classList.contains('is-preview')) document.getElementById('preview').click(); return 'true'; })()`); await pause(300);
+}
+
+// reading progress (reading-progress.js, ours): Back to Top's view has a Reading progress switch; on, the page head holds a CSS
+// scroll-driven bar on the root scroller inside @supports, its height held to 2 to 6px; off writes nothing.
+{
+  const { progressCss, progressRowsHtml } = await import('../app/src/reading-progress.js');
+  const { siteStylesHead } = await import('../app/src/site-style-packs.js');
+  const rp = progressCss({ readingProgress: { on: true, height: 4 } });
+  add('reading progress: on, a scroll(root) bar 4px high inside @supports', rp.includes('animation-timeline: scroll(root)') && rp.includes('height: 4px') && rp.includes('@supports') && rp.includes('pointer-events: none') && rp.includes('@media print'), rp);
+  add('reading progress: off or unset writes nothing', progressCss({}) === '' && progressCss({ readingProgress: { on: false } }) === '' && progressCss({ readingProgress: { on: 'Off' } }) === '', progressCss({}));
+  add('reading progress: a height of 40 is held to 6px', progressCss({ readingProgress: { on: 'On', height: 40 } }).includes('height: 6px'), progressCss({ readingProgress: { on: 'On', height: 40 } }));
+  const rpHead = siteStylesHead({ readingProgress: { on: true } });
+  add('reading progress: the page head holds the rule', rpHead.includes('animation-timeline: scroll(root)') && !siteStylesHead({}).includes('scroll(root)'), rpHead);
+  const rpRows = progressRowsHtml({}, { select: (k, l, v) => `[${k}|${l}|${v}]`, slide: (k, l, v) => `[${k}|${l}|${v}]` });
+  add('reading progress: the rows read Off, Accent and 3', rpRows.includes('[readingProgress.on|Reading progress|Off]') && rpRows.includes('[readingProgress.color|Colour|Accent]') && rpRows.includes('[readingProgress.height|Height|3]'), rpRows);
 }
 
 console.log(`Site Styles: ${pass} of ${total} checks match`);

@@ -6,6 +6,8 @@
 // play. A time past the clip's length goes back to plain text once the length is known. Ours, as video sites read
 // times in descriptions: not read on the oracle. The page and Export HTML run it as VIDEO_CHAPTERS_SCRIPT, appended
 // to VIDEO_SEEK_SCRIPT, so it names nothing outside itself.
+import { chaptersIn, chapterAt, bindChapterMenu } from './video-chapter-menu.js';
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const T = String.raw`\d{1,2}(?::[0-5]\d){1,2}`;
 const LEAD = new RegExp(String.raw`^(\s*)(${T})(?=\s|$)`);
@@ -101,9 +103,9 @@ export function bindVideoChapters(document, hashTime) {
     const b = document.getElementById(id.startsWith('block-') ? id : `block-${id}`), v = blockOf(b) && videoOf(b);
     if (!v) return;
     b.scrollIntoView({ block: 'center' });
-    seek(v, t, false);
+    seek(v, t + (Number(v.dataset.trimStart) || 0), false); // a trimmed video's time counts from its Start at
   };
   if (document.readyState === 'complete') fromHash(); else win.addEventListener('load', fromHash, { once: true });
   win.addEventListener('hashchange', fromHash);
 }
-export const VIDEO_CHAPTERS_SCRIPT = `(${bindVideoChapters})(document, ${hashTime});`;
+export const VIDEO_CHAPTERS_SCRIPT = `(${bindVideoChapters})(document, ${hashTime});\n(${bindChapterMenu})(document, ${chaptersIn}, ${chapterAt});`;

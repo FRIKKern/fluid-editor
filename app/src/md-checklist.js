@@ -4,6 +4,8 @@
 // first checklist reads '2 of 5 done'. The ticks are kept in this browser per page and block, each by its item's words, so
 // they come back after a reload or a newer Save drawn in place; Reset ticks under the count puts the page's own back.
 // page.html, Preview and the exported page run this (with code-copy.js); the editor canvas keeps the boxes disabled.
+// A Code block in Markdown mode draws the same boxes (render.js, codeOutput) and gets the same ticks; in a Code block only
+// boxes the Markdown reader drew (disabled, in a list item) are taken, so an HTML-mode Code block's own checkbox is left alone.
 // Self-contained, as it runs as page source.
 export function bindMdChecklist(doc) {
   const win = doc.defaultView;
@@ -18,9 +20,10 @@ export function bindMdChecklist(doc) {
   const write = (k, v) => { try { if (v) win.localStorage.setItem(k, JSON.stringify(v)); else win.localStorage.removeItem(k); } catch { /* storage off: ticks last this visit */ } };
   const words = (li) => li.textContent.replace(/\s+/g, ' ').trim();
   const bind = (block) => {
-    const content = block.querySelector('.sqs-block-content');
+    const code = block.classList.contains('sqs-block-code');
+    const content = block.querySelector(code ? '.sqs-code-container' : '.sqs-block-content');
     if (!content || content.dataset.mdChecklist) return;
-    const boxes = [...content.querySelectorAll('li input[type=checkbox]')];
+    const boxes = [...content.querySelectorAll(code ? 'li input[type=checkbox][disabled]' : 'li input[type=checkbox]')];
     if (!boxes.length) return;
     content.dataset.mdChecklist = '1';
     const key = keyOf(block), items = boxes.map((b) => b.closest('li')), said = items.map(words);
@@ -59,7 +62,7 @@ export function bindMdChecklist(doc) {
     });
     show();
   };
-  const upgrade = () => { for (const b of doc.querySelectorAll('.sqs-block-markdown')) bind(b); };
+  const upgrade = () => { for (const b of doc.querySelectorAll('.sqs-block-markdown, .sqs-block-code')) bind(b); };
   upgrade();
   // A redraw of the page (page.html draws a newer Save in place) brings new blocks.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });

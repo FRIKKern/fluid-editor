@@ -12,7 +12,7 @@ export const PEEK_WIDTH = 375; // the phone the peek draws
 export const PEEK_HEIGHT = 812; // one phone screen: the peek's view, scrolled along the page
 const COLUMN = 200;
 const KEY = 'fluid-editor:phone-peek:v1';
-const HEAD = '<meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400&display=swap"><link rel="stylesheet" href="src/site.css"><style>html { scrollbar-width: none; overflow: hidden; } .peek-ring { outline: 3px solid #1a73e8 !important; outline-offset: -3px; }</style>';
+const HEAD = '<meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400&display=swap"><link rel="stylesheet" href="src/site.css"><style>html { scrollbar-width: none; overflow: hidden; scroll-behavior: auto; } .peek-ring { outline: 3px solid #1a73e8 !important; outline-offset: -3px; }</style>';
 
 export function bindPhonePeek({ stage, toggle, model, sid, bid, view, canvas, open }) {
   let on = false;

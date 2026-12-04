@@ -7,8 +7,11 @@ import { lookBox } from './code-look.js';
 import { postHtmlSlot, POST_HTML_RUN_JS } from './form-post-html.js';
 import { setsHtml } from './form-field-sets.js';
 import { NUMBER_BOUNDS, numberRowsHtml, numberInputAttrs, writeNumberBound } from './form-number.js';
+import { DATE_BOUNDS, dateRowsHtml, dateAttrs, dateBoundText, writeDateBound } from './form-date-range.js';
 import { LIMIT_KEY, limitAttr, limitCountHtml, limitRowHtml, writeLimit } from './form-limit.js';
 import { breakHtml, breakViewHtml } from './form-steps.js';
+import { sortOrder, sortOptions, sortRowsHtml } from './form-option-sort.js';
+import { DEFAULT_ZONE_LINE } from './form-timezone.js';
 import { halfClass, widthRowHtml, writeWidth } from './form-width.js';
 import { RATING_KEY, STAR_ICON, newRating, ratingHtml, ratingRowsHtml, writeStars } from './form-rating.js';
 
@@ -145,16 +148,18 @@ export function pasteOptions(f, i, lines) {
   f.options.splice(i, 1, ...lines);
   if (f.follow?.length > i + 1) f.follow.splice(i + 1, 0, ...lines.slice(1).map(() => []));
 }
-// An option's ... menu (followUp.menu). Duplicate, Move to Top and Move to Bottom are ours, not read on the oracle,
+// An option's ... menu (followUp.menu). Duplicate, Move to Top, Move to Bottom and the sorts are ours, not read on the oracle,
 // so they carry data-ff-ours; a follow-up's own option keeps the oracle's Delete Option alone. A move with nowhere to go is not offered.
 export function optionMenuHtml(f, i, inFollow) {
   const row = (k, t, more = ' data-ff-ours') => `<button type="button" role="menuitem"${more} data-ff-pop="${k}">${t}</button>`;
   const del = row('delete', 'Delete Option', ' class="is-red"'), last = (f.options || []).length - 1;
   if (inFollow) return del;
-  return `${row('follow', 'Add follow-up question', '')}${row('dup', 'Duplicate')}${i > 0 ? row('top', 'Move to Top') : ''}${i < last ? row('bottom', 'Move to Bottom') : ''}${del}`;
+  return `${row('follow', 'Add follow-up question', '')}${row('dup', 'Duplicate')}${i > 0 ? row('top', 'Move to Top') : ''}${i < last ? row('bottom', 'Move to Bottom') : ''}${sortRowsHtml(f)}${del}`;
 }
-export const OPTION_MENU_LABELS = { dup: 'Option duplicated', top: 'Option moved to top', bottom: 'Option moved to bottom', delete: 'Option deleted' };
+export const OPTION_MENU_LABELS = { dup: 'Option duplicated', top: 'Option moved to top', bottom: 'Option moved to bottom', 'sort-az': 'Options sorted', 'sort-za': 'Options sorted', delete: 'Option deleted' };
+// A sort gives back where option i went, for the focus.
 export function optionMenuAct(f, i, act) {
+  if (act === 'sort-az' || act === 'sort-za') { const at = sortOrder(f, act.slice(5)).indexOf(i); sortOptions(f, act.slice(5)); return at; }
   if (act === 'dup') duplicateOption(f, i);
   else if (act === 'top') moveOption(f, i, 0);
   else if (act === 'bottom') moveOption(f, i, f.options.length - 1);
@@ -171,23 +176,23 @@ const FILE_DRAW = "var d=new DataTransfer();k.forEach(function(f){d.items.add(f)
 const FILE_PICK_JS = `var i=this,l=i.closest('.form-item').querySelector('.file-list'),m=+i.dataset.max||1,k=(i._k||[]).slice(),n=[].slice.call(i.files),o=0;if(m<2)k=n.length?n.slice(0,1):k;else n.forEach(function(f){if(k.length<m)k.push(f);else o++});${FILE_DRAW}`;
 const FILE_REMOVE_JS = `var b=event.target.closest('.file-list-remove');if(!b)return;var l=this,i=l.parentNode.querySelector('input[type=file]'),m=+i.dataset.max||1,k=(i._k||[]).slice(),o=0;k.splice(+b.dataset.j,1);${FILE_DRAW};(l.querySelector('.file-list-remove')||i).focus()`;
 let radioGroup = 0; // a name per group, so a press on one radio lets go of the other
-export function formFieldHtml(f, ctl) {
-  const html = oneFieldHtml(f, ctl);
+export function formFieldHtml(f, ctl, zone = DEFAULT_ZONE_LINE) {
+  const html = oneFieldHtml(f, ctl, zone);
   if (!f.follow?.some((l) => l?.length)) return halfClass(html, f);
   const after = f.follow.flatMap((l, i) => (l || []).map((x) => `<div class="followup-question-container" data-fu="${i}" hidden><fieldset class="followup-fields" disabled>${oneFieldHtml(x, (h) => h)}</fieldset></div>`)).join('');
   return halfClass(`<div class="form-followed" onchange="${followJs(f.placeholder != null ? 1 : 0)}">${html}${after}</div>`, f);
 }
 // One field on the page. ctl wraps the form's first control for First Input Highlight.
 // A required field's control is required too, so the browser holds a submit with it empty.
-function oneFieldHtml(f, ctl) {
+function oneFieldHtml(f, ctl, zone = DEFAULT_ZONE_LINE) {
   const rq = isRequired(f.label) ? ' required' : '';
   const id = nid();
   const db = describedBy(f, id);
   const title = `<label class="title"${forId(id)}>${req(f.label)}</label>${desc(f, 'p', id)}`;
   const legend = `<legend>${req(f.label)}</legend>${desc(f, 'p', id)}`;
   const P = FIELD_PURPOSE[f.kind], ac = (i) => purposeAttr(Array.isArray(P) ? P[i] : i === undefined ? P : '');
-  const affix = (sign, wide = false) => ctl(`<span class="form-affix${wide ? '' : ' form-affix--short'}"><span class="form-input-prefix">${e(sign)}</span><input type="text" id="${id}"${db}${ph(f)}${ac()}${rq}></span>`);
-  const pick = (type) => ctl(`<span class="form-pick"><input type="${type}" id="${id}"${db}${rq}><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">${PICK_ICONS[type]}</svg></span>`);
+  const affix = (sign, wide = false, more = '') => ctl(`<span class="form-affix${wide ? '' : ' form-affix--short'}"><span class="form-input-prefix">${e(sign)}</span><input type="text"${more} id="${id}"${db}${ph(f)}${ac()}${rq}></span>`);
+  const pick = (type, more = '') => ctl(`<span class="form-pick"><input type="${type}" id="${id}"${db}${more}${rq}><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">${PICK_ICONS[type]}</svg></span>`);
   switch (f.kind) {
     case 'name': {
       const parts = (f.parts || []).map((p, i) => [p, i]).filter(([, i]) => !f.hide?.[i]);
@@ -204,10 +209,10 @@ function oneFieldHtml(f, ctl) {
     case 'address': { const [a1, a2, pc, ct] = [nid(), nid(), nid(), nid()]; return `<fieldset class="form-item form-address"${db}>${legend}<div class="field">${caption('Country', ' caption-row--lead', id)}${ctl(`<span class="form-select-box"><select id="${id}"${ac(0)}>${countryOptions()}</select>${CHEVRON}</span>`)}</div><div class="field">${caption(`Address Line 1${REQ}`, '', a1)}<input type="text" id="${a1}"${ac(1)}${rq}></div><div class="field">${caption('Address Line 2', '', a2)}<input type="text" id="${a2}"${ac(2)}></div><div class="address-row"><div class="field">${caption(`Postal Code${REQ}`, '', pc)}<input type="text" id="${pc}"${ac(3)}${rq}></div><div class="field">${caption(`City / Town${REQ}`, '', ct)}<input type="text" id="${ct}"${ac(4)}${rq}></div></div></fieldset>`; }
     case 'line': return `<div class="form-item form-line${f.underline ? ' underline' : ''}"><div class="title">${req(f.label)}</div>${desc(f, 'div')}</div>`;
     case 'website': return `<div class="form-item">${title}${affix('http://', true)}</div>`;
-    case 'currency': return `<div class="form-item">${title}${affix(f.symbol ?? '$')}</div>`;
+    case 'currency': return `<div class="form-item">${title}${affix(f.symbol ?? '$', false, ' inputmode="decimal" data-fe-num')}</div>`;
     case 'x': return `<div class="form-item">${title}${affix('@')}</div>`;
-    case 'date': return `<div class="form-item">${title}${pick('date')}</div>`;
-    case 'time': return `<div class="form-item form-time">${title}${pick('time')}<p class="caption-text">in Central European Time</p></div>`;
+    case 'date': return `<div class="form-item">${title}${pick('date', dateAttrs(f))}</div>`;
+    case 'time': return `<div class="form-item form-time">${title}${pick('time')}<p class="caption-text">${e(zone)}</p></div>`;
     case 'file': return `<div class="form-item">${title}<div class="file-upload"><label><input type="file" id="${id}"${db}${fileAttrs(f)} data-max="${f.maxFiles || 1}" onchange="${FILE_PICK_JS}"${rq}><span class="file-upload-in"><span class="file-upload-ic">${UPLOAD}</span><span>Add a File</span></span></label></div><ul class="file-list" aria-live="polite" onclick="${FILE_REMOVE_JS}" hidden></ul></div>`;
     case 'rating': return ratingHtml(f, { legend, db, rq, group: `form-radio-${++radioGroup}` });
     case 'hidden': return '';
@@ -252,7 +257,8 @@ export function formSubmitJs(b) {
   const go = `${redirectOf(p) ? `if(top===self){${p.newTab ? `window.open(f.dataset.redirect,'_blank')` : `location.href=f.dataset.redirect`};return}` : ''}w.classList.add('is-submitted');${POST_HTML_RUN_JS};var t=w.querySelector('.form-submission-text');if(t)t.focus()`;
   return `var f=this,w=f.parentNode,s=f.querySelector('.form-submit');if(s.classList.contains('is-sending'))return false;`
     + `var k=getComputedStyle(document.body).getPropertyValue('--form-submit-button-style').trim()||'ellipsis',x=s.textContent;s.dataset.sending=k;s.classList.add('is-sending');if(k==='label')s.textContent=window.__feWords?window.__feWords().sending:'Submitting';`
-    + `setTimeout(function(){s.classList.remove('is-sending');delete s.dataset.sending;s.textContent=x;f.dispatchEvent(new CustomEvent('fe-form-sent',{bubbles:true}));${go}},${FORM_SENDING_MS});return false`;
+    + `var u=function(){s.classList.remove('is-sending');delete s.dataset.sending;s.textContent=x},d=function(){u();f.dispatchEvent(new CustomEvent('fe-form-sent',{bubbles:true}));${go}};`
+    + `if(f.dataset.send&&window.__feFormSend)window.__feFormSend(f,d,u);else setTimeout(d,${FORM_SENDING_MS});return false`; // Storage's Send to (form-send-to.js)
 }
 
 // A form's Lightbox (FORMFIELDS.json, lightbox). The button and its rows are read. What the button
@@ -369,7 +375,7 @@ function followHtml(f, n, i, k) {
   const top = fuLine('Label', 'label', '', plainLabel(f.label));
   const description = fuLine('Description', 'description', 'Add description', f.description);
   const placeholder = fuLine('Placeholder', 'placeholder', 'Add placeholder', f.placeholder);
-  let rows;
+  let rows, ours = '';
   if (kind === 'hidden') {
     rows = `<div class="bp-ff-note bp-fu-hidden">Hidden fields can be used to track which URL your form traffic originates from. <span class="bp-ff-u" data-unbuilt title="Not built yet">Learn More.</span></div>${top}<div class="bp-fu-cap">Variable</div><span class="bp-fu-box bp-fu-var">${e(variableOf(f))}</span><div class="bp-ff-note bp-fu-tofill">To fill in this field, include the variable from the box above in the query string for this page.</div>${fuLine('Value', 'value', 'Default value', f.value)}`;
   } else {
@@ -387,10 +393,11 @@ function followHtml(f, n, i, k) {
       more = `${required(f)}${cap('Options').replace('bp-ff-cap', 'bp-ff-cap bp-ff-cap-opt')}${optionRows(f, n, true)}<button type="button" class="bp-soc-add bp-ffo-add" data-ff="opt-add">Add option</button>`;
     } else if (kind === 'address' || kind === 'date' || kind === 'time' || kind === 'x') more = required(f);
     else if (kind === 'rating') more = `${ratingRowsHtml(f, fuLine)}${required(f)}`;
-    else more = `${placeholder}${limitRowHtml(f, fuLine)}${required(f)}`;
+    // Ours (Character Limit) under Delete Field, so the oracle's Required and Delete Field keep their places, as in a field's view.
+    else { more = `${placeholder}${required(f)}`; ours = limitRowHtml(f, fuLine); }
     rows = `${top}${description}${more}`;
   }
-  return `<div class="bp-ff-note bp-fu-note">Follows-ups appear when visitors select one of your form field options.</div>${rows}<button type="button" class="bp-fu-act bp-ff-red" data-ff="fu-del:${n}:${i}:${k}">Delete Field</button>`;
+  return `<div class="bp-ff-note bp-fu-note">Follows-ups appear when visitors select one of your form field options.</div>${rows}<button type="button" class="bp-fu-act bp-ff-red" data-ff="fu-del:${n}:${i}:${k}">Delete Field</button>${ours}`;
 }
 function optionHtml(f, n, i) {
   const list = followOf(f, i);
@@ -427,6 +434,8 @@ function editorHtml(f, n) {
     rows = `${ratingRowsHtml(f, line)}${required(f)}`;
   } else if (k === 'phone' || k === 'address' || k === 'date' || k === 'time' || k === 'x') {
     rows = required(f);
+    // A Date's bounds are ours, under Duplicate and Delete as Number's are.
+    if (k === 'date') ours = dateRowsHtml(f, line);
   } else {
     rows = `${placeholder}${required(f)}`;
     // Ours (Character Limit, Number's bounds) go under Duplicate and Delete, so the oracle's rows keep their places
@@ -475,22 +484,26 @@ export function formFieldsPanelHtml(c, view, linkField) {
   return listHtml(fields);
 }
 
-// A typed value: the label keeps its required mark. An empty value is no value. A Number's bound may be refused (false).
+// A typed value: the label keeps its required mark. An empty value is no value. A Number's or a Date's bound may be
+// refused (false).
 export function writeFieldText(f, key, v) {
   if (key === 'label') f.label = withReq(v, isRequired(f.label));
   else if (NUMBER_BOUNDS.includes(key)) return writeNumberBound(f, key, v);
+  else if (DATE_BOUNDS.includes(key)) return writeDateBound(f, key, v);
   else if (key === LIMIT_KEY) return writeLimit(f, v);
   else if (key === RATING_KEY) return writeStars(f, v);
   else if (v || key === 'symbol') f[key] = v;
   else delete f[key];
 }
+// What a typed box shows of its value, once a refused value is let go: a Date's bound reads as it was typed.
+export const fieldBoxText = (f, key) => (DATE_BOUNDS.includes(key) ? dateBoundText(f[key]) : f[key] ?? '');
 // A toggle, by the name the panel gave it.
 export function writeFieldSet(f, set, on) {
   const [k, arg] = set.split(':'), i = Number(arg);
   if (k === 'required') f.label = withReq(f.label, on);
   else if (k === 'show') { f.hide = [...(f.hide || [false, false])]; f.hide[i] = !on; if (!f.hide.some(Boolean)) delete f.hide; }
   else if (k === 'require') f.parts[i] = withReq(f.parts[i], on);
-  else if (k === 'countryCode' || k === 'underline') { if (on) f[k] = true; else delete f[k]; }
+  else if (k === 'countryCode' || k === 'underline' || k === 'weekdays') { if (on) f[k] = true; else delete f[k]; }
   else if (k === 'signup') { if (on) { f.signup = f.signupOff; delete f.signupOff; } else { f.signupOff = f.signup; delete f.signup; } }
   else if (k === 'fileTypes') { if (on) f.fileTypes = [false, false, false, false, false]; else delete f.fileTypes; }
   else if (k === 'fileType') f.fileTypes[i] = on;

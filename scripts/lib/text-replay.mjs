@@ -53,10 +53,15 @@ const STAMP = (ce) => `(() => { window.__stamps = []; const ce = ${ce}; const st
   return 1; })()`;
 
 // controls: the role and label of each control showing outside the page, in order, read by oracle-capture.mjs's rule
-// (CONTROLS). Not boxes: they are where our chrome sits.
+// (CONTROLS). Not boxes: they are where our chrome sits. Ours' own controls, which the oracle has none of, are left out:
+// those marked data-dev, as the inventory skips them (Autosave and its options, Show Hidden Blocks, Animations, Changes,
+// Reading order), and OURS: the page's name, Pages and Sections in the top bar (page-rename.js, page-list.js,
+// section-outline.js), the Desktop width chip (desk-width.js), the block toolbar's size chip (toolbar-size.js) and the
+// text bar's Special Characters (text-symbols.js). Each oracle control must still show, in its order, with nothing else.
+const OURS = '[data-dev], .page-name, #pages-toggle, #sections-toggle, .desk-width, [data-tb="size"], #text-bar [data-fmt="symbols"]';
 const CONTROLS = `(() => { const vis = (e) => { const q = e.getBoundingClientRect(); if (q.width < 2 || q.height < 2 || q.bottom < 0 || q.top > innerHeight) return false; const c = getComputedStyle(e); if (c.visibility === 'hidden' || Number(c.opacity) <= 0.05 || e.closest('#site-frame')) return false; const top = document.elementFromPoint(Math.min(q.left + q.width / 2, innerWidth - 1), Math.min(Math.max(q.top + q.height / 2, 0), innerHeight - 1)); return !!top && (top === e || e.contains(top) || top.contains(e)); };
   const clean = (t) => (t || '').replace(/\\s+/g, ' ').trim().slice(0, 48);
-  return JSON.stringify([...document.querySelectorAll('button, a[href], input, select, textarea, [role=button], [role=tab], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=switch], [role=slider], [role=checkbox], [role=option], [role=radio]')].filter(vis).map((e) => (e.getAttribute('role') || (e.tagName === 'INPUT' ? 'input:' + e.type : e.tagName.toLowerCase())) + ' ' + clean(e.getAttribute('aria-label') || e.getAttribute('title') || e.getAttribute('placeholder') || e.textContent))); })()`;
+  return JSON.stringify([...document.querySelectorAll('button, a[href], input, select, textarea, [role=button], [role=tab], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=switch], [role=slider], [role=checkbox], [role=option], [role=radio]')].filter((e) => !e.closest(${JSON.stringify(OURS)}) && vis(e)).map((e) => (e.getAttribute('role') || (e.tagName === 'INPUT' ? 'input:' + e.type : e.tagName.toLowerCase())) + ' ' + clean(e.getAttribute('aria-label') || e.getAttribute('title') || e.getAttribute('placeholder') || e.textContent))); })()`;
 
 // Our Save, found by oracle-capture.mjs's rule: the button whose text is Save. The reset and each read use this one.
 const SAVE = `[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Save')`;
@@ -78,7 +83,8 @@ export async function replay(S, finding, add) {
     evalJs(S, `(async () => { const next = JSON.parse(JSON.stringify(fe.model)); next.sections[1].blocks = []; next.sections[1].rows = { desktop: 40, mobile: 40 }; fe.load(next); await new Promise((r) => setTimeout(r, 300)); return 1; })()`);
     // The oracle's page opens saved, Save off: a load leaves ours on, so press Save once and put the browser's storage back
     // as it was. The steps must then turn it on. A Save still on here fails, so no read's save part can pass by the start.
-    const off = evalJs(S, `(() => { const keep = Object.entries(localStorage); const b = ${SAVE}; if (!b) return JSON.stringify(null); if (!b.disabled) b.click(); localStorage.clear(); for (const [k, v] of keep) localStorage.setItem(k, v); return JSON.stringify(b.disabled); })()`);
+    // Save writes when its pictures are stashed (persist in editor.js awaits them), so the storage goes back after Save turns off.
+    const off = evalJs(S, `(async () => { const keep = Object.entries(localStorage); const b = ${SAVE}; if (!b) return JSON.stringify(null); if (!b.disabled) b.click(); for (let i = 0; i < 40 && !b.disabled; i++) await new Promise((r) => setTimeout(r, 50)); localStorage.clear(); for (const [k, v] of keep) localStorage.setItem(k, v); return JSON.stringify(b.disabled); })()`);
     if (off !== true) add('a fresh page', false, off === null ? 'no button reads Save' : 'Save still on after a press of Save at the start');
   };
   const ceOf = `document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="' + ${JSON.stringify('__ID__')} + '"] .sqs-html-content')`;
@@ -126,7 +132,10 @@ export async function replay(S, finding, add) {
     // The oracle's blank adds a section to its empty probe page: a change, and an undo step of its own, that keeps Save on until
     // it is undone (CAP-Y2SAVEUNDO.json). Ours adds a blank section at the page's end, so section 1 stays the one the steps use.
     else if (op === 'blank') { evalJs(S, `JSON.stringify(fe.addSection())`); await pause(100); }
-    else if (op === 'add') { const s = sid(); id = evalJs(S, `(() => { const had = new Set(fe.model.sections[1].blocks.map((b) => b.id)); fe.addBlock(${JSON.stringify(s)}, 'Text', true); return JSON.stringify(fe.model.sections[1].blocks.find((b) => !had.has(b.id)).id); })()`); newId = id; await pause(100); }
+    // The oracle's add presses Add Block on the page (oracle/ui.mjs addBlock), a press that ends a Text being written.
+    // fe.addBlock is no press, so a Text still being written (the text bar showing: an Escape in an open Text Color popover
+    // closes the popover alone, text-menu-keys.js) is ended first, as the press ends it.
+    else if (op === 'add') { const s = sid(); id = evalJs(S, `(() => { if (!document.getElementById('text-bar').hidden) fe.finishEdit(); const had = new Set(fe.model.sections[1].blocks.map((b) => b.id)); fe.addBlock(${JSON.stringify(s)}, 'Text', true); return JSON.stringify(fe.model.sections[1].blocks.find((b) => !had.has(b.id)).id); })()`); newId = id; await pause(100); }
     else if (op === 'click' && a[0] === 'Write') { const s = sid(); evalJs(S, `(() => { fe.edit(${JSON.stringify(s)}, ${JSON.stringify(id)}); const ce = ${ceOf.replace('__ID__', id)}; ce.focus(); return 1; })()`); if (paced) { segment = k + 1; gaps = gapsOf(finding.steps.slice(segment, untilEnd(k))); evalJs(S, STAMP(ceOf.replace('__ID__', id))); } await pause(150); }
     else if (op === 'clickIf' && !evalJs(S, `!!document.querySelector('#text-bar [aria-label="${a[0]}"], #text-bar [data-ctab="${a[0]}"]')`)) continue;
     else if (op === 'click' && a[0] === 'Undo') { browser(S, 'click', '#undo'); await wait(1200); }

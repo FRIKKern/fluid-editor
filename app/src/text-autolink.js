@@ -1,0 +1,72 @@
+// Addresses written as plain text become links on the published page (page.html, Export HTML). Ours. In Text, Quote,
+// Accordion and Markdown blocks a web address (https://…, www.…) links and opens a new tab, saying so as
+// new-tab-links.js does; an email address gets mailto:, a phone number of seven or more digits with a leading + or a
+// separator gets tel:. Text inside a link, button, code, form or the header stays as it is; dates, prices and years do
+// not link. The editor canvas and the saved page keep the plain text. Runs as page source: it imports nothing.
+
+// The links in a run of text, in order, none overlapping: { start, end, text, href }.
+export function autoLinks(text) {
+  const s = String(text || ''), hits = [];
+  const free = (a, b) => hits.every((h) => b <= h.start || a >= h.end);
+  const add = (start, word, href) => { if (free(start, start + word.length)) hits.push({ start, end: start + word.length, text: word, href }); };
+  for (const m of s.matchAll(/(?<![\w@/.-])(?:https?:\/\/|www\.)[^\s<>"'`]+/gi)) {
+    let w = m[0].replace(/[.,;:!?'"’”]+$/, '');
+    while (w.endsWith(')') && w.split('(').length < w.split(')').length) w = w.slice(0, -1).replace(/[.,;:!?'"’”]+$/, '');
+    if (/^www\./i.test(w) ? !/^www\.[^\s/.]+\.[a-z]{2,}/i.test(w) : !/^https?:\/\/[^\s/.]+\.[^\s/]/i.test(w)) continue;
+    add(m.index, w, /^www\./i.test(w) ? `https://${w}` : w);
+  }
+  for (const m of s.matchAll(/(?<![\w.%+-])[a-z0-9][\w.%+-]*@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?![\w-])/gi)) add(m.index, m[0], `mailto:${m[0]}`);
+  for (const m of s.matchAll(/(?<![\w@./+,-])\+?\(?\d[\d (). -]{5,}\d(?![\w@])/g)) {
+    const w = m[0], plus = w.startsWith('+'), digits = w.replace(/\D/g, ''), groups = w.split(/\D+/).filter(Boolean);
+    if (digits.length < 7 || digits.length > 15 || (!plus && !/[ (). -]/.test(w))) continue;
+    if (/[$€£¥]\s?$/.test(s.slice(0, m.index)) || /^\s?(kr|nok|sek|dkk|usd|eur|gbp|%|€|\$)/i.test(s.slice(m.index + w.length))) continue; // a price
+    if (!plus && groups.every((g) => /^(1[5-9]|20)\d\d$/.test(g))) continue; // a year, or a span of years
+    if (!plus && groups.length === 3 && (/^\d{4}$/.test(groups[0]) ? +groups[1] <= 12 && +groups[2] <= 31 : /^\d{2,4}$/.test(groups[2]) && +groups[0] <= 31 && +groups[1] <= 31)) continue; // a date
+    if (!plus && (/^\d+[.,]\d+$/.test(w) || /^\d{1,3}(\.\d{1,3}){3}$/.test(w))) continue; // a decimal, or a network address
+    add(m.index, w, `tel:${plus ? '+' : ''}${digits}`);
+  }
+  return hits.sort((a, b) => a.start - b.start);
+}
+
+// Wraps each found address in the page's text blocks, and in blocks drawn again later, in an <a>.
+export function bindTextAutolink(doc, find, newTabWords) {
+  const win = doc.defaultView;
+  if (win.__textAutolink) return;
+  win.__textAutolink = true;
+  const BLOCKS = '.sqs-block-html, .sqs-block-quote, .sqs-block-accordion, .sqs-block-markdown';
+  const NO = 'a, button, code, pre, kbd, samp, form, input, textarea, select, [contenteditable], script, style, svg, #header, .site-header, .sqs-code-container';
+  const wrap = (n) => {
+    const p = n.parentElement;
+    if (!p || !p.closest(BLOCKS) || p.closest(NO) || !/[@\d]|www\.|https?:/i.test(n.nodeValue)) return;
+    for (const h of find(n.nodeValue).reverse()) { // last first, so the earlier offsets hold
+      const hit = n.splitText(h.start);
+      hit.splitText(h.end - h.start);
+      const a = doc.createElement('a');
+      a.setAttribute('href', h.href);
+      a.setAttribute('data-fe-autolink', '');
+      a.append(hit.cloneNode());
+      if (/^https?:/i.test(h.href)) {
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener noreferrer');
+        a.insertAdjacentHTML('beforeend', `<span class="fe-new-tab-arrow" aria-hidden="true"></span><span class="fe-sr"> ${newTabWords}</span>`);
+      }
+      hit.replaceWith(a);
+    }
+  };
+  const linkIn = (root) => {
+    if (root.nodeType === 3) { wrap(root); return; }
+    if (root.nodeType !== 1 || root.closest?.(NO)) return;
+    const nodes = [], walk = doc.createTreeWalker(root, 4);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) nodes.push(n);
+    nodes.forEach(wrap);
+  };
+  // page.html draws the page again after a newer Save: the new nodes are read the next frame. Each pass drops the
+  // records of its own splits and links, so a link's neighbours are not read twice.
+  let queue = [];
+  const mo = new win.MutationObserver((records) => {
+    if (!queue.length) win.requestAnimationFrame(() => { const q = queue; queue = []; q.filter((n) => n.isConnected).forEach(linkIn); mo.takeRecords(); });
+    for (const r of records) queue.push(...r.addedNodes);
+  });
+  linkIn(doc.body);
+  mo.observe(doc.body, { childList: true, subtree: true });
+}

@@ -11,17 +11,27 @@
 import { PALETTES, FONT_PACKS, ALL_FONT_PACKS, BUTTON_PACKS, FORM_PACKS, THEMES, VARS, TYPE_DEFAULTS, SPACE_DEFAULTS, BASE_VARS, resolveSiteStyles, fontLink, baseSize, fontName, fontFamilyCss } from './site-style-packs.js';
 import { findFontPacks } from './font-pack-list.js';
 import { scaleRowHtml } from './type-scale.js';
+import { wrapRowHtml } from './type-wrap.js';
 import { fontInRow } from './font-list.js';
 import { assignName, assignStylesHtml, assignRowHtml } from './assign-styles.js';
 import { imageBlocksHtml } from './image-block-styles.js';
+import { imageHoverHtml } from './image-hover-fx.js';
 import { paletteHtml } from './site-palette.js';
 import { ROW_GROUPS, rowValue, rowCss, contrastOf, CONTRAST_ROWS, SECTION_BG } from './theme-rows.js';
 import { TIERS, TIER_NAMES, SHAPES, tierValues, sameTier, tierSample } from './button-tiers.js';
+import { hoverTilesHtml } from './button-hover.js';
+import { shadowTilesHtml } from './button-shadow.js';
 import { FORM_SHAPES, formValues, formRadius, FORM_KINDS } from './form-rows.js';
 import { animSampleHtml } from './ss-anim-preview.js';
 import { linksHtml } from './link-styles.js';
+import { focusRingHtml } from './ss-focus-ring.js';
+import { backToTopRowsHtml } from './back-to-top.js';
 import { customCssHtml } from './custom-css.js';
+import { typeSheetHtml } from './ss-type-sheet.js';
+import { darkModeHtml, darkModeValue } from './ss-dark-mode.js';
 import { formEffectsHtml, formOptionsHtml, formOptionHtml, formFontsHtml, formFontHtml, formColorsHtml } from './form-panels.js';
+import { styleSearchHtml } from './ss-search.js';
+import { presetTilesHtml } from './ss-spacing-presets.js';
 
 const svg = (d, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const CHEV = '<path d="M9 6l6 6-6 6"/>';
@@ -33,7 +43,8 @@ const q = (s) => s.replace(/"/g, '&quot;');
 // The panel. view is null for the cards, or Fonts, Colors, Buttons, Forms or Miscellaneous; rows are
 // the section color themes for Colors: { name, bg, ink, used }.
 // The views a level down (parity/findings/CAP-SITESTYLEROWS.json): the view, its parent and its title.
-export const SUB = { ButtonTier: ['Buttons', 'Buttons'], FontPacks: ['Fonts', 'Font Packs'], Headings: ['Fonts', 'Headings'], Paragraphs: ['Fonts', 'Paragraphs'], FontButtons: ['Fonts', 'Buttons'], FontMisc: ['Fonts', 'Miscellaneous'], ImageBlocks: ['Miscellaneous', 'Image Blocks'], AssignStyles: ['Fonts', 'Assign Styles'], AssignRow: ['AssignStyles', ''], ButtonPacks: ['Buttons', 'Button Packs'], FormPacks: ['Forms', 'Form Packs'], FormSpacing: ['Forms', 'Form Spacing'], FormEffects: ['Forms', 'Effects'], FormOptions: ['Forms', 'Field Options'], FormOption: ['FormOptions', ''], FormFonts: ['Forms', 'Fonts'], FormFont: ['FormFonts', ''], FormColors: ['Forms', 'Colors'], EditPalette: ['Colors', 'Edit Palette'], ThemeRows: ['Colors', 'Edit Color Theme'], Animations: ['Miscellaneous', 'Animations'], Spacing: ['Miscellaneous', 'Spacing'], Links: [null, 'Links'], CustomCss: [null, 'Custom CSS'] };
+export const SUB = { ButtonTier: ['Buttons', 'Buttons'], FontPacks: ['Fonts', 'Font Packs'], Headings: ['Fonts', 'Headings'], Paragraphs: ['Fonts', 'Paragraphs'], FontButtons: ['Fonts', 'Buttons'], FontMisc: ['Fonts', 'Miscellaneous'], ImageBlocks: ['Miscellaneous', 'Image Blocks'], ImageHover: ['Miscellaneous', 'Image Hover'], AssignStyles: ['Fonts', 'Assign Styles'], TypeSheet: ['Fonts', 'Type Sheet'], AssignRow: ['AssignStyles', ''], ButtonPacks: ['Buttons', 'Button Packs'], FormPacks: ['Forms', 'Form Packs'], FormSpacing: ['Forms', 'Form Spacing'], FormEffects: ['Forms', 'Effects'], FormOptions: ['Forms', 'Field Options'], FormOption: ['FormOptions', ''], FormFonts: ['Forms', 'Fonts'], FormFont: ['FormFonts', ''], FormColors: ['Forms', 'Colors'], EditPalette: ['Colors', 'Edit Palette'], ThemeRows: ['Colors', 'Edit Color Theme'], Animations: ['Miscellaneous', 'Animations'], Spacing: ['Miscellaneous', 'Spacing'], FocusRing: ['Miscellaneous', 'Focus Ring'], BackToTop: ['Miscellaneous', 'Back to Top'], Links: [null, 'Links'], CustomCss: [null, 'Custom CSS'] };
+SUB.DarkMode = ['Colors', 'Dark Mode']; // Colors > Dark Mode (ss-dark-mode.js, ours)
 const CHEV_DOWN = '<path d="M6 9l6 6 6-6"/>';
 // What a font pack sets, shown in its rows: the readings in site-style-packs.js.
 function packValue(font, k, n) {
@@ -71,7 +82,7 @@ function tierHtml(styles, font, slide, opts) {
     <div class="ss-sel-row ss-tier-shape"><span>Shape</span><button type="button" class="ss-sel" data-ss-select="tier-shape" aria-label="Shape" aria-expanded="${open}"><span>${v.shape}</span>${svg(CHEV_DOWN)}</button>${pop}</div>
     ${slide(set('outline'), 'Outline', v.outline, 0, 10, 1, 'px')}
     <div class="ss-pad-row"><span>Padding</span><span class="ss-pad-set" role="radiogroup" aria-label="Padding">${pad('S', 'Small', 'S')}${pad('M', 'Medium', 'M')}${pad('L', 'Large', 'L')}${pad('custom', 'Custom', '<b>...</b>')}</span></div>
-    ${sides}<div class="ss-tier-end${warn ? ' has-warn' : ''}">${warn}${act}${reset(`Reset ${name} Button`, 'data-ss-reset="tier"', 'ss-reset-red')}</div>`;
+    ${sides}<div class="ss-tier-end${warn ? ' has-warn' : ''}">${warn}${act}${reset(`Reset ${name} Button`, 'data-ss-reset="tier"', 'ss-reset-red')}</div>${hoverTilesHtml(tier, v.hover)}${shadowTilesHtml(tier, v.shadow)}`; // Hover effect and Shadow (ours) last, so the oracle's rows keep their places
 }
 
 function subHtml(view, styles, font, opts) {
@@ -88,8 +99,13 @@ function subHtml(view, styles, font, opts) {
   if (view === 'FormFont') return formFontHtml(styles, opts, parts);
   if (view === 'AssignStyles') return assignStylesHtml(styles, parts);
   if (view === 'Links') return linksHtml(styles, parts);
+  if (view === 'FocusRing') return focusRingHtml(styles, parts);
+  if (view === 'BackToTop') return backToTopRowsHtml(styles, parts);
   if (view === 'CustomCss') return customCssHtml(styles);
+  if (view === 'TypeSheet') return typeSheetHtml(styles, opts.sheet);
   if (view === 'ImageBlocks') return imageBlocksHtml(styles, parts);
+  if (view === 'ImageHover') return imageHoverHtml(styles);
+  if (view === 'DarkMode') return darkModeHtml(styles, parts);
   if (view === 'AssignRow') return assignRowHtml(styles, opts, parts, fontRow);
   if (view === 'FormColors') return formColorsHtml(styles, opts, resolveSiteStyles(styles).vars || BASE_VARS, VARS, parts);
   if (view === 'FormSpacing') { const f = formValues(styles); return `<div class="ss-spacing">${[['label', 'Space Below Label'], ['desc', 'Space Below Description'], ['cap', 'Space Below Caption'], ['fields', 'Space Between Fields'], ['cols', 'Space Between Columns']].map(([k, l]) => slide(`forms.${k}`, l, f[k], 1, 40, 1, 'px')).join('')}</div>`; }
@@ -100,7 +116,7 @@ function subHtml(view, styles, font, opts) {
     ${select(`type.${k}.style`, 'Style', v('style'), ['Normal', 'Italic'])}${select(`type.${k}.weight`, 'Weight', String(v('weight')), ['100', '200', '300', '400', '500', '600', '700', '800', '900'])}
     ${slide(`type.${k}.lh`, 'Line Height', v('lh'), 0.5, 10, 0.1, 'em')}${slide(`type.${k}.ls`, 'Letter Spacing', v('ls'), -0.1, 2, 0.01, k === 'h' ? 'rem' : 'em')}
     ${select(`type.${k}.tt`, 'Text Transform', v('tt'), ['None', 'Uppercase', 'Lowercase', 'Capitalize'])}
-    <div class="ss-group ss-group-size">Size</div>${k === 'h' ? scaleRowHtml(select, v) : ''}${sizes.join('')}`;
+    <div class="ss-group ss-group-size">Size</div>${sizes.join('')}${k === 'h' ? scaleRowHtml(select, v) : ''}${wrapRowHtml(select, v, k)}`;
   }
   if (view === 'FontButtons' || view === 'FontMisc') {
     // The rows are read (CAP-U12FONTVIEWS.json); what a value draws is not, since Site Styles is read only.
@@ -116,7 +132,7 @@ function subHtml(view, styles, font, opts) {
   }
   if (view === 'Spacing') {
     const sp = styles?.space || {};
-    return `<div class="ss-spacing">${slide('space.width', 'Page Width (Max)', sp.width ?? SPACE_DEFAULTS.width, 800, 3000, 1, 'px')}${slide('space.margin', 'Site Margin', sp.margin ?? SPACE_DEFAULTS.margin, 0, 12, 1, 'vw')}</div>`;
+    return `<div class="ss-spacing">${slide('space.width', 'Page Width (Max)', sp.width ?? SPACE_DEFAULTS.width, 800, 3000, 1, 'px')}${slide('space.margin', 'Site Margin', sp.margin ?? SPACE_DEFAULTS.margin, 0, 12, 1, 'vw')}</div>${presetTilesHtml(sp)}`; // the presets (ours) under the oracle's sliders
   }
   if (view === 'Animations') {
     const a = styles?.anim || {}, now = a.style || 'None';
@@ -194,7 +210,7 @@ export function siteStylesHtml(styles, view = null, rows = [], opts = {}) {
     <h1 class="ss-title">Edit Color Theme</h1><p class="ss-theme-help">Changes you make will affect all sections that use this color theme.</p><button type="button" class="ss-theme-reset" data-ss-theme-reset>Reset Color Theme</button>`;
   }
   if (SUB[view]) {
-    const parent = SUB[SUB[view][0]]?.[1] || SUB[view][0] || 'Site Styles', title = view === 'FormOption' ? FORM_KINDS[opts.formKind] : view === 'FormFont' ? opts.formFont : view === 'AssignRow' ? assignName(opts.assignRow) : SUB[view][1];
+    const up = opts.backTo || SUB[view][0], parent = SUB[up]?.[1] || up || 'Site Styles', title = view === 'FormOption' ? FORM_KINDS[opts.formKind] : view === 'FormFont' ? opts.formFont : view === 'AssignRow' ? assignName(opts.assignRow) : SUB[view][1];
     return `${close}<button type="button" class="ss-back" data-ss-back aria-label="Back to ${parent}">${svg('<path d="M15 4l-8 8 8 8"/>', 18)}<span>${parent}</span></button>
     <h2 class="ss-title">${title}</h2>${subHtml(view, styles, font, opts)}`;
   }
@@ -202,8 +218,9 @@ export function siteStylesHtml(styles, view = null, rows = [], opts = {}) {
     return `${close}<button type="button" class="ss-back" data-ss-back aria-label="Back to Site Styles">${svg('<path d="M15 4l-8 8 8 8"/>', 18)}<span>Site Styles</span></button>
     <h2 class="ss-title">${view}</h2>${viewHtml(view, { styles, font, colors, bg, ink, btnStyle, rows, opts })}`;
   }
+  const find = styleSearchHtml(opts.styleQuery, styles); // Search styles: the box, and with words in it the hits in place of the cards (ss-search.js)
   return `${close}
-    <h2 class="ss-title">Site Styles</h2><button type="button" class="ss-compare" data-ss-compare aria-pressed="${!!opts.compareOn}"${opts.compare ? '' : ' disabled'} title="Hold to see the styles from when Site Styles opened">Compare</button><p class="ss-compare-note" role="status"${opts.compareOn ? '' : ' hidden'}>Showing original</p>
+    <h2 class="ss-title">Site Styles</h2><button type="button" class="ss-compare" data-ss-compare aria-pressed="${!!opts.compareOn}"${opts.compare ? '' : ' disabled'} title="Hold to see the styles from when Site Styles opened">Compare</button><p class="ss-compare-note" role="status"${opts.compareOn ? '' : ' hidden'}>Showing original</p>${find.box}${find.hits || `
     <button type="button" class="ss-card ss-themes" aria-label="Toggle Themes style pack popover" aria-expanded="false" data-ss-pop="Themes"><span class="ss-name">Themes</span><span class="ss-theme" style="background:${bg}"><span class="ss-aa" style="${headFont};color:${ink}">Aa</span>${strip('ss-strip-theme')}<span class="ss-btn ss-btn-small" style="${btnStyle}">Button</span></span></button>
     <hr class="ss-sep">
     ${pack('Fonts', `<span class="ss-heading" style="${headFont};color:${ink}">Heading</span><span class="ss-para" style="${paraFont};color:${ink}">This is your paragraph.</span>`)}
@@ -212,7 +229,7 @@ export function siteStylesHtml(styles, view = null, rows = [], opts = {}) {
     ${pack('Forms', `<span class="ss-form" style="background:${bg};color:${ink}"><span class="ss-input">Text</span><span class="ss-check">${svg(CHECK, 16)}</span></span>`)}
     <button type="button" class="ss-misc" data-ss-view="Miscellaneous">Miscellaneous${svg(CHEV)}</button>
     <button type="button" class="ss-misc ss-links-row" data-ss-view="Links">Links${svg(CHEV)}</button>
-    <button type="button" class="ss-misc ss-css-row" data-ss-view="CustomCss">Custom CSS${svg(CHEV)}</button>`;
+    <button type="button" class="ss-misc ss-css-row" data-ss-view="CustomCss">Custom CSS${svg(CHEV)}</button>`}${opts.changes || ''}`;
 }
 
 // A color theme's chip (ours): a theme with rows changed in Edit Color Theme carries a dot and 'N changed', and says so.
@@ -238,7 +255,7 @@ function viewHtml(view, { styles, font, colors, bg, ink, btnStyle, rows, opts })
     ${disRow('All Font Packs', '', 'FontPacks')}
     <div class="ss-base"><span>Base Size</span><input class="ss-base-in" type="text" inputmode="numeric" aria-label="Base Size" value="${base}"><span class="ss-base-px">px</span><button type="button" class="ss-step ss-dec" data-ss-base="-1" aria-label="Decrement">${svg('<path d="M5 12h14"/>', 18)}</button><button type="button" class="ss-step ss-inc" data-ss-base="1" aria-label="Increment">${svg('<path d="M12 5v14M5 12h14"/>', 18)}</button></div>
     ${disRow('Headings', h, 'Headings')}${disRow('Paragraphs', p, 'Paragraphs')}${disRow('Buttons', '', 'FontButtons')}${disRow('Miscellaneous', p, 'FontMisc')}${disRow('Assign Styles', '', 'AssignStyles')}
-    ${reset('Reset Font Pack', 'data-ss-reset="font"', 'ss-reset-fonts')}`;
+    ${reset('Reset Font Pack', 'data-ss-reset="font"', 'ss-reset-fonts')}${disRow('Type Sheet', '', 'TypeSheet')}`; // Type Sheet (ours) under the oracle's rows, so Reset keeps its place
   }
   if (view === 'Colors') {
     const tr = (r) => themeChip(styles, r);
@@ -246,7 +263,8 @@ function viewHtml(view, { styles, font, colors, bg, ink, btnStyle, rows, opts })
     ${disRow('Edit Palette', '', 'EditPalette')}
     <div class="ss-sub"><span>Section color themes</span><button type="button" class="ss-help" aria-label="Colors help" data-ss-help>${svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>', 20)}</button>${opts?.help ? '<div class="ss-tip" role="tooltip">Your palette is used to create 10 unique color themes that can be applied to your sections.</div>' : ''}</div>
     <div class="ss-group">Color themes on this page</div>${rows.filter((r) => r.used).map(tr).join('')}
-    <div class="ss-group ss-group-2">Other color themes</div>${rows.filter((r) => !r.used).map(tr).join('')}`;
+    <div class="ss-group ss-group-2">Other color themes</div>${rows.filter((r) => !r.used).map(tr).join('')}
+    ${disRow('Dark Mode', darkModeValue(styles), 'DarkMode')}<button type="button" class="ss-reset ss-dark-preview" data-ss-dark-preview aria-pressed="${!!opts?.darkPreview}">${opts?.darkPreview ? 'Dark preview: on' : 'Dark preview'}</button>`;
   }
   if (view === 'Buttons') {
     const pack = resolveSiteStyles(styles).button;
@@ -277,7 +295,7 @@ function viewHtml(view, { styles, font, colors, bg, ink, btnStyle, rows, opts })
   }
   // Save styles to a file and Open a styles file (styles-file.js; ours): a refused file's note sits under them.
   const note = opts.stylesNote ? `<p class="ss-copy-note ss-styles-note" role="status">${opts.stylesNote.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>` : '';
-  return `<div class="ss-miscs">${['Animations', 'Spacing', 'Image Blocks'].map((n) => `<button type="button" class="ss-mrow" data-ss-view="${n.replace(' ', '')}">${n}${svg(CHEV)}</button>`).join('')}<button type="button" class="ss-mrow" data-ss-file="save">Save styles to a file</button><button type="button" class="ss-mrow" data-ss-file="open">Open a styles file</button>${note}</div>`;
+  return `<div class="ss-miscs">${['Animations', 'Spacing', 'Image Blocks', 'Image Hover', 'Focus Ring', 'Back to Top'].map((n) => `<button type="button" class="ss-mrow" data-ss-view="${n.replaceAll(' ', '')}">${n}${svg(CHEV)}</button>`).join('')}<button type="button" class="ss-mrow" data-ss-file="save">Save styles to a file</button><button type="button" class="ss-mrow" data-ss-file="open">Open a styles file</button>${note}</div>`;
 }
 
 // Read on each: it opens the view named on its card, with Save off (CAP-U12FADED.json).

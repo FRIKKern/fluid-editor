@@ -5,8 +5,11 @@
 // focus back to the code. Nothing changes the text, so there is no undo step.
 import { fullOf, realOf, showRange } from './code-fold.js';
 import { paintSwatch, swatchHtml } from './code-colors.js';
+import { countText } from './md-count.js';
+import { usesIn } from './code-same.js';
+import { viewPrefsHtml } from './code-view-prefs.js'; // Wrap and text size, beside the swatch
 
-const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
+const MAC = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || '');
 
 // The 1-based line and column of an offset in text: lineCol('a\nbc', 3) is [2, 2].
 export function lineCol(text, offset) {
@@ -20,7 +23,8 @@ export function offsetOf(text, line, col = 1) {
   for (let i = 0; i < n; i++) at += lines[i].length + 1;
   return at + Math.min(Math.max(1, col), lines[n].length + 1) - 1;
 }
-export const codeStatusHtml = (mode) => `<button type="button" class="code-status" data-code-goto title="Go to line (${MAC ? '⌃G' : 'Alt+G'})"><span class="code-status-at">Ln 1, Col 1</span><span class="code-status-mode">${mode}</span></button>${swatchHtml()}`;
+// words: a Markdown text's view, whose line also counts its words beside the caret's place (md-count.js).
+export const codeStatusHtml = (mode, words = false) => `<button type="button" class="code-status" data-code-goto title="Go to line (${MAC ? '⌃G' : 'Alt+G'})"><span class="code-status-at">Ln 1, Col 1</span><span class="code-status-uses"></span>${words ? '<span class="code-status-words"></span>' : ''}<span class="code-status-mode">${mode}</span></button>${swatchHtml()}${viewPrefsHtml()}`;
 
 const fieldOf = (modal) => modal.querySelector('.bp-code textarea');
 function paint(modal) {
@@ -28,16 +32,22 @@ function paint(modal) {
   if (!f || !out) return;
   const s = realOf(f, f.selectionStart), e = realOf(f, f.selectionEnd), [ln, col] = lineCol(fullOf(f), f.selectionDirection === 'backward' ? s : e);
   out.textContent = `Ln ${ln}, Col ${col}${e > s ? ` (${e - s} selected)` : ''}`;
+  const uses = modal.querySelector('.code-status-uses'), u = usesIn(f);
+  if (uses) uses.textContent = u ? `${u} uses` : '';
+  const words = modal.querySelector('.code-status-words');
+  if (words) words.textContent = countText(fullOf(f), s, e);
   paintSwatch(modal);
 }
 
 let box = null;
+// The focus goes back to the code before the box goes: removing the focused input blurs it, and the focus then fell
+// to the page's body, not the code.
 function closeBox(back) {
   if (!box) return;
-  const modal = box.closest('#code-modal');
-  box.remove();
+  const b = box, modal = b.closest('#code-modal');
   box = null;
   if (back && modal) fieldOf(modal)?.focus();
+  b.remove();
 }
 function openBox(modal) {
   const code = modal.querySelector('.bp-code');
@@ -48,7 +58,8 @@ function openBox(modal) {
     box.className = 'code-goto';
     box.innerHTML = '<input type="text" aria-label="Go to line" placeholder="Line, or line:column" spellcheck="false" autocomplete="off">';
     code.append(box);
-    box.querySelector('input').addEventListener('blur', () => closeBox(false));
+    const b = box;
+    b.querySelector('input').addEventListener('blur', () => { if (box === b) closeBox(false); });
   }
   box.querySelector('input').focus();
   box.querySelector('input').select();
@@ -58,8 +69,7 @@ function go(modal, typed) {
   const m = /^\s*(\d+)\s*(?:[:,]\s*(\d+)\s*)?$/.exec(typed), f = fieldOf(modal);
   if (!m || !f) return;
   const at = offsetOf(fullOf(f), Number(m[1]), Number(m[2] || 1));
-  closeBox(false);
-  f.focus();
+  closeBox(true);
   showRange(f, at, at);
   f.dispatchEvent(new Event('input', { bubbles: true }));
   const shown = f.value.slice(0, f.selectionStart).split('\n').length - 1, row = f.closest('.bp-code').querySelector('.bp-code-hl')?.children[shown];

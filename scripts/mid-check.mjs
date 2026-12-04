@@ -8,9 +8,9 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, waitFor, mouse, cdp, browser, cleanStart } from './lib/cmux.mjs';
 import { modelFor } from './lib/trace-model.mjs';
 import { BASE } from './lib/base.mjs';
-import { replayLinkBox, SEE, oracleSees } from './lib/link-box-replay.mjs';
+import { replayLinkBox, SEE, oracleSees, dropDrafts } from './lib/link-box-replay.mjs';
 import { PIN_READS, pinBar } from './lib/x8-phone-pin.mjs';
-import { T3, PHONE_PITCH, PHONE_STEPS, CORNER_STEPS, loadText, pull, readText } from './lib/r2-width-replay.mjs';
+import { T3, PHONE_PITCH, PHONE_STEPS, CORNER_STEPS, loadText, pull, readText, watchErrors, underPress } from './lib/r2-width-replay.mjs';
 import { PHONE_LETGO, phoneLetGo } from './lib/phone-letgo.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
@@ -24,7 +24,7 @@ const results = [];
 for (const t of traces) {
   const g = t.gesture;
   viewport(S, t.oracle.frameWidth, 1000);
-  goto(S, `${BASE}/index.html?replay`);
+  dropDrafts(S); goto(S, `${BASE}/index.html?replay`);
   waitFor(S, '(() => !!window.fe)()', 20);
   for (let k = 0, w = t.oracle.frameWidth; k < 4; k++) {
     const got = evalJs(S, `document.getElementById('site-frame').clientWidth`);
@@ -77,7 +77,7 @@ const F = JSON.parse(readFileSync(new URL('../parity/findings/GUIDES.json', impo
 const near = (a, b, tol = 1) => Math.abs(a - b) <= tol;
 const FRAME = `const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow; const s = fe.model.sections[${F.section}]; const sleep = (ms) => new Promise((r) => setTimeout(r, ms));`;
 viewport(S, F.window[0], F.window[1] + 55);
-goto(S, `${BASE}/index.html?replay`);
+dropDrafts(S); goto(S, `${BASE}/index.html?replay`);
 waitFor(S, '(() => !!window.fe)()', 20);
 await pause(800);
 // Press on the block or a handle, move by dx, dy, read, then cancel and undo.
@@ -225,6 +225,10 @@ groupCases.push({ name: 'group Duplicate selects every copy', ...(() => {
   const diffs = Object.entries(got).flatMap(([how, g]) => [g.n !== 4 && `${how}: ${g.n} blocks, want 4`, (!g.copies || g.on !== g.copies) && `${how}: selected ${g.on}, copies ${g.copies}`, !(g.copies.split(',').includes(g.first) && g.first.endsWith('-0')) && `${how}: first selected ${g.first}, want a's copy`].filter(Boolean));
   return { diffs: Object.keys(got).length === 3 ? diffs : [`ran ${Object.keys(got)}`] };
 })() });
+// The group Cmd+Arrow and Duplicate cases load a one-section page of their own: the demo page again for what follows.
+dropDrafts(S); goto(S, `${BASE}/index.html?replay`);
+waitFor(S, '(() => !!window.fe)()', 20);
+await pause(800);
 // X13: the marquee, on the same section. Empty space is left of the blocks and below the paragraph.
 const marqueeRun = (startY, moves, withP = false) => evalJs(S, `(async () => { ${FRAME}
   const clear = () => { for (const t of [document, d]) t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); };
@@ -321,6 +325,7 @@ const sweep = (sw, moves, release = 'pointercancel', handle = null) => evalJs(S,
   fe.select('hold', 'held'); await sleep(30);
   ${sw.other ? `{ const c = { ...o, ...mid(block('other')), shiftKey: true }; block('other').dispatchEvent(new W.PointerEvent('pointerdown', { ...c, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...c, buttons: 0 })); await sleep(30); }` : ''}
   const el = ${handle ? `d.querySelector('.fe-handle[data-dir="${handle}"]')` : 'b'}; const c = mid(el); ${sw.pressX !== undefined ? `c.clientX = el.getBoundingClientRect().left + ${sw.pressX};` : ''} const q0 = b.getBoundingClientRect(), bottom = () => d.querySelector('.fluid-engine').getBoundingClientRect().bottom;
+  const g0 = fe.measure('hold'), grid0 = { pitch: g0.pitch, rg: g0.rg, colStart: g0.colStart, colEnd: g0.colEnd, w: q0.width, h: q0.height };
   el.dispatchEvent(new W.PointerEvent('pointerdown', { ...o, ...c, buttons: 1 }));
   const go = (m) => d.dispatchEvent(new W.PointerEvent('pointermove', { ...o, clientX: c.clientX + m[0], clientY: c.clientY + m[1], buttons: 1 }));
   ${sw.pre ? `go(${JSON.stringify(sw.pre)}); await sleep(15);` : ''}
@@ -330,7 +335,7 @@ const sweep = (sw, moves, release = 'pointercancel', handle = null) => evalJs(S,
     out.push({ ring: ring ? W.getComputedStyle(ring).gridArea : null, bx: q.left - q0.left, by: q.top - q0.top, w: q.width, h: q.height, gapBelow: bottom() - q.bottom, otherTx: other ? other.getBoundingClientRect().left - ${sw.other ? `(() => { const a = fe.measure('hold'); return a.colStart[${area(sw.other || '0 / 1')[1] - 1}]; })()` : '0'} : null, feH: d.querySelector('.fluid-engine').getBoundingClientRect().height, line: !line || l.display === 'none' ? null : l.borderLeftStyle === 'solid' ? 'centered' : 'normal' }); }
   d.dispatchEvent(new W.PointerEvent('${release}', { ...o, buttons: 0 })); await sleep(30);
   const after = fe.model.sections[0].blocks.find((x) => x.id === 'held').layout['${sw.view || 'desktop'}'].area.join(' / ');
-  fe.setBp('desktop'); return JSON.stringify({ out, after }); })()`);
+  fe.setBp('desktop'); return JSON.stringify({ out, after, grid0 }); })()`);
 // HOLD.json's known miss, phone full width at -24, read again on the new trial (CAP-PHONEFULLAGAIN.json, 2 of 2): yellow to -23, none
 // from -24. Held, the oracle's block is 376 wide while its ring stays on 1 / 2 / 7 / 10 (its area 376.66, which ours keeps), so ours is yellow at -24.
 for (const sw of H.sweeps) {
@@ -382,10 +387,19 @@ for (const [file, tag, start] of [['CAP-X2WIDTHS2', 'B', 'B w12 middle coarse'],
 }
 { const r = sweep({ area: H.oneMove.before }, [H.oneMove.move], 'pointerup'); groupCases.push({ name: 'hold one move and a release', diffs: [r.out[0].ring !== null && 'a ring on the first move', r.after !== H.oneMove.after && `drop: ${r.after}`].filter(Boolean) }); }
 { const sw = { view: 'mobile', area: '1 / 2 / 7 / 10', pre: [-12, 0] }; for (const c of H.phoneResize) { const { out } = sweep(sw, [[c.dx, 0]], 'pointercancel', 'e'); groupCases.push({ name: `hold phone resize east ${c.dx}`, diffs: [out[0].ring !== c.ring && `ring: oracle ${c.ring}, ours ${out[0].ring}`, out[0].line !== c.line && `line: oracle ${c.line}, ours ${out[0].line}`].filter(Boolean) }); } }
-// X7: Alt and Shift change nothing on a resize, shape or image (CAP-ALT.json, CAP-IMAGEMODS.json).
-for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15 / 14 / 27', { rowsD: 11 }], ['image', '1 / 2 / 7 / 8', '1 / 2 / 9 / 10', { image: true }]]) for (const [mod, mods] of [['plain', {}], ['Alt', { altKey: true }], ['Shift', { shiftKey: true }]]) {
+// X7: on the oracle Alt and Shift change nothing on a resize, shape or image (CAP-ALT.json, CAP-IMAGEMODS.json), and the plain
+// pull is still read against that. Ours gives both keys a meaning (not read on the oracle): Alt sizes a lone block evenly about
+// its centre (157f18c8, resize-mirror.js), so the 2 rows and 2 columns pulled out at the south-east go out at the north-west
+// too, each stopping at line 1; Shift on a corner keeps the block's shape (e22f213d, resize-ratio.js): the columns follow the
+// pointer as in the plain pull, and the rows are the nearest whose drawn height keeps the width over height drawn at the press.
+for (const [what, area0, plain, alt, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15 / 14 / 27', '1 / 13 / 14 / 27', { rowsD: 11 }], ['image', '1 / 2 / 7 / 8', '1 / 2 / 9 / 10', '1 / 1 / 9 / 10', { image: true }]]) for (const [mod, mods] of [['plain', {}], ['Alt', { altKey: true }], ['Shift', { shiftKey: true }]]) {
   const r = sweep({ area: area0, mods, pre: [12, 8], ...extra }, [[60, 40], [125, 75]], 'pointerup', 'se');
-  groupCases.push({ name: `${mod} on a ${what} resize`, diffs: [r.after !== after && `drop: oracle ${after}, ours ${r.after}`].filter(Boolean) });
+  let want = mod === 'plain' ? plain : alt;
+  if (mod === 'Shift') {
+    const [r0, c0, , c1] = plain.split(' / ').map(Number), g = r.grid0, width = g.colEnd[c1 - 2] - g.colStart[c0 - 1];
+    want = `${r0} / ${c0} / ${r0 + Math.max(1, Math.round((width * g.h / g.w + g.rg) / g.pitch))} / ${c1}`;
+  }
+  groupCases.push({ name: `${mod} on a ${what} resize`, diffs: [r.after !== want && `drop: ${mod === 'plain' ? 'oracle' : 'want'} ${want}, ours ${r.after}`].filter(Boolean) });
 }
 // X6: 8 handles with the same cursors on every block type (CAP-HANDLES.json), a 34px hit box, and so
 // a press at the middle of a selected one-row Line is on a handle and 30 percent along is not (LINEHIT.json).
@@ -451,7 +465,7 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
 }
 // R2, R3: when stretched rows normalize and what they become, at 800px (CAP-NORMALIZE.json, CAP-HELDNORMAL.json).
 { const N = JSON.parse(readFileSync(new URL('../parity/findings/CAP-NORMALIZE.json', import.meta.url))).reads, H = JSON.parse(readFileSync(new URL('../parity/findings/CAP-HELDNORMAL.json', import.meta.url))).reads;
-  const load = async () => { viewport(S, 800, 900); goto(S, `${BASE}/index.html?replay`); waitFor(S, '(() => !!window.fe)()', 20); await pause(500); evalJs(S, `(() => { document.getElementById('site-frame').contentDocument.querySelector('[data-section-id="' + fe.model.sections[3].id + '"]').scrollIntoView({ block: 'center' }); return 1; })()`); await pause(120); };
+  const load = async () => { viewport(S, 800, 900); dropDrafts(S); goto(S, `${BASE}/index.html?replay`); waitFor(S, '(() => !!window.fe)()', 20); await pause(500); evalJs(S, `(() => { document.getElementById('site-frame').contentDocument.querySelector('[data-section-id="' + fe.model.sections[3].id + '"]').scrollIntoView({ block: 'center' }); return 1; })()`); await pause(120); };
   const read = () => evalJs(S, `JSON.stringify({ rows: fe.model.sections[3].rows.desktop, areas: fe.model.sections[3].blocks.map((b) => b.layout.desktop.area.join('/')) })`);
   const kid = () => evalJs(S, `JSON.stringify(fe.model.sections[3].blocks.find((b) => b.layout.desktop.area.join('/') === '4/2/7/12').id)`);
   const at = (k, fx, fy) => evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), b = f.contentDocument.querySelector('.fe-block[data-block-id="${k}"]').getBoundingClientRect(); return JSON.stringify([q.left + b.left + b.width * ${fx}, q.top + b.top + b.height * ${fy}]); })()`);
@@ -584,7 +598,7 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
   menu('m', 'Paste'); want('pasted in another section', last(1), ['1/2/3/8', '2/2/4/10', 2]);
   evalJs(S, `(() => { fe.select(null); fe.select('s', 'b'); return 1; })()`); await pause(80); keys('KeyC'); evalJs(S, `fe.select('t', 'm')`); await pause(80); keys('KeyV'); await pause(150); want('Cmd+V on a selected block', last(1), ['2/3/4/9', '4/2/6/10', 3]);
   // U11: the clip outlasts a reload; back on a page without the source, Cmd+V adds it where it was, or one on (CAP-U11RELOAD.json).
-  goto(S, `${BASE}/index.html?replay`); await pause(1500);
+  dropDrafts(S); goto(S, `${BASE}/index.html?replay`); await pause(1500);
   evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', sections: [${JSON.stringify(sec('s', [bl('l', 'line', [1, 2, 2, 6], [1, 2, 2, 10])]))}] }); await new Promise((r) => setTimeout(r, 200)); return 1; })()`); await pause(100);
   const over = evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), b = f.contentDocument.querySelector('section[data-section-id="s"]').getBoundingClientRect(); return JSON.stringify([q.left + b.left + b.width * 0.7, q.top + b.top + 60]); })()`); mouse(S, 'move', over[0], over[1]); await pause(150);
   keys('KeyV'); await pause(150); want('after a reload, Cmd+V with nothing selected', last(0), ['1/2/3/8', '2/2/4/10', 2]);
@@ -644,7 +658,11 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
   lk('a page sets the link and stays open', r.page.href === '/home' && r.page.open && r.page.value === '/home' && r.page.list, r.page);
   lk('a click elsewhere closes', r.outside === true, r.outside);
   // The box a linked Button opens, walked with real keys and presses against the reads. Keys back to it are not read.
-  for (const name of ['CAP-E7REOPEN', 'CAP-E7REOPEN2', 'CAP-E7REOPEN3', 'CAP-E7REOPEN4', 'CAP-E7SCORE', 'CAP-E7BOX', 'CAP-E7BOX2']) await replayLinkBox(S, JSON.parse(readFileSync(new URL(`../parity/findings/${name}.json`, import.meta.url))), (read, diffs) => groupCases.push({ name: `E7 ${name} ${read}`, diffs }));
+  // Ours on purpose (e879bb09, #970, undo-select.js; not read on the oracle): Undo selects again the block selected when the
+  // step was made. CAP-E7REOPEN2's Undo, after two Escapes let the Button go, undoes the /about link set with it selected, so
+  // ours shows the Button selected where the oracle shows nothing selected; its focus, the oracle's Undo button, is not compared then.
+  const E7_OURS = { 'CAP-E7REOPEN2': { Undo: { selected: true } } };
+  for (const name of ['CAP-E7REOPEN', 'CAP-E7REOPEN2', 'CAP-E7REOPEN3', 'CAP-E7REOPEN4', 'CAP-E7SCORE', 'CAP-E7BOX', 'CAP-E7BOX2']) await replayLinkBox(S, JSON.parse(readFileSync(new URL(`../parity/findings/${name}.json`, import.meta.url))), (read, diffs) => groupCases.push({ name: `E7 ${name} ${read}`, diffs }), E7_OURS[name]);
   // A linked Stack opens the same box, by real presses (CAP-E7BOX2.json): the editor, typed, Enter closes it, then the box,
   // then a press closes it. And a press on the box's row opens the link in a new tab (read from the browser's tabs there).
   { const R = JSON.parse(readFileSync(new URL('../parity/findings/CAP-E7BOX2.json', import.meta.url))).reads;
@@ -705,7 +723,7 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
   lk('text: the close writes target first, no rel', t.closed === '<p><a target="_blank" href="/about">one</a></p><p><a target="_blank" href="/about">two</a></p>', t);
   lk('text: reopened ticked, the first Escape takes the list, unticking removes it', t.reopen === true && t.listFirst && t.unticked && !t.unticked.split('</p>')[0].includes('target'), t);
 }
-// E7: the menu on the URL pill, Email and Phone (LINKMENU.json). File stays off (decision 0005).
+// E7: the menu on the URL pill, Email and Phone (LINKMENU.json), and our Copy text (link-copy.js). File stays off (decision 0005).
 { const bl = (id, type, extra) => ({ id, type, label: id, ...extra, layout: { desktop: { area: [1, 2, 3, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } });
   evalJs(S, `(async () => { fe.setBp('desktop'); fe.load({ version: 1, title: 't', header: { nav: [{ label: 'About' }] }, sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 6 }, blocks: [${JSON.stringify(bl('b', 'button'))}] }] }); await new Promise((r) => setTimeout(r, 120)); fe.select('s', 'b'); return 1; })()`); await pause(60);
   const r = evalJs(S, `(async () => { const sleep = (t) => new Promise((x) => setTimeout(x, t)); const P = document.getElementById('link-popover'), Q = document.getElementById('block-panel'), q = (x) => P.querySelector(x), out = {};
@@ -744,7 +762,7 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
     Q.querySelector('[data-link="remove"]').click(); await sleep(80); Q.querySelector('[data-link="open"]').click(); await sleep(120); const noE = q('.lk-input'); noE.value = '/about'; noE.dispatchEvent(new Event('input', { bubbles: true })); await sleep(40); key(noE, 'Escape'); await sleep(40); out.noEnter = [!P.hidden, href()]; key(noE, 'Escape'); await sleep(80); out.noEnterClosed = [P.hidden, href()];
     Q.querySelector('[data-link="remove"]').click(); await sleep(80); Q.querySelector('[data-link="open"]').click(); await sleep(120); q('.lk-pill').click(); await sleep(40); q('.lk-learn').click(); await sleep(60); out.learn = P.hidden; return JSON.stringify(out); })()`);
   const lm = (name, ok, got) => groupCases.push({ name: `E7 ${name}`, diffs: ok ? [] : [JSON.stringify(got)] });
-  lm('the pill opens the menu, File off', String(r.pill) === '96,28,22,22' && r.expanded === 'true' && r.rows.join() === 'URL,File,Email,Phone,Learn more' && r.file === true && r.checked.join() === 'url' && r.listHidden && String(r.menu) === '142,56' && r.closes, r);
+  lm('the pill opens the menu, File off', String(r.pill) === '96,28,22,22' && r.expanded === 'true' && r.rows.join() === 'URL,File,Email,Phone,Copy text,Event,Learn more' && r.file === true && r.checked.join() === 'url' && r.listHidden && String(r.menu) === '142,56' && r.closes, r);
   lm('the URL form stays centred on Attach link', r.urlAbove === 61 && String(r.urlSize) === '320,167', [r.urlAbove, r.urlSize]);
   lm('Email: 320 by 479, 217 above, focus on the pill', String(r.email.size) === '320,479' && r.email.above === 217 && r.email.focus && r.email.adds.join() === 'CC,BCC' && !r.email.clear && r.email.pill === 'Email' && !r.email.hasBox, r.email);
   lm('Email: the href as the oracle writes it', r.to === 'mailto:a@example.com?' && r.toClear && r.enterOpen && r.subject === 'mailto:a@example.com?subject=Hi%20there' && r.body === 'mailto:a@example.com?subject=Hi%20there&body=Line%20one%20%26%20two' && r.attr === r.body, r);
@@ -802,7 +820,7 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
   await load(para, { desktop: 11, mobile: 8 }, [1, 2, 6, 10]);
   rows('stretched, desktop', await hold('k'), T['B desktop hold 1'].sel.length);
   await hold('k'); await view('mobile'); rows('stretched, phone after desktop holds', await hold('k'), T['B phone hold 1'].sel.length);
-  goto(S, `${BASE}/index.html`); await pause(1200); await view('mobile');
+  dropDrafts(S); goto(S, `${BASE}/index.html`); await pause(1200); await view('mobile');
   rows('demo section 2', await hold(evalJs(S, `JSON.stringify(fe.model.sections[2].blocks.find((b) => b.type === 'shape').id)`)), 14);
   await view('desktop');
 }
@@ -816,14 +834,15 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
   const modelOrder = (k = 0) => evalJs(S, `JSON.stringify(fe.model.sections[${k}].blocks.map((b) => b.id).join(''))`);
   const view = async (bp) => { evalJs(S, `(async () => { fe.setBp('${bp}'); await new Promise((r) => setTimeout(r, 150)); return 1; })()`); await pause(60); };
   const mid = (id) => evalJs(S, `(() => { const f = document.getElementById('site-frame'), q = f.getBoundingClientRect(), b = f.contentDocument.querySelector('.fe-block[data-block-id="${id}"]').getBoundingClientRect(); return JSON.stringify([q.left + b.left + b.width / 2, q.top + b.top + b.height / 2]); })()`);
-  const drag = async (id, dx, dy) => { const p = mid(id); mouse(S, 'move', p[0], p[1]); await pause(40); mouse(S, 'down', p[0], p[1], { buttons: 1 }); await pause(40); for (const f of [1 / 3, 2 / 3, 1]) { mouse(S, 'move', p[0] + dx * f, p[1] + dy * f, { buttons: 1 }); await pause(40); } mouse(S, 'up', p[0] + dx, p[1] + dy); await pause(160); evalJs(S, 'fe.select(null)'); await pause(60); };
+  let pressedOn = null;
+  const drag = async (id, dx, dy) => { const p = mid(id); mouse(S, 'move', p[0], p[1]); await pause(40); pressedOn = underPress(S, p[0], p[1]); mouse(S, 'down', p[0], p[1], { buttons: 1 }); await pause(40); for (const f of [1 / 3, 2 / 3, 1]) { mouse(S, 'move', p[0] + dx * f, p[1] + dy * f, { buttons: 1 }); await pause(40); } mouse(S, 'up', p[0] + dx, p[1] + dy); await pause(160); evalJs(S, 'fe.select(null)'); await pause(60); };
   // What paints on top where two blocks overlap: the real hit test, and the z the browser computes.
   const top = (x, y) => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument; const A = d.querySelector('.fe-block[data-block-id="${x}"]').getBoundingClientRect(), B = d.querySelector('.fe-block[data-block-id="${y}"]').getBoundingClientRect(); return JSON.stringify(d.elementFromPoint((Math.max(A.left, B.left) + Math.min(A.right, B.right)) / 2, (Math.max(A.top, B.top) + Math.min(A.bottom, B.bottom)) / 2)?.closest('.fe-block')?.dataset.blockId ?? null); })()`);
-  const ord = (name, got, want) => groupCases.push({ name: `A2 ${name}`, diffs: JSON.stringify(got) === JSON.stringify(want) ? [] : [`want ${JSON.stringify(want)}, got ${JSON.stringify(got)}`] });
+  const ord = (name, got, want) => groupCases.push({ name: `A2 ${name}`, diffs: JSON.stringify(got) === JSON.stringify(want) ? [] : [`want ${JSON.stringify(want)}, got ${JSON.stringify(got)}`, `last drag pressed on ${pressedOn}`] });
   const undoBtn = () => evalJs(S, `(async () => { document.getElementById('undo').click(); await new Promise((r) => setTimeout(r, 120)); return 1; })()`), redoBtn = () => evalJs(S, `(async () => { document.getElementById('redo').click(); await new Promise((r) => setTimeout(r, 120)); return 1; })()`);
   // The live read: three added, the first in DOM moved down on the phone.
   const rows3 = [bl('a', [1, 2, 3, 10], [1, 2, 3, 10], 1), bl('b', [4, 2, 6, 8], [3, 2, 5, 10], 2), bl('c', [7, 2, 9, 6], [5, 2, 6, 10], 3)];
-  await load(sec('s', rows3)); await view('mobile'); await drag('a', 0, 210); ord('first in DOM moved down on the phone', [dom(), modelOrder()], ['bca', 'bca']); await view('desktop');
+  await load(sec('s', rows3)); watchErrors(S); await view('mobile'); await drag('a', 0, 210); ord('first in DOM moved down on the phone', [dom(), modelOrder()], ['bca', 'bca']); await view('desktop');
   // A saved page in another order: untouched on load and by an edit next door; an edit in it sorts, undo brings it back, redo sorts again.
   const saved = [bl('a', [1, 2, 3, 8], [7, 2, 9, 10], 1), bl('b', [1, 10, 3, 16], [1, 2, 3, 10], 2), bl('c', [5, 2, 7, 8], [4, 2, 6, 10], 3)];
   await load(sec('s', saved), sec('t', [bl('x', [1, 2, 3, 8], [5, 2, 7, 10], 1), bl('y', [5, 2, 7, 8], [1, 2, 3, 10], 2)]));
@@ -924,13 +943,14 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
   // from the oracle's start: the phone area and rows of the before read.
   { const R = JSON.parse(readFileSync(new URL('../parity/findings/CAP-R2PHONE.json', import.meta.url))).reads, b = R['R1 before'];
     loadText(S, { html: `<p>${T3}</p>`, desktop: b.stack[0].desktop.split('/').map(Number), mobile: b.stack[0].phone.split('/').map(Number), rows: { desktop: 8, mobile: b.section.rows }, bp: 'mobile' }); await pause(200);
+    watchErrors(S);
     for (const [name, part, dx] of PHONE_STEPS) {
       const got = await pull(S, part, dx);
       // Named miss: widened back to 7 columns the oracle keeps the third row at the drop and lets it go with the block, as
       // desktop's wider 5, but rule S for any Text is desktop only: widened 2 or 4 phone columns in one drag the oracle falls at lines 8
       // and 10 (CAP-R2SANYPHONE.json). Read again on the new trial, unchanged (CAP-R2PHONEAGAIN.json).
       const known = name === 'wider 2' ? { held: 'the oracle keeps 3 rows at the drop, 2 when let go; ours takes 2 at the drop (rule S on a phone is for one line only)' } : {};
-      for (const [when, r] of [['held', got.held], ['let go', got.letGo]]) { const w = R[`R1 ${name} ${when}`].stack[0].phone; groupCases.push({ name: `R2 phone ${name}, ${when === 'held' ? 'at the drop' : 'let go'}`, diffs: r.phone === w ? [] : [`phone area: oracle ${w}, ours ${r.phone}`], ...(known[when] ? { known: known[when] } : {}) }); }
+      for (const [when, r] of [['held', got.held], ['let go', got.letGo]]) { const w = R[`R1 ${name} ${when}`].stack[0].phone; groupCases.push({ name: `R2 phone ${name}, ${when === 'held' ? 'at the drop' : 'let go'}`, diffs: r.phone === w ? [] : [`phone area: oracle ${w}, ours ${r.phone}`, `pressed on ${got.under}`], ...(known[when] ? { known: known[when] } : {}) }); }
     }
     evalJs(S, `fe.setBp('desktop')`); await pause(100);
   }
@@ -1481,7 +1501,7 @@ for (const [what, area0, after, extra] of [['shape', '2 / 15 / 12 / 25', '2 / 15
 }
 // S4 on phones (CAP-S4PHONE.json), with the real mouse: the handle, 90 down, 150 up, desktop stays, a click does nothing.
 { const T = JSON.parse(readFileSync(new URL('../parity/findings/CAP-S4PHONE.json', import.meta.url))).reads;
-  viewport(S, 1600, 1000); goto(S, `${BASE}/index.html?replay`); waitFor(S, '(() => !!window.fe)()', 20); await pause(400);
+  viewport(S, 1600, 1000); dropDrafts(S); goto(S, `${BASE}/index.html?replay`); waitFor(S, '(() => !!window.fe)()', 20); await pause(400);
   const secId = evalJs(S, `(() => JSON.stringify(fe.model.sections[2].id))()`);
   const read = (bp) => evalJs(S, `(async () => { fe.select(null); fe.setBp('${bp}'); await new Promise((r) => setTimeout(r, 120)); const f = document.getElementById('site-frame'), d = f.contentDocument; const sec = d.querySelector('[data-section-id="${secId}"]'); sec.scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 150)); const q = f.getBoundingClientRect(), b = sec.getBoundingClientRect(); return JSON.stringify({ x: q.left + b.left + b.width / 2, y: q.top + b.top + b.height / 2, q: q.left }); })()`);
   const handle = () => evalJs(S, `(() => { const h = document.querySelector('.sc-rows'); if (!h) return JSON.stringify(null); const r = h.getBoundingClientRect(), f = document.getElementById('site-frame').getBoundingClientRect(); return JSON.stringify({ left: r.left - f.left, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }); })()`);

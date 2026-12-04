@@ -6,6 +6,9 @@ import { evalJs, goto, viewport, pause, mouse, browser, wheel, drag, cdp } from 
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { KEY } from '../app/src/model-key.js';
+import { lensAt } from '../app/src/image-magnify.js';
+import { pointOnPicture } from '../app/src/image-hotspots.js';
+import { splitAt } from '../app/src/image-compare.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEDESIGN.json', import.meta.url)));
@@ -377,7 +380,9 @@ browser(S, 'press', 'Escape'); await pause(600);
 // opens the lightbox on that picture, '2 of 2', with the focus inside; a hashchange to the first shows it; and Share,
 // with no share sheet, puts the address on the clipboard and reads 'Link copied'.
 const HASH2 = `#image-${encodeURIComponent(bid2)}`;
-goto(S, `${BASE}/page.html?saved`); await pause(1500);
+// An address of its own: a goto to the address already shown replaces its entry and keeps the forward one the last
+// lightbox's close went back over, so the lightbox's new entry would take that one's place and the length not grow.
+goto(S, `${BASE}/page.html?saved&address`); await pause(1500);
 const pressed = evalJs(S, `(async () => { const before = history.length; document.getElementById('block-${bid2}').querySelector('.fluid-image-container').click(); await new Promise((r) => setTimeout(r, 400)); return JSON.stringify({ hash: location.hash, before, len: history.length, open: !!document.querySelector('.cdk-image-lightbox') }); })()`);
 add('Page: a press writes the picture\'s address, no new entry', pressed?.open && pressed.hash === HASH2 && pressed.len === pressed.before + 1, JSON.stringify(pressed));
 browser(S, 'press', 'Escape'); await pause(600);
@@ -413,6 +418,134 @@ const desk = drawnNow();
 add('Desktop: the same page counts all three', desk?.count === '1 of 3' && desk.thumbs === 3, JSON.stringify(desk));
 browser(S, 'press', 'Escape'); await pause(600);
 viewport(S, 1600, 1000);
+
+// zoom lens (image-magnify.js): lensAt puts the picture's middle at the lens's middle; in Preview the pointer over a
+// Zoom Lens 2x picture shows a .fe-lens of twice the drawn picture centred on it, away hides it; a linked one has none.
+const mid = lensAt({ left: 0, top: 0, width: 400, height: 300 }, 200, 150, 2);
+add('zoom lens: lensAt keeps the middle', mid.width === 800 && mid.height === 600 && mid.x === -400 && mid.y === -300, JSON.stringify(mid));
+const lensSetup = async (href) => {
+  goto(S, `${BASE}/index.html`); await pause(1600);
+  evalJs(S, `(() => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'); s.blocks = s.blocks.filter((b) => b.id === '${bid}'); const a = s.blocks[0]; const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#2d6'; g.fillRect(0, 0, 200, 300); g.fillStyle = '#d62'; g.fillRect(200, 0, 200, 300); Object.assign(a, { src: c.toDataURL('image/png'), lens: true, mode: 'fill' }); delete a.lightbox; delete a.lightboxTheme; delete a.focal; delete a.href; ${href ? `a.href = '${href}';` : ''} fe.load(next); return 'true'; })()`);
+  await pause(500);
+  await act(`document.getElementById('preview').click()`, 500);
+  await act(`blk.scrollIntoView({ block: 'center', behavior: 'instant' })`, 300);
+  return R(`(() => { const r = box.getBoundingClientRect(), f = fr.getBoundingClientRect(); return [f.left + r.left + r.width / 2, f.top + r.top + r.height / 2, f.left + 4, f.top + 4, box.dataset.lens || null]; })()`);
+};
+const lensNow = () => R(`(() => { const l = d.querySelector('.fe-lens'), i = blk.querySelector('img').getBoundingClientRect(), f = fr.getBoundingClientRect(), k = Math.max(i.width / 400, i.height / 300); if (!l) return { on: false }; const r = l.getBoundingClientRect(); return { on: l.classList.contains('is-on'), size: l.style.backgroundSize, pos: l.style.backgroundPosition.split(' ').map(parseFloat), want: [400 * k * 2, 300 * k * 2], mid: [f.left + r.left + r.width / 2, f.top + r.top + r.height / 2], w: r.width }; })()`);
+let at = await lensSetup('');
+mouse(S, 'move', at[0] - 20, at[1]); await pause(60); mouse(S, 'move', at[0], at[1]); await pause(300);
+let ln = lensNow();
+const sized = ln.on && /^[\d.]+px [\d.]+px$/.test(String(ln.size)) && near(String(ln.size).split(' ').map(parseFloat), ln.want, 0.001) && near(ln.mid, [at[0], at[1]], 1) && ln.w === 180; // the style writes 512.531px for 512.53125
+add('zoom lens: 2x in Preview, twice the picture under the pointer', at[4] === '2' && sized && near(ln.pos, [88 - ln.want[0] / 2, 88 - ln.want[1] / 2], 1), JSON.stringify({ at, ln }));
+mouse(S, 'move', at[2], at[3]); await pause(300);
+ln = lensNow();
+add('zoom lens: pointer away hides it', ln.on === false, JSON.stringify(ln));
+await act(`document.getElementById('preview').click()`, 400);
+mouse(S, 'move', at[0], at[1]); await pause(300);
+add('zoom lens: the canvas shows no lens', lensNow().on === false, JSON.stringify(lensNow()));
+at = await lensSetup('https://example.com/');
+mouse(S, 'move', at[0] - 20, at[1]); await pause(60); mouse(S, 'move', at[0], at[1]); await pause(300);
+ln = lensNow();
+add('zoom lens: a linked image shows no lens', at[4] === null && ln.on === false, JSON.stringify({ at, ln }));
+await act(`document.getElementById('preview').click()`, 400);
+
+// hotspots (image-hotspots.js): pointOnPicture follows a cover crop; one hotspot at 25%, 50% titled 'Lamp' is a button named
+// 'Lamp' at 25% across and 50% down the picture on the published page; in Preview a press opens its card with 'Lamp',
+// Escape closes it and gives the focus back to the button; the canvas draws the point and opens nothing.
+const pp = pointOnPicture([0.5, 0.5], { bw: 300, bh: 300, pw: 400, ph: 300, fit: 'cover' }, 0.25, 0.5);
+add('hotspots: pointOnPicture through a cover crop', pp.left === 50 && pp.top === 150 && pp.shown, JSON.stringify(pp));
+goto(S, `${BASE}/index.html`); await pause(1600);
+evalJs(S, `(() => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'); s.blocks = s.blocks.filter((b) => b.id === '${bid}'); const a = s.blocks[0]; const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#2d6'; g.fillRect(0, 0, 400, 300); Object.assign(a, { src: c.toDataURL('image/png'), mode: 'fit', aspect: 400 / 300, hotspots: [{ x: 0.25, y: 0.5, title: 'Lamp', text: 'A brass lamp' }] }); for (const k of ['lightbox', 'lightboxTheme', 'focal', 'href', 'lens', 'effect']) delete a[k]; fe.load(next); return 'true'; })()`);
+await pause(600);
+const hotOnPic = (js) => evalJs(S, `(() => { ${js} const b = root.querySelector('button.fe-hot'), i = root.querySelector('img'); if (!b || !i) return JSON.stringify(null); const r = b.getBoundingClientRect(), p = i.getBoundingClientRect(); return JSON.stringify({ name: b.getAttribute('aria-label'), at: [r.left + r.width / 2, r.top + r.height / 2], want: [p.left + p.width * 0.25, p.top + p.height * 0.5] }); })()`);
+const onCanvas = hotOnPic(`const root = document.getElementById('site-frame').contentDocument.getElementById('block-${bid}');`);
+add('hotspots: the canvas draws the point', onCanvas?.name === 'Lamp' && near(onCanvas.at, onCanvas.want, 2), JSON.stringify(onCanvas));
+await act(`blk.scrollIntoView({ block: 'center', behavior: 'instant' })`, 300);
+const pinAt = () => R(`(() => { const r = blk.querySelector('button.fe-hot').getBoundingClientRect(), f = fr.getBoundingClientRect(); return [f.left + r.left + r.width / 2, f.top + r.top + r.height / 2]; })()`);
+const hotCard = () => R(`(() => { const p = blk.querySelector('button.fe-hot'), c = blk.querySelector('.fe-hot-card'); return { open: !!c && !c.hidden, text: c?.textContent || '', expanded: p?.getAttribute('aria-expanded'), focused: d.activeElement === p, preview: document.body.classList.contains('is-preview') }; })()`);
+let hp = pinAt();
+mouse(S, 'move', hp[0], hp[1]); await pause(30); mouse(S, 'down', hp[0], hp[1], { buttons: 1 }); await pause(30); mouse(S, 'up', hp[0], hp[1]); await pause(300);
+add('hotspots: the canvas opens no card', hotCard().open === false, JSON.stringify(hotCard()));
+await act(`document.getElementById('preview').click()`, 500);
+await act(`blk.scrollIntoView({ block: 'center', behavior: 'instant' })`, 300);
+hp = pinAt();
+mouse(S, 'move', hp[0], hp[1]); await pause(30); mouse(S, 'down', hp[0], hp[1], { buttons: 1 }); await pause(30); mouse(S, 'up', hp[0], hp[1]); await pause(300);
+const hotOpen = hotCard();
+add('hotspots: in Preview a press opens the card', hotOpen.open && hotOpen.text.includes('Lamp') && hotOpen.expanded === 'true', JSON.stringify(hotOpen));
+browser(S, 'press', 'Escape'); await pause(300);
+const hotShut = hotCard();
+add('hotspots: Escape closes it, the focus on the button', !hotShut.open && hotShut.expanded === 'false' && hotShut.focused && hotShut.preview, JSON.stringify(hotShut));
+await act(`document.getElementById('preview').click()`, 400);
+evalJs(S, `(() => { localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true'; })()`);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const onPage = hotOnPic(`const root = document.getElementById('block-${bid}');`);
+add('hotspots: published, a button named Lamp at 25%, 50%', onPage?.name === 'Lamp' && near(onPage.at, onPage.want, 2), JSON.stringify(onPage));
+
+// compare (image-compare.js): an Image block with Compare on and a second picture holds two imgs and a slider named
+// 'Before and after' at 50 on the canvas and the published page; in Preview a press on the handle and ArrowRight 10 times
+// set it to 60 with the After picture cut at 60%, and End to 100.
+add('compare: splitAt across a box', splitAt({ left: 100, width: 200 }, 220) === 60 && splitAt({ left: 0, width: 200 }, 900) === 100, '');
+goto(S, `${BASE}/index.html`); await pause(1600);
+evalJs(S, `(() => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'); s.blocks = s.blocks.filter((b) => b.id === '${bid}'); const a = s.blocks[0]; const pic = (ink) => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = ink; g.fillRect(0, 0, 400, 300); return c.toDataURL('image/png'); }; Object.assign(a, { src: pic('#2d6'), mode: 'fill', aspect: 400 / 300, compare: true, compareSrc: pic('#d26'), compareAlt: 'Later' }); for (const k of ['lightbox', 'lightboxTheme', 'focal', 'href', 'lens', 'effect', 'hotspots']) delete a[k]; fe.load(next); return 'true'; })()`);
+await pause(600);
+const cmpNow = (js) => evalJs(S, `(() => { ${js} const h = root?.querySelector('.fe-compare-handle'), after = root?.querySelector('img.fe-compare-after'); return JSON.stringify({ imgs: root?.querySelectorAll('img').length, role: h?.getAttribute('role'), name: h?.getAttribute('aria-label'), now: h?.getAttribute('aria-valuenow'), clip: after ? getComputedStyle(after).clipPath : null, focused: !!h && h.ownerDocument.activeElement === h }); })()`);
+const inFrame = `const root = document.getElementById('site-frame').contentDocument.getElementById('block-${bid}');`;
+const cmpCanvas = cmpNow(inFrame);
+add('compare: the canvas draws two pictures and the handle at the middle', cmpCanvas.imgs === 2 && cmpCanvas.role === 'slider' && cmpCanvas.now === '50', JSON.stringify(cmpCanvas));
+await act(`document.getElementById('preview').click()`, 500);
+await act(`blk.scrollIntoView({ block: 'center', behavior: 'instant' })`, 1600); // the first swing (compare-hint.js) home again
+const hd = R(`(() => { const r = blk.querySelector('.fe-compare-handle').getBoundingClientRect(), f = fr.getBoundingClientRect(); return [f.left + r.left + r.width / 2, f.top + r.top + r.height / 2]; })()`);
+mouse(S, 'move', hd[0], hd[1]); await pause(30); mouse(S, 'down', hd[0], hd[1], { buttons: 1 }); await pause(30); mouse(S, 'up', hd[0], hd[1]); await pause(200);
+for (let k = 0; k < 10; k++) { browser(S, 'press', 'ArrowRight'); await pause(40); }
+await pause(200);
+const cmp60 = cmpNow(inFrame);
+add('compare: in Preview ArrowRight 10 times -> 60, After cut at 60%', cmp60.focused && cmp60.now === '60' && /60%/.test(cmp60.clip || ''), JSON.stringify(cmp60));
+browser(S, 'press', 'End'); await pause(200);
+const cmpEnd = cmpNow(inFrame);
+add('compare: End -> 100', cmpEnd.now === '100' && /100%/.test(cmpEnd.clip || ''), JSON.stringify(cmpEnd));
+await act(`document.getElementById('preview').click()`, 400);
+evalJs(S, `(() => { localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true'; })()`);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const cmpPage = cmpNow(`const root = document.getElementById('block-${bid}');`);
+add("compare: published, two imgs and a slider named 'Before and after' at 50", cmpPage.imgs === 2 && cmpPage.role === 'slider' && cmpPage.name === 'Before and after' && cmpPage.now === '50', JSON.stringify(cmpPage));
+
+// poster layout (image-layout-poster.js): Design's Layout row sets Poster, one undo step. An Image block with Layout Poster,
+// Title 'Spring' and Button 'Shop' linked to /shop holds the img and over it an h2 'Spring' and an a[href='/shop'] 'Shop',
+// on the canvas and the published page; Site Styles' Poster Text Alignment Center centres the title; Inline draws no title.
+goto(S, `${BASE}/index.html`); await pause(1600);
+const posterLoad = (extra) => evalJs(S, `(() => { const next = JSON.parse(JSON.stringify(fe.model)); const s = next.sections.find((x) => x.id === '${sid}'); s.blocks = s.blocks.filter((b) => b.id === '${bid}'); const a = s.blocks[0]; const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#2d6'; g.fillRect(0, 0, 400, 300); Object.assign(a, { src: c.toDataURL('image/png'), mode: 'fill', aspect: 400 / 300 }); for (const k of ['lightbox', 'lightboxTheme', 'focal', 'href', 'lens', 'effect', 'hotspots', 'compare', 'compareSrc', 'compareAlt', 'imageLayout']) delete a[k]; ${extra} fe.load(next); return 'true'; })()`);
+posterLoad(`Object.assign(a, { posterTitle: 'Spring', posterButton: 'Shop', posterHref: '/shop' });`);
+await pause(600);
+await act(`blk.scrollIntoView({ block: 'center', behavior: 'instant' })`, 300);
+const pc = R(`(() => { const r = blk.getBoundingClientRect(), f = fr.getBoundingClientRect(); return [f.left + r.left + r.width / 2, f.top + r.top + r.height / 2]; })()`);
+mouse(S, 'move', pc[0], pc[1]); await pause(30); mouse(S, 'down', pc[0], pc[1], { buttons: 1 }); await pause(30); mouse(S, 'up', pc[0], pc[1]); await pause(300);
+await act(`document.querySelector('#block-toolbar [data-tb="edit"]')?.click()`, 300);
+await tab('Design');
+const depth0 = evalJs(S, `(() => JSON.stringify(fe.undoDepth))()`);
+await act(`P.querySelector('[data-image-layout="poster"]').click()`, 300);
+const laid = evalJs(S, `(() => JSON.stringify({ layout: ${M}.imageLayout || null, depth: fe.undoDepth }))()`);
+add('poster layout: Layout Poster is one undo step', laid.layout === 'poster' && laid.depth === depth0 + 1, JSON.stringify([depth0, laid]));
+await tab('Content');
+const boxes = R(`['posterTitle', 'posterSubtitle', 'posterButton', 'posterHref'].map((k) => P.querySelector('input[data-content="' + k + '"]')?.value ?? null)`);
+add('poster layout: Content has the Title, Subtitle, Button and link boxes', JSON.stringify(boxes) === JSON.stringify(['Spring', '', 'Shop', '/shop']), JSON.stringify(boxes));
+const posterNow = (js) => evalJs(S, `(() => { ${js} const t = root?.querySelector('h2'), b = root?.querySelector("a[href='/shop']"); return JSON.stringify({ img: !!root?.querySelector('img'), title: t?.textContent ?? null, button: b?.textContent ?? null, align: t ? getComputedStyle(t).textAlign : null, over: t && root.querySelector('img') ? (() => { const r = t.getBoundingClientRect(), i = root.querySelector('img').getBoundingClientRect(); return r.top >= i.top && r.bottom <= i.bottom && r.left >= i.left && r.right <= i.right; })() : false }); })()`);
+const posterCanvas = posterNow(inFrame);
+add("poster layout: the canvas draws 'Spring' and 'Shop' over the picture", posterCanvas.img && posterCanvas.title === 'Spring' && posterCanvas.button === 'Shop' && posterCanvas.over, JSON.stringify(posterCanvas));
+await undo();
+add('poster layout: undo gives Inline back, no title', !evalJs(S, `(() => JSON.stringify(${M}.imageLayout || null))()`) && posterNow(inFrame).title === null, JSON.stringify(posterNow(inFrame)));
+posterLoad(`a.imageLayout = 'poster'; Object.assign(a, { posterTitle: 'Spring', posterButton: 'Shop', posterHref: '/shop' }); next.siteStyles = { ...(next.siteStyles || {}), imageBlocks: { poster: { TextAlignment: 'Center' } } };`);
+await pause(600);
+evalJs(S, `(() => { localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true'; })()`);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const posterPage = posterNow(`const root = document.getElementById('block-${bid}');`);
+add("poster layout: published, img, h2 'Spring', a[href='/shop'] 'Shop', centred", posterPage.img && posterPage.title === 'Spring' && posterPage.button === 'Shop' && posterPage.over && posterPage.align === 'center', JSON.stringify(posterPage));
+goto(S, `${BASE}/index.html`); await pause(1600);
+posterLoad(`Object.assign(a, { posterTitle: 'Spring', posterButton: 'Shop', posterHref: '/shop' });`);
+await pause(600);
+evalJs(S, `(() => { localStorage.setItem(${JSON.stringify(KEY)}, JSON.stringify(fe.model)); return 'true'; })()`);
+goto(S, `${BASE}/page.html?saved`); await pause(1500);
+const inlinePage = posterNow(`const root = document.getElementById('block-${bid}');`);
+add('poster layout: Inline, published, draws no title or button', inlinePage.img && inlinePage.title === null && inlinePage.button === null, JSON.stringify(inlinePage));
 
 writeFileSync(new URL('../parity/image-design-check.json', import.meta.url), `${JSON.stringify({ check: 'image Focal point, Corner, Overlay, Lightbox, Stretch', pass, total, results }, null, 1)}\n`);
 console.log(`Image design: ${pass} of ${total} checks match`);

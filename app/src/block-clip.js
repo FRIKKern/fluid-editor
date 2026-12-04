@@ -5,7 +5,8 @@ import { escapeHtml } from './render.js';
 import { rememberClip } from './clip-history.js';
 
 const CLIP_KEY = 'fe-block-clip';
-let held = null;
+const AT_KEY = 'fe-block-clip-at'; // when the clip was copied, so a section clip copied later wins (section-clip.js)
+let held = null, heldAt = 0;
 
 export function readClip() {
   try {
@@ -15,8 +16,14 @@ export function readClip() {
   return held;
 }
 
+export function clipAt() {
+  try { const at = Number(localStorage.getItem(AT_KEY)); if (at) return at; } catch {}
+  return heldAt;
+}
+
 export function writeClip(clip) {
-  held = clip;
+  held = clip; heldAt = Date.now();
+  try { localStorage.setItem(AT_KEY, String(heldAt)); } catch {}
   rememberClip(clip); // the last five copies, for Paste Earlier Copy
   try { localStorage.setItem(CLIP_KEY, JSON.stringify(clip)); } catch {
     // Storage full or blocked: drop the older stored clip so this tab's own copy is the one read back.

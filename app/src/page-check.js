@@ -1,12 +1,21 @@
 // Check Page (ours, not read on the oracle): the developer menu's Check Page, or Cmd+Alt+K (Ctrl+Alt+K off a Mac), opens
 // a panel listing what a visitor with a screen reader or weak sight trips on: an Image with no alt text, a Button with no
 // words or no address, a link in a Text with no words or no address, a heading level skipped (an H1 then an H3), more than
-// one H1, and text under 4.5:1 against what it sits on (contrastOf, the rule behind Edit Color Theme's marks). A row names
-// the block and its section; pressing it selects the block, brings it into view and opens the panel tab that fixes it
-// (Image > Content with the alt field focused). refresh() redraws it after every step, undo and redo too. It changes nothing.
+// one H1, a link that leads nowhere (check-links.js: a #name not on the page, a site page that does not exist, a
+// malformed mailto: or tel:), a heavy picture, an overlong heading or an empty section (check-weight.js; an empty
+// section's row scrolls to it), and text under 4.5:1 against what it sits on (contrastOf, the rule behind Edit Color
+// Theme's marks). A row names the block and its section; pressing it selects the block, brings it into view and opens the panel tab that fixes it
+// (Image > Content with the alt field focused). Under a Phones heading come the phone rows (page-check-phone.js), whose
+// press opens Mobile view first. Before them, under Words, the placeholder and repeated words rows (page-check-words.js). refresh() redraws it after every step, undo and redo too. It changes nothing.
 import { needsAlt } from './alt-hint.js';
 import { contrastOf } from './theme-rows.js';
 import { sectionName } from './section-outline.js';
+import { phoneIssues } from './page-check-phone.js';
+import { wordIssues } from './page-check-words.js';
+import { pickedWidth } from './phone-width.js';
+import { anchorsOf, linkIssues, pageNames } from './check-links.js';
+import { blockWeight, emptySection, storedSize } from './check-weight.js';
+import { applyHeadingFixes, fixAllPlan } from './page-check-fix.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const kind = (b) => (b.type ? b.type[0].toUpperCase() + b.type.slice(1) : 'Block');
@@ -49,29 +58,36 @@ function lowestContrast(el, sectionEl, win) {
 }
 
 // The rows: { sid, bid, what, where, tab, field }, in page order. doc and blockEl give the drawn page for contrast.
-export function pageIssues(model, words, { doc, win, blockEl } = {}) {
-  const out = [];
+export function pageIssues(model, words, { doc, win, blockEl, pages = pageNames(), sizeOf = storedSize, phoneWidth = pickedWidth() ?? 375 } = {}) {
+  const out = [], links = { anchors: anchorsOf(model), pages };
   let level = 0, h1 = 0;
   for (const s of model.sections || []) {
     const where = sectionName(s, words), sEl = doc?.querySelector(`section[data-section-id="${s.id}"]`);
+    if (emptySection(s)) out.push({ sid: s.id, bid: null, what: 'Empty section', where, block: 'Section', tab: null, field: null });
     for (const b of ordered(s)) {
       const row = (what, tab = null, field = null) => out.push({ sid: s.id, bid: b.id, what, where, block: kind(b), tab, field });
+      const linkRow = (what) => what && row(what, 'Content', '[data-link="open"], [data-link="edit"]');
       if (b.type === 'image' && needsAlt(b)) row('Picture without alt text', 'Content', 'input[data-content="alt"]');
+      if (b.type === 'image' && !b.lightbox) linkRow(linkIssues(b.href, links));
       if (b.type === 'button') {
         if (!String(b.label || '').trim()) row('Button with no words', 'Content', 'input[data-content="label"]');
         else if (!String(b.href || '').trim()) row('Button with no address', 'Content', '[data-link="open"], [data-link="edit"]');
+        else linkRow(linkIssues(b.href, links));
       }
+      for (const [what, tab, field] of blockWeight(b, sizeOf)) row(what, tab, field);
       const h = html(b);
       if (!h) continue;
       const parsed = new DOMParser().parseFromString(h, 'text/html').body;
       for (const a of parsed.querySelectorAll('a')) {
         if (!a.textContent.trim() && !a.querySelector('img[alt]:not([alt=""])')) row('Empty link');
         else if (!String(a.getAttribute('href') || '').trim()) row('Link with no address');
+        else { const w = linkIssues(a.getAttribute('href'), links); if (w) row(w); }
       }
-      for (const el of parsed.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
-        const n = Number(el.tagName[1]);
-        if (n === 1 && ++h1 === 2) row('More than one H1');
-        if (level && n > level + 1) row(`Skipped heading level (H${level} then H${n})`);
+      for (const [i, el] of [...parsed.querySelectorAll('h1, h2, h3, h4, h5, h6')].entries()) {
+        const n = Number(el.tagName[1]), own = b.type === 'text' && b.textHtml == null; // a Text's own heading gets a Fix (page-check-fix.js)
+        const headRow = (what) => { row(what); if (own) out.at(-1).heading = i; };
+        if (n === 1 && ++h1 === 2) headRow('More than one H1');
+        if (level && n > level + 1) headRow(`Skipped heading level (H${level} then H${n})`);
         level = n;
       }
       const el = win && blockEl?.(b.id);
@@ -79,12 +95,13 @@ export function pageIssues(model, words, { doc, win, blockEl } = {}) {
       if (r != null && r < 4.5) row(`Hard-to-read text (${r.toFixed(1)}:1)`);
     }
   }
-  return out;
+  return out.concat(wordIssues(model, words), phoneIssues(model, words, phoneWidth)); // the Words rows, then the Phones rows last, each under its own heading
 }
 
 export const isCheckKey = (e) => (e.metaKey || e.ctrlKey) && e.altKey && !e.shiftKey && e.code === 'KeyK';
 
-// menu: #dev-pop; frame: the canvas iframe; ed: { model(), words, blockEl(bid), busy(), fix(row) }.
+// menu: #dev-pop; frame: the canvas iframe; ed: { model(), words, blockEl(bid), busy(), fix(row), fillAlt(), step(label, edit) }.
+// step makes one undo step of edit(model), which gives the ids of the sections it changed (a heading Fix).
 export function bindPageCheck(menu, frame, ed) {
   const toggle = document.getElementById('dev-toggle');
   const item = document.createElement('button');
@@ -103,14 +120,17 @@ export function bindPageCheck(menu, frame, ed) {
     const d = frame?.contentDocument;
     rows = pageIssues(ed.model(), ed.words, { doc: d, win: frame?.contentWindow, blockEl: ed.blockEl });
     panel.querySelector('.page-check-count').textContent = rows.length ? `${rows.length} ${rows.length === 1 ? 'issue' : 'issues'}` : 'No issues found';
-    list.innerHTML = rows.map((r, i) => `<li><button type="button" class="page-check-row" data-row="${i}"><span class="page-check-what">${esc(r.what)}</span><span class="page-check-where">${esc(r.block)} in ${esc(r.where)}</span></button></li>`).join('');
+    const phone = rows.findIndex((r) => r.view === 'mobile'), wordsAt = rows.findIndex((r) => r.group === 'words');
+    const altAt = ed.fillAlt ? rows.findIndex((r) => r.what === 'Picture without alt text') : -1; // Fill all opens the Alt Text list (alt-list.js)
+    const fixable = new Set(ed.step ? rows.flatMap((r, i) => (fixAllPlan([r]).length ? [i] : [])) : []), fixAt = Math.min(...fixable); // heading rows with a Fix
+    list.innerHTML = rows.map((r, i) => `${i === altAt ? '<li class="page-check-group" role="presentation"><button type="button" class="page-check-fill" data-fill-alt>Fill all</button></li>' : ''}${i === wordsAt ? '<li class="page-check-group" role="presentation"><h3>Words</h3></li>' : ''}${i === phone ? '<li class="page-check-group" role="presentation"><h3>Phones</h3></li>' : ''}${i === fixAt ? '<li class="page-check-group" role="presentation"><button type="button" class="page-check-fill" data-fix-all>Fix all</button></li>' : ''}<li${fixable.has(i) ? ' class="page-check-has-fix"' : ''}><button type="button" class="page-check-row" data-row="${i}"><span class="page-check-what">${esc(r.what)}</span><span class="page-check-where">${r.bid ? `${esc(r.block)} in ` : ''}${esc(r.where)}</span></button>${fixable.has(i) ? `<button type="button" class="page-check-fix" data-fix="${i}" aria-label="Fix: ${esc(r.what)}">Fix</button>` : ''}</li>`).join('');
   }
   function open() {
     if (!menu.hidden) { menu.hidden = true; toggle?.setAttribute('aria-expanded', 'false'); }
     opener = document.activeElement;
     panel.hidden = false;
     refresh();
-    (list.querySelector('button') || panel.querySelector('.page-check-close')).focus();
+    (list.querySelector('.page-check-row') || list.querySelector('button') || panel.querySelector('.page-check-close')).focus();
   }
   function close() {
     if (panel.hidden) return;
@@ -119,7 +139,16 @@ export function bindPageCheck(menu, frame, ed) {
   }
   item.addEventListener('click', open);
   panel.querySelector('.page-check-close').addEventListener('click', close);
-  list.addEventListener('click', (e) => { const b = e.target.closest('[data-row]'); const r = b && rows[Number(b.dataset.row)]; if (r) ed.fix(r); });
+  // Fix, or Fix all, is one undo step; the focus goes to the row now where the pressed one was, as the list is drawn again.
+  const fixHeadings = (picked, at) => {
+    const plan = fixAllPlan(picked);
+    if (!plan.length || ed.busy()) return;
+    ed.step('Fixed heading level', (m) => applyHeadingFixes(m, plan));
+    refresh();
+    const left = list.querySelectorAll('.page-check-row');
+    (left[Math.min(at, left.length - 1)] || panel.querySelector('.page-check-close')).focus();
+  };
+  list.addEventListener('click', (e) => { if (e.target.closest('[data-fix-all]')) { fixHeadings(rows, 0); return; } const f = e.target.closest('[data-fix]'); if (f) { fixHeadings([rows[Number(f.dataset.fix)]], Number(f.dataset.fix)); return; } if (e.target.closest('[data-fill-alt]')) { close(); ed.fillAlt(); return; } const b = e.target.closest('[data-row]'); const r = b && rows[Number(b.dataset.row)]; if (r?.bid) ed.fix(r); else if (r) frame?.contentDocument?.querySelector(`section[data-section-id="${r.sid}"]`)?.scrollIntoView({ block: 'start' }); });
   panel.addEventListener('keydown', (e) => {
     e.stopPropagation(); // the panel's keys are its own
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }

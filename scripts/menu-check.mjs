@@ -19,6 +19,8 @@ viewport(S, 1600, 1000);
 goto(S, `${BASE}/index.html`); await pause(1200);
 evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
 goto(S, `${BASE}/index.html`); await pause(1600);
+// The page as loaded: the J08 rows below each cut it to its section 1, so the next one starts from this, not from what is left.
+evalJs(S, `(() => { window.__page = JSON.stringify(fe.model); return 'true'; })()`);
 
 // One section 1 holding the named tiles, added in order (the last on top), then the block menu on block n:
 // its rows with grey ones marked, and Arrange's rows after a hover if it opens.
@@ -118,7 +120,7 @@ const gd = evalJs(S, `(async () => {
     fe.select(s.id, 'a'); await sleep(60);
     const r = block('b').getBoundingClientRect(), c = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, shiftKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
     block('b').dispatchEvent(new W.PointerEvent('pointerdown', { ...c, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...c, buttons: 0 })); await sleep(100);
-    return [fe.sel?.bid, ...(fe.sel?.more || [])].join();
+    return fe.selIds.join();
   };
   const grouped = await group(), depth = fe.undoDepth;
   const q = block('a').getBoundingClientRect();
@@ -204,7 +206,7 @@ add('J08: Escape closes Layers and leaves no ring or ghost, and no undo step', p
 const trash = evalJs(S, `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const L = (a) => ({ desktop: { area: a, z: 1 }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
-  const next = JSON.parse(JSON.stringify(fe.model)); next.sections = [next.sections[1]]; const s = next.sections[0]; s.rows = { desktop: 30, mobile: 30 };
+  const next = JSON.parse(window.__page); next.sections = [next.sections[1]]; const s = next.sections[0]; s.rows = { desktop: 30, mobile: 30 };
   s.blocks = [{ id: 'a', type: 'shape', layout: L([2, 2, 4, 6]) }, { id: 'b', type: 'shape', layout: L([2, 10, 4, 14]) }];
   fe.load(next); await sleep(200);
   const d = document.getElementById('site-frame').contentDocument;
@@ -231,12 +233,44 @@ add('J08: Layers shows Removed (1) after a block is deleted and another moved', 
 add('J08: Put Back returns the block to its old cells, selected; the other stays moved', trash.back.a === '2/2/4/6' && trash.back.sel === 'a' && trash.back.b === '2/11/4/15' && !trash.back.row, JSON.stringify(trash.back));
 add('J08: Put Back is one undo step: one undo takes the block away again', trash.back.depth === trash.depth + 1 && trash.undone.a === null && trash.undone.b === '2/11/4/15', JSON.stringify({ depth: trash.depth, back: trash.back.depth, undone: trash.undone }));
 
+// J08 (ours): a stack's child deleted from its focused Layers row joins Removed; Put Back returns it into its stack at its
+// old place, selected, as one undo step. Column stack st holds Texts k1, k2, k3; k2's row and Delete; Removed (1); Put Back.
+const kid = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const L = (a) => ({ desktop: { area: a, z: 1 }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
+  const text = (id, r) => ({ id, type: 'text', html: '<p>' + id + ' words</p>', layout: L([r, 16, r + 2, 24]) });
+  const next = JSON.parse(window.__page); next.sections = [next.sections[1]]; const s = next.sections[0]; s.rows = { desktop: 30, mobile: 30 };
+  s.blocks = [{ id: 'st', type: 'stack', direction: 'column', gap: 20, children: [text('k1', 2), text('k2', 4), text('k3', 6)], layout: L([2, 16, 10, 24]) }];
+  fe.load(next); await sleep(200);
+  const d = document.getElementById('site-frame').contentDocument;
+  const kids = () => fe.model.sections[0].blocks.find((b) => b.id === 'st')?.children.map((c) => c.id).join(',') || null;
+  d.querySelector('section[data-section-id="' + s.id + '"]').scrollIntoView({ block: 'center' }); await sleep(100);
+  fe.select(s.id, 'st'); await sleep(60);
+  document.querySelector('button[data-sc="layers"]').click(); await sleep(150);
+  const panel = document.getElementById('layers-panel');
+  const toggle = () => panel.querySelector('[data-trash-toggle]');
+  const row = panel.querySelector('li[data-layer="k2"]'); row?.focus();
+  row?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })); await sleep(150);
+  const gone = { kids: kids(), row: toggle()?.textContent || null };
+  toggle()?.click(); await sleep(100);
+  const depth = fe.undoDepth;
+  panel.querySelector('[data-put-back="k2"]')?.click(); await sleep(150);
+  const back = { kids: kids(), sel: fe.sel?.bid || null, depth: fe.undoDepth };
+  fe.undo(); await sleep(150);
+  const undone = kids();
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  return JSON.stringify({ gone, depth, back, undone });
+})()`);
+add('J08: a Text deleted from a stack in Layers shows in Removed (1)', kid.gone.kids === 'k1,k3' && kid.gone.row === 'Removed (1)', JSON.stringify(kid.gone));
+add('J08: Put Back returns the stack\'s child into its stack at its old place, selected', kid.back.kids === 'k1,k2,k3' && kid.back.sel === 'k2', JSON.stringify(kid.back));
+add('J08: that Put Back is one undo step: one undo takes k2 out again', kid.back.depth === kid.depth + 1 && kid.undone === 'k1,k3', JSON.stringify({ depth: kid.depth, back: kid.back.depth, undone: kid.undone }));
+
 // Put Back lands on free rows: Shape a (2/2/4/6) deleted, then Shape c of another size (4/3/6/9) moved one row up onto
 // part of a's old cells; Put Back brings a back below, on its old columns, overlapping no block.
 const over = evalJs(S, `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const L = (a) => ({ desktop: { area: a, z: 1 }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
-  const next = JSON.parse(JSON.stringify(fe.model)); next.sections = [next.sections[1]]; const s = next.sections[0]; s.rows = { desktop: 30, mobile: 30 };
+  const next = JSON.parse(window.__page); next.sections = [next.sections[1]]; const s = next.sections[0]; s.rows = { desktop: 30, mobile: 30 };
   s.blocks = [{ id: 'a', type: 'shape', layout: L([2, 2, 4, 6]) }, { id: 'c', type: 'shape', layout: L([4, 3, 6, 9]) }];
   fe.load(next); await sleep(200);
   const d = document.getElementById('site-frame').contentDocument;
@@ -256,6 +290,7 @@ const over = evalJs(S, `(async () => {
   return JSON.stringify({ a: a && a.join('/'), c: c && c.join('/'), overlaps: !!a && others.some((o) => hit(a, o)) });
 })()`);
 add('J08: Put Back next to a moved block of another size on part of its cells lands below it, overlapping nothing', over.c === '3/3/5/9' && !!over.a && !over.overlaps && over.a.split('/')[1] === '2' && over.a.split('/')[3] === '6' && +over.a.split('/')[0] >= 5, JSON.stringify(over));
+evalJs(S, `(async () => { fe.select(null); fe.load(JSON.parse(window.__page)); await new Promise((r) => setTimeout(r, 200)); return 'true'; })()`); // the whole page again for the rows below
 
 // J08 (ours, not read on the oracle): F2 on a focused Layers row opens a box for the block's own name. 'Hero' and Enter name
 // Image a: its row and its canvas pill read 'Hero', one undo step. F2 then Escape keeps 'Hero'; one undo takes it away.
@@ -325,7 +360,8 @@ add('J08: Enter on hello picks the first Text', filtered.picked === 'h', JSON.st
 
 // J08 (ours, not read on the oracle): Layers' Next section arrow shows the second section's blocks in the open panel, the
 // title counts 'Section 2 of N' and the focus is on its first row; PageUp brings the first section's rows back, where
-// Previous section is off. The selection is left alone.
+// Previous section is off. The walk does not pick, but its scroll takes the 30-row first section wholly out of the canvas,
+// and a scroll lets a block out of view go (U9): nothing is selected on the second section.
 const walked = evalJs(S, `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const L = (a, z) => ({ desktop: { area: a, z }, mobile: { area: [a[0], 2, a[2], 10], z } });
@@ -348,7 +384,7 @@ const walked = evalJs(S, `(async () => {
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   return JSON.stringify({ s0: s0.id, s1: s1.id, n, first, second, back });
 })()`);
-add('J08: Layers Next section shows the second section\'s rows, Section 2 of N, focus on its first row', walked.first?.sid === walked.s0 && walked.second?.sid === walked.s1 && walked.second.rows === 'w2,w3' && walked.second.title === `Layers · Section 2 of ${walked.n}` && walked.second.focus === 'w2' && walked.second.sel === 'w1', JSON.stringify({ first: walked.first, second: walked.second }));
+add('J08: Layers Next section shows the second section\'s rows, Section 2 of N, focus on its first row', walked.first?.sid === walked.s0 && walked.second?.sid === walked.s1 && walked.second.rows === 'w2,w3' && walked.second.title === `Layers · Section 2 of ${walked.n}` && walked.second.focus === 'w2' && walked.first.sel === 'w1' && walked.second.sel === null, JSON.stringify({ first: walked.first, second: walked.second }));
 add('J08: PageUp in Layers brings the first section\'s rows back; Previous section is off there', walked.back?.sid === walked.s0 && walked.back.rows === 'w1' && walked.back.prevOff === 'true' && walked.back.focus === 'w1', JSON.stringify(walked.back));
 
 // J14 (ours, not read on the oracle): Add Block from the keyboard. 'butt' typed in Search, then Enter, adds a Button and
@@ -364,13 +400,15 @@ const am = evalJs(S, `(async () => {
   const menu = document.getElementById('add-block-menu');
   const key = (key) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); return sleep(80); };
   const types = () => fe.model.sections[1].blocks.map((b) => b.type);
-  document.querySelector('button[data-sc="add-block"]').click(); await sleep(100);
+  // Add Block as a person reaches it: the Text let go and the pointer over its section (a selected block takes it off, U9).
+  const openAdd = async () => { fe.select(null); await sleep(60); d.querySelector('section[data-section-id="' + s.id + '"]').dispatchEvent(new f.contentWindow.PointerEvent('pointermove', { bubbles: true })); await sleep(60); document.querySelector('button[data-sc="add-block"]').click(); await sleep(100); };
+  await openAdd();
   const opened = !menu.hidden && document.activeElement?.matches('[data-am="search"]');
   const input = document.activeElement; input.value = 'butt'; input.dispatchEvent(new Event('input', { bubbles: true })); await sleep(80);
   const shown = [...menu.querySelectorAll('button[data-add]')].map((b) => b.dataset.add);
   await key('Enter');
   const added = { types: types(), closed: menu.hidden };
-  document.querySelector('button[data-sc="add-block"]').click(); await sleep(100);
+  await openAdd();
   const tiles = [...menu.querySelectorAll('button[data-add]')].map((b) => b.dataset.add);
   const at = () => document.activeElement?.closest?.('#add-block-menu button[data-add]')?.dataset.add || null;
   await key('ArrowDown'); const down = at();
@@ -414,6 +452,44 @@ const bm = evalJs(S, `(async () => {
   return JSON.stringify({ open, end, d1, d2, home, closed: document.getElementById('context-menu').hidden });
 })()`);
 add('J14: in the block menu End, d, d and Home focus Save Blocks as Section, Duplicate, Delete, Copy', bm.open === 'Copy' && bm.end === 'Save Blocks as Section' && bm.d1 === 'Duplicate' && bm.d2 === 'Delete' && bm.home === 'Copy' && bm.closed, JSON.stringify(bm));
+
+// J14 (ours, convert-block.js): a Text t on 2/2/5/10 holding a link 'Read more' to /about. Right press on t, Convert to >
+// Button: one block, a Button labelled Read more linking /about on 2/2/5/10, selected, one undo step 'Converted to Button'.
+// Convert to > Text on it: a Text whose words are Read more. One fe.undo() takes each back: the Button, then t.
+const cv = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const L = (a) => ({ desktop: { area: a, z: 1 }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.rows = { desktop: 30, mobile: 30 };
+  s.blocks = [{ id: 't', type: 'text', html: '<p><a href="/about">Read more</a></p>', layout: L([2, 2, 5, 10]) }];
+  fe.load(next); await sleep(200);
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+  const cm = document.getElementById('context-menu'), am = document.getElementById('arrange-menu');
+  const blocks = () => fe.model.sections[1].blocks;
+  const to = async (kind) => {
+    const e = d.querySelector('.fe-block[data-block-id="' + blocks()[0].id + '"]'); e.scrollIntoView({ block: 'center' }); await sleep(100);
+    const q = e.getBoundingClientRect();
+    e.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: q.left + 5, clientY: q.top + 5, button: 2 })); await sleep(80);
+    const row = cm.querySelector('[data-cm="convert"]');
+    if (!row) return false;
+    row.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); await sleep(60);
+    const pick = !am.hidden && am.getAttribute('aria-label') === 'Convert to' ? am.querySelector('[data-cm="convert-' + kind + '"]') : null;
+    if (!pick) { cm.hidden = true; am.hidden = true; return false; }
+    pick.click(); await sleep(150);
+    return true;
+  };
+  const depth0 = fe.undoDepth;
+  const okB = await to('Button');
+  const b = blocks().map((x) => ({ type: x.type, label: x.label, href: x.href, area: x.layout.desktop.area.join('/'), sel: fe.sel?.bid === x.id }));
+  const depthB = fe.undoDepth;
+  const okT = await to('Text');
+  const words = blocks().map((x) => ({ type: x.type, words: x.type === 'text' ? new DOMParser().parseFromString(x.html, 'text/html').body.textContent.trim() : null, area: x.layout.desktop.area.join('/'), sel: fe.sel?.bid === x.id }));
+  const depthT = fe.undoDepth;
+  fe.undo(); await sleep(150); const back1 = blocks().map((x) => x.type).join();
+  fe.undo(); await sleep(150); const back2 = blocks().map((x) => x.id + ':' + x.type).join();
+  return JSON.stringify({ okB, b, okT, words, depths: [depth0, depthB, depthT], back1, back2 });
+})()`);
+add('J14: Convert to > Button turns Text t into a Button labelled Read more to /about on its area, selected, one undo step', cv.okB && cv.b.length === 1 && cv.b[0].type === 'button' && cv.b[0].label === 'Read more' && cv.b[0].href === '/about' && cv.b[0].area === '2/2/5/10' && cv.b[0].sel && cv.depths[1] === cv.depths[0] + 1, JSON.stringify({ okB: cv.okB, b: cv.b, depths: cv.depths }));
+add('J14: Convert to > Text turns the Button back into a Text reading Read more; one fe.undo() takes back each', cv.okT && cv.words.length === 1 && cv.words[0].type === 'text' && cv.words[0].words === 'Read more' && cv.words[0].area === '2/2/5/10' && cv.words[0].sel && cv.depths[2] === cv.depths[1] + 1 && cv.back1 === 'button' && cv.back2 === 't:text', JSON.stringify({ okT: cv.okT, words: cv.words, depths: cv.depths, back1: cv.back1, back2: cv.back2 }));
 
 // J14 (ours, select-kind.js): one section with Texts t1 on 2/2/4/8 and t2 on 6/2/8/8, an Image on 2/12/8/20 and a Text t3
 // hidden on desktop. The block menu on t1 has Select All Text Blocks; pressed, t1 leads a group with t2 and the group
@@ -476,8 +552,74 @@ add('J14: the block menu\'s Position and Size reads Row 2, Column 3, Width 6, He
 add('J14: Column 10 and Height 4, Enter: the Shape on 2/10/6/16 in one undo step', ps.row && ps.placed?.area === '2/10/6/16' && ps.placed.closed && ps.placed.steps === 1, JSON.stringify(ps.placed));
 add('J14: Width 30 marks the Width field and the Shape stays; one undo gives 2/3/5/9', ps.row && ps.wide?.area === '2/10/6/16' && ps.wide.marked && ps.wide.why !== '' && ps.wide.open && ps.wide.steps === 1 && ps.wide.closed && ps.undone === '2/3/5/9', JSON.stringify({ wide: ps.wide, undone: ps.undone }));
 
+// The block menu's Schedule box (ours, block-schedule.js): two Shapes, s on 2/3/5/9 and r on 2/12/5/18. Schedule… on s opens
+// the box; a press in the canvas frame on r closes it, as a press elsewhere in the editor does.
+const sb = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 10, mobile: 10 }; fe.load(next); await sleep(200);
+  fe.addBlock(s.id, 'Shape'); await sleep(60); fe.addBlock(s.id, 'Shape'); await sleep(60);
+  const two = JSON.parse(JSON.stringify(fe.model)), bs = two.sections[1].blocks; if (bs.length !== 2) return JSON.stringify({ blocks: bs.length });
+  bs[0].id = 's'; bs[0].layout.desktop.area = [2, 3, 5, 9]; bs[1].id = 'r'; bs[1].layout.desktop.area = [2, 12, 5, 18]; two.sections[1].rows.desktop = 10; fe.load(two); await sleep(200);
+  for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+  const e = d.querySelector('.fe-block[data-block-id="s"]'); e.scrollIntoView({ block: 'center' }); await sleep(100); const q = e.getBoundingClientRect();
+  e.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: q.left + 5, clientY: q.top + 5, button: 2 })); await sleep(80);
+  const row = document.querySelector('#context-menu [data-cm="schedule"]'); if (!row) return JSON.stringify({ row: false });
+  row.click(); await sleep(100);
+  const opened = !!document.querySelector('.fe-schedule-box');
+  const o = d.querySelector('.fe-block[data-block-id="r"]'), p = o.getBoundingClientRect();
+  o.dispatchEvent(new W.PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, clientX: p.left + 5, clientY: p.top + 5, button: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true }));
+  o.dispatchEvent(new W.PointerEvent('pointerup', { bubbles: true, cancelable: true, composed: true, clientX: p.left + 5, clientY: p.top + 5, button: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true })); await sleep(100);
+  const closed = document.querySelector('.fe-schedule-box') === null;
+  document.querySelector('.fe-schedule-box')?.remove();
+  return JSON.stringify({ row: true, opened, closed });
+})()`);
+add('Schedule…: a press on another block in the canvas closes the Schedule box', sb.row && sb.opened && sb.closed, JSON.stringify(sb));
+
+// J14 (ours, block-position.js): the same Shape s on 2/3/5/9. In Position and Size, Half then Centre read Column 8, Width 12, and
+// Keep shape (on for a Shape) makes Height 6; Enter puts s on 2/8/8/20. Open again, Full reads Column 2, Width 24, and typing 12 in
+// Width fills Height 6 before Apply. On the phone, Third is off.
+const pp = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  fe.setBp('desktop'); await sleep(300);
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.blocks = []; s.rows = { desktop: 10, mobile: 10 }; fe.load(next); await sleep(200);
+  fe.addBlock(s.id, 'Shape'); await sleep(60);
+  const two = JSON.parse(JSON.stringify(fe.model)), b = two.sections[1].blocks[0]; b.id = 's'; b.layout.desktop.area = [2, 3, 5, 9]; two.sections[1].rows.desktop = 10; fe.load(two); await sleep(200);
+  for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow;
+  const area = () => fe.model.sections[1].blocks.find((o) => o.id === 's').layout.desktop.area.join('/');
+  const open = async () => {
+    const e = d.querySelector('.fe-block[data-block-id="s"]'); if (!e) return null; e.scrollIntoView({ block: 'center' }); await sleep(100); const q = e.getBoundingClientRect();
+    e.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: q.left + 5, clientY: q.top + 5, button: 2 })); await sleep(80);
+    const row = document.querySelector('#context-menu [data-cm="position"]'); if (!row) return null;
+    row.click(); await sleep(100);
+    return document.querySelector('[role="dialog"][aria-label="Position and Size"]');
+  };
+  const field = (box, k) => box.querySelector('input[data-pos="' + k + '"]');
+  const press = async (box, k) => { const p = box.querySelector('[data-pos-preset="' + k + '"]'); if (!p) return false; p.click(); await sleep(50); return true; };
+  const cw = (box) => field(box, 'column').value + '/' + field(box, 'width').value;
+  let box = await open(); if (!box) return JSON.stringify({ box: false });
+  const pressed = (await press(box, 'half')) && (await press(box, 'centre'));
+  const centred = cw(box);
+  field(box, 'width').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(150);
+  const placed = area(), closed = !box.isConnected;
+  box = await open(); const full = box && (await press(box, 'full')) ? cw(box) : null;
+  if (box) { field(box, 'width').value = '12'; field(box, 'width').dispatchEvent(new Event('input', { bubbles: true })); }
+  const kept = box ? field(box, 'height').value : null;
+  if (box) { box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(80); }
+  fe.setBp('mobile'); await sleep(400);
+  box = await open(); const third = box?.querySelector('[data-pos-preset="third"]'), halfM = box?.querySelector('[data-pos-preset="half"]');
+  const phone = { box: !!box, thirdOff: !!third && third.disabled, halfOn: !!halfM && !halfM.disabled };
+  if (box) { box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(80); }
+  fe.setBp('desktop'); await sleep(300);
+  return JSON.stringify({ box: true, pressed, centred, placed, closed, full, kept, phone });
+})()`);
+add('J14: Position and Size, Half then Centre read Column 8, Width 12; Keep shape gives Height 6 and Enter puts the Shape on 2/8/8/20', pp.box && pp.pressed && pp.centred === '8/12' && pp.placed === '2/8/8/20' && pp.closed, JSON.stringify(pp));
+add('J14: Position and Size, Keep shape on a 24 by 12 Shape: typing 12 in Width fills Height 6 before Apply', pp.box && pp.kept === '6', JSON.stringify({ kept: pp.kept }));
+add('J14: Position and Size, Full reads Column 2, Width 24; on the phone Third is off and Half on', pp.box && pp.full === '2/24' && pp.phone?.box && pp.phone.thirdOff && pp.phone.halfOn, JSON.stringify({ full: pp.full, phone: pp.phone }));
+
 // The section menu (ours, not read on the oracle): one 12-row section with a Text t on 2/3/5/9, selected and copied with Cmd+C;
-// a right press on the empty cell at row 7, line 15 opens a menu of 11 items with Paste here on; it puts the copy at 7/15/10/21,
+// a right press on the empty cell at row 7, line 15 opens the section menu with Paste here first and on; it puts the copy at 7/15/10/21,
 // and one undo takes it back.
 const sm = evalJs(S, `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -504,7 +646,7 @@ const sm = evalJs(S, `(async () => {
   out.undone = fe.model.sections[1].blocks.length;
   return JSON.stringify(out);
 })()`);
-add('Section menu: a right press on an empty cell, Paste here at 7/15, undone', !sm.onBlock && sm.items.length === 11 && sm.pasteOn && sm.count === 2 && sm.area === '7/15/10/21' && sm.closed && sm.undone === 1, JSON.stringify(sm));
+add('Section menu: a right press on an empty cell, Paste here at 7/15, undone', !sm.onBlock && sm.items[0] === 'Paste here' && sm.pasteOn && sm.count === 2 && sm.area === '7/15/10/21' && sm.closed && sm.undone === 1, JSON.stringify(sm));
 
 // The Properties keys (ours, not on the oracle: its menu shows no keys for these rows, CAP-COPYANIM.json): two Shapes a and b,
 // a with a Rotate of 30. Cmd+Alt+C on a, Cmd+Alt+V on b: b turns 30 in one undo step; Cmd+Alt+H hides b on mobile.
@@ -525,6 +667,46 @@ const pk = evalJs(S, `(async () => {
   return JSON.stringify(out);
 })()`);
 add('Properties keys: Cmd+Alt+C on a, Cmd+Alt+V on b turns b 30 in one step, Cmd+Alt+H hides b on mobile', pk.rotate === 30 && pk.steps === 1 && pk.hidden, JSON.stringify(pk));
+
+// Copy Properties > Design (ours, design-clip.js): Shape a red with a 2px solid stroke and 12px corners, plain Shapes b and c.
+// The block menu on a, Copy Properties > Design; on b, Paste Properties > Design: b takes them in one undo step. With b and c
+// selected Cmd+Alt+Shift+V gives c them too, in one step; one undo each puts them back.
+const dz = evalJs(S, `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const L = (a) => ({ desktop: { area: a, z: 1 }, mobile: { area: [a[0], 2, a[2], 10], z: 1 } });
+  const next = JSON.parse(JSON.stringify(fe.model)), s = next.sections[1]; s.rows = { desktop: 30, mobile: 30 };
+  s.blocks = [{ id: 'a', type: 'shape', color: 'rgb(255, 0, 0)', radius: '12px', design: { stroke: 'solid', strokeSize: 'custom', strokePx: 2 }, layout: L([2, 2, 4, 6]) },
+    { id: 'b', type: 'shape', layout: L([2, 10, 4, 14]) }, { id: 'c', type: 'shape', layout: L([6, 2, 8, 6]) }];
+  fe.load(next); await sleep(200);
+  for (const id of ['context-menu', 'arrange-menu']) document.getElementById(id).hidden = true;
+  const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow, cm = document.getElementById('context-menu'), am = document.getElementById('arrange-menu');
+  d.querySelector('section[data-section-id="' + s.id + '"]').scrollIntoView({ block: 'center' }); await sleep(100);
+  const block = (id) => d.querySelector('.fe-block[data-block-id="' + id + '"]');
+  const look = (id) => { const b = fe.model.sections[1].blocks.find((o) => o.id === id); return [b.color ?? null, b.radius ?? null, b.design?.stroke ?? null, b.design?.strokePx ?? null].join(' '); };
+  const row = async (id, menu, label) => {
+    const r = block(id).getBoundingClientRect();
+    block(id).dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 5, clientY: r.top + 5, button: 2 })); await sleep(80);
+    cm.querySelector('[aria-label="' + menu + '"]').dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); await sleep(60);
+    const it = am.querySelector('[data-cm][aria-label="' + label + '"]'), on = !!it && !it.disabled;
+    it?.click(); await sleep(150);
+    return on;
+  };
+  const want = look('a'), out = { want, copyOn: await row('a', 'Copy Properties', 'Design') };
+  let depth = fe.undoDepth;
+  out.pasteOn = await row('b', 'Paste Properties', 'Design');
+  Object.assign(out, { b: look('b'), bSteps: fe.undoDepth - depth });
+  fe.select(s.id, 'b'); await sleep(60);
+  const r = block('c').getBoundingClientRect(), c = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, shiftKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+  block('c').dispatchEvent(new W.PointerEvent('pointerdown', { ...c, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...c, buttons: 0 })); await sleep(100);
+  depth = fe.undoDepth;
+  block('b').dispatchEvent(new W.KeyboardEvent('keydown', { key: 'V', code: 'KeyV', metaKey: true, altKey: true, shiftKey: true, bubbles: true, cancelable: true })); await sleep(150);
+  Object.assign(out, { c: look('c'), cSteps: fe.undoDepth - depth });
+  fe.undo(); await sleep(150); out.cUndone = look('c');
+  fe.undo(); await sleep(150); out.bUndone = look('b');
+  return JSON.stringify(out);
+})()`);
+add('Copy Properties > Design on a, Paste Properties > Design on b: b takes a\'s background, stroke and corners in one step', dz.copyOn && dz.pasteOn && dz.want === 'rgb(255, 0, 0) 12px solid 2' && dz.b === dz.want && dz.bSteps === 1, JSON.stringify(dz));
+add('Design: Cmd+Alt+Shift+V on b and c gives c them too in one step; one undo each puts c and b back', dz.c === dz.want && dz.cSteps === 1 && dz.cUndone === '   ' && dz.bUndone === '   ', JSON.stringify(dz));
 
 // Copy to Page and Move to Page (ours, section-menu.js): on the fresh demo a right press on an empty spot of the first section,
 // Copy to Page > About adds a copy with new ids at the end of About's kept model and leaves the demo as it was; then Move to

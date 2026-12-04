@@ -1,3 +1,5 @@
+import { CHART_CHANGE_SOURCE } from './chart-change.js';
+import { fullNumber } from './chart-numbers.js';
 // A published chart under the pointer (ours, inferred: the oracle's canvas marks were not read). Each mark's words move off
 // its <title> into a data-tip when this starts, so the browser's own slow tooltip never doubles the label. On a Bar Chart's
 // bar or a Pie Chart's slice the pointer shows those words in the label the arrow keys use (chart-keys.js), over the mark.
@@ -5,7 +7,10 @@
 // shown series' point on it grows, and the label lists the column and each series ('Two: A 150, B 50'). A series hidden
 // from the legend is left out. Leaving the plot hides it all; a touch shows it where the finger lifts. Only the published
 // page (page.html, exportPage) runs this; it binds on the document and lifts the words of a redrawn page too.
-export function bindChartHover(doc, parts) {
+// With change (chartHoverScript, below), each series also says its change from the column before as written: the point before
+// it in its own line, so a zoomed chart's first shown column names the hidden one ('A 150 (+30, +25% since One)')
+// (chart-change.js). Flipped, the columns are the series and each row is compared with the row before.
+export function bindChartHover(doc, parts, change) {
   const win = doc.defaultView;
   if (win.__chartHover) return;
   win.__chartHover = true;
@@ -18,6 +23,7 @@ export function bindChartHover(doc, parts) {
   };
   const seen = (m) => win.getComputedStyle(m).display !== 'none';
   const grown = new Set();
+  const mark = (el) => el.dispatchEvent(new win.CustomEvent('fe-chart-mark', { bubbles: true })); // a donut's middle (pie-center.js)
   let on = null;
   const clear = () => {
     for (const m of grown) m.setAttribute('r', m.dataset.r);
@@ -26,6 +32,7 @@ export function bindChartHover(doc, parts) {
     const tip = on.querySelector(':scope > .fe-chart-tip'), guide = on.querySelector('.fe-chart-guide');
     if (tip) tip.hidden = true;
     if (guide) guide.setAttribute('display', 'none');
+    mark(on);
     on = null;
   };
   const show = (plot, text, r) => {
@@ -36,6 +43,16 @@ export function bindChartHover(doc, parts) {
     tip.hidden = false;
     on = plot;
   };
+  // A number as the chart writes this point's value: its separators, and the Value prefix and suffix around them (data-w).
+  const fmtOf = (c) => {
+    const full = change.fullNumber(+c.dataset.v), w = c.dataset.w ?? full, k = w.indexOf(full);
+    const [pre, post] = k < 0 ? ['', ''] : [w.slice(0, k), w.slice(k + full.length)];
+    return (n) => `${pre}${change.fullNumber(n)}${post}`;
+  };
+  const changeLabel = (svg, col) => change.labelWithChanges(col[0].dataset.col, col.map((c) => {
+    const line = [...svg.querySelectorAll(`.fe-chart-point[data-series="${c.dataset.series}"]`)], p = line[line.indexOf(c) - 1];
+    return { name: c.dataset.name ?? '', prev: p ? +p.dataset.v : null, now: +c.dataset.v, since: p && !seen(p) ? p.dataset.col : '' };
+  }), fmtOf(col[0])); // one unit for the whole chart
   const column = (plot, x, y) => {
     const svg = plot.querySelector('svg'), pts = [...svg.querySelectorAll('.fe-chart-point')];
     if (!pts.length) return false;
@@ -65,12 +82,12 @@ export function bindChartHover(doc, parts) {
     guide.removeAttribute('display');
     for (const c of col) {
       c.dataset.r ??= c.getAttribute('r');
-      c.setAttribute('r', String(+c.dataset.r * 1.5));
+      c.setAttribute('r', String((+c.dataset.r || 4) * 1.5)); // a point drawn at r 0 (Points off) shows on the guide
       grown.add(c);
     }
     const vals = col.map((c) => (c.dataset.name !== undefined ? `${c.dataset.name} ${c.dataset.w ?? c.dataset.v}` : c.dataset.w ?? c.dataset.v));
     const high = col.map((c) => c.getBoundingClientRect()).reduce((a, b) => (b.top < a.top ? b : a));
-    show(plot, `${col[0].dataset.col}: ${vals.join(', ')}`, high);
+    show(plot, change ? changeLabel(svg, col) : `${col[0].dataset.col}: ${vals.join(', ')}`, high);
     return true;
   };
   const point = (x, y, target) => {
@@ -78,8 +95,8 @@ export function bindChartHover(doc, parts) {
     clear();
     if (!plot) return;
     if (column(plot, x, y)) return;
-    const mark = target.closest('[data-tip]');
-    if (mark && plot.contains(mark) && seen(mark)) show(plot, mark.dataset.tip, mark.getBoundingClientRect());
+    const m = target.closest('[data-tip]');
+    if (m && plot.contains(m) && seen(m)) { show(plot, m.dataset.tip, m.getBoundingClientRect()); mark(m); }
   };
   doc.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') point(e.clientX, e.clientY, e.target); });
   doc.addEventListener('pointerout', (e) => {
@@ -91,3 +108,9 @@ export function bindChartHover(doc, parts) {
   // A redraw of the page (page.html draws a newer Save in place) brings new marks with their <title>.
   new win.MutationObserver(lift).observe(doc.body, { childList: true, subtree: true });
 }
+// The pointer's script for the published page: the label parts (chart-keys.js chartTipParts) and the change words, as source.
+export const chartHoverScript = (parts) => `(${bindChartHover})(document, ${parts}, (() => {
+const fullNumber = ${fullNumber};
+${CHART_CHANGE_SOURCE}
+return { fullNumber, labelWithChanges };
+})());`;

@@ -390,8 +390,12 @@ function tile(mix, n, on, look, now) {
 }
 
 // shown: the layout the section now shows (layoutShown), its tile marked aria-current for sight and a screen reader.
-export function layoutsPanelHtml(mix, picked, look, shown = null) {
-  return `<div class="lo-head">Layouts</div><ul class="lo-list">${mix.list.map((_, n) => tile(mix, n, picked === n, look, shown === n)).join('')}</ul>`;
+// A section holding a locked block keeps its layout: a pick or a tile's preview would move it (block-lock.js).
+export const layoutHeld = (s) => !!s?.blocks.some((b) => b.locked || b.children?.some((c) => c.locked));
+const HELD_NOTE = '<p class="lo-held" role="note" style="flex:none;margin:0 16px 8px;font:13px/18px \'Helvetica Neue\', Helvetica, Arial, sans-serif;color:#6d6d6d;text-align:center">Unlock the locked blocks to change the layout</p>';
+
+export function layoutsPanelHtml(mix, picked, look, shown = null, held = false) {
+  return `<div class="lo-head">Layouts</div>${held ? HELD_NOTE : ''}<ul class="lo-list">${mix.list.map((_, n) => tile(mix, n, picked === n, look, shown === n)).join('')}</ul>`;
 }
 
 // The panel after a pick: up to where it would open on the section as it now is, never down, and never above the

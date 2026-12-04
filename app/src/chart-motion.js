@@ -1,3 +1,5 @@
+import { CHART_ZOOM_SCRIPT } from './chart-zoom.js';
+import { CHART_TOOLS_SCRIPT } from './chart-tools.js';
 // A published chart draws itself the first time it comes into view (ours, not read on the oracle: its canvas animation was
 // not read; the timing is ours). Each plot starts as fe-chart-wait: a Bar Chart's bars flat on the baseline, a Line Chart's
 // line clipped away at its left end and its points hidden, a Pie Chart's disc masked away (site.css). When at least a tenth
@@ -28,4 +30,5 @@ export function bindChartMotion(doc) {
     seen.observe(plot);
   }
 }
-export const CHART_MOTION_SCRIPT = `(${bindChartMotion})(document);`;
+// A Line or Bar Chart's drag-to-zoom (chart-zoom.js) and its Average and Sort bars switches (chart-tools.js) come with it.
+export const CHART_MOTION_SCRIPT = `(${bindChartMotion})(document);\n${CHART_ZOOM_SCRIPT}\n${CHART_TOOLS_SCRIPT}`;

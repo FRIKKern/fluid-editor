@@ -1,0 +1,87 @@
+// A long table in a published Markdown block (or a Code block's Markdown) gets a Filter box above it. Ours, inferred: not
+// read on the oracle. A table of eight or more body rows shows a 'Filter rows' box; typing hides each row that does not
+// hold every typed word in some cell, with accents and case folded. A polite line under the table reads 'Showing 3 of 24
+// rows', and a 'No rows match' row stands in when none are left. Escape or the box's Clear button shows every row again.
+// Rows are only hidden, never moved, so the header sort (md-table-sort.js) and the filter work together: a sorted table
+// filters in its sorted order and a filtered one sorts its shown rows. The words typed are not kept. Tables under eight
+// rows get no box. The editor canvas and Preview keep plain tables: only page.html and the exported page run this, as
+// part of MD_TABLE_SORT_SCRIPT. Self-contained, as it runs as page source.
+export function bindTableFilter(doc) {
+  const win = doc.defaultView;
+  if (win.__tableFilter) return;
+  win.__tableFilter = true;
+  const SEL = '.sqs-block-markdown table, .sqs-block-code .sqs-code-container table';
+  const MIN_ROWS = 8;
+  const style = doc.createElement('style');
+  style.textContent = '.table-filter{display:flex;align-items:center;gap:.5em;margin:0 0 .5em;font-size:.9em}.table-filter input{font:inherit;padding:.2em .4em;min-width:0;flex:0 1 16em}.table-filter input::-webkit-search-cancel-button{display:none}.table-filter-clear{font:inherit;cursor:pointer}.table-filter-clear[hidden],table[data-table-filter] tr[hidden]{display:none!important}.table-filter-count{font-size:.85em;margin:.2em 0 0}.table-filter-count:empty{display:none}.table-filter-none td{font-style:italic;opacity:.7}';
+  doc.head.append(style);
+  // Letters NFD keeps whole (ø, æ, ß ...) fold by hand, so 'tromso' finds Tromsø.
+  const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase().replace(/[øœæßđłþ]/g, (c) => ({ ø: 'o', œ: 'oe', æ: 'ae', ß: 'ss', đ: 'd', ł: 'l', þ: 'th' })[c]);
+  let n = 0;
+  const bind = (table) => {
+    if (table.dataset.tableFilter) return;
+    const body = table.tBodies[0];
+    if (!body || body.rows.length < MIN_ROWS) return;
+    table.dataset.tableFilter = '1';
+    const id = `table-filter-${++n}`;
+    const anchor = table.parentElement.classList.contains('fe-table-scroll') ? table.parentElement : table;
+    const box = doc.createElement('div');
+    box.className = 'table-filter';
+    const label = doc.createElement('label');
+    label.htmlFor = id;
+    label.textContent = 'Filter rows';
+    const input = doc.createElement('input');
+    input.type = 'search';
+    input.id = id;
+    input.autocomplete = 'off';
+    const clear = doc.createElement('button');
+    clear.type = 'button';
+    clear.className = 'table-filter-clear';
+    clear.textContent = 'Clear';
+    clear.setAttribute('aria-label', 'Clear filter');
+    clear.hidden = true;
+    box.append(label, input, clear);
+    anchor.before(box);
+    // The count goes on the line under the table, after the sort's line when the table has one.
+    const count = doc.createElement('p');
+    count.className = 'table-filter-count';
+    count.setAttribute('aria-live', 'polite');
+    const next = anchor.nextElementSibling;
+    (next && next.classList.contains('md-sort-status') ? next : anchor).after(count);
+    // The stand-in row lives in its own tbody, there only while nothing matches, so the sort never moves it.
+    const none = doc.createElement('tbody');
+    none.className = 'table-filter-none';
+    const cell = doc.createElement('td');
+    cell.colSpan = Math.max(1, ...[...table.rows].map((r) => [...r.cells].reduce((k, c) => k + (c.colSpan || 1), 0)));
+    cell.textContent = 'No rows match';
+    none.append(doc.createElement('tr'));
+    none.rows[0].append(cell);
+    const apply = () => {
+      const want = fold(input.value).split(/\s+/).filter(Boolean);
+      const rows = [...body.rows];
+      let shown = 0;
+      for (const r of rows) {
+        const text = [...r.cells].map((c) => fold(c.textContent)).join('\n');
+        const hit = want.every((w) => text.includes(w));
+        r.hidden = !hit;
+        if (hit) shown++;
+      }
+      clear.hidden = !want.length;
+      count.textContent = want.length ? `Showing ${shown} of ${rows.length} rows` : '';
+      if (want.length && !shown) { if (!none.isConnected) body.after(none); } else none.remove();
+    };
+    input.addEventListener('input', apply);
+    input.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !input.value) return;
+      e.preventDefault();
+      input.value = '';
+      apply();
+    });
+    clear.addEventListener('click', () => { input.value = ''; apply(); input.focus(); });
+  };
+  const upgrade = () => { for (const t of doc.querySelectorAll(SEL)) bind(t); };
+  upgrade();
+  // A redraw of the page (page.html draws a newer Save in place) brings new blocks.
+  new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
+}
+export const TABLE_FILTER_SCRIPT = `(${bindTableFilter})(document);`;

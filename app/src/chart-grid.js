@@ -1,18 +1,27 @@
 // Chart's data grid: a block of cells copied from a spreadsheet (tab-separated lines) pasted into a cell fills the grid
 // from that cell rightward and downward, growing rows and series as needed (pasteCells), as one undo step. Text with no
-// tab and no line break pastes into the cell as typing does.
+// tab and no line break pastes into the cell as typing does. An HTML table on the clipboard (a web page, a document) of
+// more than one cell, a Markdown table or two or more semicolon-separated lines are read as rows first (chart-import-tables.js).
 import { pasteCells } from './dialogs.js';
+import { readHtmlTable, readTableText, tableKindOf } from './chart-import-tables.js';
+import { seriesStats, statsHtml, shareOf } from './chart-stats.js';
+import { bindChartGridRange } from './chart-range.js';
+import { fillKey } from './chart-fill.js';
+import { gridEditKey } from './chart-grid-insert.js';
+import { cleanData } from './chart-cell-numbers.js';
 
 // read() gives the open Chart's data or null; write(data) stores it as one step and redraws the dialog.
 export function bindChartGridPaste(dialogEl, read, write) {
   dialogEl.addEventListener('paste', (e) => {
     const cell = e.target.closest?.('[data-dl-cell]'), text = e.clipboardData?.getData('text/plain') ?? '';
-    if (!cell || !/[\t\n]/.test(text.replace(/\r?\n$/, ''))) return;
+    const html = cell && /<table[\s>]/i.test(e.clipboardData?.getData('text/html') ?? '') ? readHtmlTable(e.clipboardData.getData('text/html')) : [];
+    const kind = tableKindOf(text), block = html.length > 1 || html[0]?.length > 1 ? html : (kind === 'markdown' || kind === 'semicolon') && /\n/.test(text.trim()) ? readTableText(text, kind) : text;
+    if (!cell || (block === text && !/[\t\n]/.test(text.replace(/\r?\n$/, '')))) return;
     const data = read();
     if (!data) return;
     e.preventDefault();
     const at = cell.dataset.dlCell;
-    write(pasteCells(data, at.split(',').map(Number), text));
+    write(cleanData(pasteCells(data, at.split(',').map(Number), block))); // '$1,200' pasted is stored as 1200 (chart-cell-numbers.js)
     dialogEl.querySelector(`[data-dl-cell="${at}"]`)?.focus({ preventScroll: true });
   });
 }
@@ -53,8 +62,10 @@ export function bindChartGridRemove(dialogEl, read, write) {
 // its text selected; ArrowLeft and ArrowRight go to the cell before or after, as Tab does, only from a caret at the start
 // or end of the text. Enter keeps the typed value and goes down, Shift+Enter up; Enter on the last row adds a row of 0s,
 // as the row + does (one undo step), and lands in its first value cell. Cmd+Home and Cmd+End go to the row's first and
-// last cell. Disabled cells and the + are skipped. A change redraws the grid, so the cell is found again by its place.
+// last cell. Shift+Arrow is the block of cells' (chart-range.js), Cmd+D and Cmd+R fill (chart-fill.js). Disabled cells and the + are skipped. A change redraws the grid, so the cell is found again by its place.
+// Cmd+Enter, Cmd+Alt+Arrow and Cmd+Backspace insert and remove rows and series at the caret (chart-grid-insert.js), one undo step each.
 export function bindChartGridKeys(dialogEl, read, write) {
+  bindChartGridRange(dialogEl, read, write); // Shift+Arrow grows a block of cells that Cmd+C copies, Cmd+X cuts and Delete empties
   const cells = () => [...dialogEl.querySelectorAll('[data-dl-cell]:not(:disabled)')];
   const go = (at, scroll) => {
     const to = dialogEl.querySelector(`[data-dl-cell="${at}"]:not(:disabled)`);
@@ -64,9 +75,19 @@ export function bindChartGridKeys(dialogEl, read, write) {
     return true;
   };
   dialogEl.addEventListener('keydown', (e) => {
-    const cell = !e.isComposing && !e.altKey && !dialogEl.querySelector('.dl-confirm') && e.target.closest?.('[data-dl-cell]');
+    const cell = !e.isComposing && !dialogEl.querySelector('.dl-confirm') && e.target.closest?.('[data-dl-cell]');
     if (!cell) return;
     const [r, c] = cell.dataset.dlCell.split(',').map(Number), mod = e.metaKey || e.ctrlKey, k = e.key;
+    const edit = gridEditKey(e, r, c, () => { cell.blur(); return read(); }); // the blur keeps a typed value first
+    if (edit) {
+      e.preventDefault(); e.stopPropagation();
+      if (edit.data) write(edit.data);
+      const to = dialogEl.querySelector(`[data-dl-cell="${edit.at}"]:not(:disabled)`) || dialogEl.querySelector(`[data-dl-cell="${r},${c}"]`);
+      to?.focus(); to?.select?.();
+      return;
+    }
+    if (e.altKey) return;
+    if (fillKey(e, cell, r, c, dialogEl, read, write)) return; // Cmd+D fills down, Cmd+R right (chart-fill.js)
     let at = null;
     if ((k === 'ArrowUp' || k === 'ArrowDown') && !mod && !e.shiftKey) at = `${r + (k === 'ArrowUp' ? -1 : 1)},${c}`;
     else if ((k === 'ArrowLeft' || k === 'ArrowRight') && !mod && !e.shiftKey) {
@@ -149,4 +170,30 @@ export function bindChartGridMove(dialogEl, read, write) {
   });
   window.addEventListener('pointercancel', end);
   dialogEl.addEventListener('click', (e) => { if (swallow) { swallow = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+}
+
+// The totals line under the grid (chart-stats.js): read from the cells as typed, so it follows each keystroke before the
+// change is stored, and drawn again whenever the dialog is. Hidden under 2 data rows. pie() tells whether the open Chart is
+// a Pie, whose series' value cells then give their share of the total on hover.
+export function bindChartGridStats(dialogEl, pie) {
+  const draw = () => {
+    const grid = dialogEl.querySelector('.dl-grid');
+    if (!grid) return;
+    grid.querySelector('.dl-stats')?.remove();
+    const base = Number(grid.dataset.dlHeight ||= parseFloat(grid.style.height) || 0), data = [];
+    const cells = [...grid.querySelectorAll('[data-dl-cell]')];
+    for (const c of cells) { const [r, k] = c.dataset.dlCell.split(',').map(Number); (data[r] ||= [])[k] = c.value; }
+    grid.style.height = `${base}px`;
+    if (!data[0] || data.length < 3) return;
+    const stats = seriesStats(data), isPie = pie();
+    for (const c of cells) {
+      const [r, k] = c.dataset.dlCell.split(',').map(Number), share = isPie && r >= 1 && k === 1 ? shareOf(c.value, stats[0]?.total) : '';
+      if (share) c.title = share; else c.removeAttribute('title');
+    }
+    grid.insertAdjacentHTML('beforeend', statsHtml(stats, base));
+    grid.style.height = `${base + 102}px`;
+  };
+  dialogEl.addEventListener('input', (e) => { if (e.target.closest?.('[data-dl-cell]')) draw(); });
+  new MutationObserver(draw).observe(dialogEl, { childList: true }); // the dialog drawn again
+  draw();
 }

@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, cleanStart, browser, mouse, reload } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { STUB_JS } from './lib/clip-guard.mjs';
 const FIND = (n) => JSON.parse(readFileSync(new URL('../parity/findings/' + n + '.json', import.meta.url)));
 
 const design = FIND('SETTINGS').results;
@@ -47,8 +48,11 @@ for (const [size, o] of divReads) {
   evalJs(S, `(() => { window.__div = null; Promise.all([import('./src/render.js'), import('./src/demo.js')]).then(([r, d]) => { const m = d.demoModel(); const s = m.sections[2]; s.divider = true;
     const old = document.querySelectorAll('.page-section')[2]; old.outerHTML = r.renderSection(s, m); window.__div = true; }); return 'true'; })()`);
   await pause(1200);
+  // Only section backgrounds take the hit test, so a fixed bar or button of the published page drawn over the band
+  // (Back to top, Continue where you left off) is not read as the clip edge. pointer-events is inherited, so the backgrounds
+  // set it back to auto, or they would take none from their section.
   const r = evalJs(S, `(() => { const sec = document.querySelectorAll('.page-section')[2]; const q = sec.getBoundingClientRect(); const bg = sec.querySelector('.section-background');
-    sec.querySelectorAll('.content-wrapper, .section-divider-stroke').forEach((e) => { e.style.pointerEvents = 'none'; });
+    const st = document.createElement('style'); st.textContent = 'body *:not(.section-background) { pointer-events: none !important; } body .section-background { pointer-events: auto !important; }'; document.head.append(st);
     scrollTo({ top: scrollY + q.bottom - innerHeight + 10, behavior: 'instant' }); const b = sec.getBoundingClientRect();
     const band = innerWidth * 0.06; const xs = [...Array(41).keys()].map((k) => Math.min(b.width - 1, Math.max(0.5, k / 40 * b.width)));
     const ys = xs.map((x) => { let lo = b.bottom - band - 2, hi = b.bottom + 0.5; if (document.elementFromPoint(x, lo) !== bg) return null; for (let n = 0; n < 20; n++) { const m = (lo + hi) / 2; if (document.elementFromPoint(x, m) === bg) lo = m; else hi = m; } return Math.round((lo - b.top) * 10) / 10; });
@@ -167,6 +171,34 @@ const rowFit = [];
   n++; if (!ok) bad++;
   rowFit.push({ ok, ...r });
   console.log('Row Fit'.padEnd(12), ok ? 'match' : `DIFF want Fit to 6 rows (box, grid), greyed, phone 24, one step, undo to 24; ours ${JSON.stringify(r)}`);
+}
+// A removed block's red box under a block now on its cells (ours, changes-view.js boxPressable): with Changes on, A is removed
+// and B moved up onto A's saved cells; a press on B's middle hits B, selects B, and A stays removed (the box takes no press).
+const redBox = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id, area) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area, z: 1, justify: 'center', align: 'center' }, mobile: { area, z: 1, justify: 'center', align: 'center' } } });
+    fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 14, mobile: 14 }, blocks: [shape('A', [2, 2, 4, 8]), shape('B', [8, 2, 10, 8])] }] }); await sleep(300);
+    const f = document.getElementById('site-frame'), d = f.contentDocument, W = f.contentWindow; W.scrollTo(0, 0);
+    document.getElementById('save').click(); await sleep(600);
+    const toggle = document.getElementById('changes-toggle'); if (toggle.getAttribute('aria-checked') !== 'true') toggle.click(); await sleep(150);
+    fe.select('s0', 'A'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })); await sleep(200);
+    fe.select('s0', 'B'); await sleep(150);
+    for (let i = 0; i < 6; i++) { d.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true })); await sleep(60); }
+    await sleep(200); fe.select(null); await sleep(150);
+    const blocks = () => fe.model.sections[0].blocks.map((b) => b.id).join(), area = fe.model.sections[0].blocks.find((b) => b.id === 'B')?.layout.desktop.area;
+    const box = d.querySelector('.fe-change-removed[data-for="A"]'), q = d.querySelector('.fe-block[data-block-id="B"]').getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2;
+    const hit = d.elementFromPoint(x, y), o = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, clientX: x, clientY: y };
+    hit.dispatchEvent(new W.PointerEvent('pointerdown', o)); hit.dispatchEvent(new W.PointerEvent('pointerup', o)); hit.dispatchEvent(new W.MouseEvent('click', o)); await sleep(250);
+    const out = { area, box: !!box, boxButton: box?.getAttribute('role') === 'button', hitB: !!hit.closest('.fe-block[data-block-id="B"]'), selected: fe.sel?.bid || null, blocks: blocks() };
+    toggle.click(); await sleep(100);
+    return JSON.stringify(out); })()`);
+  evalJs(S, `(() => { fe.select(null); localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
+  const on = Array.isArray(r.area) && r.area[0] < 4 && r.area[2] > 2;
+  const ok = on && r.box && !r.boxButton && r.hitB && r.selected === 'B' && r.blocks === 'B';
+  n++; if (!ok) bad++;
+  redBox.push({ ok, ...r });
+  console.log('Red box'.padEnd(12), ok ? 'match' : `DIFF want B moved onto A's cells, A's red box no button, a press on B's middle selecting B with A still removed; ours ${JSON.stringify(r)}`);
 }
 // Restack from Desktop (ours, not read on the oracle: phone-order.js restackFromDesktop). A section moved by hand on the phone,
 // desktop A 1/2/4/14 and B 1/14/4/26, phone B 1/2/4/10 above A 6/2/9/10 in 12 rows: in Mobile view Edit Section shows the
@@ -303,6 +335,39 @@ const layoutPreview = [];
   layoutPreview.push({ ok, ...r });
   console.log('Layout hover'.padEnd(12), ok ? 'match' : `DIFF want tile 2 hovered to draw the image where its pick puts it, no model change and no step, the pointer off the panel to draw it back, the pick one step; ours ${JSON.stringify(r)}`);
 }
+// View Layouts and a locked block (ours, block-lock.js): a section holding a locked Text and a shape standing in for a
+// Video (the Text+Video mix, whose tiles are built) keeps every area on a tile's press,
+// shows the lock note and the panel's held line, and makes no undo step; unlocked with Cmd+Shift+L, the same press lays it
+// out in one step.
+const layoutLock = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const bl = (id, type, d, extra = {}) => ({ id, type, label: id, layout: { desktop: { area: d, z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [1, 2, 3, 10], z: 1, justify: 'flex-start', align: 'flex-start' } }, ...extra });
+  const blocks = [bl('t', 'text', [2, 2, 4, 10], { html: '<p>Lock me</p>', locked: true }), bl('k', 'shape', [2, 14, 6, 20], { fill: '#ccc', label: 'Video' })];
+  // The second built tile pressed: the areas before and after, the lock note and the held line, and the steps it made.
+  const pick = `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)), P = document.getElementById('layouts-panel');
+    const areas = () => fe.model.sections[0].blocks.map((b) => b.id + ':' + b.layout.desktop.area.join('/')).join(' ');
+    const held = /Unlock the locked blocks to change the layout/.test(P.querySelector('.lo-held')?.textContent || '');
+    const old = document.querySelector('.lock-note'); if (old) old.hidden = true;
+    const t = [...P.querySelectorAll('.lo-tile[data-layout]:not(:disabled)')][1], before = areas(), depth = fe.undoDepth;
+    t?.click(); await sleep(400);
+    const n = document.querySelector('.lock-note');
+    return JSON.stringify({ open: !P.hidden, tile: !!t, held, before, after: areas(), note: n && !n.hidden ? n.textContent : null, steps: fe.undoDepth - depth }); })()`;
+  evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 6 }, blocks: ${JSON.stringify(blocks)} }] }); await sleep(300);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100); [...document.querySelectorAll('#section-chrome [data-sc="layouts"]')].find((b) => b.getBoundingClientRect().width > 0)?.click(); await sleep(300); return 1; })()`);
+  const locked = evalJs(S, pick);
+  evalJs(S, `(() => { document.activeElement?.blur?.(); fe.select('s', 't'); return 1; })()`); await pause(150);
+  browser(S, 'press', 'Meta+Shift+l'); await pause(300);
+  const unlocked = evalJs(S, `JSON.stringify(!fe.model.sections[0].blocks.find((b) => b.id === 't')?.locked)`);
+  evalJs(S, `fe.select(null)`); await pause(150);
+  const free = evalJs(S, pick);
+  const r = { locked, unlocked, free };
+  const ok = locked.open && locked.tile && locked.held && locked.after === locked.before && /^Locked/.test(locked.note || '') && locked.steps === 0
+    && unlocked && free.open && !free.held && free.before === locked.before && free.after !== free.before && free.steps === 1;
+  n++; if (!ok) bad++;
+  layoutLock.push({ ok, ...r });
+  console.log('Layout lock'.padEnd(12), ok ? 'match' : `DIFF want the second tile to leave every area with t locked, the lock note and the held line shown, no step; unlocked, the press changes the areas in one step; ours ${JSON.stringify(r)}`);
+}
 // A picture dropped on Edit Section's Background tab (ours, not read on the oracle: section-bg-drop.js). The demo's second
 // section, Background, Image: a 40x30 PNG dropped on the panel becomes its picture and the tab shows Replace, in one undo
 // step that takes it away; a text file dropped there leaves no picture and no step.
@@ -432,6 +497,26 @@ const navSpy = [];
   navSpy.push({ ok, ...r });
   console.log('Nav spy'.padEnd(12), ok ? 'match' : `DIFF want no mark at the top, '#s3' aria-current location with s3 at the middle, '#s2' marked after pressing it; ours ${JSON.stringify(r)}`);
 }
+// A header action to a section is marked as a nav link is (nav-spy.js): the nav link '#s2' and the action '#s3' to the
+// second and third of three 1200 px sections; at the top neither is marked, with s3 at the window's middle the action
+// is aria-current="location" and the nav link has none.
+{ viewport(S, 1600, 1000); goto(S, `${BASE}/page.html`); await pause(2200);
+  const marks = (js = '') => evalJs(S, `(() => { ${js} const c = (q) => document.querySelector('#header ' + q)?.getAttribute('aria-current') ?? null;
+    return JSON.stringify({ nav: c('.header-nav-item[href="#s2"]'), action: c('.header-action[href="#s3"]') }); })()`);
+  const setUp = evalJs(S, `(() => { const nav = document.querySelector('#header .header-nav'), acts = document.querySelector('#header .header-actions'), main = document.getElementById('page'); if (!nav || !acts || !main) return JSON.stringify({ ok: false });
+    nav.innerHTML = '<a class="header-nav-item" href="#s2">Two</a>'; acts.innerHTML = '<a class="header-action" href="#s3">Three</a>';
+    main.innerHTML = [1, 2, 3].map((k) => '<section class="page-section" id="s' + k + '" style="height:1200px;padding:0;margin:0"></section>').join('');
+    scrollTo({ top: 0, behavior: 'instant' }); return JSON.stringify({ ok: true }); })()`);
+  await pause(500);
+  const top = marks();
+  marks(`const s3 = document.getElementById('s3').getBoundingClientRect(); scrollTo({ top: scrollY + s3.top + 600 - innerHeight / 2, behavior: 'instant' });`); await pause(500);
+  const third = marks();
+  const r = { case: 'action', setUp: setUp.ok, top, third };
+  const ok = setUp.ok && top.nav === null && top.action === null && third.action === 'location' && third.nav === null;
+  n++; if (!ok) bad++;
+  navSpy.push({ ok, ...r });
+  console.log('Action spy'.padEnd(12), ok ? 'match' : `DIFF want no mark at the top, the action '#s3' aria-current location with s3 at the middle and the nav link '#s2' none; ours ${JSON.stringify(r)}`);
+}
 // Quick add (addsec-quick.js, ours): on the demo, the second section hovered, Alt+press on its bottom Add Section adds a
 // blank third section with no Add a Section dialog, Add Block open on it with the focus in Search; Undo takes it back.
 // Then, the pointer over the first section, Alt+Shift+N adds a blank second one.
@@ -531,6 +616,47 @@ const fold = [];
   fold.push({ ok, ...r });
   console.log('Fold'.padEnd(12), ok ? 'match' : `DIFF want Fold to draw the second section as a 44 px bar with its name and block count and no model change nor undo step, Alt+Fold on the first to fold all others, Preview at full heights, Unfold giving the height back; ours ${JSON.stringify(r)}`);
 }
+// A section's own name (section-name.js, ours, not read on the oracle): on the demo the Sections list open, its second row
+// focused, F2 opens a box; 'Pricing' and Enter name the second section in one undo step: its row reads 'Pricing', its hover
+// tag too, and Save Section fills 'Pricing'. Saved, page.html?saved holds no more 'Pricing' than the page did before, and
+// one Undo takes the name away.
+const sectionNames = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const start = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop'); localStorage.removeItem('fe-saved-sections');
+    const d = await import('./src/demo.js'); fe.load(d.demoModel()); await sleep(400);
+    const ids = fe.model.sections.map((x) => x.id), was = JSON.stringify(fe.model).split('Pricing').length - 1;
+    document.getElementById('sections-toggle').click(); await sleep(200);
+    const row = document.querySelector('#section-outline .so-row[data-sid="' + ids[1] + '"]'); row?.focus();
+    return JSON.stringify({ ids, was, row: !!row && document.activeElement === row, depth: fe.undoDepth }); })()`);
+  browser(S, 'press', 'F2'); await pause(200);
+  const box = evalJs(S, `(() => { const b = document.querySelector('#section-outline .so-name-box'); return JSON.stringify({ box: !!b && document.activeElement === b }); })()`);
+  browser(S, 'fill', '#section-outline .so-name-box', 'Pricing'); await pause(100);
+  browser(S, 'press', 'Enter'); await pause(300);
+  const named = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); const sid = ${JSON.stringify(start.ids[1])};
+    const rowName = document.querySelector('#section-outline .so-row[data-sid="' + sid + '"] .so-name')?.textContent ?? null, depth = fe.undoDepth;
+    document.getElementById('sections-toggle').click(); await sleep(150);
+    const D = document.getElementById('site-frame').contentDocument, el = D.querySelector('section[data-section-id="' + sid + '"]');
+    el.scrollIntoView({ block: 'center', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) el.querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); await sleep(250);
+    const tag = document.querySelector('#section-chrome .sc-name')?.textContent ?? null;
+    document.querySelector('#section-chrome [data-sc="save"]')?.click(); await sleep(250);
+    const fill = document.querySelector('[role=dialog][aria-label="Save Section"] input')?.value ?? null;
+    return JSON.stringify({ name: fe.model.sections[1].name ?? null, rowName, depth, tag, fill }); })()`);
+  browser(S, 'press', 'Escape'); await pause(200);
+  const after = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x));
+    document.getElementById('save').click(); await sleep(300); const dirty = fe.isDirty();
+    fe.undo(); await sleep(300);
+    return JSON.stringify({ dirty, undone: fe.model.sections[1].name ?? null }); })()`);
+  await pause(1500);
+  goto(S, `${BASE}/page.html?saved`); await pause(2200);
+  const pub = evalJs(S, `(() => JSON.stringify({ count: document.documentElement.outerHTML.split('Pricing').length - 1, sections: document.querySelectorAll('#page section[data-section-id]').length }))()`);
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const r = { start, box, named, after, pub };
+  const ok = start.ids.length >= 2 && start.row && box.box && named.name === 'Pricing' && named.rowName === 'Pricing' && named.depth === start.depth + 1
+    && named.tag === 'Pricing' && named.fill === 'Pricing' && !after.dirty && after.undone === null && pub.sections === start.ids.length && pub.count === start.was;
+  n++; if (!ok) bad++;
+  sectionNames.push({ ok, ...r });
+  console.log('Name'.padEnd(12), ok ? 'match' : `DIFF want F2 on the second Sections row, 'Pricing' and Enter to name it in one step, its row, hover tag and Save Section reading 'Pricing', none on the published page, one Undo taking it away; ours ${JSON.stringify(r)}`);
+}
 // A copied section gets a free Anchor Link (copySectionIds, block-ids.js, ours): 'a' anchored 'about' and 'b'; Duplicate
 // Section on a gives the copy 'about-2' and a keeps 'about'; again, 'about-3'; a saved with Save Section and added from
 // Add a Section > Saved comes in as 'about-4'. Saved, page.html?saved has one element with id 'about'.
@@ -569,6 +695,38 @@ const anchorCopy = [];
   n++; if (!ok) bad++;
   anchorCopy.push({ ok, ...r });
   console.log('Anchor copy'.padEnd(12), ok ? 'match' : `DIFF want Duplicate Section to give the copy 'about-2' then 'about-3' with a keeping 'about', a saved copy added as 'about-4', and one id 'about' on the published page; ours ${JSON.stringify(r)}`);
+}
+// Hide on Mobile (ours, not read on the oracle: section-view-hide.js). Sections 'a' and 'b'; in Mobile view Edit Section on b,
+// Hide on Mobile on: b.hideMobile, b's canvas section tagged in Mobile view and not in Desktop, one undo step that clears it.
+// On again and saved: page.html?saved shows a only at 375 px wide and both at 1280 px.
+const viewHide = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); await pause(2500);
+  const ed = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x));
+    const shape = (id) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } });
+    const sec = (id) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 }, blocks: [shape(id + 'x')] });
+    fe.setBp('mobile'); fe.load({ version: 1, title: 't', sections: [sec('a'), sec('b')] }); await sleep(400);
+    const P = document.getElementById('section-panel'), D = () => document.getElementById('site-frame').contentDocument;
+    const tag = (sid) => D().querySelector('section[data-section-id="' + sid + '"]')?.dataset.feViewHidden ?? null, B = () => fe.model.sections[1];
+    const open = async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await sleep(100); fe.select('b', 'bx'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100); document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200); };
+    await open(); const depth = fe.undoDepth, sw = P.querySelector('input[data-act="hideMobile"]'); sw?.click(); await sleep(250);
+    const on = { hideMobile: B().hideMobile === true, steps: fe.undoDepth - depth, mobileTag: tag('b'), aTag: tag('a') };
+    fe.setBp('desktop'); await sleep(250); on.desktopTag = tag('b'); fe.setBp('mobile'); await sleep(250);
+    fe.undo(); await sleep(250); const undone = { hideMobile: B().hideMobile ?? null, tag: tag('b'), depth: fe.undoDepth === depth };
+    await open(); P.querySelector('input[data-act="hideMobile"]')?.click(); await sleep(250);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); fe.select(null); await sleep(100);
+    document.getElementById('save').click(); await sleep(300);
+    return JSON.stringify({ switch: !!sw, on, undone, saved: B().hideMobile === true && !fe.isDirty() }); })()`);
+  await pause(1500);
+  const shown = () => evalJs(S, `(() => JSON.stringify([...document.querySelectorAll('section[data-section-id]')].filter((s) => getComputedStyle(s).display !== 'none').map((s) => s.dataset.sectionId)))()`);
+  viewport(S, 375, 812); goto(S, `${BASE}/page.html?saved`); await pause(2200); const phone = shown();
+  viewport(S, 1280, 800); goto(S, `${BASE}/page.html?saved`); await pause(2200); const desk = shown();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`); viewport(S, 1600, 1000);
+  const r = { ...ed, phone, desk };
+  const ok = r.switch && r.on.hideMobile && r.on.steps === 1 && r.on.mobileTag === 'Hidden on mobile' && r.on.aTag === null && r.on.desktopTag === null
+    && r.undone.hideMobile === null && r.undone.tag === null && r.undone.depth && r.saved && phone.join() === 'a' && desk.join() === 'a,b';
+  n++; if (!ok) bad++;
+  viewHide.push({ ok, ...r });
+  console.log('Hide mobile'.padEnd(12), ok ? 'match' : `DIFF want b hidden on mobile in one step, tagged in Mobile view only, one undo clearing it, and page.html showing a only at 375 px and a, b at 1280 px; ours ${JSON.stringify(r)}`);
 }
 // A locked section (ours, section-lock.js): the lock beside Edit Section holds its blocks as a block lock does (ArrowRight,
 // Backspace, a real drag) and holds the section (Remove, Move Down), saying 'Section locked'; unlocked, ArrowRight moves the
@@ -759,6 +917,332 @@ const sectionSplit = [];
   console.log('Split/merge'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
   evalJs(S, `fe.select(null)`);
 }
+// Gradient background (ours: section-bg-gradient.js). Background > Gradient, the second stop's popup Dark (the first is Accent),
+// Angle 90: the canvas draws a linear gradient of both palette colours; Radial gives a radial one; a press on the bar adds a third
+// stop and dragging it off removes it; Edit Palette's Accent at #40BF40 turns the first colour; each change one undo step; the
+// published HTML holds the gradient.
+const gradientBg = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = { id: 'b0', type: 'shape', label: 'b0', fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } };
+    fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [shape] }] }); await sleep(300);
+    const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x), d = document.getElementById('site-frame').contentDocument;
+    fe.select('s0', 'b0'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100);
+    document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200);
+    q('[data-sact="tab"][data-v="Background"]').click(); await sleep(150);
+    const out = { steps: [] }, step = async (what, act) => { const depth = fe.undoDepth; await act(); await sleep(250); out.steps.push([what, fe.undoDepth - depth]); };
+    const bg = () => getComputedStyle(d.querySelector('section[data-section-id="s0"] .section-background-gradient') || d.body).backgroundImage;
+    const ink = (role) => { const e = d.createElement('i'); e.style.color = 'hsla(var(--' + role + '-hsl), 1)'; d.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; };
+    await step('kind', () => q('[data-sact="bgKind"][data-v="Gradient"]').click());
+    await step('stop Dark', async () => { q('[data-sp-color="grad:1"]').click(); await sleep(150); const dark = document.querySelectorAll('#shape-pop [data-color-pick]')[4]; dark.click(); });
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await sleep(100);
+    await step('angle', () => { const a = q('[data-sgrad-angle]'); a.value = '90'; a.dispatchEvent(new Event('change', { bubbles: true })); });
+    out.stops = fe.model.sections[0].bgGradient.stops.join(' | ');
+    out.linear = bg(); out.wantLinear = 'linear-gradient(90deg, ' + ink('accent') + ', ' + ink('black') + ')';
+    await step('radial', () => q('[data-sgrad-type="radial"]').click()); out.radial = bg();
+    await step('linear', () => q('[data-sgrad-type="linear"]').click());
+    await step('add', () => q('[data-sgrad-bar]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 5, clientY: 5 })));
+    out.three = fe.model.sections[0].bgGradient.stops.length;
+    await step('remove', () => { const pin = q('[data-sp-color="grad:1"]'), y = pin.getBoundingClientRect().top; pin.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientY: y }));
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, clientY: y + 150 })); });
+    out.two = fe.model.sections[0].bgGradient.stops.length; out.after = bg();
+    out.published = (await import('./src/render.js')).renderPage(fe.model).includes('section-background-gradient" style="background-image: linear-gradient(90deg, hsla(var(--accent-hsl), 1), hsla(var(--black-hsl), 1));');
+    const hit = async (x) => { document.querySelector(x).click(); await sleep(150); };
+    await hit('#site-styles-toggle'); await hit('[data-ss-view="Colors"]'); await hit('[data-ss-view="EditPalette"]'); await hit('[data-pal-swatch="accent"]');
+    const h = document.querySelector('#site-styles input[data-cformat="Hex"]'); h.value = '#40BF40'; h.dispatchEvent(new Event('change', { bubbles: true })); await sleep(250);
+    out.palette = bg(); out.wantPalette = 'linear-gradient(90deg, ' + ink('accent') + ', ' + ink('black') + ')'; out.accent = ink('accent');
+    const depth = fe.undoDepth; fe.undo(); await sleep(250); out.undoOne = depth - fe.undoDepth; out.undone = bg();
+    return JSON.stringify(out); })()`);
+  const diffs = [r.steps.some(([, k]) => k !== 1) && `each change one undo step, ours ${JSON.stringify(r.steps)}`,
+    r.stops !== 'hsla(var(--accent-hsl), 1) | hsla(var(--black-hsl), 1)' && `the stops kept as palette colours, ours ${r.stops}`,
+    r.linear !== r.wantLinear && `canvas ${r.linear}, want ${r.wantLinear}`,
+    !/^radial-gradient\(/.test(r.radial) && `Radial drew ${r.radial}`,
+    (r.three !== 3 || r.two !== 2 || r.after !== r.wantLinear) && `a press on the bar gave ${r.three} stops, dragging one off ${r.two}, drawn ${r.after}`,
+    !r.published && 'the published HTML has no gradient',
+    (r.accent !== 'rgb(64, 191, 64)' || r.palette !== r.wantPalette) && `after Edit Palette's Accent #40BF40 (${r.accent}) the canvas drew ${r.palette}, want ${r.wantPalette}`,
+    (r.undoOne !== 1 || r.undone !== r.wantLinear) && `one Cmd+Z after Edit Palette gave ${r.undone}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  gradientBg.push({ ok: !diffs.length, diffs, ...r });
+  console.log('Gradient bg'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+}
+// Background pattern (ours: section-bg-pattern.js). Background > Pattern Dots: the canvas draws a layer of a radial gradient
+// in 16px tiles; Size 24 gives 24px tiles; Color Accent is kept as the palette colour; Grid draws two linear gradients;
+// None takes the layer away; each change one undo step; the published HTML holds the layer; Edit Palette's Accent at
+// #40BF40 turns the pattern's colour.
+const patternBg = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = { id: 'b0', type: 'shape', label: 'b0', fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } };
+    fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [shape] }] }); await sleep(300);
+    const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x), d = document.getElementById('site-frame').contentDocument;
+    fe.select('s0', 'b0'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100);
+    document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200);
+    q('[data-sact="tab"][data-v="Background"]').click(); await sleep(150);
+    const out = { steps: [] }, step = async (what, act) => { const depth = fe.undoDepth; await act(); await sleep(250); out.steps.push([what, fe.undoDepth - depth]); };
+    const layer = () => { const e = d.querySelector('section[data-section-id="s0"] .section-background > .section-background-pattern'); return e ? { image: getComputedStyle(e).backgroundImage, size: getComputedStyle(e).backgroundSize } : null; };
+    const ink = (role) => { const e = d.createElement('i'); e.style.color = 'hsla(var(--' + role + '-hsl), 1)'; d.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; };
+    const type = (k, v) => { const x = q('input[type="text"][data-spat="' + k + '"]'); x.value = v; x.dispatchEvent(new Event('change', { bubbles: true })); };
+    await step('dots', () => q('[data-spat-kind="dots"]').click()); out.dots = layer();
+    await step('size 24', () => type('size', '24')); out.size24 = layer()?.size;
+    await step('opacity 50', () => type('opacity', '50')); out.opacity = fe.model.sections[0].bgPattern?.opacity;
+    await step('color Accent', async () => { q('[data-sp-color="pattern"]').click(); await sleep(150); document.querySelectorAll('#shape-pop [data-color-pick]')[2].click(); });
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await sleep(100);
+    out.color = fe.model.sections[0].bgPattern?.color;
+    await step('grid', () => q('[data-spat-kind="grid"]').click()); out.grid = layer(); out.wantInk = ink('accent');
+    out.published = (await import('./src/render.js')).renderPage(fe.model).includes('class="section-background-pattern" data-pattern="grid" style="background-image: linear-gradient(hsla(var(--accent-hsl), 1)');
+    await step('none', () => q('[data-spat-kind="none"]').click()); out.none = layer(); out.noneModel = 'bgPattern' in fe.model.sections[0];
+    fe.undo(); await sleep(250); out.back = layer();
+    const hit = async (x) => { document.querySelector(x).click(); await sleep(150); };
+    await hit('#site-styles-toggle'); await hit('[data-ss-view="Colors"]'); await hit('[data-ss-view="EditPalette"]'); await hit('[data-pal-swatch="accent"]');
+    const h = document.querySelector('#site-styles input[data-cformat="Hex"]'); h.value = '#40BF40'; h.dispatchEvent(new Event('change', { bubbles: true })); await sleep(250);
+    out.palette = layer()?.image; out.accent = ink('accent');
+    const depth = fe.undoDepth; fe.undo(); await sleep(250); out.undoOne = depth - fe.undoDepth; out.undone = layer()?.image;
+    return JSON.stringify(out); })()`);
+  const lines = (x) => (String(x).match(/linear-gradient\(/g) || []).length;
+  const diffs = [r.steps.some(([, k]) => k !== 1) && `each change one undo step, ours ${JSON.stringify(r.steps)}`,
+    (!/radial-gradient\(/.test(r.dots?.image) || r.dots?.size !== '16px 16px') && `Dots drew ${JSON.stringify(r.dots)}, want a radial gradient in 16px 16px tiles`,
+    r.size24 !== '24px 24px' && `Size 24 gave tiles of ${r.size24}`, r.opacity !== 0.5 && `Opacity 50 stored ${r.opacity}`,
+    r.color !== 'hsla(var(--accent-hsl), 1)' && `Color Accent stored ${r.color}, want the palette colour`,
+    (lines(r.grid?.image) !== 2 || !r.grid.image.includes(r.wantInk)) && `Grid drew ${JSON.stringify(r.grid)}, want two linear gradients in ${r.wantInk}`,
+    !r.published && 'the published HTML has no pattern layer',
+    (r.none || r.noneModel) && `None left ${JSON.stringify(r.none)} (in the model: ${r.noneModel})`,
+    lines(r.back?.image) !== 2 && `one undo after None gave ${JSON.stringify(r.back)}`,
+    (r.accent !== 'rgb(64, 191, 64)' || !String(r.palette).includes(r.accent)) && `after Edit Palette's Accent #40BF40 (${r.accent}) the pattern drew ${r.palette}`,
+    (r.undoOne !== 1 || !String(r.undone).includes(r.wantInk)) && `one Cmd+Z after Edit Palette gave ${r.undone}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  patternBg.push({ ok: !diffs.length, diffs, ...r });
+  console.log('Pattern bg'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+}
+// Background slideshow (ours: section-bg-slides.js). Background > Slideshow, three pictures added from this computer, Time 3 s:
+// the published section holds 3 slide layers; in Preview after 3.5 s the second slide shows (opacity 1); with reduced motion
+// only the first shows; the canvas shows the first and no timer runs; Remove takes one picture; each change one undo step.
+const bgSlides = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = { id: 'b0', type: 'shape', label: 'b0', fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } };
+    fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [shape] }] }); await sleep(300);
+    const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x), d = document.getElementById('site-frame').contentDocument;
+    fe.select('s0', 'b0'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100);
+    document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200);
+    q('[data-sact="tab"][data-v="Background"]').click(); await sleep(150);
+    const out = { steps: [] }, step = async (what, act, wait = 250) => { const depth = fe.undoDepth; await act(); await sleep(wait); out.steps.push([what, fe.undoDepth - depth]); };
+    const pic = (c) => new Promise((ok) => { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 48; const g = cv.getContext('2d'); g.fillStyle = c; g.fillRect(0, 0, 64, 48); cv.toBlob((b) => ok(new File([b], c.slice(1) + '.png', { type: 'image/png' }))); });
+    const slides = (doc) => [...doc.querySelectorAll('section[data-section-id="s0"] .section-background-slide, .section-background-slides > .section-background-slide')].map((e) => e.style.opacity);
+    await step('kind', () => q('[data-sact="bgKind"][data-v="Slideshow"]').click());
+    out.kindOn = fe.model.sections[0].bgKind;
+    await step('add 3', async () => { const dt = new DataTransfer(); for (const c of ['#ff0000', '#00ff00', '#0000ff']) dt.items.add(await pic(c)); const f = q('input[data-slides-file]'); f.files = dt.files; f.dispatchEvent(new Event('change', { bubbles: true })); }, 800);
+    out.count = fe.model.sections[0].bgSlides?.pics?.length;
+    await step('time 3', () => { const tx = q('input[type="text"][data-slides-act="time"]'); tx.value = '3'; tx.dispatchEvent(new Event('change', { bubbles: true })); });
+    out.time = fe.model.sections[0].bgSlides?.time;
+    out.canvas0 = slides(d); await sleep(3500); out.canvas = slides(d);
+    const html = (await import('./src/render.js')).renderPage(fe.model);
+    const pub = new DOMParser().parseFromString(html, 'text/html');
+    out.layers = pub.querySelectorAll('section[data-section-id="s0"] .section-background-slide').length;
+    // The page script on the published section, in a frame on screen: as a visitor, and as one who asks for less motion.
+    const { bindBgSlides } = await import('./src/section-bg-slides.js');
+    const frame = async (still) => { const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:' + (still ? 420 : 0) + 'px;top:0;width:400px;height:300px;z-index:99999;border:0'; document.body.append(f); await sleep(100);
+      const w = f.contentWindow; w.document.body.innerHTML = pub.querySelector('section[data-section-id="s0"]').outerHTML; if (still) w.matchMedia = () => ({ matches: true }); bindBgSlides(w.document); return f; };
+    const fa = await frame(false), fb = await frame(true); await sleep(3500);
+    out.published = slides(fa.contentDocument); out.still = slides(fb.contentDocument); out.stillButton = !!fb.contentDocument.querySelector('.section-background-slides-toggle');
+    out.pauseButton = fa.contentDocument.querySelector('.section-background-slides-toggle')?.getAttribute('aria-label') ?? null;
+    fa.remove(); fb.remove();
+    document.getElementById('preview').click(); await sleep(3600); out.preview = slides(d);
+    document.getElementById('preview').click(); await sleep(500);
+    out.afterPreview = slides(d);
+    if (!q('[data-slides-remove="0"]')) { fe.select('s0', 'b0'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100);
+      document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200); q('[data-sact="tab"][data-v="Background"]').click(); await sleep(150); }
+    await step('remove', () => q('[data-slides-remove="0"]')?.click());
+    out.left = fe.model.sections[0].bgSlides?.pics?.length;
+    const depth = fe.undoDepth; fe.undo(); await sleep(250); out.undoOne = depth - fe.undoDepth; out.back = fe.model.sections[0].bgSlides?.pics?.length;
+    return JSON.stringify(out); })()`);
+  const shown = (o, i) => Array.isArray(o) && o.length === 3 && o.every((v, k) => v === (k === i ? '1' : '0'));
+  const diffs = [r.steps.some(([, k]) => k !== 1) && `each change one undo step, ours ${JSON.stringify(r.steps)}`,
+    r.kindOn !== 'Slideshow' && `the Slideshow kind gave ${r.kindOn}`,
+    r.count !== 3 && `Add Pictures took ${r.count} of 3`, r.time !== 3 && `Time 3 stored ${r.time}`,
+    r.layers !== 3 && `the published section holds ${r.layers} slide layers`,
+    (!shown(r.canvas0, 0) || !shown(r.canvas, 0)) && `the canvas showed ${JSON.stringify(r.canvas0)} then after 3.5 s ${JSON.stringify(r.canvas)}, want the first still`,
+    !shown(r.published, 1) && `the published page after 3.5 s showed ${JSON.stringify(r.published)}, want the second`,
+    r.pauseButton !== 'Pause' && `the published slideshow's Pause button is ${r.pauseButton}`,
+    (!shown(r.still, 0) || r.stillButton) && `reduced motion showed ${JSON.stringify(r.still)}${r.stillButton ? ' with a Pause button' : ''}, want the first only`,
+    !shown(r.preview, 1) && `Preview after 3.5 s showed ${JSON.stringify(r.preview)}, want the second`,
+    r.left !== 2 && `Remove left ${r.left} pictures`, (r.undoOne !== 1 || r.back !== 3) && `one undo after Remove gave ${r.back} pictures`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  bgSlides.push({ ok: !diffs.length, diffs, ...r });
+  console.log('Slideshow bg'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+}
+// Slow Zoom (ours, not read on the oracle: section-bg-kenburns.js). A section with an Image background and its focal point at
+// 30% 60%; Background > Slow Zoom on (In, 10%, 20 s to start) is one undo step, Out then In one each. The canvas picture has
+// no animation; the published section's (its page script run in a frame on screen) runs fe-kb-s0, whose keyframes reach
+// scale(1.1), turning about the focal point; for a visitor who asks for less motion it has none; Preview runs it.
+const bgZoom = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const cv = document.createElement('canvas'); cv.width = 64; cv.height = 48; const g = cv.getContext('2d'); g.fillStyle = '#c33'; g.fillRect(0, 0, 64, 48);
+    const shape = { id: 'b0', type: 'shape', label: 'b0', fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } };
+    fe.load({ version: 1, title: 't', sections: [{ id: 's0', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, bgImage: cv.toDataURL(), bgFocal: [0.3, 0.6], blocks: [shape] }] }); await sleep(300);
+    const P = document.getElementById('section-panel'), q = (x) => P.querySelector(x), d = document.getElementById('site-frame').contentDocument;
+    fe.select('s0', 'b0'); await sleep(150); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(100);
+    document.querySelector('#section-chrome [data-sc="edit"]').click(); await sleep(200);
+    q('[data-sact="tab"][data-v="Background"]').click(); await sleep(150);
+    const out = { steps: [] }, step = async (what, act, wait = 250) => { const depth = fe.undoDepth; await act(); await sleep(wait); out.steps.push([what, fe.undoDepth - depth]); };
+    out.switch = !!q('input[data-kb-act="on"]');
+    await step('on', () => q('input[data-kb-act="on"]')?.click());
+    out.zoom = JSON.stringify(fe.model.sections[0].bgZoom ?? null);
+    out.rows = ['input[type="range"][data-kb-act="amount"]', 'input[type="range"][data-kb-act="time"]'].map((x) => q(x)?.value ?? null);
+    await step('out', () => q('[data-kb-dir="out"]')?.click()); out.dirOut = fe.model.sections[0].bgZoom?.dir ?? null;
+    await step('in', () => q('[data-kb-dir="in"]')?.click()); out.dirIn = fe.model.sections[0].bgZoom?.dir ?? 'in';
+    const anim = (doc) => { const i = doc.querySelector('section[data-section-id="s0"] > .section-background > .section-background-image'); return i ? getComputedStyle(i).animationName : null; };
+    out.canvas = anim(d);
+    const html = (await import('./src/render.js')).renderPage(fe.model);
+    const pub = new DOMParser().parseFromString(html, 'text/html');
+    const { bindBgZoom } = await import('./src/section-bg-kenburns.js');
+    const frame = async (still) => { const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:' + (still ? 420 : 0) + 'px;top:0;width:400px;height:300px;z-index:99999;border:0'; document.body.append(f); await sleep(100);
+      const w = f.contentWindow; w.document.body.innerHTML = pub.querySelector('section[data-section-id="s0"]').outerHTML; if (still) w.matchMedia = () => ({ matches: true }); bindBgZoom(w.document); return f; };
+    const fa = await frame(false), fb = await frame(true); await sleep(400);
+    const img = fa.contentDocument.querySelector('.section-background-image'), cs = img && fa.contentWindow.getComputedStyle(img);
+    out.published = cs?.animationName ?? null; out.playState = cs?.animationPlayState ?? null;
+    out.origin = cs ? cs.transformOrigin.split(' ').map(parseFloat) : null; out.wantOrigin = img ? [0.3 * img.offsetWidth, 0.6 * img.offsetHeight] : null;
+    const kf = [...fa.contentDocument.styleSheets].flatMap((sh) => [...sh.cssRules]).find((x) => x.type === CSSRule.KEYFRAMES_RULE && x.name === 'fe-kb-s0');
+    out.reach = kf ? [...kf.cssRules].map((k) => k.style.transform) : null;
+    out.still = anim(fb.contentDocument);
+    fa.remove(); fb.remove();
+    document.getElementById('preview').click(); await sleep(600); out.preview = anim(d);
+    document.getElementById('preview').click(); await sleep(500);
+    const depth = fe.undoDepth; fe.undo(); fe.undo(); fe.undo(); await sleep(250); out.undone = [depth - fe.undoDepth, fe.model.sections[0].bgZoom ?? null];
+    return JSON.stringify(out); })()`);
+  const diffs = [!r.switch && 'no Slow Zoom switch on the Background tab', r.steps.some(([, k]) => k !== 1) && `each change one undo step, ours ${JSON.stringify(r.steps)}`,
+    r.zoom !== '{}' && `Slow Zoom on stored ${r.zoom}`, r.rows.join() !== '10,20' && `Amount and Time start at ${r.rows.join()}, want 10 and 20`,
+    (r.dirOut !== 'out' || r.dirIn !== 'in') && `Out then In stored ${r.dirOut} then ${r.dirIn}`,
+    r.canvas !== 'none' && `the canvas picture runs ${r.canvas}, want none`,
+    r.published !== 'fe-kb-s0' && `the published picture runs ${r.published}, want fe-kb-s0`, r.playState !== 'running' && `the published picture on screen is ${r.playState}`,
+    !(r.reach && r.reach.includes('scale(1.1)')) && `its keyframes are ${JSON.stringify(r.reach)}, want one at scale(1.1)`,
+    !(r.origin && r.wantOrigin && r.origin.every((v, k) => Math.abs(v - r.wantOrigin[k]) <= 1)) && `its transform-origin is ${JSON.stringify(r.origin)}, want the focal point ${JSON.stringify(r.wantOrigin)}`,
+    r.still !== 'none' && `reduced motion runs ${r.still}, want none`, r.preview !== 'fe-kb-s0' && `Preview runs ${r.preview}, want fe-kb-s0`,
+    (r.undone[0] !== 3 || r.undone[1] !== null) && `three undos took ${r.undone[0]} steps and left ${JSON.stringify(r.undone[1])}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  bgZoom.push({ ok: !diffs.length, diffs, ...r });
+  console.log('Slow zoom'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+}
+// Cmd+C, Cmd+X and Cmd+V on a section's chrome (ours, not read on the oracle: section-clip.js). The demo cut to sections A, B,
+// C; A's chrome reached by Alt+Shift+E with nothing selected, a real Meta+c; C's chrome and Meta+v: 4 sections, the last a
+// copy of A with other ids and the same block count, one undo step; B's chrome and Meta+x: 3 sections without B, the Removed
+// note shown, one undo step; one fe.undo() each takes them back.
+const sectionClip = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  const ids = evalJs(S, `(async () => { localStorage.removeItem('fe-section-clip'); const d = await import('./src/demo.js'); const m = d.demoModel(); m.sections = m.sections.slice(0, 3); fe.setBp('desktop'); fe.load(m); await new Promise((r) => setTimeout(r, 400)); return JSON.stringify(fe.model.sections.map((x) => x.id)); })()`);
+  const [A, B, C] = ids;
+  // The clipboard stub in the top window and the frame: cdp-run.mjs sends Meta+c, x and v only with it in place (clip-guard.mjs).
+  evalJs(S, STUB_JS);
+  // Nothing selected, the section across the middle of the canvas, Alt+Shift+E: the focus on its chrome (chrome-keys.js).
+  const reach = (sid) => evalJs(S, `(async () => { const sleep = (x) => new Promise((r) => setTimeout(r, x)); fe.select(null); await sleep(80);
+    const f = document.getElementById('site-frame'), el = f.contentDocument.querySelector('section[data-section-id="' + ${JSON.stringify(sid)} + '"]');
+    el.scrollIntoView({ block: 'center', behavior: 'instant' }); await sleep(150);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'E', altKey: true, shiftKey: true, bubbles: true })); await sleep(150);
+    return JSON.stringify(!!document.activeElement?.closest('#section-chrome')); })()`);
+  const look = () => evalJs(S, `(() => { const t = document.querySelector('#stage .undo-toast'); return JSON.stringify({ secs: fe.model.sections.map((s) => ({ id: s.id, blocks: s.blocks.map((b) => b.id) })), depth: fe.undoDepth, note: t && !t.hidden ? t.textContent : '' }); })()`);
+  const start = await look();
+  const atA = await reach(A); browser(S, 'press', 'Meta+c'); await pause(200);
+  const copied = await look();
+  const atC = await reach(C); browser(S, 'press', 'Meta+v'); await pause(400);
+  const pasted = await look();
+  const atB = await reach(B); browser(S, 'press', 'Meta+x'); await pause(400);
+  const cut = await look();
+  evalJs(S, 'fe.undo()'); await pause(300); const undo1 = await look();
+  evalJs(S, 'fe.undo()'); await pause(300); const undo2 = await look();
+  const order = (o) => o.secs.map((x) => x.id).join();
+  const a = start.secs[0], copy = pasted.secs[3];
+  const diffs = [ids.length !== 3 && `the page has ${ids.length} sections`, !(atA && atB && atC) && `Alt+Shift+E left the focus off the chrome (A ${atA}, C ${atC}, B ${atB})`,
+    (order(copied) !== order(start) || copied.depth !== start.depth) && 'Meta+c changed the page',
+    pasted.secs.length !== 4 && `Meta+v on C gave ${pasted.secs.length} sections`, order(pasted).startsWith([A, B, C].join()) === false && `Meta+v on C gave ${order(pasted)}`,
+    copy && ([A, B, C].includes(copy.id) || copy.blocks.length !== a.blocks.length || copy.blocks.some((id) => a.blocks.includes(id))) && `the copy ${JSON.stringify(copy)} is not A's with other ids`,
+    pasted.depth - copied.depth !== 1 && `the paste took ${pasted.depth - copied.depth} undo steps`,
+    order(cut) !== [A, C, copy?.id].join() && `Meta+x on B gave ${order(cut)}`, cut.depth - pasted.depth !== 1 && `the cut took ${cut.depth - pasted.depth} undo steps`,
+    !/Removed/.test(cut.note) && `the note after the cut read '${cut.note}'`,
+    order(undo1) !== order(pasted) && `one undo after the cut gave ${order(undo1)}`, order(undo2) !== order(start) && `one more undo gave ${order(undo2)}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  sectionClip.push({ ok: !diffs.length, diffs, ids, copy });
+  console.log('Section clip'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+  evalJs(S, `fe.select(null)`);
+}
+// Save Section under a name already in Saved (saved-replace.js, ours, not read on the oracle): sections a, b and c with 1,
+// 2 and 3 blocks; a saved as 'Hero'; b's Save Section, 'Hero' and Enter: the box says 'A saved section is called Hero' with
+// Replace and Keep Both; Replace: one entry 'Hero' holding b's 2 blocks in a's place, the note 'Updated saved section:
+// Hero', whose Undo puts a's back; c as 'Hero' with Keep Both: entries 'Hero' and 'Hero 2'.
+const savedReplace = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); await pause(2500);
+  const L = (d, m) => ({ desktop: { area: d, z: 1, justify: 'center', align: 'center' }, mobile: { area: m, z: 1, justify: 'center', align: 'center' } });
+  const sec = (id, k) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 8, mobile: 8 },
+    blocks: Array.from({ length: k }, (_, j) => ({ id: `${id}${j}`, type: 'text', html: `<p>Words ${id} ${j}</p>`, layout: L([2, 2 + j * 3, 4, 4 + j * 3], [1 + j * 2, 2, 3 + j * 2, 10]) })) });
+  const page = { version: 1, title: 't', sections: [sec('a', 1), sec('b', 2), sec('c', 3)] };
+  const hov = `const D = document.getElementById('site-frame').contentDocument;
+    const hover = (sid) => { const el = D.querySelector('section[data-section-id="' + sid + '"]'); el.scrollIntoView({ block: 'center', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) el.querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); };`;
+  const open = (sid) => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); ${hov}
+    hover(${JSON.stringify(sid)}); await sleep(200); document.querySelector('#section-chrome [data-sc="save"]')?.click(); await sleep(200);
+    const i = document.querySelector('[role=dialog][aria-label="Save Section"] input'); if (i) { i.value = 'Hero'; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); }
+    return JSON.stringify(!!i); })()`);
+  const look = () => evalJs(S, `(() => { const g = document.querySelector('[role=dialog][aria-label="Save Section"]'), t = document.querySelector('#stage .undo-toast:not([hidden])');
+    const list = JSON.parse(localStorage.getItem('fe-saved-sections') || '[]');
+    return JSON.stringify({ dialog: !!g, ask: g?.querySelector('.save-name-ask')?.textContent ?? null, buttons: g ? [...g.querySelectorAll('button')].map((b) => b.textContent) : [],
+      saved: list.map((x) => [x.name, x.section.blocks.length]), note: t ? t.querySelector('span').textContent : '' }); })()`);
+  evalJs(S, `(async () => { localStorage.removeItem('fe-saved-sections'); fe.setBp('desktop'); fe.load(${JSON.stringify(page)}); await new Promise((r) => setTimeout(r, 400)); return '1'; })()`);
+  const o1 = open('a'); browser(S, 'press', 'Enter'); await pause(300); const first = look();
+  const o2 = open('b'); browser(S, 'press', 'Enter'); await pause(300); const asked = look();
+  evalJs(S, `(() => { document.querySelector('[role=dialog][aria-label="Save Section"] [data-save-name="replace"]')?.click(); return '1'; })()`); await pause(300); const replaced = look();
+  evalJs(S, `(() => { document.querySelector('#stage .undo-toast:not([hidden]) button')?.click(); return '1'; })()`); await pause(300); const undone = look();
+  const o3 = open('c'); browser(S, 'press', 'Enter'); await pause(300); const asked3 = look();
+  evalJs(S, `(() => { document.querySelector('[role=dialog][aria-label="Save Section"] [data-save-name="keep"]')?.click(); return '1'; })()`); await pause(300); const both = look();
+  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const diffs = [!(o1 && o2 && o3) && 'Save Section opened no name box',
+    !same(first.saved, [['Hero', 1]]) && `a as 'Hero' saved ${JSON.stringify(first.saved)}`,
+    !(asked.dialog && asked.ask === 'A saved section is called Hero' && same(asked.buttons, ['Keep Both', 'Replace'])) && `'Hero' again showed ${JSON.stringify(asked)}`,
+    !same(asked.saved, first.saved) && 'asking saved something',
+    !(!replaced.dialog && same(replaced.saved, [['Hero', 2]])) && `Replace left ${JSON.stringify(replaced)}`,
+    replaced.note !== 'Updated saved section: Hero' && `the note read '${replaced.note}'`,
+    !same(undone.saved, [['Hero', 1]]) && `the note's Undo left ${JSON.stringify(undone.saved)}`,
+    !(asked3.dialog && asked3.ask === 'A saved section is called Hero') && `c as 'Hero' showed ${JSON.stringify(asked3)}`,
+    !(!both.dialog && same(both.saved, [['Hero', 1], ['Hero 2', 3]])) && `Keep Both left ${JSON.stringify(both)}`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  savedReplace.push({ ok: !diffs.length, diffs, first, asked, replaced, undone, both });
+  console.log('Saved again'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+}
+// Sections picked together (ours, not read on the oracle: section-multi.js). On a page of sections a, b, c, d, a Shift+press on
+// b's chrome card and then on c's picks both: each outlined, the chip reading '2 sections'. Move Down on c's card takes both
+// below d in one undo step (a, d, b, c); Duplicate puts their copies after c in one step; one fe.undo() each goes back; Escape
+// lets the pick go.
+const sectionPick = [];
+{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); await pause(2500);
+  const r = evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
+    const shape = (id) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } });
+    const sec = (id) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [shape('b' + id)] });
+    fe.load({ version: 1, title: 't', sections: ['a', 'b', 'c', 'd'].map(sec) }); await sleep(400);
+    const D = document.getElementById('site-frame').contentDocument;
+    const hover = async (sid) => { const el = D.querySelector('section[data-section-id="' + sid + '"]'); el.scrollIntoView({ block: 'center', behavior: 'instant' }); for (const t of ['pointerover', 'pointermove']) el.querySelector('.fluid-engine').dispatchEvent(new PointerEvent(t, { bubbles: true })); await sleep(250); };
+    const card = () => document.querySelector('#section-chrome [data-sc-part="card"]');
+    const shiftPress = async (sid) => { await hover(sid); card()?.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); await sleep(200); };
+    const ids = () => fe.model.sections.map((s) => s.id).join(), picked = () => [...D.querySelectorAll('section[data-fe-picked]')].map((x) => x.dataset.sectionId).join();
+    const chip = () => document.querySelector('#section-chrome .sc-picked')?.textContent ?? null, labels = () => fe.model.sections.map((s) => s.blocks[0]?.label).join();
+    await shiftPress('b'); await shiftPress('c');
+    const out = { picked: picked(), chip: chip(), sectionChip: D.querySelector('section[data-section-id="b"]')?.getAttribute('data-fe-picked') ?? null };
+    let depth = fe.undoDepth;
+    await hover('c'); document.querySelector('#section-chrome [data-sc="down"]')?.click(); await sleep(300);
+    out.moved = ids(); out.moveSteps = fe.undoDepth - depth; out.pickedAfterMove = picked();
+    depth = fe.undoDepth;
+    await hover('c'); document.querySelector('#section-chrome [data-sc="duplicate"]')?.click(); await sleep(300);
+    out.count = fe.model.sections.length; out.labels = labels(); out.firstFour = ids().split(',').slice(0, 4).join(); out.dupSteps = fe.undoDepth - depth;
+    out.newIds = fe.model.sections.slice(4).every((s) => !['a', 'b', 'c', 'd'].includes(s.id));
+    fe.undo(); await sleep(300); out.undoDup = ids();
+    fe.undo(); await sleep(300); out.undoMove = ids();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(200); out.escaped = picked();
+    return JSON.stringify(out); })()`);
+  const diffs = [r.picked !== 'b,c' && `picked ${r.picked}`, r.chip !== '2 sections' && `card chip '${r.chip}'`, r.sectionChip !== '2 sections' && `section chip '${r.sectionChip}'`,
+    r.moved !== 'a,d,b,c' && `Move Down gave ${r.moved}`, r.moveSteps !== 1 && `Move Down took ${r.moveSteps} steps`, r.pickedAfterMove !== 'b,c' && `after the move picked ${r.pickedAfterMove}`,
+    r.count !== 6 && `Duplicate left ${r.count} sections`, r.labels !== 'ba,bd,bb,bc,bb,bc' && `Duplicate gave ${r.labels}`, r.firstFour !== 'a,d,b,c' && `Duplicate moved ${r.firstFour}`, !r.newIds && 'the copies kept old ids', r.dupSteps !== 1 && `Duplicate took ${r.dupSteps} steps`,
+    r.undoDup !== 'a,d,b,c' && `undo after Duplicate gave ${r.undoDup}`, r.undoMove !== 'a,b,c,d' && `undo after the move gave ${r.undoMove}`, r.escaped !== '' && `Escape left ${r.escaped} picked`].filter(Boolean);
+  n++; if (diffs.length) bad++;
+  sectionPick.push({ ok: !diffs.length, diffs, ...r });
+  console.log('Pick several'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
+}
 console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, anchorCopy, sectionLock, sectionDrag, rowInsert, sectionSplit }, null, 2) + '\n');
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, redBox, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, savedReplace, sectionPick }, null, 2) + '\n');
 process.exit(n && !bad ? 0 : 1);

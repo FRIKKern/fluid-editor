@@ -10,7 +10,9 @@ const inGroup = (group, name) => {
   for (const [g, rows] of ROW_GROUPS) { if (g === group) return rows.includes(name) ? i + rows.indexOf(name) : -1; i += rows.length; }
   return -1;
 };
-const VARS = { [inGroup('Galleries', 'Lightbox Background')]: '--lightbox-bg', [inGroup('Galleries', 'Lightbox Icon')]: '--lightbox-icon', [inGroup('Image Block', 'Overlay Color')]: '--image-overlay' };
+const VARS = { [inGroup('Galleries', 'Lightbox Background')]: '--lightbox-bg', [inGroup('Galleries', 'Lightbox Icon')]: '--lightbox-icon', [inGroup('Image Block', 'Overlay Color')]: '--image-overlay',
+  // Image Block: Poster's colours, drawn by its layout (image-layout-poster.js).
+  [inGroup('Image Block: Poster', 'Title')]: '--poster-title', [inGroup('Image Block: Poster', 'Subtitle')]: '--poster-subtitle', [inGroup('Image Block: Poster', 'Image Overlay')]: '--poster-overlay', [inGroup('Image Block: Poster', 'Button Background')]: '--poster-button-bg', [inGroup('Image Block: Poster', 'Button Text')]: '--poster-button-text' };
 // [part of the open header, property]
 const OPEN = '.is-collapsed.is-menu-open';
 const MENU = { [inGroup('Menu Overlay', 'Background')]: ['', 'background'], [inGroup('Menu Overlay', 'Link Color')]: [' .header-nav-item', 'color'], [inGroup('Menu Overlay', 'Button Background')]: [' .header-action', 'background'], [inGroup('Menu Overlay', 'Button Text')]: [' .header-action', 'color'] };

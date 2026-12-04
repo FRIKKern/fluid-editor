@@ -1,5 +1,8 @@
+import { isFavKey } from './block-favs.js';
 // The Add Block menu from the keyboard (J14). Ours, not read on the oracle. Enter in Search adds the first tile shown, as a
-// press on it does (nothing on No Results); ArrowDown there focuses the first tile. On a tile ArrowLeft and ArrowRight go
+// press on it does (nothing on No Results); a tile's whole name typed adds that tile, shown first or not, even where the
+// search shows another or No Results (Calendar, Archive, OpenTable, Page Link): named(q) gives the type, add(type) adds it.
+// ArrowDown there focuses the first tile. On a tile ArrowLeft and ArrowRight go
 // one tile back or on, ArrowUp and ArrowDown a row of the grid (ArrowUp from the top row back to Search), Home and End to
 // the first and the last tile; Enter or Space adds it. A letter typed on a tile goes back to Search with that letter added,
 // and Backspace there goes back deleting Search's last one, so the tiles are searched again. Escape is the editor's, and
@@ -22,13 +25,18 @@ function rowStep(list, at, down) {
   return best;
 }
 
-export function addBlockMenuKeys(menu) {
+export function addBlockMenuKeys(menu, { named = () => null, add = () => {} } = {}) {
   const go = (b) => { if (b) { b.focus({ preventScroll: true }); b.scrollIntoView?.({ block: 'nearest' }); } };
   menu.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
     const list = tiles(menu), n = list.length;
     if (e.target.matches?.('[data-am="search"]')) {
-      if (e.key === 'Enter') { e.preventDefault(); list[0]?.click(); }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const q = e.target.value.trim().toLowerCase(), shown = q && list.find((b) => b.dataset.add.toLowerCase() === q);
+        const name = !shown && q && named(q);
+        if (name) add(name); else (shown || list[0])?.click();
+      }
       else if (e.key === 'ArrowDown' && n) { e.preventDefault(); go(list[0]); }
       else return;
       e.stopPropagation();
@@ -37,6 +45,7 @@ export function addBlockMenuKeys(menu) {
     const at = list.indexOf(e.target);
     if (at < 0) return;
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); list[at].click(); }
+    else if (isFavKey(e)) { e.preventDefault(); list[at].querySelector('[data-fav]')?.click(); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); go(list[Math.min(n - 1, Math.max(0, at + (e.key === 'ArrowRight' ? 1 : -1)))]); }
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();

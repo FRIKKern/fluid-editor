@@ -29,6 +29,9 @@ export function lockHeldKey(e) {
   return null;
 }
 
+// Move Up and Down on the phone swap a block's phone place with its neighbour's, so a lock on either one holds the swap.
+export const phoneMoveHeld = (b, other) => anyLocked([b, other]);
+
 // Stack and Unstack move and resize every block they take, so a lock holds them too: the act ('stack' from the block menu, the
 // group toolbar or the panel, 'sopt:unstack' from a stack's toolbar) or the key (Shift+S).
 const STACK_ACTS = new Set(['stack', 'sopt:unstack']);

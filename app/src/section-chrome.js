@@ -1,10 +1,17 @@
 import { artRowsHtml, artImagesTop, artImagesRows } from './section-art-rows.js';
 import { sectionStyleCopyHtml } from './section-style-copy.js';
 import { sectionHideHtml } from './section-hide.js';
+import { sectionViewHideHtml } from './section-view-hide.js';
 import { sectionAnimsHtml } from './section-anims.js';
 import { sectionLockHtml } from './section-lock.js';
 import { sectionGripHtml } from './section-drag.js';
 import { bgLookPadHtml, bgLookRowsHtml } from './section-bg-look.js';
+import { gradientRowsHtml } from './section-bg-gradient.js';
+import { patternRowsHtml } from './section-bg-pattern.js';
+import { slidesRowsHtml } from './section-bg-slides.js';
+import { kenBurnsRowsHtml } from './section-bg-kenburns.js';
+import { fixedRowHtml } from './section-bg-fixed.js';
+import { linkFieldHtml } from './section-bg-video-link.js';
 import { ART, DIVIDER_FLIPS, DIVIDER_SHAPES, DIVIDER_SHAPE_NAMES, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artCss, artDefaults } from './render.js';
 
 // Section chrome (U9, U10), measured on the oracle at a 1600 by 1000 window
@@ -269,9 +276,10 @@ export function sectionPanelHtml(s, o) {
       + head('Anchor Link')
       + `<div class="sp-anchor"><span>#</span><input type="text" data-act="anchor" aria-label="Anchor Link" placeholder="Add name" value="${(s.anchor || '').replace(/"/g, '&quot;')}"></div>`
       + sectionStyleCopyHtml(o.styleCopied)
-      + sectionHideHtml(!!s.hidden)
+      + sectionHideHtml(!!s.hidden, sectionViewHideHtml(s))
       + sectionAnimsHtml(o.anims || []);
   } else if (o.tab === 'Background') {
+    // Gradient is ours (section-bg-gradient.js).
     // Image, Video and Art (parity/findings/CAP-BACKGROUND.json, CAP-DIVSHAPES.json). Add an Image and
     // Add a Video read a file from this computer; the oracle's upload is not probed (0005).
     const kindNow = s.bgKind || 'Image';
@@ -281,7 +289,7 @@ export function sectionPanelHtml(s, o) {
     let pane = '';
     if (kindNow === 'Image') {
       const image = s.bgImage
-        ? `<div class="bp-pic">${bgLookPadHtml(s, o.bp === 'mobile')}<div class="bp-pic-actions"><button type="button" data-sbg="add">Replace</button><button type="button" class="bp-link-remove" data-sbg="remove">Remove</button></div></div>${bgLookRowsHtml(s)}`
+        ? `<div class="bp-pic">${bgLookPadHtml(s, o.bp === 'mobile')}<div class="bp-pic-actions"><button type="button" data-sbg="add">Replace</button><button type="button" class="bp-link-remove" data-sbg="remove">Remove</button></div></div>${bgLookRowsHtml(s)}${fixedRowHtml(s)}${kenBurnsRowsHtml(s)}`
         : card('add', 'Add an Image', '20 MB max');
       pane = `${image}<input type="file" accept="image/*" hidden data-sbg-file>${widthRow}`;
     } else if (kindNow === 'Video') {
@@ -290,7 +298,7 @@ export function sectionPanelHtml(s, o) {
         : card('addVideo', 'Add a Video', '1 minute max');
       const f = s.bgFilter || 'None', sp = s.bgSpeed ?? 1;
       const list = o.filterOpen ? `<div class="sp-options" role="listbox" style="top:${-45 * VIDEO_FILTERS.indexOf(f)}px">${VIDEO_FILTERS.map((n) => `<button type="button" role="option" class="sp-option${n === f ? ' is-on' : ''}" aria-selected="${n === f}" data-sact="bgFilter" data-v="${n}">${n}</button>`).join('')}</div>` : '';
-      pane = `${video}<input type="file" accept="video/*" hidden data-sbg-video>`
+      pane = `${video}${linkFieldHtml(s)}<input type="file" accept="video/*" hidden data-sbg-video>`
         + `<div class="sp-storage"><span class="sp-storage-label">Video Storage</span><span class="sp-storage-left">30 min left</span><button type="button" class="sp-seg" data-sact="storageTip" aria-label="Open storage dialog" aria-expanded="${!!o.tipOpen}">${pi(PI.help)}</button><i></i></div>`
         + (o.tipOpen ? '<div class="sp-tip" role="dialog" aria-label="Video Storage">Your plan includes 30 minutes of free uploaded video storage.</div>' : '')
         + widthRow + head('Filter') + `<div class="sp-select-wrap"><button type="button" class="sp-select" data-sact="filterOpen" aria-label="Filter" aria-expanded="${!!o.filterOpen}"><span>${f}</span>${pi(PI.chevron)}</button>${list}</div>`
@@ -299,13 +307,17 @@ export function sectionPanelHtml(s, o) {
         + head('Mobile Fallback Image') + '<p class="sp-help sp-fallback-help">Add an image to replace your video in mobile browsers. If left blank a background color will display. You can change this color in the Style panel.</p>'
         + (s.bgFallback ? `<div class="bp-pic"><img class="bp-pic-img" alt="" src="${s.bgFallback.replace(/"/g, '&quot;')}"><div class="bp-pic-actions"><button type="button" data-sbg="addFallback">Replace</button><button type="button" class="bp-link-remove" data-sbg="removeFallback">Remove</button></div></div>` : card('addFallback', 'Add an Image', '20 MB max'))
         + '<input type="file" accept="image/*" hidden data-sbg-fallback>';
+    } else if (kindNow === 'Slideshow') {
+      pane = slidesRowsHtml(s, pi(PI.plus)) + (s.bgSlides?.pics?.length ? bgLookRowsHtml(s) : '') + widthRow;
+    } else if (kindNow === 'Gradient') {
+      pane = gradientRowsHtml(s) + widthRow;
     } else {
       const cur = s.bgArt?.name || 'none';
       const tile = (id, name, css) => `<div class="sp-art-tile${id === cur ? ' is-on' : ''}"><button type="button" class="sp-art-pick" data-sact="art" data-v="${id}" aria-label="${name}" aria-pressed="${id === cur}" style="background:${css}">${id === 'none' ? '<span>None</span>' : ''}</button>${id === cur && id !== 'none' ? `<div class="sp-art-tools"><button type="button" class="sp-seg" data-sact="artShuffle" aria-label="Shuffle Settings">${pi(PI.shuffle)}</button><button type="button" class="sp-seg" data-sact="view" data-v="art" aria-label="Edit Settings">${pi(PI.sliders)}</button></div>` : ''}</div>`;
       pane = `<div class="sp-art-grid">${tile('none', 'None', '#f6f6f6')}${ART.map(([id, name]) => tile(id, name, artCss(id, s.bgArt?.name === id ? s.bgArt.colors : artDefaults(id)))).join('')}</div>`
         + '<p class="sp-help sp-art-note">Background art will only appear in browsers that support WebGL.</p>' + widthRow;
     }
-    body = `<div class="sp-kinds" role="radiogroup" aria-label="Background type">${['Image', 'Video', 'Art'].map(kind).join('')}</div>${pane}`;
+    body = `<div class="sp-kinds" role="radiogroup" aria-label="Background type">${['Image', 'Video', 'Art', 'Gradient', 'Slideshow'].map(kind).join('')}</div>${pane}${patternRowsHtml(s)}`; // Pattern (section-bg-pattern.js) over every kind
   } else {
     const cur = (s.theme || '').replace(/^theme-/, '');
     body = `<a href="#" class="sp-theme-editor" data-sbg="themes">Color Theme Editor</a><div class="sp-themes">${o.themes.map(([label, v]) => { const c = o.themeColors[v] || {}; return `<button type="button" class="sp-theme${cur === v ? ' is-on' : ''}" data-sact="theme" data-v="${v}" aria-label="Aa${label}" aria-pressed="${cur === v}" style="background:${c.bg || '#fff'};color:${c.ink || '#000'}"><span class="sp-aa">Aa</span><span class="sp-tname">${label}</span></button>`; }).join('')}</div>`;

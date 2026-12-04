@@ -8,6 +8,10 @@
 // data-trim-start and data-trim-end on the <video>). The page runs bindVideoTrim as VIDEO_TRIM_SCRIPT, with
 // VIDEO_SEEK_SCRIPT, so it names nothing outside itself.
 
+import { endAttrs, endRowsHtml, bindEndRows, VIDEO_END_SCRIPT } from './video-end.js';
+import { bindChapterRows } from './video-chapter-rows.js';
+import { bindSpeedRow } from './video-start-speed.js';
+
 // '1:05' is 65; '65' and '1:02:05' are read too. Empty is null, anything else not a time NaN.
 export const parseTime = (s) => {
   s = String(s ?? '').trim();
@@ -20,13 +24,17 @@ export const formatTime = (x) => { x = Math.max(0, Math.floor(x)); const h = Mat
 
 const TRIM = [['start', 'Start at'], ['end', 'End at']];
 const shown = (t) => (t == null ? '' : formatTime(t));
-export const trimRowsHtml = (v) => TRIM.map(([k, label]) => `<div class="sp-row bp-vtrim"><span class="sp-label">${label}</span><input class="bp-vtrim-time" type="text" inputmode="numeric" placeholder="0:00" aria-label="${label}" data-video-trim="${k}" value="${shown(v[k])}"><button type="button" class="bp-vtrim-set" data-video-trim-set="${k}" aria-label="Set ${label} from preview">Set from preview</button></div>`).join('');
+export const trimRowsHtml = (v) => TRIM.map(([k, label]) => `<div class="sp-row bp-vtrim"><span class="sp-label">${label}</span><input class="bp-vtrim-time" type="text" inputmode="numeric" placeholder="0:00" aria-label="${label}" data-video-trim="${k}" value="${shown(v[k])}"><button type="button" class="bp-vtrim-set" data-video-trim-set="${k}" aria-label="Set ${label} from preview">Set from preview</button></div>`).join('') + endRowsHtml(v);
 // The <video>'s attributes the player script reads.
-export const trimAttrs = (v) => `${v.start > 0 ? ` data-trim-start="${Number(v.start)}"` : ''}${v.end > 0 ? ` data-trim-end="${Number(v.end)}"` : ''}`;
+export const trimAttrs = (v) => `${v.start > 0 ? ` data-trim-start="${Number(v.start)}"` : ''}${v.end > 0 ? ` data-trim-end="${Number(v.end)}"` : ''}${endAttrs(v)}`;
 
-// The panel's two rows. video() is the selected block's video, set(change) stores one change as one undo step.
-export function bindTrimRows(panel, video, set) {
+// The panel's two rows. video() is the selected block's video, set(change) stores one change as one undo step, clip()
+// the canvas's <video>.
+export function bindTrimRows(panel, video, set, clip) {
+  bindEndRows(panel, video, set); // the End Screen rows (video-end.js)
+  bindSpeedRow(panel, video, set); // the Starting speed row (video-start-speed.js)
   const preview = () => panel.querySelector('.bp-vid-prev video');
+  bindChapterRows(panel, () => clip?.() || preview()); // the Chapters rows under Description (video-chapter-rows.js)
   const lengthOf = (v) => { const d = preview()?.duration; return Number.isFinite(d) && d > 0 ? d : parseTime(v.length); };
   const put = (k, t, box) => {
     const v = video();
@@ -81,4 +89,4 @@ export function bindVideoTrim(document) {
   document.addEventListener('loadedmetadata', (e) => still(e.target), true);
   for (const v of document.querySelectorAll('.native-video-player video')) still(v);
 }
-export const VIDEO_TRIM_SCRIPT = `(${bindVideoTrim})(document);`;
+export const VIDEO_TRIM_SCRIPT = `(${bindVideoTrim})(document);\n${VIDEO_END_SCRIPT}`;

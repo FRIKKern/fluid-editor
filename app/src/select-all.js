@@ -1,3 +1,5 @@
+import { invertPick, isInvertKey } from './select-invert.js';
+
 // Cmd+A (Ctrl+A on other systems) picks every block of a section that shows in this layout, as a group, as Shift-clicking
 // each would (X8, J14): the group outline and toolbar show and the arrow keys move them all. With a block selected it is
 // that block's section; with nothing selected, the section under the pointer. Blocks hidden in this layout and a stack's
@@ -6,7 +8,9 @@
 //
 // Returns the selection to set ({ sid, bid, more }), or null when the key is not this one or there is nothing to pick:
 // then the browser's own Cmd+A goes on.
+// Cmd+Shift+A swaps a selection for the section's other blocks (select-invert.js).
 export function selectAllPick(e, { sel, hoverSid, section, view, busy }) {
+  if (isInvertKey(e)) return busy || e.target?.closest?.('input, textarea, select, [contenteditable="true"]') ? null : invertPick({ sel, section, view });
   if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.code !== 'KeyA' || busy) return null;
   if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return null;
   const sid = sel?.sid || hoverSid;

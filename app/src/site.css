@@ -84,6 +84,8 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 .sqs-html-content ol > li > :is(p, h1, h2, h3, h4)::before { content: "  " counter(rte-list) ". "; }
 .sqs-html-content pre { margin: 1rem 0; font-family: monospace, serif; font-size: 1rem; line-height: var(--body-font-line-height); white-space: pre-wrap; }
 .sqs-html-content pre code { font-family: Poppins; font-size: 1rem; font-weight: 500; line-height: 1; letter-spacing: .01em; }
+/* `words` typed in a paragraph: inline code in the Monospace font, at the paragraph's size (inline-marks-more.js; ours). */
+.sqs-html-content :not(pre) > code { font-family: Poppins; font-weight: 500; letter-spacing: .01em; }
 
 /* Sections (P3, P5), measured on the oracle (parity/findings/P3.json):
    height S/M/L sets a minimum height of 33/66/100vh and top and bottom padding of
@@ -105,12 +107,25 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 /* A phone focal point (section-bg-look.js) crops the picture under 768 pixels; without one the phone follows desktop. */
 @media (max-width: 767px) { .section-background-image[style*="--bg-pos-m"] { object-position: var(--bg-pos-m) !important; } }
 .section-background-art { width: 100%; height: 100%; }
+.section-background-gradient { width: 100%; height: 100%; }
+/* A slideshow background (section-bg-slides.js): the pictures stacked; reduced motion keeps the first. */
+.section-background-slides, .section-background-slide { position: absolute; inset: 0; }
+@media (prefers-reduced-motion: reduce) { .section-background-slide:not(:first-child) { display: none; } }
 /* A tint over the section's picture so text on it reads (section-bg-look.js). */
 .section-background-overlay { position: absolute; inset: 0; pointer-events: none; }
+.section-background:has(> [data-fixed]) { clip-path: inset(0); }
+/* A pattern of dots, lines, grid or stripes over all of the background (section-bg-pattern.js). */
+.section-background-pattern { position: absolute; inset: 0; pointer-events: none; }
 .section-background-fallback { display: none; }
 @media (max-width: 767px) { .section-background-fallback { display: block; } .section-background-fallback ~ .section-background-video, .section-background-video:has(+ .section-background-fallback) { display: none; } }
 /* Reduced motion (ours, inferred): the Mobile Fallback Image stands in for the video at every width; with no fallback the video stays, paused. */
 @media (prefers-reduced-motion: reduce) { .section-background-fallback { display: block; } .section-background-fallback ~ .section-background-video, .section-background-video:has(+ .section-background-fallback) { display: none; } }
+/* A linked YouTube or Vimeo background (section-bg-video-link.js) covers the section at 16:9 over its still, shown once loaded. */
+.section-background:has(> .section-background-link) { container-type: size; overflow: hidden; }
+.section-background-link { position: absolute; top: 50%; left: 50%; width: max(100cqw, 177.78cqh); height: max(100cqh, 56.25cqw); border: 0; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; transition: opacity .6s; }
+.section-background-link.is-ready { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .section-background-link { display: none; } }
+.page-section:has(> .section-background > .section-background-link:not([src])) > .section-background-video-toggle { display: none; }
 .page-section.background-width--inset { padding: 4vw; }
 .page-section.background-width--inset > .section-background { inset: 4vw; }
 /* A background video's Pause button (app/src/bg-video.js, ours): bottom right, above the background, reachable by Tab. */
@@ -178,6 +193,9 @@ p { margin: 1rem 0; letter-spacing: var(--body-font-letter-spacing); }
 .sqs-block-button-container--right { justify-content: flex-end; text-align: right; }
 .sqs-block-button-container:not(.sqs-stretched) { height: auto; margin-block: auto; }
 .sqs-block-button-container:not(.sqs-stretched) > .sqs-block-button-element { display: block; flex: 0 1 auto; width: auto; height: auto; padding: 20.8px 56px; }
+/* A Copy text button (link-copy.js) is a <button>: the browser's own button look goes, the link's stays. Kept at the
+   class's weight, so a style pack's border and type still win. */
+:where(button).sqs-block-button-element { border: 0; margin: 0; cursor: pointer; line-height: inherit; font-style: inherit; text-transform: inherit; word-spacing: inherit; }
 .sqs-button-block-container-system_mobile { display: none; }
 /* A button's icon (button-icon.js): a line icon in the text colour at the text size, a third of it apart.
    An Arrow after the words slides 3px while the button is hovered or focused, unless less motion is asked for. */
@@ -228,11 +246,21 @@ svg.sqs-shape:not(.is-square) { position: absolute; inset: 0; }
 .sqs-block-code .sqs-code-container pre.source-code { font-family: monospace; }
 /* The published page's Copy button on code shown as source (app/src/code-copy.js). Ours, not read on the oracle. */
 .code-copy { position: relative; }
-.code-copy-button {
+.code-copy-button, .code-download-button {
   position: absolute; top: 4px; right: 4px; padding: 2px 8px; border: 1px solid rgba(0, 0, 0, .2); border-radius: 4px;
   background: rgba(255, 255, 255, .9); color: #000; font: 12px/1.4 system-ui, sans-serif; cursor: pointer;
 }
-.code-copy-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.code-copy-button:focus-visible, .code-download-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+/* Download sits left of Copy in one row in the same corner (app/src/code-download.js). */
+.code-tools { position: absolute; top: 4px; right: 4px; display: flex; gap: 4px; }
+.code-tools > .code-copy-button, .code-tools > .code-download-button { position: static; }
+/* Wrap, left of Download, on code with a line wider than its box (app/src/code-wrap.js); pressed, it reads darker. */
+.code-wrap-button {
+  padding: 2px 8px; border: 1px solid rgba(0, 0, 0, .2); border-radius: 4px;
+  background: rgba(255, 255, 255, .9); color: #000; font: 12px/1.4 system-ui, sans-serif; cursor: pointer;
+}
+.code-wrap-button[aria-pressed="true"] { background: #000; color: #fff; }
+.code-wrap-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 /* Code or a Markdown table wider than its block scrolls sideways and takes the keyboard on the published page (app/src/page-a11y.js). Ours. */
 .sqs-block-code .sqs-code-container pre.fe-scrollbox, .sqs-block-code pre.fe-scrollbox, .sqs-block-markdown pre.fe-scrollbox, .fe-table-scroll.fe-scrollbox { overflow-x: auto; }
 .fe-scrollbox:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
@@ -308,7 +336,15 @@ body { position: relative; }
 .header-nav { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 1.3vw; white-space: nowrap; min-height: 25.6px; line-height: 1.4; }
 .header-nav-item, .header-action { color: inherit; text-decoration: none; font-size: 16px; }
 /* The link to the page on screen, or to the section in view (nav-spy.js), in the phone menu too. */
-.header-nav-item[aria-current="page"], .header-nav-item[aria-current="location"] { text-decoration: underline; text-underline-offset: 0.25em; }
+.header-nav-item[aria-current="page"], .header-nav-item[aria-current="location"],
+.header-action[aria-current="location"] { text-decoration: underline; text-underline-offset: 0.25em; }
+/* More (header-more.js): the nav links that do not fit, last first, in a small menu under its button. */
+.header-more { position: relative; display: flex; }
+.header-more[hidden], .header-more-menu[hidden], .site-header.is-collapsed .header-more { display: none; }
+.header-more-button { font: inherit; font-size: 16px; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.header-more:has([aria-current]) > .header-more-button { text-decoration: underline; text-underline-offset: 0.25em; }
+.header-more-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 1; display: flex; flex-direction: column; min-width: 10em; padding: 8px 0; background: hsla(var(--white-hsl), 1); color: hsla(var(--black-hsl), 1); box-shadow: 0 4px 16px rgba(0, 0, 0, .15); }
+.header-more-menu .header-nav-item { padding: 6px 16px; }
 .header-actions { display: flex; gap: 1.3vw; white-space: nowrap; padding-left: 2vw; line-height: 1.4; }
 /* The button keeps the browser's own padding, as on the oracle: 35px + 1px + 1px in Chrome. */
 .header-burger { display: none; color: inherit; box-sizing: content-box; width: 35px; height: 35px; margin-left: auto; padding: revert; border: 0; background: none; cursor: pointer; flex-direction: column; justify-content: center; gap: 8px; }
@@ -380,6 +416,18 @@ body { position: relative; }
   [data-m-align="center"] .sqs-svg-icon--list { justify-content: center; }
   [data-m-align="right"] .sqs-svg-icon--list { justify-content: flex-end; }
 }
+/* Show Names (ours, social-names.js): the link holds the icon's box and the network's name, in the paragraph font at the
+   icon size's step; Column lists them one under another at the block's alignment. A phone keeps its own (data-m-names). */
+.si-named { display: flex; align-items: center; gap: .5em; color: inherit; text-decoration: none; }
+.si-name { font-size: var(--si-name, 14px); line-height: var(--body-font-line-height); letter-spacing: var(--body-font-letter-spacing); white-space: nowrap; }
+.sqs-svg-icon--outer:not(.social-names) .si-name { display: none; }
+.social-names-column .sqs-svg-icon--list { flex-direction: column; align-items: var(--si-col, flex-start); }
+@media (max-width: 767px) {
+  .sqs-svg-icon--outer[data-m-names] .si-name { display: inline; font-size: var(--si-name-m, var(--si-name, 14px)); }
+  .sqs-svg-icon--outer[data-m-names="off"] .si-name { display: none; }
+  .sqs-svg-icon--outer[data-m-names] .sqs-svg-icon--list { flex-direction: row; }
+  .sqs-svg-icon--outer[data-m-names="column"] .sqs-svg-icon--list { flex-direction: column; align-items: var(--si-col-m, flex-start); }
+}
 /* Map (T11.json): our own drawing, in six palettes */
 .sqs-block-map, .sqs-block-map .sqs-block-content, .page-map { height: 100%; }
 .page-map { position: relative; overflow: hidden; }
@@ -398,10 +446,15 @@ button.fe-map-pin { width: 24px; height: 32px; padding: 0; border: 0; background
 .fe-map-card-acts { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; } .fe-map-card-acts button { padding: 0; border: 0; background: none; color: #1a73e8; font: inherit; text-decoration: underline; cursor: pointer; }
 .fe-map-dir-menu { margin: 4px 0 0; padding: 4px 0; list-style: none; border: 1px solid #ddd; } .fe-map-dir-menu[hidden] { display: none; }
 .fe-map-dir-menu a { display: block; padding: 3px 8px; text-decoration: none; } .fe-map-dir-menu a:hover, .fe-map-dir-menu a:focus { background: #eef3fd; outline: none; }
+.fe-map-hours { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: 4px; } .fe-map-hours-btn { padding: 0; border: 0; background: none; color: #1a73e8; font: inherit; text-decoration: underline; cursor: pointer; } /* the card's opening hours (map-hours.js) */
+.fe-map-hours-week { flex-basis: 100%; margin: 4px 0 0; padding: 0; list-style: none; } .fe-map-hours-week[hidden] { display: none; } .fe-map-hours-week li { display: flex; justify-content: space-between; } .fe-map-hours-week .fe-map-today { font-weight: 700; }
 .fe-map-card-close { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: #555; font: 400 18px/24px sans-serif; cursor: pointer; }
 .fe-map-controls { position: absolute; right: 11px; bottom: 25px; width: 40px; height: 80px; display: flex; flex-direction: column; background: #fff; color: #333; font: 300 26px/40px Arial, sans-serif; text-align: center; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
 .fe-map-controls button { height: 40px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .fe-map-controls button[aria-disabled="true"] { color: #bbb; cursor: default; }
+.fe-map-fs { position: absolute; top: 10px; right: 11px; width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; background: #fff; color: #333; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); cursor: pointer; } /* a published map's Full screen (map-fullscreen.js) */
+.page-map.is-fs-overlay { position: fixed; inset: 0; z-index: 2147483000; width: auto; height: auto; }
+.page-map:fullscreen { width: 100%; height: 100%; } .page-map:-webkit-full-screen { width: 100%; height: 100%; }
 
 /* Image blocks (T4): fill the block; placeholder picture */
 .fluid-image-component-root { width: 100%; height: 100%; }
@@ -477,13 +530,62 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-lightbox-share svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .fe-lightbox-share-note { position: absolute; top: 51px; color: var(--lightbox-icon, #ccc); font: 12px/16px sans-serif; white-space: nowrap; }
 .cdk-image-lightbox[data-lightbox-theme="light"] :is(.fe-lightbox-share, .fe-lightbox-share-note) { color: #333; }
+/* Full screen (lightbox-full.js): its button in the top left corner; in full screen the controls fade after two idle seconds */
+.fe-lightbox-full { position: absolute; top: 19px; left: 32px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--lightbox-icon, #ccc); cursor: pointer; }
+.fe-lightbox-full svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; }
+.cdk-image-lightbox[data-lightbox-theme="light"] .fe-lightbox-full { color: #333; }
+/* All pictures (lightbox-grid.js): its button in the top left corner, beside Full screen; the grid takes the picture's
+   place, as many columns as fit at about 180 px, the shown tile outlined; the picture's own controls hide meanwhile */
+.fe-lightbox-grid-btn { position: absolute; top: 19px; left: 32px; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--lightbox-icon, #ccc); cursor: pointer; }
+.cdk-image-lightbox:has(.fe-lightbox-full) .fe-lightbox-grid-btn { left: 72px; }
+.fe-lightbox-grid-btn svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; }
+.fe-lightbox-grid { position: absolute; top: 75px; left: 32px; right: 32px; bottom: 19px; overflow-y: auto; display: grid; grid-template-columns: repeat(var(--grid-cols, 4), minmax(0, 1fr)); align-content: start; gap: 8px; padding: 2px; }
+.fe-lightbox-tile { aspect-ratio: 1; padding: 0; border: 0; background: rgba(128, 128, 128, .2); opacity: .75; cursor: pointer; outline-offset: 0; }
+.fe-lightbox-tile img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+.fe-lightbox-tile:hover, .fe-lightbox-tile:focus-visible, .fe-lightbox-tile[aria-current="true"] { opacity: 1; }
+.fe-lightbox-tile[aria-current="true"] { outline: 2px solid var(--lightbox-icon, #ccc); }
+.cdk-image-lightbox.is-grid .cdk-image-lightbox-padder { visibility: hidden; }
+.cdk-image-lightbox.is-grid :is(.cdk-lightbox-nav, .cdk-lightbox-zoom, .cdk-lightbox-play, .cdk-lightbox-strip, .fe-lightbox-cc, .fe-lightbox-caption, .fe-lightbox-share, .fe-lightbox-share-note) { display: none; }
+.cdk-image-lightbox[data-lightbox-theme="light"] :is(.fe-lightbox-grid-btn, .fe-lightbox-tile) { color: #333; --lightbox-icon: #333; }
+.cdk-image-lightbox.is-full.is-idle > .fe-lightbox-grid { opacity: 1; }
+.cdk-image-lightbox.is-full > :not(.sqs-lightbox-overlay, .cdk-image-lightbox-padder) { transition: opacity .3s; }
+.cdk-image-lightbox.is-full.is-idle > :not(.sqs-lightbox-overlay, .cdk-image-lightbox-padder) { opacity: 0; }
+.cdk-image-lightbox.is-full.is-idle { cursor: none; }
 /* A picture of the user's own: Fit shows it whole in a box of its own aspect, the rest cover (IMAGEMODES.json) */
 .fluid-image-container.has-picture { background: none; }
+/* A picture's kept main colour fills its box while it loads, then fades out under it (image-tint.js, ours) */
+.fluid-image-container[style*="background-color"], .section-background-image[style*="background-color"] { transition: background-color .4s ease; }
+@media (prefers-reduced-motion: reduce) { .fluid-image-container[style*="background-color"], .section-background-image[style*="background-color"] { transition: none; } }
 .fluid-image-container { position: relative; }
-/* Out of flow: a picture never adds rows, in any mode (parity/findings/BLOCKTYPES.json). */
-.fluid-image-container img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+/* Out of flow: a picture never adds rows, in any mode (parity/findings/BLOCKTYPES.json). A Markdown or Text block's own
+   picture keeps its flow when it opens the lightbox (lightbox-inline.js). */
+.fluid-image-container:not(.fe-inline-pic) img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
 .image-mode-fit .fluid-image-container img { object-fit: contain; }
 .sqs-block-image-link { display: contents; }
+/* Hotspots (image-hotspots.js): numbered points over the picture, each opening a card beside it inside the block */
+.fe-hots { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.fe-hot { position: absolute; box-sizing: border-box; width: 28px; height: 28px; margin: -14px 0 0 -14px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: rgba(0, 0, 0, .6); color: #fff; font: 600 12px/24px sans-serif; text-align: center; cursor: pointer; pointer-events: auto; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
+.fe-hot[aria-expanded="true"] { background: #000; }
+.fe-hot:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.fe-hot[hidden], .fe-hot-card[hidden] { display: none; }
+.fe-hot-card { position: absolute; z-index: 1; box-sizing: border-box; width: max-content; max-width: min(240px, calc(100% - 16px)); padding: 10px 12px; border-radius: 6px; background: #fff; color: #111; font: 14px/1.4 sans-serif; text-align: left; pointer-events: auto; box-shadow: 0 4px 18px rgba(0, 0, 0, .25); }
+.fe-hot-card b { display: block; margin-bottom: 4px; }
+.fe-hot-card p { margin: 0; white-space: pre-line; }
+.fe-hot-card a { display: inline-block; margin-top: 6px; color: inherit; text-decoration: underline; }
+/* Compare (image-compare.js): After over the picture, cut at --at, and the handle the visitor drags */
+.fe-compare { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: inherit; cursor: ew-resize; touch-action: pan-y; user-select: none; }
+.fe-compare.is-vertical { cursor: ns-resize; touch-action: pan-x; }
+.fluid-image-container .fe-compare-after { clip-path: inset(0 0 0 var(--at)); pointer-events: none; }
+.fe-compare.is-vertical .fe-compare-after { clip-path: inset(var(--at) 0 0 0); }
+.fe-compare-label { position: absolute; top: 10px; left: 10px; padding: 3px 8px; border-radius: 3px; background: rgba(0, 0, 0, .55); color: #fff; font: 600 12px/16px sans-serif; pointer-events: none; }
+.fe-compare-label.is-after { left: auto; right: 10px; }
+.fe-compare.is-vertical .fe-compare-label.is-after { top: auto; bottom: 10px; left: 10px; right: auto; }
+.fe-compare-handle { position: absolute; top: 0; bottom: 0; left: var(--at); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 4px rgba(0, 0, 0, .5); outline: none; }
+.fe-compare.is-vertical .fe-compare-handle { top: var(--at); bottom: auto; left: 0; right: 0; width: auto; height: 2px; margin: -1px 0 0; }
+.fe-compare-handle::after { content: ''; position: absolute; top: 50%; left: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: rgba(0, 0, 0, .45); box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
+.fe-compare-handle:focus-visible::after { outline: 2px solid #fff; outline-offset: 2px; }
+.fe-compare.is-hinting .fe-compare-handle::before { content: '\2194'; position: absolute; top: 50%; left: 50%; z-index: 1; width: 32px; height: 32px; margin: -16px 0 0 -16px; color: #fff; font: 600 18px/32px sans-serif; text-align: center; pointer-events: none; }
+.fe-compare.is-vertical.is-hinting .fe-compare-handle::before { content: '\2195'; }
 
 /* Accordion block (T12, parity/findings/ACCORDION.json) */
 .accordion-items-container { list-style: none; margin: 0; padding: 0; }
@@ -519,6 +621,8 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 [data-is-open] > .accordion-item__dropdown { display: block; }
 /* A pressed item's dropdown slides (accordion-motion.js); while it shrinks shut it stays shown. Less motion: no arrow turn. */
 .accordion-item__dropdown[data-accordion-moving] { display: block; }
+/* While the browser's Find may look (find-reveal.js), a closed dropdown is a block whose until-found keeps it undrawn. */
+.accordion-item__dropdown[hidden="until-found"] { display: block; }
 @media (prefers-reduced-motion: reduce) { .arrow-container { transition: none; } }
 .accordion-item__description { box-sizing: border-box; width: var(--accordion-desc-width, 70%); max-width: 100%; white-space: pre-line; padding: var(--accordion-desc-pad, 0 0 30px); }
 :where(.accordion-item__description) { font-size: 16px; line-height: 22.4px; }
@@ -749,6 +853,39 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-form .form-step:focus { outline: none; }
 .fe-form .form-step-count { margin: 0 0 12px; font-size: 14px; line-height: 1.4; opacity: .7; }
 .fe-form .form-step-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 12px; }
+/* The bar of steps above the fields (form-step-bar.js): done ones ticked and filled, the current one marked, coming
+   ones greyed, a thin line under them; the count line stays only for screen readers. Phones show the current title. */
+.fe-form.has-step-bar .form-step-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+.fe-form .form-step-bar { margin: 0 0 24px; }
+.fe-form .form-step-list { display: flex; gap: 8px; margin: 0 0 10px; padding: 0; list-style: none; }
+.fe-form .form-step-item { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.3; }
+.fe-form .form-step-go { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fe-form .form-step-go:hover .form-step-title { text-decoration: underline; }
+.fe-form .form-step-dot { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 1px solid currentColor; border-radius: 50%; font-size: 12px; }
+.fe-form .form-step-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fe-form .form-step-item.is-done .form-step-dot { background: color-mix(in srgb, currentColor 20%, transparent); }
+.fe-form .form-step-item.is-now { font-weight: 600; }
+.fe-form .form-step-item.is-now .form-step-dot { border-width: 2px; }
+.fe-form .form-step-item.is-next { opacity: .45; }
+.fe-form .form-step-phone { display: none; margin: 0 0 10px; font-size: 14px; line-height: 1.4; }
+.fe-form .form-step-phone-title { font-weight: 600; }
+.fe-form .form-step-phone-count { opacity: .7; }
+.fe-form .form-step-line { height: 2px; background: color-mix(in srgb, currentColor 15%, transparent); }
+.fe-form .form-step-line > span { display: block; height: 100%; background: currentColor; transition: width .25s; }
+@media (max-width: 767px) { .fe-form .form-step-list { display: none; } .fe-form .form-step-phone { display: block; } }
+@media (prefers-reduced-motion: reduce) { .fe-form .form-step-line > span { transition: none; } }
+/* Check your answers (form-check-step.js): each step's title, then a row per answer, its label, the answer and Change. */
+.fe-form .form-check-title { margin: 0 0 16px; font-size: 20px; line-height: 1.3; }
+.fe-form .form-check-title:focus { outline: none; }
+.fe-form .form-check-step-title { margin: 20px 0 4px; font-size: 16px; line-height: 1.4; }
+.fe-form .form-check-list { margin: 0 0 12px; padding: 0; }
+.fe-form .form-check-row { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); font-size: 15px; line-height: 1.4; }
+.fe-form .form-check-row > dt { flex: 0 0 30%; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.fe-form .form-check-row > dd { margin: 0; }
+.fe-form .form-check-value { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.fe-form .form-check-none { opacity: .7; }
+.fe-form .form-check-change { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+@media (max-width: 479px) { .fe-form .form-check-row > dt { flex-basis: 100%; } }
 /* Per view (parity/findings/FORMFIELDS.json, phone). */
 .lb-word--phone, .form-views--desktop-lightbox > .form-wrapper, .form-views--phone-lightbox > .lightbox-handle-wrapper { display: none; }
 @media screen and (max-width: 767px) and (orientation: portrait) {
@@ -909,6 +1046,9 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .vp-seek.vp-loads::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
 .vp-tip { position: absolute; bottom: calc(100% + 6px); transform: translateX(-50%); padding: 3px 6px; border-radius: 3px; background: rgba(0, 0, 0, .75); color: #fff; font: 12px/1 sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
 .vp-tip[hidden] { display: none; }
+/* The picture of the moment under the pointer (video-scrub.js), above the label; drawn at the video's shape, 160 px on its longer side. */
+.vp-frame { position: absolute; bottom: calc(100% + 30px); transform: translateX(-50%); border: 2px solid rgba(255, 255, 255, .9); border-radius: 3px; background: #000; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); pointer-events: none; }
+.vp-frame[hidden] { display: none; }
 .vp-volume { width: 70px; height: 14px; margin: 0; accent-color: #fff; }
 /* Published: a video left part way offers Resume and Start over under its Play button (video-resume.js). Ours, inferred. */
 .vp-resume { position: absolute; left: 8px; right: 8px; top: calc(50% + 32px); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; pointer-events: none; color: #fff; font: 13px/1.2 sans-serif; }
@@ -918,6 +1058,9 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 @media print { .vp-resume { display: none !important; } }
 /* Full controls: the played time and the length beside Seek, 0:12 / 1:05. Ours, not read on the oracle. */
 .vp-time { flex: none; font: 12px/1 sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Published: the time is a button that turns to the time left, -2:37 (video-time-left.js). Ours, inferred. */
+button.vp-time { padding: 2px 3px; margin: -2px -3px; border: 0; border-radius: 3px; background: none; color: inherit; cursor: pointer; }
+button.vp-time:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 /* The controls hide while it plays, unless the pointer is over it (CAP-T7SETTINGS.json). Pause stays
    in the tab order and shows on keyboard focus; the bar stays while one of its controls has focus. */
 .is-playing .vp-play:not(:focus-visible) { opacity: 0; pointer-events: none; }
@@ -927,8 +1070,20 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .vp-menu:has(.vp-speeds:not([hidden])) { width: 160px; }
 .vp-row { display: flex; justify-content: space-between; box-sizing: border-box; width: 100%; height: 32.4px; align-items: center; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .vp-row[aria-checked="true"] { font-weight: 600; }
+/* A published video's Loop row (video-loop-menu.js): a tick when on, greyed when the owner set Loop. */
+.vp-row[data-vp-loop][aria-checked="true"]::after { content: "\2713"; }
+.vp-row[data-vp-loop][aria-disabled="true"] { opacity: .55; cursor: default; }
+/* A video's right press menu (video-time-link.js). */
+.vp-ctx { position: fixed; z-index: 2147483000; box-sizing: border-box; min-width: 164px; padding: 8px 0; border-radius: 4px; background: rgba(255, 255, 255, .95); color: #1c1c1c; font: 13px sans-serif; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.vp-ctx .vp-row { white-space: nowrap; }
+@media print { .vp-ctx { display: none !important; } }
 .vp-back::before { content: "\2039"; margin-right: 8px; }
 .vp-back { justify-content: flex-start; }
+.vp-menu:has(.vp-chapters:not([hidden])) { width: 240px; max-height: 260px; overflow-y: auto; }
+.vp-row .vp-chap-now, .vp-chap-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vp-row .vp-chap-now { max-width: 70px; margin-left: 8px; }
+.vp-chap-time { margin-left: 8px; opacity: .7; }
+.vp-chapters .vp-row[aria-checked="true"] .vp-chap-name::before { content: '\2713\00a0'; }
 .vp-btn { flex: none; width: 24px; height: 24px; padding: 3px; border: 0; background: none; color: inherit; cursor: pointer; }
 
 /* Content that follows the width (STANDINS.json). The block's rows come from these heights. */
@@ -939,6 +1094,22 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .sqs-quote-block-contents { margin: 16px 0; }
 .sqs-quote-block-contents blockquote { margin: 0; font-size: 24.4px; line-height: 34.16px; }
 .sqs-quote-block-contents .source { font-size: 16px; line-height: 16px; font-weight: 500; text-align: right; }
+/* A Quote's Style (quote-style.js; ours, not read on the oracle). The words keep their text styles and theme colours. Large
+   marks: a big opening mark in the theme's accent above the words, in place of the small marks. Side bar: a 4px bar in the
+   Quote Text colour down the left, the words set in from it. Card: the quote on the block's Background colour, rounded
+   and padded, the source under a short rule. */
+.quote-style-marks blockquote::before { content: "\201C"; display: block; height: .55em; margin-bottom: 8px; color: hsla(var(--accent-hsl), 1); font-family: Georgia, "Times New Roman", serif; font-size: 3.6em; line-height: 1; }
+.quote-style-marks blockquote > span { display: none; }
+.quote-style-bar blockquote { padding-left: 20px; border-left: 4px solid currentColor; }
+.quote-style-bar .source { padding-left: 24px; }
+.quote-style-card { padding: 28px 32px; border-radius: 12px; background-color: var(--quote-card-bg, var(--block-bg, rgb(255, 255, 255))); }
+.quote-style-card .source::before { content: ""; display: block; width: 40px; height: 1px; margin: 18px 0 14px auto; background: currentColor; opacity: .5; }
+/* Share Quote (quote-share.js; ours): a row under the source, on its side, in the Quote Text colour (block-colors.js). Greyed on the canvas. */
+.fe-quote-share { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; color: inherit; }
+.fe-quote-share-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; line-height: 16px; text-decoration: none; cursor: pointer; opacity: .75; }
+.fe-quote-share-btn:hover, .fe-quote-share-btn:focus-visible { opacity: 1; }
+.fe-quote-share-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.fe-quote-share.is-canvas { opacity: .4; pointer-events: none; }
 .fe-chart { padding: 15px 0 5.75px; }
 .fe-chart svg { position: relative; display: block; width: 100%; aspect-ratio: 2 / 1; height: auto; overflow: visible; }
 .fe-chart-plot { position: relative; container-type: inline-size; }
@@ -949,7 +1120,7 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .fe-chart-plot > .fe-chart-axis { opacity: .1; }
 .fe-chart-grid { stroke-opacity: .05; }
 .fe-chart-axis { stroke-opacity: .1; }
-.fe-chart-text { fill: currentColor; fill-opacity: .45; font-size: 16px; }
+.fe-chart-text, .fe-chart-axis-title { fill: currentColor; fill-opacity: .45; font-size: 16px; }
 /* Show Values (chart-values.js): each mark's value in the chart's text colour. */
 .fe-chart-value { fill: currentColor; font-size: 13px; pointer-events: none; }
 /* A published chart draws itself once it comes into view (chart-motion.js; ours, the oracle's timing was not read): from
@@ -959,17 +1130,17 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 @property --fe-sweep { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
 .fe-chart-plot .fe-chart-bar { transform-box: fill-box; transform-origin: 50% 100%; }
 .fe-chart-wait .fe-chart-bar { transform: scaleY(0); }
-.fe-chart-wait .fe-chart-line { clip-path: inset(0 100% 0 0); }
+.fe-chart-wait .fe-chart-line, .fe-chart-wait .fe-chart-area { clip-path: inset(0 100% 0 0); }
 .fe-chart-wait .fe-chart-point { opacity: 0; }
 .fe-chart-in .fe-chart-bar { transition: transform .6s cubic-bezier(.2, .7, .3, 1); }
-.fe-chart-in .fe-chart-line { transition: clip-path .6s linear; }
+.fe-chart-in .fe-chart-line, .fe-chart-in .fe-chart-area { transition: clip-path .6s linear; }
 .fe-chart-in .fe-chart-point { transition: opacity .2s .45s; }
 .fe-chart-wait .fe-chart-pie, .fe-chart-in .fe-chart-pie { -webkit-mask-image: conic-gradient(#000 var(--fe-sweep), transparent 0); mask-image: conic-gradient(#000 var(--fe-sweep), transparent 0); }
 .fe-chart-wait .fe-chart-pie { --fe-sweep: 0deg; }
 .fe-chart-in .fe-chart-pie { transition: --fe-sweep .6s cubic-bezier(.2, .7, .3, 1); }
 @media (prefers-reduced-motion: reduce) {
   .fe-chart-wait .fe-chart-bar { transform: none; }
-  .fe-chart-wait .fe-chart-line { clip-path: none; }
+  .fe-chart-wait .fe-chart-line, .fe-chart-wait .fe-chart-area { clip-path: none; }
   .fe-chart-wait .fe-chart-point { opacity: 1; }
   .fe-chart-wait .fe-chart-pie { --fe-sweep: 360deg; }
 }
@@ -983,6 +1154,15 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .chart-block-caption figcaption { padding-top: 9.6px; border-top: 1px solid rgba(0, 0, 0, .1); font-size: 16px; line-height: 28.8px; }
 /* A published chart's Show data button and its table (chart-table.js; ours, inferred): the theme's text colour and the body
    font, a wide table scrolls sideways on a phone. */
+/* A published chart's Enlarge chart button and its full screen (chart-fullscreen.js): shown on hover and focus, always on a
+   touch screen; full screen, the block fills the screen on white and the plot keeps its 2:1 shape inside it. */
+.sqs-block-chart .fe-chart { position: relative; }
+.fe-chart-fs { position: absolute; top: 0; right: 0; z-index: 2; width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 2px; background: #fff; color: #333; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); cursor: pointer; opacity: 0; transition: opacity .15s; }
+.sqs-block-chart:hover .fe-chart-fs, .sqs-block-chart:focus-within .fe-chart-fs, .sqs-block-chart.is-fs .fe-chart-fs { opacity: 1; }
+@media (hover: none) { .fe-chart-fs { opacity: 1; } }
+.sqs-block-chart.is-fs { box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; padding: 24px; overflow: auto; background: #fff; color: #000; }
+.sqs-block-chart.is-fs-overlay { position: fixed; inset: 0; z-index: 2147483000; width: auto; height: auto; margin: 0; }
+.sqs-block-chart.is-fs .fe-chart { width: min(100%, calc((100vh - 220px) * 2)); min-width: min(100%, 320px); margin: 0 auto; }
 .fe-chart-data-toggle { display: block; margin: 12px auto 0; padding: 4px 12px; border: 1px solid currentColor; border-radius: 2px; background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.4; cursor: pointer; }
 .fe-chart-table-wrap { overflow-x: auto; }
 .fe-chart-data-tools { margin: 12px 0 0; text-align: center; }
@@ -1029,6 +1209,7 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .page-link-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .page-link-title { font-size: 20px; line-height: 1.3; font-weight: 500; }
 .page-link-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 14px; line-height: 1.5; opacity: .8; }
+.page-link-time { font-size: 13px; line-height: 1.4; opacity: .65; }
 .page-link-missing { align-items: center; justify-content: center; opacity: .6; }
 .product-image { position: relative; margin-bottom: 16px; background: #d9d4ca; }
 .product-add { position: absolute; top: calc(50% - 36px); left: 0; right: 0; display: flex; flex-direction: column; align-items: center; color: rgb(14, 14, 14); }
@@ -1045,6 +1226,7 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .product-quantity-row { display: flex; height: 100%; margin: 0 calc(7.96% + 1.04px); align-items: center; justify-content: space-between; }
 .product-quantity button { display: flex; width: 17px; height: 17px; padding: 0; border: 0; background: none; color: inherit; }
 .product-quantity input { box-sizing: border-box; width: 30.1px; height: 27px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 16px; line-height: 27px; text-align: center; }
+.product-buy { display: flex; flex: 1000 1 160px; height: 52.6px; align-items: center; justify-content: center; background: rgb(0, 0, 0); color: #fff; font-size: 16px; font-weight: 500; line-height: 27px; text-decoration: none; }
 .sqs-add-to-cart-button { flex: 1000 1 160px; height: 52.6px; padding: 0; border: 0; background: rgb(0, 0, 0); color: #fff; font: inherit; font-size: 16px; font-weight: 500; line-height: 27px; }
 /* Menu (CAP-T12PRESS-C.json, CAP-ROWSMENU.json, read at 694.4 wide): menu names 16px 500 on 16px lines, 3 down, centred; the
    menus 16 under the top, or under a 54.4 band of names and 16; a section title at 41.2px, its items 48 under it, sections 80 apart; an
@@ -1064,6 +1246,36 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .menu-layout-centered .menu-item-title { padding-right: 0; }
 .menu-layout-centered .menu-item-description { margin-right: 0; }
 .menu-layout-centered .menu-item-price-bottom { position: static; margin: 7px 0 9px; }
+/* Filter chips (ours; menu-filter.js): a row above the shown menu, one chip per mark, pressed filled; the count after them. */
+.menu-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 16px; font-size: 14px; line-height: 20px; }
+.menu-filter button { padding: 6px 14px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.menu-filter .menu-filter-chip[aria-pressed="true"] { background: rgba(0, 0, 0, 0.85); color: #fff; border-color: transparent; }
+.menu-filter .menu-filter-clear { border-style: dashed; }
+.menu-filter button[hidden] { display: none; }
+.menu-filter-count { opacity: 0.7; }
+/* Find a dish (ours; menu-find.js): a long menu's search box above its items, Clear and the count beside it. */
+.menu-find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 16px; font-size: 14px; line-height: 20px; }
+.menu-find-input { flex: 0 1 280px; min-width: 0; padding: 6px 14px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; font: inherit; }
+.menu-find-clear { padding: 6px 14px; border: 1px dashed currentColor; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.menu-find-clear[hidden] { display: none; }
+.menu-find-count { opacity: 0.7; }
+/* Menu names on one line (ours; menu-swipe.js, published only): the line scrolls sideways when the names do not fit, its
+   bar hidden, a soft fade at an edge that cuts a name; the polite line saying the shown menu is read, not seen. */
+.menu-selects.menu-scroll { overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: none; overscroll-behavior-x: contain; }
+.menu-selects.menu-scroll::-webkit-scrollbar { display: none; }
+.menu-selects.fade-left { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px); mask-image: linear-gradient(to right, transparent, #000 32px); }
+.menu-selects.fade-right { -webkit-mask-image: linear-gradient(to left, transparent, #000 32px); mask-image: linear-gradient(to left, transparent, #000 32px); }
+.menu-selects.fade-left.fade-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+.menu-swipe-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Price Leaders (ours; menu-leaders.js): a priced item's name, leader and price in one row, the price on the name's last
+   baseline; the leader fills the gap 9 above the row's foot (the title's baseline), in the item's text colour at 40 per
+   cent, its right edge at the price's left. Both layouts and the phone draw it so. */
+.menu-item-head { display: flex; align-items: last baseline; text-align: left; }
+.menu-leaders .menu-item-head .menu-item-title { flex: 0 1 auto; min-width: 0; padding-right: 0; }
+.menu-leader { flex: 1 1 24px; align-self: flex-end; min-width: 24px; margin: 0 0 9px 8px; border-bottom: 2px dotted currentColor; opacity: .4; }
+.menu-leaders-dashes .menu-leader { border-bottom-style: dashed; }
+.menu-leaders-line .menu-leader { border-bottom: 1px solid currentColor; }
+.menu-leaders .menu-item-head .menu-item-price-bottom { position: static; flex: none; margin: 0; padding-left: 8px; }
 /* Archive (CAP-T12PRESS-B.json, CAP-ROWSARCHIVE.json, read at 459.3 wide): a group's name 22.4px on 31.36 lines, its items 22.4
    under it, 44.8 after each group; an item's link 5 short of the right, its date under it, items 22.4 apart, or 11.2 with no
    dates. List: the names 16px in two columns 60 apart. The count's brackets are inferred from its width. */
@@ -1093,6 +1305,9 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 .search-status { min-height: 1.4em; font-size: 14px; line-height: 1.4; color: rgb(0, 0, 0); }
 .search-block.color-light .search-status { color: rgb(247, 247, 247); }
 .search-status:empty { min-height: 0; }
+/* No results offers the page's closest word (ours, search-suggest.js): the word a button that reads as a link. */
+.search-suggest { font-size: 14px; line-height: 1.4; color: inherit; }
+.search-suggest-word { appearance: none; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 .search-pages { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: inherit; }
 .search-pages a { color: inherit; text-decoration: underline; }
 /* A link to another page of the site shows that page's card under it (ours, link-peek.js). */
@@ -1114,8 +1329,8 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
 .search-recent-clear { font-size: 12px; opacity: 0.6; border-top: 1px solid rgba(0, 0, 0, 0.08); }
 /* Audio (ours, audio-block.js; the oracle's player look is not read): Minimal is one bar, Classic a taller card with the
    Title and Artist above the controls. Color Dark is dark ink on a light ground, Light the reverse. */
-.audio-player { box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border-radius: 6px; font-size: 14px; line-height: 1.3; background: rgb(242, 242, 242); color: rgb(17, 17, 17); --audio-track: rgba(0, 0, 0, .18); }
-.audio-player.color-light { background: rgb(28, 28, 28); color: rgb(247, 247, 247); --audio-track: rgba(255, 255, 255, .25); }
+.audio-player { box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border-radius: 6px; font-size: 14px; line-height: 1.3; background: rgb(242, 242, 242); color: rgb(17, 17, 17); --audio-track: rgba(0, 0, 0, .18); --audio-bg: rgb(242, 242, 242); }
+.audio-player.color-light { background: rgb(28, 28, 28); color: rgb(247, 247, 247); --audio-track: rgba(255, 255, 255, .25); --audio-bg: rgb(28, 28, 28); }
 .audio-player:focus-visible, .audio-player :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .audio-player.audio-classic { flex-direction: column; align-items: stretch; gap: 10px; min-height: 120px; padding: 18px 20px; }
 .audio-play { flex: 0 0 auto; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: currentColor; cursor: pointer; }
@@ -1136,6 +1351,16 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
 .audio-seek::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
 .audio-seek::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: currentColor; }
 .audio-seek:disabled { cursor: default; }
+/* An uploaded file's waveform (audio-wave.js): the seek input stays on top, see-through, for the pointer and the keys; the
+   bars draw in the ink, up to the pointer lighter, up to the time played in the accent. */
+.audio-wave-box { position: relative; flex: 1 1 auto; display: flex; align-items: center; min-width: 40px; height: 32px; --audio-accent: hsla(var(--accent-hsl, 273, 90%, 68%), 1); }
+.audio-wave-box .audio-seek { position: relative; z-index: 1; width: 100%; height: 100%; background: none; }
+.audio-wave-box .audio-seek::-webkit-slider-thumb { opacity: 0; }
+.audio-wave-box .audio-seek::-moz-range-thumb { opacity: 0; }
+.audio-wave, .audio-wave svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.audio-wave-ink { fill: currentColor; }
+.audio-wave-near { fill: color-mix(in srgb, currentColor 45%, var(--audio-bg)); clip-path: inset(0 calc(100% - var(--h, 0%)) 0 0); }
+.audio-wave-played { fill: var(--audio-accent); clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0); }
 .audio-time { flex: 0 0 auto; font-variant-numeric: tabular-nums; font-size: 12px; white-space: nowrap; }
 .audio-download { flex: 0 0 auto; color: inherit; font-size: 12px; text-decoration: underline; }
 .audio-classic .audio-download { align-self: flex-start; }
@@ -1149,6 +1374,21 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
 .audio-rate[aria-checked="true"] { font-weight: 600; }
 .audio-rate[aria-checked="true"]::before { content: '\2713\00a0'; }
 .audio-rate:hover, .audio-rate:focus-visible { background: rgba(127, 127, 127, .18); }
+.audio-link { padding: 5px 12px; border: 0; border-top: 1px solid rgba(127, 127, 127, .3); background: none; color: inherit; font: inherit; font-size: 12px; text-align: left; white-space: nowrap; cursor: pointer; }
+.audio-link:hover, .audio-link:focus-visible { background: rgba(127, 127, 127, .18); }
+/* An Audio block's transcript (ours, audio-transcript.js): a Transcript button under the player; its text opens over what
+   follows, scrolling past 320px. The line being heard is marked. */
+.sqs-block-content:has(> .audio-transcript) { overflow: visible; }
+.audio-transcript { position: relative; margin-top: 6px; font-size: 14px; line-height: 1.5; }
+.audio-tr-toggle { padding: 2px 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.audio-tr-toggle::after { content: ' \25BE'; }
+.audio-tr-toggle[aria-expanded="true"]::after { content: ' \25B4'; }
+.audio-tr-text { position: absolute; top: 100%; left: 0; right: 0; z-index: 5; max-height: 320px; overflow: auto; margin-top: 4px; padding: 10px 14px; border-radius: 6px; background: rgb(255, 255, 255); color: rgb(17, 17, 17); box-shadow: 0 2px 10px rgba(0, 0, 0, .2); }
+.audio-tr-text[hidden] { display: none; }
+.audio-tr-line { margin: 0 0 8px; padding: 0 4px; border-radius: 3px; }
+.audio-tr-line:last-child { margin-bottom: 0; }
+.audio-tr-line.is-now { background: rgba(127, 127, 127, .2); }
+.audio-tr-at { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; font-weight: 600; text-decoration: underline; cursor: pointer; }
 /* Newsletter (CAP-T12NEWSLETTER.json, read at 10 columns, 576.8 wide). Float puts the email field and the button on one
    line when they fit, a space apart; Stack puts them under each other. The heading is an h2 at Heading 3's size (41.2px),
    1.2 high. Its margins stay
@@ -1212,6 +1452,8 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
    text link shows a small arrow after its words. */
 .fe-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .fe-new-tab-arrow::after { content: "\2197"; display: inline-block; margin-left: .15em; font-size: .75em; line-height: 1; vertical-align: .15em; text-decoration: none; }
+/* A link to a file shows its kind after its words in small capitals (file-links.js, ours). */
+.fe-file-kind { font-variant-caps: all-small-caps; letter-spacing: .04em; }
 
 /* Print and Save as PDF give the content alone (ours; the oracle's print look was not read): no phone menu button,
    skip link, video play button, control bar or Settings menu, and no open lightbox or form popup. The Scrolling
@@ -1222,15 +1464,29 @@ mark.fe-find.is-current { background: rgb(255, 170, 60); }
   .marquee-svg { display: none; }
   .marquee-text { position: static; clip-path: none; white-space: nowrap; }
   /* What a visitor has not scrolled to or opened prints finished (ours): charts drawn, every accordion description open
-     (titles as they are), every menu of a Menu block one under the other, On Appear blocks at rest. Print emulation fires
+     (titles as they are, a folded long list unfolded), every menu of a Menu block one under the other, every Audio transcript, On Appear blocks at rest. Print emulation fires
      no beforeprint, so it is CSS alone; !important outranks an appear block's inline start pose (animations.js). */
   .fe-chart-plot .fe-chart-bar { transform: none !important; }
-  .fe-chart-plot .fe-chart-line { clip-path: none !important; }
+  .fe-chart-plot .fe-chart-line, .fe-chart-plot .fe-chart-area { clip-path: none !important; }
   .fe-chart-plot .fe-chart-point { opacity: 1 !important; }
-  .fe-chart-data-toggle { display: none; }
+  .fe-chart-data-toggle, .fe-chart-fs { display: none; }
   .accordion-item__dropdown { display: block !important; height: auto !important; }
+  .accordion-item[hidden] { content-visibility: visible !important; } .accordion-more { display: none !important; }
   .menu-block .menus > .menu[hidden] { display: block; }
+  .menu-block .menus .menu-section[hidden], .menu-block .menus .menu-item[hidden] { display: block; } .menu-find { display: none !important; }
+  .accordion-item__dropdown[hidden="until-found"], .menu-block .menus > .menu[hidden="until-found"] { content-visibility: visible !important; }
+  .audio-tr-toggle { display: none; }
+  .audio-tr-text, .audio-tr-text[hidden] { display: block; position: static; max-height: none; overflow: visible; box-shadow: none; padding: 0; }
   .menu-block .menus > .menu + .menu { margin-top: 80px; }
   .fe-block[data-appear-wait] { transform: none !important; translate: none !important; opacity: 1 !important; }
   .fe-block[data-appear-wait] [data-split], .fe-block[data-appear-wait] [data-split] > span { transform: none !important; translate: none !important; opacity: 1 !important; }
+  /* An Image's hotspot notes print as their list under the picture, without the cards (hotspots-list.js HOT_LIST_CSS). */
+  .fe-hot-list { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; margin: 8px 0 0; padding-left: 1.5em; } .fe-hot-card { display: none !important; }
+  /* Paper has no screen controls, and a link to another site or a file writes its address after its words (print-clean.js
+     printHideCss and printLinkCss). */
+  .fe-audio-dock, .fe-audio-dock-room, .fe-video-dock, .fe-cookie-ui, .fe-promo, .fe-info-ui, .fe-announcement-turn, .fe-announcement-track > .fe-announcement-words:not(:first-child), .fe-chart-tools, .fe-chart-data-tools, .table-filter, .table-filter-count, .table-copy-button, .code-tools, .code-copy-button, .code-download-button, .fe-new-tab-arrow { display: none !important; } .fe-announcement-track > .fe-announcement-words:first-child { display: block !important; animation: none; }
+  a[data-print-href]::after { content: " (" attr(data-print-href) ")"; font-size: .75em; font-weight: 400; letter-spacing: normal; text-transform: none; overflow-wrap: anywhere; }
 }
+/* Hide on Mobile and Hide on Desktop (section-view-hide.js, ours): the published section is left out at that width. */
+@media (max-width: 767px) { .page-section.section-hide--mobile { display: none !important; } }
+@media (min-width: 768px) { .page-section.section-hide--desktop { display: none !important; } }

@@ -1,11 +1,15 @@
 // On the published page and in an export, a Video block the visitor started by hand (video-view.js marks it
-// data-fe-hand) that is scrolled wholly out of view while playing goes on playing in a small player docked to the
-// bottom right corner: 320 px wide, the window's width less 32 px on a phone, with Play/Pause, Back to video and
-// Close. Scrolling back to the block puts the <video> back in its place without a break in play; Close pauses it and
-// puts it back; Back to video scrolls to the block. One video is docked at a time. Autoplaying and background videos
-// are left to video-view.js. Under reduced motion the dock appears without its slide. Ours, inferred: not read on
-// the oracle. The page and Export HTML run it from VIDEO_VIEW_SCRIPT, so it names nothing outside itself.
-export function watchVideoMini(document) {
+// data-fe-hand) that is scrolled wholly out of view while playing goes on playing in a small player docked to a
+// corner of the window (bottom right until the visitor drags it elsewhere, video-mini-drag.js): 320 px wide, the
+// window's width less 32 px on a phone, with Play/Pause, Back to video and Close. Scrolling back to the block puts
+// the <video> back in its place without a break in play; Close pauses it and puts it back; Back to video scrolls to
+// the block. One video is docked at a time. Autoplaying and background videos are left to video-view.js. Under
+// reduced motion the dock appears without its slide. Ours, inferred: not read on the oracle. The page and Export HTML
+// run it from VIDEO_VIEW_SCRIPT, so it names nothing outside itself: drag, the mover from video-mini-drag.js, is
+// handed in.
+import { MINI_DRAG_SOURCE } from './video-mini-drag.js';
+
+export function watchVideoMini(document, drag) {
   const win = document.defaultView;
   if (!win?.IntersectionObserver) return;
   const css = document.createElement('style');
@@ -44,6 +48,7 @@ export function watchVideoMini(document) {
       else if (act === 'back') { const calm = win.matchMedia?.('(prefers-reduced-motion: reduce)').matches; home.get(v)?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }); }
     });
     document.body.append(dock);
+    drag?.(dock);
   };
   const put = (v) => {
     if (docked === v) return;
@@ -69,4 +74,4 @@ export function watchVideoMini(document) {
   }, true);
   for (const t of ['play', 'pause', 'ended']) document.addEventListener(t, (e) => { if (e.target === docked) label(); }, true);
 }
-export const VIDEO_MINI_SCRIPT = `(${watchVideoMini})(document);`;
+export const VIDEO_MINI_SCRIPT = `(${watchVideoMini})(document, ${MINI_DRAG_SOURCE});`;

@@ -1,9 +1,12 @@
 import { markdownLineKinds, refKey, safeUrl } from './markdown.js';
+import { mdRenumber } from './md-renumber.js';
 
 // The Markdown block's toolbar and keys as edits of its text (parity/findings/CAP-T10MD2.json, CAP-T10MD3.json,
 // CAP-T10MD5.json, CAP-T10MD6.json, CAP-T10MD7.json). Each takes the text and selection and returns { value, start, end }.
 const lineStart = (v, at) => (at ? v.lastIndexOf('\n', at - 1) + 1 : 0);
 const lineEnd = (v, at) => { const n = v.indexOf('\n', at); return n < 0 ? v.length : n; };
+// A numbered list around the edit counts again from its first number, in the same edit (md-renumber.js).
+const renumbered = (r) => r && mdRenumber(r.value, r.start, r.end);
 const stars = (v, at, step) => { let n = 0; for (let i = step < 0 ? at - 1 : at; v[i] === '*'; i += step) n++; return n; };
 
 // Bold and Italic take the marks off when the selection sits right inside them, and otherwise wrap it, marks
@@ -80,7 +83,8 @@ function eachLine(v, s, e, change) {
 
 const LINE_MARKS = { bullet: [/^[*+-] /, '* '], number: [/^\d+\. /, '1. '], quote: [/^> ?/, '> '] };
 // A bulleted or numbered list and a quote start each line, and every line starting so takes it off.
-export function mdLines(v, s, e, kind) {
+export const mdLines = (v, s, e, kind) => renumbered(listLines(v, s, e, kind));
+function listLines(v, s, e, kind) {
   const [re, mark] = LINE_MARKS[kind];
   const lines = v.slice(lineStart(v, s), lineEnd(v, e)).split('\n');
   const off = lines.every((l) => re.test(l));
@@ -116,7 +120,8 @@ function quoteMark(v, from) {
 }
 // Enter carries a list or quote on, the number going up. On an empty item it leaves a blank line, or a bare >,
 // and the same mark below it. On the next, the marks go (CAP-T10MD8.json).
-export function mdEnter(v, s, e) {
+export const mdEnter = (v, s, e) => renumbered(enter(v, s, e));
+function enter(v, s, e) {
   if (s !== e) return null;
   const from = lineStart(v, s), head = v.slice(from, s);
   const m = /^(?:([*+-]) |(\d+)\. |(>) ?)/.exec(head);
@@ -165,7 +170,8 @@ export function mdHeadingKey(e) {
   return ok && e.code in MD_HEADING_KEYS ? MD_HEADING_KEYS[e.code] : null;
 }
 // Backspace right after an empty item's mark takes the whole mark.
-export function mdBackspace(v, s, e) {
+export const mdBackspace = (v, s, e) => renumbered(backspace(v, s, e));
+function backspace(v, s, e) {
   if (s !== e) return null;
   const from = lineStart(v, s), m = /^(?:[*+-] |\d+\. |> )$/.exec(v.slice(from, s));
   if (!m || s !== lineEnd(v, s)) return null;
@@ -239,7 +245,7 @@ export function mdAddDefinition(v, link, href, s, e) {
 }
 // An address as the page reader (markdown.js link()) takes it back unchanged: a space only inside <>, and parentheses
 // as written only when balanced one deep, else each one escaped. A backslash is escaped, as the reader drops one.
-const linkDest = (href) => {
+export const linkDest = (href) => {
   const h = href.replace(/\\/g, '\\\\');
   if (/\s/.test(h) && !/[<>\n]/.test(h)) return `<${h}>`;
   const d = h.replace(/\s/g, encodeURIComponent);

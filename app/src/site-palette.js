@@ -1,7 +1,13 @@
 // Edit Palette and the color popover of Edit Color Theme's rows (U12, parity/findings/CAP-THEMEROWS.json).
 import { contrast, hslToRgb, rgbToHex, rgbToHsv, hexOf, hexToRgb, rgbToHsl, rgbToHslParts, mapAria, hueAria } from './color-math.js';
 import { PRESETS } from './theme-rows-data.js';
+import { namedColor } from './color-names.js';
 import { CIRCLE_ROLES, roleOfCircle } from './theme-rows.js';
+import { contrastHtml } from './palette-contrast.js';
+import { seeAs } from './palette-cvd.js';
+import { ALL_LOCKED, allLocked, locksHtml } from './palette-locks.js';
+import { paletteCopyHtml } from './palette-copy.js';
+import { HARMONIES, harmonyPalette, wheelHtml } from './palette-harmony.js';
 
 const svg = (d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const CHEV_DOWN = '<path d="M6 9l6 6 6-6"/>';
@@ -29,15 +35,15 @@ export function shufflePalette(v, rand, keepAccent = false) {
   }
   return null;
 }
-// Paste a palette (ours): text holding two to five colours (#264653, 2a9d8f, rgb(233, 196, 106), or a palette link whose
+// Paste a palette (ours): text holding two to five colours (#264653, 2a9d8f, rgb(233, 196, 106), tomato, or a palette link whose
 // path is hex codes joined by dashes) sets the palette. Sorted by lightness, the lightest is Light and the darkest Dark;
 // of five, the most saturated of the middle three is Accent (the middle one on a tie), the lighter of the other two
 // Light accent, the darker Dark accent. Two to four fill Light, Dark, then Accent and Light accent. Else null.
-const COLOR_IN_TEXT = /rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})[^)]*\)|#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])|(?<![0-9a-z#])([0-9a-f]{6})(?![0-9a-z])/gi;
+const COLOR_IN_TEXT = /rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})[^)]*\)|#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])|(?<![0-9a-z#])([0-9a-f]{6})(?![0-9a-z])|(?<![0-9a-z#])([a-z]{3,20})(?![0-9a-z])/gi;
 export function paletteFromText(text) {
   const found = [];
   for (const m of String(text).matchAll(COLOR_IN_TEXT)) {
-    const rgb = m[1] ? [m[1], m[2], m[3]].map(Number) : hexToRgb(`#${m[4] || m[5]}`);
+    const rgb = m[1] ? [m[1], m[2], m[3]].map(Number) : m[6] ? namedColor(m[6]) : hexToRgb(`#${m[4] || m[5]}`);
     if (rgb && rgb.every((x) => x <= 255)) found.push(rgb);
   }
   if (found.length < 2 || found.length > 5) return null;
@@ -111,19 +117,26 @@ const savedHtml = (v) => {
 const DROP = '<svg class="ss-drop-i" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M16 24V9M10 15l6-6 6 6"/></svg><span class="ss-drop-t">Drop an image here, or click to browse.</span>';
 export function paletteHtml(v, pal, five) {
   const now = v[pal.swatch], rgb = hslToRgb(now), hue = parseFloat(now);
-  const tabs = ['Presets', 'From Image', 'From Color'].map((t) => `<button type="button" class="ss-tab${pal.tab === t ? ' is-on' : ''}" role="tab" aria-selected="${pal.tab === t}" data-pal-tab="${t}" aria-label="${t}">${t}</button>`).join('');
+  const tabs = ['Presets', 'From Image', 'From Color'].map((t) => `<button type="button" class="ss-tab${pal.tab === t ? ' is-on' : ''}" role="tab" aria-selected="${pal.tab === t}" data-pal-tab="${t}" aria-label="${t}">${t}</button>`).join('')
+    // Contrast (ours): an icon tab with its own class, so the oracle's three tabs keep their places and count.
+    + `<button type="button" class="ss-ctab${pal.tab === 'Contrast' ? ' is-on' : ''}" role="tab" aria-selected="${pal.tab === 'Contrast'}" data-pal-tab="Contrast" aria-label="Contrast" title="Contrast">${svg('<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>')}</button>`;
   let body = '';
   // The Saved group heads the Presets tab once it holds a row; its Save button sits under the tab body, as Swap does, so
   // with none saved the presets keep the oracle's places.
   if (pal.tab === 'Presets') body = savedHtml(v) + PRESETS.map((p, i) => `<button type="button" class="ss-pal-row" data-pal-preset="${i}" aria-label="Palette with accent ${p[2]}">${strip(p)}</button>`).join('');
-  else if (pal.tab === 'From Color') body = FROM_COLOR.map(([name], i) => { const t = fromColor(v.accent, i); return `<div class="ss-from-l">${name}</div><button type="button" class="ss-pal-row" data-pal-from="${i}" aria-label="${name}">${strip([v.white, t.lightAccent, v.accent, t.darkAccent, v.black].map((c) => `hsl(${c})`))}</button>`; }).join('');
+  else if (pal.tab === 'Contrast') body = contrastHtml(v, pal.pair, pal.see);
+  else if (pal.tab === 'From Color') body = FROM_COLOR.map(([name], i) => { const t = fromColor(v.accent, i); return `<div class="ss-from-l">${name}</div><button type="button" class="ss-pal-row" data-pal-from="${i}" aria-label="${name}">${strip([v.white, t.lightAccent, v.accent, t.darkAccent, v.black].map((c) => `hsl(${c})`))}</button>`; }).join('')
+    // Harmonies (ours, palette-harmony.js): past the oracle's four rows, so theirs keep their places; the wheel heads them.
+    + `<div class="ss-harm">${wheelHtml(v)}${Object.keys(HARMONIES).map((name) => `<div class="ss-harm-l">${name}</div><button type="button" class="ss-pal-row" data-pal-harm="${name}" aria-label="${name}">${strip(SWATCHES.map(([, k]) => `hsl(${(harmonyPalette(v, name) || v)[k]})`))}</button>`).join('')}</div>`;
   else {
     // From Image (ours): a press picks a file and a drop takes one; the palette rows follow the picture, as From Color's do.
     const img = pal.image;
     body = `<label class="ss-drop${img ? ' has-img' : ''}" data-pal-drop>${img ? `<img class="ss-drop-img" alt="" src="${img.src}">` : DROP}<input type="file" accept="image/*" hidden data-pal-image aria-label="Image for a palette"></label>${(img?.rows || []).map((p, i) => `<div class="ss-from-l">Image palette ${i + 1}</div><button type="button" class="ss-pal-row" data-pal-img="${i}" aria-label="Image palette ${i + 1}">${strip(SWATCHES.map(([, k]) => `hsl(${p[k]})`))}</button>`).join('')}`;
   }
-  return `<div class="ss-swatches">${SWATCHES.map(([n, k]) => `<button type="button" class="ss-swatch${pal.swatch === k ? ' is-on' : ''}" role="checkbox" aria-checked="${pal.swatch === k}" data-pal-swatch="${k}" aria-label="${n} ${hexOf(v[k])}" style="background:${five[k]}"></button>`).join('')}</div>
-    ${mapHtml(rgb, hue)}${hueHtml(hue)}${formatRow(rgb, pal.format, pal.list)}<div class="ss-tabs" role="tablist" aria-label="Palette source">${tabs}</div>${body}${pal.tab === 'Presets' && savedPalettes.usable() ? '<button type="button" class="ss-swap" data-pal-save>Save current palette</button>' : ''}<button type="button" class="ss-swap" data-pal-swap>Swap Light and Dark</button><button type="button" class="ss-swap" data-pal-shuffle title="Shift+press keeps the Accent">Shuffle</button>`;
+  // See as (palette-cvd.js): on the Contrast tab the five swatches show as that eye sees them.
+  if (pal.tab === 'Contrast' && pal.see && pal.see !== 'typical') five = Object.fromEntries(Object.entries(seeAs(v, pal.see)).map(([k, c]) => [k, `hsl(${c})`]));
+  return `<div class="ss-swatches">${SWATCHES.map(([n, k]) => `<button type="button" class="ss-swatch${pal.swatch === k ? ' is-on' : ''}" role="checkbox" aria-checked="${pal.swatch === k}" data-pal-swatch="${k}" aria-label="${n} ${hexOf(v[k])}" style="background:${five[k]}"></button>`).join('')}${locksHtml(pal.locks)}</div>
+    ${mapHtml(rgb, hue)}${hueHtml(hue)}${formatRow(rgb, pal.format, pal.list)}<div class="ss-tabs" role="tablist" aria-label="Palette source">${tabs}</div>${body}${pal.tab === 'Presets' && savedPalettes.usable() ? '<button type="button" class="ss-swap" data-pal-save>Save current palette</button>' : ''}<button type="button" class="ss-swap" data-pal-swap>Swap Light and Dark</button>${allLocked(pal.locks) ? `<button type="button" class="ss-swap" data-pal-shuffle disabled aria-describedby="ss-lock-note">Shuffle</button><p class="ss-lock-note" id="ss-lock-note">${ALL_LOCKED}</p>` : '<button type="button" class="ss-swap" data-pal-shuffle title="Shift+press keeps the Accent; locked colours stay">Shuffle</button>'}${paletteCopyHtml(v)}`;
 }
 
 // The small popover: the five palette circles, Custom color and the opacity track. Custom color adds the map, hue,

@@ -3,11 +3,14 @@
 // (28px, 33px in), a 253px list of 34px rows (Add Blank, Saved, then the template groups
 // Introduce, Sell and Showcase with their categories, the current one dark and underlined),
 // view buttons and Close at the top right. Add Blank works. The oracle's section templates are
-// Squarespace content (O2), so the template area holds empty tiles marked as not built. Saved
+// Squarespace content (O2): Introduce's categories, Images, Portfolio, Testimonials, Services, Videos, Menus, Charts,
+// Group Events and Donations hold templates of our own (section-templates.js, section-showcase.js, section-templates-more.js); the other categories hold empty tiles marked as not built. Saved
 // lists the sections kept with Save Section, in this browser, each with Rename and Remove (saved-sections.js);
 // Download and Open file under the tiles carry the list to another browser as saved-sections.json;
 // the oracle's Saved was not opened. Other Pages, under Saved, copies a section from another page (page-sections.js).
 import { otherPagesHtml } from './page-sections.js';
+import { hasTemplates, templateTilesHtml } from './section-templates.js';
+import { templateHits, hitsHtml } from './addsec-search.js';
 export const ADD_SECTION_GROUPS = [
   ['Introduce', ['Intro', 'About', 'Contact', 'Team', 'FAQs']],
   ['Sell', ['Products', 'Services', 'Group Events', 'Content & Memberships', 'Scheduling', 'Donations']],
@@ -67,6 +70,8 @@ export function addSectionPanelHtml(current = 'Intro', saved = [], size = 'mediu
   const all = saved.filter((x) => Array.isArray(x?.section?.blocks)), searching = all.length >= SAVED_SEARCH_FROM;
   const list = searching ? all.filter((x) => savedMatches(x.name, query)) : all;
   const search = searching ? `<input type="search" class="as-saved-search" data-as-search placeholder="Search saved sections" aria-label="Search saved sections" value="${esc(query)}">` : '';
+  // The list's search box (addsec-search.js), but not beside Saved's own: both keep their words in one query. Its hits, while it holds words, take the tiles' place.
+  const finding = !(current === 'Saved' && searching), hits = finding && words(query).length ? templateHits(query, all) : null;
   const view = (v, label, icon) => `<button type="button" role="radio" class="as-view${v === size ? ' is-on' : ''}" aria-checked="${v === size}" aria-label="${label}" data-as-view="${v}">${svg(icon)}</button>`;
   const item = (label, extra = '') => `<a href="#" class="as-item${label === current ? ' is-on' : ''}" data-as-cat="${esc(label)}" aria-current="${label === current}">${esc(label)}</a>${extra}`;
   const groups = ADD_SECTION_GROUPS.map(([g, cats]) => `<div class="as-group">${g}</div>${cats.map((c) => item(c)).join('')}`).join('');
@@ -76,6 +81,7 @@ export function addSectionPanelHtml(current = 'Intro', saved = [], size = 'mediu
     <button type="button" class="as-close" data-as="close" aria-label="Close">${svg(X, 20)}</button>
     <div class="as-views" role="radiogroup" aria-label="View size">${view('small', 'Small', '<path d="M5 5h3v3H5zM10.5 5h3v3h-3zM16 5h3v3h-3zM5 10.5h3v3H5zM10.5 10.5h3v3h-3zM16 10.5h3v3h-3zM5 16h3v3H5zM10.5 16h3v3h-3zM16 16h3v3h-3z"/>')}${view('medium', 'Medium', '<path d="M5 5h6v6H5zM13 5h6v6h-6zM5 13h6v6H5zM13 13h6v6h-6z"/>')}${view('large', 'Large', '<path d="M6 6h12v12H6z"/>')}</div>
     <nav class="as-nav">
+      ${finding ? `<input type="search" class="as-find" data-as-search placeholder="Search sections" aria-label="Search sections" value="${esc(query)}">` : ''}
       <a href="#" class="as-item as-blank" data-as="blank">${svg(PLUS)}Add Blank</a>
       <a href="#" class="as-item as-saved${current === 'Saved' ? ' is-on' : ''}" data-as-cat="Saved" aria-current="${current === 'Saved'}">${svg(HEART)}Saved</a>
       ${item('Other Pages')}${gone.length ? item('Removed') : ''}
@@ -83,8 +89,9 @@ export function addSectionPanelHtml(current = 'Intro', saved = [], size = 'mediu
       <a href="#" class="as-classic" data-unbuilt role="button">Made with Classic Editor</a>
       <span class="as-terms">AI Terms apply</span>
     </nav>
-    ${current === 'Other Pages' ? otherPagesHtml(otherPages) : current === 'Removed' && gone.length ? removedHtml(gone) : current === 'Saved'
+    ${hits ? hitsHtml(hits, size) : current === 'Other Pages' ? otherPagesHtml(otherPages) : current === 'Removed' && gone.length ? removedHtml(gone) : current === 'Saved'
     ? `<div class="as-templates">${removed != null ? `<div class="as-saved-undo" role="status"><span>Removed ${esc(removed)}</span><button type="button" class="as-saved-file-btn" data-as-undo>Undo</button></div>` : ''}${search}${list.length ? `<div class="as-saved-list">${list.map((x) => `<div class="as-saved-tile">${savedAddHtml(x)}<button type="button" class="as-saved-rename" data-as-rename="${esc(x.id)}" aria-label="Rename ${esc(x.name)}">${svg(PEN)}</button><button type="button" class="as-saved-remove" data-as-unsave="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from Saved">${svg(X)}</button></div>`).join('')}</div>` : all.length ? '<p class="as-note" role="status">No saved sections match</p>' : '<p class="as-note">No saved sections yet. Save Section on a section keeps it here.</p>'}<div class="as-saved-file"><button type="button" class="as-saved-file-btn" data-as-file="download"${all.length ? '' : ' disabled'}>Download</button><button type="button" class="as-saved-file-btn" data-as-file="open">Open file</button><input type="file" accept=".json,application/json" data-as-file-input hidden></div></div>`
+    : hasTemplates(current) ? templateTilesHtml(current, size)
     : `<div class="as-templates" data-unbuilt title="Section templates are not built"><p class="as-note">Section templates are not built yet. Add Blank adds an empty section.</p><div class="as-grid is-${size}">${tiles}</div></div>`}
   </div>`;
 }

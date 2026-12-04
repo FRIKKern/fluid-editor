@@ -1,15 +1,17 @@
 // A section's background picture: its focal point and a colour overlay (ours; the oracle's section
 // picture focal point was not probed). The published picture is cropped around s.bgFocal, under 768 pixels
 // around s.bgFocalMobile when the Mobile view set one (site.css reads --bg-pos-m), and s.bgOverlay { color, opacity 0..1 } lays a tint over it. Without them the section draws as before.
+import { fixedOn, wireBgFixed } from './section-bg-fixed.js';
+
 const pct = (v) => +(v * 100).toFixed(1);
 const attr = (v) => String(v).replace(/[&"<>]/g, (c) => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' })[c]);
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 const pos = (xy) => `${pct(xy[0])}% ${pct(xy[1])}%`;
-// The img's style (empty without a focal point) and the overlay drawn after it (empty without one).
+// The img's style (empty without a focal point), data-fixed with Fixed on (section-bg-fixed.js), and the overlay drawn after it (empty without one).
 export function bgFocalStyle(s) {
   const rules = [Array.isArray(s.bgFocal) && `object-position: ${pos(s.bgFocal)};`, Array.isArray(s.bgFocalMobile) && `--bg-pos-m: ${pos(s.bgFocalMobile)};`].filter(Boolean);
-  return rules.length ? ` style="${rules.join(' ')}"` : '';
+  return (rules.length ? ` style="${rules.join(' ')}"` : '') + (fixedOn(s) ? ' data-fixed' : '');
 }
 export const bgOverlayHtml = (s) => (s.bgOverlay?.color ? `<div class="section-background-overlay" style="background: ${attr(s.bgOverlay.color)}; opacity: ${clamp01(Number(s.bgOverlay.opacity) || 0)};"></div>` : '');
 
@@ -48,6 +50,7 @@ const showAt = (frame, img, xy, phone) => {
 // In the Mobile view it is the phone point. ctx: section() the edited section, phone() true in the Mobile view,
 // canvasImg() its picture on the canvas, save(before, what) writes and commits, snap() the model.
 export function wireBgFocal(host, ctx) {
+  wireBgFixed(host, ctx); // Background > Image > Fixed (section-bg-fixed.js)
   const phone = () => !!ctx.phone?.();
   const write = (before, xy) => {
     const s = ctx.section();

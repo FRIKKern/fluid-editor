@@ -2,6 +2,8 @@
 // draws two dashed lines down the page at the content's left and right edges, a label between them with the width they
 // make, and for Site Margin the margin's size at each side. The lines follow each change live and go with the focus.
 // Like the section grid, they are editor layers over the canvas: never in the model, never published, no presses.
+import { presetArrowKey } from './ss-spacing-presets.js';
+
 const CONTROL = '[data-ss-set="space.width"], [data-ss-set="space.margin"]';
 const ROOT = 'fe-space-guides';
 
@@ -54,4 +56,14 @@ export function bindSpacingGuide(panel, canvas) {
   panel.addEventListener('focusout', settle);
   panel.addEventListener('change', settle);
   window.addEventListener('pointerup', settle);
+  // A spacing preset (ss-spacing-presets.js): the guide shows the new edges for a moment after the press, once the
+  // panel has drawn the new values; a slider holding the focus by then keeps it. The arrows move between the tiles.
+  let flash = 0;
+  panel.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-ss-preset]')) return;
+    clearTimeout(flash);
+    setTimeout(() => draw(canvas(), panel, 'space.width'));
+    flash = setTimeout(() => { if (!document.activeElement?.closest?.(CONTROL)) hideSpacingGuide(canvas()); }, 1200);
+  });
+  panel.addEventListener('keydown', presetArrowKey);
 }

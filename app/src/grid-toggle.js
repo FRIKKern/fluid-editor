@@ -4,6 +4,7 @@
 // width; a held block's section shows the gesture's grid and gets the resting one back on release. Off in Preview, never
 // on the published page (the lines are editor layers, not the model). Kept for the session.
 import { covers, numberMarks } from './grid-numbers.js';
+import { guideMarks, onGuide } from './grid-guides.js';
 
 const KEY = 'fe-show-grid';
 let on = (() => { try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; } })();
@@ -23,7 +24,7 @@ export function bindShowGrid({ ids, fe, rows, paint, preview, held }) {
       if (!off) { paint(sid, rows(sid)); continue; }
       if (el.dataset.gridIsVisible !== 'true' && !el.querySelector(':scope > .fe-grid-row')) continue;
       el.dataset.gridIsVisible = 'false';
-      for (const row of el.querySelectorAll(':scope > .fe-grid-row, :scope > .fe-grid-num')) row.remove();
+      for (const row of el.querySelectorAll(':scope > .fe-grid-row, :scope > .fe-grid-num, :scope > .fe-grid-guide')) row.remove();
     }
   };
   const toggle = () => {
@@ -42,10 +43,19 @@ export function bindShowGrid({ ids, fe, rows, paint, preview, held }) {
   return { redraw, toggle, watch };
 }
 
-// The column and row numbers (grid-numbers.js), drawn by the editor's grid painter while Show Grid is on.
-export function paintNumbers(fe, m, rows, held) {
-  for (const el of fe.querySelectorAll(':scope > .fe-grid-num')) el.remove();
+// The column and row numbers (grid-numbers.js) and the section's guides (grid-guides.js), drawn by the editor's grid
+// painter while Show Grid is on. A number is pressable: it pins or takes away its guide.
+export function paintNumbers(fe, m, rows, held, guides = []) {
+  for (const el of fe.querySelectorAll(':scope > .fe-grid-num, :scope > .fe-grid-guide')) el.remove();
   const frag = fe.ownerDocument.createDocumentFragment();
+  for (const g of guideMarks(guides, Math.max(0, m.cols.length - 2), rows)) {
+    const el = fe.ownerDocument.createElement('div');
+    el.className = `fe-grid-guide is-${g.axis}${onGuide(held, [g]).length ? ' is-touched' : ''}`;
+    el.dataset.axis = g.axis;
+    el.dataset.n = String(g.n);
+    el.style.gridArea = g.area;
+    frag.append(el);
+  }
   for (const k of numberMarks(m, rows, held)) {
     const el = fe.ownerDocument.createElement('div');
     el.className = `fe-grid-num is-${k.axis}${k.bold ? ' is-held' : ''}`;
@@ -53,11 +63,18 @@ export function paintNumbers(fe, m, rows, held) {
     el.dataset.n = String(k.n);
     el.style.gridArea = k.area;
     el.textContent = String(k.n);
+    el.title = k.axis === 'col' ? `Pin or remove a guide on column ${k.n}` : `Pin or remove a guide on row ${k.n}`;
     frag.append(el);
   }
   fe.prepend(frag);
 }
-// A held block that moves or changes size: its columns and rows go bold.
+// A held block that moves or changes size: its columns and rows go bold, and a guide its edge sits on turns solid.
 export function boldNumbers(fe, held) {
   for (const el of fe.querySelectorAll(':scope > .fe-grid-num')) el.classList.toggle('is-held', covers(held, el.dataset.axis, Number(el.dataset.n)));
+  for (const el of fe.querySelectorAll(':scope > .fe-grid-guide')) el.classList.toggle('is-touched', onGuide(held, [{ axis: el.dataset.axis, n: Number(el.dataset.n) }]).length > 0);
+}
+// The number a press landed on, for the editor's guide press: { sid, axis, n }, or null.
+export function numberPressed(t) {
+  const el = t?.closest?.('.fe-grid-num'), sid = el?.closest('section[data-section-id]')?.dataset.sectionId;
+  return el && sid ? { sid, axis: el.dataset.axis, n: Number(el.dataset.n) } : null;
 }

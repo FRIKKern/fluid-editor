@@ -8,6 +8,9 @@ import { FILTER_ORDER } from '../app/src/image-filters.js';
 import { near } from './lib/near.mjs';
 import { histogram } from '../app/src/image-histogram.js';
 import { autoAdjust, filterPixel, startState, toneOf, saturationFactor, ratioBox, boxForSize, savedSize, dragBox } from '../app/src/image-edit.js';
+import { fitSize } from '../app/src/image-save-size.js';
+import { WARMTH_ROWS } from '../app/src/image-warmth.js';
+import { VIGNETTE_ROWS } from '../app/src/image-vignette.js';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/IMAGEEDITOR.json', import.meta.url)));
@@ -93,15 +96,21 @@ await press(`document.querySelector('[data-image-edit]')`, 700);
 // Adjust.
 const bar = R(`({ save: B(E.querySelector('[data-ie="save"]')), cancel: B(E.querySelector('[data-ie="cancel"]')), undo: B(E.querySelector('[data-ie="undo"]')), redo: B(E.querySelector('[data-ie="redo"]')), tabs: [...E.querySelectorAll('[data-ie-tab]')].map((t) => { const q = B(t); return [t.getAttribute('aria-label'), q[0] + q[2] / 2]; }), pic: B(C) })`);
 for (const k of ['save', 'cancel', 'undo', 'redo']) add(`Bar: ${k}`, near(bar[k], F.bar[k]), JSON.stringify(bar[k]));
-add('Tabs', JSON.stringify(bar.tabs.map((t) => t[0])) === JSON.stringify(F.bar.tabs) && near(bar.tabs.map((t) => t[1]), F.bar.tabCentres), JSON.stringify(bar.tabs));
+const oracleTabs = bar.tabs.filter((t) => t[0] !== 'Markup');
+add('Tabs', JSON.stringify(oracleTabs.map((t) => t[0])) === JSON.stringify(F.bar.tabs) && near(oracleTabs.map((t) => t[1]), F.bar.tabCentres), JSON.stringify(bar.tabs));
+add('markup: its tab (ours) sits left of Adjust', bar.tabs[0]?.[0] === 'Markup' && near([bar.tabs[0][1]], [F.bar.tabCentres[0] - 44]), JSON.stringify(bar.tabs[0]));
 add('Adjust: the picture', near(bar.pic, [312, 89, 655, 877], 2.5), JSON.stringify(bar.pic));
 const rows = R(`[...E.querySelectorAll('.ie-row')].map((r) => { const i = r.querySelector('input[type=range]'), q = B(i), l = B(r.querySelector('span')); return [i.getAttribute('aria-label'), +i.min, +i.max, l[1], q[0], q[1], q[3]]; })`);
-add('Adjust: seven rows', JSON.stringify(rows.map((r) => r.slice(0, 3))) === JSON.stringify(F.adjust.rows.map((r) => r.slice(0, 3))), JSON.stringify(rows));
-add('Adjust: row tops', rows.every((r, i) => Math.abs(r[3] - F.adjust.rows[i][3]) <= 1 && Math.abs(r[4] - F.adjust.range[0]) <= 2 && r[6] === F.adjust.range[2]), JSON.stringify(rows));
+// The oracle's seven rows, then Warmth, Tint, Vignette and Grain (ours) on the same pitch, which push Reset down by as many rows.
+const OURS = [...WARMTH_ROWS, ...VIGNETTE_ROWS];
+const readRows = F.adjust.rows.length, pitch = F.adjust.rows[1][3] - F.adjust.rows[0][3], topOf = (i) => (i < readRows ? F.adjust.rows[i][3] : F.adjust.rows[readRows - 1][3] + pitch * (i - readRows + 1));
+add('Adjust: seven rows, then Warmth, Tint, Vignette and Grain', JSON.stringify(rows.map((r) => r.slice(0, 3))) === JSON.stringify([...F.adjust.rows.map((r) => r.slice(0, 3)), ...OURS]), JSON.stringify(rows));
+add('Adjust: row tops', rows.every((r, i) => Math.abs(r[3] - topOf(i)) <= 1 && Math.abs(r[4] - F.adjust.range[0]) <= 2 && r[6] === F.adjust.range[2]), JSON.stringify(rows));
 add('Reset is off, Undo and Redo off', JSON.stringify(state()) === '{"undo":false,"redo":false,"reset":false}', JSON.stringify(state()));
 const histNames = () => R(`[E.querySelector('[data-ie="undo"]'), E.querySelector('[data-ie="redo"]')].map((b) => b.getAttribute('aria-label') + '|' + b.title)`);
 add('With nothing to undo the buttons read Undo and Redo', JSON.stringify(histNames()) === '["Undo|Undo","Redo|Redo"]', JSON.stringify(histNames()));
-add('Reset box', near(R(`B(E.querySelector('[data-ie="reset"]'))`), F.adjust.reset), JSON.stringify(R(`B(E.querySelector('[data-ie="reset"]'))`)));
+const resetAt = [F.adjust.reset[0], F.adjust.reset[1] + pitch * OURS.length, ...F.adjust.reset.slice(2)];
+add('Reset box, under Grain', near(R(`B(E.querySelector('[data-ie="reset"]'))`), resetAt), JSON.stringify(R(`B(E.querySelector('[data-ie="reset"]'))`)));
 add('Picture drawn', near(pixel(0.25, 0.25), [0xc0, 0x40, 0x30], 3), JSON.stringify(pixel(0.25, 0.25)));
 // histogram: on Adjust it is drawn from the painted pixels, so Brightness +50 moves its mean up; one undo puts it back.
 const histMean = () => R(`(() => { const h = E.querySelector('canvas.ie-histo'); return h ? +h.dataset.mean : null; })()`);
@@ -141,7 +150,7 @@ await set('input[type=range][aria-label="Blur"]', 50);
 add('Blur softens the edge between colours', (() => { const m = pixel(0.5, 0.25); return m[2] > 80 && m[0] > 80; })(), JSON.stringify(pixel(0.5, 0.25)));
 await press(`E.querySelector('[data-ie="reset"]')`, 300);
 const cleared = R(`[...E.querySelectorAll('.ie-row input[type=range]')].map((i) => +i.value)`);
-add('Reset clears the sliders, and stays on the undo list', cleared.length === F.adjust.rows.length && cleared.every((v) => v === 0) && state().undo && !state().reset, `${JSON.stringify(cleared)} ${JSON.stringify(state())}`);
+add('Reset clears the sliders, and stays on the undo list', cleared.length === readRows + OURS.length && cleared.every((v) => v === 0) && state().undo && !state().reset, `${JSON.stringify(cleared)} ${JSON.stringify(state())}`);
 evalJs(S, `(() => { const f = document.querySelector('#image-editor input[type=text][aria-label="Contrast"]'); f.value = '500'; f.dispatchEvent(new Event('change', { bubbles: true })); return 'true'; })()`); await pause(300);
 add('A field keeps to its range', R(`+E.querySelector('input[type=range][aria-label="Contrast"]').value`) === 100);
 const field = (n) => R(`E.querySelector('input[type=text][aria-label="${n}"]').value`);
@@ -270,7 +279,9 @@ add('Filter draws only the crop', near(R(`B(C)`), [640 - 400.5, 89, 801, 801], 3
 
 // Filter.
 const tiles = R(`[...E.querySelectorAll('.ie-tile')].map((b) => [b.getAttribute('aria-label'), ...B(b)])`);
-add('Filter: the order', JSON.stringify(tiles.map((x) => x[0])) === JSON.stringify(F.filter.order), JSON.stringify(tiles.map((x) => x[0])));
+// The oracle's filters in its order, then the six of ours #1255 added after Frieze (image-filters-more.js, not on the oracle).
+const OURS_FILTERS = ['Warm Film', 'Cool Film', 'Faded', 'Noir', 'Golden Hour', 'Matte'];
+add('Filter: the order', JSON.stringify(tiles.map((x) => x[0])) === JSON.stringify([...F.filter.order, ...OURS_FILTERS]), JSON.stringify(tiles.map((x) => x[0])));
 add('Filter: tile boxes', tiles.slice(0, 10).every((x, i) => near(x.slice(1), [F.filter.tiles.lefts[i % 2], F.filter.tiles.firstTop + F.filter.tiles.pitch * (i >> 1), 136, 136], 1.5)), JSON.stringify(tiles.slice(0, 4)));
 add('Original is chosen, no Strength', R(`E.querySelector('.ie-tile.is-on').getAttribute('aria-label')`) === 'Original' && R(`!E.querySelector('[data-ie-strength]')`) === true);
 const plain = pixel(0.25, 0.25);
@@ -426,6 +437,56 @@ await press(`E.querySelector('[data-ie-tab="crop"]')`, 400);
 add('fit to block: off with no block behind it', R(`E.querySelector('[data-ie="fit"]').disabled`) === true);
 await press(`E.querySelector('[data-ie="cancel"]')`, 300);
 add('and Cancel leaves at once', R(`!E`) === true);
+
+// save size (ours): Medium makes the long side 1600 px, never larger than the crop. On a 4000 by 3000 picture with no
+// other change, Save writes the block's picture at 1600 by 1200 as a JPEG; the list under it weighs the file; the
+// choice is kept for the next picture.
+add('save size: fitSize(4000, 3000, 1600) is 1600 x 1200', JSON.stringify(fitSize(4000, 3000, 1600)) === '[1600,1200]', JSON.stringify(fitSize(4000, 3000, 1600)));
+add('save size: fitSize(800, 600, 1600) stays 800 x 600', JSON.stringify(fitSize(800, 600, 1600)) === '[800,600]', JSON.stringify(fitSize(800, 600, 1600)));
+evalJs(S, `(() => { const c = document.createElement('canvas'); c.width = 4000; c.height = 3000; const g = c.getContext('2d'); g.fillStyle = '#c04030'; g.fillRect(0, 0, 2000, 3000); g.fillStyle = '#3040c0'; g.fillRect(2000, 0, 2000, 3000); ${M}.src = c.toDataURL('image/png'); return 'true'; })()`);
+await openEditor(); await pause(400);
+await set('#image-editor [data-ie-out]', "'Medium'"); await pause(900);
+const weight = R(`E.querySelector('.ie-weight')?.textContent`);
+add('save size: the line under it reads the file size', /^about \d+(\.\d)? (KB|MB)$/.test(weight || ''), String(weight));
+await press(`E.querySelector('[data-ie="save"]')`, 900);
+const medium = evalJs(S, `(async () => { const src = ${M}.src, i = new Image(); i.src = src; await i.decode(); return JSON.stringify({ w: i.naturalWidth, h: i.naturalHeight, jpeg: src.startsWith('data:image/jpeg') }); })()`);
+add('save size: Medium saves 4000 x 3000 as a 1600 x 1200 JPEG', R(`!E`) === true && medium.w === 1600 && medium.h === 1200 && medium.jpeg, JSON.stringify(medium));
+await openEditor(); await pause(400);
+const keptPick = R(`E.querySelector('[data-ie-out]')?.value`);
+add('save size: the next picture opens on Medium', keptPick === 'Medium', String(keptPick));
+await press(`E.querySelector('[data-ie="cancel"]')`, 300);
+evalJs(S, `(() => { localStorage.removeItem('fe.imageSaveSize'); return 'true'; })()`);
+
+// markup (ours): on a white 2400 by 1800 picture whose palette's Accent is red, the Box tool dragged from (100, 100) to
+// (200, 150) of the canvas at width 4 is one mark, one undo step named Box; Undo takes it off, and after Redo, Save draws
+// it into the saved picture: the middle of its top edge is red. Save size and Format start fresh (Original, as it came):
+// the save size rows above leave Medium kept in this browser (image-save-size.js). Original keeps the long side to 1600
+// (image-edit.js savedSize, since 88d8af12), so the saved picture is 1600 by 1200 and the Box is read at its scale.
+evalJs(S, `(async () => { localStorage.removeItem('fe.imageSaveSize'); localStorage.removeItem('fe.imageFormat'); const c = document.createElement('canvas'); c.width = 2400; c.height = 1800; const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 2400, 1800); const { openImageEditor } = await import('./src/image-editor.js'); window.__markupSaved = null; openImageEditor({ src: c.toDataURL('image/png'), vars: ['0,0%,100%', '0,0%,0%', '0,100%,50%', '0,0%,90%', '0,0%,20%'], onSave({ src }) { window.__markupSaved = src; } }); await new Promise((res) => setTimeout(res, 700)); return 'true'; })()`); await pause(300);
+await press(`E.querySelector('[data-ie-tab="markup"]')`, 400);
+await press(`E.querySelector('[data-ie-tool="box"]')`, 250);
+await press(`E.querySelector('[data-ie-ink="hsl(0,100%,50%)"]')`, 250);
+await set('#image-editor [data-ie-width]', 4);
+const mc = R(`B(C)`);
+await drag(mc[0] + 100, mc[1] + 100, mc[0] + 200, mc[1] + 150);
+const marked = () => R(`(() => { const k = C.width / B(C)[2], d = C.getContext('2d').getImageData(Math.floor(150 * k), Math.floor(100 * k), 1, 1).data; return { marks: C.dataset.marks, undo: E.querySelector('[data-ie="undo"]').getAttribute('aria-label'), edge: [d[0], d[1], d[2]] }; })()`);
+const boxed = marked();
+add('markup: a red Box drag is one mark, one undo step', boxed.marks === '1' && boxed.undo === 'Undo Box' && near(boxed.edge, [255, 0, 0], 3), JSON.stringify(boxed));
+await press(`E.querySelector('[data-ie="undo"]')`, 300);
+const unboxed = marked();
+add('markup: editor Undo leaves no mark', unboxed.marks === '0' && near(unboxed.edge, [255, 255, 255], 3), JSON.stringify(unboxed));
+await press(`E.querySelector('[data-ie="redo"]')`, 300);
+await press(`E.querySelector('[data-ie="save"]')`, 900);
+const markSaved = evalJs(S, `(async () => { const src = window.__markupSaved; if (!src) return JSON.stringify(null); const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const k = c.width / ${mc[2]}, d = g.getImageData(Math.floor(150 * k), Math.floor(100 * k), 1, 1).data; return JSON.stringify({ w: c.width, px: [d[0], d[1], d[2]] }); })()`);
+add('markup: Save draws the Box, red at its top edge', R(`!E`) === true && markSaved?.w === 1600 && markSaved.px[0] > 200 && markSaved.px[1] < 60 && markSaved.px[2] < 60, JSON.stringify(markSaved));
+
+// A short window (1280 by 800): Adjust's panel scrolls, so its last slider and Reset come in view below the bar.
+viewport(S, 1280, 800); await pause(400);
+evalJs(S, `(async () => { const c = document.createElement('canvas'); c.width = 800; c.height = 600; const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 800, 600); const { openImageEditor } = await import('./src/image-editor.js'); openImageEditor({ src: c.toDataURL('image/png') }); await new Promise((res) => setTimeout(res, 700)); return 'true'; })()`); await pause(300);
+const short = R(`(() => { const p = E.querySelector('.ie-panel'); p.scrollTop = p.scrollHeight; const r = B(E.querySelector('[data-ie="reset"]')), t = B(E.querySelector('input[type=range][aria-label="Grain"]')), bar = B(E.querySelector('.ie-bar')); return { h: innerHeight, bar: bar[1] + bar[3], reset: [r[1], r[1] + r[3]], tint: [t[1], t[1] + t[3]] }; })()`);
+add('short window: Adjust scrolls to Grain and Reset', short.h <= 800 && short.reset[1] <= short.h && short.reset[0] >= short.bar && short.tint[1] <= short.h && short.tint[0] >= short.bar, JSON.stringify(short));
+await press(`E.querySelector('[data-ie="cancel"]')`, 300);
+viewport(S, 1600, 1000); await pause(300);
 
 writeFileSync(new URL('../parity/image-editor-check.json', import.meta.url), `${JSON.stringify({ check: 'Edit menu and image editor', pass, total, results }, null, 1)}\n`);
 console.log(`Image editor: ${pass} of ${total} checks match`);

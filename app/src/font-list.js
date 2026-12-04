@@ -3,6 +3,7 @@
 // rows use. The oracle draws each name as a picture of its own font; ours draws it as text in that font, loaded when its row comes into view.
 import { FONT_GROUPS, OTHER_FONTS } from './font-names.js';
 import { pairsHtml } from './font-pairs.js';
+import { loadPairSample } from './font-pair-preview.js';
 import { customFontCss, customFontNames, fontFamilyCss, fontName, isFontStack, pickedFonts, resolveSiteStyles } from './site-style-packs.js';
 
 const GLOBE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.6 6 3.6 9s-.6 6-3.6 9c-3-3-3.6-6-3.6-9S9 6 12 3z"/></svg>';
@@ -35,8 +36,9 @@ export function fontFileRefusal(name, size) {
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const customRow = (f, now) => `<div class="ss-fl-custom">${row(f, now, true)}<button type="button" class="ss-fl-rm" data-ss-font-remove="${esc(f)}" aria-label="Remove ${esc(f)}">Remove</button></div>`;
 
-const row = (f, now, own) => `<button type="button" class="ss-fl-row${f === now ? ' is-on' : ''}" data-ss-font="${f.replace(/"/g, '&quot;')}"${own ? ' data-ss-custom' : ''} aria-label="${fontName(f)}" aria-pressed="${f === now}" tabindex="-1"${isFontStack(f) ? ` style="font-family:${fontFamilyCss(f).replace(/"/g, '&quot;')}"` : ''}><span>${fontName(f)}</span>${f === now ? CHECK : ''}</button>`;
-const group = (head, names, now) => (names.length ? `<h3 class="ss-fl-h">${head}</h3>${names.map((f) => row(f, now)).join('')}` : '');
+const row = (f, now, own, extra = '') => `<button type="button" class="ss-fl-row${f === now ? ' is-on' : ''}${extra ? ' ss-fl-paired' : ''}" data-ss-font="${f.replace(/"/g, '&quot;')}"${own ? ' data-ss-custom' : ''} aria-label="${fontName(f)}" aria-pressed="${f === now}" tabindex="-1"${isFontStack(f) ? ` style="font-family:${fontFamilyCss(f).replace(/"/g, '&quot;')}"` : ''}><span>${fontName(f)}</span>${f === now ? CHECK : ''}${extra}</button>`;
+// extra(f), when given, draws under a row's name (the Pairs with sample, font-pair-preview.js).
+const group = (head, names, now, extra) => (names.length ? `<h3 class="ss-fl-h">${head}</h3>${names.map((f) => row(f, now, false, extra?.(f) || '')).join('')}` : '');
 
 // Recently Used (ours, not read on the oracle): the last five fonts picked from any font list in this browser, newest first.
 // Kept in browser storage under its own key, never in the page model; a storage that throws reads as empty.
@@ -93,7 +95,8 @@ export function watchFontRows(host) {
     for (const { isIntersecting, target } of entries) {
       if (!isIntersecting) continue;
       seen.unobserve(target);
-      const f = target.dataset.ssFont;
+      const f = target.dataset.ssFont, pair = target.querySelector('.ss-fl-pair');
+      if (pair) for (const g of loadPairSample(pair)) asked.add(g);
       if (isFontStack(f)) continue;
       target.style.fontFamily = fontFamilyCss(f);
       if (asked.has(f) || target.hasAttribute('data-ss-custom')) continue;

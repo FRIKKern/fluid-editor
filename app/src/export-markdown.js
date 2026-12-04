@@ -1,8 +1,22 @@
 // Export Markdown (the developer menu, ours): the open page's words, headings, links, lists and pictures as one .md file,
 // for moving them to another tool. Sections as the published page has them (hidden ones out), each read in desktop rows,
-// then columns. A data: picture cannot travel in a text file: it is named in the file and in the editor's note.
+// then columns. A data: picture cannot travel in a text file: it is named in the file and in the editor's note. The file opens
+// with front matter; Charts, Menus, Social Links and Maps are written as their content (md-export-blocks.js). A Text's tables,
+// its callout and an Accordion's items take GitHub's forms (md-export-text.js); a Read more Text is written whole. A Form is
+// its name and its questions as a numbered list (md-export-form.js). An Add to calendar or Copy text link is written as words
+// a reader can use, not as a link that opens nothing (md-export-links.js).
 import { visibleSections } from './section-hide.js';
+import { shownAt } from './block-schedule.js';
 import { quoteOf } from './render.js';
+import { fillTokens, tokenCtx } from './text-tokens.js';
+import { tileOf } from './standin-tiles.js';
+import { transcriptMarkdown } from './audio-transcript.js';
+import { chartMarkdown, menuMarkdown, socialMarkdown, mapMarkdown, frontMatter } from './md-export-blocks.js';
+import { hotListMarkdown } from './hotspots-list.js';
+import { calloutOf } from './text-callout.js';
+import { tableMarkdown, alertMarkdown, detailsMarkdown } from './md-export-text.js';
+import { formMarkdown } from './md-export-form.js';
+import { linkMarkdown } from './md-export-links.js';
 
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const decode = (s) => s.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] !== '#' ? ENT[e.toLowerCase()] ?? m
@@ -13,8 +27,19 @@ const url = (u) => String(u).replace(/ /g, '%20').replace(/\(/g, '%28').replace(
 const attr = (tag, name) => { const m = new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag); return m ? decode(m[2] ?? m[3] ?? m[4]) : null; };
 const fence = (text, mode) => { const f = '`'.repeat(Math.max(3, ...[...String(text).matchAll(/`+/g)].map((m) => m[0].length + 1))); return `${f}${mode || ''}\n${String(text).replace(/\n$/, '')}\n${f}`; };
 
-// A Text block's HTML as Markdown: h1-h6 as #, strong/b, em/i, s/del, code, links, nested ul/ol, blockquote, pre and br.
-export function htmlMarkdown(html) {
+// A Text block's HTML as Markdown: each table a pipe table (one with merged cells kept as HTML and named in left), the rest
+// as flowMarkdown writes it.
+export function htmlMarkdown(html, left = []) {
+  return String(html || '').split(/(<table\b[\s\S]*?<\/table>)/i).map((part, i) => {
+    if (i % 2 === 0) return flowMarkdown(part);
+    const md = tableMarkdown(part);
+    if (md == null) left.push('a table with merged cells (kept as HTML)');
+    return md ?? part.trim();
+  }).filter(Boolean).join('\n\n');
+}
+
+// HTML as Markdown: h1-h6 as #, strong/b, em/i, s/del, code, links, nested ul/ol, blockquote, pre and br.
+function flowMarkdown(html) {
   const out = [], lists = [], links = [];
   let line = '', lead = '', quote = 0, pre = null;
   const end = (gap) => {
@@ -41,8 +66,9 @@ export function htmlMarkdown(html) {
     else if (name === 's' || name === 'del' || name === 'strike') line += '~~';
     else if (name === 'code') line += '`';
     else if (name === 'a') {
-      if (!close) { const href = attr(tag, 'href'); links.push(href); if (href) line += '['; }
-      else { const href = links.pop(); if (href) line += `](${url(href)})`; }
+      // An Add to calendar or Copy text link as words (md-export-links.js): its label is read back from where it began.
+      if (!close) { const href = attr(tag, 'href'), words = /^(event|copy):/i.test(href || ''); links.push({ href, at: line.length, words }); if (href && !words) line += '['; }
+      else { const l = links.pop(); if (l?.words && line.length >= l.at) line = line.slice(0, l.at) + linkMarkdown(line.slice(l.at).trim(), l.href); else if (l?.href && !l.words) line += `](${url(l.href)})`; }
     } else if (name === 'ul' || name === 'ol') {
       end(false);
       if (!close) lists.push({ ol: name === 'ol', n: 0 });
@@ -60,28 +86,32 @@ export function htmlMarkdown(html) {
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-const NAMES = { quote: 'Quote', newsletter: 'Newsletter', chart: 'Chart', soundcloud: 'SoundCloud', flickr: 'Flickr', instagram: 'Instagram', gallery: 'Gallery' };
+const NAMES = { quote: 'Quote', newsletter: 'Newsletter', soundcloud: 'SoundCloud', flickr: 'Flickr', instagram: 'Instagram', gallery: 'Gallery' };
 const noted = (what) => `*${what} is on the web page only.*`;
 const playable = (u) => (u && !/^(data|blob):/i.test(u) ? u : '');
 
 // One block as Markdown ('' for nothing to say); left gathers what the file could not hold.
-function blockMarkdown(b, left) {
+export function blockMarkdown(b, left, ctx, model) {
   switch (b.type) {
-    case 'text': return htmlMarkdown(b.html);
-    case 'button': return b.label ? (b.href ? `[${esc(b.label)}](${url(b.href)})` : esc(b.label)) : '';
+    case 'text': { // {year}, {site}, {page} (text-tokens.js); a callout as a GitHub alert, its title first
+      const md = htmlMarkdown(fillTokens(b.html, ctx), left), c = calloutOf(b.design);
+      return c && md ? alertMarkdown(c.kind, c.title, md) : md;
+    }
+    case 'button': return b.label ? (b.href ? linkMarkdown(esc(b.label), b.href) : esc(b.label)) : ''; // event: and copy: as words
     case 'image': {
       if (!b.src || b.empty) return '';
       const alt = esc(b.alt || '');
       if (/^data:/i.test(b.src)) { left.push(`picture ${b.alt ? `"${b.alt}"` : b.id}`); return `*Picture left out${b.alt ? `: ${alt}` : ''}.*`; }
       const pic = `![${alt}](${url(b.src)})`;
-      return b.href && !b.lightbox ? `[${pic}](${url(b.href)})` : pic;
+      const notes = hotListMarkdown(b, esc, url); // its hotspots' notes, numbered as the points
+      // An Add to calendar or Copy text link: the picture, then the link as words (md-export-links.js).
+      const words = b.href && !b.lightbox && /^(event|copy):/i.test(b.href) ? linkMarkdown(alt, b.href) : '';
+      const shown = words ? `${pic}\n\n${words}` : b.href && !b.lightbox ? `[${pic}](${url(b.href)})` : pic;
+      return shown + (notes ? `\n\n${notes}` : '');
     }
     case 'markdown': return String(b.text || '').trim();
     case 'code': return b.html != null ? fence(b.html, b.codeMode || 'html') : b.code ? fence(b.code, 'css') : '';
-    case 'accordion': return (b.items || []).map((it) => {
-      const h = /^h([1-6])$/.exec(b.titleStyle || 'h4');
-      return `${h ? `${'#'.repeat(Number(h[1]))} ${esc(it.title)}` : `**${esc(it.title)}**`}${it.description ? `\n\n${esc(it.description)}` : ''}`;
-    }).join('\n\n');
+    case 'accordion': return (b.items || []).map((it) => detailsMarkdown(it.title, esc(it.description || ''))).join('\n\n');
     case 'video': case 'embed': {
       const to = b.type === 'embed' ? b.embedAs !== 'code' && b.embedUrl : b.videoUrl || playable(b.video?.src);
       if (!to) { left.push(b.type === 'video' ? 'a video' : 'an embed'); return noted(b.type === 'video' ? 'A video' : 'An embed'); }
@@ -89,14 +119,17 @@ function blockMarkdown(b, left) {
     }
     case 'scrolling': return esc((b.items || [b.text || '']).join(' ').trim());
     case 'line': return '---';
-    case 'form': left.push('a form'); return noted('A form');
-    case 'stack': return (b.children || []).map((c) => blockMarkdown(c, left)).filter(Boolean).join('\n\n');
+    case 'form': return formMarkdown(b, esc);
+    case 'stack': return (b.children || []).map((c) => blockMarkdown(c, left, ctx, model)).filter(Boolean).join('\n\n');
+    case 'social': return socialMarkdown(model);
+    case 'map': return mapMarkdown(b);
     case 'shape': {
       if (b.standin === 'quote') {
         const q = quoteOf(b);
         return `${String(q.quote).split('\n').map((l) => `> ${esc(l)}`).join('\n')}${q.source ? `\n>\n> — ${esc(q.source)}` : ''}`;
       }
-      if (!b.standin) return '';
+      if (b.standin === 'chart') return chartMarkdown(b);
+      if (!b.standin) return tileOf(b) === 'Menu' ? menuMarkdown(b) : tileOf(b) === 'Audio' ? transcriptMarkdown(b.sp, esc) : '';
       left.push(`a ${NAMES[b.standin] || b.standin}`);
       return noted(`A ${NAMES[b.standin] || b.standin}`);
     }
@@ -108,11 +141,12 @@ function blockMarkdown(b, left) {
 const at = (b) => b.layout?.desktop?.area || [0, 0];
 const order = (x, y) => at(x)[0] - at(y)[0] || at(x)[1] - at(y)[1];
 
-// The page as one Markdown text. left, when given, collects what was left out (named in the editor's note).
+// The page as one Markdown text, after its front matter. left, when given, collects what was left out (named in the editor's note).
 export function pageMarkdown(model, left = []) {
-  const parts = visibleSections(model).sections.flatMap((s) => [...(s.blocks || [])].sort(order).map((b) => blockMarkdown(b, left)));
+  const ctx = tokenCtx(model);
+  const parts = visibleSections(model).sections.flatMap((s) => (s.blocks || []).filter((b) => shownAt(b)).sort(order).map((b) => blockMarkdown(b, left, ctx, model)));
   const text = parts.filter(Boolean).join('\n\n');
-  return text ? `${text}\n` : '';
+  return `${frontMatter(model)}\n${text ? `\n${text}\n` : ''}`;
 }
 
 // The editor's note after Export Markdown: the file's name, then anything left out.

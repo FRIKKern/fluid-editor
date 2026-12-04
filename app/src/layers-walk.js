@@ -2,8 +2,8 @@
 // section arrow; PageUp and PageDown with the focus in the panel do the same. A press shows the blocks of the section above
 // or below in the same panel, moves the panel under that section's top left, scrolls the canvas so the section's top is in
 // view and puts the focus on its first row. The title reads 'Layers · Section 3 of 7'. The arrows are off at the first and
-// the last section; a section hidden in this view is still listed (the panel then stays where it is). The selection is
-// left alone until a row is pressed.
+// the last section; a section hidden in this view is still listed (the panel then stays where it is). The walk picks no
+// block; a selected block its scroll takes wholly out of the canvas is let go, as any scroll does (U9).
 //
 // ed: { sids() -> the page's section ids in order, open(sid) -> Layers drawn on sid, sectionEl(sid), frame(), stage() }
 

@@ -3,9 +3,13 @@
 // as measured on a 320 by 500 panel. Icons are our own (O2).
 import { TRIGGERS, triggerName, PRESETS, TABS, OPTIONS, poseKey, hasPoseNote, rowDetail, defaultOf, easeGlyph, REST, commas, scrubStage, restStage, timedSpan, scrubTimed, playTimedFrom } from './animations.js';
 import { escapeHtml as esc } from './render.js';
+import { reducedPlan } from './anim-reduced.js';
 import { easeGraphHtml } from './anim-ease.js';
+import { loopCountRows } from './anim-loop-count.js';
 import { savedPresets } from './anim-presets.js';
-import { scaleLinkHtml } from './scale-link.js';
+import { rowName } from './anim-name.js';
+import { scaleLinkHtml } from './scale-link.js'; import { speedChipHtml } from './anim-slowmo.js';
+import { ghostsHtml, ghostLabel, ghostSwitchHtml, ghostRowHtml } from './anim-ghost.js';
 
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const ICONS = {
@@ -37,9 +41,14 @@ export function animListHtml(rows, phone, { order = rows.map((_, i) => i), own =
   return `<div class="an-view an-list${phone ? ' is-phone' : ''}">${head}${order.map((i) => {
     const a = rows[i];
     const detail = rowDetail(a), timed = a.trigger !== 'scroll' && a.trigger !== 'follow';
-    return `<div class="an-item${a.off ? ' is-off' : ''}"><span class="an-ico${own[i] ? ' is-own' : ''}" aria-hidden="true">${svg(ICONS[a.trigger])}</span><button type="button" class="an-icon an-eye" data-anim="eye" data-i="${i}" aria-label="${a.off ? 'Turn animation on' : 'Turn animation off'}" aria-pressed="${!!a.off}">${svg(a.off ? EYE_OFF : EYE)}</button><button type="button" class="an-open" data-anim="open" data-i="${i}"><span class="an-name">${triggerName(a.trigger)}</span><span class="an-sub">${timed && parseFloat(a.delay) ? `${PAUSE}${esc(a.delay)}<i class="an-gap"></i>` : ''}${timed ? CLOCK : ''}${esc(detail)}</span></button><button type="button" class="an-icon an-rm" data-anim="remove" data-i="${i}" aria-label="Remove animation">${svg('<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>')}</button>${phone ? '' : `<button type="button" class="an-icon an-ra" data-anim="rowacts" data-i="${i}" aria-label="Animation actions">${svg('<circle cx="5" cy="12" r=".8" fill="currentColor"/><circle cx="12" cy="12" r=".8" fill="currentColor"/><circle cx="19" cy="12" r=".8" fill="currentColor"/>')}</button>`}<button type="button" class="an-icon an-pv" data-anim="play" data-i="${i}" aria-label="Preview animation"${a.trigger === 'follow' ? ' data-unbuilt disabled' : a.off ? ' disabled' : ''}><svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path d="M1 1l8 5-8 5z" fill="currentColor"/></svg></button></div>`;
+    return `<div class="an-item${a.off ? ' is-off' : ''}"><span class="an-ico${own[i] ? ' is-own' : ''}" aria-hidden="true">${svg(ICONS[a.trigger])}</span><button type="button" class="an-icon an-eye" data-anim="eye" data-i="${i}" aria-label="${a.off ? 'Turn animation on' : 'Turn animation off'}" aria-pressed="${!!a.off}">${svg(a.off ? EYE_OFF : EYE)}</button><button type="button" class="an-open" data-anim="open" data-i="${i}"><span class="an-name">${esc(rowName(a))}${a.name ? `<small class="an-trig">${triggerName(a.trigger)}</small>` : ''}${lessMark(a)}</span><span class="an-sub">${timed && parseFloat(a.delay) ? `${PAUSE}${esc(a.delay)}<i class="an-gap"></i>` : ''}${timed ? CLOCK : ''}${esc(detail)}</span></button><button type="button" class="an-icon an-rm" data-anim="remove" data-i="${i}" aria-label="Remove animation">${svg('<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>')}</button>${phone ? '' : `<button type="button" class="an-icon an-ra" data-anim="rowacts" data-i="${i}" aria-label="Animation actions">${svg('<circle cx="5" cy="12" r=".8" fill="currentColor"/><circle cx="12" cy="12" r=".8" fill="currentColor"/><circle cx="19" cy="12" r=".8" fill="currentColor"/>')}</button>`}<button type="button" class="an-icon an-pv" data-anim="play" data-i="${i}" aria-label="Preview animation"${a.trigger === 'follow' ? ' data-unbuilt disabled' : a.off ? ' disabled' : ''}><svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path d="M1 1l8 5-8 5z" fill="currentColor"/></svg></button></div>`;
   }).join('')}</div>`;
 }
+
+// With less motion (anim-reduced.js): its row ends every Timing tab, outside the rows read on the oracle; a list row whose choice is not its trigger's own
+// rule shows a small mark after its name.
+const LESS = { still: 'Nothing', fade: 'Fade', full: 'Play anyway' };
+const lessMark = (a) => (reducedPlan(a) === reducedPlan({ trigger: a.trigger }) ? '' : `<i class="an-less" title="With less motion: ${LESS[reducedPlan(a)]}" aria-label="With less motion: ${LESS[reducedPlan(a)]}"></i>`);
 
 // The copy and paste menu of the list (mode 'list') or of one row (mode 'row'). Only a row has
 // Duplicate animation, which puts a copy of it right after it, and Apply to section (ours), which asks for a Stagger first.
@@ -100,6 +109,8 @@ function poseHtml(a, key, linked = false) {
   return POSE_ROWS.map(([l, i, j]) => `<div class="an-f an-p"><span class="an-l">${l}</span><span class="an-pv-row${j ? ' is-pair' : ''}">${j ? one(l, i, 'X') + (i === 2 ? scaleLinkHtml('pose', linked) : '') + one(l, j, 'Y') : one(l, i)}</span></div>`).join('')
     + (hasPoseNote(a.trigger) ? '<p class="an-note">Values are relative to design settings</p>' : '');
 }
+// A Tilt row's Range tab (anim-tilt.js): its Max angle, 2 to 30 degrees, 10 to start.
+const tiltHtml = (a) => timingField({ ...a, max: a.max ?? defaultOf(a, 'max') }, 'Max angle', 'max');
 function timingField(a, label, key) { return line(label, field(key, a[key], a[key] !== defaultOf(a, key), '', label)); }
 function easeRows(a, withTimes = true) {
   let h = line('Ease', select('ease', a.ease, easeGlyph(a)));
@@ -117,15 +128,16 @@ function scrollRows(a) {
   else h += timingField(a, 'Start', 'startPasses') + timingField(a, 'End', 'endPasses');
   return h + easeRows(a, false) + timingField(a, 'Iterations', 'iterations');
 }
-// Split on a Text block's On Appear row (ours, not read): None, Words or Letters, and with a split its Stagger.
-const splitRows = (a) => line('Split', select('split', a.split || 'None')) + (a.split === 'Words' || a.split === 'Letters' ? line('Stagger', field('stagger', a.stagger || '0.05s', (a.stagger || '0.05s') !== '0.05s', '', 'Stagger')) : '');
+// Split on a Text block's On Appear row (ours, not read): None, Words, Letters or Lines, and with a split its Stagger.
+const splitRows = (a) => line('Split', select('split', a.split || 'None')) + (['Words', 'Letters', 'Lines'].includes(a.split) ? line('Stagger', field('stagger', a.stagger || '0.05s', (a.stagger || '0.05s') !== '0.05s', '', 'Stagger')) : '');
 function timingHtml(a, text) {
   switch (a.trigger) {
-    case 'loop': return line('Type', select('type', a.type)) + easeRows(a);
+    case 'loop': return line('Type', select('type', a.type)) + easeRows(a) + loopCountRows(a, { field, line, select }) + line('Pause on hover', `<label class="sp-switch"><input type="checkbox" data-afield="hoverPause" aria-label="Pause on hover"${a.hoverPause ? ' checked' : ''}><span aria-hidden="true"></span></label>`);
     case 'scroll': return scrollRows(a);
     case 'appear': return easeRows(a) + line('When', select('when', a.when)) + line('Edge', edges('edge', a.edge)) + timingField(a, 'Passes Screen', 'screen') + (text ? splitRows(a) : '');
     case 'follow': return line('Motion', select('motion', a.motion)) + line('On', select('on', a.on)) + timingField(a, 'Smoothing', 'smoothing') + timingField(a, 'Radius', 'radius') + timingField(a, 'Bounce', 'bounce')
       + line('Snap Back', `<label class="sp-switch"><input type="checkbox" data-afield="snap" aria-label="Snap Back"${a.snap ? ' checked' : ''}><span aria-hidden="true"></span></label>`);
+    case 'press': return easeRows(a) + line('Stay after press', `<label class="sp-switch"><input type="checkbox" data-afield="stay" aria-label="Stay after press"${a.stay ? ' checked' : ''}><span aria-hidden="true"></span></label>`); // anim-press-toggle.js
     default: return easeRows(a);
   }
 }
@@ -192,7 +204,8 @@ if (typeof document !== 'undefined') {
     scrubTimed(scrubSq(bar), timedRow, +bar.value);
   });
 }
-const scrubHtml = (a) => (TIMED.includes(a.trigger) ? `<div class="an-scrub"><input type="range" data-an-scrub min="0" max="${timedSpan(a)}" step="${STEP}" value="0" aria-label="Scrub animation" aria-valuetext="0s"><output data-an-scrub-at aria-hidden="true">0s</output></div>` : '');
+// The stage ghosts' switch (anim-ghost.js) sits at the end of the scrub bar, or alone where there is none.
+const scrubHtml = (a) => (TIMED.includes(a.trigger) ? `<div class="an-scrub"><input type="range" data-an-scrub min="0" max="${timedSpan(a)}" step="${STEP}" value="0" aria-label="Scrub animation" aria-valuetext="0s"><output data-an-scrub-at aria-hidden="true">0s</output>${ghostSwitchHtml()}</div>` : ghostRowHtml());
 // The foot has Save as preset beside Preview (ours, not read). It asks for a name in the foot: Enter or Save keeps the row
 // under that trigger (anim-presets.js), Escape or Cancel leaves it. naming is the name being typed, or null.
 export function animEditorHtml(a, tab, naming = null, linked = false, text = false) {
@@ -201,11 +214,11 @@ export function animEditorHtml(a, tab, naming = null, linked = false, text = fal
   stageRow = a.trigger === 'scroll' ? a : null;
   timedRow = TIMED.includes(a.trigger) ? a : null;
   const foot = naming != null ? `<input type="text" class="an-pname" data-anim-name aria-label="Preset name" value="${esc(naming)}" autocomplete="off" spellcheck="false"><button type="button" class="an-footbtn" data-anim="savename">Save</button><button type="button" class="an-footbtn" data-anim="cancelname">Cancel</button>`
-    : `<button type="button" class="an-footbtn" data-anim="play">${a.trigger === 'scroll' ? 'Scroll to preview' : 'Preview'}</button><button type="button" class="an-footbtn" data-anim="saveas">Save as preset</button>`;
+    : `<button type="button" class="an-footbtn" data-anim="play">${a.trigger === 'scroll' ? 'Scroll to preview' : 'Preview'}</button>${speedChipHtml(a)}<button type="button" class="an-footbtn" data-anim="saveas">Save as preset</button>`;
   return `<div class="an-view an-editor">${BACK}<div class="an-head">${triggerName(a.trigger)}</div>
-    <div class="an-stage"><span class="an-sq"></span></div>${scrubHtml(a)}
+    <div class="an-stage" style="position:relative" role="img" aria-label="${esc(ghostLabel(a))}">${ghostsHtml(a)}<span class="an-sq"></span></div>${scrubHtml(a)}
     <div class="an-tabs an-t${tabs.length}" role="tablist">${tabs.map((t) => `<button type="button" role="tab" class="an-tab${t === tab ? ' is-on' : ''}" aria-selected="${t === tab}" data-anim="tab" data-v="${t}">${t}</button>`).join('')}</div>
-    <div class="an-rows">${key ? poseHtml(a, key, linked) : timingHtml(a, text)}</div>
+    <div class="an-rows">${key && a.trigger === 'follow' && a.motion === 'Tilt' ? tiltHtml(a) : key ? poseHtml(a, key, linked) : timingHtml(a, text)}</div>${key ? '' : `<div class="an-less-rows">${line('With less motion', select('reduced', LESS[reducedPlan(a)]))}</div>`}
     <div class="an-foot is-two${naming != null ? ' is-naming' : ''}">${foot}</div></div>`;
 }
 export function animOptionsHtml(key, cur) { return OPTIONS[key].map((o) => `<button type="button" role="option" class="${o === cur ? 'is-cur' : ''}" data-an-opt="${esc(o)}">${esc(o)}</button>`).join(''); }

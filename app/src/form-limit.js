@@ -3,6 +3,8 @@
 // page script cuts what a paste or a script put past it) and shows '12 / 200' under itself as the visitor types. The
 // count is hidden from screen readers; a status line reads '20 characters left' and 'Character limit reached' as each is
 // reached. The canvas draws the counter at 0 / <limit>; only the published page and Preview run the script.
+import { FORM_NUMBER_SCRIPT } from './form-number-format.js';
+
 export const LIMIT_KEY = 'limit';
 const LIMIT_KINDS = ['text', 'textarea'];
 const MAX = 5000;
@@ -45,4 +47,5 @@ export function bindFormLimit(doc) {
   doc.addEventListener('input', update);
   doc.addEventListener('change', update);
 }
-export const FORM_LIMIT_SCRIPT = `(${bindFormLimit})(document);`;
+// A Number's and a Currency's grouped value (form-number-format.js) rides along.
+export const FORM_LIMIT_SCRIPT = `(${bindFormLimit})(document);${FORM_NUMBER_SCRIPT}`;
