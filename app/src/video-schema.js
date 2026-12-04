@@ -51,9 +51,11 @@ export function videoItem(b, model, n, at) {
 // The open page's name (?page=about), whose Save time is read; none is the demo.
 const openPage = () => { try { return new URLSearchParams(globalThis.location?.search || '').get('page') || ''; } catch { return ''; } };
 
-// The page's VideoObjects, in page order; a hidden section's are left out.
+// The page's VideoObjects, in page order, a Stack's children included; a section hidden (or hidden on mobile and
+// desktop) adds none, as in the video sitemap (sitemap-videos.js).
 export function videoSchema(model, at = savedTime(openPage())) {
-  const blocks = (model?.sections || []).filter((s) => !s.hidden).flatMap((s) => s.blocks || []);
+  const flat = (list) => (list || []).filter((b) => b && typeof b === 'object').flatMap((b) => [b, ...flat(b.children)]);
+  const blocks = flat((model?.sections || []).filter((s) => !s.hidden && !(s.hideMobile && s.hideDesktop)).flatMap((s) => s.blocks || []));
   const out = [];
   for (const b of blocks) { const v = videoItem(b, model, out.length + 1, at); if (v) out.push(v); }
   return out;
