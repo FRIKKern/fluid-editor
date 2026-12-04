@@ -1,11 +1,42 @@
 // A Markdown reader of our own (parity/findings/CAP-T10MD.json): what the oracle's page holds for each
 // kind of syntax. Raw HTML in it is untrusted, so no tag goes through as typed: each is read and written
-// again from a short list of tags and attributes. Script and style go with what's in them.
+// again from a short list of tags and attributes (KEPT_ATTR, each with the shape its value must have). Script and
+// style go with what's in them.
 import { alertHtml } from './md-alerts.js';
 import { alertHead, foldedAlertHtml } from './md-alert-fold.js';
 
 const KEPT_TAGS = new Set('a abbr address article aside b bdi bdo big blockquote br caption center cite code col colgroup dd del details dfn div dl dt em figcaption figure footer h1 h2 h3 h4 h5 h6 header hr i img ins kbd li main mark nav ol p pre q s samp section small span strike strong sub summary sup table tbody td tfoot th thead time tr tt u ul var wbr'.split(' '));
-const KEPT_ATTR = /^(?:class|id|title|alt|href|src|width|height|align|colspan|rowspan|start|reversed|lang|dir|name|target|rel|style|role|tabindex|open|datetime|aria-[\w-]+|data-[\w-]+)$/;
+// The attributes raw HTML keeps, each with the value it may have (null: drop it). Whoever writes Markdown is not whoever
+// owns the page, so nothing may restyle the page or hook into it: no style (a position: fixed layer could cover the
+// published page and take its clicks), no on* handler, srcdoc, formaction, name, tabindex or data-* (the page's scripts
+// read data-*), and a class or id only when it is a plain name the page's own CSS, scripts and window globals do not use
+// (scripts/cases/search/md-raw-attrs.mjs reads every class and id the app writes and checks each is refused).
+// site.css also keeps any element of raw HTML in the flow (position: static), whatever a class or Custom CSS says.
+const PAGE_CLASSES = new Set('arrow bar btn caption com content css description e end email field fields fluidImageOverlay group hint html imageEffectContainer intrinsic item js json lightbox loaded log marks marquee menu menus name option org panel plus preview productDetails question req required source sections squarespace stage t te title underline w3 work'.toLowerCase().split(' '));
+const PAGE_ID = /^(?:ab|accordion|add|af|alt|anchor|anim|arrange|audio|autosave|bar|block|bp|button|cb|changes|chart|ci|code|collection|conflict|content|context|dev|dl|dropdown|ec|exit|export|fe|find|footer|form|header|hf|hidden|history|ib|ie|image|inspector|item|ks|layers|layouts|link|main|marquee|msg|notes|page|pages|panel|phone|picture|pin|pos|pp|preview|print|ps|reading|redo|reload|reset|save|saved|search|section|sections|shape|shortcuts|si|site|smart|sp|sqs|ss|stack|stage|styles|table|te|text|theme|top|undo|xs|yui)(?:$|[-_])/;
+// An element's id is a window property too, so none of the names the page's scripts read off window (win.feVisits).
+const PAGE_GLOBALS = new Set('after append at before confirm dataset day document e email includes invalid join layout length location max min navigator open opener parent performance remove replace req required screen slice soundcloud split step style thanks then trim value weekday word'.split(' '));
+const classes = (v) => v.split(/\s+/).filter((c) => /^[A-Za-z][A-Za-z\d]{0,63}$/.test(c) && !PAGE_CLASSES.has(c.toLowerCase())).join(' ') || null;
+const shaped = (re) => (v) => (re.test(v.trim()) ? v.trim() : null);
+const plain = (v) => v;
+const KEPT_ATTR = {
+  class: classes,
+  // Lower-case words and hyphens only (an anchor like getting-started): the page's own window globals are camelCase (feVisits).
+  id: (v) => (/^[a-z][a-z\d-]{0,79}$/.test(v) && !PAGE_ID.test(v) && !PAGE_GLOBALS.has(v) ? v : null),
+  title: plain, alt: plain, datetime: plain,
+  href: (v) => (safeUrl(v) ? v : null),
+  src: (v) => (safeUrl(v) ? v : null),
+  width: shaped(/^\d{1,4}%?$/), height: shaped(/^\d{1,4}%?$/),
+  colspan: shaped(/^\d{1,3}$/), rowspan: shaped(/^\d{1,3}$/), start: shaped(/^-?\d{1,9}$/),
+  align: shaped(/^(?:left|right|center|justify|top|middle|bottom|baseline)$/i),
+  lang: shaped(/^[A-Za-z]{1,8}(?:-[A-Za-z\d]{1,8})*$/), dir: shaped(/^(?:ltr|rtl|auto)$/i),
+  // A new tab never gets a handle on the page that opened it: rel is ours, not the writer's (tag() below).
+  target: shaped(/^(?:_blank|_self)$/i),
+  // No dialog: the editor reads [aria-modal] and role=dialog as an open dialog and stops its region keys.
+  role: (v) => (/^[a-z]+$/i.test(v.trim()) && !/dialog/i.test(v) ? v.trim() : null),
+  reversed: () => '', open: () => '',
+};
+const keptValue = (k, v) => (Object.hasOwn(KEPT_ATTR, k) ? KEPT_ATTR[k](v) : /^aria-[a-z]+$/.test(k) && k !== 'aria-modal' ? v : null);
 const VOID = new Set(['br', 'col', 'hr', 'img', 'wbr']);
 const DROPPED_WITH_CONTENT = /^(?:script|style)$/i;
 const BLOCK_TAG = /^(?:address|article|aside|base|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|meta|nav|noframes|ol|optgroup|option|p|param|pre|script|section|source|style|summary|table|tbody|td|textarea|tfoot|th|thead|title|tr|track|ul)$/i;
@@ -55,13 +86,17 @@ function tag(m) {
   if (!KEPT_TAGS.has(name)) return '';
   if (m[1]) return VOID.has(name) ? '' : `</${name}>`;
   let out = `<${name} data-preserve-html-node="true"`;
+  const seen = new Set();
   for (const [, key, raw] of m[3].matchAll(ATTRS)) {
     const k = key.toLowerCase();
-    if (!KEPT_ATTR.test(k) || k === 'data-preserve-html-node') continue;
-    const v = raw === undefined ? '' : decode(raw.replace(/^["']|["']$/g, ''));
-    if ((k === 'href' || k === 'src') && !safeUrl(v)) continue;
-    out += raw === undefined ? ` ${k}=""` : ` ${k}="${attr(v)}"`;
+    // A browser keeps the first of two same-named attributes, so a refused first one must not let a second through.
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const v = keptValue(k, raw === undefined ? '' : decode(raw.replace(/^["']|["']$/g, '')));
+    if (v == null) continue;
+    out += ` ${k}="${attr(v)}"`;
   }
+  if (name === 'a' && seen.has('target') && /\starget="/.test(out)) out += ' rel="noopener noreferrer"';
   return `${out}>`;
 }
 // Past a script or style's closing tag, or the end when it has none.
