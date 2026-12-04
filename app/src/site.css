@@ -1012,6 +1012,8 @@ body.is-preview .image-lightbox img { cursor: pointer; }
 /* Raw HTML in Markdown (markdown.js marks each of its tags data-preserve-html-node) stays in the flow: no class of
    ours and no Custom CSS can make it a fixed or absolute layer over the page (task-82175dc0e4660afa). Ours. */
 [data-preserve-html-node], [data-preserve-html-node]::before, [data-preserve-html-node]::after { position: static !important; }
+/* A raw picture or table is never wider than its block, whatever width it was given (markdown.js KEPT_ATTR caps it too). Ours. */
+img[data-preserve-html-node], table[data-preserve-html-node] { max-width: 100%; }
 .sqs-block-markdown hr { box-sizing: content-box; width: 75%; height: 0; margin: 8px auto; border: 0; border-bottom: 1px solid rgb(204, 204, 204); }
 /* What a quote holds doesn't push out of it: a nested quote of 60.8 takes 2 rows (CAP-T10MD.json). Inferred for a Code block in Markdown mode. */
 .sqs-block-code .sqs-code-container blockquote > :first-child, .sqs-block-markdown blockquote > :first-child { margin-top: 0; }
