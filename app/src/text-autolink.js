@@ -19,7 +19,7 @@ export function autoLinks(text) {
   for (const m of s.matchAll(/(?<![\w@./+,-])\+?\(?\d[\d (). -]{5,}\d(?![\w@])/g)) {
     const w = m[0], plus = w.startsWith('+'), digits = w.replace(/\D/g, ''), groups = w.split(/\D+/).filter(Boolean);
     if (digits.length < 7 || digits.length > 15 || (!plus && !/[ (). -]/.test(w))) continue;
-    if (/[$€£¥]\s?$/.test(s.slice(0, m.index)) || /^\s?(kr|nok|sek|dkk|usd|eur|gbp|%|€|\$)/i.test(s.slice(m.index + w.length))) continue; // a price
+    if (/(?:[$€£¥]|(?<![a-z])(?:kr|nok|sek|dkk|usd|eur|gbp)\.?)\s?$/i.test(s.slice(0, m.index)) || /^\s?(kr|nok|sek|dkk|usd|eur|gbp|%|€|\$)/i.test(s.slice(m.index + w.length))) continue; // a price
     if (!plus && groups.every((g) => /^(1[5-9]|20)\d\d$/.test(g))) continue; // a year, or a span of years
     if (!plus && groups.length === 3 && (/^\d{4}$/.test(groups[0]) ? +groups[1] <= 12 && +groups[2] <= 31 : /^\d{2,4}$/.test(groups[2]) && +groups[0] <= 31 && +groups[1] <= 31)) continue; // a date
     if (!plus && (/^\d+[.,]\d+$/.test(w) || /^\d{1,3}(\.\d{1,3}){3}$/.test(w))) continue; // a decimal, or a network address
