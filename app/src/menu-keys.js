@@ -2,7 +2,8 @@
 // the focus goes to its first item that is on. ArrowDown and ArrowUp go round its items that are on; ArrowRight on a row with
 // a submenu (Arrange, Copy and Paste Properties) opens it and focuses its first item, ArrowLeft goes back to that row. Escape
 // closes both and gives the focus back to the block; so does an item's action, if the block is still there. Home and End focus
-// the first and last item that is on; a typed letter the next one on whose name starts with it, going round. A right press
+// the first and last item that is on; a typed letter the next one on whose name starts with it, going round. Tab and
+// Shift+Tab close both too, as the Outline menu does, and the browser's own Tab move goes on from there. A right press
 // opens the menu as before, the focus where it was. Not read on the oracle.
 const items = (m) => [...m.querySelectorAll('[role="menuitem"]')].filter((b) => !b.disabled);
 const isMenuKey = (e) => e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey);
@@ -29,9 +30,11 @@ export function blockMenuKeys({ menu, sub, openSub }) {
     }
   };
   const isLetter = (e) => e.key.length === 1 && /\S/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey;
+  const close = () => { menu.hidden = true; sub.hidden = true; menu.querySelector('.is-sub')?.setAttribute('aria-expanded', 'false'); };
   const onKey = (m) => (e) => {
     const it = e.target.closest?.('[role="menuitem"]');
-    if (e.key === 'Escape') { menu.hidden = true; sub.hidden = true; menu.querySelector('.is-sub')?.setAttribute('aria-expanded', 'false'); giveBack(); }
+    if (e.key === 'Tab') { close(); back = null; return; }
+    if (e.key === 'Escape') { close(); giveBack(); }
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') step(m, e.key === 'ArrowDown' ? 1 : -1);
     else if (e.key === 'Home' || e.key === 'End') { const list = items(m); (e.key === 'Home' ? list[0] : list.at(-1))?.focus(); }
     else if (isLetter(e)) typed(m, e.key);
