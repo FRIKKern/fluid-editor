@@ -53,9 +53,14 @@ export function axisRange(values, start, end) {
 
 // The Design tab's rows under the axis titles (dialogs.js expands { k: 'axisrange' } with these), at 628 on a Bar Chart and
 // under the Line rows on a Line Chart. Each field is one undo step, as every dialog field. A moved end's note sits under its field.
-export function axisRangeRows(c) {
+// A Goal ({ value } from chart-goal.js goalOf, or null) is one more value the axis holds (render.js): past a typed end and the
+// values, it is what moves that end, and the note says so ('Goal is 150').
+export function axisRangeRows(c, goal = null) {
   const vals = c.data.slice(1).flatMap((r) => r.slice(1).map((v) => Number(v) || 0));
   const { notes } = axisRange(vals, c.yStart, c.yEnd), y = c.type === 'Line Chart' ? 804 : 628;
+  const S = axisNumber(c.yStart), E = axisNumber(c.yEnd), g = goal?.value, has = vals.length ? vals : [0];
+  if (g != null && S != null && g < Math.min(S, ...has)) notes.start = `Goal is ${g}`;
+  if (g != null && E != null && g > Math.max(E, ...has)) notes.end = `Goal is ${g}`;
   const one = (at, name, key, note) => [
     { k: 'label', y: at, text: name, axes: true },
     { k: 'field', y: at + 22, key, name, placeholder: 'Auto', axes: true },
