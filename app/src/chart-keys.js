@@ -6,7 +6,7 @@ import { bindChartSound, melodyOf } from './chart-sound.js';
 // .fe-chart-plot tabindex 0); ArrowRight and ArrowLeft step through its bars, points or slices in drawn order, Home and End go
 // to the ends. The focused mark is outlined and a small label over it shows its words ('New York, 2024: 150'), the
 // same label a pointer gets (chart-hover.js); that text also goes to a polite live region beside the plot, so a screen reader hears each step.
-// A series hidden from the legend is skipped. Leaving the plot hides the label. Only the published page (page.html,
+// A series hidden from the legend is skipped. Leaving the plot hides the label; so does Escape, the focus staying on the plot. Only the published page (page.html,
 // exportPage) runs this; it binds on the document, so a redrawn page needs nothing new.
 // The label over a plot and the live region beside it, made the first time a mark is shown; the pointer shares them
 // (chart-hover.js). Self-contained, as it runs on the page as source.
@@ -42,6 +42,17 @@ export function bindChartKeys(doc, parts) {
     const plot = e.target.closest?.('.fe-chart-plot');
     if (!plot || e.target !== plot || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.shiftKey && e.key.startsWith('Arrow') && !plot.querySelector('svg.fe-chart-pie')) return; // the zoom's (chart-zoom.js)
+    if (e.key === 'Escape') { // hides the label and outline, the focus stays; a zoomed plot's Escape is the zoom's (chart-zoom.js)
+      const was = at.get(plot);
+      if (!was || plot.parentElement.querySelector(':scope > .fe-chart-reset')) return;
+      e.preventDefault();
+      plain(was);
+      at.delete(plot);
+      const tip = plot.querySelector(':scope > .fe-chart-tip');
+      if (tip) tip.hidden = true;
+      plot.dispatchEvent(new win.CustomEvent('fe-chart-mark', { bubbles: true }));
+      return;
+    }
     const ms = marks(plot);
     if (!ms.length) return;
     const was = at.get(plot), i = ms.indexOf(was);
@@ -72,7 +83,7 @@ export function bindChartKeys(doc, parts) {
   });
 }
 // bindChartKeys's keys in words, for the page's ? sheet (page-keys.js).
-export const CHART_KEY_ROWS = [['Left and Right', 'Previous or next mark, with its words'], ['Home and End', 'First or last mark'], ['S', 'Hear each series as tones, Space or S again stops'], ...CHART_ZOOM_KEY_ROWS];
+export const CHART_KEY_ROWS = [['Left and Right', 'Previous or next mark, with its words'], ['Home and End', 'First or last mark'], ['Escape', 'Hide the mark\'s words, the plot keeps the focus'], ['S', 'Hear each series as tones, Space or S again stops'], ...CHART_ZOOM_KEY_ROWS];
 export const CHART_KEYS_SCRIPT = `(${bindChartKeys})(document, ${chartTipParts});
 ${chartHoverScript(chartTipParts)}
 ${PIE_CENTER_SCRIPT}
