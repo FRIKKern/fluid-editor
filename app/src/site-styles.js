@@ -202,7 +202,7 @@ export function siteStylesHtml(styles, view = null, rows = [], opts = {}) {
   const btnBg = v ? v.safeDarkAccent : '#000';
   const btnInk = v ? v.safeInverseDarkAccent : '#fff';
   const btnStyle = `background:${btnBg};color:${btnInk};${button ? `border-radius:${button.radius};border:${button.border}px solid ${btnBg};` : ''}${font ? `font-family:'${font.p}',sans-serif;font-weight:${font.pw};text-transform:${font.btt};` : ''}`;
-  const pack = (name, sample) => `<div class="ss-row"><button type="button" class="ss-card" aria-label="Toggle ${name} style pack popover" aria-expanded="false" data-ss-pop="${name}"><span class="ss-name">${name}</span>${sample}</button><button type="button" class="ss-more" aria-label="Open ${name} style disclosure" data-ss-view="${name}">${svg(CHEV)}</button></div>`;
+  const pack = (name, sample) => `<div class="ss-row"><button type="button" class="ss-card" aria-label="Toggle ${name} style pack popover" aria-haspopup="dialog" aria-expanded="false" data-ss-pop="${name}"><span class="ss-name">${name}</span>${sample}</button><button type="button" class="ss-more" aria-label="Open ${name} style disclosure" data-ss-view="${name}">${svg(CHEV)}</button></div>`;
   const close = `<button type="button" class="ss-close" data-ss="close" aria-label="Close">${svg('<path d="M6 6l12 12M18 6L6 18"/>', 22)}</button>`;
   // Edit Color Theme (P5, parity/findings/CAP-DIVSHAPES.json): reached from the section panel's Colors tab.
   if (view === 'ColorTheme') {
@@ -221,7 +221,7 @@ export function siteStylesHtml(styles, view = null, rows = [], opts = {}) {
   const find = styleSearchHtml(opts.styleQuery, styles); // Search styles: the box, and with words in it the hits in place of the cards (ss-search.js)
   return `${close}
     <h2 class="ss-title">Site Styles</h2><button type="button" class="ss-compare" data-ss-compare aria-pressed="${!!opts.compareOn}"${opts.compare ? '' : ' disabled'} title="Hold to see the styles from when Site Styles opened">Compare</button><p class="ss-compare-note" role="status"${opts.compareOn ? '' : ' hidden'}>Showing original</p>${find.box}${find.hits || `
-    <button type="button" class="ss-card ss-themes" aria-label="Toggle Themes style pack popover" aria-expanded="false" data-ss-pop="Themes"><span class="ss-name">Themes</span><span class="ss-theme" style="background:${bg}"><span class="ss-aa" style="${headFont};color:${ink}">Aa</span>${strip('ss-strip-theme')}<span class="ss-btn ss-btn-small" style="${btnStyle}">Button</span></span></button>
+    <button type="button" class="ss-card ss-themes" aria-label="Toggle Themes style pack popover" aria-haspopup="dialog" aria-expanded="false" data-ss-pop="Themes"><span class="ss-name">Themes</span><span class="ss-theme" style="background:${bg}"><span class="ss-aa" style="${headFont};color:${ink}">Aa</span>${strip('ss-strip-theme')}<span class="ss-btn ss-btn-small" style="${btnStyle}">Button</span></span></button>
     <hr class="ss-sep">
     ${pack('Fonts', `<span class="ss-heading" style="${headFont};color:${ink}">Heading</span><span class="ss-para" style="${paraFont};color:${ink}">This is your paragraph.</span>`)}
     ${pack('Colors', strip('ss-strip-colors'))}
