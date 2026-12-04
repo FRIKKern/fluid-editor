@@ -35,7 +35,7 @@ export function bindCookieBanner(doc) {
   const KEY = 'fluid-editor:cookies:v1', AGE = 183 * 864e5, banner = doc.querySelector('.fe-cookie-banner');
   if (!banner) return;
   const kept = () => { try { const c = JSON.parse(localStorage.getItem(KEY)); return c && Date.now() - c.at < AGE ? c.choice : null; } catch { return null; } };
-  const NAMES = [[/youtube/, 'YouTube video'], [/vimeo/, 'Vimeo video'], [/spotify/, 'Spotify player'], [/soundcloud/, 'SoundCloud player'], [/google\.|maps\./, 'Google Map'], [/loom/, 'Loom video'], [/codepen/, 'CodePen']];
+  const NAMES = [[/youtube/, 'YouTube video'], [/vimeo/, 'Vimeo video'], [/spotify/, 'Spotify player'], [/soundcloud/, 'SoundCloud player'], [/google\.|maps\./, 'Google Map'], [/loom/, 'Loom video'], [/codepen/, 'CodePen'], [/instagram\./, 'Instagram post'], [/tiktok\./, 'TikTok video'], [/twitter\.|\/\/(www\.)?x\.com/, 'X post'], [/pinterest\./, 'Pinterest pin']];
   const nameOf = (src) => { const n = NAMES.find(([re]) => re.test(src)); if (n) return n[1]; try { return `Content from ${new URL(src, location.href).hostname}`; } catch { return 'Embedded content'; } };
   const frames = () => [...doc.querySelectorAll('iframe[data-src]')];
   for (const f of frames()) f.dataset.cookieKind = kindOf(f.dataset.src);

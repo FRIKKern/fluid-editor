@@ -687,6 +687,18 @@ const playersOk = spotifyPlayer?.src === spotifySrc && spotifyPlayer.height === 
 console.log(`An Embed link from Spotify, Loom or a YouTube playlist plays in its own player: ${playersOk ? 'yes' : `NO ${JSON.stringify(spotifyPlayer)}`}`);
 if (!playersOk) process.exitCode = 1;
 
+// A link to one post on Instagram, TikTok, X or Pinterest plays in that service's post player; a profile stays no player.
+const igPost = embedPlayer('https://www.instagram.com/p/C1a2b3/');
+const igPage = renderPage({ sections: [{ ...base, blocks: [{ id: 'ig', layout, type: 'embed', embedUrl: 'https://www.instagram.com/p/C1a2b3/' }] }] });
+const postsOk = JSON.stringify({ src: igPost?.src, kind: igPost?.kind, height: igPost?.height }) === JSON.stringify({ src: 'https://www.instagram.com/p/C1a2b3/embed', kind: 'instagram', height: 540 })
+  && embedPlayer('https://www.tiktok.com/@cook/video/7301234567890')?.src === 'https://www.tiktok.com/embed/v2/7301234567890'
+  && String(embedPlayer('https://x.com/cook/status/1234567890')?.src).includes('id=1234567890')
+  && embedPlayer('https://www.pinterest.com/pin/123456/')?.height === 500
+  && embedPlayer('https://www.instagram.com/someone/') === null
+  && igPage.includes('<iframe src="https://www.instagram.com/p/C1a2b3/embed" title="Instagram post"') && igPage.includes('height:540px');
+console.log(`An Embed link to an Instagram, TikTok, X or Pinterest post plays in its own player: ${postsOk ? 'yes' : `NO ${JSON.stringify(igPost)}`}`);
+if (!postsOk) process.exitCode = 1;
+
 // A SoundCloud block with a soundcloud.com address draws SoundCloud's own player, 166 high for a track and 450 for a
 // playlist; any other address keeps the block's status and no player.
 const scOf = (scUrl) => renderPage({ sections: [{ ...base, blocks: [{ id: 'sc', layout, type: 'shape', fill: '#d9d4ca', radius: '0', label: 'SoundCloud', standin: 'soundcloud', scUrl }] }] });

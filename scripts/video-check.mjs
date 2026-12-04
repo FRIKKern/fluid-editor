@@ -621,6 +621,9 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
   e(`fe.select(fe.model.sections[1].id, '${eid}'); await sleep(200); if (panel.hidden) document.querySelector('#block-toolbar [data-tb="edit"]')?.click(); await sleep(250); document.querySelector('[data-btab="Content"]')?.click(); await sleep(100); return 'true';`);
   const other = e(`await setUrl('https://example.com'); return JSON.stringify({ disabled: sw()?.disabled, checked: sw()?.checked, tip: panel.textContent.includes('Only available for embedded videos.'), invalid: !!model().embedInvalid, thumb: !!block().querySelector('.fe-embed-thumb') });`);
   add('Embed, https://example.com: the switch stays off', other.disabled === true && !other.checked && other.tip && other.invalid && !other.thumb, JSON.stringify(other));
+  // A post link plays in the service's own post player (embed-posts.js, ours); a profile is no post.
+  const post = e(`await setUrl('https://www.instagram.com/p/C1a2b3/'); const f = block().querySelector('.fe-embed-video iframe'); const out = { src: f?.getAttribute('src') || null, title: f?.getAttribute('title') || null, style: block().querySelector('.fe-embed-video')?.getAttribute('style') || '', invalid: !!model().embedInvalid }; await setUrl('https://www.instagram.com/someone/'); out.profile = !!model().embedInvalid; out.profileFrame = !!block().querySelector('.fe-embed-video iframe'); return JSON.stringify(out);`);
+  add("Embed, an Instagram post link: Instagram's post player, 540 px; a profile asks for a valid URL", post.src === 'https://www.instagram.com/p/C1a2b3/embed' && post.title === 'Instagram post' && post.style.includes('height:540px') && !post.invalid && post.profile && !post.profileFrame, JSON.stringify(post));
 }
 
 // Published, a YouTube embed with no Custom thumbnail shows its still and loads the player on a press (app/src/embed-still.js);
