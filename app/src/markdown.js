@@ -106,8 +106,9 @@ function pastDropped(s, name) {
   return end ? end.index + end[0].length : s.length;
 }
 // Rich text a box wrote (a Newsletter's Description and Disclaimer, a stand-in's rich fields, a form's message), read again
-// as raw HTML is: the same tags and attributes kept, so one that came in a file carries no handler, frame or style.
-export const richSafe = (html) => rawHtml(String(html ?? ''), {}).replaceAll(' data-preserve-html-node="true"', '');
+// as raw HTML is: the same tags and attributes kept, so one that came in a file carries no handler, frame or style. A link
+// with an unsafe address is unwrapped first, its words kept, as unwrapUnsafeLinks does.
+export const richSafe = (html) => rawHtml(unwrapUnsafeLinks(html), {}).replaceAll(' data-preserve-html-node="true"', '');
 // Raw HTML as a whole, for a block of it. Comments are dropped too (ours: not read on the oracle).
 function rawHtml(s, ctx) {
   let out = '';
