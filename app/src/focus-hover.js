@@ -4,10 +4,13 @@
 // leaves the canvas. Tab away, Escape, a press, or the focus leaving the canvas clears it. Preview draws nothing.
 // setHover(bid) draws the ring (it leaves a selected block to its selection rings); hoverOf() is the block drawn now;
 // section(sid) gives the block's section its hover outline, as the pointer's does.
+// A focus the editor moves itself during a press is the pointer's, not a Tab: ending a text edit by a press on another
+// section puts the focus back on the text's block, and from the text it matches :focus-visible. Taken as a Tab, it gave
+// the text's section the chrome in place of the pressed one (CAP-T12SECABOVE.json H, block-design-check).
 const BLOCK = '.fluid-engine.is-editing > .fe-block';
 
 export function bindFocusHover(doc, { setHover, hoverOf, preview, section = () => {} }) {
-  let focused = null;
+  let focused = null, pressing = false;
   const keyed = (el) => { try { return el.matches(':focus-visible'); } catch { return true; } };
   const clear = () => {
     const was = focused;
@@ -16,7 +19,7 @@ export function bindFocusHover(doc, { setHover, hoverOf, preview, section = () =
   };
   doc.addEventListener('focusin', (e) => {
     const el = e.target.closest?.(BLOCK);
-    if (!el || preview() || !keyed(el)) { clear(); return; }
+    if (!el || preview() || pressing || !keyed(el)) { clear(); return; }
     focused = el.dataset.blockId;
     setHover(focused);
     const sid = el.closest('section')?.dataset.sectionId;
@@ -24,8 +27,12 @@ export function bindFocusHover(doc, { setHover, hoverOf, preview, section = () =
   });
   // Tab to another block sends its own focusin; anywhere else, or out of the canvas, ends it.
   doc.addEventListener('focusout', (e) => { if (!e.relatedTarget?.closest?.(BLOCK)) clear(); });
-  doc.addEventListener('keydown', (e) => { if (e.key === 'Escape') clear(); }, true);
-  doc.addEventListener('pointerdown', clear, true);
+  doc.addEventListener('keydown', (e) => { pressing = false; if (e.key === 'Escape') clear(); }, true);
+  doc.addEventListener('pointerdown', () => { pressing = true; clear(); }, true);
+  // Held past the let-go's own listeners, which may select and focus a block too.
+  const release = () => { setTimeout(() => { pressing = false; }); };
+  doc.addEventListener('pointerup', release, true);
+  doc.addEventListener('pointercancel', release, true);
   // After the editor's own leave (bound before this), which takes the pointer's ring away.
   doc.documentElement.addEventListener('pointerleave', () => {
     if (!focused || preview()) return;
