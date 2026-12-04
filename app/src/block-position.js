@@ -12,7 +12,7 @@ import { keepShape, shapeRatio, cellOf } from './position-shape.js';
 export const POSITION_FIELDS = [['row', 'Row'], ['column', 'Column'], ['width', 'Width'], ['height', 'Height']];
 
 // The fields an area [row start, column start, row end, column end] reads as.
-export const fieldsOf = (a) => ({ row: a[0], column: a[1], width: a[3] - a[1], height: a[2] - a[0] });
+export const fieldsOf = (a) => ({ row: Number(a[0]), column: Number(a[1]), width: a[3] - a[1], height: a[2] - a[0] });
 
 // The typed fields as an area in that view, or the reason for each field that cannot be. minHeight: the rows a Text's words
 // need. group: only Row and Column were typed; a Width past the edge is then Column's to say.

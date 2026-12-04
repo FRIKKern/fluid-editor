@@ -22,7 +22,12 @@ import { parseSectionCss } from './lib/parse.mjs';
 import { chapterTimes, hashTime } from '../app/src/video-chapters.js';
 import { lineChanges, changesLabel, putBack } from '../app/src/code-changes.js';
 import { themeRowsCss, ROW_GROUPS } from '../app/src/theme-rows.js';
-import { siteStylesCss } from '../app/src/site-style-packs.js';
+import { siteStylesCss, siteStylesHead } from '../app/src/site-style-packs.js';
+import { isPageModel } from '../app/src/page-file.js';
+import { readStylesFile } from '../app/src/styles-file.js';
+import { styleText } from '../app/src/custom-css.js';
+import { richHtml } from '../app/src/render.js';
+import { messageHtml } from '../app/src/form-fields.js';
 import { tierCss } from '../app/src/button-tiers.js';
 import { formCss } from '../app/src/form-rows.js';
 import { zoneName } from '../app/src/form-timezone.js';
@@ -1180,6 +1185,32 @@ const ccRows = [
 const ccOk = ccRows.every(([got, want]) => got === want);
 console.log(`Code changes: a changed and an added line, lines taken out, the count, and Put back: ${ccOk ? 'yes' : `NO ${JSON.stringify(ccRows.filter(([g, w]) => g !== w))}`}`);
 if (!ccOk) process.exitCode = 1;
+
+// Markup in a value (ours): a page or styles file someone else made cannot put a tag into the page. Ids that would end an
+// attribute or a style element refuse the file, site styles with '<', '>' or a stray '"' refuse it, and the values a
+// page writes into attributes and style elements are escaped there, so a hand-made model in this browser cannot either.
+const XSS = 'x"><img src=x onerror=alert(1)>', STYLE_XSS = '1</style><img src=x onerror=alert(1)>';
+const withSec = (f) => { const m = demoModel(); f(m); return m; };
+const xssSec = { ...demoModel().sections[0], divider: true, dividerColor: XSS, bgKind: 'Art', bgArt: { name: XSS, colors: [] } };
+const xssRows = [
+  [isPageModel(demoModel()), true],
+  [isPageModel(withSec((m) => { m.sections[0].id = XSS; })), false],
+  [isPageModel(withSec((m) => { m.sections[0].blocks[0].id = 'a</style><b>'; })), false],
+  [isPageModel(withSec((m) => { m.footer = [{ ...m.sections[0], id: XSS }]; })), false],
+  [isPageModel(withSec((m) => { m.siteStyles = { base: STYLE_XSS }; })), false],
+  [isPageModel(withSec((m) => { m.siteStyles = { css: 'a > b { content: "x"; }', type: { heading: { family: '"Helvetica Neue", Arial, sans-serif' } } }; })), true],
+  [!!readStylesFile(JSON.stringify({ kind: 'fluid-site-styles', version: 1, siteStyles: { colors: { accent: STYLE_XSS } } }), 10).note, true],
+  [/<img src=x/.test(renderSection(xssSec, demoModel())), false],
+  [/<\/style><img/.test(siteStylesHead({ base: STYLE_XSS })), false],
+  [styleText('a{}</STYLE><b>'), 'a{}<\\/STYLE><b>'],
+  [/<img src=x/.test(renderBlock({ id: 'xs', type: 'social', layout, iconBorder: XSS }, demoModel())), false],
+  [/onerror/.test(richHtml('<p><img src=x onerror=alert(1)></p>')), false],
+  [/onerror/.test(messageHtml('<p>Thanks<img src=x onerror=alert(1)></p>')), false],
+  [richHtml('<p>a <strong>b</strong></p>'), '<p>a <strong>b</strong></p>'],
+];
+const xssOk = xssRows.every(([got, want]) => got === want);
+console.log(`Markup in a value: files with it refused, attributes and style elements escaped: ${xssOk ? 'yes' : `NO ${JSON.stringify(xssRows.map(([g, w], i) => (g === w ? null : i)).filter((i) => i !== null))}`}`);
+if (!xssOk) process.exitCode = 1;
 
 if (total === 0) {
   console.error('Gate A: empty corpus fails');

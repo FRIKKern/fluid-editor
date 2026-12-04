@@ -3,6 +3,8 @@
 // sections each hold a blocks list replaces the page as one undo step and stays unsaved until Save; anything else is refused
 // with a note under the buttons and changes nothing. A .json file dropped on the window or the canvas opens the same way.
 
+import { stylesMarkup } from './styles-file.js';
+
 // A file name from the page title, as Export HTML names its file: lower case, letters, their vowel signs and digits of any
 // script kept (é, ü, 東, हिन्दी), each run of other characters one dash (so / \ : * ? " < > | go), "page" when nothing is left.
 export const fileName = (title, ext) => `${String(title || '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'page'}.${ext}`;
@@ -18,10 +20,19 @@ export function saveFile(text, name, type) {
 }
 
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-// A page model: at least one section, each with an id, its rows and a blocks list, each block with an id and both layouts.
+// Ids are letters, digits, _ and -, as the editor makes them: the page writes them into attributes and into CSS
+// selectors inside style elements (data-section-id, id="block-…", .fe-block-…), where a '"' or '<' would end them.
+const ID = /^[\w-]+$/;
+const idOk = (v) => (typeof v === 'string' || typeof v === 'number') && ID.test(String(v));
+const blockIdsOk = (b) => isObject(b) && idOk(b.id) && (!Array.isArray(b.children) || b.children.every(blockIdsOk));
+const sectionIdsOk = (s) => isObject(s) && idOk(s.id) && (!Array.isArray(s.blocks) || s.blocks.every(blockIdsOk));
+// A page model: at least one section, each with an id, its rows and a blocks list, each block with an id and both layouts;
+// every section, footer section, block and child id plain (ID), and site styles with no markup (stylesMarkup).
 export const isPageModel = (m) => isObject(m) && Array.isArray(m.sections) && m.sections.length > 0
   && m.sections.every((s) => isObject(s) && typeof s.id === 'string' && isObject(s.rows) && Array.isArray(s.blocks)
-    && s.blocks.every((b) => isObject(b) && typeof b.id === 'string' && Array.isArray(b.layout?.desktop?.area) && Array.isArray(b.layout?.mobile?.area)));
+    && s.blocks.every((b) => isObject(b) && typeof b.id === 'string' && Array.isArray(b.layout?.desktop?.area) && Array.isArray(b.layout?.mobile?.area)))
+  && m.sections.every(sectionIdsOk) && (!Array.isArray(m.footer) || m.footer.every(sectionIdsOk))
+  && !stylesMarkup(m.siteStyles);
 
 // A drag or drop whose first file is a page file: application/json, or a .json name once dropped (a drag shows the
 // type only). A drop mixing kinds goes by its first file; pictures stay picture-drop.js's.
