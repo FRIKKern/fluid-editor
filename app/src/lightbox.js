@@ -7,8 +7,8 @@
 // open, Tab and Shift+Tab stay on its buttons; the dialog is named by the picture's alt, else 'Image'.
 // With more than one Lightbox picture drawn on the page, Previous and Next sit beside Close, and the arrow
 // keys do the same: they show the page's other Lightbox pictures in page order, wrapping round, and
-// closing gives the focus to the picture last shown. A counter under Close reads the place, '2 of 5',
-// as a polite live region, so a screen reader hears each step. On a touch screen a swipe of 50px
+// closing gives the focus to the picture last shown; Home and End show the first and the last. A counter under Close
+// reads the place, '2 of 5', as a polite live region, so a screen reader hears each step. On a touch screen a swipe of 50px
 // or more, mostly sideways, steps too: left shows the next, right the previous; it is not a press
 // beside the picture, so it does not close the lightbox.
 // While it is open the page under it does not scroll: the root takes overflow hidden and the
@@ -77,6 +77,10 @@ export function bindLightbox(d, live = () => true) {
     if (list.length < 2) return;
     show(big, list[(list.indexOf(from) + by + list.length) % list.length]);
   };
+  const ends = (big, last) => {
+    const list = all();
+    if (list.length > 1) show(big, list[last ? list.length - 1 : 0]);
+  };
   const nav = (dir, label, path) => `<button type="button" class="cdk-lightbox-nav cdk-lightbox-${dir}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></button>`;
   const open = (el) => {
     if (!el?.querySelector('img')) return false;
@@ -98,7 +102,10 @@ export function bindLightbox(d, live = () => true) {
   d.addEventListener('keydown', (e) => {
     const box = d.querySelector('.cdk-image-lightbox');
     if (box && e.key === 'Escape') { e.preventDefault(); close(box); return; }
-    if (box && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !box.feZoomed?.()) { e.preventDefault(); step(box, e.key === 'ArrowRight' ? 1 : -1); return; }
+    // Alt, Ctrl and Cmd with an arrow stay the browser's (Alt+Left is Back); Home and End show the first and last picture.
+    const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
+    if (box && plain && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !box.feZoomed?.()) { e.preventDefault(); step(box, e.key === 'ArrowRight' ? 1 : -1); return; }
+    if (box && plain && (e.key === 'Home' || e.key === 'End')) { e.preventDefault(); ends(box, e.key === 'End'); return; }
     if (box && e.key === 'Tab') {
       e.preventDefault();
       const bs = [...box.querySelectorAll('button')], i = bs.indexOf(d.activeElement);

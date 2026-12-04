@@ -72,7 +72,7 @@ export function bindLightboxGallery(d) {
   };
   d.addEventListener('keydown', (e) => {
     const box = timer && d.querySelector('.cdk-image-lightbox');
-    if (box && (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown')) stop(box);
+    if (box && (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Home' || e.key === 'End')) stop(box);
   }, true);
   const watch = () => new d.defaultView.MutationObserver((recs) => {
     for (const r of recs) {
