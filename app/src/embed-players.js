@@ -5,6 +5,7 @@
 import { embedVideo } from './render.js';
 import { soundcloudPlayer } from './soundcloud-block.js';
 import { morePlayer } from './embed-more.js';
+import { postPlayer } from './embed-posts.js';
 
 const ok = (id) => /^[\w-]+$/.test(id || '');
 
@@ -48,6 +49,9 @@ export function embedPlayer(url) {
   if (host === 'codepen.io' && ['pen', 'full', 'details', 'embed'].includes(path[1]) && ok(path[0]) && ok(path[2])) {
     return { src: `https://codepen.io/${path[0]}/embed/${path[2]}?default-tab=result`, kind: 'codepen', height: 400 };
   }
+  // One post on Instagram, TikTok, X or Pinterest (embed-posts.js).
+  const post = postPlayer(u);
+  if (post) return post;
   // Calendly, Typeform, Google Forms, Airtable, Figma and Miro (embed-more.js).
   return morePlayer(u.href);
 }
