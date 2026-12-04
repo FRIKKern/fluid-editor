@@ -1,0 +1,14 @@
+// scripts/cases/search/url-mappings-loops.mjs: Export Site's URL Mappings (parseUrlMappings in url-mappings.js; ours, not
+// read). A line that leads to its own address is refused, and so is an old path whose page file another line already takes
+// ('/old' and '/old.html' are both old.html); a new address on another site is still a good line.
+import { parseUrlMappings } from '../../../app/src/url-mappings.js';
+
+export default ({ query }) => {
+  const loop = parseUrlMappings('/old -> /old/ 301');
+  query(/^Line 1:.*itself/.test(loop.errors[0] || '') && loop.mappings.length === 0, `parseUrlMappings: '/old -> /old/ 301' is refused, got ${JSON.stringify(loop)}`);
+  const twice = parseUrlMappings('/old -> /a\n/old.html -> /b');
+  query(twice.errors.length === 1 && twice.errors[0] === 'Line 2: /old.html is the same file as line 1' && twice.mappings.length === 1,
+    `parseUrlMappings: '/old' and '/old.html' both take old.html, got ${JSON.stringify(twice)}`);
+  const away = parseUrlMappings('/old -> https://ex.com/old');
+  query(away.errors.length === 0 && away.mappings[0]?.to === 'https://ex.com/old', `parseUrlMappings: a new address on another site is kept, got ${JSON.stringify(away)}`);
+};
