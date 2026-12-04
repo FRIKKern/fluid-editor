@@ -21,8 +21,11 @@ export function stepTimeAt(stack, i, side = 'undo') {
 
 // The undo history keeps the newest UNDO_LIMIT steps: each is a whole copy of the page, so the oldest drop with their names.
 export const UNDO_LIMIT = 500;
+// Each named step gets the next id: stepId() tells one step from another that left the same text (stroke-keys.js thickKeys).
+let made = 0;
+export const stepId = () => made;
 export function pushStep(stack, entry, label) {
-  stack.push(entry); while (stack.length > UNDO_LIMIT) { stack.shift(); names.undo.shift(); dropOldestSel(); }
+  made++; stack.push(entry); while (stack.length > UNDO_LIMIT) { stack.shift(); names.undo.shift(); dropOldestSel(); }
   keepLabel('undo', stack, label);
 }
 
