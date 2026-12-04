@@ -34,11 +34,12 @@ const KEPT_ATTR = {
   lang: shaped(/^[A-Za-z]{1,8}(?:-[A-Za-z\d]{1,8})*$/), dir: shaped(/^(?:ltr|rtl|auto)$/i),
   // A new tab never gets a handle on the page that opened it: rel is ours, not the writer's (tag() below).
   target: shaped(/^(?:_blank|_self)$/i),
-  // No dialog: the editor reads [aria-modal] and role=dialog as an open dialog and stops its region keys.
-  role: (v) => (/^[a-z]+$/i.test(v.trim()) && !/dialog/i.test(v) ? v.trim() : null),
+  // No dialog: the editor reads [aria-modal] and role=dialog as an open dialog and stops its region keys. No live
+  // region either: a screen reader would read the writer's words out as if the page announced them.
+  role: (v) => (/^[a-z]+$/i.test(v.trim()) && !/dialog|^(?:alert|status|log|marquee|timer)$/i.test(v.trim()) ? v.trim() : null),
   reversed: () => '', open: () => '',
 };
-const keptValue = (k, v) => (Object.hasOwn(KEPT_ATTR, k) ? KEPT_ATTR[k](v) : /^aria-[a-z]+$/.test(k) && k !== 'aria-modal' ? v : null);
+const keptValue = (k, v) => (Object.hasOwn(KEPT_ATTR, k) ? KEPT_ATTR[k](v) : /^aria-[a-z]+$/.test(k) && !/^aria-(?:modal|live|atomic|relevant|busy)$/.test(k) ? v : null);
 const VOID = new Set(['br', 'col', 'hr', 'img', 'wbr']);
 const DROPPED_WITH_CONTENT = /^(?:script|style)$/i;
 const BLOCK_TAG = /^(?:address|article|aside|base|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|meta|nav|noframes|ol|optgroup|option|p|param|pre|script|section|source|style|summary|table|tbody|td|textarea|tfoot|th|thead|title|tr|track|ul)$/i;
