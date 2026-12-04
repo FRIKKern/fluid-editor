@@ -19,11 +19,17 @@ export function extOfMode(mode) {
 
 // The file a code's download is named: { lang, file } from the fence's info string (or the Code block's Mode). ends is
 // extOfMode, always handed in: on the page this function runs as source (CODE_DOWNLOAD_SCRIPT), with no module scope, so
-// it names nothing of its module, not even as a default (check-names reads it there).
+// it names nothing of its module, not even as a default (check-names reads it there). A writer's name is kept only when it
+// is a safe file to hand a reader: a code ending extOfMode gives (so no setup.exe or run.bat), 80 letters at most, not
+// starting with a dot or a dash, and no reserved device stem (con.js, nul.txt, com1.py); else code.<ending> as before.
 export function codeFileName({ lang, file } = {}, ends) {
-  const NAME = /^[\w-][\w.-]*\.[A-Za-z0-9]+$/;
-  if (NAME.test(String(file || ''))) return file;
-  if (NAME.test(String(lang || '')) && !/^c\+\+$/i.test(lang)) return lang;
+  const safe = (name) => {
+    const m = /^[A-Za-z0-9_][\w.-]*\.([A-Za-z0-9]+)$/.exec(name);
+    return !!m && name.length <= 80 && ends(m[1]) === m[1].toLowerCase()
+      && !/^(?:con|prn|aux|nul|com\d|lpt\d)$/i.test(name.split('.')[0]);
+  };
+  if (safe(String(file || ''))) return file;
+  if (safe(String(lang || ''))) return lang;
   return `code.${ends(lang)}`;
 }
 
