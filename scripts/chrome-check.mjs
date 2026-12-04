@@ -3035,10 +3035,11 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF notes list keys: ${name}: ${JSON.stringify(v)}`); results.push({ name: `notes list keys: ${name}`, same: !!ok }); }
 }
 // Export Site as One file (export-onefile.js, ours): the file opened in a frame shows its first page; pressing the header's
-// About shows the About main alone and titles the tab as About; Back shows the first page again.
+// About shows the About main alone and titles the tab with About's SEO Title ('About — <site>'); Back shows the first page again.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const r = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
     const { oneFileHtml } = await import('./src/export-onefile.js'), { sitePages } = await import('./src/page-list.js'), { demoModel } = await import('./src/demo.js');
+    const { pageSeoTitle } = await import('./src/page-seo-title.js');
     const css = await (await fetch('src/site.css')).text();
     const models = await Promise.all(sitePages().map(async ({ name }) => (name ? { header: demoModel().header, ...(await import('./src/pages/' + name + '.js')).PAGE } : demoModel())));
     const url = URL.createObjectURL(new Blob([oneFileHtml(models, css, 'home')], { type: 'text/html' }));
@@ -3047,7 +3048,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
     const d = f.contentDocument, W = f.contentWindow, shown = () => [...d.querySelectorAll('main[data-page]')].filter((m) => !m.hidden).map((m) => m.dataset.page);
     const before = { shown: shown(), count: d.querySelectorAll('main[data-page]').length };
     d.querySelector('#header-nav a[href="#/about"]')?.click(); await sleep(400);
-    const about = { shown: shown(), title: d.title, hash: W.location.hash, aboutTitle: models[sitePages().findIndex((p) => p.name === 'about')]?.title };
+    const about = { shown: shown(), title: d.title, hash: W.location.hash, aboutTitle: pageSeoTitle(models[sitePages().findIndex((p) => p.name === 'about')]) };
     W.history.back(); await sleep(500);
     const back = { shown: shown(), hash: W.location.hash };
     f.remove(); URL.revokeObjectURL(url);
@@ -3056,7 +3057,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
   const steps = [
     ['the file opens on its first page, one main of five shown', v.before?.count === 5 && JSON.stringify(v.before.shown) === JSON.stringify([''])],
     ["pressing About shows the About main alone, at '#/about'", JSON.stringify(v.about?.shown) === JSON.stringify(['about']) && v.about.hash === '#/about'],
-    ["the tab's title is the About page's title", !!v.about?.aboutTitle && v.about.title === v.about.aboutTitle],
+    ["the tab's title is the About page's SEO Title", !!v.about?.aboutTitle && v.about.aboutTitle !== 'About' && v.about.title === v.about.aboutTitle],
     ['Back shows the first page again', JSON.stringify(v.back?.shown) === JSON.stringify([''])],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF one file: ${name}: ${JSON.stringify(v)}`); results.push({ name: `one file: ${name}`, same: !!ok }); }
@@ -3068,6 +3069,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
   const r = evalJs(S, `(async () => { const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
     const { oneFileHtml } = await import('./src/export-onefile.js'), { siteExportModels } = await import('./src/export-site.js');
     const { embedFonts } = await import('./src/export-fonts.js'), { sitePages } = await import('./src/page-list.js');
+    const { pageSeoTitle } = await import('./src/page-seo-title.js');
     const { css, models } = await siteExportModels(fe.model, null, { routes: true });
     const { html } = await embedFonts(oneFileHtml(models, css, sitePages()[0]?.name || 'home'), fetch);
     const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
@@ -3081,7 +3083,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
         near: near && near.style.display !== 'none' ? near.textContent : null, nearLinks: [...(near?.querySelectorAll('a') || [])].map((a) => a.getAttribute('href')) }; };
     const abuot = read();
     W.location.hash = '#/servces'; await sleep(500); const servces = read();
-    W.location.hash = '#/about'; await sleep(700); const about = read();
+    W.location.hash = '#/about'; await sleep(700); const about = { ...read(), want: pageSeoTitle(models[sitePages().findIndex((p) => p.name === 'about')]) };
     f.remove(); URL.revokeObjectURL(url);
     return JSON.stringify({ abuot, servces, about }); })()`);
   evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
@@ -3092,7 +3094,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
     ["it reads 'Did you mean About?', linking #/about", v.abuot?.near === 'Did you mean About?' && JSON.stringify(v.abuot.nearLinks) === JSON.stringify(['#/about'])],
     ["#/servces then fills 'servces' and offers Services, linking #/services", v.servces?.missing && v.servces.box === 'servces' && v.servces.onlyMatching
       && v.servces.near === 'Did you mean Services?' && JSON.stringify(v.servces.nearLinks) === JSON.stringify(['#/services'])],
-    ['#/about shows the About page, not Page Not Found', v.about?.shown === 1 && !v.about.missing && v.about.page === 'about' && v.about.title === 'About'],
+    ['#/about shows the About page, not Page Not Found', v.about?.shown === 1 && !v.about.missing && v.about.page === 'about' && !!v.about.want && v.about.title === v.about.want],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF one file missing route: ${name}: ${JSON.stringify(v)}`); results.push({ name: `one file missing route: ${name}`, same: !!ok }); }
 }
