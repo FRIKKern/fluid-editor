@@ -19,6 +19,8 @@ const PAGE_GLOBALS = new Set('after append at before confirm dataset day documen
 const classes = (v) => v.split(/\s+/).filter((c) => /^[A-Za-z][A-Za-z\d]{0,63}$/.test(c) && !PAGE_CLASSES.has(c.toLowerCase())).join(' ') || null;
 const shaped = (re) => (v) => (re.test(v.trim()) ? v.trim() : null);
 const plain = (v) => v;
+// A width or height no larger than its block could hold: a percent up to 100, pixels up to 2000 (a wide desktop canvas).
+const sized = (v) => (/^\d{1,4}%?$/.test(v = v.trim()) && +v.replace('%', '') <= (v.endsWith('%') ? 100 : 2000) ? v : null);
 const KEPT_ATTR = {
   class: classes,
   // Lower-case words and hyphens only (an anchor like getting-started): the page's own window globals are camelCase (feVisits).
@@ -26,7 +28,7 @@ const KEPT_ATTR = {
   title: plain, alt: plain, datetime: plain,
   href: (v) => (safeUrl(v) ? v : null),
   src: (v) => (safeUrl(v) ? v : null),
-  width: shaped(/^\d{1,4}%?$/), height: shaped(/^\d{1,4}%?$/),
+  width: sized, height: sized,
   colspan: shaped(/^\d{1,3}$/), rowspan: shaped(/^\d{1,3}$/), start: shaped(/^-?\d{1,9}$/),
   align: shaped(/^(?:left|right|center|justify|top|middle|bottom|baseline)$/i),
   lang: shaped(/^[A-Za-z]{1,8}(?:-[A-Za-z\d]{1,8})*$/), dir: shaped(/^(?:ltr|rtl|auto)$/i),
