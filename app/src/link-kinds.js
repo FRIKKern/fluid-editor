@@ -24,12 +24,17 @@ export const linkValue = (v) => { const t = String(v).trim(); return HOST.test(t
 
 const decode = (v) => { try { return decodeURIComponent(v); } catch { return v; } };
 
+// Field names are case-blind (Subject, CC); only the five own fields count, and a to= field adds to the address.
 export function parseMail(href) {
   const [to, query = ''] = (href || '').replace(/^mailto:/i, '').split(/\?(.*)/s);
   const out = { to: decode(to), cc: '', bcc: '', subject: '', body: '' };
   for (const pair of query.split('&')) {
     const at = pair.indexOf('=');
-    if (at > 0 && pair.slice(0, at) in out) out[pair.slice(0, at)] = decode(pair.slice(at + 1));
+    const key = at > 0 ? pair.slice(0, at).toLowerCase() : '';
+    if (!Object.hasOwn(out, key)) continue;
+    const value = decode(pair.slice(at + 1));
+    if (key !== 'to') out[key] = value;
+    else if (value) out.to = out.to ? `${out.to},${value}` : value;
   }
   return out;
 }
