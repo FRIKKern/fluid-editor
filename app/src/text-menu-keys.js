@@ -1,11 +1,13 @@
-// The text bar's Text Style and Text Alignment menus and its Text Color popover from the keyboard (J14). Ours, not read on the
-// oracle. Enter, Space or ArrowDown on the menu's button opens it with the focus on its checked item; ArrowDown and ArrowUp go round its items, Home and
-// End to the first and the last; Enter or Space picks one, as a press does, and the focus goes back to the menu's button. Escape
-// closes the menu alone (`close`): the bar and the text's selection stay. A mouse press opens them as before.
+// The text bar's Text Style, Text Alignment and List Marker menus and its Text Color popover from the keyboard (J14). Ours, not
+// read on the oracle. Enter, Space or ArrowDown on the menu's button opens it with the focus on its checked item; ArrowDown and
+// ArrowUp go round its items (List Marker's Accent row too), Home and End to the first and the last; Enter or Space picks one, as
+// a press does, and the focus goes back to the menu's button. Escape closes the menu alone (`close`): the bar and the text's
+// selection stay. A mouse press opens them as before.
 // Text Color opens the same way, on its current swatch (else Lightest) or, on Custom, its selected tab. Its swatches are one Tab
 // stop and its Palette and Custom tabs another: ArrowLeft and ArrowRight go round each, Enter or Space presses one as a press
 // does, and a swatch then gives Text Color the focus. Escape anywhere in it closes it alone.
 const MENUS = { 'style-menu': '.tx-styles', 'align-menu': '.tx-aligns', 'color-menu': '.tx-colors', 'marker-menu': '.tx-markers' }; // List Marker: list-markers.js
+const LISTS = '.tx-styles, .tx-aligns, .tx-markers'; // the menus of items in a column
 const items = (menu) => [...menu.querySelectorAll('button')];
 const selectedTab = (menu) => menu.querySelector('[data-ctab][aria-selected="true"]');
 const checkedItem = (menu) => menu && (menu.matches('.tx-colors')
@@ -45,7 +47,7 @@ export function textMenuKeys({ bar, close }) {
       e.preventDefault(); e.stopPropagation();
       return;
     }
-    const menu = t.closest('.tx-styles, .tx-aligns');
+    const menu = t.closest(LISTS);
     if (!menu) return;
     const list = items(menu), n = list.length, at = list.indexOf(t);
     if (e.key === 'Escape') { const b = buttonOf(menu); close(); go(button(b)); }
@@ -60,7 +62,7 @@ export function textMenuKeys({ bar, close }) {
     const t = e.target.closest?.('button[data-fmt]');
     if (e.detail !== 0 || !t) return;
     if (MENUS[t.dataset.fmt]) { const m = menuFor(t.dataset.fmt); if (m) go(checkedItem(m)); return; }
-    const menu = t.closest('.tx-styles, .tx-aligns');
+    const menu = t.closest(LISTS);
     if (menu) go(button(buttonOf(menu)));
   });
 }
