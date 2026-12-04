@@ -44,10 +44,10 @@ jobs:
     timeout-minutes: ${{ matrix.joblimit }}
     strategy:
       fail-fast: false
-      # Two at a time, so main gets runners: the account's runners are shared, and on 2026-12-04 two PR runs of 9 jobs each
-      # held 10 at once, while main's browser-checks run had 5 to 7 of its 8 going and its last job started 87 min after
-      # its push (run 47339306722). A pilot merge waits only for checks.yml (no browser check is required), so a slower PR
-      # run holds no merge back.
+      # Two at a time, so main's browser-checks run gets runners: the account's runners are shared. On 2026-12-04 at 13:10
+      # and 13:50 UTC this repo's PR runs held 10 and 7 runners (one run 8 at once), while main's run 47339306722 had Linux
+      # jobs waiting for a runner with room under its own cap of 8. A pilot merge waits only for checks.yml (no browser
+      # check is required), so a slower PR run holds no merge back.
       max-parallel: 2
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
