@@ -121,6 +121,24 @@ export function relDay(date, now, lang) {
   return `${new Intl.DateTimeFormat(lg, { weekday: 'long', timeZone: 'UTC' }).format(Date.UTC(y, mo - 1, d))}, ${far}`;
 }
 
+// Escape hides the note of each time it shows on (tapped open, focused or pointed at) with fe-lt-hide until that time
+// loses focus or the pointer leaves it: a note shown by :hover or :focus-visible has no class Escape could take away.
+export function localTimeKeys(doc, e) {
+  if (e.type === 'keydown') {
+    if (e.key !== 'Escape') return;
+    const shown = new Set(doc.querySelectorAll('.fe-local-time.fe-lt-open'));
+    const f = doc.activeElement?.closest?.('.fe-local-time');
+    if (f) shown.add(f);
+    try { for (const h of doc.querySelectorAll('.fe-local-time:hover')) shown.add(h); } catch { /* no :hover here */ }
+    for (const o of shown) { o.classList.remove('fe-lt-open'); o.classList.add('fe-lt-hide'); }
+    return;
+  }
+  // focusout and mouseout: leaving the time (not moving within it) lets the note show again.
+  const t = e.target?.closest?.('.fe-local-time');
+  if (!t || (e.relatedTarget && t.contains(e.relatedTarget))) return;
+  t.classList.remove('fe-lt-hide');
+}
+
 // Wraps each found time and date in the page's text blocks, and in blocks drawn again later, in a note-bearing span.
 export function bindLocalTimes(doc, p) {
   const win = doc.defaultView;
@@ -133,6 +151,7 @@ export function bindLocalTimes(doc, p) {
     + '.fe-local-time:focus-visible{outline:2px solid currentColor;outline-offset:2px}'
     + '.fe-lt-tip{display:none;position:absolute;left:0;bottom:100%;z-index:1000;margin-bottom:4px;padding:4px 8px;font:14px/1.4 sans-serif;color:#fff;background:#222;border-radius:4px;white-space:nowrap;pointer-events:none}'
     + '.fe-local-time:hover .fe-lt-tip,.fe-local-time:focus-visible .fe-lt-tip,.fe-local-time.fe-lt-open .fe-lt-tip{display:block}'
+    + '.fe-local-time.fe-lt-hide .fe-lt-tip{display:none}'
     + '.fe-lt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}';
   doc.head.append(st);
   const WORDS = { en: 'in your time', no: 'i din tid', nb: 'i din tid', nn: 'i din tid', da: 'i din tid', sv: 'i din tid', de: 'in Ihrer Zeit', fr: 'à votre heure', es: 'en tu hora' };
@@ -180,15 +199,13 @@ export function bindLocalTimes(doc, p) {
     for (let n = walk.nextNode(); n; n = walk.nextNode()) nodes.push(n);
     nodes.forEach(wrap);
   };
-  // A tap opens the note and a tap anywhere else closes it; Escape closes it too.
+  // A tap opens the note and a tap anywhere else closes it; Escape hides it (localTimeKeys).
   doc.addEventListener('click', (e) => {
     const t = e.target.closest?.('.fe-local-time');
     for (const o of doc.querySelectorAll('.fe-local-time.fe-lt-open')) if (o !== t) o.classList.remove('fe-lt-open');
-    if (t) t.classList.toggle('fe-lt-open');
+    if (t) { t.classList.remove('fe-lt-hide'); t.classList.toggle('fe-lt-open'); }
   });
-  doc.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') for (const o of doc.querySelectorAll('.fe-local-time.fe-lt-open')) o.classList.remove('fe-lt-open');
-  });
+  for (const type of ['keydown', 'focusout', 'mouseout']) doc.addEventListener(type, (e) => p.localTimeKeys(doc, e));
   // page.html draws the page again after a newer Save: the new nodes are read the next frame, and each pass drops the
   // records of its own wraps.
   let queue = [];
@@ -203,5 +220,5 @@ export function bindLocalTimes(doc, p) {
 // The page source: one block scope, so the names stay the page's own and read each other as here.
 export const LOCAL_TIMES_SCRIPT = `{ const ZONES = ${JSON.stringify(ZONES)}; const MONTHS = ${JSON.stringify(MONTHS)};
 const isoDay = ${isoDay}; const dayIn = ${dayIn}; const zoneOf = ${zoneOf}; const findTimes = ${findTimes}; const tzOffset = ${tzOffset};
-const instantOf = ${instantOf}; const toLocal = ${toLocal}; const relDay = ${relDay};
-(${bindLocalTimes})(document, { findTimes, toLocal, relDay }); }`;
+const instantOf = ${instantOf}; const toLocal = ${toLocal}; const relDay = ${relDay}; const localTimeKeys = ${localTimeKeys};
+(${bindLocalTimes})(document, { findTimes, toLocal, relDay, localTimeKeys }); }`;
