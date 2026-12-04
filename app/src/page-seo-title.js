@@ -12,8 +12,8 @@ export const seoTitleOf = ({ seoTitle, title, site }) => {
 // A page model's SEO Title: its own, else the Title — the site's name (the header's title).
 export const pageSeoTitle = (model) => seoTitleOf({ seoTitle: model?.seoTitle, title: model?.title, site: model?.header?.title });
 export const seoTitleCounter = (text) => `${String(text).length} / ${SEO_TITLE_MAX}`;
-// The search preview's title line: past 60 characters, cut with an ellipsis.
-export const searchTitleLine = (text) => (text.length > SEO_TITLE_MAX ? `${text.slice(0, SEO_TITLE_MAX - 1).trimEnd()}…` : text);
+// The search preview's title line: past 60 characters, cut with an ellipsis, never between an emoji's two halves.
+export const searchTitleLine = (text) => (text.length > SEO_TITLE_MAX ? `${text.slice(0, SEO_TITLE_MAX - 1).replace(/[\uD800-\uDBFF]$/, '').trimEnd()}…` : text);
 // The row under Title: the box (placeholder: the automatic SEO Title) and its 'n / 60' counter.
 export const seoTitleRowHtml = ({ seoTitle = '', auto = '' }) => `<label class="ps-label">SEO Title<input type="text" class="ps-seo-title" aria-label="SEO Title" value="${esc(seoTitle)}" placeholder="${esc(auto)}" spellcheck="false" autocomplete="off"></label>
 <div class="ps-seo-count" aria-live="polite">${seoTitleCounter(seoTitle)}</div>`;
