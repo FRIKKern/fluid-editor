@@ -5,7 +5,8 @@ import { MENU_SWIPE_BIND } from './menu-swipe.js';
 // A published Menu block's menu names (ours, inferred: the oracle's second menu was not read). With two or more menus the
 // page carries every menu, the others hidden (standin-tiles.js menuHtml, published), and here each name becomes a tab: a
 // press, or Enter or Space on it, shows that menu in place of the one shown and marks the name is-on and aria-selected; the
-// arrow keys, Home and End move between the names and show theirs. The editor canvas keeps the first menu and plain
+// arrow keys, Home and End move between the names and show theirs. Each name has aria-controls on its menu and the
+// menu aria-labelledby on its name (the ids menuHtml writes). The editor canvas keeps the first menu and plain
 // labels: the published page (page.html, exportPage) runs this, and Preview (preview-scripts.js).
 // On the published page the shown menu's name goes in the address, #block-<block>-<name> (the name's id, menuHtml), with
 // replaceState as an opened accordion item does (render.js ACCORDION_SCRIPT): Back stays clean. Opening the page at that
@@ -29,6 +30,9 @@ export function bindMenuTabs(doc, swipe) {
         t.tabIndex = on ? 0 : -1;
         t.style.cursor = 'pointer';
         menus[i].setAttribute('role', 'tabpanel');
+        // Each name controls its menu and names it, so a screen reader says which menu a name opens.
+        if (menus[i].id) t.setAttribute('aria-controls', menus[i].id);
+        if (t.id) menus[i].setAttribute('aria-labelledby', t.id);
       });
     }
   };

@@ -73,7 +73,11 @@ export function menuParse(text) {
 }
 function menuHtml(b, published) {
   const v = b.sp || {}, menus = menuParse(v.mnText ?? MENU_TEXT), sign = `<span class="currency-sign">${esc(CURRENCY[v.mnCurrency] || '$')}</span>`;
-  const tabs = menus.length > 1 ? `<div class="menu-selects">${menus.map((m, i) => `<label class="menu-select-labels${i ? '' : ' is-on'}" id="${esc(`block-${b.id}-${String(m.title).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || i + 1}`)}">${esc(m.title)}</label>`).join(' ')}</div>` : '';
+  // A name seen before takes -2, -3 (Lunch, lunch!, Lunch: block-<block>-lunch, -lunch-2, -lunch-3), so each has its own address.
+  const used = new Set(), ids = menus.map((m, i) => { const base = `block-${b.id}-${String(m.title).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || i + 1}`; let id = base; for (let n = 2; used.has(id); n++) id = `${base}-${n}`; used.add(id); return id; });
+  // Each menu's id, menu-<block>-<n>, links it to its name both ways (aria-controls, aria-labelledby: menu-tabs.js).
+  const named = menus.length > 1, panelId = (i) => esc(`menu-${b.id}-${i + 1}`);
+  const tabs = named ? `<div class="menu-selects">${menus.map((m, i) => `<label class="menu-select-labels${i ? '' : ' is-on'}" id="${esc(ids[i])}">${esc(m.title)}</label>`).join(' ')}</div>` : '';
   // Price Leaders on: a priced item's name, leader and price share a row (menu-leaders.js).
   const item = (it) => { const t = `<div class="menu-item-title">${esc(it.title)}</div>`, d = it.desc.length ? `<div class="menu-item-description">${it.desc.map(esc).join('<br>')}</div>` : '', p = it.price != null ? `<div class="menu-item-price-bottom">${sign}${esc(it.price)}</div>` : '', h = leaderHead(v, t, p); return `<div class="menu-item">${h ? h + d : t + d + p}</div>`; };
   const sections = (m) => m.sections.map((s) => `<div class="menu-section">${s.title ? `<div class="menu-section-title">${esc(s.title)}</div>` : ''}<div class="menu-items">${s.items.map(item).join('')}</div></div>`).join('');
@@ -83,7 +87,7 @@ function menuHtml(b, published) {
   const all = menus.length ? menus : [{ sections: [] }];
   // Print Button on: the button under the names and its print rules, each menu's name as its print heading (menu-print.js).
   const pr = printOn(v), button = pr ? `${printButtonHtml(b, menus, !!published)}<style>${printCss(b.id)}</style>` : '';
-  return `<div class="menu-block menu-layout-${(v.mnLayout ?? 'Multi-Column') === 'Centered' ? 'centered' : 'columns'}${leaderClass(v)}">${tabs}${button}<div class="menus">${all.map((m, i) => `<div class="menu"${i ? ' hidden' : ''}>${pr ? printNameHtml(m) : ''}${sections(m)}</div>`).join('')}</div></div>`;
+  return `<div class="menu-block menu-layout-${(v.mnLayout ?? 'Multi-Column') === 'Centered' ? 'centered' : 'columns'}${leaderClass(v)}">${tabs}${button}<div class="menus">${all.map((m, i) => `<div class="menu"${named ? ` id="${panelId(i)}"` : ''}${i ? ' hidden' : ''}>${pr ? printNameHtml(m) : ''}${sections(m)}</div>`).join('')}</div></div>`;
 }
 // The default text, as the panel's box holds it (CAP-ROWSMENU.json).
 export const MENU_TEXT = 'MEALS\n=========\n\nSandwiches\n----------\n\nLE PAYSAN\nSmoked Turkey, Brie & apple chutney\n$14\n\nSOHO MEDITERRANEAN SANDWICH\nHummus, grilled vegetables & halloumi cheese\n$15\n\nSTEAK SANDWICH\nSteak w/ onions, bacon & cheddar\n$18\n\n\nPasta\n------\n\nGRAMIGNA\nmacaroni, pork sausage, swiss chard, black pepper\n$20\n\nGARGANELLI\npasta quills, cream, peas, truffle butter, prosciutto\n$22\n\nSPALLINA\ndouble ravioli, squacquerone cheese, rabbit, porcini\n$24\n\n\nDRINKS\n=========\n\nWine\n----\n\nSauvignon Blanc, Kim Crawford, Imalborough\n$12.00 glass /  $45.00 bottle\n\nMeursault, Mat Rot, Burgundy, France\n$13 glass / $80 bottle';
