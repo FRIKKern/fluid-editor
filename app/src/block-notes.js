@@ -9,6 +9,7 @@ import { noteState, notesShown, notesCount, notesText } from './notes-done.js';
 import { repliesOf, replyCount, repliesWord, addReply, editReply, repliesHtml } from './note-replies.js';
 import { agoText } from './history-filter.js';
 import { isNoteStepKey, nextNote, stepWords } from './notes-walk.js';
+import { opened, listKey } from './notes-list-keys.js';
 
 export const isNoteKey = (e) => e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyC';
 
@@ -55,7 +56,9 @@ export function bindNotes({ model, block, fe, area, name, sectionName, selected,
     if (r) Object.assign(list.style, { left: `${Math.max(8, r.left)}px`, top: `${r.bottom + 6}px` });
   }
   const showList = (on) => { list.hidden = !on; button?.setAttribute('aria-expanded', String(on)); drawList(); };
-  button?.addEventListener('click', () => showList(list.hidden));
+  // Opened by a key (a click with no pointer, detail 0): the focus goes to its first control; Tab goes round it, Escape closes.
+  button?.addEventListener('click', (e) => { showList(list.hidden); if (!list.hidden) opened(list, e.detail === 0); });
+  list.addEventListener('keydown', (e) => listKey(e, { list, showList, button }));
   const redrawAll = () => { const m = model(); for (const s of [...(m?.sections || []), ...(m?.footer || [])]) draw(s.id); };
   list.addEventListener('change', (e) => {
     if (e.target.closest('[data-note-show-done]')) { showDone = e.target.checked; drawList(); redrawAll(); return; }
