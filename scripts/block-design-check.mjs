@@ -1196,6 +1196,22 @@ const focusNow = () => focusKey(evalJs(S, `(() => { const a = document.activeEle
     add(title, runs.length >= 2 && runs.every((w) => JSON.stringify(w) === JSON.stringify(got)), JSON.stringify([got, runs[0]]));
     await close();
   }
+  // Another step between two quick range keys ends the run even when it leaves the very text the run started from (ours,
+  // task-9b8b54cb400650b5; not read on the oracle). A custom 5 stored, the range focused, ArrowRight (6); at its keyup 5 and
+  // then 7 typed into the Thickness field (each a step: the first leaves the text from before the key), the range focused
+  // again; ArrowRight 300 ms after the first (8); then Cmd+Z twice as real keys. Four steps: Cmd+Z gives 7, then 5. A join
+  // that knows the run's step by its text alone takes the 7 with it (three steps: 5, then 6). The row also reads that the
+  // first typed value left the text from before the key.
+  await fresh();
+  evalJs(S, `(async () => { const n = JSON.parse(JSON.stringify(fe.model)); n.sections[1].blocks.find((o) => o.id === window.__tu.id).design = { stroke: 'solid', strokeSize: 'custom', strokePx: 5 }; fe.load(n); await new Promise((r) => setTimeout(r, 400)); return 'true'; })()`);
+  await open(); range(); await pause(300);
+  evalJs(S, `(() => { const p = document.getElementById('block-panel'), m0 = JSON.stringify(fe.model), rg = () => p.querySelector('input[type=range][data-design="strokePx"]'); let n = 0; window.__tjReads = []; const typed = (v) => { const f = p.querySelector('input[type=text][data-design="strokePx"]'); f.value = v; f.dispatchEvent(new Event('change', { bubbles: true })); }; const k = (e) => { if (e.key !== 'ArrowRight') return; window.__tjReads.push(rg()?.value ?? null); if (n++) return; typed('5px'); window.__tjReads.push(JSON.stringify(fe.model) === m0); typed('7px'); window.__tjReads.push(rg()?.value ?? null); rg()?.focus(); }; document.addEventListener('keyup', k, true); window.__tjOff = () => document.removeEventListener('keyup', k, true); return 'true'; })()`);
+  cdp(S, { op: 'presses', keys: ['ArrowRight', 'ArrowRight'], gapMs: 300 });
+  const twin = evalJs(S, `(() => { window.__tjOff(); return JSON.stringify([...window.__tjReads, fe.undoDepth]); })()`);
+  await pause(800);
+  for (let i = 0; i < 2; i++) { browser(S, 'press', 'Meta+z'); await pause(1200); twin.push(now(true)[2]); }
+  add('Thickness Text: a step that leaves the run\'s first text between two quick range keys keeps them two undo steps', JSON.stringify(twin) === JSON.stringify(['6', true, '7', '8', 4, '7', '5']), JSON.stringify(twin));
+  await close();
   await view('desktop');
 }
 // A Video block panel's Corner row in the Tab order (CAP-T12VIDEOCORNER.json, sessions 1 and 2; task-7085544d67333449). From the

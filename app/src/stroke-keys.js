@@ -1,3 +1,4 @@
+import { stepId, UNDO_LIMIT } from './step-labels.js';
 // A block panel's Stroke choices (No Stroke, Solid, Dashed) are one Tab stop, as on the oracle (CAP-T12STROKEKEYS.json, a Text
 // block, R4 and R5 alike; R3 read the Tabs only). Tab from the field before reaches the picked choice, and the next Tab leaves the
 // group; Shift+Tab comes back to the picked one. With the focus on a choice, ArrowRight and ArrowDown pick the next one and
@@ -143,6 +144,8 @@ export function backgroundKeys(panel) {
 // sessions O1 to O3: keys 0.3 and 0.95 s apart join, 1.1, 1.3, 2.3 and 3 s apart are a step each; G of CAP-T12THICKUNDO.json),
 // as Wave Intensity's keys are (scrolling-panel.js DRAG_PAUSE). A Shift+Tab and Tab between two keys 0.15 s apart do not end
 // the run (P). A press, a Cmd+Z or Cmd+Shift+Z, or another step in between does. Each key is measured from the one before.
+// Another step is known by its step id, not by its text: one that leaves the very text the run started from still ends it
+// (ours; a change typed in the Thickness field and typed back is one way).
 // Not read: keys that join and end where they began (ours keeps the step, as Wave Intensity's), the phone view, other block
 // kinds, the other ranges.
 export function thickKeys(panel, wait = 1000) {
@@ -151,11 +154,14 @@ export function thickKeys(panel, wait = 1000) {
   addEventListener('pointerdown', () => { keyed = false; last = null; }, true);
   // where: the block and view; before: the model before this key; stack: the undo stack; runs: undos and redos so far.
   // Returns the step to take: the last key's when this key joins it (that step is taken off the stack), else this key's own.
+  // The last key's step is the stack's top only when exactly one named step came since it was asked for (its own; a key that
+  // changed nothing has none) and the stack grew by that one, so a step pushed past pushStep ends the run too.
   return (where, before, stack, runs) => {
-    const t = performance.now(), join = keyed && last?.where === where && last.runs === runs && stack.at(-1) === last.from && t - last.t < wait;
+    const t = performance.now(), own = last && stepId() === last.id + 1 && stack.length === Math.min(last.len + 1, UNDO_LIMIT);
+    const join = keyed && own && last.where === where && last.runs === runs && stack.at(-1) === last.from && t - last.t < wait;
     if (join) stack.pop();
     const from = join ? last.from : before;
-    last = keyed ? { where, from, runs, t } : null;
+    last = keyed ? { where, from, runs, t, id: stepId(), len: stack.length } : null;
     return from;
   };
 }
