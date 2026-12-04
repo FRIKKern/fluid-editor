@@ -10,8 +10,21 @@ export function stopsOf(g) {
   return out;
 }
 const back = (g, s) => ({ ...g, stops: s.map((x) => x.color), at: s.map((x) => x.at) });
-const rgbOf = (c) => { const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c) || /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(c); return m && m.slice(1, 4).map((v) => (m[0][0] === '#' ? parseInt(v, 16) : Number(v))); };
-const mix = (a, b) => { const x = rgbOf(a), y = rgbOf(b); return x && y ? `rgb(${x.map((v, k) => Math.round((v + y[k]) / 2)).join(', ')})` : a; };
+// A colour's [r, g, b, a]: rgb(), rgba() (as the colour popup writes it), #rgb or #rrggbb; null for a name.
+const rgbOf = (c) => {
+  const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\s*\)$/.exec(c);
+  if (m) return [+m[1], +m[2], +m[3], m[4] == null || !Number.isFinite(+m[4]) ? 1 : Math.min(1, +m[4])];
+  const h = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(c)?.[1];
+  const x = h && (h.length === 3 ? [...h].map((d) => d + d) : h.match(/../g));
+  return x ? [...x.map((v) => parseInt(v, 16)), 1] : null;
+};
+// Halfway between two colours, see-through as much as they are on average: rgba() below 1, else rgb().
+const mix = (a, b) => {
+  const x = rgbOf(a), y = rgbOf(b);
+  if (!x || !y) return a;
+  const rgb = [0, 1, 2].map((k) => Math.round((x[k] + y[k]) / 2)).join(', '), al = Math.round(((x[3] + y[3]) / 2) * 1000) / 1000;
+  return al < 1 ? `rgba(${rgb}, ${al})` : `rgb(${rgb})`;
+};
 // Add stop: a third stop halfway between the two, its colour between theirs.
 export function addStop(g) {
   const s = stopsOf(g);
