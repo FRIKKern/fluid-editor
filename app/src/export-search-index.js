@@ -21,6 +21,18 @@ const decode = (s) => s.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (all, de
   return NAMED[name.toLowerCase()] ?? all;
 });
 
+// A tag's attributes by lower-case name (the first of a name wins, as in a browser), so a word inside a quoted value,
+// title="Show hidden gems" or data-x="class=search-block", is never read as an attribute of its own.
+const ATTR = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+function attrsOf(text) {
+  const out = new Map();
+  for (const m of text.matchAll(ATTR)) {
+    const key = m[1].toLowerCase();
+    if (!out.has(key)) out.set(key, m[2] ?? m[3] ?? m[4] ?? '');
+  }
+  return out;
+}
+
 // The text nodes of html a visitor can read, as search-pages.js countOnPage walks them: scripts, styles, form lists,
 // [hidden] parts and Search Fields left out. Plain string work, so it runs where Export Site runs and in Node.
 export function pageWords(html) {
@@ -40,7 +52,8 @@ export function pageWords(html) {
     if (m[1]) { const at = stack.map((t) => t.name).lastIndexOf(name); if (at >= 0) stack.length = at; continue; }
     if (RAW_TAGS.has(name)) { const end = html.toLowerCase().indexOf(`</${name}`, i); i = end < 0 ? html.length : html.indexOf('>', end) + 1 || html.length; continue; }
     if (VOID_TAGS.has(name) || /\/\s*$/.test(attrs)) continue;
-    const skip = SKIP_TAGS.has(name) || /\shidden(?=[\s=/]|$)/i.test(attrs) || /\sclass\s*=\s*["'](?:[^"']*\s)?search-block(?=[\s"'])/i.test(attrs);
+    const named = attrsOf(attrs);
+    const skip = SKIP_TAGS.has(name) || named.has('hidden') || (named.get('class') || '').split(/\s+/).includes('search-block');
     stack.push({ name, skip });
   }
   return out;
