@@ -13,7 +13,8 @@ const SECTION_SETTINGS = { customHeight: 'height', height: 'height', rows: 'rows
 export function cut(text, n = WORDS_CUT) {
   const t = String(text || '').replace(/\s+/g, ' ').trim();
   if (t.length <= n) return t;
-  const head = t.slice(0, n), sp = head.lastIndexOf(' ');
+  // A cut between an emoji's two halves drops the lone first half, so no broken character shows.
+  const head = t.slice(0, n).replace(/[\uD800-\uDBFF]$/, ''), sp = head.lastIndexOf(' ');
   return `${(sp > 0 ? head.slice(0, sp) : head).replace(/[\s,.;:!?-]+$/, '')}…`;
 }
 const plain = (html) => String(html || '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
