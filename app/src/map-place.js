@@ -1,7 +1,8 @@
 // A published Map's place (ours; the oracle's map service and its place card are out of scope, 0005): the panel's Business
 // Name, Address, City and Country name the map ('Map: Harbor Cafe, 1 Pier Rd, Oslo, Norway'), and the pin becomes a button
 // named by the business. A press on it, or Enter with the map focused, opens a card over the pin: the name in bold, the
-// address under it, Copy address (name and lines, one per line; reads Copied for 2s) and Get directions, a menu of Google
+// address under it, Copy address (name and lines, one per line; reads Copied for 2s, and a status line says
+// Address copied, or that it could not copy) and Get directions, a menu of Google
 // Maps, Apple Maps and OpenStreetMap, each a directions link in a new tab, the last pick first (kept in this browser). The
 // menu takes Up, Down, Home, End, Enter, and Escape back to its button. A press beside the card, Escape or its close button
 // folds it away. placeMap (map-pan.js) moves the card with the pin. With every field empty the map is as before.
@@ -127,15 +128,37 @@ export function bindMapPlace(doc, vcard, hoursLine, clockIn) {
     card.hidden = !on;
     pin.setAttribute('aria-expanded', String(on));
   };
+  // Where the clipboard API is missing (an export opened from a file or over plain http, an old browser), a hidden
+  // textarea and execCommand copy, as code-copy.js does.
+  const put = (text) => {
+    if (win.navigator.clipboard?.writeText) return win.navigator.clipboard.writeText(text);
+    const t = doc.createElement('textarea');
+    t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    doc.body.append(t); t.select();
+    let ok = false;
+    try { ok = doc.execCommand('copy'); } catch { /* refused */ }
+    t.remove();
+    return ok ? Promise.resolve() : Promise.reject(new Error('copy refused'));
+  };
+  const say = (card, text) => { // a polite line under the buttons: copied, or not
+    let s = card.querySelector('.fe-map-copy-note');
+    if (!s) {
+      s = doc.createElement('div');
+      s.className = 'fe-map-copy-note'; s.setAttribute('role', 'status');
+      card.append(s);
+    }
+    s.textContent = text;
+    clearTimeout(s.feWait); s.feWait = setTimeout(() => { s.textContent = ''; }, 2000);
+  };
   const copy = (btn) => {
-    const card = btn.closest('.fe-map-card'), cb = win.navigator.clipboard;
+    const card = btn.closest('.fe-map-card');
     const text = [...card.querySelectorAll(':scope > b, :scope > span')].map((el) => el.textContent).join('\n');
-    if (!cb) return;
-    cb.writeText(text).then(() => {
+    put(text).then(() => {
       btn.textContent = 'Copied';
+      say(card, 'Address copied');
       clearTimeout(btn.feCopied);
       btn.feCopied = setTimeout(() => { btn.textContent = 'Copy address'; }, 2000);
-    }, () => {});
+    }, () => say(card, 'Could not copy the address'));
   };
   const save = (btn) => { // the card as a .vcf; on a phone the file opens the address book's Add Contact sheet
     let c = {};
