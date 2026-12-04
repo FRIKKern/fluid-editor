@@ -36,8 +36,11 @@ export const socialMarkdown = (model) => (model?.socialLinks || DEFAULT_SOCIAL).
 export const mapMarkdown = (b) => { const p = placeOf(b); return p.name ? [`**${esc(p.name)}**`, ...p.lines.map(esc)].join('\\\n') : ''; };
 
 // The file's front matter, which site tools read: title, description (left out when the page has none) and language.
-const yaml = (v) => (/^[\p{L}\p{N}](?:[^:#"'\n]*[^\s:#"'])?$/u.test(v) && !/^(true|false|yes|no|on|off|null|[\d.]+)$/i.test(v) ? v : JSON.stringify(v));
+// A value YAML 1.1 would read as something else is quoted: a yes/no word (y, n, no, off...), and any single token that
+// starts with a digit (2025-12-04 a date; 1e3, 0x1F, 1_000, 1.5 numbers).
+const plain = (v) => /^[\p{L}\p{N}](?:[^:#"'\n]*[^\s:#"'])?$/u.test(v) && !/^(?:y|n|yes|no|true|false|on|off|null)$/i.test(v) && !/^\d[\w.+-]*$/.test(v);
+const yaml = (v) => (plain(v) ? v : JSON.stringify(v));
 export function frontMatter(model) {
   const d = pageDescription(model);
-  return ['---', `title: ${yaml(model.title || 'Page')}`, ...(d ? [`description: ${yaml(d)}`] : []), `lang: ${pageLang(model)}`, '---'].join('\n');
+  return ['---', `title: ${yaml(model.title || 'Page')}`, ...(d ? [`description: ${yaml(d)}`] : []), `lang: ${yaml(pageLang(model))}`, '---'].join('\n');
 }
