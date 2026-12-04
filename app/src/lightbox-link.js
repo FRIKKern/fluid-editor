@@ -3,7 +3,8 @@
 // entry is added beyond the lightbox's own (lightbox.js), and closing takes it away. Opening the page at that address,
 // or a later hashchange to it, opens the lightbox on that picture (or steps an open one to it); an address naming a
 // picture the layout does not draw is ignored. A Share button left of Zoom hands the address to the share sheet where
-// there is one (navigator.share, titled by the picture's alt); elsewhere it copies it and reads 'Link copied'.
+// there is one (navigator.share, titled by the picture's alt); elsewhere it copies it (a hidden textarea and execCommand
+// where the clipboard API is missing) and reads 'Link copied', or that it could not copy.
 // Followed through a MutationObserver as the strip is (lightbox-gallery.js). A frame, Preview among them, leaves the
 // address alone and has no Share. It names nothing outside itself (it runs as a string after LIGHTBOX_GALLERY_SCRIPT).
 export function bindLightboxLink(d) {
@@ -44,6 +45,17 @@ export function bindLightboxLink(d) {
     w.history.replaceState(w.history.state, '', plain());
     c.click();
   };
+  // Without the clipboard API (a file or plain http, an old browser): a hidden textarea and execCommand, as code-copy.js.
+  const put = (text) => {
+    if (w.navigator.clipboard?.writeText) return w.navigator.clipboard.writeText(text);
+    const t = d.createElement('textarea');
+    t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    d.body.append(t); t.select();
+    let ok = false;
+    try { ok = d.execCommand('copy'); } catch { /* refused */ }
+    t.remove();
+    return ok ? Promise.resolve() : Promise.reject(new Error('copy refused'));
+  };
   const note = (box, share, text) => {
     let s = box.querySelector('.fe-lightbox-share-note');
     if (!s) {
@@ -77,7 +89,7 @@ export function bindLightboxLink(d) {
       e.stopPropagation();
       const url = w.location.href, n = w.navigator;
       if (n.share) { n.share({ title: box.querySelector('.cdk-image-lightbox-padder img')?.alt.trim() || d.title, url }).catch(() => {}); return; }
-      n.clipboard?.writeText(url).then(() => note(box, b, 'Link copied'), () => {});
+      put(url).then(() => note(box, b, 'Link copied'), () => note(box, b, 'Could not copy the link'));
     });
   };
   const watch = () => new w.MutationObserver((recs) => {
