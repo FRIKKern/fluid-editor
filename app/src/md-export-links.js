@@ -32,12 +32,14 @@ export function eventWhen(e) {
 export function eventMarkdown(e, label = '') {
   const title = String(e.title || '').trim(), head = label || esc(title);
   const when = eventWhen(e);
+  let google = '';
+  try { google = when && googleCalendarUrl(e); } catch { google = ''; } // a date Google cannot take (eventSpan throws) gets no link
   return [
     head && `**${head}**${title && label && title !== label ? `: ${esc(title)}` : ''}`,
     when,
     e.location && esc(String(e.location).trim()),
     e.details && String(e.details).trim().split(/\r?\n/).map(esc).join(BR),
-    when && `[Add to Google Calendar](${url(googleCalendarUrl(e))})`,
+    google && `[Add to Google Calendar](${url(google)})`,
   ].filter(Boolean).join(BR);
 }
 
