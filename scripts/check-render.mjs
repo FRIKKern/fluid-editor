@@ -26,6 +26,8 @@ import { siteStylesCss, siteStylesHead } from '../app/src/site-style-packs.js';
 import { isPageModel } from '../app/src/page-file.js';
 import { readStylesFile } from '../app/src/styles-file.js';
 import { styleText } from '../app/src/custom-css.js';
+import { richHtml } from '../app/src/render.js';
+import { messageHtml } from '../app/src/form-fields.js';
 import { tierCss } from '../app/src/button-tiers.js';
 import { formCss } from '../app/src/form-rows.js';
 import { zoneName } from '../app/src/form-timezone.js';
@@ -1201,6 +1203,10 @@ const xssRows = [
   [/<img src=x/.test(renderSection(xssSec, demoModel())), false],
   [/<\/style><img/.test(siteStylesHead({ base: STYLE_XSS })), false],
   [styleText('a{}</STYLE><b>'), 'a{}<\\/STYLE><b>'],
+  [/<img src=x/.test(renderBlock({ id: 'xs', type: 'social', layout, iconBorder: XSS }, demoModel())), false],
+  [/onerror/.test(richHtml('<p><img src=x onerror=alert(1)></p>')), false],
+  [/onerror/.test(messageHtml('<p>Thanks<img src=x onerror=alert(1)></p>')), false],
+  [richHtml('<p>a <strong>b</strong></p>'), '<p>a <strong>b</strong></p>'],
 ];
 const xssOk = xssRows.every(([got, want]) => got === want);
 console.log(`Markup in a value: files with it refused, attributes and style elements escaped: ${xssOk ? 'yes' : `NO ${JSON.stringify(xssRows.map(([g, w], i) => (g === w ? null : i)).filter((i) => i !== null))}`}`);

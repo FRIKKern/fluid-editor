@@ -17,7 +17,7 @@ import { gradientCss, gradientSvg } from './shape-gradient.js';
 import { gradientBgHtml } from './section-bg-gradient.js';
 import { patternBgHtml } from './section-bg-pattern.js';
 import { shadowCss } from './shadow-rows.js';
-import { markdownHtml, markdownParts, safeUrl, unwrapUnsafeLinks } from './markdown.js';
+import { markdownHtml, markdownParts, richSafe, safeUrl, unwrapUnsafeLinks } from './markdown.js';
 import { GLYPHS, IN_PLACE, socialKind, socialLinkLabel } from './social-networks.js';
 import { socialNameHtml, socialNamesLook } from './social-names.js';
 import { formSendAttrs, formSendHtml } from './form-send-to.js';
@@ -367,7 +367,7 @@ export function socialHtml(b, model) {
   const [, mNone, mGap, mBoxed, mBoxedGap] = SOCIAL_SIZES[m.iconSize || 'S'];
   const phoneVars = b.socialMobile ? `;--si-size-m:${m.iconBorder ? mBoxed : mNone}px;--si-gap-m:${m.iconBorder ? mBoxedGap : mGap}px;--si-thick-m:${m.iconThick ?? 2}px` : '';
   const share = b.socialMode === 'share', names = share ? { on: false, cls: '', vars: '', attrs: '' } : socialNamesLook(b, m); // Share this page (social-share.js)
-  const phoneAttrs = b.socialMobile ? ` data-m-style="${mStyle}" data-m-shape="${m.iconBorder || 'none'}" data-m-align="${m.align || 'left'}"` : '';
+  const phoneAttrs = b.socialMobile ? ` data-m-style="${escapeHtml(mStyle)}" data-m-shape="${escapeHtml(m.iconBorder || 'none')}" data-m-align="${escapeHtml(m.align || 'left')}"` : '';
   const vars = `--si-size:${b.iconBorder ? boxed : none}px;--si-gap:${b.iconBorder ? boxedGap : gap}px${style === 'border' ? `;--si-thick:${b.iconThick ?? 2}px` : ''}${phoneVars}${names.vars}`;
   const icon = (d, i) => {
     const glyph = `<path fill-rule="evenodd" transform="translate(17 17) scale(1.25)" d="${d}"/>`;
@@ -387,7 +387,7 @@ export function socialHtml(b, model) {
     if (names.on) return `<a class="si-named"${to} aria-label="${escapeHtml(l.aria || k.aria)}"><div class="sqs-svg-icon--wrapper ${k.net}-unauth"><div>${svgs}</div></div>${socialNameHtml(l)}</a>`;
     return `<a class="sqs-svg-icon--wrapper ${k.net}-unauth"${to} aria-label="${escapeHtml(l.aria || k.aria)}"><div>${svgs}</div></a>`;
   }).join('');
-  return `<div class="sqs-block socialaccountlinks-v2-block sqs-block-socialaccountlinks-v2" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-svg-icon--outer social-icon-alignment-${escapeHtml(b.align || 'left')} social-icons-color-black social-icons-size-${word}${b.iconBorder ? ` social-icons-shape-${b.iconBorder}` : ''} social-icons-style-${style}${names.cls}"${phoneAttrs}${names.attrs} style="${vars}"><nav class="sqs-svg-icon--list" aria-label="${share ? 'Share this page' : 'Social links'}">${links}</nav></div></div></div>`;
+  return `<div class="sqs-block socialaccountlinks-v2-block sqs-block-socialaccountlinks-v2" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-svg-icon--outer social-icon-alignment-${escapeHtml(b.align || 'left')} social-icons-color-black social-icons-size-${word}${b.iconBorder ? ` social-icons-shape-${escapeHtml(b.iconBorder)}` : ''} social-icons-style-${escapeHtml(style)}${names.cls}"${phoneAttrs}${names.attrs} style="${escapeHtml(vars)}"><nav class="sqs-svg-icon--list" aria-label="${share ? 'Share this page' : 'Social links'}">${links}</nav></div></div></div>`;
 }
 
 // Map (T11.json): the block's values are the oracle's; the map itself is our own drawing, as the
@@ -519,7 +519,7 @@ export const quoteOf = (b) => ({ quote: b.quote ?? QUOTE_TEXT.quote, source: b.s
 // The oracle's own thank-you is not read.
 // A panel's rich text (CAP-T12READS-I.json) as the model keeps it: the box's own HTML, or older plain text, a paragraph a
 // line; an empty line is one line tall (CAP-T12READS-D.json).
-export const richHtml = (t) => (!t ? '' : /^\s*<(p|h[1-4]|pre)[\s>]/i.test(t) ? t : t.split('\n').map((l) => `<p>${escapeHtml(l) || '<br>'}</p>`).join(''));
+export const richHtml = (t) => (!t ? '' : /^\s*<(p|h[1-4]|pre)[\s>]/i.test(t) ? richSafe(t) : t.split('\n').map((l) => `<p>${escapeHtml(l) || '<br>'}</p>`).join(''));
 export const NEWSLETTER_TEXT = { nlFormName: 'Newsletter Form', nlTitle: 'Subscribe', nlDesc: 'Sign up with your email address to receive news and updates.', nlDisc: 'We respect your privacy.', nlButton: 'Sign Up' };
 export const newsletterOf = (b) => ({ ...Object.fromEntries(Object.entries(NEWSLETTER_TEXT).map(([k, v]) => [k, b[k] ?? v])), nlName: !!b.nlName, nlReqFirst: !!b.nlReqFirst, nlReqLast: !!b.nlReqLast, nlLayout: b.nlLayout || 'float', nlAlign: b.nlAlign || 'center', nlListUrl: b.nlListUrl || '' });
 function newsletterHtml(b) {
@@ -529,7 +529,7 @@ function newsletterHtml(b) {
   const name = n.nlName ? `<fieldset class="form-item fields name required"><div class="field first-name">${input('text', 'First Name', n.nlReqFirst, FIELD_PURPOSE.name[0], to.first)}</div> <div class="field last-name">${input('text', 'Last Name', n.nlReqLast, FIELD_PURPOSE.name[1], to.last)}</div></fieldset> ` : '';
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
   const form = live ? newsletterFormTag(b) : '<form class="newsletter-form" novalidate onsubmit="return false">';
-  return `<div class="newsletter-form-wrapper newsletter-form-wrapper--layout${cap(n.nlLayout)} newsletter-form-wrapper--align${cap(n.nlAlign)}">${form}`
+  return `<div class="newsletter-form-wrapper newsletter-form-wrapper--layout${escapeHtml(cap(n.nlLayout))} newsletter-form-wrapper--align${escapeHtml(cap(n.nlAlign))}">${form}`
     + `<header class="newsletter-form-header">${n.nlTitle ? `<h2 class="newsletter-form-header-title">${escapeHtml(n.nlTitle)}</h2>` : ''}<div class="newsletter-form-header-description">${paras(n.nlDesc)}</div></header>`
     + `<div class="newsletter-form-body"><div class="newsletter-form-fields-wrapper form-fields">${name}<div class="newsletter-form-field-wrapper form-item field email required">${input('email', 'Email Address', true, FIELD_PURPOSE.email, to.email)}</div></div> `
     + `<div class="newsletter-form-button-wrapper submit-wrapper"><button class="newsletter-form-button" ${live ? 'type="submit"' : 'type="button" tabindex="-1"'}><span class="newsletter-form-button-label">${escapeHtml(n.nlButton || NEWSLETTER_TEXT.nlButton)}</span></button></div></div>`
@@ -724,7 +724,7 @@ function blockInner(b, model) {
       let fx = b.highlight;
       const zone = zoneLine(model?.siteStyles, pageLang(model)); // a Time field's line (form-timezone.js)
       const ctl = (html) => { if (!fx) return html; const k = fx; fx = null; return `<span class="form-fx-box">${html}<span class="form-input-effects"><span class="form-fx form-fx--${k}"></span></span></span>`; };
-      const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form" data-name="${e(b.formName || `${model?.title || 'Page'} Form`)}"${formRedirectAttr(b)}${formSendAttrs(b)} onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl, zone)).join('')}${formSendHtml(b)}<div class="form-button-wrapper form-button-wrapper--align-${formView(b).buttonAlign}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${formView(b).buttonStyle}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
+      const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form" data-name="${e(b.formName || `${model?.title || 'Page'} Form`)}"${formRedirectAttr(b)}${formSendAttrs(b)} onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl, zone)).join('')}${formSendHtml(b)}<div class="form-button-wrapper form-button-wrapper--align-${e(formView(b).buttonAlign)}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${e(formView(b).buttonStyle)}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
       return `<div class="sqs-block form-block sqs-block-form" id="block-${b.id}"><div class="sqs-block-content">${formBody(b, form, model?.title)}</div></div>`;
     }
     case 'scrolling': {
@@ -739,7 +739,7 @@ function blockInner(b, model) {
       // Attach link puts one link over the whole block, target _self (CAP-T12SCROLLLIST.json scroll10-a: a page pick, /about).
       // The link carries the words as its name, so the hidden words beside it leave the accessibility tree: read once.
       const motion = ` data-marquee-id="${escapeHtml(b.id)}" data-wave="${escapeHtml(b.wave ?? 120)}"${b.waveMobile != null ? ` data-wave-m="${escapeHtml(b.waveMobile)}"` : ''} data-spacing="${escapeHtml(b.spacing ?? 0.5)}" data-speed="${escapeHtml(b.speed ?? 1)}" data-direction="${escapeHtml(b.direction || 'left')}"${b.pauseHover ? ' data-pause="true"' : ''}`;
-      return `<div class="sqs-block scrolling-block sqs-block-scrolling${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" id="block-${b.id}">${safeHref(b.href) ? `<a class="marquee-hitbox" href="${escapeHtml(safeHref(b.href))}" aria-label="${escapeHtml((b.items || [b.text || '']).join(' ').trim() || b.href)}" target="${b.newTab ? '_blank" rel="noopener noreferrer' : '_self'}"></a>` : ''}<div class="sqs-block-content"><div class="marquee${b.scrollStyle === 'paragraph' ? ' is-paragraph' : ''}${b.fadeEdges ? ' is-fade' : ''}" style="--marquee-font-size-value:${b.size || 5}${b.wave != null ? `;--marquee-wave:${b.wave}px` : ''}${b.waveMobile != null ? `;--marquee-wave-m:${b.waveMobile}px` : ''}"${motion}><div class="marquee-display"><span class="marquee-text"${safeHref(b.href) ? ' aria-hidden="true"' : ''}>${words}</span><svg class="marquee-svg" aria-hidden="true"></svg></div></div></div></div>`;
+      return `<div class="sqs-block scrolling-block sqs-block-scrolling${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" id="block-${b.id}">${safeHref(b.href) ? `<a class="marquee-hitbox" href="${escapeHtml(safeHref(b.href))}" aria-label="${escapeHtml((b.items || [b.text || '']).join(' ').trim() || b.href)}" target="${b.newTab ? '_blank" rel="noopener noreferrer' : '_self'}"></a>` : ''}<div class="sqs-block-content"><div class="marquee${b.scrollStyle === 'paragraph' ? ' is-paragraph' : ''}${b.fadeEdges ? ' is-fade' : ''}" style="--marquee-font-size-value:${escapeHtml(b.size || 5)}${b.wave != null ? `;--marquee-wave:${escapeHtml(b.wave)}px` : ''}${b.waveMobile != null ? `;--marquee-wave-m:${escapeHtml(b.waveMobile)}px` : ''}"${motion}><div class="marquee-display"><span class="marquee-text"${safeHref(b.href) ? ' aria-hidden="true"' : ''}>${words}</span><svg class="marquee-svg" aria-hidden="true"></svg></div></div></div></div>`;
     }
     case 'line': {
       // Line block (T11.json): a 17px content box in the middle of the block, a 1px rule in the middle of that; Dashed, Dotted or Round ends draw it as a stroke (line-style.js).
