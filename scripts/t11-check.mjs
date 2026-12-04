@@ -868,7 +868,8 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
   add('QR on screen: Escape closes it', !qrShut.open, JSON.stringify(qrShut));
 }
 // Share mode (social-share.js, ours): Mode Share this page on a new Social Links block and its X switch off, through the panel.
-// The canvas draws the buttons with no address; the published HTML holds Facebook, LinkedIn, Email and Copy link, and no X;
+// The canvas draws the buttons with no address; the published HTML holds Facebook, LinkedIn, Email and Copy link, and no X
+// (the two new-tab links end their names with '(opens in a new tab)', new-tab-links.js);
 // the site-wide profile list is as it was.
 {
   const { shareHref, SOCIAL_SHARE_SCRIPT } = await import('../app/src/social-share.js');
@@ -884,7 +885,7 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
   add('share mode: the canvas draws them and they go nowhere', shared.canvas.map((c) => c[0]).join() === 'facebook,linkedin,email,copy,native' && shared.canvas.every((c) => c[1] === null), JSON.stringify(shared.canvas));
   const sec = q(`return JSON.stringify(fe.model.sections[1]);`), pub = renderSection(sec, { sections: [] });
   const labels = [...pub.matchAll(/data-share="(\w+)"[^>]*aria-label="([^"]+)"/g)].map((m) => m[2]);
-  add('share mode: published buttons, no X', labels.join() === 'Share on Facebook,Share on LinkedIn,Share by email,Copy link,Share' && !pub.includes('data-share="x"') && pub.includes('aria-label="Share this page"')
+  add('share mode: published buttons, no X', labels.join() === 'Share on Facebook (opens in a new tab),Share on LinkedIn (opens in a new tab),Share by email,Copy link,Share' && !pub.includes('data-share="x"') && pub.includes('aria-label="Share this page"')
     && pub.includes('href="https://www.facebook.com/sharer/sharer.php?u=" target="_blank"') && /<button type="button"[^>]*data-share="copy"/.test(pub), JSON.stringify(labels));
   add('share mode: the profile list is unchanged', JSON.stringify(shared.list) === JSON.stringify(listBefore), JSON.stringify([listBefore, shared.list]));
   const back = JSON.parse(JSON.stringify(sec)); delete back.blocks.find((o) => o.id === id).socialMode;
