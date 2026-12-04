@@ -32,10 +32,13 @@ import { withSearchIndex } from './export-search-index.js';
 // slugs[i] is page i's name ('home' for the demo): its header link to itself is marked aria-current. The site CSS and
 // page scripts every page shares go in once, as site.css and site.js after the pages, which link them (export-shared.js);
 // `saved` is how many bytes that spares.
+// A model's own file (Page Not Found is 404.html) is reserved before any title is named, so a page titled 404 gets
+// 404-2.html, never the real 404.html.
 export function pageNames(models) {
-  const seen = new Set();
-  return models.map((m) => {
-    const base = (m.file || fileName(m.title, 'html')).replace(/\.html$/, ''); // Page Not Found is 404.html
+  const seen = new Set(), own = models.map((m) => (m.file && !seen.has(m.file) ? (seen.add(m.file), m.file) : null));
+  return models.map((m, i) => {
+    if (own[i]) return own[i];
+    const base = (m.file || fileName(m.title, 'html')).replace(/\.html$/, '');
     let name = `${base}.html`;
     for (let n = 2; seen.has(name); n++) name = `${base}-${n}.html`;
     seen.add(name);
