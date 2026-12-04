@@ -3,7 +3,7 @@
 // and scripts once, and each page's sections in a <main data-page hidden> of their own, its own <style>s in the head,
 // switched on with it. Links to the site's pages (header, text links, Buttons) become #/about; a small script shows the
 // page the address names (an unknown one shows Page Not Found, page-missing.js), so Back and Forward move between pages,
-// and each switch sets the tab's title and scrolls to the top, and counts for a Promotional Pop-up's page views. The page scripts find blocks in every page, as they come;
+// and each switch sets the tab's title (the page's SEO Title, page-seo-title.js, as its own export's <title>) and scrolls to the top, and counts for a Promotional Pop-up's page views. The page scripts find blocks in every page, as they come;
 // each other page's block animation rows play beside the first page's.
 // A Search Field's 'Also on' list (search-pages.js) counts the file's other pages and links to their #/page.
 import { exportHtml, escapeHtml } from './render.js';
@@ -17,6 +17,7 @@ import { shrinkNote } from './export-shrink.js';
 import { pageNames, siteExportModels } from './export-site.js';
 import { sitePages } from './page-list.js';
 import { fadeWanted, swapWithFade } from './onefile-fade.js';
+import { pageSeoTitle } from './page-seo-title.js';
 
 const MAIN_OPEN = '<main id="page" tabindex="-1">\n', MAIN_CLOSE = '\n</main>\n';
 const STYLE = /<style\b[^>]*>[\s\S]*?<\/style>/g;
@@ -81,7 +82,7 @@ export function oneFileHtml(models, siteCss, slug = '') {
     const label = sitePages()[i]?.title || m.title || 'Page';
     // Its own canonical link, for the code a print of it ends with (print-qr.js); the head keeps only the first page's.
     const canonical = head.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
-    const main = `<main data-page="${escapeHtml(routes[i])}" data-title="${escapeHtml(m.title || 'Page')}" data-label="${escapeHtml(label)}"`
+    const main = `<main data-page="${escapeHtml(routes[i])}" data-title="${escapeHtml(pageSeoTitle(m))}" data-label="${escapeHtml(label)}"`
       + `${canonical ? ` data-canonical="${canonical}"` : ''}`
       + `${m.file === '404.html' ? ' data-missing' : ''} tabindex="-1"${i ? ' hidden' : ' id="page"'}>\n${html.slice(from + MAIN_OPEN.length, to)}\n</main>`;
     // Its block animations (render.js motionScript), which the first page's script does not hold.
