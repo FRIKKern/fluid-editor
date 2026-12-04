@@ -7,7 +7,7 @@
 # And each check the PR edits (scripts/<name>-check.mjs, or a module only that check imports), so a row a PR adds runs
 # in that PR: on 2026-12-01 rows added to tiles-, button-, menu- and image-shape-check first ran on main, red. Up to 6
 # such jobs; a check with no Linux job stays on main only. The plan job picks them (scripts/ci-checks.mjs pr) and its
-# summary says what ran, what was left out and why. They run side by side; a newer push cancels the run still going.
+# summary says what ran, what was left out and why. They run two at a time; a newer push cancels the run still going.
 # coverage-check never runs here: its stored list moves with almost every feature, and a PR cannot store a new list
 # (lists are stored by hosted runs on main), so it held nearly every builder PR (2026-12-01 20:20). It still runs on main.
 # The job names are browser-checks' own, so a red one can be matched with the same job red on main.
@@ -44,6 +44,11 @@ jobs:
     timeout-minutes: ${{ matrix.joblimit }}
     strategy:
       fail-fast: false
+      # Two at a time, so main's browser-checks run gets runners: the account's runners are shared. On 2026-12-04 at 13:10
+      # and 13:50 UTC this repo's PR runs held 10 and 7 runners (one run 8 at once), while main's run 47339306722 had Linux
+      # jobs waiting for a runner with room under its own cap of 8. A pilot merge waits only for checks.yml (no browser
+      # check is required), so a slower PR run holds no merge back.
+      max-parallel: 2
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       FLUID_PORT: 5178
