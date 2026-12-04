@@ -39,7 +39,7 @@ export function findTimes(text) {
   const mon = '(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
   const mo = (w) => MONTHS.indexOf(w.slice(0, 3).toLowerCase()) + 1;
   const kinds = [
-    [/(?<![\w.:/-])(\d{4})-(\d{2})-(\d{2})(?![\w/]|-\d)/g, (m) => isoDay(m[1], m[2], m[3])],
+    [/(?<![\w.:/-])(\d{4})-(\d{2})-(\d{2})(?!(?!T\d)[\w/]|-\d)/g, (m) => isoDay(m[1], m[2], m[3])],
     [new RegExp(`(?<![\\w.:/-])(\\d{1,2})\\.? ${mon}\\.? (\\d{4})(?![\\w/])`, 'gi'), (m) => isoDay(m[3], mo(m[2]), m[1])],
     [new RegExp(`(?<![\\w.:/-])${mon}\\.? (\\d{1,2})(?:st|nd|rd|th)?,? (\\d{4})(?![\\w/])`, 'gi'), (m) => isoDay(m[3], mo(m[1]), m[2])],
   ];
@@ -50,7 +50,7 @@ export function findTimes(text) {
     }
   }
   const abbr = Object.keys(ZONES).join('|');
-  const time = new RegExp(`(?<![\\w.:,$€£¥])(\\d{1,2})(?:[:.](\\d{2}))?\\s?([ap]\\.?m\\.?)?\\s(?:(UTC|GMT)([+-]\\d{1,2}(?::?\\d{2})?)|(${abbr})|([A-Z][a-z]+(?:/[A-Z][A-Za-z_-]+){1,2}))(?![\\w/+-])`, 'gi');
+  const time = new RegExp(`(?:(?<=\\d{4}-\\d{2}-\\d{2}T)|(?<![\\w.:,$€£¥]))(\\d{1,2})(?:[:.](\\d{2}))?\\s?([ap]\\.?m\\.?)?\\s(?:(UTC|GMT)([+-]\\d{1,2}(?::?\\d{2})?)|(${abbr})|([A-Z][a-z]+(?:/[A-Z][A-Za-z_-]+){1,2}))(?![\\w/+-])`, 'gi');
   for (const m of s.matchAll(time)) {
     const zone = m[4] ? `${m[4].toUpperCase()}${m[5]}` : m[6] ? m[6].toUpperCase() : m[7];
     // Abbreviations count in capitals only: 'at 6 pm est.' is a word, not a zone.
@@ -68,7 +68,8 @@ export function findTimes(text) {
     if (d) { dates.splice(dates.indexOf(d), 1); hit.start = d.start; hit.text = s.slice(d.start, hit.end); hit.date = d.date; }
     hits.push(hit);
   }
-  return [...hits, ...dates.filter((d) => hits.every((h) => d.end <= h.start || d.start >= h.end))].sort((a, b) => a.start - b.start);
+  // A date written 2026-12-24T counts only with its time: '2026-12-24T18:00Z' is no hit at all.
+  return [...hits, ...dates.filter((d) => s[d.end] !== 'T' && hits.every((h) => d.end <= h.start || d.start >= h.end))].sort((a, b) => a.start - b.start);
 }
 
 // A named zone's offset in minutes at an instant.
