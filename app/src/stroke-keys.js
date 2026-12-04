@@ -68,17 +68,24 @@ const markGroups = (panel) => {
     for (const r of rs) r.tabIndex = r === on ? 0 : -1;
   }
 };
+// The choice a key moves to among n, from the one at at: the arrows go round, Home and End to the ends; any other key, or one
+// with a modifier, null. Edit Section's Background type, Gradient type and Pattern, Add a Section's View size and the top
+// bar's Device take the same rule (editor.js binds choiceArrows to their panels; ours, not read).
+export function choiceIndex(key, at, n, mod = {}) {
+  if (mod.metaKey || mod.ctrlKey || mod.altKey || mod.shiftKey || !(n > 0) || at < 0 || at >= n) return null;
+  const k = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: n - 1 }[key];
+  return k === undefined ? null : (k + n) % n;
+}
 export function choiceArrows(panel) {
   markGroups(panel);
   new MutationObserver(() => markGroups(panel)).observe(panel, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-checked'] });
   panel.addEventListener('keydown', (e) => {
     const g = e.target.closest?.(ANY), t = g && e.target.closest('[role=radio]');
-    if (!t || t.closest('[role=radiogroup]') !== g || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-    const rs = choices(g), at = rs.indexOf(t), n = rs.length;
-    const k = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: n - 1 }[e.key];
-    if (k === undefined || at < 0) return;
+    if (!t || t.closest('[role=radiogroup]') !== g) return;
+    const rs = choices(g), k = choiceIndex(e.key, rs.indexOf(t), rs.length, e);
+    if (k === null) return;
     e.preventDefault(); e.stopPropagation();
-    const to = rs[(k + n) % n];
+    const to = rs[k];
     // The pick may draw the panel again: the group is found again by its name and place among the groups of that name.
     const name = g.getAttribute('aria-label'), same = (root) => [...root.querySelectorAll(ANY)].filter((x) => x.getAttribute('aria-label') === name);
     const gi = same(panel).indexOf(g), ri = rs.indexOf(to);
