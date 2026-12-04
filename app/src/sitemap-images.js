@@ -7,7 +7,7 @@
 export const IMAGE_NS = 'http://www.google.com/schemas/sitemap-image/1.1';
 const MAX = 1000;
 // The page's own address, as export-sitemap.js's pageAddress (kept here so the two modules do not import each other).
-const addressOf = (base, name) => `${base}/${name.replace(/(^|\/)index\.html$/, '$1')}`;
+const addressOf = (base, name) => `${base}/${name.replace(/(^|\/)index\.html$/, '$1').split('/').map(encodeURIComponent).join('/')}`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const unesc = (s) => s.replace(/&(amp|lt|gt|quot|#39);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[e]);
 const attr = (tag, name) => {
