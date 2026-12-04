@@ -12,7 +12,7 @@ import { slidesRowsHtml } from './section-bg-slides.js';
 import { kenBurnsRowsHtml } from './section-bg-kenburns.js';
 import { fixedRowHtml } from './section-bg-fixed.js';
 import { linkFieldHtml } from './section-bg-video-link.js';
-import { ART, DIVIDER_FLIPS, DIVIDER_SHAPES, DIVIDER_SHAPE_NAMES, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artCss, artDefaults } from './render.js';
+import { ART, DIVIDER_FLIPS, DIVIDER_SHAPES, DIVIDER_SHAPE_NAMES, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artCss, artDefaults, escapeHtml } from './render.js';
 
 // Section chrome (U9, U10), measured on the oracle at a 1600 by 1000 window
 // (parity/findings/SECTIONBAR.json). Positions are relative to the section's top left in the
@@ -246,21 +246,21 @@ export function sectionPanelHtml(s, o) {
   }
   if (o.view === 'art' && s.bgArt) {
     const art = ART.find((a) => a[0] === s.bgArt.name);
-    const colors = art[2].map((label, k) => `<button type="button" class="sp-row sp-color-row sp-art-color" data-sp-color="art:${k}" aria-label="${label}"><span class="sp-label">${label}</span><i class="sp-dot" style="background:${s.bgArt.colors[k]}"></i></button>`).join('');
+    const colors = art[2].map((label, k) => `<button type="button" class="sp-row sp-color-row sp-art-color" data-sp-color="art:${k}" aria-label="${label}"><span class="sp-label">${label}</span><i class="sp-dot" style="background:${escapeHtml(s.bgArt.colors[k])}"></i></button>`).join('');
     const invert = art[2][0] === 'Start color' ? `<button type="button" class="sp-invert" data-sact="artInvert">Invert colors</button>` : '';
     const set = s.bgArt.set, more = o.more || {}, images = s.bgArt.name === 'images';
-    const pattern = images ? `<button type="button" class="sp-row sp-color-row sp-art-color" data-sp-color="art:2" aria-label="Pattern color"><span class="sp-label">Pattern color</span><i class="sp-dot" style="background:${s.bgArt.colors[2] || '#000000'}"></i></button>` : '';
+    const pattern = images ? `<button type="button" class="sp-row sp-color-row sp-art-color" data-sp-color="art:2" aria-label="Pattern color"><span class="sp-label">Pattern color</span><i class="sp-dot" style="background:${escapeHtml(s.bgArt.colors[2] || '#000000')}"></i></button>` : '';
     const rows = images ? artImagesRows(set, more, pattern) : artRowsHtml(s.bgArt.name, set, more);
     return `<div class="sp-sub"><button type="button" class="sp-subback" data-sact="view" data-v="">${pi(PI.back)}<span>Back</span></button></div><div class="sp-body sp-art-body">${images ? artImagesTop(set, more) : ''}${colors}${invert}${rows}<button type="button" class="sp-shuffle" data-sact="artShuffle">Shuffle Settings</button></div>`;
   }
   if (o.tab === 'Design') {
     const gk = o.gapKind;
     body = head('Grid')
-      + row('Row Count', `<input class="sp-num" type="number" data-act="rows" aria-label="Row Count" min="${o.minRows}" max="10000" value="${s.rows[o.bp]}"><button type="button" class="sp-fit" data-fit-rows aria-label="Fit rows to blocks" title="Fit rows to blocks"${s.rows[o.bp] === o.minRows ? ' disabled' : ''}>Fit</button>`)
+      + row('Row Count', `<input class="sp-num" type="number" data-act="rows" aria-label="Row Count" min="${o.minRows}" max="10000" value="${escapeHtml(s.rows[o.bp])}"><button type="button" class="sp-fit" data-fit-rows aria-label="Fit rows to blocks" title="Fit rows to blocks"${s.rows[o.bp] === o.minRows ? ' disabled' : ''}>Fit</button>`)
       // Restack from Desktop (phone-order.js restackFromDesktop): only in Mobile view, once the phone stopped following.
       + (o.restack ? '<button type="button" class="sp-shuffle sp-restack" data-sact="restack">Restack from Desktop</button>' : '')
       + row('Gap', seg('gap', 'zero', 'Zero gap', gk === 'zero', pi(PI.gapZero)) + seg('gap', 'medium', 'Medium gap', gk === 'medium', pi(PI.gapMedium)) + seg('gap', 'custom', 'Custom gap', gk === 'custom', pi(PI.more)))
-      + (gk === 'custom' ? row('Column gap', `<input type="range" data-act="gap" aria-label="Column gap slider" min="0" max="50" value="${s.gap}"><input type="text" inputmode="numeric" class="sp-val" data-act="gap" aria-label="Column gap" value="${s.gap}">`) + row('Row gap', `<input type="range" data-act="rowGap" aria-label="Row gap slider" min="0" max="50" value="${s.rowGap ?? s.gap}"><input type="text" inputmode="numeric" class="sp-val" data-act="rowGap" aria-label="Row gap" value="${s.rowGap ?? s.gap}">`) : '')
+      + (gk === 'custom' ? row('Column gap', `<input type="range" data-act="gap" aria-label="Column gap slider" min="0" max="50" value="${escapeHtml(s.gap)}"><input type="text" inputmode="numeric" class="sp-val" data-act="gap" aria-label="Column gap" value="${escapeHtml(s.gap)}">`) + row('Row gap', `<input type="range" data-act="rowGap" aria-label="Row gap slider" min="0" max="50" value="${escapeHtml(s.rowGap ?? s.gap)}"><input type="text" inputmode="numeric" class="sp-val" data-act="rowGap" aria-label="Row gap" value="${escapeHtml(s.rowGap ?? s.gap)}">`) : '')
       + head('Section')
       + row('Fill Screen', sw('fill', o.fill, 'Fill Screen'))
       + (o.fill ? row('Height', seg('height', 'small', 'S', s.height === 'small') + seg('height', 'medium', 'M', s.height === 'medium') + seg('height', 'large', 'L', s.height === 'large') + seg('height', 'custom', 'Custom height', s.height === 'custom', pi(PI.more)))
@@ -271,7 +271,7 @@ export function sectionPanelHtml(s, o) {
       + row('Divider', sw('divider', !!s.divider, 'Divider'))
       + (s.divider ? `<div class="sp-shape-label">Shape</div><div class="sp-shape-box"><button type="button" class="sp-seg" data-sact="shapeShuffle" aria-label="Shuffle Settings" title="Shuffle Settings">${pi(PI.shuffle)}</button><span class="sp-shape-now">${shapeThumb(s.dividerShape || 'wavy')}</span><button type="button" class="sp-seg" data-sact="view" data-v="shape" aria-label="Edit Settings" title="Edit Settings">${pi(PI.sliders)}</button></div>`
         + row('Stroke', seg('dividerStroke', 'none', 'No stroke', s.dividerStroke === 'none', pi(PI.none)) + seg('dividerStroke', 'solid', 'Solid stroke', (s.dividerStroke || 'solid') === 'solid', pi(PI.solid)) + seg('dividerStroke', 'dashed', 'Dashed stroke', s.dividerStroke === 'dashed', pi(PI.dashed)))
-        + `<button type="button" class="sp-row sp-color-row" data-sp-color="divider" aria-label="Color"><span class="sp-label">Color</span><i class="sp-dot" style="background:${s.dividerColor || '#000'}"></i></button>`
+        + `<button type="button" class="sp-row sp-color-row" data-sp-color="divider" aria-label="Color"><span class="sp-label">Color</span><i class="sp-dot" style="background:${escapeHtml(s.dividerColor || '#000')}"></i></button>`
         + sizeRow('Thickness', 'dividerThickness', { S: 'S', M: 'M', L: 'L' }, typeof s.dividerThickness === 'number' ? s.dividerThickness : s.dividerThickness || 'M', typeof s.dividerThickness === 'number' ? s.dividerThickness : { S: 2, M: 6, L: 15 }[s.dividerThickness || 'M'], 50, 'px') : '')
       + head('Anchor Link')
       + `<div class="sp-anchor"><span>#</span><input type="text" data-act="anchor" aria-label="Anchor Link" placeholder="Add name" value="${(s.anchor || '').replace(/"/g, '&quot;')}"></div>`

@@ -9,6 +9,7 @@ import { backToTopHtml, BACK_TO_TOP_SCRIPT } from './back-to-top.js';
 import { announcementHtml, ANNOUNCEMENT_SCRIPT } from './announcement-bar.js';
 import { soundcloudHtml } from './soundcloud-block.js';
 import { siteStylesHead } from './site-style-packs.js';
+import { styleText } from './custom-css.js';
 import { NOSCRIPT_HEAD, nativeControls, NATIVE_CONTROLS_OFF_SCRIPT } from './noscript.js';
 import { withInjection } from './code-injection.js';
 import { shapeById } from './shapes.js';
@@ -16,7 +17,7 @@ import { gradientCss, gradientSvg } from './shape-gradient.js';
 import { gradientBgHtml } from './section-bg-gradient.js';
 import { patternBgHtml } from './section-bg-pattern.js';
 import { shadowCss } from './shadow-rows.js';
-import { markdownHtml, markdownParts, safeUrl, unwrapUnsafeLinks } from './markdown.js';
+import { markdownHtml, markdownParts, richSafe, safeUrl, unwrapUnsafeLinks } from './markdown.js';
 import { GLYPHS, IN_PLACE, socialKind, socialLinkLabel } from './social-networks.js';
 import { socialNameHtml, socialNamesLook } from './social-names.js';
 import { formSendAttrs, formSendHtml } from './form-send-to.js';
@@ -331,7 +332,7 @@ function accordionHtml(b) {
   const dPad = Array.isArray(b.descPad) ? b.descPad : [0, 0, ACCORDION_PAD[b.descPad || 'M'], 0];
   const width = b.descWidth === 'S' ? '300px' : typeof b.descWidth === 'number' ? `max(300px, ${b.descWidth}%)` : `${ACCORDION_WIDTH[b.descWidth || 'M']}%`;
   const style = `--accordion-icon:${ACCORDION_ICON[b.iconSize] ?? (b.iconSize || 14)}px;--accordion-line:${ACCORDION_LINE[b.iconThickness] ?? (b.iconThickness || 1)}px;--accordion-pad:${px4(row)};--accordion-desc-pad:${px4(dPad)};--accordion-desc-width:${width};--accordion-divider:${ACCORDION_LINE[b.dividerSize] ?? (b.dividerSize ?? 1)}px;--accordion-divider-opacity:${b.dividerOpacity ?? 1}`;
-  return `<ul class="accordion-items-container" style="${style}" data-should-allow-multiple-open-items="${flag(b.multiple)}" data-is-divider-enabled="${flag(on)}" data-is-first-divider-visible="${flag(b.showFirst !== false)}" data-is-last-divider-visible="${flag(b.showLast !== false)}" data-is-expanded-first-item="${flag(b.expandFirst)}" data-accordion-title-alignment="${b.titleAlign || 'left'}" data-accordion-description-alignment="${b.descAlign || 'left'}" data-accordion-description-placement="${b.descPlace || 'left'}" data-accordion-icon-placement="${b.iconLeft ? 'left' : 'right'}">${items}</ul>`;
+  return `<ul class="accordion-items-container" style="${escapeHtml(style)}" data-should-allow-multiple-open-items="${flag(b.multiple)}" data-is-divider-enabled="${flag(on)}" data-is-first-divider-visible="${flag(b.showFirst !== false)}" data-is-last-divider-visible="${flag(b.showLast !== false)}" data-is-expanded-first-item="${flag(b.expandFirst)}" data-accordion-title-alignment="${escapeHtml(b.titleAlign || 'left')}" data-accordion-description-alignment="${escapeHtml(b.descAlign || 'left')}" data-accordion-description-placement="${escapeHtml(b.descPlace || 'left')}" data-accordion-icon-placement="${b.iconLeft ? 'left' : 'right'}">${items}</ul>`;
 }
 
 // Social links (T11.json): one list for the whole site, each block chooses how it looks. Glyphs
@@ -366,7 +367,7 @@ export function socialHtml(b, model) {
   const [, mNone, mGap, mBoxed, mBoxedGap] = SOCIAL_SIZES[m.iconSize || 'S'];
   const phoneVars = b.socialMobile ? `;--si-size-m:${m.iconBorder ? mBoxed : mNone}px;--si-gap-m:${m.iconBorder ? mBoxedGap : mGap}px;--si-thick-m:${m.iconThick ?? 2}px` : '';
   const share = b.socialMode === 'share', names = share ? { on: false, cls: '', vars: '', attrs: '' } : socialNamesLook(b, m); // Share this page (social-share.js)
-  const phoneAttrs = b.socialMobile ? ` data-m-style="${mStyle}" data-m-shape="${m.iconBorder || 'none'}" data-m-align="${m.align || 'left'}"` : '';
+  const phoneAttrs = b.socialMobile ? ` data-m-style="${escapeHtml(mStyle)}" data-m-shape="${escapeHtml(m.iconBorder || 'none')}" data-m-align="${escapeHtml(m.align || 'left')}"` : '';
   const vars = `--si-size:${b.iconBorder ? boxed : none}px;--si-gap:${b.iconBorder ? boxedGap : gap}px${style === 'border' ? `;--si-thick:${b.iconThick ?? 2}px` : ''}${phoneVars}${names.vars}`;
   const icon = (d, i) => {
     const glyph = `<path fill-rule="evenodd" transform="translate(17 17) scale(1.25)" d="${d}"/>`;
@@ -386,7 +387,7 @@ export function socialHtml(b, model) {
     if (names.on) return `<a class="si-named"${to} aria-label="${escapeHtml(l.aria || k.aria)}"><div class="sqs-svg-icon--wrapper ${k.net}-unauth"><div>${svgs}</div></div>${socialNameHtml(l)}</a>`;
     return `<a class="sqs-svg-icon--wrapper ${k.net}-unauth"${to} aria-label="${escapeHtml(l.aria || k.aria)}"><div>${svgs}</div></a>`;
   }).join('');
-  return `<div class="sqs-block socialaccountlinks-v2-block sqs-block-socialaccountlinks-v2" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-svg-icon--outer social-icon-alignment-${b.align || 'left'} social-icons-color-black social-icons-size-${word}${b.iconBorder ? ` social-icons-shape-${b.iconBorder}` : ''} social-icons-style-${style}${names.cls}"${phoneAttrs}${names.attrs} style="${vars}"><nav class="sqs-svg-icon--list" aria-label="${share ? 'Share this page' : 'Social links'}">${links}</nav></div></div></div>`;
+  return `<div class="sqs-block socialaccountlinks-v2-block sqs-block-socialaccountlinks-v2" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-svg-icon--outer social-icon-alignment-${escapeHtml(b.align || 'left')} social-icons-color-black social-icons-size-${word}${b.iconBorder ? ` social-icons-shape-${escapeHtml(b.iconBorder)}` : ''} social-icons-style-${escapeHtml(style)}${names.cls}"${phoneAttrs}${names.attrs} style="${escapeHtml(vars)}"><nav class="sqs-svg-icon--list" aria-label="${share ? 'Share this page' : 'Social links'}">${links}</nav></div></div></div>`;
 }
 
 // Map (T11.json): the block's values are the oracle's; the map itself is our own drawing, as the
@@ -518,7 +519,7 @@ export const quoteOf = (b) => ({ quote: b.quote ?? QUOTE_TEXT.quote, source: b.s
 // The oracle's own thank-you is not read.
 // A panel's rich text (CAP-T12READS-I.json) as the model keeps it: the box's own HTML, or older plain text, a paragraph a
 // line; an empty line is one line tall (CAP-T12READS-D.json).
-export const richHtml = (t) => (!t ? '' : /^\s*<(p|h[1-4]|pre)[\s>]/i.test(t) ? t : t.split('\n').map((l) => `<p>${escapeHtml(l) || '<br>'}</p>`).join(''));
+export const richHtml = (t) => (!t ? '' : /^\s*<(p|h[1-4]|pre)[\s>]/i.test(t) ? richSafe(t) : t.split('\n').map((l) => `<p>${escapeHtml(l) || '<br>'}</p>`).join(''));
 export const NEWSLETTER_TEXT = { nlFormName: 'Newsletter Form', nlTitle: 'Subscribe', nlDesc: 'Sign up with your email address to receive news and updates.', nlDisc: 'We respect your privacy.', nlButton: 'Sign Up' };
 export const newsletterOf = (b) => ({ ...Object.fromEntries(Object.entries(NEWSLETTER_TEXT).map(([k, v]) => [k, b[k] ?? v])), nlName: !!b.nlName, nlReqFirst: !!b.nlReqFirst, nlReqLast: !!b.nlReqLast, nlLayout: b.nlLayout || 'float', nlAlign: b.nlAlign || 'center', nlListUrl: b.nlListUrl || '' });
 function newsletterHtml(b) {
@@ -528,7 +529,7 @@ function newsletterHtml(b) {
   const name = n.nlName ? `<fieldset class="form-item fields name required"><div class="field first-name">${input('text', 'First Name', n.nlReqFirst, FIELD_PURPOSE.name[0], to.first)}</div> <div class="field last-name">${input('text', 'Last Name', n.nlReqLast, FIELD_PURPOSE.name[1], to.last)}</div></fieldset> ` : '';
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
   const form = live ? newsletterFormTag(b) : '<form class="newsletter-form" novalidate onsubmit="return false">';
-  return `<div class="newsletter-form-wrapper newsletter-form-wrapper--layout${cap(n.nlLayout)} newsletter-form-wrapper--align${cap(n.nlAlign)}">${form}`
+  return `<div class="newsletter-form-wrapper newsletter-form-wrapper--layout${escapeHtml(cap(n.nlLayout))} newsletter-form-wrapper--align${escapeHtml(cap(n.nlAlign))}">${form}`
     + `<header class="newsletter-form-header">${n.nlTitle ? `<h2 class="newsletter-form-header-title">${escapeHtml(n.nlTitle)}</h2>` : ''}<div class="newsletter-form-header-description">${paras(n.nlDesc)}</div></header>`
     + `<div class="newsletter-form-body"><div class="newsletter-form-fields-wrapper form-fields">${name}<div class="newsletter-form-field-wrapper form-item field email required">${input('email', 'Email Address', true, FIELD_PURPOSE.email, to.email)}</div></div> `
     + `<div class="newsletter-form-button-wrapper submit-wrapper"><button class="newsletter-form-button" ${live ? 'type="submit"' : 'type="button" tabindex="-1"'}><span class="newsletter-form-button-label">${escapeHtml(n.nlButton || NEWSLETTER_TEXT.nlButton)}</span></button></div></div>`
@@ -621,7 +622,7 @@ function videoPlayerHtml(b) {
   // Published and exported only: below the first section (Auto), or with Lazy Loading Enabled, the file waits; Full
   // controls fetch its metadata so the length shows. Disabled, the first section and the editor's canvas load it at once.
   const wait = !liveView && v.lazy !== 'eager' && (lazyPics || v.lazy === 'lazy');
-  return `<div class="${videoBoxClass(b)}" style="max-width:100%"><div class="embed-block-wrapper"><div class="sqs-native-video" data-config-settings="${escapeHtml(JSON.stringify(settings))}" data-config-loading="${v.lazy === 'eager' ? 'eager' : 'lazy'}"><div class="native-video-player video-player" style="aspect-ratio:${ratio};"><video src="${escapeHtml(v.src)}"${trimAttrs(v)}${speedAttr(v)}${wait ? ` preload="${controls === 'full' ? 'metadata' : 'none'}"` : ''}${v.thumb && v.thumbSrc ? ` poster="${escapeHtml(v.thumbSrc)}"` : ''} playsinline${muted ? ' muted' : ''}${on('loop') ? ' loop' : ''}${on('autoPlay') ? ' autoplay' : ''}></video>${ui}</div></div></div></div>`;
+  return `<div class="${videoBoxClass(b)}" style="max-width:100%"><div class="embed-block-wrapper"><div class="sqs-native-video" data-config-settings="${escapeHtml(JSON.stringify(settings))}" data-config-loading="${v.lazy === 'eager' ? 'eager' : 'lazy'}"><div class="native-video-player video-player" style="aspect-ratio:${escapeHtml(ratio)};"><video src="${escapeHtml(v.src)}"${trimAttrs(v)}${speedAttr(v)}${wait ? ` preload="${controls === 'full' ? 'metadata' : 'none'}"` : ''}${v.thumb && v.thumbSrc ? ` poster="${escapeHtml(v.thumbSrc)}"` : ''} playsinline${muted ? ' muted' : ''}${on('loop') ? ' loop' : ''}${on('autoPlay') ? ' autoplay' : ''}></video>${ui}</div></div></div></div>`;
 }
 
 function blockInner(b, model) {
@@ -632,7 +633,7 @@ function blockInner(b, model) {
       // Button style (parity/findings/BUTTONSTYLE.json): Primary is medium, Secondary large,
       // Tertiary small; the oracle writes both on the container and the link.
       {
-        const type = b.buttonStyle || 'primary';
+        const type = escapeHtml(b.buttonStyle || 'primary');
         const size = BUTTON_SIZE[type];
         // Fit, Fill and Alignment per view (parity/findings/BUTTONDESIGN.json): a phone follows the
         // desktop until it is changed; then it has a container of its own. A button stacked once
@@ -641,7 +642,7 @@ function blockInner(b, model) {
         // button with its text and words and no address (link-copy.js).
         const href = safeHref(b.href), copy = /^copy:/i.test(href) && parseCopy(href), tag = copy ? 'button' : 'a';
         const link = copy ? ` type="button" data-copy="${escapeHtml(copy.text)}" data-copied="${escapeHtml(copy.after)}"` : href ? ` href="${escapeHtml(href)}"${b.newTab ? ' target="_blank" rel="noopener noreferrer"' : ''}` : '';
-        const box = (sys, o = {}) => `<div class="sqs-block-button-container sqs-button-block-container-system_${sys} sqs-block-button-container--${o.align || 'center'}${o.fit ? '' : ' sqs-stretched'}" data-button-size="${size}" data-button-type="${type}"><${tag} class="sqs-block-button-element--${size} sqs-button-element--${type} sqs-block-button-element"${link}>${labelWithIcon(b, escapeHtml(b.label))}</${tag}></div>`;
+        const box = (sys, o = {}) => `<div class="sqs-block-button-container sqs-button-block-container-system_${sys} sqs-block-button-container--${escapeHtml(o.align || 'center')}${o.fit ? '' : ' sqs-stretched'}" data-button-size="${size}" data-button-type="${type}"><${tag} class="sqs-block-button-element--${size} sqs-button-element--${type} sqs-block-button-element"${link}>${labelWithIcon(b, escapeHtml(b.label))}</${tag}></div>`;
         return `<div class="sqs-block button-block sqs-block-button" data-block-type="53" id="block-${b.id}"><div class="sqs-block-content">${box('desktop', { fit: b.fit, align: b.halign })}${b.btnMobile ? box('mobile', b.btnMobile) : ''}</div></div>`;
       }
     case 'shape': {
@@ -654,10 +655,10 @@ function blockInner(b, model) {
       const drawnIn = (bp) => {
         // A gradient (shape-gradient.js) fills the outline from an SVG gradient, or a box from CSS; a phone's own colour stays solid.
         const own = shapeFill(b, bp), grad = b.gradient && own === b.color ? b.gradient : null, gid = `fe-grad-${b.id}-${bp}`;
-        const dg = designFor(b, bp), fill = grad ? `url(#${gid})` : own || 'var(--shape-theme-fill)', corner = cornerFor(b, bp), radius = corner.css || '0';
-        const style = `--shape-fill:${grad ? gradientCss(grad) : fill};--shape-radius:${radius};--shape-ink:${b.ink || 'inherit'}${stretched ? '' : `;--shape-ratio:${kind.w / kind.h}`}`;
+        const dg = designFor(b, bp), fill = escapeHtml(grad ? `url(#${gid})` : own || 'var(--shape-theme-fill)'), corner = cornerFor(b, bp), radius = corner.css || '0';
+        const style = `--shape-fill:${grad ? gradientCss(grad) : fill};--shape-radius:${radius};--shape-ink:${b.ink || 'inherit'}${stretched ? '' : `;--shape-ratio:${kind.w / kind.h}`}`.replace(/"/g, '&quot;');
         const w = !dg.stroke ? 0 : dg.strokeSize === 'custom' ? dg.strokePx ?? 6 : STROKE_PX[dg.strokeSize || 'M'];
-        const ink = w ? ` stroke="${dg.strokeColor || 'var(--shape-theme-stroke)'}" stroke-width="${w}" vector-effect="non-scaling-stroke"${rect ? ' stroke-linecap="square"' : ''}${dg.stroke === 'dashed' ? ` stroke-dasharray="5 ${w + 15}"` : ''}` : '';
+        const ink = w ? ` stroke="${escapeHtml(dg.strokeColor || 'var(--shape-theme-stroke)')}" stroke-width="${escapeHtml(w)}" vector-effect="non-scaling-stroke"${rect ? ' stroke-linecap="square"' : ''}${dg.stroke === 'dashed' ? ` stroke-dasharray="5 ${w + 15}"` : ''}` : '';
         const svg = (attrs, inner) => `<svg class="sqs-shape${rect ? ' sqs-shape-rectangle' : ''}${stretched ? '' : ' is-square'}" preserveAspectRatio="none"${attrs} style="${style};background:none;overflow:visible">${grad ? gradientSvg(grad, gid) : ''}${inner}</svg>`;
         // A rectangle's stroke sits outside its box. With a corner it is a path, starting at the top's
         // middle, drawn at the box's size once that is known (CAP-T6CORNERS.json, watchShapeRects).
@@ -679,13 +680,13 @@ function blockInner(b, model) {
       // A Stack (S3): one grid block whose children flow in a flex box, measured on the oracle
       // (parity/findings/S3.json). stackCss holds its values, once per layout.
       const kids = (b.children || []).map((c) => `<div class="stack-child-container"${kidAttrs(c)}>${blockInner({ ...c, id: `${b.id}-${c.id}`, fit: c.type === 'button' || c.fit }, model)}${kidDesign(b, c)}</div>`).join('');
-      return `<div class="sqs-block stack-block sqs-block-stack" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-stack-container stack-d-${stackAxes(b, 'desktop').direction} stack-m-${stackAxes(b, 'mobile').direction}" data-component-id="${b.id}">${kids}</div></div></div><style class="stack-vars">${stackCss(b)}</style>`;
+      return `<div class="sqs-block stack-block sqs-block-stack" id="block-${b.id}"><div class="sqs-block-content"><div class="sqs-stack-container stack-d-${escapeHtml(stackAxes(b, 'desktop').direction)} stack-m-${escapeHtml(stackAxes(b, 'mobile').direction)}" data-component-id="${b.id}">${kids}</div></div></div><style class="stack-vars">${styleText(stackCss(b))}</style>`;
     }
     case 'image': {
       // Image blocks (T4): Fill, the default here, covers the block. Fit and Shape are measured
       // in parity/findings/IMAGEMODES.json. Without a picture of the user's own (b.src, Content >
       // Replace) it is a neutral placeholder (QUALITY.md O2), and Fit uses b.aspect, or 3:2.
-      const r = b.corners ? `border-radius:${b.corners.map((v) => `${v}px`).join(' ')};` : b.radius ? `border-radius:${b.radius};` : '';
+      const r = escapeHtml(b.corners ? `border-radius:${b.corners.map((v) => `${v}px`).join(' ')};` : b.radius ? `border-radius:${b.radius};` : '');
       const mode = (b.mode === 'fit' || b.mode === 'shape' ? ` image-mode-${b.mode}` : '') + (b.mode === 'shape' && b.stretch ? ' image-stretch' : '') + (b.lightbox ? ' image-lightbox' : '');
       // A Shape from an imported page keeps the box it was saved with (IMAGEIMPORT.json); a new one stays square.
       const aspect = b.mode === 'fit' ? `--image-aspect:${Number(b.aspect) || 1.5};` : b.mode === 'shape' && b.shapeRatio ? `--image-aspect:${Number(b.shapeRatio)};` : '';
@@ -693,7 +694,7 @@ function blockInner(b, model) {
       // Focal point and Overlay (parity/findings/IMAGEDESIGN.json): off, the overlay keeps its color and blend at opacity 0.
       // Without a color of its own it takes the theme's Image Block Overlay Color row (overlay-colors.js).
       const focal = b.focal ? ` style="object-position:${b.focal[0] * 100}% ${b.focal[1] * 100}%"` : '';
-      const overlay = b.overlay || b.overlayColor || b.overlayBlend ? `<div class="fluidImageOverlay" style="opacity:${b.overlay ? 1 : 0};background-color:${escapeHtml(b.overlayColor || 'var(--image-overlay, rgba(0, 0, 0, 0.5))')};mix-blend-mode:${b.overlayBlend || 'normal'}"></div>` : '';
+      const overlay = b.overlay || b.overlayColor || b.overlayBlend ? `<div class="fluidImageOverlay" style="opacity:${b.overlay ? 1 : 0};background-color:${escapeHtml(b.overlayColor || 'var(--image-overlay, rgba(0, 0, 0, 0.5))')};mix-blend-mode:${escapeHtml(b.overlayBlend || 'normal')}"></div>` : '';
       // The chosen shape clips the picture's box and stretches with it (IMAGESHAPES.json). Circle is the CSS default.
       const shape = b.mode === 'shape' && b.imageShape ? imageShapeById(b.imageShape) : null;
       const clip = shape ? `clip-path:url(#fe-image-clip-${b.id});` : '';
@@ -723,7 +724,7 @@ function blockInner(b, model) {
       let fx = b.highlight;
       const zone = zoneLine(model?.siteStyles, pageLang(model)); // a Time field's line (form-timezone.js)
       const ctl = (html) => { if (!fx) return html; const k = fx; fx = null; return `<span class="form-fx-box">${html}<span class="form-input-effects"><span class="form-fx form-fx--${k}"></span></span></span>`; };
-      const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form" data-name="${e(b.formName || `${model?.title || 'Page'} Form`)}"${formRedirectAttr(b)}${formSendAttrs(b)} onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl, zone)).join('')}${formSendHtml(b)}<div class="form-button-wrapper form-button-wrapper--align-${formView(b).buttonAlign}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${formView(b).buttonStyle}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
+      const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form" data-name="${e(b.formName || `${model?.title || 'Page'} Form`)}"${formRedirectAttr(b)}${formSendAttrs(b)} onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl, zone)).join('')}${formSendHtml(b)}<div class="form-button-wrapper form-button-wrapper--align-${e(formView(b).buttonAlign)}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${e(formView(b).buttonStyle)}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
       return `<div class="sqs-block form-block sqs-block-form" id="block-${b.id}"><div class="sqs-block-content">${formBody(b, form, model?.title)}</div></div>`;
     }
     case 'scrolling': {
@@ -732,13 +733,13 @@ function blockInner(b, model) {
       // Its panel's items (scrolling-panel.js) each take the Item Spacing after them, in em, and Paragraph drops the heading's
       // letter spacing: "Dream it" 105.8 wide as a heading, 104.5 as a paragraph (CAP-ROWSSCROLLING.json, two reads alike).
       // A block with text and no items (imported, or made by a layout) is one item of its text, as its panel lists it.
-      const words = (b.items || [b.text || '']).map((t) => `<span class="marquee-item" style="margin-right:${b.spacing ?? 0.5}em">${escapeHtml(t)}</span>`).join('');
+      const words = (b.items || [b.text || '']).map((t) => `<span class="marquee-item" style="margin-right:${escapeHtml(b.spacing ?? 0.5)}em">${escapeHtml(t)}</span>`).join('');
       // The words stay as hidden measure spans; marquee.js draws them along the wave and moves them (CAP-T12WAVE.json).
       // A phone's own Wave Intensity (scrolling-panel.js waveIn) draws under 768 wide, with its height (site.css).
       // Attach link puts one link over the whole block, target _self (CAP-T12SCROLLLIST.json scroll10-a: a page pick, /about).
       // The link carries the words as its name, so the hidden words beside it leave the accessibility tree: read once.
-      const motion = ` data-marquee-id="${escapeHtml(b.id)}" data-wave="${b.wave ?? 120}"${b.waveMobile != null ? ` data-wave-m="${b.waveMobile}"` : ''} data-spacing="${b.spacing ?? 0.5}" data-speed="${b.speed ?? 1}" data-direction="${b.direction || 'left'}"${b.pauseHover ? ' data-pause="true"' : ''}`;
-      return `<div class="sqs-block scrolling-block sqs-block-scrolling${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" id="block-${b.id}">${safeHref(b.href) ? `<a class="marquee-hitbox" href="${escapeHtml(safeHref(b.href))}" aria-label="${escapeHtml((b.items || [b.text || '']).join(' ').trim() || b.href)}" target="${b.newTab ? '_blank" rel="noopener noreferrer' : '_self'}"></a>` : ''}<div class="sqs-block-content"><div class="marquee${b.scrollStyle === 'paragraph' ? ' is-paragraph' : ''}${b.fadeEdges ? ' is-fade' : ''}" style="--marquee-font-size-value:${b.size || 5}${b.wave != null ? `;--marquee-wave:${b.wave}px` : ''}${b.waveMobile != null ? `;--marquee-wave-m:${b.waveMobile}px` : ''}"${motion}><div class="marquee-display"><span class="marquee-text"${safeHref(b.href) ? ' aria-hidden="true"' : ''}>${words}</span><svg class="marquee-svg" aria-hidden="true"></svg></div></div></div></div>`;
+      const motion = ` data-marquee-id="${escapeHtml(b.id)}" data-wave="${escapeHtml(b.wave ?? 120)}"${b.waveMobile != null ? ` data-wave-m="${escapeHtml(b.waveMobile)}"` : ''} data-spacing="${escapeHtml(b.spacing ?? 0.5)}" data-speed="${escapeHtml(b.speed ?? 1)}" data-direction="${escapeHtml(b.direction || 'left')}"${b.pauseHover ? ' data-pause="true"' : ''}`;
+      return `<div class="sqs-block scrolling-block sqs-block-scrolling${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" id="block-${b.id}">${safeHref(b.href) ? `<a class="marquee-hitbox" href="${escapeHtml(safeHref(b.href))}" aria-label="${escapeHtml((b.items || [b.text || '']).join(' ').trim() || b.href)}" target="${b.newTab ? '_blank" rel="noopener noreferrer' : '_self'}"></a>` : ''}<div class="sqs-block-content"><div class="marquee${b.scrollStyle === 'paragraph' ? ' is-paragraph' : ''}${b.fadeEdges ? ' is-fade' : ''}" style="--marquee-font-size-value:${escapeHtml(b.size || 5)}${b.wave != null ? `;--marquee-wave:${escapeHtml(b.wave)}px` : ''}${b.waveMobile != null ? `;--marquee-wave-m:${escapeHtml(b.waveMobile)}px` : ''}"${motion}><div class="marquee-display"><span class="marquee-text"${safeHref(b.href) ? ' aria-hidden="true"' : ''}>${words}</span><svg class="marquee-svg" aria-hidden="true"></svg></div></div></div></div>`;
     }
     case 'line': {
       // Line block (T11.json): a 17px content box in the middle of the block, a 1px rule in the middle of that; Dashed, Dotted or Round ends draw it as a stroke (line-style.js).
@@ -912,7 +913,7 @@ function kidAttrs(c) {
   const aligns = c.type === 'shape' ? [['desktop', ''], ['mobile', 'm']].map(([bp, m]) => (c.layout?.[bp]?.align ? `--kid-${m}align:${c.layout[bp].align};` : '')).join('') : '';
   const vars = attrs[0].vars + attrs[1].vars + aligns;
   const hide = `${c.layout?.desktop?.hidden ? ' data-hide-d' : ''}${c.layout?.mobile?.hidden ? ' data-hide-m' : ''}`;
-  return ` data-kid="${c.id}"${attrs[0].data}${attrs[1].data}${vars ? ` style="${vars}"` : ''}${hide}`;
+  return ` data-kid="${escapeHtml(c.id)}"${attrs[0].data}${attrs[1].data}${vars ? ` style="${escapeHtml(vars)}"` : ''}${hide}`;
 }
 // A stack's direction and position in one layout (parity/findings/S3.json): phones start as a
 // column at the top left and keep their own values. Position is stored as left-right and
@@ -982,7 +983,7 @@ function kidDesign(b, c) {
   const css = `${c.design || c.designMobile ? designCss(c) : ''}${blendCss(c)}`;
   if (!css) return '';
   const on = `#block-${b.id}-${c.id}`;
-  return `<style class="transform-vars">${css.replaceAll(`.fe-block-${c.id} .sqs-block`, on).replaceAll(`.fe-block-${c.id}`, on)}</style>`;
+  return `<style class="transform-vars">${styleText(css.replaceAll(`.fe-block-${c.id} .sqs-block`, on).replaceAll(`.fe-block-${c.id}`, on))}</style>`;
 }
 
 // A published link that opens a new window carries rel="noopener noreferrer", so the opened page cannot
@@ -992,11 +993,11 @@ export const noopener = (html) => String(html ?? '').replace(/<a\b[^>]*>/gi, (ta
 export function renderBlock(b, model) {
   const blend = blendCss(b, !!liveView);
   const designed = b.design || b.designMobile, rule = liveView ? ruleValues(b) : null, live = rule && designed ? liveStyle(b, liveView, rule) : null;
-  const design = (designed ? `<style class="transform-vars">${designCss(b, !!liveView, rule)}</style>` : '') + (blend ? `<style class="fe-blend">${blend}</style>` : '');
+  const design = (designed ? `<style class="transform-vars">${styleText(designCss(b, !!liveView, rule))}</style>` : '') + (blend ? `<style class="fe-blend">${styleText(blend)}</style>` : '');
   // A block with animations says so on its .sqs-block (ANIMFLOW.json).
   let inner = b.animations?.length ? blockInner(b, model).replace('<div class="sqs-block ', '<div data-has-block-animations="" class="sqs-block ') : blockInner(b, model);
-  if (live?.inner) inner = inner.replace(/^<div /, `<div style="${live.inner}" `);
-  return `<div class="fe-block fe-block-${b.id}" data-block-id="${b.id}"${scheduleAttrs(b)}${countUpAttr(b, liveView)}${b.animations?.length && siteAnimStyle(model?.siteStyles) ? ' data-site-anim-skip' : ''}${live?.block ? ` style="${live.block}"` : ''}>${inner}${design}${columnsCss(b, liveView)}${dropCapCss(b, model?.siteStyles)}</div>`;
+  if (live?.inner) inner = inner.replace(/^<div /, `<div style="${escapeHtml(live.inner)}" `);
+  return `<div class="fe-block fe-block-${escapeHtml(b.id)}" data-block-id="${escapeHtml(b.id)}"${scheduleAttrs(b)}${countUpAttr(b, liveView)}${b.animations?.length && siteAnimStyle(model?.siteStyles) ? ' data-site-anim-skip' : ''}${live?.block ? ` style="${escapeHtml(live.block)}"` : ''}>${inner}${design}${columnsCss(b, liveView)}${dropCapCss(b, model?.siteStyles)}</div>`;
 }
 
 // Section divider (P5), measured on the oracle (parity/findings/DIVIDER.json, CAP-DIVSHAPES.json):
@@ -1057,7 +1058,7 @@ const dividerSvg = (s) => {
   const t = s.dividerThickness, w = typeof t === 'number' ? t : DIVIDER_THICKNESS[t || 'M'];
   const edge = dividerEdge(s), shift = dividerShift(s);
   const d = edge ? `M${edge.map(([v, r]) => `${+v.toFixed(4)} ${r}`).join(' L')}` : 'M0 1 L1 1';
-  return `<svg class="section-divider-stroke" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"${shift ? ` style="transform: translateX(${shift}px);"` : ''}><path d="${d}" style="stroke-width: ${w}px;${style === 'dashed' ? ' stroke-dasharray: 5px 21px;' : ''}${s.dividerColor ? ` stroke: ${s.dividerColor};` : ''}" /></svg>`;
+  return `<svg class="section-divider-stroke" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"${shift ? ` style="transform: translateX(${shift}px);"` : ''}><path d="${d}" style="stroke-width: ${w}px;${style === 'dashed' ? ' stroke-dasharray: 5px 21px;' : ''}${s.dividerColor ? ` stroke: ${escapeHtml(s.dividerColor)};` : ''}" /></svg>`;
 };
 // Art tiles (P5, parity/findings/CAP-DIVSHAPES.json, art): the oracle draws these with WebGL.
 // Ours are stand-ins in CSS from the same color rows, not its pictures.
@@ -1080,7 +1081,7 @@ const FILTERS = { Blur: (v) => `blur(${v / 5}px)`, Brightness: (v) => `brightnes
 const bgMedia = (s, model) => {
   if (s.bgKind === 'Gradient' && s.bgGradient) return gradientBgHtml(s);
   if (s.bgKind === 'Slideshow') return slidesBgHtml(s, bgOverlayHtml(s)); // section-bg-slides.js
-  if (s.bgKind === 'Art' && s.bgArt) return `<div class="section-background-art" data-art="${s.bgArt.name}" style="background: ${escapeHtml(artCss(s.bgArt.name, s.bgArt.colors))};"></div>`;
+  if (s.bgKind === 'Art' && s.bgArt) return `<div class="section-background-art" data-art="${escapeHtml(s.bgArt.name)}" style="background: ${escapeHtml(artCss(s.bgArt.name, s.bgArt.colors))};"></div>`;
   if (s.bgKind === 'Video' && !s.bgVideo && s.bgVideoLink) return linkedBgHtml(s, !liveView && cookieGated(model)); // a YouTube or Vimeo link (section-bg-video-link.js)
   if (s.bgKind === 'Video' && s.bgVideo) {
     const filter = s.bgFilter && FILTERS[s.bgFilter] ? FILTERS[s.bgFilter](s.bgFilterStrength || 0) : '';
@@ -1117,8 +1118,8 @@ function sectionHtml(s, model) {
   ].filter(Boolean).join(' ');
   const themeName = (s.theme || '').replace(/^theme-/, '');
   const vars = [s.height === 'custom' ? `--custom-height: ${s.flat ? 0 : s.customHeight ?? 0};` : '', s.divider && dividerBand(s) !== 6 ? `--divider-h: ${dividerBand(s)}vw;` : ''].filter(Boolean).join(' ');
-  const style = vars ? ` style="${vars}"` : '';
-  return `<section class="${cls}"${s.anchor ? ` id="${escapeHtml(s.anchor)}"` : ''} data-section-id="${s.id}" data-section-theme="${themeName}"${style}><div class="section-background"${s.divider && dividerClip(s) ? ` style="clip-path: ${dividerClip(s)};"` : ''}>${bgMedia(s, model)}${patternBgHtml(s)}</div>${s.divider ? dividerSvg(s) : ''}<div class="content-wrapper"><div class="content"><style data-fe-css>${sectionCss(s)}</style><div class="fluid-engine fe-${s.id}">${s.blocks.map((b) => renderBlock(b, model)).join('')}</div></div></div></section>`;
+  const style = vars ? ` style="${escapeHtml(vars)}"` : '';
+  return `<section class="${escapeHtml(cls)}"${s.anchor ? ` id="${escapeHtml(s.anchor)}"` : ''} data-section-id="${escapeHtml(s.id)}" data-section-theme="${escapeHtml(themeName)}"${style}><div class="section-background"${s.divider && dividerClip(s) ? ` style="clip-path: ${dividerClip(s)};"` : ''}>${bgMedia(s, model)}${patternBgHtml(s)}</div>${s.divider ? dividerSvg(s) : ''}<div class="content-wrapper"><div class="content"><style data-fe-css>${styleText(sectionCss(s))}</style><div class="fluid-engine fe-${escapeHtml(s.id)}">${s.blocks.map((b) => renderBlock(b, model)).join('')}</div></div></div></section>`;
 }
 
 // Site header (P7), measured on the oracle (parity/findings/P7.json): it lies over the
@@ -1137,7 +1138,7 @@ export function renderHeader(h, theme = '', current = '') {
   if (!h) return '';
   const nav = (h.nav || []).map((n) => `<a class="header-nav-item" href="${escapeHtml(safeHref(n.href) || '#')}"${current && navPage(n.href) === current ? ' aria-current="page"' : ''}>${escapeHtml(n.label)}</a>`).join('');
   const actions = (h.actions || []).map((n) => `<a class="header-action" href="${escapeHtml(safeHref(n.href) || '#')}">${escapeHtml(n.label)}</a>`).join('');
-  return `<header class="site-header" id="header" data-section-theme="${escapeHtml(theme)}" data-collapse-below="${h.collapseBelow || 817}"${headerFixedAttr(h)}>${headerFixedCss(h.fixed) && `<style>${headerFixedCss(h.fixed)}</style>`}<div class="header-inner"><a class="header-title" href="/">${escapeHtml(h.title)}</a><nav class="header-nav" id="header-nav" aria-label="Main">${nav}</nav><div class="header-actions">${actions}</div><button class="header-burger" type="button" aria-label="Open Menu" aria-controls="header-nav"><span></span><span></span></button></div></header>`;
+  return `<header class="site-header" id="header" data-section-theme="${escapeHtml(theme)}" data-collapse-below="${escapeHtml(h.collapseBelow || 817)}"${headerFixedAttr(h)}>${headerFixedCss(h.fixed) && `<style>${styleText(headerFixedCss(h.fixed))}</style>`}<div class="header-inner"><a class="header-title" href="/">${escapeHtml(h.title)}</a><nav class="header-nav" id="header-nav" aria-label="Main">${nav}</nav><div class="header-actions">${actions}</div><button class="header-burger" type="button" aria-label="Open Menu" aria-controls="header-nav"><span></span><span></span></button></div></header>`;
 }
 
 export const HEADER_SCRIPT = `(() => {

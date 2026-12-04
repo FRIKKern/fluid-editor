@@ -304,9 +304,9 @@ function rowHtml(r, cw, b, pages) {
     case 'check': return `<div class="${cls}" ${at(r.y, null)}><button type="button" role="checkbox" class="dl-box${v ? ' is-on' : ''}" aria-checked="${!!v}" aria-label="${esc(r.text)}"${data}${dis}>${v ? TICK : ''}</button><div class="dl-check-label">${esc(r.text)}</div>${r.help ? `<div class="dl-check-help" style="height:${r.helpH || 22}px">${esc(r.help)}</div>` : ''}</div>`;
     case 'slider': {
       const n = v ?? r.min;
-      return `<div class="${cls}" ${at(r.y, 44)}><div class="dl-count">${r.suffix ? `${r.unit} ${n}${r.suffix}` : `${n} ${r.unit}`}</div><span class="dl-track"></span><input type="range" aria-label="${r.unit}"${r.suffix ? ` data-suffix="${r.suffix}"` : ''}${data} min="${r.min}" max="${r.max}" step="1" value="${n}"${dis}></div>`;
+      return `<div class="${cls}" ${at(r.y, 44)}><div class="dl-count">${r.suffix ? `${r.unit} ${esc(n)}${r.suffix}` : `${esc(n)} ${r.unit}`}</div><span class="dl-track"></span><input type="range" aria-label="${r.unit}"${r.suffix ? ` data-suffix="${r.suffix}"` : ''}${data} min="${r.min}" max="${r.max}" step="1" value="${esc(n)}"${dis}></div>`;
     }
-    case 'num': return `<div class="${cls}" ${at(r.y, 22)}><div class="dl-numval">${v}</div><span class="dl-track"></span><input type="range" aria-label="${v}" min="${r.min}" max="${r.max}" step="1" value="${v}"${dis}></div>`;
+    case 'num': return `<div class="${cls}" ${at(r.y, 22)}><div class="dl-numval">${esc(v)}</div><span class="dl-track"></span><input type="range" aria-label="${esc(v)}" min="${r.min}" max="${r.max}" step="1" value="${esc(v)}"${dis}></div>`;
     case 'empty': return `<div class="${cls}" ${at(r.y, 70)}>${NONE}</div>`;
     case 'notice': return `<div class="${cls}" ${at(r.y, r.h)}>${r.html}</div>`;
     case 'pages': return pages.map((p, n) => {

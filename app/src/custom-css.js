@@ -8,11 +8,14 @@ import { expandButtonHtml } from './code-expand.js';
 export const CSS_LIMIT = 100 * 1024;
 export const cssTooBig = (text) => new TextEncoder().encode(text || '').length > CSS_LIMIT;
 
-// The site's CSS, safe to write inside a style element: '<\/style' still reads as '</style' in CSS.
+// CSS text safe to write inside a style element: '<\/style' still reads as '</style' in CSS, and cannot end the element.
+// Every style element the page writes from the model's values goes through it (render.js, site-style-packs.js).
+export const styleText = (css) => String(css ?? '').replace(/<\/(style)/gi, '<\\/$1');
+// The site's CSS, safe to write inside a style element.
 export function customCss(styles) {
   const css = styles?.css;
   if (typeof css !== 'string' || !css.trim() || cssTooBig(css)) return '';
-  return css.replace(/<\/(style)/gi, '<\\/$1');
+  return styleText(css);
 }
 export const customCssHead = (styles) => { const css = customCss(styles); return css ? `<style data-fe-site-styles data-fe-custom-css>${css}</style>` : ''; };
 

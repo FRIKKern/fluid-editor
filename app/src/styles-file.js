@@ -10,12 +10,22 @@ export const stylesFile = (model) => JSON.stringify({ kind: STYLES_KIND, version
 
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
+// Site styles a file brings carry no markup: their values are written into style elements and attributes, in the
+// editor and on the published page. True when a value holds '<' or '>', or a '"' anywhere but a font family (a stack
+// names "Helvetica Neue"). Custom CSS (css) is left to customCss, which breaks a '</style' before it is written.
+export function stylesMarkup(v, key = '') {
+  if (typeof v === 'string') return /[<>]/.test(v) || (v.includes('"') && key !== 'family');
+  if (Array.isArray(v)) return v.some((x) => stylesMarkup(x, key));
+  return !!v && typeof v === 'object' && Object.entries(v).some(([k, x]) => (key === '' && k === 'css' ? false : stylesMarkup(x, k)));
+}
+
 // A styles file's siteStyles, or { note } saying why it is refused. text is the file's text, size its bytes.
 export function readStylesFile(text, size, name = 'The file') {
   if (size > STYLES_MAX) return { note: `${name} is over 1 MB; nothing changed` };
   let data = null;
   try { data = JSON.parse(text); } catch { return { note: `${name} is not JSON; nothing changed` }; }
   if (!isObject(data) || data.kind !== STYLES_KIND || !isObject(data.siteStyles)) return { note: `${name} is not a styles file; nothing changed` };
+  if (stylesMarkup(data.siteStyles)) return { note: `${name} has markup in a style value; nothing changed` };
   return { siteStyles: data.siteStyles };
 }
 
