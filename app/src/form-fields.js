@@ -1,7 +1,7 @@
 // A form's fields (parity/findings/FORMFIELDS.json): what each kind draws on the page, and the
 // Edit Form Fields views. A label ending in (required) is a required field, as in FORMADD.json.
 import { escapeHtml as e } from './render.js';
-import { safeUrl, unwrapUnsafeLinks } from './markdown.js';
+import { richSafe, safeUrl, unwrapUnsafeLinks } from './markdown.js';
 import { COUNTRIES, PHONE_COUNTRIES } from './form-countries.js';
 import { lookBox } from './code-look.js';
 import { postHtmlSlot, POST_HTML_RUN_JS } from './form-post-html.js';
@@ -234,12 +234,12 @@ import { THANKS } from './form-thanks.js';
 export { THANKS };
 export const postOf = (b) => ({ redirect: false, message: THANKS, align: 'left', position: 'top', html: '', href: '', ...b.post });
 // The message is the box's rich text. One from before that, or from a file, is plain lines.
-export const messageHtml = (m) => (!m ? '' : /^\s*<(p|h[1-4]|pre)[\s>]/i.test(m) ? m : m.split('\n').map((l) => `<p>${e(l)}</p>`).join(''));
+export const messageHtml = (m) => (!m ? '' : /^\s*<(p|h[1-4]|pre)[\s>]/i.test(m) ? richSafe(m) : m.split('\n').map((l) => `<p>${e(l)}</p>`).join(''));
 // A message left as it came is marked, so the published page writes it in the page's language (form-errors.js).
 export const thanksAttr = (p) => (p.message === THANKS ? ' data-fe-thanks' : '');
 export function formPostHtml(b) {
   const p = postOf(b);
-  return `<div class="form-post form-post--${p.position}"><div class="form-submission-text form-submission-text--align-${p.align}" role="status" tabindex="-1"${thanksAttr(p)}>${unwrapUnsafeLinks(messageHtml(p.message))}</div>${postHtmlSlot(p.html)}</div>`;
+  return `<div class="form-post form-post--${e(p.position)}"><div class="form-submission-text form-submission-text--align-${e(p.align)}" role="status" tabindex="-1"${thanksAttr(p)}>${unwrapUnsafeLinks(messageHtml(p.message))}</div>${postHtmlSlot(p.html)}</div>`;
 }
 // In a frame, as our editor's Preview is, a redirect stays put and shows the message.
 // A redirect safeUrl refuses, such as javascript:, is none.
@@ -296,8 +296,8 @@ export function setFormView(b, view, key, v) {
   else if (v) b[key] = v;
   else delete b[key];
 }
-export const phoneStyle = (b) => { const d = formView(b).buttonStyle, m = formView(b, 'mobile').buttonStyle; return m === d ? '' : ` sqs-button-element--phone-${m}`; };
-export const phoneAlign = (kind, b) => { const d = formView(b).buttonAlign, m = formView(b, 'mobile').buttonAlign; return m === d ? '' : ` ${kind}--phone-${m}`; };
+export const phoneStyle = (b) => { const d = formView(b).buttonStyle, m = formView(b, 'mobile').buttonStyle; return m === d ? '' : ` sqs-button-element--phone-${e(m)}`; };
+export const phoneAlign = (kind, b) => { const d = formView(b).buttonAlign, m = formView(b, 'mobile').buttonAlign; return m === d ? '' : ` ${kind}--phone-${e(m)}`; };
 // The popup's title is the Form Name, or the page's '<title> Form' the panel shows when it is empty, and it names the
 // dialog. Its id is a field's, so the opened copy renames it with the rest (LB_OPEN).
 export function formLightboxHtml(b, form, pageTitle = '') {

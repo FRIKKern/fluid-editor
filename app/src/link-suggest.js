@@ -41,6 +41,10 @@ export function anchorClash(sections, sid, name, input) {
   const taken = !!name && sections.some((s) => s.id !== sid && s.anchor === name);
   const box = input.closest('.sp-anchor');
   box?.parentElement.querySelector('.sp-anchor-msg')?.remove();
-  if (taken) box?.insertAdjacentHTML('afterend', `<p class="sp-anchor-msg" role="alert">${name} is used by another section</p>`);
+  if (taken && box) {
+    const msg = box.ownerDocument.createElement('p');
+    msg.className = 'sp-anchor-msg'; msg.setAttribute('role', 'alert'); msg.textContent = `${name} is used by another section`;
+    box.after(msg);
+  }
   return taken;
 }

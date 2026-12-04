@@ -13,7 +13,7 @@ import { linkStylesCss } from './link-styles.js';
 import { focusRingCss } from './ss-focus-ring.js';
 import { viewTransitionHead } from './view-transitions.js';
 import { imageHoverCss } from './image-hover-fx.js';
-import { customCssHead } from './custom-css.js';
+import { customCssHead, styleText } from './custom-css.js';
 import { wrapCss } from './type-wrap.js';
 import { browserPartsCss } from './site-accent-parts.js';
 import { progressCss } from './reading-progress.js';
@@ -243,8 +243,8 @@ export function siteStylesCss(styles) {
 export function siteStylesHead(styles) {
   const { font } = resolveSiteStyles(styles);
   const css = siteStylesCss(styles);
-  const bar = progressCss(styles), after = viewTransitionHead() + (bar ? `<style data-fe-reading-progress>${bar}</style>` : '') + customCssHead(styles); // page-to-page fades (view-transitions.js), the reading progress bar (reading-progress.js), then the site's own CSS last, so it wins
+  const bar = progressCss(styles), after = viewTransitionHead() + (bar ? `<style data-fe-reading-progress>${styleText(bar)}</style>` : '') + customCssHead(styles); // page-to-page fades (view-transitions.js), the reading progress bar (reading-progress.js), then the site's own CSS last, so it wins
   if (!css) return after;
   const picked = pickedFonts(styles).filter((f) => !isFontStack(f)).map(fontListLink).join('');
-  return `${font ? fontLink(font.h, font.hw) + fontLink(font.p, font.pw) : ''}${picked}<style data-fe-site-styles>${customFontCss(styles)}${css}</style>${after}`;
+  return `${font ? fontLink(font.h, font.hw) + fontLink(font.p, font.pw) : ''}${picked}<style data-fe-site-styles>${styleText(customFontCss(styles) + css)}</style>${after}`;
 }
