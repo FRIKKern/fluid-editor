@@ -867,6 +867,30 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
   add('QR on screen: Q opens a dialog with the code and the address', qrOpen.open && qrOpen.svgs === 1 && qrOpen.path && qrOpen.named === 'QR code of this page' && qrOpen.text === qrOpen.want, JSON.stringify(qrOpen));
   add('QR on screen: Escape closes it', !qrShut.open, JSON.stringify(qrShut));
 }
+// Share mode (social-share.js, ours): Mode Share this page on a new Social Links block and its X switch off, through the panel.
+// The canvas draws the buttons with no address; the published HTML holds Facebook, LinkedIn, Email and Copy link, and no X;
+// the site-wide profile list is as it was.
+{
+  const { shareHref, SOCIAL_SHARE_SCRIPT } = await import('../app/src/social-share.js');
+  const li = shareHref('linkedin', 'https://a.b/c', 'T');
+  add('share mode: LinkedIn share address', li === 'https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fa.b%2Fc', li);
+  add('share mode: page script parses', (() => { try { new Function(SOCIAL_SHARE_SCRIPT); return SOCIAL_SHARE_SCRIPT.includes('bindShareBar'); } catch { return false; } })());
+  ({ id } = await fresh('Social Links'));
+  const listBefore = q(`return JSON.stringify(fe.model.socialLinks || null);`);
+  await click(`panel.querySelector('[data-soc-mode="share"]')`, 300);
+  q(`const x = panel.querySelector('[data-soc-share="x"]'); x.checked = false; x.dispatchEvent(new Event('change', { bubbles: true })); await sleep(300); return 'true';`);
+  const shared = q(`const f = block('${id}'), b = fe.model.sections[1].blocks.find((o) => o.id === '${id}'); return JSON.stringify({ mode: b.socialMode, off: b.shareOff, canvas: [...f.querySelectorAll('nav [data-share]')].map((e) => [e.dataset.share, e.getAttribute('href')]), list: fe.model.socialLinks || null, switches: panel.querySelectorAll('[data-soc-share]').length });`);
+  add('share mode: the panel sets Mode and the X switch', shared.mode === 'share' && JSON.stringify(shared.off) === '["x"]' && shared.switches === 6, JSON.stringify(shared));
+  add('share mode: the canvas draws them and they go nowhere', shared.canvas.map((c) => c[0]).join() === 'facebook,linkedin,email,copy,native' && shared.canvas.every((c) => c[1] === null), JSON.stringify(shared.canvas));
+  const sec = q(`return JSON.stringify(fe.model.sections[1]);`), pub = renderSection(sec, { sections: [] });
+  const labels = [...pub.matchAll(/data-share="(\w+)"[^>]*aria-label="([^"]+)"/g)].map((m) => m[2]);
+  add('share mode: published buttons, no X', labels.join() === 'Share on Facebook,Share on LinkedIn,Share by email,Copy link,Share' && !pub.includes('data-share="x"') && pub.includes('aria-label="Share this page"')
+    && pub.includes('href="https://www.facebook.com/sharer/sharer.php?u=" target="_blank"') && /<button type="button"[^>]*data-share="copy"/.test(pub), JSON.stringify(labels));
+  add('share mode: the profile list is unchanged', JSON.stringify(shared.list) === JSON.stringify(listBefore), JSON.stringify([listBefore, shared.list]));
+  const back = JSON.parse(JSON.stringify(sec)); delete back.blocks.find((o) => o.id === id).socialMode;
+  const prof = renderSection(back, { sections: [] });
+  add('share mode: Profiles draws the list again', prof.includes('aria-label="Social links"') && !prof.includes('data-share='), prof.slice(0, 200));
+}
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);

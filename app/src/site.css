@@ -1113,6 +1113,11 @@ button.vp-time:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .fe-quote-share-btn:hover, .fe-quote-share-btn:focus-visible { opacity: 1; }
 .fe-quote-share-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .fe-quote-share.is-canvas { opacity: .4; pointer-events: none; }
+/* Share this page (social-share.js): Copy link and Share are buttons drawn as the icon links; Share shows only where the browser has a share sheet. */
+button.fe-share { padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.fe-share[hidden] { display: none; }
+.sqs-svg-icon--list:has(.fe-share-said) { position: relative; }
+.fe-share-said { position: absolute; top: 100%; left: 0; margin-top: 4px; font-size: 12px; line-height: 16px; white-space: nowrap; pointer-events: none; }
 .fe-chart { padding: 15px 0 5.75px; }
 .fe-chart svg { position: relative; display: block; width: 100%; aspect-ratio: 2 / 1; height: auto; overflow: visible; }
 .fe-chart-plot { position: relative; container-type: inline-size; }
