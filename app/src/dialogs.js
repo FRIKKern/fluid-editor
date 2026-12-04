@@ -6,7 +6,7 @@ import { canTranspose } from './chart-transpose.js';
 import { LINE_KINDS } from './chart-line-style.js';
 import { axisRangeRows } from './chart-y-range.js';
 import { unitOf, unitRows } from './chart-units.js';
-import { GOAL_DEFAULTS, goalRows } from './chart-goal.js';
+import { GOAL_DEFAULTS, goalRows, goalOf } from './chart-goal.js';
 import { VALUE_PICKS, PIE_PICKS, valuePickOf } from './chart-values-which.js';
 import { readTableText, padRows } from './chart-import-tables.js';
 import { cleanData } from './chart-cell-numbers.js';
@@ -374,7 +374,7 @@ export function dialogHtml(b, tab, pages = []) {
   const cw = d.w - 66;
   // A row for Pie Charts only shows on one, a donut's row only with Donut on, a Line Chart's rows only on one, and the axis
   // titles' rows on any chart but a Pie; Show Values' Values rows only with it on.
-  const rows = (d.tabs ? d.rows[tab] : d.rows).flatMap((r) => (r.k === 'axisrange' ? axisRangeRows(chartOf(b)) : r.k === 'units' ? unitRows(chartOf(b), dialogValue(b, 'chartDonut')) : r.k === 'goal' ? goalRows(chartOf(b), dialogValue(b, 'chartDonut')) : [r])).filter((r) => (!r.pie || dialogValue(b, 'chartType') === 'Pie Chart') && (!r.donut || dialogValue(b, 'chartDonut')) && (!r.line || dialogValue(b, 'chartType') === 'Line Chart') && (!r.axes || dialogValue(b, 'chartType') !== 'Pie Chart') && (!r.values || dialogValue(b, 'chartValues')));
+  const rows = (d.tabs ? d.rows[tab] : d.rows).flatMap((r) => (r.k === 'axisrange' ? axisRangeRows(chartOf(b), goalOf(b)) : r.k === 'units' ? unitRows(chartOf(b), dialogValue(b, 'chartDonut')) : r.k === 'goal' ? goalRows(chartOf(b), dialogValue(b, 'chartDonut')) : [r])).filter((r) => (!r.pie || dialogValue(b, 'chartType') === 'Pie Chart') && (!r.donut || dialogValue(b, 'chartDonut')) && (!r.line || dialogValue(b, 'chartType') === 'Line Chart') && (!r.axes || dialogValue(b, 'chartType') !== 'Pie Chart') && (!r.values || dialogValue(b, 'chartValues')));
   // Show Values' Values rows (452 to 518) push the Design rows under them down 88 while they show.
   const moved = rows.some((r) => r.values) ? rows.map((r) => (!r.values && r.y >= 452 ? { ...r, y: r.y + 88 } : r)) : rows;
   const tabs = d.tabs ? `<div class="dl-tabs" role="tablist">${d.tabs.map((t) => `<button type="button" role="tab" class="dl-tab${t === tab ? ' is-on' : ''}" aria-selected="${t === tab}" data-dl-tab="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : '<div class="dl-rule"></div>';
