@@ -24,7 +24,9 @@ export function siteAddress(typed) {
 }
 
 // A page file's full address: index.html is the site's root, about/index.html is base/about/ (Folders, export-folders.js).
-export const pageAddress = (base, name) => `${base}/${name.replace(/(^|\/)index\.html$/, '$1')}`;
+// Each path segment is percent-encoded (café.html is caf%C3%A9.html), so sitemap.xml, canonical links and the feed hold
+// ASCII addresses only; sitemap-images.js's addressOf does the same.
+export const pageAddress = (base, name) => `${base}/${name.replace(/(^|\/)index\.html$/, '$1').split('/').map(encodeURIComponent).join('/')}`;
 const hidden = (text) => typeof text === 'string' && /<meta name="robots" content="[^"]*noindex/.test(text);
 const lastmod = (t) => (typeof t === 'number' && Number.isFinite(t) ? new Date(t).toISOString() : typeof t === 'string' && t ? t : '');
 
