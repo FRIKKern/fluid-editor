@@ -104,7 +104,7 @@ const groupsRead = JSON.parse(readFileSync(new URL('../parity/findings/CAP-U12FO
 is(`our font list holds the ${STYLES.families.length} names read`, eq([...new Set([...FONT_GROUPS.flatMap(([, n]) => n), ...OTHER_FONTS])].sort(), [...STYLES.families].sort()));
 is('Assign Styles has the 122 rows read, in order, with their values', eq(ASSIGN_GROUPS.flatMap(([, r]) => r.map(([n, st]) => `${n} ${st}`)), STYLES.views['Fonts > Assign Styles'].map((r) => r[1]).filter(Boolean).slice(0, 122)));
 // The stack groups as CAP-U12FONTLIST read them; Other is every other name in the newest read (CAP-STYLEROWS), which a new trial
-// stores again: 1493 on the old site, 1494 on the trial of 2026-11-18 (Adelle Sans, CAP-TRIAL1118.json).
+// stores again: 1493 on the old site, 1494 on the trial of 2026-11-18 (Adelle Sans, CAP-TRIAL1118.json), and the same on the trial of 2026-12-05 (CAP-TRIAL1205.json).
 is('our font list has the groups read', eq(FONT_GROUPS.map(([h, n]) => [h, n.length]), groupsRead.slice(1, 4)) && OTHER_FONTS.length === STYLES.families.filter((n) => !n.includes(',')).length);
 const ourOptions = (view, key) => [...siteStylesHtml(null, view, [], { select: key }).matchAll(/role="option"[^>]*data-v="([^"]+)"/g)].map((m) => m[1]);
 for (const [view, k] of [['Headings', 'h'], ['Paragraphs', 'p']]) {
