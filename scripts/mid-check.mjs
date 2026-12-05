@@ -12,6 +12,7 @@ import { replayLinkBox, SEE, oracleSees, dropDrafts } from './lib/link-box-repla
 import { PIN_READS, pinBar } from './lib/x8-phone-pin.mjs';
 import { T3, PHONE_PITCH, PHONE_STEPS, CORNER_STEPS, loadText, pull, readText, watchErrors, underPress } from './lib/r2-width-replay.mjs';
 import { PHONE_LETGO, phoneLetGo } from './lib/phone-letgo.mjs';
+import { runCaseFiles } from './lib/case-files.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const dir = new URL('../traces/', import.meta.url);
@@ -978,6 +979,8 @@ for (const [what, area0, plain, alt, extra] of [['shape', '2 / 15 / 12 / 25', '2
   }
   viewport(S, 1600, 1000); await pause(120);
 }
+// Case files: scripts/cases/mid/<feature>.mjs, each pushing its groupCases.
+await runCaseFiles('mid', { S, evalJs, pause, mouse, viewport, browser, groupCases });
 // R2, rule S: a Text widened by its east side (any number of lines on desktop, one line on a phone; these reads are one-line) keeps
 // its rows at the drop when x of its new right grid line has a fraction under 0.5 px, and falls when let go. Two agreeing reads each: CAP-R2SUBPIXEL.json and CAP-R2ENDLINE-A/B/C.json R1 (R2 agrees),
 // CAP-R2WIDEDROP.json a1, a4, a6 (CAP-TEXTWIDTH7.json f4, f3, f7 agree). Named miss: column 3 to line 15 falls at the drop.
