@@ -28,7 +28,7 @@ export const ID_PARAM = 'fe-seal-id';
 export const SITE_KEYS = [FOOTER_KEY, PAGE_LINKS_KEY, CODE_KEY, ANNOUNCE_KEY, PROMO_KEY, INFO_KEY, HEADER_FIXED_KEY];
 
 // This window is the sealed frame: its origin is opaque and it is not the top window.
-export const sealedFrame = (win) => win.origin === 'null' && win !== win.top;
+export const sealedFrame = (win) => { const { origin, top } = win; return origin === 'null' && win !== top; };
 
 // The browser checks' server (scripts/serve.mjs with FLUID_CHECKS=1) marks page.html so ?saved draws in place, where
 // the checks read it; an address with fe-seal is not marked, so a check can open the shell.
