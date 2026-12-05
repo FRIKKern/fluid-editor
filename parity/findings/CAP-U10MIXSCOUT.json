@@ -1,0 +1,907 @@
+{
+  "item": "CAP-U10MIXSCOUT",
+  "oracle": "/blocks-probe",
+  "capturedAt": "2026-12-05",
+  "startedAt": "2026-12-05T19:31:54.742Z",
+  "engine": "chrome",
+  "question": "U10: View Layouts on five mixes not read before (a type with one other block: Accordion + Image, Chart + Button, Scrolling + Text, Calendar + Image, Menu + Button), the typed block added last: is the gallery on, and its tiles. Read once each, a scout for the pick read; unscored, ours stays off on these mixes. Blocks Probe, nothing saved.",
+  "steps": [
+    [
+      "window",
+      1600,
+      1000
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Accordion"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "moveAt",
+      800,
+      28
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "read",
+      "S Accordion+Image before",
+      {
+        "stack": 0,
+        "look": 0,
+        "sections": true
+      }
+    ],
+    [
+      "frameTo",
+      0
+    ],
+    [
+      "moveAt",
+      800,
+      300
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "hoverBlock",
+      0,
+      0
+    ],
+    [
+      "pause",
+      900
+    ],
+    [
+      "pressEl",
+      "[data-test=\"toolbar-layout-switcher\"]"
+    ],
+    [
+      "moveAt",
+      800,
+      28
+    ],
+    [
+      "pause",
+      1000
+    ],
+    [
+      "read",
+      "S Accordion+Image open",
+      {
+        "tiles": true
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Chart"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "add",
+      0,
+      "Button"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "moveAt",
+      800,
+      28
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "read",
+      "S Chart+Button before",
+      {
+        "stack": 0,
+        "look": 0,
+        "sections": true
+      }
+    ],
+    [
+      "frameTo",
+      0
+    ],
+    [
+      "moveAt",
+      800,
+      300
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "hoverBlock",
+      0,
+      0
+    ],
+    [
+      "pause",
+      900
+    ],
+    [
+      "pressEl",
+      "[data-test=\"toolbar-layout-switcher\"]"
+    ],
+    [
+      "moveAt",
+      800,
+      28
+    ],
+    [
+      "pause",
+      1000
+    ],
+    [
+      "read",
+      "S Chart+Button open",
+      {
+        "tiles": true
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Scrolling"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "moveAt",
+      800,
+      28
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "read",
+      "S Scrolling+Text before",
+      {
+        "stack": 0,
+        "look": 0,
+        "sections": true
+      }
+    ],
+    [
+      "frameTo",
+      0
+    ],
+    [
+      "moveAt",
+      800,
+      300
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "hoverBlock",
+      0,
+      0
+    ],
+    [
+      "pause",
+      900
+    ],
+    [
+      "pressEl",
+      "[data-test=\"toolbar-layout-switcher\"]"
+    ],
+    [
+      "moveAt",
+      800,
+      28
+    ],
+    [
+      "pause",
+      1000
+    ],
+    [
+      "read",
+      "S Scrolling+Text open",
+      {
+        "tiles": true
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Calendar"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "moveAt",
+      800,
+      28
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "read",
+      "S Calendar+Image before",
+      {
+        "stack": 0,
+        "look": 0,
+        "sections": true
+      }
+    ],
+    [
+      "frameTo",
+      0
+    ],
+    [
+      "moveAt",
+      800,
+      300
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "hoverBlock",
+      0,
+      0
+    ],
+    [
+      "pause",
+      900
+    ],
+    [
+      "pressEl",
+      "[data-test=\"toolbar-layout-switcher\"]"
+    ],
+    [
+      "moveAt",
+      800,
+      28
+    ],
+    [
+      "pause",
+      1000
+    ],
+    [
+      "read",
+      "S Calendar+Image open",
+      {
+        "tiles": true
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Menu"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "add",
+      0,
+      "Button"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "moveAt",
+      800,
+      28
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "read",
+      "S Menu+Button before",
+      {
+        "stack": 0,
+        "look": 0,
+        "sections": true
+      }
+    ],
+    [
+      "frameTo",
+      0
+    ],
+    [
+      "moveAt",
+      800,
+      300
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "hoverBlock",
+      0,
+      0
+    ],
+    [
+      "pause",
+      900
+    ],
+    [
+      "pressEl",
+      "[data-test=\"toolbar-layout-switcher\"]"
+    ],
+    [
+      "moveAt",
+      800,
+      28
+    ],
+    [
+      "pause",
+      1000
+    ],
+    [
+      "read",
+      "S Menu+Button open",
+      {
+        "tiles": true
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "exit"
+    ]
+  ],
+  "reads": {
+    "S Accordion+Image before": {
+      "sections": [
+        {
+          "id": "c83228",
+          "classes": "background-width--full-bleed section-height--medium content-width--wide vertical-alignment--middle",
+          "rows": 8,
+          "blocks": [
+            "43_430",
+            "43_705"
+          ],
+          "h": 667.6
+        }
+      ],
+      "look": {
+        "top": 55,
+        "th": "",
+        "ht": "medium",
+        "dv": false,
+        "edgeY": null,
+        "edge": null,
+        "h": 667.6,
+        "rows": 8,
+        "blocks": 2,
+        "ctx": "[\"divider\"]"
+      },
+      "stack": [
+        {
+          "id": "3_430",
+          "type": "csr",
+          "desktop": "1/2/9/10",
+          "phone": "1/2/6/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "3_705",
+          "type": "csr",
+          "desktop": "1/2/7/8",
+          "phone": "6/2/12/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "S Accordion+Image open": {
+      "tiles": {
+        "open": true,
+        "box": [
+          1258,
+          248,
+          320,
+          476
+        ],
+        "tiles": [
+          [
+            "0",
+            304,
+            ""
+          ],
+          [
+            "1",
+            442.1,
+            ""
+          ],
+          [
+            "2",
+            580.2,
+            ""
+          ],
+          [
+            "3",
+            795.9,
+            ""
+          ],
+          [
+            "4",
+            1027.6,
+            ""
+          ],
+          [
+            "5",
+            1254.9,
+            ""
+          ],
+          [
+            "6",
+            1523.5,
+            ""
+          ]
+        ]
+      },
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "S Chart+Button before": {
+      "sections": [
+        {
+          "id": "5bfec8",
+          "classes": "background-width--full-bleed section-height--medium content-width--wide vertical-alignment--middle",
+          "rows": 8,
+          "blocks": [
+            "1_2956",
+            "42_632"
+          ],
+          "h": 667.6
+        }
+      ],
+      "look": {
+        "top": 55,
+        "th": "",
+        "ht": "medium",
+        "dv": false,
+        "edgeY": null,
+        "edge": null,
+        "h": 667.6,
+        "rows": 8,
+        "blocks": 2,
+        "ctx": "[\"divider\"]"
+      },
+      "stack": [
+        {
+          "id": "_2956",
+          "type": "editable",
+          "desktop": "1/2/9/10",
+          "phone": "1/2/9/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "2_632",
+          "type": "csr",
+          "desktop": "1/2/3/8",
+          "phone": "9/2/11/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "S Chart+Button open": {
+      "tiles": {
+        "open": false,
+        "box": null,
+        "tiles": []
+      },
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "S Scrolling+Text before": {
+      "sections": [
+        {
+          "id": "123846",
+          "classes": "background-width--full-bleed section-height--medium content-width--wide vertical-alignment--middle",
+          "rows": 8,
+          "blocks": [
+            "50_412",
+            "50_704"
+          ],
+          "h": 667.6
+        }
+      ],
+      "look": {
+        "top": 55,
+        "th": "",
+        "ht": "medium",
+        "dv": false,
+        "edgeY": null,
+        "edge": null,
+        "h": 667.6,
+        "rows": 8,
+        "blocks": 2,
+        "ctx": "[\"divider\"]"
+      },
+      "stack": [
+        {
+          "id": "0_412",
+          "type": "csr",
+          "desktop": "1/2/3/26",
+          "phone": "1/2/3/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "0_704",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "3/2/5/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "S Scrolling+Text open": {
+      "tiles": {
+        "open": true,
+        "box": [
+          1258,
+          248,
+          320,
+          476
+        ],
+        "tiles": [
+          [
+            "0",
+            304,
+            ""
+          ],
+          [
+            "1",
+            431.5,
+            ""
+          ],
+          [
+            "2",
+            535.6,
+            ""
+          ],
+          [
+            "3",
+            663.4,
+            ""
+          ],
+          [
+            "4",
+            801.3,
+            ""
+          ],
+          [
+            "5",
+            909,
+            ""
+          ]
+        ]
+      },
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "S Calendar+Image before": {
+      "sections": [
+        {
+          "id": "ced995",
+          "classes": "background-width--full-bleed section-height--medium content-width--wide vertical-alignment--middle",
+          "rows": 18,
+          "blocks": [
+            "1_5488",
+            "62_839"
+          ],
+          "h": 1078.5
+        }
+      ],
+      "look": {
+        "top": 55,
+        "th": "",
+        "ht": "medium",
+        "dv": false,
+        "edgeY": null,
+        "edge": null,
+        "h": 1078.5,
+        "rows": 18,
+        "blocks": 2,
+        "ctx": "[\"divider\"]"
+      },
+      "stack": [
+        {
+          "id": "_5488",
+          "type": "modelsync",
+          "desktop": "1/2/19/14",
+          "phone": "1/2/16/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "2_839",
+          "type": "csr",
+          "desktop": "1/2/7/8",
+          "phone": "16/2/22/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "S Calendar+Image open": {
+      "tiles": {
+        "open": false,
+        "box": null,
+        "tiles": []
+      },
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "S Menu+Button before": {
+      "sections": [
+        {
+          "id": "234367",
+          "classes": "background-width--full-bleed section-height--medium content-width--wide vertical-alignment--middle",
+          "rows": 28,
+          "blocks": [
+            "1_6806",
+            "88_666"
+          ],
+          "h": 1489.5
+        }
+      ],
+      "look": {
+        "top": 55,
+        "th": "",
+        "ht": "medium",
+        "dv": false,
+        "edgeY": null,
+        "edge": null,
+        "h": 1489.5,
+        "rows": 28,
+        "blocks": 2,
+        "ctx": "[\"divider\"]"
+      },
+      "stack": [
+        {
+          "id": "_6806",
+          "type": "csr",
+          "desktop": "1/2/29/14",
+          "phone": "1/2/29/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "8_666",
+          "type": "csr",
+          "desktop": "1/2/3/8",
+          "phone": "29/2/31/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "S Menu+Button open": {
+      "tiles": {
+        "open": false,
+        "box": null,
+        "tiles": []
+      },
+      "path": "/blocks-probe",
+      "save": "changed"
+    }
+  },
+  "errors": [],
+  "leftDirty": false,
+  "exitSteps": []
+}
