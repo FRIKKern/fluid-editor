@@ -26,6 +26,7 @@ import { siteStylesCss, siteStylesHead } from '../app/src/site-style-packs.js';
 import { isPageModel } from '../app/src/page-file.js';
 import { readStylesFile } from '../app/src/styles-file.js';
 import { styleText } from '../app/src/custom-css.js';
+import { copyAsHtml } from '../app/src/block-copy-as.js';
 import { richHtml } from '../app/src/render.js';
 import { messageHtml } from '../app/src/form-fields.js';
 import { tierCss } from '../app/src/button-tiers.js';
@@ -1208,6 +1209,21 @@ const xssRows = [
   [/onerror/.test(messageHtml('<p>Thanks<img src=x onerror=alert(1)></p>')), false],
   [richHtml('<p>a <strong>b</strong></p>'), '<p>a <strong>b</strong></p>'],
 ];
+// Author HTML on the canvas (raw-held.js): with liveView on, an HTML Code block, Embed code, a Video's embed code, a text
+// block and a form's Post-Submit HTML are written escaped into an inert template, so the canvas never parses a handler;
+// the published page and the export keep them as written, and so does Copy as HTML (block-copy-as.js).
+const RAW = '<p>x</p><img src=x onerror=alert(1)>';
+const rawBlocks = [{ type: 'code' }, { type: 'embed' }, { type: 'video' }, { type: 'text' }].map((b, i) => ({ id: `raw${i}`, layout, html: RAW, ...b }))
+  .concat([{ id: 'raw4', layout, type: 'form', fields: [], post: { html: RAW } }]);
+setLiveView('desktop');
+const rawCanvas = rawBlocks.map((b) => renderBlock(b, demoModel())), rawCopied = copyAsHtml(rawBlocks.slice(0, 1), demoModel());
+setLiveView(null);
+const rawPublished = rawBlocks.map((b) => renderBlock(b, demoModel()));
+xssRows.push(
+  [rawCanvas.every((h) => !/<img src=x/.test(h) && /data-fe-raw="[^"]*&lt;img src=x onerror=alert\(1\)&gt;"/.test(h)), true],
+  [rawPublished.every((h) => h.includes('<img src=x onerror=alert(1)>')), true],
+  [rawCopied.includes('<img src=x onerror=alert(1)>'), true],
+);
 const xssOk = xssRows.every(([got, want]) => got === want);
 console.log(`Markup in a value: files with it refused, attributes and style elements escaped: ${xssOk ? 'yes' : `NO ${JSON.stringify(xssRows.map(([g, w], i) => (g === w ? null : i)).filter((i) => i !== null))}`}`);
 if (!xssOk) process.exitCode = 1;

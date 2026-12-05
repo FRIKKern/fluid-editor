@@ -323,6 +323,46 @@ await (await import('./j14-add-type.mjs')).run({ S, add: (name, ok, detail) => {
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page file drop: ${name}: ${JSON.stringify({ dropped, undone, refused })}`); results.push({ name: `page file drop: ${name}`, same: !!ok }); }
 }
+// Author HTML in a page file someone else made (raw-held.js; ours). The canvas is a frame of the editor's own origin, so
+// a handler there would run with the editor's powers. Opened, an onerror in its HTML Code block and in its text, an
+// onerror inside a frame's srcdoc in its Embed code and an ontoggle in a Video's embed code reach neither the editor's
+// window nor this browser's storage. The markup still shows without its handlers, and a player frame from another site
+// in Embed code still draws.
+{ const L = { z: 1, justify: 'flex-start', align: 'flex-start' }, at = (d) => ({ desktop: { area: d, ...L }, mobile: { area: d, ...L } });
+  const KINDS = ['code', 'text', 'embed', 'video'];
+  const hit = (k) => `try{top.__feOwned=(top.__feOwned||[]).concat('${k}')}catch(e){}try{localStorage.setItem('fe-owned-${k}','1')}catch(e){}`;
+  const file = { version: 1, title: 'Shared Page', sections: [{ id: 'xs', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 30, mobile: 30 }, blocks: [
+    { id: 'xc', type: 'code', html: `<h2 class="x">Hi</h2><img src="missing-x.png" alt="" onerror="${hit('code')}">`, layout: at([1, 2, 4, 10]) },
+    { id: 'xt', type: 'text', html: `<p>Words</p><p><img src="missing-t.png" alt="" onerror="${hit('text')}"></p>`, layout: at([4, 2, 7, 10]) },
+    { id: 'xe', type: 'embed', html: `<iframe title="Inner" srcdoc="<img src=missing-e.png onerror=&quot;${hit('embed')}&quot;>"></iframe>`, layout: at([7, 2, 10, 10]) },
+    { id: 'xv', type: 'video', html: `<details open ontoggle="${hit('video')}"><summary>Clip</summary></details>`, layout: at([10, 2, 13, 10]) },
+    { id: 'xy', type: 'embed', html: '<iframe src="https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ" width="560" height="315" title="Player" allow="fullscreen" allowfullscreen></iframe>', layout: at([13, 2, 24, 10]) },
+  ] }] };
+  const give = (body, name) => `const input = document.getElementById('page-file-input'), dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(body)}], '${name}', { type: 'application/json' })); input.files = dt.files; input.dispatchEvent(new Event('change'));`;
+  const got = evalJs(S, `(async () => { const was = JSON.stringify(fe.model); fe.setBp('desktop'); delete window.__feOwned; for (const k of ${JSON.stringify(KINDS)}) localStorage.removeItem('fe-owned-' + k);
+    ${give(JSON.stringify(file), 'shared-page.json')} await new Promise((r) => setTimeout(r, 2000));
+    const d = document.getElementById('site-frame').contentDocument, q = (id, s) => d.querySelector('.fe-block[data-block-id="' + id + '"] ' + s);
+    const yt = q('xy', 'iframe'), box = yt?.getBoundingClientRect();
+    const out = { title: fe.model.title, owned: window.__feOwned || [], kept: ${JSON.stringify(KINDS)}.filter((k) => localStorage.getItem('fe-owned-' + k)),
+      h2: q('xc', 'h2.x')?.textContent ?? null, img: !!q('xc', 'img'), words: q('xt', 'p')?.textContent ?? null,
+      handlers: [...d.querySelectorAll('.fe-block[data-block-id^="x"] *')].filter((e) => [...e.attributes].some((a) => /^on/i.test(a.name))).length,
+      yt: yt ? { src: yt.getAttribute('src'), w: Math.round(box.width), h: Math.round(box.height) } : null };
+    delete window.__feOwned; for (const k of ${JSON.stringify(KINDS)}) localStorage.removeItem('fe-owned-' + k);
+    fe.load(JSON.parse(was)); await new Promise((r) => setTimeout(r, 250));
+    return JSON.stringify(out); })()`);
+  const r = typeof got === 'string' ? JSON.parse(got) : got;
+  const safe = (k) => !r.owned.includes(k) && !r.kept.includes(k);
+  const steps = [
+    ['the shared page file opens', r.title === 'Shared Page'],
+    ["an onerror in its HTML Code block reaches neither window.parent nor the editor's storage", safe('code')],
+    ["an onerror in its text reaches neither window.parent nor the editor's storage", safe('text')],
+    ["an onerror in a srcdoc frame in its Embed code reaches neither window.parent nor the editor's storage", safe('embed')],
+    ["an ontoggle in a Video's embed code reaches neither window.parent nor the editor's storage", safe('video')],
+    ['the HTML Code block still shows its heading and picture, and no element on the canvas keeps a handler', r.h2 === 'Hi' && r.img && r.words === 'Words' && r.handlers === 0],
+    ["a video player frame from another site in Embed code still draws at the block's width", !!r.yt && r.yt.src.startsWith('https://www.youtube-nocookie.com/embed/') && r.yt.w > 100 && r.yt.h > 50],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF author HTML: ${name}: ${JSON.stringify(r)}`); results.push({ name: `author HTML: ${name}`, same: !!ok }); }
+}
 // The top bar's Undo and Redo name the step they would take in plain words (step-words.js), in title; aria-label stays Undo and Redo (step-labels.js;
 // ours, the oracle's title is not read). A real ArrowDown moves the selected block, Cmd+Z undoes it.
 { const read = () => evalJs(S, `(() => { const u = document.getElementById('undo'), r = document.getElementById('redo');
