@@ -9172,5 +9172,11 @@
   },
   "errors": [],
   "leftDirty": false,
-  "exitSteps": []
+  "exitSteps": [],
+  "unsteady": [
+    "Tag Cloud pick 1",
+    "Tag Cloud pick 2",
+    "Tag Cloud pick 3"
+  ],
+  "unsteadyWhy": "Tag Cloud picks 1 to 3: runs A and B end the block a row apart (8/15/10/25 and 8/15/11/25; the section 9 and 10 rows), as a Tag Cloud draws its content height; row start, columns, phone area and look agree, which is what the predictions score."
 }
