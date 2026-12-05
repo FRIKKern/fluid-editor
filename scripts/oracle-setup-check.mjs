@@ -28,7 +28,7 @@ const say = (state, what, note) => lines.push([state, what, note]);
 let site;
 try { site = await import('./lib/oracle-site.mjs'); } catch (e) { say('missing', 'site', e.message); }
 if (site) {
-  if (!process.env.FLUID_ORACLE_SITE) say('missing', 'site', `FLUID_ORACLE_SITE is not set, so scripts use ${site.DEFAULT_SITE}, the old trial`);
+  if (!process.env.FLUID_ORACLE_SITE) say('missing', 'site', `FLUID_ORACLE_SITE is not set, so scripts use ${site.DEFAULT_SITE}, the default trial`);
   else say('ok', 'site', site.HOST);
 }
 
