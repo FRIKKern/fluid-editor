@@ -10264,8 +10264,12 @@ function closeStylePopover() {
   stylePop.hidden = true; stylePopKind = null;
   for (const c of siteStyles.querySelectorAll('[data-ss-pop]')) c.setAttribute('aria-expanded', 'false');
 }
+// A redraw that puts the focus back on its tile (after a pick or an undo) starts no preview: a pick ends the preview, and
+// the canvas keeps the picked pack until the focus or the pointer moves on (packRedrawing, read by the focus listeners below).
+let packRedrawing = false;
 function renderStylePopover() {
-  packRedraw(stylePop, () => { stylePop.innerHTML = stylePopoverHtml(stylePopKind, model.siteStyles); }, document.activeElement);
+  packRedrawing = true;
+  try { packRedraw(stylePop, () => { stylePop.innerHTML = stylePopoverHtml(stylePopKind, model.siteStyles); }, document.activeElement); } finally { packRedrawing = false; }
 }
 bindPackKeys({ pop: stylePop, opener: () => siteStyles.querySelector(`[data-ss-pop="${stylePopKind}"]`), close: closeStylePopover });
 function openStylePopover(kind) {
@@ -10342,8 +10346,8 @@ const previewTile = (el) => { const t = el?.closest?.('button[data-ss-pick]'); r
 const previewFrom = (t) => { if (t) stylePreview.hover(t.dataset.ssPick, t.dataset.v); else stylePreview.end(); };
 stylePop.addEventListener('pointerover', (e) => previewFrom(previewTile(e.target)));
 stylePop.addEventListener('pointerout', (e) => { if (!previewTile(e.relatedTarget)) stylePreview.end(); });
-stylePop.addEventListener('focusin', (e) => previewFrom(previewTile(e.target)));
-stylePop.addEventListener('focusout', (e) => { if (!previewTile(e.relatedTarget)) stylePreview.end(); });
+stylePop.addEventListener('focusin', (e) => { if (!packRedrawing) previewFrom(previewTile(e.target)); });
+stylePop.addEventListener('focusout', (e) => { if (!packRedrawing && !previewTile(e.relatedTarget)) stylePreview.end(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { stylePreview.end(); compareEnd(); } }, true);
 // A change to the styles, undo included, redraws the panel and an open popover.
 onStylesApplied = () => {
