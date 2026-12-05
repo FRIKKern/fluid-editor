@@ -2049,8 +2049,8 @@ function updateMove(e) {
   const bl = solo ? c0 : cLo, bw = solo ? w : cHi - cLo, sh = c0 - bl;
   // A lone block on the right margin track goes left by its right edge, the mirror of the left margin, as far as the
   // first column, not the left margin, its last step waiting for its left edge to pass the left margin's middle: read on
-  // 1, 2, 4, 7, 8, 10, 11, 12 and 13 wide (CAP-X2STEPS.json, CAP-X2STEPS3.json, CAP-X2WIDTHS.json to CAP-X2WIDTHS3.json,
-  // CAP-X2RESIZED.json), inferred for the widths not read. A table, not a rule: 6 wide keeps the left edge rule, resized
+  // 1, 2, 4, 5, 7, 8, 10, 11, 12 and 13 wide (CAP-X2STEPS.json, CAP-X2STEPS3.json, CAP-X2WIDTHS.json to CAP-X2WIDTHS3.json,
+  // CAP-X2RESIZED.json, CAP-X2W5.json), inferred for the widths not read. A table, not a rule: 6 wide keeps the left edge rule, resized
   // or not, cause not known (HOLD.json, CAP-X2WIDTHS3.json G and H, CAP-X2RESIZED.json). A group and a phone are not read.
   const fromRight = dx < 0 && solo && bp !== 'mobile' && bl + bw === m.colStart.length + 1 && bw !== 6 && bw !== 9;
   let nb = (dx > 0 && bl > 1) || fromRight ? snapColumn(m, bl + bw, dx, (fromRight ? 2 : cMin - sh) + bw, cMax - sh + bw) - bw : snapColumn(m, bl, dx, cMin - sh, cMax - sh);
