@@ -39,7 +39,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     goto(S, `${B}/page.html?saved`);
     let shell = false;
     try { waitFor(S, `(() => document.documentElement.dataset.sealed === 'shell')()`, 20); shell = true; } catch {}
-    if (shell) evalJs(S, `(() => { window.__probe = null; addEventListener('message', (e) => { if (e.data && e.data.feProbe) window.__probe = e.data.feProbe; }); return '1'; })()`);
+    if (shell) evalJs(S, `(() => { window.__probe = null; addEventListener('message', (e) => { if (e.source === document.querySelector('iframe.fe-sealed-page')?.contentWindow && e.data && e.data.feProbe) window.__probe = e.data.feProbe; }); return '1'; })()`);
     try { waitFor(S, `(() => !!window.__probe && document.documentElement.dataset.sealedDrawn === 'true' && ${JSON.stringify(MARKS)}.every((m) => window.__probe.marks && window.__probe.marks[m]))()`, 30); } catch {}
     const r = json(evalJs(S, `(() => { const f = document.querySelector('iframe.fe-sealed-page'); let doc = 'none'; try { doc = f ? (f.contentDocument === null ? 'null' : 'readable') : 'none'; } catch (e) { doc = 'threw'; }
       return JSON.stringify({ probe: window.__probe || null, inline: !!document.querySelector('meta[name="fe-checks-inline"]'), sandbox: f ? f.getAttribute('sandbox') : null, doc, frames: document.querySelectorAll('iframe').length,
@@ -69,7 +69,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     let opened = false;
     try { waitFor(S, `(() => { try { const w = ${tab}; return !!w && w.document.documentElement.dataset.fePreview === 'export' && !!w.document.documentElement.dataset.shown; } catch (e) { return false; } })()`, 60); opened = true; } catch {}
     const first = json(evalJs(S, `(() => { const w = ${tab}; if (!w) return JSON.stringify({ none: true }); const d = w.document, f = d.querySelector('iframe');
-      w.__probe = null; w.addEventListener('message', (e) => { if (e.data && e.data.feProbe) w.__probe = e.data.feProbe; });
+      w.__probe = null; w.addEventListener('message', (e) => { if ([...d.querySelectorAll('iframe')].some((x) => x.contentWindow === e.source) && e.data && e.data.feProbe) w.__probe = e.data.feProbe; });
       let doc = 'none'; try { doc = f ? (f.contentDocument === null ? 'null' : 'readable') : 'none'; } catch (e) { doc = 'threw'; }
       return JSON.stringify({ title: d.title, url: w.location.href, opener: String(w.opener), sandbox: f ? f.getAttribute('sandbox') : null, doc }); })()`));
     try { waitFor(S, `(() => { try { const w = ${tab}; return !!w && !!w.__probe && ${JSON.stringify(MARKS)}.every((m) => w.__probe.marks && w.__probe.marks[m]); } catch (e) { return false; } })()`, 30); } catch {}

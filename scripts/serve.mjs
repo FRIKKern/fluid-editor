@@ -7,7 +7,8 @@
 // Other origins get no such header (any site's sandboxed frame sends Origin: null too; the source is public). A static host that sends none draws Exit's page as a blank frame.
 // FLUID_CHECKS=1 (the browser checks' server) marks page.html with <meta name="fe-checks-inline">, so page.html?saved
 // draws in place, where the checks read the page, rather than in the sealed frame Exit opens; an address with fe-seal
-// is not marked, so a check can open the shell. Never set it for a server anyone browses with.
+// is not marked, so a check can open the shell. Never set it for a server anyone browses with: it says so when it starts.
+// scripts/cases/chrome/checks-flag-local.mjs allows the flag and the mark only on the lines that use them here.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -21,6 +22,7 @@ if (!/^\d+$/.test(raw) || port < 1 || port > 65535) {
   process.exit(2);
 }
 const CHECKS = process.env.FLUID_CHECKS === '1';
+if (CHECKS) console.warn(`FLUID_CHECKS=1: page.html?saved draws in place, with this server's origin. For the browser checks only: never browse with it.`);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
 
 createServer(async (req, res) => {
