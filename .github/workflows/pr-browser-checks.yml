@@ -52,6 +52,8 @@ jobs:
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       FLUID_PORT: 5178
+      # serve.mjs marks page.html so ?saved draws in place, where the checks read it (published-seal.js)
+      FLUID_CHECKS: '1'
       CDP_PORT: 9333
       FLUID_SURFACE: cdp:9333
       TMPDIR: /tmp/

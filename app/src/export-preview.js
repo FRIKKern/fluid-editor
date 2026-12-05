@@ -1,18 +1,19 @@
 // Preview Export (the developer menu, beside Export Site; ours, not read on the oracle): the files Export Site would zip,
-// opened in a new tab from in-memory blob: addresses, so the exported site can be clicked through before it is shared.
-// The open page's file is shown first; each page's title gets ' (export preview)'. Nothing is downloaded.
-// site.css and site.js are made first and every page links their blobs (linkFiles). Pages link each other in rings
-// (About to Contact and back), so no page can hold another page's blob address before that blob is made: each page
-// instead carries a small script that sets its links to other pages from the name-to-address map kept under MAP_KEY in
-// this origin's storage (a blob: page shares the editor's origin), on load and again on each press (a list drawn later,
-// as a Search Field's other-pages list, is caught too). A link's #part goes with it; a ?query cannot (a blob address
-// with a query names no blob). The blobs and the map are let go on the next Preview Export or when the editor tab closes.
+// opened in a new tab, so the exported site can be clicked through before it is shared. Nothing is downloaded.
+// The open page's file is shown first; each page's title gets ' (export preview)'.
+// The tab (about:blank, cut from its opener) holds the pages and shows each in a frame sandboxed without
+// allow-same-origin, so the exported pages and the author's scripts in them run with an opaque origin, never the
+// editor's (#1878): this origin's storage, cookies, IndexedDB and windows are out of their reach. A page goes in as
+// srcdoc, with site.css, site.js and the search index as data: addresses (linkFiles). Pages link each other, so each
+// carries a small script: a press on a link to another exported page asks the tab (postMessage), which shows that page
+// and scrolls to the link's #part; a ?query cannot go with it. The tab keeps the pages, so it outlives the editor.
 import { siteExport } from './export-site.js';
 import { sitePages } from './page-list.js';
 import { embedMedia, leftOutNote } from './export-media.js';
+import { SEAL_FLAGS } from './published-seal.js';
 
 export const PREVIEW_TAG = ' (export preview)';
-const MAP_KEY = 'fluid-editor:export-preview:v1';
+const MAP_KEY = 'fluid-editor:export-preview:v1'; // where the blob: addresses of an earlier Preview Export were kept
 
 // The file among names a link opens, and its #part: '/about', 'about', './about.html', '/about?find=x#s2' open
 // about.html; '/' the first page. Off-site addresses (any scheme, //host), '#s2' and '?x' alone open none: null.
@@ -38,12 +39,14 @@ export function linkFiles(files, urlOf) {
   }));
 }
 
-// The script each preview page carries before </body>: its links to other pages become their blob addresses.
-const pageScript = (names) => `<script>(()=>{const fileOf=${fileOf};const names=${JSON.stringify(names)};let map={};`
-  + `try{map=JSON.parse(localStorage.getItem(${JSON.stringify(MAP_KEY)})||'{}')}catch(e){}`
-  + `const fix=(a)=>{const t=fileOf(a.getAttribute('href'),names);if(t&&map[t.name])a.setAttribute('href',map[t.name]+t.hash)};`
-  + `document.querySelectorAll('a[href]').forEach(fix);`
-  + `document.addEventListener('click',(e)=>{const a=e.target.closest&&e.target.closest('a[href]');if(a)fix(a)},true)})()</script>`;
+// The script each preview page carries before </body>: a plain press on a link to another exported page asks the tab
+// to show it, after the page's own handlers had the press; the tab's 'hash' message scrolls to the link's #part.
+const pageScript = (names) => `<script>(()=>{const fileOf=${fileOf};const names=${JSON.stringify(names)};`
+  + `addEventListener('click',(e)=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;`
+  + `const a=e.target&&e.target.closest&&e.target.closest('a[href]');const t=a&&fileOf(a.getAttribute('href'),names);if(!t)return;`
+  + `e.preventDefault();parent.postMessage({fePreview:'open',name:t.name,hash:t.hash},'*')});`
+  + `addEventListener('message',(e)=>{if(e.source!==parent||!e.data||e.data.fePreview!=='hash')return;let id='';`
+  + `try{id=decodeURIComponent(String(e.data.hash).slice(1))}catch(x){}const el=id&&document.getElementById(id);if(el)el.scrollIntoView()})})()</script>`;
 
 // One page's preview text: ' (export preview)' after its title and the page script before </body>.
 export function previewPage(text, names) {
@@ -53,42 +56,66 @@ export function previewPage(text, names) {
 }
 
 const TYPES = { css: 'text/css', js: 'text/javascript', html: 'text/html' };
-let held = [];
-const letGo = () => {
-  for (const u of held) URL.revokeObjectURL(u);
-  held = [];
-  try { localStorage.removeItem(MAP_KEY); } catch {}
-};
-const blobOf = (f) => {
-  const url = URL.createObjectURL(new Blob([f.text], { type: `${TYPES[f.name.split('.').pop()] || 'application/octet-stream'};charset=utf-8` }));
-  held.push(url);
-  return url;
-};
+const dataOf = (f) => `data:${TYPES[f.name.split('.').pop()] || 'text/plain'};charset=utf-8,${encodeURIComponent(f.text)}`;
+// JSON as script source: no '<' and no line separators, so it reads the same wherever the source is put.
+const scriptJson = (v) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+
+// The tab's own script, run there from its source: pages { name: text }, the first one's name. A message from the
+// frame's page naming another page shows it; a name not among the pages does nothing. The title is read as text.
+export function previewShell(pages, first) {
+  const frame = document.querySelector('iframe');
+  let hash = '';
+  const titleOf = (text) => { const m = /<title>([\s\S]*?)<\/title>/i.exec(text), t = document.createElement('textarea'); t.innerHTML = m ? m[1] : ''; return t.value; };
+  const show = (name, h) => { hash = h; frame.srcdoc = pages[name]; document.title = titleOf(pages[name]); document.documentElement.dataset.shown = name; };
+  frame.addEventListener('load', () => { if (hash) frame.contentWindow.postMessage({ fePreview: 'hash', hash }, '*'); });
+  addEventListener('message', (e) => {
+    if (e.source !== frame.contentWindow || !e.data || e.data.fePreview !== 'open') return;
+    const name = String(e.data.name);
+    if (Object.prototype.hasOwnProperty.call(pages, name)) show(name, typeof e.data.hash === 'string' && /^#[^<>"']{0,200}$/.test(e.data.hash) ? e.data.hash : '');
+  });
+  show(first, '');
+}
+
+// The tab's document (still about:blank, so a reload shows nothing rather than the editor): the sealed frame and the
+// tab's script, made with this module's source and the pages as data, run in the tab.
+export function fillTab(d, pages, first) {
+  d.documentElement.dataset.fePreview = 'export';
+  const style = d.createElement('style');
+  style.textContent = 'html, body { margin: 0; height: 100%; overflow: hidden; } iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; }';
+  d.head.append(style);
+  const frame = d.createElement('iframe');
+  frame.title = 'Export preview';
+  frame.setAttribute('sandbox', SEAL_FLAGS);
+  frame.setAttribute('allow', 'fullscreen; clipboard-write; autoplay; picture-in-picture; web-share');
+  frame.setAttribute('allowfullscreen', '');
+  d.body.append(frame);
+  const script = d.createElement('script');
+  script.textContent = `(${previewShell})(${scriptJson(pages)}, ${scriptJson(first)});`;
+  d.body.append(script);
+}
 
 // read(): the open model, any open edit closed first. current: the open page's name (null for the demo).
 // told(text): the editor's own note of what happened.
 export function bindExportPreview({ read, current, told }) {
-  addEventListener('pagehide', letGo);
+  try { localStorage.removeItem(MAP_KEY); } catch { /* storage off */ }
   document.getElementById('export-preview').addEventListener('click', async () => {
-    // The tab is opened now, while the press still counts as one, and pointed at the page once it is made.
+    // The tab is opened now, while the press still counts as one, and written once the pages are made.
     const tab = window.open('', '_blank');
     if (!tab) { told('Preview Export needs a new tab: the browser blocked it'); return; }
-    tab.opener = null; // the exported page cannot reach the editor's window through opener
+    tab.opener = null; // the tab cannot reach the editor's window through opener
 
     try {
       // An uploaded video goes in as Export HTML puts it (export-media.js).
       const { model: open, left } = await embedMedia(read(), (src) => fetch(src).then((r) => r.blob()));
       const { files } = await siteExport(open, current);
-      letGo();
-      const pages = files.filter((f) => f.name.endsWith('.html')), names = files.map((f) => f.name), urls = {};
-      for (const f of files.filter((x) => !x.name.endsWith('.html'))) urls[f.name] = blobOf(f);
-      const map = {};
-      for (const f of linkFiles(files, (n) => urls[n]).filter((x) => x.name.endsWith('.html'))) map[f.name] = blobOf({ ...f, text: previewPage(f.text, names) });
-      try { localStorage.setItem(MAP_KEY, JSON.stringify(map)); } catch {}
+      const names = files.map((f) => f.name), urls = {};
+      for (const f of files.filter((x) => !x.name.endsWith('.html') && typeof x.text === 'string')) urls[f.name] = dataOf(f);
+      const pages = {};
+      for (const f of linkFiles(files, (n) => urls[n]).filter((x) => x.name.endsWith('.html'))) pages[f.name] = previewPage(f.text, names);
       const at = sitePages().findIndex(({ name }) => (name ?? null) === (current ?? null));
-      const shown = pages[Math.max(0, at)].name;
-      tab.location.replace(map[shown]);
-      told(`Preview Export opened ${shown} in a new tab, ${pages.length} pages${leftOutNote(left)}`);
+      const list = Object.keys(pages), shown = list[Math.max(0, at)] ?? list[0];
+      fillTab(tab.document, pages, shown);
+      told(`Preview Export opened ${shown} in a new tab, ${list.length} pages${leftOutNote(left)}`);
     } catch (e) {
       tab.close();
       told(`Preview Export failed: ${e?.message || e}`);
