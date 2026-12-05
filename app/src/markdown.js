@@ -39,6 +39,12 @@ const KEPT_ATTR = {
   role: (v) => (/^[a-z]+$/i.test(v.trim()) && !/dialog|^(?:alert|status|log|marquee|timer)$/i.test(v.trim()) ? v.trim() : null),
   reversed: () => '', open: () => '',
 };
+// The box's own rich text (richSafe: a form message, a Newsletter's Description and Disclaimer, a stand-in's rich fields)
+// keeps the two attributes its bar writes that raw HTML never may, each only with the exact value the bar writes
+// (form-message.js cleanMessage, paste.js): Paragraph 1 or 3 as a p's class, and the highlight as a mark's style. Any
+// other value, or the same attribute on another tag, goes as raw HTML's does.
+export const MARK_STYLE = 'background: #7676764D; padding: 3px 0px; margin: -3px 0px; color: inherit;';
+const BOX_OWN = { p: { class: (v) => (v === 'sqsrte-large' || v === 'sqsrte-small' ? v : null) }, mark: { style: (v) => (v === MARK_STYLE ? v : null) } };
 const keptValue = (k, v) => (Object.hasOwn(KEPT_ATTR, k) ? KEPT_ATTR[k](v) : /^aria-[a-z]+$/.test(k) && !/^aria-(?:modal|live|atomic|relevant|busy)$/.test(k) ? v : null);
 const VOID = new Set(['br', 'col', 'hr', 'img', 'wbr']);
 const DROPPED_WITH_CONTENT = /^(?:script|style)$/i;
@@ -84,7 +90,7 @@ export function unwrapUnsafeLinks(html) {
   });
 }
 const TAG = /^<(\/?)([a-z][a-z\d-]*)((?:\s+[^\s=/"'<>`]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>/i;
-function tag(m, taken) {
+function tag(m, taken, box = false) {
   const name = m[2].toLowerCase();
   if (!KEPT_TAGS.has(name)) return '';
   if (m[1]) return VOID.has(name) ? '' : `</${name}>`;
@@ -95,7 +101,8 @@ function tag(m, taken) {
     // A browser keeps the first of two same-named attributes, so a refused first one must not let a second through.
     if (seen.has(k)) continue;
     seen.add(k);
-    const v = keptValue(k, raw === undefined ? '' : decode(raw.replace(/^["']|["']$/g, '')));
+    const value = raw === undefined ? '' : decode(raw.replace(/^["']|["']$/g, ''));
+    const v = (box && Object.hasOwn(BOX_OWN, name) && Object.hasOwn(BOX_OWN[name], k) && BOX_OWN[name][k](value)) || keptValue(k, value);
     // An id the page already gives a section (its anchor) stays that section's: a #link must not land on raw HTML.
     if (v == null || (k === 'id' && taken?.has(v))) continue;
     out += ` ${k}="${attr(v)}"`;
@@ -111,7 +118,8 @@ function pastDropped(s, name) {
 // Rich text a box wrote (a Newsletter's Description and Disclaimer, a stand-in's rich fields, a form's message), read again
 // as raw HTML is: the same tags and attributes kept, so one that came in a file carries no handler, frame or style. A link
 // with an unsafe address is unwrapped first, its words kept, as unwrapUnsafeLinks does.
-export const richSafe = (html) => rawHtml(unwrapUnsafeLinks(html), {}).replaceAll(' data-preserve-html-node="true"', '');
+// The bar's own paragraph classes and highlight style stay (BOX_OWN), so a stored message reads on the page as written.
+export const richSafe = (html) => rawHtml(unwrapUnsafeLinks(html), { box: true }).replaceAll(' data-preserve-html-node="true"', '');
 // Raw HTML as a whole, for a block of it. Comments are dropped too (ours: not read on the oracle).
 function rawHtml(s, ctx) {
   let out = '';
@@ -122,7 +130,7 @@ function rawHtml(s, ctx) {
     const m = rest.match(TAG);
     if (m) {
       if (!m[1] && DROPPED_WITH_CONTENT.test(m[2])) { if (/script/i.test(m[2])) ctx.onScript?.(); i += m[0].length + pastDropped(rest.slice(m[0].length), m[2]); out += ctx.scriptNote && /script/i.test(m[2]) ? ctx.scriptNote : ''; continue; }
-      out += tag(m, ctx.takenIds); i += m[0].length; continue;
+      out += tag(m, ctx.takenIds, ctx.box); i += m[0].length; continue;
     }
     const lt = rest.indexOf('<', 1), run = lt < 0 ? rest : rest.slice(0, lt);
     out += text(run); i += run.length;

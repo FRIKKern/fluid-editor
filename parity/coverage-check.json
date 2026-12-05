@@ -5,7 +5,7 @@
  "counts": {
   "unread": 5,
   "namedNotOurs": 58,
-  "oursOnly": 314,
+  "oursOnly": 316,
   "proseOnlyOracle": 7,
   "proseOnlyOurs": 17,
   "tabs": 2,
@@ -2830,6 +2830,13 @@
    "kinds": []
   },
   {
+   "where": "Social Links > Content",
+   "name": "Mode",
+   "kinds": [
+    "choice"
+   ]
+  },
+  {
    "where": "Social Links > Design",
    "name": "More actions",
    "kinds": [
@@ -2861,6 +2868,13 @@
    "where": "Social Links phone > Content",
    "name": "visible",
    "kinds": []
+  },
+  {
+   "where": "Social Links phone > Content",
+   "name": "Mode",
+   "kinds": [
+    "choice"
+   ]
   },
   {
    "where": "Social Links phone > Design",
