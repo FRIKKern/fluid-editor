@@ -1,0 +1,24 @@
+{
+ "item": "CAP-U9PART-PREDICTED",
+ "question": "U9: a group partly out of view. CAP-U9OFF's G build on Gestures Probe (a Button and a Shape dragged 705 right in section 0, a Button in section 1; the first two selected as a group by press and Shift press), then the frame stepped from 0 to 1000 in steps of 100 with no pointer event, both blocks read at each step. Runs A and B in one capture, Exit Without Saving between. Nothing saved. Predictions pushed before the capture.",
+ "rule": "Ours (editor, scroll-off as built after CAP-U9OFF.json and CAP-GROUPBARTOP.json): a scroll alone lets a selection go once every selected block is wholly above the canvas; while any part of any member is in view the whole group stays selected.",
+ "predicted": {
+  "group partly in view (any member's box bottom below the canvas top)": "both Button and Shape read data-is-selected true",
+  "group wholly above (both boxes' bottoms at or above the canvas top)": "both read data-is-selected false",
+  "never": "one member selected and the other not"
+ },
+ "scoring": "Each step is scored only where its two runs agree. A step is a fresh case for the partly-out rule only where the read boxes show one member partly or wholly out and the other partly in view; steps with both wholly in or both wholly out check the rules already read (CAP-U9OFF.json).",
+ "cases": {
+  "f0 Button": ["A f0 Button", "B f0 Button"], "f0 Shape": ["A f0 Shape", "B f0 Shape"],
+  "f100 Button": ["A f100 Button", "B f100 Button"], "f100 Shape": ["A f100 Shape", "B f100 Shape"],
+  "f200 Button": ["A f200 Button", "B f200 Button"], "f200 Shape": ["A f200 Shape", "B f200 Shape"],
+  "f300 Button": ["A f300 Button", "B f300 Button"], "f300 Shape": ["A f300 Shape", "B f300 Shape"],
+  "f400 Button": ["A f400 Button", "B f400 Button"], "f400 Shape": ["A f400 Shape", "B f400 Shape"],
+  "f500 Button": ["A f500 Button", "B f500 Button"], "f500 Shape": ["A f500 Shape", "B f500 Shape"],
+  "f600 Button": ["A f600 Button", "B f600 Button"], "f600 Shape": ["A f600 Shape", "B f600 Shape"],
+  "f700 Button": ["A f700 Button", "B f700 Button"], "f700 Shape": ["A f700 Shape", "B f700 Shape"],
+  "f800 Button": ["A f800 Button", "B f800 Button"], "f800 Shape": ["A f800 Shape", "B f800 Shape"],
+  "f900 Button": ["A f900 Button", "B f900 Button"], "f900 Shape": ["A f900 Shape", "B f900 Shape"],
+  "f1000 Button": ["A f1000 Button", "B f1000 Button"], "f1000 Shape": ["A f1000 Shape", "B f1000 Shape"]
+ }
+}
