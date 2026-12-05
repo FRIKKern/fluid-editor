@@ -2,7 +2,10 @@
 // opens. It waits inert in a template, which page.html's script re-making and a parsed file both leave alone.
 // The send's end (formSubmitJs) puts a fresh copy in place and its scripts run once, in order. The template stays,
 // so a popup copy sent again runs it again. The editor's Edit Post-Submit view shows it with no script run.
-export const postHtmlSlot = (html) => (html ? `<div class="form-submission-html"><template>${html}</template></div>` : '');
+import { heldHtml } from './raw-held.js';
+
+// On the editor's canvas (hold) it is held escaped, and raw-held.js fills the template with it cleaned of script.
+export const postHtmlSlot = (html, hold = false) => (!html ? '' : `<div class="form-submission-html">${hold ? heldHtml(html, true) : `<template>${html}</template>`}</div>`);
 
 // Inline, in the form's onsubmit: w is the form's wrapper. A script made by createElement runs when put in the
 // page; async off keeps a src one in order with the rest.
@@ -15,5 +18,5 @@ export function showPostHtml(wrapper) {
   const h = wrapper?.querySelector('.form-submission-html'), t = h?.querySelector(':scope > template');
   if (!t) return;
   for (const n of [...h.childNodes]) if (n !== t) n.remove();
-  h.insertAdjacentHTML('beforeend', t.innerHTML);
+  h.append(t.content.cloneNode(true)); // the nodes themselves: no string is parsed again
 }

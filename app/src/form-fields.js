@@ -237,9 +237,9 @@ export const postOf = (b) => ({ redirect: false, message: THANKS, align: 'left',
 export const messageHtml = (m) => (!m ? '' : /^\s*<(p|h[1-4]|pre)[\s>]/i.test(m) ? richSafe(m) : m.split('\n').map((l) => `<p>${e(l)}</p>`).join(''));
 // A message left as it came is marked, so the published page writes it in the page's language (form-errors.js).
 export const thanksAttr = (p) => (p.message === THANKS ? ' data-fe-thanks' : '');
-export function formPostHtml(b) {
+export function formPostHtml(b, hold = false) { // hold: on the canvas, the Post-Submit HTML waits for raw-held.js
   const p = postOf(b);
-  return `<div class="form-post form-post--${e(p.position)}"><div class="form-submission-text form-submission-text--align-${e(p.align)}" role="status" tabindex="-1"${thanksAttr(p)}>${unwrapUnsafeLinks(messageHtml(p.message))}</div>${postHtmlSlot(p.html)}</div>`;
+  return `<div class="form-post form-post--${e(p.position)}"><div class="form-submission-text form-submission-text--align-${e(p.align)}" role="status" tabindex="-1"${thanksAttr(p)}>${unwrapUnsafeLinks(messageHtml(p.message))}</div>${postHtmlSlot(p.html, hold)}</div>`;
 }
 // In a frame, as our editor's Preview is, a redirect stays put and shows the message.
 // A redirect safeUrl refuses, such as javascript:, is none.

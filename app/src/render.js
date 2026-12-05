@@ -105,6 +105,7 @@ import { ACCORDION_MOTION_SCRIPT } from './accordion-motion.js';
 import { newTabLinks } from './new-tab-links.js';
 import { stillOf } from './embed-still.js';
 import { fitFrames } from './embed-fit.js';
+import { heldHtml } from './raw-held.js';
 import { captionAttrs, captionHtml } from './block-caption.js';
 import { pageIconHtml } from './page-icon.js';
 import { REL_ME } from './share-tags.js'; // a Mastodon, Bluesky or GitHub icon is rel="me"
@@ -298,7 +299,7 @@ const sectionAnchors = (model) => new Set([...(model?.sections || []), ...(model
 function codeOutput(b, model) {
   const mode = b.codeMode || 'html';
   if (b.showSource || (mode !== 'html' && mode !== 'markdown')) return `<pre class="source-code">${escapeHtml(b.html)}</pre>`;
-  if (mode !== 'markdown') return fitFrames(withoutScripts(b.html));
+  if (mode !== 'markdown') return held(fitFrames(withoutScripts(b.html)));
   let found = false;
   const parts = markdownParts(b.html, { scriptNote: SCRIPT_NOTE, onScript: () => { found = true; }, takenIds: sectionAnchors(model) });
   return (found ? SCRIPT_STATUS : '') + parts.join('');
@@ -628,7 +629,7 @@ function videoPlayerHtml(b) {
 function blockInner(b, model) {
   switch (b.type) {
     case 'text':
-      return `<div class="sqs-block html-block sqs-block-html${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" data-block-type="2" id="block-${b.id}"><div class="sqs-block-content">${calloutHtml(b, readMoreHtml(b, `<div class="sqs-html-content">${liveView ? unwrapUnsafeLinks(b.html) : noopener(unwrapUnsafeLinks(fillTokens(b.html, tokenCtx(model))))}</div>`, !!liveView), model?.siteStyles)}</div></div>${/\bfe-list-/.test(b.html || '') ? `<style class="fe-list-markers">${listMarkerCss()}</style>` : ''}`;
+      return `<div class="sqs-block html-block sqs-block-html${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" data-block-type="2" id="block-${b.id}"><div class="sqs-block-content">${calloutHtml(b, readMoreHtml(b, `<div class="sqs-html-content">${liveView ? held(unwrapUnsafeLinks(b.html)) : noopener(unwrapUnsafeLinks(fillTokens(b.html, tokenCtx(model))))}</div>`, !!liveView), model?.siteStyles)}</div></div>${/\bfe-list-/.test(b.html || '') ? `<style class="fe-list-markers">${listMarkerCss()}</style>` : ''}`;
     case 'button':
       // Button style (parity/findings/BUTTONSTYLE.json): Primary is medium, Secondary large,
       // Tertiary small; the oracle writes both on the container and the link.
@@ -724,7 +725,7 @@ function blockInner(b, model) {
       let fx = b.highlight;
       const zone = zoneLine(model?.siteStyles, pageLang(model)); // a Time field's line (form-timezone.js)
       const ctl = (html) => { if (!fx) return html; const k = fx; fx = null; return `<span class="form-fx-box">${html}<span class="form-input-effects"><span class="form-fx form-fx--${k}"></span></span></span>`; };
-      const form = `<div class="form-wrapper">${formPostHtml(b)}<form class="fe-form" data-name="${e(b.formName || `${model?.title || 'Page'} Form`)}"${formRedirectAttr(b)}${formSendAttrs(b)} onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl, zone)).join('')}${formSendHtml(b)}<div class="form-button-wrapper form-button-wrapper--align-${e(formView(b).buttonAlign)}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${e(formView(b).buttonStyle)}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
+      const form = `<div class="form-wrapper">${formPostHtml(b, holding())}<form class="fe-form" data-name="${e(b.formName || `${model?.title || 'Page'} Form`)}"${formRedirectAttr(b)}${formSendAttrs(b)} onsubmit="${formSubmitJs(b).replace(/"/g, '&quot;')}">${(b.fields || []).map((f) => formFieldHtml(f, ctl, zone)).join('')}${formSendHtml(b)}<div class="form-button-wrapper form-button-wrapper--align-${e(formView(b).buttonAlign)}${phoneAlign('form-button-wrapper', b)}"><button class="form-submit sqs-button-element--${e(formView(b).buttonStyle)}${phoneStyle(b)}" type="submit">${e(b.button || 'Send')}</button></div></form></div>`;
       return `<div class="sqs-block form-block sqs-block-form" id="block-${b.id}"><div class="sqs-block-content">${formBody(b, form, model?.title)}</div></div>`;
     }
     case 'scrolling': {
@@ -754,7 +755,7 @@ function blockInner(b, model) {
     case 'embed': {
       const found = b.embedAs !== 'code' && embedPlayer(b.embedUrl), player = found && found.src, video = found && found.kind === 'video';
       // With the Cookie Banner on, the published page's frames wait for the visitor's Accept (cookie-banner.js).
-      const gate = !liveView && cookieGated(model), code = b.html && (gate ? gateFrames(fitFrames(withoutScripts(b.html))) : fitFrames(withoutScripts(b.html)));
+      const gate = !liveView && cookieGated(model), code = b.html && held(gate ? gateFrames(fitFrames(withoutScripts(b.html))) : fitFrames(withoutScripts(b.html)));
       if (player) {
         // A video link plays in its own player; with a Custom thumbnail the picture stands in front, a play
         // mark over it, and a press swaps the player in (bindVideoPlayer). Inferred: the oracle's was not read.
@@ -773,7 +774,7 @@ function blockInner(b, model) {
     }
     case 'video':
       {
-      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-video video-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${b.html ? `<div${captionAttrs(b)}>${b.html}</div>${captionHtml(b)}` : b.video?.src ? `<div${captionAttrs(b)}>${videoPlayerHtml(b)}</div>${captionHtml(b)}` : `<div class="${videoBoxClass(b)}">${VIDEO_PLACEHOLDER}</div>`}</div></div>`;
+      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-video video-block" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${b.html ? `<div${captionAttrs(b)}>${held(b.html)}</div>${captionHtml(b)}` : b.video?.src ? `<div${captionAttrs(b)}>${videoPlayerHtml(b)}</div>${captionHtml(b)}` : `<div class="${videoBoxClass(b)}">${VIDEO_PLACEHOLDER}</div>`}</div></div>`;
     }
     // A Markdown block (parity/findings/CAP-T10PRE.json, CAP-T10MD.json): its placeholder shows in the editor and in Preview (CAP-T10MD9.json); hidden on the published page, inferred.
     // Its table cells carry their header as data-label, for a phone's card layout (table-cards.js).
@@ -823,6 +824,17 @@ export const shapeFill = (b, bp) => (bp === 'mobile' && phoneOwn(b, 'color') ? b
 // published page gives them is not read. setLiveView is the editor's; export draws with it off.
 let liveView = null;
 export const setLiveView = (bp) => { liveView = bp; };
+// On the canvas, author HTML (HTML Code, Embed code, a Video's embed code, a text block's HTML, a form's Post-Submit HTML)
+// waits escaped in a template until raw-held.js puts it in place cleaned of script: the canvas is the editor's own origin.
+// Copy as HTML (block-copy-as.js) takes it as written, through looseRaw.
+let rawLoose = false;
+export function looseRaw(fn) {
+  const was = rawLoose;
+  rawLoose = true;
+  try { return fn(); } finally { rawLoose = was; }
+}
+const holding = () => !!liveView && !rawLoose;
+const held = (html) => (holding() ? heldHtml(html) : html);
 const isMoved = (d) => d.tx || d.ty || d.rotate || d.sx !== 100 || d.sy !== 100 || d.kx || d.ky;
 // The editor's rule keeps the values the block had when first drawn (loaded or added) until a phone edit, which
 // rewrites it at desktop's; desktop edits leave it (CAP-T15WHERE-A.json, -B, -C). ruleForget is the editor's, on load.

@@ -73,6 +73,8 @@ export function bindExportPreview({ read, current, told }) {
     // The tab is opened now, while the press still counts as one, and pointed at the page once it is made.
     const tab = window.open('', '_blank');
     if (!tab) { told('Preview Export needs a new tab: the browser blocked it'); return; }
+    tab.opener = null; // the exported page cannot reach the editor's window through opener
+
     try {
       // An uploaded video goes in as Export HTML puts it (export-media.js).
       const { model: open, left } = await embedMedia(read(), (src) => fetch(src).then((r) => r.blob()));

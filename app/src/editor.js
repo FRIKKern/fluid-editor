@@ -150,6 +150,8 @@ import { tiltMax } from './anim-tilt.js';
 import { repeatTyped } from './anim-loop-count.js'; import { waitOf } from './loop-wait.js'; import { slowedRow } from './anim-slowmo.js';
 import { messageBox, cleanMessage } from './form-message.js';
 import { showPostHtml } from './form-post-html.js';
+import { releaseRaw, setRawHtml, watchRaw } from './raw-held.js';
+import { safeUrl as linkSafe } from './markdown.js';
 import { setRowName, bindAnimRename } from './anim-name.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
 import { tileOf } from './standin-tiles.js';
@@ -636,6 +638,7 @@ function renderAll() {
   const page = doc.getElementById('page'), had = blockHadFocus(page);
   page.innerHTML = renderPage(model) || EMPTY_PAGE_HTML; // a page with no sections keeps an Add Section button (section-chrome.js)
   drawFooter(doc, renderFooter(model), model); // the site footer under the page, edited after Edit Footer (footer-edit.js)
+  releaseRaw(doc); // author HTML in place, cleaned of script, before anything reads the blocks (raw-held.js)
   fitHeader();
   for (const s of model.sections) decorate(s.id);
   if (footerEditing()) for (const s of model.footer) decorate(s.id);
@@ -650,6 +653,7 @@ function renderSectionDom(sid) {
   for (const id of new Set(ids)) {
     const tmp = doc.createElement('div');
     tmp.innerHTML = renderSection(S(id), model);
+    releaseRaw(tmp);
     sectionEl(id).replaceWith(tmp.firstElementChild);
     decorate(id);
   }
@@ -6763,7 +6767,7 @@ linkPop.addEventListener('click', (e) => {
     return;
   }
   // A press on the box's row opens the link in a new tab (CAP-E7BOX2.json, read from the browser's tabs). Inferred for an email or a number; a Copy text has no page.
-  if (e.target.closest('.lk-box-row')) { const b = B(sel.sid, sel.bid); if (b?.href && linkKind(b.href) !== 'copy') window.open(b.href, '_blank', 'noopener'); return; }
+  if (e.target.closest('.lk-box-row')) { const b = B(sel.sid, sel.bid); if (b?.href && linkKind(b.href) !== 'copy' && opensOut(b.href)) window.open(b.href, '_blank', 'noopener'); return; }
   const mdAct = e.target.closest('[data-md-link]');
   if (mdAct) {
     const t = linkTarget, act = mdAct.dataset.mdLink;
@@ -7194,7 +7198,7 @@ function dragCustomColor(e, el, read) {
   const ed = editing, was = ed?.ce.innerHTML, sel = ed && textOffsets(ed.ce), color = customColor && { ...customColor };
   const cancel = () => {
     up();
-    if (ed && editing === ed && ed.ce.innerHTML !== was) { ed.ce.innerHTML = was; if (sel) selectOffsets(ed.ce, sel); onTextInput(); }
+    if (ed && editing === ed && ed.ce.innerHTML !== was) { setRawHtml(ed.ce, was); if (sel) selectOffsets(ed.ce, sel); onTextInput(); }
     if (customColor && color) { customColor = color; paintCustomColor(); }
   };
   const move = (ev) => {
@@ -7396,7 +7400,7 @@ function onTextBeforeInput(e) {
 // One of the edit's steps back on the page: its text, its rows, the blocks it pushed. The caret goes to the end (CAP-Y2KEYS.json).
 function showTextStep(ed, snap) {
   const s = S(ed.sid), was = JSON.parse(snap).sections.find((o) => o.id === ed.sid), wasB = was.blocks.find((o) => o.id === ed.bid), b = B(ed.sid, ed.bid);
-  ed.ce.innerHTML = wasB.html;
+  setRawHtml(ed.ce, wasB.html); // cleaned of script as the canvas draws it (raw-held.js)
   for (const o of s.blocks) {
     const w = was.blocks.find((x) => x.id === o.id);
     if (!w) continue;
@@ -9145,7 +9149,7 @@ function previewLayout(n) {
   applyLayout(copy, cmix, n, layoutsBase, lines, words);
   // Drawn in the copy's place for a moment, the stored section put back in the model before anything else runs. No
   // selection is drawn: a block the layout drops may be the selected one.
-  const draw = () => { const tmp = doc.createElement('div'); tmp.innerHTML = renderSection(copy, model); sectionEl(copy.id).replaceWith(tmp.firstElementChild); decorate(copy.id); };
+  const draw = () => { const tmp = doc.createElement('div'); tmp.innerHTML = renderSection(copy, model); releaseRaw(tmp); sectionEl(copy.id).replaceWith(tmp.firstElementChild); decorate(copy.id); };
   model.sections[k] = copy;
   try {
     draw();
@@ -11345,7 +11349,7 @@ $('redo').addEventListener('click', () => redo());
 showStepsAs((label) => label && `${stepWords(label, model)}${placeWords(stepSections(label, model), model, doc ? viewSection(model.sections, sectionEl, frame.contentWindow) : null)}`);
 // A model drawn in the canvas for a moment, the model and the selection put back before anything else runs; renderAll() draws
 // the page again (the earlier-saves menu and the Undo and Redo history rows pointed at: save-versions.js, step-preview.js).
-const drawModel = (m) => { const keep = model, kept = sel; model = structuredClone(m); try { doc.getElementById('page').innerHTML = renderPage(model) || EMPTY_PAGE_HTML; fitHeader(); for (const s of model.sections) decorate(s.id); } finally { model = keep; sel = kept; } };
+const drawModel = (m) => { const keep = model, kept = sel; model = structuredClone(m); try { doc.getElementById('page').innerHTML = renderPage(model) || EMPTY_PAGE_HTML; releaseRaw(doc); fitHeader(); for (const s of model.sections) decorate(s.id); } finally { model = keep; sel = kept; } };
 // The history's This block switch shows while one block is selected (not a group): its steps alone (history-block.js).
 const historyBlock = () => { const b = sel && !sel.more?.length && S(sel.sid) && B(sel.sid, sel.bid); return b ? { bid: b.id, name: b.layerName || tileName(b) } : null; };
 const stepPeek = stepPreview({ preview: drawModel, unpreview: () => renderAll(), current: () => model, win: () => frame.contentWindow, sectionEl, canvas: stage });
@@ -11746,6 +11750,12 @@ function watchEmptyText() {
   doc.addEventListener('selectionchange', () => markEmptyText(doc));
 }
 
+// A link a page file set opens in a new tab only on a safe scheme and away from the editor's own origin: page.html there
+// would run the page's scripts with the editor's origin.
+function opensOut(href) {
+  if (!linkSafe(href)) return false;
+  try { return new URL(href, location.href).origin !== location.origin; } catch { return false; }
+}
 function boot() {
   watchEmptyText();
   frame.contentDocument.addEventListener('keyup', (e) => { if (!editing?.caretGone) return; win.getSelection().removeAllRanges(); if (!e.metaKey && !e.ctrlKey) editing.caretGone = false; });
@@ -11772,6 +11782,7 @@ function boot() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const back = takeSectionEscape(), was = editSid, opener = panelBack(); closeFloating(); closeSectionPanel(); if (was && !editSid) back?.(chrome)?.focus({ preventScroll: true }); if (opener) chrome.querySelector(`[data-sc="${opener}"]`)?.focus({ preventScroll: true }); if (designOpen) { designOpen = null; updateUi(); } } });
   frame.contentDocument.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !vAlignOpen && pinPop.hidden) { closeFloating(); closeSectionPanel(); } }); // An open toolbar menu is onKey's, and the block stays selected
   doc = frame.contentDocument;
+  watchRaw(doc); // author HTML written into the canvas by any other path is put in place cleaned too (raw-held.js)
   doc.head.insertAdjacentHTML('beforeend', `<style data-fe-list-markers>${listMarkerCss()}</style>`); // a marker picked while writing shows at once
   win = frame.contentWindow; grid.watch(win);
   win.addEventListener('resize', () => fitScaledText(doc)); // a resize or a view switch refits Scaled Text
@@ -11870,8 +11881,13 @@ function boot() {
   keyLift = bindKeyLift(doc, { sel: () => sel, busy: () => !!gesture || !!editing || document.body.classList.contains('is-preview'), locked: () => anyLocked(selBlocks()), heldLock: () => note(sayLocked()), parentStack, model: () => { normalize(sel.sid); return JSON.stringify(model); }, commit, say: (t) => { keySay.textContent = t; },
     restore: (sid, before) => { const i = model.sections.findIndex((s) => s.id === sid), was = JSON.parse(before).sections.find((s) => s.id === sid); if (i < 0 || !was) return; model.sections[i] = was; renderSectionDom(sid); updateUi(); } }, [document]); // before onKey (key-lift.js)
   doc.addEventListener('keydown', onKey); doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('is-preview')) setPreview(false); }); // a press on the previewed page moves keys here
+  // A link, an image map's area or a form on the canvas never navigates: not with a middle press, not to a new top window
+  // (a page.html opened from there would run the page's scripts with the editor's origin). The editor's own forms
+  // cancel their send themselves (form-fields.js formSubmitJs).
+  doc.addEventListener('auxclick', (e) => { if (e.target.closest('a, area')) e.preventDefault(); });
+  doc.addEventListener('submit', (e) => e.preventDefault(), true);
   doc.addEventListener('click', (e) => {
-    if (e.target.closest('a')) { e.preventDefault(); if (document.body.classList.contains('is-preview')) previewLinks.press(e.target.closest('a')); } else if (e.target.closest('[data-empty-add]')) openAddSection(null, true, e.target.closest('[data-empty-add]')); // appended: no section to place it by
+    if (e.target.closest('a, area')) { e.preventDefault(); if (document.body.classList.contains('is-preview')) previewLinks.press(e.target.closest('a, area')); } else if (e.target.closest('[data-empty-add]')) openAddSection(null, true, e.target.closest('[data-empty-add]')); // appended: no section to place it by
   });
   renderAll(); setBp(viewToReopen(page)); // a reload reopens the view the page was left in, as a press on it (model-key.js)
   reopenPlace(); // and the canvas's place, the picked block and its panel (reload-place.js)

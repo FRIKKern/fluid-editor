@@ -3,6 +3,7 @@
 // [head, tail], each with its paragraphs' styles and marks; a side with no words is ''. A paragraph cut in two keeps its
 // tag and marks on both sides; one the caret starts goes whole to the tail, with no empty copy left behind.
 // joinHtml(list): the texts one after another, empty ones left out.
+import { rawFragment } from './raw-held.js';
 
 // The text node and offset at letter at: a caret at a node's end is taken as the next node's start.
 function pointAt(root, at, d) {
@@ -30,7 +31,7 @@ const htmlOf = (root) => (blank(root) ? '' : root.innerHTML);
 
 export function splitHtml(html, at, d = globalThis.document) {
   const head = d.createElement('div');
-  head.innerHTML = html;
+  head.append(rawFragment(d, html)); // parsed inert and cleaned: d is the canvas, where a loose img would load (raw-held.js)
   const point = pointAt(head, at, d);
   if (!point) return [htmlOf(head), ''];
   const r = d.createRange();
