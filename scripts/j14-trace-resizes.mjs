@@ -39,14 +39,17 @@ export function resizeKeys(g) {
 const press = async (S, key, ms = 80) => { browser(S, 'press', key); await pause(ms); };
 const active = (S) => evalJs(S, `(() => { const a = document.activeElement; return JSON.stringify({ id: a?.id || '', top: !!a?.closest?.('header.bar') }); })()`);
 
-// F6 until the focus is in the top bar, Tab (or Shift+Tab) to its Mobile View toggle, Enter.
+// F6 until the focus is in the top bar, Tab (or Shift+Tab) to its Device group, whose one Tab stop is the picked view
+// (stroke-keys.js choiceArrows), the arrows to Mobile View, Enter.
 async function mobileByKeys(S) {
   for (let k = 0; k < 6 && !active(S).top; k++) await press(S, 'F6', 120);
   if (!active(S).top) return { ok: false, why: 'F6 never reached the top bar' };
   const back = evalJs(S, `(() => { const all = [...document.querySelectorAll('header.bar button, header.bar [tabindex]')], m = document.getElementById('bp-mobile');
     return JSON.stringify(all.indexOf(m) < all.indexOf(document.activeElement)); })()`);
-  for (let k = 0; k < 40 && active(S).id !== 'bp-mobile'; k++) await press(S, back ? 'Shift+Tab' : 'Tab', 60);
-  if (active(S).id !== 'bp-mobile') return { ok: false, why: `Tab in the top bar never reached Mobile View (focus on ${active(S).id || 'none'})` };
+  const device = (a) => a.id === 'bp-mobile' || a.id === 'bp-desktop';
+  for (let k = 0; k < 40 && !device(active(S)); k++) await press(S, back ? 'Shift+Tab' : 'Tab', 60);
+  for (let k = 0; k < 4 && active(S).id === 'bp-desktop'; k++) await press(S, 'ArrowRight', 120);
+  if (active(S).id !== 'bp-mobile') return { ok: false, why: `Tab and the arrows in the top bar never reached Mobile View (focus on ${active(S).id || 'none'})` };
   await press(S, 'Enter', 500);
   const bp = evalJs(S, `(() => JSON.stringify(fe.bp))()`);
   return bp === 'mobile' ? { ok: true } : { ok: false, why: `Enter on Mobile View left the ${bp} view` };
