@@ -99,14 +99,18 @@ export function openShell(doc, key) {
   // site-wide Code Injection among them, cannot walk the shell through the site's pages to read each one's Save.
   const go = (href) => {
     const to = goTarget(href, src);
-    if (to && win.navigator.userActivation?.isActive) win.location.assign(to.href);
+    if (!to || !win.navigator.userActivation?.isActive) return false;
+    win.location.assign(to.href);
+    return true;
   };
   win.addEventListener('message', async (e) => {
     if (e.source !== frame.contentWindow || !e.data || typeof e.data !== 'object') return;
     const { fe } = e.data;
     if (fe === 'ready') {
       if (e.data.id === id && plain(e.data.href) === plain(src)) { const store = await seed(); frame.contentWindow?.postMessage({ fe: 'seed', store }, '*'); }
-      else go(e.data.href); // the frame went to another page: the shell follows
+      // The frame went to another page (a form's redirect): the shell follows right after a press, else it loads its own
+      // page in the frame again rather than leave a page waiting for a seed that never comes.
+      else if (!go(e.data.href)) frame.src = withId(src, id);
     } else if (fe === 'go') go(e.data.href);
     else if (fe === 'drawn') { doc.title = String(e.data.title ?? '').slice(0, 300); doc.documentElement.dataset.sealedDrawn = 'true'; }
   });
@@ -136,7 +140,9 @@ function memoryStorage() {
 // editor); drawn() tells the shell the page is drawn, and its title.
 export function sealPage(win, { keep }) {
   const doc = win.document, local = memoryStorage(), session = memoryStorage(), jar = new Map();
-  win.__feTop = true; // the published page, though a frame: form redirects, newsletter sends and accordion addresses run
+  // The published page, though a frame: form redirects, newsletter sends and accordion addresses run. Those test
+  // __feTop === true, so an element named __feTop (on the canvas too) never passes.
+  Object.defineProperty(win, '__feTop', { value: true });
   Object.defineProperty(win, 'localStorage', { configurable: true, enumerable: true, get: () => local });
   Object.defineProperty(win, 'sessionStorage', { configurable: true, enumerable: true, get: () => session });
   Object.defineProperty(doc, 'cookie', {

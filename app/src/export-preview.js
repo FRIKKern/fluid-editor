@@ -41,12 +41,12 @@ export function linkFiles(files, urlOf) {
 
 // The script each preview page carries before </body>: a plain press on a link to another exported page asks the tab
 // to show it, after the page's own handlers had the press; the tab's 'hash' message scrolls to the link's #part.
-// An off-site link with no target of its own opens in a new tab, as a site that refuses frames would not load here.
+// An off-site link (or //host) with no target, or _self, _top or _parent, opens in a new tab, as a site that refuses frames would not load here.
 // window.__feTop: the page's scripts that act only as the top window (a form's redirect, a newsletter's send) run.
-const pageScript = (names) => `<script>(()=>{window.__feTop=true;const fileOf=${fileOf};const names=${JSON.stringify(names)};`
+const pageScript = (names) => `<script>(()=>{Object.defineProperty(window,'__feTop',{value:true});const fileOf=${fileOf};const names=${JSON.stringify(names)};`
   + `addEventListener('click',(e)=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;`
   + `const a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;const t=fileOf(a.getAttribute('href'),names);`
-  + `if(!t){if(/^https?:/i.test(a.getAttribute('href')||'')&&!a.getAttribute('target')){e.preventDefault();window.open(a.href,'_blank','noopener')}return}`
+  + `if(!t){if(/^(https?:)?\\/\\//i.test(a.getAttribute('href')||'')&&/^(_self|_top|_parent)?$/i.test(a.getAttribute('target')||'')){e.preventDefault();window.open(a.href,'_blank','noopener')}return}`
   + `e.preventDefault();parent.postMessage({fePreview:'open',name:t.name,hash:t.hash},'*')});`
   + `addEventListener('message',(e)=>{if(e.source!==parent||!e.data||e.data.fePreview!=='hash')return;let id='';`
   + `try{id=decodeURIComponent(String(e.data.hash).slice(1))}catch(x){}const el=id&&document.getElementById(id);if(el)el.scrollIntoView()})})()</script>`;

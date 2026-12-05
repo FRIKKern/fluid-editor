@@ -1327,7 +1327,7 @@ export const ACCORDION_SCRIPT = `document.addEventListener('click', (e) => {
   b.setAttribute('aria-expanded', String(open));
   // On the published page the address names the open item, so it can be shared; replaceState keeps Back clean
   // and fires no hashchange. Closing the item the address names clears it. Preview and a frame leave it alone.
-  if ((window.top !== window && !window.__feTop) || !b.id) return; // __feTop: the sealed published page (published-seal.js)
+  if ((window.top !== window && window.__feTop !== true) || !b.id) return; // __feTop: the sealed published page (published-seal.js)
   let named = '';
   try { named = decodeURIComponent(location.hash.slice(1)); } catch {}
   if (open) history.replaceState(history.state, '', '#' + encodeURIComponent(b.id));
