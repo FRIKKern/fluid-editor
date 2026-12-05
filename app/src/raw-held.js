@@ -19,9 +19,9 @@ const GONE = 'script, object, embed, applet, base, meta, frame, frameset, portal
 const SCRIPTISH = /(?:java|vb)script:/;
 const ADDRESS = /^(?:href|xlink:href|src|srcset|action|formaction|data|poster|background|lowsrc|dynsrc|ping|cite|codebase|to|from|by|values)$/i;
 // A frame from another site stays, so a video or map embed still plays, but sandboxed: its script runs at its own
-// origin and it can neither navigate the editor's window (top) nor open a window or send a form. An author's own
+// origin and it can neither navigate the editor's window (top) nor open a window; a form in it reaches only itself. An author's own
 // sandbox keeps only the tokens that are also here.
-const FRAME_ALLOW = ['allow-scripts', 'allow-same-origin', 'allow-presentation'];
+const FRAME_ALLOW = ['allow-scripts', 'allow-same-origin', 'allow-presentation', 'allow-forms'];
 const sandboxOf = (el) => (el.hasAttribute('sandbox') ? el.getAttribute('sandbox').toLowerCase().split(/\s+/).filter((t) => FRAME_ALLOW.includes(t)) : FRAME_ALLOW).join(' ');
 // A frame whose address is the editor's own origin (page.html would run the page's scripts in it), a blob: one included.
 const ownOrigin = (src, base) => {

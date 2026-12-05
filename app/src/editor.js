@@ -151,6 +151,7 @@ import { repeatTyped } from './anim-loop-count.js'; import { waitOf } from './lo
 import { messageBox, cleanMessage } from './form-message.js';
 import { showPostHtml } from './form-post-html.js';
 import { releaseRaw, setRawHtml, watchRaw } from './raw-held.js';
+import { safeUrl as linkSafe } from './markdown.js';
 import { setRowName, bindAnimRename } from './anim-name.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
 import { tileOf } from './standin-tiles.js';
@@ -6766,7 +6767,7 @@ linkPop.addEventListener('click', (e) => {
     return;
   }
   // A press on the box's row opens the link in a new tab (CAP-E7BOX2.json, read from the browser's tabs). Inferred for an email or a number; a Copy text has no page.
-  if (e.target.closest('.lk-box-row')) { const b = B(sel.sid, sel.bid); if (b?.href && linkKind(b.href) !== 'copy') window.open(b.href, '_blank', 'noopener'); return; }
+  if (e.target.closest('.lk-box-row')) { const b = B(sel.sid, sel.bid); if (b?.href && linkKind(b.href) !== 'copy' && opensOut(b.href)) window.open(b.href, '_blank', 'noopener'); return; }
   const mdAct = e.target.closest('[data-md-link]');
   if (mdAct) {
     const t = linkTarget, act = mdAct.dataset.mdLink;
@@ -11744,6 +11745,12 @@ function watchEmptyText() {
   doc.addEventListener('selectionchange', () => markEmptyText(doc));
 }
 
+// A link a page file set opens in a new tab only on a safe scheme and away from the editor's own origin: page.html there
+// would run the page's scripts with the editor's origin.
+function opensOut(href) {
+  if (!linkSafe(href)) return false;
+  try { return new URL(href, location.href).origin !== location.origin; } catch { return false; }
+}
 function boot() {
   watchEmptyText();
   frame.contentDocument.addEventListener('keyup', (e) => { if (!editing?.caretGone) return; win.getSelection().removeAllRanges(); if (!e.metaKey && !e.ctrlKey) editing.caretGone = false; });
