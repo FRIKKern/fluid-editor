@@ -270,7 +270,8 @@ const boxes = evalJs(S, `(() => { const d = document.getElementById('site-frame'
 inScript.sel.forEach((e, i) => { const o = inScript.sel[0].box, w = [e.box[0] - o[0], e.box[1] - o[1], e.box[2], e.box[3]]; add(`Script: box of ${e.cls}`, w.every((v, j) => Math.abs(v - boxes[i][j]) <= 1.5), `${boxes[i]} want ${w}`); });
 const handler = MD2.steps.filter((x) => x[0] === 'setCode')[1][1];
 await setText(CODE_FIELD, handler);
-add('A handler stays in HTML mode', norm(htmlOf(scriptId, '.sqs-code-container')) === norm(MD2.reads['code html with handler'].htmlOf), htmlOf(scriptId, '.sqs-code-container'));
+// Ours: the oracle keeps the handler; the canvas is the editor's own origin, so it is left out there (raw-held.js).
+add('A handler is left out on the canvas', norm(htmlOf(scriptId, '.sqs-code-container')) === norm(MD2.reads['code html with handler'].htmlOf.replace(' onclick="0"', '')), htmlOf(scriptId, '.sqs-code-container'));
 blur(); await pause(150);
 await setMode('css');
 const locked = evalJs(S, `(() => { const c = document.querySelector('#block-panel input[aria-label="Display Source Code"]'); c.click(); return JSON.stringify({ on: c.checked, disabled: c.disabled, html: document.getElementById('site-frame').contentDocument.querySelector('.fe-block[data-block-id="${scriptId}"] .sqs-code-container').innerHTML }); })()`);

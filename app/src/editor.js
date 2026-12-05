@@ -150,6 +150,7 @@ import { tiltMax } from './anim-tilt.js';
 import { repeatTyped } from './anim-loop-count.js'; import { waitOf } from './loop-wait.js'; import { slowedRow } from './anim-slowmo.js';
 import { messageBox, cleanMessage } from './form-message.js';
 import { showPostHtml } from './form-post-html.js';
+import { releaseRaw, setRawHtml, watchRaw } from './raw-held.js';
 import { setRowName, bindAnimRename } from './anim-name.js';
 import { standinPanelOf, PLAN_PARTS, planHeight } from './standin-panels.js';
 import { tileOf } from './standin-tiles.js';
@@ -636,6 +637,7 @@ function renderAll() {
   const page = doc.getElementById('page'), had = blockHadFocus(page);
   page.innerHTML = renderPage(model) || EMPTY_PAGE_HTML; // a page with no sections keeps an Add Section button (section-chrome.js)
   drawFooter(doc, renderFooter(model), model); // the site footer under the page, edited after Edit Footer (footer-edit.js)
+  releaseRaw(doc); // author HTML in place, cleaned of script, before anything reads the blocks (raw-held.js)
   fitHeader();
   for (const s of model.sections) decorate(s.id);
   if (footerEditing()) for (const s of model.footer) decorate(s.id);
@@ -650,6 +652,7 @@ function renderSectionDom(sid) {
   for (const id of new Set(ids)) {
     const tmp = doc.createElement('div');
     tmp.innerHTML = renderSection(S(id), model);
+    releaseRaw(tmp);
     sectionEl(id).replaceWith(tmp.firstElementChild);
     decorate(id);
   }
@@ -7396,7 +7399,7 @@ function onTextBeforeInput(e) {
 // One of the edit's steps back on the page: its text, its rows, the blocks it pushed. The caret goes to the end (CAP-Y2KEYS.json).
 function showTextStep(ed, snap) {
   const s = S(ed.sid), was = JSON.parse(snap).sections.find((o) => o.id === ed.sid), wasB = was.blocks.find((o) => o.id === ed.bid), b = B(ed.sid, ed.bid);
-  ed.ce.innerHTML = wasB.html;
+  setRawHtml(ed.ce, wasB.html); // cleaned of script as the canvas draws it (raw-held.js)
   for (const o of s.blocks) {
     const w = was.blocks.find((x) => x.id === o.id);
     if (!w) continue;
@@ -9140,7 +9143,7 @@ function previewLayout(n) {
   applyLayout(copy, cmix, n, layoutsBase, lines, words);
   // Drawn in the copy's place for a moment, the stored section put back in the model before anything else runs. No
   // selection is drawn: a block the layout drops may be the selected one.
-  const draw = () => { const tmp = doc.createElement('div'); tmp.innerHTML = renderSection(copy, model); sectionEl(copy.id).replaceWith(tmp.firstElementChild); decorate(copy.id); };
+  const draw = () => { const tmp = doc.createElement('div'); tmp.innerHTML = renderSection(copy, model); releaseRaw(tmp); sectionEl(copy.id).replaceWith(tmp.firstElementChild); decorate(copy.id); };
   model.sections[k] = copy;
   try {
     draw();
@@ -11767,6 +11770,7 @@ function boot() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const back = takeSectionEscape(), was = editSid, opener = panelBack(); closeFloating(); closeSectionPanel(); if (was && !editSid) back?.(chrome)?.focus({ preventScroll: true }); if (opener) chrome.querySelector(`[data-sc="${opener}"]`)?.focus({ preventScroll: true }); if (designOpen) { designOpen = null; updateUi(); } } });
   frame.contentDocument.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !vAlignOpen && pinPop.hidden) { closeFloating(); closeSectionPanel(); } }); // An open toolbar menu is onKey's, and the block stays selected
   doc = frame.contentDocument;
+  watchRaw(doc); // author HTML written into the canvas by any other path is put in place cleaned too (raw-held.js)
   doc.head.insertAdjacentHTML('beforeend', `<style data-fe-list-markers>${listMarkerCss()}</style>`); // a marker picked while writing shows at once
   win = frame.contentWindow; grid.watch(win);
   win.addEventListener('resize', () => fitScaledText(doc)); // a resize or a view switch refits Scaled Text
