@@ -280,7 +280,8 @@ const embedScript = fresh('embed', '');
 evalJs(S, `(() => { ${toEmbedData} return 'true'; })()`); await pause(200);
 await setText('textarea[data-content="embedHtml"]', MD2.steps.filter((x) => x[0] === 'setCode')[2][1]);
 add('Embed: a script, its rows', areasOf(embedScript)[0] === MD2.reads['embed with script'].block.desktop, areasOf(embedScript)[0]);
-add('Embed: a note under a status box', htmlNorm(htmlOf(embedScript, '.sqs-embed-container')) === htmlNorm(MD2.reads['embed with script'].htmlOf), htmlOf(embedScript, '.sqs-embed-container'));
+// Ours: the oracle keeps the paragraph's onclick; Embed code on the canvas is the editor's own origin, so it is left out (raw-held.js).
+add('Embed: a note under a status box, its handler left out on the canvas', htmlNorm(htmlOf(embedScript, '.sqs-embed-container')) === htmlNorm(MD2.reads['embed with script'].htmlOf.replace(' onclick="0"', '')), htmlOf(embedScript, '.sqs-embed-container'));
 
 }
 // Expand: a full-screen view with its own copy of the code. Real keys and clicks.

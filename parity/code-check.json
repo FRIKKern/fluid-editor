@@ -1572,7 +1572,7 @@
       "ok": true
     },
     {
-      "what": "A handler stays in HTML mode",
+      "what": "A handler is left out on the canvas",
       "ok": true
     },
     {
@@ -1584,7 +1584,7 @@
       "ok": true
     },
     {
-      "what": "Embed: a note under a status box",
+      "what": "Embed: a note under a status box, its handler left out on the canvas",
       "ok": true
     },
     {
