@@ -1,0 +1,30 @@
+{
+ "item": "CAP-R2OLDROWS-PREDICTED",
+ "question": "R2: a Text that falls when widened, with other blocks in its old rows. On Blocks Probe at 1600, a new Text written (the X8LAG sentence three times) at 8 wide; a Shape moved 940 right and 164 down so it starts inside the Text's rows, right of it with no shared column after the widening; a second Shape moved 450 down, under the Text's old end. The Text widened by its east handle 470 px; areas read at the drop and after the let go. R1 and R2 in one capture. Nothing saved. Predictions pushed before the capture.",
+ "rule": "Ours (editor.js moveWithText, shrinking; CAP-TEXTPUSH*.json): among blocks starting at the new end or lower, those starting above the old end rise to the new end, stacking only on blocks in shared columns; those at the old end or lower rise by one amount, the rows from the new end to the old end, both counted, with no such block in them, at most the fall. The section takes the change of its lowest block. Rule S decides whether the fall comes at the drop or at the let go.",
+ "predicted": {
+  "Shape in old rows (a2)": "If its top is between the Text's new end and old end, it rises to the Text's new end (top = new end), its size kept. If its top is above the new end, it stays.",
+  "Shape below (a3)": "Rises by the count of rows from the new end to the old end (both counted) that the risen a2 does not cover, at most the fall; its size kept.",
+  "section": "Gives up rows by the rise of its lowest block.",
+  "Text (a1)": "Ends at ceil((text height + 11) / pitch) rows at its new width, at the drop or the let go by rule S."
+ },
+ "scoring": "Per block area after the let go, computed from the start and let-go Text areas by the rule above. A start where a2 does not begin inside the Text's old rows is a setup miss for a2, named, not scored. Two runs that differ are named unsteady.",
+ "cases": {
+  "a1 let go": [
+   "R1 let go",
+   "R2 let go"
+  ],
+  "a2 let go": [
+   "R1 let go",
+   "R2 let go"
+  ],
+  "a3 let go": [
+   "R1 let go",
+   "R2 let go"
+  ],
+  "drop": [
+   "R1 dropped",
+   "R2 dropped"
+  ]
+ }
+}

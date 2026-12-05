@@ -1,0 +1,509 @@
+{
+  "item": "CAP-R2OLDROWS",
+  "oracle": "/blocks-probe",
+  "capturedAt": "2026-12-05",
+  "startedAt": "2026-12-05T19:44:27.762Z",
+  "predictions": {
+    "file": "CAP-R2OLDROWS-PREDICTED.json",
+    "commit": "3b27f475b0261ab586b7717f833bef6a33225fdd",
+    "committedAt": "2026-12-05T19:56:56+01:00",
+    "sha256": "174b778612ecc277ea6c9b84338a74d656bda7444b7e9af7cf9bde5b9e039e7e"
+  },
+  "engine": "chrome",
+  "question": "R2: a Text that falls when widened, with a Shape starting in its old rows and a Shape below its old end; areas read at the drop and after the let go. R1 and R2. Blocks Probe, nothing saved. Predictions pushed first (CAP-R2OLDROWS-PREDICTED.json).",
+  "steps": [
+    [
+      "window",
+      1600,
+      1000
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      "a1"
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "middle",
+      940,
+      164
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a3",
+      "middle",
+      0,
+      450
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "R1 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          "a1"
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "e",
+      470,
+      0
+    ],
+    [
+      "read",
+      "R1 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          "a1"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "R1 let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          "a1"
+        ]
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "window",
+      1600,
+      1000
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      "a1"
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "middle",
+      940,
+      164
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a3",
+      "middle",
+      0,
+      450
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "R2 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          "a1"
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "e",
+      470,
+      0
+    ],
+    [
+      "read",
+      "R2 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          "a1"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "R2 let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          "a1"
+        ]
+      }
+    ],
+    [
+      "exit"
+    ]
+  ],
+  "reads": {
+    "R1 start": {
+      "textH": 156.8,
+      "areas": [
+        [
+          "1/2/6/10",
+          "1/2/3/10"
+        ],
+        [
+          "12/2/18/8",
+          "3/2/9/10"
+        ],
+        [
+          "5/18/11/24",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "R1 dropped": {
+      "textH": 89.6,
+      "areas": [
+        [
+          "1/2/6/18",
+          "1/2/3/10"
+        ],
+        [
+          "12/2/18/8",
+          "3/2/9/10"
+        ],
+        [
+          "5/18/11/24",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "R1 let go": {
+      "textH": 89.6,
+      "areas": [
+        [
+          "1/2/4/18",
+          "1/2/3/10"
+        ],
+        [
+          "10/2/16/8",
+          "3/2/9/10"
+        ],
+        [
+          "3/18/9/24",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "R2 start": {
+      "textH": 156.8,
+      "areas": [
+        [
+          "1/2/6/10",
+          "1/2/3/10"
+        ],
+        [
+          "12/2/18/8",
+          "3/2/9/10"
+        ],
+        [
+          "5/18/11/24",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "R2 dropped": {
+      "textH": 89.6,
+      "areas": [
+        [
+          "1/2/6/18",
+          "1/2/3/10"
+        ],
+        [
+          "12/2/18/8",
+          "3/2/9/10"
+        ],
+        [
+          "5/18/11/24",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "R2 let go": {
+      "textH": 89.6,
+      "areas": [
+        [
+          "1/2/4/18",
+          "1/2/3/10"
+        ],
+        [
+          "10/2/16/8",
+          "3/2/9/10"
+        ],
+        [
+          "3/18/9/24",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    }
+  },
+  "errors": [],
+  "leftDirty": false,
+  "exitSteps": []
+}
