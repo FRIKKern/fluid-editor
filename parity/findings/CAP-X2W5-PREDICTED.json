@@ -1,0 +1,64 @@
+{
+ "item": "CAP-X2W5-PREDICTED",
+ "question": "X2: 5 wide on the right margin track, inferred to take the mirror (editor.js: read on 1, 2, 4, 7, 8, 10, 11, 12 and 13 wide; 5 wide's one try in CAP-X2STEPS2.json read no steps, cause not known). A new Shape narrowed one column by its east handle, moved onto the right margin track at 1600 (1/22/7/27), pressed 10% in from its left, held and moved left to -1, -45, -57, -130, -140, -190, -200, -250 and -258 from the press point, ring read at each. R1 and R2. Blocks Probe, nothing saved. Predictions pushed before the capture.",
+ "rules": {
+  "Mirror": "Ours: the right edge leads, as read on 2, 4, 7, 8 and 10 wide at 1600 (CAP-X2STEPS.json): steps at about -51, -135, -194 and -253.",
+  "LeftEdge": "As 6 and 9 wide: the left edge rule from the first pixel (a step at -1)."
+ },
+ "predicted": {
+  "start": "1/22/7/27",
+  "Mirror": {
+   "-1": "1 / 22 / 7 / 27",
+   "-45": "1 / 22 / 7 / 27",
+   "-57": "1 / 21 / 7 / 26",
+   "-130": "1 / 21 / 7 / 26",
+   "-140": "1 / 20 / 7 / 25",
+   "-190": "1 / 20 / 7 / 25",
+   "-200": "1 / 19 / 7 / 24",
+   "-250": "1 / 19 / 7 / 24",
+   "-258": "1 / 18 / 7 / 23"
+  },
+  "LeftEdge": {
+   "-1": "a column left of 22 at once"
+  }
+ },
+ "cases": {
+  "w5 -1": [
+   "R1 w5 -1",
+   "R2 w5 -1"
+  ],
+  "w5 -45": [
+   "R1 w5 -45",
+   "R2 w5 -45"
+  ],
+  "w5 -57": [
+   "R1 w5 -57",
+   "R2 w5 -57"
+  ],
+  "w5 -130": [
+   "R1 w5 -130",
+   "R2 w5 -130"
+  ],
+  "w5 -140": [
+   "R1 w5 -140",
+   "R2 w5 -140"
+  ],
+  "w5 -190": [
+   "R1 w5 -190",
+   "R2 w5 -190"
+  ],
+  "w5 -200": [
+   "R1 w5 -200",
+   "R2 w5 -200"
+  ],
+  "w5 -250": [
+   "R1 w5 -250",
+   "R2 w5 -250"
+  ],
+  "w5 -258": [
+   "R1 w5 -258",
+   "R2 w5 -258"
+  ]
+ },
+ "scoring": "Each ring against Mirror. A start not on 1/22/7/27 is a setup miss, named, not scored."
+}

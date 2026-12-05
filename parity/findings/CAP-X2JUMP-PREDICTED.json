@@ -1,0 +1,153 @@
+{
+ "item": "CAP-X2JUMP-PREDICTED",
+ "question": "X2, rule T (frozen): where between a right margin track of 1.05 columns (window 1545, no jump read in CAP-X2T9.json) and about 1.18 the 6 wide's first-pixel jump starts. CAP-X2T9's 6 wide build at windows 1548, 1551, 1554 and 1557 (track about 1.08, 1.10, 1.13 and 1.15 columns, linear between 1545's 1.05 and 1672's 2.13): a lone Shape moved onto the right margin track, pressed 10% in from its left, held and moved +1, then -1, -20 and -50 from the press point, ring read at each. R1 and R2 in one capture. Blocks Probe, nothing saved. Predictions pushed before the capture.",
+ "rules": {
+  "T-built": "Ours (editor.js, rule T refit 2): with the track one column or more, n = 6 - 1 + round(K) = 6, so a move left is on 27 - (n + 2) = 19 until -(M / 2 + 5), then on 20; a move right goes to 21.",
+  "Kept": "As read at 1545: the first pixels left and -20 keep 21; -50 is on 20."
+ },
+ "predicted": {
+  "w6 1548": {
+   "start": "1/21/7/27",
+   "1": {
+    "T-built": "1 / 21 / 7 / 27",
+    "Kept": "1 / 21 / 7 / 27"
+   },
+   "-1": {
+    "T-built": "1 / 19 / 7 / 25",
+    "Kept": "1 / 21 / 7 / 27"
+   },
+   "-20": {
+    "T-built": "1 / 19 / 7 / 25",
+    "Kept": "1 / 21 / 7 / 27"
+   },
+   "-50": {
+    "T-built": "1 / 20 / 7 / 26",
+    "Kept": "1 / 20 / 7 / 26"
+   }
+  },
+  "w6 1551": {
+   "start": "1/21/7/27",
+   "1": {
+    "T-built": "1 / 21 / 7 / 27",
+    "Kept": "1 / 21 / 7 / 27"
+   },
+   "-1": {
+    "T-built": "1 / 19 / 7 / 25",
+    "Kept": "1 / 21 / 7 / 27"
+   },
+   "-20": {
+    "T-built": "1 / 19 / 7 / 25",
+    "Kept": "1 / 21 / 7 / 27"
+   },
+   "-50": {
+    "T-built": "1 / 20 / 7 / 26",
+    "Kept": "1 / 20 / 7 / 26"
+   }
+  },
+  "w6 1554": {
+   "start": "1/21/7/27",
+   "1": {
+    "T-built": "1 / 21 / 7 / 27",
+    "Kept": "1 / 21 / 7 / 27"
+   },
+   "-1": {
+    "T-built": "1 / 19 / 7 / 25",
+    "Kept": "1 / 21 / 7 / 27"
+   },
+   "-20": {
+    "T-built": "1 / 19 / 7 / 25",
+    "Kept": "1 / 21 / 7 / 27"
+   },
+   "-50": {
+    "T-built": "1 / 20 / 7 / 26",
+    "Kept": "1 / 20 / 7 / 26"
+   }
+  },
+  "w6 1557": {
+   "start": "1/21/7/27",
+   "1": {
+    "T-built": "1 / 21 / 7 / 27",
+    "Kept": "1 / 21 / 7 / 27"
+   },
+   "-1": {
+    "T-built": "1 / 19 / 7 / 25",
+    "Kept": "1 / 21 / 7 / 27"
+   },
+   "-20": {
+    "T-built": "1 / 19 / 7 / 25",
+    "Kept": "1 / 21 / 7 / 27"
+   },
+   "-50": {
+    "T-built": "1 / 20 / 7 / 26",
+    "Kept": "1 / 20 / 7 / 26"
+   }
+  }
+ },
+ "cases": {
+  "w6 1548 1": [
+   "R1 w6 1548 1",
+   "R2 w6 1548 1"
+  ],
+  "w6 1548 -1": [
+   "R1 w6 1548 -1",
+   "R2 w6 1548 -1"
+  ],
+  "w6 1548 -20": [
+   "R1 w6 1548 -20",
+   "R2 w6 1548 -20"
+  ],
+  "w6 1548 -50": [
+   "R1 w6 1548 -50",
+   "R2 w6 1548 -50"
+  ],
+  "w6 1551 1": [
+   "R1 w6 1551 1",
+   "R2 w6 1551 1"
+  ],
+  "w6 1551 -1": [
+   "R1 w6 1551 -1",
+   "R2 w6 1551 -1"
+  ],
+  "w6 1551 -20": [
+   "R1 w6 1551 -20",
+   "R2 w6 1551 -20"
+  ],
+  "w6 1551 -50": [
+   "R1 w6 1551 -50",
+   "R2 w6 1551 -50"
+  ],
+  "w6 1554 1": [
+   "R1 w6 1554 1",
+   "R2 w6 1554 1"
+  ],
+  "w6 1554 -1": [
+   "R1 w6 1554 -1",
+   "R2 w6 1554 -1"
+  ],
+  "w6 1554 -20": [
+   "R1 w6 1554 -20",
+   "R2 w6 1554 -20"
+  ],
+  "w6 1554 -50": [
+   "R1 w6 1554 -50",
+   "R2 w6 1554 -50"
+  ],
+  "w6 1557 1": [
+   "R1 w6 1557 1",
+   "R2 w6 1557 1"
+  ],
+  "w6 1557 -1": [
+   "R1 w6 1557 -1",
+   "R2 w6 1557 -1"
+  ],
+  "w6 1557 -20": [
+   "R1 w6 1557 -20",
+   "R2 w6 1557 -20"
+  ],
+  "w6 1557 -50": [
+   "R1 w6 1557 -50",
+   "R2 w6 1557 -50"
+  ]
+ },
+ "scoring": "The read locates the start of the jump: the first window where -1 reads 19. A start not on 1/21/7/27 is a setup miss, named, not scored. Two reads that disagree are named unsteady."
+}
