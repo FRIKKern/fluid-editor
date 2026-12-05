@@ -1,0 +1,775 @@
+{
+  "item": "CAP-X8OTHERQUOTE",
+  "oracle": "/blocks-probe",
+  "capturedAt": "2026-12-05",
+  "startedAt": "2026-12-05T19:41:27.573Z",
+  "predictions": {
+    "file": "CAP-X8OTHERQUOTE-PREDICTED.json",
+    "commit": "68e85bae710fbe11c77d65624896c52d4aa7cd00",
+    "committedAt": "2026-12-05T19:56:54+01:00",
+    "sha256": "54a4d315e781eb5f1eee920e607a82c08bba0880a1cfc14e4e3103306d35b65f"
+  },
+  "engine": "chrome",
+  "question": "X8: a Quote other than the one the next gesture drags. CAP-X8QUOTEREST6's v5 build, then the Shape, not the Quote, dragged 2 rows down; areas, the Quote's content height and the Text's height read after the drop and the let go. R1 and R2. Blocks Probe, nothing saved. Predictions pushed first (CAP-X8OTHERQUOTE-PREDICTED.json).",
+  "steps": [
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Quote"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      "a2"
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "middle",
+      705,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a3",
+      "middle",
+      705,
+      370
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "R1 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a3"
+    ],
+    [
+      "groupDrag",
+      0,
+      -520,
+      0
+    ],
+    [
+      "read",
+      "R1 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "gridAll": 0,
+        "contentH": [
+          0,
+          "a1"
+        ],
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a3",
+      "middle",
+      0,
+      82
+    ],
+    [
+      "read",
+      "R1 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ],
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "R1 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ],
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Quote"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      "a2"
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "middle",
+      705,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a3",
+      "middle",
+      705,
+      370
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "R2 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a3"
+    ],
+    [
+      "groupDrag",
+      0,
+      -520,
+      0
+    ],
+    [
+      "read",
+      "R2 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "gridAll": 0,
+        "contentH": [
+          0,
+          "a1"
+        ],
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a3",
+      "middle",
+      0,
+      82
+    ],
+    [
+      "read",
+      "R2 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ],
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "R2 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ],
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "exit"
+    ]
+  ],
+  "reads": {
+    "R1 start": {
+      "textH": 156.8,
+      "areas": [
+        [
+          "1/2/10/10",
+          "1/2/7/10"
+        ],
+        [
+          "1/14/6/22",
+          "7/2/9/10"
+        ],
+        [
+          "10/14/16/20",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "R1 dropped": {
+      "textH": 336.1,
+      "contentH": 218.8,
+      "areas": [
+        [
+          "1/2/10/7",
+          "1/2/7/10"
+        ],
+        [
+          "1/9/6/13",
+          "7/2/9/10"
+        ],
+        [
+          "10/9/16/12",
+          "9/2/15/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/7/10",
+            "grid-area: 1/2/7/10",
+            "grid-area: 1/2/10/7",
+            "grid-area: 1/2/10/7"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/10/7"
+        },
+        {
+          "css": [
+            "grid-area: 7/2/9/10",
+            "grid-area: 7/2/9/10",
+            "grid-area: 1/9/6/13",
+            "grid-area: 1/9/6/13"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/9/6/13"
+        },
+        {
+          "css": [
+            "grid-area: 9/2/15/10",
+            "grid-area: 9/2/15/10",
+            "grid-area: 10/9/16/12",
+            "grid-area: 10/9/16/12"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "10/9/16/12"
+        }
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "R1 next": {
+      "textH": 336.1,
+      "contentH": 218.8,
+      "areas": [
+        [
+          "1/2/10/7",
+          "1/2/7/10"
+        ],
+        [
+          "1/9/10/13",
+          "7/2/9/10"
+        ],
+        [
+          "15/9/21/12",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "R1 next let go": {
+      "textH": 336.1,
+      "contentH": 218.8,
+      "areas": [
+        [
+          "1/2/10/7",
+          "1/2/7/10"
+        ],
+        [
+          "1/9/10/13",
+          "7/2/9/10"
+        ],
+        [
+          "15/9/21/12",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "R2 start": {
+      "textH": 156.8,
+      "areas": [
+        [
+          "1/2/10/10",
+          "1/2/7/10"
+        ],
+        [
+          "1/14/6/22",
+          "7/2/9/10"
+        ],
+        [
+          "10/14/16/20",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "R2 dropped": {
+      "textH": 336.1,
+      "contentH": 218.8,
+      "areas": [
+        [
+          "1/2/10/7",
+          "1/2/7/10"
+        ],
+        [
+          "1/9/6/13",
+          "7/2/9/10"
+        ],
+        [
+          "10/9/16/12",
+          "9/2/15/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/7/10",
+            "grid-area: 1/2/7/10",
+            "grid-area: 1/2/10/7",
+            "grid-area: 1/2/10/7"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/10/7"
+        },
+        {
+          "css": [
+            "grid-area: 7/2/9/10",
+            "grid-area: 7/2/9/10",
+            "grid-area: 1/9/6/13",
+            "grid-area: 1/9/6/13"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/9/6/13"
+        },
+        {
+          "css": [
+            "grid-area: 9/2/15/10",
+            "grid-area: 9/2/15/10",
+            "grid-area: 10/9/16/12",
+            "grid-area: 10/9/16/12"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "10/9/16/12"
+        }
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "R2 next": {
+      "textH": 336.1,
+      "contentH": 218.8,
+      "areas": [
+        [
+          "1/2/10/7",
+          "1/2/7/10"
+        ],
+        [
+          "1/9/10/13",
+          "7/2/9/10"
+        ],
+        [
+          "15/9/21/12",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "R2 next let go": {
+      "textH": 336.1,
+      "contentH": 218.8,
+      "areas": [
+        [
+          "1/2/10/7",
+          "1/2/7/10"
+        ],
+        [
+          "1/9/10/13",
+          "7/2/9/10"
+        ],
+        [
+          "15/9/21/12",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    }
+  },
+  "errors": [],
+  "leftDirty": false,
+  "exitSteps": []
+}

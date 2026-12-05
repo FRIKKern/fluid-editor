@@ -1,0 +1,25 @@
+{
+ "item": "CAP-X8OTHERQUOTE-PREDICTED",
+ "question": "X8: a Quote other than the one the next gesture drags. CAP-X8QUOTEREST6's v5 build on Blocks Probe (a new Quote widened east 118 px, a Text written over it and moved to column 14, a Shape below at 10/14/16/20, the group of all three made 520 px narrower), then the Shape, not the Quote, dragged 2 rows (82 px) down. Areas, the Quote's content height and the Text's text height read after the drop and after the let go. R1 and R2 in one capture. Nothing saved. Predictions pushed before the capture.",
+ "rule": "Ours as built on #768 (H-built): a kept Quote that is not the block running over most grows only its own overflow, none when it is not short; the Text grows to its content; inferred to hold whichever block the gesture drags.",
+ "predicted": {
+  "Quote (a1)": "Keeps its rows when not short (v5a/v5b/v5c read it 9 rows, not short): its area after the Shape's drag equals its area after the group's narrowing.",
+  "Text (a2)": "Grows to its content's rows at the press, as in v5.",
+  "Shape (a3)": "Moves 2 rows down from where the narrowing left it, plus the Text's growth if it is under the Text's line."
+ },
+ "scoring": "The Quote's area after the drag against its area after the narrowing (case Q); the Text's rows against ceil((textH + 11) / pitch) (case T). A narrowing that leaves the Quote short is reported and scored on whether it grew by its own overflow only.",
+ "cases": {
+  "Q next": [
+   "R1 next",
+   "R2 next"
+  ],
+  "T next": [
+   "R1 next",
+   "R2 next"
+  ],
+  "Q let go": [
+   "R1 next let go",
+   "R2 next let go"
+  ]
+ }
+}
