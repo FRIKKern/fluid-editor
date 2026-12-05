@@ -9,7 +9,9 @@
 // The sealed page (sealPage) gets copies of what it draws by postMessage, in a localStorage of its own; sessionStorage
 // and document.cookie are its own too, so the page's scripts and the author's run as they would on a site of their own.
 // No other page's Save goes in, so a page's Search Field and link cards find the other pages' built-in words here.
-// A link to another page of the site, or Edit page, asks the shell (go), which opens only page.html or the editor.
+// A link to another page of the site, or Edit page, asks the shell (go), which opens only page.html or the editor,
+// and only right after a press. The page's scripts that act only as the top window (a form's redirect, a newsletter's
+// send, an accordion's address) see window.__feTop.
 
 import { fillPictures } from './picture-store.js';
 import { FOOTER_KEY, PAGE_LINKS_KEY } from './site-footer.js';
@@ -93,9 +95,11 @@ export function openShell(doc, key) {
     if (key && store[key]) try { store[key] = JSON.stringify(await fillPictures(JSON.parse(store[key]))); } catch { /* not JSON: the page reads it as it is */ }
     return store;
   };
+  // Only right after a press in the page (a press in the frame activates this window too): a script of the page's own,
+  // site-wide Code Injection among them, cannot walk the shell through the site's pages to read each one's Save.
   const go = (href) => {
     const to = goTarget(href, src);
-    if (to && (!to.away || win.navigator.userActivation?.isActive)) win.location.assign(to.href);
+    if (to && win.navigator.userActivation?.isActive) win.location.assign(to.href);
   };
   win.addEventListener('message', async (e) => {
     if (e.source !== frame.contentWindow || !e.data || typeof e.data !== 'object') return;
@@ -132,6 +136,7 @@ function memoryStorage() {
 // editor); drawn() tells the shell the page is drawn, and its title.
 export function sealPage(win, { keep }) {
   const doc = win.document, local = memoryStorage(), session = memoryStorage(), jar = new Map();
+  win.__feTop = true; // the published page, though a frame: form redirects, newsletter sends and accordion addresses run
   Object.defineProperty(win, 'localStorage', { configurable: true, enumerable: true, get: () => local });
   Object.defineProperty(win, 'sessionStorage', { configurable: true, enumerable: true, get: () => session });
   Object.defineProperty(doc, 'cookie', {

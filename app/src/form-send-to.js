@@ -53,7 +53,7 @@ const RUN = `window.__feFormSend=window.__feFormSend||(function(){var P=${formPa
   + "var v=k.length?k.join(', '):[].map.call(i.querySelectorAll('input:not([type=checkbox]):not([type=radio]),select,textarea'),function(x){return x.type==='file'?[].map.call(x.files||[],function(y){return y.name}).join(', '):x.tagName==='SELECT'?(x.classList.contains('is-empty')&&!x.selectedIndex?'':c(x.selectedOptions[0]&&x.selectedOptions[0].textContent)):x.value.trim()}).filter(Boolean).join(' ');"
   + "return [n,v]}).filter(function(r){return r[0]||r[1]})};"
   + `return function(f,done,fail){var w=function(){setTimeout(done,${SENDING_MS})},g=f.querySelector('[name=_gotcha]'),e=f.querySelector('.form-send-error');if(e)e.hidden=true;`
-  + "if(top!==self||B({trap:g?g.value:'',ms:performance.now()}))return w();var r=rows(f);"
+  + "if((top!==self&&!self.__feTop)||B({trap:g?g.value:'',ms:performance.now()}))return w();var r=rows(f);"
   + "if(f.dataset.send==='email'){location.href=M(f.dataset.name||'',r,R(f.dataset.sendTo));return w()}"
   + `var t=Date.now();fetch(f.dataset.sendTo,{method:'POST',body:P(r),headers:{Accept:'application/json'}}).then(function(a){if(!a.ok)throw a;setTimeout(done,Math.max(0,${SENDING_MS}-(Date.now()-t)))})`
   + `.catch(function(){fail();if(e){e.textContent=${JSON.stringify(SEND_FAILED)};e.hidden=false}})}})();`;

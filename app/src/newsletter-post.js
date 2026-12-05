@@ -19,7 +19,7 @@ const signedKey = (b) => JSON.stringify(`fe-newsletter-signed:${b.id}`).replace(
 // Run where it stands, inside the form, as page.html remakes block scripts and an exported page runs them.
 function signedJs(b) {
   const k = signedKey(b);
-  return `(function(){var f=document.currentScript&&document.currentScript.closest('form'),t;if(!f||top!==self)return;try{t=localStorage.getItem(${k})}catch(e){}if(!t)return;`
+  return `(function(){var f=document.currentScript&&document.currentScript.closest('form'),t;if(!f||(top!==self&&!self.__feTop))return;try{t=localStorage.getItem(${k})}catch(e){}if(!t)return;`
     + "f.classList.add('is-submitted');var p=document.createElement('p');p.className='newsletter-form-again';p.innerHTML='Not you? <a href=\"#\">Sign up again</a>';"
     + "f.querySelector('.newsletter-form-submission-text').after(p);"
     + `p.querySelector('a').onclick=function(e){e.preventDefault();try{localStorage.removeItem(${k})}catch(x){}p.remove();f.classList.remove('is-submitted');var i=f.querySelector('input');if(i)i.focus()}})()`;
@@ -34,10 +34,10 @@ export function newsletterPostHtml(b, extra = '') {
 
 // In a frame, as the editor's Preview is, a redirect stays put and shows the message (formSubmitJs).
 function newsletterSubmitJs(b) {
-  const go = formRedirectAttr(b) ? `if(top===self){${postOf(b).newTab ? "window.open(f.dataset.redirect,'_blank')" : 'location.href=f.dataset.redirect'};return}` : '';
+  const go = formRedirectAttr(b) ? `if((top===self||self.__feTop)){${postOf(b).newTab ? "window.open(f.dataset.redirect,'_blank')" : 'location.href=f.dataset.redirect'};return}` : '';
   return "var f=this,s=f.querySelector('.newsletter-form-button'),l=s.firstElementChild;if(s.classList.contains('is-sending'))return false;" + listSendJs(b)
     + "var k=getComputedStyle(document.body).getPropertyValue('--form-submit-button-style').trim()||'ellipsis',x=l.textContent;s.dataset.sending=k;s.classList.add('is-sending');if(k==='label')l.textContent=window.__feWords?window.__feWords().sending:'Submitting';"
-    + `setTimeout(function(){s.classList.remove('is-sending');delete s.dataset.sending;l.textContent=x;${go}f.classList.add('is-submitted');if(top===self)try{localStorage.setItem(${signedKey(b)},JSON.stringify({at:Date.now()}))}catch(e){}f.querySelector('.newsletter-form-submission-text').focus()},${FORM_SENDING_MS});return false`;
+    + `setTimeout(function(){s.classList.remove('is-sending');delete s.dataset.sending;l.textContent=x;${go}f.classList.add('is-submitted');if((top===self||self.__feTop))try{localStorage.setItem(${signedKey(b)},JSON.stringify({at:Date.now()}))}catch(e){}f.querySelector('.newsletter-form-submission-text').focus()},${FORM_SENDING_MS});return false`;
 }
 
 export const newsletterFormTag = (b) => `<form class="newsletter-form"${formRedirectAttr(b)}${listFormAttrs(b)} onsubmit="${newsletterSubmitJs(b).replace(/"/g, '&quot;')}">`;
