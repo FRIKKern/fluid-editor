@@ -1,0 +1,635 @@
+{
+  "item": "CAP-X2W5",
+  "oracle": "/blocks-probe",
+  "capturedAt": "2026-12-05",
+  "startedAt": "2026-12-05T19:39:30.885Z",
+  "predictions": {
+    "file": "CAP-X2W5-PREDICTED.json",
+    "commit": "8bc406f9fc0a84e3e11afd9aac0146cbb9048017",
+    "committedAt": "2026-12-05T19:54:50+01:00",
+    "sha256": "2a216c43e33ee2a40705824be80b9deae094102c7d9d601916363b40d2e2a519"
+  },
+  "engine": "chrome",
+  "question": "X2: a 5 wide Shape on the right margin track at 1600, held and moved left from -1 to -258, ring read at each: the mirror, as on 4, 7, 8 and 10 wide, or the left edge rule, as on 6 and 9. R1 and R2. Blocks Probe, nothing saved. Predictions pushed first (CAP-X2W5-PREDICTED.json).",
+  "steps": [
+    [
+      "window",
+      1600,
+      1000
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "select",
+      0,
+      "new",
+      [
+        0.1,
+        0.5
+      ]
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "e",
+      -58.78,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "select",
+      0,
+      "new",
+      [
+        0.1,
+        0.5
+      ]
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      [
+        0.1,
+        0.5
+      ],
+      1280,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "select",
+      0,
+      "new",
+      [
+        0.1,
+        0.5
+      ]
+    ],
+    [
+      "read",
+      "R1 w5 start",
+      {
+        "areas": 0,
+        "block": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "hold",
+      0,
+      "new",
+      [
+        0.1,
+        0.5
+      ],
+      -1,
+      12
+    ],
+    [
+      "ring",
+      "R1 w5 -1"
+    ],
+    [
+      "move",
+      -45,
+      12
+    ],
+    [
+      "ring",
+      "R1 w5 -45"
+    ],
+    [
+      "move",
+      -57,
+      12
+    ],
+    [
+      "ring",
+      "R1 w5 -57"
+    ],
+    [
+      "move",
+      -130,
+      12
+    ],
+    [
+      "ring",
+      "R1 w5 -130"
+    ],
+    [
+      "move",
+      -140,
+      12
+    ],
+    [
+      "ring",
+      "R1 w5 -140"
+    ],
+    [
+      "move",
+      -190,
+      12
+    ],
+    [
+      "ring",
+      "R1 w5 -190"
+    ],
+    [
+      "move",
+      -200,
+      12
+    ],
+    [
+      "ring",
+      "R1 w5 -200"
+    ],
+    [
+      "move",
+      -250,
+      12
+    ],
+    [
+      "ring",
+      "R1 w5 -250"
+    ],
+    [
+      "move",
+      -258,
+      12
+    ],
+    [
+      "ring",
+      "R1 w5 -258"
+    ],
+    [
+      "release",
+      "home"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "window",
+      1600,
+      1000
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "select",
+      0,
+      "new",
+      [
+        0.1,
+        0.5
+      ]
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "e",
+      -58.78,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "select",
+      0,
+      "new",
+      [
+        0.1,
+        0.5
+      ]
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      [
+        0.1,
+        0.5
+      ],
+      1280,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "select",
+      0,
+      "new",
+      [
+        0.1,
+        0.5
+      ]
+    ],
+    [
+      "read",
+      "R2 w5 start",
+      {
+        "areas": 0,
+        "block": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "hold",
+      0,
+      "new",
+      [
+        0.1,
+        0.5
+      ],
+      -1,
+      12
+    ],
+    [
+      "ring",
+      "R2 w5 -1"
+    ],
+    [
+      "move",
+      -45,
+      12
+    ],
+    [
+      "ring",
+      "R2 w5 -45"
+    ],
+    [
+      "move",
+      -57,
+      12
+    ],
+    [
+      "ring",
+      "R2 w5 -57"
+    ],
+    [
+      "move",
+      -130,
+      12
+    ],
+    [
+      "ring",
+      "R2 w5 -130"
+    ],
+    [
+      "move",
+      -140,
+      12
+    ],
+    [
+      "ring",
+      "R2 w5 -140"
+    ],
+    [
+      "move",
+      -190,
+      12
+    ],
+    [
+      "ring",
+      "R2 w5 -190"
+    ],
+    [
+      "move",
+      -200,
+      12
+    ],
+    [
+      "ring",
+      "R2 w5 -200"
+    ],
+    [
+      "move",
+      -250,
+      12
+    ],
+    [
+      "ring",
+      "R2 w5 -250"
+    ],
+    [
+      "move",
+      -258,
+      12
+    ],
+    [
+      "ring",
+      "R2 w5 -258"
+    ],
+    [
+      "release",
+      "home"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ]
+  ],
+  "reads": {
+    "R1 w5 start": {
+      "block": {
+        "desktop": "1/22/7/27",
+        "mobile": "1/2/7/10",
+        "box": [
+          1275.8,
+          244.2,
+          324.3,
+          235.6
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796499573391_430",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 22 / 7 / 27",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,112.8",
+          "col 10x10 at 318.3,112.8",
+          "ne 10x10 at 318.3,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 157.1,-6",
+          "row 10x10 at 157.1,231.6",
+          "se 10x10 at 318.3,231.6",
+          "sw 10x10 at -6,231.6"
+        ]
+      },
+      "areas": [
+        [
+          "1/22/7/27",
+          "1/2/7/10"
+        ]
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "R1 w5 -1": {
+      "ring": "1 / 22 / 7 / 27",
+      "at": [
+        -1,
+        12
+      ]
+    },
+    "R1 w5 -45": {
+      "ring": "1 / 22 / 7 / 27",
+      "at": [
+        -45,
+        12
+      ]
+    },
+    "R1 w5 -57": {
+      "ring": "1 / 21 / 7 / 26",
+      "at": [
+        -57,
+        12
+      ]
+    },
+    "R1 w5 -130": {
+      "ring": "1 / 21 / 7 / 26",
+      "at": [
+        -130,
+        12
+      ]
+    },
+    "R1 w5 -140": {
+      "ring": "1 / 20 / 7 / 25",
+      "at": [
+        -140,
+        12
+      ]
+    },
+    "R1 w5 -190": {
+      "ring": "1 / 20 / 7 / 25",
+      "at": [
+        -190,
+        12
+      ]
+    },
+    "R1 w5 -200": {
+      "ring": "1 / 19 / 7 / 24",
+      "at": [
+        -200,
+        12
+      ]
+    },
+    "R1 w5 -250": {
+      "ring": "1 / 19 / 7 / 24",
+      "at": [
+        -250,
+        12
+      ]
+    },
+    "R1 w5 -258": {
+      "ring": "1 / 18 / 7 / 23",
+      "at": [
+        -258,
+        12
+      ]
+    },
+    "R2 w5 start": {
+      "block": {
+        "desktop": "1/22/7/27",
+        "mobile": "1/2/7/10",
+        "box": [
+          1275.8,
+          244.2,
+          324.3,
+          235.6
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796499629299_412",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 22 / 7 / 27",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,112.8",
+          "col 10x10 at 318.3,112.8",
+          "ne 10x10 at 318.3,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 157.1,-6",
+          "row 10x10 at 157.1,231.6",
+          "se 10x10 at 318.3,231.6",
+          "sw 10x10 at -6,231.6"
+        ]
+      },
+      "areas": [
+        [
+          "1/22/7/27",
+          "1/2/7/10"
+        ]
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "R2 w5 -1": {
+      "ring": "1 / 22 / 7 / 27",
+      "at": [
+        -1,
+        12
+      ]
+    },
+    "R2 w5 -45": {
+      "ring": "1 / 22 / 7 / 27",
+      "at": [
+        -45,
+        12
+      ]
+    },
+    "R2 w5 -57": {
+      "ring": "1 / 21 / 7 / 26",
+      "at": [
+        -57,
+        12
+      ]
+    },
+    "R2 w5 -130": {
+      "ring": "1 / 21 / 7 / 26",
+      "at": [
+        -130,
+        12
+      ]
+    },
+    "R2 w5 -140": {
+      "ring": "1 / 20 / 7 / 25",
+      "at": [
+        -140,
+        12
+      ]
+    },
+    "R2 w5 -190": {
+      "ring": "1 / 20 / 7 / 25",
+      "at": [
+        -190,
+        12
+      ]
+    },
+    "R2 w5 -200": {
+      "ring": "1 / 19 / 7 / 24",
+      "at": [
+        -200,
+        12
+      ]
+    },
+    "R2 w5 -250": {
+      "ring": "1 / 19 / 7 / 24",
+      "at": [
+        -250,
+        12
+      ]
+    },
+    "R2 w5 -258": {
+      "ring": "1 / 18 / 7 / 23",
+      "at": [
+        -258,
+        12
+      ]
+    }
+  },
+  "errors": [],
+  "leftDirty": false,
+  "exitSteps": []
+}
