@@ -4183,8 +4183,8 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
     browser(S, 'press', 'Escape'); await pause(200);
     add(`View Layouts, Instagram: every pair as read (${run.length} picks)`, errs.length === 0, errs.slice(0, 3).join(' | '));
   }
-  // Embed and Tag Cloud take Code's list (CAP-U10FAMILYPREDICT.json): each read pick's columns, row starts, rows past the
-  // block and look; the block keeps its own height here, so the row ends follow ours.
+  // Embed and Tag Cloud take Code's list (all picks read, CAP-U10FAMILY2.json): each read pick's columns, row starts, rows past
+  // the block and look; the block keeps its own height here, so the row ends follow ours.
   const fam = [];
   for (const [T, F, picks] of [['Embed', 'EMBED', [0, 2]], ['Tag Cloud', 'TAG-CLOUD', [1, 3]]]) {
     const R = FIND(`CAP-U10SHARE-${F}`).reads;
