@@ -4,6 +4,7 @@
 // selection are kept and put back on leave, a key, a close or a pick: nothing is written, the model and the undo stack
 // stay as they are. One preview stands at a time.
 import { PREVIEW_DELAY } from './pack-preview.js';
+import { setRawHtml } from './raw-held.js';
 
 const ROW = 'button[data-fmt="style"], input[data-fmt="color"]';
 const rowOf = (t) => t?.closest?.('.tx-swatch')?.querySelector('input[data-fmt="color"]') || t?.closest?.(ROW) || null;
@@ -27,7 +28,7 @@ export function textPreview({ bar, getRoot, offsets, select, apply }) {
     const { root, html, offs } = shown;
     shown = null;
     root.removeEventListener('keydown', end, true);
-    if (root.innerHTML !== html) root.innerHTML = html;
+    if (root.innerHTML !== html) setRawHtml(root, html); // nodes cleaned as the canvas draws them (raw-held.js)
     select(root, offs);
   }
   function hover(row) {

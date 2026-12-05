@@ -14,8 +14,15 @@ export const heldHtml = (html, keep = false) => `<template data-fe-raw="${esc(ht
 
 // Elements that run script, load a document of their own or change how the canvas reads addresses.
 const GONE = 'script, object, embed, applet, base, meta, frame, frameset, portal, fencedframe';
-// A value naming javascript: or vbscript: once the spaces and controls an address parser skips are out.
+// A value naming javascript: or vbscript: once the spaces and controls an address parser skips are out, in an attribute
+// that holds an address (or an SVG animation's value, which may set one). Other values (a title, alt text) are words.
 const SCRIPTISH = /(?:java|vb)script:/;
+const ADDRESS = /^(?:href|xlink:href|src|srcset|action|formaction|data|poster|background|lowsrc|dynsrc|ping|cite|codebase|to|from|by|values)$/i;
+// A frame from another site stays, so a video or map embed still plays, but sandboxed: its script runs at its own
+// origin and it can neither navigate the editor's window (top) nor open a window or send a form. An author's own
+// sandbox keeps only the tokens that are also here.
+const FRAME_ALLOW = ['allow-scripts', 'allow-same-origin', 'allow-presentation'];
+const sandboxOf = (el) => (el.hasAttribute('sandbox') ? el.getAttribute('sandbox').toLowerCase().split(/\s+/).filter((t) => FRAME_ALLOW.includes(t)) : FRAME_ALLOW).join(' ');
 // A frame whose address is the editor's own origin (page.html would run the page's scripts in it), a blob: one included.
 const ownOrigin = (src, base) => {
   try { return new URL(src, base).origin === new URL(base).origin; } catch { return false; }
@@ -25,15 +32,18 @@ const ownOrigin = (src, base) => {
 // elements, every on* handler, a srcdoc (its document would take the editor's origin), a value naming javascript: or
 // vbscript: (an address, a form action, an SVG animation's to or values), an SVG animation of a handler or an address,
 // a frame of the editor's own origin, and data-embed-player, whose value the canvas's video script (render.js
-// bindVideoPlayer) writes in as HTML on a press. A template's content too, as code may clone it in later. Returns root.
+// bindVideoPlayer) writes in as HTML on a press; any other frame is sandboxed. A template's content too, as code may
+// clone it in later. Returns root. A text block edited on the canvas writes its cleaned markup back (editor.js), so
+// a handler there is gone from the page once its text is edited.
 export function cleanRaw(root, base) {
   for (const el of root.querySelectorAll(GONE)) el.remove();
   for (const el of root.querySelectorAll('*')) {
     for (const a of [...el.attributes]) {
-      if (/^(?:on|srcdoc$|data-embed-player$)/i.test(a.name) || SCRIPTISH.test(a.value.replace(/[\u0000-\u0020\u007f-\u009f]+/g, '').toLowerCase())) el.removeAttribute(a.name);
+      if (/^(?:on|srcdoc$|data-embed-player$)/i.test(a.name) || (ADDRESS.test(a.name) && SCRIPTISH.test(a.value.replace(/[\u0000-\u0020\u007f-\u009f]+/g, '').toLowerCase()))) el.removeAttribute(a.name);
     }
     if (/^(?:animate|set)$/i.test(el.localName) && /^on|href$/i.test(el.getAttribute('attributeName') || '')) el.remove();
     else if (/^i?frame$/i.test(el.localName) && el.hasAttribute('src') && ownOrigin(el.getAttribute('src'), base)) el.remove();
+    else if (el.localName === 'iframe') el.setAttribute('sandbox', sandboxOf(el));
     else if (el.localName === 'template' && el.content) cleanRaw(el.content, base);
   }
   return root;

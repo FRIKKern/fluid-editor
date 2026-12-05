@@ -8,9 +8,12 @@ import { SITE_PAGES } from './link-suggest.js';
 const TITLE = new Map(SITE_PAGES.map((t) => [t.toLowerCase(), t]));
 
 // What a link's href does in Preview, on the page named current (null: the demo).
-export function sortLink(href, current) {
+// origin: the editor's. A full address of the editor's own origin is inert: opened in a new tab, page.html there would
+// run the page's scripts with the editor's origin.
+export function sortLink(href, current, origin = globalThis.location?.origin) {
   const h = String(href ?? '').trim();
   if (h.startsWith('#')) return { kind: 'section', id: decodeURIComponent(h.slice(1)) };
+  if (origin && /^(https?:)?\/\//i.test(h)) { try { if (new URL(h, origin).origin === origin) return null; } catch { return null; } }
   if (/^(mailto|tel):/i.test(h) || /^(https?:)?\/\//i.test(h)) return { kind: 'out', href: h };
   const m = /^\/([a-z0-9-]*)\/?(?=[?#]|$)/i.exec(h);
   if (!m) return null;

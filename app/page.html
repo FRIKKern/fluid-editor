@@ -79,10 +79,12 @@ import { bindEditLink } from './src/page-edit-link.js';
 import { bindResumePlace } from './src/resume-place.js';
 import { bindDarkMode, darkKeys } from './src/ss-dark-mode.js';
 import { SCALED_TEXT_SCRIPT } from './src/scaled-text.js';
-// In one of the editor's own frames (the canvas, Phone peek, Print Site) or a frame inside a frame, the page draws
-// nothing: a link, form or frame in a block there would otherwise run the page's scripts with the editor's origin.
+// Framed, the page draws only as a direct frame of a page of its own origin that is the top window, and never in one of
+// the editor's own frames (the canvas, Phone peek, Print Site). Under a parent from another site frameElement is null,
+// so that is refused too: a frame from another site (an author's embed) could otherwise frame page.html?saved and run
+// the page's scripts with the editor's origin.
 const feHost = window.frameElement;
-if (feHost && (window.parent !== window.top || feHost.matches('#site-frame, .phone-peek-frame, .fe-print-frame'))) throw new Error('page.html does not draw inside the editor');
+if (window !== window.top && (!feHost || window.parent !== window.top || feHost.matches('#site-frame, .phone-peek-frame, .fe-print-frame'))) throw new Error('page.html does not draw inside the editor');
 // ?page=home renders another imported trial-site page (app/src/pages/home.js).
 const slug = new URLSearchParams(location.search).get('page');
 // ?saved renders the model the editor last saved in this browser (Exit opens it).

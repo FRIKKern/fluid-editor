@@ -7197,7 +7197,7 @@ function dragCustomColor(e, el, read) {
   const ed = editing, was = ed?.ce.innerHTML, sel = ed && textOffsets(ed.ce), color = customColor && { ...customColor };
   const cancel = () => {
     up();
-    if (ed && editing === ed && ed.ce.innerHTML !== was) { ed.ce.innerHTML = was; if (sel) selectOffsets(ed.ce, sel); onTextInput(); }
+    if (ed && editing === ed && ed.ce.innerHTML !== was) { setRawHtml(ed.ce, was); if (sel) selectOffsets(ed.ce, sel); onTextInput(); }
     if (customColor && color) { customColor = color; paintCustomColor(); }
   };
   const move = (ev) => {
@@ -11343,7 +11343,7 @@ $('redo').addEventListener('click', () => redo());
 showStepsAs((label) => label && `${stepWords(label, model)}${placeWords(stepSections(label, model), model, doc ? viewSection(model.sections, sectionEl, frame.contentWindow) : null)}`);
 // A model drawn in the canvas for a moment, the model and the selection put back before anything else runs; renderAll() draws
 // the page again (the earlier-saves menu and the Undo and Redo history rows pointed at: save-versions.js, step-preview.js).
-const drawModel = (m) => { const keep = model, kept = sel; model = structuredClone(m); try { doc.getElementById('page').innerHTML = renderPage(model) || EMPTY_PAGE_HTML; fitHeader(); for (const s of model.sections) decorate(s.id); } finally { model = keep; sel = kept; } };
+const drawModel = (m) => { const keep = model, kept = sel; model = structuredClone(m); try { doc.getElementById('page').innerHTML = renderPage(model) || EMPTY_PAGE_HTML; releaseRaw(doc); fitHeader(); for (const s of model.sections) decorate(s.id); } finally { model = keep; sel = kept; } };
 // The history's This block switch shows while one block is selected (not a group): its steps alone (history-block.js).
 const historyBlock = () => { const b = sel && !sel.more?.length && S(sel.sid) && B(sel.sid, sel.bid); return b ? { bid: b.id, name: b.layerName || tileName(b) } : null; };
 const stepPeek = stepPreview({ preview: drawModel, unpreview: () => renderAll(), current: () => model, win: () => frame.contentWindow, sectionEl, canvas: stage });
@@ -11869,8 +11869,13 @@ function boot() {
   keyLift = bindKeyLift(doc, { sel: () => sel, busy: () => !!gesture || !!editing || document.body.classList.contains('is-preview'), locked: () => anyLocked(selBlocks()), heldLock: () => note(sayLocked()), parentStack, model: () => { normalize(sel.sid); return JSON.stringify(model); }, commit, say: (t) => { keySay.textContent = t; },
     restore: (sid, before) => { const i = model.sections.findIndex((s) => s.id === sid), was = JSON.parse(before).sections.find((s) => s.id === sid); if (i < 0 || !was) return; model.sections[i] = was; renderSectionDom(sid); updateUi(); } }, [document]); // before onKey (key-lift.js)
   doc.addEventListener('keydown', onKey); doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('is-preview')) setPreview(false); }); // a press on the previewed page moves keys here
+  // A link, an image map's area or a form on the canvas never navigates: not with a middle press, not to a new top window
+  // (a page.html opened from there would run the page's scripts with the editor's origin). The editor's own forms
+  // cancel their send themselves (form-fields.js formSubmitJs).
+  doc.addEventListener('auxclick', (e) => { if (e.target.closest('a, area')) e.preventDefault(); });
+  doc.addEventListener('submit', (e) => e.preventDefault(), true);
   doc.addEventListener('click', (e) => {
-    if (e.target.closest('a')) { e.preventDefault(); if (document.body.classList.contains('is-preview')) previewLinks.press(e.target.closest('a')); } else if (e.target.closest('[data-empty-add]')) openAddSection(null, true, e.target.closest('[data-empty-add]')); // appended: no section to place it by
+    if (e.target.closest('a, area')) { e.preventDefault(); if (document.body.classList.contains('is-preview')) previewLinks.press(e.target.closest('a, area')); } else if (e.target.closest('[data-empty-add]')) openAddSection(null, true, e.target.closest('[data-empty-add]')); // appended: no section to place it by
   });
   renderAll(); setBp(viewToReopen(page)); // a reload reopens the view the page was left in, as a press on it (model-key.js)
   reopenPlace(); // and the canvas's place, the picked block and its panel (reload-place.js)
