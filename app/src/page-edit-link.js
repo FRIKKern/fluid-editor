@@ -22,7 +22,8 @@ export const editHref = (slug, sid) => {
   return sid ? `${base}${base.includes('?') ? '&' : '?'}section=${encodeURIComponent(sid)}` : base;
 };
 
-export function bindEditLink(doc, slug) {
+// go(href) opens the editor; in the sealed frame (published-seal.js) the shell does, so the editor never loads inside it.
+export function bindEditLink(doc, slug, go = (href) => { doc.defaultView.location.href = href; }) {
   const win = doc.defaultView;
   const style = doc.createElement('style');
   style.textContent = CSS;
@@ -45,7 +46,7 @@ export function bindEditLink(doc, slug) {
     if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'e' || e.defaultPrevented) return;
     e.preventDefault();
     update();
-    win.location.href = a.href;
+    go(a.href);
   });
   return a;
 }

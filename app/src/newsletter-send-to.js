@@ -40,7 +40,7 @@ export function listHiddenHtml(b) {
     + `<iframe name="${e(frameName(b))}" title="Sign-up" hidden tabindex="-1"></iframe>`;
 }
 // In the submit script: send now, before the button's sending moment; the page itself does not move.
-export const listSendJs = (b) => (sendable(b) ? 'if(top===self)f.submit();' : '');
+export const listSendJs = (b) => (sendable(b) ? 'if((top===self||self.__feTop===true))f.submit();' : '');
 
 // The Storage tab's field, with the refusal under it.
 export function listFieldHtml(v = '') {

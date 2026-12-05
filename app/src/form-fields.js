@@ -254,7 +254,7 @@ export const formRedirectAttr = (b) => { const href = redirectOf(postOf(b)); ret
 export const FORM_SENDING_MS = 600;
 export function formSubmitJs(b) {
   const p = postOf(b);
-  const go = `${redirectOf(p) ? `if(top===self){${p.newTab ? `window.open(f.dataset.redirect,'_blank')` : `location.href=f.dataset.redirect`};return}` : ''}w.classList.add('is-submitted');${POST_HTML_RUN_JS};var t=w.querySelector('.form-submission-text');if(t)t.focus()`;
+  const go = `${redirectOf(p) ? `if((top===self||self.__feTop===true)){${p.newTab ? `window.open(f.dataset.redirect,'_blank')` : `location.href=f.dataset.redirect`};return}` : ''}w.classList.add('is-submitted');${POST_HTML_RUN_JS};var t=w.querySelector('.form-submission-text');if(t)t.focus()`;
   return `var f=this,w=f.parentNode,s=f.querySelector('.form-submit');if(s.classList.contains('is-sending'))return false;`
     + `var k=getComputedStyle(document.body).getPropertyValue('--form-submit-button-style').trim()||'ellipsis',x=s.textContent;s.dataset.sending=k;s.classList.add('is-sending');if(k==='label')s.textContent=window.__feWords?window.__feWords().sending:'Submitting';`
     + `var u=function(){s.classList.remove('is-sending');delete s.dataset.sending;s.textContent=x},d=function(){u();f.dispatchEvent(new CustomEvent('fe-form-sent',{bubbles:true}));${go}};`

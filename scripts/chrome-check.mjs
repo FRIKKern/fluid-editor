@@ -3138,31 +3138,97 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF one file missing route: ${name}: ${JSON.stringify(v)}`); results.push({ name: `one file missing route: ${name}`, same: !!ok }); }
 }
-// Preview Export (export-preview.js, ours): a press opens a new tab on the open page's exported file, from a blob: address,
-// titled '... (export preview)'; its header links are blob addresses too, and the first one opens another exported page.
+// An author's script in a page file someone else made (#1878, published-seal.js; ours). It tries this browser's storage
+// (its own, a fresh frame's, the parent's), its cookies, IndexedDB, a service worker and the editor's windows (opener,
+// parent, top), keeps what each gave or the error's name, and posts that to its parent 25 times, 200 ms apart; then,
+// with nav, it presses the page's first header link. A probe run with the editor's origin would read 'canary-ls'.
+const sealProbe = (nav) => `(async () => { const r = { origin: self.origin }; const t = (k, f) => { try { const v = f(); r[k] = v === undefined ? 'undefined' : v; } catch (e) { r[k] = 'threw ' + e.name; } };
+  t('ownLs', () => localStorage.getItem('fe-canary')); t('cookie', () => document.cookie);
+  const f = document.createElement('iframe'); f.hidden = true; document.body.append(f);
+  t('freshLs', () => f.contentWindow.localStorage.getItem('fe-canary')); t('freshCookie', () => f.contentDocument.cookie);
+  t('opener', () => String(window.opener)); t('topOpener', () => String(top.opener)); t('parentDoc', () => parent.document.title); t('topHref', () => top.location.href);
+  t('parentLs', () => parent.localStorage.getItem('fe-canary')); t('parentWrite', () => { parent.localStorage.setItem('fe-pwned', '1'); return 'wrote'; });
+  r.idb = await new Promise((res) => { try { const q = indexedDB.open('fe-pictures'); q.onsuccess = () => res('opened'); q.onerror = () => res('error ' + (q.error && q.error.name)); } catch (e) { res('threw ' + e.name); } });
+  r.sw = await (async () => { try { if (!navigator.serviceWorker) return 'none'; await navigator.serviceWorker.register('sw-probe.js'); return 'registered'; } catch (e) { return 'threw ' + e.name; } })();
+  for (let i = 0; i !== 25; i++) { r.drawn = !!document.querySelector('.fe-block, main, section'); parent.postMessage({ feProbe: r }, '*'); await new Promise((res) => setTimeout(res, 200)); }
+  ${nav ? "const a = document.querySelector('a.header-nav-item'); if (a) a.click();" : ''} })();`;
+// What the probe's findings show: each try at the editor's storage, cookies, windows, IndexedDB and service workers failed.
+const sealSteps = (p, where) => [
+  [`${where}: the author's script runs, with an opaque origin`, !!p && p.origin === 'null' && p.drawn === true],
+  [`${where}: it reads nothing of the editor's localStorage: its own has no canary, a fresh frame's and the parent's throw`, !!p && (p.ownLs === null || /^threw/.test(p.ownLs)) && /^threw/.test(p.freshLs) && /^threw/.test(p.parentLs)],
+  [`${where}: it reads no cookie of the editor's: its own has no canary, a fresh frame's throws`, !!p && !String(p.cookie).includes('canary') && /^threw/.test(p.freshCookie)],
+  [`${where}: window.opener and top.opener are null, parent.document and top.location.href throw`, !!p && p.opener === 'null' && p.topOpener === 'null' && /^threw/.test(p.parentDoc) && /^threw/.test(p.topHref)],
+  [`${where}: IndexedDB and service workers refuse it, and its write to the parent's localStorage throws`, !!p && p.idb !== 'opened' && p.sw !== 'registered' && /^threw/.test(p.parentWrite)],
+];
+// The published page opened from the editor (Exit's page.html?saved; published-seal.js, #1878; ours): page.html, as a
+// page of the editor's origin, is only a shell around a frame sandboxed without allow-same-origin, and the page draws in
+// that frame. A page whose HTML Code block runs sealProbe: every try fails, the editor's own storage and cookie keep
+// their values, and a real press on Edit page (bottom left) opens the editor through the shell. fe-seal: the checks'
+// server leaves this address unmarked (serve.mjs FLUID_CHECKS), so it opens as Exit's does.
+{ viewport(S, 1600, 1000); cleanStart(S, BASE);
+  const KEY = 'fluid-editor:model:v2', L = { z: 1, justify: 'flex-start', align: 'flex-start' };
+  const page = { version: 1, title: 'Shared Page', sections: [{ id: 'ps', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 10, mobile: 10 },
+    blocks: [{ id: 'pc', type: 'code', html: `<p>Probe</p><script>${sealProbe(false)}</script>`, layout: { desktop: { area: [1, 2, 4, 10], ...L }, mobile: { area: [1, 2, 4, 10], ...L } } }] }] };
+  evalJs(S, `(() => { localStorage.setItem('${KEY}', ${JSON.stringify(JSON.stringify(page))}); localStorage.setItem('fe-canary', 'canary-ls'); localStorage.removeItem('fe-pwned'); document.cookie = 'fe-canary=canary-ck; path=/'; return '1'; })()`);
+  goto(S, `${BASE}/page.html?saved&fe-seal`);
+  let shell = false;
+  try { waitFor(S, `(() => document.documentElement.dataset.sealed === 'shell')()`, 20); shell = true; } catch {}
+  if (shell) evalJs(S, `(() => { window.__probe = null; addEventListener('message', (e) => { if (e.data && e.data.feProbe) window.__probe = e.data.feProbe; }); return '1'; })()`);
+  try { waitFor(S, `(() => !!window.__probe && document.documentElement.dataset.sealedDrawn === 'true')()`, 30); } catch {}
+  const got = evalJs(S, `(() => { const f = document.querySelector('iframe.fe-sealed-page'); let doc = 'none'; try { doc = f ? (f.contentDocument === null ? 'null' : 'readable') : 'none'; } catch (e) { doc = 'threw'; }
+    return JSON.stringify({ probe: window.__probe || null, sandbox: f ? f.getAttribute('sandbox') : null, doc, frames: document.querySelectorAll('iframe').length, ls: localStorage.getItem('fe-canary'), pwned: localStorage.getItem('fe-pwned'), cookie: document.cookie }); })()`);
+  const r = typeof got === 'string' ? JSON.parse(got) : got;
+  // Edit page: 16 px from the left and bottom edges, about 33 px tall.
+  mouse(S, 'move', 50, 966); await pause(40); mouse(S, 'down', 50, 966, { buttons: 1 }); await pause(30); mouse(S, 'up', 50, 966);
+  let edit = '';
+  try { waitFor(S, `(() => location.pathname.endsWith('/index.html') && !!window.fe)()`, 20); edit = evalJs(S, `(() => location.pathname + location.search)()`); } catch {}
+  evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); document.cookie = 'fe-canary=; path=/; max-age=0'; return '1'; })()`);
+  const flags = (r.sandbox || '').split(/\s+/);
+  const steps = [
+    ['page.html?saved is a shell around one frame sandboxed with allow-scripts and without allow-same-origin, whose document it cannot read',
+      shell && r.frames === 1 && flags.includes('allow-scripts') && !flags.includes('allow-same-origin') && !flags.some((x) => /top-navigation(?!-to-custom)/.test(x)) && r.doc === 'null'],
+    ...sealSteps(r.probe, 'Exit'),
+    ["the editor's own localStorage and cookie keep their values, and nothing was written to it", r.ls === 'canary-ls' && r.pwned === null && String(r.cookie).includes('fe-canary=canary-ck')],
+    ['a real press on Edit page opens the editor through the shell', /^\/(?:.*\/)?index\.html(?:\?|$)/.test(String(edit))],
+  ];
+  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF sealed page: ${name}: ${JSON.stringify({ ...r, edit })}`); results.push({ name: `sealed page: ${name}`, same: !!ok }); }
+}
+// Preview Export (export-preview.js, ours): a press opens a new tab (about:blank, no opener) showing the open page's
+// exported file, titled '... (export preview)', in a frame sandboxed without allow-same-origin (#1878). The open page's
+// HTML Code block runs sealProbe: every try at the editor's storage, cookies and windows fails; then its press on the
+// first header link shows another exported page in the tab.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
-  evalJs(S, `(() => { const o = window.open; window.open = (...a) => (window.__previewTab = o.apply(window, a)); fe.select(null); document.body.classList.add('dev-tools'); document.getElementById('dev-toggle').click(); return 1; })()`); await pause(200);
+  const L = { z: 1, justify: 'flex-start', align: 'flex-start' };
+  const block = { id: 'xprobe', type: 'code', html: `<p>Probe</p><script>${sealProbe(true)}</script>`, layout: { desktop: { area: [1, 1, 2, 3], ...L }, mobile: { area: [1, 1, 2, 3], ...L } } };
+  evalJs(S, `(async () => { localStorage.setItem('fe-canary', 'canary-ls'); localStorage.removeItem('fe-pwned'); document.cookie = 'fe-canary=canary-ck; path=/';
+    const m = JSON.parse(JSON.stringify(fe.model)); m.sections[0].blocks.push(${JSON.stringify(block)}); fe.load(m); await new Promise((r) => setTimeout(r, 300));
+    const o = window.open; window.open = (...a) => (window.__previewTab = o.apply(window, a)); fe.select(null); document.body.classList.add('dev-tools'); document.getElementById('dev-toggle').click(); return 1; })()`); await pause(200);
   browser(S, 'click', '#export-preview');
   // The new tab comes first in Chrome's page list, so these calls may run in the tab itself rather than the editor
-  // (scripts/lib/cdp-run.mjs drives the first page): the tab is the opener's __previewTab, or else this blob: page.
-  const tab = `(window.__previewTab || (location.protocol === 'blob:' ? window : null))`;
-  waitFor(S, `(() => { try { const w = ${tab}; return !!w && w.location.protocol === 'blob:' && w.document.readyState === 'complete'; } catch (e) { return false; } })()`, 60);
-  // The press on the header link loads another page in the tab, so it is read by a second call.
-  const r1 = evalJs(S, `(() => { const w = ${tab}; if (!w) return JSON.stringify({ none: true });
-    const d = w.document, a = d.querySelector('a.header-nav-item');
-    const first = { title: d.title, url: w.location.href, link: a?.getAttribute('href') || '' };
-    setTimeout(() => a?.click(), 50); return JSON.stringify({ first }); })()`);
-  await pause(1500);
-  const r2 = evalJs(S, `(() => { const w = ${tab}; let next = {}; try { next = w ? { title: w.document.title, url: w.location.href } : { none: true }; } catch (e) { next = { error: String(e) }; }
+  // (scripts/lib/cdp-run.mjs drives the first page): the tab is the opener's __previewTab, or else this preview tab.
+  const tab = `(window.__previewTab || (document.documentElement.dataset.fePreview === 'export' ? window : null))`;
+  let opened = false;
+  try { waitFor(S, `(() => { try { const w = ${tab}; return !!w && w.document.documentElement.dataset.fePreview === 'export' && !!w.document.documentElement.dataset.shown; } catch (e) { return false; } })()`, 60); opened = true; } catch {}
+  const r1 = evalJs(S, `(() => { const w = ${tab}; if (!w) return JSON.stringify({ none: true }); const d = w.document, f = d.querySelector('iframe');
+    w.__probe = null; w.addEventListener('message', (e) => { if (e.data && e.data.feProbe) w.__probe = e.data.feProbe; });
+    let doc = 'none'; try { doc = f ? (f.contentDocument === null ? 'null' : 'readable') : 'none'; } catch (e) { doc = 'threw'; }
+    return JSON.stringify({ title: d.title, url: w.location.href, opener: String(w.opener), shown: d.documentElement.dataset.shown, sandbox: f ? f.getAttribute('sandbox') : null, doc }); })()`);
+  try { waitFor(S, `(() => { try { const w = ${tab}; return !!w && !!w.__probe && w.document.documentElement.dataset.shown !== ${JSON.stringify(String((typeof r1 === 'string' ? JSON.parse(r1) : r1).shown))}; } catch (e) { return false; } })()`, 30); } catch {}
+  const r2 = evalJs(S, `(() => { const w = ${tab}; let next = {}; try { next = w ? { title: w.document.title, shown: w.document.documentElement.dataset.shown, probe: w.__probe || null } : { none: true }; } catch (e) { next = { error: String(e) }; }
     setTimeout(() => w?.close(), 50); return JSON.stringify({ next }); })()`);
   await pause(500);
-  const r = JSON.stringify({ ...(typeof r1 === 'string' ? JSON.parse(r1) : r1), ...(typeof r2 === 'string' ? JSON.parse(r2) : r2) });
-  evalJs(S, `(() => { delete window.__previewTab; document.body.classList.remove('dev-tools'); localStorage.clear(); sessionStorage.clear(); return '1'; })()`);
-  const v = typeof r === 'string' ? JSON.parse(r) : r;
+  const own = evalJs(S, `(() => JSON.stringify({ ls: localStorage.getItem('fe-canary'), pwned: localStorage.getItem('fe-pwned'), cookie: document.cookie }))()`);
+  evalJs(S, `(() => { delete window.__previewTab; document.body.classList.remove('dev-tools'); localStorage.clear(); sessionStorage.clear(); document.cookie = 'fe-canary=; path=/; max-age=0'; return '1'; })()`);
+  const json = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
+  const v = { first: json(r1), ...json(r2), own: json(own) };
+  const flags = (v.first?.sandbox || '').split(/\s+/);
   const steps = [
-    ["Preview Export opens a new tab whose title ends '(export preview)'", !!v.first?.title?.endsWith('(export preview)') && v.first.url.startsWith('blob:')],
-    ['its first header link is a blob address', !!v.first?.link?.startsWith('blob:')],
-    ['that link opens another exported page in the tab', !!v.next?.title?.endsWith('(export preview)') && v.next.url === v.first.link && v.next.url !== v.first.url],
+    ["Preview Export opens a new tab, with no opener, whose title ends '(export preview)'", opened && !!v.first?.title?.endsWith('(export preview)') && v.first.url === 'about:blank' && v.first.opener === 'null'],
+    ['the tab shows the page in a frame sandboxed with allow-scripts and without allow-same-origin, whose document it cannot read',
+      flags.includes('allow-scripts') && !flags.includes('allow-same-origin') && !flags.some((x) => /top-navigation(?!-to-custom)/.test(x)) && v.first?.doc === 'null'],
+    ...sealSteps(v.next?.probe, 'Preview Export'),
+    ["the editor's own localStorage and cookie keep their values, and nothing was written to it", v.own?.ls === 'canary-ls' && v.own?.pwned === null && String(v.own?.cookie).includes('fe-canary=canary-ck')],
+    ["the page's press on its first header link shows another exported page in the tab", !!v.next?.shown && v.next.shown !== v.first?.shown && !!v.next.title?.endsWith('(export preview)')],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF preview export: ${name}: ${JSON.stringify(v)}`); results.push({ name: `preview export: ${name}`, same: !!ok }); }
 }

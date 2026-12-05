@@ -2,6 +2,12 @@
 // never runs modules older than the checkout (python's http.server let WebKit cache them,
 // and an inventory run on 2026-11-04 measured old code until the cache was refreshed).
 // Usage: node scripts/serve.mjs [port]   (default FLUID_PORT or 5178, bound to 127.0.0.1)
+// A request from an opaque origin (Origin: null) gets Access-Control-Allow-Origin: *, so the published page's sealed
+// frame (published-seal.js) can load app/src's modules; they are this public source, and no credentials are allowed.
+// Other origins get no such header (any site's sandboxed frame sends Origin: null too; the source is public). A static host that sends none draws Exit's page as a blank frame.
+// FLUID_CHECKS=1 (the browser checks' server) marks page.html with <meta name="fe-checks-inline">, so page.html?saved
+// draws in place, where the checks read the page, rather than in the sealed frame Exit opens; an address with fe-seal
+// is not marked, so a check can open the shell. Never set it for a server anyone browses with.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -14,17 +20,19 @@ if (!/^\d+$/.test(raw) || port < 1 || port > 65535) {
   console.error(`${process.argv[2] ? 'the port argument' : 'FLUID_PORT'} must be a port number (1-65535), got "${raw}"`);
   process.exit(2);
 }
+const CHECKS = process.env.FLUID_CHECKS === '1';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
 
 createServer(async (req, res) => {
-  let path;
-  try { path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, ''); }
+  let path, url;
+  try { url = new URL(req.url, 'http://x'); path = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, ''); }
   catch { res.writeHead(400, { 'Cache-Control': 'no-store' }).end('bad request'); return; }
   const file = join(root, path.endsWith('/') ? `${path}index.html` : path);
   if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
   try {
-    const body = await readFile(file);
-    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    let body = await readFile(file);
+    if (CHECKS && file === join(root, 'page.html') && !url.searchParams.has('fe-seal')) body = Buffer.from(String(body).replace('<head>', '<head>\n<meta name="fe-checks-inline">'));
+    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store', ...(req.headers.origin === 'null' && { 'Access-Control-Allow-Origin': '*' }) });
     res.end(body);
   } catch {
     res.writeHead(404, { 'Cache-Control': 'no-store' }).end('not found');
