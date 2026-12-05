@@ -5,6 +5,7 @@
 // page's print rules (site.css @media print) apply; hidden sections stay out (section-hide.js). No page scripts run in it.
 import { printPageHtml, escapeHtml } from './render.js';
 import { siteStylesHead } from './site-style-packs.js';
+import { NO_SCRIPT_CSP } from './raw-held.js';
 import { htmlLangAttrs, pageLang } from './page-seo.js';
 import { siteModels, pageNames } from './export-site.js';
 import { siteAddress, keptAddress } from './export-sitemap.js';
@@ -34,6 +35,7 @@ export function printSiteHtml(models, siteCss, open = models[0] || {}, { content
 <html ${htmlLangAttrs(open)}>
 <head>
 <meta charset="utf-8">
+${NO_SCRIPT_CSP}
 <title>${escapeHtml(open.header?.title || 'Site')}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400&display=swap">
 <style>${siteCss}</style>

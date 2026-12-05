@@ -4,7 +4,7 @@
 // go in reading order. Nothing on the page changes, so there is no undo step.
 import { blockMarkdown } from './export-markdown.js';
 import { tokenCtx } from './text-tokens.js';
-import { renderBlock } from './render.js';
+import { looseRaw, renderBlock } from './render.js';
 import { siteAddress, keptAddress } from './export-sitemap.js';
 
 // Reading order on the page: desktop row first, then column (as Export Markdown).
@@ -22,7 +22,7 @@ const whole = (u, base) => {
   try { return new URL(u, base).href; } catch { return u; }
 };
 export function copyAsHtml(blocks, model = {}, base = '') {
-  return inOrder(blocks).map((b) => renderBlock(b, model)).join('\n')
+  return looseRaw(() => inOrder(blocks).map((b) => renderBlock(b, model)).join('\n')) // author HTML as written, not held for the canvas
     .replace(/(\s(?:href|src|data-src|poster)\s*=\s*)(["'])([^"']*)\2/gi, (m, pre, q, u) => `${pre}${q}${whole(u.replace(/&amp;/g, '&'), base).replace(/&/g, '&amp;')}${q}`);
 }
 
