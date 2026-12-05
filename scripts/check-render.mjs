@@ -26,6 +26,7 @@ import { siteStylesCss, siteStylesHead } from '../app/src/site-style-packs.js';
 import { isPageModel } from '../app/src/page-file.js';
 import { readStylesFile } from '../app/src/styles-file.js';
 import { styleText } from '../app/src/custom-css.js';
+import { copyAsHtml } from '../app/src/block-copy-as.js';
 import { richHtml } from '../app/src/render.js';
 import { messageHtml } from '../app/src/form-fields.js';
 import { MARK_STYLE, markdownHtml } from '../app/src/markdown.js';
@@ -1217,6 +1218,21 @@ const xssRows = [
   [messageHtml(`<p style="${MARK_STYLE}" class="sqsrte-large-x">a</p><div class="sqsrte-large"><span style="${MARK_STYLE}">b</span></div>`), '<p>a</p><div><span>b</span></div>'],
   [/style=/.test(markdownHtml(`<mark style="${MARK_STYLE}">b</mark>`)) || /sqsrte/.test(markdownHtml('<p class="sqsrte-large">a</p>')), false],
 ];
+// Author HTML on the canvas (raw-held.js): with liveView on, an HTML Code block, Embed code, a Video's embed code, a text
+// block and a form's Post-Submit HTML are written escaped into an inert template, so the canvas never parses a handler;
+// the published page and the export keep them as written, and so does Copy as HTML (block-copy-as.js).
+const RAW = '<p>x</p><img src=x onerror=alert(1)>';
+const rawBlocks = [{ type: 'code' }, { type: 'embed' }, { type: 'video' }, { type: 'text' }].map((b, i) => ({ id: `raw${i}`, layout, html: RAW, ...b }))
+  .concat([{ id: 'raw4', layout, type: 'form', fields: [], post: { html: RAW } }]);
+setLiveView('desktop');
+const rawCanvas = rawBlocks.map((b) => renderBlock(b, demoModel())), rawCopied = copyAsHtml(rawBlocks.slice(0, 1), demoModel());
+setLiveView(null);
+const rawPublished = rawBlocks.map((b) => renderBlock(b, demoModel()));
+xssRows.push(
+  [rawCanvas.every((h) => !/<img src=x/.test(h) && /data-fe-raw="[^"]*&lt;img src=x onerror=alert\(1\)&gt;"/.test(h)), true],
+  [rawPublished.every((h) => h.includes('<img src=x onerror=alert(1)>')), true],
+  [rawCopied.includes('<img src=x onerror=alert(1)>'), true],
+);
 const xssOk = xssRows.every(([got, want]) => got === want);
 console.log(`Markup in a value: files with it refused, attributes and style elements escaped: ${xssOk ? 'yes' : `NO ${JSON.stringify(xssRows.map(([g, w], i) => (g === w ? null : i)).filter((i) => i !== null))}`}`);
 if (!xssOk) process.exitCode = 1;
