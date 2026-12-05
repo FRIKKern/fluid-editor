@@ -28,6 +28,7 @@ import { readStylesFile } from '../app/src/styles-file.js';
 import { styleText } from '../app/src/custom-css.js';
 import { richHtml } from '../app/src/render.js';
 import { messageHtml } from '../app/src/form-fields.js';
+import { MARK_STYLE, markdownHtml } from '../app/src/markdown.js';
 import { tierCss } from '../app/src/button-tiers.js';
 import { formCss } from '../app/src/form-rows.js';
 import { zoneName } from '../app/src/form-timezone.js';
@@ -1207,6 +1208,14 @@ const xssRows = [
   [/onerror/.test(richHtml('<p><img src=x onerror=alert(1)></p>')), false],
   [/onerror/.test(messageHtml('<p>Thanks<img src=x onerror=alert(1)></p>')), false],
   [richHtml('<p>a <strong>b</strong></p>'), '<p>a <strong>b</strong></p>'],
+  // The bar's own Paragraph 1 and 3 classes and highlight style stay, each only as the bar writes it (BOX_OWN).
+  [messageHtml(`<p class="sqsrte-large">a <mark style="${MARK_STYLE}">b</mark></p><p class="sqsrte-small">c</p>`), `<p class="sqsrte-large">a <mark style="${MARK_STYLE}">b</mark></p><p class="sqsrte-small">c</p>`],
+  [messageHtml(`<p><mark style="${MARK_STYLE}" onmouseover="x()">b</mark></p>`), `<p><mark style="${MARK_STYLE}">b</mark></p>`],
+  [messageHtml('<p><mark style="background: red; position: fixed; inset: 0">b</mark></p>'), '<p><mark>b</mark></p>'],
+  [messageHtml(`<p><mark style="position: fixed" style="${MARK_STYLE}">b</mark></p>`), '<p><mark>b</mark></p>'],
+  [messageHtml(`<p><mark style="${MARK_STYLE}&quot; onclick=&quot;x()">b</mark></p>`), '<p><mark>b</mark></p>'],
+  [messageHtml(`<p style="${MARK_STYLE}" class="sqsrte-large-x">a</p><div class="sqsrte-large"><span style="${MARK_STYLE}">b</span></div>`), '<p>a</p><div><span>b</span></div>'],
+  [/style=/.test(markdownHtml(`<mark style="${MARK_STYLE}">b</mark>`)) || /sqsrte/.test(markdownHtml('<p class="sqsrte-large">a</p>')), false],
 ];
 const xssOk = xssRows.every(([got, want]) => got === want);
 console.log(`Markup in a value: files with it refused, attributes and style elements escaped: ${xssOk ? 'yes' : `NO ${JSON.stringify(xssRows.map(([g, w], i) => (g === w ? null : i)).filter((i) => i !== null))}`}`);
