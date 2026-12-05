@@ -1,0 +1,265 @@
+{
+ "item": "CAP-U10TYPEPHONE2-PREDICTED",
+ "question": "U10: the phone rows after each pick of a type alone, for Accordion (5 tiles) and Map (10 tiles), where ours infers them (app/src/section-layouts-types.js at 9c185197: \"Accordion's layout 0 and Map's row-3 places take the same, inferred\"). Each type alone in a fresh section on Blocks Probe, every pick in order on the one block, read on desktop and then in Mobile view, as CAP-U10TYPEPHONE.json. Runs A and B in one capture. Nothing saved. Predictions pushed before the capture.",
+ "rule": "Ours: phoneRows from TYPE_LAYOUTS, which is the phone end line less 1, at layout 0 of a 5 list the end line, and at a place that starts on phone row 3 the end line + 1 (CAP-U10TYPEPHONE.json, 13 of 20). The phone area and the desktop start row and columns as ours places them.",
+ "predicted": {
+  "Accordion L0": {
+   "phoneRows": 12,
+   "phoneArea": "2/2/12/10",
+   "desktop": {
+    "rowStart": 5,
+    "cols": "7/21"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "inferred": true
+  },
+  "Accordion L1": {
+   "phoneRows": 11,
+   "phoneArea": "2/2/12/10",
+   "desktop": {
+    "rowStart": 8,
+    "cols": "15/25"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "soft"
+   },
+   "inferred": false
+  },
+  "Accordion L2": {
+   "phoneRows": 11,
+   "phoneArea": "2/2/12/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/13"
+   },
+   "look": {
+    "theme": "dark",
+    "divider": "rounded"
+   },
+   "inferred": false
+  },
+  "Accordion L3": {
+   "phoneRows": 10,
+   "phoneArea": "1/2/11/10",
+   "desktop": {
+    "rowStart": 4,
+    "cols": "9/19"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "inferred": false
+  },
+  "Accordion L4": {
+   "phoneRows": 10,
+   "phoneArea": "1/2/11/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "10/18"
+   },
+   "look": {
+    "theme": "dark",
+    "divider": "none"
+   },
+   "inferred": false
+  },
+  "Map L0": {
+   "phoneRows": 11,
+   "phoneArea": "3/1/10/11",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "11/17"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "inferred": true
+  },
+  "Map L1": {
+   "phoneRows": 11,
+   "phoneArea": "3/1/10/11",
+   "desktop": {
+    "rowStart": 1,
+    "cols": "10/18"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "inferred": true
+  },
+  "Map L2": {
+   "phoneRows": 11,
+   "phoneArea": "3/1/10/11",
+   "desktop": {
+    "rowStart": 1,
+    "cols": "7/21"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "inferred": true
+  },
+  "Map L3": {
+   "phoneRows": 11,
+   "phoneArea": "3/1/10/11",
+   "desktop": {
+    "rowStart": 1,
+    "cols": "5/23"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "inferred": true
+  },
+  "Map L4": {
+   "phoneRows": 11,
+   "phoneArea": "3/1/10/11",
+   "desktop": {
+    "rowStart": 1,
+    "cols": "3/25"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "inferred": true
+  },
+  "Map L5": {
+   "phoneRows": 7,
+   "phoneArea": "1/1/8/11",
+   "desktop": {
+    "rowStart": 1,
+    "cols": "1/14"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "inferred": false
+  },
+  "Map L6": {
+   "phoneRows": 7,
+   "phoneArea": "1/1/8/11",
+   "desktop": {
+    "rowStart": 1,
+    "cols": "14/27"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "inferred": false
+  },
+  "Map L7": {
+   "phoneRows": 7,
+   "phoneArea": "1/1/8/11",
+   "desktop": {
+    "rowStart": 1,
+    "cols": "1/27"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "inferred": false
+  },
+  "Map L8": {
+   "phoneRows": 11,
+   "phoneArea": "3/1/10/11",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "11/17"
+   },
+   "look": {
+    "theme": "dark",
+    "divider": "soft"
+   },
+   "inferred": true
+  },
+  "Map L9": {
+   "phoneRows": 11,
+   "phoneArea": "3/1/10/11",
+   "desktop": {
+    "rowStart": 1,
+    "cols": "3/25"
+   },
+   "look": {
+    "theme": "dark",
+    "divider": "soft"
+   },
+   "inferred": true
+  }
+ },
+ "cases": {
+  "Accordion L0 phone rows": [
+   "A Accordion L0 phone",
+   "B Accordion L0 phone"
+  ],
+  "Accordion L1 phone rows": [
+   "A Accordion L1 phone",
+   "B Accordion L1 phone"
+  ],
+  "Accordion L2 phone rows": [
+   "A Accordion L2 phone",
+   "B Accordion L2 phone"
+  ],
+  "Accordion L3 phone rows": [
+   "A Accordion L3 phone",
+   "B Accordion L3 phone"
+  ],
+  "Accordion L4 phone rows": [
+   "A Accordion L4 phone",
+   "B Accordion L4 phone"
+  ],
+  "Map L0 phone rows": [
+   "A Map L0 phone",
+   "B Map L0 phone"
+  ],
+  "Map L1 phone rows": [
+   "A Map L1 phone",
+   "B Map L1 phone"
+  ],
+  "Map L2 phone rows": [
+   "A Map L2 phone",
+   "B Map L2 phone"
+  ],
+  "Map L3 phone rows": [
+   "A Map L3 phone",
+   "B Map L3 phone"
+  ],
+  "Map L4 phone rows": [
+   "A Map L4 phone",
+   "B Map L4 phone"
+  ],
+  "Map L5 phone rows": [
+   "A Map L5 phone",
+   "B Map L5 phone"
+  ],
+  "Map L6 phone rows": [
+   "A Map L6 phone",
+   "B Map L6 phone"
+  ],
+  "Map L7 phone rows": [
+   "A Map L7 phone",
+   "B Map L7 phone"
+  ],
+  "Map L8 phone rows": [
+   "A Map L8 phone",
+   "B Map L8 phone"
+  ],
+  "Map L9 phone rows": [
+   "A Map L9 phone",
+   "B Map L9 phone"
+  ]
+ },
+ "note": "Scored on look.rows in each phone read. The cases marked inferred are the fresh ones; the others were built from reads of other types and are checks of the same rule."
+}

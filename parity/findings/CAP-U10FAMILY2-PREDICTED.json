@@ -1,0 +1,580 @@
+{
+ "item": "CAP-U10FAMILY2-PREDICTED",
+ "question": "U10: every tile of the lists ours infers by family (Audio, Embed, Tag Cloud and Markdown take the list Code, Quote and Accordion share; Zola the one Video and Map share; Audio untested, the others tested on 2 picks each in CAP-U10SHAREPREDICT.json and CAP-U10FAMILYPREDICT.json). Each type alone in a fresh section on Blocks Probe, every pick in order on the one block, desktop and phone areas and the look read after each. Runs A and B in one capture. Nothing saved. Predictions pushed before the capture.",
+ "rule": "Ours (app/src/section-layouts-types.js at 9c185197): each pick places the block as Code's (5 lists) or Video's (10 lists) pick of the same index: desktop row start and columns, phone area start and columns, the section's look. The block's height is its content's, so desktop end rows are not predicted.",
+ "predicted": {
+  "Audio pick 0": {
+   "desktop": {
+    "rowStart": 5,
+    "cols": "7/21"
+   },
+   "phone": {
+    "rowStart": 2,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code L0"
+  },
+  "Audio pick 1": {
+   "desktop": {
+    "rowStart": 8,
+    "cols": "15/25"
+   },
+   "phone": {
+    "rowStart": 2,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "soft"
+   },
+   "from": "Code L1"
+  },
+  "Audio pick 2": {
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/13"
+   },
+   "phone": {
+    "rowStart": 2,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "dark",
+    "divider": "rounded"
+   },
+   "from": "Code L2"
+  },
+  "Audio pick 3": {
+   "desktop": {
+    "rowStart": 4,
+    "cols": "9/19"
+   },
+   "phone": {
+    "rowStart": 1,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code L3"
+  },
+  "Audio pick 4": {
+   "desktop": {
+    "rowStart": 3,
+    "cols": "10/18"
+   },
+   "phone": {
+    "rowStart": 1,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "dark",
+    "divider": "none"
+   },
+   "from": "Code L4"
+  },
+  "Embed pick 0": {
+   "desktop": {
+    "rowStart": 5,
+    "cols": "7/21"
+   },
+   "phone": {
+    "rowStart": 2,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code L0"
+  },
+  "Embed pick 1": {
+   "desktop": {
+    "rowStart": 8,
+    "cols": "15/25"
+   },
+   "phone": {
+    "rowStart": 2,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "soft"
+   },
+   "from": "Code L1"
+  },
+  "Embed pick 2": {
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/13"
+   },
+   "phone": {
+    "rowStart": 2,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "dark",
+    "divider": "rounded"
+   },
+   "from": "Code L2"
+  },
+  "Embed pick 3": {
+   "desktop": {
+    "rowStart": 4,
+    "cols": "9/19"
+   },
+   "phone": {
+    "rowStart": 1,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code L3"
+  },
+  "Embed pick 4": {
+   "desktop": {
+    "rowStart": 3,
+    "cols": "10/18"
+   },
+   "phone": {
+    "rowStart": 1,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "dark",
+    "divider": "none"
+   },
+   "from": "Code L4"
+  },
+  "Tag Cloud pick 0": {
+   "desktop": {
+    "rowStart": 5,
+    "cols": "7/21"
+   },
+   "phone": {
+    "rowStart": 2,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code L0"
+  },
+  "Tag Cloud pick 1": {
+   "desktop": {
+    "rowStart": 8,
+    "cols": "15/25"
+   },
+   "phone": {
+    "rowStart": 2,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "soft"
+   },
+   "from": "Code L1"
+  },
+  "Tag Cloud pick 2": {
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/13"
+   },
+   "phone": {
+    "rowStart": 2,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "dark",
+    "divider": "rounded"
+   },
+   "from": "Code L2"
+  },
+  "Tag Cloud pick 3": {
+   "desktop": {
+    "rowStart": 4,
+    "cols": "9/19"
+   },
+   "phone": {
+    "rowStart": 1,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code L3"
+  },
+  "Tag Cloud pick 4": {
+   "desktop": {
+    "rowStart": 3,
+    "cols": "10/18"
+   },
+   "phone": {
+    "rowStart": 1,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "dark",
+    "divider": "none"
+   },
+   "from": "Code L4"
+  },
+  "Markdown pick 0": {
+   "desktop": {
+    "rowStart": 5,
+    "cols": "7/21"
+   },
+   "phone": {
+    "rowStart": 2,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code L0"
+  },
+  "Markdown pick 1": {
+   "desktop": {
+    "rowStart": 8,
+    "cols": "15/25"
+   },
+   "phone": {
+    "rowStart": 2,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "soft"
+   },
+   "from": "Code L1"
+  },
+  "Markdown pick 2": {
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/13"
+   },
+   "phone": {
+    "rowStart": 2,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "dark",
+    "divider": "rounded"
+   },
+   "from": "Code L2"
+  },
+  "Markdown pick 3": {
+   "desktop": {
+    "rowStart": 4,
+    "cols": "9/19"
+   },
+   "phone": {
+    "rowStart": 1,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code L3"
+  },
+  "Markdown pick 4": {
+   "desktop": {
+    "rowStart": 3,
+    "cols": "10/18"
+   },
+   "phone": {
+    "rowStart": 1,
+    "cols": "2/10"
+   },
+   "look": {
+    "theme": "dark",
+    "divider": "none"
+   },
+   "from": "Code L4"
+  },
+  "Zola pick 0": {
+   "desktop": {
+    "rowStart": 3,
+    "cols": "11/17"
+   },
+   "phone": {
+    "rowStart": 3,
+    "cols": "1/11"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Video L0"
+  },
+  "Zola pick 1": {
+   "desktop": {
+    "rowStart": 1,
+    "cols": "10/18"
+   },
+   "phone": {
+    "rowStart": 3,
+    "cols": "1/11"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Video L1"
+  },
+  "Zola pick 2": {
+   "desktop": {
+    "rowStart": 1,
+    "cols": "7/21"
+   },
+   "phone": {
+    "rowStart": 3,
+    "cols": "1/11"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Video L2"
+  },
+  "Zola pick 3": {
+   "desktop": {
+    "rowStart": 1,
+    "cols": "5/23"
+   },
+   "phone": {
+    "rowStart": 3,
+    "cols": "1/11"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Video L3"
+  },
+  "Zola pick 4": {
+   "desktop": {
+    "rowStart": 1,
+    "cols": "3/25"
+   },
+   "phone": {
+    "rowStart": 3,
+    "cols": "1/11"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Video L4"
+  },
+  "Zola pick 5": {
+   "desktop": {
+    "rowStart": 1,
+    "cols": "1/14"
+   },
+   "phone": {
+    "rowStart": 1,
+    "cols": "1/11"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Video L5"
+  },
+  "Zola pick 6": {
+   "desktop": {
+    "rowStart": 1,
+    "cols": "14/27"
+   },
+   "phone": {
+    "rowStart": 1,
+    "cols": "1/11"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Video L6"
+  },
+  "Zola pick 7": {
+   "desktop": {
+    "rowStart": 1,
+    "cols": "1/27"
+   },
+   "phone": {
+    "rowStart": 1,
+    "cols": "1/11"
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Video L7"
+  },
+  "Zola pick 8": {
+   "desktop": {
+    "rowStart": 3,
+    "cols": "11/17"
+   },
+   "phone": {
+    "rowStart": 3,
+    "cols": "1/11"
+   },
+   "look": {
+    "theme": "dark",
+    "divider": "soft"
+   },
+   "from": "Video L8"
+  },
+  "Zola pick 9": {
+   "desktop": {
+    "rowStart": 1,
+    "cols": "3/25"
+   },
+   "phone": {
+    "rowStart": 3,
+    "cols": "1/11"
+   },
+   "look": {
+    "theme": "dark",
+    "divider": "soft"
+   },
+   "from": "Video L9"
+  }
+ },
+ "cases": {
+  "Audio pick 0": [
+   "A Audio pick 0",
+   "B Audio pick 0"
+  ],
+  "Audio pick 1": [
+   "A Audio pick 1",
+   "B Audio pick 1"
+  ],
+  "Audio pick 2": [
+   "A Audio pick 2",
+   "B Audio pick 2"
+  ],
+  "Audio pick 3": [
+   "A Audio pick 3",
+   "B Audio pick 3"
+  ],
+  "Audio pick 4": [
+   "A Audio pick 4",
+   "B Audio pick 4"
+  ],
+  "Embed pick 0": [
+   "A Embed pick 0",
+   "B Embed pick 0"
+  ],
+  "Embed pick 1": [
+   "A Embed pick 1",
+   "B Embed pick 1"
+  ],
+  "Embed pick 2": [
+   "A Embed pick 2",
+   "B Embed pick 2"
+  ],
+  "Embed pick 3": [
+   "A Embed pick 3",
+   "B Embed pick 3"
+  ],
+  "Embed pick 4": [
+   "A Embed pick 4",
+   "B Embed pick 4"
+  ],
+  "Tag Cloud pick 0": [
+   "A Tag Cloud pick 0",
+   "B Tag Cloud pick 0"
+  ],
+  "Tag Cloud pick 1": [
+   "A Tag Cloud pick 1",
+   "B Tag Cloud pick 1"
+  ],
+  "Tag Cloud pick 2": [
+   "A Tag Cloud pick 2",
+   "B Tag Cloud pick 2"
+  ],
+  "Tag Cloud pick 3": [
+   "A Tag Cloud pick 3",
+   "B Tag Cloud pick 3"
+  ],
+  "Tag Cloud pick 4": [
+   "A Tag Cloud pick 4",
+   "B Tag Cloud pick 4"
+  ],
+  "Markdown pick 0": [
+   "A Markdown pick 0",
+   "B Markdown pick 0"
+  ],
+  "Markdown pick 1": [
+   "A Markdown pick 1",
+   "B Markdown pick 1"
+  ],
+  "Markdown pick 2": [
+   "A Markdown pick 2",
+   "B Markdown pick 2"
+  ],
+  "Markdown pick 3": [
+   "A Markdown pick 3",
+   "B Markdown pick 3"
+  ],
+  "Markdown pick 4": [
+   "A Markdown pick 4",
+   "B Markdown pick 4"
+  ],
+  "Zola pick 0": [
+   "A Zola pick 0",
+   "B Zola pick 0"
+  ],
+  "Zola pick 1": [
+   "A Zola pick 1",
+   "B Zola pick 1"
+  ],
+  "Zola pick 2": [
+   "A Zola pick 2",
+   "B Zola pick 2"
+  ],
+  "Zola pick 3": [
+   "A Zola pick 3",
+   "B Zola pick 3"
+  ],
+  "Zola pick 4": [
+   "A Zola pick 4",
+   "B Zola pick 4"
+  ],
+  "Zola pick 5": [
+   "A Zola pick 5",
+   "B Zola pick 5"
+  ],
+  "Zola pick 6": [
+   "A Zola pick 6",
+   "B Zola pick 6"
+  ],
+  "Zola pick 7": [
+   "A Zola pick 7",
+   "B Zola pick 7"
+  ],
+  "Zola pick 8": [
+   "A Zola pick 8",
+   "B Zola pick 8"
+  ],
+  "Zola pick 9": [
+   "A Zola pick 9",
+   "B Zola pick 9"
+  ]
+ },
+ "note": "Scored per pick on the desktop row start and columns, the phone row start and columns, and theme and divider."
+}
