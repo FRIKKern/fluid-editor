@@ -1,0 +1,163 @@
+{
+ "item": "CAP-X2JUMP2-PREDICTED",
+ "question": "X2, rule T (frozen): which windows from 1545 to 1562, at 1 px, make the 6 wide on the right margin track jump at the first pixel left. CAP-X2T9 6 wide build (a lone Shape moved onto lines 21 to 27, pressed 10% in from its left, held and moved +1, then -1 from the press point), ring read at -1 at each window. R1 and R2 in one capture. Blocks Probe, nothing saved. Predictions pushed before the capture; nothing in the editor changes until a read confirms.",
+ "rule": {
+  "says": "Jump2 candidate: the first pixel left puts the 6 wide on 19 (1 / 19 / 7 / 25) when x of its left grid line (line 21, the start box left edge) has a fractional part under 0.5 px, and keeps it on 21 (1 / 21 / 7 / 27) otherwise. x of line 21 = a * window + b.",
+  "a": 0.5,
+  "b": 417,
+  "under": 0.5,
+  "jump": "1 / 19 / 7 / 25",
+  "keep": "1 / 21 / 7 / 27"
+ },
+ "from": "Start boxes read: x 1189.5 at 1545 (CAP-X2T9), 1191, 1192.5, 1194 and 1195.5 at 1548, 1551, 1554 and 1557 (CAP-X2JUMP), 1253 at 1672 (CAP-X2T9): x = window / 2 + 417 on all six. Whole-pixel lines (1548, 1554) jumped, half-pixel lines (1545, 1551, 1557) kept, R1 and R2 alike: 5 of 5. The press point (box x + 10% of its width: fractions .05, .7, .35, .0, .65) does not split them. Rule T built (one column or more) says jump at all five; it misses 1545, 1551 and 1557. On this line x the candidate is the same as an even window; the read cannot tell the two apart, a read at another width can.",
+ "asBuilt": "Rule T as built (editor.js): with the track one column or more, as at every window here, -1 is on 1 / 19 / 7 / 25 (T-built in CAP-X2JUMP-PREDICTED).",
+ "hit": "Scored on the ring at -1 per window (each case two reads that agree). A start box whose x is not window / 2 + 417 is a setup miss, named, not a rule miss.",
+ "predicted": {
+  "w6 1545": {
+   "start": "1/21/7/27",
+   "-1": "1 / 21 / 7 / 27"
+  },
+  "w6 1546": {
+   "start": "1/21/7/27",
+   "-1": "1 / 19 / 7 / 25"
+  },
+  "w6 1547": {
+   "start": "1/21/7/27",
+   "-1": "1 / 21 / 7 / 27"
+  },
+  "w6 1548": {
+   "start": "1/21/7/27",
+   "-1": "1 / 19 / 7 / 25"
+  },
+  "w6 1549": {
+   "start": "1/21/7/27",
+   "-1": "1 / 21 / 7 / 27"
+  },
+  "w6 1550": {
+   "start": "1/21/7/27",
+   "-1": "1 / 19 / 7 / 25"
+  },
+  "w6 1551": {
+   "start": "1/21/7/27",
+   "-1": "1 / 21 / 7 / 27"
+  },
+  "w6 1552": {
+   "start": "1/21/7/27",
+   "-1": "1 / 19 / 7 / 25"
+  },
+  "w6 1553": {
+   "start": "1/21/7/27",
+   "-1": "1 / 21 / 7 / 27"
+  },
+  "w6 1554": {
+   "start": "1/21/7/27",
+   "-1": "1 / 19 / 7 / 25"
+  },
+  "w6 1555": {
+   "start": "1/21/7/27",
+   "-1": "1 / 21 / 7 / 27"
+  },
+  "w6 1556": {
+   "start": "1/21/7/27",
+   "-1": "1 / 19 / 7 / 25"
+  },
+  "w6 1557": {
+   "start": "1/21/7/27",
+   "-1": "1 / 21 / 7 / 27"
+  },
+  "w6 1558": {
+   "start": "1/21/7/27",
+   "-1": "1 / 19 / 7 / 25"
+  },
+  "w6 1559": {
+   "start": "1/21/7/27",
+   "-1": "1 / 21 / 7 / 27"
+  },
+  "w6 1560": {
+   "start": "1/21/7/27",
+   "-1": "1 / 19 / 7 / 25"
+  },
+  "w6 1561": {
+   "start": "1/21/7/27",
+   "-1": "1 / 21 / 7 / 27"
+  },
+  "w6 1562": {
+   "start": "1/21/7/27",
+   "-1": "1 / 19 / 7 / 25"
+  }
+ },
+ "cases": {
+  "w6 1545 -1": [
+   "R1 w6 1545 -1",
+   "R2 w6 1545 -1"
+  ],
+  "w6 1546 -1": [
+   "R1 w6 1546 -1",
+   "R2 w6 1546 -1"
+  ],
+  "w6 1547 -1": [
+   "R1 w6 1547 -1",
+   "R2 w6 1547 -1"
+  ],
+  "w6 1548 -1": [
+   "R1 w6 1548 -1",
+   "R2 w6 1548 -1"
+  ],
+  "w6 1549 -1": [
+   "R1 w6 1549 -1",
+   "R2 w6 1549 -1"
+  ],
+  "w6 1550 -1": [
+   "R1 w6 1550 -1",
+   "R2 w6 1550 -1"
+  ],
+  "w6 1551 -1": [
+   "R1 w6 1551 -1",
+   "R2 w6 1551 -1"
+  ],
+  "w6 1552 -1": [
+   "R1 w6 1552 -1",
+   "R2 w6 1552 -1"
+  ],
+  "w6 1553 -1": [
+   "R1 w6 1553 -1",
+   "R2 w6 1553 -1"
+  ],
+  "w6 1554 -1": [
+   "R1 w6 1554 -1",
+   "R2 w6 1554 -1"
+  ],
+  "w6 1555 -1": [
+   "R1 w6 1555 -1",
+   "R2 w6 1555 -1"
+  ],
+  "w6 1556 -1": [
+   "R1 w6 1556 -1",
+   "R2 w6 1556 -1"
+  ],
+  "w6 1557 -1": [
+   "R1 w6 1557 -1",
+   "R2 w6 1557 -1"
+  ],
+  "w6 1558 -1": [
+   "R1 w6 1558 -1",
+   "R2 w6 1558 -1"
+  ],
+  "w6 1559 -1": [
+   "R1 w6 1559 -1",
+   "R2 w6 1559 -1"
+  ],
+  "w6 1560 -1": [
+   "R1 w6 1560 -1",
+   "R2 w6 1560 -1"
+  ],
+  "w6 1561 -1": [
+   "R1 w6 1561 -1",
+   "R2 w6 1561 -1"
+  ],
+  "w6 1562 -1": [
+   "R1 w6 1562 -1",
+   "R2 w6 1562 -1"
+  ]
+ }
+}
