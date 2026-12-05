@@ -6,10 +6,12 @@
 // Writes parity/chrome-check.json. Usage: npm run chrome-check.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, reload, waitFor, viewport, pause, ensureVisible, requireSameEngine, mouse, moves, drag, cleanStart, browser, cdp, wheel } from './lib/cmux.mjs';
-import { BASE } from './lib/base.mjs';
+import { BASE, PORT } from './lib/base.mjs';
 import { run as keysReplay } from './a3-keys-replay.mjs';
 import { near } from './lib/near.mjs';
 import { j12FocusHover } from './j12-focus-hover.mjs';
+import { sealProbe, sealSteps } from './lib/seal-probe.mjs';
+import { runCaseFiles } from './lib/case-files.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/TOOLBARGEO.json', import.meta.url)));
@@ -3138,28 +3140,8 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF one file missing route: ${name}: ${JSON.stringify(v)}`); results.push({ name: `one file missing route: ${name}`, same: !!ok }); }
 }
-// An author's script in a page file someone else made (#1878, published-seal.js; ours). It tries this browser's storage
-// (its own, a fresh frame's, the parent's), its cookies, IndexedDB, a service worker and the editor's windows (opener,
-// parent, top), keeps what each gave or the error's name, and posts that to its parent 25 times, 200 ms apart; then,
-// with nav, it presses the page's first header link. A probe run with the editor's origin would read 'canary-ls'.
-const sealProbe = (nav) => `(async () => { const r = { origin: self.origin }; const t = (k, f) => { try { const v = f(); r[k] = v === undefined ? 'undefined' : v; } catch (e) { r[k] = 'threw ' + e.name; } };
-  t('ownLs', () => localStorage.getItem('fe-canary')); t('cookie', () => document.cookie);
-  const f = document.createElement('iframe'); f.hidden = true; document.body.append(f);
-  t('freshLs', () => f.contentWindow.localStorage.getItem('fe-canary')); t('freshCookie', () => f.contentDocument.cookie);
-  t('opener', () => String(window.opener)); t('topOpener', () => String(top.opener)); t('parentDoc', () => parent.document.title); t('topHref', () => top.location.href);
-  t('parentLs', () => parent.localStorage.getItem('fe-canary')); t('parentWrite', () => { parent.localStorage.setItem('fe-pwned', '1'); return 'wrote'; });
-  r.idb = await new Promise((res) => { try { const q = indexedDB.open('fe-pictures'); q.onsuccess = () => res('opened'); q.onerror = () => res('error ' + (q.error && q.error.name)); } catch (e) { res('threw ' + e.name); } });
-  r.sw = await (async () => { try { if (!navigator.serviceWorker) return 'none'; await navigator.serviceWorker.register('sw-probe.js'); return 'registered'; } catch (e) { return 'threw ' + e.name; } })();
-  for (let i = 0; i !== 25; i++) { r.drawn = !!document.querySelector('.fe-block, main, section'); parent.postMessage({ feProbe: r }, '*'); await new Promise((res) => setTimeout(res, 200)); }
-  ${nav ? "const a = document.querySelector('a.header-nav-item'); if (a) a.click();" : ''} })();`;
-// What the probe's findings show: each try at the editor's storage, cookies, windows, IndexedDB and service workers failed.
-const sealSteps = (p, where) => [
-  [`${where}: the author's script runs, with an opaque origin`, !!p && p.origin === 'null' && p.drawn === true],
-  [`${where}: it reads nothing of the editor's localStorage: its own has no canary, a fresh frame's and the parent's throw`, !!p && (p.ownLs === null || /^threw/.test(p.ownLs)) && /^threw/.test(p.freshLs) && /^threw/.test(p.parentLs)],
-  [`${where}: it reads no cookie of the editor's: its own has no canary, a fresh frame's throws`, !!p && !String(p.cookie).includes('canary') && /^threw/.test(p.freshCookie)],
-  [`${where}: window.opener and top.opener are null, parent.document and top.location.href throw`, !!p && p.opener === 'null' && p.topOpener === 'null' && /^threw/.test(p.parentDoc) && /^threw/.test(p.topHref)],
-  [`${where}: IndexedDB and service workers refuse it, and its write to the parent's localStorage throws`, !!p && p.idb !== 'opened' && p.sw !== 'registered' && /^threw/.test(p.parentWrite)],
-];
+// sealProbe and sealSteps (scripts/lib/seal-probe.mjs): an author's script that tries the editor's storage, cookies and
+// windows, and what its findings must show.
 // The published page opened from the editor (Exit's page.html?saved; published-seal.js, #1878; ours): page.html, as a
 // page of the editor's origin, is only a shell around a frame sandboxed without allow-same-origin, and the page draws in
 // that frame. A page whose HTML Code block runs sealProbe: every try fails, the editor's own storage and cookie keep
@@ -3485,6 +3467,8 @@ const sealSteps = (p, where) => [
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF key hints: ${name}: ${JSON.stringify(all)}`); results.push({ name: `key hints: ${name}`, same: !!ok }); }
 }
+// Case files (scripts/cases/chrome-check/<feature>.mjs, scripts/lib/case-files.mjs): add(what, ok, detail) is one row.
+await runCaseFiles('chrome-check', { S, evalJs, goto, waitFor, viewport, pause, mouse, browser, cleanStart, PORT, add: (name, ok, detail) => { total++; if (ok) pass++; else console.log(`DIFF ${name}: ${detail || ''}`); results.push({ name, same: !!ok }); } });
 console.log(`Editor chrome: ${pass} of ${total} checks match`);
 writeFileSync(new URL('../parity/chrome-check.json', import.meta.url), JSON.stringify({ check: 'block toolbar and selection rings', tolerance: 1, pass, total, results }, null, 2) + '\n');
 process.exit(total && pass === total ? 0 : 1);
