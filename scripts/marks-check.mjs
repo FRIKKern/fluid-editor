@@ -7,6 +7,7 @@ import { near } from './lib/near.mjs';
 import { throttleCpu, throttleRate } from './lib/cpu-throttle.mjs';
 import { outlineDrawn } from './lib/outline-drawn.mjs';
 import { blankSection } from '../app/src/add-section.js';
+import { runCaseFiles } from './lib/case-files.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/MARKS.json', import.meta.url)));
@@ -4316,6 +4317,8 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
     add('View Layouts, a Text of two paragraphs + Video: off, not read', !!tv && tv.off, JSON.stringify(tv));
   }
 }
+// New cases go in scripts/cases/marks/<feature>.mjs, one file each (scripts/lib/case-files.mjs), not at the end of this file.
+await runCaseFiles('marks', { S, evalJs, goto, viewport, pause, mouse, browser, add, BASE });
 console.log(`Marks: ${pass} of ${total} checks match${known.length ? `, ${known.length} named known miss (Linux font)` : ''}${throttle ? `, CPU throttle ${THROTTLE}x` : ''}`);
 // A throttled run that lost its throttle midway proved nothing at the rate asked, so it fails. It never writes the stored result.
 const cpuHeld = throttle ? await throttle.check() : true;
