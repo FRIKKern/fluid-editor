@@ -4221,6 +4221,25 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
   pair('Instagram', 'Button'); await pause(250);
   const ib = await btn();
   add('View Layouts, Instagram + Button: off, as read', !!ib && ib.off, JSON.stringify(ib));
+  // Five mixes a scout read once (CAP-U10MIXSCOUT.json, the typed block added last, the Text one paragraph): Accordion +
+  // Image and Scrolling + Text on, 7 and 6 tiles, each faded and disabled (its pick not read); Chart + Button, Calendar +
+  // Image and Menu + Button off.
+  {
+    const SC = FIND('CAP-U10MIXSCOUT').reads, errs = [];
+    for (const [a, b] of [['Image', 'Accordion'], ['Text', 'Scrolling'], ['Button', 'Chart'], ['Image', 'Calendar'], ['Button', 'Menu']]) {
+      const want = SC[`S ${b}+${a} open`].tiles;
+      pair(a, b); await pause(250);
+      if (a === 'Text') { evalJs(S, `(() => { const m = JSON.parse(JSON.stringify(fe.model)); for (const x of m.sections[0].blocks) if (x.type === 'text') x.html = '<p>Paragraph words for a probe</p>'; fe.load(m); fe.select(null); return 'true'; })()`); await pause(250); }
+      const v = await btn();
+      if (!v || v.off !== !want.open) { errs.push(`${b}+${a} ${v ? (v.off ? 'off' : 'on') : 'none'}`); continue; }
+      if (!want.open) continue;
+      const tiles = await open();
+      const faded = evalJs(S, `JSON.stringify([...document.querySelectorAll('.lo-list .lo-tile')].map((t) => t.disabled && t.classList.contains('lo-unbuilt')))`);
+      if (tiles.length !== want.tiles.length || faded.length !== want.tiles.length || !faded.every(Boolean)) errs.push(`${b}+${a} ${tiles.length} tiles ${faded}`);
+      browser(S, 'press', 'Escape'); await pause(200);
+    }
+    add('View Layouts, five scout mixes: Accordion + Image 7 and Scrolling + Text 6 faded tiles, three off (CAP-U10MIXSCOUT)', errs.length === 0, errs.slice(0, 3).join(' | '));
+  }
   // Eight more mixes read on, one per reload, the typed block added last (CAP-U10MIXB.json, A and B alike): on, the tile
   // count read, each tile's height the gap to the next tile's top less 16 where the runs agree within 0.2, else the mean
   // of the two where both read a gap; any other tile fitted to its read pick's rows plus 36.4 (inferred). A tile is built where its pick was read from the same start, runs A and B alike (CAP-U10MIXPICK2-*.json,

@@ -23,8 +23,10 @@ export const MIX_LAYOUTS = {"Code+Image":[{"rows":10,"phoneRows":10,"tile":118.8
 // and B alike): a read-fact table, unscored, no rule, the key as above. Their picks are read in MIX_PICKS below; a tile
 // with no read pick stays not built. A tile's height is the gap from its top to the next one's less 16 (the lists' gap,
 // CAP-U10LIST-QUOTE.json) where runs A and B agree within 0.2 (28 of 57); null where they differ (why: not read) and for
-// the last tile: not read.
-export const MIX_TILES = {"Button+Quote":[150.6,165,167,124.6,null],"Button+Code":[129.6,146.1,148.2,105.7,null],"Accordion+Button":[183.6,200.1,null,null,null],"Text+Video":[136.4,136.5,162.2,null,null,null,null],"Quote+Text":[null,null,null,null,87.3,null,null,null],"Image+Video":[158.6,190.6,164.5,null,null,214.5,276.8,276.8,null,null],"Code+Video":[136.4,136.5,162.2,null,null,null,null],"Image+Map":[158.6,190.6,164.5,164.5,null,null,null,null,292.1,null]};
+// the last tile: not read. Two more read on by a scout, read once (CAP-U10MIXSCOUT.json): Accordion+Image, 7 tiles,
+// and Scrolling+Text, 6; their heights and picks not read, so every tile is null, faded and not built. The same scout
+// read Button+Chart, Calendar+Image and Button+Menu off: no row, as any mix outside MIX_TILES.
+export const MIX_TILES = {"Button+Quote":[150.6,165,167,124.6,null],"Button+Code":[129.6,146.1,148.2,105.7,null],"Accordion+Button":[183.6,200.1,null,null,null],"Text+Video":[136.4,136.5,162.2,null,null,null,null],"Quote+Text":[null,null,null,null,87.3,null,null,null],"Image+Video":[158.6,190.6,164.5,null,null,214.5,276.8,276.8,null,null],"Code+Video":[136.4,136.5,162.2,null,null,null,null],"Image+Map":[158.6,190.6,164.5,164.5,null,null,null,null,292.1,null],"Accordion+Image":[null,null,null,null,null,null,null],"Scrolling+Text":[null,null,null,null,null,null]};
 // Where the runs differ, both read a gap from a tile's top to the next one's (18 tiles, by 0.8 to 18.3, why: not read):
 // the mean of runs A and B less 16. In 5 of these 6 mixes the tops agree again further down (Text+Video's tile 6 at 1509.8,
 // Image+Map's 8 at 2243.5 in both), so the means keep the read total; Accordion+Button's never agree again (its last tile
