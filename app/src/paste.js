@@ -9,10 +9,9 @@
 //   text     inline styles, classes and alignment are dropped; runs of white space collapse
 //   plain    one <p> per line; empty lines are dropped
 
-import { safeUrl } from './markdown.js';
+import { MARK_STYLE as MARK, safeUrl } from './markdown.js';
 
 const STRIKE = 'text-decoration: line-through;';
-const MARK = 'background: #7676764D; padding: 3px 0px; margin: -3px 0px; color: inherit;';
 const BLOCK_TAGS = new Set(['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'PRE', 'TABLE', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER']);
 
 // A style carries a mark on any tag, and a b or i set to normal has none. Weight 500 up is bold.

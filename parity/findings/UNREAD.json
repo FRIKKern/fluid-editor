@@ -809,7 +809,7 @@
     },
     {
       "item": "U9",
-      "what": "What the panel rule's numbers mean, and why chrome tops step down the page",
+      "what": "Why chrome tops step down the page (Layers' offset 29.2 to 27.5). What the panel rule's numbers mean is out (0005).",
       "source": "item U9, SECTIONBAR.json",
       "safeRead": "no",
       "why": "a meaning, not a measure: nothing on the page states it",

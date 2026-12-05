@@ -1,6 +1,6 @@
 // J14 for J09: the phone traces (traces/, layout mobile, a key or a drag) done again with the keyboard alone, and a block
 // added on desktop by keys landing on the phone where a pointer-added one does (L3). The view is switched by F6 to the top
-// bar, Tab to its Mobile (or Desktop) View button and Enter. Each trace is loaded on desktop, switched to the Mobile view by
+// bar, Tab to its Device group, the arrows to Mobile (or Desktop) View and Enter. Each trace is loaded on desktop, switched to the Mobile view by
 // keys, its block reached by Tab and Enter (lib/keys-reach.mjs) and the arrows pressed that take it from where it stands to
 // the oracle's after; the end and one Cmd+Z are compared with the trace as Gate C does, and every block's desktop area must
 // stay as loaded. Then a Text is added on desktop by Alt+Shift+E, Add Block, 'Text' and Enter, and its phone area and the
@@ -34,17 +34,19 @@ const FONTS = `(async () => { const d = document.getElementById('site-frame').co
 const pointers = (S) => evalJs(S, `(() => JSON.stringify(window.__j14Pointers || 0))()`);
 const press = async (S, key, ms = 80) => { browser(S, 'press', key); await pause(ms); };
 
-// F6 until the focus is in the top bar, then Tab (or Shift+Tab) to the view's button and Enter. { ok, why }.
+// F6 until the focus is in the top bar, then Tab (or Shift+Tab) to the Device group, whose one Tab stop is its picked view
+// (stroke-keys.js choiceArrows), the arrows to the view's button, and Enter. { ok, why }.
 async function viewByKeys(S, view) {
   const id = view === 'mobile' ? 'bp-mobile' : 'bp-desktop';
-  const where = () => evalJs(S, `(() => { const a = document.activeElement, t = document.getElementById(${J(id)});
-    return JSON.stringify({ bar: !!a?.closest?.('header.bar'), on: a === t, after: !!a && a !== t && !!(a.compareDocumentPosition(t) & 4), id: a?.id || a?.className || a?.tagName }); })()`);
+  const where = () => evalJs(S, `(() => { const a = document.activeElement, t = document.getElementById(${J(id)}), g = t.closest('[role=radiogroup]');
+    return JSON.stringify({ bar: !!a?.closest?.('header.bar'), on: a === t, group: !!g && !!a && g.contains(a), after: !!a && a !== t && !!(a.compareDocumentPosition(t) & 4), id: a?.id || a?.className || a?.tagName }); })()`);
   let at = where(), f6 = 0;
   while (!at.bar && f6 < 5) { await press(S, 'F6', 120); f6++; at = where(); }
   if (!at.bar) return { ok: false, why: `no key path to the top bar: ${f6} F6 left the focus on ${at.id}` };
   let tabs = 0;
-  while (!at.on && at.bar && tabs < 40) { await press(S, at.after ? 'Tab' : 'Shift+Tab', 60); tabs++; at = where(); }
-  if (!at.on) return { ok: false, why: `no key path to ${id} in the top bar: ${tabs} Tabs left the focus on ${at.id}` };
+  while (!at.on && !at.group && at.bar && tabs < 40) { await press(S, at.after ? 'Tab' : 'Shift+Tab', 60); tabs++; at = where(); }
+  for (let k = 0; !at.on && at.group && k < 4; k++) { await press(S, at.after ? 'ArrowRight' : 'ArrowLeft', 120); at = where(); }
+  if (!at.on) return { ok: false, why: `no key path to ${id} in the top bar: ${tabs} Tabs and the arrows left the focus on ${at.id}` };
   await press(S, 'Enter', 400);
   const r = evalJs(S, `(() => JSON.stringify({ bp: fe.bp, checked: document.getElementById(${J(id)}).getAttribute('aria-checked') }))()`);
   if (r.bp !== view || r.checked !== 'true') return { ok: false, why: `Enter on ${id} left the view ${r.bp}` };
