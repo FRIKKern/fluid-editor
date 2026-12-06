@@ -1,0 +1,1517 @@
+{
+ "item": "CAP-P3PANELTOP",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-12-06",
+ "startedAt": "2026-12-06T16:20:03.895Z",
+ "predictions": {
+  "file": "CAP-P3PANELTOP-PREDICTED.json",
+  "commit": "4e8d272ddda3575e82e2338ba8aa98f8c1c96a69",
+  "committedAt": "2026-12-06T16:26:11+01:00",
+  "sha256": "5126f055d8f0530658ba6647f9164ebb015ab91823924a475711d87d5d6fb76d"
+ },
+ "engine": "chrome",
+ "question": "P3: the Edit Section panel top after a typed Custom height and on reopen, a rule fitted on the steady reads (CAP-P3REMEMBER and older), pushed first (#1938). Two runs, a throwaway height first. Blocks Probe, nothing saved.",
+ "steps": [
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "read",
+   "R1 open",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "pressNamed",
+   "Custom height"
+  ],
+  [
+   "fillStill",
+   "60",
+   "R1 fill 60"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R1 60",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "90",
+   "R1 fill 90"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R1 90",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R1 90 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "115",
+   "R1 fill 115"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R1 115",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R1 115 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "140",
+   "R1 fill 140"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R1 140",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R1 140 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "175",
+   "R1 fill 175"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R1 175",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R1 175 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "250",
+   "R1 fill 250"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R1 250",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R1 250 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "read",
+   "R2 open",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "pressNamed",
+   "Custom height"
+  ],
+  [
+   "fillStill",
+   "60",
+   "R2 fill 60"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R2 60",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "90",
+   "R2 fill 90"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R2 90",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R2 90 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "115",
+   "R2 fill 115"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R2 115",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R2 115 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "140",
+   "R2 fill 140"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R2 140",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R2 140 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "175",
+   "R2 fill 175"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R2 175",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R2 175 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "250",
+   "R2 fill 250"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R2 250",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R2 250 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "exit"
+  ]
+ ],
+ "reads": {
+  "R1 open": {
+   "panelState": {
+    "range": false,
+    "value": null,
+    "field": null,
+    "panel": null,
+    "scrollY": 0,
+    "docH": 1300,
+    "sectionTop": 0,
+    "sectionH": 667.6,
+    "frameH": 945,
+    "active": "DIV",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 fill 60": {
+   "before": {
+    "fieldTop": 515,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 195,
+    "scrolled": [],
+    "pageY": 0
+   },
+   "after": {
+    "fieldTop": 515,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 195,
+    "scrolled": [],
+    "pageY": 0
+   }
+  },
+  "R1 60": {
+   "panelState": {
+    "range": true,
+    "value": "60",
+    "field": "60",
+    "panel": {
+     "box": [
+      1258,
+      250,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 1281,
+    "sectionTop": 0,
+    "sectionH": 648.4,
+    "frameH": 945,
+    "active": "INPUT",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 fill 90": {
+   "before": {
+    "fieldTop": 515,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 195,
+    "scrolled": [],
+    "pageY": 0
+   },
+   "after": {
+    "fieldTop": 568,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 248,
+    "scrolled": [],
+    "pageY": 0
+   }
+  },
+  "R1 90": {
+   "panelState": {
+    "range": true,
+    "value": "90",
+    "field": "90",
+    "panel": {
+     "box": [
+      1258,
+      303,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 1483,
+    "sectionTop": 0,
+    "sectionH": 850.5,
+    "frameH": 945,
+    "active": "INPUT",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 90 reopen": {
+   "panelState": {
+    "range": true,
+    "value": "90",
+    "field": "90",
+    "panel": {
+     "box": [
+      1258,
+      327,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 1483,
+    "sectionTop": 0,
+    "sectionH": 850.5,
+    "frameH": 945,
+    "active": "DIV",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 fill 115": {
+   "before": {
+    "fieldTop": 592,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 272,
+    "scrolled": [],
+    "pageY": 0
+   },
+   "after": {
+    "fieldTop": 777,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 457,
+    "scrolled": [],
+    "pageY": 0
+   }
+  },
+  "R1 115": {
+   "panelState": {
+    "range": true,
+    "value": "100",
+    "field": "115",
+    "panel": {
+     "box": [
+      1258,
+      512,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 1720,
+    "sectionTop": 0,
+    "sectionH": 1086.8,
+    "frameH": 945,
+    "active": "INPUT",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 115 reopen": {
+   "panelState": {
+    "range": true,
+    "value": "100",
+    "field": "115",
+    "panel": {
+     "box": [
+      1258,
+      381,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 1720,
+    "sectionTop": 0,
+    "sectionH": 1086.8,
+    "frameH": 945,
+    "active": "DIV",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 fill 140": {
+   "before": {
+    "fieldTop": 646,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 326,
+    "scrolled": [],
+    "pageY": 0
+   },
+   "after": {
+    "fieldTop": 724,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 404,
+    "scrolled": [],
+    "pageY": 0
+   }
+  },
+  "R1 140": {
+   "panelState": {
+    "range": true,
+    "value": "100",
+    "field": "140",
+    "panel": {
+     "box": [
+      1258,
+      459,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 1956,
+    "sectionTop": 0,
+    "sectionH": 1323,
+    "frameH": 945,
+    "active": "INPUT",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 140 reopen": {
+   "panelState": {
+    "range": true,
+    "value": "100",
+    "field": "140",
+    "panel": {
+     "box": [
+      1258,
+      459,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 1956,
+    "sectionTop": 0,
+    "sectionH": 1323,
+    "frameH": 945,
+    "active": "DIV",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 fill 175": {
+   "before": {
+    "fieldTop": 724,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 404,
+    "scrolled": [],
+    "pageY": 0
+   },
+   "after": {
+    "fieldTop": 833,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 513,
+    "scrolled": [],
+    "pageY": 0
+   }
+  },
+  "R1 175": {
+   "panelState": {
+    "range": true,
+    "value": "100",
+    "field": "175",
+    "panel": {
+     "box": [
+      1258,
+      568,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 2287,
+    "sectionTop": 0,
+    "sectionH": 1653.8,
+    "frameH": 945,
+    "active": "INPUT",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 175 reopen": {
+   "panelState": {
+    "range": true,
+    "value": "100",
+    "field": "175",
+    "panel": {
+     "box": [
+      1258,
+      568,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 2287,
+    "sectionTop": 0,
+    "sectionH": 1653.8,
+    "frameH": 945,
+    "active": "DIV",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 fill 250": {
+   "before": {
+    "fieldTop": 833,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 513,
+    "scrolled": [],
+    "pageY": 0
+   },
+   "after": {
+    "fieldTop": 515,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 195,
+    "scrolled": [],
+    "pageY": 0
+   }
+  },
+  "R1 250": {
+   "panelState": {
+    "range": true,
+    "value": "100",
+    "field": "250",
+    "panel": {
+     "box": [
+      1258,
+      250,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 2995,
+    "sectionTop": 0,
+    "sectionH": 2362.5,
+    "frameH": 945,
+    "active": "INPUT",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 250 reopen": {
+   "panelState": {
+    "range": true,
+    "value": "100",
+    "field": "250",
+    "panel": {
+     "box": [
+      1258,
+      177,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 698,
+    "docH": 2995,
+    "sectionTop": -698,
+    "sectionH": 2362.5,
+    "frameH": 945,
+    "active": "DIV",
+    "editSection": [
+     [
+      1407,
+      73
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 open": {
+   "panelState": {
+    "range": false,
+    "value": null,
+    "field": null,
+    "panel": null,
+    "scrollY": 0,
+    "docH": 1300,
+    "sectionTop": 0,
+    "sectionH": 667.6,
+    "frameH": 945,
+    "active": "DIV",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 fill 60": {
+   "before": {
+    "fieldTop": 462,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 142,
+    "scrolled": [],
+    "pageY": 0
+   },
+   "after": {
+    "fieldTop": 515,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 195,
+    "scrolled": [],
+    "pageY": 0
+   }
+  },
+  "R2 60": {
+   "panelState": {
+    "range": true,
+    "value": "60",
+    "field": "60",
+    "panel": {
+     "box": [
+      1258,
+      250,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 1281,
+    "sectionTop": 0,
+    "sectionH": 648.4,
+    "frameH": 945,
+    "active": "INPUT",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 fill 90": {
+   "before": {
+    "fieldTop": 515,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 195,
+    "scrolled": [],
+    "pageY": 0
+   },
+   "after": {
+    "fieldTop": 568,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 248,
+    "scrolled": [],
+    "pageY": 0
+   }
+  },
+  "R2 90": {
+   "panelState": {
+    "range": true,
+    "value": "90",
+    "field": "90",
+    "panel": {
+     "box": [
+      1258,
+      303,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 1483,
+    "sectionTop": 0,
+    "sectionH": 850.5,
+    "frameH": 945,
+    "active": "INPUT",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 90 reopen": {
+   "panelState": {
+    "range": true,
+    "value": "90",
+    "field": "90",
+    "panel": {
+     "box": [
+      1258,
+      327,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 1483,
+    "sectionTop": 0,
+    "sectionH": 850.5,
+    "frameH": 945,
+    "active": "DIV",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 fill 115": {
+   "before": {
+    "fieldTop": 592,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 272,
+    "scrolled": [],
+    "pageY": 0
+   },
+   "after": {
+    "fieldTop": 646,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 326,
+    "scrolled": [],
+    "pageY": 0
+   }
+  },
+  "R2 115": {
+   "panelState": {
+    "range": true,
+    "value": "100",
+    "field": "115",
+    "panel": {
+     "box": [
+      1258,
+      381,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 1720,
+    "sectionTop": 0,
+    "sectionH": 1086.8,
+    "frameH": 945,
+    "active": "INPUT",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 115 reopen": {
+   "panelState": {
+    "range": true,
+    "value": "100",
+    "field": "115",
+    "panel": {
+     "box": [
+      1258,
+      381,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 1720,
+    "sectionTop": 0,
+    "sectionH": 1086.8,
+    "frameH": 945,
+    "active": "DIV",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 fill 140": {
+   "before": {
+    "fieldTop": 646,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 326,
+    "scrolled": [],
+    "pageY": 0
+   },
+   "after": {
+    "fieldTop": 844,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 524,
+    "scrolled": [],
+    "pageY": 0
+   }
+  },
+  "R2 140": {
+   "panelState": {
+    "range": true,
+    "value": "100",
+    "field": "140",
+    "panel": {
+     "box": [
+      1258,
+      579,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 1956,
+    "sectionTop": 0,
+    "sectionH": 1323,
+    "frameH": 945,
+    "active": "INPUT",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 140 reopen": {
+   "panelState": {
+    "range": true,
+    "value": "100",
+    "field": "140",
+    "panel": {
+     "box": [
+      1258,
+      459,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 1956,
+    "sectionTop": 0,
+    "sectionH": 1323,
+    "frameH": 945,
+    "active": "DIV",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 fill 175": {
+   "before": {
+    "fieldTop": 724,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 404,
+    "scrolled": [],
+    "pageY": 0
+   },
+   "after": {
+    "fieldTop": 844,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 524,
+    "scrolled": [],
+    "pageY": 0
+   }
+  },
+  "R2 175": {
+   "panelState": {
+    "range": true,
+    "value": "100",
+    "field": "175",
+    "panel": {
+     "box": [
+      1258,
+      579,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 2287,
+    "sectionTop": 0,
+    "sectionH": 1653.8,
+    "frameH": 945,
+    "active": "INPUT",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 175 reopen": {
+   "panelState": {
+    "range": true,
+    "value": "100",
+    "field": "175",
+    "panel": {
+     "box": [
+      1258,
+      568,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 2287,
+    "sectionTop": 0,
+    "sectionH": 1653.8,
+    "frameH": 945,
+    "active": "DIV",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 fill 250": {
+   "before": {
+    "fieldTop": 833,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 513,
+    "scrolled": [],
+    "pageY": 0
+   },
+   "after": {
+    "fieldTop": 515,
+    "whole": true,
+    "onTop": true,
+    "dialogTop": 195,
+    "scrolled": [],
+    "pageY": 0
+   }
+  },
+  "R2 250": {
+   "panelState": {
+    "range": true,
+    "value": "100",
+    "field": "250",
+    "panel": {
+     "box": [
+      1258,
+      250,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 0,
+    "docH": 2995,
+    "sectionTop": 0,
+    "sectionH": 2362.5,
+    "frameH": 945,
+    "active": "INPUT",
+    "editSection": [
+     [
+      1407,
+      211.6
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 250 reopen": {
+   "panelState": {
+    "range": true,
+    "value": "100",
+    "field": "250",
+    "panel": {
+     "box": [
+      1258,
+      178,
+      320,
+      421
+     ],
+     "position": "absolute"
+    },
+    "scrollY": 698,
+    "docH": 2995,
+    "sectionTop": -698,
+    "sectionH": 2362.5,
+    "frameH": 945,
+    "active": "DIV",
+    "editSection": [
+     [
+      1407,
+      73
+     ]
+    ]
+   },
+   "path": "/blocks-probe",
+   "save": "changed"
+  }
+ },
+ "errors": [],
+ "visited": "Blocks Probe",
+ "leftDirty": false,
+ "exitSteps": [],
+ "readBack": {
+  "before": {
+   "path": "/blocks-probe",
+   "sections": 0,
+   "blocks": 0
+  },
+  "after": {
+   "path": "/blocks-probe",
+   "sections": 0,
+   "blocks": 0
+  },
+  "same": true
+ },
+ "unsteady": [
+  "115 typed",
+  "140 typed",
+  "175 typed",
+  "250 reopen"
+ ],
+ "answer": "Two runs at frame 945, a throwaway height first. Of 10 cases, 3 are unsteady (the runs differ by more than 1 px: 115 typed, 140 typed, 175 typed), so not scored; the candidate (pushed first in #1938) hits 2 of the 7 steady cases (by its own scoring text F is the run's Edit Section top + 38, 250 at 211.6 in both runs, so 250 typed predicts 250). Reads: 90 typed: 303/303, predicted 303 hit; 90 reopen: 327/327, predicted 301 miss; 115 typed: 512/381 (unsteady), predicted 381; 115 reopen: 381/381, predicted 383 miss; 140 typed: 459/579 (unsteady), predicted 460; 140 reopen: 459/459, predicted 465 miss; 175 typed: 568/579 (unsteady), predicted 250 (F from the run); 175 reopen: 568/568, predicted 579 miss; 250 typed: 250/250, predicted 250 (F from the run) hit; 250 reopen: 177/178, predicted 824 miss. Ours keeps the panel at its opening place (240 or 258). The typed tops still vary from run to run at 115, 140 and 175, as in the older runs; the reopened tops repeat. One refit is left before the rule freezes.",
+ "unsteadyNote": "115, 140 and 175 typed: the runs differ by more than 1 px, so not scored. 250 reopen: the runs read 177 and 178, 1 px apart, within the scoring text's 1 px, so it stays scored (a miss against 824); it is named here only because check-fresh compares raw reads."
+}
