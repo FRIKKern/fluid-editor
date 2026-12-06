@@ -115,6 +115,27 @@ jobs:
           cp parity/${{ matrix.check }}.json "$RUNNER_TEMP/out/" 2>/dev/null || true
           if [ -n "${{ matrix.shard }}" ]; then mkdir -p "$RUNNER_TEMP/shard"; export SHARD_RECORD="$RUNNER_TEMP/shard/${{ matrix.check }}.${{ matrix.shard }}.json"; fi
           node scripts/ci-count.mjs ${{ matrix.check }} "$(cat "$RUNNER_TEMP/code" 2>/dev/null)" "$RUNNER_TEMP/started" ${{ matrix.shard }}
+      # The run's own result file, green or red, kept 30 days, so evidence can cite a current run of main (parity/mid-check.json
+      # was last committed 2026-11-23, and mid-check runs on main only). Only a file this run wrote after its check started is
+      # kept, never the stored copy; a shard's partial file is not (the shards job stitches those). Information only.
+      - name: Keep the run's result
+        if: always() && !matrix.shard
+        run: |
+          mkdir -p "$RUNNER_TEMP/result"
+          f="parity/${{ matrix.check }}.json"
+          if [ -f "$RUNNER_TEMP/started" ] && [ -f "$f" ] && [ "$f" -nt "$RUNNER_TEMP/started" ]; then
+            cp "$f" "$RUNNER_TEMP/result/"
+            echo "kept $f ($(git rev-parse --short HEAD))" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "no result file written this run"
+          fi
+      - if: always() && !matrix.shard
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: result ${{ matrix.check }}${{ matrix.args && format(' {0}', matrix.args) }} (${{ matrix.os }})
+          path: ${{ runner.temp }}/result/
+          if-no-files-found: ignore
+          retention-days: 30
       - if: always() && matrix.shard
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
