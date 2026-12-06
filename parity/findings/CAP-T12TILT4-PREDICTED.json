@@ -1,0 +1,734 @@
+{
+  "item": "T12",
+  "name": "CAP-T12TILT4-PREDICTED",
+  "capturedAt": "2026-12-06",
+  "question": "When a Bar Chart's category labels tilt and by how much, predicted for 8 label sets not read before (P to W), from a width rule fitted on the 8 sets of CAP-T12TILT.json, CAP-T12TILT2.json and CAP-T12TILT3.json (scored in CAP-T12TILT-SCORE.json). Read on Blocks Probe, two runs (A and B) of each set; never Save or Publish.",
+  "rule": {
+    "candidate": {
+      "name": "each label's width against its flat band, the overflow summed",
+      "steps": [
+        "w is each label's text width in the chart's font: a Helvetica-like sans at about 17.6px per em (the 11 widths read along their line fit within 7px).",
+        "The flat band is 130px at this block size (the short read); a label overflows by w - 92 when w is over 92 (the band less 38), else 0.",
+        "No label overflows: all flat, each centred on its band.",
+        "Otherwise one angle for all labels, atan(summed overflow / 127) in degrees, at most 45; each label ends at its band's centre, and the y axis and baseline move to make room (not part of the angle). Long labels are cut with an ellipsis; the angle is taken from the typed text."
+      ],
+      "fitted": "8 of 8 seen sets within 3 degrees, flat where flat (scripts/cases/chart/t12-tilt-width-fit.mjs): default 7.6, short 0, long 45, mid14 30.2, mid12 19.1, X 12, Z 15, Y 31.6 against 6.4, 0, 42.8, 28.6, 21.8, 10.2, 12.3, 28.9. long sits at the 45 cap.",
+      "why": "The widest label alone can't order the reads (Haugesundsby, 119, tilts X 10.2, mid12 21.8 and Y 28.9) and the sum of widths can't either (X's 196 tilts more than default's 268). Overflow past the band counts only the part of each label that does not fit: X has one label over, mid12 three, Y three wide ones.",
+      "unexplained": "Worst misses are mid12 (19.1 against 21.8) and Y (31.6 against 28.9): the angle rises faster around one overflowing label than atan gives. The position of the long label (first, middle, last) is not in the rule; Q and R test that."
+    },
+    "rivals": {
+      "ours": "app/src/render.js chartHtml: every category label flat, centred on its band, never cut. 1 of 8 seen (short).",
+      "frozen": "S (sum of widths, 1 of 3) and M (widest label, 0 of 3) of CAP-T12TILT-PREDICTED.json round 3 are scored and not pushed again."
+    }
+  },
+  "predicted": {
+    "P": {
+      "labels": [
+        "Fredrikstad",
+        "Sandefjord",
+        "Kongsberg"
+      ],
+      "widths": [
+        88,
+        85,
+        85
+      ],
+      "overflow": 0,
+      "candidate": 0,
+      "call": "flat (under 3 degrees), each label centred on its band within 3px",
+      "ours": 0
+    },
+    "Q": {
+      "labels": [
+        "Bodo",
+        "Moss",
+        "Kristiansundby"
+      ],
+      "widths": [
+        41,
+        42,
+        115
+      ],
+      "overflow": 23,
+      "candidate": 10.4,
+      "call": "tilted 10.4 degrees (within 3), each label's right end at its band's centre within 3px",
+      "ours": 0
+    },
+    "R": {
+      "labels": [
+        "Narvik",
+        "Drammensbyen",
+        "Hamar"
+      ],
+      "widths": [
+        50,
+        124,
+        53
+      ],
+      "overflow": 32,
+      "candidate": 14.2,
+      "call": "tilted 14.2 degrees (within 3), each label's right end at its band's centre within 3px",
+      "ours": 0
+    },
+    "S": {
+      "labels": [
+        "Grimstadbyen",
+        "Lillesandby",
+        "Arendalbyen"
+      ],
+      "widths": [
+        109,
+        88,
+        99
+      ],
+      "overflow": 24,
+      "candidate": 10.8,
+      "call": "tilted 10.8 degrees (within 3), each label's right end at its band's centre within 3px",
+      "ours": 0
+    },
+    "T": {
+      "labels": [
+        "Elverumsbyen",
+        "Tonsbergbyen",
+        "Gjovikbyen"
+      ],
+      "widths": [
+        111,
+        112,
+        87
+      ],
+      "overflow": 39,
+      "candidate": 17.4,
+      "call": "tilted 17.4 degrees (within 3), each label's right end at its band's centre within 3px",
+      "ours": 0
+    },
+    "U": {
+      "labels": [
+        "Kongsvingerby",
+        "Fredrikstadby",
+        "Sarpsborgbyen"
+      ],
+      "widths": [
+        116,
+        107,
+        119
+      ],
+      "overflow": 66,
+      "candidate": 27.5,
+      "call": "tilted 27.5 degrees (within 3), each label's right end at its band's centre within 3px",
+      "ours": 0
+    },
+    "V": {
+      "labels": [
+        "Lillestrombyen",
+        "Sandefjordbyen",
+        "Hamarbyveien"
+      ],
+      "widths": [
+        113,
+        123,
+        113
+      ],
+      "overflow": 73,
+      "candidate": 30.2,
+      "call": "tilted 30.2 degrees (within 3), each label's right end at its band's centre within 3px",
+      "ours": 0
+    },
+    "W": {
+      "labels": [
+        "Vesteraalsbruenehavn",
+        "Oppdalsfjellveiene",
+        "Tingvollfjordenebyen"
+      ],
+      "widths": [
+        176,
+        144,
+        162
+      ],
+      "overflow": 206,
+      "candidate": 45,
+      "call": "tilted 45 degrees (within 3), each label's right end at its band's centre within 3px; the labels cut with an ellipsis, as the long read",
+      "ours": 0
+    }
+  },
+  "discriminates": "P sits just under the 92px line (flat; a lower line tilts it). Q and R are X's shape with the long label last and in the middle: the rule ignores position. S to V climb the summed overflow from about 24 to about 73. W is past the cap and cut. Ours misses every tilted set.",
+  "how": "Per run: a new Chart on Blocks Probe, the three labels typed over the previous three (from New York, Las Vegas, San Francisco), a read of the chart and a shot after each set, then Exit without saving. Angles are the PCA direction of each label's dark pixels, band centres from the grid lines, as in CAP-T12TILT-SCORE.json; each case names its two reads (runs A and B), which must agree.",
+  "scoring": "A set scores when the read is flat (under 3 degrees, labels centred within 3px) where the rule says flat, or tilted within 3 degrees of the predicted angle with right ends at band centres within 3px. Also note the band width and where the labels are cut.",
+  "cases": {
+    "P": [
+      "A P",
+      "B P"
+    ],
+    "Q": [
+      "A Q",
+      "B Q"
+    ],
+    "R": [
+      "A R",
+      "B R"
+    ],
+    "S": [
+      "A S",
+      "B S"
+    ],
+    "T": [
+      "A T",
+      "B T"
+    ],
+    "U": [
+      "A U",
+      "B U"
+    ],
+    "V": [
+      "A V",
+      "B V"
+    ],
+    "W": [
+      "A W",
+      "B W"
+    ]
+  },
+  "steps": [
+    [
+      "toPage",
+      "Blocks Probe"
+    ],
+    [
+      "window",
+      1600,
+      1000
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Chart"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "pressNamed",
+      "Edit"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "fillValue",
+      "New York",
+      "Fredrikstad"
+    ],
+    [
+      "fillValue",
+      "Las Vegas",
+      "Sandefjord"
+    ],
+    [
+      "fillValue",
+      "San Francisco",
+      "Kongsberg"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A P",
+      {
+        "htmlOf": "[class*=chart]"
+      }
+    ],
+    [
+      "shot",
+      "A P"
+    ],
+    [
+      "fillValue",
+      "Fredrikstad",
+      "Bodo"
+    ],
+    [
+      "fillValue",
+      "Sandefjord",
+      "Moss"
+    ],
+    [
+      "fillValue",
+      "Kongsberg",
+      "Kristiansundby"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A Q",
+      {
+        "htmlOf": "[class*=chart]"
+      }
+    ],
+    [
+      "shot",
+      "A Q"
+    ],
+    [
+      "fillValue",
+      "Bodo",
+      "Narvik"
+    ],
+    [
+      "fillValue",
+      "Moss",
+      "Drammensbyen"
+    ],
+    [
+      "fillValue",
+      "Kristiansundby",
+      "Hamar"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A R",
+      {
+        "htmlOf": "[class*=chart]"
+      }
+    ],
+    [
+      "shot",
+      "A R"
+    ],
+    [
+      "fillValue",
+      "Narvik",
+      "Grimstadbyen"
+    ],
+    [
+      "fillValue",
+      "Drammensbyen",
+      "Lillesandby"
+    ],
+    [
+      "fillValue",
+      "Hamar",
+      "Arendalbyen"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A S",
+      {
+        "htmlOf": "[class*=chart]"
+      }
+    ],
+    [
+      "shot",
+      "A S"
+    ],
+    [
+      "fillValue",
+      "Grimstadbyen",
+      "Elverumsbyen"
+    ],
+    [
+      "fillValue",
+      "Lillesandby",
+      "Tonsbergbyen"
+    ],
+    [
+      "fillValue",
+      "Arendalbyen",
+      "Gjovikbyen"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A T",
+      {
+        "htmlOf": "[class*=chart]"
+      }
+    ],
+    [
+      "shot",
+      "A T"
+    ],
+    [
+      "fillValue",
+      "Elverumsbyen",
+      "Kongsvingerby"
+    ],
+    [
+      "fillValue",
+      "Tonsbergbyen",
+      "Fredrikstadby"
+    ],
+    [
+      "fillValue",
+      "Gjovikbyen",
+      "Sarpsborgbyen"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A U",
+      {
+        "htmlOf": "[class*=chart]"
+      }
+    ],
+    [
+      "shot",
+      "A U"
+    ],
+    [
+      "fillValue",
+      "Kongsvingerby",
+      "Lillestrombyen"
+    ],
+    [
+      "fillValue",
+      "Fredrikstadby",
+      "Sandefjordbyen"
+    ],
+    [
+      "fillValue",
+      "Sarpsborgbyen",
+      "Hamarbyveien"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A V",
+      {
+        "htmlOf": "[class*=chart]"
+      }
+    ],
+    [
+      "shot",
+      "A V"
+    ],
+    [
+      "fillValue",
+      "Lillestrombyen",
+      "Vesteraalsbruenehavn"
+    ],
+    [
+      "fillValue",
+      "Sandefjordbyen",
+      "Oppdalsfjellveiene"
+    ],
+    [
+      "fillValue",
+      "Hamarbyveien",
+      "Tingvollfjordenebyen"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A W",
+      {
+        "htmlOf": "[class*=chart]"
+      }
+    ],
+    [
+      "shot",
+      "A W"
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Chart"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "pressNamed",
+      "Edit"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "fillValue",
+      "New York",
+      "Fredrikstad"
+    ],
+    [
+      "fillValue",
+      "Las Vegas",
+      "Sandefjord"
+    ],
+    [
+      "fillValue",
+      "San Francisco",
+      "Kongsberg"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B P",
+      {
+        "htmlOf": "[class*=chart]"
+      }
+    ],
+    [
+      "shot",
+      "B P"
+    ],
+    [
+      "fillValue",
+      "Fredrikstad",
+      "Bodo"
+    ],
+    [
+      "fillValue",
+      "Sandefjord",
+      "Moss"
+    ],
+    [
+      "fillValue",
+      "Kongsberg",
+      "Kristiansundby"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B Q",
+      {
+        "htmlOf": "[class*=chart]"
+      }
+    ],
+    [
+      "shot",
+      "B Q"
+    ],
+    [
+      "fillValue",
+      "Bodo",
+      "Narvik"
+    ],
+    [
+      "fillValue",
+      "Moss",
+      "Drammensbyen"
+    ],
+    [
+      "fillValue",
+      "Kristiansundby",
+      "Hamar"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B R",
+      {
+        "htmlOf": "[class*=chart]"
+      }
+    ],
+    [
+      "shot",
+      "B R"
+    ],
+    [
+      "fillValue",
+      "Narvik",
+      "Grimstadbyen"
+    ],
+    [
+      "fillValue",
+      "Drammensbyen",
+      "Lillesandby"
+    ],
+    [
+      "fillValue",
+      "Hamar",
+      "Arendalbyen"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B S",
+      {
+        "htmlOf": "[class*=chart]"
+      }
+    ],
+    [
+      "shot",
+      "B S"
+    ],
+    [
+      "fillValue",
+      "Grimstadbyen",
+      "Elverumsbyen"
+    ],
+    [
+      "fillValue",
+      "Lillesandby",
+      "Tonsbergbyen"
+    ],
+    [
+      "fillValue",
+      "Arendalbyen",
+      "Gjovikbyen"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B T",
+      {
+        "htmlOf": "[class*=chart]"
+      }
+    ],
+    [
+      "shot",
+      "B T"
+    ],
+    [
+      "fillValue",
+      "Elverumsbyen",
+      "Kongsvingerby"
+    ],
+    [
+      "fillValue",
+      "Tonsbergbyen",
+      "Fredrikstadby"
+    ],
+    [
+      "fillValue",
+      "Gjovikbyen",
+      "Sarpsborgbyen"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B U",
+      {
+        "htmlOf": "[class*=chart]"
+      }
+    ],
+    [
+      "shot",
+      "B U"
+    ],
+    [
+      "fillValue",
+      "Kongsvingerby",
+      "Lillestrombyen"
+    ],
+    [
+      "fillValue",
+      "Fredrikstadby",
+      "Sandefjordbyen"
+    ],
+    [
+      "fillValue",
+      "Sarpsborgbyen",
+      "Hamarbyveien"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B V",
+      {
+        "htmlOf": "[class*=chart]"
+      }
+    ],
+    [
+      "shot",
+      "B V"
+    ],
+    [
+      "fillValue",
+      "Lillestrombyen",
+      "Vesteraalsbruenehavn"
+    ],
+    [
+      "fillValue",
+      "Sandefjordbyen",
+      "Oppdalsfjellveiene"
+    ],
+    [
+      "fillValue",
+      "Hamarbyveien",
+      "Tingvollfjordenebyen"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B W",
+      {
+        "htmlOf": "[class*=chart]"
+      }
+    ],
+    [
+      "shot",
+      "B W"
+    ],
+    [
+      "exit"
+    ]
+  ]
+}
