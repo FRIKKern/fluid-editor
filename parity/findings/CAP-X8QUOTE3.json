@@ -1,0 +1,1522 @@
+{
+  "item": "CAP-X8QUOTE3",
+  "oracle": "/gestures-probe",
+  "capturedAt": "2026-12-06",
+  "startedAt": "2026-12-06T18:11:15.639Z",
+  "predictions": {
+    "file": "CAP-X8QUOTE3-PREDICTED.json",
+    "commit": "77008460b7f48c68dbc782f37b9569b032a23327",
+    "committedAt": "2026-12-06T17:34:33+01:00",
+    "sha256": "6e165075999b08d5cfd3f8471b5c04d913ad7a324b02d52dc21781647b3633f7"
+  },
+  "engine": "chrome",
+  "question": "X8: a Quote running over more than a short Text, and a block ending on the line below the top; ours as predictions. Runs A and B. Gestures Probe, nothing saved.",
+  "steps": [
+    [
+      "window",
+      1600,
+      1000
+    ],
+    [
+      "toPage",
+      "Gestures Probe"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Quote"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "middle",
+      705,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      "a2"
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a3",
+      "middle",
+      705,
+      370
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A q1 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a3"
+    ],
+    [
+      "groupDrag",
+      0,
+      -600,
+      0
+    ],
+    [
+      "read",
+      "A q1 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "gridAll": 0,
+        "contentH": [
+          0,
+          "a1"
+        ],
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "middle",
+      0,
+      82
+    ],
+    [
+      "read",
+      "A q1 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ],
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A q1 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ],
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Quote"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "middle",
+      705,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a3",
+      "middle",
+      705,
+      288
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "s",
+      0,
+      -41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A q2 start",
+      {
+        "areas": 0,
+        "path": 1
+      }
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a3"
+    ],
+    [
+      "groupDrag",
+      0,
+      -600,
+      0
+    ],
+    [
+      "read",
+      "A q2 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "gridAll": 0,
+        "contentH": [
+          0,
+          "a1"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "middle",
+      0,
+      82
+    ],
+    [
+      "read",
+      "A q2 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A q2 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ]
+      }
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Quote"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "middle",
+      705,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      "a2"
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a3",
+      "middle",
+      705,
+      370
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B q1 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a3"
+    ],
+    [
+      "groupDrag",
+      0,
+      -600,
+      0
+    ],
+    [
+      "read",
+      "B q1 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "gridAll": 0,
+        "contentH": [
+          0,
+          "a1"
+        ],
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "middle",
+      0,
+      82
+    ],
+    [
+      "read",
+      "B q1 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ],
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B q1 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ],
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Quote"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "middle",
+      705,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a3",
+      "middle",
+      705,
+      288
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "s",
+      0,
+      -41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B q2 start",
+      {
+        "areas": 0,
+        "path": 1
+      }
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a3"
+    ],
+    [
+      "groupDrag",
+      0,
+      -600,
+      0
+    ],
+    [
+      "read",
+      "B q2 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "gridAll": 0,
+        "contentH": [
+          0,
+          "a1"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "middle",
+      0,
+      82
+    ],
+    [
+      "read",
+      "B q2 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B q2 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ]
+      }
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ]
+  ],
+  "reads": {
+    "A q1 start": {
+      "textH": 67.2,
+      "areas": [
+        [
+          "1/2/7/10",
+          "1/2/7/10"
+        ],
+        [
+          "1/14/3/22",
+          "7/2/9/10"
+        ],
+        [
+          "10/14/16/20",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A q1 dropped": {
+      "textH": 112,
+      "contentH": 252.9,
+      "areas": [
+        [
+          "1/2/7/6",
+          "1/2/7/10"
+        ],
+        [
+          "1/8/3/12",
+          "7/2/9/10"
+        ],
+        [
+          "10/8/16/11",
+          "9/2/15/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/7/10",
+            "grid-area: 1/2/7/10",
+            "grid-area: 1/2/7/6",
+            "grid-area: 1/2/7/6"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/7/6"
+        },
+        {
+          "css": [
+            "grid-area: 7/2/9/10",
+            "grid-area: 7/2/9/10",
+            "grid-area: 1/8/3/12",
+            "grid-area: 1/8/3/12"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/8/3/12"
+        },
+        {
+          "css": [
+            "grid-area: 9/2/15/10",
+            "grid-area: 9/2/15/10",
+            "grid-area: 10/8/16/11",
+            "grid-area: 10/8/16/11"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "10/8/16/11"
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A q1 next": {
+      "textH": 112,
+      "contentH": 252.9,
+      "areas": [
+        [
+          "3/2/11/6",
+          "1/2/7/10"
+        ],
+        [
+          "1/8/4/12",
+          "7/2/9/10"
+        ],
+        [
+          "11/8/17/11",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A q1 next let go": {
+      "textH": 112,
+      "contentH": 252.9,
+      "areas": [
+        [
+          "3/2/11/6",
+          "1/2/7/10"
+        ],
+        [
+          "1/8/4/12",
+          "7/2/9/10"
+        ],
+        [
+          "11/8/17/11",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A q2 start": {
+      "areas": [
+        [
+          "1/2/7/10",
+          "1/2/7/10"
+        ],
+        [
+          "2/14/7/20",
+          "7/2/13/10"
+        ],
+        [
+          "8/14/14/20",
+          "13/2/19/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A q2 dropped": {
+      "contentH": 321.3,
+      "areas": [
+        [
+          "1/2/7/5",
+          "1/2/7/10"
+        ],
+        [
+          "2/7/7/10",
+          "7/2/13/10"
+        ],
+        [
+          "8/7/14/10",
+          "13/2/19/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/7/10",
+            "grid-area: 1/2/7/10",
+            "grid-area: 1/2/7/5",
+            "grid-area: 1/2/7/5"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/7/5"
+        },
+        {
+          "css": [
+            "grid-area: 7/2/13/10",
+            "grid-area: 7/2/13/10",
+            "grid-area: 2/7/7/10",
+            "grid-area: 2/7/7/10"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "2/7/7/10"
+        },
+        {
+          "css": [
+            "grid-area: 13/2/19/10",
+            "grid-area: 13/2/19/10",
+            "grid-area: 8/7/14/10",
+            "grid-area: 8/7/14/10"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "8/7/14/10"
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A q2 next": {
+      "contentH": 321.3,
+      "areas": [
+        [
+          "3/2/12/5",
+          "1/2/7/10"
+        ],
+        [
+          "5/7/10/10",
+          "7/2/13/10"
+        ],
+        [
+          "11/7/17/10",
+          "13/2/19/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A q2 next let go": {
+      "contentH": 321.3,
+      "areas": [
+        [
+          "3/2/12/5",
+          "1/2/7/10"
+        ],
+        [
+          "5/7/10/10",
+          "7/2/13/10"
+        ],
+        [
+          "11/7/17/10",
+          "13/2/19/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B q1 start": {
+      "textH": 67.2,
+      "areas": [
+        [
+          "1/2/7/10",
+          "1/2/7/10"
+        ],
+        [
+          "1/14/3/22",
+          "7/2/9/10"
+        ],
+        [
+          "10/14/16/20",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B q1 dropped": {
+      "textH": 112,
+      "contentH": 252.9,
+      "areas": [
+        [
+          "1/2/7/6",
+          "1/2/7/10"
+        ],
+        [
+          "1/8/3/12",
+          "7/2/9/10"
+        ],
+        [
+          "10/8/16/11",
+          "9/2/15/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/7/10",
+            "grid-area: 1/2/7/10",
+            "grid-area: 1/2/7/6",
+            "grid-area: 1/2/7/6"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/7/6"
+        },
+        {
+          "css": [
+            "grid-area: 7/2/9/10",
+            "grid-area: 7/2/9/10",
+            "grid-area: 1/8/3/12",
+            "grid-area: 1/8/3/12"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/8/3/12"
+        },
+        {
+          "css": [
+            "grid-area: 9/2/15/10",
+            "grid-area: 9/2/15/10",
+            "grid-area: 10/8/16/11",
+            "grid-area: 10/8/16/11"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "10/8/16/11"
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B q1 next": {
+      "textH": 112,
+      "contentH": 252.9,
+      "areas": [
+        [
+          "3/2/11/6",
+          "1/2/7/10"
+        ],
+        [
+          "1/8/4/12",
+          "7/2/9/10"
+        ],
+        [
+          "11/8/17/11",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B q1 next let go": {
+      "textH": 112,
+      "contentH": 252.9,
+      "areas": [
+        [
+          "3/2/11/6",
+          "1/2/7/10"
+        ],
+        [
+          "1/8/4/12",
+          "7/2/9/10"
+        ],
+        [
+          "11/8/17/11",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B q2 start": {
+      "areas": [
+        [
+          "1/2/7/10",
+          "1/2/7/10"
+        ],
+        [
+          "2/14/7/20",
+          "7/2/13/10"
+        ],
+        [
+          "8/14/14/20",
+          "13/2/19/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B q2 dropped": {
+      "contentH": 321.3,
+      "areas": [
+        [
+          "1/2/7/5",
+          "1/2/7/10"
+        ],
+        [
+          "2/7/7/10",
+          "7/2/13/10"
+        ],
+        [
+          "8/7/14/10",
+          "13/2/19/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/7/10",
+            "grid-area: 1/2/7/10",
+            "grid-area: 1/2/7/5",
+            "grid-area: 1/2/7/5"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/7/5"
+        },
+        {
+          "css": [
+            "grid-area: 7/2/13/10",
+            "grid-area: 7/2/13/10",
+            "grid-area: 2/7/7/10",
+            "grid-area: 2/7/7/10"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "2/7/7/10"
+        },
+        {
+          "css": [
+            "grid-area: 13/2/19/10",
+            "grid-area: 13/2/19/10",
+            "grid-area: 8/7/14/10",
+            "grid-area: 8/7/14/10"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "8/7/14/10"
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B q2 next": {
+      "contentH": 321.3,
+      "areas": [
+        [
+          "3/2/12/5",
+          "1/2/7/10"
+        ],
+        [
+          "5/7/10/10",
+          "7/2/13/10"
+        ],
+        [
+          "11/7/17/10",
+          "13/2/19/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B q2 next let go": {
+      "contentH": 321.3,
+      "areas": [
+        [
+          "3/2/12/5",
+          "1/2/7/10"
+        ],
+        [
+          "5/7/10/10",
+          "7/2/13/10"
+        ],
+        [
+          "11/7/17/10",
+          "13/2/19/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    }
+  },
+  "errors": [],
+  "visited": "Gestures Probe",
+  "leftDirty": false,
+  "exitSteps": [],
+  "readBack": {
+    "before": {
+      "path": "/gestures-probe",
+      "sections": 0,
+      "blocks": 0
+    },
+    "after": {
+      "path": "/gestures-probe",
+      "sections": 0,
+      "blocks": 0
+    },
+    "same": true
+  },
+  "answer": [
+    "Every case read alike in its A and B runs, raw, setup reads included; every drop landed as predicted.",
+    "Setups held. q1 dropped: the Quote 1/2/7/6 with content 252.9 (ours 1.08 rows short, overflow 2 rounded up), the Text 1/8/3/12 with text 112 ((112 + 11) / 41.1 - 2 = 0.99, rounded 1), so the Quote runs over most and the Text is short; the Shape 10/8/16/11. q2 dropped: 1/2/7/5, 2/7/7/10, 8/7/14/10 as predicted, content 321.3 (ours 2.57 rows short, more than 1.5).",
+    "q1 next: the Quote 3/2/11/6 (top +2, bottom +4), the Text 1/8/4/12 (top kept, bottom +1), the Shape 11/8/17/11 (+1). H-built (ours) right on all three blocks, in A and B; H-plain wrong on the Text (it grew 1).",
+    "q1 next let go: as q1 next in A and B. Ours right.",
+    "q2 next: the Quote 3/2/12/5, the upper Shape (ending on L, from below the Quote's top) 5/7/10/10 (moves 3), the lower Shape 11/7/17/10 (moves 3). H-built (ours) right in A and B; H-center (3/7/8/10) and H-grow (2/7/10/10) wrong.",
+    "q2 next let go: as q2 next in A and B. Ours right.",
+    "Ours 8 of 8 reads (4 of 4 cases, 2 of 2 each)."
+  ],
+  "note": "Finding only, no app change. Ours is the prediction file's H-built, worked from the rule in app/src/editor.js, not run in a browser here. Predictions committed in 7700846 at 16:34:33 UTC, before the capture started (18:11:15 UTC); the file's sha256 on main matches the one recorded."
+}
