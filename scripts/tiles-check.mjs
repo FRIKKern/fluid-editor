@@ -111,6 +111,16 @@ for (const run of RUNS) {
   }
 }
 
+// Summary (CAP-T12SUMMARYSKEL.json, four new blocks at 18 columns): its Wall skeleton, 3 image boxes 309 wide, each left from
+// the first's as read (0, 369, 738) and tops level. The pictures' heights and the posts vary from block to block: not compared.
+placeAndEdit('Summary', 18, 11);
+const cards = ours(['.summary-thumbnail-image'])['.summary-thumbnail-image'];
+for (const [key, r] of Object.entries(read('CAP-T12SUMMARYSKEL').reads).filter(([k]) => / summary \d cards$/.test(k))) {
+  const want = r.sel.map((e) => e.box), miss = want.length !== cards.length ? [`${cards.length} cards for ${want.length}`]
+    : want.flatMap((w, i) => [['left', w[0] - want[0][0], cards[i][0] - cards[0][0]], ['top', w[1] - want[0][1], cards[i][1] - cards[0][1]], ['width', w[2], cards[i][2]]].filter(([, a, b]) => Math.abs(a - b) > 1.5).map(([k, a, b]) => `${i} ${k} ${b.toFixed(1)} read ${a.toFixed(1)}`));
+  add(`Summary skeleton (${key}): count, left, top, width`, !miss.length, miss.join(' | '));
+}
+
 // A second run (CAP-ROWSMENU.json, the default text): the first section's items 276.8 high in two columns, 395.2 when Centered.
 placeAndEdit('Menu', 12, 28);
 const items = () => qs(`const e = document.getElementById('site-frame').contentDocument.querySelector('#block-one .menu-items'); return JSON.stringify(e && Math.round(e.getBoundingClientRect().height * 10) / 10);`);
