@@ -61,7 +61,7 @@ function itemErrors(it) {
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const keysOf = (it) => (Array.isArray(it.knownMisses) ? it.knownMisses : []).map((m) => m?.key).filter(Boolean);
 const cited = (all, entry) => all.some((it) => keysOf(it).includes(entry)
-  || (it.status !== 'done-known-miss' && new RegExp(`(?<![\\w-])${reEsc(entry.split(' ')[0])}(?![\\w-])`).test(String(it.evidence || ''))));
+  || (it.status === 'partial' && new RegExp(`(?<![\\w-])${reEsc(entry.split(' ')[0])}(?![\\w-])`).test(String(it.evidence || ''))));
 function listErrors(all, lists) {
   const out = [];
   const every = new Set(lists.flatMap(([, entries]) => entries));
@@ -93,6 +93,8 @@ proof('a known miss whose read does not exist is not rejected', itemErrors({ ...
 proof('a good done-known-miss item is rejected', itemErrors({ ...km, knownMisses: [miss] }).length === 0);
 proof('a known-list entry no item cites is not rejected', listErrors([km], [['l.json', ['CAP-NOPE z9']]]).length === 1);
 proof('a known-list entry only a done-known-miss item\'s evidence names is not rejected', listErrors([{ ...km, evidence: 'CAP-NOPE.json' }], [['l.json', ['CAP-NOPE z9']]]).length === 1);
+proof('a known-list entry only a done item\'s evidence names is not rejected (0008: a partial item\'s evidence only)', listErrors([{ ...base, id: 'T993', status: 'done', evidence: 'CAP-NOPE.json' }], [['l.json', ['CAP-NOPE z9']]]).length === 1);
+proof('a known-list entry a partial item\'s evidence names is rejected', listErrors([{ ...base, id: 'T992', status: 'partial', evidence: 'CAP-NOPE.json' }], [['l.json', ['CAP-NOPE z9']]]).length === 0);
 proof('a key that is in no known list is not rejected', listErrors([{ ...km, knownMisses: [{ ...miss, key: 'CAP-NOPE z8' }] }], [['l.json', []]]).length === 1);
 proof('a known miss with a kind other than a, b or c is not rejected', itemErrors({ ...km, knownMisses: [{ ...miss, kind: 'd' }] }).some((e) => e.includes('needs kind')));
 proof('knownMisses on a partial item is not rejected', itemErrors({ ...base, id: 'T995', status: 'partial', knownMisses: [miss] }).some((e) => e.includes('knownMisses on a partial item')));
