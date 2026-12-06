@@ -8,13 +8,16 @@ import { pickedMarks } from './chart-values-which.js';
 // a slice whose arc there is under 30 long is left without one. A bar's or point's value carries its mark's data-series,
 // so a series hidden from the published legend hides its values too (chart-legend.js); a slice's carries data-slice, its row,
 // and the legend places it again among the slices left with pieValues. render.js chartHtml appends valueMarks to its marks.
-// pieValues is self-contained: the published page runs it as source.
+// pieValues is self-contained: the published page runs it as source. Its shares round by largest remainder, as pieSlices
+// (pie-slices.js) does, so a label says the same share as its slice's words and they add up to 100.
 export function pieValues(vs, hole = 0) {
   const sum = vs.reduce((a, v) => a + (v > 0 ? v : 0), 0), lone = vs.filter((v) => v > 0).length === 1, r = hole > 0 ? 50 + 50 * hole : 65;
-  let a = -Math.PI / 2;
-  return vs.map((v) => {
+  const raw = vs.map((v) => (v > 0 ? (100 * v) / sum : 0)), shares = raw.map((x) => Math.floor(x));
+  let left = 100 - shares.reduce((t, x) => t + x, 0), a = -Math.PI / 2;
+  vs.map((v, i) => i).filter((i) => vs[i] > 0).sort((i, j) => raw[j] - shares[j] - (raw[i] - shares[i])).forEach((i) => { if (left > 0) { shares[i]++; left--; } });
+  return vs.map((v, i) => {
     if (!(v > 0)) return null;
-    const a1 = a + (2 * Math.PI * v) / sum, m = (a + a1) / 2, thin = (a1 - a) * r < 30, share = Math.round((100 * v) / sum);
+    const a1 = a + (2 * Math.PI * v) / sum, m = (a + a1) / 2, thin = (a1 - a) * r < 30, share = shares[i];
     a = a1;
     if (thin) return null;
     return lone && !(hole > 0) ? { x: 229.5, y: 114.5, share } : { x: +(229.5 + r * Math.cos(m)).toFixed(2), y: +(114.5 + r * Math.sin(m)).toFixed(2), share };
