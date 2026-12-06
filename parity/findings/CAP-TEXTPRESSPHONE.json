@@ -1,0 +1,2974 @@
+{
+  "item": "CAP-TEXTPRESSPHONE",
+  "oracle": "/gestures-probe",
+  "capturedAt": "2026-12-06",
+  "startedAt": "2026-12-06T19:44:55.375Z",
+  "predictions": {
+    "file": "CAP-TEXTPRESSPHONE-PREDICTED.json",
+    "commit": "9253ece709ddb3728bccad1fc62527a173a3b6d7",
+    "committedAt": "2026-12-06T18:47:09+01:00",
+    "sha256": "3aaa1f2bcc7f22f74bc9abd48600d09a76feb9d53f81b5c1c94fd191c9200c47"
+  },
+  "engine": "chrome",
+  "question": "X2: drags from inside a selected Text on a phone, down, up and sideways; ours as predictions. Runs A and B. Gestures Probe, nothing saved.",
+  "steps": [
+    [
+      "window",
+      1600,
+      1000
+    ],
+    [
+      "toPage",
+      "Gestures Probe"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "hello"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "read",
+      "A p1 hello on the word, down before",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.5,
+        0.2
+      ],
+      0,
+      82
+    ],
+    [
+      "read",
+      "A p1 hello on the word, down",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "hello"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.5,
+        0.9
+      ],
+      0,
+      150
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "read",
+      "A p2 hello on the word, up before",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.5,
+        0.2
+      ],
+      0,
+      -82
+    ],
+    [
+      "read",
+      "A p2 hello on the word, up",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "hello"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "read",
+      "A p3 hello under the word, down before",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.5,
+        0.75
+      ],
+      0,
+      82
+    ],
+    [
+      "read",
+      "A p3 hello under the word, down",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "hello"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.5,
+        0.9
+      ],
+      0,
+      150
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "read",
+      "A p4 hello under the word, up before",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.5,
+        0.75
+      ],
+      0,
+      -82
+    ],
+    [
+      "read",
+      "A p4 hello under the word, up",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "read",
+      "A p5 T4 on the text, down before",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.3,
+        0.3
+      ],
+      0,
+      82
+    ],
+    [
+      "read",
+      "A p5 T4 on the text, down",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.5,
+        0.9
+      ],
+      0,
+      150
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "read",
+      "A p6 T4 on the text, up before",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.3,
+        0.3
+      ],
+      0,
+      -82
+    ],
+    [
+      "read",
+      "A p6 T4 on the text, up",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "read",
+      "A p7 T4 on the text, sideways before",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.3,
+        0.3
+      ],
+      58.78,
+      0
+    ],
+    [
+      "read",
+      "A p7 T4 on the text, sideways",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "hello"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "read",
+      "B p1 hello on the word, down before",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.5,
+        0.2
+      ],
+      0,
+      82
+    ],
+    [
+      "read",
+      "B p1 hello on the word, down",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "hello"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.5,
+        0.9
+      ],
+      0,
+      150
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "read",
+      "B p2 hello on the word, up before",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.5,
+        0.2
+      ],
+      0,
+      -82
+    ],
+    [
+      "read",
+      "B p2 hello on the word, up",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "hello"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "read",
+      "B p3 hello under the word, down before",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.5,
+        0.75
+      ],
+      0,
+      82
+    ],
+    [
+      "read",
+      "B p3 hello under the word, down",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "hello"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.5,
+        0.9
+      ],
+      0,
+      150
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "read",
+      "B p4 hello under the word, up before",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.5,
+        0.75
+      ],
+      0,
+      -82
+    ],
+    [
+      "read",
+      "B p4 hello under the word, up",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "read",
+      "B p5 T4 on the text, down before",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.3,
+        0.3
+      ],
+      0,
+      82
+    ],
+    [
+      "read",
+      "B p5 T4 on the text, down",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.5,
+        0.9
+      ],
+      0,
+      150
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "read",
+      "B p6 T4 on the text, up before",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.3,
+        0.3
+      ],
+      0,
+      -82
+    ],
+    [
+      "read",
+      "B p6 T4 on the text, up",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "read",
+      "B p7 T4 on the text, sideways before",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "drag",
+      0,
+      0,
+      [
+        0.3,
+        0.3
+      ],
+      58.78,
+      0
+    ],
+    [
+      "read",
+      "B p7 T4 on the text, sideways",
+      {
+        "stack": 0,
+        "section": 0,
+        "has": [
+          "Write",
+          "Bold"
+        ],
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ]
+  ],
+  "reads": {
+    "A p1 hello on the word, down before": {
+      "has": {
+        "Write": true,
+        "Bold": false
+      },
+      "textH": 22.4,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 2,
+        "rowSizes": "24x2",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "0_430",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/3/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A p1 hello on the word, down": {
+      "has": {
+        "Write": false,
+        "Bold": false
+      },
+      "textH": 22.4,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 2,
+        "rowSizes": "24x2",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "0_430",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "2/2/3/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A p2 hello on the word, up before": {
+      "has": {
+        "Write": true,
+        "Bold": false
+      },
+      "textH": 22.4,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 6,
+        "rowSizes": "24x6",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "8_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "5/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A p2 hello on the word, up": {
+      "has": {
+        "Write": true,
+        "Bold": false
+      },
+      "textH": 22.4,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 6,
+        "rowSizes": "24x6",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "8_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "3/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A p3 hello under the word, down before": {
+      "has": {
+        "Write": true,
+        "Bold": false
+      },
+      "textH": 22.4,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 2,
+        "rowSizes": "24x2",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "6_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/3/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A p3 hello under the word, down": {
+      "has": {
+        "Write": false,
+        "Bold": false
+      },
+      "textH": 22.4,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 4,
+        "rowSizes": "24x4",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "6_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/5/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A p4 hello under the word, up before": {
+      "has": {
+        "Write": true,
+        "Bold": false
+      },
+      "textH": 22.4,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 6,
+        "rowSizes": "24x6",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "7_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "5/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A p4 hello under the word, up": {
+      "has": {
+        "Write": false,
+        "Bold": false
+      },
+      "textH": 22.4,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 6,
+        "rowSizes": "24x6",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "7_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "5/2/6/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A p5 T4 on the text, down before": {
+      "has": {
+        "Write": true,
+        "Bold": false
+      },
+      "textH": 67.2,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 2,
+        "rowSizes": "28.1x2",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "9_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/3/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A p5 T4 on the text, down": {
+      "has": {
+        "Write": false,
+        "Bold": true
+      },
+      "textH": 67.2,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 2,
+        "rowSizes": "28.1x2",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "9_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/3/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A p6 T4 on the text, up before": {
+      "has": {
+        "Write": true,
+        "Bold": false
+      },
+      "textH": 67.2,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 7,
+        "rowSizes": "24x7",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "9_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "5/2/8/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A p6 T4 on the text, up": {
+      "has": {
+        "Write": false,
+        "Bold": true
+      },
+      "textH": 67.2,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 7,
+        "rowSizes": "24x7",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "9_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "5/2/8/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A p7 T4 on the text, sideways before": {
+      "has": {
+        "Write": true,
+        "Bold": false
+      },
+      "textH": 67.2,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 2,
+        "rowSizes": "28.1x2",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "6_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/3/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A p7 T4 on the text, sideways": {
+      "has": {
+        "Write": false,
+        "Bold": true
+      },
+      "textH": 67.2,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 2,
+        "rowSizes": "28.1x2",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "6_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/3/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B p1 hello on the word, down before": {
+      "has": {
+        "Write": true,
+        "Bold": false
+      },
+      "textH": 22.4,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 2,
+        "rowSizes": "24x2",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "0_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/3/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B p1 hello on the word, down": {
+      "has": {
+        "Write": false,
+        "Bold": false
+      },
+      "textH": 22.4,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 2,
+        "rowSizes": "24x2",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "0_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "2/2/3/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B p2 hello on the word, up before": {
+      "has": {
+        "Write": true,
+        "Bold": false
+      },
+      "textH": 22.4,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 6,
+        "rowSizes": "24x6",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "2_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "5/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B p2 hello on the word, up": {
+      "has": {
+        "Write": true,
+        "Bold": false
+      },
+      "textH": 22.4,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 6,
+        "rowSizes": "24x6",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "2_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "3/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B p3 hello under the word, down before": {
+      "has": {
+        "Write": true,
+        "Bold": false
+      },
+      "textH": 22.4,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 2,
+        "rowSizes": "24x2",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "4_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/3/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B p3 hello under the word, down": {
+      "has": {
+        "Write": false,
+        "Bold": false
+      },
+      "textH": 22.4,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 4,
+        "rowSizes": "24x4",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "4_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/5/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B p4 hello under the word, up before": {
+      "has": {
+        "Write": true,
+        "Bold": false
+      },
+      "textH": 22.4,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 6,
+        "rowSizes": "24x6",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "3_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "5/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B p4 hello under the word, up": {
+      "has": {
+        "Write": false,
+        "Bold": false
+      },
+      "textH": 22.4,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 6,
+        "rowSizes": "24x6",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "3_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "5/2/6/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B p5 T4 on the text, down before": {
+      "has": {
+        "Write": true,
+        "Bold": false
+      },
+      "textH": 67.2,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 2,
+        "rowSizes": "28.1x2",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "1_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/3/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B p5 T4 on the text, down": {
+      "has": {
+        "Write": false,
+        "Bold": true
+      },
+      "textH": 67.2,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 2,
+        "rowSizes": "28.1x2",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "1_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/3/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B p6 T4 on the text, up before": {
+      "has": {
+        "Write": true,
+        "Bold": false
+      },
+      "textH": 67.2,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 7,
+        "rowSizes": "24x7",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "3_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "5/2/8/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B p6 T4 on the text, up": {
+      "has": {
+        "Write": false,
+        "Bold": true
+      },
+      "textH": 67.2,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 7,
+        "rowSizes": "24x7",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "3_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "5/2/8/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B p7 T4 on the text, sideways before": {
+      "has": {
+        "Write": true,
+        "Bold": false
+      },
+      "textH": 67.2,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 2,
+        "rowSizes": "28.1x2",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "4_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/3/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B p7 T4 on the text, sideways": {
+      "has": {
+        "Write": false,
+        "Bold": true
+      },
+      "textH": 67.2,
+      "section": {
+        "frame": [
+          428,
+          945
+        ],
+        "box": [
+          0,
+          0,
+          428,
+          623.7
+        ],
+        "rows": 2,
+        "rowSizes": "28.1x2",
+        "rowGap": "11px",
+        "columnGap": "11px",
+        "scrollY": 0,
+        "blocks": 1
+      },
+      "stack": [
+        {
+          "id": "4_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/3/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    }
+  },
+  "errors": [],
+  "visited": "Gestures Probe",
+  "leftDirty": false,
+  "exitSteps": [],
+  "readBack": {
+    "before": {
+      "path": "/gestures-probe",
+      "sections": 0,
+      "blocks": 0
+    },
+    "after": {
+      "path": "/gestures-probe",
+      "sections": 0,
+      "blocks": 0
+    },
+    "same": true
+  },
+  "answer": "Ours 3 of 7. Runs A and B agree at every read once block ids are set aside (no case unsteady). Scored as the predictions say: edit is Bold shown and Write not, against a before read that shows Write; phoneRowsMoved is the change in the block's phone area start row from its before read; the desktop area must stay as before. On the long T4 Text the oracle opens the editor from its words, down, up and sideways, and moves nothing. On the one-line hello Text it opens no editor and moves one edge of the phone area, not the whole area: pressed on the word, the start row follows the pointer and the end row stays; pressed under the word, the end row follows and the start row stays. p1 hello on the word, down: oracle no edit (neither Write nor Bold shown), phone 1/2/3/10 to 2/2/3/10, start row +1; ours edit, 0; miss on edit and rows. p2 hello on the word, up: oracle no edit (Write still shown, Bold not), phone 5/2/7/10 to 3/2/7/10, start row -2; ours edit, 0; miss on edit and rows. p3 hello under the word, down: oracle no edit (neither shown), phone 1/2/3/10 to 1/2/5/10, start row 0 (end row +2); ours no edit, +2; edit hit, rows miss. p4 hello under the word, up: oracle no edit (neither shown), phone 5/2/7/10 to 5/2/6/10, start row 0 (end row -1); ours no edit, -2; edit hit, rows miss. p5, p6 and p7 T4 on the text, down, up and sideways: oracle edit (Bold shown, Write not), phone area unchanged (1/2/3/10, 5/2/8/10, 1/2/3/10); hit. The desktop area stays 1/2/3/10 in every read, a hit in all 7.",
+  "note": "No setup miss. The steps are the planned ones, step for step the same as the predictions' steps. Every before read shows Write and not Bold, the selected Text's block toolbar (the reads carry no separate selected field). In p2, p4 and p6 the setup drop left the block at phone row 5 (5/2/7/10 for hello, 5/2/8/10 for T4), 4 rows above it. The hello reads give textH 22.4 in a block 2 phone rows tall at setup (24x2); the T4 reads give textH 67.2. The rule's 'the end row moves with it' does not hold in p1 to p4, where only one edge moves; phoneRowsMoved is scored on the start row, as the scoring says. The misses are ours: as the rule says, ours opens the editor from a press on a selected Text's words and moves the whole block from a press under them, whatever the view; on the phone the oracle does neither for the one-line hello Text. left dirty: false; the read-back shows Gestures Probe with 0 sections and 0 blocks before and after, and nothing was saved. The predictions were committed at 17:47:09 UTC (#1965), before the capture started at 19:44:55 UTC, and their sha256 at main matches the one recorded."
+}
