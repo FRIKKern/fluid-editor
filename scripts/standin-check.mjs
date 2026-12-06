@@ -447,6 +447,10 @@ viewport(S, 1600, 1400);
   const pp2 = [];
   for (const k of ['ppTitle', 'ppPrice', 'ppTitle', 'ppPrice', 'ppDesc', 'ppButtonOn', 'ppDesc', 'ppButtonOn']) pp2.push(await flip(k));
   add('Pricing Plan at 8 columns: two parts off at once give 9 6 9 11 8 5 9 11 rows', JSON.stringify(pp2) === '[9,6,9,11,8,5,9,11]', JSON.stringify(pp2));
+  // Benefits off from 5 rows (CAP-T12SUMMARYSKEL.json, CAP-T12READS-H.json, 3 of 3): the content left needs 4.015 rows, so 5 stay.
+  const ppb = [];
+  for (const k of ['ppButtonOn', 'ppPrice', 'ppBenefits', 'ppBenefits', 'ppPrice', 'ppButtonOn']) ppb.push(await flip(k));
+  add('Pricing Plan: Benefits off from 5 keeps 5; Button, Price, Benefits off and on give 8 5 5 7 9 11 rows', JSON.stringify(ppb) === '[8,5,5,7,9,11]', JSON.stringify(ppb));
   // Pulled from 8 to 6 columns, it takes 12 rows; the switches there as read.
   placeAndEdit('Pricing Plan', 8, 11); await key('Escape', 300);
   const pulled = await pull('e', -2, 0);
