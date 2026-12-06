@@ -166,7 +166,7 @@
       "diffs": [
         "rows: want 11, got 12",
         "yui_3_17_2_1_1793705593367_16395: area want 2/17/12/27, got 2/15/12/25",
-        "shape-mxbvpygv: extra, not in the wanted state"
+        "shape (made by the replay): extra, not in the wanted state"
       ],
       "undoPass": true,
       "undoDiffs": []

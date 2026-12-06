@@ -150,7 +150,10 @@ for (const t of traces) {
     await pause(200);
     undoDiffs = diffStates(t.undo.afterUndo, evalJs(surface, READ(t.section.id)));
   }
-  results.push({ trace: t.id, pass: diffs.length === 0, diffs, undoPass: undoDiffs ? undoDiffs.length === 0 : null, undoDiffs: undoDiffs || [] });
+  // A block the replay made (not in the trace) gets a new random id each run; name it by its kind, so two runs that
+  // find the same compare equal (scripts/ci-count.mjs compares the whole file).
+  const stable = (list) => list && list.map((d) => d.replace(/^([a-z]+)-[a-z0-9]{6,}: extra/, '$1 (made by the replay): extra'));
+  results.push({ trace: t.id, pass: diffs.length === 0, diffs: stable(diffs), undoPass: undoDiffs ? undoDiffs.length === 0 : null, undoDiffs: stable(undoDiffs) || [] });
   console.log(`${diffs.length ? 'FAIL' : 'pass'} ${t.id}${diffs.length ? '\n  ' + diffs.join('\n  ') : ''}`);
   if (undoDiffs) console.log(`  undo: ${undoDiffs.length ? 'FAIL\n    ' + undoDiffs.join('\n    ') : 'pass'}`);
 }
