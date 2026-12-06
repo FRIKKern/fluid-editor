@@ -568,38 +568,47 @@ function tiltPose(a, b, x, y) {
   const t = tiltAt({ left: b.x - b.w / 2, top: b.y - b.h / 2, width: b.w, height: b.h }, x, y, tiltMax(a));
   return t ? { ...REST_N, tx: t.rx, ty: t.ry } : null;
 }
-// How a block chases that pose: a spring. Its speed w and damping z are smooth in Smoothing (s)
-// and Bounce (b), fitted to the steps read at 18 pairs (CAP-T15FOLLOW.json). Smoothing .25 with
-// Bounce 0 fits no spring (rms .05), nor does a Bounce of .9 that still rings: those stay misses.
-const FOLLOW_W = [1.9847, -1.5973, 0.3227, 1.0236], FOLLOW_Z = [0.1117, -0.2166, 0.3305, -3.5463];
+// How a block chases that pose: a spring that ticks at 24 Hz, drawn on a straight line between its ticks
+// (CAP-T15CHASE.json, 30 of 32 unseen traces). Each tick: v = b * v + k * (to - x), x = x + v, with
+// wdt = 1.0066 - 0.7589 * Smoothing, k = wdt^2 and b = 1 - 2 * (1 - Bounce) * wdt. Inferred, not read: at a
+// Smoothing so low and a Bounce so low that this tick would grow without end (k + 2 - 2b at 4 or more: under
+// Smoothing .24 at Bounce 0), wdt is held where k + 2 - 2b is 3.6 (under Smoothing .33 at Bounce 0, under .25
+// at .1), so the block still comes to rest. No setting read is held.
+const FOLLOW_TICK = 1000 / 24, FOLLOW_WDT = [1.0066, 0.7589];
 export function followSpring(a) {
-  const s = Math.min(1, Math.max(0.05, parseFloat(a.smoothing) || 0)), b = parseFloat(a.bounce) || 0, ls = Math.log(s);
-  const [a0, a1, a2, a3] = FOLLOW_W, [b0, b1, b2, b3] = FOLLOW_Z;
-  return { w: Math.exp(a0 + a1 * ls + a2 * b + a3 * b * ls), z: Math.exp(b0 + b1 * ls + b2 * b + b3 * b * b) };
+  const s = Math.min(1, Math.max(0, parseFloat(a.smoothing) || 0)), z = 1 - Math.min(1, Math.max(0, parseFloat(a.bounce) || 0));
+  const w = Math.min(FOLLOW_WDT[0] - FOLLOW_WDT[1] * s, Math.sqrt(4 * z * z + 3.6) - 2 * z);
+  return { k: w * w, b: 1 - 2 * z * w };
 }
-function chaser(el, a) {
-  const s = stateOf(el), win = el.ownerDocument.defaultView, { w, z } = followSpring(a), vel = {};
-  let to = REST_N, last = 0;
+export function chaser(el, a) {
+  const s = stateOf(el), win = el.ownerDocument.defaultView, { k, b } = followSpring(a);
+  let to = REST_N, vel = {}, from = null, next = null, t0 = 0, n = 0;
   s.win = win;
+  // One tick: the drawn line goes from the tick just reached to the one after it.
+  const step = () => {
+    from = next; next = {};
+    for (const key of Object.keys(to)) { vel[key] = b * (vel[key] || 0) + k * (to[key] - from[key]); next[key] = from[key] + vel[key]; }
+  };
   const tick = (now) => {
-    const dt = Math.min(0.033, last ? (now - last) / 1000 : 0.016);
-    last = now;
-    const n = {};
+    if (!next) { next = { ...s.pose }; t0 = now; n = 0; step(); } // tick 0 is the first frame after the aim
+    for (let i = 0; i < 24 && now - t0 >= (n + 1) * FOLLOW_TICK; i++) { n++; step(); }
+    if (now - t0 >= (n + 1) * FOLLOW_TICK) t0 = now - n * FOLLOW_TICK; // a stall of over a second: go on from here
+    const f = Math.min(1, (now - t0 - n * FOLLOW_TICK) / FOLLOW_TICK), p = {};
     let moving = false;
-    for (const k of Object.keys(to)) {
-      vel[k] = (vel[k] || 0) + (w * w * (to[k] - s.pose[k]) - 2 * z * w * (vel[k] || 0)) * dt;
-      n[k] = s.pose[k] + vel[k] * dt;
-      if (Math.abs(to[k] - n[k]) > 0.001 || Math.abs(vel[k]) > 0.01) moving = true;
+    for (const key of Object.keys(to)) {
+      p[key] = from[key] + (next[key] - from[key]) * f;
+      if (Math.abs(to[key] - from[key]) > 0.001 || Math.abs(to[key] - next[key]) > 0.001 || Math.abs(vel[key]) > 0.001) moving = true;
     }
-    s.pose = moving ? n : to;
+    s.pose = moving ? p : to;
     write(el, s);
     s.raf = moving ? win.requestAnimationFrame(tick) : 0;
-    if (!moving) last = 0;
+    if (!moving) { vel = {}; next = null; }
   };
+  const start = () => { if (!s.raf) { next = null; s.raf = win.requestAnimationFrame(tick); } };
   return {
-    aim(p) { to = p; if (!s.raf) s.raf = win.requestAnimationFrame(tick); },
-    pause() { stop(s); last = 0; },
-    resume() { if (!s.raf) s.raf = win.requestAnimationFrame(tick); },
+    aim(p) { to = p; start(); },
+    pause() { stop(s); },
+    resume: start,
   };
 }
 function followBox(el, a) {
@@ -709,7 +718,7 @@ export function startPageMotion(doc, rowsOf, { calm = false, less = false } = {}
 // It defines rowOn, bindTriggers and startPageMotion where it runs.
 export const MOTION_SCRIPT = [
   `const REST = ${JSON.stringify(REST)}, BEZIER = ${JSON.stringify(BEZIER)}, SCROLL_BEZIER = ${JSON.stringify(SCROLL_BEZIER)};`,
-  `const SHARE = ${JSON.stringify(SHARE)}, FOLLOW_W = ${JSON.stringify(FOLLOW_W)}, FOLLOW_Z = ${JSON.stringify(FOLLOW_Z)};`,
+  `const SHARE = ${JSON.stringify(SHARE)}, FOLLOW_TICK = ${FOLLOW_TICK}, FOLLOW_WDT = ${JSON.stringify(FOLLOW_WDT)};`,
   `const len = ${len}, css = ${css}, pct = ${pct}, rad = ${rad}, between = ${between}, seconds = ${seconds}, splitStep = ${splitStep};`,
   ...[rowOn, playing, bezier, spring, curve, scrollCurve, numbers, stateOf, write, stop, clear, morph, watched, startMatrix, appearSpan,
     scrollSpan, scrollProgress, reducedPlan, fadeRow, lineGroups, splitLines, splitText, splitOf, poseParts, playSplit, runLoop, loopRounds, loopRoundsDone, loopFinished, waitOf, roundLength, inWait, holdLoops, motionButton, followPose, tiltAt, tiltMax, tiltPose, followSpring, chaser, followBox, stopPageMotion, startPageMotion, pressFlip, pressHeld, bindTriggers].map(String),
