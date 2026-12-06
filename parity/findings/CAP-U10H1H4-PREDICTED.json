@@ -1,0 +1,605 @@
+{
+ "item": "U10",
+ "kind": "predictions",
+ "capturedAt": "2026-12-06",
+ "question": "CAP-U10H1H4",
+ "note": "Pushed before any read. The only two-heading read, CAP-U10PAD-H4L.json, is incomplete: its layout 2 was read mid-change (the H1 one row of 380 px while the section reads 3 rows at 812 px), its layout 4 rows are the end line + 2, and layouts 3 and 5 were never read. There the oracle split the Text in two blocks, an H1 and an H4; ours keeps one. This plan reads a Text of two short headings at every pick, 0 to 5, each read 1600 ms after the pick, in two runs (A and B). Words: two of CAP-U10PAD-H3.json's three headings, each one line in ours at every layout's columns (CAP-U10PADPREDICT.json: ours' content 291.9 for three at layouts 2 and 4), so ours' span holds whatever the wrap. A read plan only: nothing under app/ changes. Answers go in CAP-U10H1H4.json.",
+ "setup": "Blocks Probe at a 1600 by 1000 window, a blank section after each enter, one Text pasted with two headings (H2, as CAP-U10PAD-H4L.json did), then View Layouts open and picks 0 1 2 3 4 5 in order, a pause of 1600 ms after each before its read of look, areas and aligns. After the last read the panel is closed and a click lands away from the blocks before Exit. Each run starts on a fresh page (toPage leaves without saving). Never Save or Publish.",
+ "rule": {
+  "ours": "As built (app/src/section-layouts.js sectionMix, applyLayout, fitLayout; app/src/section-layouts-data.js h1): a Text starting with a heading is the heading list's h0, one block whatever it holds, so the two headings stay one Text at every pick.",
+  "layouts 0 and 1": "a Scrolling block of the Text's words at 5/1/11/27 (rows 14; the step's low span only after layout 1, and the first pick comes after none) and 4/1/12/27 (rows 11).",
+  "layouts 2 to 5": "both headings take the tag H1, centred (start + end line = 28); the block keeps its start line and columns (5/2-26, 4/2-26, 3/6-22, 3/3-25) and spans the fewest rows n with 41.09 x n - 11 >= content + 33.5. Content in ours: two one-line H1 of 75.95 and a 32 gap, 183.9, so n = 6. Section rows: end line + 3, 2, 1 and 1.",
+  "phone": "the list's phone places as stored (a pick fits only the desktop end line)."
+ },
+ "scoring": "Per pick, run A and run B each: the blocks (count, each one's tag from aligns, its desktop area as a sorted list) and the section rows from look. A pair of runs that disagrees is read again, not scored. Phone areas are recorded, not scored.",
+ "predicted": {
+  "layout 0": {
+   "pick": 0,
+   "after": null,
+   "ours": {
+    "blocks": [
+     {
+      "tag": "Scrolling",
+      "area": "5/1/11/27",
+      "phone": "2/1/9/11"
+     }
+    ],
+    "rows": 14
+   }
+  },
+  "layout 1": {
+   "pick": 1,
+   "after": 0,
+   "ours": {
+    "blocks": [
+     {
+      "tag": "Scrolling",
+      "area": "4/1/12/27",
+      "phone": "1/1/10/11"
+     }
+    ],
+    "rows": 11
+   }
+  },
+  "layout 2": {
+   "pick": 2,
+   "after": 1,
+   "ours": {
+    "blocks": [
+     {
+      "tag": "H1 H1",
+      "area": "5/2/11/26",
+      "phone": "2/1/6/11"
+     }
+    ],
+    "rows": 14
+   }
+  },
+  "layout 3": {
+   "pick": 3,
+   "after": 2,
+   "ours": {
+    "blocks": [
+     {
+      "tag": "H1 H1",
+      "area": "4/2/10/26",
+      "phone": "2/1/6/11"
+     }
+    ],
+    "rows": 12
+   }
+  },
+  "layout 4": {
+   "pick": 4,
+   "after": 3,
+   "ours": {
+    "blocks": [
+     {
+      "tag": "H1 H1",
+      "area": "3/6/9/22",
+      "phone": "1/2/5/10"
+     }
+    ],
+    "rows": 10
+   }
+  },
+  "layout 5": {
+   "pick": 5,
+   "after": 4,
+   "ours": {
+    "blocks": [
+     {
+      "tag": "H1 H1",
+      "area": "3/3/9/25",
+      "phone": "1/2/5/10"
+     }
+    ],
+    "rows": 10
+   }
+  }
+ },
+ "cases": {
+  "layout 0": [
+   "A layout 0",
+   "B layout 0"
+  ],
+  "layout 1": [
+   "A layout 1",
+   "B layout 1"
+  ],
+  "layout 2": [
+   "A layout 2",
+   "B layout 2"
+  ],
+  "layout 3": [
+   "A layout 3",
+   "B layout 3"
+  ],
+  "layout 4": [
+   "A layout 4",
+   "B layout 4"
+  ],
+  "layout 5": [
+   "A layout 5",
+   "B layout 5"
+  ]
+ },
+ "steps": [
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<h2>Heading words for a probe</h2><h2>Second heading</h2>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "read",
+   "A start",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0,
+    "html": [
+     0,
+     0
+    ]
+   }
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   300
+  ],
+  [
+   "pause",
+   900
+  ],
+  [
+   "pressEl",
+   "[data-test=\"toolbar-layout-switcher\"]"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A open",
+   {
+    "tiles": true
+   }
+  ],
+  [
+   "pressLayout",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1600
+  ],
+  [
+   "read",
+   "A layout 0",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   1
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1600
+  ],
+  [
+   "read",
+   "A layout 1",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1600
+  ],
+  [
+   "read",
+   "A layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   3
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1600
+  ],
+  [
+   "read",
+   "A layout 3",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   4
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1600
+  ],
+  [
+   "read",
+   "A layout 4",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   5
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1600
+  ],
+  [
+   "read",
+   "A layout 5",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "clickAt",
+   1580,
+   900
+  ],
+  [
+   "exit"
+  ],
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<h2>Heading words for a probe</h2><h2>Second heading</h2>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "read",
+   "B start",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0,
+    "html": [
+     0,
+     0
+    ]
+   }
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   300
+  ],
+  [
+   "pause",
+   900
+  ],
+  [
+   "pressEl",
+   "[data-test=\"toolbar-layout-switcher\"]"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B open",
+   {
+    "tiles": true
+   }
+  ],
+  [
+   "pressLayout",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1600
+  ],
+  [
+   "read",
+   "B layout 0",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   1
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1600
+  ],
+  [
+   "read",
+   "B layout 1",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1600
+  ],
+  [
+   "read",
+   "B layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   3
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1600
+  ],
+  [
+   "read",
+   "B layout 3",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   4
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1600
+  ],
+  [
+   "read",
+   "B layout 4",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   5
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1600
+  ],
+  [
+   "read",
+   "B layout 5",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "clickAt",
+   1580,
+   900
+  ],
+  [
+   "exit"
+  ]
+ ]
+}
