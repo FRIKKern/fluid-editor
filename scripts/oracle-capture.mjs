@@ -8,6 +8,7 @@
 //   hover i | hoverBlock i k [part] | pressCombo n | pressRow name [i] | rowWalk label names dx dy name drop | rowPath label names path name drop | rowFrames label names dy name [pre] [drop] | select i k (a real click) | pick i k (selects a text block without writing) | deselect i
 //   blank (adds an empty section) | openAdd i (Add Block's menu open, nothing pressed in it) | toPage title | add i type | panel i | editText i k | sectionDrag i dy (hover first; dy 0 is a click)
 //   walkGroup i k part mx my | addFromMenu i type name {frameBy, menu, above, at, look} | handleDrag i k part dx dy name | beforeOf name selector
+//   frameTrace label i k x y ms (block i, k's matrix every frame for ms after a move to x, y; frame gaps over 25 ms listed) |
 //   hoverNamed label | moveAt x y (skips the page check: it presses nothing, and its timing matters) | frameTo y | outlineStart | outlineStop name (every section outline, per frame, between the two) | gridStart i | gridStop name (section i's rows and block areas, per frame, with the keys) | fadeWatch i name | addStart | addStop name (every Add Section, per frame, between the two) | addSectionWatch i name | scrollWalk name dy n [wait] | scrollTrace name dy n [wait] [sec] [tail] | tipDelay label name [tries] | tipRead label name | searchWords name [words] | searchCrawl name [wait] | rangeKey key
 //   selectKey shown key (focuses the panel's select showing that option and types a key, which picks the next option starting with it, as oracle-rows does) |
 //   click label | clickIf label | press key | keys text | keysFast text | keysList [keys] | keysGap ms [keys] | fill label value | fillValue shown value | rightClick i k
@@ -56,7 +57,7 @@ let pageTitle = recipe.page || opt('page') || (fromSteps ? null : DEMO);
 const READS_ONLY = new Set(['enter', 'exit', 'toPage', 'pause', 'read', 'shot', 'view', 'window', 'frame', 'unframe', 'listen', 'hover', 'hoverBlock', 'tipDelay', 'tipRead']);
 if (!pageTitle && recipe.steps[0]?.[0] !== 'toPage') refuse('--steps needs --page or toPage as its first step.');
 // A read label is written once: a second read or ring with the same label overwrote the first (CAP-X2RESIZED.json's Markdown).
-{ const seen = new Set(); for (const [op, label] of recipe.steps) if ((op === 'read' || op === 'ring') && seen.has(label)) refuse(`the label "${label}" is used twice: each read needs its own.`); else if (op === 'read' || op === 'ring') seen.add(label); }
+{ const seen = new Set(); for (const [op, label] of recipe.steps) if ((op === 'read' || op === 'ring' || op === 'frameTrace') && seen.has(label)) refuse(`the label "${label}" is used twice: each read needs its own.`); else if (op === 'read' || op === 'ring' || op === 'frameTrace') seen.add(label); }
 // A fresh round (check-fresh.mjs): --predictions names the predictions file in parity/findings. It must be committed and
 // pushed before anything opens, and its cases must name two reads each from these steps. The finding records the file's
 // commit, its hash, and when the capture started.
@@ -741,6 +742,21 @@ const STEPS = {
     const seen = evalJs(S, `(() => { const T = window.__st; T.stop = true; return JSON.stringify(T.seen); })()`);
     finding.reads[name] = { columns: ['ms', 'frame scroll', 'panel top', 'panel style', 'panel transition', 'section top'], seen };
   },
+  // Follow's chase (T15): block i, k's transform matrix on every animation frame for ms after the real pointer moves to x, y
+  // (window pixels, nothing pressed), timed by the frame's clock from when that move reaches it. The matrix is the first one
+  // not 'none' on the block or inside it, with that element's place (0 the block). gaps: each wait over 25 ms between
+  // frames, [ms, wait], so a stalled read shows. Reads only.
+  frameTrace: async (label, i, k, x, y, ms = 1500) => {
+    const id = blockId(i, k);
+    const ok = evalJs(S, `(() => { ${FRAME} const b = ${BLOCK(i, id)}; if (!b) return JSON.stringify(false); const els = [b, ...b.querySelectorAll('*')].slice(0, 60); const T = W.__fxTrace = { moved: null, seen: [], stop: false }; const look = () => { for (let n = 0; n < els.length; n++) { const t = W.getComputedStyle(els[n]).transform; if (t && t !== 'none') return [t, n]; } return ['none', 0]; }; d.addEventListener('pointermove', () => { if (T.moved === null) { T.moved = W.performance.now(); T.seen.push([0, ...look()]); W.requestAnimationFrame(tick); } }, { capture: true, once: true }); const tick = (now) => { if (T.stop) return; const at = Math.max(0, now - T.moved); T.seen.push([Math.round(at * 10) / 10, ...look()]); if (at < ${Number(ms)}) W.requestAnimationFrame(tick); else T.stop = true; }; return JSON.stringify(true); })()`);
+    if (ok !== true) throw new Error('no block to trace');
+    mouse(S, 'move', x, y);
+    await pause(Number(ms) + 400);
+    const T = evalJs(S, `(() => { const T = document.getElementById('sqs-site-frame').contentWindow.__fxTrace; T.stop = true; return JSON.stringify(T); })()`);
+    if (T.moved === null) throw new Error(`the move to ${x}, ${y} did not reach the frame`);
+    const gaps = T.seen.slice(1).map(([t], n) => [t, Math.round((t - T.seen[n][0]) * 10) / 10]).filter(([, g]) => g > 25);
+    finding.reads[label] = { columns: ['ms after the move', 'transform', 'element: 0 the block, n the nth inside it'], to: [x, y], ms: Number(ms), seen: T.seen, gaps };
+  },
   clickAt: async (x, y) => { cdp(S, { op: 'drag', from: [x, y], to: [x, y], steps: 1, holdMs: 50, mods: [] }); await pause(1000); },
   dragAt: async (x, y, x2, y2) => { cdp(S, { op: 'drag', from: [x, y], to: [x2, y2], steps: 12, holdMs: 200, mods: [] }); await pause(1000); },
   drag: async (i, k, part, dx, dy, o = {}) => { const [x, y] = point(i, k, part); await inFrame(() => cdp(S, { op: 'drag', from: [x, y], to: [x + dx, y + dy], steps: 12, holdMs: 200, mods: [], pointerType: o.pointerType })); await pause(800); },
@@ -777,7 +793,7 @@ const STOP_FILE = process.env.ORACLE_STOP_FILE || '';
 { const unknown = recipe.steps.map(([op]) => op).filter((op) => !STEPS[op]); if (unknown.length) refuse(`there is no step ${[...new Set(unknown)].join(', ')}.`); }
 
 // These don't act on the page, or are how it gets there.
-const NO_PAGE_NEEDED = new Set(['enter', 'toPage', 'exit', 'pause', 'window', 'frame', 'unframe', 'moveAt']);
+const NO_PAGE_NEEDED = new Set(['enter', 'toPage', 'exit', 'pause', 'window', 'frame', 'unframe', 'moveAt', 'frameTrace']);
 const wrongPage = () => { const at = evalJs(S, `(() => { ${FRAME} return JSON.stringify(d.location.pathname); })()`); return at === pathOf(pageTitle) ? null : at; };
 // After stubClipboard, its marker (__fxClip, the name cdp-run's key guard reads too) must still be in the top window and the frame before each step (a reload or a new document drops it).
 const stubMarked = () => evalJs(S, `(() => { const f = document.getElementById('sqs-site-frame'); const has = (w) => !!w && typeof w.__fxClip === 'object' && w.__fxClip !== null; return JSON.stringify(has(window) && !!f && has(f.contentWindow)); })()`) === true;

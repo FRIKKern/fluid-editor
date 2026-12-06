@@ -1,12 +1,13 @@
 // H7 and Gate C: replay every trace in our editor through cmux and compare the
 // end state with the oracle's. Writes parity/gate-c.json.
 // Usage: FLUID_SURFACE=<ref> node scripts/replay.mjs [--surface <ref> (default FLUID_SURFACE)] [--url http://127.0.0.1:5178/index.html?replay] [trace ids…]
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, waitFor, goto, viewport, resetViewport, pause } from './lib/cmux.mjs';
 import { ensureVisible } from './lib/cmux.mjs';
 import { diffStates } from './lib/trace.mjs';
 import { modelFor } from './lib/trace-model.mjs';
 import { BASE } from './lib/base.mjs';
+import { tracesSha, traceFiles } from './lib/gate-c.mjs';
 
 // Arguments are checked before any browser call: surface refs change between sessions, so there is no default
 // surface, and a misspelt flag or a flag with no value is refused instead of being read as a trace id or skipped.
@@ -25,7 +26,7 @@ const surface = opts.surface || process.env.FLUID_SURFACE;
 if (!surface) refuse('set FLUID_SURFACE (eval "$(node scripts/surfaces.mjs)") or pass --surface.');
 const url = opts.url || `${BASE}/index.html?replay`;
 const dir = new URL('../traces/', import.meta.url);
-const traces = readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'))).filter((t) => !only.length || only.includes(t.id));
+const traces = traceFiles(dir).map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'))).filter((t) => !only.length || only.includes(t.id));
 // A misspelt id would be dropped silently and the run would pass on the rest, so every given id must name a trace.
 const unknown = only.filter((id) => !traces.some((t) => t.id === id));
 if (unknown.length) {
@@ -149,7 +150,10 @@ for (const t of traces) {
     await pause(200);
     undoDiffs = diffStates(t.undo.afterUndo, evalJs(surface, READ(t.section.id)));
   }
-  results.push({ trace: t.id, pass: diffs.length === 0, diffs, undoPass: undoDiffs ? undoDiffs.length === 0 : null, undoDiffs: undoDiffs || [] });
+  // A block the replay made (not in the trace) gets a new random id each run; name it by its kind, so two runs that
+  // find the same compare equal (scripts/ci-count.mjs compares the whole file).
+  const stable = (list) => list && list.map((d) => d.replace(/^([a-z]+)-[a-z0-9]{6,}: extra/, '$1 (made by the replay): extra'));
+  results.push({ trace: t.id, pass: diffs.length === 0, diffs: stable(diffs), undoPass: undoDiffs ? undoDiffs.length === 0 : null, undoDiffs: stable(undoDiffs) || [] });
   console.log(`${diffs.length ? 'FAIL' : 'pass'} ${t.id}${diffs.length ? '\n  ' + diffs.join('\n  ') : ''}`);
   if (undoDiffs) console.log(`  undo: ${undoDiffs.length ? 'FAIL\n    ' + undoDiffs.join('\n    ') : 'pass'}`);
 }
@@ -159,7 +163,11 @@ const pass = results.filter((r) => r.pass).length;
 console.log(`Gate C, trace replay: ${pass} of ${results.length} traces match`);
 // Replaying some traces by id is for debugging: it never replaces the gate's full result.
 if (only.length) console.log('(a filtered run; parity/gate-c.json is unchanged)');
-else writeFileSync(new URL('../parity/gate-c.json', import.meta.url), JSON.stringify({ gate: 'C', pass, total: results.length, results }, null, 2) + '\n');
+else {
+  // The traces' hash lets scripts/check-gate-c.mjs tell a stored result from one for other traces (a stale file). No commit
+  // or time goes in, so two runs that find the same compare equal (scripts/ci-count.mjs).
+  writeFileSync(new URL('../parity/gate-c.json', import.meta.url), JSON.stringify({ gate: 'C', pass, total: results.length, results, inputs: { tracesSha: tracesSha() } }, null, 2) + '\n');
+}
 if (!results.length) {
   console.error('Gate C: no traces, nothing to replay');
   process.exitCode = 1;

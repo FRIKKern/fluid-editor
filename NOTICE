@@ -1,0 +1,33 @@
+Fluid Editor
+Copyright 2026 the Barkpark authors
+
+Fluid Editor is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party material NOT covered by the Apache License 2.0
+----------------------------------------------------------
+
+To check this editor against Squarespace's Fluid Engine editor (the "oracle"),
+the repository keeps recorded observations of that editor, of a Squarespace
+trial site, and of public websites built on Squarespace. They are kept only
+for testing. They remain the property of their respective owners, are not
+licensed by the Fluid Editor authors, and are excluded from the grant in
+LICENSE:
+
+  parity/findings/       captures of the oracle editor's UI and behaviour
+  fixtures/css/          CSS captured from third-party public sites
+  fixtures/sites.txt     the list of those public sites
+  fixtures/index.json    source URL, section id and hash of each captured file
+  fixtures/design.json   block design rules extracted from captured pages
+  fixtures/oracle/       oracle pages imported from the trial site, with
+                         Squarespace section and block ids and HTML
+  app/src/demo-data.js   the same imported oracle pages, used as the editor's
+  app/src/pages/         demo content, with Squarespace ids and HTML
+  traces/                gestures recorded on the oracle, with its block ids
+                         and its editor's HTML
+
+Our own measurements elsewhere, such as the results under parity/, sometimes
+quote an oracle id, label or value; the quoted material is likewise not
+covered.
+
+Squarespace and Fluid Engine are trademarks of Squarespace, Inc. Fluid Editor
+is not affiliated with or endorsed by Squarespace.

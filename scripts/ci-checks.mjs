@@ -34,7 +34,7 @@ export const CHECKS = [
   ['resize-check', '', 20, L], ['image-check', '', 20, L], ['image-design-check', '', 20, L],
   ['image-effect-check', '', 20, L], ['image-editor-check', '', 20, L], ['image-import-check', '', 20, L],
   ['image-shape-check', '', 20, L], ['site-styles-check', '', 20, L], ['button-check', '', 20, L],
-  ['menu-check', '', 20, L], ['near-check', '', 20, L], ['autoscroll-check', '', 20, L], ['coverage-check', '', 20, L],
+  ['menu-check', '', 20, L], ['gate-c', '', 20, L], ['near-check', '', 20, L], ['autoscroll-check', '', 20, L], ['coverage-check', '', 20, L],
 ];
 
 const job = (check, args, minutes, os, shard = '') => ({ check, args: [args, shard && `--shard ${shard}`].filter(Boolean).join(' '), shard, minutes, joblimit: minutes + 5, os });
@@ -66,6 +66,9 @@ export function mainPlan(only = []) {
 export const ALWAYS = ['chrome-check', 't11-check'];
 export const EXTRA = 6;
 const PR_MINUTES = { 't11-check': 12 };
+// Paths outside scripts/ that a check reads as its input: a PR that changes one runs that check (gate-c replays traces/,
+// and check-gate-c fails a stored result whose traces changed, so the PR needs the replay's new file).
+export const INPUTS = { 'gate-c': (f) => f.startsWith('traces/') && f.endsWith('.json') && !f.startsWith('traces/retired/') };
 export const MAIN_ONLY = {
   // Its stored list moves with almost every feature, and a PR cannot store a new list (lists are stored by hosted runs on
   // main), so it held nearly every builder PR (2026-12-01 20:20).
@@ -92,7 +95,7 @@ export function prPlan(changed, read) {
   }
   const edited = new Map();
   for (const f of changed) {
-    const own = names.filter((c) => fileOf(c) === f);
+    const own = names.filter((c) => fileOf(c) === f || INPUTS[c]?.(f));
     for (const by of own.length ? own : importers.get(f)?.size === 1 ? [...importers.get(f)] : []) {
       if (!edited.has(by)) edited.set(by, []);
       edited.get(by).push(f);
