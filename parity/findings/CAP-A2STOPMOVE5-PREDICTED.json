@@ -1,0 +1,2909 @@
+{
+ "item": "A2",
+ "question": "CAP-A2STOPMOVE5-PREDICTED",
+ "oracle": "/gestures-probe",
+ "about": "A2: where a block moved on desktop goes on a phone stopped by overlap. Refit 1, the last, after CAP-A2STOPMOVE4 scored the frozen rule 9 of 13 and ours 5 of 13 (its misses put the moved block on the wrong side of a Line or the Button: s1, s2, s3, s7). The refit is fitted on all 21 seen moves and pushed here against ours, and against the frozen rule, on 7 unseen setups built like CAP-A2STOPMOVE4: a Text, an Image moved 123 px (3 rows) down, the Text pulled 140 px down on the phone so they overlap and the phone stops; then a Line, and a Video or a Button, added and moved on desktop by whole columns (58.78 px) and rows (41.05 px). Gestures Probe, each setup read twice, runs A and B. Never Save or Publish, no clipboard keys. Predictions pushed before the capture; after this round the rule freezes.",
+ "seen": {
+  "reads": "CAP-A2ROUND2 f1; CAP-STOPMOVE g1, g3, g4; CAP-STOPMOVE2 h1, h4; CAP-STOPMOVE3 k1, k2; CAP-A2STOPMOVE4 s1 to s7, 13 moves, runs A and B alike: 21 moves",
+  "fit": "refit 21 of 21 (the phone order and every phone area), frozen 17 of 21 (misses CAP-A2STOPMOVE4 s1, s2, s3 and s7), ours 5 of 21 (the 5 Line moves, where a Line last on the phone stays last). Checked in scripts/cases/mid/a2-stopmove5-fit.mjs on both runs."
+ },
+ "rule": {
+  "candidate": "refit 1, the last (fitted on all 21 seen moves): on a phone stopped by overlap, a block moved on desktop leaves its phone place and the blocks under it rise by its height. The desktop is then ordered as a following phone would be (desktopOrder in app/src/phone-order.js: a block with 80% of its area inside a bigger one comes right after the smallest such holder; the rest top first, then left first, each after the last block it shares columns with, and past blocks to its left that share none). The moved block goes right after the latest, in phone order, of the blocks whose phone rows overlap another block's (the overlap that stopped it) and the block just before it in that desktop order. Its phone rows start at the lowest end among the blocks up to that one; the blocks after it move down by its height. This explains the 4 misses: s1's Video (1/8/9/16) comes after the Image in desktop order, since the Line 1/6/2/10 sits inside the Text and follows it, so it stays before the Line; s2's Video (1/5/9/13) comes right after the Line, both before the Image; s3's Video (4/2/12/10) comes right after the Text, the Line 4/2/5/6 sitting inside the Image; s7's Button (1/6/3/12) comes right after the Line, held by the Text.",
+  "rivals": {
+   "ours": "A move on a stopped phone changes nothing there: every block keeps its phone area (5 of the 21 seen, the Line moves).",
+   "frozen": "The rule frozen in CAP-STOPMOVEPREDICT.json and scored in CAP-A2STOPMOVE4: right after the latest, in phone order, of the blocks whose phone rows overlap and the blocks that share its new desktop columns and come before it in desktop reading order (row first, then column; a tie counts as before) (17 of the 21 seen)."
+  }
+ },
+ "predicted": {
+  "u1": {
+   "setup": "the Line stays at 1/2/2/6; the Video moved 5 rows down, to 6/2: it shares the Line's columns, below it, below the Image's top: in desktop order it comes right after the Image, and the Line, inside the Text, right after the Text",
+   "stopped": [
+    "Text 1/2/3/10 1/2/7/10",
+    "Image 4/2/10/8 3/2/9/10"
+   ],
+   "reads": {
+    "u1 1 add line": {
+     "placement": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/2/2/6 9/2/10/10"
+     ],
+     "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+    },
+    "u1 2 add video": {
+     "placement": [
+      "Video 1/2/9/10 1/2/9/10",
+      "Text 1/2/3/10 9/2/15/10",
+      "Image 4/2/10/8 11/2/17/10",
+      "Line 1/2/2/6 17/2/18/10"
+     ],
+     "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+    },
+    "u1 3 video moved 5 down": {
+     "desktop": "Video 6/2/14/10",
+     "refit": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Video 6/2/14/10 9/2/17/10",
+      "Line 1/2/2/6 17/2/18/10"
+     ],
+     "frozen": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/2/2/6 9/2/10/10",
+      "Video 6/2/14/10 10/2/18/10"
+     ],
+     "ours": [
+      "Video 6/2/14/10 1/2/9/10",
+      "Text 1/2/3/10 9/2/15/10",
+      "Image 4/2/10/8 11/2/17/10",
+      "Line 1/2/2/6 17/2/18/10"
+     ]
+    }
+   }
+  },
+  "u2": {
+   "setup": "the Line stays at 1/2/2/6; the Video moved 4 right, to 1/6: its columns start where the Line's end (shares none), still over the Text and the Image; then 3 rows down, to 4/6",
+   "stopped": [
+    "Text 1/2/3/10 1/2/7/10",
+    "Image 4/2/10/8 3/2/9/10"
+   ],
+   "reads": {
+    "u2 1 add line": {
+     "placement": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/2/2/6 9/2/10/10"
+     ],
+     "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+    },
+    "u2 2 add video": {
+     "placement": [
+      "Video 1/2/9/10 1/2/9/10",
+      "Text 1/2/3/10 9/2/15/10",
+      "Image 4/2/10/8 11/2/17/10",
+      "Line 1/2/2/6 17/2/18/10"
+     ],
+     "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+    },
+    "u2 3 video moved 4 right": {
+     "desktop": "Video 1/6/9/14",
+     "refit": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/2/2/6 9/2/10/10",
+      "Video 1/6/9/14 10/2/18/10"
+     ],
+     "frozen": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Video 1/6/9/14 9/2/17/10",
+      "Line 1/2/2/6 17/2/18/10"
+     ],
+     "ours": [
+      "Video 1/6/9/14 1/2/9/10",
+      "Text 1/2/3/10 9/2/15/10",
+      "Image 4/2/10/8 11/2/17/10",
+      "Line 1/2/2/6 17/2/18/10"
+     ]
+    },
+    "u2 4 video moved 3 down": {
+     "desktop": "Video 4/6/12/14",
+     "refit": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Video 4/6/12/14 9/2/17/10",
+      "Line 1/2/2/6 17/2/18/10"
+     ],
+     "frozen": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Video 4/6/12/14 9/2/17/10",
+      "Line 1/2/2/6 17/2/18/10"
+     ],
+     "ours": [
+      "Video 4/6/12/14 1/2/9/10",
+      "Text 1/2/3/10 9/2/15/10",
+      "Image 4/2/10/8 11/2/17/10",
+      "Line 1/2/2/6 17/2/18/10"
+     ]
+    }
+   }
+  },
+  "u3": {
+   "setup": "the Line moved 1 row down, into the Text (2/2/3/6); the Button added goes last (rule G: nothing at 1/2 fits inside it); the Button moved 3 rows down, to 4/2/6/8, wholly inside the Image",
+   "stopped": [
+    "Text 1/2/3/10 1/2/7/10",
+    "Image 4/2/10/8 3/2/9/10"
+   ],
+   "reads": {
+    "u3 1 add line": {
+     "placement": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/2/2/6 9/2/10/10"
+     ],
+     "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+    },
+    "u3 2 line moved 1 down": {
+     "desktop": "Line 2/2/3/6",
+     "refit": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 2/2/3/6 9/2/10/10"
+     ],
+     "frozen": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 2/2/3/6 9/2/10/10"
+     ],
+     "ours": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 2/2/3/6 9/2/10/10"
+     ]
+    },
+    "u3 3 add button": {
+     "placement": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 2/2/3/6 9/2/10/10",
+      "Button 1/2/3/8 10/2/12/10"
+     ],
+     "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+    },
+    "u3 4 button moved 3 down": {
+     "desktop": "Button 4/2/6/8",
+     "refit": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Button 4/2/6/8 9/2/11/10",
+      "Line 2/2/3/6 11/2/12/10"
+     ],
+     "frozen": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 2/2/3/6 9/2/10/10",
+      "Button 4/2/6/8 10/2/12/10"
+     ],
+     "ours": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 2/2/3/6 9/2/10/10",
+      "Button 4/2/6/8 10/2/12/10"
+     ]
+    }
+   }
+  },
+  "u4": {
+   "setup": "the Line moved 4 right, to 1/6/2/10, inside the Text; the Video moved 5 rows down, to 6/2: it shares the Line's columns, below it",
+   "stopped": [
+    "Text 1/2/3/10 1/2/7/10",
+    "Image 4/2/10/8 3/2/9/10"
+   ],
+   "reads": {
+    "u4 1 add line": {
+     "placement": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/2/2/6 9/2/10/10"
+     ],
+     "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+    },
+    "u4 2 line moved 4 right": {
+     "desktop": "Line 1/6/2/10",
+     "refit": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/6/2/10 9/2/10/10"
+     ],
+     "frozen": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/6/2/10 9/2/10/10"
+     ],
+     "ours": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/6/2/10 9/2/10/10"
+     ]
+    },
+    "u4 3 add video": {
+     "placement": [
+      "Video 1/2/9/10 1/2/9/10",
+      "Text 1/2/3/10 9/2/15/10",
+      "Image 4/2/10/8 11/2/17/10",
+      "Line 1/6/2/10 17/2/18/10"
+     ],
+     "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+    },
+    "u4 4 video moved 5 down": {
+     "desktop": "Video 6/2/14/10",
+     "refit": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Video 6/2/14/10 9/2/17/10",
+      "Line 1/6/2/10 17/2/18/10"
+     ],
+     "frozen": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/6/2/10 9/2/10/10",
+      "Video 6/2/14/10 10/2/18/10"
+     ],
+     "ours": [
+      "Video 6/2/14/10 1/2/9/10",
+      "Text 1/2/3/10 9/2/15/10",
+      "Image 4/2/10/8 11/2/17/10",
+      "Line 1/6/2/10 17/2/18/10"
+     ]
+    }
+   }
+  },
+  "u5": {
+   "setup": "the Line moved 8 right, to 1/10/2/14, right of the Text; the Button added goes last; the Button moved 4 right, to 1/6/3/12: it shares columns with the Text and with the Line, on its row, right of it",
+   "stopped": [
+    "Text 1/2/3/10 1/2/7/10",
+    "Image 4/2/10/8 3/2/9/10"
+   ],
+   "reads": {
+    "u5 1 add line": {
+     "placement": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/2/2/6 9/2/10/10"
+     ],
+     "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+    },
+    "u5 2 line moved 8 right": {
+     "desktop": "Line 1/10/2/14",
+     "refit": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/10/2/14 9/2/10/10"
+     ],
+     "frozen": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/10/2/14 9/2/10/10"
+     ],
+     "ours": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/10/2/14 9/2/10/10"
+     ]
+    },
+    "u5 3 add button": {
+     "placement": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/10/2/14 9/2/10/10",
+      "Button 1/2/3/8 10/2/12/10"
+     ],
+     "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+    },
+    "u5 4 button moved 4 right": {
+     "desktop": "Button 1/6/3/12",
+     "refit": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Button 1/6/3/12 9/2/11/10",
+      "Line 1/10/2/14 11/2/12/10"
+     ],
+     "frozen": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Button 1/6/3/12 9/2/11/10",
+      "Line 1/10/2/14 11/2/12/10"
+     ],
+     "ours": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/10/2/14 9/2/10/10",
+      "Button 1/6/3/12 10/2/12/10"
+     ]
+    }
+   }
+  },
+  "u6": {
+   "setup": "the Line stays at 1/2/2/6; the Button added holds it and goes before it; the Button moved 4 rows down, to 5/2/7/8, wholly inside the Image: the Line, in its columns, comes before it in reading order",
+   "stopped": [
+    "Text 1/2/3/10 1/2/7/10",
+    "Image 4/2/10/8 3/2/9/10"
+   ],
+   "reads": {
+    "u6 1 add line": {
+     "placement": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/2/2/6 9/2/10/10"
+     ],
+     "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+    },
+    "u6 2 add button": {
+     "placement": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Button 1/2/3/8 9/2/11/10",
+      "Line 1/2/2/6 11/2/12/10"
+     ],
+     "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+    },
+    "u6 3 button moved 4 down": {
+     "desktop": "Button 5/2/7/8",
+     "refit": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Button 5/2/7/8 9/2/11/10",
+      "Line 1/2/2/6 11/2/12/10"
+     ],
+     "frozen": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/2/2/6 9/2/10/10",
+      "Button 5/2/7/8 10/2/12/10"
+     ],
+     "ours": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Button 5/2/7/8 9/2/11/10",
+      "Line 1/2/2/6 11/2/12/10"
+     ]
+    }
+   }
+  },
+  "u7": {
+   "setup": "the Line moved 12 right, to 1/14/2/18, right of the Text; the Video moved 12 right, to 1/14/9/22: the same start row and column as the Line (a tie), and the Line lies wholly inside it",
+   "stopped": [
+    "Text 1/2/3/10 1/2/7/10",
+    "Image 4/2/10/8 3/2/9/10"
+   ],
+   "reads": {
+    "u7 1 add line": {
+     "placement": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/2/2/6 9/2/10/10"
+     ],
+     "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+    },
+    "u7 2 line moved 12 right": {
+     "desktop": "Line 1/14/2/18",
+     "refit": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/14/2/18 9/2/10/10"
+     ],
+     "frozen": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/14/2/18 9/2/10/10"
+     ],
+     "ours": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/14/2/18 9/2/10/10"
+     ]
+    },
+    "u7 3 add video": {
+     "placement": [
+      "Video 1/2/9/10 1/2/9/10",
+      "Text 1/2/3/10 9/2/15/10",
+      "Image 4/2/10/8 11/2/17/10",
+      "Line 1/14/2/18 17/2/18/10"
+     ],
+     "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+    },
+    "u7 4 video moved 12 right": {
+     "desktop": "Video 1/14/9/22",
+     "refit": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Video 1/14/9/22 9/2/17/10",
+      "Line 1/14/2/18 17/2/18/10"
+     ],
+     "frozen": [
+      "Text 1/2/3/10 1/2/7/10",
+      "Image 4/2/10/8 3/2/9/10",
+      "Line 1/14/2/18 9/2/10/10",
+      "Video 1/14/9/22 10/2/18/10"
+     ],
+     "ours": [
+      "Video 1/14/9/22 1/2/9/10",
+      "Text 1/2/3/10 9/2/15/10",
+      "Image 4/2/10/8 11/2/17/10",
+      "Line 1/14/2/18 17/2/18/10"
+     ]
+    }
+   }
+  }
+ },
+ "scoring": "Per move read, the phone order and every phone area, as \"Block desktop phone\" in phone order; each rule scored on the read just before the move (a before read that differs from the prediction is named a setup miss and the rules are applied to the read as it came). Add reads are placement by rule G, not scored. A and B that differ are named unsteady. 12 moves: 4 Line moves (u3, u4, u5, u7) are controls, where all three keep the Line last. Of the other 8, the refit parts from ours on 7 (all but u6) and from the frozen rule on 6 (u1, u2 first move, u3, u4, u6, u7); it agrees with the frozen rule on u2's second move and u5.",
+ "cases": {
+  "u1 stopped": [
+   "A u1 stopped",
+   "B u1 stopped"
+  ],
+  "u1 1 add line": [
+   "A u1 1 add line",
+   "B u1 1 add line"
+  ],
+  "u1 2 add video": [
+   "A u1 2 add video",
+   "B u1 2 add video"
+  ],
+  "u1 3 video moved 5 down": [
+   "A u1 3 video moved 5 down",
+   "B u1 3 video moved 5 down"
+  ],
+  "u2 stopped": [
+   "A u2 stopped",
+   "B u2 stopped"
+  ],
+  "u2 1 add line": [
+   "A u2 1 add line",
+   "B u2 1 add line"
+  ],
+  "u2 2 add video": [
+   "A u2 2 add video",
+   "B u2 2 add video"
+  ],
+  "u2 3 video moved 4 right": [
+   "A u2 3 video moved 4 right",
+   "B u2 3 video moved 4 right"
+  ],
+  "u2 4 video moved 3 down": [
+   "A u2 4 video moved 3 down",
+   "B u2 4 video moved 3 down"
+  ],
+  "u3 stopped": [
+   "A u3 stopped",
+   "B u3 stopped"
+  ],
+  "u3 1 add line": [
+   "A u3 1 add line",
+   "B u3 1 add line"
+  ],
+  "u3 2 line moved 1 down": [
+   "A u3 2 line moved 1 down",
+   "B u3 2 line moved 1 down"
+  ],
+  "u3 3 add button": [
+   "A u3 3 add button",
+   "B u3 3 add button"
+  ],
+  "u3 4 button moved 3 down": [
+   "A u3 4 button moved 3 down",
+   "B u3 4 button moved 3 down"
+  ],
+  "u4 stopped": [
+   "A u4 stopped",
+   "B u4 stopped"
+  ],
+  "u4 1 add line": [
+   "A u4 1 add line",
+   "B u4 1 add line"
+  ],
+  "u4 2 line moved 4 right": [
+   "A u4 2 line moved 4 right",
+   "B u4 2 line moved 4 right"
+  ],
+  "u4 3 add video": [
+   "A u4 3 add video",
+   "B u4 3 add video"
+  ],
+  "u4 4 video moved 5 down": [
+   "A u4 4 video moved 5 down",
+   "B u4 4 video moved 5 down"
+  ],
+  "u5 stopped": [
+   "A u5 stopped",
+   "B u5 stopped"
+  ],
+  "u5 1 add line": [
+   "A u5 1 add line",
+   "B u5 1 add line"
+  ],
+  "u5 2 line moved 8 right": [
+   "A u5 2 line moved 8 right",
+   "B u5 2 line moved 8 right"
+  ],
+  "u5 3 add button": [
+   "A u5 3 add button",
+   "B u5 3 add button"
+  ],
+  "u5 4 button moved 4 right": [
+   "A u5 4 button moved 4 right",
+   "B u5 4 button moved 4 right"
+  ],
+  "u6 stopped": [
+   "A u6 stopped",
+   "B u6 stopped"
+  ],
+  "u6 1 add line": [
+   "A u6 1 add line",
+   "B u6 1 add line"
+  ],
+  "u6 2 add button": [
+   "A u6 2 add button",
+   "B u6 2 add button"
+  ],
+  "u6 3 button moved 4 down": [
+   "A u6 3 button moved 4 down",
+   "B u6 3 button moved 4 down"
+  ],
+  "u7 stopped": [
+   "A u7 stopped",
+   "B u7 stopped"
+  ],
+  "u7 1 add line": [
+   "A u7 1 add line",
+   "B u7 1 add line"
+  ],
+  "u7 2 line moved 12 right": [
+   "A u7 2 line moved 12 right",
+   "B u7 2 line moved 12 right"
+  ],
+  "u7 3 add video": [
+   "A u7 3 add video",
+   "B u7 3 add video"
+  ],
+  "u7 4 video moved 12 right": [
+   "A u7 4 video moved 12 right",
+   "B u7 4 video moved 12 right"
+  ]
+ },
+ "steps": [
+  [
+   "toPage",
+   "Gestures Probe"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "A u1 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u1 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Video"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u1 2 add video",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   205.3
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u1 3 video moved 5 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "A u2 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u2 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Video"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u2 2 add video",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   235.1,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u2 3 video moved 4 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123.2
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u2 4 video moved 3 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "A u3 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u3 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   41.1
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u3 2 line moved 1 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Button"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u3 3 add button",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123.2
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u3 4 button moved 3 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "A u4 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u4 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   235.1,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u4 2 line moved 4 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Video"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u4 3 add video",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   205.3
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u4 4 video moved 5 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "A u5 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u5 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   470.2,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u5 2 line moved 8 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Button"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u5 3 add button",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   235.1,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u5 4 button moved 4 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "A u6 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u6 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Button"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u6 2 add button",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   164.2
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u6 3 button moved 4 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "A u7 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u7 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   705.4,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u7 2 line moved 12 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Video"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u7 3 add video",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   705.4,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A u7 4 video moved 12 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "B u1 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u1 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Video"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u1 2 add video",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   205.3
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u1 3 video moved 5 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "B u2 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u2 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Video"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u2 2 add video",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   235.1,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u2 3 video moved 4 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123.2
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u2 4 video moved 3 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "B u3 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u3 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   41.1
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u3 2 line moved 1 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Button"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u3 3 add button",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123.2
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u3 4 button moved 3 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "B u4 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u4 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   235.1,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u4 2 line moved 4 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Video"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u4 3 add video",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   205.3
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u4 4 video moved 5 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "B u5 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u5 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   470.2,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u5 2 line moved 8 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Button"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u5 3 add button",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   235.1,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u5 4 button moved 4 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "B u6 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u6 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Button"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u6 2 add button",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   164.2
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u6 3 button moved 4 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "B u7 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u7 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   705.4,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u7 2 line moved 12 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Video"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u7 3 add video",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   705.4,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B u7 4 video moved 12 right",
+   {
+    "stack": 0
+   }
+  ]
+ ]
+}
