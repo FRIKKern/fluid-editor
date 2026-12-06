@@ -4207,8 +4207,10 @@ blockPanel.addEventListener('change', (e) => {
 });
 // A stand-in panel's rows (standin-panels.js): each change keeps its value on the block, one undo step; the tile stays.
 // A Pricing Plan's Elements switches move its rows on desktop: growth to what the content needs, a shrink by the content
-// lost, in rows, rounded up (CAP-T12PPROWS-PREDICTED3.json, refit 2, frozen: 45 of 46 unseen in CAP-T12READS-H.json;
-// the miss: Benefits off from 5 rows at 8 columns, the oracle kept 5). On the phone the switch refits the phone only, in the
+// lost, in rows, rounded up (CAP-T12PPROWS-PREDICTED3.json, refit 2, frozen: 45 of 46 unseen in CAP-T12READS-H.json).
+// A part off keeps the rows while the content left still needs more than the rows below them: Benefits off from 5 rows at
+// 8 columns leaves 4.015 rows and keeps 5, read 3 of 3 (CAP-T12READS-H.json, CAP-T12SUMMARYSKEL.json's pp reads); the
+// nearest drop read is 0.1 row under (Title off from 6 at 10 columns), so all 46 hold. On the phone the switch refits the phone only, in the
 // phone's least row, 24 + the gap (its rows stretch): the parts lost with a row gap, in rows rounded up, come off whatever the
 // content still needs, and a part back on adds them again (CAP-T12PPPHONE.json, -2.json, two reads of the same steps:
 // Description off at rows of 24, 10 rows to 6; unscored; from a new plan's stretched rows, and a part back on, inferred).
@@ -4221,7 +4223,7 @@ function setStandinValue(key, v) {
     const m = measure(feEl(sel.sid)), pitch = phone ? PHONE_ROW + m.rg : m.pitch, X = (h) => (h + m.rg) / pitch, x = X(planHeight(b, all)), rows = a[2] - a[0], up = Math.max(1, Math.ceil(x - 0.02));
     const h1 = planHeight(b, all), step = Math.ceil(X(Math.abs(h1 - h0)) - 0.02), lost = Math.ceil(X(h0) - x + 0.05);
     if (phone) { if (h1 !== h0) setFormRows(b, S(sel.sid), Math.max(1, rows + Math.sign(h1 - h0) * step)); }
-    else setFormRows(b, S(sel.sid), x > X(h0) ? Math.max(rows, up) : up < rows ? Math.max(1, rows - lost) : rows);
+    else setFormRows(b, S(sel.sid), x > X(h0) ? Math.max(rows, up) : x <= rows - 1 ? Math.max(1, rows - lost) : rows);
   }
   // A tile that draws its content draws the new value; its rows stay (standin-tiles.js).
   if (tileOf(b)) renderSectionDom(sel.sid);
