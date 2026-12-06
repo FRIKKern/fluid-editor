@@ -80,8 +80,8 @@ const chartRows = (data) => (data.length ? data : [['']]);
 // A Pie Chart drawn as a donut (ours, not on the oracle): its hole as a part of the disc, 0.3 to 0.8; 0 is the whole disc.
 const holeOf = (b) => (dialogValue(b, 'chartType') === 'Pie Chart' && dialogValue(b, 'chartDonut') ? Math.min(80, Math.max(30, Number(dialogValue(b, 'chartHole')) || 50)) / 100 : 0);
 export const chartOf = (b) => ({ type: dialogValue(b, 'chartType'), flip: dialogValue(b, 'chartFlip'), title: dialogValue(b, 'chartTitle'), caption: dialogValue(b, 'chartCaption'), xTitle: dialogValue(b, 'chartXTitle'), yTitle: dialogValue(b, 'chartYTitle'), yStart: dialogValue(b, 'chartAxisStart'), yEnd: dialogValue(b, 'chartAxisEnd'), legend: dialogValue(b, 'chartLegend'), values: dialogValue(b, 'chartValues'), which: valuePickOf(dialogValue(b, 'chartValuesWhich'), dialogValue(b, 'chartType')), palette: dialogValue(b, 'chartPalette'), colors: dialogValue(b, 'chartColors'), line: dialogValue(b, 'chartLine'), points: dialogValue(b, 'chartPoints'), fill: dialogValue(b, 'chartFill'), hole: holeOf(b), prefix: unitOf(dialogValue(b, 'chartPrefix')), suffix: unitOf(dialogValue(b, 'chartSuffix')), data: chartRows(dialogValue(b, 'chartData')) });
-// Plain CSV quoting: a cell holding a comma, a quote or edge spaces is written in quotes with its quotes doubled, so Update reads it back whole.
-export const csvCell = (c) => (/[",]|^\s|\s$/.test(c) ? `"${c.replaceAll('"', '""')}"` : c);
+// Plain CSV quoting: a cell holding a comma, a quote, a line break or edge spaces is written in quotes with its quotes doubled, so Update reads it back whole.
+export const csvCell = (c) => (/[",\r\n]|^\s|\s$/.test(c) ? `"${c.replaceAll('"', '""')}"` : c);
 export const chartCsv = (data) => data.map((r) => r.map(csvCell).join(',')).join('\n');
 const CSV_CELL = /\s*(?:"((?:[^"]|"")*)"\s*|([^,]*))(,|$)/y;
 const csvLine = (l) => {
@@ -91,9 +91,24 @@ const csvLine = (l) => {
   do { m = CSV_CELL.exec(l); cells.push(m[1] !== undefined ? m[1].replaceAll('""', '"') : m[2].trim()); } while (m[3] === ',');
   return cells;
 };
+// The text's records: a line break inside a quoted cell (a quote opening the cell) stays in that cell. A quote left open
+// at the end reads line by line, as before.
+const csvRecords = (text) => {
+  const t = text.replace(/\r\n/g, '\n'), out = [];
+  let start = 0, quoted = false, cellStart = true;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (quoted) { if (c === '"') { if (t[i + 1] === '"') i++; else quoted = false; } }
+    else if (c === '"' && cellStart) { quoted = true; cellStart = false; }
+    else if (c === '\n') { out.push(t.slice(start, i)); start = i + 1; cellStart = true; }
+    else if (c === ',') cellStart = true;
+    else if (c !== ' ' && c !== '\t') cellStart = false;
+  }
+  return quoted ? t.split('\n') : [...out, t.slice(start)];
+};
 // A Markdown, HTML, tab- or semicolon-separated table is read by chart-import-tables.js; rows of different lengths are padded.
 // Value cells written as money, per cents or thousands are stored as plain numbers (chart-cell-numbers.js).
-export const parseCsv = (text) => cleanData(readTableText(text) ?? padRows(text.split(/\r?\n/).filter((l) => l.trim()).map(csvLine)));
+export const parseCsv = (text) => cleanData(readTableText(text) ?? padRows(csvRecords(text).filter((l) => l.trim()).map(csvLine)));
 // Cells copied from a spreadsheet: lines of tab-separated values (or rows already read), laid over the data from the cell at [r, k] rightward and
 // downward. Past the grid's edge it grows as the two + do: a row of 0s with an empty label, a series of 0s with an empty name.
 export const pasteCells = (data, [r, k], text) => {
