@@ -1,0 +1,2075 @@
+{
+ "item": "T15",
+ "kind": "prediction",
+ "capturedAt": "2026-12-06",
+ "note": "Follow's chase (Smoothing and Bounce), frozen before any read of these settings. An offline fit of the seen steps (CAP-T15FOLLOW, CAP-T15FRESH, CAP-T15FRESH2, CAP-T15FRESH3) found the per-frame x changes come in equal pairs: the spring ticks at 24 Hz and the block is drawn linearly between ticks. On the seen traces the rule passes 38 of 40 at rms .03 or less, 37 of 40 with each setting left out in turn; the misses are capture stalls of 30 to 130 ms where the motion starts. Nothing here is read from app/. Answers go in CAP-T15CHASE.json.",
+ "setup": "Blocks Probe, a new Shape at the same place as CAP-T15FRESH3's (top 244.2, 235.56 high, 341.69 wide; section 0 to 667.58), unsaved, in preview mode. Follow from Start blank, End Offset X 300px (Range), Radius 500% (Timing). The pointer rests at 900, 900 (pose 0), jumps to 300, 0 (the pose, 86.3 px) and back. Each setting gets a fresh page (toPage leaves without saving) and two runs, A and B, each a step out and a step back, each traced 3000 ms by frameTrace. Never Save or Publish.",
+ "rule": {
+  "dt": "1/24 s",
+  "wdt": "A - C * smoothing, A = 1.0066, C = 0.7589",
+  "zeta": "1 - bounce",
+  "k": "wdt^2",
+  "b": "1 - 2 * zeta * wdt",
+  "tick": "v = b * v + k * (target - x); x = x + v; from x = v = 0, target 1",
+  "drawn": "x at time t is linear between tick floor(t / dt) and the next; tick 0 is the move (x 0)",
+  "ticks": "each case lists x at ticks 0 to 72 (0 to 3000 ms), normalized to the pose"
+ },
+ "pass": {
+  "steps": "normalize the trace by the true pose, 86.3 px: out is x / 86.3, back is (86.3 - x) / 86.3 (the step back starts from the settled pose). A trace passes at rms .03 or less against the ticks over every frame from the move to 3000 ms, with one start delay from 0 to 400 ms fitted, nothing else. Each case is scored on run A and on run B.",
+  "reread": "a trace with a frame gap over 25 ms (frameTrace gaps) in its first 150 ms of motion (after the fitted delay) is read again, not scored."
+ },
+ "cases": {
+  "0.15-0.5 out": [
+   "A out 0.15-0.5",
+   "B out 0.15-0.5"
+  ],
+  "0.15-0.5 back": [
+   "A back 0.15-0.5",
+   "B back 0.15-0.5"
+  ],
+  "0.3-0.9 out": [
+   "A out 0.3-0.9",
+   "B out 0.3-0.9"
+  ],
+  "0.3-0.9 back": [
+   "A back 0.3-0.9",
+   "B back 0.3-0.9"
+  ],
+  "0.4-0 out": [
+   "A out 0.4-0",
+   "B out 0.4-0"
+  ],
+  "0.4-0 back": [
+   "A back 0.4-0",
+   "B back 0.4-0"
+  ],
+  "0.45-0.7 out": [
+   "A out 0.45-0.7",
+   "B out 0.45-0.7"
+  ],
+  "0.45-0.7 back": [
+   "A back 0.45-0.7",
+   "B back 0.45-0.7"
+  ],
+  "0.6-0.1 out": [
+   "A out 0.6-0.1",
+   "B out 0.6-0.1"
+  ],
+  "0.6-0.1 back": [
+   "A back 0.6-0.1",
+   "B back 0.6-0.1"
+  ],
+  "0.75-0.75 out": [
+   "A out 0.75-0.75",
+   "B out 0.75-0.75"
+  ],
+  "0.75-0.75 back": [
+   "A back 0.75-0.75",
+   "B back 0.75-0.75"
+  ],
+  "0.85-0.4 out": [
+   "A out 0.85-0.4",
+   "B out 0.85-0.4"
+  ],
+  "0.85-0.4 back": [
+   "A back 0.85-0.4",
+   "B back 0.85-0.4"
+  ],
+  "0.95-0.2 out": [
+   "A out 0.95-0.2",
+   "B out 0.95-0.2"
+  ],
+  "0.95-0.2 back": [
+   "A back 0.95-0.2",
+   "B back 0.95-0.2"
+  ]
+ },
+ "chase": [
+  {
+   "name": "Smoothing 0.15, Bounce 0.5",
+   "row": {
+    "smoothing": "0.15",
+    "bounce": "0.5"
+   },
+   "wdt": 0.8928,
+   "zeta": 0.5,
+   "k": 0.797,
+   "b": 0.1072,
+   "peak": 1.0443,
+   "ticks": [
+    0,
+    0.797,
+    1.0443,
+    1.0355,
+    1.0063,
+    0.9981,
+    0.9988,
+    0.9998,
+    1.0001,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "Smoothing 0.3, Bounce 0.9",
+   "row": {
+    "smoothing": "0.3",
+    "bounce": "0.9"
+   },
+   "wdt": 0.7789,
+   "zeta": 0.1,
+   "k": 0.6067,
+   "b": 0.8442,
+   "peak": 1.7745,
+   "ticks": [
+    0,
+    0.6067,
+    1.3576,
+    1.7745,
+    1.6565,
+    1.1586,
+    0.6421,
+    0.4231,
+    0.5883,
+    0.9775,
+    1.3198,
+    1.4147,
+    1.2432,
+    0.9509,
+    0.7339,
+    0.7122,
+    0.8685,
+    1.0802,
+    1.2103,
+    1.1925,
+    1.0607,
+    0.9126,
+    0.8406,
+    0.8765,
+    0.9818,
+    1.0817,
+    1.1165,
+    1.0752,
+    0.9947,
+    0.93,
+    0.9178,
+    0.9574,
+    1.0167,
+    1.0566,
+    1.0559,
+    1.0215,
+    0.9793,
+    0.9563,
+    0.9634,
+    0.9916,
+    1.0205,
+    1.0325,
+    1.0229,
+    1.0009,
+    0.9818,
+    0.9767,
+    0.9865,
+    1.003,
+    1.0151,
+    1.0161,
+    1.0072,
+    0.9953,
+    0.9881,
+    0.9892,
+    0.9967,
+    1.005,
+    1.009,
+    1.0069,
+    1.0009,
+    0.9953,
+    0.9935,
+    0.9958,
+    1.0004,
+    1.004,
+    1.0046,
+    1.0023,
+    0.999,
+    0.9968,
+    0.9969,
+    0.9988,
+    1.0012,
+    1.0025,
+    1.002
+   ]
+  },
+  {
+   "name": "Smoothing 0.4, Bounce 0",
+   "row": {
+    "smoothing": "0.4",
+    "bounce": "0"
+   },
+   "wdt": 0.703,
+   "zeta": 1,
+   "k": 0.4943,
+   "b": -0.4061,
+   "peak": 1,
+   "ticks": [
+    0,
+    0.4943,
+    0.5435,
+    0.7491,
+    0.7896,
+    0.8772,
+    0.9023,
+    0.9404,
+    0.9544,
+    0.9712,
+    0.9786,
+    0.9862,
+    0.9899,
+    0.9934,
+    0.9953,
+    0.9968,
+    0.9978,
+    0.9985,
+    0.9989,
+    0.9993,
+    0.9995,
+    0.9997,
+    0.9998,
+    0.9998,
+    0.9999,
+    0.9999,
+    0.9999,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "Smoothing 0.45, Bounce 0.7",
+   "row": {
+    "smoothing": "0.45",
+    "bounce": "0.7"
+   },
+   "wdt": 0.6651,
+   "zeta": 0.3,
+   "k": 0.4424,
+   "b": 0.6009,
+   "peak": 1.3548,
+   "ticks": [
+    0,
+    0.4424,
+    0.9549,
+    1.2828,
+    1.3548,
+    1.2411,
+    1.0661,
+    0.9317,
+    0.8812,
+    0.9033,
+    0.9594,
+    1.0111,
+    1.0372,
+    1.0365,
+    1.0199,
+    1.0011,
+    0.9894,
+    0.987,
+    0.9913,
+    0.9978,
+    1.0026,
+    1.0044,
+    1.0035,
+    1.0014,
+    0.9995,
+    0.9986,
+    0.9987,
+    0.9993,
+    1,
+    1.0004,
+    1.0005,
+    1.0003,
+    1.0001,
+    0.9999,
+    0.9998,
+    0.9999,
+    1,
+    1,
+    1.0001,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "Smoothing 0.6, Bounce 0.1",
+   "row": {
+    "smoothing": "0.6",
+    "bounce": "0.1"
+   },
+   "wdt": 0.5513,
+   "zeta": 0.9,
+   "k": 0.3039,
+   "b": 0.0077,
+   "peak": 1,
+   "ticks": [
+    0,
+    0.3039,
+    0.5178,
+    0.666,
+    0.7686,
+    0.8397,
+    0.889,
+    0.9231,
+    0.9467,
+    0.9631,
+    0.9744,
+    0.9823,
+    0.9877,
+    0.9915,
+    0.9941,
+    0.9959,
+    0.9972,
+    0.998,
+    0.9986,
+    0.9991,
+    0.9994,
+    0.9995,
+    0.9997,
+    0.9998,
+    0.9999,
+    0.9999,
+    0.9999,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "Smoothing 0.75, Bounce 0.75",
+   "row": {
+    "smoothing": "0.75",
+    "bounce": "0.75"
+   },
+   "wdt": 0.4374,
+   "zeta": 0.25,
+   "k": 0.1913,
+   "b": 0.7813,
+   "peak": 1.4271,
+   "ticks": [
+    0,
+    0.1913,
+    0.4956,
+    0.8298,
+    1.1234,
+    1.3293,
+    1.4271,
+    1.4218,
+    1.3369,
+    1.2062,
+    1.0646,
+    0.9416,
+    0.8567,
+    0.8177,
+    0.8222,
+    0.8597,
+    0.9159,
+    0.9758,
+    1.0273,
+    1.0623,
+    1.0777,
+    1.0749,
+    1.0584,
+    1.0343,
+    1.0089,
+    0.9874,
+    0.973,
+    0.9669,
+    0.9685,
+    0.9757,
+    0.9861,
+    0.9968,
+    1.0058,
+    1.0117,
+    1.0141,
+    1.0133,
+    1.0101,
+    1.0057,
+    1.0011,
+    0.9974,
+    0.9949,
+    0.994,
+    0.9944,
+    0.9958,
+    0.9977,
+    0.9996,
+    1.0012,
+    1.0022,
+    1.0025,
+    1.0023,
+    1.0017,
+    1.0009,
+    1.0001,
+    0.9995,
+    0.9991,
+    0.9989,
+    0.999,
+    0.9993,
+    0.9996,
+    1,
+    1.0002,
+    1.0004,
+    1.0005,
+    1.0004,
+    1.0003,
+    1.0001,
+    1,
+    0.9999,
+    0.9998,
+    0.9998,
+    0.9998,
+    0.9999,
+    0.9999
+   ]
+  },
+  {
+   "name": "Smoothing 0.85, Bounce 0.4",
+   "row": {
+    "smoothing": "0.85",
+    "bounce": "0.4"
+   },
+   "wdt": 0.3615,
+   "zeta": 0.6,
+   "k": 0.1307,
+   "b": 0.5662,
+   "peak": 1.0543,
+   "ticks": [
+    0,
+    0.1307,
+    0.3183,
+    0.5137,
+    0.6878,
+    0.8272,
+    0.9287,
+    0.9955,
+    1.0339,
+    1.0512,
+    1.0543,
+    1.049,
+    1.0396,
+    1.029,
+    1.0193,
+    1.0113,
+    1.0052,
+    1.0011,
+    0.9987,
+    0.9975,
+    0.9971,
+    0.9973,
+    0.9977,
+    0.9983,
+    0.9988,
+    0.9993,
+    0.9996,
+    0.9999,
+    1,
+    1.0001,
+    1.0002,
+    1.0002,
+    1.0001,
+    1.0001,
+    1.0001,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "Smoothing 0.95, Bounce 0.2",
+   "row": {
+    "smoothing": "0.95",
+    "bounce": "0.2"
+   },
+   "wdt": 0.2856,
+   "zeta": 0.8,
+   "k": 0.0816,
+   "b": 0.543,
+   "peak": 1.0006,
+   "ticks": [
+    0,
+    0.0816,
+    0.2008,
+    0.3308,
+    0.4559,
+    0.5683,
+    0.6645,
+    0.7441,
+    0.8082,
+    0.8587,
+    0.8976,
+    0.9271,
+    0.9491,
+    0.9651,
+    0.9767,
+    0.9849,
+    0.9906,
+    0.9944,
+    0.997,
+    0.9986,
+    0.9996,
+    1.0002,
+    1.0005,
+    1.0006,
+    1.0006,
+    1.0006,
+    1.0005,
+    1.0004,
+    1.0003,
+    1.0003,
+    1.0002,
+    1.0002,
+    1.0001,
+    1.0001,
+    1.0001,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  }
+ ],
+ "steps": [
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new"
+  ],
+  [
+   "clickIf",
+   "Edit"
+  ],
+  [
+   "clickIf",
+   "Animation"
+  ],
+  [
+   "clickIf",
+   "Add a new animation"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "On Hover"
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "pressNamed",
+   "Follow"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "clickIf",
+   "Start blank"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "clickIf",
+   "Range"
+  ],
+  [
+   "fillValue",
+   "0px",
+   "300px"
+  ],
+  [
+   "clickIf",
+   "Timing"
+  ],
+  [
+   "fillRow",
+   "Smoothing",
+   0,
+   "0.15"
+  ],
+  [
+   "fillRow",
+   "Radius",
+   0,
+   "500%"
+  ],
+  [
+   "fillRow",
+   "Bounce",
+   0,
+   "0.5"
+  ],
+  [
+   "read",
+   "set 0.15-0.5",
+   {
+    "controls": true,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Toggle preview mode"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "moveAt",
+   900,
+   900
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "frameTrace",
+   "A out 0.15-0.5",
+   0,
+   "new",
+   300,
+   0,
+   3000
+  ],
+  [
+   "frameTrace",
+   "A back 0.15-0.5",
+   0,
+   "new",
+   900,
+   900,
+   3000
+  ],
+  [
+   "frameTrace",
+   "B out 0.15-0.5",
+   0,
+   "new",
+   300,
+   0,
+   3000
+  ],
+  [
+   "frameTrace",
+   "B back 0.15-0.5",
+   0,
+   "new",
+   900,
+   900,
+   3000
+  ],
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new"
+  ],
+  [
+   "clickIf",
+   "Edit"
+  ],
+  [
+   "clickIf",
+   "Animation"
+  ],
+  [
+   "clickIf",
+   "Add a new animation"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "On Hover"
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "pressNamed",
+   "Follow"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "clickIf",
+   "Start blank"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "clickIf",
+   "Range"
+  ],
+  [
+   "fillValue",
+   "0px",
+   "300px"
+  ],
+  [
+   "clickIf",
+   "Timing"
+  ],
+  [
+   "fillRow",
+   "Smoothing",
+   0,
+   "0.3"
+  ],
+  [
+   "fillRow",
+   "Radius",
+   0,
+   "500%"
+  ],
+  [
+   "fillRow",
+   "Bounce",
+   0,
+   "0.9"
+  ],
+  [
+   "read",
+   "set 0.3-0.9",
+   {
+    "controls": true,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Toggle preview mode"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "moveAt",
+   900,
+   900
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "frameTrace",
+   "A out 0.3-0.9",
+   0,
+   "new",
+   300,
+   0,
+   3000
+  ],
+  [
+   "frameTrace",
+   "A back 0.3-0.9",
+   0,
+   "new",
+   900,
+   900,
+   3000
+  ],
+  [
+   "frameTrace",
+   "B out 0.3-0.9",
+   0,
+   "new",
+   300,
+   0,
+   3000
+  ],
+  [
+   "frameTrace",
+   "B back 0.3-0.9",
+   0,
+   "new",
+   900,
+   900,
+   3000
+  ],
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new"
+  ],
+  [
+   "clickIf",
+   "Edit"
+  ],
+  [
+   "clickIf",
+   "Animation"
+  ],
+  [
+   "clickIf",
+   "Add a new animation"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "On Hover"
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "pressNamed",
+   "Follow"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "clickIf",
+   "Start blank"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "clickIf",
+   "Range"
+  ],
+  [
+   "fillValue",
+   "0px",
+   "300px"
+  ],
+  [
+   "clickIf",
+   "Timing"
+  ],
+  [
+   "fillRow",
+   "Smoothing",
+   0,
+   "0.4"
+  ],
+  [
+   "fillRow",
+   "Radius",
+   0,
+   "500%"
+  ],
+  [
+   "fillRow",
+   "Bounce",
+   0,
+   "0"
+  ],
+  [
+   "read",
+   "set 0.4-0",
+   {
+    "controls": true,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Toggle preview mode"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "moveAt",
+   900,
+   900
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "frameTrace",
+   "A out 0.4-0",
+   0,
+   "new",
+   300,
+   0,
+   3000
+  ],
+  [
+   "frameTrace",
+   "A back 0.4-0",
+   0,
+   "new",
+   900,
+   900,
+   3000
+  ],
+  [
+   "frameTrace",
+   "B out 0.4-0",
+   0,
+   "new",
+   300,
+   0,
+   3000
+  ],
+  [
+   "frameTrace",
+   "B back 0.4-0",
+   0,
+   "new",
+   900,
+   900,
+   3000
+  ],
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new"
+  ],
+  [
+   "clickIf",
+   "Edit"
+  ],
+  [
+   "clickIf",
+   "Animation"
+  ],
+  [
+   "clickIf",
+   "Add a new animation"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "On Hover"
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "pressNamed",
+   "Follow"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "clickIf",
+   "Start blank"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "clickIf",
+   "Range"
+  ],
+  [
+   "fillValue",
+   "0px",
+   "300px"
+  ],
+  [
+   "clickIf",
+   "Timing"
+  ],
+  [
+   "fillRow",
+   "Smoothing",
+   0,
+   "0.45"
+  ],
+  [
+   "fillRow",
+   "Radius",
+   0,
+   "500%"
+  ],
+  [
+   "fillRow",
+   "Bounce",
+   0,
+   "0.7"
+  ],
+  [
+   "read",
+   "set 0.45-0.7",
+   {
+    "controls": true,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Toggle preview mode"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "moveAt",
+   900,
+   900
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "frameTrace",
+   "A out 0.45-0.7",
+   0,
+   "new",
+   300,
+   0,
+   3000
+  ],
+  [
+   "frameTrace",
+   "A back 0.45-0.7",
+   0,
+   "new",
+   900,
+   900,
+   3000
+  ],
+  [
+   "frameTrace",
+   "B out 0.45-0.7",
+   0,
+   "new",
+   300,
+   0,
+   3000
+  ],
+  [
+   "frameTrace",
+   "B back 0.45-0.7",
+   0,
+   "new",
+   900,
+   900,
+   3000
+  ],
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new"
+  ],
+  [
+   "clickIf",
+   "Edit"
+  ],
+  [
+   "clickIf",
+   "Animation"
+  ],
+  [
+   "clickIf",
+   "Add a new animation"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "On Hover"
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "pressNamed",
+   "Follow"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "clickIf",
+   "Start blank"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "clickIf",
+   "Range"
+  ],
+  [
+   "fillValue",
+   "0px",
+   "300px"
+  ],
+  [
+   "clickIf",
+   "Timing"
+  ],
+  [
+   "fillRow",
+   "Smoothing",
+   0,
+   "0.6"
+  ],
+  [
+   "fillRow",
+   "Radius",
+   0,
+   "500%"
+  ],
+  [
+   "fillRow",
+   "Bounce",
+   0,
+   "0.1"
+  ],
+  [
+   "read",
+   "set 0.6-0.1",
+   {
+    "controls": true,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Toggle preview mode"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "moveAt",
+   900,
+   900
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "frameTrace",
+   "A out 0.6-0.1",
+   0,
+   "new",
+   300,
+   0,
+   3000
+  ],
+  [
+   "frameTrace",
+   "A back 0.6-0.1",
+   0,
+   "new",
+   900,
+   900,
+   3000
+  ],
+  [
+   "frameTrace",
+   "B out 0.6-0.1",
+   0,
+   "new",
+   300,
+   0,
+   3000
+  ],
+  [
+   "frameTrace",
+   "B back 0.6-0.1",
+   0,
+   "new",
+   900,
+   900,
+   3000
+  ],
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new"
+  ],
+  [
+   "clickIf",
+   "Edit"
+  ],
+  [
+   "clickIf",
+   "Animation"
+  ],
+  [
+   "clickIf",
+   "Add a new animation"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "On Hover"
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "pressNamed",
+   "Follow"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "clickIf",
+   "Start blank"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "clickIf",
+   "Range"
+  ],
+  [
+   "fillValue",
+   "0px",
+   "300px"
+  ],
+  [
+   "clickIf",
+   "Timing"
+  ],
+  [
+   "fillRow",
+   "Smoothing",
+   0,
+   "0.75"
+  ],
+  [
+   "fillRow",
+   "Radius",
+   0,
+   "500%"
+  ],
+  [
+   "fillRow",
+   "Bounce",
+   0,
+   "0.75"
+  ],
+  [
+   "read",
+   "set 0.75-0.75",
+   {
+    "controls": true,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Toggle preview mode"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "moveAt",
+   900,
+   900
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "frameTrace",
+   "A out 0.75-0.75",
+   0,
+   "new",
+   300,
+   0,
+   3000
+  ],
+  [
+   "frameTrace",
+   "A back 0.75-0.75",
+   0,
+   "new",
+   900,
+   900,
+   3000
+  ],
+  [
+   "frameTrace",
+   "B out 0.75-0.75",
+   0,
+   "new",
+   300,
+   0,
+   3000
+  ],
+  [
+   "frameTrace",
+   "B back 0.75-0.75",
+   0,
+   "new",
+   900,
+   900,
+   3000
+  ],
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new"
+  ],
+  [
+   "clickIf",
+   "Edit"
+  ],
+  [
+   "clickIf",
+   "Animation"
+  ],
+  [
+   "clickIf",
+   "Add a new animation"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "On Hover"
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "pressNamed",
+   "Follow"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "clickIf",
+   "Start blank"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "clickIf",
+   "Range"
+  ],
+  [
+   "fillValue",
+   "0px",
+   "300px"
+  ],
+  [
+   "clickIf",
+   "Timing"
+  ],
+  [
+   "fillRow",
+   "Smoothing",
+   0,
+   "0.85"
+  ],
+  [
+   "fillRow",
+   "Radius",
+   0,
+   "500%"
+  ],
+  [
+   "fillRow",
+   "Bounce",
+   0,
+   "0.4"
+  ],
+  [
+   "read",
+   "set 0.85-0.4",
+   {
+    "controls": true,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Toggle preview mode"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "moveAt",
+   900,
+   900
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "frameTrace",
+   "A out 0.85-0.4",
+   0,
+   "new",
+   300,
+   0,
+   3000
+  ],
+  [
+   "frameTrace",
+   "A back 0.85-0.4",
+   0,
+   "new",
+   900,
+   900,
+   3000
+  ],
+  [
+   "frameTrace",
+   "B out 0.85-0.4",
+   0,
+   "new",
+   300,
+   0,
+   3000
+  ],
+  [
+   "frameTrace",
+   "B back 0.85-0.4",
+   0,
+   "new",
+   900,
+   900,
+   3000
+  ],
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new"
+  ],
+  [
+   "clickIf",
+   "Edit"
+  ],
+  [
+   "clickIf",
+   "Animation"
+  ],
+  [
+   "clickIf",
+   "Add a new animation"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "On Hover"
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "pressNamed",
+   "Follow"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "clickIf",
+   "Start blank"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "clickIf",
+   "Range"
+  ],
+  [
+   "fillValue",
+   "0px",
+   "300px"
+  ],
+  [
+   "clickIf",
+   "Timing"
+  ],
+  [
+   "fillRow",
+   "Smoothing",
+   0,
+   "0.95"
+  ],
+  [
+   "fillRow",
+   "Radius",
+   0,
+   "500%"
+  ],
+  [
+   "fillRow",
+   "Bounce",
+   0,
+   "0.2"
+  ],
+  [
+   "read",
+   "set 0.95-0.2",
+   {
+    "controls": true,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Toggle preview mode"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "moveAt",
+   900,
+   900
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "frameTrace",
+   "A out 0.95-0.2",
+   0,
+   "new",
+   300,
+   0,
+   3000
+  ],
+  [
+   "frameTrace",
+   "A back 0.95-0.2",
+   0,
+   "new",
+   900,
+   900,
+   3000
+  ],
+  [
+   "frameTrace",
+   "B out 0.95-0.2",
+   0,
+   "new",
+   300,
+   0,
+   3000
+  ],
+  [
+   "frameTrace",
+   "B back 0.95-0.2",
+   0,
+   "new",
+   900,
+   900,
+   3000
+  ]
+ ]
+}

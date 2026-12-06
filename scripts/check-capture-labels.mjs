@@ -7,6 +7,7 @@ const run = (steps) => spawnSync(process.execPath, [new URL('./oracle-capture.mj
 const cases = [
   ['read twice', [['toPage', 'Gestures Probe'], ['read', 'a', {}], ['read', 'a', {}]]],
   ['ring after a read', [['toPage', 'Gestures Probe'], ['read', 'a -30', {}], ['ring', 'a -30']]],
+  ['frameTrace after a read', [['toPage', 'Blocks Probe'], ['read', 'chase', {}], ['frameTrace', 'chase', 0, 'new', 900, 400, 1500]]],
 ];
 let pass = 0;
 for (const [name, steps] of cases) { const r = run(steps); const ok = r.status === 2 && /refused, nothing ran: the label/.test(r.stderr); if (ok) pass++; else console.log(`DIFF ${name}: exit ${r.status}, ${r.stderr.trim().split('\n')[0]}`); }
