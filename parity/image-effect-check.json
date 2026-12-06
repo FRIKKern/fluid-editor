@@ -1,7 +1,7 @@
 {
  "check": "Image Effect",
- "pass": 64,
- "total": 64,
+ "pass": 88,
+ "total": 88,
  "results": [
   {
    "what": "Design has the row",
@@ -33,6 +33,22 @@
   },
   {
    "what": "Tiles draw the picture",
+   "ok": true
+  },
+  {
+   "what": "Hover: Liquid plays live on its tile",
+   "ok": true
+  },
+  {
+   "what": "Hover: Grain takes over from Liquid",
+   "ok": true
+  },
+  {
+   "what": "Leaving the list stops it",
+   "ok": true
+  },
+  {
+   "what": "Reduced motion keeps the stills",
    "ok": true
   },
   {
@@ -240,6 +256,18 @@
    "ok": true
   },
   {
+   "what": "Reset Settings brings back the defaults",
+   "ok": true
+  },
+  {
+   "what": "Reset Settings is greyed at the defaults",
+   "ok": true
+  },
+  {
+   "what": "Reset Settings is one undo step",
+   "ok": true
+  },
+  {
    "what": "Back leaves the list for Design",
    "ok": true
   },
@@ -256,7 +284,75 @@
    "ok": true
   },
   {
+   "what": "No WebGL: a warning at the top",
+   "ok": true
+  },
+  {
+   "what": "No WebGL: every tile names its effect",
+   "ok": true
+  },
+  {
+   "what": "No WebGL: a pick still stores the effect",
+   "ok": "This browser can't show image effects; they will show where WebGL works"
+  },
+  {
+   "what": "No WebGL: undo brings the effect back",
+   "ok": true
+  },
+  {
+   "what": "Paste effect is greyed before any Copy",
+   "ok": true
+  },
+  {
+   "what": "A holds Grain with two values changed",
+   "ok": true
+  },
+  {
+   "what": "Copy effect makes no undo step",
+   "ok": true
+  },
+  {
+   "what": "Paste effect gives B A's effect and values",
+   "ok": true
+  },
+  {
+   "what": "One Cmd+Z on B takes the pasted effect away",
+   "ok": true
+  },
+  {
+   "what": "Undo brings A's effect back",
+   "ok": true
+  },
+  {
    "what": "The page draws it, the picture hidden",
+   "ok": true
+  },
+  {
+   "what": "Reduced motion holds it still with no touch",
+   "ok": true
+  },
+  {
+   "what": "A finger at the left edge moves a Mouse effect",
+   "ok": true
+  },
+  {
+   "what": "A Liquid effect has a Pause button",
+   "ok": true
+  },
+  {
+   "what": "Pause holds the effect's frame",
+   "ok": true
+  },
+  {
+   "what": "Paused, the button is Play, pressed",
+   "ok": true
+  },
+  {
+   "what": "Play runs it on",
+   "ok": true
+  },
+  {
+   "what": "A Mouse-driven effect has no button",
    "ok": true
   }
  ]
