@@ -18,7 +18,7 @@ Out of scope now:
 
 - **Squarespace AI in the text toolbar (E4).** It is a hosted text service. Our toolbar has no AI button.
 - **What Save does on the live site, drafts, and revision conflicts (Y3).** Measuring them means saving the trial site, or two editors at once. Probes never save (O1). Our editor saves to the browser.
-- **The Sell group of the Add Block menu (U5, T2).** Product, donation and member blocks need a Squarespace store or account. T2 reads the alignment wrapper on every type outside it.
+- **The Sell group of the Add Block menu (U5, T2, T12).** Product, donation and member blocks need a Squarespace store or account. T2 reads the alignment wrapper on every type outside it. T12's Product block falls under this too (the lead's ruling, 2026-12-06): its rows and its description, which follow store content. A Product outside a store context, if one exists, stays in scope.
 - **What is behind Pricing Plan and Scheduling (U5).** Pricing Plan needs a pricing plan on the account and Scheduling is an Acuity frame. Ours has both tiles and their default sizes, with a stand-in block.
 - **The Upgrade note in a Code block's panel (T10).** It shows when a script is in the code and is about the trial's plan, not the editor. Ours leaves it out.
 - **Subscribe in the Site Styles panel (U12).** It is the trial account's billing button. It is not part of the editor.
@@ -52,6 +52,8 @@ Out of scope now:
 - **A page loaded with saved values, Blur and Background in a published rule, and a phone part of a rule (T15).** The lead's ruling, 2026-12-05. Each needs a Save on the trial site, which a probe never presses (O1). Ours puts its variables in the attribute at once on load, its rule holds desktop's variables alone, and what ours publishes is our own.
 - **The saved demo section's blocks below a text, and the one select that normalized on 2026-11-03 (R2).** The lead's ruling, 2026-12-05. A probe never writes the demo page, and only the lead may (0006), and the select has not normalized again in 9 reads since. Both stay named, not built. A shrink with other blocks in the text's old rows stays in scope, read on a probe page.
 - **What the section panel rule's numbers mean (U9).** The lead's ruling, 2026-12-05. A meaning is not a measure: nothing on the page states it, so no black-box read gives it (0001). Ours keeps the fitted rule. Why chrome tops step down the page is the same kind of question, and stays named, not ruled. A group partly out of view stays in scope, read on a probe page.
+
+- **The editor's own panel font (U4).** The lead's ruling, 2026-12-06. Squarespace's panels use its own typeface, which O2 keeps out of the repo, so ours uses a fallback. Text in a panel field can wrap at other places: a long quote in the Quote panel's field takes one line fewer in ours. The block's rows and the canvas match.
 
 ## Considered
 
