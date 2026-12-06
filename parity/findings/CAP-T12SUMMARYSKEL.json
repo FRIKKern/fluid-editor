@@ -1924,8 +1924,9 @@
  },
  "unsteady": [
   "summary 1 cards",
-  "summary 2 cards"
+  "summary 2 cards",
+  "summary 2 rows"
  ],
- "unsteadyNote": "Each card's picture has its own height (206 or 412 px) and the posts differ from block to block; the skeleton (count, left, top, width) is the same in every read.",
+ "unsteadyNote": "Each card's picture has its own height (206 or 412 px) and the posts differ from block to block; the skeleton (count, left, top, width) is the same in every read. And 'summary 2 rows': both reads give the area 1/2/12/20 and 11 rows, but run A's section rows are 30.1 px against 38.2 px in the other three reads (section 790.9 against 879.8 px tall), so the two reads differ; the area, which is what is scored, is the same.",
  "answer": "Runs A and B, two new Summary blocks each, and Pricing Plan's Benefits off from 5 rows twice. Summary: desktop area 1/2/12/20, 18 columns by 11 rows, in all four reads, as ours. Its skeleton is steady: 3 cards side by side, each image box 309 px wide, at 0, 369 and 738 px from the first (a 60 px gutter), tops level; only the pictures' heights (206 or 412) and the posts vary (named unsteady for that alone). Ours draws a grey stand-in with no card: 0 of 4 on cards. The Design tab's Layout row was not found by the controls read, so the layout is not scored. Pricing Plan: new 1/2/12/10, Button off 1/2/9/10, Price off 1/2/6/10, as predicted (seen setup); Benefits off from 5 rows keeps 1/2/6/10 in both runs, content 176 px, where ours (the frozen rule) gives 1/2/3/10. With CAP-T12READS-H's earlier read that is 3 of 3 keeping 5 rows: steady, so a build, not a known miss."
 }
