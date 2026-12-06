@@ -763,6 +763,16 @@ const STEPS = {
   shot: (label) => { if (process.env.SHOTS) { mkdirSync(process.env.SHOTS, { recursive: true }); browser(S, 'screenshot', '--out', `${process.env.SHOTS}/${name}-${label}.png`); } },
   read: (label, what) => { finding.reads[label] = read(what); },
 };
+// Two lanes on one trial (the lead's ruling, 2026-12-06): ORACLE_PACE_MS keeps at least that long between the steps that
+// navigate or create (PACED), so two sessions stay far from a rate limit. Steps whose timing is the question (keys, moves,
+// holds, pauses, reads, presses) are never delayed. ORACLE_STOP_FILE: when that file exists, every lane stops before its
+// next step and leaves without saving (a watchdog writes it on a sign-in prompt, a captcha, a 429 or a logout).
+// Don't put a PACED step between a hold and its release: the delay would stretch the drag.
+const PACED = new Set(['enter', 'exit', 'blank', 'add', 'toPage', 'panel', 'click', 'pressNamed', 'pressLayout', 'select', 'pick', 'deselect', 'view', 'window', 'frameTo', 'openAdd', 'addFromMenu', 'hoverNamed', 'rightClick', 'editText']);
+const PACE = Math.max(0, Number(process.env.ORACLE_PACE_MS) || 0);
+let lastPaced = 0;
+if (PACE) for (const op of PACED) if (STEPS[op]) { const run = STEPS[op]; STEPS[op] = async (...a) => { const wait = lastPaced + PACE - Date.now(); if (wait > 0) await pause(wait); try { return await run(...a); } finally { lastPaced = Date.now(); } }; }
+const STOP_FILE = process.env.ORACLE_STOP_FILE || '';
 // A misspelt step is refused here, before the page list opens, not by runSteps after the earlier steps ran.
 { const unknown = recipe.steps.map(([op]) => op).filter((op) => !STEPS[op]); if (unknown.length) refuse(`there is no step ${[...new Set(unknown)].join(', ')}.`); }
 
@@ -783,6 +793,7 @@ try {
     STEPS, errors: finding.errors, log: (m) => console.log('  error:', m),
     onStart: (op, a) => { stepNo++; console.log(op, JSON.stringify(a).slice(0, 80)); if (['pick', 'select', 'enter', 'blank', 'editText'].includes(op)) noWrite = false; },
     guard: (op) => {
+      if (STOP_FILE && existsSync(STOP_FILE)) return `the stop file ${STOP_FILE} is there (a lane saw a sign-in, captcha, 429 or logout)`;
       if (stubbed && op !== 'exit' && !stubMarked()) return "the clipboard stub's marker is gone";
       const at = NO_PAGE_NEEDED.has(op) ? null : wrongPage();
       return at === null ? null : `the frame is on ${at}, not ${pathOf(pageTitle)}`;
@@ -797,7 +808,8 @@ try {
   await desktop().catch(() => {});
   finding.leftDirty = await exitWithoutSaving().catch((e) => (/not in edit mode/.test(e.message) ? false : `exit failed: ${e.message}`));
   finding.exitSteps = exitWithoutSaving.steps;
-  if (Object.keys(pagesBefore).length) {
+  // After a stop for a sign-in, captcha or 429, no read-back: it would load the page once more on a flagged session.
+  if (Object.keys(pagesBefore).length && !(STOP_FILE && existsSync(STOP_FILE))) {
     try { reload(S); } catch { /* the wait below says whether the page came back */ }
     // Wait for the frame to hold a page this run visited, fully loaded; 30 s at most, and then the run fails loudly.
     const loaded = () => { const c = countPage(), done = (() => { try { return evalJs(S, `(() => JSON.stringify(document.getElementById('sqs-site-frame')?.contentDocument?.readyState ?? null))()`) === 'complete'; } catch { return false; } })(); return c && done && c.path in pagesBefore ? c : null; };
