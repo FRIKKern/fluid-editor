@@ -454,5 +454,9 @@ if (isMainThread) {
   try { new Function(CHART_LEGEND_SCRIPT); } catch { parses = false; }
   is('chart full screen: the published chart script holds bindChartFullscreen and parses', CHART_LEGEND_SCRIPT.includes('bindChartFullscreen') && parses);
 
+  // New cases go in scripts/cases/chart/<feature>.mjs, one file each (scripts/lib/case-files.mjs), not at the end of this file.
+  const { runCaseFiles } = await import('./lib/case-files.mjs');
+  await runCaseFiles('chart', { is });
+
   parentPort.postMessage({ fails, total, lines });
 }

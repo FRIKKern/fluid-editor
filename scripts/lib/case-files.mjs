@@ -5,6 +5,7 @@
 //   chrome  ({ errors })        push a message for each problem
 //   search  ({ errors, query }) query(ok, what) counts one query, and pushes what when ok is false
 //   anim    ({ is })            is(what, ok), as in check-anim
+//   chart   ({ is })            is(what, ok), as in check-chart
 //   mid     ({ S, evalJs, pause, mouse, viewport, browser, groupCases })  push { name, diffs } to groupCases, as in mid-check
 //   marks   ({ S, evalJs, goto, viewport, pause, mouse, browser, add, BASE })  add(what, ok, detail), as in marks-check
 //   chrome-check ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browser, cleanStart, PORT, add })  add(what, ok, detail), after its inline rows

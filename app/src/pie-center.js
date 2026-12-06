@@ -5,12 +5,12 @@ import { unitHtml } from './chart-units.js';
 // Value prefix and suffix, in the chart's text colour, and under it a small Total, or the chart's Y Axis Title when set. A
 // hole under 0.4 writes the number alone, smaller; no hole or a sum of 0 writes nothing. chart-values.js valueMarks appends it.
 const esc = (s) => unitHtml(s, null);
-export function centerMarks(c, rows) {
+export function centerMarks(c, rows, lang = 'en') {
   const sum = (rows || []).reduce((a, v) => a + (v > 0 ? v : 0), 0);
   if (c.type !== 'Pie Chart' || !(c.hole > 0) || !(sum > 0)) return '';
   const wide = c.hole >= 0.4, size = wide ? 24 : 14, title = (c.yTitle || '').trim() || 'Total';
   const text = (y, s, at) => `<text x="229.5" y="${y}" text-anchor="middle" dominant-baseline="central" fill="currentColor" pointer-events="none"${at}>${s}</text>`;
-  return `<g class="fe-chart-center" data-size="${size}" data-pre="${esc(c.prefix || '')}" data-post="${esc(c.suffix || '')}">${text(wide ? 108.5 : 114.5, unitHtml(shortNumber(sum), c), ` font-size="${size}" class="fe-chart-center-value"`)}${wide ? text(130.5, esc(title), ' font-size="11" fill-opacity="0.6" class="fe-chart-center-title"') : ''}</g>`;
+  return `<g class="fe-chart-center" data-size="${size}" data-pre="${esc(c.prefix || '')}" data-post="${esc(c.suffix || '')}">${text(wide ? 108.5 : 114.5, unitHtml(shortNumber(sum, lang), c), ` font-size="${size}" class="fe-chart-center-value"`)}${wide ? text(130.5, esc(title), ' font-size="11" fill-opacity="0.6" class="fe-chart-center-title"') : ''}</g>`;
 }
 // A slice's words in the middle while it is pointed at or focused: its label, its value and its share ('New York 150, 27%').
 export const centerWords = (label, value, share) => `${label ? `${label} ` : ''}${value}, ${share}%`;
