@@ -76,17 +76,6 @@ console.log(`Mid-gesture state: ${pass} of ${traces.length} traces match`);
 // GUIDES.json, on the demo page at the oracle's window. Each hold starts from a clean section.
 const F = JSON.parse(readFileSync(new URL('../parity/findings/GUIDES.json', import.meta.url)));
 const near = (a, b, tol = 1) => Math.abs(a - b) <= tol;
-// The oracle's frame is as wide as its window (overlay scrollbars). A runner that draws a classic scrollbar on the page outside
-// the frame (macos-15 on CI) makes our frame 15px narrower, which moves the centred grid 7.5px: the 6 wide's Jump2 then flipped at
-// every window (task-44cfe27f6c32b0a8). Holds read at a frame width set the window until the frame is that wide, as the traces do.
-const frameAt = async (w, h) => {
-  viewport(S, w, h); await pause(250);
-  for (let k = 0, v = w; k < 4; k++) {
-    const got = evalJs(S, `document.getElementById('site-frame').clientWidth`);
-    if (got === w) break;
-    v += w - got; viewport(S, v, h); await pause(250);
-  }
-};
 const FRAME = `const f = document.getElementById('site-frame'); const d = f.contentDocument, W = f.contentWindow; const s = fe.model.sections[${F.section}]; const sleep = (ms) => new Promise((r) => setTimeout(r, ms));`;
 viewport(S, F.window[0], F.window[1] + 55);
 dropDrafts(S); goto(S, `${BASE}/index.html?replay`);
@@ -350,7 +339,6 @@ const sweep = (sw, moves, release = 'pointercancel', handle = null) => evalJs(S,
   fe.setBp('desktop'); return JSON.stringify({ out, after, grid0 }); })()`);
 // HOLD.json's phone full width at -24, read again on the new trial (CAP-PHONEFULLAGAIN.json, 2 of 2): yellow to -23, none from -24.
 // Held, the block is 376 wide while its ring stays on 1 / 2 / 7 / 10 (its area 376.66); ours holds it at 376 too, so no longer a known miss.
-await frameAt(F.window[0], F.window[1] + 55);
 for (const sw of H.sweeps) {
   const { out } = sweep(sw, sw.moves.map((m) => [m.dx, m.dy]), 'pointercancel', sw.handle || null);
   sw.moves.forEach((m, k) => {
@@ -379,7 +367,7 @@ for (const [file, tag, start] of [['CAP-X2WIDTHS2', 'B', 'B w12 middle coarse'],
   for (const file of ['CAP-X2TWIDTHS', 'CAP-X2TREFIT']) {
     const F2 = JSON.parse(readFileSync(new URL(`../parity/findings/${file}.json`, import.meta.url))).reads;
     for (const w of [...new Set(Object.keys(F2).map((k) => k.match(/^R1 w(\d+) /)?.[1]).filter(Boolean))]) {
-      await frameAt(Number(w), 945);
+      viewport(S, Number(w), 945); await pause(250);
       const rings = Object.entries(F2).filter(([k, v]) => k.startsWith(`R1 w${w} `) && v.ring !== undefined);
       const { out } = sweep({ area: '1 / 21 / 7 / 27', pre: [14, 0] }, rings.map(([, v]) => v.at));
       rings.forEach(([k, v], i) => { groupCases.push({ name: `hold ${file} ${k}`, diffs: out[i].ring !== v.ring ? [`ring: oracle ${v.ring}, ours ${out[i].ring}`] : [], ...(miss[k] ? { known: miss[k] } : {}) }); });
@@ -392,7 +380,7 @@ for (const [file, tag, start] of [['CAP-X2WIDTHS2', 'B', 'B w12 middle coarse'],
   // The 6 wide at 1545 keeps 21 to -20: its line 21 is at x .5 (Jump2, CAP-X2JUMP2.json).
   const miss9 = {};
   for (const tag of ['w9 1600', 'w9 1760', 'w6 1545', 'w6 1672', 'w3 rows8']) {
-    await frameAt(tag === 'w3 rows8' ? 1600 : Number(tag.split(' ')[1]), 945);
+    viewport(S, tag === 'w3 rows8' ? 1600 : Number(tag.split(' ')[1]), 945); await pause(250);
     const at = F9[`R1 ${tag} start`].areas[0][0].replace(/\//g, ' / '), rings = Object.entries(F9).filter(([k, v]) => k.startsWith(`R1 ${tag} `) && v.ring !== undefined);
     const { out } = sweep({ area: at, pre: [14, 0], ...(tag === 'w3 rows8' ? { rowsD: 14 } : {}) }, rings.map(([, v]) => v.at));
     rings.forEach(([k, v], i) => { groupCases.push({ name: `hold CAP-X2T9 ${k}`, diffs: out[i].ring !== v.ring ? [`ring: oracle ${v.ring}, ours ${out[i].ring}`] : [], ...(miss9[k] ? { known: miss9[k] } : {}) }); });
@@ -401,8 +389,7 @@ for (const [file, tag, start] of [['CAP-X2WIDTHS2', 'B', 'B w12 middle coarse'],
   // It jumps to 19 at -1 only where line 21's x is whole (the even windows), and keeps 21 where it is .5.
   const FJ = JSON.parse(readFileSync(new URL('../parity/findings/CAP-X2JUMP2.json', import.meta.url))).reads;
   for (let w = 1545; w <= 1562; w++) {
-    await frameAt(w, 945);
-    if (w === 1545) console.log(`Frame at 1545: ${evalJs(S, `(() => { const f = document.getElementById('site-frame'); return JSON.stringify({ window: [innerWidth, document.documentElement.clientWidth], frame: [f.contentWindow.innerWidth, f.contentDocument.documentElement.clientWidth] }); })()`)}`);
+    viewport(S, w, 945); await pause(250);
     const at = FJ[`R1 w6 ${w} start`].areas[0][0].replace(/\//g, ' / '), rings = Object.entries(FJ).filter(([k, v]) => k.startsWith(`R1 w6 ${w} `) && v.ring !== undefined);
     const { out } = sweep({ area: at, pre: [14, 0] }, rings.map(([, v]) => v.at));
     rings.forEach(([k, v], i) => { groupCases.push({ name: `hold CAP-X2JUMP2 ${k}`, diffs: out[i].ring !== v.ring ? [`ring: oracle ${v.ring}, ours ${out[i].ring}`] : [] }); });
