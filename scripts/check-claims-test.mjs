@@ -42,6 +42,10 @@ try {
   r = run(); add('a pinned count that commit never stored fails', r.code === 1 && /at [0-9a-f]+ says 72 of 72, not 74 of 74/.test(r.out), r.out);
   claim(`at ${b73.slice(0, 8)}: near-check 73 of 73`);
   r = run(); add("a pin on the branch's own commit (a squash drops it) fails", r.code === 1 && /is not a commit on main/.test(r.out), r.out);
+  claim('at 0123abcd: near-check 72 of 72');
+  r = run(); add('a pin that names no commit fails with its own reason', r.code === 1 && /does not name one commit here/.test(r.out), r.out);
+  claim(`at ${m72.slice(0, 8)}: npm run gone-check 5 of 5`);
+  r = run(); add('a pin on a main commit that stores no such file fails', r.code === 1 && /is not stored at/.test(r.out), r.out);
   claim("near-check misses 2 of 147; near-check's known list, 4 of 664");
   r = run(); add('"misses 2 of 147" and "\'s known list, 4 of 664" are no claims', r.code === 0 && /0 of 0 match/.test(r.out), r.out);
   claim('near-check.mjs: 74 of 74', 'resize-check reads 1 of 2', 'textpush-check unchanged, 1 of 2');
@@ -72,4 +76,4 @@ try {
   for (const d of [dir, decoy]) rmSync(d, { recursive: true, force: true });
 }
 console.log(`check-claims cases: ${pass} of ${total}`);
-process.exit(pass === total && total === 17 ? 0 : 1);
+process.exit(pass === total && total === 19 ? 0 : 1);
