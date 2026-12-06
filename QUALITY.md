@@ -134,7 +134,7 @@ FLUID_PORT=<port> FLUID_SURFACE=cdp:<port> npm run coverage-check -- [--store]
                                       the list moved, --store writes it to parity/coverage-check.json
 ```
 
-To ask the oracle one question, use one command. It never saves, and it leaves through Exit Without Saving:
+Two lanes may read at once (the lead's ruling, 2026-12-06): one Chrome each, Blocks Probe for one and Gestures Probe for the other, with `ORACLE_PACE_MS=2000` (at least 2 s between the steps that navigate or create; timed steps are never delayed) and a shared `ORACLE_STOP_FILE` that stops both before their next step. To ask the oracle one question, use one command. It never saves, and it leaves through Exit Without Saving:
 
 ```
 ORACLE_SURFACE=cdp:<port> node scripts/oracle-capture.mjs --list     the questions in scripts/oracle/recipes.mjs
