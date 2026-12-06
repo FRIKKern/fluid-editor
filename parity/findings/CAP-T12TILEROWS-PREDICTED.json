@@ -1,0 +1,2240 @@
+{
+ "item": "T12",
+ "question": "CAP-T12TILEROWS-PREDICTED",
+ "oracle": "/blocks-probe",
+ "about": "T12: how many rows an Archive and a Menu take after a press that changes what they draw. Seen in CAP-T12PRESS-B.json (Archive 21 to 16, 17, 1) and CAP-T12PRESS-C.json (Menu 28 to 7 to 10): the rows sit 1 to 2.4 rows above the lowest leaf, so the candidate counts the tile's outer height, padding in. Pushed before the capture, on 7 unseen setups on fresh blocks (Archive at 8 columns, Menu at 12, as added), each read twice, runs A and B. Never Save or Publish. Predictions only: nothing under app/ and no change to parity/items.json.",
+ "rule": {
+  "pitch": "41.094 at a 1600 wide window (21 rows read 852 tall: rows x pitch - 11)",
+  "candidate": "outer: rows = max(1, round(outer / pitch)), outer the tile's content box with its padding: the lowest leaf plus the tile's trailing room. Archive in Index closes each group 44.8 below its last item, so outer = lowest leaf + 44.8 (seen as the block's height when it passes its rows: 672 and 698.9 in CAP-T12PRESS-B, the list box 851.2 and 497.2 in CAP-ROWSARCHIVE); in List, 22.4 a line of names, two columns, nothing after. Menu: lowest leaf + 89.6, fitted on the 3 seen reads (it holds from 88.2 to 90.9, so it is the least sure part). The content box is read on each step (contentH) to check outer itself.",
+  "rivals": {
+   "frozen": "ours, the content rule our other tiles use (CAP-T12NLUNDO-PREDICTED, the Quote and Newsletter rows): x = (lowest leaf + 11) / pitch; content that grows takes max(rows, ceil(x - 0.02)); content that shrinks takes max(1, floor(x + 0.02)) when ceil(x - 0.02) is under the rows, else keeps them. Our Archive and Menu tiles today keep their rows and cut the content."
+  },
+  "notes": [
+   "The brief's first form, rows = ceil(outer / pitch), scores 5 of 13 and 1 of 3 on the seen reads (Item date off 16.35, Year 17.007, List 1.09 and Centered 10.47 all round down), so the candidate rounds.",
+   "A seen miss for the candidate: CAP-ROWSARCHIVE, Group by Year then Item date off, reads 11 rows at outer 497.2 (12.10: the rule says 12), and Item date back on reads 18 at 698.9 (17.007: the rule says 17). The frozen rule gets 11 there but 16 for the Year press (read 17). Case a1 reaches the same Year, dates-off content by the other order."
+  ]
+ },
+ "seen": {
+  "CAP-T12PRESS-B (Archive, 13 presses)": {
+   "outer": "13 of 13",
+   "frozen": "6 of 13"
+  },
+  "CAP-T12PRESS-C (Menu, 3 presses)": {
+   "outer": "3 of 3",
+   "frozen": "0 of 3"
+  },
+  "CAP-ROWSARCHIVE (4 row changes)": {
+   "outer": "3 of 4 (Item date off 12, read 11)",
+   "frozen": "3 of 4 (Group by Year 16, read 17)"
+  },
+  "fit case": "scripts/cases/marks/t12-tile-rows-fit.mjs reproduces the CAP-T12PRESS-B and -C rows from the outer rule"
+ },
+ "model": {
+  "Archive Index": "per group 53.8 from the name's top to its first item; an item 44.8 with its date (22.4 between items) or 22.4 without (11.1 between); 44.8 after the group. By Month the groups hold 2, 1, 2, 1, 1 items; by Year 3, 3, 1 (CAP-ROWSARCHIVE's sample posts).",
+  "Archive List": "group names alone, 16px on 22.4 lines, in two columns filled down: ceil(groups / 2) lines.",
+  "Menu Multi-Column": "16 above the first section title (53.6), items 48 below it: an item title 33.9, its description 5 below on 22.4 lines, the price beside the title; a next section 112 below the last item.",
+  "Menu Centered": "the same, items stacked: title, description 5 below, the price line 7 below it (23), 40.4 to the next item."
+ },
+ "setups": {
+  "a1": "Archive: Item date off, then Group by Year",
+  "a2": "Archive: Layout List, then Layout Index",
+  "a3": "Archive: Item date off, Layout List, Layout Index",
+  "a4": "Archive: Group by Year, Layout List, Item date off, Layout Index",
+  "m1": "Menu: one section with one item, then Centered",
+  "m2": "Menu: two sections of one item each, then Centered",
+  "m3": "Menu: Centered first (not scored), then one section of three items"
+ },
+ "predicted": {
+  "a1": {
+   "a1 1 Item date off": {
+    "outer": 16,
+    "frozen": 15,
+    "outerHeight": 672.0,
+    "leafBottom": 627.2
+   },
+   "a1 2 Group by Year": {
+    "outer": 12,
+    "frozen": 11,
+    "outerHeight": 497.0,
+    "leafBottom": 452.2
+   }
+  },
+  "a2": {
+   "a2 1 Layout List": {
+    "outer": 2,
+    "frozen": 1,
+    "outerHeight": 67.2,
+    "leafBottom": 66.8
+   },
+   "a2 2 Layout Index": {
+    "outer": 21,
+    "frozen": 20,
+    "outerHeight": 851.4,
+    "leafBottom": 806.6
+   }
+  },
+  "a3": {
+   "a3 1 Item date off": {
+    "outer": 16,
+    "frozen": 15,
+    "outerHeight": 672.0,
+    "leafBottom": 627.2
+   },
+   "a3 2 Layout List": {
+    "outer": 2,
+    "frozen": 1,
+    "outerHeight": 67.2,
+    "leafBottom": 66.8
+   },
+   "a3 3 Layout Index": {
+    "outer": 16,
+    "frozen": 16,
+    "outerHeight": 672.0,
+    "leafBottom": 627.2
+   }
+  },
+  "a4": {
+   "a4 1 Group by Year": {
+    "outer": 17,
+    "frozen": 16,
+    "outerHeight": 699.0,
+    "leafBottom": 654.2
+   },
+   "a4 2 Layout List": {
+    "outer": 1,
+    "frozen": 1,
+    "outerHeight": 44.8,
+    "leafBottom": 44.4
+   },
+   "a4 3 Item date off": {
+    "outer": 1,
+    "frozen": 1,
+    "outerHeight": 44.8,
+    "leafBottom": 44.4
+   },
+   "a4 4 Layout Index": {
+    "outer": 12,
+    "frozen": 12,
+    "outerHeight": 497.0,
+    "leafBottom": 452.2
+   }
+  },
+  "m1": {
+   "m1 1 one item": {
+    "outer": 7,
+    "frozen": 4,
+    "outerHeight": 268.5,
+    "leafBottom": 178.9
+   },
+   "m1 2 Centered": {
+    "outer": 7,
+    "frozen": 6,
+    "outerHeight": 298.5,
+    "leafBottom": 208.9
+   }
+  },
+  "m2": {
+   "m2 1 two sections": {
+    "outer": 13,
+    "frozen": 11,
+    "outerHeight": 543.4,
+    "leafBottom": 453.8
+   },
+   "m2 2 Centered": {
+    "outer": 15,
+    "frozen": 13,
+    "outerHeight": 603.4,
+    "leafBottom": 513.8
+   }
+  },
+  "m3": {
+   "m3 1 Centered on the default": {
+    "note": "not scored: the default menu, Centered, is not modelled"
+   },
+   "m3 2 three items": {
+    "outer": 14,
+    "frozen": 11,
+    "outerHeight": 561.9,
+    "leafBottom": 472.3
+   }
+  }
+ },
+ "scoring": "Rows from the block's desktop area in each stack read. Each case is one read, built twice (runs A and B); a case whose two reads differ is named unsteady and scored for neither. Each setup's '0 new' read is its start, not scored; nor is the m3 read after Centered on the default menu. The outer height read (contentH, the block's content box) stands beside outerHeight: a miss of more than 3 px names the model, not the rule.",
+ "cases": {
+  "a1 1 Item date off": [
+   "A a1 1 Item date off",
+   "B a1 1 Item date off"
+  ],
+  "a1 2 Group by Year": [
+   "A a1 2 Group by Year",
+   "B a1 2 Group by Year"
+  ],
+  "a2 1 Layout List": [
+   "A a2 1 Layout List",
+   "B a2 1 Layout List"
+  ],
+  "a2 2 Layout Index": [
+   "A a2 2 Layout Index",
+   "B a2 2 Layout Index"
+  ],
+  "a3 1 Item date off": [
+   "A a3 1 Item date off",
+   "B a3 1 Item date off"
+  ],
+  "a3 2 Layout List": [
+   "A a3 2 Layout List",
+   "B a3 2 Layout List"
+  ],
+  "a3 3 Layout Index": [
+   "A a3 3 Layout Index",
+   "B a3 3 Layout Index"
+  ],
+  "a4 1 Group by Year": [
+   "A a4 1 Group by Year",
+   "B a4 1 Group by Year"
+  ],
+  "a4 2 Layout List": [
+   "A a4 2 Layout List",
+   "B a4 2 Layout List"
+  ],
+  "a4 3 Item date off": [
+   "A a4 3 Item date off",
+   "B a4 3 Item date off"
+  ],
+  "a4 4 Layout Index": [
+   "A a4 4 Layout Index",
+   "B a4 4 Layout Index"
+  ],
+  "m1 1 one item": [
+   "A m1 1 one item",
+   "B m1 1 one item"
+  ],
+  "m1 2 Centered": [
+   "A m1 2 Centered",
+   "B m1 2 Centered"
+  ],
+  "m2 1 two sections": [
+   "A m2 1 two sections",
+   "B m2 1 two sections"
+  ],
+  "m2 2 Centered": [
+   "A m2 2 Centered",
+   "B m2 2 Centered"
+  ],
+  "m3 2 three items": [
+   "A m3 2 three items",
+   "B m3 2 three items"
+  ]
+ },
+ "steps": [
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Archive"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A a1 0 new",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Item date"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A a1 1 Item date off",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Month"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Year"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A a1 2 Group by Year",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Archive"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A a2 0 new",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A a2 1 Layout List",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A a2 2 Layout Index",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Archive"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A a3 0 new",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Item date"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A a3 1 Item date off",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A a3 2 Layout List",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A a3 3 Layout Index",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Archive"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A a4 0 new",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Month"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Year"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A a4 1 Group by Year",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A a4 2 Layout List",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Content"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Item date"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A a4 3 Item date off",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A a4 4 Layout Index",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Menu"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A m1 0 new",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressValue",
+   "MEALS"
+  ],
+  [
+   "keysGap",
+   40,
+   [
+    "Meta+a",
+    "Backspace",
+    "M",
+    "A",
+    "I",
+    "N",
+    "S",
+    "Enter",
+    "=",
+    "=",
+    "=",
+    "=",
+    "=",
+    "Enter",
+    "Enter",
+    "S",
+    "o",
+    "u",
+    "p",
+    "Enter",
+    "-",
+    "-",
+    "-",
+    "-",
+    "Enter",
+    "Enter",
+    "T",
+    "O",
+    "M",
+    "A",
+    "T",
+    "O",
+    "Enter",
+    "B",
+    "a",
+    "s",
+    "i",
+    "l",
+    "Space",
+    "a",
+    "n",
+    "d",
+    "Space",
+    "c",
+    "r",
+    "e",
+    "a",
+    "m",
+    "Enter",
+    "$",
+    "6",
+    "Tab"
+   ]
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A m1 1 one item",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Multi-Column"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Centered"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A m1 2 Centered",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Menu"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A m2 0 new",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressValue",
+   "MEALS"
+  ],
+  [
+   "keysGap",
+   40,
+   [
+    "Meta+a",
+    "Backspace",
+    "M",
+    "A",
+    "I",
+    "N",
+    "S",
+    "Enter",
+    "=",
+    "=",
+    "=",
+    "=",
+    "=",
+    "Enter",
+    "Enter",
+    "S",
+    "o",
+    "u",
+    "p",
+    "Enter",
+    "-",
+    "-",
+    "-",
+    "-",
+    "Enter",
+    "Enter",
+    "T",
+    "O",
+    "M",
+    "A",
+    "T",
+    "O",
+    "Enter",
+    "B",
+    "a",
+    "s",
+    "i",
+    "l",
+    "Space",
+    "a",
+    "n",
+    "d",
+    "Space",
+    "c",
+    "r",
+    "e",
+    "a",
+    "m",
+    "Enter",
+    "$",
+    "6",
+    "Enter",
+    "Enter",
+    "Enter",
+    "B",
+    "r",
+    "e",
+    "a",
+    "d",
+    "Enter",
+    "-",
+    "-",
+    "-",
+    "-",
+    "Enter",
+    "Enter",
+    "S",
+    "O",
+    "U",
+    "R",
+    "D",
+    "O",
+    "U",
+    "G",
+    "H",
+    "Enter",
+    "B",
+    "u",
+    "t",
+    "t",
+    "e",
+    "r",
+    "Enter",
+    "$",
+    "3",
+    "Tab"
+   ]
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A m2 1 two sections",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Multi-Column"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Centered"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A m2 2 Centered",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Menu"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A m3 0 new",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Multi-Column"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Centered"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A m3 1 Centered on the default",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Content"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressValue",
+   "MEALS"
+  ],
+  [
+   "keysGap",
+   40,
+   [
+    "Meta+a",
+    "Backspace",
+    "M",
+    "A",
+    "I",
+    "N",
+    "S",
+    "Enter",
+    "=",
+    "=",
+    "=",
+    "=",
+    "=",
+    "Enter",
+    "Enter",
+    "S",
+    "o",
+    "u",
+    "p",
+    "Enter",
+    "-",
+    "-",
+    "-",
+    "-",
+    "Enter",
+    "Enter",
+    "T",
+    "O",
+    "M",
+    "A",
+    "T",
+    "O",
+    "Enter",
+    "B",
+    "a",
+    "s",
+    "i",
+    "l",
+    "Space",
+    "a",
+    "n",
+    "d",
+    "Space",
+    "c",
+    "r",
+    "e",
+    "a",
+    "m",
+    "Enter",
+    "$",
+    "6",
+    "Enter",
+    "Enter",
+    "L",
+    "E",
+    "E",
+    "K",
+    "Enter",
+    "P",
+    "o",
+    "t",
+    "a",
+    "t",
+    "o",
+    "Space",
+    "a",
+    "n",
+    "d",
+    "Space",
+    "t",
+    "h",
+    "y",
+    "m",
+    "e",
+    "Enter",
+    "$",
+    "7",
+    "Enter",
+    "Enter",
+    "O",
+    "N",
+    "I",
+    "O",
+    "N",
+    "Enter",
+    "G",
+    "r",
+    "u",
+    "y",
+    "e",
+    "r",
+    "e",
+    "Space",
+    "t",
+    "o",
+    "a",
+    "s",
+    "t",
+    "Enter",
+    "$",
+    "8",
+    "Tab"
+   ]
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A m3 2 three items",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Archive"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B a1 0 new",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Item date"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B a1 1 Item date off",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Month"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Year"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B a1 2 Group by Year",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Archive"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B a2 0 new",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B a2 1 Layout List",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B a2 2 Layout Index",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Archive"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B a3 0 new",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Item date"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B a3 1 Item date off",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B a3 2 Layout List",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B a3 3 Layout Index",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Archive"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B a4 0 new",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Month"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Year"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B a4 1 Group by Year",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B a4 2 Layout List",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Content"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Item date"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B a4 3 Item date off",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B a4 4 Layout Index",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Menu"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B m1 0 new",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressValue",
+   "MEALS"
+  ],
+  [
+   "keysGap",
+   40,
+   [
+    "Meta+a",
+    "Backspace",
+    "M",
+    "A",
+    "I",
+    "N",
+    "S",
+    "Enter",
+    "=",
+    "=",
+    "=",
+    "=",
+    "=",
+    "Enter",
+    "Enter",
+    "S",
+    "o",
+    "u",
+    "p",
+    "Enter",
+    "-",
+    "-",
+    "-",
+    "-",
+    "Enter",
+    "Enter",
+    "T",
+    "O",
+    "M",
+    "A",
+    "T",
+    "O",
+    "Enter",
+    "B",
+    "a",
+    "s",
+    "i",
+    "l",
+    "Space",
+    "a",
+    "n",
+    "d",
+    "Space",
+    "c",
+    "r",
+    "e",
+    "a",
+    "m",
+    "Enter",
+    "$",
+    "6",
+    "Tab"
+   ]
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B m1 1 one item",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Multi-Column"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Centered"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B m1 2 Centered",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Menu"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B m2 0 new",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressValue",
+   "MEALS"
+  ],
+  [
+   "keysGap",
+   40,
+   [
+    "Meta+a",
+    "Backspace",
+    "M",
+    "A",
+    "I",
+    "N",
+    "S",
+    "Enter",
+    "=",
+    "=",
+    "=",
+    "=",
+    "=",
+    "Enter",
+    "Enter",
+    "S",
+    "o",
+    "u",
+    "p",
+    "Enter",
+    "-",
+    "-",
+    "-",
+    "-",
+    "Enter",
+    "Enter",
+    "T",
+    "O",
+    "M",
+    "A",
+    "T",
+    "O",
+    "Enter",
+    "B",
+    "a",
+    "s",
+    "i",
+    "l",
+    "Space",
+    "a",
+    "n",
+    "d",
+    "Space",
+    "c",
+    "r",
+    "e",
+    "a",
+    "m",
+    "Enter",
+    "$",
+    "6",
+    "Enter",
+    "Enter",
+    "Enter",
+    "B",
+    "r",
+    "e",
+    "a",
+    "d",
+    "Enter",
+    "-",
+    "-",
+    "-",
+    "-",
+    "Enter",
+    "Enter",
+    "S",
+    "O",
+    "U",
+    "R",
+    "D",
+    "O",
+    "U",
+    "G",
+    "H",
+    "Enter",
+    "B",
+    "u",
+    "t",
+    "t",
+    "e",
+    "r",
+    "Enter",
+    "$",
+    "3",
+    "Tab"
+   ]
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B m2 1 two sections",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Multi-Column"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Centered"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B m2 2 Centered",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Menu"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B m3 0 new",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Multi-Column"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Centered"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B m3 1 Centered on the default",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "clickIf",
+   "Content"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressValue",
+   "MEALS"
+  ],
+  [
+   "keysGap",
+   40,
+   [
+    "Meta+a",
+    "Backspace",
+    "M",
+    "A",
+    "I",
+    "N",
+    "S",
+    "Enter",
+    "=",
+    "=",
+    "=",
+    "=",
+    "=",
+    "Enter",
+    "Enter",
+    "S",
+    "o",
+    "u",
+    "p",
+    "Enter",
+    "-",
+    "-",
+    "-",
+    "-",
+    "Enter",
+    "Enter",
+    "T",
+    "O",
+    "M",
+    "A",
+    "T",
+    "O",
+    "Enter",
+    "B",
+    "a",
+    "s",
+    "i",
+    "l",
+    "Space",
+    "a",
+    "n",
+    "d",
+    "Space",
+    "c",
+    "r",
+    "e",
+    "a",
+    "m",
+    "Enter",
+    "$",
+    "6",
+    "Enter",
+    "Enter",
+    "L",
+    "E",
+    "E",
+    "K",
+    "Enter",
+    "P",
+    "o",
+    "t",
+    "a",
+    "t",
+    "o",
+    "Space",
+    "a",
+    "n",
+    "d",
+    "Space",
+    "t",
+    "h",
+    "y",
+    "m",
+    "e",
+    "Enter",
+    "$",
+    "7",
+    "Enter",
+    "Enter",
+    "O",
+    "N",
+    "I",
+    "O",
+    "N",
+    "Enter",
+    "G",
+    "r",
+    "u",
+    "y",
+    "e",
+    "r",
+    "e",
+    "Space",
+    "t",
+    "o",
+    "a",
+    "s",
+    "t",
+    "Enter",
+    "$",
+    "8",
+    "Tab"
+   ]
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B m3 2 three items",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ]
+ ]
+}
