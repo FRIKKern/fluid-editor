@@ -18,9 +18,10 @@ export const centerWords = (label, value, share) => `${label ? `${label} ` : ''}
 // The published swap: chart-hover.js and chart-keys.js fire fe-chart-mark on the slice pointed at or focused, and on the
 // plot when it is left; the legend (chart-legend.js) fires it on the plot after a redraw. The middle then shows that slice's
 // words, its share among the slices shown (as pieSlices rounds it, so it matches the slice's own words), or the sum of the
-// slices shown. Self-contained: the page runs it as source.
+// slices shown, in the page's Language (<html lang>, from Page Settings) as render.js wrote it: 1.500 on a German page.
+// Self-contained: the page runs it as source.
 export function bindPieCenter(doc, short, words, pie) {
-  const win = doc.defaultView;
+  const win = doc.defaultView, lang = doc.documentElement?.lang || 'en';
   if (win.__pieCenter) return;
   win.__pieCenter = true;
   doc.addEventListener('fe-chart-mark', (e) => {
@@ -30,7 +31,7 @@ export function bindPieCenter(doc, short, words, pie) {
     const shown = [...plot.querySelectorAll('svg .fe-chart-slice')].filter((s) => s.style.display !== 'none');
     const sum = shown.reduce((a, s) => a + (+s.dataset.v > 0 ? +s.dataset.v : 0), 0), on = m && shown.includes(m) && sum > 0;
     g.style.display = sum > 0 ? '' : 'none';
-    value.textContent = on ? words(m.dataset.label, m.dataset.w ?? m.dataset.v, pie(shown.map((s) => +s.dataset.v))[shown.indexOf(m)]?.share) : `${g.dataset.pre}${short(sum)}${g.dataset.post}`;
+    value.textContent = on ? words(m.dataset.label, m.dataset.w ?? m.dataset.v, pie(shown.map((s) => +s.dataset.v))[shown.indexOf(m)]?.share) : `${g.dataset.pre}${short(sum, lang)}${g.dataset.post}`;
     value.setAttribute('font-size', on ? '12' : g.dataset.size);
     if (title) title.style.display = on ? 'none' : '';
   });

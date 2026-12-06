@@ -43,11 +43,13 @@ export function bindChartHover(doc, parts, change) {
     tip.hidden = false;
     on = plot;
   };
-  // A number as the chart writes this point's value: its separators, and the Value prefix and suffix around them (data-w).
+  // A number as the chart writes this point's value: its separators in the page's Language (<html lang>, as render.js wrote
+  // data-w: 1.500 on a German page), and the Value prefix and suffix around them (data-w).
   const fmtOf = (c) => {
-    const full = change.fullNumber(+c.dataset.v), w = c.dataset.w ?? full, k = w.indexOf(full);
+    const lang = doc.documentElement?.lang || 'en', num = (n) => change.fullNumber(n, lang);
+    const full = num(+c.dataset.v), w = c.dataset.w ?? full, k = w.indexOf(full);
     const [pre, post] = k < 0 ? ['', ''] : [w.slice(0, k), w.slice(k + full.length)];
-    return (n) => `${pre}${change.fullNumber(n)}${post}`;
+    return (n) => `${pre}${num(n)}${post}`;
   };
   const changeLabel = (svg, col) => change.labelWithChanges(col[0].dataset.col, col.map((c) => {
     const line = [...svg.querySelectorAll(`.fe-chart-point[data-series="${c.dataset.series}"]`)], p = line[line.indexOf(c) - 1];
