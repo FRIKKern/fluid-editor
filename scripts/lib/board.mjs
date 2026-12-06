@@ -18,13 +18,23 @@ function token() {
   return '';
 }
 
+// GitHub answers a passing 5xx now and then; try 3 times before failing the run.
 async function gh(path) {
   const t = token();
-  const res = await fetch(`https://api.github.com/${path}`, {
-    headers: { accept: 'application/vnd.github+json', ...(t && { authorization: `Bearer ${t}` }) },
-  });
-  if (!res.ok) throw new Error(`GitHub ${path}: ${res.status} ${await res.text()}`);
-  return res.json();
+  for (let attempt = 1; ; attempt++) {
+    let res;
+    try {
+      res = await fetch(`https://api.github.com/${path}`, {
+        headers: { accept: 'application/vnd.github+json', ...(t && { authorization: `Bearer ${t}` }) },
+      });
+    } catch (err) {
+      if (attempt < 3) { await new Promise((r) => setTimeout(r, attempt * 2000)); continue; }
+      throw err;
+    }
+    if (res.ok) return res.json();
+    if (res.status >= 500 && attempt < 3) { await new Promise((r) => setTimeout(r, attempt * 2000)); continue; }
+    throw new Error(`GitHub ${path}: ${res.status} ${await res.text()}`);
+  }
 }
 
 // One row per milestone issue: { id: 'M0'…, title, status, closedAt, url }.
