@@ -1,0 +1,922 @@
+{
+  "item": "CAP-GROUPBACKWARD",
+  "oracle": "/gestures-probe",
+  "capturedAt": "2026-12-06",
+  "startedAt": "2026-12-06T18:08:18.583Z",
+  "predictions": {
+    "file": "CAP-GROUPBACKWARD-PREDICTED.json",
+    "commit": "5e756c914e1972444077419413dec027065a5e00",
+    "committedAt": "2026-12-06T17:14:15+01:00",
+    "sha256": "730931a5c844f03731ddff250aeb8f6a2b4d1da202bd5322a9660dd656053097"
+  },
+  "engine": "chrome",
+  "question": "X8: Move Backward on a group with a block between its members, ours as predictions. Runs A and B. Gestures Probe, nothing saved.",
+  "steps": [
+    [
+      "window",
+      1600,
+      1000
+    ],
+    [
+      "toPage",
+      "Gestures Probe"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      180,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      410,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "clickAt",
+      1250,
+      600
+    ],
+    [
+      "read",
+      "A before",
+      {
+        "stack": 0,
+        "zs": 0
+      }
+    ],
+    [
+      "select",
+      0,
+      2
+    ],
+    [
+      "shiftClick",
+      0,
+      0,
+      [
+        0.15,
+        0.5
+      ]
+    ],
+    [
+      "read",
+      "A group",
+      {
+        "zs": 0,
+        "btnState": [
+          "Move Forward",
+          "Move Backward"
+        ]
+      }
+    ],
+    [
+      "clickIf",
+      "Move Backward"
+    ],
+    [
+      "read",
+      "A backward once",
+      {
+        "stack": 0,
+        "zs": 0,
+        "btnState": [
+          "Move Forward",
+          "Move Backward"
+        ]
+      }
+    ],
+    [
+      "clickIf",
+      "Move Backward"
+    ],
+    [
+      "read",
+      "A backward twice",
+      {
+        "stack": 0,
+        "zs": 0,
+        "btnState": [
+          "Move Forward",
+          "Move Backward"
+        ]
+      }
+    ],
+    [
+      "clickIf",
+      "Move Forward"
+    ],
+    [
+      "read",
+      "A forward once",
+      {
+        "stack": 0,
+        "zs": 0
+      }
+    ],
+    [
+      "clickAt",
+      1250,
+      600
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      180,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      410,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "clickAt",
+      1250,
+      600
+    ],
+    [
+      "read",
+      "B before",
+      {
+        "stack": 0,
+        "zs": 0
+      }
+    ],
+    [
+      "select",
+      0,
+      2
+    ],
+    [
+      "shiftClick",
+      0,
+      0,
+      [
+        0.15,
+        0.5
+      ]
+    ],
+    [
+      "read",
+      "B group",
+      {
+        "zs": 0,
+        "btnState": [
+          "Move Forward",
+          "Move Backward"
+        ]
+      }
+    ],
+    [
+      "clickIf",
+      "Move Backward"
+    ],
+    [
+      "read",
+      "B backward once",
+      {
+        "stack": 0,
+        "zs": 0,
+        "btnState": [
+          "Move Forward",
+          "Move Backward"
+        ]
+      }
+    ],
+    [
+      "clickIf",
+      "Move Backward"
+    ],
+    [
+      "read",
+      "B backward twice",
+      {
+        "stack": 0,
+        "zs": 0,
+        "btnState": [
+          "Move Forward",
+          "Move Backward"
+        ]
+      }
+    ],
+    [
+      "clickIf",
+      "Move Forward"
+    ],
+    [
+      "read",
+      "B forward once",
+      {
+        "stack": 0,
+        "zs": 0
+      }
+    ],
+    [
+      "clickAt",
+      1250,
+      600
+    ]
+  ],
+  "reads": {
+    "A before": {
+      "zs": [
+        "1",
+        "2",
+        "3"
+      ],
+      "stack": [
+        {
+          "id": "3_430",
+          "type": "csr",
+          "desktop": "1/2/7/8",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "3_651",
+          "type": "csr",
+          "desktop": "1/5/7/11",
+          "phone": "7/2/13/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "3_888",
+          "type": "csr",
+          "desktop": "1/9/7/15",
+          "phone": "13/2/19/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A group": {
+      "zs": [
+        "1",
+        "2",
+        "3"
+      ],
+      "btnState": {
+        "Move Forward": {
+          "kids": [],
+          "bg": "rgba(0, 0, 0, 0)",
+          "disabled": false,
+          "aria": null,
+          "opacity": "1",
+          "color": "rgb(14, 14, 14)",
+          "icon": [
+            "rgb(14, 14, 14)",
+            "none",
+            "none"
+          ],
+          "cursor": "pointer",
+          "pointer": "all"
+        },
+        "Move Backward": {
+          "kids": [],
+          "bg": "rgba(0, 0, 0, 0)",
+          "disabled": false,
+          "aria": null,
+          "opacity": "1",
+          "color": "rgb(14, 14, 14)",
+          "icon": [
+            "rgb(14, 14, 14)",
+            "none",
+            "none"
+          ],
+          "cursor": "pointer",
+          "pointer": "all"
+        }
+      },
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A backward once": {
+      "zs": [
+        "1",
+        "3",
+        "2"
+      ],
+      "btnState": {
+        "Move Forward": {
+          "kids": [],
+          "bg": "rgba(0, 0, 0, 0)",
+          "disabled": false,
+          "aria": null,
+          "opacity": "1",
+          "color": "rgb(14, 14, 14)",
+          "icon": [
+            "rgb(14, 14, 14)",
+            "none",
+            "none"
+          ],
+          "cursor": "pointer",
+          "pointer": "all"
+        },
+        "Move Backward": {
+          "kids": [],
+          "bg": "rgba(0, 0, 0, 0)",
+          "disabled": true,
+          "aria": null,
+          "opacity": "1",
+          "color": "rgb(183, 183, 183)",
+          "icon": [
+            "rgb(183, 183, 183)",
+            "none",
+            "none"
+          ],
+          "cursor": "default",
+          "pointer": "all"
+        }
+      },
+      "stack": [
+        {
+          "id": "3_430",
+          "type": "csr",
+          "desktop": "1/2/7/8",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "3_651",
+          "type": "csr",
+          "desktop": "1/5/7/11",
+          "phone": "7/2/13/10",
+          "z": [
+            "3",
+            "2"
+          ]
+        },
+        {
+          "id": "3_888",
+          "type": "csr",
+          "desktop": "1/9/7/15",
+          "phone": "13/2/19/10",
+          "z": [
+            "2",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A backward twice": {
+      "zs": [
+        "1",
+        "3",
+        "2"
+      ],
+      "btnState": {
+        "Move Forward": {
+          "kids": [],
+          "bg": "rgba(0, 0, 0, 0)",
+          "disabled": false,
+          "aria": null,
+          "opacity": "1",
+          "color": "rgb(14, 14, 14)",
+          "icon": [
+            "rgb(14, 14, 14)",
+            "none",
+            "none"
+          ],
+          "cursor": "pointer",
+          "pointer": "all"
+        },
+        "Move Backward": {
+          "kids": [],
+          "bg": "rgba(0, 0, 0, 0)",
+          "disabled": true,
+          "aria": null,
+          "opacity": "1",
+          "color": "rgb(183, 183, 183)",
+          "icon": [
+            "rgb(183, 183, 183)",
+            "none",
+            "none"
+          ],
+          "cursor": "default",
+          "pointer": "all"
+        }
+      },
+      "stack": [
+        {
+          "id": "3_430",
+          "type": "csr",
+          "desktop": "1/2/7/8",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "3_651",
+          "type": "csr",
+          "desktop": "1/5/7/11",
+          "phone": "7/2/13/10",
+          "z": [
+            "3",
+            "2"
+          ]
+        },
+        {
+          "id": "3_888",
+          "type": "csr",
+          "desktop": "1/9/7/15",
+          "phone": "13/2/19/10",
+          "z": [
+            "2",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A forward once": {
+      "zs": [
+        "2",
+        "1",
+        "3"
+      ],
+      "stack": [
+        {
+          "id": "3_430",
+          "type": "csr",
+          "desktop": "1/2/7/8",
+          "phone": "1/2/7/10",
+          "z": [
+            "2",
+            "1"
+          ]
+        },
+        {
+          "id": "3_651",
+          "type": "csr",
+          "desktop": "1/5/7/11",
+          "phone": "7/2/13/10",
+          "z": [
+            "1",
+            "2"
+          ]
+        },
+        {
+          "id": "3_888",
+          "type": "csr",
+          "desktop": "1/9/7/15",
+          "phone": "13/2/19/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B before": {
+      "zs": [
+        "1",
+        "2",
+        "3"
+      ],
+      "stack": [
+        {
+          "id": "2_412",
+          "type": "csr",
+          "desktop": "1/2/7/8",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "2_633",
+          "type": "csr",
+          "desktop": "1/5/7/11",
+          "phone": "7/2/13/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "2_870",
+          "type": "csr",
+          "desktop": "1/9/7/15",
+          "phone": "13/2/19/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B group": {
+      "zs": [
+        "1",
+        "2",
+        "3"
+      ],
+      "btnState": {
+        "Move Forward": {
+          "kids": [],
+          "bg": "rgba(0, 0, 0, 0)",
+          "disabled": false,
+          "aria": null,
+          "opacity": "1",
+          "color": "rgb(14, 14, 14)",
+          "icon": [
+            "rgb(14, 14, 14)",
+            "none",
+            "none"
+          ],
+          "cursor": "pointer",
+          "pointer": "all"
+        },
+        "Move Backward": {
+          "kids": [],
+          "bg": "rgba(0, 0, 0, 0)",
+          "disabled": false,
+          "aria": null,
+          "opacity": "1",
+          "color": "rgb(14, 14, 14)",
+          "icon": [
+            "rgb(14, 14, 14)",
+            "none",
+            "none"
+          ],
+          "cursor": "pointer",
+          "pointer": "all"
+        }
+      },
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B backward once": {
+      "zs": [
+        "1",
+        "3",
+        "2"
+      ],
+      "btnState": {
+        "Move Forward": {
+          "kids": [],
+          "bg": "rgba(0, 0, 0, 0)",
+          "disabled": false,
+          "aria": null,
+          "opacity": "1",
+          "color": "rgb(14, 14, 14)",
+          "icon": [
+            "rgb(14, 14, 14)",
+            "none",
+            "none"
+          ],
+          "cursor": "pointer",
+          "pointer": "all"
+        },
+        "Move Backward": {
+          "kids": [],
+          "bg": "rgba(0, 0, 0, 0)",
+          "disabled": true,
+          "aria": null,
+          "opacity": "1",
+          "color": "rgb(183, 183, 183)",
+          "icon": [
+            "rgb(183, 183, 183)",
+            "none",
+            "none"
+          ],
+          "cursor": "default",
+          "pointer": "all"
+        }
+      },
+      "stack": [
+        {
+          "id": "2_412",
+          "type": "csr",
+          "desktop": "1/2/7/8",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "2_633",
+          "type": "csr",
+          "desktop": "1/5/7/11",
+          "phone": "7/2/13/10",
+          "z": [
+            "3",
+            "2"
+          ]
+        },
+        {
+          "id": "2_870",
+          "type": "csr",
+          "desktop": "1/9/7/15",
+          "phone": "13/2/19/10",
+          "z": [
+            "2",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B backward twice": {
+      "zs": [
+        "1",
+        "3",
+        "2"
+      ],
+      "btnState": {
+        "Move Forward": {
+          "kids": [],
+          "bg": "rgba(0, 0, 0, 0)",
+          "disabled": false,
+          "aria": null,
+          "opacity": "1",
+          "color": "rgb(14, 14, 14)",
+          "icon": [
+            "rgb(14, 14, 14)",
+            "none",
+            "none"
+          ],
+          "cursor": "pointer",
+          "pointer": "all"
+        },
+        "Move Backward": {
+          "kids": [],
+          "bg": "rgba(0, 0, 0, 0)",
+          "disabled": true,
+          "aria": null,
+          "opacity": "1",
+          "color": "rgb(183, 183, 183)",
+          "icon": [
+            "rgb(183, 183, 183)",
+            "none",
+            "none"
+          ],
+          "cursor": "default",
+          "pointer": "all"
+        }
+      },
+      "stack": [
+        {
+          "id": "2_412",
+          "type": "csr",
+          "desktop": "1/2/7/8",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "2_633",
+          "type": "csr",
+          "desktop": "1/5/7/11",
+          "phone": "7/2/13/10",
+          "z": [
+            "3",
+            "2"
+          ]
+        },
+        {
+          "id": "2_870",
+          "type": "csr",
+          "desktop": "1/9/7/15",
+          "phone": "13/2/19/10",
+          "z": [
+            "2",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B forward once": {
+      "zs": [
+        "2",
+        "1",
+        "3"
+      ],
+      "stack": [
+        {
+          "id": "2_412",
+          "type": "csr",
+          "desktop": "1/2/7/8",
+          "phone": "1/2/7/10",
+          "z": [
+            "2",
+            "1"
+          ]
+        },
+        {
+          "id": "2_633",
+          "type": "csr",
+          "desktop": "1/5/7/11",
+          "phone": "7/2/13/10",
+          "z": [
+            "1",
+            "2"
+          ]
+        },
+        {
+          "id": "2_870",
+          "type": "csr",
+          "desktop": "1/9/7/15",
+          "phone": "13/2/19/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    }
+  },
+  "errors": [],
+  "visited": "Gestures Probe",
+  "leftDirty": true,
+  "exitSteps": [
+    "top Exit",
+    "dialog Exit"
+  ],
+  "readBack": {
+    "before": {
+      "path": "/gestures-probe",
+      "sections": 0,
+      "blocks": 0
+    },
+    "after": {
+      "path": "/gestures-probe",
+      "sections": 0,
+      "blocks": 0
+    },
+    "same": true
+  },
+  "answer": "Ours 5 of 5. Runs A and B agree at every read once block ids are set aside (no case unsteady). Scored as the predictions say: zs (desktop z of each block in DOM order), the stack order by desktop area (P 1/2/7/8, Q 1/5/7/11, R 1/9/7/15, so P Q R in every stack read) and each group bar button. before: 1 2 3, P Q R, hit. group (R clicked, P shift-clicked): 1 2 3, Move Forward on, Move Backward on, hit. backward once: 1 3 2 (R drops to 2, Q goes up to 3 above it, P stays 1), DOM order unchanged, Move Forward on, Move Backward off, hit. backward twice: nothing changes, 1 3 2, P Q R, Move Forward on, Move Backward off, hit. forward once: 2 1 3 (Q to 1 below P, P 2, R 3), P Q R, hit; the same zs as the Move Forward once read of CAP-GROUPFORWARD.json, whose later Move Backward also read 1 3 2. Only the desktop z changes: the phone z stays 1 2 3 in every stack read (not scored).",
+  "note": "Off is read from the oracle's disabled button (disabled true, colour rgb(183, 183, 183), cursor default). The oracle sets no aria-disabled: it is null in all 10 reads, where ours marks off with aria-disabled. Read by that attribute's name alone, every oracle button would count as on and backward once and twice would miss on Move Backward (3 of 5); CAP-GROUPBAR.json read the same disabled buttons as off. No setup miss: the three areas and z 1 2 3 are as planned in A and B, and both buttons were on at the group read. No read names the selected blocks; that the group was P and R shows only in the z changes. left dirty: true is the editor's unsaved state at the exit; the read-back shows Gestures Probe with 0 sections and 0 blocks before and after, and nothing was saved. The predictions were committed at 16:14:15 UTC (#1950), before the capture started at 18:08:18 UTC, and their sha256 at main matches the one recorded."
+}
