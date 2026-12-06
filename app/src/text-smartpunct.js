@@ -9,8 +9,13 @@ const escape = (s) => s.replace(/[\]\\^-]/g, '\\$&');
 
 // What to write for the letter typed after the text before it: { text, take }, take being how many letters at the caret's
 // end it replaces, the typed one counted; or null when nothing changes. lang is the page's Language, English when none.
-// A ' right after a letter or digit is the apostrophe ’ in every language (don’t, geht’s).
+// A ' right after a letter or digit is the apostrophe ’ in every language (don’t, geht’s). A digit typed straight after an
+// opening single mark at the start or after a space makes that mark the apostrophe: the ’90s, not ‘90s.
 export function smartEdit(before, typed, lang) {
+  if (/^\p{N}$/u.test(typed)) {
+    const open = quotesFor(lang).single[0], rest = before.slice(0, -open.length);
+    if (open.trim() !== '’' && before.endsWith(open) && (rest === '' || /\s$/u.test(rest))) return { text: '’' + typed, take: open.length + 1 };
+  }
   if (typed === '"' || typed === "'") {
     const set = quotesFor(lang), marks = typed === '"' ? set.double : set.single;
     const opens = new RegExp(`(^|[${OPEN_AFTER}${escape(set.double[0] + set.single[0])}])$`, 'u');
