@@ -1,0 +1,2438 @@
+{
+  "item": "CAP-T12TILEROWS2",
+  "oracle": "/blocks-probe",
+  "capturedAt": "2026-12-06",
+  "startedAt": "2026-12-06T20:22:50.852Z",
+  "predictions": {
+    "file": "CAP-T12TILEROWS2-PREDICTED.json",
+    "commit": "3c4637879791605e9a879f2712747a8b1c2f8db2",
+    "committedAt": "2026-12-06T18:48:25+01:00",
+    "sha256": "eb32df017bfb6f9fc35dd5d1c1c63d9251d6e43b983cf656e038ebfb06a7decf"
+  },
+  "engine": "chrome",
+  "question": "T12: tile rows follow the outer height, Archive and Menu presses with the oracle labels; predictions pushed first. Runs A and B. Blocks Probe, nothing saved.",
+  "steps": [
+    [
+      "toPage",
+      "Blocks Probe"
+    ],
+    [
+      "window",
+      1600,
+      1000
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Archive"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "pressNamed",
+      "Edit"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "pressNamed",
+      "Content"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Month"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "Year"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A arch1 year",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "Item date"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A arch1 year undated",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "Design"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Index"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "List"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A arch1 list",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "List"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "Index"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A arch1 index again",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "clickAt",
+      1400,
+      650
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Archive"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "pressNamed",
+      "Edit"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "pressNamed",
+      "Content"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Item date"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A arch2 undated",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "Design"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Index"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "List"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A arch2 list",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "List"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "Index"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A arch2 index again",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "Content"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Item date"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A arch2 dated again",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "clickAt",
+      1400,
+      650
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Menu"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "pressNamed",
+      "Edit"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "pressNamed",
+      "Content"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "fill",
+      "Menu text",
+      "MAINS\n=====\n\nSoup\n----\n\nTOMATO\nBasil and cream\n$6\n\nBREAD\nSourdough\n$3\n\nSALAD\nLeaves and herbs\n$5\n\nCHEESE\nBrie and figs\n$4"
+    ],
+    [
+      "press",
+      "Tab"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A menu4 multi",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "Design"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Multi-Column"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "Centered"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A menu4 centered",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "clickAt",
+      1400,
+      650
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Menu"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "pressNamed",
+      "Edit"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "pressNamed",
+      "Content"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "fill",
+      "Menu text",
+      "MAINS\n=====\n\nSoup\n----\n\nTOMATO\nBasil and cream\n$6\n\nBREAD\nSourdough\n$3\n\nSALAD\nLeaves and herbs\n$5"
+    ],
+    [
+      "press",
+      "Tab"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A menu3 multi",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "Design"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Multi-Column"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "Centered"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A menu3 centered",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "Centered"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "Multi-Column"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "A menu3 multi again",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "clickAt",
+      1400,
+      650
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Archive"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "pressNamed",
+      "Edit"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "pressNamed",
+      "Content"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Month"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "Year"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B arch1 year",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "Item date"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B arch1 year undated",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "Design"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Index"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "List"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B arch1 list",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "List"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "Index"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B arch1 index again",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "clickAt",
+      1400,
+      650
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Archive"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "pressNamed",
+      "Edit"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "pressNamed",
+      "Content"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Item date"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B arch2 undated",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "Design"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Index"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "List"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B arch2 list",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "List"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "Index"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B arch2 index again",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "Content"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Item date"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B arch2 dated again",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "clickAt",
+      1400,
+      650
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Menu"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "pressNamed",
+      "Edit"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "pressNamed",
+      "Content"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "fill",
+      "Menu text",
+      "MAINS\n=====\n\nSoup\n----\n\nTOMATO\nBasil and cream\n$6\n\nBREAD\nSourdough\n$3\n\nSALAD\nLeaves and herbs\n$5\n\nCHEESE\nBrie and figs\n$4"
+    ],
+    [
+      "press",
+      "Tab"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B menu4 multi",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "Design"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Multi-Column"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "Centered"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B menu4 centered",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "clickAt",
+      1400,
+      650
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Menu"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "pressNamed",
+      "Edit"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "pressNamed",
+      "Content"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "fill",
+      "Menu text",
+      "MAINS\n=====\n\nSoup\n----\n\nTOMATO\nBasil and cream\n$6\n\nBREAD\nSourdough\n$3\n\nSALAD\nLeaves and herbs\n$5"
+    ],
+    [
+      "press",
+      "Tab"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B menu3 multi",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "Design"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Multi-Column"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "Centered"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B menu3 centered",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "Centered"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "Multi-Column"
+    ],
+    [
+      "pause",
+      1500
+    ],
+    [
+      "read",
+      "B menu3 multi again",
+      {
+        "block": [
+          0,
+          "new"
+        ],
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "clickAt",
+      1400,
+      650
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "exit"
+    ]
+  ],
+  "reads": {
+    "A arch1 year": {
+      "block": {
+        "desktop": "1/2/18/10",
+        "mobile": "1/2/9/10",
+        "box": [
+          100.1,
+          93.2,
+          459.3,
+          698.9
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588581221_430",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 18 / 10",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,344.4",
+          "col 10x10 at 455.3,344.4",
+          "ne 10x10 at 455.3,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 224.6,-6",
+          "row 10x10 at 224.6,694.9",
+          "se 10x10 at 455.3,694.9",
+          "sw 10x10 at -6,694.9"
+        ]
+      },
+      "contentH": 698.9,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A arch1 year undated": {
+      "block": {
+        "desktop": "1/2/12/10",
+        "mobile": "1/2/9/10",
+        "box": [
+          100.1,
+          93.2,
+          459.3,
+          497.2
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588581221_430",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 12 / 10",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,243.6",
+          "col 10x10 at 455.3,243.6",
+          "ne 10x10 at 455.3,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 224.6,-6",
+          "row 10x10 at 224.6,493.2",
+          "se 10x10 at 455.3,493.2",
+          "sw 10x10 at -6,493.2"
+        ]
+      },
+      "contentH": 497.2,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A arch1 list": {
+      "block": {
+        "desktop": "1/2/2/10",
+        "mobile": "1/2/9/10",
+        "box": [
+          100.1,
+          207.8,
+          459.3,
+          44.8
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588581221_430",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 2 / 10",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,17.4",
+          "col 10x10 at 455.3,17.4",
+          "ne 10x10 at 455.3,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 224.6,-6",
+          "row 10x10 at 224.6,40.8",
+          "se 10x10 at 455.3,40.8",
+          "sw 10x10 at -6,40.8"
+        ]
+      },
+      "contentH": 44.8,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A arch1 index again": {
+      "block": {
+        "desktop": "1/2/14/10",
+        "mobile": "1/2/9/10",
+        "box": [
+          100.1,
+          93.2,
+          459.3,
+          523.2
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588581221_430",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 14 / 10",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,256.6",
+          "col 10x10 at 455.3,256.6",
+          "ne 10x10 at 455.3,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 224.6,-6",
+          "row 10x10 at 224.6,519.2",
+          "se 10x10 at 455.3,519.2",
+          "sw 10x10 at -6,519.2"
+        ]
+      },
+      "contentH": 497.2,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A arch2 undated": {
+      "block": {
+        "desktop": "1/2/17/10",
+        "mobile": "1/2/9/10",
+        "box": [
+          100.1,
+          93.2,
+          459.3,
+          672
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588664958_412",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 17 / 10",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,331",
+          "col 10x10 at 455.3,331",
+          "ne 10x10 at 455.3,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 224.6,-6",
+          "row 10x10 at 224.6,668",
+          "se 10x10 at 455.3,668",
+          "sw 10x10 at -6,668"
+        ]
+      },
+      "contentH": 672,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A arch2 list": {
+      "block": {
+        "desktop": "1/2/2/10",
+        "mobile": "1/2/9/10",
+        "box": [
+          100.1,
+          196.5,
+          459.3,
+          67.2
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588664958_412",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 2 / 10",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,28.6",
+          "col 10x10 at 455.3,28.6",
+          "ne 10x10 at 455.3,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 224.6,-6",
+          "row 10x10 at 224.6,63.2",
+          "se 10x10 at 455.3,63.2",
+          "sw 10x10 at -6,63.2"
+        ]
+      },
+      "contentH": 67.2,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A arch2 index again": {
+      "block": {
+        "desktop": "1/2/18/10",
+        "mobile": "1/2/9/10",
+        "box": [
+          100.1,
+          93.2,
+          459.3,
+          687.6
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588664958_412",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 18 / 10",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,338.8",
+          "col 10x10 at 455.3,338.8",
+          "ne 10x10 at 455.3,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 224.6,-6",
+          "row 10x10 at 224.6,683.6",
+          "se 10x10 at 455.3,683.6",
+          "sw 10x10 at -6,683.6"
+        ]
+      },
+      "contentH": 672,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A arch2 dated again": {
+      "block": {
+        "desktop": "1/2/22/10",
+        "mobile": "1/2/9/10",
+        "box": [
+          100.1,
+          93.2,
+          459.3,
+          852
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588664958_412",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 22 / 10",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,421",
+          "col 10x10 at 455.3,421",
+          "ne 10x10 at 455.3,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 224.6,-6",
+          "row 10x10 at 224.6,848",
+          "se 10x10 at 455.3,848",
+          "sw 10x10 at -6,848"
+        ]
+      },
+      "contentH": 851.2,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A menu4 multi": {
+      "block": {
+        "desktop": "1/2/15/14",
+        "mobile": "1/2/29/10",
+        "box": [
+          100.1,
+          0.2,
+          694.4,
+          564.3
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588580642_3335",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 15 / 14",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,277.2",
+          "col 10x10 at 690.4,277.2",
+          "ne 10x10 at 690.4,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 342.2,-6",
+          "row 10x10 at 342.2,560.3",
+          "se 10x10 at 690.4,560.3",
+          "sw 10x10 at -6,560.3"
+        ]
+      },
+      "contentH": 304.2,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A menu4 centered": {
+      "block": {
+        "desktop": "1/2/17/14",
+        "mobile": "1/2/29/10",
+        "box": [
+          100.1,
+          0.2,
+          694.4,
+          646.5
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588580642_3335",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 17 / 14",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,318.3",
+          "col 10x10 at 690.4,318.3",
+          "ne 10x10 at 690.4,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 342.2,-6",
+          "row 10x10 at 342.2,642.5",
+          "se 10x10 at 690.4,642.5",
+          "sw 10x10 at -6,642.5"
+        ]
+      },
+      "contentH": 644.4,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A menu3 multi": {
+      "block": {
+        "desktop": "1/2/15/14",
+        "mobile": "1/2/29/10",
+        "box": [
+          100.1,
+          0.2,
+          694.4,
+          564.3
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588580642_4183",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 15 / 14",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,277.2",
+          "col 10x10 at 690.4,277.2",
+          "ne 10x10 at 690.4,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 342.2,-6",
+          "row 10x10 at 342.2,560.3",
+          "se 10x10 at 690.4,560.3",
+          "sw 10x10 at -6,560.3"
+        ]
+      },
+      "contentH": 304.2,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A menu3 centered": {
+      "block": {
+        "desktop": "1/2/15/14",
+        "mobile": "1/2/29/10",
+        "box": [
+          100.1,
+          0.2,
+          694.4,
+          564.3
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588580642_4183",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 15 / 14",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,277.2",
+          "col 10x10 at 690.4,277.2",
+          "ne 10x10 at 690.4,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 342.2,-6",
+          "row 10x10 at 342.2,560.3",
+          "se 10x10 at 690.4,560.3",
+          "sw 10x10 at -6,560.3"
+        ]
+      },
+      "contentH": 512.7,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A menu3 multi again": {
+      "block": {
+        "desktop": "1/2/9/14",
+        "mobile": "1/2/29/10",
+        "box": [
+          100.1,
+          0.2,
+          694.4,
+          317.8
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588580642_4183",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 9 / 14",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,153.9",
+          "col 10x10 at 690.4,153.9",
+          "ne 10x10 at 690.4,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 342.2,-6",
+          "row 10x10 at 342.2,313.8",
+          "se 10x10 at 690.4,313.8",
+          "sw 10x10 at -6,313.8"
+        ]
+      },
+      "contentH": 304.2,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B arch1 year": {
+      "block": {
+        "desktop": "1/2/18/10",
+        "mobile": "1/2/9/10",
+        "box": [
+          100.1,
+          93.2,
+          459.3,
+          698.9
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588878201_412",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 18 / 10",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,344.4",
+          "col 10x10 at 455.3,344.4",
+          "ne 10x10 at 455.3,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 224.6,-6",
+          "row 10x10 at 224.6,694.9",
+          "se 10x10 at 455.3,694.9",
+          "sw 10x10 at -6,694.9"
+        ]
+      },
+      "contentH": 698.9,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B arch1 year undated": {
+      "block": {
+        "desktop": "1/2/12/10",
+        "mobile": "1/2/9/10",
+        "box": [
+          100.1,
+          93.2,
+          459.3,
+          497.2
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588878201_412",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 12 / 10",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,243.6",
+          "col 10x10 at 455.3,243.6",
+          "ne 10x10 at 455.3,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 224.6,-6",
+          "row 10x10 at 224.6,493.2",
+          "se 10x10 at 455.3,493.2",
+          "sw 10x10 at -6,493.2"
+        ]
+      },
+      "contentH": 497.2,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B arch1 list": {
+      "block": {
+        "desktop": "1/2/2/10",
+        "mobile": "1/2/9/10",
+        "box": [
+          100.1,
+          207.8,
+          459.3,
+          44.8
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588878201_412",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 2 / 10",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,17.4",
+          "col 10x10 at 455.3,17.4",
+          "ne 10x10 at 455.3,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 224.6,-6",
+          "row 10x10 at 224.6,40.8",
+          "se 10x10 at 455.3,40.8",
+          "sw 10x10 at -6,40.8"
+        ]
+      },
+      "contentH": 44.8,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B arch1 index again": {
+      "block": {
+        "desktop": "1/2/14/10",
+        "mobile": "1/2/9/10",
+        "box": [
+          100.1,
+          93.2,
+          459.3,
+          523.2
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588878201_412",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 14 / 10",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,256.6",
+          "col 10x10 at 455.3,256.6",
+          "ne 10x10 at 455.3,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 224.6,-6",
+          "row 10x10 at 224.6,519.2",
+          "se 10x10 at 455.3,519.2",
+          "sw 10x10 at -6,519.2"
+        ]
+      },
+      "contentH": 497.2,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B arch2 undated": {
+      "block": {
+        "desktop": "1/2/17/10",
+        "mobile": "1/2/9/10",
+        "box": [
+          100.1,
+          93.2,
+          459.3,
+          672
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588957235_412",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 17 / 10",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,331",
+          "col 10x10 at 455.3,331",
+          "ne 10x10 at 455.3,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 224.6,-6",
+          "row 10x10 at 224.6,668",
+          "se 10x10 at 455.3,668",
+          "sw 10x10 at -6,668"
+        ]
+      },
+      "contentH": 672,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B arch2 list": {
+      "block": {
+        "desktop": "1/2/2/10",
+        "mobile": "1/2/9/10",
+        "box": [
+          100.1,
+          196.5,
+          459.3,
+          67.2
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588957235_412",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 2 / 10",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,28.6",
+          "col 10x10 at 455.3,28.6",
+          "ne 10x10 at 455.3,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 224.6,-6",
+          "row 10x10 at 224.6,63.2",
+          "se 10x10 at 455.3,63.2",
+          "sw 10x10 at -6,63.2"
+        ]
+      },
+      "contentH": 67.2,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B arch2 index again": {
+      "block": {
+        "desktop": "1/2/18/10",
+        "mobile": "1/2/9/10",
+        "box": [
+          100.1,
+          93.2,
+          459.3,
+          687.6
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588957235_412",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 18 / 10",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,338.8",
+          "col 10x10 at 455.3,338.8",
+          "ne 10x10 at 455.3,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 224.6,-6",
+          "row 10x10 at 224.6,683.6",
+          "se 10x10 at 455.3,683.6",
+          "sw 10x10 at -6,683.6"
+        ]
+      },
+      "contentH": 672,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B arch2 dated again": {
+      "block": {
+        "desktop": "1/2/22/10",
+        "mobile": "1/2/9/10",
+        "box": [
+          100.1,
+          93.2,
+          459.3,
+          852
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588957235_412",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 22 / 10",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,421",
+          "col 10x10 at 455.3,421",
+          "ne 10x10 at 455.3,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 224.6,-6",
+          "row 10x10 at 224.6,848",
+          "se 10x10 at 455.3,848",
+          "sw 10x10 at -6,848"
+        ]
+      },
+      "contentH": 851.2,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B menu4 multi": {
+      "block": {
+        "desktop": "1/2/15/14",
+        "mobile": "1/2/29/10",
+        "box": [
+          100.1,
+          0.2,
+          694.4,
+          564.3
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588580642_6949",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 15 / 14",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,277.2",
+          "col 10x10 at 690.4,277.2",
+          "ne 10x10 at 690.4,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 342.2,-6",
+          "row 10x10 at 342.2,560.3",
+          "se 10x10 at 690.4,560.3",
+          "sw 10x10 at -6,560.3"
+        ]
+      },
+      "contentH": 304.2,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B menu4 centered": {
+      "block": {
+        "desktop": "1/2/17/14",
+        "mobile": "1/2/29/10",
+        "box": [
+          100.1,
+          0.2,
+          694.4,
+          646.5
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588580642_6949",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 17 / 14",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,318.3",
+          "col 10x10 at 690.4,318.3",
+          "ne 10x10 at 690.4,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 342.2,-6",
+          "row 10x10 at 342.2,642.5",
+          "se 10x10 at 690.4,642.5",
+          "sw 10x10 at -6,642.5"
+        ]
+      },
+      "contentH": 644.4,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B menu3 multi": {
+      "block": {
+        "desktop": "1/2/15/14",
+        "mobile": "1/2/29/10",
+        "box": [
+          100.1,
+          0.2,
+          694.4,
+          564.3
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588580642_7792",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 15 / 14",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,277.2",
+          "col 10x10 at 690.4,277.2",
+          "ne 10x10 at 690.4,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 342.2,-6",
+          "row 10x10 at 342.2,560.3",
+          "se 10x10 at 690.4,560.3",
+          "sw 10x10 at -6,560.3"
+        ]
+      },
+      "contentH": 304.2,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B menu3 centered": {
+      "block": {
+        "desktop": "1/2/15/14",
+        "mobile": "1/2/29/10",
+        "box": [
+          100.1,
+          0.2,
+          694.4,
+          564.3
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588580642_7792",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 15 / 14",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,277.2",
+          "col 10x10 at 690.4,277.2",
+          "ne 10x10 at 690.4,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 342.2,-6",
+          "row 10x10 at 342.2,560.3",
+          "se 10x10 at 690.4,560.3",
+          "sw 10x10 at -6,560.3"
+        ]
+      },
+      "contentH": 512.7,
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B menu3 multi again": {
+      "block": {
+        "desktop": "1/2/9/14",
+        "mobile": "1/2/29/10",
+        "box": [
+          100.1,
+          0.2,
+          694.4,
+          317.8
+        ],
+        "cls": "fe-block is-transitioning-visibility",
+        "data": {
+          "data-is-locked": "false",
+          "data-fluid-engine-block": "true",
+          "data-test": "yui_3_17_2_1_1796588580642_7792",
+          "data-is-selected": "true",
+          "data-is-matching-width": "false",
+          "data-is-matching-height": "false",
+          "data-is-near-dragged-block": "false"
+        },
+        "css": {
+          "display": "block",
+          "position": "relative",
+          "zIndex": "1",
+          "opacity": "1",
+          "color": "rgb(0, 0, 0)",
+          "borderTopColor": "rgb(0, 0, 0)",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(0, 0, 0)",
+          "fontSize": "16px",
+          "gridArea": "1 / 2 / 9 / 14",
+          "flexDirection": "row"
+        },
+        "handles": [
+          "col 10x10 at -6,153.9",
+          "col 10x10 at 690.4,153.9",
+          "ne 10x10 at 690.4,-6",
+          "nw 10x10 at -6,-6",
+          "row 10x10 at 342.2,-6",
+          "row 10x10 at 342.2,313.8",
+          "se 10x10 at 690.4,313.8",
+          "sw 10x10 at -6,313.8"
+        ]
+      },
+      "contentH": 304.2,
+      "path": "/blocks-probe",
+      "save": "changed"
+    }
+  },
+  "errors": [],
+  "visited": "Blocks Probe",
+  "leftDirty": false,
+  "exitSteps": [],
+  "readBack": {
+    "before": {
+      "path": "/blocks-probe",
+      "sections": 0,
+      "blocks": 0
+    },
+    "after": {
+      "path": "/blocks-probe",
+      "sections": 0,
+      "blocks": 0
+    },
+    "same": true
+  },
+  "answer": "Runs A and B, all 26 planned reads (13 a run; the plan names 26 reads, so none is missing), no errors, no exit steps, the page read 0 blocks before and after. Setup, as seen: Archive Group by Year 17 rows, Item date off from fresh 16 rows. Rows (end minus start of the desktop area), the same in both runs in every case, against candidate and ours: arch1 year undated 11 (13, 11), arch1 list 1 (1, 1), arch1 index again 13 (13, 12), arch2 index again 17 (16, 16), arch2 dated again 21 (21, 20), menu4 multi 14 (9, 6), menu4 centered 16 (16, 15), menu3 multi 14 (9, 6), menu3 centered 14 (13, 12), menu3 multi again 8 (9, 6). The candidate (outer height, nearest row) scores 4 of 10: arch1 list, arch1 index again, arch2 dated again, menu4 centered. Ours (the frozen rule) scores 2 of 10: arch1 year undated, arch1 list. The rival ceil scores 3 of 10 at a single value (arch1 index again, arch2 index again, arch2 dated again), 4 with menu4 centered inside its 16 to 17 range. The candidate does not hold on fresh presses.",
+  "note": "Setup misses: the plan's outer heights, where they were not read. The content box (contentH, .sqs-block-content) reads 497.2 for Year with Item date off (plan 519.7, derived as 654.1 - 179.2 + 44.8), 304.2 for Menu Multi-Column with 3 or 4 items (plan 360.4 to 370), 644.4 for Centered with 4 (plan 653.8 to 663.3) and 512.7 for Centered with 3 (plan 522.1 to 531.6). Where the plan's outer came from reads it equals contentH (44.8, 672, 851.2). A fresh Menu with the typed text reads 14 rows for both 3 and 4 items, the tile (564.3) filling its area over content 304.2; Centered with 3 items keeps those 14 rows. Seen after the fact, not scored: each press that grew the rows (arch1 index again, arch2 index again, arch2 dated again, menu4 centered) and the shrink in menu3 multi again land on ceil(contentH / 41.094); the other shrinks do not (arch1 year undated 11 for 13, arch1 list 1 for 2, menu4 and menu3 multi 14 for 8, menu3 centered 14 kept for 13)."
+}
