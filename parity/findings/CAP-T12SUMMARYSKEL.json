@@ -1,0 +1,1931 @@
+{
+ "item": "CAP-T12SUMMARYSKEL",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-12-06",
+ "startedAt": "2026-12-06T15:47:38.304Z",
+ "predictions": {
+  "file": "CAP-T12SUMMARYSKEL-PREDICTED.json",
+  "commit": "1f7733b0c7800278a158d7a52e263907b36b3c3d",
+  "committedAt": "2026-12-06T16:12:01+01:00",
+  "sha256": "e20bf729d286cc7032f91778f56251315c6d1ab8faf1c20511354120ff3d81a3"
+ },
+ "engine": "chrome",
+ "question": "T12: Summary's skeleton on two new blocks and Pricing Plan's Benefits off from 5 rows, ours as predictions (#1934). Runs A and B. Blocks Probe, nothing saved.",
+ "steps": [
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Summary"
+  ],
+  [
+   "pause",
+   3000
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "read",
+   "A summary 1 rows",
+   {
+    "areas": 0,
+    "section": 0
+   }
+  ],
+  [
+   "read",
+   "A summary 1 cards",
+   {
+    "sel": ".sqs-block-summary-v2 img.summary-thumbnail-image"
+   }
+  ],
+  [
+   "select",
+   0,
+   "new"
+  ],
+  [
+   "clickIf",
+   "Edit"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "Design"
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "read",
+   "A summary 1 layout",
+   {
+    "controls": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "select",
+   0,
+   "new"
+  ],
+  [
+   "pressNamed",
+   "Remove"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "add",
+   0,
+   "Summary"
+  ],
+  [
+   "pause",
+   3000
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "read",
+   "A summary 2 rows",
+   {
+    "areas": 0,
+    "section": 0
+   }
+  ],
+  [
+   "read",
+   "A summary 2 cards",
+   {
+    "sel": ".sqs-block-summary-v2 img.summary-thumbnail-image"
+   }
+  ],
+  [
+   "select",
+   0,
+   "new"
+  ],
+  [
+   "clickIf",
+   "Edit"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "Design"
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "read",
+   "A summary 2 layout",
+   {
+    "controls": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Pricing Plan"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "read",
+   "A pp new",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "select",
+   0,
+   "new"
+  ],
+  [
+   "clickIf",
+   "Edit"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "Design"
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "pressNamed",
+   "Button"
+  ],
+  [
+   "pause",
+   900
+  ],
+  [
+   "read",
+   "A pp Button off",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Price"
+  ],
+  [
+   "pause",
+   900
+  ],
+  [
+   "read",
+   "A pp Price off",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Benefits"
+  ],
+  [
+   "pause",
+   900
+  ],
+  [
+   "read",
+   "A pp Benefits off from 5",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Summary"
+  ],
+  [
+   "pause",
+   3000
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "read",
+   "B summary 1 rows",
+   {
+    "areas": 0,
+    "section": 0
+   }
+  ],
+  [
+   "read",
+   "B summary 1 cards",
+   {
+    "sel": ".sqs-block-summary-v2 img.summary-thumbnail-image"
+   }
+  ],
+  [
+   "select",
+   0,
+   "new"
+  ],
+  [
+   "clickIf",
+   "Edit"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "Design"
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "read",
+   "B summary 1 layout",
+   {
+    "controls": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "select",
+   0,
+   "new"
+  ],
+  [
+   "pressNamed",
+   "Remove"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "add",
+   0,
+   "Summary"
+  ],
+  [
+   "pause",
+   3000
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "read",
+   "B summary 2 rows",
+   {
+    "areas": 0,
+    "section": 0
+   }
+  ],
+  [
+   "read",
+   "B summary 2 cards",
+   {
+    "sel": ".sqs-block-summary-v2 img.summary-thumbnail-image"
+   }
+  ],
+  [
+   "select",
+   0,
+   "new"
+  ],
+  [
+   "clickIf",
+   "Edit"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "Design"
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "read",
+   "B summary 2 layout",
+   {
+    "controls": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Pricing Plan"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "read",
+   "B pp new",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "select",
+   0,
+   "new"
+  ],
+  [
+   "clickIf",
+   "Edit"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "Design"
+  ],
+  [
+   "pause",
+   500
+  ],
+  [
+   "pressNamed",
+   "Button"
+  ],
+  [
+   "pause",
+   900
+  ],
+  [
+   "read",
+   "B pp Button off",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Price"
+  ],
+  [
+   "pause",
+   900
+  ],
+  [
+   "read",
+   "B pp Price off",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Benefits"
+  ],
+  [
+   "pause",
+   900
+  ],
+  [
+   "read",
+   "B pp Benefits off from 5",
+   {
+    "stack": 0,
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ]
+ ],
+ "reads": {
+  "A summary 1 rows": {
+   "section": {
+    "frame": [
+     1600,
+     945
+    ],
+    "box": [
+     0,
+     0,
+     1600,
+     879.8
+    ],
+    "rows": 11,
+    "rowSizes": "38.2x11",
+    "rowGap": "11px",
+    "columnGap": "11px",
+    "scrollY": 0,
+    "blocks": 1
+   },
+   "areas": [
+    [
+     "1/2/12/20",
+     "1/2/12/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A summary 1 cards": {
+   "sel": [
+    {
+     "tag": "img",
+     "cls": "summary-thumbnail-image loaded",
+     "box": [
+      100.1,
+      244.2,
+      309,
+      206
+     ],
+     "css": {
+      "display": "block",
+      "opacity": "1",
+      "color": "rgb(0, 0, 0)",
+      "borderTopColor": "rgb(0, 0, 0)",
+      "outlineWidth": "3px",
+      "outlineColor": "rgb(0, 0, 0)",
+      "fontSize": "13px",
+      "flexDirection": "row"
+     }
+    },
+    {
+     "tag": "img",
+     "cls": "summary-thumbnail-image loaded",
+     "box": [
+      469.1,
+      244.2,
+      309,
+      412
+     ],
+     "css": {
+      "display": "block",
+      "opacity": "1",
+      "color": "rgb(0, 0, 0)",
+      "borderTopColor": "rgb(0, 0, 0)",
+      "outlineWidth": "3px",
+      "outlineColor": "rgb(0, 0, 0)",
+      "fontSize": "13px",
+      "flexDirection": "row"
+     }
+    },
+    {
+     "tag": "img",
+     "cls": "summary-thumbnail-image loaded",
+     "box": [
+      838.1,
+      244.2,
+      309,
+      412
+     ],
+     "css": {
+      "display": "block",
+      "opacity": "1",
+      "color": "rgb(0, 0, 0)",
+      "borderTopColor": "rgb(0, 0, 0)",
+      "outlineWidth": "3px",
+      "outlineColor": "rgb(0, 0, 0)",
+      "fontSize": "13px",
+      "flexDirection": "row"
+     }
+    }
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A summary 1 layout": {
+   "controls": [
+    {
+     "role": "button",
+     "label": "Save",
+     "box": [
+      11,
+      8.5,
+      55.6,
+      38
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Exit",
+     "box": [
+      77.6,
+      8.5,
+      45.8,
+      36
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Undo",
+     "box": [
+      145.4,
+      1.5,
+      36,
+      52
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Redo",
+     "box": [
+      189.4,
+      9.5,
+      36,
+      36
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Desktop View",
+     "box": [
+      1390,
+      11.5,
+      46,
+      32
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Mobile View",
+     "box": [
+      1436,
+      11.5,
+      46,
+      32
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Toggle Site Styles editing",
+     "box": [
+      1495,
+      9.5,
+      36,
+      36
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Toggle preview mode",
+     "box": [
+      1542,
+      9.5,
+      36,
+      36
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Click and drag to reposition block editor form",
+     "box": [
+      1166,
+      301,
+      320,
+      55
+     ]
+    },
+    {
+     "role": "tab",
+     "label": "Content",
+     "box": [
+      1188,
+      301,
+      52.8,
+      55
+     ]
+    },
+    {
+     "role": "tab",
+     "label": "Design",
+     "box": [
+      1256.8,
+      301,
+      46,
+      55
+     ]
+    },
+    {
+     "role": "input:text",
+     "label": "Number of Items",
+     "value": "3",
+     "box": [
+      1446,
+      509,
+      12,
+      22
+     ]
+    },
+    {
+     "role": "input:range",
+     "label": "Number of Items",
+     "value": "3",
+     "min": "1",
+     "max": "30",
+     "step": "1",
+     "box": [
+      1188,
+      530.5,
+      276,
+      44
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Left Aligned",
+     "box": [
+      1184,
+      619,
+      94.7,
+      32
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Center Aligned",
+     "box": [
+      1278.7,
+      619,
+      94.7,
+      32
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Right Aligned",
+     "box": [
+      1373.3,
+      619,
+      94.7,
+      32
+     ]
+    },
+    {
+     "role": "input:checkbox",
+     "label": "Title",
+     "value": true,
+     "box": [
+      1450,
+      710.5,
+      12,
+      12
+     ]
+    },
+    {
+     "role": "input:checkbox",
+     "label": "Featured Image",
+     "value": true,
+     "box": [
+      1450,
+      755.5,
+      12,
+      12
+     ]
+    }
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A summary 2 rows": {
+   "section": {
+    "frame": [
+     1600,
+     945
+    ],
+    "box": [
+     0,
+     0,
+     1600,
+     790.9
+    ],
+    "rows": 11,
+    "rowSizes": "30.1x11",
+    "rowGap": "11px",
+    "columnGap": "11px",
+    "scrollY": 0,
+    "blocks": 1
+   },
+   "areas": [
+    [
+     "1/2/12/20",
+     "1/2/12/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A summary 2 cards": {
+   "sel": [
+    {
+     "tag": "img",
+     "cls": "summary-thumbnail-image loaded",
+     "box": [
+      100.1,
+      244.2,
+      309,
+      206
+     ],
+     "css": {
+      "display": "block",
+      "opacity": "1",
+      "color": "rgb(0, 0, 0)",
+      "borderTopColor": "rgb(0, 0, 0)",
+      "outlineWidth": "3px",
+      "outlineColor": "rgb(0, 0, 0)",
+      "fontSize": "13px",
+      "flexDirection": "row"
+     }
+    },
+    {
+     "tag": "img",
+     "cls": "summary-thumbnail-image loaded",
+     "box": [
+      469.1,
+      244.2,
+      309,
+      206
+     ],
+     "css": {
+      "display": "block",
+      "opacity": "1",
+      "color": "rgb(0, 0, 0)",
+      "borderTopColor": "rgb(0, 0, 0)",
+      "outlineWidth": "3px",
+      "outlineColor": "rgb(0, 0, 0)",
+      "fontSize": "13px",
+      "flexDirection": "row"
+     }
+    },
+    {
+     "tag": "img",
+     "cls": "summary-thumbnail-image loaded",
+     "box": [
+      838.1,
+      244.2,
+      309,
+      206
+     ],
+     "css": {
+      "display": "block",
+      "opacity": "1",
+      "color": "rgb(0, 0, 0)",
+      "borderTopColor": "rgb(0, 0, 0)",
+      "outlineWidth": "3px",
+      "outlineColor": "rgb(0, 0, 0)",
+      "fontSize": "13px",
+      "flexDirection": "row"
+     }
+    }
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A summary 2 layout": {
+   "controls": [
+    {
+     "role": "button",
+     "label": "Save",
+     "box": [
+      11,
+      8.5,
+      55.6,
+      38
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Exit",
+     "box": [
+      77.6,
+      8.5,
+      45.8,
+      36
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Undo",
+     "box": [
+      145.4,
+      1.5,
+      36,
+      52
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Redo",
+     "box": [
+      189.4,
+      9.5,
+      36,
+      36
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Desktop View",
+     "box": [
+      1390,
+      11.5,
+      46,
+      32
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Mobile View",
+     "box": [
+      1436,
+      11.5,
+      46,
+      32
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Toggle Site Styles editing",
+     "box": [
+      1495,
+      9.5,
+      36,
+      36
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Toggle preview mode",
+     "box": [
+      1542,
+      9.5,
+      36,
+      36
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Click and drag to reposition block editor form",
+     "box": [
+      1166,
+      301,
+      320,
+      55
+     ]
+    },
+    {
+     "role": "tab",
+     "label": "Content",
+     "box": [
+      1188,
+      301,
+      52.8,
+      55
+     ]
+    },
+    {
+     "role": "tab",
+     "label": "Design",
+     "box": [
+      1256.8,
+      301,
+      46,
+      55
+     ]
+    },
+    {
+     "role": "input:text",
+     "label": "Number of Items",
+     "value": "3",
+     "box": [
+      1446,
+      509,
+      12,
+      22
+     ]
+    },
+    {
+     "role": "input:range",
+     "label": "Number of Items",
+     "value": "3",
+     "min": "1",
+     "max": "30",
+     "step": "1",
+     "box": [
+      1188,
+      530.5,
+      276,
+      44
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Left Aligned",
+     "box": [
+      1184,
+      619,
+      94.7,
+      32
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Center Aligned",
+     "box": [
+      1278.7,
+      619,
+      94.7,
+      32
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Right Aligned",
+     "box": [
+      1373.3,
+      619,
+      94.7,
+      32
+     ]
+    },
+    {
+     "role": "input:checkbox",
+     "label": "Title",
+     "value": true,
+     "box": [
+      1450,
+      710.5,
+      12,
+      12
+     ]
+    },
+    {
+     "role": "input:checkbox",
+     "label": "Featured Image",
+     "value": true,
+     "box": [
+      1450,
+      755.5,
+      12,
+      12
+     ]
+    }
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A pp new": {
+   "contentH": 430.1,
+   "stack": [
+    {
+     "id": "3_412",
+     "type": "csr",
+     "desktop": "1/2/12/10",
+     "phone": "1/2/11/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    }
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A pp Button off": {
+   "contentH": 341.5,
+   "stack": [
+    {
+     "id": "3_412",
+     "type": "csr",
+     "desktop": "1/2/9/10",
+     "phone": "1/2/11/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    }
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A pp Price off": {
+   "contentH": 250.8,
+   "stack": [
+    {
+     "id": "3_412",
+     "type": "csr",
+     "desktop": "1/2/6/10",
+     "phone": "1/2/11/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    }
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A pp Benefits off from 5": {
+   "contentH": 176,
+   "stack": [
+    {
+     "id": "3_412",
+     "type": "csr",
+     "desktop": "1/2/6/10",
+     "phone": "1/2/11/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    }
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B summary 1 rows": {
+   "section": {
+    "frame": [
+     1600,
+     945
+    ],
+    "box": [
+     0,
+     0,
+     1600,
+     879.8
+    ],
+    "rows": 11,
+    "rowSizes": "38.2x11",
+    "rowGap": "11px",
+    "columnGap": "11px",
+    "scrollY": 0,
+    "blocks": 1
+   },
+   "areas": [
+    [
+     "1/2/12/20",
+     "1/2/12/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B summary 1 cards": {
+   "sel": [
+    {
+     "tag": "img",
+     "cls": "summary-thumbnail-image loaded",
+     "box": [
+      100.1,
+      244.2,
+      309,
+      412
+     ],
+     "css": {
+      "display": "block",
+      "opacity": "1",
+      "color": "rgb(0, 0, 0)",
+      "borderTopColor": "rgb(0, 0, 0)",
+      "outlineWidth": "3px",
+      "outlineColor": "rgb(0, 0, 0)",
+      "fontSize": "13px",
+      "flexDirection": "row"
+     }
+    },
+    {
+     "tag": "img",
+     "cls": "summary-thumbnail-image loaded",
+     "box": [
+      469.1,
+      244.2,
+      309,
+      412
+     ],
+     "css": {
+      "display": "block",
+      "opacity": "1",
+      "color": "rgb(0, 0, 0)",
+      "borderTopColor": "rgb(0, 0, 0)",
+      "outlineWidth": "3px",
+      "outlineColor": "rgb(0, 0, 0)",
+      "fontSize": "13px",
+      "flexDirection": "row"
+     }
+    },
+    {
+     "tag": "img",
+     "cls": "summary-thumbnail-image loaded",
+     "box": [
+      838.1,
+      244.2,
+      309,
+      412
+     ],
+     "css": {
+      "display": "block",
+      "opacity": "1",
+      "color": "rgb(0, 0, 0)",
+      "borderTopColor": "rgb(0, 0, 0)",
+      "outlineWidth": "3px",
+      "outlineColor": "rgb(0, 0, 0)",
+      "fontSize": "13px",
+      "flexDirection": "row"
+     }
+    }
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B summary 1 layout": {
+   "controls": [
+    {
+     "role": "button",
+     "label": "Save",
+     "box": [
+      11,
+      8.5,
+      55.6,
+      38
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Exit",
+     "box": [
+      77.6,
+      8.5,
+      45.8,
+      36
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Undo",
+     "box": [
+      145.4,
+      1.5,
+      36,
+      52
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Redo",
+     "box": [
+      189.4,
+      9.5,
+      36,
+      36
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Desktop View",
+     "box": [
+      1390,
+      11.5,
+      46,
+      32
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Mobile View",
+     "box": [
+      1436,
+      11.5,
+      46,
+      32
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Toggle Site Styles editing",
+     "box": [
+      1495,
+      9.5,
+      36,
+      36
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Toggle preview mode",
+     "box": [
+      1542,
+      9.5,
+      36,
+      36
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Click and drag to reposition block editor form",
+     "box": [
+      1166,
+      301,
+      320,
+      55
+     ]
+    },
+    {
+     "role": "tab",
+     "label": "Content",
+     "box": [
+      1188,
+      301,
+      52.8,
+      55
+     ]
+    },
+    {
+     "role": "tab",
+     "label": "Design",
+     "box": [
+      1256.8,
+      301,
+      46,
+      55
+     ]
+    },
+    {
+     "role": "input:text",
+     "label": "Number of Items",
+     "value": "3",
+     "box": [
+      1446,
+      509,
+      12,
+      22
+     ]
+    },
+    {
+     "role": "input:range",
+     "label": "Number of Items",
+     "value": "3",
+     "min": "1",
+     "max": "30",
+     "step": "1",
+     "box": [
+      1188,
+      530.5,
+      276,
+      44
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Left Aligned",
+     "box": [
+      1184,
+      619,
+      94.7,
+      32
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Center Aligned",
+     "box": [
+      1278.7,
+      619,
+      94.7,
+      32
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Right Aligned",
+     "box": [
+      1373.3,
+      619,
+      94.7,
+      32
+     ]
+    },
+    {
+     "role": "input:checkbox",
+     "label": "Title",
+     "value": true,
+     "box": [
+      1450,
+      710.5,
+      12,
+      12
+     ]
+    },
+    {
+     "role": "input:checkbox",
+     "label": "Featured Image",
+     "value": true,
+     "box": [
+      1450,
+      755.5,
+      12,
+      12
+     ]
+    }
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B summary 2 rows": {
+   "section": {
+    "frame": [
+     1600,
+     945
+    ],
+    "box": [
+     0,
+     0,
+     1600,
+     879.8
+    ],
+    "rows": 11,
+    "rowSizes": "38.2x11",
+    "rowGap": "11px",
+    "columnGap": "11px",
+    "scrollY": 0,
+    "blocks": 1
+   },
+   "areas": [
+    [
+     "1/2/12/20",
+     "1/2/12/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B summary 2 cards": {
+   "sel": [
+    {
+     "tag": "img",
+     "cls": "summary-thumbnail-image loaded",
+     "box": [
+      100.1,
+      244.2,
+      309,
+      206
+     ],
+     "css": {
+      "display": "block",
+      "opacity": "1",
+      "color": "rgb(0, 0, 0)",
+      "borderTopColor": "rgb(0, 0, 0)",
+      "outlineWidth": "3px",
+      "outlineColor": "rgb(0, 0, 0)",
+      "fontSize": "13px",
+      "flexDirection": "row"
+     }
+    },
+    {
+     "tag": "img",
+     "cls": "summary-thumbnail-image loaded",
+     "box": [
+      469.1,
+      244.2,
+      309,
+      412
+     ],
+     "css": {
+      "display": "block",
+      "opacity": "1",
+      "color": "rgb(0, 0, 0)",
+      "borderTopColor": "rgb(0, 0, 0)",
+      "outlineWidth": "3px",
+      "outlineColor": "rgb(0, 0, 0)",
+      "fontSize": "13px",
+      "flexDirection": "row"
+     }
+    },
+    {
+     "tag": "img",
+     "cls": "summary-thumbnail-image loaded",
+     "box": [
+      838.1,
+      244.2,
+      309,
+      412
+     ],
+     "css": {
+      "display": "block",
+      "opacity": "1",
+      "color": "rgb(0, 0, 0)",
+      "borderTopColor": "rgb(0, 0, 0)",
+      "outlineWidth": "3px",
+      "outlineColor": "rgb(0, 0, 0)",
+      "fontSize": "13px",
+      "flexDirection": "row"
+     }
+    }
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B summary 2 layout": {
+   "controls": [
+    {
+     "role": "button",
+     "label": "Save",
+     "box": [
+      11,
+      8.5,
+      55.6,
+      38
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Exit",
+     "box": [
+      77.6,
+      8.5,
+      45.8,
+      36
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Undo",
+     "box": [
+      145.4,
+      1.5,
+      36,
+      52
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Redo",
+     "box": [
+      189.4,
+      9.5,
+      36,
+      36
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Desktop View",
+     "box": [
+      1390,
+      11.5,
+      46,
+      32
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Mobile View",
+     "box": [
+      1436,
+      11.5,
+      46,
+      32
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Toggle Site Styles editing",
+     "box": [
+      1495,
+      9.5,
+      36,
+      36
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Toggle preview mode",
+     "box": [
+      1542,
+      9.5,
+      36,
+      36
+     ]
+    },
+    {
+     "role": "button",
+     "label": "Click and drag to reposition block editor form",
+     "box": [
+      1166,
+      301,
+      320,
+      55
+     ]
+    },
+    {
+     "role": "tab",
+     "label": "Content",
+     "box": [
+      1188,
+      301,
+      52.8,
+      55
+     ]
+    },
+    {
+     "role": "tab",
+     "label": "Design",
+     "box": [
+      1256.8,
+      301,
+      46,
+      55
+     ]
+    },
+    {
+     "role": "input:text",
+     "label": "Number of Items",
+     "value": "3",
+     "box": [
+      1446,
+      509,
+      12,
+      22
+     ]
+    },
+    {
+     "role": "input:range",
+     "label": "Number of Items",
+     "value": "3",
+     "min": "1",
+     "max": "30",
+     "step": "1",
+     "box": [
+      1188,
+      530.5,
+      276,
+      44
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Left Aligned",
+     "box": [
+      1184,
+      619,
+      94.7,
+      32
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Center Aligned",
+     "box": [
+      1278.7,
+      619,
+      94.7,
+      32
+     ]
+    },
+    {
+     "role": "radio",
+     "label": "Right Aligned",
+     "box": [
+      1373.3,
+      619,
+      94.7,
+      32
+     ]
+    },
+    {
+     "role": "input:checkbox",
+     "label": "Title",
+     "value": true,
+     "box": [
+      1450,
+      710.5,
+      12,
+      12
+     ]
+    },
+    {
+     "role": "input:checkbox",
+     "label": "Featured Image",
+     "value": true,
+     "box": [
+      1450,
+      755.5,
+      12,
+      12
+     ]
+    }
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B pp new": {
+   "contentH": 430.1,
+   "stack": [
+    {
+     "id": "9_412",
+     "type": "csr",
+     "desktop": "1/2/12/10",
+     "phone": "1/2/11/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    }
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B pp Button off": {
+   "contentH": 341.5,
+   "stack": [
+    {
+     "id": "9_412",
+     "type": "csr",
+     "desktop": "1/2/9/10",
+     "phone": "1/2/11/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    }
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B pp Price off": {
+   "contentH": 250.8,
+   "stack": [
+    {
+     "id": "9_412",
+     "type": "csr",
+     "desktop": "1/2/6/10",
+     "phone": "1/2/11/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    }
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B pp Benefits off from 5": {
+   "contentH": 176,
+   "stack": [
+    {
+     "id": "9_412",
+     "type": "csr",
+     "desktop": "1/2/6/10",
+     "phone": "1/2/11/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    }
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  }
+ },
+ "errors": [],
+ "visited": "Blocks Probe",
+ "leftDirty": false,
+ "exitSteps": [],
+ "readBack": {
+  "before": {
+   "path": "/blocks-probe",
+   "sections": 0,
+   "blocks": 0
+  },
+  "after": {
+   "path": "/blocks-probe",
+   "sections": 0,
+   "blocks": 0
+  },
+  "same": true
+ },
+ "unsteady": [
+  "summary 1 cards",
+  "summary 2 cards"
+ ],
+ "unsteadyNote": "Each card's picture has its own height (206 or 412 px) and the posts differ from block to block; the skeleton (count, left, top, width) is the same in every read.",
+ "answer": "Runs A and B, two new Summary blocks each, and Pricing Plan's Benefits off from 5 rows twice. Summary: desktop area 1/2/12/20, 18 columns by 11 rows, in all four reads, as ours. Its skeleton is steady: 3 cards side by side, each image box 309 px wide, at 0, 369 and 738 px from the first (a 60 px gutter), tops level; only the pictures' heights (206 or 412) and the posts vary (named unsteady for that alone). Ours draws a grey stand-in with no card: 0 of 4 on cards. The Design tab's Layout row was not found by the controls read, so the layout is not scored. Pricing Plan: new 1/2/12/10, Button off 1/2/9/10, Price off 1/2/6/10, as predicted (seen setup); Benefits off from 5 rows keeps 1/2/6/10 in both runs, content 176 px, where ours (the frozen rule) gives 1/2/3/10. With CAP-T12READS-H's earlier read that is 3 of 3 keeping 5 rows: steady, so a build, not a known miss."
+}
