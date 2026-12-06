@@ -1,0 +1,2899 @@
+{
+  "item": "A2",
+  "question": "CAP-A2STOPMOVE4-PREDICTED",
+  "oracle": "/gestures-probe",
+  "about": "A2: where a block moved on desktop goes on a phone stopped by overlap. The rule fitted on all 8 seen reads and frozen, never pushed (CAP-STOPMOVEPREDICT.json \"frozen\"), against ours, on 7 unseen setups built like CAP-STOPMOVE/2/3: a Text, an Image moved 123 px (3 rows) down, the Text pulled 140 px down on the phone so they overlap and the phone stops; then a Line, a Video or a Button added and moved on desktop by whole columns (58.78 px) and rows (41.05 px), varying the columns and the row the moved block shares with the Line. Each setup read twice, runs A and B. Never Save or Publish, no clipboard keys. Predictions pushed before the capture.",
+  "rule": {
+    "candidate": "frozen (CAP-STOPMOVEPREDICT.json, fitted on f1, g1, g3, g4, h1, h4, k1, k2, 8 of 8): on a phone stopped by overlap, a block moved on desktop leaves its phone place and the blocks under it rise by its height. It then goes right after the latest, in phone order, of two sets: the blocks whose phone rows overlap another block's (the overlap that stopped it), and the blocks that share its new desktop columns and come before it in desktop reading order (row first, then column; a tie counts as before). Its phone rows start at the lowest end among the blocks up to that one; the blocks after it move down by its height.",
+    "rivals": {
+      "ours": "A move on a stopped phone changes nothing there: every block keeps its phone area (0 of the 8 seen)."
+    }
+  },
+  "predicted": {
+    "s1": {
+      "setup": "the Line moved 4 columns right, to the Text's right half; the Video moved 6 right: it shares columns with the Line, which starts on its row, left of it, and comes later on the phone",
+      "stopped": [
+        "Text 1/2/3/10 1/2/7/10",
+        "Image 4/2/10/8 3/2/9/10"
+      ],
+      "reads": {
+        "s1 1 add line": {
+          "placement": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 1/2/2/6 9/2/10/10"
+          ],
+          "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+        },
+        "s1 2 line moved 4 right": {
+          "desktop": "Line 1/6/2/10",
+          "frozen": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 1/6/2/10 9/2/10/10"
+          ],
+          "ours": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 1/6/2/10 9/2/10/10"
+          ]
+        },
+        "s1 3 add video": {
+          "placement": [
+            "Video 1/2/9/10 1/2/9/10",
+            "Text 1/2/3/10 9/2/15/10",
+            "Image 4/2/10/8 11/2/17/10",
+            "Line 1/6/2/10 17/2/18/10"
+          ],
+          "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+        },
+        "s1 4 video moved 6 right": {
+          "desktop": "Video 1/8/9/16",
+          "frozen": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 1/6/2/10 9/2/10/10",
+            "Video 1/8/9/16 10/2/18/10"
+          ],
+          "ours": [
+            "Video 1/8/9/16 1/2/9/10",
+            "Text 1/2/3/10 9/2/15/10",
+            "Image 4/2/10/8 11/2/17/10",
+            "Line 1/6/2/10 17/2/18/10"
+          ]
+        }
+      }
+    },
+    "s2": {
+      "setup": "as s1, the Video moved 3 right: it shares columns with the Line on its row, but the Line starts right of it",
+      "stopped": [
+        "Text 1/2/3/10 1/2/7/10",
+        "Image 4/2/10/8 3/2/9/10"
+      ],
+      "reads": {
+        "s2 1 add line": {
+          "placement": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 1/2/2/6 9/2/10/10"
+          ],
+          "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+        },
+        "s2 2 line moved 4 right": {
+          "desktop": "Line 1/6/2/10",
+          "frozen": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 1/6/2/10 9/2/10/10"
+          ],
+          "ours": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 1/6/2/10 9/2/10/10"
+          ]
+        },
+        "s2 3 add video": {
+          "placement": [
+            "Video 1/2/9/10 1/2/9/10",
+            "Text 1/2/3/10 9/2/15/10",
+            "Image 4/2/10/8 11/2/17/10",
+            "Line 1/6/2/10 17/2/18/10"
+          ],
+          "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+        },
+        "s2 4 video moved 3 right": {
+          "desktop": "Video 1/5/9/13",
+          "frozen": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Video 1/5/9/13 9/2/17/10",
+            "Line 1/6/2/10 17/2/18/10"
+          ],
+          "ours": [
+            "Video 1/5/9/13 1/2/9/10",
+            "Text 1/2/3/10 9/2/15/10",
+            "Image 4/2/10/8 11/2/17/10",
+            "Line 1/6/2/10 17/2/18/10"
+          ]
+        }
+      }
+    },
+    "s3": {
+      "setup": "the Line moved 3 rows down, onto the Image's first row; the Video moved 3 down: the Line starts on its row and column (a tie)",
+      "stopped": [
+        "Text 1/2/3/10 1/2/7/10",
+        "Image 4/2/10/8 3/2/9/10"
+      ],
+      "reads": {
+        "s3 1 add line": {
+          "placement": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 1/2/2/6 9/2/10/10"
+          ],
+          "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+        },
+        "s3 2 line moved 3 down": {
+          "desktop": "Line 4/2/5/6",
+          "frozen": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 4/2/5/6 9/2/10/10"
+          ],
+          "ours": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 4/2/5/6 9/2/10/10"
+          ]
+        },
+        "s3 3 add video": {
+          "placement": [
+            "Video 1/2/9/10 1/2/9/10",
+            "Text 1/2/3/10 9/2/15/10",
+            "Image 4/2/10/8 11/2/17/10",
+            "Line 4/2/5/6 17/2/18/10"
+          ],
+          "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+        },
+        "s3 4 video moved 3 down": {
+          "desktop": "Video 4/2/12/10",
+          "frozen": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 4/2/5/6 9/2/10/10",
+            "Video 4/2/12/10 10/2/18/10"
+          ],
+          "ours": [
+            "Video 4/2/12/10 1/2/9/10",
+            "Text 1/2/3/10 9/2/15/10",
+            "Image 4/2/10/8 11/2/17/10",
+            "Line 4/2/5/6 17/2/18/10"
+          ]
+        }
+      }
+    },
+    "s4": {
+      "setup": "as s3, the Video moved 2 down: the Line shares its columns but starts a row below it",
+      "stopped": [
+        "Text 1/2/3/10 1/2/7/10",
+        "Image 4/2/10/8 3/2/9/10"
+      ],
+      "reads": {
+        "s4 1 add line": {
+          "placement": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 1/2/2/6 9/2/10/10"
+          ],
+          "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+        },
+        "s4 2 line moved 3 down": {
+          "desktop": "Line 4/2/5/6",
+          "frozen": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 4/2/5/6 9/2/10/10"
+          ],
+          "ours": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 4/2/5/6 9/2/10/10"
+          ]
+        },
+        "s4 3 add video": {
+          "placement": [
+            "Video 1/2/9/10 1/2/9/10",
+            "Text 1/2/3/10 9/2/15/10",
+            "Image 4/2/10/8 11/2/17/10",
+            "Line 4/2/5/6 17/2/18/10"
+          ],
+          "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+        },
+        "s4 4 video moved 2 down": {
+          "desktop": "Video 3/2/11/10",
+          "frozen": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Video 3/2/11/10 9/2/17/10",
+            "Line 4/2/5/6 17/2/18/10"
+          ],
+          "ours": [
+            "Video 3/2/11/10 1/2/9/10",
+            "Text 1/2/3/10 9/2/15/10",
+            "Image 4/2/10/8 11/2/17/10",
+            "Line 4/2/5/6 17/2/18/10"
+          ]
+        }
+      }
+    },
+    "s5": {
+      "setup": "the Line moved 10 rows down, under the Image; the Video moved 2 right (the Line under it), then 10 down onto the Line's row, right of the Line's start",
+      "stopped": [
+        "Text 1/2/3/10 1/2/7/10",
+        "Image 4/2/10/8 3/2/9/10"
+      ],
+      "reads": {
+        "s5 1 add line": {
+          "placement": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 1/2/2/6 9/2/10/10"
+          ],
+          "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+        },
+        "s5 2 line moved 10 down": {
+          "desktop": "Line 11/2/12/6",
+          "frozen": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 11/2/12/6 9/2/10/10"
+          ],
+          "ours": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 11/2/12/6 9/2/10/10"
+          ]
+        },
+        "s5 3 add video": {
+          "placement": [
+            "Video 1/2/9/10 1/2/9/10",
+            "Text 1/2/3/10 9/2/15/10",
+            "Image 4/2/10/8 11/2/17/10",
+            "Line 11/2/12/6 17/2/18/10"
+          ],
+          "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+        },
+        "s5 4 video moved 2 right": {
+          "desktop": "Video 1/4/9/12",
+          "frozen": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Video 1/4/9/12 9/2/17/10",
+            "Line 11/2/12/6 17/2/18/10"
+          ],
+          "ours": [
+            "Video 1/4/9/12 1/2/9/10",
+            "Text 1/2/3/10 9/2/15/10",
+            "Image 4/2/10/8 11/2/17/10",
+            "Line 11/2/12/6 17/2/18/10"
+          ]
+        },
+        "s5 5 video moved 10 down": {
+          "desktop": "Video 11/4/19/12",
+          "frozen": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 11/2/12/6 9/2/10/10",
+            "Video 11/4/19/12 10/2/18/10"
+          ],
+          "ours": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Video 11/4/19/12 9/2/17/10",
+            "Line 11/2/12/6 17/2/18/10"
+          ]
+        }
+      }
+    },
+    "s6": {
+      "setup": "the Button added holds the Line and goes before it; the Button moved 2 rows down: the Line, on row 1 in its columns, comes before it on desktop and after it on the phone",
+      "stopped": [
+        "Text 1/2/3/10 1/2/7/10",
+        "Image 4/2/10/8 3/2/9/10"
+      ],
+      "reads": {
+        "s6 1 add line": {
+          "placement": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 1/2/2/6 9/2/10/10"
+          ],
+          "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+        },
+        "s6 2 add button": {
+          "placement": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Button 1/2/3/8 9/2/11/10",
+            "Line 1/2/2/6 11/2/12/10"
+          ],
+          "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+        },
+        "s6 3 button moved 2 down": {
+          "desktop": "Button 3/2/5/8",
+          "frozen": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 1/2/2/6 9/2/10/10",
+            "Button 3/2/5/8 10/2/12/10"
+          ],
+          "ours": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Button 3/2/5/8 9/2/11/10",
+            "Line 1/2/2/6 11/2/12/10"
+          ]
+        }
+      }
+    },
+    "s7": {
+      "setup": "as s6, the Button moved 4 right: its columns start where the Line's end, so they share none (a control: no change under both)",
+      "stopped": [
+        "Text 1/2/3/10 1/2/7/10",
+        "Image 4/2/10/8 3/2/9/10"
+      ],
+      "reads": {
+        "s7 1 add line": {
+          "placement": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Line 1/2/2/6 9/2/10/10"
+          ],
+          "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+        },
+        "s7 2 add button": {
+          "placement": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Button 1/2/3/8 9/2/11/10",
+            "Line 1/2/2/6 11/2/12/10"
+          ],
+          "note": "the add, by rule G (CAP-A2STOPNEW), seen: placement, not scored"
+        },
+        "s7 3 button moved 4 right": {
+          "desktop": "Button 1/6/3/12",
+          "frozen": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Button 1/6/3/12 9/2/11/10",
+            "Line 1/2/2/6 11/2/12/10"
+          ],
+          "ours": [
+            "Text 1/2/3/10 1/2/7/10",
+            "Image 4/2/10/8 3/2/9/10",
+            "Button 1/6/3/12 9/2/11/10",
+            "Line 1/2/2/6 11/2/12/10"
+          ]
+        }
+      }
+    }
+  },
+  "scoring": "Per move read, the phone order and every phone area, as \"Block desktop phone\" in phone order; each rule scored on the read just before the move (a before read that differs from the prediction is named a setup miss and the rules are applied to the read as it came). Add reads are placement by rule G, not scored. A and B that differ are named unsteady. Ours and frozen agree on the Line's own moves in s1 to s5 and on s7's Button move: 6 controls. 7 moves part them: the Video moves of s1, s2, s3, s4, both of s5, and s6's Button move.",
+  "cases": {
+    "s1 stopped": [
+      "A s1 stopped",
+      "B s1 stopped"
+    ],
+    "s1 1 add line": [
+      "A s1 1 add line",
+      "B s1 1 add line"
+    ],
+    "s1 2 line moved 4 right": [
+      "A s1 2 line moved 4 right",
+      "B s1 2 line moved 4 right"
+    ],
+    "s1 3 add video": [
+      "A s1 3 add video",
+      "B s1 3 add video"
+    ],
+    "s1 4 video moved 6 right": [
+      "A s1 4 video moved 6 right",
+      "B s1 4 video moved 6 right"
+    ],
+    "s2 stopped": [
+      "A s2 stopped",
+      "B s2 stopped"
+    ],
+    "s2 1 add line": [
+      "A s2 1 add line",
+      "B s2 1 add line"
+    ],
+    "s2 2 line moved 4 right": [
+      "A s2 2 line moved 4 right",
+      "B s2 2 line moved 4 right"
+    ],
+    "s2 3 add video": [
+      "A s2 3 add video",
+      "B s2 3 add video"
+    ],
+    "s2 4 video moved 3 right": [
+      "A s2 4 video moved 3 right",
+      "B s2 4 video moved 3 right"
+    ],
+    "s3 stopped": [
+      "A s3 stopped",
+      "B s3 stopped"
+    ],
+    "s3 1 add line": [
+      "A s3 1 add line",
+      "B s3 1 add line"
+    ],
+    "s3 2 line moved 3 down": [
+      "A s3 2 line moved 3 down",
+      "B s3 2 line moved 3 down"
+    ],
+    "s3 3 add video": [
+      "A s3 3 add video",
+      "B s3 3 add video"
+    ],
+    "s3 4 video moved 3 down": [
+      "A s3 4 video moved 3 down",
+      "B s3 4 video moved 3 down"
+    ],
+    "s4 stopped": [
+      "A s4 stopped",
+      "B s4 stopped"
+    ],
+    "s4 1 add line": [
+      "A s4 1 add line",
+      "B s4 1 add line"
+    ],
+    "s4 2 line moved 3 down": [
+      "A s4 2 line moved 3 down",
+      "B s4 2 line moved 3 down"
+    ],
+    "s4 3 add video": [
+      "A s4 3 add video",
+      "B s4 3 add video"
+    ],
+    "s4 4 video moved 2 down": [
+      "A s4 4 video moved 2 down",
+      "B s4 4 video moved 2 down"
+    ],
+    "s5 stopped": [
+      "A s5 stopped",
+      "B s5 stopped"
+    ],
+    "s5 1 add line": [
+      "A s5 1 add line",
+      "B s5 1 add line"
+    ],
+    "s5 2 line moved 10 down": [
+      "A s5 2 line moved 10 down",
+      "B s5 2 line moved 10 down"
+    ],
+    "s5 3 add video": [
+      "A s5 3 add video",
+      "B s5 3 add video"
+    ],
+    "s5 4 video moved 2 right": [
+      "A s5 4 video moved 2 right",
+      "B s5 4 video moved 2 right"
+    ],
+    "s5 5 video moved 10 down": [
+      "A s5 5 video moved 10 down",
+      "B s5 5 video moved 10 down"
+    ],
+    "s6 stopped": [
+      "A s6 stopped",
+      "B s6 stopped"
+    ],
+    "s6 1 add line": [
+      "A s6 1 add line",
+      "B s6 1 add line"
+    ],
+    "s6 2 add button": [
+      "A s6 2 add button",
+      "B s6 2 add button"
+    ],
+    "s6 3 button moved 2 down": [
+      "A s6 3 button moved 2 down",
+      "B s6 3 button moved 2 down"
+    ],
+    "s7 stopped": [
+      "A s7 stopped",
+      "B s7 stopped"
+    ],
+    "s7 1 add line": [
+      "A s7 1 add line",
+      "B s7 1 add line"
+    ],
+    "s7 2 add button": [
+      "A s7 2 add button",
+      "B s7 2 add button"
+    ],
+    "s7 3 button moved 4 right": [
+      "A s7 3 button moved 4 right",
+      "B s7 3 button moved 4 right"
+    ]
+  },
+  "steps": [
+    [
+      "toPage",
+      "Gestures Probe"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "A s1 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s1 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      235.1,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s1 2 line moved 4 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Video"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s1 3 add video",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      352.7,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s1 4 video moved 6 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "A s2 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s2 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      235.1,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s2 2 line moved 4 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Video"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s2 3 add video",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      176.3,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s2 4 video moved 3 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "A s3 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s3 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123.1
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s3 2 line moved 3 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Video"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s3 3 add video",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123.1
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s3 4 video moved 3 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "A s4 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s4 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123.1
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s4 2 line moved 3 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Video"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s4 3 add video",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      82.1
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s4 4 video moved 2 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "A s5 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s5 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      410.5
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s5 2 line moved 10 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Video"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s5 3 add video",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      117.6,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s5 4 video moved 2 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      410.5
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s5 5 video moved 10 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "A s6 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s6 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Button"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s6 2 add button",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      82.1
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s6 3 button moved 2 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "A s7 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s7 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Button"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s7 2 add button",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      235.1,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A s7 3 button moved 4 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "B s1 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s1 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      235.1,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s1 2 line moved 4 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Video"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s1 3 add video",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      352.7,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s1 4 video moved 6 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "B s2 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s2 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      235.1,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s2 2 line moved 4 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Video"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s2 3 add video",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      176.3,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s2 4 video moved 3 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "B s3 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s3 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123.1
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s3 2 line moved 3 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Video"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s3 3 add video",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123.1
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s3 4 video moved 3 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "B s4 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s4 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123.1
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s4 2 line moved 3 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Video"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s4 3 add video",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      82.1
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s4 4 video moved 2 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "B s5 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s5 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      410.5
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s5 2 line moved 10 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Video"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s5 3 add video",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      117.6,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s5 4 video moved 2 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      410.5
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s5 5 video moved 10 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "B s6 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s6 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Button"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s6 2 add button",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      82.1
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s6 3 button moved 2 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "B s7 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s7 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Button"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s7 2 add button",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      235.1,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B s7 3 button moved 4 right",
+      {
+        "stack": 0
+      }
+    ]
+  ]
+}
