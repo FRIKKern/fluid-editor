@@ -1,0 +1,4637 @@
+{
+  "item": "CAP-X8NARROW",
+  "oracle": "/gestures-probe",
+  "capturedAt": "2026-12-06",
+  "startedAt": "2026-12-06T17:43:59.361Z",
+  "predictions": {
+    "file": "CAP-X8NARROW-PREDICTED.json",
+    "commit": "bbcad8b33d9970256436ec1a4d760e2099cfd2ca",
+    "committedAt": "2026-12-06T17:36:16+01:00",
+    "sha256": "3d6cc04c0a0a3f2a848d9ba7834d7befb19d492b63c043d37b97595f93fd3206"
+  },
+  "engine": "chrome",
+  "question": "X8: the narrowing lag refit (a Text under half a row over), on unseen setups; predictions pushed first. Runs A and B. Gestures Probe, nothing saved.",
+  "steps": [
+    [
+      "toPage",
+      "Gestures Probe"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      1,
+      "middle",
+      705,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u1 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "shiftClick",
+      0,
+      1
+    ],
+    [
+      "groupDrag",
+      0,
+      -470,
+      0
+    ],
+    [
+      "read",
+      "A u1 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ],
+        "gridAll": 0,
+        "contentH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      41
+    ],
+    [
+      "read",
+      "A u1 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u1 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      82
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      1,
+      "middle",
+      705,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u2 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "shiftClick",
+      0,
+      1
+    ],
+    [
+      "groupDrag",
+      0,
+      -470,
+      0
+    ],
+    [
+      "read",
+      "A u2 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ],
+        "gridAll": 0,
+        "contentH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      41
+    ],
+    [
+      "read",
+      "A u2 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u2 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      1,
+      "middle",
+      705,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u3 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "shiftClick",
+      0,
+      1
+    ],
+    [
+      "groupDrag",
+      0,
+      -353,
+      0
+    ],
+    [
+      "read",
+      "A u3 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ],
+        "gridAll": 0,
+        "contentH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      41
+    ],
+    [
+      "read",
+      "A u3 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u3 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      1,
+      "middle",
+      705,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u4 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "shiftClick",
+      0,
+      1
+    ],
+    [
+      "groupDrag",
+      0,
+      -470,
+      0
+    ],
+    [
+      "read",
+      "A u4 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ],
+        "gridAll": 0,
+        "contentH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      41
+    ],
+    [
+      "read",
+      "A u4 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u4 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      1,
+      "middle",
+      705,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u5 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "shiftClick",
+      0,
+      1
+    ],
+    [
+      "groupDrag",
+      0,
+      -470,
+      0
+    ],
+    [
+      "read",
+      "A u5 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ],
+        "gridAll": 0,
+        "contentH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      1
+    ],
+    [
+      "drag",
+      0,
+      1,
+      "s",
+      0,
+      41
+    ],
+    [
+      "read",
+      "A u5 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u5 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      1,
+      "middle",
+      1058,
+      329
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      1,
+      "middle",
+      705,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u6 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "shiftClick",
+      0,
+      1
+    ],
+    [
+      "groupDrag",
+      0,
+      -470,
+      0
+    ],
+    [
+      "read",
+      "A u6 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ],
+        "gridAll": 0,
+        "contentH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      41
+    ],
+    [
+      "read",
+      "A u6 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u6 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      1,
+      "middle",
+      705,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u7 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "shiftClick",
+      0,
+      1
+    ],
+    [
+      "groupDrag",
+      0,
+      -353,
+      0
+    ],
+    [
+      "read",
+      "A u7 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ],
+        "gridAll": 0,
+        "contentH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "middle",
+      0,
+      82
+    ],
+    [
+      "read",
+      "A u7 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u7 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      1,
+      "middle",
+      705,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u1 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "shiftClick",
+      0,
+      1
+    ],
+    [
+      "groupDrag",
+      0,
+      -470,
+      0
+    ],
+    [
+      "read",
+      "B u1 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ],
+        "gridAll": 0,
+        "contentH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      41
+    ],
+    [
+      "read",
+      "B u1 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u1 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      82
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      1,
+      "middle",
+      705,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u2 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "shiftClick",
+      0,
+      1
+    ],
+    [
+      "groupDrag",
+      0,
+      -470,
+      0
+    ],
+    [
+      "read",
+      "B u2 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ],
+        "gridAll": 0,
+        "contentH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      41
+    ],
+    [
+      "read",
+      "B u2 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u2 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      1,
+      "middle",
+      705,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u3 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "shiftClick",
+      0,
+      1
+    ],
+    [
+      "groupDrag",
+      0,
+      -353,
+      0
+    ],
+    [
+      "read",
+      "B u3 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ],
+        "gridAll": 0,
+        "contentH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      41
+    ],
+    [
+      "read",
+      "B u3 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u3 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      1,
+      "middle",
+      705,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u4 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "shiftClick",
+      0,
+      1
+    ],
+    [
+      "groupDrag",
+      0,
+      -470,
+      0
+    ],
+    [
+      "read",
+      "B u4 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ],
+        "gridAll": 0,
+        "contentH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      41
+    ],
+    [
+      "read",
+      "B u4 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u4 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      1,
+      "middle",
+      705,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u5 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "shiftClick",
+      0,
+      1
+    ],
+    [
+      "groupDrag",
+      0,
+      -470,
+      0
+    ],
+    [
+      "read",
+      "B u5 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ],
+        "gridAll": 0,
+        "contentH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      1
+    ],
+    [
+      "drag",
+      0,
+      1,
+      "s",
+      0,
+      41
+    ],
+    [
+      "read",
+      "B u5 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u5 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      1,
+      "middle",
+      1058,
+      329
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      1,
+      "middle",
+      705,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u6 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "shiftClick",
+      0,
+      1
+    ],
+    [
+      "groupDrag",
+      0,
+      -470,
+      0
+    ],
+    [
+      "read",
+      "B u6 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ],
+        "gridAll": 0,
+        "contentH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      41
+    ],
+    [
+      "read",
+      "B u6 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u6 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      0
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home. Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      1,
+      "middle",
+      705,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u7 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "shiftClick",
+      0,
+      1
+    ],
+    [
+      "groupDrag",
+      0,
+      -353,
+      0
+    ],
+    [
+      "read",
+      "B u7 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ],
+        "gridAll": 0,
+        "contentH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "middle",
+      0,
+      82
+    ],
+    [
+      "read",
+      "B u7 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u7 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          0
+        ]
+      }
+    ],
+    [
+      "exit"
+    ]
+  ],
+  "reads": {
+    "A u1 start": {
+      "textH": 134.4,
+      "areas": [
+        [
+          "1/2/6/12",
+          "1/2/3/10"
+        ],
+        [
+          "2/14/8/20",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u1 dropped": {
+      "textH": 224.1,
+      "contentH": 224.1,
+      "areas": [
+        [
+          "1/2/6/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/8/12",
+          "3/2/9/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/6/8",
+            "grid-area: 1/2/6/8"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/6/8"
+        },
+        {
+          "css": [
+            "grid-area: 3/2/9/10",
+            "grid-area: 3/2/9/10",
+            "grid-area: 2/9/8/12",
+            "grid-area: 2/9/8/12"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "2/9/8/12"
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u1 next": {
+      "textH": 224.1,
+      "areas": [
+        [
+          "1/2/8/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/9/12",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u1 next let go": {
+      "textH": 224.1,
+      "areas": [
+        [
+          "1/2/8/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/9/12",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u2 start": {
+      "textH": 134.4,
+      "areas": [
+        [
+          "1/2/7/12",
+          "1/2/3/10"
+        ],
+        [
+          "2/14/8/20",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u2 dropped": {
+      "textH": 224.1,
+      "contentH": 224.1,
+      "areas": [
+        [
+          "1/2/7/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/8/12",
+          "3/2/9/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/7/8",
+            "grid-area: 1/2/7/8"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/7/8"
+        },
+        {
+          "css": [
+            "grid-area: 3/2/9/10",
+            "grid-area: 3/2/9/10",
+            "grid-area: 2/9/8/12",
+            "grid-area: 2/9/8/12"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "2/9/8/12"
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u2 next": {
+      "textH": 224.1,
+      "areas": [
+        [
+          "1/2/8/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/8/12",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u2 next let go": {
+      "textH": 224.1,
+      "areas": [
+        [
+          "1/2/8/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/8/12",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u3 start": {
+      "textH": 179.3,
+      "areas": [
+        [
+          "1/2/7/12",
+          "1/2/3/10"
+        ],
+        [
+          "2/14/8/20",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u3 dropped": {
+      "textH": 246.5,
+      "contentH": 246.5,
+      "areas": [
+        [
+          "1/2/7/9",
+          "1/2/3/10"
+        ],
+        [
+          "2/10/8/14",
+          "3/2/9/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/7/9",
+            "grid-area: 1/2/7/9"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/7/9"
+        },
+        {
+          "css": [
+            "grid-area: 3/2/9/10",
+            "grid-area: 3/2/9/10",
+            "grid-area: 2/10/8/14",
+            "grid-area: 2/10/8/14"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "2/10/8/14"
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u3 next": {
+      "textH": 246.5,
+      "areas": [
+        [
+          "1/2/8/9",
+          "1/2/3/10"
+        ],
+        [
+          "2/10/8/14",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u3 next let go": {
+      "textH": 246.5,
+      "areas": [
+        [
+          "1/2/8/9",
+          "1/2/3/10"
+        ],
+        [
+          "2/10/8/14",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u4 start": {
+      "textH": 179.3,
+      "areas": [
+        [
+          "1/2/7/12",
+          "1/2/3/10"
+        ],
+        [
+          "2/14/8/20",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u4 dropped": {
+      "textH": 291.3,
+      "contentH": 291.3,
+      "areas": [
+        [
+          "1/2/7/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/8/12",
+          "3/2/9/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/7/8",
+            "grid-area: 1/2/7/8"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/7/8"
+        },
+        {
+          "css": [
+            "grid-area: 3/2/9/10",
+            "grid-area: 3/2/9/10",
+            "grid-area: 2/9/8/12",
+            "grid-area: 2/9/8/12"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "2/9/8/12"
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u4 next": {
+      "textH": 291.3,
+      "areas": [
+        [
+          "1/2/10/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/10/12",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u4 next let go": {
+      "textH": 291.3,
+      "areas": [
+        [
+          "1/2/10/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/10/12",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u5 start": {
+      "textH": 89.6,
+      "areas": [
+        [
+          "1/2/4/12",
+          "1/2/3/10"
+        ],
+        [
+          "2/14/8/20",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u5 dropped": {
+      "textH": 156.8,
+      "contentH": 156.8,
+      "areas": [
+        [
+          "1/2/4/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/8/12",
+          "3/2/9/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/4/8",
+            "grid-area: 1/2/4/8"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/4/8"
+        },
+        {
+          "css": [
+            "grid-area: 3/2/9/10",
+            "grid-area: 3/2/9/10",
+            "grid-area: 2/9/8/12",
+            "grid-area: 2/9/8/12"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "2/9/8/12"
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u5 next": {
+      "textH": 156.8,
+      "areas": [
+        [
+          "1/2/6/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/9/12",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u5 next let go": {
+      "textH": 156.8,
+      "areas": [
+        [
+          "1/2/6/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/9/12",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u6 start": {
+      "textH": 134.4,
+      "areas": [
+        [
+          "1/2/5/12",
+          "1/2/3/10"
+        ],
+        [
+          "2/14/8/20",
+          "3/2/9/10"
+        ],
+        [
+          "9/20/15/26",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u6 dropped": {
+      "textH": 224.1,
+      "contentH": 224.1,
+      "areas": [
+        [
+          "1/2/5/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/8/12",
+          "3/2/9/10"
+        ],
+        [
+          "9/20/15/26",
+          "9/2/15/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/5/8",
+            "grid-area: 1/2/5/8"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/5/8"
+        },
+        {
+          "css": [
+            "grid-area: 3/2/9/10",
+            "grid-area: 3/2/9/10",
+            "grid-area: 2/9/8/12",
+            "grid-area: 2/9/8/12"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "2/9/8/12"
+        },
+        {
+          "css": [
+            "grid-area: 9/2/15/10",
+            "grid-area: 9/2/15/10",
+            "grid-area: 9/20/15/26",
+            "grid-area: 9/20/15/26"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "9/20/15/26"
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u6 next": {
+      "textH": 224.1,
+      "areas": [
+        [
+          "1/2/8/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/10/12",
+          "3/2/9/10"
+        ],
+        [
+          "11/20/17/26",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u6 next let go": {
+      "textH": 224.1,
+      "areas": [
+        [
+          "1/2/8/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/10/12",
+          "3/2/9/10"
+        ],
+        [
+          "11/20/17/26",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u7 start": {
+      "textH": 179.3,
+      "areas": [
+        [
+          "1/2/6/12",
+          "1/2/3/10"
+        ],
+        [
+          "2/14/9/20",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u7 dropped": {
+      "textH": 246.5,
+      "contentH": 246.5,
+      "areas": [
+        [
+          "1/2/6/9",
+          "1/2/3/10"
+        ],
+        [
+          "2/10/9/14",
+          "3/2/9/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/6/9",
+            "grid-area: 1/2/6/9"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/6/9"
+        },
+        {
+          "css": [
+            "grid-area: 3/2/9/10",
+            "grid-area: 3/2/9/10",
+            "grid-area: 2/10/9/14",
+            "grid-area: 2/10/9/14"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "2/10/9/14"
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u7 next": {
+      "textH": 246.5,
+      "areas": [
+        [
+          "3/2/10/9",
+          "1/2/3/10"
+        ],
+        [
+          "2/10/10/14",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u7 next let go": {
+      "textH": 246.5,
+      "areas": [
+        [
+          "3/2/10/9",
+          "1/2/3/10"
+        ],
+        [
+          "2/10/10/14",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u1 start": {
+      "textH": 134.4,
+      "areas": [
+        [
+          "1/2/6/12",
+          "1/2/3/10"
+        ],
+        [
+          "2/14/8/20",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u1 dropped": {
+      "textH": 224.1,
+      "contentH": 224.1,
+      "areas": [
+        [
+          "1/2/6/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/8/12",
+          "3/2/9/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/6/8",
+            "grid-area: 1/2/6/8"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/6/8"
+        },
+        {
+          "css": [
+            "grid-area: 3/2/9/10",
+            "grid-area: 3/2/9/10",
+            "grid-area: 2/9/8/12",
+            "grid-area: 2/9/8/12"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "2/9/8/12"
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u1 next": {
+      "textH": 224.1,
+      "areas": [
+        [
+          "1/2/8/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/9/12",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u1 next let go": {
+      "textH": 224.1,
+      "areas": [
+        [
+          "1/2/8/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/9/12",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u2 start": {
+      "textH": 134.4,
+      "areas": [
+        [
+          "1/2/7/12",
+          "1/2/3/10"
+        ],
+        [
+          "2/14/8/20",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u2 dropped": {
+      "textH": 224.1,
+      "contentH": 224.1,
+      "areas": [
+        [
+          "1/2/7/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/8/12",
+          "3/2/9/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/7/8",
+            "grid-area: 1/2/7/8"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/7/8"
+        },
+        {
+          "css": [
+            "grid-area: 3/2/9/10",
+            "grid-area: 3/2/9/10",
+            "grid-area: 2/9/8/12",
+            "grid-area: 2/9/8/12"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "2/9/8/12"
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u2 next": {
+      "textH": 224.1,
+      "areas": [
+        [
+          "1/2/8/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/8/12",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u2 next let go": {
+      "textH": 224.1,
+      "areas": [
+        [
+          "1/2/8/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/8/12",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u3 start": {
+      "textH": 179.3,
+      "areas": [
+        [
+          "1/2/7/12",
+          "1/2/3/10"
+        ],
+        [
+          "2/14/8/20",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u3 dropped": {
+      "textH": 246.5,
+      "contentH": 246.5,
+      "areas": [
+        [
+          "1/2/7/9",
+          "1/2/3/10"
+        ],
+        [
+          "2/10/8/14",
+          "3/2/9/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/7/9",
+            "grid-area: 1/2/7/9"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/7/9"
+        },
+        {
+          "css": [
+            "grid-area: 3/2/9/10",
+            "grid-area: 3/2/9/10",
+            "grid-area: 2/10/8/14",
+            "grid-area: 2/10/8/14"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "2/10/8/14"
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u3 next": {
+      "textH": 246.5,
+      "areas": [
+        [
+          "1/2/8/9",
+          "1/2/3/10"
+        ],
+        [
+          "2/10/8/14",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u3 next let go": {
+      "textH": 246.5,
+      "areas": [
+        [
+          "1/2/8/9",
+          "1/2/3/10"
+        ],
+        [
+          "2/10/8/14",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u4 start": {
+      "textH": 179.3,
+      "areas": [
+        [
+          "1/2/7/12",
+          "1/2/3/10"
+        ],
+        [
+          "2/14/8/20",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u4 dropped": {
+      "textH": 291.3,
+      "contentH": 291.3,
+      "areas": [
+        [
+          "1/2/7/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/8/12",
+          "3/2/9/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/7/8",
+            "grid-area: 1/2/7/8"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/7/8"
+        },
+        {
+          "css": [
+            "grid-area: 3/2/9/10",
+            "grid-area: 3/2/9/10",
+            "grid-area: 2/9/8/12",
+            "grid-area: 2/9/8/12"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "2/9/8/12"
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u4 next": {
+      "textH": 291.3,
+      "areas": [
+        [
+          "1/2/10/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/10/12",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u4 next let go": {
+      "textH": 291.3,
+      "areas": [
+        [
+          "1/2/10/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/10/12",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u5 start": {
+      "textH": 89.6,
+      "areas": [
+        [
+          "1/2/4/12",
+          "1/2/3/10"
+        ],
+        [
+          "2/14/8/20",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u5 dropped": {
+      "textH": 156.8,
+      "contentH": 156.8,
+      "areas": [
+        [
+          "1/2/4/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/8/12",
+          "3/2/9/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/4/8",
+            "grid-area: 1/2/4/8"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/4/8"
+        },
+        {
+          "css": [
+            "grid-area: 3/2/9/10",
+            "grid-area: 3/2/9/10",
+            "grid-area: 2/9/8/12",
+            "grid-area: 2/9/8/12"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "2/9/8/12"
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u5 next": {
+      "textH": 156.8,
+      "areas": [
+        [
+          "1/2/6/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/9/12",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u5 next let go": {
+      "textH": 156.8,
+      "areas": [
+        [
+          "1/2/6/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/9/12",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u6 start": {
+      "textH": 134.4,
+      "areas": [
+        [
+          "1/2/5/12",
+          "1/2/3/10"
+        ],
+        [
+          "2/14/8/20",
+          "3/2/9/10"
+        ],
+        [
+          "9/20/15/26",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u6 dropped": {
+      "textH": 224.1,
+      "contentH": 224.1,
+      "areas": [
+        [
+          "1/2/5/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/8/12",
+          "3/2/9/10"
+        ],
+        [
+          "9/20/15/26",
+          "9/2/15/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/5/8",
+            "grid-area: 1/2/5/8"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/5/8"
+        },
+        {
+          "css": [
+            "grid-area: 3/2/9/10",
+            "grid-area: 3/2/9/10",
+            "grid-area: 2/9/8/12",
+            "grid-area: 2/9/8/12"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "2/9/8/12"
+        },
+        {
+          "css": [
+            "grid-area: 9/2/15/10",
+            "grid-area: 9/2/15/10",
+            "grid-area: 9/20/15/26",
+            "grid-area: 9/20/15/26"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "9/20/15/26"
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u6 next": {
+      "textH": 224.1,
+      "areas": [
+        [
+          "1/2/8/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/10/12",
+          "3/2/9/10"
+        ],
+        [
+          "11/20/17/26",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u6 next let go": {
+      "textH": 224.1,
+      "areas": [
+        [
+          "1/2/8/8",
+          "1/2/3/10"
+        ],
+        [
+          "2/9/10/12",
+          "3/2/9/10"
+        ],
+        [
+          "11/20/17/26",
+          "9/2/15/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u7 start": {
+      "textH": 179.3,
+      "areas": [
+        [
+          "1/2/6/12",
+          "1/2/3/10"
+        ],
+        [
+          "2/14/9/20",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u7 dropped": {
+      "textH": 246.5,
+      "contentH": 246.5,
+      "areas": [
+        [
+          "1/2/6/9",
+          "1/2/3/10"
+        ],
+        [
+          "2/10/9/14",
+          "3/2/9/10"
+        ]
+      ],
+      "gridAll": [
+        {
+          "css": [
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/3/10",
+            "grid-area: 1/2/6/9",
+            "grid-area: 1/2/6/9"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "1/2/6/9"
+        },
+        {
+          "css": [
+            "grid-area: 3/2/9/10",
+            "grid-area: 3/2/9/10",
+            "grid-area: 2/10/9/14",
+            "grid-area: 2/10/9/14"
+          ],
+          "attrs": [
+            "tabindex=0"
+          ],
+          "computed": "2/10/9/14"
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u7 next": {
+      "textH": 246.5,
+      "areas": [
+        [
+          "3/2/10/9",
+          "1/2/3/10"
+        ],
+        [
+          "2/10/10/14",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u7 next let go": {
+      "textH": 246.5,
+      "areas": [
+        [
+          "3/2/10/9",
+          "1/2/3/10"
+        ],
+        [
+          "2/10/10/14",
+          "3/2/9/10"
+        ]
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    }
+  },
+  "errors": [],
+  "visited": "Gestures Probe",
+  "leftDirty": false,
+  "exitSteps": [],
+  "readBack": {
+    "before": {
+      "path": "/gestures-probe",
+      "sections": 0,
+      "blocks": 0
+    },
+    "after": {
+      "path": "/gestures-probe",
+      "sections": 0,
+      "blocks": 0
+    },
+    "same": true
+  },
+  "answer": "Runs A and B agree on all 56 reads (raw, block ids aside), so no case is unsteady. Scored as the predictions' scoring text says, each rule applied to the dropped read as it came (scripts/cases/mid/x8-narrow-fit.mjs, refit and oursWritten): refit 1 holds 10 of 14 fresh cases (the next and next-let-go reads of u1 to u7), ours (the stored-rows rule as CAP-X8LAG2-PREDICTED writes it, computed, not run) 8 of 14, the same in each run. Controls u1, u2, u3: both 6 of 6; u3, 0.27 of a row over, read 1/2/8/9, so a Text 0.27 over is not short, as the half row says. Where the two part (u4 to u7, 8 cases): refit 4, ours 2. u5 (1.09 over, the Shape pulled): 1/2/6/8, 2/9/9/12, as the refit (the Text grows 2, the pulled Shape takes only its pull); ours 1/2/5/8, 2/9/10/12. u7 (1.27 over, the Text moved 2 rows): 3/2/10/9, as the refit's ceil; ours 3/2/9/9. u6 (1.73 over): the Shape outside the group, starting below the Text's line at 9/20/15/26, moved 2 rows to 11/20/17/26, as ours; the refit leaves it, a miss for its 'starting at or below L stays'. u4 (1.36 over): the Text 1/2/10/8, as the refit (ours 1/2/9/8), but the Shape across L, 2/9/8/12 as read, grew 2 rows to 2/9/10/12, where round(1.36) gives 1 in both rules, so both miss. Ceil instead of round for the other blocks would fit u4 but break 6 of the 22 seen reads, so u4's Shape is not explained here. Letting go changed nothing in any setup.",
+  "note": "Setup misses, both runs: u1, u2, u3 and u4 dropped with the Shape 1 row shorter than 'dropped' predicts (2/9/8/12, u3 2/10/8/14, against an end on row 9); it read 2/14/8/20, 6 rows, at start. The rules are applied to those reads as they came. u5, u6 and u7 dropped as predicted, and contentH read as predicted in all 7. Predictions committed in bbcad8b at 16:36:16 UTC, before the capture started at 17:43:59 UTC; the sha256 matches the file on main. Seen only, not scored: refit 1 plus ours's move of a block starting at or below L fits the 22 seen reads (m5 taken as read, as the fit does) and 12 of these 14, u4's Shape still a miss. That would be refit 2, pushed first."
+}
