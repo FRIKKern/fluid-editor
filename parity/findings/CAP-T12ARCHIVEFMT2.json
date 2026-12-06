@@ -1,0 +1,2944 @@
+{
+  "item": "CAP-T12ARCHIVEFMT2",
+  "oracle": "/blocks-probe",
+  "capturedAt": "2026-12-06",
+  "startedAt": "2026-12-06T20:32:56.490Z",
+  "predictions": {
+    "file": "CAP-T12ARCHIVEFMT2-PREDICTED.json",
+    "commit": "8e12cf040142288b032e39015a3f2fd31c75d796",
+    "committedAt": "2026-12-06T18:11:30+01:00",
+    "sha256": "e30807d6586e279f4484602c6005924ce443e758d73da0d55711fe9bf27d964b"
+  },
+  "engine": "chrome",
+  "question": "T12: Archive Group by, Drop down and status box; ours as predictions. Runs A and B. Blocks Probe, nothing saved.",
+  "steps": [
+    [
+      "toPage",
+      "Blocks Probe"
+    ],
+    [
+      "window",
+      1600,
+      1000
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Archive"
+    ],
+    [
+      "pause",
+      3000
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Edit"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "read",
+      "A status",
+      {
+        "frameEls": ".sqs-block-archive .sqs-blockStatus, .sqs-block-archive .sqs-blockStatus *"
+      }
+    ],
+    [
+      "read",
+      "A status html",
+      {
+        "htmlOf": ".sqs-block-archive .sqs-blockStatus"
+      }
+    ],
+    [
+      "shot",
+      "A status"
+    ],
+    [
+      "pressNamed",
+      "Content"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Month"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Author"
+    ],
+    [
+      "pause",
+      2500
+    ],
+    [
+      "read",
+      "A author",
+      {
+        "frameEls": ".sqs-block-archive .archive-group-name-link, .sqs-block-archive .archive-group-count, .sqs-block-archive .archive-item-link, .sqs-block-archive .archive-item-date-after"
+      }
+    ],
+    [
+      "read",
+      "A author html",
+      {
+        "htmlOf": ".sqs-block-archive"
+      }
+    ],
+    [
+      "shot",
+      "A author"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "select",
+      0,
+      "new",
+      [
+        1.8,
+        0.1
+      ]
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Archive"
+    ],
+    [
+      "pause",
+      3000
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Edit"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "pressNamed",
+      "Content"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Month"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Category"
+    ],
+    [
+      "pause",
+      2500
+    ],
+    [
+      "read",
+      "A category",
+      {
+        "frameEls": ".sqs-block-archive .archive-group-name-link, .sqs-block-archive .archive-group-count, .sqs-block-archive .archive-item-link, .sqs-block-archive .archive-item-date-after"
+      }
+    ],
+    [
+      "read",
+      "A category html",
+      {
+        "htmlOf": ".sqs-block-archive"
+      }
+    ],
+    [
+      "shot",
+      "A category"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "select",
+      0,
+      "new",
+      [
+        1.8,
+        0.1
+      ]
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Archive"
+    ],
+    [
+      "pause",
+      3000
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Edit"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "pressNamed",
+      "Content"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Month"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Tag"
+    ],
+    [
+      "pause",
+      2500
+    ],
+    [
+      "read",
+      "A tag",
+      {
+        "frameEls": ".sqs-block-archive .archive-group-name-link, .sqs-block-archive .archive-group-count, .sqs-block-archive .archive-item-link, .sqs-block-archive .archive-item-date-after"
+      }
+    ],
+    [
+      "read",
+      "A tag html",
+      {
+        "htmlOf": ".sqs-block-archive"
+      }
+    ],
+    [
+      "shot",
+      "A tag"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "select",
+      0,
+      "new",
+      [
+        1.8,
+        0.1
+      ]
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Archive"
+    ],
+    [
+      "pause",
+      3000
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Edit"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "pressNamed",
+      "Design"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Index"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Drop down"
+    ],
+    [
+      "pause",
+      2500
+    ],
+    [
+      "read",
+      "A drop down",
+      {
+        "frameEls": ".sqs-block-archive [class*=archive], .sqs-block-archive select, .sqs-block-archive [role=combobox], .sqs-block-archive [role=listbox]"
+      }
+    ],
+    [
+      "read",
+      "A drop down html",
+      {
+        "htmlOf": ".sqs-block-archive"
+      }
+    ],
+    [
+      "shot",
+      "A drop down"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "select",
+      0,
+      "new",
+      [
+        1.8,
+        0.1
+      ]
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Archive"
+    ],
+    [
+      "pause",
+      3000
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Edit"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "read",
+      "B status",
+      {
+        "frameEls": ".sqs-block-archive .sqs-blockStatus, .sqs-block-archive .sqs-blockStatus *"
+      }
+    ],
+    [
+      "read",
+      "B status html",
+      {
+        "htmlOf": ".sqs-block-archive .sqs-blockStatus"
+      }
+    ],
+    [
+      "shot",
+      "B status"
+    ],
+    [
+      "pressNamed",
+      "Content"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Month"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Author"
+    ],
+    [
+      "pause",
+      2500
+    ],
+    [
+      "read",
+      "B author",
+      {
+        "frameEls": ".sqs-block-archive .archive-group-name-link, .sqs-block-archive .archive-group-count, .sqs-block-archive .archive-item-link, .sqs-block-archive .archive-item-date-after"
+      }
+    ],
+    [
+      "read",
+      "B author html",
+      {
+        "htmlOf": ".sqs-block-archive"
+      }
+    ],
+    [
+      "shot",
+      "B author"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "select",
+      0,
+      "new",
+      [
+        1.8,
+        0.1
+      ]
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Archive"
+    ],
+    [
+      "pause",
+      3000
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Edit"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "pressNamed",
+      "Content"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Month"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Category"
+    ],
+    [
+      "pause",
+      2500
+    ],
+    [
+      "read",
+      "B category",
+      {
+        "frameEls": ".sqs-block-archive .archive-group-name-link, .sqs-block-archive .archive-group-count, .sqs-block-archive .archive-item-link, .sqs-block-archive .archive-item-date-after"
+      }
+    ],
+    [
+      "read",
+      "B category html",
+      {
+        "htmlOf": ".sqs-block-archive"
+      }
+    ],
+    [
+      "shot",
+      "B category"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "select",
+      0,
+      "new",
+      [
+        1.8,
+        0.1
+      ]
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Archive"
+    ],
+    [
+      "pause",
+      3000
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Edit"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "pressNamed",
+      "Content"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Month"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Tag"
+    ],
+    [
+      "pause",
+      2500
+    ],
+    [
+      "read",
+      "B tag",
+      {
+        "frameEls": ".sqs-block-archive .archive-group-name-link, .sqs-block-archive .archive-group-count, .sqs-block-archive .archive-item-link, .sqs-block-archive .archive-item-date-after"
+      }
+    ],
+    [
+      "read",
+      "B tag html",
+      {
+        "htmlOf": ".sqs-block-archive"
+      }
+    ],
+    [
+      "shot",
+      "B tag"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "select",
+      0,
+      "new",
+      [
+        1.8,
+        0.1
+      ]
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Archive"
+    ],
+    [
+      "pause",
+      3000
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Edit"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "pressNamed",
+      "Design"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Index"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "pressNamed",
+      "Drop down"
+    ],
+    [
+      "pause",
+      2500
+    ],
+    [
+      "read",
+      "B drop down",
+      {
+        "frameEls": ".sqs-block-archive [class*=archive], .sqs-block-archive select, .sqs-block-archive [role=combobox], .sqs-block-archive [role=listbox]"
+      }
+    ],
+    [
+      "read",
+      "B drop down html",
+      {
+        "htmlOf": ".sqs-block-archive"
+      }
+    ],
+    [
+      "shot",
+      "B drop down"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "select",
+      0,
+      "new",
+      [
+        1.8,
+        0.1
+      ]
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "exit"
+    ]
+  ],
+  "reads": {
+    "A status": {
+      "frameEls": [
+        {
+          "tag": "div",
+          "label": "Archive Block\n    \n      This is example",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0",
+          "pointer": "none",
+          "box": [
+            100.1,
+            255.2,
+            459.3,
+            852
+          ]
+        },
+        {
+          "tag": "div",
+          "label": "Archive Block\n    \n      This is example",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0",
+          "pointer": "all",
+          "box": [
+            174.1,
+            260.5,
+            380,
+            113.1
+          ]
+        },
+        {
+          "tag": "div",
+          "label": "Archive Block",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "all",
+          "box": [
+            197.1,
+            283.5,
+            300,
+            19.8
+          ]
+        },
+        {
+          "tag": "div",
+          "label": "This is example content. Double-click he",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "all",
+          "box": [
+            197.1,
+            314.3,
+            300,
+            36.3
+          ]
+        }
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A status html": {
+      "htmlOf": "\n  \n  <div class=\"sqs-blockStatus-box\">\n    <div class=\"sqs-blockStatus-box-title\">Archive Block</div>\n    <div class=\"sqs-blockStatus-box-message\">\n      This is example content. Double-click here and select a page to create an index of your own content.\n      \n        <a class=\"sqs-blockStatus-box-kbArticleLink\" href=\"<url>\" target=\"_blank\">Learn more</a>\n      \n    </div>\n  </div>\n",
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A author": {
+      "frameEls": [
+        {
+          "tag": "a",
+          "label": "Jonathan L.",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            255.2,
+            459.3,
+            31.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Pellentesque Risus Ridiculus",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            309,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Feb 12, 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            331.4,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Vulputate Commodo Ligula",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            376.2,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Mar 11, 2024",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            398.6,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Pablo",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            465.8,
+            459.3,
+            31.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Cursus Amet",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            519.5,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Jan 28, 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            542,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Etiam Ultricies",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            586.8,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Sep 26, 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            609.2,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Hope K.",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            676.4,
+            459.3,
+            31.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Aenean eu leo Quam",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            730.1,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Jan  5, 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            752.5,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Porta",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            797.3,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Apr 17, 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            819.7,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Elit Condimentum",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            864.5,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Apr 22, 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            886.9,
+            459.3,
+            22.4
+          ]
+        }
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A author html": {
+      "htmlOf": "<div id=\"yui_3_17_2_1_1796589187004_465\" class=\"sqs-block-website-component-content sqs-block-content\"><div class=\"sqs-blockStatus sqs-blockStatus--overlayMode\">\n  \n  <div class=\"sqs-blockStatus-box\">\n    <div class=\"sqs-blockStatus-box-title\">Archive Block</div>\n    <div class=\"sqs-blockStatus-box-message\">\n      This is example content. Double-click here and select a page to create an index of your own content.\n      \n        <a class=\"sqs-blockStatus-box-kbArticleLink\" href=\"<url>\" target=\"_blank\">Learn more</a>\n      \n    </div>\n  </div>\n</div><div class=\"\n    archive-block-wrapper\n    archive-block-setting-layout-index\n    archive-block-setting-multicolumns\n    sqs-block-is-placeholder\n  \" data-block-state=\"uninitialized\">\n\n  \n\n  \n    \n    \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n<ul class=\"archive-group-list\">\n  \n\n  \n\n  \n    <li class=\"archive-group\">\n      <a href=\"#\" class=\"archive-group-name-link\">Jonathan L. </a>\n      \n        <ul class=\"archive-item-list\">\n          \n  <li class=\"archive-item archive-item--show-date\">\n    <span class=\"archive-item-date-before\">Feb 12, 2026</span>\n    <a href=\"#\" class=\"archive-item-link\">Pellentesque Risus Ridiculus</a>\n    <span class=\"archive-item-date-after\">Feb 12, 2026</span>\n  </li>\n\n          \n  <li class=\"archive-item archive-item--show-date\">\n    <span class=\"archive-item-date-before\">Mar 11, 2024</span>\n    <a href=\"#\" class=\"archive-item-link\">Vulputate Commodo Ligula</a>\n    <span class=\"archiv",
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A category": {
+      "frameEls": [
+        {
+          "tag": "a",
+          "label": "Adventures",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            255.2,
+            459.3,
+            31.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Cursus Amet",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            309,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Jan 28, 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            331.4,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Porta",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            376.2,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Apr 17, 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            398.6,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Elit Condimentum",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            443.4,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Apr 22, 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            465.8,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Etiam Ultricies",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            510.6,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Sep 26, 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            533,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Spotlight",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            600.2,
+            459.3,
+            31.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Aenean eu leo Quam",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            654,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Jan  5, 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            676.4,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Pellentesque Risus Ridiculus",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            721.2,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Feb 12, 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            743.6,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Vulputate Commodo Ligula",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            788.4,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Mar 11, 2024",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            810.8,
+            459.3,
+            22.4
+          ]
+        }
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A category html": {
+      "htmlOf": "<div id=\"yui_3_17_2_1_1796589259481_447\" class=\"sqs-block-website-component-content sqs-block-content\"><div class=\"sqs-blockStatus sqs-blockStatus--overlayMode\">\n  \n  <div class=\"sqs-blockStatus-box\">\n    <div class=\"sqs-blockStatus-box-title\">Archive Block</div>\n    <div class=\"sqs-blockStatus-box-message\">\n      This is example content. Double-click here and select a page to create an index of your own content.\n      \n        <a class=\"sqs-blockStatus-box-kbArticleLink\" href=\"<url>\" target=\"_blank\">Learn more</a>\n      \n    </div>\n  </div>\n</div><div class=\"\n    archive-block-wrapper\n    archive-block-setting-layout-index\n    archive-block-setting-multicolumns\n    sqs-block-is-placeholder\n  \" data-block-state=\"uninitialized\">\n\n  \n\n  \n    \n    \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n<ul class=\"archive-group-list\">\n  \n\n  \n\n  \n\n  \n    <li class=\"archive-group\">\n      <a href=\"#\" class=\"archive-group-name-link\">Adventures </a>\n      \n        <ul class=\"archive-item-list\">\n          \n  <li class=\"archive-item archive-item--show-date\">\n    <span class=\"archive-item-date-before\">Jan 28, 2026</span>\n    <a href=\"#\" class=\"archive-item-link\">Cursus Amet</a>\n    <span class=\"archive-item-date-after\">Jan 28, 2026</span>\n  </li>\n\n          \n  <li class=\"archive-item archive-item--show-date\">\n    <span class=\"archive-item-date-before\">Apr 17, 2025</span>\n    <a href=\"#\" class=\"archive-item-link\">Porta</a>\n    <span class=\"archive-item-date-after\">Apr 17, 2025</",
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A tag": {
+      "frameEls": [
+        {
+          "tag": "a",
+          "label": "Things to Do",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            255.2,
+            459.3,
+            31.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Pellentesque Risus Ridiculus",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            309,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Feb 12, 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            331.4,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Porta",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            376.2,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Apr 17, 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            398.6,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Vulputate Commodo Ligula",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            443.4,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Mar 11, 2024",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            465.8,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Playlist",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            533,
+            459.3,
+            31.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Aenean eu leo Quam",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            586.8,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Jan  5, 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            609.2,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Cursus Amet",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            654,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Jan 28, 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            676.4,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Elit Condimentum",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            721.2,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Apr 22, 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            743.6,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Etiam Ultricies",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            788.4,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Sep 26, 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            810.8,
+            459.3,
+            22.4
+          ]
+        }
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A tag html": {
+      "htmlOf": "<div id=\"yui_3_17_2_1_1796589325643_447\" class=\"sqs-block-website-component-content sqs-block-content\"><div class=\"sqs-blockStatus sqs-blockStatus--overlayMode\">\n  \n  <div class=\"sqs-blockStatus-box\">\n    <div class=\"sqs-blockStatus-box-title\">Archive Block</div>\n    <div class=\"sqs-blockStatus-box-message\">\n      This is example content. Double-click here and select a page to create an index of your own content.\n      \n        <a class=\"sqs-blockStatus-box-kbArticleLink\" href=\"<url>\" target=\"_blank\">Learn more</a>\n      \n    </div>\n  </div>\n</div><div class=\"\n    archive-block-wrapper\n    archive-block-setting-layout-index\n    archive-block-setting-multicolumns\n    sqs-block-is-placeholder\n  \" data-block-state=\"uninitialized\">\n\n  \n\n  \n    \n    \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n<ul class=\"archive-group-list\">\n  \n\n  \n\n  \n\n  \n\n  \n    <li class=\"archive-group\">\n      <a href=\"#\" class=\"archive-group-name-link\">Things to Do </a>\n      \n        <ul class=\"archive-item-list\">\n          \n  <li class=\"archive-item archive-item--show-date\">\n    <span class=\"archive-item-date-before\">Feb 12, 2026</span>\n    <a href=\"#\" class=\"archive-item-link\">Pellentesque Risus Ridiculus</a>\n    <span class=\"archive-item-date-after\">Feb 12, 2026</span>\n  </li>\n\n          \n  <li class=\"archive-item archive-item--show-date\">\n    <span class=\"archive-item-date-before\">Apr 17, 2025</span>\n    <a href=\"#\" class=\"archive-item-link\">Porta</a>\n    <span class=\"archive-item-dat",
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A drop down": {
+      "frameEls": [
+        {
+          "tag": "details",
+          "label": "Archive\n      \n    \n  \n\n  \n    \n    \n\n\n\n",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "all",
+          "box": [
+            100.1,
+            367.4,
+            300,
+            49.6
+          ]
+        },
+        {
+          "tag": "summary",
+          "label": "Archive",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "all",
+          "box": [
+            100.1,
+            367.4,
+            300,
+            49.6
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Archive",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "all",
+          "box": [
+            118.1,
+            379.4,
+            237.6,
+            25.6
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "all",
+          "box": [
+            355.7,
+            378.4,
+            26.4,
+            25.6
+          ]
+        },
+        {
+          "tag": "ul",
+          "label": "January 2026\n        \n      \n      \n    ",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            417,
+            300,
+            124
+          ]
+        },
+        {
+          "tag": "li",
+          "label": "January 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            417,
+            264,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "January 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            416,
+            108.5,
+            23
+          ]
+        },
+        {
+          "tag": "li",
+          "label": "February 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            439.4,
+            264,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "February 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            438.4,
+            113.7,
+            23
+          ]
+        },
+        {
+          "tag": "li",
+          "label": "April 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            461.8,
+            264,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "April 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            460.8,
+            78.2,
+            23
+          ]
+        },
+        {
+          "tag": "li",
+          "label": "September 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            484.2,
+            264,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "September 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            483.2,
+            131.8,
+            23
+          ]
+        },
+        {
+          "tag": "li",
+          "label": "March 2024",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            506.6,
+            264,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "March 2024",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            505.6,
+            93.3,
+            23
+          ]
+        }
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "A drop down html": {
+      "htmlOf": "<div id=\"yui_3_17_2_1_1796589392229_447\" class=\"sqs-block-website-component-content sqs-block-content\"><div class=\"sqs-blockStatus sqs-blockStatus--overlayMode\">\n  \n  <div class=\"sqs-blockStatus-box\">\n    <div class=\"sqs-blockStatus-box-title\">Archive Block</div>\n    <div class=\"sqs-blockStatus-box-message\">\n      This is example content. Double-click here and select a page to create an index of your own content.\n      \n        <a class=\"sqs-blockStatus-box-kbArticleLink\" href=\"<url>\" target=\"_blank\">Learn more</a>\n      \n    </div>\n  </div>\n</div><details class=\"\n    archive-block-wrapper\n    archive-block-setting-layout-dropdown\n    archive-block-setting-multicolumns\n    sqs-block-is-placeholder\n  \" data-block-state=\"uninitialized\">\n\n  \n    <summary class=\"archive-dropdown-toggle-label\">\n      <span class=\"archive-dropdown-toggle-title\">Archive</span>\n      <span class=\"archive-dropdown-toggle-icon\" aria-hidden=\"true\"></span>\n    </summary>\n  \n\n  \n    \n    \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n<ul class=\"archive-group-list\">\n  \n    <li class=\"archive-group\">\n      <a href=\"#\" class=\"archive-group-name-link\">\n        January 2026\n        \n      </a>\n      \n    </li>\n    <li class=\"archive-group\">\n      <a href=\"#\" class=\"archive-group-name-link\">\n        February 2026\n        \n      </a>\n      \n    </li>\n    <li class=\"archive-group\">\n      <a href=\"#\" class=\"archive-group-name-link\">\n        April 2025\n        \n      </a>\n      \n    </li>\n    <li",
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B status": {
+      "frameEls": [
+        {
+          "tag": "div",
+          "label": "Archive Block\n    \n      This is example",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0",
+          "pointer": "none",
+          "box": [
+            100.1,
+            255.2,
+            459.3,
+            852
+          ]
+        },
+        {
+          "tag": "div",
+          "label": "Archive Block\n    \n      This is example",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0",
+          "pointer": "all",
+          "box": [
+            174.1,
+            260.5,
+            380,
+            113.1
+          ]
+        },
+        {
+          "tag": "div",
+          "label": "Archive Block",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "all",
+          "box": [
+            197.1,
+            283.5,
+            300,
+            19.8
+          ]
+        },
+        {
+          "tag": "div",
+          "label": "This is example content. Double-click he",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "all",
+          "box": [
+            197.1,
+            314.3,
+            300,
+            36.3
+          ]
+        }
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B status html": {
+      "htmlOf": "\n  \n  <div class=\"sqs-blockStatus-box\">\n    <div class=\"sqs-blockStatus-box-title\">Archive Block</div>\n    <div class=\"sqs-blockStatus-box-message\">\n      This is example content. Double-click here and select a page to create an index of your own content.\n      \n        <a class=\"sqs-blockStatus-box-kbArticleLink\" href=\"<url>\" target=\"_blank\">Learn more</a>\n      \n    </div>\n  </div>\n",
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B author": {
+      "frameEls": [
+        {
+          "tag": "a",
+          "label": "Jonathan L.",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            255.2,
+            459.3,
+            31.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Pellentesque Risus Ridiculus",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            309,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Feb 12, 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            331.4,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Vulputate Commodo Ligula",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            376.2,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Mar 11, 2024",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            398.6,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Pablo",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            465.8,
+            459.3,
+            31.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Cursus Amet",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            519.5,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Jan 28, 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            542,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Etiam Ultricies",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            586.8,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Sep 26, 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            609.2,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Hope K.",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            676.4,
+            459.3,
+            31.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Aenean eu leo Quam",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            730.1,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Jan  5, 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            752.5,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Porta",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            797.3,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Apr 17, 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            819.7,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Elit Condimentum",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            864.5,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Apr 22, 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            886.9,
+            459.3,
+            22.4
+          ]
+        }
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B author html": {
+      "htmlOf": "<div id=\"yui_3_17_2_1_1796589458517_447\" class=\"sqs-block-website-component-content sqs-block-content\"><div class=\"sqs-blockStatus sqs-blockStatus--overlayMode\">\n  \n  <div class=\"sqs-blockStatus-box\">\n    <div class=\"sqs-blockStatus-box-title\">Archive Block</div>\n    <div class=\"sqs-blockStatus-box-message\">\n      This is example content. Double-click here and select a page to create an index of your own content.\n      \n        <a class=\"sqs-blockStatus-box-kbArticleLink\" href=\"<url>\" target=\"_blank\">Learn more</a>\n      \n    </div>\n  </div>\n</div><div class=\"\n    archive-block-wrapper\n    archive-block-setting-layout-index\n    archive-block-setting-multicolumns\n    sqs-block-is-placeholder\n  \" data-block-state=\"uninitialized\">\n\n  \n\n  \n    \n    \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n<ul class=\"archive-group-list\">\n  \n\n  \n\n  \n    <li class=\"archive-group\">\n      <a href=\"#\" class=\"archive-group-name-link\">Jonathan L. </a>\n      \n        <ul class=\"archive-item-list\">\n          \n  <li class=\"archive-item archive-item--show-date\">\n    <span class=\"archive-item-date-before\">Feb 12, 2026</span>\n    <a href=\"#\" class=\"archive-item-link\">Pellentesque Risus Ridiculus</a>\n    <span class=\"archive-item-date-after\">Feb 12, 2026</span>\n  </li>\n\n          \n  <li class=\"archive-item archive-item--show-date\">\n    <span class=\"archive-item-date-before\">Mar 11, 2024</span>\n    <a href=\"#\" class=\"archive-item-link\">Vulputate Commodo Ligula</a>\n    <span class=\"archiv",
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B category": {
+      "frameEls": [
+        {
+          "tag": "a",
+          "label": "Adventures",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            255.2,
+            459.3,
+            31.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Cursus Amet",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            309,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Jan 28, 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            331.4,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Porta",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            376.2,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Apr 17, 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            398.6,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Elit Condimentum",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            443.4,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Apr 22, 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            465.8,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Etiam Ultricies",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            510.6,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Sep 26, 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            533,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Spotlight",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            600.2,
+            459.3,
+            31.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Aenean eu leo Quam",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            654,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Jan  5, 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            676.4,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Pellentesque Risus Ridiculus",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            721.2,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Feb 12, 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            743.6,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Vulputate Commodo Ligula",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            788.4,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Mar 11, 2024",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            810.8,
+            459.3,
+            22.4
+          ]
+        }
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B category html": {
+      "htmlOf": "<div id=\"yui_3_17_2_1_1796589524908_447\" class=\"sqs-block-website-component-content sqs-block-content\"><div class=\"sqs-blockStatus sqs-blockStatus--overlayMode\">\n  \n  <div class=\"sqs-blockStatus-box\">\n    <div class=\"sqs-blockStatus-box-title\">Archive Block</div>\n    <div class=\"sqs-blockStatus-box-message\">\n      This is example content. Double-click here and select a page to create an index of your own content.\n      \n        <a class=\"sqs-blockStatus-box-kbArticleLink\" href=\"<url>\" target=\"_blank\">Learn more</a>\n      \n    </div>\n  </div>\n</div><div class=\"\n    archive-block-wrapper\n    archive-block-setting-layout-index\n    archive-block-setting-multicolumns\n    sqs-block-is-placeholder\n  \" data-block-state=\"uninitialized\">\n\n  \n\n  \n    \n    \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n<ul class=\"archive-group-list\">\n  \n\n  \n\n  \n\n  \n    <li class=\"archive-group\">\n      <a href=\"#\" class=\"archive-group-name-link\">Adventures </a>\n      \n        <ul class=\"archive-item-list\">\n          \n  <li class=\"archive-item archive-item--show-date\">\n    <span class=\"archive-item-date-before\">Jan 28, 2026</span>\n    <a href=\"#\" class=\"archive-item-link\">Cursus Amet</a>\n    <span class=\"archive-item-date-after\">Jan 28, 2026</span>\n  </li>\n\n          \n  <li class=\"archive-item archive-item--show-date\">\n    <span class=\"archive-item-date-before\">Apr 17, 2025</span>\n    <a href=\"#\" class=\"archive-item-link\">Porta</a>\n    <span class=\"archive-item-date-after\">Apr 17, 2025</",
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B tag": {
+      "frameEls": [
+        {
+          "tag": "a",
+          "label": "Things to Do",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            255.2,
+            459.3,
+            31.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Pellentesque Risus Ridiculus",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            309,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Feb 12, 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            331.4,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Porta",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            376.2,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Apr 17, 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            398.6,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Vulputate Commodo Ligula",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            443.4,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Mar 11, 2024",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            465.8,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Playlist",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            533,
+            459.3,
+            31.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Aenean eu leo Quam",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            586.8,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Jan  5, 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            609.2,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Cursus Amet",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            654,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Jan 28, 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            676.4,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Elit Condimentum",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            721.2,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Apr 22, 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            743.6,
+            459.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "Etiam Ultricies",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            788.4,
+            454.3,
+            22.4
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Sep 26, 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "0.7",
+          "pointer": "none",
+          "box": [
+            100.1,
+            810.8,
+            459.3,
+            22.4
+          ]
+        }
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B tag html": {
+      "htmlOf": "<div id=\"yui_3_17_2_1_1796589591278_447\" class=\"sqs-block-website-component-content sqs-block-content\"><div class=\"sqs-blockStatus sqs-blockStatus--overlayMode\">\n  \n  <div class=\"sqs-blockStatus-box\">\n    <div class=\"sqs-blockStatus-box-title\">Archive Block</div>\n    <div class=\"sqs-blockStatus-box-message\">\n      This is example content. Double-click here and select a page to create an index of your own content.\n      \n        <a class=\"sqs-blockStatus-box-kbArticleLink\" href=\"<url>\" target=\"_blank\">Learn more</a>\n      \n    </div>\n  </div>\n</div><div class=\"\n    archive-block-wrapper\n    archive-block-setting-layout-index\n    archive-block-setting-multicolumns\n    sqs-block-is-placeholder\n  \" data-block-state=\"uninitialized\">\n\n  \n\n  \n    \n    \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n<ul class=\"archive-group-list\">\n  \n\n  \n\n  \n\n  \n\n  \n    <li class=\"archive-group\">\n      <a href=\"#\" class=\"archive-group-name-link\">Things to Do </a>\n      \n        <ul class=\"archive-item-list\">\n          \n  <li class=\"archive-item archive-item--show-date\">\n    <span class=\"archive-item-date-before\">Feb 12, 2026</span>\n    <a href=\"#\" class=\"archive-item-link\">Pellentesque Risus Ridiculus</a>\n    <span class=\"archive-item-date-after\">Feb 12, 2026</span>\n  </li>\n\n          \n  <li class=\"archive-item archive-item--show-date\">\n    <span class=\"archive-item-date-before\">Apr 17, 2025</span>\n    <a href=\"#\" class=\"archive-item-link\">Porta</a>\n    <span class=\"archive-item-dat",
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B drop down": {
+      "frameEls": [
+        {
+          "tag": "details",
+          "label": "Archive\n      \n    \n  \n\n  \n    \n    \n\n\n\n",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "all",
+          "box": [
+            100.1,
+            367.4,
+            300,
+            49.6
+          ]
+        },
+        {
+          "tag": "summary",
+          "label": "Archive",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "all",
+          "box": [
+            100.1,
+            367.4,
+            300,
+            49.6
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "Archive",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "all",
+          "box": [
+            118.1,
+            379.4,
+            237.6,
+            25.6
+          ]
+        },
+        {
+          "tag": "span",
+          "label": "",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "all",
+          "box": [
+            355.7,
+            378.4,
+            26.4,
+            25.6
+          ]
+        },
+        {
+          "tag": "ul",
+          "label": "January 2026\n        \n      \n      \n    ",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            100.1,
+            417,
+            300,
+            124
+          ]
+        },
+        {
+          "tag": "li",
+          "label": "January 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            417,
+            264,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "January 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            416,
+            108.5,
+            23
+          ]
+        },
+        {
+          "tag": "li",
+          "label": "February 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            439.4,
+            264,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "February 2026",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            438.4,
+            113.7,
+            23
+          ]
+        },
+        {
+          "tag": "li",
+          "label": "April 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            461.8,
+            264,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "April 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            460.8,
+            78.2,
+            23
+          ]
+        },
+        {
+          "tag": "li",
+          "label": "September 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            484.2,
+            264,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "September 2025",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            483.2,
+            131.8,
+            23
+          ]
+        },
+        {
+          "tag": "li",
+          "label": "March 2024",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            506.6,
+            264,
+            22.4
+          ]
+        },
+        {
+          "tag": "a",
+          "label": "March 2024",
+          "expanded": null,
+          "checked": null,
+          "opacity": "1",
+          "pointer": "none",
+          "box": [
+            118.1,
+            505.6,
+            93.3,
+            23
+          ]
+        }
+      ],
+      "path": "/blocks-probe",
+      "save": "changed"
+    },
+    "B drop down html": {
+      "htmlOf": "<div id=\"yui_3_17_2_1_1796589657591_447\" class=\"sqs-block-website-component-content sqs-block-content\"><div class=\"sqs-blockStatus sqs-blockStatus--overlayMode\">\n  \n  <div class=\"sqs-blockStatus-box\">\n    <div class=\"sqs-blockStatus-box-title\">Archive Block</div>\n    <div class=\"sqs-blockStatus-box-message\">\n      This is example content. Double-click here and select a page to create an index of your own content.\n      \n        <a class=\"sqs-blockStatus-box-kbArticleLink\" href=\"<url>\" target=\"_blank\">Learn more</a>\n      \n    </div>\n  </div>\n</div><details class=\"\n    archive-block-wrapper\n    archive-block-setting-layout-dropdown\n    archive-block-setting-multicolumns\n    sqs-block-is-placeholder\n  \" data-block-state=\"uninitialized\">\n\n  \n    <summary class=\"archive-dropdown-toggle-label\">\n      <span class=\"archive-dropdown-toggle-title\">Archive</span>\n      <span class=\"archive-dropdown-toggle-icon\" aria-hidden=\"true\"></span>\n    </summary>\n  \n\n  \n    \n    \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n<ul class=\"archive-group-list\">\n  \n    <li class=\"archive-group\">\n      <a href=\"#\" class=\"archive-group-name-link\">\n        January 2026\n        \n      </a>\n      \n    </li>\n    <li class=\"archive-group\">\n      <a href=\"#\" class=\"archive-group-name-link\">\n        February 2026\n        \n      </a>\n      \n    </li>\n    <li class=\"archive-group\">\n      <a href=\"#\" class=\"archive-group-name-link\">\n        April 2025\n        \n      </a>\n      \n    </li>\n    <li",
+      "path": "/blocks-probe",
+      "save": "changed"
+    }
+  },
+  "errors": [],
+  "visited": "Blocks Probe",
+  "leftDirty": false,
+  "exitSteps": [],
+  "readBack": {
+    "before": {
+      "path": "/blocks-probe",
+      "sections": 0,
+      "blocks": 0
+    },
+    "after": {
+      "path": "/blocks-probe",
+      "sections": 0,
+      "blocks": 0
+    },
+    "same": true
+  },
+  "answer": "Runs A and B, all 20 planned reads (10 a run: 5 frameEls reads, which score, and 5 htmlOf reads), no errors, no exit steps, the page read 0 blocks before and after. Every case reads the same in A and B; the html reads differ only in a yui id. Ours (the predictions) scores 0 of 5. Group by Author: 3 groups in the order Jonathan L. (Pellentesque Risus Ridiculus, Vulputate Commodo Ligula), Pablo (Cursus Amet, Etiam Ultricies), Hope K. (Aenean eu leo Quam, Porta, Elit Condimentum); ours had other names in A to Z order: miss. Group by Category: 2 groups, Adventures (Cursus Amet, Porta, Elit Condimentum, Etiam Ultricies) and Spotlight (Aenean eu leo Quam, Pellentesque Risus Ridiculus, Vulputate Commodo Ligula); ours had 3: miss. Group by Tag: 2 groups in the order Things to Do (Pellentesque Risus Ridiculus, Porta, Vulputate Commodo Ligula), Playlist (Aenean eu leo Quam, Cursus Amet, Elit Condimentum, Etiam Ultricies), 7 titles, each post once; ours had 3 groups and 9 titles: miss. In all three the 7 titles and dates are the seven our predictions name, each name is a 31.4-tall link as Month's, each title has its date under it, and in each group the posts keep the Month order. Drop down: no select. A details (pointer all, 300 by 49.6, at the block's left, 112.2 below its top) whose summary reads 'Archive' with an icon span, then a list (pointer none, 124 tall, opacity 1) of the five month names January 2026, February 2026, April 2025, September 2025, March 2024 with no counts, no titles or dates; ours had a select reading 'Select a month' with nothing else drawn: miss. Status box: there, a .sqs-blockStatus over the whole block (459.3 by 852, opacity 0, pointer none) holding a box (380 by 113.1, opacity 0) with the title 'Archive Block' (97 from the block's left, 28.3 from its top, as in CAP-T12PRESS-B.json) and the message 'This is example content. Double-click here and select a page to create an index of your own content.' with a 'Learn more' link; ours had none: miss.",
+  "note": "Setup: every planned step ran as written (the capture's steps equal the plan's 200), each pressNamed found its label, and the html reads of fresh blocks show the layout Index that the Drop down step presses first. Setup misses: none in the steps. The plan's sample data was ours, not the oracle's: the oracle's placeholder posts carry the authors Jonathan L., Pablo and Hope K., the categories Adventures and Spotlight and the tags Things to Do and Playlist, one tag a post. The status box was read right after Edit at opacity 0 on its overlay and box, so it is in the block but was not seen at that moment; the earlier sighting of its title was with the block open. The drop down's html read shows no open attribute on the details, yet its list reads a 124-tall box at opacity 1; whether the list shows on the canvas is not settled by these reads. The four block html reads are each 1452 characters long, cut short, so the drop down's read ends inside the list. Seen after the fact, not scored: the group order is not A to Z (Author J, P, H; Tag T, P); in all three it is the reverse of each group's first post in the Month order, which three groups cannot tell apart from other rules. The block's wrapper carries sqs-block-is-placeholder and data-block-state uninitialized in every html read. Repair: the capture as written did not parse. Its link redaction ate the backslash before the closing quote of href=\\\"<url>\\\" in the ten status box html strings; this file puts that one backslash back in each, and nothing else changed."
+}
