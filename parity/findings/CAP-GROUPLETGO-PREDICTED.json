@@ -1,0 +1,913 @@
+{
+  "item": "X2, X8",
+  "capturedAt": "2026-12-06",
+  "question": "X2, X8: does a group stay selected when its corner handle is let go short of a drag? A Text added in a blank section on Gestures Probe and a Shape dragged 500 right and 300 down from it, so the group's nw corner is the Text's own and its se corner the Shape's own (handleDrag presses only where a resize handle is on top). The group is made by a click on one member and a shift-click on the other: the Text first, then the Shape first. Each corner pressed and let go with no move, and pulled 5 px out (7 px, short of the 10 px a drag needs). Read: which blocks are selected after the let go, and the areas. Built twice, runs A and B, Exit Without Saving between. Never Save or Publish; anything open is closed by clicking away, not Escape, before each exit. Ours predicted first.",
+  "rule": "Ours as built (editor.js onUp, a pending gesture): a corner handle (se, sw, ne, nw) let go short of a drag by a mouse leaves nothing selected when the selection's first id is a Text. A group's handle press keeps sel.bid as the gesture's block, so a group whose first id is a Text goes, every member; with a Shape first it stays, both members, as no rule reaches it. Short of a drag nothing resizes, so the areas stay as they were.",
+  "from": "Ours on main, onUp worked through by hand: a group's handle press is a pending gesture with bid = sel.bid (the block clicked first, shiftPick keeps it first) and no pick.",
+  "hit": "selected: how many blocks the sel read lists after the let go (0 or 2); areas: the read's areas equal the case's before read. Each case's two reads, A and B, must agree. A pull handleDrag did not press (its read says pressed false) is no read of that case.",
+  "predicted": {
+    "text first se 0,0": {
+      "selected": 0,
+      "areas": "as before"
+    },
+    "text first se 5,5": {
+      "selected": 0,
+      "areas": "as before"
+    },
+    "text first nw 0,0": {
+      "selected": 0,
+      "areas": "as before"
+    },
+    "text first nw -5,-5": {
+      "selected": 0,
+      "areas": "as before"
+    },
+    "shape first se 0,0": {
+      "selected": 2,
+      "areas": "as before"
+    },
+    "shape first se 5,5": {
+      "selected": 2,
+      "areas": "as before"
+    },
+    "shape first nw 0,0": {
+      "selected": 2,
+      "areas": "as before"
+    },
+    "shape first nw -5,-5": {
+      "selected": 2,
+      "areas": "as before"
+    }
+  },
+  "cases": {
+    "text first se 0,0": [
+      "A text first se 0,0",
+      "B text first se 0,0"
+    ],
+    "text first se 5,5": [
+      "A text first se 5,5",
+      "B text first se 5,5"
+    ],
+    "text first nw 0,0": [
+      "A text first nw 0,0",
+      "B text first nw 0,0"
+    ],
+    "text first nw -5,-5": [
+      "A text first nw -5,-5",
+      "B text first nw -5,-5"
+    ],
+    "shape first se 0,0": [
+      "A shape first se 0,0",
+      "B shape first se 0,0"
+    ],
+    "shape first se 5,5": [
+      "A shape first se 5,5",
+      "B shape first se 5,5"
+    ],
+    "shape first nw 0,0": [
+      "A shape first nw 0,0",
+      "B shape first nw 0,0"
+    ],
+    "shape first nw -5,-5": [
+      "A shape first nw -5,-5",
+      "B shape first nw -5,-5"
+    ]
+  },
+  "steps": [
+    [
+      "window",
+      1600,
+      1000
+    ],
+    [
+      "toPage",
+      "Gestures Probe"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "middle",
+      500,
+      300
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A setup",
+      {
+        "areas": 0,
+        "stack": 0
+      }
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "read",
+      "A text first se 0,0 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a2",
+      "se",
+      0,
+      0,
+      "A text first se 0,0 pull"
+    ],
+    [
+      "read",
+      "A text first se 0,0",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "read",
+      "A text first se 5,5 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a2",
+      "se",
+      5,
+      5,
+      "A text first se 5,5 pull"
+    ],
+    [
+      "read",
+      "A text first se 5,5",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "read",
+      "A text first nw 0,0 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a1",
+      "nw",
+      0,
+      0,
+      "A text first nw 0,0 pull"
+    ],
+    [
+      "read",
+      "A text first nw 0,0",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "read",
+      "A text first nw -5,-5 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a1",
+      "nw",
+      -5,
+      -5,
+      "A text first nw -5,-5 pull"
+    ],
+    [
+      "read",
+      "A text first nw -5,-5",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a1"
+    ],
+    [
+      "read",
+      "A shape first se 0,0 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a2",
+      "se",
+      0,
+      0,
+      "A shape first se 0,0 pull"
+    ],
+    [
+      "read",
+      "A shape first se 0,0",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a1"
+    ],
+    [
+      "read",
+      "A shape first se 5,5 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a2",
+      "se",
+      5,
+      5,
+      "A shape first se 5,5 pull"
+    ],
+    [
+      "read",
+      "A shape first se 5,5",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a1"
+    ],
+    [
+      "read",
+      "A shape first nw 0,0 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a1",
+      "nw",
+      0,
+      0,
+      "A shape first nw 0,0 pull"
+    ],
+    [
+      "read",
+      "A shape first nw 0,0",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a1"
+    ],
+    [
+      "read",
+      "A shape first nw -5,-5 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a1",
+      "nw",
+      -5,
+      -5,
+      "A shape first nw -5,-5 pull"
+    ],
+    [
+      "read",
+      "A shape first nw -5,-5",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "clickAt",
+      1250,
+      600
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "middle",
+      500,
+      300
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B setup",
+      {
+        "areas": 0,
+        "stack": 0
+      }
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "read",
+      "B text first se 0,0 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a2",
+      "se",
+      0,
+      0,
+      "B text first se 0,0 pull"
+    ],
+    [
+      "read",
+      "B text first se 0,0",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "read",
+      "B text first se 5,5 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a2",
+      "se",
+      5,
+      5,
+      "B text first se 5,5 pull"
+    ],
+    [
+      "read",
+      "B text first se 5,5",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "read",
+      "B text first nw 0,0 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a1",
+      "nw",
+      0,
+      0,
+      "B text first nw 0,0 pull"
+    ],
+    [
+      "read",
+      "B text first nw 0,0",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "read",
+      "B text first nw -5,-5 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a1",
+      "nw",
+      -5,
+      -5,
+      "B text first nw -5,-5 pull"
+    ],
+    [
+      "read",
+      "B text first nw -5,-5",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a1"
+    ],
+    [
+      "read",
+      "B shape first se 0,0 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a2",
+      "se",
+      0,
+      0,
+      "B shape first se 0,0 pull"
+    ],
+    [
+      "read",
+      "B shape first se 0,0",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a1"
+    ],
+    [
+      "read",
+      "B shape first se 5,5 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a2",
+      "se",
+      5,
+      5,
+      "B shape first se 5,5 pull"
+    ],
+    [
+      "read",
+      "B shape first se 5,5",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a1"
+    ],
+    [
+      "read",
+      "B shape first nw 0,0 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a1",
+      "nw",
+      0,
+      0,
+      "B shape first nw 0,0 pull"
+    ],
+    [
+      "read",
+      "B shape first nw 0,0",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a1"
+    ],
+    [
+      "read",
+      "B shape first nw -5,-5 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a1",
+      "nw",
+      -5,
+      -5,
+      "B shape first nw -5,-5 pull"
+    ],
+    [
+      "read",
+      "B shape first nw -5,-5",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "clickAt",
+      1250,
+      600
+    ],
+    [
+      "exit"
+    ]
+  ]
+}
