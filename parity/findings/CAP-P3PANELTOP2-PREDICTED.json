@@ -1,0 +1,932 @@
+{
+ "item": "P3",
+ "question": "CAP-P3PANELTOP2-PREDICTED",
+ "oracle": "/blocks-probe",
+ "about": "P3: where the Edit Section panel's top comes back when it is closed (Escape) and opened again (frame to 0, Edit Section), the last refit before the rule freezes. CAP-P3PANELTOP scored the old rule's reopen (334 + 0.3457 x (h - 945)) 0 of 5 reopen cases: the reopened tops repeat run to run (327 at 90, 381 at 115, 459 at 140, 568 at 175, 177 or 178 at 250, the page scrolled 698) and in CAP-P3REMEMBER (416 at 125, 661 or 662 at 200), and none depends on where the panel was before it closed. The typed tops are left out: they still vary run to run at 115, 140 and 175 (a jump to 512 or 579). Five heights not read before at frame 945 (window 1600 by 1000: 105, 120, 160, 190, 225), then the window made 1200 tall (frame 1145): the panel opened again at 225, and 130 typed and reopened. Two runs, A and B, each starting with one throwaway typed height (60: a fresh session's first typed height jumps). Blocks Probe, its steps as in CAP-P3PANELTOP. Never Save or Publish, no clipboard keys. Predictions pushed before the capture.",
+ "rule": {
+  "candidate": "Window pixels. h, the section's height: the larger of n% of the frame and 456.4 + 3.2 x n, to 0.1, halves up. Opened again at frame 945 with h at most twice the frame: straight between the seen reopen tops as knots (327 at 850.5, 381 at 1086.8, 416 at 1181.3, 459 at 1323, 568 at 1653.8, 661.5 at 1890), carried on past the end knots by the end segments, rounded. Another frame F scales the curve about the frame's top: s = F / 945, top = 55 + s x (K(h / s) - 55). Taller than twice the frame: the page scrolls when the panel opens and the top is 177 (177 and 178 at 2362.5, frame 945).",
+  "params": {
+   "window": 1000,
+   "frameTop": 55,
+   "knotFrame": 945,
+   "knots": [
+    [
+     850.5,
+     327
+    ],
+    [
+     1086.8,
+     381
+    ],
+    [
+     1181.3,
+     416
+    ],
+    [
+     1323,
+     459
+    ],
+    [
+     1653.8,
+     568
+    ],
+    [
+     1890,
+     661.5
+    ]
+   ],
+   "scrollAbove": 2,
+   "scrolledTop": 177,
+   "emptyContent": 456.4,
+   "padPerUnit": 3.2,
+   "throwaway": 60,
+   "setups": [
+    {
+     "name": "105 reopen",
+     "n": 105,
+     "window": 1000
+    },
+    {
+     "name": "120 reopen",
+     "n": 120,
+     "window": 1000
+    },
+    {
+     "name": "160 reopen",
+     "n": 160,
+     "window": 1000
+    },
+    {
+     "name": "190 reopen",
+     "n": 190,
+     "window": 1000
+    },
+    {
+     "name": "225 reopen",
+     "n": 225,
+     "window": 1000
+    },
+    {
+     "name": "225 reopen at 1145",
+     "n": 225,
+     "window": 1200
+    },
+    {
+     "name": "130 reopen at 1145",
+     "n": 130,
+     "window": 1200
+    }
+   ]
+  },
+  "seen": "18 of 18 seen reopen reads within 1 px (scripts/cases/chrome/p3-panel-reopen-fit.mjs): 10 in CAP-P3PANELTOP, 8 in CAP-P3REMEMBER. CAP-P3PANEL, CAP-P3SETTLE, CAP-P3STILL, CAP-P3STILL2, CAP-P3SPLIT-1 and CAP-P3SPLIT-2 never close and reopen the panel, so they hold no reopen top; their typed tops stay with the old rule (CAP-P3PANELTOP-PREDICTED, 59 of 70). The knots are the seen tops, so the seen fit says only that the rule is consistent; the five unseen heights and the other frame test it.",
+  "rivals": {
+   "old": "CAP-P3PANELTOP-PREDICTED's reopen, 334 + 0.3457 x (h - frame), rounded, no scroll: 8 of 18 seen reopen reads within 1 px.",
+   "ours": "sectionPanelTop (app/src/section-chrome.js) with no prev, at scroll 0: 49 under the Edit Section button (211.6), held inside the section; it does not move with the height."
+  }
+ },
+ "predicted": {
+  "105 reopen": {
+   "window": 1000,
+   "frameH": 945,
+   "sectionH": 992.3,
+   "candidate": 359,
+   "old": 350,
+   "ours": 261
+  },
+  "120 reopen": {
+   "window": 1000,
+   "frameH": 945,
+   "sectionH": 1134,
+   "candidate": 398,
+   "old": 399,
+   "ours": 261
+  },
+  "160 reopen": {
+   "window": 1000,
+   "frameH": 945,
+   "sectionH": 1512,
+   "candidate": 521,
+   "old": 530,
+   "ours": 261
+  },
+  "190 reopen": {
+   "window": 1000,
+   "frameH": 945,
+   "sectionH": 1795.5,
+   "candidate": 624,
+   "old": 628,
+   "ours": 261
+  },
+  "225 reopen": {
+   "window": 1000,
+   "frameH": 945,
+   "sectionH": 2126.3,
+   "candidate": 177,
+   "old": 742,
+   "ours": 261
+  },
+  "225 reopen at 1145": {
+   "window": 1200,
+   "frameH": 1145,
+   "sectionH": 2576.3,
+   "candidate": 177,
+   "old": 829,
+   "ours": 261
+  },
+  "130 reopen at 1145": {
+   "window": 1200,
+   "frameH": 1145,
+   "sectionH": 1488.5,
+   "candidate": 510,
+   "old": 453,
+   "ours": 261
+  }
+ },
+ "scoring": "Per case, both reads' panel top (window pixels, as read, the page's scroll as it is) within 1 px of the value. A case whose two reads differ by more than 1 px is unsteady and not scored. The typed reads (A 105, B 105 and so on) are recorded, not scored.",
+ "cases": {
+  "105 reopen": [
+   "A 105 reopen",
+   "B 105 reopen"
+  ],
+  "120 reopen": [
+   "A 120 reopen",
+   "B 120 reopen"
+  ],
+  "160 reopen": [
+   "A 160 reopen",
+   "B 160 reopen"
+  ],
+  "190 reopen": [
+   "A 190 reopen",
+   "B 190 reopen"
+  ],
+  "225 reopen": [
+   "A 225 reopen",
+   "B 225 reopen"
+  ],
+  "225 reopen at 1145": [
+   "A 225 reopen at 1145",
+   "B 225 reopen at 1145"
+  ],
+  "130 reopen at 1145": [
+   "A 130 reopen at 1145",
+   "B 130 reopen at 1145"
+  ]
+ },
+ "steps": [
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "read",
+   "A open",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "pressNamed",
+   "Custom height"
+  ],
+  [
+   "fillStill",
+   "60",
+   "A fill 60"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A 60",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "105",
+   "A fill 105"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A 105",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "A 105 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "120",
+   "A fill 120"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A 120",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "A 120 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "160",
+   "A fill 160"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A 160",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "A 160 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "190",
+   "A fill 190"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A 190",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "A 190 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "225",
+   "A fill 225"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A 225",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "A 225 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "window",
+   1600,
+   1200
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "A 225 reopen at 1145",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "130",
+   "A fill 130 at 1145"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A 130 at 1145",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "A 130 reopen at 1145",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "read",
+   "B open",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "pressNamed",
+   "Custom height"
+  ],
+  [
+   "fillStill",
+   "60",
+   "B fill 60"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B 60",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "105",
+   "B fill 105"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B 105",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "B 105 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "120",
+   "B fill 120"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B 120",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "B 120 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "160",
+   "B fill 160"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B 160",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "B 160 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "190",
+   "B fill 190"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B 190",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "B 190 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "225",
+   "B fill 225"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B 225",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "B 225 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "window",
+   1600,
+   1200
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "B 225 reopen at 1145",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "130",
+   "B fill 130 at 1145"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B 130 at 1145",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "B 130 reopen at 1145",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "exit"
+  ]
+ ]
+}
