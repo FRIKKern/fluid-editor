@@ -67,6 +67,14 @@ const onePara = (b) => {
 };
 const readOn = (key, kept) => (MIX_TILES[key] && kept.every((b) => kindOf(b) || roleOf(b) !== 'p' || onePara(b))
   ? MIX_TILES[key].map((_, n) => ({ tile: tileOf(key, n), ...(MIX_PICKS[key]?.[n] || { unbuilt: true }) })) : null);
+// A Text's top-level tags; none away from a page.
+const tagsOf = (b) => {
+  if (typeof document === 'undefined') return [];
+  const t = document.createElement('template');
+  t.innerHTML = asText(b).html || '';
+  return [...t.content.children].map((e) => e.tagName);
+};
+const allTags = (b, tag) => b.type === 'text' && tagsOf(b).length > 0 && tagsOf(b).every((t) => t === tag);
 // Those mixes' tiles as built, for npm run check (the Text test needs a page).
 export const mixTiles = (key) => readOn(key, []);
 
@@ -104,10 +112,16 @@ export function sectionMix(s) {
   // the paragraph (CAP-U10LF-LHA.json, QHA). With other blocks: not read, it stays a paragraph.
   if (by.p.length === 1 && kept.length === 1 && listFirst(by.p[0])) [by.h, by.p] = [by.p, []];
   if (by.p.length === 2 && kept.length === 2 && listFirst(by.p[0]) !== listFirst(by.p[1])) by.h = by.p.splice(by.p.findIndex(listFirst), 1);
+  // An H1 Text with an H4 Text, as a split of two headings leaves them (splitHeadings): the heading list, the H4 its
+  // paragraph (CAP-U10PAD-H4L.json's layout 4 after 2). Other pairs of heading Texts: not read, off.
+  const pair = by.h.length === 2 && kept.length === 2 && by.h.some((b) => allTags(b, 'H1')) && by.h.some((b) => allTags(b, 'H4'));
+  if (pair) by.p = by.h.splice(by.h.findIndex((b) => allTags(b, 'H4')), 1);
   const key = ['h', 'p', 'i', 'b'].map((r) => (by[r].length ? r + by[r].length : '')).join('');
-  // The heading list with a list- or quote-first Text: every Text's end line grows with its height (rule E, growLayout).
-  const grows = key === 'h1p1' && [...by.h, ...by.p].some(listFirst);
-  return LAYOUTS[key] ? { key, by, list: LAYOUTS[key], ...(grows && { grows }) } : null;
+  // The heading list with a list- or quote-first Text, or that pair: every Text's end line grows with its height (rule E, growLayout).
+  const grows = key === 'h1p1' && (pair || [...by.h, ...by.p].some(listFirst));
+  // A heading Text alone of exactly two headings: a pick at 2 or 4 splits it (splitHeadings).
+  const split = key === 'h1' && by.h[0].type === 'text' && tagsOf(by.h[0]).length === 2 && tagsOf(by.h[0]).every((t) => /^H[1-4]$/.test(t));
+  return LAYOUTS[key] ? { key, by, list: LAYOUTS[key], ...(grows && { grows }), ...(pair && { pair }), ...(split && { split }) } : null;
 }
 
 const area = (v) => v.split('/').map(Number);
@@ -194,8 +208,28 @@ const byWords = (L, k) => (k && L.words?.[k] ? { ...L, ...L.words[k] } : L);
 // Every form a layout can take: its one-line entry and the read word spans.
 const forms = (L) => [L, ...Object.keys(L.words || {}).map((k) => byWords(L, k))];
 
+// A heading Text alone of two headings (CAP-U10PAD-H4L.json, two H2s, picked at 2 then 4): the pick splits it into two
+// Texts, the first heading an H1 and the second an H4 below it, at the heading list's places (h1p1), each end line fitted
+// to its words (growLayout). Read fact, not a rule: at a first pick of layout 2 the H1 ends a row past its start, as a
+// 5-line heading alone does there (CAP-U10PADR1-H6.json, not built for it), and the H4 moves up with it. Picks 0, 1, 3
+// and 5 are not read and keep the one Text; the phone places are the list's (read 5/2/18/10 and 19/3/22/9 at 2, not
+// built). The mix becomes that pair's, for fitLayout after it.
+const SPLIT_AT = [2, 4];
+function splitHeadings(s, mix, n) {
+  const b = mix.by.h[0], t = document.createElement('template');
+  t.innerHTML = b.html;
+  const [one, two] = [...t.content.children].map((e) => e.outerHTML);
+  const short = n === 2 && layoutShown(s, mix, null) == null;
+  const c = { ...JSON.parse(JSON.stringify(b)), id: Math.random().toString(16).slice(2, 14).padEnd(12, '0') + Date.now().toString(16).slice(-12), html: two };
+  b.html = one;
+  s.blocks.splice(s.blocks.indexOf(b) + 1, 0, c);
+  Object.assign(mix, { key: 'h1p1', by: { h: [b], p: [c] }, list: LAYOUTS.h1p1, grows: true, pair: true, split: false, ...(short && { short: b }) });
+}
+
 // One pick: every block's areas, the rows, the heading's tag; dropped blocks go. One undo step is the caller's.
+// A split (splitHeadings) changes mix too.
 export function applyLayout(s, mix, n, base, lines, words) {
+  if (mix.split && SPLIT_AT.includes(n) && typeof document !== 'undefined') splitHeadings(s, mix, n);
   if (mix.list[n].unbuilt) return;
   const L = variant(byWords(mix.list[n], wordsKey(mix, words)), layoutShown(s, mix, null) ?? firstPrev(mix, n, lines));
   s.blocks = s.blocks.filter((b) => !dropped(b));
@@ -222,6 +256,8 @@ export function applyLayout(s, mix, n, base, lines, words) {
       // A list or a quote as the heading list's paragraph: its P become H4 at every pick (CAP-U10LF-LHA.json, LHB, QHA,
       // QHB, read twice alike, and CAP-U10SC3.json). Read with one heading only.
       if (r === 'p' && mix.key === 'h1p1' && listFirst(b)) b.html = b.html.replace(/<(\/?)p(?=[\s>])/g, '<$1h4');
+      // The split's second heading is an H4 (splitHeadings).
+      if (r === 'p' && mix.pair) b.html = b.html.replace(/<(\/?)h[1-4](?=[\s>])/g, '<$1h4');
       if (r === 'h' || r === 'p') alignText(b, centred(desk));
       // A pick gives a Quote 3% padding where a new one has 6% (CAP-U10QUOTEH.json, picks 0 to 4, runs A and B alike: 24.4 at
       // 811.9 wide, 17.3 at 576.8, 13.8 at 459.3; new, 20.5 at 341.7). Its content then fits the layout's span and the section
@@ -302,7 +338,7 @@ function startStep(s, mix, prev) {
 const FIT_PAD = 33.5;
 export function fitLayout(s, mix, n, contentH, m) {
   const span = (x) => Math.max(1, Math.ceil((contentH(x) + FIT_PAD + m.rg) / m.pitch));
-  if (mix.grows) return growLayout(s, mix, n, span);
+  if (mix.grows) return growLayout(s, mix, n, mix.short ? (x) => (x === mix.short ? 1 : span(x)) : span);
   const f = mix.list[n]?.fit, b = f && mix.by[f.block[0]]?.[+f.block.slice(1)];
   if (!b) return;
   const [r0, c0, , c1] = b.layout.desktop.area, rows = span(b);

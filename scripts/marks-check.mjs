@@ -1861,8 +1861,8 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
     }
   }
   // The fit pad (CAP-U10PADPREDICT.json, -PADREFIT1.json): Texts alone near a row boundary, the read area and rows. Left
-  // out: a heading's first pick at layout 2 (ends short there, not built) and the two-heading Text the oracle splits in
-  // two. The lists' Heading 1 items take half their size above and below (CAP-U10LISTGAP-*.json).
+  // out: a heading's first pick at layout 2 (ends short there, not built). The lists' Heading 1 items take half their
+  // size above and below (CAP-U10LISTGAP-*.json). The two-heading Text (CAP-U10PAD-H4L.json) is scored after it.
   {
     const errs = [];
     for (const [file, key, html, picks] of [["CAP-U10PAD-H3","H3","<h2>Heading words for a probe</h2><h2>Second heading</h2><h2>Third heading</h2>",[4]],["CAP-U10PAD-Q2","Q2","<blockquote><p>Quote words for a probe</p><p>Second line</p></blockquote>",[2,4]],["CAP-U10PAD-HL3","HL3","<h2>Heading words for a probe that runs on longer here</h2><h2>Second heading</h2><h2>Third heading</h2>",[4]],["CAP-U10PAD-QL2","QL2","<blockquote><p>Quote words for a probe that runs on much longer here</p><p>Second line</p></blockquote>",[2,4]],["CAP-U10PAD-Q3L","Q3L","<blockquote><p>Quote words for a probe that runs on much longer here and keeps on going into a third line of words</p><p>Second line</p><p>Third line</p><p>Fourth line</p></blockquote>",[2,4]],["CAP-U10PADR1-QW","QW","<blockquote><p>Quote words for a probe that runs on much longer here and keeps on going into a third line of words</p></blockquote>",[4,2]],["CAP-U10PADR1-Q5","Q5","<blockquote><p>Quote one</p><p>Quote two</p><p>Quote three</p><p>Quote four</p><p>Quote five</p></blockquote>",[3,5]],["CAP-U10PADR1-H4","H4","<h2>Heading one</h2><h2>Heading two</h2><h2>Heading three</h2><h2>Heading four</h2>",[5,2]],["CAP-U10PADR1-H6","H6","<h2>Heading words for a probe that runs on longer here and then keeps going past the end of the second line into a third and a fourth and then a fifth line of heading words</h2>",[3]],["CAP-U10PADR1-UL5","UL5","<ul><li><p>Item one</p></li><li><p>Item two</p></li><li><p>Item three</p></li><li><p>Item four</p></li><li><p>Item five</p></li></ul>",[4,2]],["CAP-U10LISTGAP-UL2","UL2","<ul><li><p>Item one</p></li><li><p>Item two</p></li></ul>",[4]],["CAP-U10LISTGAP-UL5","UL5","<ul><li><p>Item one</p></li><li><p>Item two</p></li><li><p>Item three</p></li><li><p>Item four</p></li><li><p>Item five</p></li></ul>",[4]]]) {
@@ -1881,6 +1881,30 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
       browser(S, 'press', 'Escape'); await pause(150);
     }
     add('View Layouts, the fit pad: 18 reads near a row boundary as read', errs.length === 0, errs.slice(0, 3).join(' | '));
+  }
+  // A Text of two headings (CAP-U10PAD-H4L.json, picked at 2 then 4): the pick splits it into two blocks, an H1 and an
+  // H4, each at its read desktop area with its read tags and alignment, and the section's rows as read.
+  {
+    const F = JSON.parse(readFileSync(new URL('../parity/findings/CAP-U10PAD-H4L.json', import.meta.url))), errs = [];
+    const html = F.steps.find((x) => x[0] === 'pasteHere')[3];
+    await start();
+    evalJs(S, `(() => { const s = fe.model.sections[0]; fe.addBlock(s.id, 'Text'); const t = JSON.parse(JSON.stringify(fe.model.sections[0].blocks.find((b) => b.type === 'text'))); const m = JSON.parse(JSON.stringify(fe.model)); m.sections[0].blocks = [{ ...t, html: ${JSON.stringify(html)}, id: 'h0aaaaaaaaaaaaaaaaaaaaaa' }]; fe.load(m); return 'true'; })()`);
+    await pause(400);
+    const b = await chromeBtn();
+    let n = 0;
+    if (!b || b.off) errs.push('H4L button');
+    else {
+      await realClick(b.x, b.y);
+      for (const k of ['H4L layout 2', 'H4L layout 4']) {
+        const r = F.reads[k];
+        n++;
+        const g = evalJs(S, `(() => { document.querySelector('[data-layout="${k.split(' ').pop()}"]').click(); const s = fe.model.sections[0], d = document.getElementById('site-frame').contentDocument; return JSON.stringify([s.rows.desktop, s.blocks.map((x) => { const c = d.querySelector('.fe-block[data-block-id="' + x.id + '"] .sqs-block-content'); return [x.layout.desktop.area.join('/'), c ? [...c.querySelectorAll('p,h1,h2,h3,h4')].map((e) => [e.tagName, e.parentElement.tagName === 'DIV' ? 'DIV' : e.parentElement.tagName, e.style.textAlign || '', getComputedStyle(e).textAlign]) : null]; }).sort()]); })()`);
+        const want = [r.look.rows, r.aligns.map(([a, t]) => [a, t]).sort()];
+        if (JSON.stringify(g) !== JSON.stringify(want)) errs.push(`${k} ours ${JSON.stringify(g)} read ${JSON.stringify(want)}`);
+      }
+      browser(S, 'press', 'Escape'); await pause(150);
+    }
+    add('View Layouts, a Text of two headings: split into an H1 and an H4 block at the read areas and rows (2 picks)', errs.length === 0 && n === 2, errs.slice(0, 2).join(' | '));
   }
   // Code becomes a paragraph (CAP-U10TEXTMIX-C.json): code alone through the 16 read picks, its rows, both areas, and its
   // tags and alignment; a Text of paragraph, list, quote and code, its tags and alignment only (its rows follow its
