@@ -10,7 +10,7 @@
   "sha256": "9a510c0e1aab0dead5ccc66f86e111b5ff0def1a3f7842a4864ea539c202fecb"
  },
  "engine": "chrome",
- "question": "Y2: rule U (#1911) on unseen walks: Heading 1, 2, 3 and Paragraph typed in bursts, then Cmd+Z back through each step and Cmd+Shift+Z; the rows after each. Runs A and B. Gestures Probe, nothing saved. Predictions pushed first (CAP-Y2UNDOROWS-PREDICTED.json).",
+ "question": "Y2: rule U (#1911) on unseen walks: Heading 1, 2, 3 and Paragraph typed in bursts, then Cmd+Z back through each step; the rows after each. Runs A and B. Gestures Probe, nothing saved. Predictions pushed first (CAP-Y2UNDOROWS-PREDICTED.json).",
  "steps": [
   [
    "enter"
@@ -4592,6 +4592,6 @@
  "errors": [],
  "leftDirty": false,
  "exitSteps": [],
- "answer": "Runs A and B alike in all 36 cases. Rule U (pushed first in #1911) holds 30 of 36 fresh. The 6 misses are one row each, all where U gives one row more than the oracle: Heading 2 w3's first Cmd+Z (9 where U says 10), Heading 3 w2's first and w3b's second (2 where U says 3), and Paragraph w3, w3b and w4's first Cmd+Z (2, 3, 3 where U says 3, 4, 4). Every typed state and every redo matches. U is round 1: one refit is allowed before it freezes.",
+ "answer": "Runs A and B alike in all 36 cases (14 typed states, 22 after one or more Cmd+Z; the walks have no Cmd+Shift+Z). Rule U (pushed first in #1911) holds 30 of 36 fresh: all 14 typed states and 16 of 22 Cmd+Z states. The 6 misses are one row each, all where U ends the block one grid line lower than the oracle: Heading 2 w3's first Cmd+Z (line 9 where U says 10), Heading 3 w2's first and w3b's second (2 where U says 3), and Paragraph w3, w3b and w4's first Cmd+Z (2, 3, 3 where U says 3, 4, 4). U is round 1: one refit is allowed before it freezes.",
  "ours": "Rule U as pushed (CAP-Y2UNDOROWS-PREDICTED.json): 30 of 36. Ours as built (the frozen rule of #337) was not pushed as a rival."
 }
