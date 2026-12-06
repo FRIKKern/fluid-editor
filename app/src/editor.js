@@ -9004,7 +9004,7 @@ function closeSectionPanel() { if (!editSid) return; settleHeight(''); editSid =
 // View Layouts (parity/findings/CAP-VIEWLAYOUTS.json): stays open through picks, each one undo step.
 const layoutsPanel = $('layouts-panel');
 let layoutsPlace = null;
-let layoutsSid = null, layoutsMix = null, layoutsPicked = null, layoutsLast = null, layoutsOrder = [], layoutsBase = null, layoutsLook = null, layoutsPress = false;
+let layoutsSid = null, layoutsMix = null, layoutsPicked = null, layoutsLast = null, layoutsPicks = 0, layoutsOrder = [], layoutsBase = null, layoutsLook = null, layoutsPress = false;
 let layoutsPreview = null, layoutsHover = false; // the hovered or focused tile's layout drawn on the section { sid, n, el }; the pointer on a tile
 // Roles stay with the blocks as they were on opening: a pick puts them in phone order.
 const openedMix = (s = S(layoutsSid)) => sectionMix({ blocks: [...s.blocks].sort((a, b) => layoutsOrder.indexOf(a.id) - layoutsOrder.indexOf(b.id)) });
@@ -9045,7 +9045,7 @@ function syncLayouts() {
 }
 function openLayouts(sid) {
   closeFloating();
-  layoutsSid = sid; layoutsOrder = S(sid).blocks.map((b) => b.id); layoutsBase = sectionLook(S(sid)); layoutsMix = openedMix();
+  layoutsSid = sid; layoutsPicks = 0; layoutsOrder = S(sid).blocks.map((b) => b.id); layoutsBase = sectionLook(S(sid)); layoutsMix = openedMix();
   // Opening on a layout marks it, but not one that turns the theme: a pick would turn it again (CAP-U10READ4.json, CAP-U10READ6.json).
   const shown = layoutShown(S(sid), layoutsMix, null);
   layoutsPicked = layoutsLast = shown != null && !layoutsMix.list[shown].style?.theme ? shown : null;
@@ -9134,8 +9134,9 @@ layoutsPanel.addEventListener('click', (e) => {
   if (mix.list[layoutsPicked].fit || mix.grows) {
     renderSectionDom(layoutsSid);
     const fe = feEl(layoutsSid), m = measure(fe);
-    fitLayout(S(layoutsSid), mix, layoutsPicked, (b) => blockEl(b.id)?.querySelector('.sqs-block-content')?.getBoundingClientRect().height ?? 0, { rg: m.rg, pitch: rowFloor(fe) + m.rg });
+    fitLayout(S(layoutsSid), mix, layoutsPicked, (b) => blockEl(b.id)?.querySelector('.sqs-block-content')?.getBoundingClientRect().height ?? 0, { rg: m.rg, pitch: rowFloor(fe) + m.rg }, !layoutsPicks);
   }
+  layoutsPicks++;
   if (sel?.sid === layoutsSid) select(null);
   commit(before, `Layout ${layoutsPicked + 1}`, false, before, layoutsSid);
   renderAll();
@@ -9170,7 +9171,7 @@ function previewLayout(n) {
     draw();
     if (cmix.list[n].fit || cmix.grows) {
       const fe = feEl(copy.id), m = measure(fe);
-      fitLayout(copy, cmix, n, (b) => blockEl(b.id)?.querySelector('.sqs-block-content')?.getBoundingClientRect().height ?? 0, { rg: m.rg, pitch: rowFloor(fe) + m.rg });
+      fitLayout(copy, cmix, n, (b) => blockEl(b.id)?.querySelector('.sqs-block-content')?.getBoundingClientRect().height ?? 0, { rg: m.rg, pitch: rowFloor(fe) + m.rg }, !layoutsPicks);
       draw();
     }
   } finally { model.sections[k] = s; }

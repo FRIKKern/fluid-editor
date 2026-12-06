@@ -296,16 +296,21 @@ function startStep(s, mix, prev) {
 // 30 was fitted on the -B and -D reads (25.1 to 36.3 fit them: seen, not scored). Round 1 near row boundaries
 // (CAP-U10PADPREDICT.json) put it at 32.0 or more; refit to 33.5, it held all 8 fresh reads it predicted in
 // CAP-U10PADREFIT1.json, measured on the oracle's own content height (32.0 to 33.6 fits every read). Frozen there.
-// Not built: a heading Text whose first pick is layout 2 ends short there (6 rows for 3 headings, 1 for 5 lines).
+// A heading Text whose first pick since the panel opened is layout 2 ends short there, a read fact (CAP-U10PAD-H3.json
+// and -HL3.json: 3 headings, 6 rows; CAP-U10PADR1-H6.json: one heading of 5 lines, 1 row), its content not fitted.
+// Picked second it fits (CAP-U10PADR1-H4.json, 2 after 5). Other heading counts are not read: they fit.
 // The section's rows are that end line plus 'past' (rule K's form).
-// contentH(b) is the block's content height as rendered at the new place; m holds the grid's pitch and gap.
+// contentH(b) is the block's content height as rendered at the new place; m holds the grid's pitch and gap; first, whether
+// this is the first pick since the panel opened.
 const FIT_PAD = 33.5;
-export function fitLayout(s, mix, n, contentH, m) {
+const FIRST_AT_2 = { 1: 1, 3: 6 };
+const headings = (b) => (b.type === 'text' && !/<(p|ul|ol|blockquote|pre)\b/i.test(b.html || '') ? (b.html || '').match(/<h[1-6]\b/gi)?.length : 0) || 0;
+export function fitLayout(s, mix, n, contentH, m, first = false) {
   const span = (x) => Math.max(1, Math.ceil((contentH(x) + FIT_PAD + m.rg) / m.pitch));
   if (mix.grows) return growLayout(s, mix, n, span);
   const f = mix.list[n]?.fit, b = f && mix.by[f.block[0]]?.[+f.block.slice(1)];
   if (!b) return;
-  const [r0, c0, , c1] = b.layout.desktop.area, rows = span(b);
+  const [r0, c0, , c1] = b.layout.desktop.area, rows = (first && n === 2 && FIRST_AT_2[headings(b)]) || span(b);
   b.layout.desktop.area = [r0, c0, r0 + rows, c1];
   s.rows = { ...s.rows, desktop: r0 + rows + f.past };
 }
