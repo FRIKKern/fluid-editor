@@ -1,0 +1,428 @@
+{
+  "item": "X8",
+  "question": "X8: Move Backward on a group with a block between its members, the Move Forward read of CAP-GROUPFORWARD.json turned around. Three Shapes in a blank section on Gestures Probe, each added on top of the last: P at 1/2/7/8 (z 1), Q dragged 180 px right to about 1/5/7/11 (z 2), R dragged 410 px right to about 1/9/7/15 (z 3); Q overlaps both. The group is P and R (R clicked, P shift-clicked by its left part, outside Q), with Q between them in z. Read each block's z and DOM order (stack, zs) and the group bar's Move Forward and Move Backward before, after Move Backward once and twice, then after Move Forward once. Built twice, runs A and B, Exit Without Saving between. Never Save or Publish; dialogs closed by clicking away, not Escape, before each exit. Predictions pushed first, ours as built.",
+  "rule": "Ours as built (editor.js groupZ, groupZSwap; toolbar.js groupToolbarHtml): a block outside the group between its members counts both ways, so both buttons are on. Move Backward takes the next block outside the group below its bottom member, else the next below its top member, and puts it right above the group's top member; the z values stay the same set and only z changes, never the DOM order. With the group P 1, R 3 and Q 2 between: P 1, R 2, Q 3. Then nothing outside is below or between, so Move Backward is off and a second press changes nothing. Move Forward from there takes Q (above the top) and puts it right below the bottom member: Q 1, P 2, R 3, the same as the oracle's Move Forward once in CAP-GROUPFORWARD.json.",
+  "from": "Ours on main, groupZSwap and groupZ worked through by hand on these three blocks.",
+  "hit": "Scored on zs (desktop z of each block in DOM order) and on the order of the blocks in stack, by their desktop areas (P, Q, R from left to right); bar: each button on, or off when aria-disabled (null when it is not shown). Each case's two reads, A and B, must agree.",
+  "predicted": {
+    "before": {
+      "zs": [
+        "1",
+        "2",
+        "3"
+      ],
+      "order": "P Q R"
+    },
+    "group": {
+      "zs": [
+        "1",
+        "2",
+        "3"
+      ],
+      "bar": {
+        "Move Forward": "on",
+        "Move Backward": "on"
+      }
+    },
+    "backward once": {
+      "zs": [
+        "1",
+        "3",
+        "2"
+      ],
+      "order": "P Q R",
+      "bar": {
+        "Move Forward": "on",
+        "Move Backward": "off"
+      }
+    },
+    "backward twice": {
+      "zs": [
+        "1",
+        "3",
+        "2"
+      ],
+      "order": "P Q R",
+      "bar": {
+        "Move Forward": "on",
+        "Move Backward": "off"
+      }
+    },
+    "forward once": {
+      "zs": [
+        "2",
+        "1",
+        "3"
+      ],
+      "order": "P Q R"
+    }
+  },
+  "cases": {
+    "before": [
+      "A before",
+      "B before"
+    ],
+    "group": [
+      "A group",
+      "B group"
+    ],
+    "backward once": [
+      "A backward once",
+      "B backward once"
+    ],
+    "backward twice": [
+      "A backward twice",
+      "B backward twice"
+    ],
+    "forward once": [
+      "A forward once",
+      "B forward once"
+    ]
+  },
+  "steps": [
+    [
+      "window",
+      1600,
+      1000
+    ],
+    [
+      "toPage",
+      "Gestures Probe"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      180,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      410,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "clickAt",
+      1250,
+      600
+    ],
+    [
+      "read",
+      "A before",
+      {
+        "stack": 0,
+        "zs": 0
+      }
+    ],
+    [
+      "select",
+      0,
+      2
+    ],
+    [
+      "shiftClick",
+      0,
+      0,
+      [
+        0.15,
+        0.5
+      ]
+    ],
+    [
+      "read",
+      "A group",
+      {
+        "zs": 0,
+        "btnState": [
+          "Move Forward",
+          "Move Backward"
+        ]
+      }
+    ],
+    [
+      "clickIf",
+      "Move Backward"
+    ],
+    [
+      "read",
+      "A backward once",
+      {
+        "stack": 0,
+        "zs": 0,
+        "btnState": [
+          "Move Forward",
+          "Move Backward"
+        ]
+      }
+    ],
+    [
+      "clickIf",
+      "Move Backward"
+    ],
+    [
+      "read",
+      "A backward twice",
+      {
+        "stack": 0,
+        "zs": 0,
+        "btnState": [
+          "Move Forward",
+          "Move Backward"
+        ]
+      }
+    ],
+    [
+      "clickIf",
+      "Move Forward"
+    ],
+    [
+      "read",
+      "A forward once",
+      {
+        "stack": 0,
+        "zs": 0
+      }
+    ],
+    [
+      "clickAt",
+      1250,
+      600
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      180,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      410,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "clickAt",
+      1250,
+      600
+    ],
+    [
+      "read",
+      "B before",
+      {
+        "stack": 0,
+        "zs": 0
+      }
+    ],
+    [
+      "select",
+      0,
+      2
+    ],
+    [
+      "shiftClick",
+      0,
+      0,
+      [
+        0.15,
+        0.5
+      ]
+    ],
+    [
+      "read",
+      "B group",
+      {
+        "zs": 0,
+        "btnState": [
+          "Move Forward",
+          "Move Backward"
+        ]
+      }
+    ],
+    [
+      "clickIf",
+      "Move Backward"
+    ],
+    [
+      "read",
+      "B backward once",
+      {
+        "stack": 0,
+        "zs": 0,
+        "btnState": [
+          "Move Forward",
+          "Move Backward"
+        ]
+      }
+    ],
+    [
+      "clickIf",
+      "Move Backward"
+    ],
+    [
+      "read",
+      "B backward twice",
+      {
+        "stack": 0,
+        "zs": 0,
+        "btnState": [
+          "Move Forward",
+          "Move Backward"
+        ]
+      }
+    ],
+    [
+      "clickIf",
+      "Move Forward"
+    ],
+    [
+      "read",
+      "B forward once",
+      {
+        "stack": 0,
+        "zs": 0
+      }
+    ],
+    [
+      "clickAt",
+      1250,
+      600
+    ]
+  ]
+}
