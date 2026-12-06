@@ -7,6 +7,7 @@ import { ensureVisible } from './lib/cmux.mjs';
 import { diffStates } from './lib/trace.mjs';
 import { modelFor } from './lib/trace-model.mjs';
 import { BASE } from './lib/base.mjs';
+import { tracesSha } from './lib/gate-c.mjs';
 
 // Arguments are checked before any browser call: surface refs change between sessions, so there is no default
 // surface, and a misspelt flag or a flag with no value is refused instead of being read as a trace id or skipped.
@@ -159,7 +160,11 @@ const pass = results.filter((r) => r.pass).length;
 console.log(`Gate C, trace replay: ${pass} of ${results.length} traces match`);
 // Replaying some traces by id is for debugging: it never replaces the gate's full result.
 if (only.length) console.log('(a filtered run; parity/gate-c.json is unchanged)');
-else writeFileSync(new URL('../parity/gate-c.json', import.meta.url), JSON.stringify({ gate: 'C', pass, total: results.length, results }, null, 2) + '\n');
+else {
+  // The traces' hash lets scripts/check-gate-c.mjs tell a stored result from one for other traces (a stale file). No commit
+  // or time goes in, so two runs that find the same compare equal (scripts/ci-count.mjs).
+  writeFileSync(new URL('../parity/gate-c.json', import.meta.url), JSON.stringify({ gate: 'C', pass, total: results.length, results, inputs: { tracesSha: tracesSha() } }, null, 2) + '\n');
+}
 if (!results.length) {
   console.error('Gate C: no traces, nothing to replay');
   process.exitCode = 1;
