@@ -4143,6 +4143,8 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
   // after pick 1 it has the short span (rule P, CAP-U10ROWS-A.json), as FADED-A read it.
   const FADED = { ...FIND('CAP-U10FADED-A').reads, ...FIND('CAP-U10FADED-B').reads };
   const OLD = { Instagram: ['INSTAGRAM', [4]], Flickr: ['FLICKR', [2, 4]], Scrolling: ['SCROLLING', [0, 2]] };
+  // Chart's picks 2 and 3: the phone place as CAP-U10TYPEPHONE3.json read it again (runs A and B alike), a row above FADED-B's.
+  const P3 = FIND('CAP-U10TYPEPHONE3').reads, phoneOf = (T, n, p) => (T === 'Chart' && (n === 2 || n === 3) ? P3[`A Chart L${n} phone`].areas[0][1] : p);
   for (const T of ['Instagram', 'Flickr', 'Scrolling', 'SoundCloud', 'Calendar', 'Bandsintown', 'Menu', 'Chart', 'Tock', 'Archive']) {
     const L = FIND(`CAP-U10LIST-${T.toUpperCase()}`).reads.open.tileNames.length, errs = [];
     alone(T); await pause(250);
@@ -4152,7 +4154,7 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
     for (let n = 0; n < L; n++) {
       const old = OLD[T] && OLD[T][1].includes(n), r = old ? FIND(`CAP-U10SHARE-${OLD[T][0]}`).reads[`pick ${n}`] : FADED[`${T} pick ${n}`], lk = r.look, st = r.stack[0], g = pick(n);
       if (!g) { errs.push(`${n} no tile`); continue; }
-      if (g.rows !== lk.rows || g.at[0][0] !== st.desktop || g.at[0][1] !== st.phone || g.look.join() !== [lk.th, lk.dv ? DV[JSON.parse(lk.ctx).type] : ''].join()) errs.push(`${n} ${JSON.stringify(g)}`);
+      if (g.rows !== lk.rows || g.at[0][0] !== st.desktop || g.at[0][1] !== phoneOf(T, n, st.phone) || g.look.join() !== [lk.th, lk.dv ? DV[JSON.parse(lk.ctx).type] : ''].join()) errs.push(`${n} ${JSON.stringify(g)}`);
     }
     add(`View Layouts, ${T} alone: all ${L} picks as read`, errs.length === 0, errs.slice(0, 3).join(' | '));
     browser(S, 'press', 'Escape'); await pause(200);
