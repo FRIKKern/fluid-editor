@@ -1957,6 +1957,8 @@ function showStored() {
 
 function prepare(e, type, extra = {}) {
   if (unsettled) settleTextRows();
+  // Where the pressed block stood on screen before the stored rows land: rows a short Text stretched may already show it lower.
+  const top0 = stored && gesture?.type === 'pending' ? blockEl(gesture.bid)?.getBoundingClientRect().top : null;
   const shift = stored ? showStored() : null;
   const g = gesture?.type === 'pending' ? gesture : { sid: sel.sid, bid: sel.bid, pointerId: e.pointerId, before: JSON.stringify(model) };
   Object.assign(g, { type }, extra);
@@ -1974,8 +1976,9 @@ function prepare(e, type, extra = {}) {
   g.target = [...g.orig];
   g.m = measure(fe);
   g.secH0 = fe.closest('section')?.getBoundingClientRect().height; // the section's height before the grid follows (drop-new-section.js)
-  // A block the stored rows moved is held where they put it (CAP-X8LAG.json, l3 and l6).
-  if (shift?.get(g.bid) && g.grabY != null) g.grabY -= shift.get(g.bid) * g.m.pitch;
+  // A block the stored rows moved is held where they put it (CAP-X8LAG.json, l3 and l6), by how far it went on screen: a Shape
+  // under a Text that ran over moves by the drag only from there, 13 + 2 rows, not 14 (CAP-X8OTHERQUOTE.json, o3).
+  if (shift?.get(g.bid) && g.grabY != null) g.grabY -= top0 != null ? fe.getBoundingClientRect().top + (g.orig[0] - 1) * g.m.pitch - top0 : shift.get(g.bid) * g.m.pitch;
   fe.style.gridAutoRows = `${g.m.rowMin}px`;
   showGrid(g.sid, s.rows[bp]);
   g.original = layer(fe, 'fe-original-position', g.orig);
