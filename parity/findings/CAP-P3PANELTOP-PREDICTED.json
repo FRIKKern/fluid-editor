@@ -1,0 +1,686 @@
+{
+ "item": "P3",
+ "question": "CAP-P3PANELTOP-PREDICTED",
+ "oracle": "/blocks-probe",
+ "about": "P3: where the Edit Section panel's top goes after a typed Custom height, and where it comes back when the panel is closed and opened again, at frame 945 (window 1000, the frame from 55). A rule fitted on the steady seen tops in CAP-P3REMEMBER, CAP-P3PANEL, CAP-P3SETTLE, CAP-P3STILL, CAP-P3STILL2, CAP-P3SPLIT-1 and CAP-P3SPLIT-2, against ours, on five heights not read before (90, 115, 140, 175, 250), each typed by real keys (fillStill) and then reopened (Escape, frame to 0, Edit Section), in two runs R1 and R2. Each run starts with one throwaway typed height (60): a fresh session's first typed height jumps (579 or 574 at 125, 480 at 110) and is left out. 350 is left out: 3307.5 tall is where a fresh panel closes on its own at frame 945 (CAP-P3PANEL, CAP-P3EDGE). Blocks Probe as in CAP-P3REMEMBER, its steps reused. Never Save or Publish, no clipboard keys. Predictions pushed before the capture.",
+ "rule": {
+  "candidate": "Window pixels, scroll 0. F, the opening place: the Edit Section button's top + 38 (249.6 at 211.6, 247.4 at 209.4; the top is rounded once, at the end). M(h), where a growing section pulls the panel: 19 + h / 3 (the section's top at 55, plus a third of its height, less 36). Each height change from h0 to h1, one per key when typed (typing 125 passes 1 and 12): a shorter section puts the top at the larger of F and the smaller of the top and h1 - 480; a taller one moves it down to M(h1) when that is lower than the top and the panel's 476 still fit the window (M(h1) + 476 <= 1000), else it stays. Opened again after Escape: 334 + 0.3457 x (h - 945), rounded (334 at 945, 416 at 1181.3, 661 at 1890). Heights: the larger of h% of 945 and 456.4 + 3.2 x h (an empty section and its padding), to 0.1, halves up.",
+  "params": {
+   "window": 1000,
+   "frameTop": 55,
+   "openBelowButton": 38,
+   "moveBase": 19,
+   "moveDivisor": 3,
+   "panelHeight": 476,
+   "shrinkBelow": 480,
+   "reopenAt945": 334,
+   "reopenSlope": 0.3457,
+   "emptyContent": 456.4,
+   "padPerUnit": 3.2,
+   "throwaway": 60,
+   "heights": [
+    90,
+    115,
+    140,
+    175,
+    250
+   ]
+  },
+  "seen": "59 of 70 steady seen tops within 1 px (scripts/cases/chrome/p3-panel-top-fit.mjs, each fresh session's first typed height left out). Missed, named: CAP-P3PANEL up 125 (459) and up 150 (490); CAP-P3SETTLE 75 at 0 (262) and 150 at 0 (568); CAP-P3STILL 110 (480), 125 (579), 150 (579); CAP-P3STILL2 110 (480), 150 (579); CAP-P3SPLIT-1 and -2 c1 125 (574). The misses are the history CAP-P3SPLIT names: the same steps gave 412 and 579 at 125, so no function of the heights alone takes all of them.",
+  "rivals": {
+   "ours": "sectionPanelTop (app/src/section-chrome.js) with no prev: 49 under the Edit Section button, 258 with the button at 209.4 on each reopen here; a typed height leaves our panel where it is: 240 at 90 (its opening place on the 660.3 tall blank section, held inside the section), then the last reopen's 258. Seen: 0 of the 8 reopens (416 and 661).",
+   "U9 band": "Tried and dropped: the opening place pushed into U9's band (content box top + 1 to its bottom + 1 - 476, padding 0.1 x N vmax) gives 256 at 125 and 376 at 200 on reopen, against 416 and 661: 0 of 8 seen."
+  }
+ },
+ "predicted": {
+  "90 typed": {
+   "sectionH": 850.5,
+   "candidate": 303,
+   "ours": 240
+  },
+  "90 reopen": {
+   "sectionH": 850.5,
+   "candidate": 301,
+   "ours": 258
+  },
+  "115 typed": {
+   "sectionH": 1086.8,
+   "candidate": 381,
+   "ours": 258
+  },
+  "115 reopen": {
+   "sectionH": 1086.8,
+   "candidate": 383,
+   "ours": 258
+  },
+  "140 typed": {
+   "sectionH": 1323.0,
+   "candidate": 460,
+   "ours": 258
+  },
+  "140 reopen": {
+   "sectionH": 1323.0,
+   "candidate": 465,
+   "ours": 258
+  },
+  "175 typed": {
+   "sectionH": 1653.8,
+   "candidate": 247,
+   "ours": 258
+  },
+  "175 reopen": {
+   "sectionH": 1653.8,
+   "candidate": 579,
+   "ours": 258
+  },
+  "250 typed": {
+   "sectionH": 2362.5,
+   "candidate": 247,
+   "ours": 258
+  },
+  "250 reopen": {
+   "sectionH": 2362.5,
+   "candidate": 824,
+   "ours": 258
+  }
+ },
+ "scoring": "Per case, both reads within 1 px of the value. A case whose two reads differ by more than 1 px is unsteady and not scored. The typed values take F from the run's own Edit Section read (247 at 209.4, as in CAP-P3REMEMBER; 250 at 211.6).",
+ "cases": {
+  "90 typed": [
+   "R1 90",
+   "R2 90"
+  ],
+  "90 reopen": [
+   "R1 90 reopen",
+   "R2 90 reopen"
+  ],
+  "115 typed": [
+   "R1 115",
+   "R2 115"
+  ],
+  "115 reopen": [
+   "R1 115 reopen",
+   "R2 115 reopen"
+  ],
+  "140 typed": [
+   "R1 140",
+   "R2 140"
+  ],
+  "140 reopen": [
+   "R1 140 reopen",
+   "R2 140 reopen"
+  ],
+  "175 typed": [
+   "R1 175",
+   "R2 175"
+  ],
+  "175 reopen": [
+   "R1 175 reopen",
+   "R2 175 reopen"
+  ],
+  "250 typed": [
+   "R1 250",
+   "R2 250"
+  ],
+  "250 reopen": [
+   "R1 250 reopen",
+   "R2 250 reopen"
+  ]
+ },
+ "steps": [
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "read",
+   "R1 open",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "pressNamed",
+   "Custom height"
+  ],
+  [
+   "fillStill",
+   "60",
+   "R1 fill 60"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R1 60",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "90",
+   "R1 fill 90"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R1 90",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R1 90 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "115",
+   "R1 fill 115"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R1 115",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R1 115 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "140",
+   "R1 fill 140"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R1 140",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R1 140 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "175",
+   "R1 fill 175"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R1 175",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R1 175 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "250",
+   "R1 fill 250"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R1 250",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R1 250 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "read",
+   "R2 open",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "pressNamed",
+   "Custom height"
+  ],
+  [
+   "fillStill",
+   "60",
+   "R2 fill 60"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R2 60",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "90",
+   "R2 fill 90"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R2 90",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R2 90 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "115",
+   "R2 fill 115"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R2 115",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R2 115 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "140",
+   "R2 fill 140"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R2 140",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R2 140 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "175",
+   "R2 fill 175"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R2 175",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R2 175 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "fillStill",
+   "250",
+   "R2 fill 250"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "R2 250",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "panel",
+   0
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "read",
+   "R2 250 reopen",
+   {
+    "panelState": true
+   }
+  ],
+  [
+   "exit"
+  ]
+ ]
+}
