@@ -49,6 +49,8 @@ export function bindFormErrors(doc, wordsFor) {
     const c = bad[0], name = nameOf(item, c), w = words();
     if (c.validity.valueMissing) return [bad, w.required(name)];
     if (c.validity.typeMismatch && c.type === 'email') return [bad, w.email(name)];
+    // A Website (type=url) that is not a whole web address says the form it wants.
+    if (c.validity.typeMismatch && c.type === 'url') return [bad, w.url(name)];
     // A Phone number that does not fit its country (phone-check.js) says so in its own words.
     if (c.validity.customError && c.dataset.fePhone != null) return [bad, c.validationMessage];
     // A Date's Earliest date, Latest date and No weekends (form-date-range.js).
