@@ -5,14 +5,16 @@
 // A file with no rows or over 200 is refused with a note. Ours, not read on the oracle.
 import { parseCsv } from './dialogs.js';
 import { readNumber, decimalCommaOf } from './chart-cell-numbers.js';
+import { readDelimited } from './chart-import-tables.js';
 
 export const MAX_ROWS = 200;
 export const isTableFile = (f) => !!f && (/\.(?:csv|tsv)$/i.test(f.name || '') || ['text/csv', 'text/tab-separated-values'].includes(f.type));
 const isTsv = (f) => /\.tsv$/i.test(f.name || '') || f.type === 'text/tab-separated-values';
 
-// The file's rows, every row as wide as the widest.
+// The file's rows, every row as wide as the widest. A .tsv reads as Chart Import reads tab text: a cell in double quotes
+// may hold a tab or a line break, its quotes doubled, and loses its quote marks.
 export function tableRows(file, text) {
-  const rows = isTsv(file) ? text.split(/\r?\n/).filter((l) => l.trim()).map((l) => l.split('\t').map((c) => c.trim())) : parseCsv(text);
+  const rows = isTsv(file) ? readDelimited(text, '\t') : parseCsv(text);
   const width = Math.max(0, ...rows.map((r) => r.length));
   return rows.map((r) => [...r, ...Array(width - r.length).fill('')]);
 }
