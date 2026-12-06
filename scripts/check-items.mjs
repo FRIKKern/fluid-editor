@@ -65,7 +65,7 @@ const cited = (all, entry) => all.some((it) => keysOf(it).includes(entry)
 function listErrors(all, lists) {
   const out = [];
   const every = new Set(lists.flatMap(([, entries]) => entries));
-  for (const [file, entries] of lists) for (const e of entries) if (!cited(all, e)) out.push(`${file}: names "${e}", which no item cites (a knownMisses key, or a partial item's evidence naming its read)`);
+  for (const [file, entries] of lists) for (const e of entries) if (!cited(all, e)) out.push(`${file}: names "${e}", which no item cites (a knownMisses key, or the evidence of an item that is not done-known-miss naming its read)`);
   for (const it of all) for (const k of keysOf(it)) if (!every.has(k)) out.push(`${it.id}: knownMisses key "${k}" is in no known list (${KNOWN_LISTS.join(', ')})`);
   return out;
 }

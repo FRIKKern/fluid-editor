@@ -31,7 +31,7 @@ The 1:1 goal stays visible. Every count says both numbers, for example "116/118 
 - a JSON known list (`parity/neworder-known.json`) names a miss that no item cites;
 - a `key` names no entry in a known list.
 
-An entry is cited by an item's `key`, or by a partial item's evidence naming the entry's read. A done-known-miss item's evidence doesn't count, so once its item is done-known-miss, each of its entries needs a `key`.
+An entry is cited by an item's `key`, or by the evidence of an item that is not done-known-miss naming the entry's read. A done-known-miss item's evidence doesn't count, so once its item is done-known-miss, each of its entries needs a `key`.
 
 ## Considered
 
