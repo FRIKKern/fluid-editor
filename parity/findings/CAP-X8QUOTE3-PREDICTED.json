@@ -1,0 +1,1082 @@
+{
+  "item": "CAP-X8QUOTE3-PREDICTED",
+  "capturedAt": "2026-12-06",
+  "question": "X8, a short Quote: the two setups X8's evidence names as not read. q1, a Quote in a group where a short Text is not the one running over most: a new Quote widened east 118 px (1/2/7/10), a Text added, moved to column 14 (705 px) and written with the X8LAG sentence once, a Shape below it (705, 370; as v5, 10/14/16/20), the group of all three made 600 px narrower from the east, then the Quote dragged down 2 rows (82 px). q2, a block ending on the Quote's line L below its top when the Quote is more than 1.5 rows short: CAP-X8QUOTEMORE.json's s2 build (the upper Shape 2/14/7/20, the lower 8/14/14/20) made 600 px narrower, as s4 (ours: 2.57 rows short), then the Quote dragged down 2 rows. Each case on its own entry with a blank section, in two runs (A, B), on Gestures Probe. Nothing saved. Predictions pushed before the capture.",
+  "from": "CAP-X8OTHERQUOTE.json (q1's build, from v5), CAP-X8QUOTEMORE.json (q2's build, s2's; the 600 px narrowing, s4's), CAP-X8QUOTEON.json (t3, the same block at 1.08 rows short)",
+  "rule": "Ours as built (storedRows in app/src/editor.js, after #768 and CAP-X8OTHERQUOTE): among the kept Texts and Quotes the one whose overflow is largest takes the stored rows (a Quote's overflow is its need rounded up, a Text's rounded; a tie keeps the first, the Quote). That block grows its overflow d; every other kept Text or Quote grows only its own overflow and does not move. When it is a Quote with r rows of overflow (unrounded): a block across L, or ending on L from the Quote's top row or above, grows max(1, round(r)); any other block ending on or below L moves round(r), so one ending on L that starts below the Quote's top moves round(r) too; a block above L that starts below the Quote's top moves by its middle line, round(r * (c - top) / (L - top)).",
+  "rules": {
+    "H-built": "As the rule: q1, the Quote grows 2 (r 1.08, ceil), the Text keeps its top and grows its own overflow rounded (expected 1), the Shape below L moves 1; q2, the Quote grows 3 (r 2.57), the upper Shape (ending on L, from below the top) moves 3, the lower moves 3.",
+    "H-plain": "q1: a short Text that is not the one running over most is held as any other block: above L from the Quote's top row it stays, its rows unchanged until it is next touched.",
+    "H-center": "q2: a block ending on L from below the top moves by its middle line as one above L does: c 4.5, round(2.57 * 3.5 / 6) = 1.",
+    "H-grow": "q2: a block ending on L grows as one across L, wherever it starts: the upper Shape grows 3."
+  },
+  "predicted": {
+    "q1 dropped": "Ours not run here (no browser on this build). Expected from v5 and s3: the Quote at columns 2 to 6, 1/2/7/6, 1.08 rows short (contentH about 252.9); the Text at about 3 to 4 columns, short by under 2 rows; the Shape 10/8/16/11 or near.",
+    "q1 next": {
+      "H-built": "Quote: top +2, bottom +4 (3/2/11/6 from 1/2/7/6). Text: top kept, bottom + round((textH + 11) / 41.1 - its dropped rows), expected +1. Shape: +1 row (11/8/17/11 from 10/8/16/11).",
+      "H-plain": "Quote and Shape as H-built; the Text keeps its dropped area."
+    },
+    "q1 next let go": "As q1 next, every hypothesis: the let go moves nothing more.",
+    "q2 dropped": [
+      "1/2/7/5",
+      "2/7/7/10",
+      "8/7/14/10"
+    ],
+    "q2 next": {
+      "H-built": [
+        "3/2/12/5",
+        "5/7/10/10",
+        "11/7/17/10"
+      ],
+      "H-center": [
+        "3/2/12/5",
+        "3/7/8/10",
+        "11/7/17/10"
+      ],
+      "H-grow": [
+        "3/2/12/5",
+        "2/7/10/10",
+        "11/7/17/10"
+      ]
+    },
+    "q2 next let go": "As q2 next, every hypothesis."
+  },
+  "scoring": "Areas are desktop areas in the read's block order (Quote, then the Text or upper Shape, then the Shape). Each block is scored on how far its top and bottom moved from its dropped area, so a drop that lands elsewhere still scores. q1 holds only if the Quote runs over most: the Quote's overflow ceil from contentH against the Text's rounded from textH, ((textH + 11) / 41.1) less its dropped rows; a read where the Text runs over as much or more is reported and scored as x5, not here, and one where the Text is not short (under half a row) is reported as not this setup. q2 needs the Quote more than 1.5 rows short (contentH about 321.3, as s4); a read under that is reported and scored on the t3 rule.",
+  "cases": {
+    "q1 next": [
+      "A q1 next",
+      "B q1 next"
+    ],
+    "q1 next let go": [
+      "A q1 next let go",
+      "B q1 next let go"
+    ],
+    "q2 next": [
+      "A q2 next",
+      "B q2 next"
+    ],
+    "q2 next let go": [
+      "A q2 next let go",
+      "B q2 next let go"
+    ]
+  },
+  "steps": [
+    [
+      "window",
+      1600,
+      1000
+    ],
+    [
+      "toPage",
+      "Gestures Probe"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Quote"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "middle",
+      705,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      "a2"
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a3",
+      "middle",
+      705,
+      370
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A q1 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a3"
+    ],
+    [
+      "groupDrag",
+      0,
+      -600,
+      0
+    ],
+    [
+      "read",
+      "A q1 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "gridAll": 0,
+        "contentH": [
+          0,
+          "a1"
+        ],
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "middle",
+      0,
+      82
+    ],
+    [
+      "read",
+      "A q1 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ],
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A q1 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ],
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Quote"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "middle",
+      705,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a3",
+      "middle",
+      705,
+      288
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "s",
+      0,
+      -41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A q2 start",
+      {
+        "areas": 0,
+        "path": 1
+      }
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a3"
+    ],
+    [
+      "groupDrag",
+      0,
+      -600,
+      0
+    ],
+    [
+      "read",
+      "A q2 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "gridAll": 0,
+        "contentH": [
+          0,
+          "a1"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "middle",
+      0,
+      82
+    ],
+    [
+      "read",
+      "A q2 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A q2 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ]
+      }
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Quote"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "middle",
+      705,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pick",
+      0,
+      "a2"
+    ],
+    [
+      "click",
+      "Write"
+    ],
+    [
+      "keysFast",
+      "Old stones by the water, a bench and a view of the far shore, then the path turns back toward the trees and the long road home."
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a3",
+      "middle",
+      705,
+      370
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B q1 start",
+      {
+        "areas": 0,
+        "path": 1,
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a3"
+    ],
+    [
+      "groupDrag",
+      0,
+      -600,
+      0
+    ],
+    [
+      "read",
+      "B q1 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "gridAll": 0,
+        "contentH": [
+          0,
+          "a1"
+        ],
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "middle",
+      0,
+      82
+    ],
+    [
+      "read",
+      "B q1 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ],
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B q1 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ],
+        "textH": [
+          0,
+          "a2"
+        ]
+      }
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Quote"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "e",
+      118,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "middle",
+      705,
+      41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a3",
+      "middle",
+      705,
+      288
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "s",
+      0,
+      -41
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B q2 start",
+      {
+        "areas": 0,
+        "path": 1
+      }
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a3"
+    ],
+    [
+      "groupDrag",
+      0,
+      -600,
+      0
+    ],
+    [
+      "read",
+      "B q2 dropped",
+      {
+        "areas": 0,
+        "path": 1,
+        "gridAll": 0,
+        "contentH": [
+          0,
+          "a1"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "a1",
+      "middle",
+      0,
+      82
+    ],
+    [
+      "read",
+      "B q2 next",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B q2 next let go",
+      {
+        "areas": 0,
+        "path": 1,
+        "contentH": [
+          0,
+          "a1"
+        ]
+      }
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ]
+  ]
+}
