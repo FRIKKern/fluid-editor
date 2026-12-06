@@ -7858,7 +7858,8 @@ const noteTextRise = (ed, short, full, height) => {
 // fills: the old text is measured d short, d growing with what the step takes away, the removed characters times the
 // style's line height: d = min(pitch, max(0, chars * line - 1900) / 70). So a short step measures true and a long one at most
 // a row short. The rows are what that height fills, never below the rows one line of the style spans (2 for Heading 1 and 2).
-// CAP-Y2UNDOROWS2.json 31 of 36 fresh, the 5 misses Heading 2's typed height; fitted in scripts/cases/text/y2-undo-rows-fit.mjs
+// CAP-Y2UNDOROWS2.json 31 of 36 fresh on modelled heights; on ours' measured Heading 2 it misses w3c 1 z by a row (named in
+// text-check, task-b2d0c31f3e78d938). Fitted in scripts/cases/text/y2-undo-rows-fit.mjs
 // on CAP-Y2SCORE, CAP-Y2HEAD, CAP-Y2KEYS9 and CAP-Y2UNDOROWS, all typed words with no rows over the text.
 // Otherwise, a step that takes paragraphs away (Enter) or a block with rows over its text (a drag, a push): the rows are the
 // larger of what the block has now and what the step had, less the height lost and a gap, rounded up, so the text can come
