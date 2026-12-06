@@ -1,0 +1,139 @@
+{
+ "item": "CAP-Y2HEAD-PREDICTED",
+ "question": "Y2: CAP-Y2SCORE's two heading walks (S1 Heading 2, S2 Heading 3: typed in three bursts, then Cmd+Z three times and Cmd+Shift+Z once) read again, twice (runs A and B), at low load on Gestures Probe. Are the named misses (S1 2 z and S2 3 z one row, S1 3 z two rows and a shorter text) the oracle's steady answer, or load?",
+ "rule": "Two rivals, both pushed before the read. R (repeat): the oracle gives CAP-Y2SCORE's reads again, the desktop area of the new Text after each step. O (ours): the oracle gives what ours gives (CAP-Y2SCORE-PREDICTED, the frozen rule of #337). Where R and O agree the case scores neither.",
+ "predicted": {
+  "rows S1 typed": {
+   "R": {
+    "area": "1/2/25/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block and then on and on over a second line and more words to fill it and then again on and on over a third line and more words to fill</h2>"
+   },
+   "O": {
+    "area": "1/2/25/10"
+   }
+  },
+  "rows S1 1 z": {
+   "R": {
+    "area": "1/2/16/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block and then on and on over a second line and more words to fill it</h2>"
+   },
+   "O": {
+    "area": "1/2/16/10"
+   }
+  },
+  "rows S1 2 z": {
+   "R": {
+    "area": "1/2/10/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block</h2>"
+   },
+   "O": {
+    "area": "1/2/9/10"
+   }
+  },
+  "rows S1 3 z": {
+   "R": {
+    "area": "1/2/4/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line o</h2>"
+   },
+   "O": {
+    "area": "1/2/2/10"
+   }
+  },
+  "rows S1 4 y": {
+   "R": {
+    "area": "1/2/10/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block</h2>"
+   },
+   "O": {
+    "area": "1/2/10/10"
+   }
+  },
+  "rows S2 typed": {
+   "R": {
+    "area": "1/2/14/10",
+    "html": "<h3 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block and then on and on over a second line and more words to fill it and then again on and on over a third line and more words to fill</h3>"
+   },
+   "O": {
+    "area": "1/2/14/10"
+   }
+  },
+  "rows S2 1 z": {
+   "R": {
+    "area": "1/2/10/10",
+    "html": "<h3 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block and then on and on over a second line and more words to fill it</h3>"
+   },
+   "O": {
+    "area": "1/2/10/10"
+   }
+  },
+  "rows S2 2 z": {
+   "R": {
+    "area": "1/2/6/10",
+    "html": "<h3 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block</h3>"
+   },
+   "O": {
+    "area": "1/2/6/10"
+   }
+  },
+  "rows S2 3 z": {
+   "R": {
+    "area": "1/2/3/10",
+    "html": "<h3 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc</h3>"
+   },
+   "O": {
+    "area": "1/2/2/10"
+   }
+  },
+  "rows S2 4 y": {
+   "R": {
+    "area": "1/2/7/10",
+    "html": "<h3 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block</h3>"
+   },
+   "O": {
+    "area": "1/2/7/10"
+   }
+  }
+ },
+ "cases": {
+  "rows S1 typed": [
+   "A rows S1 typed",
+   "B rows S1 typed"
+  ],
+  "rows S1 1 z": [
+   "A rows S1 1 z",
+   "B rows S1 1 z"
+  ],
+  "rows S1 2 z": [
+   "A rows S1 2 z",
+   "B rows S1 2 z"
+  ],
+  "rows S1 3 z": [
+   "A rows S1 3 z",
+   "B rows S1 3 z"
+  ],
+  "rows S1 4 y": [
+   "A rows S1 4 y",
+   "B rows S1 4 y"
+  ],
+  "rows S2 typed": [
+   "A rows S2 typed",
+   "B rows S2 typed"
+  ],
+  "rows S2 1 z": [
+   "A rows S2 1 z",
+   "B rows S2 1 z"
+  ],
+  "rows S2 2 z": [
+   "A rows S2 2 z",
+   "B rows S2 2 z"
+  ],
+  "rows S2 3 z": [
+   "A rows S2 3 z",
+   "B rows S2 3 z"
+  ],
+  "rows S2 4 y": [
+   "A rows S2 4 y",
+   "B rows S2 4 y"
+  ]
+ }
+}
