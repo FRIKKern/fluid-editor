@@ -1410,5 +1410,9 @@
   },
   "same": true
  },
- "answer": "No memory: N held 4 of 4, M 0 of 4. After the frame was scrolled 300 with the panel open (its top 348), closed and scrolled back, the reopened panel sits at 416 in both M runs, the same as both controls; after 200 every run reopens at 661 (662 once). The tops are the same across all four runs at every step but one: the very first typed 125 of the session (M1) put the panel at 579, where the three later runs read 416 at the same step and section height (1181.3). That is the same first-time 574/579 seen in CAP-P3SPLIT-1 and CAP-P3STILL2 at 125. So the panel does not come back to its last place. What varies is the first typed height of a session; the reopened tops (416 at a 1181.3 section, 661 at 1890, frame 945) and the typed 200 (247) repeat."
+ "answer": "No memory: N held 4 of 4, M 0 of 4. After the frame was scrolled 300 with the panel open (its top 348), closed and scrolled back, the reopened panel sits at 416 in both M runs, the same as both controls; after 200 every run reopens at 661 (662 once). The tops are the same across all four runs at every step but one: the very first typed 125 of the session (M1) put the panel at 579, where the three later runs read 416 at the same step and section height (1181.3). That is the same first-time 574/579 seen in CAP-P3SPLIT-1 and CAP-P3STILL2 at 125. So the panel does not come back to its last place. What varies is the first typed height of a session; the reopened tops (416 at a 1181.3 section, 661 at 1890, frame 945) and the typed 200 (247) repeat.",
+ "unsteady": [
+  "M reopen 2"
+ ],
+ "unsteadyNote": "M1 reopen 2 reads 661 and M2 662: one pixel apart; every other case agrees exactly."
 }
