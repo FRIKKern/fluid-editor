@@ -337,8 +337,8 @@ const sweep = (sw, moves, release = 'pointercancel', handle = null) => evalJs(S,
   d.dispatchEvent(new W.PointerEvent('${release}', { ...o, buttons: 0 })); await sleep(30);
   const after = fe.model.sections[0].blocks.find((x) => x.id === 'held').layout['${sw.view || 'desktop'}'].area.join(' / ');
   fe.setBp('desktop'); return JSON.stringify({ out, after, grid0 }); })()`);
-// HOLD.json's known miss, phone full width at -24, read again on the new trial (CAP-PHONEFULLAGAIN.json, 2 of 2): yellow to -23, none
-// from -24. Held, the oracle's block is 376 wide while its ring stays on 1 / 2 / 7 / 10 (its area 376.66, which ours keeps), so ours is yellow at -24.
+// HOLD.json's phone full width at -24, read again on the new trial (CAP-PHONEFULLAGAIN.json, 2 of 2): yellow to -23, none from -24.
+// Held, the block is 376 wide while its ring stays on 1 / 2 / 7 / 10 (its area 376.66); ours holds it at 376 too, so no longer a known miss.
 for (const sw of H.sweeps) {
   const { out } = sweep(sw, sw.moves.map((m) => [m.dx, m.dy]), 'pointercancel', sw.handle || null);
   sw.moves.forEach((m, k) => {
@@ -348,7 +348,7 @@ for (const sw of H.sweeps) {
     for (const key of ['bx', 'by', 'w', 'h', 'gapBelow', 'otherTx', 'feH']) if (m[key] !== undefined && !near(g[key], m[key])) diffs.push(`${key}: oracle ${m[key]}, ours ${g[key]}`);
     if (m.line !== undefined && g.line !== m.line) diffs.push(`line: oracle ${m.line}, ours ${g.line}`);
     // The right margin track's first 90px are rule T now (CAP-X2SIX.json): no longer a known miss.
-    groupCases.push({ name, diffs, known: H.knownMisses.some((x) => x.sweep === sw.name && x.sweep !== 'from the right margin track' && x.at.includes(m.dx)) });
+    groupCases.push({ name, diffs, known: H.knownMisses.some((x) => x.sweep === sw.name && x.sweep !== 'from the right margin track' && x.sweep !== 'phone, full width' && x.at.includes(m.dx)) });
   });
 }
 // X2's table from the right margin track, held and moved like HOLD.json's sweep: the mirror on 4 (a Code, never resized), 12 and 13 wide, the left edge
