@@ -1,0 +1,33 @@
+{
+ "item": "CAP-P3REMEMBER-PREDICTED",
+ "question": "P3: does the Edit Section panel come back to where it last was? A new blank section on Blocks Probe, Custom height 125 typed with fillStill; in the M runs the frame is then scrolled 300 with the panel open, the panel closed by Escape and the frame scrolled back to 0, then the panel reopened; in the C runs the same with no scroll. Then 200 typed, closed, reopened. Two M runs and two controls. Nothing saved.",
+ "rule": "Two rivals. M (memory): the reopened panel's top differs between M and C runs at the same step, by the scroll (the panel comes back to the place it last had). N (no memory): M and C reopen at the same top, as ours (ours reopens at its opening place).",
+ "predicted": {
+  "reopen": {
+   "M": "M runs' top != C runs' top",
+   "N": "M runs' top == C runs' top"
+  },
+  "reopen 2": {
+   "M": "as reopen",
+   "N": "as reopen"
+  }
+ },
+ "cases": {
+  "M reopen": [
+   "M1 reopen",
+   "M2 reopen"
+  ],
+  "C reopen": [
+   "C1 reopen",
+   "C2 reopen"
+  ],
+  "M reopen 2": [
+   "M1 reopen 2",
+   "M2 reopen 2"
+  ],
+  "C reopen 2": [
+   "C1 reopen 2",
+   "C2 reopen 2"
+  ]
+ }
+}
