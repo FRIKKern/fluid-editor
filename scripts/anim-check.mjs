@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, mouse, browser, cdp } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { KEY } from '../app/src/model-key.js';
+import { runCaseFiles } from './lib/case-files.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/ANIMFLOW.json', import.meta.url)));
@@ -778,7 +779,7 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
 // Follow on the page, its Preview, and Preview with the End tab open (CAP-T15FOLLOW.json).
 {
   const T = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T15FOLLOW.json', import.meta.url)));
-  const { followPose, followSpring, newAnimation } = await import('../app/src/animations.js');
+  const { followPose, newAnimation } = await import('../app/src/animations.js');
   const rad = (v) => (v * Math.PI) / 180;
   const mul = ([a, b, c, d], [e, f, g, h]) => [a * e + c * f, b * e + d * f, a * g + c * h, b * g + d * h];
   const matrix = (p) => [[Math.cos(rad(p.r)), Math.sin(rad(p.r)), -Math.sin(rad(p.r)), Math.cos(rad(p.r))], [p.sx, 0, 0, p.sy], [1, 0, Math.tan(rad(p.kx)), 1], [1, Math.tan(rad(p.ky)), 0, 1]].reduce(mul);
@@ -788,8 +789,8 @@ q(`document.getElementById('preview').click(); await sleep(350); return 'true';`
     const worst = Math.max(...m.map((v, i) => Math.abs(v - r.matrix[i])));
     add(`Follow rule: ${r.name} at ${r.at.map((v) => Math.round(v))}`, worst <= T.tolerance.matrix && near(tx, r.matrix[4], T.tolerance.px) && near(ty, r.matrix[5], T.tolerance.px) && near(p.o, r.opacity, T.tolerance.opacity), JSON.stringify({ m: m.map((v) => +v.toFixed(3)), tx, ty, o: p.o, read: r.matrix, opacity: r.opacity }));
   }
-  const resp = (t, w, z) => { let x = 0, v = 0; for (let i = 0; i < t; i++) { v += (w * w * (1 - x) - 2 * z * w * v) * 0.001; x += v * 0.001; } return x; };
-  for (const c of T.steps) { const { w, z } = followSpring(c.row); const rms = Math.sqrt(c.at.reduce((n, [t, v]) => n + (resp(t, w, z) - v) ** 2, 0) / c.at.length); add(`Follow chase: Smoothing ${c.row.smoothing} Bounce ${c.row.bounce}`, rms <= T.tolerance.step, rms.toFixed(3)); }
+  // The chase, Follow's 24 Hz spring, against every traced step (CAP-T15CHASE.json): scripts/cases/anim-check/follow-chase.mjs.
+  await runCaseFiles('anim-check', { add, knownMiss });
 
   const state = () => q(`const c = W.getComputedStyle(d.querySelector('.fe-block[data-block-id="${id}"]')); return JSON.stringify([c.transform, c.opacity, c.translate]);`);
   const inlineNow = () => q(`return JSON.stringify(d.querySelector('.fe-block[data-block-id="${id}"]').getAttribute('style'));`);
