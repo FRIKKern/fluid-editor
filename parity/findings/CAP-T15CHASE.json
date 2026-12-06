@@ -34082,5 +34082,24 @@
   "same": true
  },
  "answer": "Runs A and B, 32 traces (8 settings, out and back, twice), no frame gap over 25 ms in any. The frozen 24 Hz spring (A 1.0066, C 0.7589, pushed first in #1923) holds 30 of 32 at rms .03 or less with one start delay of 0 to 400 ms (fitted delays 8 to 16 ms): every back trace, and every out trace but two, A out 0.3-0.9 (rms .043) and A out 0.75-0.75 (.031), both fitted at delay 0, the first trace of their setting's run; their B traces pass (.009, .004). Cases with both runs passing: 14 of 16. Three changes from the predictions' plan, each needed to run it and named here: the steps gained a blank section after each enter (Blocks Probe has none, so add failed); the out point is 300, 150, not 300, 0 (y 0 is above the frame, and no pointermove reached it); so the pose is about 173 px, not 86.3, and each trace is normalized by its own start and end. The spring is linear, so the normalized curve does not depend on the step's size.",
- "ours": "The frozen rule's ticks against every frame, scored by the predictions' pass rule except the normalization named in answer."
+ "ours": "The frozen rule's ticks against every frame, scored by the predictions' pass rule except the normalization named in answer.",
+ "unsteady": [
+  "0.15-0.5 out",
+  "0.15-0.5 back",
+  "0.3-0.9 out",
+  "0.3-0.9 back",
+  "0.4-0 out",
+  "0.4-0 back",
+  "0.45-0.7 out",
+  "0.45-0.7 back",
+  "0.6-0.1 out",
+  "0.6-0.1 back",
+  "0.75-0.75 out",
+  "0.75-0.75 back",
+  "0.85-0.4 out",
+  "0.85-0.4 back",
+  "0.95-0.2 out",
+  "0.95-0.2 back"
+ ],
+ "unsteadyNote": "A frame trace never repeats exactly: frame times and sub-pixel values differ from run to run, so every case's two reads differ in their raw rows. Each read is scored on its own (30 of 32), and A and B agree on the shape (both pass in 14 of 16 cases)."
 }
