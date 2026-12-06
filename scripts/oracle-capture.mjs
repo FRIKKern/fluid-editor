@@ -73,7 +73,8 @@ if (opt('predictions')) {
   if (!git('branch', '-r', '--contains', commit)) refuse(`${path}'s commit ${commit.slice(0, 7)} is not pushed.`);
   const text = readFileSync(at, 'utf8'), cases = JSON.parse(text).cases;
   if (!cases || typeof cases !== 'object' || !Object.keys(cases).length) refuse(`${path} has no cases: list each scored case as "case": ["read label", "second read label"].`);
-  const labels = new Set(recipe.steps.filter(([op]) => op === 'read' || op === 'ring').map(([, l]) => l));
+  // A case names reads by label: read, ring and frameTrace each write one (the label check above takes the same three).
+  const labels = new Set(recipe.steps.filter(([op]) => op === 'read' || op === 'ring' || op === 'frameTrace').map(([, l]) => l));
   for (const [k, v] of Object.entries(cases)) if (!Array.isArray(v) || v.length !== 2 || !v.every((l) => labels.has(l))) refuse(`case "${k}" needs two read labels from --steps.`);
   predictions = { file, commit, committedAt, sha256: createHash('sha256').update(text).digest('hex') };
 }
