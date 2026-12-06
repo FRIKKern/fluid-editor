@@ -150,6 +150,7 @@ Every gap is matched against `parity/items.json`. An item lists the oracle label
 | Rule | Check |
 |---|---|
 | An item is done only when its gate passes and its evidence is named in `parity/items.json` | `npm run check` |
+| An item is done-known-miss only when each miss left is frozen and small, unsteady, or unreadable, with its size and read in `knownMisses` ([0008](docs/decisions/0008-known-misses.md)); counts always say both numbers and [docs/KNOWN-MISSES.md](docs/KNOWN-MISSES.md) lists every miss | `npm run check` (check-items) |
 | An unknown item becomes buildable only after its trace or capture is stored | review |
 | No check skips and passes. An empty corpus fails | each gate counts its cases |
 | A fixture whose sha256 does not match `fixtures/index.json` fails | Gate A |

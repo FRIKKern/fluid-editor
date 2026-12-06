@@ -19,7 +19,7 @@ if (!process.argv.includes('--offline')) {
   }
 }
 const state = Object.fromEntries(board.map((t) => [t.id, t.status]));
-const KEYS = ['done', 'partial', 'open', 'unknown'];
+const KEYS = ['done', 'done-known-miss', 'partial', 'open', 'unknown'];
 const count = (list) => Object.fromEntries(KEYS.map((k) => [k, list.filter((i) => i.status === k).length]));
 const pct = (c, n) => `${String(Math.round((100 * c) / (n || 1))).padStart(3)}%`;
 const bar = (c, n, w = 20) => '█'.repeat(Math.round((w * c) / (n || 1))).padEnd(w, '·');
@@ -29,7 +29,7 @@ function table(title, rows) {
   console.log(title);
   for (const r of rows) {
     const c = count(r.list);
-    console.log(`  ${r.name.padEnd(w)}  ${bar(c.done, r.list.length)} ${pct(c.done, r.list.length)}  ${KEYS.map((k) => `${c[k]} ${k}`).join(', ')}${r.extra ? `  ${r.extra}` : ''}`);
+    console.log(`  ${r.name.padEnd(w)}  ${bar(c.done + c['done-known-miss'], r.list.length)} ${pct(c.done + c['done-known-miss'], r.list.length)}  ${KEYS.map((k) => `${c[k]} ${k}`).join(', ')}${r.extra ? `  ${r.extra}` : ''}`);
   }
   console.log('');
 }
@@ -43,4 +43,4 @@ table('Milestones', ms.map((m) => ({
 const areas = [...new Set(all.map((i) => i.area))];
 table('Areas', areas.map((a) => ({ name: a, list: all.filter((i) => i.area === a) })));
 const c = count(all);
-console.log(`Total  ${bar(c.done, all.length, 40)} ${c.done} of ${all.length} done · ${c.partial} partial · ${c.open} open · ${c.unknown} unknown`);
+console.log(`Total  ${bar(c.done + c['done-known-miss'], all.length, 40)} ${c.done + c['done-known-miss']} of ${all.length} done (${c['done-known-miss']} with known misses) · ${c.partial} partial · ${c.open} open · ${c.unknown} unknown`);

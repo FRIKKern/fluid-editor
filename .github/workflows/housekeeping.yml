@@ -37,7 +37,7 @@ jobs:
             node scripts/generate-roadmap.mjs
             node scripts/generate-parity.mjs
             node scripts/check-docs.mjs
-            git add docs/images/roadmap.svg docs/images/parity.svg docs/PARITY.md
+            git add docs/images/roadmap.svg docs/images/parity.svg docs/PARITY.md docs/KNOWN-MISSES.md
             git diff --cached --quiet && { echo "no change"; exit 0; }
             git commit -q -m 'chore: refresh roadmap and parity [skip ci]'
             git push origin HEAD:main && exit 0
