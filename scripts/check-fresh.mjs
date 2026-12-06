@@ -1,6 +1,7 @@
 // A fitted rule counts only on reads it hasn't seen (lane brief). So a finding that scores a fresh round must show it:
 // (a) it names its predictions file, and that file was committed before the capture started and hasn't changed since;
 // (b) each scored case has two reads that agree, or the finding names the case in `unsteady`.
+//     "Agree" is on the whole read, unless the predictions file declares what a case scores (`compare`, below).
 // oracle-capture --predictions writes what this reads: { startedAt, predictions: { file, commit, committedAt, sha256 } }.
 // The predictions file lists its cases: "cases": { "<case>": ["read label", "second read label"] }.
 // A finding claims a fresh round if it has `predictions`, a <name>-PREDICTED.json beside it, or a question that says
@@ -67,6 +68,76 @@ const HTML_IDS = (s) => s.replace(/data-rte-id="[^"]*"/g, 'data-rte-id=""').repl
 const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).filter((k) => !ID_KEYS.has(k)).sort().map((k) => [k, canon(v[k])])) : typeof v === 'string' ? HTML_IDS(v) : v);
 const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
 
+// What a case scores (task-a316ea30). Raw reads differ in fields no case scores: a section's row size where the scored area
+// is the same (CAP-T12SUMMARYSKEL), a panel top 1 px apart inside the scoring's 1 px (CAP-P3PANELTOP). Naming those cases
+// unsteady blurs the word. So a predictions file may declare
+//   "compare": { "fields": ["panel.box", "areas.*.0"], "tolerance": 1, "cases": { "<case>": { "fields": [...], "tolerance": 0 } } }
+// and A and B are then compared on those fields only, numbers within the tolerance (default 0; everything else exactly, as
+// `same` does). A field is a dotted path into a read; "*" takes every item of a list or value of an object. `cases` may give
+// one case its own fields or tolerance. The declaration sits in the predictions file, so its sha256 and its commit before
+// the capture hold it too: it can't be loosened once the reads are seen. A field that selects nothing in either read, an
+// unknown case or a malformed declaration fails; it never falls back to the raw reads. With no `compare`, nothing changes.
+// Frame traces (CAP-T15CHASE) have no such mode: their rows never repeat, so they stay named unsteady and are scored per read.
+const SEG = /^(?:\*|[^.*]+)$/;
+export function compareSpec(compare, cases) {
+  if (compare === undefined) return { spec: null };
+  const one = (c, where) => {
+    if (!c || typeof c !== 'object' || Array.isArray(c)) return `${where} is not an object`;
+    if (c.fields !== undefined && (!Array.isArray(c.fields) || !c.fields.length || !c.fields.every((x) => typeof x === 'string' && x.split('.').every((g) => SEG.test(g))))) return `${where}.fields must be a non-empty list of dotted paths`;
+    if (c.tolerance !== undefined && !(typeof c.tolerance === 'number' && Number.isFinite(c.tolerance) && c.tolerance >= 0)) return `${where}.tolerance must be a number, 0 or more`;
+    return null;
+  };
+  const bad = one(compare, 'compare');
+  if (bad) return { error: bad };
+  if (!compare.fields) return { error: 'compare.fields must be a non-empty list of dotted paths' };
+  const known = new Set(['fields', 'tolerance', 'cases']);
+  const extra = Object.keys(compare).filter((k) => !known.has(k));
+  if (extra.length) return { error: `compare has unknown key(s) ${extra.join(', ')}` };
+  if (compare.cases !== undefined && (!compare.cases || typeof compare.cases !== 'object' || Array.isArray(compare.cases))) return { error: 'compare.cases is not an object' };
+  const per = compare.cases ?? {};
+  for (const [k, c] of Object.entries(per)) {
+    if (!Object.hasOwn(cases, k)) return { error: `compare.cases names "${k}", which is no case` };
+    const b = one(c, `compare.cases["${k}"]`);
+    if (b) return { error: b };
+    const x = Object.keys(c).filter((y) => y !== 'fields' && y !== 'tolerance');
+    if (x.length) return { error: `compare.cases["${k}"] has unknown key(s) ${x.join(', ')}` };
+  }
+  const tol = compare.tolerance ?? 0;
+  const own = (k) => (Object.hasOwn(per, k) ? per[k] : {});
+  return { spec: (k) => ({ fields: own(k).fields ?? compare.fields, tolerance: own(k).tolerance ?? tol }) };
+}
+
+// Every [path, value] a dotted path selects in a read.
+const select = (v, segs, at = '') => {
+  if (!segs.length) return [[at, v]];
+  if (v === null || typeof v !== 'object') return [];
+  const [g, ...rest] = segs;
+  const keys = g === '*' ? (Array.isArray(v) ? Object.keys(v) : Object.keys(v).filter((k) => !ID_KEYS.has(k)).sort()) : Object.hasOwn(v, g) ? [g] : [];
+  return keys.flatMap((k) => select(v[k], rest, at ? `${at}.${k}` : k));
+};
+// Two values agree: numbers within tol, the rest as `same` reads them.
+const near = (a, b, tol) => {
+  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= tol;
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => near(x, b[i], tol));
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    const ka = Object.keys(a).filter((k) => !ID_KEYS.has(k)).sort(), kb = Object.keys(b).filter((k) => !ID_KEYS.has(k)).sort();
+    return ka.length === kb.length && ka.every((k, i) => k === kb[i] && near(a[k], b[k], tol));
+  }
+  return same(a, b);
+};
+// Why two reads differ on what the case scores, or null when they agree. Each field must select something in both: a field
+// that selects nothing in either is `hard`, a declaration that reads nothing, which naming the case unsteady can't excuse.
+export function scoredDiffer(a, b, { fields, tolerance }) {
+  for (const f of fields) {
+    const sa = select(a, f.split('.')), sb = select(b, f.split('.'));
+    if (!sa.length && !sb.length) return { hard: true, why: `compare field "${f}" selects nothing in either read` };
+    if (sa.length !== sb.length || sa.some(([p], i) => p !== sb[i][0])) return { why: `field "${f}" selects ${sa.map(([p]) => p).join(', ') || 'nothing'} in one read and ${sb.map(([p]) => p).join(', ') || 'nothing'} in the other` };
+    const i = sa.findIndex(([, x], j) => !near(x, sb[j][1], tolerance));
+    if (i >= 0) return { why: `${sa[i][0]} differs beyond ${tolerance}: ${JSON.stringify(sa[i][1])} and ${JSON.stringify(sb[i][1])}` };
+  }
+  return null;
+}
+
 // What is wrong with one fresh finding. predText is its predictions file's text (null if missing); gitTime is the
 // commit's time from the local history (null if the commit isn't there).
 export function freshFails(f, predText, gitTime) {
@@ -79,15 +150,21 @@ export function freshFails(f, predText, gitTime) {
   if (gitTime && Date.parse(gitTime) !== committed) out.push(`commit ${p.commit.slice(0, 7)} has time ${gitTime}, the finding says ${p.committedAt}`);
   if (predText == null) return [...out, `no ${p.file}`];
   if (createHash('sha256').update(predText).digest('hex') !== p.sha256) out.push(`${p.file} changed after the read`);
-  let cases;
-  try { cases = JSON.parse(predText).cases; } catch { return [...out, `${p.file} does not parse`]; }
+  let cases, compare;
+  try { ({ cases, compare } = JSON.parse(predText)); } catch { return [...out, `${p.file} does not parse`]; }
   if (!cases || !Object.keys(cases).length) return [...out, `${p.file} lists no cases`];
+  const { spec, error } = compareSpec(compare, cases);
+  if (error) return [...out, `${p.file}: ${error}`];
   const unsteady = new Set(f.unsteady || []), reads = f.reads || {};
   for (const [k, labels] of Object.entries(cases)) {
     if (!Array.isArray(labels) || labels.length !== 2) { out.push(`case "${k}" needs two read labels`); continue; }
     const missing = labels.filter((l) => !(l in reads));
-    if (missing.length) out.push(`case "${k}": no read "${missing.join('", "')}"`);
-    else if (!same(reads[labels[0]], reads[labels[1]]) && !unsteady.has(k)) out.push(`case "${k}": its two reads differ, and it isn't named unsteady`);
+    if (missing.length) { out.push(`case "${k}": no read "${missing.join('", "')}"`); continue; }
+    const [a, b] = [reads[labels[0]], reads[labels[1]]];
+    if (!spec) { if (!same(a, b) && !unsteady.has(k)) out.push(`case "${k}": its two reads differ, and it isn't named unsteady`); continue; }
+    const d = scoredDiffer(a, b, spec(k));
+    if (d?.hard) out.push(`case "${k}": ${d.why}`);
+    else if (d && !unsteady.has(k)) out.push(`case "${k}": its two reads differ on what it scores (${d.why}), and it isn't named unsteady`);
   }
   return out;
 }
@@ -115,6 +192,38 @@ let proofs = 0;
   proof('two block reads that differ in selection fail', freshFails({ ...good, reads: { a: { block: { data: { 'data-test': 'yui_1', 'data-is-selected': 'true' } } }, 'a again': { block: { data: { 'data-test': 'yui_2', 'data-is-selected': 'false' } } } } }, text, null).length > 0);
   proof('two builds whose blocks differ fail', freshFails({ ...good, reads: { a: { stack: [{ id: '3_631', z: ['2', '2'] }] }, 'a again': { stack: [{ id: '5_631', z: ['1', '1'] }] } } }, text, null).length > 0);
   proof('no predictions record fails', freshFails({ question: 'Predictions pushed first' }, null, null).length > 0);
+  // What a case scores (compare): planted rounds with the declaration in the predictions file, so its sha256 covers it.
+  const withCompare = (compare, reads, extra = {}, cases = { one: ['a', 'a again'] }) => {
+    const t = JSON.stringify({ cases, compare });
+    return [{ ...good, ...extra, predictions: { ...good.predictions, sha256: createHash('sha256').update(t).digest('hex') }, reads }, t];
+  };
+  const top = (y, rows) => ({ panel: { box: [1258, y, 320, 421] }, section: { rows: 11, rowSizes: rows } });
+  proof('compare: a 1 px top inside a tolerance of 1 passes', freshFails(...withCompare({ fields: ['panel.box'], tolerance: 1 }, { a: top(177, '30.1x11'), 'a again': top(178, '38.2x11') }), null).length === 0);
+  proof('compare: a 2 px top beyond a tolerance of 1 fails', freshFails(...withCompare({ fields: ['panel.box'], tolerance: 1 }, { a: top(177, '30.1x11'), 'a again': top(179, '30.1x11') }), null).length > 0);
+  proof('compare: beyond the tolerance, named unsteady, passes', freshFails(...withCompare({ fields: ['panel.box'], tolerance: 1 }, { a: top(177, 'x'), 'a again': top(179, 'x') }, { unsteady: ['one'] }), null).length === 0);
+  proof('compare: a field no case scores (row size) differing alone passes', freshFails(...withCompare({ fields: ['section.rows'] }, { a: top(177, '30.1x11'), 'a again': top(177, '38.2x11') }), null).length === 0);
+  proof('compare: a scored field differing in text fails', freshFails(...withCompare({ fields: ['section.rowSizes'] }, { a: top(177, '30.1x11'), 'a again': top(177, '38.2x11') }), null).length > 0);
+  const starFails = freshFails(...withCompare({ fields: ['areas.*.0'] }, { a: { areas: [['1/2/12/20', 'x'], ['1/2/3/4', 'y']] }, 'a again': { areas: [['1/2/12/20', 'z'], ['1/2/3/5', 'y']] } }), null);
+  proof('compare: "*" reaches every item (the second area differs)', starFails.length === 1 && starFails[0].includes('areas.1.0'));
+  proof('compare: "*" with .0 leaves the unscored second column out', freshFails(...withCompare({ fields: ['areas.*.0'] }, { a: { areas: [['1/2/12/20', 'x'], ['1/2/3/4', 'y']] }, 'a again': { areas: [['1/2/12/20', 'z'], ['1/2/3/4', 'w']] } }), null).length === 0);
+  proof('compare: "*" over an object ignores key order, as same does', freshFails(...withCompare({ fields: ['o.*'] }, { a: { o: { p: 1, q: 2 } }, 'a again': { o: { q: 2, p: 1 } } }), null).length === 0);
+  const two = { one: ['a', 'a again'], two: ['b', 'b again'] };
+  const twoFails = freshFails(...withCompare({ fields: ['panel.box'], cases: { one: { tolerance: 2 } } }, { a: top(177, 'x'), 'a again': top(179, 'x'), b: top(177, 'x'), 'b again': top(179, 'x') }, {}, two), null);
+  proof('compare: a tolerance for one case alone holds only there', twoFails.length === 1 && twoFails[0].startsWith('case "two"'));
+  const ownFields = freshFails(...withCompare({ fields: ['panel.box'], cases: { one: { fields: ['section.rows'] } } }, { a: top(177, 'x'), 'a again': top(190, 'x'), b: top(177, 'x'), 'b again': top(190, 'x') }, {}, two), null);
+  proof('compare: a case\'s own fields replace the top-level ones', ownFields.length === 1 && ownFields[0].startsWith('case "two"'));
+  proof('compare: a field that selects nothing fails, even named unsteady', freshFails(...withCompare({ fields: ['panel.boxx'], tolerance: 1 }, { a: top(177, 'x'), 'a again': top(177, 'x') }, { unsteady: ['one'] }), null).length > 0);
+  proof('compare: a field read in one run only fails', freshFails(...withCompare({ fields: ['panel.box'] }, { a: top(177, 'x'), 'a again': { section: {} } }), null).length > 0);
+  proof('compare: a case it names that is no case fails', freshFails(...withCompare({ fields: ['panel.box'], cases: { two: { tolerance: 5 } } }, { a: top(177, 'x'), 'a again': top(177, 'x') }), null).length > 0);
+  proof('compare: an inherited name (constructor) is no case and fails', freshFails(...withCompare({ fields: ['panel.box'], cases: { constructor: { tolerance: 5 } } }, { a: top(177, 'x'), 'a again': top(177, 'x') }), null).length > 0);
+  proof('compare: cases that is null fails', freshFails(...withCompare({ fields: ['panel.box'], cases: null }, { a: top(177, 'x'), 'a again': top(177, 'x') }), null).length > 0);
+  proof('compare: a read key named like the hard message stays excusable when unsteady', freshFails(...withCompare({ fields: ['compare field'] }, { a: { 'compare field': 1 }, 'a again': { 'compare field': 2 } }, { unsteady: ['one'] }), null).length === 0);
+  proof('compare: a negative tolerance fails', freshFails(...withCompare({ fields: ['panel.box'], tolerance: -1 }, { a: top(177, 'x'), 'a again': top(177, 'x') }), null).length > 0);
+  proof('compare: no fields fails', freshFails(...withCompare({ tolerance: 1 }, { a: top(177, 'x'), 'a again': top(177, 'x') }), null).length > 0);
+  proof('compare: an unknown key (normalize) fails', freshFails(...withCompare({ fields: ['panel.box'], normalize: 'trace' }, { a: top(177, 'x'), 'a again': top(177, 'x') }), null).length > 0);
+  proof('no compare: the same 1 px top still fails, as before', freshFails({ ...good, reads: { a: top(177, 'x'), 'a again': top(178, 'x') } }, text, null).length > 0);
+  proof('no compare: a row size differing alone still fails, as before', freshFails({ ...good, reads: { a: top(177, '30.1x11'), 'a again': top(177, '38.2x11') } }, text, null).length > 0);
+  proof('compare: block ids still don\'t count inside a scored field', freshFails(...withCompare({ fields: ['stack'] }, { a: { stack: [{ id: '3_631', z: ['2', '2'] }] }, 'a again': { stack: [{ id: '5_631', z: ['2', '2'] }] } }), null).length === 0);
   const planted = { 'F.json': { predictions: { file: 'P.json' } }, 'P.json': { predictions: [{ case: 'one' }] }, 'Q.json': { predictions: [{ case: 'one' }] } };
   proof('a file a finding names as its predictions file is skipped', !toCheck(planted).includes('P.json'));
   proof('a file no finding names, with a "predictions" key, is still checked', toCheck(planted).includes('Q.json') && claims(planted['Q.json'], false));
