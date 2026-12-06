@@ -1,7 +1,6 @@
 // X8: a Quote the gesture does not drag (CAP-X8OTHERQUOTE.json, R1 and R2 agree, predictions first). v5's build (a Quote, a
 // written Text, a Shape; the group of all three 520 px narrower), then the Shape, not the Quote, dragged 2 rows (82 px) down.
-// o1: the Quote keeps its rows. o2: the Text grows to its content. o3, a named miss: the Shape under the Text's line reads
-// 15/9/21/12 on the oracle, ours pushes it by the Text's growth as well and gives 16.
+// o1: the Quote keeps its rows. o2: the Text grows to its content. o3: the Shape under the Text's line moves by the drag only.
 import { readFileSync } from 'node:fs';
 
 export default async function ({ S, evalJs, groupCases }) {
@@ -41,8 +40,6 @@ export default async function ({ S, evalJs, groupCases }) {
     NAMES.forEach((name, i) => groupCases.push({
       name: `X8 other Quote ${run} ${name}`,
       diffs: [got[i] !== want[i] && `${['Quote', 'Text', 'Shape'][i]}: oracle ${want[i]}, ours ${got[i]}`, after[i] !== want[i] && `the oracle's let go reads ${after[i]}, not ${want[i]}`].filter(Boolean),
-      // Named miss, not built: the push rule plus the drag gives the Shape 16/9/22/12.
-      known: i === 2,
     }));
   }
 }
