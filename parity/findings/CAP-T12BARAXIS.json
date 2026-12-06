@@ -1,0 +1,1888 @@
+{
+ "item": "CAP-T12BARAXIS",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-12-06",
+ "startedAt": "2026-12-06T15:28:28.907Z",
+ "predictions": {
+  "file": "CAP-T12BARAXIS-PREDICTED.json",
+  "commit": "2a45ea412600340625077e8668b3c1cd5bf9790b",
+  "committedAt": "2026-12-06T15:42:33+01:00",
+  "sha256": "c30dee61bd4b301666ed2b478431ab9a05133ba947f49fa96c3ed0f669301f2a"
+ },
+ "engine": "chrome",
+ "question": "T12: a Bar Chart's value axis on 8 unseen value sets, the fitted rule against ours, predictions pushed first (#1925). Runs A and B. Blocks Probe, nothing saved.",
+ "steps": [
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Chart"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fillValue",
+   "150",
+   "60"
+  ],
+  [
+   "fillValue",
+   "250",
+   "85"
+  ],
+  [
+   "fillValue",
+   "150",
+   "70"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A J bar",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "A J bar"
+  ],
+  [
+   "pressNamed",
+   "Flip X And Y Axes"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A J flip",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "A J flip"
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Chart"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fillValue",
+   "150",
+   "33"
+  ],
+  [
+   "fillValue",
+   "250",
+   "51"
+  ],
+  [
+   "fillValue",
+   "150",
+   "40"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A K bar",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "A K bar"
+  ],
+  [
+   "pressNamed",
+   "Flip X And Y Axes"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A K flip",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "A K flip"
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Chart"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fillValue",
+   "150",
+   "12000"
+  ],
+  [
+   "fillValue",
+   "250",
+   "34000"
+  ],
+  [
+   "fillValue",
+   "150",
+   "27000"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A L bar",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "A L bar"
+  ],
+  [
+   "pressNamed",
+   "Flip X And Y Axes"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A L flip",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "A L flip"
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Chart"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fillValue",
+   "150",
+   "520"
+  ],
+  [
+   "fillValue",
+   "250",
+   "830"
+  ],
+  [
+   "fillValue",
+   "150",
+   "700"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A M bar",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "A M bar"
+  ],
+  [
+   "pressNamed",
+   "Flip X And Y Axes"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A M flip",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "A M flip"
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Chart"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fillValue",
+   "150",
+   "2"
+  ],
+  [
+   "fillValue",
+   "250",
+   "7"
+  ],
+  [
+   "fillValue",
+   "150",
+   "5"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A N bar",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "A N bar"
+  ],
+  [
+   "pressNamed",
+   "Flip X And Y Axes"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A N flip",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "A N flip"
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Chart"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fillValue",
+   "150",
+   "0.3"
+  ],
+  [
+   "fillValue",
+   "250",
+   "0.9"
+  ],
+  [
+   "fillValue",
+   "150",
+   "0.6"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A O bar",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "A O bar"
+  ],
+  [
+   "pressNamed",
+   "Flip X And Y Axes"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A O flip",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "A O flip"
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Chart"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fillValue",
+   "150",
+   "3100"
+  ],
+  [
+   "fillValue",
+   "250",
+   "6900"
+  ],
+  [
+   "fillValue",
+   "150",
+   "5000"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A P bar",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "A P bar"
+  ],
+  [
+   "pressNamed",
+   "Flip X And Y Axes"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A P flip",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "A P flip"
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Chart"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fillValue",
+   "150",
+   "-20"
+  ],
+  [
+   "fillValue",
+   "250",
+   "45"
+  ],
+  [
+   "fillValue",
+   "150",
+   "30"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A Q bar",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "A Q bar"
+  ],
+  [
+   "pressNamed",
+   "Flip X And Y Axes"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A Q flip",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "A Q flip"
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Chart"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fillValue",
+   "150",
+   "60"
+  ],
+  [
+   "fillValue",
+   "250",
+   "85"
+  ],
+  [
+   "fillValue",
+   "150",
+   "70"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B J bar",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "B J bar"
+  ],
+  [
+   "pressNamed",
+   "Flip X And Y Axes"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B J flip",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "B J flip"
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Chart"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fillValue",
+   "150",
+   "33"
+  ],
+  [
+   "fillValue",
+   "250",
+   "51"
+  ],
+  [
+   "fillValue",
+   "150",
+   "40"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B K bar",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "B K bar"
+  ],
+  [
+   "pressNamed",
+   "Flip X And Y Axes"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B K flip",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "B K flip"
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Chart"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fillValue",
+   "150",
+   "12000"
+  ],
+  [
+   "fillValue",
+   "250",
+   "34000"
+  ],
+  [
+   "fillValue",
+   "150",
+   "27000"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B L bar",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "B L bar"
+  ],
+  [
+   "pressNamed",
+   "Flip X And Y Axes"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B L flip",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "B L flip"
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Chart"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fillValue",
+   "150",
+   "520"
+  ],
+  [
+   "fillValue",
+   "250",
+   "830"
+  ],
+  [
+   "fillValue",
+   "150",
+   "700"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B M bar",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "B M bar"
+  ],
+  [
+   "pressNamed",
+   "Flip X And Y Axes"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B M flip",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "B M flip"
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Chart"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fillValue",
+   "150",
+   "2"
+  ],
+  [
+   "fillValue",
+   "250",
+   "7"
+  ],
+  [
+   "fillValue",
+   "150",
+   "5"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B N bar",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "B N bar"
+  ],
+  [
+   "pressNamed",
+   "Flip X And Y Axes"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B N flip",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "B N flip"
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Chart"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fillValue",
+   "150",
+   "0.3"
+  ],
+  [
+   "fillValue",
+   "250",
+   "0.9"
+  ],
+  [
+   "fillValue",
+   "150",
+   "0.6"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B O bar",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "B O bar"
+  ],
+  [
+   "pressNamed",
+   "Flip X And Y Axes"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B O flip",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "B O flip"
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Chart"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fillValue",
+   "150",
+   "3100"
+  ],
+  [
+   "fillValue",
+   "250",
+   "6900"
+  ],
+  [
+   "fillValue",
+   "150",
+   "5000"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B P bar",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "B P bar"
+  ],
+  [
+   "pressNamed",
+   "Flip X And Y Axes"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B P flip",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "B P flip"
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Chart"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fillValue",
+   "150",
+   "-20"
+  ],
+  [
+   "fillValue",
+   "250",
+   "45"
+  ],
+  [
+   "fillValue",
+   "150",
+   "30"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B Q bar",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "B Q bar"
+  ],
+  [
+   "pressNamed",
+   "Flip X And Y Axes"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B Q flip",
+   {
+    "htmlOf": "[class*=chart]"
+   }
+  ],
+  [
+   "shot",
+   "B Q flip"
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "clickAt",
+   1400,
+   650
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "exit"
+  ]
+ ],
+ "reads": {
+  "A J bar": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A J flip": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A K bar": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A K flip": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A L bar": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A L flip": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A M bar": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A M flip": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A N bar": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A N flip": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A O bar": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A O flip": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A P bar": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A P flip": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A Q bar": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "A Q flip": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B J bar": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B J flip": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B K bar": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B K flip": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B L bar": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B L flip": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B M bar": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B M flip": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B N bar": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B N flip": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B O bar": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B O flip": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B P bar": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B P flip": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B Q bar": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "B Q flip": {
+   "htmlOf": "",
+   "path": "/blocks-probe",
+   "save": "changed"
+  }
+ },
+ "errors": [],
+ "visited": "Blocks Probe",
+ "leftDirty": false,
+ "exitSteps": [],
+ "readBack": {
+  "before": {
+   "path": "/blocks-probe",
+   "sections": 0,
+   "blocks": 0
+  },
+  "after": {
+   "path": "/blocks-probe",
+   "sections": 0,
+   "blocks": 0
+  },
+  "same": true
+ },
+ "readByEye": {
+  "A J bar": {
+   "from": 0.0,
+   "to": 100.0,
+   "step": 20.0,
+   "tilted": "no"
+  },
+  "B J bar": {
+   "from": 0.0,
+   "to": 100.0,
+   "step": 20.0,
+   "tilted": "no"
+  },
+  "A J flip": {
+   "from": 0.0,
+   "to": 100.0,
+   "step": 20.0,
+   "tilted": "n/a"
+  },
+  "B J flip": {
+   "from": 0.0,
+   "to": 100.0,
+   "step": 20.0,
+   "tilted": "n/a"
+  },
+  "A K bar": {
+   "from": 0.0,
+   "to": 60.0,
+   "step": 10.0,
+   "tilted": "no"
+  },
+  "B K bar": {
+   "from": 0.0,
+   "to": 60.0,
+   "step": 10.0,
+   "tilted": "no"
+  },
+  "A K flip": {
+   "from": 0.0,
+   "to": 60.0,
+   "step": 10.0,
+   "tilted": "n/a"
+  },
+  "B K flip": {
+   "from": 0.0,
+   "to": 60.0,
+   "step": 10.0,
+   "tilted": "n/a"
+  },
+  "A L bar": {
+   "from": 0.0,
+   "to": 40000.0,
+   "step": 10000.0,
+   "tilted": "yes"
+  },
+  "B L bar": {
+   "from": 0.0,
+   "to": 40000.0,
+   "step": 10000.0,
+   "tilted": "yes"
+  },
+  "A L flip": {
+   "from": 0.0,
+   "to": 40000.0,
+   "step": 10000.0,
+   "tilted": "n/a"
+  },
+  "B L flip": {
+   "from": 0.0,
+   "to": 40000.0,
+   "step": 10000.0,
+   "tilted": "n/a"
+  },
+  "A M bar": {
+   "from": 0.0,
+   "to": 1000.0,
+   "step": 200.0,
+   "tilted": "yes"
+  },
+  "B M bar": {
+   "from": 0.0,
+   "to": 1000.0,
+   "step": 200.0,
+   "tilted": "yes"
+  },
+  "A M flip": {
+   "from": 0.0,
+   "to": 1000.0,
+   "step": 200.0,
+   "tilted": "n/a"
+  },
+  "B M flip": {
+   "from": 0.0,
+   "to": 1000.0,
+   "step": 200.0,
+   "tilted": "n/a"
+  },
+  "A N bar": {
+   "from": 0.0,
+   "to": 7.0,
+   "step": 1.0,
+   "tilted": "no"
+  },
+  "B N bar": {
+   "from": 0.0,
+   "to": 7.0,
+   "step": 1.0,
+   "tilted": "no"
+  },
+  "A N flip": {
+   "from": 0.0,
+   "to": 7.0,
+   "step": 1.0,
+   "tilted": "n/a"
+  },
+  "B N flip": {
+   "from": 0.0,
+   "to": 7.0,
+   "step": 1.0,
+   "tilted": "n/a"
+  },
+  "A O bar": {
+   "from": 0.0,
+   "to": 1.0,
+   "step": 0.2,
+   "tilted": "no"
+  },
+  "B O bar": {
+   "from": 0.0,
+   "to": 1.0,
+   "step": 0.2,
+   "tilted": "no"
+  },
+  "A O flip": {
+   "from": 0.0,
+   "to": 1.0,
+   "step": 0.2,
+   "tilted": "n/a"
+  },
+  "B O flip": {
+   "from": 0.0,
+   "to": 1.0,
+   "step": 0.2,
+   "tilted": "n/a"
+  },
+  "A P bar": {
+   "from": 0.0,
+   "to": 8000.0,
+   "step": 2000.0,
+   "tilted": "yes"
+  },
+  "B P bar": {
+   "from": 0.0,
+   "to": 8000.0,
+   "step": 2000.0,
+   "tilted": "yes"
+  },
+  "A P flip": {
+   "from": 0.0,
+   "to": 7000.0,
+   "step": 1000.0,
+   "tilted": "n/a"
+  },
+  "B P flip": {
+   "from": 0.0,
+   "to": 7000.0,
+   "step": 1000.0,
+   "tilted": "n/a"
+  },
+  "A Q bar": {
+   "from": -20.0,
+   "to": 60.0,
+   "step": 20.0,
+   "tilted": "yes (slight, ~10 deg)"
+  },
+  "B Q bar": {
+   "from": -20.0,
+   "to": 60.0,
+   "step": 20.0,
+   "tilted": "yes (slight, ~10 deg)"
+  },
+  "A Q flip": {
+   "from": -20.0,
+   "to": 50.0,
+   "step": 10.0,
+   "tilted": "n/a"
+  },
+  "B Q flip": {
+   "from": -20.0,
+   "to": 50.0,
+   "step": 10.0,
+   "tilted": "n/a"
+  }
+ },
+ "readByEyeHow": "The chart draws no readable markup (htmlOf is empty, as in CAP-T12YSCALE), so each run took a screenshot after each read (SHOTS, not committed: O2) and a separate grader read the value axis's lowest label, highest label and step, and the category labels' tilt, from crops; every label was legible.",
+ "answer": "Runs A and B agree on every chart (32 reads, 16 cases). The candidate (refit 2 for bars, pushed first in #1925) holds 10 of 16 (9 on its own tilt guess: Q counts through its committed barIfLabels.tilted fallback): K, N, O, P and Q, bar and flip. It misses J (0 to 100 by 20, predicted 80), M (0 to 1000 by 200, predicted 800) and L (0 to 40000 by 10000, predicted by 8000): the pull-down to one unit lower did not happen at 6.25% and 3.75% past it (CAP-T12YSCALE's D was pulled down at 6.25%), and a step of 8 times a power of 10 was not used. The line rule (ours for Line Charts) gets 13 of 16 on these reads. Tilt: as predicted for J to P; Q's labels tilt about 10 degrees, which its barIfLabels.tilted prediction covers. Flip keeps the value axis upright: one Population group with three bars. One change from the plan: two clicks away before each exit, after both reads and shots of each chart, to close the Chart dialog (it ignores Escape, and Exit fails with it open)."
+}
