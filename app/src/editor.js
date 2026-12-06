@@ -1935,9 +1935,13 @@ function storedRows(g) {
     else if (quote && a[0] > t0) { const k = Math.round(r * ((a[0] + a[2]) / 2 - t0) / (L - t0)); a[0] += k; a[2] += k; }
     areas.set(b.id, a);
   }
-  return { sid: g.sid, bp, areas, d };
+  return { sid: g.sid, bp, areas, d, tid, own };
 }
-function showStored() {
+// held: the block a lone resize pulls by a south side or corner. The oracle does not grow it by the stored rows unless it is a
+// short block itself: a Shape or an Image across L pulled 1 row ends 1 row taller, not d + 1 (CAP-SHORTPULL.json shape and
+// image, 2/10/9/14 to 2/10/10/14), while a short Text pulled takes them (a to c). Not read: a held block the rows would move
+// down (it moves), other sides (as before).
+function showStored(held = null) {
   let t = stored;
   const shift = new Map();
   stored = null;
@@ -1946,7 +1950,8 @@ function showStored() {
   if (!t) return shift;
   const s = t.bp === bp ? S(t.sid) : null;
   if (!s) return shift;
-  for (const b of s.blocks) if (t.areas.has(b.id)) { shift.set(b.id, t.areas.get(b.id)[0] - lay(b).area[0]); lay(b).area = t.areas.get(b.id); }
+  const spare = (b) => b.id === held && b.id !== t.tid && !t.own.has(b.id) && t.areas.get(b.id)[0] === lay(b).area[0];
+  for (const b of s.blocks) if (t.areas.has(b.id) && !spare(b)) { shift.set(b.id, t.areas.get(b.id)[0] - lay(b).area[0]); lay(b).area = t.areas.get(b.id); }
   // X8 R1, refit 1 under test (CAP-98SECTION-A-PREDICTED.json, CAP-98SECTION-B-PREDICTED.json): a lone widening's stored rows give the section d rows
   // too, then it grows to its blocks as before (CAP-98.json 10 to 11 rows; CAP-98SPLIT.json 12 + 1, its blocks need 14).
   if (lone) s.rows[bp] += t.d;
@@ -1959,7 +1964,7 @@ function prepare(e, type, extra = {}) {
   if (unsettled) settleTextRows();
   // Where the pressed block stood on screen before the stored rows land: rows a short Text stretched may already show it lower.
   const top0 = stored && gesture?.type === 'pending' ? blockEl(gesture.bid)?.getBoundingClientRect().top : null;
-  const shift = stored ? showStored() : null;
+  const shift = stored ? showStored(type === 'resize' && gesture?.type === 'pending' && /s/.test(gesture.resizeDir || '') ? gesture.bid : null) : null;
   const g = gesture?.type === 'pending' ? gesture : { sid: sel.sid, bid: sel.bid, pointerId: e.pointerId, before: JSON.stringify(model) };
   Object.assign(g, { type }, extra);
   gesture = g;
