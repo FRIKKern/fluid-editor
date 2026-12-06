@@ -16,7 +16,7 @@ On 2026-11-30, 108 of 118 items were done, and the count did not move for a week
 
 An item has the status `done-known-miss` when every in-scope read is built, except named misses of these kinds:
 
-- **(a) Frozen.** A rule was predicted first, refit to the limit and still misses. Accepted only when the miss is small and measured: its size (px, rows, ms, columns, a count) is stated. A miss a user would notice in normal editing does not qualify, and its item stays partial. That means a visible jump, a wrong layout at a Gate B width, or lost content.
+- **(a) Frozen.** A rule was predicted first, refit to the limit and still misses. Accepted only when the miss is small and measured: its size is stated as a number with its unit (px, ms, s, rows, columns, degrees, %, or a count: cases, reads, steps, blocks, "N of M"). A miss a user would notice in normal editing does not qualify, and its item stays partial. That means a visible jump, a wrong layout at a Gate B width, or lost content.
 - **(b) Unsteady.** The oracle reads differently across reads of the same steps.
 - **(c) Unreadable.** Reading it needs a Save, a demo-page write or an outside account (O1, 0006).
 
@@ -28,9 +28,10 @@ The 1:1 goal stays visible. Every count says both numbers, for example "116/118 
 
 - a done-known-miss item has no miss list;
 - a miss has no measured size, no kind, or a read that doesn't exist;
-- a JSON known list (`parity/neworder-known.json`) names a miss that no item cites.
+- a JSON known list (`parity/neworder-known.json`) names a miss that no item cites;
+- a `key` names no entry in a known list.
 
-A done-known-miss item must key each of its entries.
+An entry is cited by an item's `key`, or by a partial item's evidence naming the entry's read. A done-known-miss item's evidence doesn't count, so once its item is done-known-miss, each of its entries needs a `key`.
 
 ## Considered
 

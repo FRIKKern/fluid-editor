@@ -11,7 +11,7 @@ const ORDER = ['done', 'done-known-miss', 'partial', 'open', 'unknown'];
 const NAME = { done: 'done', 'done-known-miss': 'with known misses', partial: 'partial', open: 'open', unknown: 'unknown' };
 const MARK = { done: '✓', 'done-known-miss': '✓*', partial: '◐', open: '○', unknown: '?' };
 // 0008: done counts both; the known-miss share is always said next to it, so 1:1 stays visible.
-const doneOf = (list) => list.filter((i) => i.status.startsWith('done')).length;
+const doneOf = (list) => list.filter((i) => String(i.status ?? '').startsWith('done')).length;
 const doneText = (list) => {
   const k = list.filter((i) => i.status === 'done-known-miss').length;
   return `${doneOf(list)}/${list.length}${k ? ` (${k} with known misses)` : ''}`;
@@ -64,7 +64,7 @@ export function svg(all) {
     const k = count(list);
     out.push(`<g data-area="${esc(area)}">`);
     out.push(`<text x="${PAD}" y="${y + 20}" font-size="15" font-weight="600">${esc(area)}</text>`);
-    out.push(`<text x="${PAD + LABEL - 16}" y="${y + 20}" font-size="14" text-anchor="end" class="${doneOf(list) === list.length ? 'done' : 'muted'}">${doneOf(list)}/${list.length}</text>`);
+    out.push(`<text x="${PAD + LABEL - 16}" y="${y + 20}" font-size="14" text-anchor="end" class="${doneOf(list) === list.length ? 'done' : 'muted'}">${esc(doneText(list).replace(' with known misses', ' known'))}</text>`);
     list.forEach((it, i) => {
       const cx = PAD + LABEL + i * (CELL + CGAP);
       out.push(`<rect x="${cx}" y="${y}" width="${CELL}" height="${CH}" rx="6" class="c-${it.status}"><title>${esc(`${it.id} ${it.title}: ${it.status}`)}</title></rect>`);
@@ -113,8 +113,11 @@ export function knownMisses(all) {
   ];
   if (!km.length) return [...lines, 'None yet.', ''].join('\n');
   lines.push('| Item | Miss | Size | Kind | Read |', '|---|---|---|---|---|');
-  for (const it of km) for (const m of it.knownMisses) {
-    lines.push(`| ${it.id} | ${String(m.what).replace(/\|/g, '\\|')} | ${String(m.size).replace(/\|/g, '\\|')} | ${m.kind} ${KIND[m.kind] || ''} | [${m.read.split('/').pop()}](../${m.read}) |`);
+  const cell = (v) => String(v ?? '').replace(/\s*\n\s*/g, ' ').replace(/\|/g, '\\|');
+  // check-items names a bad entry; the page only must not crash before it can.
+  for (const it of km) for (const m of Array.isArray(it.knownMisses) ? it.knownMisses : []) {
+    const read = String(m?.read ?? '');
+    lines.push(`| ${it.id} | ${cell(m?.what)} | ${cell(m?.size)} | ${cell(m?.kind)} ${KIND[m?.kind] || ''} | ${read ? `[${read.split('/').pop()}](../${read})` : 'no read'} |`);
   }
   lines.push('');
   return lines.join('\n');

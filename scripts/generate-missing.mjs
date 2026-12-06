@@ -7,7 +7,7 @@ import { items, writeIfChanged } from './lib/board.mjs';
 const inv = JSON.parse(readFileSync(new URL('../parity/inventory.json', import.meta.url), 'utf8'));
 // Match the gaps against the current items, so a new item counts without a new oracle run.
 // A tracked gap whose items are all done now was closed after the capture: keep it apart.
-const done = new Set(items().filter((it) => it.status === 'done').map((it) => it.id));
+const done = new Set(items().filter((it) => String(it.status ?? '').startsWith('done')).map((it) => it.id)); // done-known-miss too (0008)
 const closed = (m) => m.status === 'tracked' && m.items.length && m.items.every((id) => done.has(id)) ? { ...m, status: 'done since the inventory' } : m;
 for (const s of inv.states) s.missing = s.missing.map(coverage).map(closed);
 const age = Math.floor((Date.now() - Date.parse(inv.capturedAt)) / 864e5);

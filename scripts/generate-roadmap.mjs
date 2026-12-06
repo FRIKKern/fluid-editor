@@ -24,7 +24,7 @@ function progress(m, all) {
     return { done: was.length - left, total: was.length, text: `${was.length - left} of ${was.length} unknowns answered` };
   }
   const mine = all.filter((i) => i.milestone === m.id);
-  const done = mine.filter((i) => i.status.startsWith('done')).length;
+  const done = mine.filter((i) => String(i.status ?? '').startsWith('done')).length;
   const known = mine.filter((i) => i.status === 'done-known-miss').length;
   return mine.length ? { done, total: mine.length, text: `${done} of ${mine.length} items done${known ? ` (${known} known misses)` : ''}` } : null;
 }
