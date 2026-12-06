@@ -1,0 +1,1207 @@
+{
+ "item": "T12",
+ "name": "CAP-T12TILEROWS-PREDICTED",
+ "capturedAt": "2026-12-06",
+ "question": "Predictions only, pushed before any read: an Archive's and a Menu's rows after a press follow the tile's outer height (padding in), not its lowest leaf box. Fitted on the 16 press steps of CAP-T12PRESS-B.json (Archive, 13) and CAP-T12PRESS-C.json (Menu, 3); predicted for 10 presses on fresh blocks that were not read (5 Archive, 5 Menu), each read twice (runs A and B) on Blocks Probe. Never Save or Publish.",
+ "rule": {
+  "candidate": {
+   "name": "outer height, nearest row",
+   "rows": "rows = round(outer / 41.094), outer the tile's own height (.sqs-block, padding in) after the press, as the press reads' size",
+   "fitted": "16 of 16 seen steps (Archive 13 of 13, Menu 3 of 3), scripts/cases/marks/t12-tile-rows-fit.mjs. Only 3 of them say much: where the tile outgrew its area the read size is its own height, and the oracle kept the rows the nearest row gives, letting the tile hang over: Item date off 672.0 (16.35) 16 rows, Group by Year 698.9 (17.01) 17, Layout List 44.8 (1.09) 1. Where the tile fills its area the read size is the area's, so any rule that keeps the rows scores those.",
+   "outerHeights": {
+    "Archive Index": "the lowest leaf box + 44.8: both reads where the tile outgrew its area give it (672.0 - 627.2, 698.9 - 654.1). Item date on adds 22.4 to each of the 8 sample items (806.4 - 627.2 = 179.2), so Year with Item date off is 654.1 - 179.2 = 474.9, outer 519.7.",
+    "Archive List": "44.8, the Year read (the list draws the group names only, so Item date does not change it).",
+    "Menu": "not read: both Menu reads fill their area, so they give only a bound (outer at most the area). With the candidate, Multi-Column outer = lowest leaf + 88.2 to 97.8 (7 rows over 178.9) and Centered = lowest leaf + 49.8 to 59.3 (10 rows over 340.6, the price line under each item). Every prediction below holds over the whole range.",
+    "Menu leaves": "from the read boxes (CAP-T12PRESS-C.json): Multi-Column items in two columns, 61.3 tall (title 33.9, 5, description 22.4), a second row 32 under the first (as in the sample menu: 323.5 to 355.5), so 3 or 4 items end at 272.2; Centered items 131.7 apart (title 117.6 to 249.3), the price 23 tall ending each, so 3 items end at 472.3 and 4 at 604.0. One-line titles and descriptions at 323.2 wide."
+   }
+  },
+  "rivals": {
+   "ceil": "rows = ceil(outer / 41.094), the same outer heights: 8 of 16 seen (Archive 5 of 13, Menu 3 of 3). It misses each read where the tile outgrew its area: Item date off 17 for 16, Group by Year and the 5 Design presses after it 18 for 17, List 2 for 1. Refit only when the height changes, it scores 13 of 16. Its predictions are taken over the candidate's Menu outer ranges; over its own wider fit (Multi-Column + 67.7 to 97.8, Centered + 29.2 to 59.3) they are the same. Where a range splits the prediction, both rows are listed.",
+   "ours": "the frozen rows rule (CAP-T12NEWSLETTER.json rowRule: x = (content + 11) / 41.094, grow to ceil(x - 0.02), shrink to floor(x + 0.02) when ceil is under the rows), content the lowest leaf box: 6 of 13 Archive and 0 of 3 Menu seen. The oracle sits 1 to 2.4 rows above the leaf content where the tile fills its area."
+  }
+ },
+ "predictedNote": "rowsBefore is the candidate's rows before the press; ours runs its own rows from the fresh block's (Archive 21, Menu 28). leafBottom is the lowest leaf box ours answers to; outer is what the candidate and ceil answer to (a range where it was not read).",
+ "predicted": {
+  "arch1 year undated": {
+   "press": "Archive, fresh: Group by Year, then Item date off",
+   "rowsBefore": 17,
+   "leafBottom": 474.9,
+   "outer": 519.7,
+   "candidate": 13,
+   "ceil": 13,
+   "ours": 11
+  },
+  "arch1 list": {
+   "press": "then Design, Layout List",
+   "rowsBefore": 13,
+   "leafBottom": 44.4,
+   "outer": 44.8,
+   "candidate": 1,
+   "ceil": 2,
+   "ours": 1
+  },
+  "arch1 index again": {
+   "press": "then Layout Index again",
+   "rowsBefore": 1,
+   "leafBottom": 474.9,
+   "outer": 519.7,
+   "candidate": 13,
+   "ceil": 13,
+   "ours": 12
+  },
+  "arch2 index again": {
+   "press": "Archive, fresh: Item date off, Design, Layout List (by Month, not read before, not scored), then Layout Index again",
+   "rowsBefore": "the List read's rows",
+   "leafBottom": 627.2,
+   "outer": 672.0,
+   "candidate": 16,
+   "ceil": 17,
+   "ours": 16
+  },
+  "arch2 dated again": {
+   "press": "then Content, Item date on",
+   "rowsBefore": 16,
+   "leafBottom": 806.4,
+   "outer": 851.2,
+   "candidate": 21,
+   "ceil": 21,
+   "ours": 20
+  },
+  "menu4 multi": {
+   "press": "Menu, fresh: the Menu text typed as one section, Soup, with 4 items (Multi-Column, two rows of two)",
+   "rowsBefore": 28,
+   "leafBottom": 272.2,
+   "outer": [
+    360.4,
+    370.0
+   ],
+   "candidate": 9,
+   "ceil": [
+    9,
+    10
+   ],
+   "ours": 6
+  },
+  "menu4 centered": {
+   "press": "then Design, Layout Centered",
+   "rowsBefore": 9,
+   "leafBottom": 604.0,
+   "outer": [
+    653.8,
+    663.3
+   ],
+   "candidate": 16,
+   "ceil": [
+    16,
+    17
+   ],
+   "ours": 15
+  },
+  "menu3 multi": {
+   "press": "Menu, fresh: the same with 3 items (Multi-Column, the third alone on row two)",
+   "rowsBefore": 28,
+   "leafBottom": 272.2,
+   "outer": [
+    360.4,
+    370.0
+   ],
+   "candidate": 9,
+   "ceil": [
+    9,
+    10
+   ],
+   "ours": 6
+  },
+  "menu3 centered": {
+   "press": "then Design, Layout Centered",
+   "rowsBefore": 9,
+   "leafBottom": 472.3,
+   "outer": [
+    522.1,
+    531.6
+   ],
+   "candidate": 13,
+   "ceil": 13,
+   "ours": 12
+  },
+  "menu3 multi again": {
+   "press": "then Layout Multi-Column again",
+   "rowsBefore": 13,
+   "leafBottom": 272.2,
+   "outer": [
+    360.4,
+    370.0
+   ],
+   "candidate": 9,
+   "ceil": [
+    9,
+    10
+   ],
+   "ours": 6
+  }
+ },
+ "discriminates": "Candidate against ours: 8 of 10 cases (all but arch1 list and arch2 index again). Candidate against ceil: arch1 list (1 or 2) and arch2 index again (16 or 17), and the Menu Multi-Column cases where ceil's range reaches 10. arch1 year and arch2 undated are the seen first presses again (17 and 16): reads of the setup, not scored.",
+ "how": "Per block, a new one on Blocks Probe at 1600 by 1000 (a blank section, Add Block, Edit), each press by its name (a switch by its aria-label, a menu by its shown value then the option), read after 1.5 s: the block's desktop area (rows) and its content height. Menu text typed into its text box (named Menu text, as in CAP-T12PRESS-C.json), then Tab. Exit without saving after each block; runs A and B are the same steps on new blocks.",
+ "scoring": "A case scores when both runs read the predicted rows (end row minus start row of the desktop area). Runs that differ name the case unsteady.",
+ "cases": {
+  "arch1 year undated": [
+   "A arch1 year undated",
+   "B arch1 year undated"
+  ],
+  "arch1 list": [
+   "A arch1 list",
+   "B arch1 list"
+  ],
+  "arch1 index again": [
+   "A arch1 index again",
+   "B arch1 index again"
+  ],
+  "arch2 index again": [
+   "A arch2 index again",
+   "B arch2 index again"
+  ],
+  "arch2 dated again": [
+   "A arch2 dated again",
+   "B arch2 dated again"
+  ],
+  "menu4 multi": [
+   "A menu4 multi",
+   "B menu4 multi"
+  ],
+  "menu4 centered": [
+   "A menu4 centered",
+   "B menu4 centered"
+  ],
+  "menu3 multi": [
+   "A menu3 multi",
+   "B menu3 multi"
+  ],
+  "menu3 centered": [
+   "A menu3 centered",
+   "B menu3 centered"
+  ],
+  "menu3 multi again": [
+   "A menu3 multi again",
+   "B menu3 multi again"
+  ]
+ },
+ "steps": [
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Archive"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "pressNamed",
+   "Month"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "Year"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A arch1 year",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Item date"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A arch1 year undated",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A arch1 list",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A arch1 index again",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Archive"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "pressNamed",
+   "Item date"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A arch2 undated",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A arch2 list",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A arch2 index again",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Content"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Item date"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A arch2 dated again",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Menu"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fill",
+   "Menu text",
+   "MAINS\n=====\n\nSoup\n----\n\nTOMATO\nBasil and cream\n$6\n\nBREAD\nSourdough\n$3\n\nSALAD\nLeaves and herbs\n$5\n\nCHEESE\nBrie and figs\n$4"
+  ],
+  [
+   "press",
+   "Tab"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A menu4 multi",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Multi-Column"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "Centered"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A menu4 centered",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Menu"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fill",
+   "Menu text",
+   "MAINS\n=====\n\nSoup\n----\n\nTOMATO\nBasil and cream\n$6\n\nBREAD\nSourdough\n$3\n\nSALAD\nLeaves and herbs\n$5"
+  ],
+  [
+   "press",
+   "Tab"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A menu3 multi",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Multi-Column"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "Centered"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A menu3 centered",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Centered"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "Multi-Column"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "A menu3 multi again",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Archive"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "pressNamed",
+   "Month"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "Year"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B arch1 year",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Item date"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B arch1 year undated",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B arch1 list",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B arch1 index again",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Archive"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "pressNamed",
+   "Item date"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B arch2 undated",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B arch2 list",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "List"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "Index"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B arch2 index again",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Content"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Item date"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B arch2 dated again",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Menu"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fill",
+   "Menu text",
+   "MAINS\n=====\n\nSoup\n----\n\nTOMATO\nBasil and cream\n$6\n\nBREAD\nSourdough\n$3\n\nSALAD\nLeaves and herbs\n$5\n\nCHEESE\nBrie and figs\n$4"
+  ],
+  [
+   "press",
+   "Tab"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B menu4 multi",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Multi-Column"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "Centered"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B menu4 centered",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Menu"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "pressNamed",
+   "Edit"
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "fill",
+   "Menu text",
+   "MAINS\n=====\n\nSoup\n----\n\nTOMATO\nBasil and cream\n$6\n\nBREAD\nSourdough\n$3\n\nSALAD\nLeaves and herbs\n$5"
+  ],
+  [
+   "press",
+   "Tab"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B menu3 multi",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Design"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "pressNamed",
+   "Multi-Column"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "Centered"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B menu3 centered",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "pressNamed",
+   "Centered"
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "pressNamed",
+   "Multi-Column"
+  ],
+  [
+   "pause",
+   1500
+  ],
+  [
+   "read",
+   "B menu3 multi again",
+   {
+    "block": [
+     0,
+     "new"
+    ],
+    "contentH": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "exit"
+  ]
+ ]
+}
