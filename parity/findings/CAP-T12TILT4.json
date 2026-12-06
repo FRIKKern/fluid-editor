@@ -710,11 +710,11 @@
   },
   "U": {
    "angle": 31.0,
-   "otherMethod": 30.5
+   "pcaAngle": 30.5
   },
   "V": {
    "angle": 33.0,
-   "otherMethod": 32.7
+   "pcaAngle": 32.7
   },
   "W": {
    "angle": 44.1,
@@ -722,5 +722,5 @@
   }
  },
  "readByMeasureHow": "The chart draws no readable markup (htmlOf is empty), so each run took a screenshot (not committed, O2) and a separate grader measured each label's angle from the pixels (a projection-profile skew per label, checked against a weighted line fit; they agree within about 1 degree; labels in a set agree within about 1 degree, short words within 2). Every label's right end sits within 1 px of its band centre, and P's flat labels are centred within 1.5 px. A and B screenshots are byte-identical files, saved about 2 minutes apart in the same session: a deterministic render, so A and B agree but are not two independent reads.",
- "answer": "The width-against-band candidate (pushed first in #1937) holds 3 of 8 sets: P (flat), V (33.0 against 30.2) and W (44.1 against 45, all three cut). It misses Q (20.5 against 10.4), R (20.6 against 14.2), S (16.9 against 10.8), T (10.9 against 17.4) and U (31.0 against 27.5, just past the 3 degree bar). The order is wrong as well as the size: S tilts more than T though T overflows more, and Q and R read the same. The right ends at band centres hold everywhere. Ours draws every label flat: 1 of 8. One change from the plan: two clicks away before each exit to close the Chart dialog; the final exit still found the dialog open and the run left by the next capture's reload, nothing saved."
+ "answer": "The width-against-band candidate (pushed first in #1937) holds 3 of 8 sets: P (flat), V (33.0 against 30.2) and W (44.1 against 45, all three cut). It misses Q (20.5 against 10.4), R (20.6 against 14.2), S (16.9 against 10.8), T (10.9 against 17.4) and U (31.0 against 27.5, 3.5 off, 0.5 past the bar). The order is wrong as well as the size: S tilts more than T though T overflows more, and Q and R read the same. The right ends at band centres hold everywhere. Ours draws every label flat: 1 of 8. Two changes from the plan. The predictions named a PCA angle; the grader scored with a projection-profile skew, which descenders don't bias, and kept PCA beside it: by PCA U is 30.5 (3.0 off 27.5, on the bar), so it fails either way, and U and V both sit within about 0.5 degree of the 3 degree bar. And two clicks away before each exit to close the Chart dialog; the final exit still found the dialog open and the run left by the next capture's reload, nothing saved."
 }
