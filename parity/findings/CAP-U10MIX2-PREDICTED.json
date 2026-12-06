@@ -1,0 +1,2763 @@
+{
+ "item": "U10",
+ "name": "CAP-U10MIX2-PREDICTED",
+ "kind": "predictions",
+ "capturedAt": "2026-12-06",
+ "question": "Predictions only, pushed before any read: View Layouts on a section holding one of the 20 types with another block, for 4 mixes past the six read (CAP-U10MIX-*.json) and past those read on in CAP-U10MIXB.json and CAP-U10MIXSCOUT.json: Button+Markdown, Audio+Text, Embed+Image, Map+Text. Is the button on, how many tiles, and where does each pick put the blocks, each pick from the same start. Runs A and B in one capture on Blocks Probe. Never Save or Publish. Answers go in CAP-U10MIX2.json.",
+ "rule": {
+  "ours": "Ours as built (app/src/section-layouts.js sectionMix, app/src/section-layouts-types.js): a type with other blocks takes a list only when its key, the blocks' names sorted, is in MIX_LAYOUTS or MIX_TILES. None of these 4 keys is, so sectionMix returns null and ours keeps View Layouts off: no tile, no pick.",
+  "oursTiles": {
+   "Button+Markdown": [],
+   "Audio+Text": [],
+   "Embed+Image": [],
+   "Map+Text": []
+  },
+  "predicted": "The oracle by the nearest read mix: the typed block takes the place of the type its list is shared with alone (Markdown, Audio and Embed with Code's family, CAP-U10FAMILY2.json), a one-paragraph Text the place of Code (Text+Video and Code+Video read alike). Tile count as that mix's; per pick each block's desktop row start and columns and phone row start and columns, and the look, as that mix's pick of the same index. End rows not predicted: a block's height is its content's."
+ },
+ "predicted": {
+  "Button+Markdown tiles": {
+   "on": true,
+   "tiles": 5,
+   "from": "Button+Code",
+   "why": "Markdown takes Code's list alone (CAP-U10FAMILY2.json); Button+Code, Button+Quote and Accordion+Button each show 5 tiles (CAP-U10MIXB.json)",
+   "ours": {
+    "on": false,
+    "tiles": 0
+   }
+  },
+  "Button+Markdown pick 0": {
+   "blocks": {
+    "Button": {
+     "desktop": {
+      "rowStart": 8,
+      "cols": "11/17"
+     },
+     "phone": {
+      "rowStart": 4,
+      "cols": "2/10"
+     }
+    },
+    "Markdown": {
+     "desktop": {
+      "rowStart": 5,
+      "cols": "7/21"
+     },
+     "phone": {
+      "rowStart": 2,
+      "cols": "2/10"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Button+Code pick 0, Markdown as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Button+Markdown pick 1": {
+   "blocks": {
+    "Button": {
+     "desktop": {
+      "rowStart": 10,
+      "cols": "15/25"
+     },
+     "phone": {
+      "rowStart": 4,
+      "cols": "2/10"
+     }
+    },
+    "Markdown": {
+     "desktop": {
+      "rowStart": 7,
+      "cols": "15/25"
+     },
+     "phone": {
+      "rowStart": 2,
+      "cols": "2/10"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "soft"
+   },
+   "from": "Button+Code pick 1, Markdown as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Button+Markdown pick 2": {
+   "blocks": {
+    "Button": {
+     "desktop": {
+      "rowStart": 6,
+      "cols": "3/13"
+     },
+     "phone": {
+      "rowStart": 4,
+      "cols": "2/10"
+     }
+    },
+    "Markdown": {
+     "desktop": {
+      "rowStart": 3,
+      "cols": "3/13"
+     },
+     "phone": {
+      "rowStart": 2,
+      "cols": "2/10"
+     }
+    }
+   },
+   "look": {
+    "theme": "dark",
+    "divider": "rounded"
+   },
+   "from": "Button+Code pick 2, Markdown as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Button+Markdown pick 3": {
+   "blocks": {
+    "Button": {
+     "desktop": {
+      "rowStart": 6,
+      "cols": "10/18"
+     },
+     "phone": {
+      "rowStart": 3,
+      "cols": "2/10"
+     }
+    },
+    "Markdown": {
+     "desktop": {
+      "rowStart": 3,
+      "cols": "9/19"
+     },
+     "phone": {
+      "rowStart": 1,
+      "cols": "2/10"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Button+Code pick 3, Markdown as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Button+Markdown pick 4": {
+   "blocks": {
+    "Button": {
+     "desktop": {
+      "rowStart": 4,
+      "cols": "10/18"
+     },
+     "phone": {
+      "rowStart": 3,
+      "cols": "2/10"
+     }
+    },
+    "Markdown": {
+     "desktop": {
+      "rowStart": 2,
+      "cols": "10/18"
+     },
+     "phone": {
+      "rowStart": 1,
+      "cols": "2/10"
+     }
+    }
+   },
+   "look": {
+    "theme": "dark",
+    "divider": "none"
+   },
+   "from": "Button+Code pick 4, Markdown as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Audio+Text tiles": {
+   "on": true,
+   "tiles": 8,
+   "from": "Quote+Text",
+   "why": "Audio takes the list Code and Quote share alone (CAP-U10FAMILY2.json); Quote with a one-paragraph Text shows 8 tiles (CAP-U10MIXB.json), the only Text mix read of that family",
+   "ours": {
+    "on": false,
+    "tiles": 0
+   }
+  },
+  "Audio+Text pick 0": {
+   "blocks": {
+    "Text": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "10/18"
+     },
+     "phone": {
+      "rowStart": 3,
+      "cols": "3/9"
+     }
+    },
+    "Audio": {
+     "desktop": {
+      "rowStart": 3,
+      "cols": "10/18"
+     },
+     "phone": {
+      "rowStart": 5,
+      "cols": "3/9"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Quote+Text pick 0, Audio as Quote",
+   "ours": "no pick: View Layouts off"
+  },
+  "Audio+Text pick 1": {
+   "blocks": {
+    "Text": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "6/13"
+     },
+     "phone": {
+      "rowStart": 3,
+      "cols": "3/9"
+     }
+    },
+    "Audio": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "15/22"
+     },
+     "phone": {
+      "rowStart": 5,
+      "cols": "3/9"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Quote+Text pick 1, Audio as Quote",
+   "ours": "no pick: View Layouts off"
+  },
+  "Audio+Text pick 2": {
+   "blocks": {
+    "Text": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "15/23"
+     },
+     "phone": {
+      "rowStart": 4,
+      "cols": "2/8"
+     }
+    },
+    "Audio": {
+     "desktop": {
+      "rowStart": 3,
+      "cols": "15/23"
+     },
+     "phone": {
+      "rowStart": 6,
+      "cols": "2/8"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Quote+Text pick 2, Audio as Quote",
+   "ours": "no pick: View Layouts off"
+  },
+  "Audio+Text pick 3": {
+   "blocks": {
+    "Text": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "11/18"
+     },
+     "phone": {
+      "rowStart": 4,
+      "cols": "2/9"
+     }
+    },
+    "Audio": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "19/26"
+     },
+     "phone": {
+      "rowStart": 6,
+      "cols": "2/9"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Quote+Text pick 3, Audio as Quote",
+   "ours": "no pick: View Layouts off"
+  },
+  "Audio+Text pick 4": {
+   "blocks": {
+    "Text": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "3/12"
+     },
+     "phone": {
+      "rowStart": 3,
+      "cols": "3/9"
+     }
+    },
+    "Audio": {
+     "desktop": {
+      "rowStart": 3,
+      "cols": "3/12"
+     },
+     "phone": {
+      "rowStart": 5,
+      "cols": "3/9"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Quote+Text pick 4, Audio as Quote",
+   "ours": "no pick: View Layouts off"
+  },
+  "Audio+Text pick 5": {
+   "blocks": {
+    "Text": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "11/18"
+     },
+     "phone": {
+      "rowStart": 4,
+      "cols": "2/9"
+     }
+    },
+    "Audio": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "19/26"
+     },
+     "phone": {
+      "rowStart": 6,
+      "cols": "2/9"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Quote+Text pick 5, Audio as Quote",
+   "ours": "no pick: View Layouts off"
+  },
+  "Audio+Text pick 6": {
+   "blocks": {
+    "Text": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "3/10"
+     },
+     "phone": {
+      "rowStart": 3,
+      "cols": "2/9"
+     }
+    },
+    "Audio": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "11/18"
+     },
+     "phone": {
+      "rowStart": 5,
+      "cols": "2/9"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Quote+Text pick 6, Audio as Quote",
+   "ours": "no pick: View Layouts off"
+  },
+  "Audio+Text pick 7": {
+   "blocks": {
+    "Text": {
+     "desktop": {
+      "rowStart": 4,
+      "cols": "4/13"
+     },
+     "phone": {
+      "rowStart": 3,
+      "cols": "3/9"
+     }
+    },
+    "Audio": {
+     "desktop": {
+      "rowStart": 4,
+      "cols": "15/24"
+     },
+     "phone": {
+      "rowStart": 5,
+      "cols": "3/9"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Quote+Text pick 7, Audio as Quote",
+   "ours": "no pick: View Layouts off"
+  },
+  "Embed+Image tiles": {
+   "on": true,
+   "tiles": 7,
+   "from": "Code+Image",
+   "why": "Embed takes Code's list alone (CAP-U10FAMILY2.json); Code, Quote and Accordion with an Image each show 7 tiles (CAP-U10MIX-IMAGE-CODE.json, IMAGE-QUOTE, CAP-U10MIXSCOUT.json)",
+   "ours": {
+    "on": false,
+    "tiles": 0
+   }
+  },
+  "Embed+Image pick 0": {
+   "blocks": {
+    "Image": {
+     "desktop": {
+      "rowStart": 2,
+      "cols": "2/12"
+     },
+     "phone": {
+      "rowStart": 1,
+      "cols": "2/10"
+     }
+    },
+    "Embed": {
+     "desktop": {
+      "rowStart": 6,
+      "cols": "14/22"
+     },
+     "phone": {
+      "rowStart": 9,
+      "cols": "2/10"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code+Image pick 0, Embed as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Embed+Image pick 1": {
+   "blocks": {
+    "Embed": {
+     "desktop": {
+      "rowStart": 6,
+      "cols": "3/11"
+     },
+     "phone": {
+      "rowStart": 9,
+      "cols": "2/10"
+     }
+    },
+    "Image": {
+     "desktop": {
+      "rowStart": 2,
+      "cols": "15/25"
+     },
+     "phone": {
+      "rowStart": 1,
+      "cols": "2/10"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code+Image pick 1, Embed as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Embed+Image pick 2": {
+   "blocks": {
+    "Embed": {
+     "desktop": {
+      "rowStart": 12,
+      "cols": "10/18"
+     },
+     "phone": {
+      "rowStart": 11,
+      "cols": "2/10"
+     }
+    },
+    "Image": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "8/20"
+     },
+     "phone": {
+      "rowStart": 3,
+      "cols": "2/10"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code+Image pick 2, Embed as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Embed+Image pick 3": {
+   "blocks": {
+    "Embed": {
+     "desktop": {
+      "rowStart": 15,
+      "cols": "5/13"
+     },
+     "phone": {
+      "rowStart": 14,
+      "cols": "2/10"
+     }
+    },
+    "Image": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "5/23"
+     },
+     "phone": {
+      "rowStart": 3,
+      "cols": "1/11"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code+Image pick 3, Embed as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Embed+Image pick 4": {
+   "blocks": {
+    "Embed": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "10/18"
+     },
+     "phone": {
+      "rowStart": 3,
+      "cols": "2/10"
+     }
+    },
+    "Image": {
+     "desktop": {
+      "rowStart": 2,
+      "cols": "3/25"
+     },
+     "phone": {
+      "rowStart": 6,
+      "cols": "1/11"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code+Image pick 4, Embed as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Embed+Image pick 5": {
+   "blocks": {
+    "Embed": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "2/11"
+     },
+     "phone": {
+      "rowStart": 3,
+      "cols": "2/10"
+     }
+    },
+    "Image": {
+     "desktop": {
+      "rowStart": 4,
+      "cols": "2/26"
+     },
+     "phone": {
+      "rowStart": 4,
+      "cols": "1/11"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code+Image pick 5, Embed as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Embed+Image pick 6": {
+   "blocks": {
+    "Embed": {
+     "desktop": {
+      "rowStart": 18,
+      "cols": "7/21"
+     },
+     "phone": {
+      "rowStart": 12,
+      "cols": "2/10"
+     }
+    },
+    "Image": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "1/27"
+     },
+     "phone": {
+      "rowStart": 3,
+      "cols": "1/11"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none",
+    "height": "small"
+   },
+   "from": "Code+Image pick 6, Embed as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Map+Text tiles": {
+   "on": true,
+   "tiles": 8,
+   "from": "Code+Map",
+   "why": "a one-paragraph Text stands where Code does with a Video (Text+Video and Code+Video read alike, 7 of 7 picks, CAP-U10MIXPICK2-TEXTVIDEO.json and CODEVIDEO); Map with Code or a Button shows 8 tiles (CAP-U10MIX-MAP-CODE.json, MAP-BUTTON)",
+   "ours": {
+    "on": false,
+    "tiles": 0
+   }
+  },
+  "Map+Text pick 0": {
+   "blocks": {
+    "Text": {
+     "desktop": {
+      "rowStart": 7,
+      "cols": "14/23"
+     },
+     "phone": {
+      "rowStart": 10,
+      "cols": "2/9"
+     }
+    },
+    "Map": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "4/10"
+     },
+     "phone": {
+      "rowStart": 1,
+      "cols": "2/6"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code+Map pick 0, Text as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Map+Text pick 1": {
+   "blocks": {
+    "Text": {
+     "desktop": {
+      "rowStart": 9,
+      "cols": "3/12"
+     },
+     "phone": {
+      "rowStart": 13,
+      "cols": "2/9"
+     }
+    },
+    "Map": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "17/25"
+     },
+     "phone": {
+      "rowStart": 1,
+      "cols": "2/8"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code+Map pick 1, Text as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Map+Text pick 2": {
+   "blocks": {
+    "Text": {
+     "desktop": {
+      "rowStart": 14,
+      "cols": "10/18"
+     },
+     "phone": {
+      "rowStart": 9,
+      "cols": "3/9"
+     }
+    },
+    "Map": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "11/17"
+     },
+     "phone": {
+      "rowStart": 1,
+      "cols": "4/8"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code+Map pick 2, Text as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Map+Text pick 3": {
+   "blocks": {
+    "Text": {
+     "desktop": {
+      "rowStart": 10,
+      "cols": "3/12"
+     },
+     "phone": {
+      "rowStart": 2,
+      "cols": "2/10"
+     }
+    },
+    "Map": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "17/25"
+     },
+     "phone": {
+      "rowStart": 4,
+      "cols": "2/10"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code+Map pick 3, Text as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Map+Text pick 4": {
+   "blocks": {
+    "Text": {
+     "desktop": {
+      "rowStart": 12,
+      "cols": "15/24"
+     },
+     "phone": {
+      "rowStart": 16,
+      "cols": "2/9"
+     }
+    },
+    "Map": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "1/14"
+     },
+     "phone": {
+      "rowStart": 1,
+      "cols": "2/10"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none",
+    "height": "none"
+   },
+   "from": "Code+Map pick 4, Text as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Map+Text pick 5": {
+   "blocks": {
+    "Text": {
+     "desktop": {
+      "rowStart": 3,
+      "cols": "2/11"
+     },
+     "phone": {
+      "rowStart": 1,
+      "cols": "2/10"
+     }
+    },
+    "Map": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "14/27"
+     },
+     "phone": {
+      "rowStart": 3,
+      "cols": "2/10"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none",
+    "height": "none"
+   },
+   "from": "Code+Map pick 5, Text as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Map+Text pick 6": {
+   "blocks": {
+    "Text": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "10/17"
+     },
+     "phone": {
+      "rowStart": 2,
+      "cols": "2/10"
+     }
+    },
+    "Map": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "18/26"
+     },
+     "phone": {
+      "rowStart": 6,
+      "cols": "2/10"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code+Map pick 6, Text as Code",
+   "ours": "no pick: View Layouts off"
+  },
+  "Map+Text pick 7": {
+   "blocks": {
+    "Text": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "15/24"
+     },
+     "phone": {
+      "rowStart": 15,
+      "cols": "2/10"
+     }
+    },
+    "Map": {
+     "desktop": {
+      "rowStart": 1,
+      "cols": "2/14"
+     },
+     "phone": {
+      "rowStart": 1,
+      "cols": "2/10"
+     }
+    }
+   },
+   "look": {
+    "theme": "none",
+    "divider": "none"
+   },
+   "from": "Code+Map pick 7, Text as Code",
+   "ours": "no pick: View Layouts off"
+  }
+ },
+ "scoring": "Tiles: both runs read the button on and the predicted tile count (open.tiles.tiles length). Per pick, run A and run B each: every block's desktop row start and columns, phone row start and columns (from the stack read, blocks known by type), theme and divider. Runs that differ name the case unsteady. Ours scores 0 on every case that reads on; a mix read off (as Button+Chart, CAP-U10MIXSCOUT.json) scores ours on its tiles case and leaves its picks unread.",
+ "how": "Blocks Probe at 1600 by 1000. Each mix in a fresh blank section after enter, the typed block added last, a Text as one pasted paragraph. First every mix's tile list (before, hover over View Layouts, open: tiles and their names, a shot), runs A then B; then every pick, each from the same start: a new blank section, the mix built again, View Layouts opened, one pressLayout, the stack and look read. After each: Escape, a click away on the page (1300, 700), then exit without saving.",
+ "ifFewer": "pressLayout stops the capture on a tile that is not there. The tile lists are read first for that reason: if a mix shows fewer tiles than predicted, or is off, its tiles case is scored from those reads and the plan is cut to the tiles read before the picks run again.",
+ "cases": {
+  "Button+Markdown tiles": [
+   "A Button+Markdown open",
+   "B Button+Markdown open"
+  ],
+  "Button+Markdown pick 0": [
+   "A Button+Markdown pick 0",
+   "B Button+Markdown pick 0"
+  ],
+  "Button+Markdown pick 1": [
+   "A Button+Markdown pick 1",
+   "B Button+Markdown pick 1"
+  ],
+  "Button+Markdown pick 2": [
+   "A Button+Markdown pick 2",
+   "B Button+Markdown pick 2"
+  ],
+  "Button+Markdown pick 3": [
+   "A Button+Markdown pick 3",
+   "B Button+Markdown pick 3"
+  ],
+  "Button+Markdown pick 4": [
+   "A Button+Markdown pick 4",
+   "B Button+Markdown pick 4"
+  ],
+  "Audio+Text tiles": [
+   "A Audio+Text open",
+   "B Audio+Text open"
+  ],
+  "Audio+Text pick 0": [
+   "A Audio+Text pick 0",
+   "B Audio+Text pick 0"
+  ],
+  "Audio+Text pick 1": [
+   "A Audio+Text pick 1",
+   "B Audio+Text pick 1"
+  ],
+  "Audio+Text pick 2": [
+   "A Audio+Text pick 2",
+   "B Audio+Text pick 2"
+  ],
+  "Audio+Text pick 3": [
+   "A Audio+Text pick 3",
+   "B Audio+Text pick 3"
+  ],
+  "Audio+Text pick 4": [
+   "A Audio+Text pick 4",
+   "B Audio+Text pick 4"
+  ],
+  "Audio+Text pick 5": [
+   "A Audio+Text pick 5",
+   "B Audio+Text pick 5"
+  ],
+  "Audio+Text pick 6": [
+   "A Audio+Text pick 6",
+   "B Audio+Text pick 6"
+  ],
+  "Audio+Text pick 7": [
+   "A Audio+Text pick 7",
+   "B Audio+Text pick 7"
+  ],
+  "Embed+Image tiles": [
+   "A Embed+Image open",
+   "B Embed+Image open"
+  ],
+  "Embed+Image pick 0": [
+   "A Embed+Image pick 0",
+   "B Embed+Image pick 0"
+  ],
+  "Embed+Image pick 1": [
+   "A Embed+Image pick 1",
+   "B Embed+Image pick 1"
+  ],
+  "Embed+Image pick 2": [
+   "A Embed+Image pick 2",
+   "B Embed+Image pick 2"
+  ],
+  "Embed+Image pick 3": [
+   "A Embed+Image pick 3",
+   "B Embed+Image pick 3"
+  ],
+  "Embed+Image pick 4": [
+   "A Embed+Image pick 4",
+   "B Embed+Image pick 4"
+  ],
+  "Embed+Image pick 5": [
+   "A Embed+Image pick 5",
+   "B Embed+Image pick 5"
+  ],
+  "Embed+Image pick 6": [
+   "A Embed+Image pick 6",
+   "B Embed+Image pick 6"
+  ],
+  "Map+Text tiles": [
+   "A Map+Text open",
+   "B Map+Text open"
+  ],
+  "Map+Text pick 0": [
+   "A Map+Text pick 0",
+   "B Map+Text pick 0"
+  ],
+  "Map+Text pick 1": [
+   "A Map+Text pick 1",
+   "B Map+Text pick 1"
+  ],
+  "Map+Text pick 2": [
+   "A Map+Text pick 2",
+   "B Map+Text pick 2"
+  ],
+  "Map+Text pick 3": [
+   "A Map+Text pick 3",
+   "B Map+Text pick 3"
+  ],
+  "Map+Text pick 4": [
+   "A Map+Text pick 4",
+   "B Map+Text pick 4"
+  ],
+  "Map+Text pick 5": [
+   "A Map+Text pick 5",
+   "B Map+Text pick 5"
+  ],
+  "Map+Text pick 6": [
+   "A Map+Text pick 6",
+   "B Map+Text pick 6"
+  ],
+  "Map+Text pick 7": [
+   "A Map+Text pick 7",
+   "B Map+Text pick 7"
+  ]
+ },
+ "steps": [
+  ["toPage","Blocks Probe"],
+  ["window",1600,1000],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Button"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Markdown"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["read","A Button+Markdown before",{"stack":0,"sections":true,"look":0}],
+  ["hoverBlock",0,"new"],
+  ["pause",900],
+  ["read","A Button+Markdown hover",{"labelTag":true,"btnByText":["View Layouts"]}],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["read","A Button+Markdown open",{"tiles":true,"tileNames":true}],
+  ["shot","A-Button-Markdown-open"],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Audio"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["read","A Audio+Text before",{"stack":0,"sections":true,"look":0}],
+  ["hoverBlock",0,"new"],
+  ["pause",900],
+  ["read","A Audio+Text hover",{"labelTag":true,"btnByText":["View Layouts"]}],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["read","A Audio+Text open",{"tiles":true,"tileNames":true}],
+  ["shot","A-Audio-Text-open"],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Image"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Embed"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["read","A Embed+Image before",{"stack":0,"sections":true,"look":0}],
+  ["hoverBlock",0,"new"],
+  ["pause",900],
+  ["read","A Embed+Image hover",{"labelTag":true,"btnByText":["View Layouts"]}],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["read","A Embed+Image open",{"tiles":true,"tileNames":true}],
+  ["shot","A-Embed-Image-open"],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Map"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["read","A Map+Text before",{"stack":0,"sections":true,"look":0}],
+  ["hoverBlock",0,"new"],
+  ["pause",900],
+  ["read","A Map+Text hover",{"labelTag":true,"btnByText":["View Layouts"]}],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["read","A Map+Text open",{"tiles":true,"tileNames":true}],
+  ["shot","A-Map-Text-open"],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Button"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Markdown"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["read","B Button+Markdown before",{"stack":0,"sections":true,"look":0}],
+  ["hoverBlock",0,"new"],
+  ["pause",900],
+  ["read","B Button+Markdown hover",{"labelTag":true,"btnByText":["View Layouts"]}],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["read","B Button+Markdown open",{"tiles":true,"tileNames":true}],
+  ["shot","B-Button-Markdown-open"],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Audio"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["read","B Audio+Text before",{"stack":0,"sections":true,"look":0}],
+  ["hoverBlock",0,"new"],
+  ["pause",900],
+  ["read","B Audio+Text hover",{"labelTag":true,"btnByText":["View Layouts"]}],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["read","B Audio+Text open",{"tiles":true,"tileNames":true}],
+  ["shot","B-Audio-Text-open"],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Image"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Embed"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["read","B Embed+Image before",{"stack":0,"sections":true,"look":0}],
+  ["hoverBlock",0,"new"],
+  ["pause",900],
+  ["read","B Embed+Image hover",{"labelTag":true,"btnByText":["View Layouts"]}],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["read","B Embed+Image open",{"tiles":true,"tileNames":true}],
+  ["shot","B-Embed-Image-open"],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Map"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["read","B Map+Text before",{"stack":0,"sections":true,"look":0}],
+  ["hoverBlock",0,"new"],
+  ["pause",900],
+  ["read","B Map+Text hover",{"labelTag":true,"btnByText":["View Layouts"]}],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["read","B Map+Text open",{"tiles":true,"tileNames":true}],
+  ["shot","B-Map-Text-open"],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Button"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Markdown"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",0],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Button+Markdown pick 0",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Button"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Markdown"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",1],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Button+Markdown pick 1",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Button"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Markdown"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",2],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Button+Markdown pick 2",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Button"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Markdown"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",3],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Button+Markdown pick 3",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Button"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Markdown"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",4],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Button+Markdown pick 4",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Audio"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",0],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Audio+Text pick 0",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Audio"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",1],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Audio+Text pick 1",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Audio"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",2],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Audio+Text pick 2",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Audio"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",3],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Audio+Text pick 3",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Audio"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",4],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Audio+Text pick 4",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Audio"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",5],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Audio+Text pick 5",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Audio"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",6],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Audio+Text pick 6",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Audio"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",7],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Audio+Text pick 7",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Image"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Embed"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",0],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Embed+Image pick 0",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Image"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Embed"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",1],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Embed+Image pick 1",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Image"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Embed"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",2],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Embed+Image pick 2",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Image"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Embed"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",3],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Embed+Image pick 3",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Image"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Embed"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",4],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Embed+Image pick 4",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Image"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Embed"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",5],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Embed+Image pick 5",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Image"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Embed"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",6],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Embed+Image pick 6",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Map"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",0],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Map+Text pick 0",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Map"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",1],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Map+Text pick 1",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Map"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",2],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Map+Text pick 2",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Map"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",3],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Map+Text pick 3",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Map"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",4],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Map+Text pick 4",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Map"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",5],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Map+Text pick 5",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Map"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",6],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Map+Text pick 6",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Map"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",7],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","A Map+Text pick 7",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Button"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Markdown"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",0],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Button+Markdown pick 0",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Button"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Markdown"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",1],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Button+Markdown pick 1",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Button"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Markdown"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",2],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Button+Markdown pick 2",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Button"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Markdown"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",3],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Button+Markdown pick 3",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Button"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Markdown"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",4],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Button+Markdown pick 4",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Audio"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",0],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Audio+Text pick 0",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Audio"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",1],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Audio+Text pick 1",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Audio"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",2],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Audio+Text pick 2",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Audio"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",3],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Audio+Text pick 3",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Audio"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",4],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Audio+Text pick 4",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Audio"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",5],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Audio+Text pick 5",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Audio"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",6],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Audio+Text pick 6",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Audio"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",7],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Audio+Text pick 7",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Image"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Embed"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",0],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Embed+Image pick 0",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Image"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Embed"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",1],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Embed+Image pick 1",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Image"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Embed"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",2],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Embed+Image pick 2",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Image"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Embed"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",3],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Embed+Image pick 3",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Image"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Embed"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",4],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Embed+Image pick 4",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Image"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Embed"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",5],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Embed+Image pick 5",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Image"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Embed"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",6],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Embed+Image pick 6",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Map"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",0],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Map+Text pick 0",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Map"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",1],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Map+Text pick 1",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Map"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",2],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Map+Text pick 2",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Map"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",3],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Map+Text pick 3",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Map"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",4],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Map+Text pick 4",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Map"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",5],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Map+Text pick 5",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Map"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",6],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Map+Text pick 6",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"],
+  ["enter"],
+  ["blank"],
+  ["add",0,"Text"],
+  ["editText",0,"new"],
+  ["pasteHere",0,"new","<p>Paragraph words for a probe</p>"],
+  ["press","Escape"],
+  ["press","Escape"],
+  ["pause",500],
+  ["add",0,"Map"],
+  ["press","Escape"],
+  ["pause",500],
+  ["moveAt",800,28],
+  ["pause",500],
+  ["frameTo",0],
+  ["moveAt",800,300],
+  ["pause",800],
+  ["pressEl","[data-test=\"toolbar-layout-switcher\"]"],
+  ["moveAt",800,28],
+  ["pause",1000],
+  ["pressLayout",7],
+  ["moveAt",800,28],
+  ["pause",900],
+  ["read","B Map+Text pick 7",{"stack":0,"look":0}],
+  ["press","Escape"],
+  ["pause",500],
+  ["clickAt",1300,700],
+  ["pause",800],
+  ["exit"]
+ ]
+}
