@@ -1,13 +1,17 @@
 // Chart's Import / Export tab, two file buttons under the Chart Data box. Open .csv file reads a chosen file into the box,
 // as if typed, so Update (with its Are You Sure?) makes it the data; a file over 1 MB or not text is refused with a note
-// under the box, the box left as it was. Download .csv saves the chart's data, as the box writes it, to <title or chart>.csv.
+// under the box, the box left as it was. Download .csv saves the chart's data, as the box writes it, to <title or chart>.csv,
+// after a UTF-8 byte order mark: without one, Excel reads a .csv in the old local code page and Zürich shows as ZÃ¼rich.
+// Open .csv drops that mark again, so a downloaded file opens back to the same data.
 import { chartCsv } from './dialogs.js';
 import { fileName, saveFile } from './page-file.js';
 
 export const CSV_MAX = 1024 * 1024;
 
-// read() gives the open Chart ({ title, data }, as chartOf) or null.
-export function bindChartCsvFile(dialogEl, read) {
+export const csvDownloadText = (data) => `\uFEFF${chartCsv(data)}`;
+
+// read() gives the open Chart ({ title, data }, as chartOf) or null. save is saveFile; a check hands its own.
+export function bindChartCsvFile(dialogEl, read, save = saveFile) {
   const say = (text) => { const n = dialogEl.querySelector('[data-dl-note]'); if (n) n.textContent = text; };
   dialogEl.addEventListener('click', (e) => {
     const open = e.target.closest?.('[data-dl-action="csv-open"]');
@@ -19,7 +23,7 @@ export function bindChartCsvFile(dialogEl, read) {
     const down = e.target.closest?.('[data-dl-action="csv-download"]');
     if (down && !down.disabled) {
       const c = read();
-      if (c) say(`Downloaded ${saveFile(chartCsv(c.data), fileName(c.title || 'chart', 'csv'), 'text/csv')}`);
+      if (c) say(`Downloaded ${save(csvDownloadText(c.data), fileName(c.title || 'chart', 'csv'), 'text/csv')}`);
     }
   });
   dialogEl.addEventListener('change', async (e) => {
