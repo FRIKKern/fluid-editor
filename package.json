@@ -63,6 +63,7 @@
     "coverage-check": "node scripts/coverage-check.mjs",
     "oracle-setup-check": "node scripts/oracle-setup-check.mjs"
   },
+  "license": "Apache-2.0",
   "description": "A grid editor that behaves like Squarespace Fluid Engine, 1:1, checked against a real Squarespace site",
   "engines": {
     "node": ">=22"
