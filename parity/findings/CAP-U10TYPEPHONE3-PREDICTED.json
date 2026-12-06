@@ -1,0 +1,686 @@
+{
+ "item": "CAP-U10TYPEPHONE3-PREDICTED",
+ "question": "U10: the phone rows after each pick of a type alone, for the 10 types whose phone rows ours infers (app/src/section-layouts-types.js at 7cc88119): Instagram, Flickr, Scrolling, SoundCloud, Calendar, Bandsintown, Menu, Chart, Tock and Archive. Each type alone in a fresh section on Blocks Probe, every pick in order on the one block, read on desktop and then in Mobile view, as CAP-U10TYPEPHONE.json and CAP-U10TYPEPHONE2.json. Runs A and B in one capture. Nothing saved. Predictions pushed before the capture.",
+ "rule": "Ours: phoneRows from TYPE_LAYOUTS (the phone end line less 1, as read for Quote, Code, Video, Accordion and Map; inferred for these types), the phone area and the desktop start row and columns as ours places them.",
+ "predicted": {
+  "Instagram L0": {
+   "phoneRows": 35,
+   "phoneArea": "2/2/36/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/25"
+   },
+   "inferred": true
+  },
+  "Instagram L1": {
+   "phoneRows": 35,
+   "phoneArea": "2/2/36/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/25"
+   },
+   "inferred": true
+  },
+  "Instagram L2": {
+   "phoneRows": 35,
+   "phoneArea": "2/2/36/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/19"
+   },
+   "inferred": true
+  },
+  "Instagram L3": {
+   "phoneRows": 35,
+   "phoneArea": "2/2/36/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "9/25"
+   },
+   "inferred": true
+  },
+  "Instagram L4": {
+   "phoneRows": 35,
+   "phoneArea": "2/2/36/10",
+   "desktop": {
+    "rowStart": 2,
+    "cols": "8/20"
+   },
+   "inferred": true
+  },
+  "Flickr L0": {
+   "phoneRows": 35,
+   "phoneArea": "2/2/36/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/25"
+   },
+   "inferred": true
+  },
+  "Flickr L1": {
+   "phoneRows": 35,
+   "phoneArea": "2/2/36/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/25"
+   },
+   "inferred": true
+  },
+  "Flickr L2": {
+   "phoneRows": 35,
+   "phoneArea": "2/2/36/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/19"
+   },
+   "inferred": true
+  },
+  "Flickr L3": {
+   "phoneRows": 35,
+   "phoneArea": "2/2/36/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "9/25"
+   },
+   "inferred": true
+  },
+  "Flickr L4": {
+   "phoneRows": 35,
+   "phoneArea": "2/2/36/10",
+   "desktop": {
+    "rowStart": 2,
+    "cols": "8/20"
+   },
+   "inferred": true
+  },
+  "Scrolling L0": {
+   "phoneRows": 3,
+   "phoneArea": "2/1/4/11",
+   "desktop": {
+    "rowStart": 5,
+    "cols": "1/27"
+   },
+   "inferred": true
+  },
+  "Scrolling L1": {
+   "phoneRows": 2,
+   "phoneArea": "1/1/3/11",
+   "desktop": {
+    "rowStart": 4,
+    "cols": "1/27"
+   },
+   "inferred": true
+  },
+  "Scrolling L2": {
+   "phoneRows": 3,
+   "phoneArea": "2/1/4/11",
+   "desktop": {
+    "rowStart": 5,
+    "cols": "2/26"
+   },
+   "inferred": true
+  },
+  "Scrolling L3": {
+   "phoneRows": 3,
+   "phoneArea": "2/1/4/11",
+   "desktop": {
+    "rowStart": 4,
+    "cols": "2/26"
+   },
+   "inferred": true
+  },
+  "Scrolling L4": {
+   "phoneRows": 2,
+   "phoneArea": "1/2/3/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "6/22"
+   },
+   "inferred": true
+  },
+  "Scrolling L5": {
+   "phoneRows": 2,
+   "phoneArea": "1/2/3/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/25"
+   },
+   "inferred": true
+  },
+  "SoundCloud L0": {
+   "phoneRows": 6,
+   "phoneArea": "2/2/7/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/25"
+   },
+   "inferred": true
+  },
+  "SoundCloud L1": {
+   "phoneRows": 6,
+   "phoneArea": "2/2/7/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/25"
+   },
+   "inferred": true
+  },
+  "SoundCloud L2": {
+   "phoneRows": 6,
+   "phoneArea": "2/2/7/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/19"
+   },
+   "inferred": true
+  },
+  "SoundCloud L3": {
+   "phoneRows": 6,
+   "phoneArea": "2/2/7/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "9/25"
+   },
+   "inferred": true
+  },
+  "SoundCloud L4": {
+   "phoneRows": 6,
+   "phoneArea": "2/2/7/10",
+   "desktop": {
+    "rowStart": 2,
+    "cols": "8/20"
+   },
+   "inferred": true
+  },
+  "Calendar L0": {
+   "phoneRows": 32,
+   "phoneArea": "2/2/33/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/25"
+   },
+   "inferred": true
+  },
+  "Calendar L1": {
+   "phoneRows": 32,
+   "phoneArea": "2/2/33/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/25"
+   },
+   "inferred": true
+  },
+  "Calendar L2": {
+   "phoneRows": 25,
+   "phoneArea": "2/2/26/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/19"
+   },
+   "inferred": true
+  },
+  "Calendar L3": {
+   "phoneRows": 25,
+   "phoneArea": "2/2/26/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "9/25"
+   },
+   "inferred": true
+  },
+  "Calendar L4": {
+   "phoneRows": 21,
+   "phoneArea": "2/2/22/10",
+   "desktop": {
+    "rowStart": 2,
+    "cols": "8/20"
+   },
+   "inferred": true
+  },
+  "Bandsintown L0": {
+   "phoneRows": 32,
+   "phoneArea": "2/2/33/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/25"
+   },
+   "inferred": true
+  },
+  "Bandsintown L1": {
+   "phoneRows": 32,
+   "phoneArea": "2/2/33/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/25"
+   },
+   "inferred": true
+  },
+  "Bandsintown L2": {
+   "phoneRows": 32,
+   "phoneArea": "2/2/33/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/19"
+   },
+   "inferred": true
+  },
+  "Bandsintown L3": {
+   "phoneRows": 32,
+   "phoneArea": "2/2/33/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "9/25"
+   },
+   "inferred": true
+  },
+  "Bandsintown L4": {
+   "phoneRows": 32,
+   "phoneArea": "2/2/33/10",
+   "desktop": {
+    "rowStart": 2,
+    "cols": "8/20"
+   },
+   "inferred": true
+  },
+  "Menu L0": {
+   "phoneRows": 31,
+   "phoneArea": "2/2/32/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/25"
+   },
+   "inferred": true
+  },
+  "Menu L1": {
+   "phoneRows": 31,
+   "phoneArea": "2/2/32/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/25"
+   },
+   "inferred": true
+  },
+  "Menu L2": {
+   "phoneRows": 31,
+   "phoneArea": "2/2/32/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/19"
+   },
+   "inferred": true
+  },
+  "Menu L3": {
+   "phoneRows": 31,
+   "phoneArea": "2/2/32/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "9/25"
+   },
+   "inferred": true
+  },
+  "Menu L4": {
+   "phoneRows": 31,
+   "phoneArea": "2/2/32/10",
+   "desktop": {
+    "rowStart": 2,
+    "cols": "8/20"
+   },
+   "inferred": true
+  },
+  "Chart L0": {
+   "phoneRows": 22,
+   "phoneArea": "2/2/23/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/25"
+   },
+   "inferred": true
+  },
+  "Chart L1": {
+   "phoneRows": 22,
+   "phoneArea": "2/2/23/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/25"
+   },
+   "inferred": true
+  },
+  "Chart L2": {
+   "phoneRows": 17,
+   "phoneArea": "2/2/18/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/19"
+   },
+   "inferred": true
+  },
+  "Chart L3": {
+   "phoneRows": 17,
+   "phoneArea": "2/2/18/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "9/25"
+   },
+   "inferred": true
+  },
+  "Chart L4": {
+   "phoneRows": 13,
+   "phoneArea": "2/2/14/10",
+   "desktop": {
+    "rowStart": 2,
+    "cols": "8/20"
+   },
+   "inferred": true
+  },
+  "Tock L0": {
+   "phoneRows": 10,
+   "phoneArea": "2/2/11/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/25"
+   },
+   "inferred": true
+  },
+  "Tock L1": {
+   "phoneRows": 10,
+   "phoneArea": "2/2/11/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/25"
+   },
+   "inferred": true
+  },
+  "Tock L2": {
+   "phoneRows": 10,
+   "phoneArea": "2/2/11/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/19"
+   },
+   "inferred": true
+  },
+  "Tock L3": {
+   "phoneRows": 10,
+   "phoneArea": "2/2/11/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "9/25"
+   },
+   "inferred": true
+  },
+  "Tock L4": {
+   "phoneRows": 10,
+   "phoneArea": "2/2/11/10",
+   "desktop": {
+    "rowStart": 2,
+    "cols": "8/20"
+   },
+   "inferred": true
+  },
+  "Archive L0": {
+   "phoneRows": 27,
+   "phoneArea": "2/1/28/11",
+   "desktop": {
+    "rowStart": 5,
+    "cols": "1/27"
+   },
+   "inferred": true
+  },
+  "Archive L1": {
+   "phoneRows": 26,
+   "phoneArea": "1/1/27/11",
+   "desktop": {
+    "rowStart": 4,
+    "cols": "1/27"
+   },
+   "inferred": true
+  },
+  "Archive L2": {
+   "phoneRows": 27,
+   "phoneArea": "2/1/28/11",
+   "desktop": {
+    "rowStart": 5,
+    "cols": "2/26"
+   },
+   "inferred": true
+  },
+  "Archive L3": {
+   "phoneRows": 27,
+   "phoneArea": "2/1/28/11",
+   "desktop": {
+    "rowStart": 4,
+    "cols": "2/26"
+   },
+   "inferred": true
+  },
+  "Archive L4": {
+   "phoneRows": 26,
+   "phoneArea": "1/2/27/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "6/22"
+   },
+   "inferred": true
+  },
+  "Archive L5": {
+   "phoneRows": 26,
+   "phoneArea": "1/2/27/10",
+   "desktop": {
+    "rowStart": 3,
+    "cols": "3/25"
+   },
+   "inferred": true
+  }
+ },
+ "cases": {
+  "Instagram L0 phone rows": [
+   "A Instagram L0 phone",
+   "B Instagram L0 phone"
+  ],
+  "Instagram L1 phone rows": [
+   "A Instagram L1 phone",
+   "B Instagram L1 phone"
+  ],
+  "Instagram L2 phone rows": [
+   "A Instagram L2 phone",
+   "B Instagram L2 phone"
+  ],
+  "Instagram L3 phone rows": [
+   "A Instagram L3 phone",
+   "B Instagram L3 phone"
+  ],
+  "Instagram L4 phone rows": [
+   "A Instagram L4 phone",
+   "B Instagram L4 phone"
+  ],
+  "Flickr L0 phone rows": [
+   "A Flickr L0 phone",
+   "B Flickr L0 phone"
+  ],
+  "Flickr L1 phone rows": [
+   "A Flickr L1 phone",
+   "B Flickr L1 phone"
+  ],
+  "Flickr L2 phone rows": [
+   "A Flickr L2 phone",
+   "B Flickr L2 phone"
+  ],
+  "Flickr L3 phone rows": [
+   "A Flickr L3 phone",
+   "B Flickr L3 phone"
+  ],
+  "Flickr L4 phone rows": [
+   "A Flickr L4 phone",
+   "B Flickr L4 phone"
+  ],
+  "Scrolling L0 phone rows": [
+   "A Scrolling L0 phone",
+   "B Scrolling L0 phone"
+  ],
+  "Scrolling L1 phone rows": [
+   "A Scrolling L1 phone",
+   "B Scrolling L1 phone"
+  ],
+  "Scrolling L2 phone rows": [
+   "A Scrolling L2 phone",
+   "B Scrolling L2 phone"
+  ],
+  "Scrolling L3 phone rows": [
+   "A Scrolling L3 phone",
+   "B Scrolling L3 phone"
+  ],
+  "Scrolling L4 phone rows": [
+   "A Scrolling L4 phone",
+   "B Scrolling L4 phone"
+  ],
+  "Scrolling L5 phone rows": [
+   "A Scrolling L5 phone",
+   "B Scrolling L5 phone"
+  ],
+  "SoundCloud L0 phone rows": [
+   "A SoundCloud L0 phone",
+   "B SoundCloud L0 phone"
+  ],
+  "SoundCloud L1 phone rows": [
+   "A SoundCloud L1 phone",
+   "B SoundCloud L1 phone"
+  ],
+  "SoundCloud L2 phone rows": [
+   "A SoundCloud L2 phone",
+   "B SoundCloud L2 phone"
+  ],
+  "SoundCloud L3 phone rows": [
+   "A SoundCloud L3 phone",
+   "B SoundCloud L3 phone"
+  ],
+  "SoundCloud L4 phone rows": [
+   "A SoundCloud L4 phone",
+   "B SoundCloud L4 phone"
+  ],
+  "Calendar L0 phone rows": [
+   "A Calendar L0 phone",
+   "B Calendar L0 phone"
+  ],
+  "Calendar L1 phone rows": [
+   "A Calendar L1 phone",
+   "B Calendar L1 phone"
+  ],
+  "Calendar L2 phone rows": [
+   "A Calendar L2 phone",
+   "B Calendar L2 phone"
+  ],
+  "Calendar L3 phone rows": [
+   "A Calendar L3 phone",
+   "B Calendar L3 phone"
+  ],
+  "Calendar L4 phone rows": [
+   "A Calendar L4 phone",
+   "B Calendar L4 phone"
+  ],
+  "Bandsintown L0 phone rows": [
+   "A Bandsintown L0 phone",
+   "B Bandsintown L0 phone"
+  ],
+  "Bandsintown L1 phone rows": [
+   "A Bandsintown L1 phone",
+   "B Bandsintown L1 phone"
+  ],
+  "Bandsintown L2 phone rows": [
+   "A Bandsintown L2 phone",
+   "B Bandsintown L2 phone"
+  ],
+  "Bandsintown L3 phone rows": [
+   "A Bandsintown L3 phone",
+   "B Bandsintown L3 phone"
+  ],
+  "Bandsintown L4 phone rows": [
+   "A Bandsintown L4 phone",
+   "B Bandsintown L4 phone"
+  ],
+  "Menu L0 phone rows": [
+   "A Menu L0 phone",
+   "B Menu L0 phone"
+  ],
+  "Menu L1 phone rows": [
+   "A Menu L1 phone",
+   "B Menu L1 phone"
+  ],
+  "Menu L2 phone rows": [
+   "A Menu L2 phone",
+   "B Menu L2 phone"
+  ],
+  "Menu L3 phone rows": [
+   "A Menu L3 phone",
+   "B Menu L3 phone"
+  ],
+  "Menu L4 phone rows": [
+   "A Menu L4 phone",
+   "B Menu L4 phone"
+  ],
+  "Chart L0 phone rows": [
+   "A Chart L0 phone",
+   "B Chart L0 phone"
+  ],
+  "Chart L1 phone rows": [
+   "A Chart L1 phone",
+   "B Chart L1 phone"
+  ],
+  "Chart L2 phone rows": [
+   "A Chart L2 phone",
+   "B Chart L2 phone"
+  ],
+  "Chart L3 phone rows": [
+   "A Chart L3 phone",
+   "B Chart L3 phone"
+  ],
+  "Chart L4 phone rows": [
+   "A Chart L4 phone",
+   "B Chart L4 phone"
+  ],
+  "Tock L0 phone rows": [
+   "A Tock L0 phone",
+   "B Tock L0 phone"
+  ],
+  "Tock L1 phone rows": [
+   "A Tock L1 phone",
+   "B Tock L1 phone"
+  ],
+  "Tock L2 phone rows": [
+   "A Tock L2 phone",
+   "B Tock L2 phone"
+  ],
+  "Tock L3 phone rows": [
+   "A Tock L3 phone",
+   "B Tock L3 phone"
+  ],
+  "Tock L4 phone rows": [
+   "A Tock L4 phone",
+   "B Tock L4 phone"
+  ],
+  "Archive L0 phone rows": [
+   "A Archive L0 phone",
+   "B Archive L0 phone"
+  ],
+  "Archive L1 phone rows": [
+   "A Archive L1 phone",
+   "B Archive L1 phone"
+  ],
+  "Archive L2 phone rows": [
+   "A Archive L2 phone",
+   "B Archive L2 phone"
+  ],
+  "Archive L3 phone rows": [
+   "A Archive L3 phone",
+   "B Archive L3 phone"
+  ],
+  "Archive L4 phone rows": [
+   "A Archive L4 phone",
+   "B Archive L4 phone"
+  ],
+  "Archive L5 phone rows": [
+   "A Archive L5 phone",
+   "B Archive L5 phone"
+  ]
+ },
+ "note": "Scored on look.rows in each phone read (the section's phone rows). Every case is fresh: none of these types' phone rows was read before."
+}
