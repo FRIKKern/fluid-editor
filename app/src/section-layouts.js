@@ -145,18 +145,21 @@ export function variant(L, prev) {
   if (!L.step) return L;
   // A step grows one block (and moves those it pushes), or with move shifts it whole; a list steps each block on its own
   // (h1p2b1's 2 and 3: the heading grows, the button moves, CAP-U10BTN).
-  let places = L.places;
-  for (const { read, lowAfter = [], by = 0, block, grow, push = [], move } of [].concat(L.step)) {
+  // An entry's 'rows' gives the section's rows by the layout before, where ours' set places would not move its end line
+  // (h1p1i1b1's 0 and 1: ours' image ends below the button, the read's does not, CAP-U10WALK-W5A.json).
+  let places = L.places, addRows = null;
+  for (const { read, lowAfter = [], by = 0, block, grow, push = [], move, rows } of [].concat(L.step)) {
+    if (rows?.[prev]) addRows = (addRows || 0) + rows[prev];
     const d = grow ? grow[prev] || 0 : (lowAfter.includes(prev) ? -by : 0) + (read === 'low' ? by : 0);
     if (!d) continue;
     const [r0, c0, r1, c1] = area(places[block][0]);
     places = { ...places, [block]: [`${move ? r0 + d : r0}/${c0}/${r1 + d}/${c1}`, places[block][1]] };
     for (const k of push) { const [q0, k0, q1, k1] = area(places[k][0]); places[k] = [`${q0 + d}/${k0}/${q1 + d}/${k1}`, places[k][1]]; }
   }
-  if (places === L.places) return L;
+  if (places === L.places && addRows == null) return L;
   // The rows follow the lowest end line: a stepped block above another one changes no rows (CAP-U10WALK-W1A.json, h1p1b1's 1).
   const low = (p) => Math.max(...Object.values(p).map((v) => area(v[0])[2]));
-  return { ...L, rows: L.rows + low(places) - low(L.places), places };
+  return { ...L, rows: L.rows + (addRows ?? low(places) - low(L.places)), places };
 }
 // The layouts before that give a step's other spans.
 const others = (step) => [...new Set([].concat(step).flatMap((st) => (st.grow ? Object.keys(st.grow).map(Number) : [st.read === 'high' ? st.lowAfter[0] : -1])))];
