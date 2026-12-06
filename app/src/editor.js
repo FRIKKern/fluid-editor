@@ -2073,12 +2073,12 @@ function updateMove(e) {
   // CAP-X2TREFIT.json, HOLD.json, CAP-X2WIDTHS3.json G, CAP-X2W456B.json) and the 9 wide at 1600 (CAP-X2W39.json). 9 wide follows
   // the left edge rule, not the mirror.
   // Jump2 (CAP-X2JUMP2.json, 18 of 18, R1 and R2): the 6 wide makes that first jump only when its left grid line's x, in the
-  // browser's 1/64 px steps, has a fraction under 0.5; otherwise it keeps its own line until -(M / 2 + 5). Read with overlay
-  // scrollbars, so x is taken as with none: a 15px bar moves the centred grid 7.5px and flipped every window (mid-check, macos-15).
+  // browser's 1/64 px steps, has a fraction under 0.5; otherwise it keeps its own line until -(M / 2 + 5). Our canvas puts that
+  // line half a pixel off the oracle's at the same window: taken as is, keep was the wrong way round on every ring mid-check holds
+  // on macos-15 (48 of 48; a scrollbar term read 0 there and changed none), so the oracle's x is ours + 0.5.
   if (dx !== 0 && solo && bp !== 'mobile' && (bw === 6 || bw === 9) && bl + bw === m.colStart.length + 1) {
     const M = m.cols[m.cols.length - 1], n = bw - 1 + Math.round(M / colPitch), end = bl + bw;
-    const bar = Math.max(0, win.innerWidth - doc.documentElement.clientWidth);
-    const lx = Math.round((m.colStart[bl - 1] + bar / 2) * 64) / 64, keep = bw === 6 && lx - Math.floor(lx) >= 0.5;
+    const lx = Math.round((m.colStart[bl - 1] + 0.5) * 64) / 64, keep = bw === 6 && lx - Math.floor(lx) >= 0.5;
     if (M >= colPitch) nb = Math.min(nb, dx > 0 ? end - (bw - 1 + Math.ceil((M - 12) / colPitch)) : dx > -(M / 2 + 5) ? (keep ? bl : end - n - 2) : end - n - 1);
   }
   // X2 read facts, not a rule (T is frozen): a lone 3 wide on the right margin track, read only at 1600 (M 89.125; CAP-X2T9.json
