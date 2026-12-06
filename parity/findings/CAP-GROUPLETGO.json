@@ -1,0 +1,3088 @@
+{
+  "item": "CAP-GROUPLETGO",
+  "oracle": "/gestures-probe",
+  "capturedAt": "2026-12-06",
+  "startedAt": "2026-12-06T19:40:39.105Z",
+  "predictions": {
+    "file": "CAP-GROUPLETGO-PREDICTED.json",
+    "commit": "fe3540a3cc89c2142c40ca7d1da12286baae9671",
+    "committedAt": "2026-12-06T18:48:00+01:00",
+    "sha256": "0d67e567c6e616f343446256056a12016e478542fcf0cf3038af82ce64ca0188"
+  },
+  "engine": "chrome",
+  "question": "X2, X8: a group corner let go short of a drag, does the group stay selected; ours as predictions. Runs A and B. Gestures Probe, nothing saved.",
+  "steps": [
+    [
+      "window",
+      1600,
+      1000
+    ],
+    [
+      "toPage",
+      "Gestures Probe"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "middle",
+      500,
+      300
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A setup",
+      {
+        "areas": 0,
+        "stack": 0
+      }
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "read",
+      "A text first se 0,0 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a2",
+      "se",
+      0,
+      0,
+      "A text first se 0,0 pull"
+    ],
+    [
+      "read",
+      "A text first se 0,0",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "read",
+      "A text first se 5,5 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a2",
+      "se",
+      5,
+      5,
+      "A text first se 5,5 pull"
+    ],
+    [
+      "read",
+      "A text first se 5,5",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "read",
+      "A text first nw 0,0 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a1",
+      "nw",
+      0,
+      0,
+      "A text first nw 0,0 pull"
+    ],
+    [
+      "read",
+      "A text first nw 0,0",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "read",
+      "A text first nw -5,-5 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a1",
+      "nw",
+      -5,
+      -5,
+      "A text first nw -5,-5 pull"
+    ],
+    [
+      "read",
+      "A text first nw -5,-5",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a1"
+    ],
+    [
+      "read",
+      "A shape first se 0,0 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a2",
+      "se",
+      0,
+      0,
+      "A shape first se 0,0 pull"
+    ],
+    [
+      "read",
+      "A shape first se 0,0",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a1"
+    ],
+    [
+      "read",
+      "A shape first se 5,5 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a2",
+      "se",
+      5,
+      5,
+      "A shape first se 5,5 pull"
+    ],
+    [
+      "read",
+      "A shape first se 5,5",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a1"
+    ],
+    [
+      "read",
+      "A shape first nw 0,0 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a1",
+      "nw",
+      0,
+      0,
+      "A shape first nw 0,0 pull"
+    ],
+    [
+      "read",
+      "A shape first nw 0,0",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a1"
+    ],
+    [
+      "read",
+      "A shape first nw -5,-5 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a1",
+      "nw",
+      -5,
+      -5,
+      "A shape first nw -5,-5 pull"
+    ],
+    [
+      "read",
+      "A shape first nw -5,-5",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "clickAt",
+      1250,
+      600
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "add",
+      0,
+      "Shape"
+    ],
+    [
+      "pause",
+      800
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "drag",
+      0,
+      "a2",
+      "middle",
+      500,
+      300
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B setup",
+      {
+        "areas": 0,
+        "stack": 0
+      }
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "read",
+      "B text first se 0,0 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a2",
+      "se",
+      0,
+      0,
+      "B text first se 0,0 pull"
+    ],
+    [
+      "read",
+      "B text first se 0,0",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "read",
+      "B text first se 5,5 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a2",
+      "se",
+      5,
+      5,
+      "B text first se 5,5 pull"
+    ],
+    [
+      "read",
+      "B text first se 5,5",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "read",
+      "B text first nw 0,0 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a1",
+      "nw",
+      0,
+      0,
+      "B text first nw 0,0 pull"
+    ],
+    [
+      "read",
+      "B text first nw 0,0",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a1"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a2"
+    ],
+    [
+      "read",
+      "B text first nw -5,-5 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a1",
+      "nw",
+      -5,
+      -5,
+      "B text first nw -5,-5 pull"
+    ],
+    [
+      "read",
+      "B text first nw -5,-5",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a1"
+    ],
+    [
+      "read",
+      "B shape first se 0,0 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a2",
+      "se",
+      0,
+      0,
+      "B shape first se 0,0 pull"
+    ],
+    [
+      "read",
+      "B shape first se 0,0",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a1"
+    ],
+    [
+      "read",
+      "B shape first se 5,5 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a2",
+      "se",
+      5,
+      5,
+      "B shape first se 5,5 pull"
+    ],
+    [
+      "read",
+      "B shape first se 5,5",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a1"
+    ],
+    [
+      "read",
+      "B shape first nw 0,0 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a1",
+      "nw",
+      0,
+      0,
+      "B shape first nw 0,0 pull"
+    ],
+    [
+      "read",
+      "B shape first nw 0,0",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "a2"
+    ],
+    [
+      "shiftClick",
+      0,
+      "a1"
+    ],
+    [
+      "read",
+      "B shape first nw -5,-5 before",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "handleDrag",
+      0,
+      "a1",
+      "nw",
+      -5,
+      -5,
+      "B shape first nw -5,-5 pull"
+    ],
+    [
+      "read",
+      "B shape first nw -5,-5",
+      {
+        "areas": 0,
+        "sel": "main#page .fe-block[data-is-selected=\"true\"]"
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "clickAt",
+      1250,
+      600
+    ],
+    [
+      "exit"
+    ]
+  ],
+  "reads": {
+    "A setup": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "stack": [
+        {
+          "id": "8_430",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/3/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "8_639",
+          "type": "csr",
+          "desktop": "8/10/14/16",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A text first se 0,0 before": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A text first se 0,0 pull": {
+      "under": {
+        "cursor": "se-resize",
+        "size": [
+          10,
+          10
+        ]
+      },
+      "pressed": true
+    },
+    "A text first se 0,0": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A text first se 5,5 before": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A text first se 5,5 pull": {
+      "under": {
+        "cursor": "se-resize",
+        "size": [
+          10,
+          10
+        ]
+      },
+      "pressed": true
+    },
+    "A text first se 5,5": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A text first nw 0,0 before": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A text first nw 0,0 pull": {
+      "under": {
+        "cursor": "nw-resize",
+        "size": [
+          10,
+          10
+        ]
+      },
+      "pressed": true
+    },
+    "A text first nw 0,0": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A text first nw -5,-5 before": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A text first nw -5,-5 pull": {
+      "under": {
+        "cursor": "nw-resize",
+        "size": [
+          10,
+          10
+        ]
+      },
+      "pressed": true
+    },
+    "A text first nw -5,-5": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A shape first se 0,0 before": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A shape first se 0,0 pull": {
+      "under": {
+        "cursor": "se-resize",
+        "size": [
+          10,
+          10
+        ]
+      },
+      "pressed": true
+    },
+    "A shape first se 0,0": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A shape first se 5,5 before": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A shape first se 5,5 pull": {
+      "under": {
+        "cursor": "se-resize",
+        "size": [
+          10,
+          10
+        ]
+      },
+      "pressed": true
+    },
+    "A shape first se 5,5": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A shape first nw 0,0 before": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A shape first nw 0,0 pull": {
+      "under": {
+        "cursor": "nw-resize",
+        "size": [
+          10,
+          10
+        ]
+      },
+      "pressed": true
+    },
+    "A shape first nw 0,0": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A shape first nw -5,-5 before": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A shape first nw -5,-5 pull": {
+      "under": {
+        "cursor": "nw-resize",
+        "size": [
+          10,
+          10
+        ]
+      },
+      "pressed": true
+    },
+    "A shape first nw -5,-5": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B setup": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "stack": [
+        {
+          "id": "1_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/3/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "1_621",
+          "type": "csr",
+          "desktop": "8/10/14/16",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B text first se 0,0 before": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B text first se 0,0 pull": {
+      "under": {
+        "cursor": "se-resize",
+        "size": [
+          10,
+          10
+        ]
+      },
+      "pressed": true
+    },
+    "B text first se 0,0": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B text first se 5,5 before": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B text first se 5,5 pull": {
+      "under": {
+        "cursor": "se-resize",
+        "size": [
+          10,
+          10
+        ]
+      },
+      "pressed": true
+    },
+    "B text first se 5,5": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B text first nw 0,0 before": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B text first nw 0,0 pull": {
+      "under": {
+        "cursor": "nw-resize",
+        "size": [
+          10,
+          10
+        ]
+      },
+      "pressed": true
+    },
+    "B text first nw 0,0": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B text first nw -5,-5 before": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B text first nw -5,-5 pull": {
+      "under": {
+        "cursor": "nw-resize",
+        "size": [
+          10,
+          10
+        ]
+      },
+      "pressed": true
+    },
+    "B text first nw -5,-5": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B shape first se 0,0 before": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B shape first se 0,0 pull": {
+      "under": {
+        "cursor": "se-resize",
+        "size": [
+          10,
+          10
+        ]
+      },
+      "pressed": true
+    },
+    "B shape first se 0,0": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B shape first se 5,5 before": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B shape first se 5,5 pull": {
+      "under": {
+        "cursor": "se-resize",
+        "size": [
+          10,
+          10
+        ]
+      },
+      "pressed": true
+    },
+    "B shape first se 5,5": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B shape first nw 0,0 before": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B shape first nw 0,0 pull": {
+      "under": {
+        "cursor": "nw-resize",
+        "size": [
+          10,
+          10
+        ]
+      },
+      "pressed": true
+    },
+    "B shape first nw 0,0": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B shape first nw -5,-5 before": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B shape first nw -5,-5 pull": {
+      "under": {
+        "cursor": "nw-resize",
+        "size": [
+          10,
+          10
+        ]
+      },
+      "pressed": true
+    },
+    "B shape first nw -5,-5": {
+      "areas": [
+        [
+          "1/2/3/10",
+          "1/2/3/10"
+        ],
+        [
+          "8/10/14/16",
+          "3/2/9/10"
+        ]
+      ],
+      "sel": [
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            100.1,
+            244.2,
+            459.3,
+            71.2
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "1",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "1 / 2 / 3 / 10",
+            "flexDirection": "row"
+          }
+        },
+        {
+          "tag": "div",
+          "cls": "fe-block is-transitioning-visibility",
+          "box": [
+            570.4,
+            531.9,
+            341.7,
+            235.6
+          ],
+          "css": {
+            "display": "block",
+            "position": "relative",
+            "zIndex": "2",
+            "opacity": "1",
+            "color": "rgb(0, 0, 0)",
+            "borderTopColor": "rgb(0, 0, 0)",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(0, 0, 0)",
+            "fontSize": "16px",
+            "gridArea": "8 / 10 / 14 / 16",
+            "flexDirection": "row"
+          }
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    }
+  },
+  "errors": [],
+  "visited": "Gestures Probe",
+  "leftDirty": false,
+  "exitSteps": [],
+  "readBack": {
+    "before": {
+      "path": "/gestures-probe",
+      "sections": 0,
+      "blocks": 0
+    },
+    "after": {
+      "path": "/gestures-probe",
+      "sections": 0,
+      "blocks": 0
+    },
+    "same": true
+  },
+  "answer": "Ours 4 of 8. Runs A and B agree at every read once block ids are set aside (no case unsteady). Scored as the predictions say: selected is how many blocks the sel read lists after the let go, and the areas must equal the case's before read. The oracle keeps the group, both members, after every let go: 2 selected in all 8 cases, whichever member was clicked first, se or nw, pressed with no move or pulled 5 px, and the areas stay 1/2/3/10 and 8/10/14/16 in every read. text first se 0,0, se 5,5, nw 0,0 and nw -5,-5: oracle 2 selected, ours 0, miss on selected; areas as before, hit. shape first se 0,0, se 5,5, nw 0,0 and nw -5,-5: 2 selected, areas as before, hit.",
+  "note": "All 16 pulls read pressed true, se on a se-resize handle and nw on a nw-resize handle, each 10 by 10, so every case is read. No setup miss: the steps are the planned ones, the setup read has the two blocks at 1/2/3/10 and 8/10/14/16 with z 1 and 2 in A and B, so the group's nw corner is the first block's own and its se corner the second's, and every before read lists 2 selected. The reads do not name which member was clicked first, nor the block types (the stack read gives csr for both); the text first and shape first labels come from the steps. The four misses are ours: editor.js onUp lets the group go when sel.bid is a Text, and the oracle keeps it. left dirty: false; the read-back shows Gestures Probe with 0 sections and 0 blocks before and after, and nothing was saved. The predictions were committed at 17:48:00 UTC (#1966), before the capture started at 19:40:39 UTC, and their sha256 at main matches the one recorded."
+}
