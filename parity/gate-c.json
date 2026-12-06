@@ -1,6 +1,6 @@
 {
   "gate": "C",
-  "pass": 23,
+  "pass": 21,
   "total": 23,
   "results": [
     {
@@ -54,8 +54,11 @@
     },
     {
       "trace": "T0009-resize-corner-shift",
-      "pass": true,
-      "diffs": [],
+      "pass": false,
+      "diffs": [
+        "rows: want 12, got 14",
+        "yui_3_17_2_1_1793705593367_16395: area want 2/15/13/27, got 2/15/15/27"
+      ],
       "undoPass": true,
       "undoDiffs": []
     },
@@ -159,10 +162,17 @@
     },
     {
       "trace": "T0024-alt-drag",
-      "pass": true,
-      "diffs": [],
+      "pass": false,
+      "diffs": [
+        "rows: want 11, got 12",
+        "yui_3_17_2_1_1793705593367_16395: area want 2/17/12/27, got 2/15/12/25",
+        "shape (made by the replay): extra, not in the wanted state"
+      ],
       "undoPass": true,
       "undoDiffs": []
     }
-  ]
+  ],
+  "inputs": {
+    "tracesSha": "4773875f48bb401cf3f870d7c001fad57d4a66fc37ea2285fdb8e2916e11c49e"
+  }
 }

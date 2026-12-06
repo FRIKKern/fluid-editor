@@ -377,12 +377,22 @@ for (const [file, tag, start] of [['CAP-X2WIDTHS2', 'B', 'B w12 middle coarse'],
   // the edge at 1760 (the setup drag stopped there, as ours does: the plain move rule), and a 3 wide on rows 8 to 14, built as read facts at 1600.
   const F9 = JSON.parse(readFileSync(new URL('../parity/findings/CAP-X2T9.json', import.meta.url))).reads;
   // Read again on the new trial (CAP-X2T9AGAIN.json, 2 of 2): 1 / 21 / 7 / 27 from +1 to -30, 1 / 20 / 7 / 26 from -40 to -65. T is frozen.
-  const miss9 = { 'R1 w6 1545 -1': 'refit 2: M is 61.6, over one column, so it jumps to 19; the oracle keeps 21', 'R1 w6 1545 -20': 'refit 2: as at -1' };
+  // The 6 wide at 1545 keeps 21 to -20: its line 21 is at x .5 (Jump2, CAP-X2JUMP2.json).
+  const miss9 = {};
   for (const tag of ['w9 1600', 'w9 1760', 'w6 1545', 'w6 1672', 'w3 rows8']) {
     viewport(S, tag === 'w3 rows8' ? 1600 : Number(tag.split(' ')[1]), 945); await pause(250);
     const at = F9[`R1 ${tag} start`].areas[0][0].replace(/\//g, ' / '), rings = Object.entries(F9).filter(([k, v]) => k.startsWith(`R1 ${tag} `) && v.ring !== undefined);
     const { out } = sweep({ area: at, pre: [14, 0], ...(tag === 'w3 rows8' ? { rowsD: 14 } : {}) }, rings.map(([, v]) => v.at));
     rings.forEach(([k, v], i) => { groupCases.push({ name: `hold CAP-X2T9 ${k}`, diffs: out[i].ring !== v.ring ? [`ring: oracle ${v.ring}, ours ${out[i].ring}`] : [], ...(miss9[k] ? { known: miss9[k] } : {}) }); });
+  }
+  // Jump2 (CAP-X2JUMP2.json, R2 agrees on every ring): the same 6 wide at every window from 1545 to 1562, its ring at +1 and -1.
+  // It jumps to 19 at -1 only where line 21's x is whole (the even windows), and keeps 21 where it is .5.
+  const FJ = JSON.parse(readFileSync(new URL('../parity/findings/CAP-X2JUMP2.json', import.meta.url))).reads;
+  for (let w = 1545; w <= 1562; w++) {
+    viewport(S, w, 945); await pause(250);
+    const at = FJ[`R1 w6 ${w} start`].areas[0][0].replace(/\//g, ' / '), rings = Object.entries(FJ).filter(([k, v]) => k.startsWith(`R1 w6 ${w} `) && v.ring !== undefined);
+    const { out } = sweep({ area: at, pre: [14, 0] }, rings.map(([, v]) => v.at));
+    rings.forEach(([k, v], i) => { groupCases.push({ name: `hold CAP-X2JUMP2 ${k}`, diffs: out[i].ring !== v.ring ? [`ring: oracle ${v.ring}, ours ${out[i].ring}`] : [] }); });
   }
   viewport(S, F.window[0], F.window[1] + 55); await pause(250);
 }
