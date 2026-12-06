@@ -45,9 +45,10 @@ export function chartFromRows(rows, name = '') {
   return { type: 'Bar Chart', title: String(name).replace(/\.[^.]*$/, ''), data: [head, ...body] };
 }
 
-// The rows as a Markdown table, the first row its header, every column padded to its widest cell.
+// The rows as a Markdown table, the first row its header, every column padded to its widest cell. A line break in a cell
+// (a quoted CSV cell may hold one) is written <br>, a tag the Markdown reader keeps, so each record stays one table row.
 export function markdownTable(rows) {
-  const cells = rows.map((r) => r.map((c) => String(c).replaceAll('|', '\\|')));
+  const cells = rows.map((r) => r.map((c) => String(c).replaceAll('|', '\\|').replace(/\r\n?|\n/g, '<br>')));
   const widths = cells[0].map((_, k) => Math.max(3, ...cells.map((r) => r[k].length)));
   const line = (r) => `| ${r.map((c, k) => c.padEnd(widths[k])).join(' | ')} |`;
   return [line(cells[0]), line(widths.map((w) => '-'.repeat(w))), ...cells.slice(1).map(line)].join('\n');
