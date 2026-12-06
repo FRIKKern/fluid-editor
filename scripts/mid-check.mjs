@@ -385,6 +385,15 @@ for (const [file, tag, start] of [['CAP-X2WIDTHS2', 'B', 'B w12 middle coarse'],
     const { out } = sweep({ area: at, pre: [14, 0], ...(tag === 'w3 rows8' ? { rowsD: 14 } : {}) }, rings.map(([, v]) => v.at));
     rings.forEach(([k, v], i) => { groupCases.push({ name: `hold CAP-X2T9 ${k}`, diffs: out[i].ring !== v.ring ? [`ring: oracle ${v.ring}, ours ${out[i].ring}`] : [], ...(miss9[k] ? { known: miss9[k] } : {}) }); });
   }
+  // CAP-X2W39.json (round E, R2 agrees on every ring): the 9 wide on 1 / 18 / 7 / 27 at 1600, walked out to column 1 (2 at -989, 1 at -995).
+  // Refit 2 was fitted on it. Every 9 wide ring was read: its press 10% in sits left of the section toolbar, so no ring is left out.
+  // Its 3 wide rings are not replayed: that block was never selected under the toolbar's rows (setup misses, all null).
+  { const FW = JSON.parse(readFileSync(new URL('../parity/findings/CAP-X2W39.json', import.meta.url))).reads;
+    viewport(S, 1600, 945); await pause(250);
+    const at = FW['R1 w9 start'].areas[0][0].replace(/\//g, ' / '), rings = Object.entries(FW).filter(([k, v]) => k.startsWith('R1 w9 ') && v.ring !== undefined);
+    const { out } = sweep({ area: at, pre: [14, 0] }, rings.map(([, v]) => v.at));
+    rings.forEach(([k, v], i) => { groupCases.push({ name: `hold CAP-X2W39 ${k}`, diffs: out[i].ring !== v.ring ? [`ring: oracle ${v.ring}, ours ${out[i].ring}`] : [] }); });
+  }
   // Jump2 (CAP-X2JUMP2.json, R2 agrees on every ring): the same 6 wide at every window from 1545 to 1562, its ring at +1 and -1.
   // It jumps to 19 at -1 only where line 21's x is whole (the even windows), and keeps 21 where it is .5.
   const FJ = JSON.parse(readFileSync(new URL('../parity/findings/CAP-X2JUMP2.json', import.meta.url))).reads;
