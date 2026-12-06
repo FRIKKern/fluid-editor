@@ -7851,20 +7851,36 @@ const noteTextRise = (ed, short, full, height) => {
   const rows = (j) => { const a = JSON.parse(j).sections.find((o) => o.id === ed.sid).blocks.find((o) => o.id === ed.bid)?.layout[bp].area; return a ? a[2] - a[0] : Infinity; };
   if (rows(short) < Math.ceil((height + ed.m.rg) / ed.m.pitch - 0.02)) textRises.set(short, full);
 };
-// Going back over a step that made the text taller: the old text comes back, and the rows are the larger of what the
-// block has now and what the step had, less the height lost and a gap, rounded up, so the text can come back a row
-// short. One row at least. Spare rows are not given back (CAP-TEXTPUSH2.json q8, CAP-TEXTPUSH5.json t13 and t14,
-// CAP-TEXTPUSH6.json v7 and v8, CAP-Y2KEYS3.json, CAP-Y2KEYS4.json). A wrapped line lost, under a row with the same
-// paragraphs, keeps the rows the text needs (CAP-Y2KEYS6.json, CAP-Y2KEYS8.json, CAP-Y2KEYS9.json).
-const textBlocksIn = (html) => (html.match(/<\/(p|h[1-4]|pre|li)>/g) ?? []).length;
+// Going back over a step that made the text taller: the old text comes back, measured d short, d growing with what the
+// step takes away, the removed characters times the style's line height: d = min(pitch, max(0, chars * line - 1900) / 70).
+// So a short step measures true and a long one at most a row short. The rows are what that height fills, never below the
+// rows one line of the style spans (2 for Heading 1 and 2), plus the spare rows the block had over its text: those are not
+// given back (rule U1, the last refit, frozen: CAP-Y2UNDOROWS2.json 31 of 36 fresh, the 5 misses Heading 2's typed height;
+// fitted in scripts/cases/text/y2-undo-rows-fit.mjs on CAP-Y2SCORE, CAP-Y2HEAD, CAP-Y2KEYS9 and CAP-Y2UNDOROWS; spare rows:
+// CAP-TEXTPUSH2.json q8, CAP-TEXTPUSH5.json t13 and t14, CAP-TEXTPUSH6.json v7 and v8).
+// Each style's line height: Heading 1 measured (CAP-Y2BARROWS.json), the rest fitted; another style's is read off the page.
+const TEXT_LINE = { h1: 75.9, h2: 59.6, h3: 39.75, h4: 34.5, 'p sqsrte-large': 34.5, 'p sqsrte-small': 18, p: 22 };
+const textLine = (html, bid) => {
+  const m = html.match(/^\s*<(\w+)([^>]*)>/), tag = m?.[1].toLowerCase(), cls = (m?.[2].match(/class="([^"]*)"/) || [])[1] || '';
+  const size = tag === 'p' && /sqsrte-(large|small)/.exec(cls)?.[0];
+  if (TEXT_LINE[size ? `p ${size}` : tag]) return TEXT_LINE[size ? `p ${size}` : tag];
+  const el = blockEl(bid)?.querySelector('.sqs-html-content > *');
+  return (el && parseFloat(win.getComputedStyle(el).lineHeight)) || TEXT_LINE.p;
+};
+// The characters a text holds, a break between paragraphs counted as one.
+const textChars = (html) => {
+  const paras = [...html.matchAll(/<(p|h[1-6]|pre|li)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((o) => o[2].replace(/<[^>]+>/g, '').replace(/&[^;\s]+;/g, 'x'));
+  return paras.reduce((n, t) => n + t.length, 0) + Math.max(0, paras.length - 1);
+};
 function textFall(ed, live, target, lost, height) {
   const m = JSON.parse(live), s = m.sections.find((o) => o.id === ed.sid), b = s.blocks.find((o) => o.id === ed.bid);
   const t = JSON.parse(target).sections.find((o) => o.id === ed.sid)?.blocks.find((o) => o.id === ed.bid);
   if (!b || !t) return target;
-  const a = b.layout[bp].area, rows = a[2] - a[0], then = t.layout[bp].area;
-  const most = Math.max(rows, then[2] - then[0]);
-  let next = Math.max(1, most - Math.ceil((lost + ed.m.rg) / ed.m.pitch - 0.02));
-  if (lost < ed.m.pitch && textBlocksIn(b.html) === textBlocksIn(t.html)) next = Math.max(next, Math.min(most, Math.ceil((height + ed.m.rg) / ed.m.pitch - 0.02)));
+  const a = b.layout[bp].area, rows = a[2] - a[0];
+  const need = (h) => Math.max(1, Math.ceil((h + ed.m.rg) / ed.m.pitch - 0.02)), line = textLine(t.html, ed.bid);
+  const d = Math.min(ed.m.pitch, Math.max(0, (textChars(b.html) - textChars(t.html)) * line - 1900) / 70);
+  const spare = Math.max(0, rows - need(height + lost));
+  const next = Math.max(need(height - d), Math.ceil(line / ed.m.pitch)) + spare;
   moveWithText(s, b, a, next - rows);
   a[2] = a[0] + next;
   b.html = t.html;
