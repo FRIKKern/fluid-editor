@@ -106,7 +106,13 @@ function searchHtml(b, published) {
   return `<div class="search-block ${light ? 'color-light' : 'color-dark'}"${preview}>${input}</div>`;
 }
 
-const TILES = { Product: ['sqs-block-product product-block-tile', productHtml], Menu: ['sqs-block-menu menu-block-tile', menuHtml], Archive: ['sqs-block-archive archive-block-tile', archiveHtml], 'Search Field': ['sqs-block-search search-block-tile', searchHtml], Audio: ['sqs-block-audio audio-block-tile', audioHtml], 'Page Link': ['sqs-block-page-link page-link-block-tile', pageLinkHtml] };
+// Summary: its Wall skeleton, 3 cards side by side, each image box (309 at 18 columns) at 0, 369 and 738 with a 60 gutter, tops
+// level (CAP-T12SUMMARYSKEL.json, four reads). The oracle's posts and pictures are its own and vary block to block (O2): ours
+// are neutral words and a plain fill, the image 3:2 (the shorter of the two heights read). Number of Items, Elements and the
+// other layouts are not drawn.
+const summaryHtml = () => `<div class="summary-wall">${[1, 2, 3].map((n) => `<div class="summary-item"><div class="summary-thumbnail-image"></div><div class="summary-title">Post title ${n}</div><div class="summary-excerpt">A short excerpt of the post goes here.</div></div>`).join('')}</div>`;
+
+const TILES = { Summary: ['sqs-block-summary-v2 summary-block-tile', summaryHtml], Product: ['sqs-block-product product-block-tile', productHtml], Menu: ['sqs-block-menu menu-block-tile', menuHtml], Archive: ['sqs-block-archive archive-block-tile', archiveHtml], 'Search Field': ['sqs-block-search search-block-tile', searchHtml], Audio: ['sqs-block-audio audio-block-tile', audioHtml], 'Page Link': ['sqs-block-page-link page-link-block-tile', pageLinkHtml] };
 // A plain stand-in that draws its content: a Shape with the Add Block menu's name and no content type of its own. A Page Link
 // draws once its dialog has given it a page (page-link.js); till then it stays the grey stand-in.
 export const tileOf = (b) => (b.type === 'shape' && !b.standin && Object.hasOwn(TILES, b.label) && (b.label !== 'Page Link' || b.linkPage) ? b.label : null);

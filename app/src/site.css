@@ -1213,6 +1213,11 @@ button.fe-share { padding: 0; border: 0; background: none; font: inherit; color:
 .fe-drawn-tile > .sqs-block-content { position: absolute; inset: 0; overflow: hidden; }
 /* Content Link (page-link.js, ours: the oracle's card was not read): the page's picture beside its title and description,
    the whole card one link; the description cut at three lines. */
+/* Summary's Wall (CAP-T12SUMMARYSKEL.json): 3 cards with 60 gutters, tops level; at 18 columns each is 309 wide. The fill and words are ours. */
+.summary-wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 60px; align-items: start; }
+.summary-thumbnail-image { aspect-ratio: 3 / 2; background: #d9d4ca; }
+.summary-title { margin-top: 16px; font-size: 20px; line-height: 28px; }
+.summary-excerpt { margin-top: 8px; font-size: 15px; line-height: 22.5px; }
 .page-link-card { display: flex; gap: 16px; height: 100%; padding: 16px; box-sizing: border-box; border: 1px solid rgba(0, 0, 0, .12); border-radius: 6px; color: inherit; text-decoration: none; }
 .page-link-card:hover .page-link-title { text-decoration: underline; }
 .page-link-thumb { flex: 0 0 40%; overflow: hidden; border-radius: 4px; }
