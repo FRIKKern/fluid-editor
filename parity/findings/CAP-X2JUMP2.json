@@ -1,0 +1,6287 @@
+{
+ "item": "CAP-X2JUMP2",
+ "oracle": "/blocks-probe",
+ "capturedAt": "2026-12-06",
+ "startedAt": "2026-12-06T12:09:33.709Z",
+ "predictions": {
+  "file": "CAP-X2JUMP2-PREDICTED.json",
+  "commit": "4631a7a3042fb16081b04a6e66deb15a2cac85bb",
+  "committedAt": "2026-12-05T21:31:50+01:00",
+  "sha256": "8b2a07fd0f2dcc18b3ad93cbb7138eb9772c2413e79df6082f8e84ec00936e95"
+ },
+ "engine": "chrome",
+ "question": "X2, rule T (frozen): which windows from 1545 to 1562, at 1 px, make the 6 wide on the right margin track jump at the first pixel left. CAP-X2JUMP's 6 wide build (a lone Shape dragged onto lines 21 to 27, pressed 10% in from its left), held +1 then -1, ring read at each. R1 and R2. Blocks Probe, nothing saved. Predictions pushed first (CAP-X2JUMP2-PREDICTED.json, #1880).",
+ "steps": [
+  [
+   "window",
+   1545,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1150,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R1 w6 1545 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1545 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1545 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1546,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1150,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R1 w6 1546 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1546 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1546 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1547,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1151,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R1 w6 1547 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1547 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1547 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1548,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1152,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R1 w6 1548 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1548 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1548 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1549,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1153,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R1 w6 1549 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1549 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1549 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1550,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1154,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R1 w6 1550 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1550 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1550 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1551,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1154,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R1 w6 1551 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1551 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1551 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1552,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1155,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R1 w6 1552 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1552 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1552 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1553,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1156,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R1 w6 1553 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1553 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1553 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1554,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1157,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R1 w6 1554 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1554 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1554 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1555,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1158,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R1 w6 1555 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1555 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1555 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1556,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1159,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R1 w6 1556 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1556 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1556 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1557,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1159,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R1 w6 1557 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1557 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1557 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1558,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1160,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R1 w6 1558 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1558 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1558 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1559,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1161,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R1 w6 1559 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1559 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1559 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1560,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1162,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R1 w6 1560 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1560 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1560 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1561,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1163,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R1 w6 1561 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1561 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1561 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1562,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1164,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R1 w6 1562 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1562 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R1 w6 1562 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1545,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1150,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R2 w6 1545 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1545 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1545 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1546,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1150,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R2 w6 1546 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1546 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1546 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1547,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1151,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R2 w6 1547 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1547 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1547 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1548,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1152,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R2 w6 1548 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1548 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1548 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1549,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1153,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R2 w6 1549 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1549 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1549 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1550,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1154,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R2 w6 1550 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1550 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1550 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1551,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1154,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R2 w6 1551 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1551 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1551 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1552,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1155,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R2 w6 1552 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1552 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1552 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1553,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1156,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R2 w6 1553 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1553 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1553 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1554,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1157,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R2 w6 1554 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1554 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1554 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1555,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1158,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R2 w6 1555 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1555 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1555 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1556,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1159,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R2 w6 1556 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1556 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1556 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1557,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1159,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R2 w6 1557 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1557 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1557 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1558,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1160,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R2 w6 1558 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1558 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1558 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1559,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1161,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R2 w6 1559 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1559 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1559 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1560,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1162,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R2 w6 1560 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1560 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1560 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1561,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1163,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R2 w6 1561 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1561 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1561 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ],
+  [
+   "window",
+   1562,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Shape"
+  ],
+  [
+   "pause",
+   800
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1164,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "select",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ]
+  ],
+  [
+   "read",
+   "R2 w6 1562 start",
+   {
+    "areas": 0,
+    "block": [
+     0,
+     "new"
+    ]
+   }
+  ],
+  [
+   "hold",
+   0,
+   "new",
+   [
+    0.1,
+    0.5
+   ],
+   1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1562 1"
+  ],
+  [
+   "move",
+   -1,
+   12
+  ],
+  [
+   "ring",
+   "R2 w6 1562 -1"
+  ],
+  [
+   "release",
+   "home"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "exit"
+  ]
+ ],
+ "reads": {
+  "R1 w6 1545 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1189.5,
+     237.3,
+     355.5,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796558983727_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 349.5,112.8",
+     "ne 10x10 at 349.5,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 172.8,-6",
+     "row 10x10 at 172.8,231.6",
+     "se 10x10 at 349.5,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 w6 1545 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R1 w6 1545 -1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R1 w6 1546 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1190,
+     237.4,
+     356,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559029692_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 350,112.8",
+     "ne 10x10 at 350,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 173,-6",
+     "row 10x10 at 173,231.6",
+     "se 10x10 at 350,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 w6 1546 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R1 w6 1546 -1": {
+   "ring": "1 / 19 / 7 / 25",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R1 w6 1547 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1190.5,
+     237.5,
+     356.5,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559078578_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 350.5,112.8",
+     "ne 10x10 at 350.5,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 173.3,-6",
+     "row 10x10 at 173.3,231.6",
+     "se 10x10 at 350.5,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 w6 1547 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R1 w6 1547 -1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R1 w6 1548 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1191,
+     237.7,
+     357,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559126312_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 351,112.8",
+     "ne 10x10 at 351,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 173.5,-6",
+     "row 10x10 at 173.5,231.6",
+     "se 10x10 at 351,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 w6 1548 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R1 w6 1548 -1": {
+   "ring": "1 / 19 / 7 / 25",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R1 w6 1549 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1191.5,
+     237.8,
+     357.5,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559175272_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 351.5,112.8",
+     "ne 10x10 at 351.5,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 173.8,-6",
+     "row 10x10 at 173.8,231.6",
+     "se 10x10 at 351.5,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 w6 1549 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R1 w6 1549 -1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R1 w6 1550 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1192,
+     237.9,
+     358,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559222947_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 352,112.8",
+     "ne 10x10 at 352,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 174,-6",
+     "row 10x10 at 174,231.6",
+     "se 10x10 at 352,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 w6 1550 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R1 w6 1550 -1": {
+   "ring": "1 / 19 / 7 / 25",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R1 w6 1551 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1192.5,
+     238,
+     358.5,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559271384_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 352.5,112.8",
+     "ne 10x10 at 352.5,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 174.3,-6",
+     "row 10x10 at 174.3,231.6",
+     "se 10x10 at 352.5,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 w6 1551 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R1 w6 1551 -1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R1 w6 1552 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1193,
+     238.1,
+     359,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559318337_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 353,112.8",
+     "ne 10x10 at 353,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 174.5,-6",
+     "row 10x10 at 174.5,231.6",
+     "se 10x10 at 353,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 w6 1552 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R1 w6 1552 -1": {
+   "ring": "1 / 19 / 7 / 25",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R1 w6 1553 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1193.5,
+     238.3,
+     359.5,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559364855_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 353.5,112.8",
+     "ne 10x10 at 353.5,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 174.8,-6",
+     "row 10x10 at 174.8,231.6",
+     "se 10x10 at 353.5,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 w6 1553 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R1 w6 1553 -1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R1 w6 1554 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1194,
+     238.4,
+     360,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559412112_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 354,112.8",
+     "ne 10x10 at 354,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 175,-6",
+     "row 10x10 at 175,231.6",
+     "se 10x10 at 354,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 w6 1554 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R1 w6 1554 -1": {
+   "ring": "1 / 19 / 7 / 25",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R1 w6 1555 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1194.5,
+     238.5,
+     360.5,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559461240_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 354.5,112.8",
+     "ne 10x10 at 354.5,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 175.3,-6",
+     "row 10x10 at 175.3,231.6",
+     "se 10x10 at 354.5,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 w6 1555 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R1 w6 1555 -1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R1 w6 1556 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1195,
+     238.7,
+     361,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559509554_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 355,112.8",
+     "ne 10x10 at 355,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 175.5,-6",
+     "row 10x10 at 175.5,231.6",
+     "se 10x10 at 355,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 w6 1556 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R1 w6 1556 -1": {
+   "ring": "1 / 19 / 7 / 25",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R1 w6 1557 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1195.5,
+     238.8,
+     361.5,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559558763_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 355.5,112.8",
+     "ne 10x10 at 355.5,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 175.8,-6",
+     "row 10x10 at 175.8,231.6",
+     "se 10x10 at 355.5,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 w6 1557 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R1 w6 1557 -1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R1 w6 1558 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1196,
+     238.9,
+     362,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559605364_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 356,112.8",
+     "ne 10x10 at 356,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 176,-6",
+     "row 10x10 at 176,231.6",
+     "se 10x10 at 356,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 w6 1558 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R1 w6 1558 -1": {
+   "ring": "1 / 19 / 7 / 25",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R1 w6 1559 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1196.5,
+     239.1,
+     362.5,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559651309_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 356.5,112.8",
+     "ne 10x10 at 356.5,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 176.3,-6",
+     "row 10x10 at 176.3,231.6",
+     "se 10x10 at 356.5,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 w6 1559 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R1 w6 1559 -1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R1 w6 1560 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1197,
+     239.2,
+     363,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559697747_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 357,112.8",
+     "ne 10x10 at 357,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 176.5,-6",
+     "row 10x10 at 176.5,231.6",
+     "se 10x10 at 357,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 w6 1560 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R1 w6 1560 -1": {
+   "ring": "1 / 19 / 7 / 25",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R1 w6 1561 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1197.5,
+     239.3,
+     363.5,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559745890_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 357.5,112.8",
+     "ne 10x10 at 357.5,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 176.8,-6",
+     "row 10x10 at 176.8,231.6",
+     "se 10x10 at 357.5,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 w6 1561 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R1 w6 1561 -1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R1 w6 1562 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1198,
+     239.4,
+     364,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559792584_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 358,112.8",
+     "ne 10x10 at 358,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 177,-6",
+     "row 10x10 at 177,231.6",
+     "se 10x10 at 358,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R1 w6 1562 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R1 w6 1562 -1": {
+   "ring": "1 / 19 / 7 / 25",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R2 w6 1545 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1189.5,
+     237.3,
+     355.5,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559839394_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 349.5,112.8",
+     "ne 10x10 at 349.5,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 172.8,-6",
+     "row 10x10 at 172.8,231.6",
+     "se 10x10 at 349.5,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 w6 1545 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R2 w6 1545 -1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R2 w6 1546 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1190,
+     237.4,
+     356,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559886739_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 350,112.8",
+     "ne 10x10 at 350,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 173,-6",
+     "row 10x10 at 173,231.6",
+     "se 10x10 at 350,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 w6 1546 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R2 w6 1546 -1": {
+   "ring": "1 / 19 / 7 / 25",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R2 w6 1547 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1190.5,
+     237.5,
+     356.5,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559933915_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 350.5,112.8",
+     "ne 10x10 at 350.5,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 173.3,-6",
+     "row 10x10 at 173.3,231.6",
+     "se 10x10 at 350.5,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 w6 1547 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R2 w6 1547 -1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R2 w6 1548 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1191,
+     237.7,
+     357,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796559980246_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 351,112.8",
+     "ne 10x10 at 351,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 173.5,-6",
+     "row 10x10 at 173.5,231.6",
+     "se 10x10 at 351,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 w6 1548 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R2 w6 1548 -1": {
+   "ring": "1 / 19 / 7 / 25",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R2 w6 1549 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1191.5,
+     237.8,
+     357.5,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796560026729_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 351.5,112.8",
+     "ne 10x10 at 351.5,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 173.8,-6",
+     "row 10x10 at 173.8,231.6",
+     "se 10x10 at 351.5,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 w6 1549 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R2 w6 1549 -1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R2 w6 1550 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1192,
+     237.9,
+     358,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796560073768_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 352,112.8",
+     "ne 10x10 at 352,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 174,-6",
+     "row 10x10 at 174,231.6",
+     "se 10x10 at 352,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 w6 1550 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R2 w6 1550 -1": {
+   "ring": "1 / 19 / 7 / 25",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R2 w6 1551 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1192.5,
+     238,
+     358.5,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796560120747_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 352.5,112.8",
+     "ne 10x10 at 352.5,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 174.3,-6",
+     "row 10x10 at 174.3,231.6",
+     "se 10x10 at 352.5,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 w6 1551 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R2 w6 1551 -1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R2 w6 1552 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1193,
+     238.1,
+     359,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796560167403_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 353,112.8",
+     "ne 10x10 at 353,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 174.5,-6",
+     "row 10x10 at 174.5,231.6",
+     "se 10x10 at 353,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 w6 1552 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R2 w6 1552 -1": {
+   "ring": "1 / 19 / 7 / 25",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R2 w6 1553 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1193.5,
+     238.3,
+     359.5,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796560214210_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 353.5,112.8",
+     "ne 10x10 at 353.5,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 174.8,-6",
+     "row 10x10 at 174.8,231.6",
+     "se 10x10 at 353.5,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 w6 1553 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R2 w6 1553 -1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R2 w6 1554 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1194,
+     238.4,
+     360,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796560261062_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 354,112.8",
+     "ne 10x10 at 354,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 175,-6",
+     "row 10x10 at 175,231.6",
+     "se 10x10 at 354,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 w6 1554 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R2 w6 1554 -1": {
+   "ring": "1 / 19 / 7 / 25",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R2 w6 1555 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1194.5,
+     238.5,
+     360.5,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796560308438_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 354.5,112.8",
+     "ne 10x10 at 354.5,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 175.3,-6",
+     "row 10x10 at 175.3,231.6",
+     "se 10x10 at 354.5,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 w6 1555 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R2 w6 1555 -1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R2 w6 1556 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1195,
+     238.7,
+     361,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796560354587_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 355,112.8",
+     "ne 10x10 at 355,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 175.5,-6",
+     "row 10x10 at 175.5,231.6",
+     "se 10x10 at 355,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 w6 1556 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R2 w6 1556 -1": {
+   "ring": "1 / 19 / 7 / 25",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R2 w6 1557 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1195.5,
+     238.8,
+     361.5,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796560401256_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 355.5,112.8",
+     "ne 10x10 at 355.5,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 175.8,-6",
+     "row 10x10 at 175.8,231.6",
+     "se 10x10 at 355.5,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 w6 1557 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R2 w6 1557 -1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R2 w6 1558 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1196,
+     238.9,
+     362,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796560448113_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 356,112.8",
+     "ne 10x10 at 356,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 176,-6",
+     "row 10x10 at 176,231.6",
+     "se 10x10 at 356,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 w6 1558 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R2 w6 1558 -1": {
+   "ring": "1 / 19 / 7 / 25",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R2 w6 1559 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1196.5,
+     239.1,
+     362.5,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796560494253_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 356.5,112.8",
+     "ne 10x10 at 356.5,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 176.3,-6",
+     "row 10x10 at 176.3,231.6",
+     "se 10x10 at 356.5,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 w6 1559 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R2 w6 1559 -1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R2 w6 1560 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1197,
+     239.2,
+     363,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796560539900_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 357,112.8",
+     "ne 10x10 at 357,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 176.5,-6",
+     "row 10x10 at 176.5,231.6",
+     "se 10x10 at 357,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 w6 1560 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R2 w6 1560 -1": {
+   "ring": "1 / 19 / 7 / 25",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R2 w6 1561 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1197.5,
+     239.3,
+     363.5,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796560586950_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 357.5,112.8",
+     "ne 10x10 at 357.5,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 176.8,-6",
+     "row 10x10 at 176.8,231.6",
+     "se 10x10 at 357.5,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 w6 1561 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R2 w6 1561 -1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    -1,
+    12
+   ]
+  },
+  "R2 w6 1562 start": {
+   "block": {
+    "desktop": "1/21/7/27",
+    "mobile": "1/2/7/10",
+    "box": [
+     1198,
+     239.4,
+     364,
+     235.6
+    ],
+    "cls": "fe-block is-transitioning-visibility",
+    "data": {
+     "data-is-locked": "false",
+     "data-fluid-engine-block": "true",
+     "data-test": "yui_3_17_2_1_1796560638242_412",
+     "data-is-selected": "true",
+     "data-is-matching-width": "false",
+     "data-is-matching-height": "false",
+     "data-is-near-dragged-block": "false"
+    },
+    "css": {
+     "display": "block",
+     "position": "relative",
+     "zIndex": "1",
+     "opacity": "1",
+     "color": "rgb(0, 0, 0)",
+     "borderTopColor": "rgb(0, 0, 0)",
+     "outlineWidth": "3px",
+     "outlineColor": "rgb(0, 0, 0)",
+     "fontSize": "16px",
+     "gridArea": "1 / 21 / 7 / 27",
+     "flexDirection": "row"
+    },
+    "handles": [
+     "col 10x10 at -6,112.8",
+     "col 10x10 at 358,112.8",
+     "ne 10x10 at 358,-6",
+     "nw 10x10 at -6,-6",
+     "row 10x10 at 177,-6",
+     "row 10x10 at 177,231.6",
+     "se 10x10 at 358,231.6",
+     "sw 10x10 at -6,231.6"
+    ]
+   },
+   "areas": [
+    [
+     "1/21/7/27",
+     "1/2/7/10"
+    ]
+   ],
+   "path": "/blocks-probe",
+   "save": "changed"
+  },
+  "R2 w6 1562 1": {
+   "ring": "1 / 21 / 7 / 27",
+   "at": [
+    1,
+    12
+   ]
+  },
+  "R2 w6 1562 -1": {
+   "ring": "1 / 19 / 7 / 25",
+   "at": [
+    -1,
+    12
+   ]
+  }
+ },
+ "errors": [],
+ "leftDirty": false,
+ "exitSteps": [],
+ "answer": "18 of 18 fresh, R1 and R2 alike at every window, every start box on 1/21/7/27. The Jump2 candidate of #1880 holds: at the first pixel left the 6 wide on the right margin track jumps to 1 / 19 / 7 / 25 at every even window (1546 to 1562), where line 21's x (window / 2 + 417) is whole, and keeps 1 / 21 / 7 / 27 at every odd window, where it is .5. Rule T as built (jump at every window with a track of one column or more) gets the 9 even windows and misses the 9 odd ones. On this layout line 21's fraction and the window's parity are the same thing, so the read cannot tell the two apart; the candidate as pushed (line 21's fraction under 0.5) is what it scores.",
+ "ours": "Rule T as built (editor.js updateMove): 9 of 18. Jump2 candidate (CAP-X2JUMP2-PREDICTED.json, scripts/cases/chrome/x2-jump-fit.mjs): 18 of 18."
+}
