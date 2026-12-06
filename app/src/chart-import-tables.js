@@ -7,6 +7,24 @@ const lines = (text) => String(text).split(/\r?\n/).filter((l) => l.trim());
 const MD_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 const count = (l, c) => l.split(c).length - 1;
 
+// The text's records, cells split at sep: a line break inside a quoted cell (a quote opening the cell) stays in that
+// cell. A quote left open at the end reads line by line.
+export const textRecords = (text, sep) => {
+  const t = String(text).replace(/\r\n/g, '\n'), out = [];
+  let start = 0, quoted = false, cellStart = true;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (quoted) { if (c === '"') { if (t[i + 1] === '"') i++; else quoted = false; } }
+    else if (c === '"' && cellStart) { quoted = true; cellStart = false; }
+    else if (c === '\n') { out.push(t.slice(start, i)); start = i + 1; cellStart = true; }
+    else if (c === sep) cellStart = true;
+    else if (c !== ' ' && c !== '\t') cellStart = false;
+  }
+  return quoted ? t.split('\n') : [...out, t.slice(start)];
+};
+// A record's separators outside its quoted cells.
+const countOut = (r, c) => count(r.replace(/"(?:[^"]|"")*"/g, ''), c);
+
 // Rows of different lengths get empty cells at the end, so every row is as wide as the widest.
 export const padRows = (rows) => {
   const width = Math.max(0, ...rows.map((r) => r.length));
@@ -22,7 +40,9 @@ export const tableKindOf = (text) => {
   const piped = ls.every((l) => l.includes('|'));
   if (piped && (ls.some((l) => MD_RULE.test(l) && l.includes('-')) || ls.every((l) => /^\s*\|.*\|\s*$/.test(l)))) return 'markdown';
   if (ls.every((l) => l.includes('\t'))) return 'tab';
-  if (ls.every((l) => count(l, ';') > count(l, ','))) return 'semicolon';
+  // Semicolon when every record holds a ';' and no more ',' than ';' (a decimal comma, 'A;1,5', ties).
+  const rs = textRecords(t, ';').filter((r) => r.trim());
+  if (rs.every((r) => countOut(r, ';') > 0 && countOut(r, ',') <= countOut(r, ';'))) return 'semicolon';
   return 'csv';
 };
 
@@ -59,14 +79,14 @@ export const readHtmlTable = (html) => {
   return padRows(rows);
 };
 
-// Lines of cells split at sep (';' or '\t'); a cell in double quotes may hold sep, its quotes doubled.
+// Records of cells split at sep (';' or '\t'); a cell in double quotes may hold sep or a line break, its quotes doubled.
 const cellRe = (sep) => {
   const s = sep === '\t' ? '\\t' : sep.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&');
   return new RegExp(`[ ]*(?:"((?:[^"]|"")*)"[ ]*|([^${s}]*))(${s}|$)`, 'y');
 };
 export const readDelimited = (text, sep) => {
   const re = cellRe(sep);
-  return padRows(lines(text).map((l) => {
+  return padRows(textRecords(text, sep).filter((l) => l.trim()).map((l) => {
     const cells = [];
     let m;
     re.lastIndex = 0;

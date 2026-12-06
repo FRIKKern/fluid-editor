@@ -8,7 +8,7 @@ import { axisRangeRows } from './chart-y-range.js';
 import { unitOf, unitRows } from './chart-units.js';
 import { GOAL_DEFAULTS, goalRows, goalOf } from './chart-goal.js';
 import { VALUE_PICKS, PIE_PICKS, valuePickOf } from './chart-values-which.js';
-import { readTableText, padRows } from './chart-import-tables.js';
+import { readTableText, padRows, textRecords } from './chart-import-tables.js';
 import { cleanData } from './chart-cell-numbers.js';
 import { rowsColored, seriesColor, swatchHtml } from './chart-colors.js';
 // The + in the Chart's grid: a 12px cross, 1.6 thick, its middle 17.2 across and 21.1 down its 35.6 by 44 box (CAP-T12CHARTCELLS3.json headplus shot, by pixel).
@@ -91,21 +91,8 @@ const csvLine = (l) => {
   do { m = CSV_CELL.exec(l); cells.push(m[1] !== undefined ? m[1].replaceAll('""', '"') : m[2].trim()); } while (m[3] === ',');
   return cells;
 };
-// The text's records: a line break inside a quoted cell (a quote opening the cell) stays in that cell. A quote left open
-// at the end reads line by line, as before.
-const csvRecords = (text) => {
-  const t = text.replace(/\r\n/g, '\n'), out = [];
-  let start = 0, quoted = false, cellStart = true;
-  for (let i = 0; i < t.length; i++) {
-    const c = t[i];
-    if (quoted) { if (c === '"') { if (t[i + 1] === '"') i++; else quoted = false; } }
-    else if (c === '"' && cellStart) { quoted = true; cellStart = false; }
-    else if (c === '\n') { out.push(t.slice(start, i)); start = i + 1; cellStart = true; }
-    else if (c === ',') cellStart = true;
-    else if (c !== ' ' && c !== '\t') cellStart = false;
-  }
-  return quoted ? t.split('\n') : [...out, t.slice(start)];
-};
+// The text's records (chart-import-tables.js): a line break inside a quoted cell stays in that cell.
+const csvRecords = (text) => textRecords(text, ',');
 // A Markdown, HTML, tab- or semicolon-separated table is read by chart-import-tables.js; rows of different lengths are padded.
 // Value cells written as money, per cents or thousands are stored as plain numbers (chart-cell-numbers.js).
 export const parseCsv = (text) => cleanData(readTableText(text) ?? padRows(csvRecords(text).filter((l) => l.trim()).map(csvLine)));
