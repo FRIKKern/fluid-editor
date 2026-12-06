@@ -942,7 +942,7 @@ function groupZSwap(sid, ids, up) {
   const top = Math.max(...members.map((L) => L.z)), bottom = Math.min(...members.map((L) => L.z));
   const out = (L) => !members.includes(L);
   // With none beyond the group, a block between the members crosses: the lower member passes it
-  // going forward (CAP-GROUPFORWARD.json). Backward from there is inferred.
+  // going forward (CAP-GROUPFORWARD.json), the upper one going backward (CAP-GROUPBACKWARD.json).
   const other = up ? all.find((L) => L.z > top && out(L)) || all.find((L) => L.z > bottom && out(L)) : [...all].reverse().find((L) => L.z < bottom && out(L)) || [...all].reverse().find((L) => L.z < top && out(L));
   if (!other) return;
   const rest = all.filter((L) => L !== other);
@@ -1911,9 +1911,10 @@ function onCancel(e) {
 // / (L - top)). So a 1-row block on row 3 stays at 1.08 (v3 a Line, w1 a Shape), a Button on rows 3-5 moves 1 (w2), and at 2.57
 // rows 3-5 move 1 (v4), 4-6 move 2 (w4). Blocks outside the group take the same rules (v1), and one that starts above the
 // Quote's top and ends above L stays (v2, the Quote on row 3). A Quote in a group whose written Text runs over more grows only
-// its own overflow, not the Text's d, even across L: 1 when short (x5), none when not (v5). Not read: a Quote other than the one
-// the next gesture drags, a short Text that is not the one running over most, a block ending on L below the top when r is
-// over 1.5, a Quote's own shortness numbers (ours).
+// its own overflow, not the Text's d, even across L: 1 when short (x5), none when not (v5). CAP-X8QUOTE3.json (A and B,
+// predictions pushed first): a short Text when the Quote runs over most grows its own 1 and keeps its top (q1), and at 2.57 a
+// block ending on L below the top moves 3 (q2). Not read: a Quote other than the one the next gesture drags, a Quote's own
+// shortness numbers (ours).
 let stored = null;
 function storedRows(g) {
   const m = measure(feEl(g.sid)), s = S(g.sid), own = new Map();
