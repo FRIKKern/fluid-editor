@@ -1,5 +1,5 @@
 // Case files: the plain-Node checks whose cases were one long list that every feature appended to (check-chrome,
-// check-search, check-anim, mid-check, marks-check) also run one file per feature, so two PRs that add cases never edit the same lines and
+// check-search, check-anim, check-chart, mid-check, marks-check) also run one file per feature, so two PRs that add cases never edit the same lines and
 // never conflict. A case file is scripts/cases/<check>/<feature>.mjs; its default export takes the helpers its check
 // hands it and checks one feature:
 //   chrome  ({ errors })        push a message for each problem

@@ -1,5 +1,6 @@
 import { shortNumber } from './chart-numbers.js';
 import { unitHtml } from './chart-units.js';
+import { pieSlices } from './pie-slices.js';
 // A donut's middle (ours, as dashboard donuts read; not on the oracle). A Pie Chart with a hole writes the sum of its rows
 // above 0 in the hole's centre, 229.5 114.5 (pie-slices.js), as the value axis writes numbers (shortNumber: 550, 2K) with the
 // Value prefix and suffix, in the chart's text colour, and under it a small Total, or the chart's Y Axis Title when set. A
@@ -16,8 +17,9 @@ export function centerMarks(c, rows, lang = 'en') {
 export const centerWords = (label, value, share) => `${label ? `${label} ` : ''}${value}, ${share}%`;
 // The published swap: chart-hover.js and chart-keys.js fire fe-chart-mark on the slice pointed at or focused, and on the
 // plot when it is left; the legend (chart-legend.js) fires it on the plot after a redraw. The middle then shows that slice's
-// words, its share among the slices shown, or the sum of the slices shown. Self-contained: the page runs it as source.
-export function bindPieCenter(doc, short, words) {
+// words, its share among the slices shown (as pieSlices rounds it, so it matches the slice's own words), or the sum of the
+// slices shown. Self-contained: the page runs it as source.
+export function bindPieCenter(doc, short, words, pie) {
   const win = doc.defaultView;
   if (win.__pieCenter) return;
   win.__pieCenter = true;
@@ -28,9 +30,9 @@ export function bindPieCenter(doc, short, words) {
     const shown = [...plot.querySelectorAll('svg .fe-chart-slice')].filter((s) => s.style.display !== 'none');
     const sum = shown.reduce((a, s) => a + (+s.dataset.v > 0 ? +s.dataset.v : 0), 0), on = m && shown.includes(m) && sum > 0;
     g.style.display = sum > 0 ? '' : 'none';
-    value.textContent = on ? words(m.dataset.label, m.dataset.w ?? m.dataset.v, Math.round((100 * +m.dataset.v) / sum)) : `${g.dataset.pre}${short(sum)}${g.dataset.post}`;
+    value.textContent = on ? words(m.dataset.label, m.dataset.w ?? m.dataset.v, pie(shown.map((s) => +s.dataset.v))[shown.indexOf(m)]?.share) : `${g.dataset.pre}${short(sum)}${g.dataset.post}`;
     value.setAttribute('font-size', on ? '12' : g.dataset.size);
     if (title) title.style.display = on ? 'none' : '';
   });
 }
-export const PIE_CENTER_SCRIPT = `(${bindPieCenter})(document, ${shortNumber}, ${centerWords});`;
+export const PIE_CENTER_SCRIPT = `(${bindPieCenter})(document, ${shortNumber}, ${centerWords}, ${pieSlices});`;
