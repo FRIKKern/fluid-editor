@@ -10,7 +10,7 @@
   "sha256": "470fbd3d79a5dd541c0fb8f038a6666fad2ac79aa9b55e73f8b56898fd67b7c3"
  },
  "engine": "chrome",
- "question": "R2: a widened Text's fall with blocks in shared columns, read on 6 unseen setups against ours and three rivals pushed first (#1912). Runs A and B. Nothing saved.",
+ "question": "R2: a widened Text's fall with blocks in shared columns, read on 6 unseen setups against ours and three rivals pushed first (#1912). Runs R1 and R2. Nothing saved.",
  "steps": [
   [
    "window",
@@ -3216,6 +3216,6 @@
  "errors": [],
  "leftDirty": false,
  "exitSteps": [],
- "answer": "Every setup landed as predicted at its start and its drop, and runs R1 and R2 agree at every read. Scored on the desktop areas after the let go: ours (moveWithText as built after #1877) 0 of 6, rival A 2 of 6 (s2, s4), B 0 of 6, C 2 of 6 (s2, s4). Read: s1 Text 1/2/4/18, Shape 3/12/9/18, Line 9/2/10/6; s2 Text 1/2/4/18, 4/2/10/8, 9/12/15/18; s3 Text 1/2/4/18, 3/2/4/6, 9/2/15/8, 9/14/15/20; s4 Text 1/2/4/18, 4/12/10/18, 6/2/12/8; s5 Text 1/2/4/18, 3/12/4/16, 4/12/5/16, 9/2/15/8; s6 the Text keeps 1/2/6/18 at the let go (it does not fall), 3/12/9/18, 8/2/9/6, 11/12/12/16. No rival holds: a refit is next, fitted on these reads as seen and pushed for unseen setups.",
+ "answer": "Every setup landed as predicted at its start and its drop, and runs R1 and R2 agree at every read. Scored on the desktop areas after the let go, by the predictions' own rule (a Text that does not end at 1/2/4/18 is scored with the rules applied to the Text area read): ours (moveWithText as built after #1877) 1 of 6, rival A 3 of 6, B 1 of 6, C 3 of 6. s6, where the Text does not fall (it keeps 1/2/6/18 though its content shrinks from 156.8 to 89.6 px), is the one every rule gets, since none moves anything; on the 5 setups where the Text falls: ours 0, A 2 (s2, s4), B 0, C 2 (s2, s4). Read: s1 Text 1/2/4/18, Shape 3/12/9/18, Line 9/2/10/6; s2 Text 1/2/4/18, 4/2/10/8, 9/12/15/18; s3 Text 1/2/4/18, 3/2/4/6, 9/2/15/8, 9/14/15/20; s4 Text 1/2/4/18, 4/12/10/18, 6/2/12/8; s5 Text 1/2/4/18, 3/12/4/16, 4/12/5/16, 9/2/15/8; s6 1/2/6/18, 3/12/9/18, 8/2/9/6, 11/12/12/16. No rival holds. Next: s6 read once more on Blocks Probe (the predictions named that page; the run was on Gestures Probe), then a refit on these reads as seen, pushed for unseen setups.",
  "note": "Page: Gestures Probe (the question text says Blocks Probe, as written in the predictions; the steps ran where --page sent them)."
 }
