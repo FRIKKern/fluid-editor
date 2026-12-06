@@ -93,17 +93,18 @@ export function compareSpec(compare, cases) {
   const known = new Set(['fields', 'tolerance', 'cases']);
   const extra = Object.keys(compare).filter((k) => !known.has(k));
   if (extra.length) return { error: `compare has unknown key(s) ${extra.join(', ')}` };
+  if (compare.cases !== undefined && (!compare.cases || typeof compare.cases !== 'object' || Array.isArray(compare.cases))) return { error: 'compare.cases is not an object' };
   const per = compare.cases ?? {};
-  if (typeof per !== 'object' || Array.isArray(per)) return { error: 'compare.cases is not an object' };
   for (const [k, c] of Object.entries(per)) {
-    if (!(k in cases)) return { error: `compare.cases names "${k}", which is no case` };
+    if (!Object.hasOwn(cases, k)) return { error: `compare.cases names "${k}", which is no case` };
     const b = one(c, `compare.cases["${k}"]`);
     if (b) return { error: b };
     const x = Object.keys(c).filter((y) => y !== 'fields' && y !== 'tolerance');
     if (x.length) return { error: `compare.cases["${k}"] has unknown key(s) ${x.join(', ')}` };
   }
   const tol = compare.tolerance ?? 0;
-  return { spec: (k) => ({ fields: per[k]?.fields ?? compare.fields, tolerance: per[k]?.tolerance ?? tol }) };
+  const own = (k) => (Object.hasOwn(per, k) ? per[k] : {});
+  return { spec: (k) => ({ fields: own(k).fields ?? compare.fields, tolerance: own(k).tolerance ?? tol }) };
 }
 
 // Every [path, value] a dotted path selects in a read.
@@ -111,7 +112,7 @@ const select = (v, segs, at = '') => {
   if (!segs.length) return [[at, v]];
   if (v === null || typeof v !== 'object') return [];
   const [g, ...rest] = segs;
-  const keys = g === '*' ? Object.keys(v).filter((k) => Array.isArray(v) || !ID_KEYS.has(k)) : Object.hasOwn(v, g) ? [g] : [];
+  const keys = g === '*' ? (Array.isArray(v) ? Object.keys(v) : Object.keys(v).filter((k) => !ID_KEYS.has(k)).sort()) : Object.hasOwn(v, g) ? [g] : [];
   return keys.flatMap((k) => select(v[k], rest, at ? `${at}.${k}` : k));
 };
 // Two values agree: numbers within tol, the rest as `same` reads them.
@@ -124,14 +125,15 @@ const near = (a, b, tol) => {
   }
   return same(a, b);
 };
-// Why two reads differ on what the case scores, or null when they agree. Each field must select something in both.
+// Why two reads differ on what the case scores, or null when they agree. Each field must select something in both: a field
+// that selects nothing in either is `hard`, a declaration that reads nothing, which naming the case unsteady can't excuse.
 export function scoredDiffer(a, b, { fields, tolerance }) {
   for (const f of fields) {
     const sa = select(a, f.split('.')), sb = select(b, f.split('.'));
-    if (!sa.length && !sb.length) return `compare field "${f}" selects nothing in either read`;
-    if (sa.length !== sb.length || sa.some(([p], i) => p !== sb[i][0])) return `field "${f}" selects ${sa.map(([p]) => p).join(', ') || 'nothing'} in one read and ${sb.map(([p]) => p).join(', ') || 'nothing'} in the other`;
+    if (!sa.length && !sb.length) return { hard: true, why: `compare field "${f}" selects nothing in either read` };
+    if (sa.length !== sb.length || sa.some(([p], i) => p !== sb[i][0])) return { why: `field "${f}" selects ${sa.map(([p]) => p).join(', ') || 'nothing'} in one read and ${sb.map(([p]) => p).join(', ') || 'nothing'} in the other` };
     const i = sa.findIndex(([, x], j) => !near(x, sb[j][1], tolerance));
-    if (i >= 0) return `${sa[i][0]} differs beyond ${tolerance}: ${JSON.stringify(sa[i][1])} and ${JSON.stringify(sb[i][1])}`;
+    if (i >= 0) return { why: `${sa[i][0]} differs beyond ${tolerance}: ${JSON.stringify(sa[i][1])} and ${JSON.stringify(sb[i][1])}` };
   }
   return null;
 }
@@ -160,9 +162,9 @@ export function freshFails(f, predText, gitTime) {
     if (missing.length) { out.push(`case "${k}": no read "${missing.join('", "')}"`); continue; }
     const [a, b] = [reads[labels[0]], reads[labels[1]]];
     if (!spec) { if (!same(a, b) && !unsteady.has(k)) out.push(`case "${k}": its two reads differ, and it isn't named unsteady`); continue; }
-    const why = scoredDiffer(a, b, spec(k));
-    if (why?.startsWith('compare field')) out.push(`case "${k}": ${why}`); // a declaration that reads nothing never passes, unsteady or not
-    else if (why && !unsteady.has(k)) out.push(`case "${k}": its two reads differ on what it scores (${why}), and it isn't named unsteady`);
+    const d = scoredDiffer(a, b, spec(k));
+    if (d?.hard) out.push(`case "${k}": ${d.why}`);
+    else if (d && !unsteady.has(k)) out.push(`case "${k}": its two reads differ on what it scores (${d.why}), and it isn't named unsteady`);
   }
   return out;
 }
@@ -191,8 +193,8 @@ let proofs = 0;
   proof('two builds whose blocks differ fail', freshFails({ ...good, reads: { a: { stack: [{ id: '3_631', z: ['2', '2'] }] }, 'a again': { stack: [{ id: '5_631', z: ['1', '1'] }] } } }, text, null).length > 0);
   proof('no predictions record fails', freshFails({ question: 'Predictions pushed first' }, null, null).length > 0);
   // What a case scores (compare): planted rounds with the declaration in the predictions file, so its sha256 covers it.
-  const withCompare = (compare, reads, extra = {}) => {
-    const t = JSON.stringify({ cases: { one: ['a', 'a again'] }, compare });
+  const withCompare = (compare, reads, extra = {}, cases = { one: ['a', 'a again'] }) => {
+    const t = JSON.stringify({ cases, compare });
     return [{ ...good, ...extra, predictions: { ...good.predictions, sha256: createHash('sha256').update(t).digest('hex') }, reads }, t];
   };
   const top = (y, rows) => ({ panel: { box: [1258, y, 320, 421] }, section: { rows: 11, rowSizes: rows } });
@@ -201,11 +203,21 @@ let proofs = 0;
   proof('compare: beyond the tolerance, named unsteady, passes', freshFails(...withCompare({ fields: ['panel.box'], tolerance: 1 }, { a: top(177, 'x'), 'a again': top(179, 'x') }, { unsteady: ['one'] }), null).length === 0);
   proof('compare: a field no case scores (row size) differing alone passes', freshFails(...withCompare({ fields: ['section.rows'] }, { a: top(177, '30.1x11'), 'a again': top(177, '38.2x11') }), null).length === 0);
   proof('compare: a scored field differing in text fails', freshFails(...withCompare({ fields: ['section.rowSizes'] }, { a: top(177, '30.1x11'), 'a again': top(177, '38.2x11') }), null).length > 0);
-  proof('compare: "*" reaches every item', freshFails(...withCompare({ fields: ['areas.*.0'] }, { a: { areas: [['1/2/12/20', 'x'], ['1/2/3/4', 'y']] }, 'a again': { areas: [['1/2/12/20', 'z'], ['1/2/3/5', 'y']] } }), null).length > 0);
-  proof('compare: a tolerance for one case alone holds only there', freshFails(...withCompare({ fields: ['panel.box'], cases: { one: { tolerance: 2 } } }, { a: top(177, 'x'), 'a again': top(179, 'x') }), null).length === 0);
+  const starFails = freshFails(...withCompare({ fields: ['areas.*.0'] }, { a: { areas: [['1/2/12/20', 'x'], ['1/2/3/4', 'y']] }, 'a again': { areas: [['1/2/12/20', 'z'], ['1/2/3/5', 'y']] } }), null);
+  proof('compare: "*" reaches every item (the second area differs)', starFails.length === 1 && starFails[0].includes('areas.1.0'));
+  proof('compare: "*" with .0 leaves the unscored second column out', freshFails(...withCompare({ fields: ['areas.*.0'] }, { a: { areas: [['1/2/12/20', 'x'], ['1/2/3/4', 'y']] }, 'a again': { areas: [['1/2/12/20', 'z'], ['1/2/3/4', 'w']] } }), null).length === 0);
+  proof('compare: "*" over an object ignores key order, as same does', freshFails(...withCompare({ fields: ['o.*'] }, { a: { o: { p: 1, q: 2 } }, 'a again': { o: { q: 2, p: 1 } } }), null).length === 0);
+  const two = { one: ['a', 'a again'], two: ['b', 'b again'] };
+  const twoFails = freshFails(...withCompare({ fields: ['panel.box'], cases: { one: { tolerance: 2 } } }, { a: top(177, 'x'), 'a again': top(179, 'x'), b: top(177, 'x'), 'b again': top(179, 'x') }, {}, two), null);
+  proof('compare: a tolerance for one case alone holds only there', twoFails.length === 1 && twoFails[0].startsWith('case "two"'));
+  const ownFields = freshFails(...withCompare({ fields: ['panel.box'], cases: { one: { fields: ['section.rows'] } } }, { a: top(177, 'x'), 'a again': top(190, 'x'), b: top(177, 'x'), 'b again': top(190, 'x') }, {}, two), null);
+  proof('compare: a case\'s own fields replace the top-level ones', ownFields.length === 1 && ownFields[0].startsWith('case "two"'));
   proof('compare: a field that selects nothing fails, even named unsteady', freshFails(...withCompare({ fields: ['panel.boxx'], tolerance: 1 }, { a: top(177, 'x'), 'a again': top(177, 'x') }, { unsteady: ['one'] }), null).length > 0);
   proof('compare: a field read in one run only fails', freshFails(...withCompare({ fields: ['panel.box'] }, { a: top(177, 'x'), 'a again': { section: {} } }), null).length > 0);
   proof('compare: a case it names that is no case fails', freshFails(...withCompare({ fields: ['panel.box'], cases: { two: { tolerance: 5 } } }, { a: top(177, 'x'), 'a again': top(177, 'x') }), null).length > 0);
+  proof('compare: an inherited name (constructor) is no case and fails', freshFails(...withCompare({ fields: ['panel.box'], cases: { constructor: { tolerance: 5 } } }, { a: top(177, 'x'), 'a again': top(177, 'x') }), null).length > 0);
+  proof('compare: cases that is null fails', freshFails(...withCompare({ fields: ['panel.box'], cases: null }, { a: top(177, 'x'), 'a again': top(177, 'x') }), null).length > 0);
+  proof('compare: a read key named like the hard message stays excusable when unsteady', freshFails(...withCompare({ fields: ['compare field'] }, { a: { 'compare field': 1 }, 'a again': { 'compare field': 2 } }, { unsteady: ['one'] }), null).length === 0);
   proof('compare: a negative tolerance fails', freshFails(...withCompare({ fields: ['panel.box'], tolerance: -1 }, { a: top(177, 'x'), 'a again': top(177, 'x') }), null).length > 0);
   proof('compare: no fields fails', freshFails(...withCompare({ tolerance: 1 }, { a: top(177, 'x'), 'a again': top(177, 'x') }), null).length > 0);
   proof('compare: an unknown key (normalize) fails', freshFails(...withCompare({ fields: ['panel.box'], normalize: 'trace' }, { a: top(177, 'x'), 'a again': top(177, 'x') }), null).length > 0);
