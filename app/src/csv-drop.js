@@ -1,8 +1,10 @@
 // A .csv or .tsv file dropped on a section (text-drop.js) becomes a block at the drop cell. Labels in the first column and
-// numbers in the others (a header row allowed; thousands commas, a leading $ and a trailing % read) make a Bar Chart whose
-// Chart Data is that table, titled by the file name; anything else makes a Markdown block holding the table, pipes lined up.
+// numbers in the others (a header row allowed; numbers read as Chart Data reads them, '12 €' and '1.5k' too; an empty cell
+// stays empty) make a Bar Chart whose Chart Data is that table, titled by the file name; anything else makes a Markdown
+// block holding the table, pipes lined up.
 // A file with no rows or over 200 is refused with a note. Ours, not read on the oracle.
 import { parseCsv } from './dialogs.js';
+import { readNumber, decimalCommaOf } from './chart-cell-numbers.js';
 
 export const MAX_ROWS = 200;
 export const isTableFile = (f) => !!f && (/\.(?:csv|tsv)$/i.test(f.name || '') || ['text/csv', 'text/tab-separated-values'].includes(f.type));
@@ -15,25 +17,31 @@ export function tableRows(file, text) {
   return rows.map((r) => [...r, ...Array(width - r.length).fill('')]);
 }
 
-// A cell's number as Chart Data writes it ('1,200' and '$1,200' are '1200', '12%' is '12'), or null.
-export function numberOf(cell) {
-  const s = String(cell).trim().replace(/^(-?)\$/, '$1').replace(/%$/, '');
-  return /^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$|^-?\.\d+$/.test(s) ? s.replaceAll(',', '') : null;
+// A value cell as Chart Data stores it ('1,200', '$1,200' and '1.2k' are '1200', '12%' and '12 €' are '12'), '' for an empty
+// cell (it stays empty in Chart Data), or null for no number. comma: the column writes decimals with a comma ('3,25').
+export function numberOf(cell, comma = false) {
+  const t = String(cell ?? '').trim();
+  if (!t) return '';
+  const n = readNumber(t, comma);
+  return n === null ? null : String(n);
 }
 const allNumbers = (row) => row.slice(1).every((c) => numberOf(c) !== null);
-const hasHeader = (rows) => !allNumbers(rows[0]);
+const someNumber = (row) => row.slice(1).some((c) => numberOf(c));
+const hasHeader = (rows) => !(allNumbers(rows[0]) && someNumber(rows[0]));
 
-// 'chart' for labels and numbers, 'table' for any other rows, null for none.
+// 'chart' for labels and numbers (empty value cells allowed, one number at least), 'table' for any other rows, null for none.
 export function tableKind(rows) {
   if (!rows?.length || !rows.some((r) => r.some((c) => String(c).trim()))) return null;
   const body = hasHeader(rows) ? rows.slice(1) : rows;
-  return rows[0].length >= 2 && body.length && body.every(allNumbers) ? 'chart' : 'table';
+  return rows[0].length >= 2 && body.length && body.every(allNumbers) && body.some(someNumber) ? 'chart' : 'table';
 }
 
 // A chart table as the Chart block takes it; with no header row, one is written: an empty label and Series 1, 2, ….
 export function chartFromRows(rows, name = '') {
   const head = hasHeader(rows) ? rows[0] : ['', ...rows[0].slice(1).map((_, n) => `Series ${n + 1}`)];
-  const body = (hasHeader(rows) ? rows.slice(1) : rows).map(([label, ...cells]) => [label, ...cells.map(numberOf)]);
+  const rest = hasHeader(rows) ? rows.slice(1) : rows;
+  const commas = head.map((_, k) => decimalCommaOf(rest.map((r) => r[k])));
+  const body = rest.map(([label, ...cells]) => [label, ...cells.map((c, k) => numberOf(c, commas[k + 1]))]);
   return { type: 'Bar Chart', title: String(name).replace(/\.[^.]*$/, ''), data: [head, ...body] };
 }
 
