@@ -1,0 +1,5025 @@
+{
+ "item": "CAP-A2STOPMOVE4",
+ "oracle": "/gestures-probe",
+ "capturedAt": "2026-12-06",
+ "startedAt": "2026-12-06T14:14:04.603Z",
+ "predictions": {
+  "file": "CAP-A2STOPMOVE4-PREDICTED.json",
+  "commit": "fb74288a1f003993d49fa968cb9a577cb8fce9f9",
+  "committedAt": "2026-12-06T15:02:48+01:00",
+  "sha256": "d61d2f858482ca575b1fbbbcfbd95993878a91ecff63be58059a915d3d69c667"
+ },
+ "engine": "chrome",
+ "question": "A2: the stopped-phone move rule (seen, fitted on all 8 reads of CAP-STOPMOVE*) against ours on 7 unseen setups, predictions pushed first (#1918). Runs A and B. Nothing saved.",
+ "steps": [
+  [
+   "toPage",
+   "Gestures Probe"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "A s1 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s1 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   235.1,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s1 2 line moved 4 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Video"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s1 3 add video",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   352.7,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s1 4 video moved 6 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "A s2 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s2 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   235.1,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s2 2 line moved 4 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Video"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s2 3 add video",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   176.3,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s2 4 video moved 3 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "A s3 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s3 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123.1
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s3 2 line moved 3 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Video"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s3 3 add video",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123.1
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s3 4 video moved 3 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "A s4 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s4 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123.1
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s4 2 line moved 3 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Video"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s4 3 add video",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   82.1
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s4 4 video moved 2 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "A s5 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s5 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   410.5
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s5 2 line moved 10 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Video"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s5 3 add video",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   117.6,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s5 4 video moved 2 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   410.5
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s5 5 video moved 10 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "A s6 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s6 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Button"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s6 2 add button",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   82.1
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s6 3 button moved 2 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "A s7 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s7 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Button"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s7 2 add button",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   235.1,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "A s7 3 button moved 4 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "B s1 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s1 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   235.1,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s1 2 line moved 4 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Video"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s1 3 add video",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   352.7,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s1 4 video moved 6 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "B s2 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s2 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   235.1,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s2 2 line moved 4 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Video"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s2 3 add video",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   176.3,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s2 4 video moved 3 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "B s3 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s3 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123.1
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s3 2 line moved 3 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Video"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s3 3 add video",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123.1
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s3 4 video moved 3 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "B s4 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s4 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123.1
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s4 2 line moved 3 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Video"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s4 3 add video",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   82.1
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s4 4 video moved 2 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "B s5 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s5 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   410.5
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s5 2 line moved 10 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Video"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s5 3 add video",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   117.6,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s5 4 video moved 2 right",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   410.5
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s5 5 video moved 10 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "B s6 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s6 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Button"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s6 2 add button",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   82.1
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s6 3 button moved 2 down",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "add",
+   0,
+   "Image"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   0,
+   123
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Mobile"
+  ],
+  [
+   "select",
+   0,
+   0
+  ],
+  [
+   "drag",
+   0,
+   0,
+   "s",
+   0,
+   140
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "view",
+   "Desktop"
+  ],
+  [
+   "read",
+   "B s7 stopped",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Line"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s7 1 add line",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "add",
+   0,
+   "Button"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s7 2 add button",
+   {
+    "stack": 0
+   }
+  ],
+  [
+   "drag",
+   0,
+   "new",
+   "middle",
+   235.1,
+   0
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "deselect",
+   0
+  ],
+  [
+   "read",
+   "B s7 3 button moved 4 right",
+   {
+    "stack": 0
+   }
+  ]
+ ],
+ "reads": {
+  "A s1 stopped": {
+   "stack": [
+    {
+     "id": "7_430",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "7_639",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s1 1 add line": {
+   "stack": [
+    {
+     "id": "7_430",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "7_639",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "7_998",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s1 2 line moved 4 right": {
+   "stack": [
+    {
+     "id": "7_430",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "7_639",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "7_998",
+     "type": "csr",
+     "desktop": "1/6/2/10",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s1 3 add video": {
+   "stack": [
+    {
+     "id": "_1230",
+     "type": "csr",
+     "desktop": "1/2/9/10",
+     "phone": "1/2/9/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "7_430",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "9/2/15/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "7_639",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "11/2/17/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "7_998",
+     "type": "csr",
+     "desktop": "1/6/2/10",
+     "phone": "17/2/18/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s1 4 video moved 6 right": {
+   "stack": [
+    {
+     "id": "7_430",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "7_639",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1230",
+     "type": "csr",
+     "desktop": "1/8/9/16",
+     "phone": "9/2/17/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "7_998",
+     "type": "csr",
+     "desktop": "1/6/2/10",
+     "phone": "17/2/18/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s2 stopped": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s2 1 add line": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "1_980",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s2 2 line moved 4 right": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "1_980",
+     "type": "csr",
+     "desktop": "1/6/2/10",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s2 3 add video": {
+   "stack": [
+    {
+     "id": "_1212",
+     "type": "csr",
+     "desktop": "1/2/9/10",
+     "phone": "1/2/9/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "9/2/15/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "11/2/17/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "1_980",
+     "type": "csr",
+     "desktop": "1/6/2/10",
+     "phone": "17/2/18/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s2 4 video moved 3 right": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "1_980",
+     "type": "csr",
+     "desktop": "1/6/2/10",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    },
+    {
+     "id": "_1212",
+     "type": "csr",
+     "desktop": "1/5/9/13",
+     "phone": "10/2/18/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s3 stopped": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s3 1 add line": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1012",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s3 2 line moved 3 down": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1012",
+     "type": "csr",
+     "desktop": "4/2/5/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s3 3 add video": {
+   "stack": [
+    {
+     "id": "_1244",
+     "type": "csr",
+     "desktop": "1/2/9/10",
+     "phone": "1/2/9/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "9/2/15/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "11/2/17/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1012",
+     "type": "csr",
+     "desktop": "4/2/5/6",
+     "phone": "17/2/18/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s3 4 video moved 3 down": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1244",
+     "type": "csr",
+     "desktop": "4/2/12/10",
+     "phone": "9/2/17/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "_1012",
+     "type": "csr",
+     "desktop": "4/2/5/6",
+     "phone": "17/2/18/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s4 stopped": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s4 1 add line": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1004",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s4 2 line moved 3 down": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1004",
+     "type": "csr",
+     "desktop": "4/2/5/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s4 3 add video": {
+   "stack": [
+    {
+     "id": "_1236",
+     "type": "csr",
+     "desktop": "1/2/9/10",
+     "phone": "1/2/9/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "9/2/15/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "11/2/17/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1004",
+     "type": "csr",
+     "desktop": "4/2/5/6",
+     "phone": "17/2/18/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s4 4 video moved 2 down": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1236",
+     "type": "csr",
+     "desktop": "3/2/11/10",
+     "phone": "9/2/17/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "_1004",
+     "type": "csr",
+     "desktop": "4/2/5/6",
+     "phone": "17/2/18/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s5 stopped": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s5 1 add line": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1004",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s5 2 line moved 10 down": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1004",
+     "type": "csr",
+     "desktop": "11/2/12/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s5 3 add video": {
+   "stack": [
+    {
+     "id": "_1237",
+     "type": "csr",
+     "desktop": "1/2/9/10",
+     "phone": "1/2/9/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "9/2/15/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "11/2/17/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1004",
+     "type": "csr",
+     "desktop": "11/2/12/6",
+     "phone": "17/2/18/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s5 4 video moved 2 right": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1237",
+     "type": "csr",
+     "desktop": "1/4/9/12",
+     "phone": "9/2/17/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "_1004",
+     "type": "csr",
+     "desktop": "11/2/12/6",
+     "phone": "17/2/18/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s5 5 video moved 10 down": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1004",
+     "type": "csr",
+     "desktop": "11/2/12/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    },
+    {
+     "id": "_1237",
+     "type": "csr",
+     "desktop": "11/4/19/12",
+     "phone": "10/2/18/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s6 stopped": {
+   "stack": [
+    {
+     "id": "6_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "6_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s6 1 add line": {
+   "stack": [
+    {
+     "id": "6_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "6_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "6_980",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s6 2 add button": {
+   "stack": [
+    {
+     "id": "6_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "6_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1198",
+     "type": "csr",
+     "desktop": "1/2/3/8",
+     "phone": "9/2/11/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "6_980",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "11/2/12/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s6 3 button moved 2 down": {
+   "stack": [
+    {
+     "id": "6_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "6_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "6_980",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    },
+    {
+     "id": "_1198",
+     "type": "csr",
+     "desktop": "3/2/5/8",
+     "phone": "10/2/12/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s7 stopped": {
+   "stack": [
+    {
+     "id": "3_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "3_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s7 1 add line": {
+   "stack": [
+    {
+     "id": "3_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "3_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "3_972",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s7 2 add button": {
+   "stack": [
+    {
+     "id": "3_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "3_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1190",
+     "type": "csr",
+     "desktop": "1/2/3/8",
+     "phone": "9/2/11/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "3_972",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "11/2/12/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "A s7 3 button moved 4 right": {
+   "stack": [
+    {
+     "id": "3_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "3_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "3_972",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    },
+    {
+     "id": "_1190",
+     "type": "csr",
+     "desktop": "1/6/3/12",
+     "phone": "10/2/12/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s1 stopped": {
+   "stack": [
+    {
+     "id": "5_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "5_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s1 1 add line": {
+   "stack": [
+    {
+     "id": "5_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "5_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1020",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s1 2 line moved 4 right": {
+   "stack": [
+    {
+     "id": "5_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "5_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1020",
+     "type": "csr",
+     "desktop": "1/6/2/10",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s1 3 add video": {
+   "stack": [
+    {
+     "id": "_1252",
+     "type": "csr",
+     "desktop": "1/2/9/10",
+     "phone": "1/2/9/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "5_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "9/2/15/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "5_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "11/2/17/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1020",
+     "type": "csr",
+     "desktop": "1/6/2/10",
+     "phone": "17/2/18/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s1 4 video moved 6 right": {
+   "stack": [
+    {
+     "id": "5_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "5_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1252",
+     "type": "csr",
+     "desktop": "1/8/9/16",
+     "phone": "9/2/17/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "_1020",
+     "type": "csr",
+     "desktop": "1/6/2/10",
+     "phone": "17/2/18/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s2 stopped": {
+   "stack": [
+    {
+     "id": "2_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "2_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s2 1 add line": {
+   "stack": [
+    {
+     "id": "2_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "2_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1012",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s2 2 line moved 4 right": {
+   "stack": [
+    {
+     "id": "2_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "2_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1012",
+     "type": "csr",
+     "desktop": "1/6/2/10",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s2 3 add video": {
+   "stack": [
+    {
+     "id": "_1244",
+     "type": "csr",
+     "desktop": "1/2/9/10",
+     "phone": "1/2/9/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "2_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "9/2/15/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "2_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "11/2/17/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1012",
+     "type": "csr",
+     "desktop": "1/6/2/10",
+     "phone": "17/2/18/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s2 4 video moved 3 right": {
+   "stack": [
+    {
+     "id": "2_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "2_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1012",
+     "type": "csr",
+     "desktop": "1/6/2/10",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    },
+    {
+     "id": "_1244",
+     "type": "csr",
+     "desktop": "1/5/9/13",
+     "phone": "10/2/18/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s3 stopped": {
+   "stack": [
+    {
+     "id": "8_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "8_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s3 1 add line": {
+   "stack": [
+    {
+     "id": "8_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "8_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1028",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s3 2 line moved 3 down": {
+   "stack": [
+    {
+     "id": "8_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "8_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1028",
+     "type": "csr",
+     "desktop": "4/2/5/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s3 3 add video": {
+   "stack": [
+    {
+     "id": "_1260",
+     "type": "csr",
+     "desktop": "1/2/9/10",
+     "phone": "1/2/9/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "8_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "9/2/15/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "8_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "11/2/17/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1028",
+     "type": "csr",
+     "desktop": "4/2/5/6",
+     "phone": "17/2/18/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s3 4 video moved 3 down": {
+   "stack": [
+    {
+     "id": "8_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "8_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1260",
+     "type": "csr",
+     "desktop": "4/2/12/10",
+     "phone": "9/2/17/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "_1028",
+     "type": "csr",
+     "desktop": "4/2/5/6",
+     "phone": "17/2/18/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s4 stopped": {
+   "stack": [
+    {
+     "id": "3_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "3_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s4 1 add line": {
+   "stack": [
+    {
+     "id": "3_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "3_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1004",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s4 2 line moved 3 down": {
+   "stack": [
+    {
+     "id": "3_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "3_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1004",
+     "type": "csr",
+     "desktop": "4/2/5/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s4 3 add video": {
+   "stack": [
+    {
+     "id": "_1236",
+     "type": "csr",
+     "desktop": "1/2/9/10",
+     "phone": "1/2/9/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "3_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "9/2/15/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "3_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "11/2/17/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1004",
+     "type": "csr",
+     "desktop": "4/2/5/6",
+     "phone": "17/2/18/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s4 4 video moved 2 down": {
+   "stack": [
+    {
+     "id": "3_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "3_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1236",
+     "type": "csr",
+     "desktop": "3/2/11/10",
+     "phone": "9/2/17/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "_1004",
+     "type": "csr",
+     "desktop": "4/2/5/6",
+     "phone": "17/2/18/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s5 stopped": {
+   "stack": [
+    {
+     "id": "6_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "6_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s5 1 add line": {
+   "stack": [
+    {
+     "id": "6_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "6_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1012",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s5 2 line moved 10 down": {
+   "stack": [
+    {
+     "id": "6_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "6_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1012",
+     "type": "csr",
+     "desktop": "11/2/12/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s5 3 add video": {
+   "stack": [
+    {
+     "id": "_1245",
+     "type": "csr",
+     "desktop": "1/2/9/10",
+     "phone": "1/2/9/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "6_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "9/2/15/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "6_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "11/2/17/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1012",
+     "type": "csr",
+     "desktop": "11/2/12/6",
+     "phone": "17/2/18/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s5 4 video moved 2 right": {
+   "stack": [
+    {
+     "id": "6_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "6_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1245",
+     "type": "csr",
+     "desktop": "1/4/9/12",
+     "phone": "9/2/17/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "_1012",
+     "type": "csr",
+     "desktop": "11/2/12/6",
+     "phone": "17/2/18/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s5 5 video moved 10 down": {
+   "stack": [
+    {
+     "id": "6_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "6_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1012",
+     "type": "csr",
+     "desktop": "11/2/12/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    },
+    {
+     "id": "_1245",
+     "type": "csr",
+     "desktop": "11/4/19/12",
+     "phone": "10/2/18/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s6 stopped": {
+   "stack": [
+    {
+     "id": "9_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "9_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s6 1 add line": {
+   "stack": [
+    {
+     "id": "9_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "9_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "9_988",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s6 2 add button": {
+   "stack": [
+    {
+     "id": "9_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "9_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1206",
+     "type": "csr",
+     "desktop": "1/2/3/8",
+     "phone": "9/2/11/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "9_988",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "11/2/12/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s6 3 button moved 2 down": {
+   "stack": [
+    {
+     "id": "9_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "9_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "9_988",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    },
+    {
+     "id": "_1206",
+     "type": "csr",
+     "desktop": "3/2/5/8",
+     "phone": "10/2/12/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s7 stopped": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s7 1 add line": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "1_980",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s7 2 add button": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "_1198",
+     "type": "csr",
+     "desktop": "1/2/3/8",
+     "phone": "9/2/11/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    },
+    {
+     "id": "1_980",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "11/2/12/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  },
+  "B s7 3 button moved 4 right": {
+   "stack": [
+    {
+     "id": "1_412",
+     "type": "csr",
+     "desktop": "1/2/3/10",
+     "phone": "1/2/7/10",
+     "z": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "id": "1_621",
+     "type": "csr",
+     "desktop": "4/2/10/8",
+     "phone": "3/2/9/10",
+     "z": [
+      "2",
+      "2"
+     ]
+    },
+    {
+     "id": "1_980",
+     "type": "csr",
+     "desktop": "1/2/2/6",
+     "phone": "9/2/10/10",
+     "z": [
+      "3",
+      "3"
+     ]
+    },
+    {
+     "id": "_1198",
+     "type": "csr",
+     "desktop": "1/6/3/12",
+     "phone": "10/2/12/10",
+     "z": [
+      "4",
+      "4"
+     ]
+    }
+   ],
+   "path": "/gestures-probe",
+   "save": "changed"
+  }
+ },
+ "errors": [],
+ "visited": "Gestures Probe",
+ "leftDirty": true,
+ "exitSteps": [
+  "top Exit",
+  "dialog Exit"
+ ],
+ "readBack": {
+  "before": {
+   "path": "/gestures-probe",
+   "sections": 0,
+   "blocks": 0
+  },
+  "after": {
+   "path": "/gestures-probe",
+   "sections": 0,
+   "blocks": 0
+  },
+  "same": true
+ },
+ "answer": "Runs A and B agree at every read (no case unsteady). Scored on the phone order and every phone area after each of the 13 moves: the stopped-phone rule (fitted on the 8 seen reads, pushed first in #1918) 9 of 13, ours (a move changes nothing on a stopped phone) 5 of 13. Of the 7 moves where the two differ, the rule gets 3. Its 4 misses put the moved block on the wrong side of a Line or the Button: s1's Video (moved 6 right) goes before the Line, where the rule put it after; s2's Video (3 right) goes after the Line, where the rule put it before; s3's Video (3 down) goes before the Line; s7's Button (4 right) goes after the Line. This was the rule's first fresh round: one refit is allowed before it freezes.",
+ "note": "left dirty: true is the editor's unsaved state at the exit; the read-back shows Gestures Probe with 0 sections and 0 blocks before and after, and nothing was saved."
+}
