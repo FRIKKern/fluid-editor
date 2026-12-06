@@ -390,6 +390,8 @@ for (const [file, tag, start] of [['CAP-X2WIDTHS2', 'B', 'B w12 middle coarse'],
   const FJ = JSON.parse(readFileSync(new URL('../parity/findings/CAP-X2JUMP2.json', import.meta.url))).reads;
   for (let w = 1545; w <= 1562; w++) {
     viewport(S, w, 945); await pause(250);
+    // Which window draws a scrollbar here, if any: Jump2 reads line 21's x as with none (updateMove).
+    if (w === 1545) console.log(`Jump2 windows at 1545: ${evalJs(S, `(() => { const f = document.getElementById('site-frame'); return JSON.stringify({ top: [innerWidth, document.documentElement.clientWidth], frame: [f.contentWindow.innerWidth, f.contentDocument.documentElement.clientWidth], frameBox: f.getBoundingClientRect().width }); })()`)}`);
     const at = FJ[`R1 w6 ${w} start`].areas[0][0].replace(/\//g, ' / '), rings = Object.entries(FJ).filter(([k, v]) => k.startsWith(`R1 w6 ${w} `) && v.ring !== undefined);
     const { out } = sweep({ area: at, pre: [14, 0] }, rings.map(([, v]) => v.at));
     rings.forEach(([k, v], i) => { groupCases.push({ name: `hold CAP-X2JUMP2 ${k}`, diffs: out[i].ring !== v.ring ? [`ring: oracle ${v.ring}, ours ${out[i].ring}`] : [] }); });

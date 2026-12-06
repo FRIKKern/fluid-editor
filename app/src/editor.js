@@ -2074,10 +2074,13 @@ function updateMove(e) {
   // the left edge rule, not the mirror.
   // Jump2 (CAP-X2JUMP2.json, 18 of 18, R1 and R2): the 6 wide makes that first jump only when its left grid line's x, in the
   // browser's 1/64 px steps, has a fraction under 0.5; otherwise it keeps its own line until -(M / 2 + 5). Read with overlay
-  // scrollbars, so x is taken as with none: a 15px bar moves the centred grid 7.5px and flipped every window (mid-check, macos-15).
+  // scrollbars, so x is taken as with none: a 15px bar moves the centred grid 7.5px and flips every window. The bar can be the
+  // page's own, outside the frame, which then draws 15px narrower with no bar of its own (mid-check, macos-15), so every window
+  // from the frame up to the top counts.
   if (dx !== 0 && solo && bp !== 'mobile' && (bw === 6 || bw === 9) && bl + bw === m.colStart.length + 1) {
     const M = m.cols[m.cols.length - 1], n = bw - 1 + Math.round(M / colPitch), end = bl + bw;
-    const bar = Math.max(0, win.innerWidth - doc.documentElement.clientWidth);
+    let bar = 0;
+    for (let w = win; w; w = w.parent === w ? null : w.parent) bar += Math.max(0, w.innerWidth - w.document.documentElement.clientWidth);
     const lx = Math.round((m.colStart[bl - 1] + bar / 2) * 64) / 64, keep = bw === 6 && lx - Math.floor(lx) >= 0.5;
     if (M >= colPitch) nb = Math.min(nb, dx > 0 ? end - (bw - 1 + Math.ceil((M - 12) / colPitch)) : dx > -(M / 2 + 5) ? (keep ? bl : end - n - 2) : end - n - 1);
   }
