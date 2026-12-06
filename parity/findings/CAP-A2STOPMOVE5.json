@@ -1,0 +1,4907 @@
+{
+  "item": "CAP-A2STOPMOVE5",
+  "oracle": "/gestures-probe",
+  "capturedAt": "2026-12-06",
+  "startedAt": "2026-12-06T17:01:00.303Z",
+  "predictions": {
+    "file": "CAP-A2STOPMOVE5-PREDICTED.json",
+    "commit": "195a61f01ec1a02be36434a74c8deb3568f66d54",
+    "committedAt": "2026-12-06T16:43:57+01:00",
+    "sha256": "b57c7c829f3f48c617b358b32fc80914f6bc3d722bda53094aac9a230e06cd53"
+  },
+  "engine": "chrome",
+  "question": "A2: the stopped-phone move refit (fitted on 21 seen reads) against ours on unseen setups, pushed first (#1942). Runs A and B. Gestures Probe, nothing saved.",
+  "steps": [
+    [
+      "toPage",
+      "Gestures Probe"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "A u1 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u1 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Video"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u1 2 add video",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      205.3
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u1 3 video moved 5 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "A u2 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u2 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Video"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u2 2 add video",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      235.1,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u2 3 video moved 4 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123.2
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u2 4 video moved 3 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "A u3 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u3 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      41.1
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u3 2 line moved 1 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Button"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u3 3 add button",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123.2
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u3 4 button moved 3 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "A u4 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u4 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      235.1,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u4 2 line moved 4 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Video"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u4 3 add video",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      205.3
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u4 4 video moved 5 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "A u5 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u5 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      470.2,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u5 2 line moved 8 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Button"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u5 3 add button",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      235.1,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u5 4 button moved 4 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "A u6 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u6 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Button"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u6 2 add button",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      164.2
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u6 3 button moved 4 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "A u7 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u7 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      705.4,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u7 2 line moved 12 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Video"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u7 3 add video",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      705.4,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "A u7 4 video moved 12 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "B u1 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u1 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Video"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u1 2 add video",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      205.3
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u1 3 video moved 5 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "B u2 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u2 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Video"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u2 2 add video",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      235.1,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u2 3 video moved 4 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123.2
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u2 4 video moved 3 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "B u3 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u3 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      41.1
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u3 2 line moved 1 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Button"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u3 3 add button",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123.2
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u3 4 button moved 3 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "B u4 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u4 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      235.1,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u4 2 line moved 4 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Video"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u4 3 add video",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      205.3
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u4 4 video moved 5 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "B u5 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u5 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      470.2,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u5 2 line moved 8 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Button"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u5 3 add button",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      235.1,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u5 4 button moved 4 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "B u6 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u6 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Button"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u6 2 add button",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      164.2
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u6 3 button moved 4 down",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Text"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "add",
+      0,
+      "Image"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      0,
+      123
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Mobile"
+    ],
+    [
+      "select",
+      0,
+      0
+    ],
+    [
+      "drag",
+      0,
+      0,
+      "s",
+      0,
+      140
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "view",
+      "Desktop"
+    ],
+    [
+      "read",
+      "B u7 stopped",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Line"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u7 1 add line",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      705.4,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u7 2 line moved 12 right",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "add",
+      0,
+      "Video"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u7 3 add video",
+      {
+        "stack": 0
+      }
+    ],
+    [
+      "drag",
+      0,
+      "new",
+      "middle",
+      705.4,
+      0
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "read",
+      "B u7 4 video moved 12 right",
+      {
+        "stack": 0
+      }
+    ]
+  ],
+  "reads": {
+    "A u1 stopped": {
+      "stack": [
+        {
+          "id": "5_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "5_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u1 1 add line": {
+      "stack": [
+        {
+          "id": "5_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "5_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1012",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u1 2 add video": {
+      "stack": [
+        {
+          "id": "_1230",
+          "type": "csr",
+          "desktop": "1/2/9/10",
+          "phone": "1/2/9/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "5_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "9/2/15/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "5_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "11/2/17/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1012",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "17/2/18/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u1 3 video moved 5 down": {
+      "stack": [
+        {
+          "id": "5_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "5_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1230",
+          "type": "csr",
+          "desktop": "6/2/14/10",
+          "phone": "9/2/17/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "_1012",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "17/2/18/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u2 stopped": {
+      "stack": [
+        {
+          "id": "7_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "7_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u2 1 add line": {
+      "stack": [
+        {
+          "id": "7_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "7_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1020",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u2 2 add video": {
+      "stack": [
+        {
+          "id": "_1238",
+          "type": "csr",
+          "desktop": "1/2/9/10",
+          "phone": "1/2/9/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "7_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "9/2/15/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "7_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "11/2/17/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1020",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "17/2/18/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u2 3 video moved 4 right": {
+      "stack": [
+        {
+          "id": "7_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "7_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1020",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        },
+        {
+          "id": "_1238",
+          "type": "csr",
+          "desktop": "1/6/9/14",
+          "phone": "10/2/18/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u2 4 video moved 3 down": {
+      "stack": [
+        {
+          "id": "7_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "7_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1238",
+          "type": "csr",
+          "desktop": "4/6/12/14",
+          "phone": "9/2/17/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "_1020",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "17/2/18/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u3 stopped": {
+      "stack": [
+        {
+          "id": "5_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "5_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u3 1 add line": {
+      "stack": [
+        {
+          "id": "5_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "5_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u3 2 line moved 1 down": {
+      "stack": [
+        {
+          "id": "5_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "5_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "2/2/3/6",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u3 3 add button": {
+      "stack": [
+        {
+          "id": "5_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "5_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1260",
+          "type": "csr",
+          "desktop": "1/2/3/8",
+          "phone": "9/2/11/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "2/2/3/6",
+          "phone": "11/2/12/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u3 4 button moved 3 down": {
+      "stack": [
+        {
+          "id": "5_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "5_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1260",
+          "type": "csr",
+          "desktop": "4/2/6/8",
+          "phone": "9/2/11/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "2/2/3/6",
+          "phone": "11/2/12/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u4 stopped": {
+      "stack": [
+        {
+          "id": "4_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "4_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u4 1 add line": {
+      "stack": [
+        {
+          "id": "4_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "4_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u4 2 line moved 4 right": {
+      "stack": [
+        {
+          "id": "4_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "4_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "1/6/2/10",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u4 3 add video": {
+      "stack": [
+        {
+          "id": "_1260",
+          "type": "csr",
+          "desktop": "1/2/9/10",
+          "phone": "1/2/9/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "4_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "9/2/15/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "4_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "11/2/17/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "1/6/2/10",
+          "phone": "17/2/18/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u4 4 video moved 5 down": {
+      "stack": [
+        {
+          "id": "4_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "4_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1260",
+          "type": "csr",
+          "desktop": "6/2/14/10",
+          "phone": "9/2/17/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "1/6/2/10",
+          "phone": "17/2/18/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u5 stopped": {
+      "stack": [
+        {
+          "id": "8_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "8_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u5 1 add line": {
+      "stack": [
+        {
+          "id": "8_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "8_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u5 2 line moved 8 right": {
+      "stack": [
+        {
+          "id": "8_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "8_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "1/10/2/14",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u5 3 add button": {
+      "stack": [
+        {
+          "id": "8_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "8_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "1/10/2/14",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        },
+        {
+          "id": "_1260",
+          "type": "csr",
+          "desktop": "1/2/3/8",
+          "phone": "10/2/12/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u5 4 button moved 4 right": {
+      "stack": [
+        {
+          "id": "8_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "8_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "1/10/2/14",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        },
+        {
+          "id": "_1260",
+          "type": "csr",
+          "desktop": "1/6/3/12",
+          "phone": "10/2/12/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u6 stopped": {
+      "stack": [
+        {
+          "id": "6_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "6_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u6 1 add line": {
+      "stack": [
+        {
+          "id": "6_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "6_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "6_988",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u6 2 add button": {
+      "stack": [
+        {
+          "id": "6_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "6_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1206",
+          "type": "csr",
+          "desktop": "1/2/3/8",
+          "phone": "9/2/11/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "6_988",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "11/2/12/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u6 3 button moved 4 down": {
+      "stack": [
+        {
+          "id": "6_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "6_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1206",
+          "type": "csr",
+          "desktop": "5/2/7/8",
+          "phone": "9/2/11/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "6_988",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "11/2/12/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u7 stopped": {
+      "stack": [
+        {
+          "id": "7_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "7_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u7 1 add line": {
+      "stack": [
+        {
+          "id": "7_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "7_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u7 2 line moved 12 right": {
+      "stack": [
+        {
+          "id": "7_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "7_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "1/14/2/18",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u7 3 add video": {
+      "stack": [
+        {
+          "id": "_1260",
+          "type": "csr",
+          "desktop": "1/2/9/10",
+          "phone": "1/2/9/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "7_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "9/2/15/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "7_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "11/2/17/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "1/14/2/18",
+          "phone": "17/2/18/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "A u7 4 video moved 12 right": {
+      "stack": [
+        {
+          "id": "7_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "7_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1260",
+          "type": "csr",
+          "desktop": "1/14/9/22",
+          "phone": "9/2/17/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "1/14/2/18",
+          "phone": "17/2/18/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u1 stopped": {
+      "stack": [
+        {
+          "id": "1_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "1_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u1 1 add line": {
+      "stack": [
+        {
+          "id": "1_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "1_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "1_988",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u1 2 add video": {
+      "stack": [
+        {
+          "id": "_1206",
+          "type": "csr",
+          "desktop": "1/2/9/10",
+          "phone": "1/2/9/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "1_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "9/2/15/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "1_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "11/2/17/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "1_988",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "17/2/18/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u1 3 video moved 5 down": {
+      "stack": [
+        {
+          "id": "1_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "1_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1206",
+          "type": "csr",
+          "desktop": "6/2/14/10",
+          "phone": "9/2/17/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "1_988",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "17/2/18/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u2 stopped": {
+      "stack": [
+        {
+          "id": "1_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "1_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u2 1 add line": {
+      "stack": [
+        {
+          "id": "1_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "1_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1004",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u2 2 add video": {
+      "stack": [
+        {
+          "id": "_1222",
+          "type": "csr",
+          "desktop": "1/2/9/10",
+          "phone": "1/2/9/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "1_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "9/2/15/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "1_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "11/2/17/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1004",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "17/2/18/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u2 3 video moved 4 right": {
+      "stack": [
+        {
+          "id": "1_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "1_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1004",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        },
+        {
+          "id": "_1222",
+          "type": "csr",
+          "desktop": "1/6/9/14",
+          "phone": "10/2/18/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u2 4 video moved 3 down": {
+      "stack": [
+        {
+          "id": "1_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "1_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1222",
+          "type": "csr",
+          "desktop": "4/6/12/14",
+          "phone": "9/2/17/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "_1004",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "17/2/18/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u3 stopped": {
+      "stack": [
+        {
+          "id": "6_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "6_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u3 1 add line": {
+      "stack": [
+        {
+          "id": "6_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "6_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "6_996",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u3 2 line moved 1 down": {
+      "stack": [
+        {
+          "id": "6_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "6_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "6_996",
+          "type": "csr",
+          "desktop": "2/2/3/6",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u3 3 add button": {
+      "stack": [
+        {
+          "id": "6_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "6_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1228",
+          "type": "csr",
+          "desktop": "1/2/3/8",
+          "phone": "9/2/11/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "6_996",
+          "type": "csr",
+          "desktop": "2/2/3/6",
+          "phone": "11/2/12/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u3 4 button moved 3 down": {
+      "stack": [
+        {
+          "id": "6_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "6_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1228",
+          "type": "csr",
+          "desktop": "4/2/6/8",
+          "phone": "9/2/11/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "6_996",
+          "type": "csr",
+          "desktop": "2/2/3/6",
+          "phone": "11/2/12/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u4 stopped": {
+      "stack": [
+        {
+          "id": "9_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "9_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u4 1 add line": {
+      "stack": [
+        {
+          "id": "9_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "9_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u4 2 line moved 4 right": {
+      "stack": [
+        {
+          "id": "9_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "9_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "1/6/2/10",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u4 3 add video": {
+      "stack": [
+        {
+          "id": "_1260",
+          "type": "csr",
+          "desktop": "1/2/9/10",
+          "phone": "1/2/9/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "9_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "9/2/15/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "9_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "11/2/17/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "1/6/2/10",
+          "phone": "17/2/18/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u4 4 video moved 5 down": {
+      "stack": [
+        {
+          "id": "9_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "9_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1260",
+          "type": "csr",
+          "desktop": "6/2/14/10",
+          "phone": "9/2/17/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "_1028",
+          "type": "csr",
+          "desktop": "1/6/2/10",
+          "phone": "17/2/18/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u5 stopped": {
+      "stack": [
+        {
+          "id": "2_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "2_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u5 1 add line": {
+      "stack": [
+        {
+          "id": "2_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "2_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1004",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u5 2 line moved 8 right": {
+      "stack": [
+        {
+          "id": "2_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "2_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1004",
+          "type": "csr",
+          "desktop": "1/10/2/14",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u5 3 add button": {
+      "stack": [
+        {
+          "id": "2_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "2_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1004",
+          "type": "csr",
+          "desktop": "1/10/2/14",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        },
+        {
+          "id": "_1236",
+          "type": "csr",
+          "desktop": "1/2/3/8",
+          "phone": "10/2/12/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u5 4 button moved 4 right": {
+      "stack": [
+        {
+          "id": "2_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "2_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1004",
+          "type": "csr",
+          "desktop": "1/10/2/14",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        },
+        {
+          "id": "_1236",
+          "type": "csr",
+          "desktop": "1/6/3/12",
+          "phone": "10/2/12/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u6 stopped": {
+      "stack": [
+        {
+          "id": "2_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "2_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u6 1 add line": {
+      "stack": [
+        {
+          "id": "2_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "2_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "2_988",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u6 2 add button": {
+      "stack": [
+        {
+          "id": "2_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "2_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1206",
+          "type": "csr",
+          "desktop": "1/2/3/8",
+          "phone": "9/2/11/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "2_988",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "11/2/12/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u6 3 button moved 4 down": {
+      "stack": [
+        {
+          "id": "2_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "2_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1206",
+          "type": "csr",
+          "desktop": "5/2/7/8",
+          "phone": "9/2/11/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "2_988",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "11/2/12/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u7 stopped": {
+      "stack": [
+        {
+          "id": "8_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "8_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u7 1 add line": {
+      "stack": [
+        {
+          "id": "8_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "8_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1004",
+          "type": "csr",
+          "desktop": "1/2/2/6",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u7 2 line moved 12 right": {
+      "stack": [
+        {
+          "id": "8_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "8_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1004",
+          "type": "csr",
+          "desktop": "1/14/2/18",
+          "phone": "9/2/10/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u7 3 add video": {
+      "stack": [
+        {
+          "id": "_1236",
+          "type": "csr",
+          "desktop": "1/2/9/10",
+          "phone": "1/2/9/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "8_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "9/2/15/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "8_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "11/2/17/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1004",
+          "type": "csr",
+          "desktop": "1/14/2/18",
+          "phone": "17/2/18/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    },
+    "B u7 4 video moved 12 right": {
+      "stack": [
+        {
+          "id": "8_412",
+          "type": "csr",
+          "desktop": "1/2/3/10",
+          "phone": "1/2/7/10",
+          "z": [
+            "1",
+            "1"
+          ]
+        },
+        {
+          "id": "8_621",
+          "type": "csr",
+          "desktop": "4/2/10/8",
+          "phone": "3/2/9/10",
+          "z": [
+            "2",
+            "2"
+          ]
+        },
+        {
+          "id": "_1236",
+          "type": "csr",
+          "desktop": "1/14/9/22",
+          "phone": "9/2/17/10",
+          "z": [
+            "4",
+            "4"
+          ]
+        },
+        {
+          "id": "_1004",
+          "type": "csr",
+          "desktop": "1/14/2/18",
+          "phone": "17/2/18/10",
+          "z": [
+            "3",
+            "3"
+          ]
+        }
+      ],
+      "path": "/gestures-probe",
+      "save": "changed"
+    }
+  },
+  "errors": [],
+  "visited": "Gestures Probe",
+  "leftDirty": true,
+  "exitSteps": [
+    "top Exit",
+    "dialog Exit"
+  ],
+  "readBack": {
+    "before": {
+      "path": "/gestures-probe",
+      "sections": 0,
+      "blocks": 0
+    },
+    "after": {
+      "path": "/gestures-probe",
+      "sections": 0,
+      "blocks": 0
+    },
+    "same": true
+  },
+  "answer": "Runs A and B agree at every read once block ids are set aside (no case unsteady). Scored on the phone order and every phone area after each of the 12 moves, each rule applied to the read just before the move: the refit (fitted on the 21 seen moves, pushed first in #1942) 11 of 12, ours (a move changes nothing on a stopped phone) 7 of 12, the frozen rule 5 of 12. The 4 Line moves (u3, u4, u5, u7) are controls all three get. One setup read differs from the plan: u3's added Button (1/2/3/8) went before the Line (2/2/3/6, which lies inside it) at phone 9/2/11/10, not last as rule G said; so on u3's Button move ours, applied to that read, holds too, where the plan's table had it miss (by the table ours is 6 of 12). Of the 6 moves that part the refit from ours on the reads as they came, the refit gets 5 (u1, both of u2, u4, u7) and ours 1 (u5). The refit's one miss is u5: the Button moved 4 right (1/6/3/12) stays after the Line (1/10/2/14) on the phone, Line 9/2/10/10 then Button 10/2/12/10, where the refit put it before the Line. This was the refit's fresh round, the last allowed: the rule now freezes.",
+  "note": "left dirty: true is the editor's unsaved state at the exit; the read-back shows Gestures Probe with 0 sections and 0 blocks before and after, and nothing was saved. The raw reads of A and B differ only in block ids, which a case built twice mints anew and check-fresh sets aside."
+}
