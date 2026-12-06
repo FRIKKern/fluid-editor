@@ -402,7 +402,7 @@ export const mapVars = (style) => ['land', 'water', 'park', 'hill', 'road', 'ink
 // under the picture and the caption 15 under that. The picture is our own drawing of the data, in the palette's colours
 // (the oracle draws on a canvas, so its marks aren't read; a flipped chart's bars take the palette in row order, read with
 // three series in CAP-T12CHARTSERIES.json flip3).
-function chartHtml(b) {
+function chartHtml(b, lang = 'en') {
   // A series added from the + (CAP-T12CHARTCELLS3.json) is drawn beside the first: bars side by side in each label's band, a
   // line each, a legend item each, in the palette's order (the oracle's canvas marks aren't read; inferred from its picture).
   const c = chartOf(b), pal = CHART_PALETTES[c.palette], names = c.data[0].slice(1), ns = Math.max(1, names.length);
@@ -447,13 +447,13 @@ function chartHtml(b) {
   const lines = c.type === 'Pie Chart' ? '' : hl(ex(L - 5), ex(R), yl(base), 'axis') + vl(cx(L), up, B + past, 'axis')
       + ticks.filter((t) => t > base).map((t) => hl(ex(L), ex(R), yl(t), 'grid') + hl(ex(L - 5), ex(L), yl(t), 'axis')).join('')
       + edges.map((x) => vl(cx(x), up, B, 'grid') + vl(cx(x), B, B + past, 'axis')).join('');
-  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${unitHtml(shortNumber(t), c)}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('') + axisTitlesSvg(c, [L, R, T, B], B + (line ? 19 : 24), escapeHtml);
+  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${unitHtml(shortNumber(t, lang), c)}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('') + axisTitlesSvg(c, [L, R, T, B], B + (line ? 19 : 24), escapeHtml);
   // A series picked its own colour from its swatch in Chart Data (chart-colors.js); the rest take the palette's in order.
   const colour = (k) => seriesColor(c, k, pal);
   // Each bar, point and slice carries a <title>: its row's label, its series' name when there are more than one, and its value
   // ('New York, 2024: 150'). Flipped, a group is a series and its marks are the rows. The published page moves it to a
   // data-tip that its own label shows under the pointer and the arrow keys (chart-hover.js, chart-keys.js).
-  const tip = (g, m) => { const [r, k] = c.flip ? [m, g] : [g, m]; return `<title>${escapeHtml(`${c.data[r + 1]?.[0] || ''}${ns > 1 ? `, ${names[k] || ''}` : ''}: ${withUnit(fullNumber(all[r]?.[k] ?? 0), c)}`)}</title>`; };
+  const tip = (g, m) => { const [r, k] = c.flip ? [m, g] : [g, m]; return `<title>${escapeHtml(`${c.data[r + 1]?.[0] || ''}${ns > 1 ? `, ${names[k] || ''}` : ''}: ${withUnit(fullNumber(all[r]?.[k] ?? 0, lang), c)}`)}</title>`; };
   const slices = c.type === 'Pie Chart' ? pieSlices(rows.map(([, v]) => v), c.hole) : [];
   let marks = '';
   // A 0 is drawn as a 1px line on the baseline in its colour (CAP-T12CHARTCELLS3.json headplus shot: 54 wide, the second swatch),
@@ -475,16 +475,16 @@ function chartHtml(b) {
     // Each point has a 1px ring of half white over its colour (the line3 shot, by pixel: 121 to 192, 191 to 223, 229 to 242).
     // It also names its column, its line when there are more than one, and its value, for the column label under the pointer.
     const who = per > 1 ? ` data-name="${escapeHtml((c.flip ? c.data[k + 1]?.[0] : names[k]) || '')}"` : '';
-    return `${area}<path d="${d}" fill="none" stroke="${colour(k)}" stroke-width="2" class="fe-chart-line" data-series="${k}"/>${P.map(([cx, cy], n) => `<circle cx="${cx}" cy="${cy}" r="${c.points ? 4 : 0}" fill="${colour(k)}" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1" class="fe-chart-point" data-series="${k}" data-col="${escapeHtml(groups[n][0] || '')}"${who} data-v="${groups[n][1][k]}" data-w="${unitHtml(fullNumber(groups[n][1][k]), c)}">${tip(n, k)}</circle>`).join('')}`;
+    return `${area}<path d="${d}" fill="none" stroke="${colour(k)}" stroke-width="2" class="fe-chart-line" data-series="${k}"/>${P.map(([cx, cy], n) => `<circle cx="${cx}" cy="${cy}" r="${c.points ? 4 : 0}" fill="${colour(k)}" stroke="rgba(255, 255, 255, 0.5)" stroke-width="1" class="fe-chart-point" data-series="${k}" data-col="${escapeHtml(groups[n][0] || '')}"${who} data-v="${groups[n][1][k]}" data-w="${unitHtml(fullNumber(groups[n][1][k], lang), c)}">${tip(n, k)}</circle>`).join('')}`;
   }).join('');
   else {
     // The slices come from pieSlices (pie-slices.js), which the published legend redraws with. A lone slice is the whole disc,
     // a circle (a donut's, a ring path). A slice keeps its row's colour, as the legend does, and its words name its share ('New York: 150 (27%)');
     // it carries its label and value, so the legend can say the shares again among the slices left.
-    marks = rows.map(([l, v], n) => { const s = slices[n]; if (!s) return ''; const t = `<title>${escapeHtml(`${l || ''}: ${withUnit(fullNumber(v), c)} (${s.share}%)`)}</title>`, at = `fill="${colour(n)}" class="fe-chart-slice" data-series="${n}" data-label="${escapeHtml(l || '')}" data-v="${v}" data-w="${unitHtml(fullNumber(v), c)}"`; return slices.filter(Boolean).length === 1 && !c.hole ? `<circle cx="229.5" cy="114.5" r="100" ${at}>${t}</circle>` : `<path d="${s.d}" ${at}>${t}</path>`; }).join('');
+    marks = rows.map(([l, v], n) => { const s = slices[n]; if (!s) return ''; const t = `<title>${escapeHtml(`${l || ''}: ${withUnit(fullNumber(v, lang), c)} (${s.share}%)`)}</title>`, at = `fill="${colour(n)}" class="fe-chart-slice" data-series="${n}" data-label="${escapeHtml(l || '')}" data-v="${v}" data-w="${unitHtml(fullNumber(v, lang), c)}"`; return slices.filter(Boolean).length === 1 && !c.hole ? `<circle cx="229.5" cy="114.5" r="100" ${at}>${t}</circle>` : `<path d="${s.d}" ${at}>${t}</path>`; }).join('');
   }
   // Show Values writes each mark's value on the chart (chart-values.js); off, the chart is drawn as before.
-  marks += valueMarks(c, { T, y, floor, groups, barAt, px, rows: rows.map(([, v]) => v) });
+  marks += valueMarks(c, { T, y, floor, groups, barAt, px, rows: rows.map(([, v]) => v), lang });
   // The Goal line goes over the marks, so a bar past it doesn't hide it.
   if (goal && goal.value >= base && goal.value <= end) marks += goalLineSvg(y(goal.value), L, R, goal, c, darkestOf(pal));
   // Flipped, the legend names the rows in their colours, and a one-series chart has none (CAP-T12CHARTSERIES.json, CAP-T12CHARTLEGEND2.json:
@@ -496,14 +496,14 @@ function chartHtml(b) {
   // a value per series named by its series when there are more than one ('Bar Chart: New York 150, Las Vegas 250').
   // Tab reaches the plot; on the published page its arrow keys step through the marks (chart-keys.js).
   // A Pie names each row's value and its share, as its slices do ('Pie Chart: New York 150 (27%), ...').
-  const said = c.data.slice(1).map((r, n) => (pie ? `${r[0] || ''} ${withUnit(fullNumber(rows[n][1]), c)}${slices[n] ? ` (${slices[n].share}%)` : ''}` : `${r[0] || ''} ${ns > 1 ? all[n].map((v, k) => `${names[k] || ''} ${withUnit(fullNumber(v), c)}`).join(' ') : withUnit(fullNumber(all[n][0]), c)}`).trim()).join(', ');
+  const said = c.data.slice(1).map((r, n) => (pie ? `${r[0] || ''} ${withUnit(fullNumber(rows[n][1], lang), c)}${slices[n] ? ` (${slices[n].share}%)` : ''}` : `${r[0] || ''} ${ns > 1 ? all[n].map((v, k) => `${names[k] || ''} ${withUnit(fullNumber(v, lang), c)}`).join(' ') : withUnit(fullNumber(all[n][0], lang), c)}`).trim()).join(', ');
   const kind = `${c.type}${c.title ? `, ${c.title}` : ''}`, name = `${kind}${axisTitlesSaid(c)}${said ? `: ${said}` : ''}${goalDescription(goal, c)}`;
   // Published (liveView off), the rows as typed wait in a template for the Show data button (chart-table.js): the header is the
   // series' names, each row starts with its label, the title is its caption. The canvas and Preview keep the chart alone.
   // data-rows holds the rows as typed, for the table's Download CSV and Copy table.
   // A value cell that is a plain number is written in full with separators (1,500,000) and the Value prefix and suffix
   // (chart-units.js); any other cell stays as typed.
-  const width = c.data[0].length, cells = (r, head) => Array.from({ length: width }, (_, k) => escapeHtml(!head && k && /^\s*-?\d+(\.\d+)?\s*$/.test(r[k] ?? '') ? withUnit(fullNumber(Number(r[k])), c) : r[k] ?? ''));
+  const width = c.data[0].length, cells = (r, head) => Array.from({ length: width }, (_, k) => escapeHtml(!head && k && /^\s*-?\d+(\.\d+)?\s*$/.test(r[k] ?? '') ? withUnit(fullNumber(Number(r[k]), lang), c) : r[k] ?? ''));
   // The axis titles head the table: the X title names the labels' column in its corner, the Y title spans the values' columns
   // in a row over the series' names. Without titles the head is as typed.
   const axt = axisTitlesOf(c), head = cells(c.data[0], true), yHead = axt.y && width > 1 ? `<tr><td></td><th scope="colgroup" colspan="${width - 1}">${escapeHtml(axt.y)}</th></tr>` : '';
@@ -574,7 +574,7 @@ const STANDIN = {
     return `<figure class="sqs-quote-block-contents${st.cls}"${st.style}${appearAttr(b)}><blockquote><span>“</span>${lines(q.quote)}<span>”</span></blockquote>${q.source ? `<figcaption class="source">— ${escapeHtml(q.source)}</figcaption>` : ''}${quoteShareHtml({ ...b, ...q }, '', !!liveView)}</figure>`;
   },
   newsletter: (b) => newsletterHtml(b),
-  chart: (b) => chartHtml(b),
+  chart: (b, model) => chartHtml(b, pageLang(model)), // numbers in the page's Language (chart-numbers.js)
   // A SoundCloud address draws its player, waiting below the published page's first section as pictures do (lazyAttrs).
   soundcloud: (b) => soundcloudHtml(b.scUrl, lazyPics) ?? '<div class="fe-status"><div class="fe-status-title">SoundCloud Block</div><div class="fe-status-message">Enter a SoundCloud track, playlist, or profile URL.</div></div>',
   // Aspect Ratio, Crop Images, Show Title and Open Links in New Window (CAP-ROWSINSTAGRAM.json, CAP-ROWSFLICKR.json): a
@@ -587,7 +587,7 @@ const STANDIN = {
   },
 };
 const STANDIN_BLOCK = { quote: 'sqs-block-quote quote-block', newsletter: 'sqs-block-newsletter newsletter-block',chart: 'sqs-block-chart chart-block', soundcloud: 'sqs-block-soundcloud soundcloud-block', flickr: 'sqs-block-flickr flickr-block', instagram: 'sqs-block-instagram instagram-block' };
-export const standinHtml = (b) => `<div class="sqs-block ${STANDIN_BLOCK[b.standin]}${b.standin === 'quote' && b.quotePad === 3 ? ' quote-pad-3' : ''}${b.standin === 'quote' && b.design?.background ? ' sqs-background-enabled' : ''}" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${(STANDIN[b.standin] || STANDIN.gallery)(b)}</div></div>`;
+export const standinHtml = (b, model) => `<div class="sqs-block ${STANDIN_BLOCK[b.standin]}${b.standin === 'quote' && b.quotePad === 3 ? ' quote-pad-3' : ''}${b.standin === 'quote' && b.design?.background ? ' sqs-background-enabled' : ''}" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${(STANDIN[b.standin] || STANDIN.gallery)(b, model)}</div></div>`;
 
 export const mapOf = (b) => ({ style: b.mapStyle ?? 2, labels: b.mapLabels !== false, terrain: !!b.mapTerrain, controls: !!b.mapControls, zoom: b.mapZoom ?? 12 });
 export const mapArt = (labels = true, terrain = false) => `<rect class="m-land" x="-400" y="-400" width="1200" height="1200"/>${terrain ? '<g class="m-hill"><ellipse cx="90" cy="110" rx="90" ry="60"/><ellipse cx="320" cy="310" rx="110" ry="70"/><ellipse cx="310" cy="70" rx="70" ry="45"/></g>' : ''}<path class="m-park" d="M250 150l60-14 22 58-58 20zM60 300l58-10 14 50-60 14z"/><path class="m-water" d="M-400 330C40 300 90 240 150 170S210 30 250-400H330C300 40 260 130 210 200S120 340-400 480z"/><g class="m-road"><path d="M-400 90L800 40M-400 250L800 210M-400 370L800 330M60-400L110 800M300-400L340 800"/><path class="m-thin" d="M-400 150L800 110M-400 310L800 270M-400 30L800-10M10-400L50 800M180-400L220 800M250-400L290 800M370-400L410 800"/></g>${labels ? '<g class="m-label"><text x="262" y="122">Harbor</text><text x="42" y="214">Old Town</text><text x="238" y="286">Riverside</text><text x="120" y="368">South Park</text></g>' : ''}`;
@@ -647,7 +647,7 @@ function blockInner(b, model) {
         return `<div class="sqs-block button-block sqs-block-button" data-block-type="53" id="block-${b.id}"><div class="sqs-block-content">${box('desktop', { fit: b.fit, align: b.halign })}${b.btnMobile ? box('mobile', b.btnMobile) : ''}</div></div>`;
       }
     case 'shape': {
-      if (b.standin) return standinHtml(b);
+      if (b.standin) return standinHtml(b, model);
       if (tileOf(b)) return tileHtml(b, b.phoneHeight ? phoneH(b) : null, !liveView, model);
       const kind = shapeById(b.shape), rect = !kind.d, stretched = b.stretch !== false;
       const label = b.label ? `<span class="sqs-shape-label">${escapeHtml(b.label)}</span>` : '';
