@@ -2072,13 +2072,14 @@ function updateMove(e) {
   // right goes to 27 - (width - 1 + ceil((M - 12) / pitch)). Fits the 6 wide at 1280 to 1920 (CAP-X2SIX.json, CAP-X2TWIDTHS.json,
   // CAP-X2TREFIT.json, HOLD.json, CAP-X2WIDTHS3.json G, CAP-X2W456B.json) and the 9 wide at 1600 (CAP-X2W39.json). 9 wide follows
   // the left edge rule, not the mirror.
-  // Jump2 (CAP-X2JUMP2.json, 18 of 18, R1 and R2): the 6 wide makes that first jump only when its left grid line's x, in the
-  // browser's 1/64 px steps, has a fraction under 0.5; otherwise it keeps its own line until -(M / 2 + 5). Read with overlay
-  // scrollbars, so x is taken as with none: a 15px bar moves the centred grid 7.5px and flipped every window (mid-check, macos-15).
+  // Jump2 (CAP-X2JUMP2.json, 18 of 18, R1 and R2): the 6 wide makes that first jump only when its left grid line's x, to the
+  // nearest half pixel, is whole; where it is .5 it keeps its own line until -(M / 2 + 5). The oracle's line 21 sits on exact halves
+  // (window / 2 + 417: 1189.5 at 1545). Ours adds up fr columns in 1/64 px steps and lands a little short: 1189.4678 at 1545 on
+  // the CI Mac (no scrollbar, frame as wide as the window), so a plain fraction test read .47 as "under .5" and flipped every
+  // window (mid-check, macos-15, task-44cfe27f6c32b0a8). Rounded to the half pixel, 1189.4678 is 1189.5 and keeps, as read.
   if (dx !== 0 && solo && bp !== 'mobile' && (bw === 6 || bw === 9) && bl + bw === m.colStart.length + 1) {
     const M = m.cols[m.cols.length - 1], n = bw - 1 + Math.round(M / colPitch), end = bl + bw;
-    const bar = Math.max(0, win.innerWidth - doc.documentElement.clientWidth);
-    const lx = Math.round((m.colStart[bl - 1] + bar / 2) * 64) / 64, keep = bw === 6 && lx - Math.floor(lx) >= 0.5;
+    const lx = Math.round(m.colStart[bl - 1] * 2) / 2, keep = bw === 6 && lx !== Math.floor(lx);
     if (M >= colPitch) nb = Math.min(nb, dx > 0 ? end - (bw - 1 + Math.ceil((M - 12) / colPitch)) : dx > -(M / 2 + 5) ? (keep ? bl : end - n - 2) : end - n - 1);
   }
   // X2 read facts, not a rule (T is frozen): a lone 3 wide on the right margin track, read only at 1600 (M 89.125; CAP-X2T9.json
