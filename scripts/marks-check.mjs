@@ -1941,7 +1941,7 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
   // Walks with every layout right after every other once (CAP-U10WALK-W1A.json to W5B, each read twice alike): the
   // full-width heading turns where the read's does, at every pick; the heading alone's areas and rows as read; and on the
   // lists with a step built, each pick's change from that layout's first visit, as read (the set places come from
-  // CAP-VIEWLAYOUTS.json's words, so only the change compares). Not built, left out: h1p1i1b1's steps. CAP-U10BTN-WLA.json and
+  // CAP-VIEWLAYOUTS.json's words, so only the change compares), h1p1i1b1's too (W5). CAP-U10BTN-WLA.json and
   // WBA (each read twice alike) walk h1p2b1's 2 and 3 with a longer second paragraph and with the button added first.
   // h1p2's 3 after 0: the rows left out only, as ours' paragraphs there end a row lower than these words' (the set places).
   {
@@ -1950,7 +1950,7 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
     const WALKS = { W1: [H, P, 'Button'], W2: [H, P, P2, 'Button'], W3: [H, P, P2], W4: [H], W5: [H, P, 'Image', 'Button'], WL: [H, P, PL, 'Button'], WB: ['Button', H, P, P2] };
     // WL and WB read h1p2b1's 1 after 3 with a 3-row heading (2, 3, 1), W2 with a 1-row one (1, 3, 1): the step there
     // depends on more than the last layout. Ours keeps W2's; left out here, named in U10's evidence.
-    const skip = { W5: 'steps', WL: [1], WB: [1] };
+    const skip = { WL: [1], WB: [1] };
     let n = 0;
     const A = (v) => v.split('/').map(Number), order = (as) => as.map(A).sort((x, y) => x[1] - y[1] || x[0] - y[0]);
     for (const [w, parts] of Object.entries(WALKS)) {
@@ -1970,7 +1970,7 @@ const ST = JSON.parse(readFileSync(new URL('../parity/findings/S3.json', import.
         if (g[2] !== turns) errs.push(`${w} ${label} turns ours ${g[2]} read ${turns}`);
         const read = [r.look.rows, r.areas.map((x) => x[0])];
         if (w === 'W4') { if (JSON.stringify([g[0], order(g[1])]) !== JSON.stringify([read[0], order(read[1])])) errs.push(`${w} ${label} ours ${JSON.stringify(g.slice(0, 2))} read ${JSON.stringify(read)}`); continue; }
-        if (skip[w] === 'steps' || skip[w]?.includes(pk)) continue;
+        if (skip[w]?.includes(pk)) continue;
         if (!first[pk]) { first[pk] = [g, read]; continue; }
         const d = (now, was) => [w === 'W3' && pk === 3 ? 'rows' : now[0] - was[0], ...order(now[1]).flatMap((a, i) => [a[0] - order(was[1])[i][0], a[2] - order(was[1])[i][2]])].join();
         const ours = d(g, first[pk][0]), theirs = d(read, first[pk][1]);
