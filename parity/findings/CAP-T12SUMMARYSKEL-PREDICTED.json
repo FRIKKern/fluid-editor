@@ -1,0 +1,713 @@
+{
+  "item": "T12",
+  "capturedAt": "2026-12-06",
+  "question": "T12, a read plan: Summary's steady skeleton (rows, card count, image boxes, layout) on two new blocks per run, and Pricing Plan's Benefits switched off from 5 rows, each read twice (runs A and B) on Blocks Probe. Ours as built, predicted before the read. Never Save or Publish: every run ends by Exit Without Saving.",
+  "from": "Seen: CAP-T12PRESS-B.json (one new Summary: 11 rows at 18 columns, 3 cards, image boxes 309 wide at 0, 369 and 738, tops 0, heights 309, 309, 206; Layout Wall), STANDINS.json unsteady.Summary (each new Summary has other sample posts; a new block starts at 1/2/12/20 in both runs), CAP-T12PRESS-A.json and CAP-T12READS-H.json ppQuads8 (a new Pricing Plan at 8 columns: Button off 11 to 8 rows, Price off 8 to 5, Benefits off from 5: read 5, content 250.8 to 154.0; one read). Benefits off from 5 is the one row refit 2 missed; under 0005 it is in scope: it changes the block and needs no account.",
+  "rule": {
+    "summary": "Ours (app/src/editor.js ADD_TYPES): a new Summary is a stand-in, a grey shape labelled Summary, 18 columns by 11 rows; it draws no posts, so no cards and no image boxes. Its Design tab's Layout menu (standin-panels.js) starts on Wall.",
+    "pricingPlan": "Ours (setStandinValue in app/src/editor.js, refit 2 frozen, CAP-T12PPROWS-PREDICTED3.json): a part off at 8 columns takes the content from planHeight (render.js PLAN_PARTS, 430.1 all on). With x = (content + 11) / pitch: when ceil(x - 0.02) is under the rows, rows - ceil(x_before - x + 0.05), at least 1; else the rows stay. Button off: 430.1 to 341.5, 11 - 3 = 8. Price off: 341.5 to 250.8, 8 - 3 = 5. Benefits off: 250.8 to 154.0, x 6.38 to 4.02, ceil(3.99) = 4 under 5, so 5 - ceil(2.41) = 2."
+  },
+  "predicted": {
+    "summary 1": {
+      "rows": {
+        "desktop": "1 / 2 / 12 / 20",
+        "columns": 18,
+        "rows": 11
+      },
+      "cards": {
+        "count": 0,
+        "imageBoxes": [],
+        "note": "ours draws a grey stand-in labelled Summary: no card, no image box; the sel read finds nothing"
+      },
+      "layout": "Wall (the Design tab's Layout menu shows Wall; ours draws no layout on the block)"
+    },
+    "summary 2": {
+      "rows": {
+        "desktop": "1 / 2 / 12 / 20",
+        "columns": 18,
+        "rows": 11
+      },
+      "cards": {
+        "count": 0,
+        "imageBoxes": [],
+        "note": "ours draws a grey stand-in labelled Summary: no card, no image box; the sel read finds nothing"
+      },
+      "layout": "Wall (the Design tab's Layout menu shows Wall; ours draws no layout on the block)"
+    },
+    "pp new": {
+      "desktop": "1/2/12/10",
+      "rows": 11,
+      "contentH": 430.1,
+      "note": "seen, a control"
+    },
+    "pp Button off": {
+      "desktop": "1/2/9/10",
+      "rows": 8,
+      "contentH": 341.5,
+      "note": "seen, setup"
+    },
+    "pp Price off": {
+      "desktop": "1/2/6/10",
+      "rows": 5,
+      "contentH": 250.8,
+      "note": "seen, setup: the 5 rows Benefits starts from"
+    },
+    "pp Benefits off from 5": {
+      "desktop": "1/2/3/10",
+      "rows": 2,
+      "contentH": 154.0,
+      "note": "scored; the one earlier read kept 5"
+    }
+  },
+  "scoring": "Skeleton fields only; post text and pictures are never scored. rows: the new Summary's desktop area from the areas read (columns and rows). cards: the number of image boxes the sel read finds, and each box's left, top and width relative to the first; a box's height is the picture's own and is not scored, so the two cards reads may differ in heights alone: the capture then names that case unsteady for check-fresh and scores count, left, top and width, which must agree. layout: the Layout menu's shown value in the controls read. Pricing Plan: the desktop area's rows from the stack read; contentH is recorded, not scored. A setup read (pp new, Button off, Price off) that differs from the plan is named a setup miss, and Benefits off is scored from the rows read before it. A and B that differ on a scored field are named unsteady.",
+  "cases": {
+    "summary 1 rows": [
+      "A summary 1 rows",
+      "B summary 1 rows"
+    ],
+    "summary 1 cards": [
+      "A summary 1 cards",
+      "B summary 1 cards"
+    ],
+    "summary 1 layout": [
+      "A summary 1 layout",
+      "B summary 1 layout"
+    ],
+    "summary 2 rows": [
+      "A summary 2 rows",
+      "B summary 2 rows"
+    ],
+    "summary 2 cards": [
+      "A summary 2 cards",
+      "B summary 2 cards"
+    ],
+    "summary 2 layout": [
+      "A summary 2 layout",
+      "B summary 2 layout"
+    ],
+    "pp new": [
+      "A pp new",
+      "B pp new"
+    ],
+    "pp Button off": [
+      "A pp Button off",
+      "B pp Button off"
+    ],
+    "pp Price off": [
+      "A pp Price off",
+      "B pp Price off"
+    ],
+    "pp Benefits off from 5": [
+      "A pp Benefits off from 5",
+      "B pp Benefits off from 5"
+    ]
+  },
+  "steps": [
+    [
+      "toPage",
+      "Blocks Probe"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Summary"
+    ],
+    [
+      "pause",
+      3000
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "read",
+      "A summary 1 rows",
+      {
+        "areas": 0,
+        "section": 0
+      }
+    ],
+    [
+      "read",
+      "A summary 1 cards",
+      {
+        "sel": ".sqs-block-summary-v2 img.summary-thumbnail-image"
+      }
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "clickIf",
+      "Edit"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "Design"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "read",
+      "A summary 1 layout",
+      {
+        "controls": true
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "pressNamed",
+      "Remove"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "add",
+      0,
+      "Summary"
+    ],
+    [
+      "pause",
+      3000
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "read",
+      "A summary 2 rows",
+      {
+        "areas": 0,
+        "section": 0
+      }
+    ],
+    [
+      "read",
+      "A summary 2 cards",
+      {
+        "sel": ".sqs-block-summary-v2 img.summary-thumbnail-image"
+      }
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "clickIf",
+      "Edit"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "Design"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "read",
+      "A summary 2 layout",
+      {
+        "controls": true
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Pricing Plan"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "read",
+      "A pp new",
+      {
+        "stack": 0,
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "clickIf",
+      "Edit"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "Design"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "pressNamed",
+      "Button"
+    ],
+    [
+      "pause",
+      900
+    ],
+    [
+      "read",
+      "A pp Button off",
+      {
+        "stack": 0,
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "Price"
+    ],
+    [
+      "pause",
+      900
+    ],
+    [
+      "read",
+      "A pp Price off",
+      {
+        "stack": 0,
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "Benefits"
+    ],
+    [
+      "pause",
+      900
+    ],
+    [
+      "read",
+      "A pp Benefits off from 5",
+      {
+        "stack": 0,
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Summary"
+    ],
+    [
+      "pause",
+      3000
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "read",
+      "B summary 1 rows",
+      {
+        "areas": 0,
+        "section": 0
+      }
+    ],
+    [
+      "read",
+      "B summary 1 cards",
+      {
+        "sel": ".sqs-block-summary-v2 img.summary-thumbnail-image"
+      }
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "clickIf",
+      "Edit"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "Design"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "read",
+      "B summary 1 layout",
+      {
+        "controls": true
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "pressNamed",
+      "Remove"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "add",
+      0,
+      "Summary"
+    ],
+    [
+      "pause",
+      3000
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "read",
+      "B summary 2 rows",
+      {
+        "areas": 0,
+        "section": 0
+      }
+    ],
+    [
+      "read",
+      "B summary 2 cards",
+      {
+        "sel": ".sqs-block-summary-v2 img.summary-thumbnail-image"
+      }
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "clickIf",
+      "Edit"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "Design"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "read",
+      "B summary 2 layout",
+      {
+        "controls": true
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ],
+    [
+      "enter"
+    ],
+    [
+      "blank"
+    ],
+    [
+      "add",
+      0,
+      "Pricing Plan"
+    ],
+    [
+      "pause",
+      1200
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "read",
+      "B pp new",
+      {
+        "stack": 0,
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "select",
+      0,
+      "new"
+    ],
+    [
+      "clickIf",
+      "Edit"
+    ],
+    [
+      "pause",
+      600
+    ],
+    [
+      "pressNamed",
+      "Design"
+    ],
+    [
+      "pause",
+      500
+    ],
+    [
+      "pressNamed",
+      "Button"
+    ],
+    [
+      "pause",
+      900
+    ],
+    [
+      "read",
+      "B pp Button off",
+      {
+        "stack": 0,
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "Price"
+    ],
+    [
+      "pause",
+      900
+    ],
+    [
+      "read",
+      "B pp Price off",
+      {
+        "stack": 0,
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "pressNamed",
+      "Benefits"
+    ],
+    [
+      "pause",
+      900
+    ],
+    [
+      "read",
+      "B pp Benefits off from 5",
+      {
+        "stack": 0,
+        "contentH": [
+          0,
+          "new"
+        ]
+      }
+    ],
+    [
+      "press",
+      "Escape"
+    ],
+    [
+      "deselect",
+      0
+    ],
+    [
+      "exit"
+    ]
+  ]
+}
