@@ -2035,7 +2035,9 @@ function updateMove(e) {
   const left = axis === 'cols' ? baseLeft : e.clientX - g.grabX;
   const y = axis === 'rows' ? baseTop : e.clientY - g.grabY;
   const solo = !g.more.length;
-  const blockWidth = m.colEnd[c1 - 2] - baseLeft;
+  // Held at full phone width the box is a whole pixel wide, 376 not 376.66, so its center line is gone at -24 (CAP-PHONEFULLAGAIN.json).
+  const fullPhone = (a) => bp === 'mobile' && a[1] === 2 && a[3] === LAST_LINE[bp] - 1;
+  const blockWidth = (fullPhone(g.orig) ? Math.floor : Number)(m.colEnd[c1 - 2] - baseLeft);
   const colPitch = m.colStart[2] - m.colStart[1];
   // The edge in front decides (G4, SNAP.json): the right one going right, the left one going left.
   // A block on the left margin track goes right by its left edge, as its width is about to change.
@@ -2129,7 +2131,7 @@ function updateMove(e) {
   if (solo) {
     // A lone block takes the target's width. Wider, its left edge stays. Narrower, the place it
     // was pressed stays under the pointer.
-    const width = m.colEnd[t[3] - 2] - m.colStart[t[1] - 1];
+    const width = (fullPhone(t) ? Math.floor : Number)(m.colEnd[t[3] - 2] - m.colStart[t[1] - 1]);
     el.style.width = `${width}px`;
     const shown = left + Math.max(0, blockWidth - width) * g.grabX / blockWidth;
     const yShown = clamp(y, top, b.bottom - el.getBoundingClientRect().height);
