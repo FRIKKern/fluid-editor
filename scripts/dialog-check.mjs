@@ -469,7 +469,7 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
 {
   // Open .csv file and Download .csv (not on the oracle; chart-csv-file.js): a chosen file's text fills the Chart Data box and
   // turns Update on, Confirm makes it the data; a file over 1 MB is refused with a note, the box kept; the download's blob is
-  // chartCsv of the data, named after the chart.
+  // chartCsv of the data after a byte order mark, named after the chart.
   const { id } = await fresh('Chart');
   const got = q(`dl.querySelector('[data-dl-tab="Import / Export"]').click(); await sleep(150);
     const put = async (file) => { const i = dl.querySelector('[data-dl-file="csv-open"]'), dt = new DataTransfer(); dt.items.add(file); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); await sleep(300); };
@@ -484,10 +484,11 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
     const made = URL.createObjectURL; let blob = null, name = null; URL.createObjectURL = (x) => { blob = x; return made.call(URL, x); };
     const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { name = this.download; };
     try { dl.querySelector('[data-dl-action="csv-download"]').click(); } finally { URL.createObjectURL = made; HTMLAnchorElement.prototype.click = click; }
-    return JSON.stringify([big, read, b.chartData ?? null, blob ? await blob.text() : null, name]);`);
+    return JSON.stringify([big, read, b.chartData ?? null, blob ? await blob.text() : null, name, blob ? [...new Uint8Array(await blob.slice(0, 3).arrayBuffer())].join() : null]);`);
   add('Chart Open .csv file: over 1 MB refused with a note, the box kept', JSON.stringify(got[0]) === JSON.stringify([true, true, true]), JSON.stringify(got[0]));
   add('Chart Open .csv file: the file fills the box, Update on; Confirm makes it the data', JSON.stringify([got[1], got[2]]) === JSON.stringify([['Label,Sales\nQ1,3\nQ2,9', false], [['Label', 'Sales'], ['Q1', '3'], ['Q2', '9']]]), JSON.stringify([got[1], got[2]]));
   add('Chart Download .csv: the blob is chartCsv of the data, chart.csv', got[3] === 'Label,Sales\nQ1,3\nQ2,9' && got[4] === 'chart.csv', JSON.stringify(got.slice(3)));
+  add('Chart Download .csv: the blob starts with a UTF-8 byte order mark', got[5] === '239,187,191', JSON.stringify(got[5]));
 }
 {
   // A data row's Remove and a series' Remove (chart-grid.js, not on the oracle): Remove row on Las Vegas drops it and San

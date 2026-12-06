@@ -6,6 +6,11 @@ import { fileName, saveFile } from './page-file.js';
 
 export const CSV_MAX = 1024 * 1024;
 
+// Download .csv starts with a UTF-8 byte order mark: a spreadsheet reads a .csv without one in the old local code page,
+// so Zürich would come out ZÃ¼rich. Open .csv drops it again (csvOpenText), so a download opened back reads the same.
+export const csvDownloadText = (data) => `\uFEFF${chartCsv(data)}`;
+export const csvOpenText = (text) => text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+
 // read() gives the open Chart ({ title, data }, as chartOf) or null.
 export function bindChartCsvFile(dialogEl, read) {
   const say = (text) => { const n = dialogEl.querySelector('[data-dl-note]'); if (n) n.textContent = text; };
@@ -19,7 +24,7 @@ export function bindChartCsvFile(dialogEl, read) {
     const down = e.target.closest?.('[data-dl-action="csv-download"]');
     if (down && !down.disabled) {
       const c = read();
-      if (c) say(`Downloaded ${saveFile(chartCsv(c.data), fileName(c.title || 'chart', 'csv'), 'text/csv')}`);
+      if (c) say(`Downloaded ${saveFile(csvDownloadText(c.data), fileName(c.title || 'chart', 'csv'), 'text/csv')}`);
     }
   });
   dialogEl.addEventListener('change', async (e) => {
@@ -32,7 +37,7 @@ export function bindChartCsvFile(dialogEl, read) {
     if (/[\0�]/.test(text)) { say(`${file.name} is not a text file; nothing changed`); return; }
     const area = dialogEl.querySelector('[data-dl-area]');
     if (!area) return;
-    area.value = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+    area.value = csvOpenText(text);
     area.dispatchEvent(new Event('input', { bubbles: true }));
     say(`Opened ${file.name}; press Update to use it`);
   });
