@@ -41,6 +41,8 @@ proof('a trace with no row is not rejected', gateCErrors(good, ['A', 'B', 'C'], 
 proof('a row for a missing trace is not rejected', gateCErrors(good, ['A'], 's').some((e) => e.includes('B: a row, but no such trace')));
 proof('a stale file (traces changed since its run) is not rejected', gateCErrors(good, ['A', 'B'], 'other').some((e) => e.startsWith('stale')));
 proof('a file with no inputs is not rejected', gateCErrors({ ...good, inputs: undefined }, ['A', 'B'], 's').some((e) => e.startsWith('no inputs')));
+proof('a row twice is not rejected', gateCErrors({ ...good, pass: 3, total: 3, results: [row('A'), row('B'), row('B')] }, ['A', 'B'], 's').some((e) => e.includes('B: more than one row')));
+proof('a row with no undo step (undoPass null) is rejected', gateCErrors({ ...good, results: [row('A'), { ...row('B'), undoPass: null, undoDiffs: [] }] }, ['A', 'B'], 's').length === 0);
 proof('a failed undo shown as passed is not rejected', gateCErrors({ ...good, results: [row('A'), { ...row('B'), undoDiffs: ['u'] }] }, ['A', 'B'], 's').some((e) => e.includes('undoPass is true')));
 
 if (errors.length) {

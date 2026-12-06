@@ -1,13 +1,13 @@
 // H7 and Gate C: replay every trace in our editor through cmux and compare the
 // end state with the oracle's. Writes parity/gate-c.json.
 // Usage: FLUID_SURFACE=<ref> node scripts/replay.mjs [--surface <ref> (default FLUID_SURFACE)] [--url http://127.0.0.1:5178/index.html?replay] [trace ids…]
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, waitFor, goto, viewport, resetViewport, pause } from './lib/cmux.mjs';
 import { ensureVisible } from './lib/cmux.mjs';
 import { diffStates } from './lib/trace.mjs';
 import { modelFor } from './lib/trace-model.mjs';
 import { BASE } from './lib/base.mjs';
-import { tracesSha } from './lib/gate-c.mjs';
+import { tracesSha, traceFiles } from './lib/gate-c.mjs';
 
 // Arguments are checked before any browser call: surface refs change between sessions, so there is no default
 // surface, and a misspelt flag or a flag with no value is refused instead of being read as a trace id or skipped.
@@ -26,7 +26,7 @@ const surface = opts.surface || process.env.FLUID_SURFACE;
 if (!surface) refuse('set FLUID_SURFACE (eval "$(node scripts/surfaces.mjs)") or pass --surface.');
 const url = opts.url || `${BASE}/index.html?replay`;
 const dir = new URL('../traces/', import.meta.url);
-const traces = readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'))).filter((t) => !only.length || only.includes(t.id));
+const traces = traceFiles(dir).map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'))).filter((t) => !only.length || only.includes(t.id));
 // A misspelt id would be dropped silently and the run would pass on the rest, so every given id must name a trace.
 const unknown = only.filter((id) => !traces.some((t) => t.id === id));
 if (unknown.length) {

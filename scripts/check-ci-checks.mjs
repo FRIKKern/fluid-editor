@@ -6,7 +6,9 @@ let pass = 0, total = 0;
 const add = (what, ok, detail) => { total++; if (ok) pass++; console.log(`${what.padEnd(70)} ${ok ? 'ok' : `FAIL ${JSON.stringify(detail)}`}`); };
 
 const FILES = {
-  'package.json': JSON.stringify({ scripts: { 'neworder-check': 'node scripts/neworder-check.mjs', 'textpush-check': 'node scripts/neworder-check.mjs --text', 'row-check': 'node scripts/row-check.mjs' } }),
+  'package.json': JSON.stringify({ scripts: { 'neworder-check': 'node scripts/neworder-check.mjs', 'textpush-check': 'node scripts/neworder-check.mjs --text', 'row-check': 'node scripts/row-check.mjs', 'gate-c': 'node scripts/replay.mjs' } }),
+  'scripts/replay.mjs': "import { tracesSha } from './lib/gate-c.mjs';",
+  'scripts/check-gate-c.mjs': "import { tracesSha } from './lib/gate-c.mjs';",
   'scripts/row-check.mjs': "import { replay } from './lib/row-replay.mjs';\nimport { near } from './lib/near.mjs';",
   'scripts/button-check.mjs': "import { near } from './lib/near.mjs';",
   'scripts/mid-check.mjs': "import { pin } from './lib/x8-phone-pin.mjs';",
@@ -55,6 +57,10 @@ add('PR editing coverage-check.mjs: main only', same(jobs(['scripts/coverage-che
 add('PR editing scrolling-jumps.mjs: the shards of jumps and jumps2', same(jobs(['scripts/scrolling-jumps.mjs']), [...base, 'scrolling-check --shard 4-of-6', 'scrolling-check --shard 5-of-6']), jobs(['scripts/scrolling-jumps.mjs']));
 add('PR editing scrolling-drag.mjs: shard 5 only', same(jobs(['scripts/scrolling-drag.mjs']), [...base, 'scrolling-check --shard 5-of-6']), jobs(['scripts/scrolling-drag.mjs']));
 add('PR editing scrolling-check.mjs: all 6 shards', same(jobs(['scripts/scrolling-check.mjs']), [...base, ...[1, 2, 3, 4, 5, 6].map((k) => `scrolling-check --shard ${k}-of-6`)]), jobs(['scripts/scrolling-check.mjs']));
+add('PR editing replay.mjs: + gate-c (its npm script runs replay.mjs)', same(jobs(['scripts/replay.mjs']), [...base, 'gate-c']), jobs(['scripts/replay.mjs']));
+add('PR editing lib/gate-c.mjs (replay.mjs and check-gate-c, one a browser check): + gate-c', same(jobs(['scripts/lib/gate-c.mjs']), [...base, 'gate-c']), jobs(['scripts/lib/gate-c.mjs']));
+add('PR editing a trace: + gate-c', same(jobs(['traces/T0009-resize-corner-shift.json']), [...base, 'gate-c']), jobs(['traces/T0009-resize-corner-shift.json']));
+add('PR editing a retired trace or the traces README: nothing more', same(jobs(['traces/retired/T0001.json', 'traces/README.md']), base), jobs(['traces/retired/T0001.json']));
 const eight = ['accordion-check', 'anim-check', 'button-check', 'dialog-check', 'fold-check', 'form-check', 'image-check', 'menu-check'].map((c) => `scripts/${c}.mjs`);
 add(`PR editing 8 checks: the first ${EXTRA}, in path order`, same(jobs(eight), [...base, 'accordion-check', 'anim-check', 'button-check', 'dialog-check', 'fold-check', 'form-check']), jobs(eight));
 add('  and the 2 left out are named', ['image-check', 'menu-check'].every((c) => /^left out: over the cap of 6/.test(why(eight, c))), prPlan(eight, read).picked.slice(-2));
