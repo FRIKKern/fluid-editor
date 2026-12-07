@@ -836,10 +836,13 @@ const KNOWN = {
   'CAP-Y2KEYS9 rows Heading 1 4 y': { 'has Bold': true }, 'CAP-Y2KEYS9 rows Heading 1 5 y': { 'has Bold': true }, 'CAP-Y2KEYS9 rows Heading 1 6 y': { 'has Bold': true },
   'CAP-Y2SCORE rows S1 2 z': { rows: 1 }, 'CAP-Y2SCORE rows S1 3 z': { html: 'shorter', rows: 2 }, 'CAP-Y2SCORE rows S2 3 z': { rows: 1 },
   'CAP-Y2SCORE rows S5 1 z': { html: 'shorter' }, 'CAP-Y2SCORE rows S5 2 z': { html: 'shorter' }, 'CAP-Y2SCORE rows S5 3 y': { html: 'shorter' },
-  // What: a Heading 2 Text at 127 characters (w2c typed, 2 y, 3 y; w3c typed, 4 y) ends at line 16, the oracle's at 17. Size: 1 row,
-  // 5 of 36 cases. Kind: (a) frozen, rule U1 being the last refit of rule U (docs/decisions/0008); the miss is the typing height
-  // need(h) with the fitted Heading 2 line that U1 and U share, not the Cmd+Z step. Read: CAP-Y2UNDOROWS2.json, runs A and B alike.
-  ...Object.fromEntries(['A', 'B'].flatMap((run) => ['w2c typed', 'w2c 2 y', 'w2c 3 y', 'w3c typed', 'w3c 4 y'].map((c) => [`CAP-Y2UNDOROWS2 ${run} rows H2 ${c}`, { rows: 1 }]))),
+  // What: a Heading 2 Text Cmd+Z'd from 127 characters back to 63 (w3c 1 z) ends at line 9, the oracle's at 10. Size: 1 row, 2 of
+  // 36 cases, runs A and B alike. Kind: (a) frozen, rule U1 being the last refit of rule U (docs/decisions/0008). U1 was fitted and
+  // scored on modelled heights (Heading 2 line 59.6 px, 63 characters 6 lines, 127 characters 10 lines). Ours measures (CI run
+  // 47699917932, macos-15) 58 px type with a 67.86 px line, 63 characters 5 lines (339.3 px), 127 characters 9 lines (610.7 px),
+  // and its typed and redo rows match the oracle's in all 18 Heading 2 reads. On those heights U1 needs 8 rows where the oracle
+  // kept 9. Refit on measured heights: task-b2d0c31f3e78d938. Read: CAP-Y2UNDOROWS2.json.
+  'CAP-Y2UNDOROWS2 A rows H2 w3c 1 z': { rows: 1 }, 'CAP-Y2UNDOROWS2 B rows H2 w3c 1 z': { rows: 1 },
 };
 const rowEnds = ([want, got] = [], n) => Array.isArray(want) && Array.isArray(got) && want.length === got.length && want.every((w, i) => {
   const a = w.split('/').map(Number), b = got[i].split('/').map(Number);
