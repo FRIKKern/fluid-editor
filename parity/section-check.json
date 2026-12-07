@@ -114,5 +114,1267 @@
       "theme": "black-bold",
       "ok": true
     }
+  ],
+  "editor": {
+    "pass": 37,
+    "total": 37
+  },
+  "moves": [
+    {
+      "press": 1,
+      "ok": true,
+      "at": 1,
+      "inView": true,
+      "top": 0,
+      "bottom": 1145,
+      "h": 945,
+      "scrollY": 1145,
+      "focus": "down"
+    },
+    {
+      "press": 2,
+      "ok": true,
+      "at": 2,
+      "inView": true,
+      "top": 0,
+      "bottom": 1145,
+      "h": 945,
+      "scrollY": 2290,
+      "focus": "down"
+    },
+    {
+      "press": 3,
+      "ok": true,
+      "at": 3,
+      "inView": true,
+      "top": 0,
+      "bottom": 1144,
+      "h": 945,
+      "scrollY": 3435,
+      "focus": "down"
+    },
+    {
+      "press": 4,
+      "ok": true,
+      "at": 4,
+      "inView": true,
+      "top": 0,
+      "bottom": 1145,
+      "h": 945,
+      "scrollY": 4579,
+      "focus": "up"
+    }
+  ],
+  "styleCopy": [
+    {
+      "ok": true,
+      "greyed": true,
+      "want": "{\"height\":\"large\",\"divider\":true}",
+      "pasted": "{\"height\":\"large\",\"divider\":true}",
+      "steps": 1,
+      "blocksSame": true,
+      "back": true
+    }
+  ],
+  "rowFit": [
+    {
+      "ok": true,
+      "removed": true,
+      "fitWas": true,
+      "box": "6",
+      "rows": {
+        "desktop": 6,
+        "mobile": 24
+      },
+      "gridRows": 6,
+      "steps": 1,
+      "greyed": true,
+      "back": 24,
+      "boxBack": "24"
+    }
+  ],
+  "redBox": [
+    {
+      "ok": true,
+      "area": [
+        2,
+        2,
+        4,
+        8
+      ],
+      "box": true,
+      "boxButton": false,
+      "hitB": true,
+      "selected": "B",
+      "blocks": "B"
+    }
+  ],
+  "restack": [
+    {
+      "ok": true,
+      "shown": true,
+      "A": "1/2/4/10",
+      "B": "4/2/7/10",
+      "rows": 6,
+      "follows": true,
+      "cleared": true,
+      "steps": 1,
+      "gone": true,
+      "backA": "6/2/9/10",
+      "backB": "1/2/4/10",
+      "backRows": 12,
+      "backFollows": false,
+      "none": true
+    }
+  ],
+  "rowKeys": [
+    {
+      "ok": true,
+      "handle": true,
+      "focused": true,
+      "role": "slider",
+      "rows": 12,
+      "now": "12",
+      "min": "6",
+      "home": 6,
+      "nowHome": "6",
+      "back": 12
+    }
+  ],
+  "emptyPage": [
+    {
+      "ok": true,
+      "emptied": true,
+      "shown": 1,
+      "opened": true,
+      "secs": [
+        8
+      ],
+      "steps": 1,
+      "drawn": 1,
+      "gone": true,
+      "back": true
+    }
+  ],
+  "layoutKeys": [
+    {
+      "ok": true,
+      "open": true,
+      "first": 0,
+      "depth": 1,
+      "moved": "1",
+      "focus": "1",
+      "current": "1",
+      "on": "1"
+    }
+  ],
+  "layoutPreview": [
+    {
+      "ok": true,
+      "open": true,
+      "hit": true,
+      "start": "1/2/7/8",
+      "hover": "2/15/10/25",
+      "left": "1/2/7/8",
+      "picked": "2/15/10/25",
+      "kept": true,
+      "steps": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "layoutLock": [
+    {
+      "ok": true,
+      "locked": {
+        "open": true,
+        "tile": true,
+        "held": true,
+        "before": "t:2/2/4/10 k:2/14/6/20",
+        "after": "t:2/2/4/10 k:2/14/6/20",
+        "note": "Locked: Cmd+Shift+L unlocks",
+        "steps": 0
+      },
+      "unlocked": true,
+      "free": {
+        "open": true,
+        "tile": true,
+        "held": false,
+        "before": "t:2/2/4/10 k:2/14/6/20",
+        "after": "k:2/15/13/25 t:7/3/9/11",
+        "note": null,
+        "steps": 1
+      }
+    }
+  ],
+  "bgDrop": [
+    {
+      "ok": true,
+      "had": false,
+      "ringed": true,
+      "set": "data:image/",
+      "replace": true,
+      "steps": 1,
+      "undone": true,
+      "textKept": true,
+      "textSteps": 0
+    }
+  ],
+  "scrollPlace": [
+    {
+      "ok": true,
+      "set": 1500,
+      "link": true,
+      "about": {
+        "page": "about",
+        "y": 0,
+        "hash": ""
+      },
+      "back": {
+        "page": null,
+        "y": 1500,
+        "hash": ""
+      },
+      "fwd": {
+        "page": "about",
+        "y": 0,
+        "hash": ""
+      },
+      "reloaded": 900,
+      "id": "block-yui_3_17_2_1_1793705593367_15917",
+      "land": {
+        "y": 1881,
+        "want": 1881
+      }
+    }
+  ],
+  "editLink": [
+    {
+      "ok": true,
+      "sid": "6ae35c85908fad60b011d405",
+      "shown": true,
+      "label": "Edit this page in the editor",
+      "href": "index.html?page=about&section=6ae35c85908fad60b011d405",
+      "abs": "http://127.0.0.1:5208/index.html?page=about&section=6ae35c85908fad60b011d405",
+      "last": true,
+      "editor": {
+        "page": "about",
+        "top": 0
+      },
+      "plainButton": false
+    }
+  ],
+  "siteFooter": [
+    {
+      "ok": true,
+      "set": {
+        "edited": true,
+        "bid": "636b96b2b096a118b7d6",
+        "html": "<p>Footer words saved on Home</p>",
+        "saveOn": true,
+        "dirty": false
+      },
+      "editor": {
+        "model": true,
+        "canvas": true,
+        "page": true
+      },
+      "pub": {
+        "footer": true,
+        "title": "About — Your Site Title"
+      },
+      "exp": {
+        "about": true
+      }
+    }
+  ],
+  "navSpy": [
+    {
+      "ok": true,
+      "setUp": true,
+      "top": {
+        "s2": null,
+        "s3": null,
+        "y": 0
+      },
+      "third": {
+        "s2": null,
+        "s3": "location",
+        "y": 2500
+      },
+      "pressed": {
+        "s2": "location",
+        "s3": null,
+        "y": 1200
+      },
+      "s2mid": true
+    },
+    {
+      "ok": true,
+      "case": "action",
+      "setUp": true,
+      "top": {
+        "nav": null,
+        "action": null
+      },
+      "third": {
+        "nav": null,
+        "action": "location"
+      }
+    }
+  ],
+  "quickAdd": [
+    {
+      "ok": true,
+      "n": 8,
+      "btn": true,
+      "after": 9,
+      "thirdNew": true,
+      "thirdBlocks": 0,
+      "dialog": false,
+      "menu": true,
+      "search": true,
+      "undone": 8,
+      "key": 9,
+      "secondNew": true
+    }
+  ],
+  "putBack": [
+    {
+      "ok": true,
+      "n": 8,
+      "name": "24 columns and two gutter",
+      "removed": true,
+      "moved": true,
+      "entry": true,
+      "tiles": 1,
+      "tileName": "24 columns and two gutter",
+      "after": 8,
+      "back": true,
+      "steps": 1,
+      "closed": true,
+      "listed": false,
+      "undone": 7,
+      "outAgain": true
+    }
+  ],
+  "fold": [
+    {
+      "ok": true,
+      "n": 8,
+      "name": "24 columns and two gutter",
+      "count": 27,
+      "full": [
+        914.1,
+        857.7,
+        652.2,
+        693.3,
+        734.4,
+        693.3,
+        734.4,
+        623.7
+      ],
+      "btn": true,
+      "folded": 44,
+      "barName": "24 columns and two gutter",
+      "barCount": "27 blocks",
+      "same": true,
+      "depth": 0,
+      "alt": [
+        914.1,
+        44,
+        44,
+        44,
+        44,
+        44,
+        44,
+        44
+      ],
+      "altSame": true,
+      "preview": [
+        914.1,
+        857.7,
+        652.2,
+        693.3,
+        734.4,
+        693.3,
+        734.4,
+        623.7
+      ],
+      "back": 857.7,
+      "stillFolded": [
+        44,
+        44,
+        44,
+        44,
+        44,
+        44
+      ]
+    }
+  ],
+  "sectionNames": [
+    {
+      "ok": true,
+      "start": {
+        "ids": [
+          "6ae9c4c0bcb4bb2a26d0b56d",
+          "6ae9c694d16597187edaa8bc",
+          "6ae9c8ed003fad56b11dd976",
+          "6ae9c91ee35b9d4d31006f9e",
+          "6ae9c9615ebd1d67309db19c",
+          "6ae9c9a4b98cd84460c9e916",
+          "6ae9c9f0c9303326ad797009",
+          "6ae9ca39eebbe472a6d53b50"
+        ],
+        "was": 0,
+        "row": true,
+        "depth": 0
+      },
+      "box": {
+        "box": true
+      },
+      "named": {
+        "name": "Pricing",
+        "rowName": "Pricing",
+        "depth": 1,
+        "tag": "Pricing",
+        "fill": "Pricing"
+      },
+      "after": {
+        "dirty": false,
+        "undone": null
+      },
+      "pub": {
+        "count": 0,
+        "sections": 8
+      }
+    }
+  ],
+  "anchorCopy": [
+    {
+      "ok": true,
+      "dup": {
+        "once": [
+          "about",
+          "about-2",
+          ""
+        ],
+        "twice": [
+          "about",
+          "about-3",
+          "about-2",
+          ""
+        ],
+        "dialog": true
+      },
+      "add": {
+        "tile": true,
+        "added": "about-4",
+        "all": [
+          "about",
+          "about-3",
+          "about-2",
+          "",
+          "about-4"
+        ],
+        "dirty": false
+      },
+      "pub": {
+        "about": 1,
+        "sections": 5
+      }
+    }
+  ],
+  "viewHide": [
+    {
+      "ok": true,
+      "switch": true,
+      "on": {
+        "hideMobile": true,
+        "steps": 1,
+        "mobileTag": "Hidden on mobile",
+        "aTag": null,
+        "desktopTag": null
+      },
+      "undone": {
+        "hideMobile": null,
+        "tag": null,
+        "depth": true
+      },
+      "saved": true,
+      "phone": [
+        "a"
+      ],
+      "desk": [
+        "a",
+        "b"
+      ]
+    }
+  ],
+  "sectionLock": [
+    {
+      "ok": true,
+      "diffs": []
+    }
+  ],
+  "sectionDrag": [
+    {
+      "ok": true,
+      "diffs": [],
+      "ids": [
+        "6ae9c4c0bcb4bb2a26d0b56d",
+        "6ae9c694d16597187edaa8bc",
+        "6ae9c8ed003fad56b11dd976",
+        "6ae9c91ee35b9d4d31006f9e"
+      ],
+      "down": {
+        "grip": true,
+        "line": true,
+        "scrolled": 21
+      },
+      "esc": {
+        "grip": true,
+        "line": true,
+        "scrolled": 13
+      }
+    }
+  ],
+  "rowInsert": [
+    {
+      "ok": true,
+      "diffs": [],
+      "start": {
+        "a": "2/2/4/8",
+        "b": "6/2/9/8",
+        "c": "3/12/8/18",
+        "rows": 10,
+        "depth": 0
+      },
+      "spot": {
+        "onBlock": false,
+        "open": true
+      },
+      "inserted": {
+        "a": "2/2/4/8",
+        "b": "7/2/10/8",
+        "c": "3/12/9/18",
+        "rows": 11,
+        "depth": 1
+      },
+      "spot2": {
+        "onBlock": false,
+        "open": true
+      },
+      "removed": {
+        "a": "2/2/4/8",
+        "b": "6/2/9/8",
+        "c": "3/12/8/18",
+        "rows": 10,
+        "depth": 2
+      },
+      "undo1": {
+        "a": "2/2/4/8",
+        "b": "7/2/10/8",
+        "c": "3/12/9/18",
+        "rows": 11,
+        "depth": 1
+      },
+      "undo2": {
+        "a": "2/2/4/8",
+        "b": "6/2/9/8",
+        "c": "3/12/8/18",
+        "rows": 10,
+        "depth": 0
+      },
+      "blocked": {
+        "off": true,
+        "title": "B sits in this row"
+      },
+      "typed": {
+        "a": "2/2/4/8",
+        "b": "9/2/12/8",
+        "c": "3/12/11/18",
+        "rows": 13,
+        "depth": 1
+      },
+      "undo3": {
+        "a": "2/2/4/8",
+        "b": "6/2/9/8",
+        "c": "3/12/8/18",
+        "rows": 10,
+        "depth": 0
+      },
+      "empty0": {
+        "a": "1/2/4/8",
+        "b": "7/2/10/8",
+        "c": "1/12/4/18",
+        "rows": 9,
+        "depth": 0
+      },
+      "emptied": {
+        "a": "1/2/4/8",
+        "b": "4/2/7/8",
+        "c": "1/12/4/18",
+        "rows": 6,
+        "depth": 1
+      },
+      "undo4": {
+        "a": "1/2/4/8",
+        "b": "7/2/10/8",
+        "c": "1/12/4/18",
+        "rows": 9,
+        "depth": 0
+      }
+    }
+  ],
+  "sectionSplit": [
+    {
+      "ok": true,
+      "diffs": [],
+      "start": {
+        "ids": [
+          "s",
+          "t"
+        ],
+        "secs": [
+          {
+            "theme": "dark",
+            "gap": 20,
+            "rows": 12,
+            "blocks": {
+              "a": "2/2/4/8",
+              "b": "7/2/10/8"
+            }
+          },
+          {
+            "theme": "",
+            "gap": 11,
+            "rows": 4,
+            "blocks": {}
+          }
+        ],
+        "depth": 0
+      },
+      "firstRowOff": true,
+      "spot": {
+        "onBlock": false,
+        "open": true
+      },
+      "split": {
+        "ids": [
+          "s",
+          "a01e3f2245501a24f03c4a4",
+          "t"
+        ],
+        "secs": [
+          {
+            "theme": "dark",
+            "gap": 20,
+            "rows": 5,
+            "blocks": {
+              "a": "2/2/4/8"
+            }
+          },
+          {
+            "theme": "dark",
+            "gap": 20,
+            "rows": 7,
+            "blocks": {
+              "b": "2/2/5/8"
+            }
+          },
+          {
+            "theme": "",
+            "gap": 11,
+            "rows": 4,
+            "blocks": {}
+          }
+        ],
+        "depth": 1
+      },
+      "undo1": {
+        "ids": [
+          "s",
+          "t"
+        ],
+        "secs": [
+          {
+            "theme": "dark",
+            "gap": 20,
+            "rows": 12,
+            "blocks": {
+              "a": "2/2/4/8",
+              "b": "7/2/10/8"
+            }
+          },
+          {
+            "theme": "",
+            "gap": 11,
+            "rows": 4,
+            "blocks": {}
+          }
+        ],
+        "depth": 0
+      },
+      "spot2": {
+        "onBlock": false,
+        "open": true
+      },
+      "merged": {
+        "ids": [
+          "s",
+          "t"
+        ],
+        "secs": [
+          {
+            "theme": "dark",
+            "gap": 20,
+            "rows": 12,
+            "blocks": {
+              "a": "2/2/4/8",
+              "b": "7/2/10/8"
+            }
+          },
+          {
+            "theme": "",
+            "gap": 11,
+            "rows": 4,
+            "blocks": {}
+          }
+        ],
+        "depth": 2
+      },
+      "undo2": {
+        "ids": [
+          "s",
+          "b19c27e235901a24f03c800",
+          "t"
+        ],
+        "secs": [
+          {
+            "theme": "dark",
+            "gap": 20,
+            "rows": 5,
+            "blocks": {
+              "a": "2/2/4/8"
+            }
+          },
+          {
+            "theme": "dark",
+            "gap": 20,
+            "rows": 7,
+            "blocks": {
+              "b": "2/2/5/8"
+            }
+          },
+          {
+            "theme": "",
+            "gap": 11,
+            "rows": 4,
+            "blocks": {}
+          }
+        ],
+        "depth": 1
+      }
+    }
+  ],
+  "gradientBg": [
+    {
+      "ok": true,
+      "diffs": [],
+      "steps": [
+        [
+          "kind",
+          1
+        ],
+        [
+          "stop Dark",
+          1
+        ],
+        [
+          "angle",
+          1
+        ],
+        [
+          "radial",
+          1
+        ],
+        [
+          "linear",
+          1
+        ],
+        [
+          "add",
+          1
+        ],
+        [
+          "remove",
+          1
+        ]
+      ],
+      "stops": "hsla(var(--accent-hsl), 1) | hsla(var(--black-hsl), 1)",
+      "linear": "linear-gradient(90deg, rgb(242, 184, 180), rgb(0, 0, 0))",
+      "wantLinear": "linear-gradient(90deg, rgb(242, 184, 180), rgb(0, 0, 0))",
+      "radial": "radial-gradient(rgb(242, 184, 180), rgb(0, 0, 0))",
+      "three": 3,
+      "two": 2,
+      "after": "linear-gradient(90deg, rgb(242, 184, 180), rgb(0, 0, 0))",
+      "published": true,
+      "palette": "linear-gradient(90deg, rgb(64, 191, 64), rgb(0, 0, 0))",
+      "wantPalette": "linear-gradient(90deg, rgb(64, 191, 64), rgb(0, 0, 0))",
+      "accent": "rgb(64, 191, 64)",
+      "undoOne": 1,
+      "undone": "linear-gradient(90deg, rgb(242, 184, 180), rgb(0, 0, 0))"
+    }
+  ],
+  "patternBg": [
+    {
+      "ok": true,
+      "diffs": [],
+      "steps": [
+        [
+          "dots",
+          1
+        ],
+        [
+          "size 24",
+          1
+        ],
+        [
+          "opacity 50",
+          1
+        ],
+        [
+          "color Accent",
+          1
+        ],
+        [
+          "grid",
+          1
+        ],
+        [
+          "none",
+          1
+        ]
+      ],
+      "dots": {
+        "image": "radial-gradient(circle, rgb(0, 0, 0) 2.5px, rgba(0, 0, 0, 0) 3px)",
+        "size": "16px 16px"
+      },
+      "size24": "24px 24px",
+      "opacity": 0.5,
+      "color": "hsla(var(--accent-hsl), 1)",
+      "grid": {
+        "image": "linear-gradient(rgb(242, 184, 180) 2px, rgba(0, 0, 0, 0) 2px), linear-gradient(90deg, rgb(242, 184, 180) 2px, rgba(0, 0, 0, 0) 2px)",
+        "size": "24px 24px, 24px 24px"
+      },
+      "wantInk": "rgb(242, 184, 180)",
+      "published": true,
+      "none": null,
+      "noneModel": false,
+      "back": {
+        "image": "linear-gradient(rgb(242, 184, 180) 2px, rgba(0, 0, 0, 0) 2px), linear-gradient(90deg, rgb(242, 184, 180) 2px, rgba(0, 0, 0, 0) 2px)",
+        "size": "24px 24px, 24px 24px"
+      },
+      "palette": "linear-gradient(rgb(64, 191, 64) 2px, rgba(0, 0, 0, 0) 2px), linear-gradient(90deg, rgb(64, 191, 64) 2px, rgba(0, 0, 0, 0) 2px)",
+      "accent": "rgb(64, 191, 64)",
+      "undoOne": 1,
+      "undone": "linear-gradient(rgb(242, 184, 180) 2px, rgba(0, 0, 0, 0) 2px), linear-gradient(90deg, rgb(242, 184, 180) 2px, rgba(0, 0, 0, 0) 2px)"
+    }
+  ],
+  "bgSlides": [
+    {
+      "ok": true,
+      "diffs": [],
+      "steps": [
+        [
+          "kind",
+          1
+        ],
+        [
+          "add 3",
+          1
+        ],
+        [
+          "time 3",
+          1
+        ],
+        [
+          "remove",
+          1
+        ]
+      ],
+      "kindOn": "Slideshow",
+      "count": 3,
+      "time": 3,
+      "canvas0": [
+        "1",
+        "0",
+        "0"
+      ],
+      "canvas": [
+        "1",
+        "0",
+        "0"
+      ],
+      "layers": 3,
+      "published": [
+        "0",
+        "1",
+        "0"
+      ],
+      "still": [
+        "1",
+        "0",
+        "0"
+      ],
+      "stillButton": false,
+      "pauseButton": "Pause",
+      "preview": [
+        "0",
+        "1",
+        "0"
+      ],
+      "afterPreview": [
+        "1",
+        "0",
+        "0"
+      ],
+      "left": 2,
+      "undoOne": 1,
+      "back": 3
+    }
+  ],
+  "bgZoom": [
+    {
+      "ok": true,
+      "diffs": [],
+      "steps": [
+        [
+          "on",
+          1
+        ],
+        [
+          "out",
+          1
+        ],
+        [
+          "in",
+          1
+        ]
+      ],
+      "switch": true,
+      "zoom": "{}",
+      "rows": [
+        "10",
+        "20"
+      ],
+      "dirOut": "out",
+      "dirIn": "in",
+      "canvas": "none",
+      "published": "fe-kb-s0",
+      "playState": "running",
+      "origin": [
+        19.2,
+        28.8
+      ],
+      "wantOrigin": [
+        19.2,
+        28.799999999999997
+      ],
+      "reach": [
+        "scale(1)",
+        "scale(1.1)"
+      ],
+      "still": "none",
+      "preview": "fe-kb-s0",
+      "undone": [
+        3,
+        null
+      ]
+    }
+  ],
+  "sectionClip": [
+    {
+      "ok": true,
+      "diffs": [],
+      "ids": [
+        "6ae9c4c0bcb4bb2a26d0b56d",
+        "6ae9c694d16597187edaa8bc",
+        "6ae9c8ed003fad56b11dd976"
+      ],
+      "copy": {
+        "id": "f37be93f15ba1a24f04796c",
+        "blocks": [
+          "yui_copy_824d400519a31a24f04796c",
+          "yui_copy_ee9bfea72d3a1a24f04796c",
+          "yui_copy_677a50dae32b1a24f04796c",
+          "yui_copy_1540e84c22ac1a24f04796c",
+          "yui_copy_1a3726471d191a24f04796c"
+        ]
+      }
+    }
+  ],
+  "savedReplace": [
+    {
+      "ok": true,
+      "diffs": [],
+      "first": {
+        "dialog": false,
+        "ask": null,
+        "buttons": [],
+        "saved": [
+          [
+            "Hero",
+            1
+          ]
+        ],
+        "note": ""
+      },
+      "asked": {
+        "dialog": true,
+        "ask": "A saved section is called Hero",
+        "buttons": [
+          "Keep Both",
+          "Replace"
+        ],
+        "saved": [
+          [
+            "Hero",
+            1
+          ]
+        ],
+        "note": ""
+      },
+      "replaced": {
+        "dialog": false,
+        "ask": null,
+        "buttons": [],
+        "saved": [
+          [
+            "Hero",
+            2
+          ]
+        ],
+        "note": "Updated saved section: Hero"
+      },
+      "undone": {
+        "dialog": false,
+        "ask": null,
+        "buttons": [],
+        "saved": [
+          [
+            "Hero",
+            1
+          ]
+        ],
+        "note": ""
+      },
+      "both": {
+        "dialog": false,
+        "ask": null,
+        "buttons": [],
+        "saved": [
+          [
+            "Hero",
+            1
+          ],
+          [
+            "Hero 2",
+            3
+          ]
+        ],
+        "note": ""
+      }
+    }
+  ],
+  "sectionPick": [
+    {
+      "ok": true,
+      "diffs": [],
+      "picked": "b,c",
+      "chip": "2 sections",
+      "sectionChip": "2 sections",
+      "moved": "a,d,b,c",
+      "moveSteps": 1,
+      "pickedAfterMove": "b,c",
+      "count": 6,
+      "labels": "ba,bd,bb,bc,bb,bc",
+      "firstFour": "a,d,b,c",
+      "dupSteps": 1,
+      "newIds": true,
+      "undoDup": "a,d,b,c",
+      "undoMove": "a,b,c,d",
+      "escaped": ""
+    }
+  ],
+  "panelReopen": [
+    {
+      "name": "105 reopen",
+      "ok": false,
+      "oracle": [
+        295,
+        295
+      ],
+      "top": 304,
+      "bottom": 780,
+      "field": "105",
+      "fieldTop": 631,
+      "fieldBottom": 653,
+      "sectionH": 992.3,
+      "frameH": 945,
+      "scrolled": false
+    },
+    {
+      "name": "120 reopen",
+      "ok": false,
+      "oracle": [
+        341,
+        341
+      ],
+      "top": 343,
+      "bottom": 819,
+      "field": "120",
+      "fieldTop": 670,
+      "fieldBottom": 692,
+      "sectionH": 1134,
+      "frameH": 945,
+      "scrolled": false
+    },
+    {
+      "name": "160 reopen",
+      "ok": true,
+      "oracle": [
+        466,
+        466
+      ],
+      "top": 466,
+      "bottom": 942,
+      "field": "160",
+      "fieldTop": 793,
+      "fieldBottom": 815,
+      "sectionH": 1512,
+      "frameH": 945,
+      "scrolled": false
+    },
+    {
+      "name": "190 reopen",
+      "ok": true,
+      "oracle": [
+        524,
+        524
+      ],
+      "top": 524,
+      "bottom": 1000,
+      "field": "190",
+      "fieldTop": 851,
+      "fieldBottom": 873,
+      "sectionH": 1795.5,
+      "frameH": 945,
+      "scrolled": false
+    },
+    {
+      "name": "225 reopen",
+      "ok": true,
+      "oracle": [
+        122,
+        123
+      ],
+      "top": 122,
+      "bottom": 598,
+      "field": "225",
+      "fieldTop": 449,
+      "fieldBottom": 471,
+      "sectionH": 2126.3,
+      "frameH": 945,
+      "scrolled": true
+    },
+    {
+      "name": "225 reopen at 1145",
+      "ok": false,
+      "oracle": [
+        190,
+        190
+      ],
+      "top": 122,
+      "bottom": 598,
+      "field": "225",
+      "fieldTop": 449,
+      "fieldBottom": 471,
+      "sectionH": 2576.3,
+      "frameH": 1145,
+      "scrolled": true
+    },
+    {
+      "name": "130 reopen at 1145",
+      "ok": false,
+      "oracle": [
+        503,
+        503
+      ],
+      "top": 455,
+      "bottom": 931,
+      "field": "130",
+      "fieldTop": 782,
+      "fieldBottom": 804,
+      "sectionH": 1488.5,
+      "frameH": 1145,
+      "scrolled": false
+    }
+  ],
+  "known": [
+    {
+      "name": "105 reopen",
+      "kind": "a",
+      "ours": 304,
+      "oracle": 295,
+      "diff": 9
+    },
+    {
+      "name": "120 reopen",
+      "kind": "a",
+      "ours": 343,
+      "oracle": 341,
+      "diff": 2
+    }
+  ],
+  "openPartial": [
+    {
+      "name": "225 reopen at 1145",
+      "ours": 122,
+      "oracle": 190,
+      "diff": -68
+    },
+    {
+      "name": "130 reopen at 1145",
+      "ours": 455,
+      "oracle": 503,
+      "diff": -48
+    }
+  ],
+  "panelRegressions": [
+    {
+      "name": "1280x800 190 reopen",
+      "ok": true,
+      "hidden": false,
+      "top": 324,
+      "bottom": 800,
+      "field": "190",
+      "fieldTop": 651,
+      "fieldBottom": 673,
+      "H": 800
+    },
+    {
+      "name": "1600x1000 225 preview",
+      "ok": true,
+      "scrollBefore": 0,
+      "scrollY": 0,
+      "hidden": false,
+      "field": "225",
+      "top": 600,
+      "bottom": 1076
+    }
   ]
 }

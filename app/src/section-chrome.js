@@ -150,7 +150,33 @@ export function sectionPanelScrolled({ prev, H, low, high }) {
 // (CAP-U10OPEN.json); the miss, a section near the window's bottom, read 424 against 422 (H - 476, not explained).
 // Seen: V 341 against U9's 380, W 201 (CAP-U10BAND2.json).
 export const layoutsOpenTop = ({ opened, high }) => Math.round(Math.min(opened, high));
-export function sectionPanelTop({ edit, H, secTop, secBottom, prev = null }) {
+
+// P3's frozen custom-height reopen rule (CAP-P3PANELTOP2-PREDICTED.json).
+// Interpolate the oracle's 421 px body top at frame 945, extending the end segments, and scale about the top bar.
+// Subtract the 55 px tab bar height to place the 476 px dialog, and keep the whole dialog inside the viewport [0, H - 476]
+// (oracle bottom <= H at H = 1000, 1200 and 2100 in CAP-P3PANELTOP2, CAP-P3FRAME and CAP-P3TOPS).
+const reopenKnots = [[850.5, 327], [1086.8, 381], [1181.3, 416], [1323, 459], [1653.8, 568], [1890, 661.5]];
+const PANEL_HEIGHT = 476;
+const PANEL_TAB_HEIGHT = 55;
+const reopenHeight = (height) => Math.round(height * 10) / 10;
+export const sectionPanelReopenScrolls = (height, frameHeight) => reopenHeight(height) > 2 * frameHeight;
+export function sectionPanelTop({ edit, H, secTop, secBottom, prev = null, reopenFrame = 0 }) {
+  if (prev == null && reopenFrame > 0) {
+    const height = secBottom - secTop;
+    let bodyTop;
+    if (sectionPanelReopenScrolls(height, reopenFrame)) bodyTop = 177;
+    else {
+      const scale = reopenFrame / 945;
+      const h = reopenHeight(height) / scale;
+      const next = reopenKnots.findIndex(([x]) => x > h);
+      const i = next < 0 ? reopenKnots.length - 1 : Math.max(1, next);
+      const [x0, y0] = reopenKnots[i - 1], [x1, y1] = reopenKnots[i];
+      const top = y0 + (h - x0) * (y1 - y0) / (x1 - x0);
+      bodyTop = Math.round(55 + scale * (top - 55));
+    }
+    const maxTop = Math.max(0, H - PANEL_HEIGHT);
+    return Math.min(Math.max(0, bodyTop - PANEL_TAB_HEIGHT), maxTop);
+  }
   let p;
   if (prev != null) p = Math.max(prev, Math.min(edit - 3, H - 476));
   else if (edit + 49 + 476 <= H - 170) p = edit + 49;

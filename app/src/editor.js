@@ -65,7 +65,7 @@ import { patternColorOf, writePatternColor, wireBgPattern } from './section-bg-p
 import { footerEditing, FOOTER_ACTS, isFooterSection, sectionEditable, drawFooter, bindFooterEdit } from './footer-edit.js';
 import { bindFooterSections, footerSectionAct } from './footer-sections.js';
 import { animatedBlocks } from './section-anims.js';
-import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
+import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, sectionPanelReopenScrolls, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
 const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
 import { sectionFolds } from './section-fold.js';
 import { stepSections, placeWords, viewSection } from './step-where.js';
@@ -8721,6 +8721,7 @@ const rowKeys = rowHandleKeys({
   commit,
 });
 let editSid = null;
+const editSectionOpened = new Set();
 let panelPlace = null;
 let panelKeyed = false;
 sectionPanel.addEventListener('keydown', () => { panelKeyed = true; }, true);
@@ -8904,7 +8905,7 @@ function hideChrome(fade) {
   chrome.classList.remove('is-outline-in', 'is-add-in'); chrome.classList.add('is-out');
   chromeOut = setTimeout(() => { chromeOut = 0; chrome.classList.remove('is-out'); chrome.hidden = true; }, 200);
 }
-function placeChrome() {
+function placeChrome(reopenFrame = 0) {
   phonePeek?.draw(); // the section being edited, at phone width, after each step, hover and selection (phone-peek.js)
   followCopies();
   sectionMulti?.draw(); // picked sections' outlines and chips (section-multi.js)
@@ -8978,8 +8979,8 @@ function placeChrome() {
     const held = panelPlace?.sid === editSid ? panelPlace.top : null;
     // Opening at edit + 49 on the desktop, it starts inside that band: seen on all 9 opens of the scroll walks, not predicted;
     // the openings lower down stay as read (SECTIONBAR.json), above the band.
-    const edit = st.top + L.card.top + 7, opened = held === null && sectionPanelTop({ edit, H: window.innerHeight, secTop: fr.top + q.top, secBottom: fr.top + q.bottom });
-    const inBand = !phone && edit + 49 + 476 <= window.innerHeight - 170;
+    const edit = st.top + L.card.top + 7, opened = held === null && sectionPanelTop({ edit, H: window.innerHeight, secTop: fr.top + q.top, secBottom: fr.top + q.bottom, reopenFrame });
+    const inBand = !reopenFrame && !phone && edit + 49 + 476 <= window.innerHeight - 170;
     const place = held === null ? (inBand ? Math.round(Math.min(Math.max(opened, low), high)) : opened)
       : phone ? held : sectionPanelScrolled({ prev: held, H: window.innerHeight, low, high });
     panelPlace = { sid: editSid, top: place };
@@ -9233,8 +9234,22 @@ document.addEventListener('mousedown', (e) => {
   if (e.target.closest('#section-chrome')) layoutsPress = true;
   closeLayouts();
 });
-function openEditSection(sid) {
-  editSid = sid; segShown = null; panelFlat = S(sid).flat ? sid : null; heightShown = heightNaN.has(sid) && heightNaN.get(sid) === S(sid).customHeight ? [sid, '', ''] : null; panelPlace = null; sectionTab = 'Design'; customGap = false; secView = null; secMore = {}; filterOpen = tipOpen = false; addMenu.hidden = true; renderSectionPanel(); placeChrome(); sectionPanel.focus({ preventScroll: true });
+function openEditSection(sid, { restore = false } = {}) {
+  const s = S(sid);
+  let reopenFrame = 0;
+  if (!restore && editSid !== sid && editSectionOpened.has(sid) && bp === 'desktop' && s.height === 'custom' && s.customHeight > 0 && !s.flat) {
+    const q = sectionEl(sid)?.getBoundingClientRect();
+    // P3 reopens with the section's top aligned to the canvas.
+    if (q && Math.abs(q.top) <= 1) {
+      reopenFrame = win.innerHeight;
+      if (sectionPanelReopenScrolls(q.height, reopenFrame)) {
+        const top = win.scrollY + q.top + (q.height - reopenFrame) / 2;
+        win.scrollTo({ top, behavior: 'instant' });
+      }
+    }
+  }
+  editSectionOpened.add(sid);
+  editSid = sid; segShown = null; panelFlat = s.flat ? sid : null; heightShown = heightNaN.has(sid) && heightNaN.get(sid) === s.customHeight ? [sid, '', ''] : null; panelPlace = null; sectionTab = 'Design'; customGap = false; secView = null; secMore = {}; filterOpen = tipOpen = false; addMenu.hidden = true; renderSectionPanel(); placeChrome(reopenFrame); sectionPanel.focus({ preventScroll: true });
 }
 const newId = () => Math.random().toString(16).slice(2, 14).padEnd(12, '0') + Date.now().toString(16).slice(-12);
 chrome.addEventListener('mousedown', (e) => e.preventDefault());
@@ -11723,7 +11738,7 @@ let previewKept = null;
 const previewReturn = { has: (sid, bid) => !!S(sid) && (bid == null || !!B(sid, bid)), select,
   shown: (sid, bid) => !B(sid, bid)?.layout?.[bp]?.hidden, hidden: () => { note(`Hidden on ${bp}`); renderPanel(); }, // nothing may be selected after, so draw the note now
   openEdit: (bid, p) => { const b = B(sel.sid, bid); dblPanel = null; kidSizeOpen = null; designOpen = bid; if (dialogOf(b)) dlgTab = p.dlgTab; else designTab = p.tab; updateUi(); },
-  openSection: (sid, tab) => { openEditSection(sid); sectionTab = tab; renderSectionPanel(); placeChrome(); },
+  openSection: (sid, tab) => { openEditSection(sid, { restore: true }); sectionTab = tab; renderSectionPanel(); placeChrome(); },
   openLayers: (sid) => { layersPanel.dataset.sid = sid; renderLayersPanel(); layersPanel.hidden = false; markChromeOpen(); } };
 // A reload reopens the place the tab was left at: the canvas's scroll and what was picked, as Preview gives it back (reload-place.js; ours).
 bindReloadPlace({ name: () => page, doc: () => doc, sectionEl, give: (k) => givePicked(k, previewReturn),
@@ -11983,6 +11998,7 @@ function boot() {
     load(next) {
       model = JSON.parse(JSON.stringify(next));
       ruleForget(); // a loaded page's rules hold its values (render.js ruleValues)
+      editSectionOpened.clear();
       tabOfType.clear(); // as a fresh browser: no tab remembered
       trash.clear(); sectionsRemoved.clear(); // a loaded page has no Removed list
       undoStack.length = 0;
