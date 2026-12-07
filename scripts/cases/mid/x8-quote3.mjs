@@ -27,7 +27,7 @@ export default async function ({ S, evalJs, groupCases }) {
       const pull = async (h, dx, dy) => { const [x, y] = at(h); down(h, x, y); move(x + 14, y); await sleep(15); move(x, y); await sleep(15); for (let k = 1; k <= 8; k++) { move(x + k * dx / 8, y + k * dy / 8); await sleep(15); } up(x + dx, y + dy); await sleep(100); };
       const group = () => d.querySelector('.fe-indicator.is-group .fe-handle[data-dir="e"]');
       // In the read's order: a drop can reorder the model's list.
-      const areas = () => ids.map((id) => fe.model.sections[0].blocks.find((b) => b.id === id).layout.desktop.area.join('/'));
+      const areas = () => ids.map((_, i) => W.getComputedStyle(block(i)).gridArea.replace(/\\s+/g, ''));
       const all = () => { const g = group()?.closest('.fe-indicator')?.getBoundingClientRect(); if (!g) return false; const r = ids.map((_, i) => block(i).getBoundingClientRect()); return g.top <= Math.min(...r.map((q) => q.top)) + 2 && g.bottom >= Math.max(...r.map((q) => q.bottom)) - 2 && g.right >= Math.max(...r.map((q) => q.right)) - 2 && g.right <= Math.max(...r.map((q) => q.right)) + 2; };
       fe.select('s', ids[0]); await sleep(60);
       for (const i of [1, 2]) { const [x, y] = at(block(i)); down(block(i), x, y, { shiftKey: true }); up(x, y, { shiftKey: true }); await sleep(60); }
