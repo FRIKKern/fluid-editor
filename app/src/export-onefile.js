@@ -74,7 +74,7 @@ const pages = { [Symbol.iterator]: () => mains().filter((m) => m.hidden).map((m)
 export function oneFileHtml(models, siteCss, slug = '') {
   const names = pageNames(models), routes = names.map(routeOf);
   const pages = models.map((m, i) => {
-    const html = exportHtml(m, siteCss, i ? '' : slug);
+    const html = exportHtml(m, siteCss, i ? '' : slug, {}, { rewritePageLinks: false });
     const head = html.slice(html.indexOf('<head>') + 6, html.indexOf('</head>'));
     const from = html.indexOf(MAIN_OPEN), to = html.lastIndexOf(MAIN_CLOSE);
     const styles = (head.match(STYLE) || []).filter((s) => s !== `<style>${siteCss}</style>`)

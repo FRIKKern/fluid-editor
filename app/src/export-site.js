@@ -50,7 +50,7 @@ export function pageNames(models) {
 export function siteBundle(models, siteCss, slugs = []) {
   const names = pageNames(models);
   const pager = { pages: models.map((m, i) => ({ slug: slugs[i], title: m.title, description: pageDescription(m) })), hrefOf: (s) => names[slugs.indexOf(s)] };
-  const { files, saved } = shareAssets(models.map((m, i) => ({ name: names[i], text: exportHtml(m, siteCss, slugs[i] || '', pager) })), siteCss);
+  const { files, saved } = shareAssets(models.map((m, i) => ({ name: names[i], text: exportHtml(m, siteCss, slugs[i] || '', pager, { rewritePageLinks: false }) })), siteCss);
   return { files: withSearchIndex(files, models, names), saved }; // a Search Field also finds words on the other pages (export-search-index.js)
 }
 export const siteFiles = (models, siteCss, slugs = []) => siteBundle(models, siteCss, slugs).files;

@@ -11615,7 +11615,7 @@ $('export').addEventListener('click', async () => {
   // A data: picture over 2400 px wide or 600 KB goes in the file redrawn smaller; the page keeps the original (export-shrink.js).
   const { model: out, ...shrunk } = await shrinkPictures(media, canvasRedraw);
   // The font service's stylesheets and files go in the file as data: @font-face rules; one that cannot be fetched stays a link (export-fonts.js).
-  const fonts = await embedFonts(exportHtml(out, css, page || 'home'), fetch);
+  const fonts = await embedFonts(exportHtml(out, css, page), fetch);
   note(`Exported ${saveFile(fonts.html, fileName(model.title, 'html'), 'text/html')}${shrinkNote(shrunk)}${fontsNote(fonts)}${leftOutNote(left)}`);
   updateUi();
 });
@@ -11628,7 +11628,7 @@ $('export-zip').addEventListener('click', async () => {
   const css = await (await fetch('src/site.css')).text();
   const { model: out, left } = await embedMedia(model, (src) => fetch(src).then((r) => r.blob()));
   out.phoneCopies = await phoneCopies(out, canvasRedraw); // a picture wider than 1200 px gets a -1200 copy beside it (export-srcset.js)
-  const files = exportFiles(out, css, page || 'home'), fonts = await embedFonts(files[0].text, fetch);
+  const files = exportFiles(out, css, page), fonts = await embedFonts(files[0].text, fetch);
   files[0].text = fonts.html;
   const pics = files.filter((f) => f.name.startsWith('images/') && !f.phone).length;
   note(`Exported ${saveFile(zipFiles(files), fileName(model.title, 'zip'), 'application/zip')} with ${pics} picture${pics === 1 ? '' : 's'}${shrinkNote({ phones: files.length - 1 - pics })}${fontsNote(fonts)}${leftOutNote(left)}`);
