@@ -245,21 +245,25 @@ add('Undo brings A\'s effect back', sortJ(effect()) === sortJ(orig) && evalJs(S,
 evalJs(S, `(() => { document.getElementById('save').click(); return 'true'; })()`);
 await pause(600);
 goto(S, `${BASE}/page.html?saved`); await pause(1200);
-evalJs(S, `(() => { document.querySelector('.imageEffectContainer').scrollIntoView({ behavior: 'instant' }); return 'true'; })()`); await pause(500);
+// Every pointer and touch the page sees from here on, so a miss below names what the effect was told.
+evalJs(S, `(() => { window.fxSeen = []; for (const t of ['pointermove', 'touchstart', 'touchmove']) document.addEventListener(t, (e) => { const q = e.touches ? e.touches[0] : e; if (q) window.fxSeen.push([t, Math.round(q.clientX), Math.round(q.clientY)]); }, { capture: true, passive: true }); document.querySelector('.imageEffectContainer').scrollIntoView({ behavior: 'instant' }); return 'true'; })()`); await pause(500);
 const page = evalJs(S, `(() => { const box = document.querySelector('.imageEffectContainer.is-on'); if (!box) return JSON.stringify(null); const c = box.querySelector('canvas'), g = c.getContext('webgl'), p = new Uint8Array(4); g.readPixels(c.width >> 1, c.height >> 1, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); return JSON.stringify({ w: c.width, a: p[3], img: getComputedStyle(box.parentElement.querySelector('img')).visibility, k: JSON.parse(box.dataset.effect).k }); })()`);
 add('The page draws it, the picture hidden', page && page.w > 0 && page.a === 255 && page.img === 'hidden' && page.k === 3, JSON.stringify(page));
 
 // A Mouse effect follows a finger. Reduced motion stands in for a still clock, so only the finger can move the drawing.
 evalJs(S, `(() => { const m = window.matchMedia.bind(window); window.matchMedia = (q) => (/reduced-motion/.test(q) ? { matches: true } : m(q)); return 'true'; })()`);
 await pause(300);
-const pagePix = () => evalJs(S, `(() => { const c = document.querySelector('.imageEffectContainer.is-on canvas'), g = c.getContext('webgl'), p = new Uint8Array(4); g.readPixels(c.width >> 1, c.height >> 1, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); return JSON.stringify([...p]); })()`);
+// The whole canvas, summed with each byte's place, not its middle pixel alone: the finger shifts the whole drawing a
+// little, and where the picture is flat the middle pixel can keep its colour.
+const pagePix = () => evalJs(S, `(() => { const c = document.querySelector('.imageEffectContainer.is-on canvas'); if (!c) return 'null'; const g = c.getContext('webgl'), p = new Uint8Array(c.width * c.height * 4); g.readPixels(0, 0, c.width, c.height, g.RGBA, g.UNSIGNED_BYTE, p); let h = 0; for (let i = 0; i < p.length; i++) h = (h * 31 + p[i]) >>> 0; return JSON.stringify(h); })()`);
 const p0 = pagePix(); await pause(200); const p1 = pagePix();
-add('Reduced motion holds it still with no touch', JSON.stringify(p0) === JSON.stringify(p1), JSON.stringify([p0, p1]));
+add('Reduced motion holds it still with no touch', p0 !== null && p0 === p1, JSON.stringify([p0, p1]));
 const edge = evalJs(S, `(() => { const r = document.querySelector('.imageEffectContainer.is-on').getBoundingClientRect(); return JSON.stringify([r.left + 2, r.top + r.height / 2]); })()`);
 cdp(S, { op: 'touch', from: edge, to: [edge[0], edge[1] + 4], steps: 2 });
 await pause(200);
 const p2 = pagePix();
-add('A finger at the left edge moves a Mouse effect', JSON.stringify(p2) !== JSON.stringify(p1), JSON.stringify([p1, p2]));
+const seen = evalJs(S, `(() => JSON.stringify(window.fxSeen || null))()`);
+add('A finger at the left edge moves a Mouse effect', p1 !== null && p2 !== null && p2 !== p1, JSON.stringify({ sums: [p1, p2], edge, seen }));
 
 // A Liquid effect moves on its own: its Pause button holds the frame and Play runs it on (image-effect-pause.js, WCAG
 // 2.2.2). A Mouse-driven Lines effect moves only with the visitor: no button. Stronger values than the defaults, so

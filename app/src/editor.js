@@ -2072,13 +2072,14 @@ function updateMove(e) {
   // right goes to 27 - (width - 1 + ceil((M - 12) / pitch)). Fits the 6 wide at 1280 to 1920 (CAP-X2SIX.json, CAP-X2TWIDTHS.json,
   // CAP-X2TREFIT.json, HOLD.json, CAP-X2WIDTHS3.json G, CAP-X2W456B.json) and the 9 wide at 1600 (CAP-X2W39.json). 9 wide follows
   // the left edge rule, not the mirror.
-  // Jump2 (CAP-X2JUMP2.json, 18 of 18, R1 and R2): the 6 wide makes that first jump only when its left grid line's x, in the
-  // browser's 1/64 px steps, has a fraction under 0.5; otherwise it keeps its own line until -(M / 2 + 5). Read with overlay
-  // scrollbars, so x is taken as with none: a 15px bar moves the centred grid 7.5px and flipped every window (mid-check, macos-15).
+  // Jump2 (CAP-X2JUMP2.json, 18 of 18, R1 and R2): the 6 wide makes that first jump only when its left grid line's x, to the
+  // nearest half pixel, is whole; where it is .5 it keeps its own line until -(M / 2 + 5). The oracle's line 21 sits on exact halves
+  // (window / 2 + 417: 1189.5 at 1545). Ours adds up fr columns in 1/64 px steps and lands a little short: 1189.4678 at 1545 on
+  // the CI Mac (no scrollbar, frame as wide as the window), so a plain fraction test read .47 as "under .5" and flipped every
+  // window (mid-check, macos-15, task-44cfe27f6c32b0a8). Rounded to the half pixel, 1189.4678 is 1189.5 and keeps, as read.
   if (dx !== 0 && solo && bp !== 'mobile' && (bw === 6 || bw === 9) && bl + bw === m.colStart.length + 1) {
     const M = m.cols[m.cols.length - 1], n = bw - 1 + Math.round(M / colPitch), end = bl + bw;
-    const bar = Math.max(0, win.innerWidth - doc.documentElement.clientWidth);
-    const lx = Math.round((m.colStart[bl - 1] + bar / 2) * 64) / 64, keep = bw === 6 && lx - Math.floor(lx) >= 0.5;
+    const lx = Math.round(m.colStart[bl - 1] * 2) / 2, keep = bw === 6 && lx !== Math.floor(lx);
     if (M >= colPitch) nb = Math.min(nb, dx > 0 ? end - (bw - 1 + Math.ceil((M - 12) / colPitch)) : dx > -(M / 2 + 5) ? (keep ? bl : end - n - 2) : end - n - 1);
   }
   // X2 read facts, not a rule (T is frozen): a lone 3 wide on the right margin track, read only at 1600 (M 89.125; CAP-X2T9.json
@@ -7851,13 +7852,23 @@ const noteTextRise = (ed, short, full, height) => {
   const rows = (j) => { const a = JSON.parse(j).sections.find((o) => o.id === ed.sid).blocks.find((o) => o.id === ed.bid)?.layout[bp].area; return a ? a[2] - a[0] : Infinity; };
   if (rows(short) < Math.ceil((height + ed.m.rg) / ed.m.pitch - 0.02)) textRises.set(short, full);
 };
-// Going back over a step that made the text taller: the old text comes back, measured d short, d growing with what the
-// step takes away, the removed characters times the style's line height: d = min(pitch, max(0, chars * line - 1900) / 70).
-// So a short step measures true and a long one at most a row short. The rows are what that height fills, never below the
-// rows one line of the style spans (2 for Heading 1 and 2), plus the spare rows the block had over its text: those are not
-// given back (rule U1, the last refit, frozen: CAP-Y2UNDOROWS2.json 31 of 36 fresh, the 5 misses Heading 2's typed height;
-// fitted in scripts/cases/text/y2-undo-rows-fit.mjs on CAP-Y2SCORE, CAP-Y2HEAD, CAP-Y2KEYS9 and CAP-Y2UNDOROWS; spare rows:
-// CAP-TEXTPUSH2.json q8, CAP-TEXTPUSH5.json t13 and t14, CAP-TEXTPUSH6.json v7 and v8).
+// Going back over a step that made the text taller: the old text comes back and the rows fall, by one of two rules, each
+// kept to the walks it was read on.
+// Rule U1 (the last refit of rule U, frozen), for a step that keeps the text's paragraphs, the block at the rows its text
+// fills: the old text is measured d short, d growing with what the step takes away, the removed characters times the
+// style's line height: d = min(pitch, max(0, chars * line - 1900) / 70). So a short step measures true and a long one at most
+// a row short. The rows are what that height fills, never below the rows one line of the style spans (2 for Heading 1 and 2).
+// CAP-Y2UNDOROWS2.json 31 of 36 fresh on modelled heights; on ours' measured Heading 2 it misses w3c 1 z by a row (named in
+// text-check, task-b2d0c31f3e78d938). Fitted in scripts/cases/text/y2-undo-rows-fit.mjs
+// on CAP-Y2SCORE, CAP-Y2HEAD, CAP-Y2KEYS9 and CAP-Y2UNDOROWS, all typed words with no rows over the text.
+// Otherwise, a step that takes paragraphs away (Enter) or a block with rows over its text (a drag, a push): the rows are the
+// larger of what the block has now and what the step had, less the height lost and a gap, rounded up, so the text can come
+// back a row short. One row at least. Spare rows are not given back (CAP-TEXTPUSH2.json q8, CAP-TEXTPUSH5.json t13 and t14,
+// CAP-TEXTPUSH6.json v7 and v8, CAP-Y2KEYS3.json, CAP-Y2KEYS4.json, CAP-Y2KEYS5.json, CAP-Y2KEYS7.json U and V). There U1
+// ends a row or two off the oracle (16 text-check reads; it was never fitted on such walks).
+// Under both, a wrapped line lost, under a row with the same paragraphs, keeps the rows the text needs (CAP-Y2KEYS6.json,
+// CAP-Y2KEYS8.json, CAP-Y2KEYS9.json: Heading 4 back to abc keeps 2 rows).
+const textBlocksIn = (html) => (html.match(/<\/(p|h[1-4]|pre|li)>/g) ?? []).length;
 // Each style's line height: Heading 1 measured (CAP-Y2BARROWS.json), the rest fitted; another style's is read off the page.
 const TEXT_LINE = { h1: 75.9, h2: 59.6, h3: 39.75, h4: 34.5, 'p sqsrte-large': 34.5, 'p sqsrte-small': 18, p: 22 };
 const textLine = (html, bid) => {
@@ -7876,11 +7887,14 @@ function textFall(ed, live, target, lost, height) {
   const m = JSON.parse(live), s = m.sections.find((o) => o.id === ed.sid), b = s.blocks.find((o) => o.id === ed.bid);
   const t = JSON.parse(target).sections.find((o) => o.id === ed.sid)?.blocks.find((o) => o.id === ed.bid);
   if (!b || !t) return target;
-  const a = b.layout[bp].area, rows = a[2] - a[0];
-  const need = (h) => Math.max(1, Math.ceil((h + ed.m.rg) / ed.m.pitch - 0.02)), line = textLine(t.html, ed.bid);
-  const d = Math.min(ed.m.pitch, Math.max(0, (textChars(b.html) - textChars(t.html)) * line - 1900) / 70);
-  const spare = Math.max(0, rows - need(height + lost));
-  const next = Math.max(need(height - d), Math.ceil(line / ed.m.pitch)) + spare;
+  const a = b.layout[bp].area, rows = a[2] - a[0], then = t.layout[bp].area, most = Math.max(rows, then[2] - then[0]);
+  const need = (h) => Math.max(1, Math.ceil((h + ed.m.rg) / ed.m.pitch - 0.02)), same = textBlocksIn(b.html) === textBlocksIn(t.html);
+  let next;
+  if (same && rows <= need(height + lost)) {
+    const line = textLine(t.html, ed.bid), d = Math.min(ed.m.pitch, Math.max(0, (textChars(b.html) - textChars(t.html)) * line - 1900) / 70);
+    next = Math.max(need(height - d), Math.ceil(line / ed.m.pitch));
+  } else next = Math.max(1, most - Math.ceil((lost + ed.m.rg) / ed.m.pitch - 0.02));
+  if (lost < ed.m.pitch && same) next = Math.max(next, Math.min(most, need(height)));
   moveWithText(s, b, a, next - rows);
   a[2] = a[0] + next;
   b.html = t.html;

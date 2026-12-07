@@ -78,6 +78,7 @@ The rest of `npm run check`, each a `node scripts/check-*.mjs` in plain Node:
 - `check-press-stop`: oracle-capture ends the run at the first step that fails.
 - `check-capture-labels`: oracle-capture refuses a recipe that reads into one label twice.
 - `check-fresh`: a finding that scores a fresh round names predictions committed before the capture, and two agreeing reads per case.
+- `check-stored-cases`: on a pull request, a check whose file, only-imported module or case files change also changes its stored result, or a line `Stored <check>: <reason>` (in a commit or the PR description) says why; a stored result that changes says why too.
 - `check-sample`: the behaviour sample's score can't pass what differs.
 - `check-search`: Add Block's search shows the oracle's tiles, in menu order, for every query read.
 - `check-cases-total`: a check that counts its own cases stores that many rows.
