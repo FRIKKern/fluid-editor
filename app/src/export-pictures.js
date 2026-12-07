@@ -4,7 +4,7 @@
 // An Image block's file takes its Alternate Filename; any other picture is named by its page and block, as
 // about-image.webp. A name met twice gets -2, -3; one picture used twice is one file. A picture's phone copy
 // (model.phoneCopies, export-srcset.js) is a file beside it, as team-photo-1200.jpg.
-import { exportHtml } from './render.js';
+import { exportHtmlFile } from './render.js';
 import { fileName } from './page-file.js';
 import { copyName, PHONE_WIDTH } from './export-srcset.js';
 
@@ -62,5 +62,5 @@ export function liftPictures(model, slug = '') {
 // The zip's files: the page as Export HTML renders it (named by its title), then its pictures.
 export function exportFiles(model, siteCss, slug = '') {
   const { model: out, files } = liftPictures(model, slug ?? 'home');
-  return [{ name: fileName(model.title, 'html'), text: exportHtml(out, siteCss, slug) }, ...files];
+  return [exportHtmlFile(out, siteCss, slug), ...files];
 }

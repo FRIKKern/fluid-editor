@@ -14,6 +14,7 @@ function page(rows, hash = '', inEditor = false) {
       querySelector(selector) { return this.children.find((child) => `.${child.className}` === selector); },
       classList: { contains: () => false, add() {} },
       append(node) { this.children.push(node); },
+      prepend(node) { this.children.unshift(node); },
       scrollIntoView() { fixture.scrolledTo = this; },
     }));
   };

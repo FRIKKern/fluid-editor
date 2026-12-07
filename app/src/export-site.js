@@ -15,6 +15,7 @@ import { withSiteInfo } from './info-bar.js';
 import { withSiteCode } from './code-injection.js';
 import { sitePages } from './page-list.js';
 import { fileName, saveFile } from './page-file.js';
+import { pageNames } from './export-page-links.js';
 import { missingModel } from './page-missing.js';
 import { embedFonts, fontsNote } from './export-fonts.js';
 import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js';
@@ -28,25 +29,11 @@ import { withFeed } from './site-feed.js';
 import { withMarkdownCopies } from './export-llms.js';
 import { withSearchIndex } from './export-search-index.js';
 
-// Each page model's file: its title's name (as Export HTML names it) and the exported page. A name met twice gets -2, -3.
-// slugs[i] is page i's name ('home' for the demo): its header link to itself is marked aria-current. The site CSS and
-// page scripts every page shares go in once, as site.css and site.js after the pages, which link them (export-shared.js);
-// `saved` is how many bytes that spares.
-// A model's own file (Page Not Found is 404.html) is reserved before any title is named, so a page titled 404 gets
-// 404-2.html, never the real 404.html.
-export function pageNames(models) {
-  const seen = new Set(), own = models.map((m) => (m.file && !seen.has(m.file) ? (seen.add(m.file), m.file) : null));
-  return models.map((m, i) => {
-    if (own[i]) return own[i];
-    const base = (m.file || fileName(m.title, 'html')).replace(/\.html$/, '');
-    let name = `${base}.html`;
-    for (let n = 2; seen.has(name); n++) name = `${base}-${n}.html`;
-    seen.add(name);
-    return name;
-  });
-}
+export { pageNames };
+
 // Page Links (page-pager.js) name each page by its title and description and open its file, so they work inside the zip.
-// With a Search Field on any page, search-index.js goes in after site.css (export-search-index.js).
+// slugs[i] marks the page's own header link aria-current. Share CSS and scripts as site.css and site.js, and add
+// search-index.js when there is a Search Field. The returned `saved` counts the bytes sharing spared.
 export function siteBundle(models, siteCss, slugs = []) {
   const names = pageNames(models);
   const pager = { pages: models.map((m, i) => ({ slug: slugs[i], title: m.title, description: pageDescription(m) })), hrefOf: (s) => names[slugs.indexOf(s)] };

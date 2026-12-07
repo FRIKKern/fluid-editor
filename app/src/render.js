@@ -77,7 +77,8 @@ import { darkModeScript } from './ss-dark-mode.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
 import { footerSectionsHtml } from './site-footer.js';
 import { pagerLinks, pagerHtml } from './page-pager.js';
-import { rewriteExportPageLinks } from './export-page-links.js';
+import { exportPageFiles, rewriteExportPageLinks } from './export-page-links.js';
+import { fileName } from './page-file.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
 import { parseCopy } from './link-copy.js';
 import { MD_TABLE_SORT_SCRIPT } from './md-table-sort.js';
@@ -1430,13 +1431,19 @@ export function pageMetaHtml(model, base) {
 
 // slug: the page's own name (null for the demo), whose header link the file marks aria-current, as page.html does.
 // pager: Export Site's { pages, hrefOf } for Page Links (page-pager.js). Site exports handle their own link paths.
-export function exportHtml(model, siteCss, slug = '', pager = {}, { rewritePageLinks = true } = {}) {
+export function exportHtml(model, siteCss, slug = '', pager = {}, { rewritePageLinks = true, files } = {}) {
   const was = liveView;
   liveView = null;
   try {
     const html = exportPage(visibleSections(model), siteCss, slug ?? 'home', pager);
-    return withInjection(rewritePageLinks ? rewriteExportPageLinks(html, model, slug) : html, model);
+    return withInjection(rewritePageLinks ? rewriteExportPageLinks(html, files ?? exportPageFiles(model, slug)) : html, model);
   } finally { liveView = was; }
+}
+// A standalone download uses one filename map for both the download and all its page links.
+export function exportHtmlFile(model, siteCss, slug = '') {
+  const files = exportPageFiles(model, slug);
+  const name = slug === '' ? fileName(model.title, 'html') : files.get(slug ?? '');
+  return { name, text: exportHtml(model, siteCss, slug, {}, { files }) };
 }
 // Print Site (print-site.js): the page's shown sections and the site footer as Export HTML draws them, without its
 // header, pop-ups or scripts.
