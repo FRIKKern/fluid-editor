@@ -1,7 +1,7 @@
 {
   "check": "text toolbar HTML",
-  "pass": 1101,
-  "total": 1101,
+  "pass": 1325,
+  "total": 1325,
   "couldNotRun": [],
   "results": [
     {
@@ -169,6 +169,50 @@
       "ok": true
     },
     {
+      "name": "Palette swatch: demo palette (ours)",
+      "ok": true
+    },
+    {
+      "name": "Palette swatch: light accent 120,50%,50% (ours)",
+      "ok": true
+    },
+    {
+      "name": "Custom keys hueFocus",
+      "ok": true
+    },
+    {
+      "name": "Custom keys hue",
+      "ok": true
+    },
+    {
+      "name": "Custom keys hueNow",
+      "ok": true
+    },
+    {
+      "name": "Custom keys kept",
+      "ok": true
+    },
+    {
+      "name": "Custom keys map",
+      "ok": true
+    },
+    {
+      "name": "Custom keys mapKept",
+      "ok": true
+    },
+    {
+      "name": "Custom keys closed",
+      "ok": true
+    },
+    {
+      "name": "Custom keys back",
+      "ok": true
+    },
+    {
+      "name": "Custom keys escKept",
+      "ok": true
+    },
+    {
       "name": "Look quote blockquote marginBottom",
       "ok": true
     },
@@ -326,6 +370,58 @@
     },
     {
       "name": "Look mono code letterSpacing",
+      "ok": true
+    },
+    {
+      "name": "Highlight background shows (ours)",
+      "ok": true
+    },
+    {
+      "name": "Style preview shown (ours)",
+      "ok": true
+    },
+    {
+      "name": "Style preview bigger (ours)",
+      "ok": true
+    },
+    {
+      "name": "Style preview modelP (ours)",
+      "ok": true
+    },
+    {
+      "name": "Style preview steps (ours)",
+      "ok": true
+    },
+    {
+      "name": "Style preview menu (ours)",
+      "ok": true
+    },
+    {
+      "name": "Style preview back (ours)",
+      "ok": true
+    },
+    {
+      "name": "Style preview kept (ours)",
+      "ok": true
+    },
+    {
+      "name": "Style preview colour (ours)",
+      "ok": true
+    },
+    {
+      "name": "Style preview colourSteps (ours)",
+      "ok": true
+    },
+    {
+      "name": "Style preview colourBack (ours)",
+      "ok": true
+    },
+    {
+      "name": "Style preview picked (ours)",
+      "ok": true
+    },
+    {
+      "name": "Style preview pickedSize (ours)",
       "ok": true
     },
     {
@@ -618,6 +714,338 @@
     },
     {
       "name": "Toggles with Text Style open: after a press that closes it Italic reads aria-checked true, the menu closed (inferred)",
+      "ok": true
+    },
+    {
+      "name": "Auto list: '- apples' typed gives ul > li > p holding 'apples', the marks gone (ours)",
+      "ok": true
+    },
+    {
+      "name": "Auto list: '1. one' typed gives ol > li > p holding 'one', the marks gone (ours)",
+      "ok": true
+    },
+    {
+      "name": "Auto list: '> said' typed gives blockquote > p holding 'said', the marks gone (ours)",
+      "ok": true
+    },
+    {
+      "name": "Auto list: '- ' typed, then Cmd+Z, leaves the marks in a paragraph (ours)",
+      "ok": true
+    },
+    {
+      "name": "Smart punctuation: \"\\\"\" after \"\" writes \"“\" (ours)",
+      "ok": true
+    },
+    {
+      "name": "Smart punctuation: \"\\\"\" after \"word\" writes \"”\" (ours)",
+      "ok": true
+    },
+    {
+      "name": "Smart punctuation: \"'\" after \"don\" writes \"’\" (ours)",
+      "ok": true
+    },
+    {
+      "name": "Smart punctuation: \"'\" after \"(\" writes \"‘\" (ours)",
+      "ok": true
+    },
+    {
+      "name": "Smart punctuation: \"-\" after \"a -\" writes \"–\" (ours)",
+      "ok": true
+    },
+    {
+      "name": "Smart punctuation: \"-\" after \"a –\" writes \"—\" (ours)",
+      "ok": true
+    },
+    {
+      "name": "Smart punctuation: \".\" after \"wait..\" writes \"…\" (ours)",
+      "ok": true
+    },
+    {
+      "name": "Smart punctuation: \"-\" after \"a\" writes null (ours)",
+      "ok": true
+    },
+    {
+      "name": "missing route: routeName('#/abuot') is 'abuot' (ours)",
+      "ok": true
+    },
+    {
+      "name": "missing route: routeName('#/12') is '' (ours)",
+      "ok": true
+    },
+    {
+      "name": "missing route: routeName('') is '' (ours)",
+      "ok": true
+    },
+    {
+      "name": "missing route: missingSearchHtml(..., { routes: true }) holds '#/about' links and the route handler (ours)",
+      "ok": true
+    },
+    {
+      "name": "missing route: missingSearchHtml without routes holds neither (ours)",
+      "ok": true
+    },
+    {
+      "name": "menu find: foldWords('Crème Brûlée') is \"creme brulee\" (ours)",
+      "ok": true
+    },
+    {
+      "name": "menu find: itemMatches('Crème brûlée, vanilla', ['creme', 'van']) is true (ours)",
+      "ok": true
+    },
+    {
+      "name": "menu find: itemMatches('Tomato soup', ['creme']) is false (ours)",
+      "ok": true
+    },
+    {
+      "name": "menu find: itemMatches('x', []) is true (ours)",
+      "ok": true
+    },
+    {
+      "name": "menu find: the published menu script holds bindMenuFind and parses (ours)",
+      "ok": true
+    },
+    {
+      "name": "Special Characters by code: codeOf('U+2014') is 8212 (ours)",
+      "ok": true
+    },
+    {
+      "name": "Special Characters by code: codeOf('&mdash;') is 8212 (ours)",
+      "ok": true
+    },
+    {
+      "name": "Special Characters by code: codeOf('&#8212;') is 8212 (ours)",
+      "ok": true
+    },
+    {
+      "name": "Special Characters by code: codeOf('2014') is 8212 (ours)",
+      "ok": true
+    },
+    {
+      "name": "Special Characters by code: codeOf('hello') is null (ours)",
+      "ok": true
+    },
+    {
+      "name": "Special Characters by code: charFor(0x7) is null (ours)",
+      "ok": true
+    },
+    {
+      "name": "Special Characters by code: charFor(0x1F600) is \"😀\" (ours)",
+      "ok": true
+    },
+    {
+      "name": "Special Characters by code: codeLabel(0x2014) is \"U+2014\" (ours)",
+      "ok": true
+    },
+    {
+      "name": "Did you mean: \"shose\" among {\"shoes\":4,\"shore\":1} offers \"shoes\" (ours)",
+      "ok": true
+    },
+    {
+      "name": "Did you mean: \"bokking\" among {\"booking\":2} offers \"booking\" (ours)",
+      "ok": true
+    },
+    {
+      "name": "Did you mean: \"xyzzy\" among {\"shoes\":4} offers null (ours)",
+      "ok": true
+    },
+    {
+      "name": "Did you mean: \"ab\" among {\"at\":3} offers null (ours)",
+      "ok": true
+    },
+    {
+      "name": "Did you mean: \"1234\" among {\"1235\":2} offers null (ours)",
+      "ok": true
+    },
+    {
+      "name": "Did you mean: the published search script holds closestWord and parses (ours)",
+      "ok": true
+    },
+    {
+      "name": "Smart punctuation: \"say \\\"hi\\\"\" typed in a Text gives \"say “hi”\" (ours)",
+      "ok": true
+    },
+    {
+      "name": "Smart punctuation: \"say \\\"hi\\\"\" typed, then Backspace, in a Text gives \"say “hi\\\"\" (ours)",
+      "ok": true
+    },
+    {
+      "name": "Smart punctuation: \"--\" typed in a Monospace block gives \"a--\" (ours)",
+      "ok": true
+    },
+    {
+      "name": "Inline marks: \"a **big**\" asks for bold (ours)",
+      "ok": true
+    },
+    {
+      "name": "Inline marks: \"*so*\" asks for italic (ours)",
+      "ok": true
+    },
+    {
+      "name": "Inline marks: \"(_so_\" asks for italic (ours)",
+      "ok": true
+    },
+    {
+      "name": "Inline marks: \"~~old~~\" asks for strike (ours)",
+      "ok": true
+    },
+    {
+      "name": "Inline marks: \"2*3*\" asks for null (ours)",
+      "ok": true
+    },
+    {
+      "name": "Inline marks: \"snake_case_\" asks for null (ours)",
+      "ok": true
+    },
+    {
+      "name": "Inline marks: \"** big**\" asks for null (ours)",
+      "ok": true
+    },
+    {
+      "name": "Inline marks: \"**big **\" asks for null (ours)",
+      "ok": true
+    },
+    {
+      "name": "Inline marks: \"a **big** day\" typed in a Text gives \"a big day\" with <strong>big</strong> (ours)",
+      "ok": true
+    },
+    {
+      "name": "Inline marks: \"a **big**\" typed, then Backspace, in a Text gives \"a **big**\", no mark (ours)",
+      "ok": true
+    },
+    {
+      "name": "Inline marks: \"*so*\" typed in a Text gives \"so\" with <em>so</em> (ours)",
+      "ok": true
+    },
+    {
+      "name": "Inline marks: \"~~old~~\" typed in a Text gives \"old\" with <span style=\"text-decoration: line-through;\">old</span> (ours)",
+      "ok": true
+    },
+    {
+      "name": "Inline marks: \"2*3*4\" typed in a Text gives \"2*3*4\", no mark (ours)",
+      "ok": true
+    },
+    {
+      "name": "Inline marks: \"snake_case_name\" typed in a Text gives \"snake_case_name\", no mark (ours)",
+      "ok": true
+    },
+    {
+      "name": "Inline marks: \" **x**\" typed in a Monospace block gives \"a **x**\", no mark (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text list keys: Meta+Shift+8 makes one <ul> with two <li> (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text list keys: Meta+Shift+8 again gives two <p> (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text list keys: Meta+Shift+7 makes one <ol> with two <li>, again two <p> (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text list keys: Meta+Shift+x on abc writes the Strike markup and checks Strike (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text list keys: the bar's Strike then takes it off (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text bar keys: Alt+F10 focuses Text Style, the selection kept (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text bar keys: ArrowRight goes to Bold (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text bar keys: Enter on Bold makes <strong>abc</strong> and gives the text the focus (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text bar keys: Escape gives the text the focus with abc still selected (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text bar keys: 'x' typed replaces the selection (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text menu keys: ArrowDown on Text Style opens its menu on Paragraph 2 (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text menu keys: ArrowUp twice goes to Heading 4 (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text menu keys: Enter makes it Heading 4, closes the menu and focuses Text Style (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text menu keys: Enter opens it again on Heading 4 (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text menu keys: Escape closes the menu alone, Text Style focused, abc still selected (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text color keys: Enter on Text Color opens it on Darkest, the colour of the words, the swatches and the tabs a Tab stop each (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text color keys: ArrowLeft twice goes to Bright (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text color keys: Enter colours abc with sqsrte-text-color--accent, closes it and focuses Text Color (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text color keys: Enter opens it again on Bright (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text color keys: Escape closes it alone, Text Color focused, abc still selected (ours)",
+      "ok": true
+    },
+    {
+      "name": "Scaled Text fit: at 1280 the scaled line is as wide as its block (2 px) (ours)",
+      "ok": true
+    },
+    {
+      "name": "Scaled Text fit: at 375 it is as wide as the block, inside it, and the page has no sideways scroll (ours)",
+      "ok": true
+    },
+    {
+      "name": "Scaled Text fit: back at 1280 it fills the block again (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text split and join: Alt+Enter at the start of Two: t holds One, a new Text holds Two, from the row under t, in its columns, the caret at its start (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text split and join: Alt+J with both picked: one Text, t, holding One then Two (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text split and join: one undo takes the join back (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text split and join: one more undo takes the split back (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text style on picked Texts: Cmd+A then Cmd+Alt+5: a and b are Heading 2 in one step, the Shape unchanged, the note says 2 blocks (ours)",
+      "ok": true
+    },
+    {
+      "name": "Text style on picked Texts: one undo gives back One as a paragraph and Two as Heading 3 (ours)",
       "ok": true
     },
     {
@@ -4025,11 +4453,19 @@
       "ok": true
     },
     {
+      "name": "CAP-Y2KEYS9 rows Heading 1 2 z",
+      "ok": true
+    },
+    {
       "name": "CAP-Y2SCORE rows S1 typed",
       "ok": true
     },
     {
       "name": "CAP-Y2SCORE rows S1 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2SCORE rows S1 2 z",
       "ok": true
     },
     {
@@ -4046,6 +4482,10 @@
     },
     {
       "name": "CAP-Y2SCORE rows S2 2 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2SCORE rows S2 3 z",
       "ok": true
     },
     {
@@ -4102,6 +4542,462 @@
     },
     {
       "name": "CAP-Y2SCORE rows S6 3 Redo",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H1 w2c typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H1 w2c 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H1 w2c 2 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H1 w2c 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H1 w3c typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H1 w3c 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H1 w3c 2 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H1 w3c 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H1 w3c 4 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H2 w2c typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H2 w2c 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H2 w2c 2 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H2 w2c 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H2 w3c typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H2 w3c 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H2 w3c 2 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H2 w3c 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H2 w3c 4 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H3 w2c typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H3 w2c 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H3 w2c 2 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H3 w2c 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H3 w3c typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H3 w3c 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H3 w3c 2 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H3 w3c 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows H3 w3c 4 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows Paragraph w2c typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows Paragraph w2c 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows Paragraph w2c 2 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows Paragraph w2c 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows Paragraph w3c typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows Paragraph w3c 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows Paragraph w3c 2 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows Paragraph w3c 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 A rows Paragraph w3c 4 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H1 w2c typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H1 w2c 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H1 w2c 2 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H1 w2c 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H1 w3c typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H1 w3c 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H1 w3c 2 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H1 w3c 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H1 w3c 4 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H2 w2c typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H2 w2c 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H2 w2c 2 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H2 w2c 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H2 w3c typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H2 w3c 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H2 w3c 2 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H2 w3c 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H2 w3c 4 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H3 w2c typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H3 w2c 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H3 w2c 2 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H3 w2c 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H3 w3c typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H3 w3c 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H3 w3c 2 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H3 w3c 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows H3 w3c 4 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows Paragraph w2c typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows Paragraph w2c 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows Paragraph w2c 2 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows Paragraph w2c 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows Paragraph w3c typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows Paragraph w3c 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows Paragraph w3c 2 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows Paragraph w3c 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS2 B rows Paragraph w3c 4 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h4a typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h4a 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h4a 2 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h7a typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h7a 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h7a 2 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h7a 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h7a 4 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h7b typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h7b 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h7b 2 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h7b 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h10a typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h10a 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h10a 2 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h10a 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h12a typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h12a 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h12a 2 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h12a 3 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 A rows H2 h12a 4 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h4a typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h4a 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h4a 2 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h7a typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h7a 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h7a 2 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h7a 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h7a 4 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h7b typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h7b 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h7b 2 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h7b 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h10a typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h10a 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h10a 2 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h10a 3 y",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h12a typed",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h12a 1 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h12a 2 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h12a 3 z",
+      "ok": true
+    },
+    {
+      "name": "CAP-Y2UNDOROWS3 B rows H2 h12a 4 y",
       "ok": true
     },
     {

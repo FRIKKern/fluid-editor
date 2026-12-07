@@ -832,17 +832,10 @@ const noRun = [];
 // markup, ours' text a start of the oracle's and not empty. has Bold: the text bar the oracle read as not showing; a wrong yes or no has
 // only the one value. Any other part that differs, or one past its bound, fails the row as anywhere.
 const KNOWN = {
-  'CAP-Y2KEYS9 rows Paragraph 3 3 z': { rows: 1 }, 'CAP-Y2KEYS9 rows Heading 1 2 z': { rows: 1 }, 'CAP-Y2KEYS9 rows Heading 1 3 z': { rows: 1, 'has Bold': true },
+  'CAP-Y2KEYS9 rows Paragraph 3 3 z': { rows: 1 }, 'CAP-Y2KEYS9 rows Heading 1 3 z': { 'has Bold': true },
   'CAP-Y2KEYS9 rows Heading 1 4 y': { 'has Bold': true }, 'CAP-Y2KEYS9 rows Heading 1 5 y': { 'has Bold': true }, 'CAP-Y2KEYS9 rows Heading 1 6 y': { 'has Bold': true },
-  'CAP-Y2SCORE rows S1 2 z': { rows: 1 }, 'CAP-Y2SCORE rows S1 3 z': { html: 'shorter', rows: 2 }, 'CAP-Y2SCORE rows S2 3 z': { rows: 1 },
+  'CAP-Y2SCORE rows S1 3 z': { html: 'shorter', rows: 2 },
   'CAP-Y2SCORE rows S5 1 z': { html: 'shorter' }, 'CAP-Y2SCORE rows S5 2 z': { html: 'shorter' }, 'CAP-Y2SCORE rows S5 3 y': { html: 'shorter' },
-  // What: a Heading 2 Text Cmd+Z'd from 127 characters back to 63 (w3c 1 z) ends at line 9, the oracle's at 10. Size: 1 row, 2 of
-  // 36 cases, runs A and B alike. Kind: (a) frozen, rule U1 being the last refit of rule U (docs/decisions/0008). U1 was fitted and
-  // scored on modelled heights (Heading 2 line 59.6 px, 63 characters 6 lines, 127 characters 10 lines). Ours measures (CI run
-  // 47699917932, macos-15) 58 px type with a 67.86 px line, 63 characters 5 lines (339.3 px), 127 characters 9 lines (610.7 px),
-  // and its typed and redo rows match the oracle's in all 18 Heading 2 reads. On those heights U1 needs 8 rows where the oracle
-  // kept 9. Refit on measured heights: task-b2d0c31f3e78d938. Read: CAP-Y2UNDOROWS2.json.
-  'CAP-Y2UNDOROWS2 A rows H2 w3c 1 z': { rows: 1 }, 'CAP-Y2UNDOROWS2 B rows H2 w3c 1 z': { rows: 1 },
 };
 const rowEnds = ([want, got] = [], n) => Array.isArray(want) && Array.isArray(got) && want.length === got.length && want.every((w, i) => {
   const a = w.split('/').map(Number), b = got[i].split('/').map(Number);
@@ -853,7 +846,7 @@ const rowEnds = ([want, got] = [], n) => Array.isArray(want) && Array.isArray(go
 const shorter = ([want, got] = []) => { const marks = (h) => (h.match(/<[^>]+>/g) || []).join(''), text = (h) => h.replace(/<[^>]+>/g, ''); return typeof want === 'string' && typeof got === 'string' && marks(want) !== '' && marks(want) === marks(got) && text(got) !== '' && text(want).startsWith(text(got)); };
 const WITHIN = { rows: (seen, n) => rowEnds(seen.rows, n), html: (seen) => shorter(seen.html), 'has Bold': () => true };
 const knownMiss = (key, parts, seen) => !!KNOWN[key] && !!parts && !!seen && Object.entries(parts).every(([k, same]) => same || (k in KNOWN[key] && WITHIN[k](seen, KNOWN[key][k])));
-for (const name of FULL ? ['CAP-E4CARET', 'CAP-E4BURST', 'CAP-E4FRESH', 'CAP-E4FRESH2', 'CAP-E4FRESH3', 'CAP-E4ENDS', 'CAP-E4SCORE', 'CAP-E4GAP', 'CAP-E4GAP2', 'CAP-E4ENTER', 'CAP-TEXTEMPTY', 'CAP-T3EMPTY', 'CAP-T3EMPTY2', 'CAP-T3EMPTY3', 'CAP-E4REOPEN', 'CAP-E4REOPEN2', 'CAP-E4REOPEN3', 'CAP-ESC1', 'CAP-ESC2', 'CAP-E4BREAK', 'CAP-Y2EDIT', 'CAP-Y2KEYS', 'CAP-Y2KEYS2', 'CAP-Y2KEYS3', 'CAP-Y2KEYS4', 'CAP-Y2KEYS5', 'CAP-Y2KEYS6', 'CAP-Y2KEYS7', 'CAP-Y2KEYS8', 'CAP-Y2KEYS9', 'CAP-Y2SCORE', 'CAP-Y2UNDOROWS2', 'CAP-Y2SAVEUNDO', 'CAP-Y2SAVEUNDO2', 'CAP-T3CHECKED', 'CAP-T3CHECKED2'] : ['CAP-E4CARET', 'CAP-TEXTEMPTY']) {
+for (const name of FULL ? ['CAP-E4CARET', 'CAP-E4BURST', 'CAP-E4FRESH', 'CAP-E4FRESH2', 'CAP-E4FRESH3', 'CAP-E4ENDS', 'CAP-E4SCORE', 'CAP-E4GAP', 'CAP-E4GAP2', 'CAP-E4ENTER', 'CAP-TEXTEMPTY', 'CAP-T3EMPTY', 'CAP-T3EMPTY2', 'CAP-T3EMPTY3', 'CAP-E4REOPEN', 'CAP-E4REOPEN2', 'CAP-E4REOPEN3', 'CAP-ESC1', 'CAP-ESC2', 'CAP-E4BREAK', 'CAP-Y2EDIT', 'CAP-Y2KEYS', 'CAP-Y2KEYS2', 'CAP-Y2KEYS3', 'CAP-Y2KEYS4', 'CAP-Y2KEYS5', 'CAP-Y2KEYS6', 'CAP-Y2KEYS7', 'CAP-Y2KEYS8', 'CAP-Y2KEYS9', 'CAP-Y2SCORE', 'CAP-Y2UNDOROWS2', 'CAP-Y2UNDOROWS3', 'CAP-Y2SAVEUNDO', 'CAP-Y2SAVEUNDO2', 'CAP-T3CHECKED', 'CAP-T3CHECKED2'] : ['CAP-E4CARET', 'CAP-TEXTEMPTY']) {
   await replay(S, JSON.parse(readFileSync(new URL(`../parity/findings/${name}.json`, import.meta.url))), (what, ok, detail, parts, seen) => {
     if (ok === null) { noRun.push(`${name} ${what}`); console.log(`could not run: ${name} ${what}: ${detail}`); return; }
     if (!ok && knownMiss(`${name} ${what}`, parts, seen)) { console.log(`known miss: ${name} ${what} (${Object.keys(parts).filter((k) => !parts[k]).join(', ')}): ${detail}`); return; }
