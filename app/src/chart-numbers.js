@@ -5,5 +5,16 @@
 // sum like a donut's total (0.1 + 0.2) reads 0.3, not 0.30000000000000004, and written in the language too (0,5 in German).
 // A language that does not shorten thousands still groups them: German writes 1.500, not 1500.
 // The stored data and the editor's Chart Data grid keep what was typed. Both are self-contained: pages run them as source.
-export const fullNumber = (v, lang = 'en') => new Intl.NumberFormat(lang, { maximumFractionDigits: 20 }).format(v);
-export const shortNumber = (v, lang = 'en') => (Math.abs(v) < 1000 ? new Intl.NumberFormat(lang, { maximumFractionDigits: 20 }).format(+Number(v).toPrecision(12)) : new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 2, useGrouping: true }).format(v));
+export const fullNumber = (v, lang = 'en') => {
+  const a = Math.abs(v);
+  return a > 0 && a < 1e-6
+    ? new Intl.NumberFormat(lang, { notation: 'scientific', maximumFractionDigits: 15 }).format(v)
+    : new Intl.NumberFormat(lang, { maximumFractionDigits: 20 }).format(v);
+};
+export const shortNumber = (v, lang = 'en') => {
+  const n = +Number(v).toPrecision(12), a = Math.abs(n);
+  if (a > 0 && a < 1e-6) return new Intl.NumberFormat(lang, { notation: 'scientific', maximumFractionDigits: 11 }).format(n);
+  return a < 1000
+    ? new Intl.NumberFormat(lang, { maximumFractionDigits: 20 }).format(n)
+    : new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 2, useGrouping: true }).format(v);
+};

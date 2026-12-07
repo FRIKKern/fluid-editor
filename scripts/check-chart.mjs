@@ -46,10 +46,10 @@ if (isMainThread) {
   const negCy = [...render({ chartType: 'Line Chart', chartData: [['Label', 'A'], ['a', '-5'], ['b', '-5']] }).matchAll(/<circle [^>]*cy="([^"]*)"/g)].map((m) => Number(m[1]));
   is(`Line Chart with rows -5 and -5 draws inside its plot (cy ${negCy.join(', ')})`, negCy.length === 2 && negCy.every((y) => y >= 16.5 && y <= 200.5));
 
-  // A Bar Chart's value axis: upright it ticks every 100 for values up to 300; flipped, every 50, as the flip2 shot
-  // (CAP-T12CHARTLEGEND2.json: Population 150, 250, 150 and Bb 200, 100, 300), each label 5 under its place on the plot (184 to 16).
+  // A Bar Chart's value axis follows the frozen refit (CAP-T12BARAXIS2-PREDICTED.json): values 100 to 300 tick 0 to 300 by 50
+  // upright and flipped, each label 5 under its place on the plot (184 to 16).
   const flip2 = [['', 'Population', 'Bb'], ['New York', '150', '200'], ['Las Vegas', '250', '100'], ['San Francisco', '150', '300']];
-  for (const [flip, want] of [[false, [0, 100, 200, 300, 400]], [true, [0, 50, 100, 150, 200, 250, 300, 350]]]) {
+  for (const [flip, want] of [[false, [0, 50, 100, 150, 200, 250, 300]], [true, [0, 50, 100, 150, 200, 250, 300]]]) {
     const html = render({ chartType: 'Bar Chart', chartFlip: flip, chartData: flip2 });
     const got = [...html.matchAll(/y="([^"]*)" text-anchor="end" class="fe-chart-text">([^<]*)</g)].map((m) => [Number(m[2]), Number(m[1])]);
     const top = want.at(-1), at = (t) => 184 - (168 * t) / top + 5;
@@ -101,7 +101,7 @@ if (isMainThread) {
   is(`a Bar Chart of millions shortens its axis (${bigAxis.join(', ')})`, bigAxis.some((t) => t === '1M' || t === '1.5M') && !bigAxis.some((t) => /000000/.test(t)));
   is(`a Bar Chart of millions writes each bar in full (${bigTips.join(' | ')})`, bigTips[0] === 'One: 1,500,000' && bigTips[1] === 'Two: 2,500,000');
   const smallHtml = render({ chartType: 'Bar Chart', chartData: [['Label', 'People'], ['One', '150'], ['Two', '250']] });
-  is(`a Bar Chart of 150 and 250 ticks as before (${axisTexts(smallHtml).join(', ')})`, axisTexts(smallHtml).join(',') === '0,100,200,300');
+  is(`a Bar Chart of 150 and 250 ticks by the frozen rule (${axisTexts(smallHtml).join(', ')})`, axisTexts(smallHtml).join(',') === '0,50,100,150,200,250,300');
   is(`a Bar Chart of 150 and 250 says its values as typed (${tips(smallHtml, 'rect').join(' | ')})`, tips(smallHtml, 'rect').join('|') === 'One: 150|Two: 250');
   is(`shortNumber(1500) is 1.5K (${shortNumber(1500)})`, shortNumber(1500) === '1.5K');
   is(`fullNumber(2.75) is 2.75 (${fullNumber(2.75)})`, fullNumber(2.75) === '2.75');

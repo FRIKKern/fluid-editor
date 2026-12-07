@@ -1,0 +1,231 @@
+// scripts/cases/chart/t12-bar-axis-render.mjs: render.js chartHtml (via chart-y-range.js barAxis) against every Bar Chart
+// value axis read claimed by the frozen refit: all 34 seen charts (CAP-T12YSCALE.json A-I, CAP-T12BARAXIS.json J-Q), the
+// 13 fresh hits and all 8 tilts of CAP-T12BARAXIS2.json (R-Y), the captured 3-series bar3/flip3 (CAP-T12CHARTSERIES.json),
+// plus regressions for close-float / non-finite termination, Goal visibility, published Average on mixed negative/positive bars,
+// tight known-miss signature checks, and sub-threshold tick formatting.
+import { readFileSync } from 'node:fs';
+import { renderSection } from '../../../app/src/render.js';
+import { demoModel } from '../../../app/src/demo.js';
+import { axisRange, barAxis, barTiltsWith, lineAxis } from '../../../app/src/chart-y-range.js';
+import { fullNumber, shortNumber } from '../../../app/src/chart-numbers.js';
+import { bindChartTools } from '../../../app/src/chart-tools.js';
+import { trendOf, trendLabel, drawTrend } from '../../../app/src/chart-trend.js';
+import { aheadValues, nextLabels, drawAhead } from '../../../app/src/chart-ahead.js';
+import { classifyBarAxis } from '../../lib/bar-axis-known.mjs';
+
+const read = (name) => JSON.parse(readFileSync(new URL(`../../../parity/findings/${name}`, import.meta.url), 'utf8'));
+const fix = (v) => +v.toPrecision(12);
+const parseTick = (x) => fix(parseFloat(x) * ({ K: 1e3, M: 1e6, B: 1e9 }[x.slice(-1)] ?? 1));
+const expTicks = ({ from, to, step }) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, n) => fix(from + n * step));
+const j = (a) => JSON.stringify(a);
+
+const base = demoModel().sections[0], layout = base.blocks[0].layout;
+const renderChart = (block) => renderSection({
+  ...base,
+  blocks: [{ id: 'c', layout, type: 'shape', standin: 'chart', label: 'Chart', ...block }],
+}, { sections: [] });
+const renderBar = (vals, flip) => renderChart({
+  chartType: 'Bar Chart',
+  chartFlip: flip,
+  chartData: [['Label', 'Population'], ['New York', String(vals[0])], ['Las Vegas', String(vals[1])], ['San Francisco', String(vals[2])]],
+});
+const tickStringsOf = (html) => [...html.matchAll(/text-anchor="end" class="fe-chart-text">([^<]*)</g)].map((m) => m[1]);
+const ticksOf = (html) => tickStringsOf(html).map(parseTick);
+
+// Minimal SVG/DOM harness to run bindChartTools' Average switch directly on rendered Bar Chart HTML.
+function runPublishedAverage(html) {
+  const mk = (tag, attrs = {}, text = '') => {
+    const el = {
+      tagName: tag,
+      attrs: { ...attrs },
+      className: attrs.class || '',
+      dataset: {},
+      style: {},
+      textContent: text,
+      children: [],
+      parentElement: null,
+      classList: { contains: (c) => String(el.className || el.attrs.class || '').split(/\s+/).includes(c) },
+      getAttribute: (k) => {
+        if (k in el.attrs) return el.attrs[k];
+        if (k === 'class') return el.className || null;
+        if (k.startsWith('data-')) {
+          const dk = k.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+          if (dk in el.dataset) return String(el.dataset[dk]);
+        }
+        return null;
+      },
+      setAttribute: (k, v) => { el.attrs[k] = String(v); if (k === 'class') el.className = String(v); },
+      append: (...nodes) => { for (const n of nodes) { n.parentElement = el; el.children.push(n); } },
+      before: (node) => { node.parentElement = el.parentElement; el.parentElement?.children.unshift(node); },
+      remove: () => { if (el.parentElement) el.parentElement.children = el.parentElement.children.filter((c) => c !== el); },
+      querySelector: (sel) => el.querySelectorAll(sel)[0] ?? null,
+      querySelectorAll: (sel) => {
+        const parts = sel.split(',').map((s) => s.trim());
+        const out = [];
+        const matchOne = (node, s, direct) => {
+          if (s.startsWith(':scope > ')) return direct && matchOne(node, s.slice(9), true);
+          let q = s;
+          const tagM = /^[a-z]+/i.exec(q);
+          if (tagM) { if (node.tagName.toLowerCase() !== tagM[0].toLowerCase()) return false; q = q.slice(tagM[0].length); }
+          for (const [, cls] of q.matchAll(/\.([\w-]+)/g)) if (!node.classList.contains(cls)) return false;
+          for (const [, k, v] of q.matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)) {
+            const got = node.getAttribute(k);
+            if (got == null || (v !== undefined && got !== v)) return false;
+          }
+          return true;
+        };
+        const walk = (node, depth) => {
+          for (const c of node.children) {
+            if (parts.some((p) => matchOne(c, p, depth === 1))) out.push(c);
+            walk(c, depth + 1);
+          }
+        };
+        walk(el, 1);
+        return out;
+      },
+      closest: (sel) => {
+        const sub = sel.split(/\s+/);
+        let cur = el;
+        while (cur) {
+          const last = sub.at(-1);
+          const ok = last.startsWith('.') ? cur.classList.contains(last.slice(1))
+            : last.startsWith('[') ? cur.getAttribute(last.slice(1, -1)) != null : false;
+          if (ok) return cur;
+          cur = cur.parentElement;
+        }
+        return null;
+      },
+    };
+    for (const [k, v] of Object.entries(attrs)) if (k.startsWith('data-')) el.dataset[k.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = v;
+    return el;
+  };
+  const body = mk('body'), box = mk('div', { class: 'fe-chart' }), plot = mk('div', { class: 'fe-chart-plot', 'aria-label': 'Bar Chart' }), svg = mk('svg');
+  body.append(box); box.append(plot); plot.append(svg);
+  const parseAttrs = (s) => Object.fromEntries([...s.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+  for (const m of html.matchAll(/<text ([^>]*)>([^<]*)<\/text>/g)) svg.append(mk('text', parseAttrs(m[1]), m[2]));
+  for (const m of html.matchAll(/<rect ([^>]*)><title>([^<]*)<\/title><\/rect>/g)) {
+    const r = mk('rect', parseAttrs(m[1]));
+    r.append(mk('title', {}, m[2]));
+    svg.append(r);
+  }
+  const listeners = {};
+  const win = { MutationObserver: class { observe() {} }, matchMedia: () => ({ matches: true }), setTimeout: (f) => f(), Option: class {} };
+  const doc = {
+    defaultView: win,
+    body,
+    querySelectorAll: (s) => body.querySelectorAll(s),
+    createElement: (t) => mk(t),
+    createElementNS: (_, t) => mk(t),
+    addEventListener: (ev, fn) => { (listeners[ev] ??= []).push(fn); },
+  };
+  bindChartTools(doc, trendOf, trendLabel, drawTrend, aheadValues, nextLabels, drawAhead);
+  const avgBtn = body.querySelectorAll('button').find((b) => b.dataset.chartTool === 'avg');
+  for (const fn of listeners.click || []) fn({ target: avgBtn });
+  const g = svg.querySelector(':scope > .fe-chart-avg');
+  const d = g?.querySelector('path')?.getAttribute('d') || '';
+  const y = Number(/^M[-\d.]+ ([-\d.]+)H/.exec(d)?.[1]);
+  return { text: g?.querySelector('text')?.textContent ?? null, y, d };
+}
+
+export default ({ is }) => {
+  // 18 seen bar charts from CAP-T12YSCALE.json (A-I).
+  for (const [k, r] of Object.entries(read('CAP-T12YSCALE.json').reads)) {
+    for (const [kind, flip] of [['bar', false], ['flippedBar', true]]) {
+      const got = ticksOf(renderBar(r.values, flip)), want = expTicks(r[kind]);
+      is(`T12 bar axis render: CAP-T12YSCALE ${k} ${kind} ticks ${j(want)} (got ${j(got)})`, j(got) === j(want));
+    }
+  }
+  // 16 seen bar charts from CAP-T12BARAXIS.json (J-Q).
+  const ba = read('CAP-T12BARAXIS.json').readByEye, bap = read('CAP-T12BARAXIS-PREDICTED.json').predicted;
+  for (const [k, p] of Object.entries(bap)) {
+    for (const [kind, flip] of [['bar', false], ['flip', true]]) {
+      const rA = ba[`A ${k} ${kind}`], rB = ba[`B ${k} ${kind}`];
+      const agree = rA.from === rB.from && rA.to === rB.to && rA.step === rB.step;
+      const got = ticksOf(renderBar(p.values, flip)), want = expTicks(rA);
+      is(`T12 bar axis render: CAP-T12BARAXIS ${k} ${kind} ticks ${j(want)} (got ${j(got)})`, agree && j(got) === j(want));
+    }
+  }
+  // 16 fresh bar charts from CAP-T12BARAXIS2.json (R-Y): 13 hits, 3 frozen misses (R bar, R flip, V bar) match predicted; all 8 tilts right.
+  const ba2 = read('CAP-T12BARAXIS2.json').readByEye, ba2p = read('CAP-T12BARAXIS2-PREDICTED.json').predicted;
+  const known = new Set(['R bar', 'R flip', 'V bar']);
+  for (const [k, p] of Object.entries(ba2p)) {
+    const rBar = ba2[`A ${k} bar`];
+    const tilted = barTiltsWith(barAxis(p.values, false));
+    is(`T12 bar axis render: CAP-T12BARAXIS2 ${k} tilt ${/^yes/.test(rBar.tilted) ? 'tilted' : 'flat'}`, tilted === /^yes/.test(rBar.tilted));
+    for (const [kind, flip, pk] of [['bar', false, 'bar'], ['flip', true, 'flippedBar']]) {
+      const rA = ba2[`A ${k} ${kind}`], rB = ba2[`B ${k} ${kind}`];
+      const agree = rA.from === rB.from && rA.to === rB.to && rA.step === rB.step;
+      const got = ticksOf(renderBar(p.values, flip));
+      const want = expTicks(known.has(`${k} ${kind}`) ? p[pk] : rA);
+      is(`T12 bar axis render: CAP-T12BARAXIS2 ${k} ${kind} ticks ${j(want)} (got ${j(got)})`, agree && j(got) === j(want));
+    }
+  }
+  // 3-series captured chart (CAP-T12CHARTSERIES.json, seen.bar3 & seen.flip3 in CAP-T12YSCALE-PREDICTED.json):
+  // flip3 matches oracle (0 to 300 by 50); bar3 is scored as a documented frozen-rule miss (0 to 300 by 50 vs oracle 100).
+  const seen3 = read('CAP-T12YSCALE-PREDICTED.json').seen;
+  const data3 = [['Label', 'Population', 'Bb', 'Cc'], ['New York', '150', '200', '50'], ['Las Vegas', '250', '100', '120'], ['San Francisco', '150', '300', '220']];
+  const bar3Ticks = ticksOf(renderChart({ chartType: 'Bar Chart', chartFlip: false, chartData: data3 }));
+  const flip3Ticks = ticksOf(renderChart({ chartType: 'Bar Chart', chartFlip: true, chartData: data3 }));
+  is(`T12 bar axis render: CAP-T12CHARTSERIES flip3 ticks match oracle ${j(expTicks(seen3.flip3))} (got ${j(flip3Ticks)})`, classifyBarAxis('flip3', { ticks: flip3Ticks, upright: true }, seen3.flip3).status === 'pass');
+  is(`T12 bar axis render: CAP-T12CHARTSERIES bar3 matches exact frozen-rule known miss (got ${j(bar3Ticks)})`, classifyBarAxis('bar3', { ticks: bar3Ticks, upright: true }, seen3.bar3).status === 'known');
+
+  // Tight known-miss classifier: exact frozen-rule signature is accepted; wrong ticks or upright: false fail as diff.
+  is('T12 bar axis known-miss: R flip with empty ticks and upright: false fails as diff', classifyBarAxis('R flip', { ticks: [], upright: false }, { from: 0, to: 400, step: 80 }).status === 'diff');
+  is('T12 bar axis known-miss: R flip with upright: false and frozen ticks fails as diff', classifyBarAxis('R flip', { ticks: [0, 100, 200, 300, 400], upright: false }, { from: 0, to: 400, step: 80 }).status === 'diff');
+  is('T12 bar axis known-miss: R flip with exact frozen signature is known', classifyBarAxis('R flip', { ticks: [0, 100, 200, 300, 400], upright: true }, { from: 0, to: 400, step: 80 }).status === 'known');
+  is('T12 bar axis known-miss: R flip with oracle ticks passes', classifyBarAxis('R flip', { ticks: [0, 80, 160, 240, 320, 400], upright: true }, { from: 0, to: 400, step: 80 }).status === 'pass');
+  is('T12 bar axis known-miss: V bar with wrong ticks fails as diff', classifyBarAxis('V bar', { ticks: [0, 200, 400, 600], upright: true }, { from: 0, to: 640, step: 160 }).status === 'diff');
+  is('T12 bar axis known-miss: bar3 with upright: false fails as diff', classifyBarAxis('bar3', { ticks: [0, 50, 100, 150, 200, 250, 300], upright: false }, seen3.bar3).status === 'diff');
+
+  // P1 regressions: close floating-point endpoints (1.234567890123 / 1.234567890124) and non-finite inputs never hang.
+  const closeData = [['Label', 'V'], ['a', '1.234567890123'], ['b', '1.234567890124']];
+  for (const flip of [false, true]) {
+    const t = ticksOf(renderChart({ chartType: 'Bar Chart', chartFlip: flip, chartData: closeData }));
+    is(`T12 bar axis render: close floats bar flip=${flip} terminates with valid ticks (${j(t)})`, t.length >= 2 && t.every(Number.isFinite) && t[0] <= 0 && t.at(-1) >= 1.234567890124);
+  }
+  const closePie = renderChart({ chartType: 'Pie Chart', chartData: closeData });
+  is('T12 bar axis render: close floats Pie Chart terminates and draws slices', /fe-chart-slice/.test(closePie));
+  const closeLine = lineAxis([1.234567890123, 1.234567890124]);
+  const ulpLine = lineAxis([1, 1 + Number.EPSILON]);
+  is(`T12 bar axis render: close/1-ulp lineAxis terminates with distinct endpoints (${j(closeLine)}, ${j(ulpLine)})`, closeLine[1] > closeLine[0] && closeLine[2] > 0 && ulpLine[1] > ulpLine[0] && ulpLine[2] > 0);
+  for (const type of ['Bar Chart', 'Line Chart', 'Pie Chart']) {
+    const infHtml = renderChart({ chartType: type, chartData: [['Label', 'V'], ['a', 'Infinity'], ['b', '-Infinity'], ['c', 'NaN'], ['d', '10']] });
+    is(`T12 bar axis render: ${type} with Infinity/-Infinity/NaN terminates cleanly`, infHtml.includes('fe-chart-plot'));
+  }
+  const infBar = barAxis([Infinity, -Infinity, NaN]), infRange = axisRange([Infinity, 10], '', '');
+  is(`T12 bar axis render: direct non-finite barAxis/axisRange return finite axes (${j(infBar)}, ${j(infRange)})`, infBar.every(Number.isFinite) && infBar[1] > infBar[0] && infRange.every(Number.isFinite) && infRange[1] > infRange[0]);
+
+  // P2 regression: Goal 170 on [130, 150] with Auto bounds stays visible in both orientations (no pull-down below Goal).
+  for (const flip of [false, true]) {
+    const gHtml = renderChart({ chartType: 'Bar Chart', chartFlip: flip, chartGoal: '170', chartData: [['Label', 'V'], ['a', '130'], ['b', '150']] });
+    const gTicks = ticksOf(gHtml);
+    is(`T12 bar axis render: Goal 170 on [130, 150] flip=${flip} stays visible (${j(gTicks)})`, gTicks.at(-1) >= 170 && gHtml.includes('class="fe-chart-goal"') && gHtml.includes('Goal 170'));
+  }
+  // Without a Goal, oracle set D ([130, 170, 160]) still pulls down to 160.
+  is('T12 bar axis render: set D without Goal still ends at 160', j(ticksOf(renderBar([130, 170, 160], false))) === j([0, 40, 80, 120, 160]));
+
+  // P2 regression: published Average on [-20, 10, 40, 50] draws Avg 20 at the 20 gridline (y=100), not the 40 gridline (y=58).
+  const mixedHtml = renderChart({ chartType: 'Bar Chart', chartData: [['Label', 'V'], ['A', '-20'], ['B', '10'], ['C', '40'], ['D', '50']] });
+  const mixedAvg = runPublishedAverage(mixedHtml);
+  is(`T12 bar axis render: published Average of [-20, 10, 40, 50] draws Avg 20 at y=100 (${j(mixedAvg)})`, mixedAvg.text === 'Avg 20' && Math.abs(mixedAvg.y - 100) < 0.01);
+  // Negative mean: [-50, -40, -10, 20] has mean -20 on axis [-50, 50, 50] (B=184, T=16 => y(0)=100, y(-20)=133.6).
+  const negMeanHtml = renderChart({ chartType: 'Bar Chart', chartData: [['Label', 'V'], ['A', '-50'], ['B', '-40'], ['C', '-10'], ['D', '20']] });
+  const negMeanAvg = runPublishedAverage(negMeanHtml);
+  is(`T12 bar axis render: published Average of [-50, -40, -10, 20] draws Avg -20 at y=133.6, not clamped to y(0)=100 (${j(negMeanAvg)})`, negMeanAvg.text === 'Avg -20' && Math.abs(negMeanAvg.y - 133.6) < 0.01);
+
+  // P3 regression: tiny nonzero ticks (1e-21) stay distinguishable instead of all formatting as '0'.
+  const tinyLabels = tickStringsOf(renderChart({ chartType: 'Bar Chart', chartData: [['Label', 'V'], ['a', '1e-21'], ['b', '1e-21']] }));
+  is(`T12 bar axis render: 1e-21 ticks are distinct nonzero labels (${j(tinyLabels)})`, tinyLabels.length === 6 && tinyLabels[0] === '0' && new Set(tinyLabels).size === 6 && tinyLabels.slice(1).every((t) => t !== '0'));
+  is(`T12 bar axis render: shortNumber/fullNumber format sub-threshold values cleanly (${shortNumber(2e-22)}, ${fullNumber(1e-21)}, ${shortNumber(1.5e-21, 'de')})`, shortNumber(0) === '0' && shortNumber(2e-22) !== '0' && shortNumber(2e-22) !== shortNumber(4e-22) && fullNumber(1e-21) !== '0' && shortNumber(1.5e-21, 'de').includes(','));
+
+  // Edge cases: uncovered negative start (-30, 40) terminates and spans values; negative bars have positive rect height; all zeros render.
+  const unc = barAxis([-30, 40], false);
+  is(`T12 bar axis render: uncovered negative start [-30, 40] returns valid axis (${j(unc)})`, Array.isArray(unc) && unc[0] <= -30 && unc[1] >= 40 && unc[2] > 0);
+  const negHtml = renderBar([-20, 45, 30], false);
+  const heights = [...negHtml.matchAll(/<rect [^>]*height="([^"]*)"[^>]*class="fe-chart-bar"/g)].map((m) => Number(m[1]));
+  is(`T12 bar axis render: Q (-20, 45, 30) draws three non-negative bars (${j(heights)})`, heights.length === 3 && heights.every((h) => h > 0));
+  const zeroAxis = barAxis([0, 0, 0], false);
+  is(`T12 bar axis render: all zeros gives valid axis (${j(zeroAxis)})`, Array.isArray(zeroAxis) && zeroAxis[1] > zeroAxis[0] && zeroAxis[2] > 0);
+  const emptyAxis = barAxis([], false);
+  is(`T12 bar axis render: empty values gives valid axis (${j(emptyAxis)})`, Array.isArray(emptyAxis) && emptyAxis[1] > emptyAxis[0] && emptyAxis[2] > 0);
+};
