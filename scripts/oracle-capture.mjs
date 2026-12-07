@@ -31,6 +31,7 @@ import { RECIPES } from './oracle/recipes.mjs';
 import { takesText, readActiveField, checkFocusedField } from './oracle/takes-text.mjs';
 import { STUB_JS } from './lib/clip-guard.mjs';
 import { runSteps, waitUntil } from './oracle/run-steps.mjs';
+import { findingJson } from './oracle/finding-json.mjs';
 
 const args = process.argv.slice(2);
 const USAGE = `usage: ORACLE_SURFACE=cdp:<port> node scripts/oracle-capture.mjs <recipe> [--again]
@@ -841,7 +842,7 @@ try {
     finding.readBack = { before: before || pagesBefore, after, same: !!before && JSON.stringify(after) === JSON.stringify(before) };
     console.log(`read-back: ${JSON.stringify(finding.readBack.before)} before, ${JSON.stringify(after)} after${finding.readBack.same ? '' : ': NOT THE SAME, check the page'}`);
   }
-  const text = JSON.stringify(finding, null, 2).replace(/(https?):\/\/([^"' )]+)/g, (m, sch, rest) => (/squarespace|sqsp/.test(rest) ? '<url>' : `<${sch}>${rest}`)) + '\n';
+  const text = findingJson(finding);
   writeFileSync(file, text);
   console.log(`wrote parity/findings/${name}.json, ${Object.keys(finding.reads).length} reads, ${finding.errors.length} errors, left dirty: ${finding.leftDirty}`);
 }
