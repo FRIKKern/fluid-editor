@@ -375,9 +375,8 @@ export const blendValue = (label) => label.toLowerCase().replace(/ /g, '-');
 const CHEV = '<svg class="bp-chev" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>';
 function blendRow(cur, open, chev = false) {
   const name = BLEND_MODES.find((m) => blendValue(m) === cur) || 'Normal';
-  // The open list sits in a focusable box (role document), where Enter on the toggle puts the focus, as the oracle's popover
-  // (CAP-T12BLENDENTER.json).
-  const list = open ? `<div class="bp-blend-doc" role="document" tabindex="0"><div class="bp-listbox" role="listbox" aria-label="Blend Mode">${BLEND_MODES.map((m) => `<div role="option" class="bp-option" aria-selected="${m === name}" data-blend="${blendValue(m)}">${m}</div>`).join('')}</div></div>` : '';
+  // The fixed wrapper positions the list over its toggle. Keyboard focus goes to an option.
+  const list = open ? `<div class="bp-blend-doc"><div class="bp-listbox" role="listbox" aria-label="Blend Mode">${BLEND_MODES.map((m) => `<div role="option" class="bp-option" tabindex="-1" aria-selected="${m === name}" data-blend="${blendValue(m)}">${m}</div>`).join('')}</div></div>` : '';
   return `<div class="bp-blend-wrap"><div class="sp-row bp-blend" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="${open}" data-blend-toggle><span class="sp-label">Blend Mode</span><span class="bp-blend-value">${name}</span>${chev ? CHEV : ''}</div>${list}</div>`;
 }
 // A Quote's Design tab ends with Effects and an Appear menu (CAP-DESIGNTAB-EFFECTS2.json); Text and Shape have none.

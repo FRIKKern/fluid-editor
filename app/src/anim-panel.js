@@ -163,7 +163,9 @@ if (typeof document !== 'undefined') {
     try { st.setPointerCapture(e.pointerId); } catch {}
     st.addEventListener('pointermove', move); st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.an-editor .an-stage .an-sq').forEach(restStage); }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !e.target.closest?.('#shape-pop [data-an-opt]')) document.querySelectorAll('.an-editor .an-stage .an-sq').forEach(restStage);
+  }, true);
 }
 // The other timed rows have a scrub bar under the stage (ours, not read), from the start of the Delay to the end of the
 // Duration: a drag or the arrows (Shift for ten steps; Home, End) show the square at that time with its ease, and the time
@@ -221,4 +223,4 @@ export function animEditorHtml(a, tab, naming = null, linked = false, text = fal
     <div class="an-rows">${key && a.trigger === 'follow' && a.motion === 'Tilt' ? tiltHtml(a) : key ? poseHtml(a, key, linked) : timingHtml(a, text)}</div>${key ? '' : `<div class="an-less-rows">${line('With less motion', select('reduced', LESS[reducedPlan(a)]))}</div>`}
     <div class="an-foot is-two${naming != null ? ' is-naming' : ''}">${foot}</div></div>`;
 }
-export function animOptionsHtml(key, cur) { return OPTIONS[key].map((o) => `<button type="button" role="option" class="${o === cur ? 'is-cur' : ''}" data-an-opt="${esc(o)}">${esc(o)}</button>`).join(''); }
+export function animOptionsHtml(key, cur) { return OPTIONS[key].map((o) => `<button type="button" role="option" class="${o === cur ? 'is-cur' : ''}" aria-selected="${o === cur}" data-an-opt="${esc(o)}">${esc(o)}</button>`).join(''); }

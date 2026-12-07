@@ -141,7 +141,20 @@ const pick = async (name) => { await clickSel(`panel.querySelector('.an-sel')`);
 await clickSel(`[...pop.querySelectorAll('[data-an-opt]')].find((e) => e.textContent === 'Linear')`);
 add('Linear: no Bounce', fieldsNow().join() === 'Linear,0.5s,0s', fieldsNow());
 add('An edit moves the row to Custom', model()[0].preset === 'custom', model()[0].preset);
-await pick('Custom');
+q(`panel.querySelector('[data-anim="sel"][data-key="ease"]').focus(); return 'true';`);
+const easeFocus = () => q(`return JSON.stringify({ option: document.activeElement.dataset.anOpt,
+  selected: pop.querySelector('[aria-selected="true"]')?.dataset.anOpt, hidden: pop.hidden,
+  onEase: document.activeElement.matches('[data-anim="sel"][data-key="ease"]') });`);
+browser(S, 'press', 'Enter');
+const easeOpen = easeFocus();
+browser(S, 'press', 'ArrowDown');
+const easeNext = easeFocus();
+browser(S, 'press', 'Enter');
+const easePicked = easeFocus();
+add('Ease keys: Enter focuses Linear, ArrowDown then Enter selects Custom and returns focus',
+  !easeOpen.hidden && easeOpen.option === 'Linear' && easeOpen.selected === 'Linear' && easeNext.option === 'Custom'
+    && easeNext.selected === 'Linear' && easePicked.hidden && easePicked.onEase && model()[0].ease === 'Custom',
+  JSON.stringify([easeOpen, easeNext, easePicked]));
 add('Custom: its curve field', fieldsNow().join() === 'Custom,0, 0, 1, 1,0.5s,0s', fieldsNow());
 add('Custom: the field box', nearBox(box(`panel.querySelector('.an-cbox')`), [22, 234, 276, 44]), box(`panel.querySelector('.an-cbox')`));
 await pick('In Out');
