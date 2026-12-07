@@ -129,10 +129,10 @@ function scrollRows(a) {
   return h + easeRows(a, false) + timingField(a, 'Iterations', 'iterations');
 }
 // Split on a Text block's On Appear row (ours, not read): None, Words, Letters or Lines, and with a split its Stagger.
-const splitRows = (a) => line('Split', select('split', a.split || 'None')) + (['Words', 'Letters', 'Lines'].includes(a.split) ? line('Stagger', field('stagger', a.stagger || '0.05s', (a.stagger || '0.05s') !== '0.05s', '', 'Stagger')) : '');
+const splitRows = (a) => line('Split', select('split', animOptionValue(a, 'split'))) + (['Words', 'Letters', 'Lines'].includes(a.split) ? line('Stagger', field('stagger', a.stagger || '0.05s', (a.stagger || '0.05s') !== '0.05s', '', 'Stagger')) : '');
 function timingHtml(a, text) {
   switch (a.trigger) {
-    case 'loop': return line('Type', select('type', a.type)) + easeRows(a) + loopCountRows(a, { field, line, select }) + line('Pause on hover', `<label class="sp-switch"><input type="checkbox" data-afield="hoverPause" aria-label="Pause on hover"${a.hoverPause ? ' checked' : ''}><span aria-hidden="true"></span></label>`);
+    case 'loop': return line('Type', select('type', a.type)) + easeRows(a) + loopCountRows(a, { field, line, select: (key) => select(key, animOptionValue(a, key)) }) + line('Pause on hover', `<label class="sp-switch"><input type="checkbox" data-afield="hoverPause" aria-label="Pause on hover"${a.hoverPause ? ' checked' : ''}><span aria-hidden="true"></span></label>`);
     case 'scroll': return scrollRows(a);
     case 'appear': return easeRows(a) + line('When', select('when', a.when)) + line('Edge', edges('edge', a.edge)) + timingField(a, 'Passes Screen', 'screen') + (text ? splitRows(a) : '');
     case 'follow': return line('Motion', select('motion', a.motion)) + line('On', select('on', a.on)) + timingField(a, 'Smoothing', 'smoothing') + timingField(a, 'Radius', 'radius') + timingField(a, 'Bounce', 'bounce')
@@ -220,7 +220,13 @@ export function animEditorHtml(a, tab, naming = null, linked = false, text = fal
   return `<div class="an-view an-editor">${BACK}<div class="an-head">${triggerName(a.trigger)}</div>
     <div class="an-stage" style="position:relative" role="img" aria-label="${esc(ghostLabel(a))}">${ghostsHtml(a)}<span class="an-sq"></span></div>${scrubHtml(a)}
     <div class="an-tabs an-t${tabs.length}" role="tablist">${tabs.map((t) => `<button type="button" role="tab" class="an-tab${t === tab ? ' is-on' : ''}" aria-selected="${t === tab}" data-anim="tab" data-v="${t}">${t}</button>`).join('')}</div>
-    <div class="an-rows">${key && a.trigger === 'follow' && a.motion === 'Tilt' ? tiltHtml(a) : key ? poseHtml(a, key, linked) : timingHtml(a, text)}</div>${key ? '' : `<div class="an-less-rows">${line('With less motion', select('reduced', LESS[reducedPlan(a)]))}</div>`}
+    <div class="an-rows">${key && a.trigger === 'follow' && a.motion === 'Tilt' ? tiltHtml(a) : key ? poseHtml(a, key, linked) : timingHtml(a, text)}</div>${key ? '' : `<div class="an-less-rows">${line('With less motion', select('reduced', animOptionValue(a, 'reduced')))}</div>`}
     <div class="an-foot is-two${naming != null ? ' is-naming' : ''}">${foot}</div></div>`;
+}
+export function animOptionValue(a, key) {
+  if (!a) return;
+  if (key === 'reduced') return LESS[reducedPlan(a)];
+  if (key === 'split' || key === 'endAt') return a[key] || defaultOf(a, key);
+  return a[key];
 }
 export function animOptionsHtml(key, cur) { return OPTIONS[key].map((o) => `<button type="button" role="option" class="${o === cur ? 'is-cur' : ''}" aria-selected="${o === cur}" data-an-opt="${esc(o)}">${esc(o)}</button>`).join(''); }

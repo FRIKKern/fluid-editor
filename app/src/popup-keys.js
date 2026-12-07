@@ -1,12 +1,14 @@
 // Block-panel lists share their click actions with the keyboard. The opener may be redrawn by a pick.
-const OPENER_ATTRS = ['data-blend-toggle', 'data-appear', 'data-image-sel', 'data-fx-sel', 'data-acc-menu', 'data-ff-menu'];
-const OPENER = [...OPENER_ATTRS.map((attr) => `[${attr}]`), '[data-anim="sel"]'].join(', ');
-const OPTION = ':is([role="option"], [role="menuitem"]):not(:disabled)';
+const OPENER_ATTRS = ['data-appear', 'data-image-sel', 'data-fx-sel', 'data-acc-menu', 'data-ff-menu'];
+const MAP_STYLE = '[data-shape-act="mapstyle"]';
+const POPUP_OPENERS = [...OPENER_ATTRS.map((attr) => `[${attr}]`), MAP_STYLE, '[data-anim="sel"]'];
+const OPTION = ':is([role="option"], [role="menuitem"]):not(:disabled, [aria-disabled="true"], [hidden])';
 const isPickKey = (key) => key === 'Enter' || key === ' ';
 const isOpenKey = (key) => isPickKey(key) || key === 'ArrowDown';
 
 function openerSelector(button) {
   if (button.dataset.anim === 'sel') return `[data-anim="sel"][data-key="${CSS.escape(button.dataset.key)}"]`;
+  if (button.matches(MAP_STYLE)) return MAP_STYLE;
   const attr = OPENER_ATTRS.find((a) => button.hasAttribute(a));
   return `[${attr}="${CSS.escape(button.getAttribute(attr))}"]`;
 }
@@ -31,20 +33,28 @@ function fitPopup(popup, viewportHeight) {
   }
 }
 
-export function bindPopupKeys({ panel, popup, popupOpener, closePopup, closeBlend }) {
+export function bindPopupKeys({ panel, popup, popupOpener, closePopup, inlineLists }) {
   const doc = panel.ownerDocument;
-  const blendList = () => panel.querySelector('.bp-blend-doc .bp-listbox');
+  const openerQuery = [...POPUP_OPENERS, ...inlineLists.map(({ opener }) => opener)].join(', ');
   function onKey(e) {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
-    const button = e.target.closest?.(OPENER);
+    let button = e.target.closest?.(openerQuery);
     if (button && panel.contains(button) && isOpenKey(e.key)) {
       e.preventDefault();
       e.stopPropagation();
       if (e.repeat) return;
-      const blend = button.hasAttribute('data-blend-toggle'), previous = popupOpener();
+      const inline = inlineLists.find(({ opener }) => button.matches(opener));
+      const selector = inline?.opener || openerSelector(button);
+      for (const other of inlineLists) {
+        if (other !== inline && panel.querySelector(other.list)) other.close();
+      }
+      // Closing an inline list redraws the panel and replaces its buttons.
+      button = panel.querySelector(selector);
+      const previous = popupOpener();
       if (previous && previous !== button) closePopup();
-      if (blend ? !blendList() : previous !== button) button.click();
-      const list = blend ? blendList() : popupOpener() === button && popup;
+      if (!button) return;
+      if (inline ? !panel.querySelector(inline.list) : previous !== button) button.click();
+      const list = inline ? panel.querySelector(inline.list) : popupOpener() === button && popup;
       if (list === popup) fitPopup(popup, doc.defaultView.innerHeight);
       if (list) focusOption(list, list.querySelector(`${OPTION}[aria-selected="true"]`) || list.querySelector(OPTION));
       return;
@@ -52,15 +62,16 @@ export function bindPopupKeys({ panel, popup, popupOpener, closePopup, closeBlen
 
     const item = e.target.closest?.(OPTION);
     if (!item) return;
-    const blend = panel.contains(item) && item.closest('.bp-blend-doc .bp-listbox');
-    const opener = blend ? panel.querySelector('[data-blend-toggle]') : popup.contains(item) && popupOpener();
+    const inline = panel.contains(item) && inlineLists.find(({ list }) => item.closest(list));
+    const opener = inline ? panel.querySelector(inline.opener) : popup.contains(item) && popupOpener();
     if (!opener) return;
-    const list = blend || popup;
+    const list = inline ? item.closest(inline.list) : popup;
     const items = [...list.querySelectorAll(OPTION)], at = items.indexOf(item), n = items.length;
-    const back = () => panel.querySelector(openerSelector(opener))?.focus({ preventScroll: true });
+    const selector = inline?.opener || openerSelector(opener);
+    const back = () => panel.querySelector(selector)?.focus({ preventScroll: true });
     const key = e.key;
-    if (key === 'Escape' || key === 'Tab' || (blend && (key === 'ArrowLeft' || key === 'ArrowRight'))) {
-      (blend ? closeBlend : closePopup)();
+    if (key === 'Escape' || (key === 'Tab' && !inline?.tabThrough) || (inline?.sideArrows && (key === 'ArrowLeft' || key === 'ArrowRight'))) {
+      (inline ? inline.close : closePopup)();
       back();
     } else if (isPickKey(key)) {
       if (!e.repeat) {

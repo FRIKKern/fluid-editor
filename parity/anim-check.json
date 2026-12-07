@@ -1,6 +1,6 @@
 {
-  "pass": 548,
-  "total": 553,
+  "pass": 563,
+  "total": 568,
   "known": [
     "Follow chase: CAP-T15CHASE A out 0.3-0.9",
     "Follow chase: CAP-T15CHASE A out 0.75-0.75",
@@ -9,6 +9,62 @@
     "Follow chase: CAP-T15FRESH3 T0.5-0.95 back"
   ],
   "results": [
+    {
+      "what": "Appear keys: opens on Site Default and Escape returns focus",
+      "ok": true
+    },
+    {
+      "what": "Appear keys: switching from Blend Mode anchors to the redrawn opener",
+      "ok": true
+    },
+    {
+      "what": "Lightbox Theme keys: opens on Dark Overlay and Escape returns focus",
+      "ok": true
+    },
+    {
+      "what": "Image Effect Interaction keys: opens on Mouse and Escape returns focus",
+      "ok": true
+    },
+    {
+      "what": "Accordion Icon keys: opens on Plus and Escape returns focus",
+      "ok": true
+    },
+    {
+      "what": "Form option menu keys: opens on Add follow-up question and Escape returns focus",
+      "ok": true
+    },
+    {
+      "what": "Map Style keys: opens on the current style, picks the next style and returns focus",
+      "ok": true
+    },
+    {
+      "what": "Button Style keys: opens on Primary, picks Secondary and returns focus",
+      "ok": true
+    },
+    {
+      "what": "Button Style keys: Tab reaches Edit Button Styles",
+      "ok": true
+    },
+    {
+      "what": "Timing keys: reduced opens on Play anyway and Escape returns focus",
+      "ok": true
+    },
+    {
+      "what": "Timing keys: split opens on None and Escape returns focus",
+      "ok": true
+    },
+    {
+      "what": "Timing keys: endAt opens on Rest and Escape returns focus",
+      "ok": true
+    },
+    {
+      "what": "Ease keys: a taller popup fits the viewport and scrolls",
+      "ok": true
+    },
+    {
+      "what": "Ease keys: opening and navigation skip disabled and hidden options",
+      "ok": true
+    },
     {
       "what": "Empty: tabs, Triggers and the prompt",
       "ok": true
@@ -55,6 +111,10 @@
     },
     {
       "what": "Trigger menu: six on their boxes",
+      "ok": true
+    },
+    {
+      "what": "Trigger menu keys: opens on Hover, picks Follow and returns focus",
       "ok": true
     },
     {

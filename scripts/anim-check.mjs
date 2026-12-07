@@ -49,6 +49,128 @@ const fieldsNow = () => q(`return JSON.stringify([...panel.querySelectorAll('.an
 const clickTab = (t) => clickSel(`[...panel.querySelectorAll('.an-tab')].find((e) => e.textContent === ${JSON.stringify(t)})`);
 const same2 = (what, got, want) => { const a = JSON.stringify(got.map?.((x) => String(x).replace(/\s/g, '')) ?? got), b = JSON.stringify(want.map((x) => String(x).replace(/\s/g, ''))); add(what, a === b, `${a} wanted ${b}`); };
 const TABS_OF = { hover: ['End', 'Timing'], press: ['End', 'Timing'], loop: ['End', 'Timing'], scroll: ['Start', 'End', 'Timing'], appear: ['Start', 'Timing'], follow: ['Range', 'Timing'] };
+const focusControl = (selector) => q(`const e = panel.querySelector(${JSON.stringify(selector)}); e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); return 'true';`);
+const press = (key) => browser(S, 'press', key);
+const popupState = (selector) => q(`const active = document.activeElement, opener = panel.querySelector(${JSON.stringify(selector)});
+  const r = pop.getBoundingClientRect();
+  return JSON.stringify({ open: !pop.hidden, focused: pop.contains(active) ? active.textContent.trim() : null,
+    selected: pop.querySelector('[aria-selected="true"]')?.textContent.trim(), back: active === opener,
+    left: r.left, top: r.top, bottom: r.bottom, openerLeft: opener?.getBoundingClientRect().left,
+    height: innerHeight, scrolls: pop.scrollHeight > pop.clientHeight });`);
+const checkAnimDefault = (key, value) => {
+  const selector = `[data-anim="sel"][data-key="${key}"]`;
+  focusControl(selector); press('ArrowDown');
+  const open = popupState(selector);
+  press('Escape');
+  const closed = popupState(selector);
+  add(`Timing keys: ${key} opens on ${value} and Escape returns focus`,
+    open.open && open.selected === value && open.focused === value && !closed.open && closed.back, JSON.stringify([open, closed]));
+};
+
+// Open the same popups the mouse uses, from panels whose controls can redraw between key presses.
+{
+  goto(S, `${BASE}/index.html`); await pause(900);
+  q(`const next = structuredClone(fe.model), section = next.sections[1], area = [1, 2, 9, 10];
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 8;
+    const { newAnimation } = await import('./src/animations.js');
+    const fixtures = [
+      { type: 'text', html: '<p>Animation sample</p>', animations: [
+        { ...newAnimation('hover'), ease: 'Custom' }, newAnimation('scroll'), newAnimation('appear'), { ...newAnimation('loop'), repeat: '2' },
+      ] },
+      { type: 'text', standin: 'quote' },
+      { type: 'image', src: canvas.toDataURL(), lightbox: true },
+      { type: 'accordion', items: [{ title: 'First item', description: 'Item description' }] },
+      { type: 'form', fields: [{ kind: 'radio', label: 'Pick one', options: ['First', 'Second'] }] },
+      { type: 'map' },
+      { type: 'button', label: 'Test button' },
+    ];
+    section.blocks = fixtures.map((b) => ({ ...b, id: 'popup-' + (b.standin || b.type), layout: { desktop: { area }, mobile: { area } } }));
+    fe.load(next); await sleep(350); return 'true';`);
+  const clickControl = (selector) => q(`panel.querySelector(${JSON.stringify(selector)}).click(); await sleep(80); return 'true';`);
+  const edit = (type, tab = 'Design') => q(`fe.select(null); fe.select(fe.model.sections[1].id, 'popup-${type}');
+    await sleep(100); document.querySelector('#block-toolbar [data-tb="edit"]').click(); await sleep(150);
+    panel.querySelector('[data-btab="${tab}"]').click(); await sleep(100); return 'true';`);
+  const checkPopup = (name, selector, value) => {
+    focusControl(selector); press('Enter');
+    const open = popupState(selector);
+    press('Escape');
+    const closed = popupState(selector);
+    add(`${name} keys: opens on ${value} and Escape returns focus`, open.open && open.focused === value && !closed.open && closed.back, JSON.stringify([open, closed]));
+    return open;
+  };
+
+  edit('quote');
+  clickControl('[data-blend-toggle]');
+  const blendWasOpen = q(`return JSON.stringify(!!panel.querySelector('.bp-blend-doc .bp-listbox'));`);
+  const appear = checkPopup('Appear', '[data-appear]', 'Site Default');
+  const blendClosed = q(`return JSON.stringify(!panel.querySelector('.bp-blend-doc .bp-listbox'));`);
+  add('Appear keys: switching from Blend Mode anchors to the redrawn opener',
+    blendWasOpen && blendClosed && appear.open && appear.openerLeft > 0 && near(appear.left, appear.openerLeft), JSON.stringify(appear));
+
+  edit('image');
+  checkPopup('Lightbox Theme', '[data-image-sel="theme"]', 'Dark Overlay');
+  clickControl('[data-fx-nav="list"]'); clickControl('[data-fx-tile="circles"]');
+  clickControl('[data-fx-nav="settings"]'); clickControl('[data-fx-group="Motion"]');
+  checkPopup('Image Effect Interaction', '[data-fx-sel="interaction"]', 'Mouse');
+
+  edit('accordion');
+  checkPopup('Accordion Icon', '[data-acc-menu="icon"]', 'Plus');
+
+  edit('form', 'Content');
+  clickControl('[data-ff="list"]'); clickControl('[data-ff="edit:0"]');
+  checkPopup('Form option menu', '[data-ff-menu]', 'Add follow-up question');
+
+  edit('map');
+  const mapStyle = '[data-shape-act="mapstyle"]';
+  focusControl(mapStyle); press('Enter');
+  const mapOpen = popupState(mapStyle);
+  press('ArrowDown'); press('Enter');
+  const mapPicked = popupState(mapStyle);
+  add('Map Style keys: opens on the current style, picks the next style and returns focus',
+    mapOpen.open && !!mapOpen.selected && mapOpen.selected === mapOpen.focused && !mapPicked.open && mapPicked.back
+      && q(`return JSON.stringify(fe.model.sections[1].blocks.find((b) => b.type === 'map').mapStyle != null && panel.querySelector(${JSON.stringify(mapStyle)}).textContent.trim() !== ${JSON.stringify(mapOpen.selected || '')});`),
+    JSON.stringify([mapOpen, mapPicked]));
+
+  edit('button');
+  const buttonStyle = '[data-bpstyle-toggle]';
+  focusControl(buttonStyle); press('ArrowDown');
+  const styleBefore = q(`return JSON.stringify(document.activeElement.dataset.bpstyle ?? null);`);
+  press('ArrowDown'); press('Enter');
+  const styleAfter = q(`return JSON.stringify({ back: document.activeElement.matches('[data-bpstyle-toggle][aria-expanded="false"]'),
+    style: fe.model.sections[1].blocks.find((b) => b.type === 'button').buttonStyle });`);
+  add('Button Style keys: opens on Primary, picks Secondary and returns focus', styleBefore === 'primary' && styleAfter.back && styleAfter.style === 'secondary', JSON.stringify([styleBefore, styleAfter]));
+  press('Enter'); press('Tab');
+  add('Button Style keys: Tab reaches Edit Button Styles', q(`return JSON.stringify(document.activeElement.matches('[data-bpstyle-edit]'));`));
+
+  const editTiming = (i) => {
+    edit('text', 'Animation');
+    clickControl(`[data-anim="open"][data-i="${i}"]`);
+    clickControl('[data-anim="tab"][data-v="Timing"]');
+  };
+  editTiming(1); checkAnimDefault('reduced', 'Play anyway');
+  editTiming(2); checkAnimDefault('split', 'None');
+  editTiming(3); checkAnimDefault('endAt', 'Rest');
+
+  editTiming(0);
+  const ease = '[data-anim="sel"][data-key="ease"]';
+  viewport(S, 1600, 400);
+  focusControl(ease); press('Enter');
+  const opened = popupState(ease);
+  add('Ease keys: a taller popup fits the viewport and scrolls',
+    opened.open && near(opened.top, 8) && near(opened.bottom, opened.height - 8) && opened.scrolls && opened.focused === 'Custom', JSON.stringify(opened));
+  q(`pop.querySelector('[data-an-opt="Spring"]').disabled = true;
+     pop.querySelector('[data-an-opt="Ease"]').hidden = true;
+     pop.querySelector('[data-an-opt="Custom"]').setAttribute('aria-disabled', 'true'); return 'true';`);
+  focusControl(ease); press('Enter');
+  const first = popupState(ease).focused;
+  press('End'); const last = popupState(ease).focused;
+  press('ArrowDown'); const wrapped = popupState(ease).focused;
+  press('Escape'); const closed = popupState(ease);
+  add('Ease keys: opening and navigation skip disabled and hidden options',
+    first === 'In Out' && last === 'Linear' && wrapped === first && !closed.open && closed.back,
+    JSON.stringify({ first, last, wrapped, closed }));
+  viewport(S, 1600, 1000);
+}
 
 // Empty
 await fresh();
@@ -74,6 +196,11 @@ const menu = q(`return JSON.stringify([...panel.querySelectorAll('.an-mopt')].ma
 const oM = F.triggerMenu.map((x) => [x.split(' @')[0], ...parseBox(x)]);
 add('Trigger menu: six on their boxes', menu.length === 6 && menu.every((m, i) => m[0] === oM[i][0] && m[1] === 89 && m[2] === 92 && near(m[3], oM[i][1] - 578, 1) && near(m[4], oM[i][2] - 301, 1)), JSON.stringify(menu));
 await clickSel(`[...panel.querySelectorAll('.an-mopt')][0]`);
+focusControl('[data-anim="menu"]'); press('ArrowDown');
+const triggerBefore = q(`return JSON.stringify(document.activeElement.dataset.v ?? null);`);
+press('End'); press('Enter');
+const triggerPicked = q(`return JSON.stringify({ trigger: document.activeElement.textContent.trim(), back: document.activeElement.matches('[data-anim="menu"][aria-expanded="false"]') });`);
+add('Trigger menu keys: opens on Hover, picks Follow and returns focus', triggerBefore === 'hover' && triggerPicked.trigger === 'Follow' && triggerPicked.back, JSON.stringify(triggerPicked));
 // Each preset's values, by trigger: pick, Edit, read each tab
 for (const [trigger, label] of [['hover', 'On Hover'], ['press', 'On Press'], ['loop', 'Loop'], ['scroll', 'On Scroll'], ['appear', 'On Appear'], ['follow', 'Follow']]) {
   await pickTrigger(label);

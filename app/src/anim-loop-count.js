@@ -26,7 +26,7 @@ export const END_AT = ['Rest', 'End pose'];
 // field and line are the panel's own (anim-panel.js), select its picker; End at shows only with a number.
 export function loopCountRows(a, { field, line, select }) {
   const v = loopRounds(a) === Infinity ? 'Forever' : String(loopRounds(a));
-  return line('Repeat', field('repeat', v, v !== 'Forever', '', 'Repeat')) + waitRow(a, { field, line }) + (v === 'Forever' ? '' : line('End at', select('endAt', a.endAt || 'Rest')));
+  return line('Repeat', field('repeat', v, v !== 'Forever', '', 'Repeat')) + waitRow(a, { field, line }) + (v === 'Forever' ? '' : line('End at', select('endAt')));
 }
 // A typed Repeat: Forever (any case), or a number held to 1..20. Anything else, 0 too, is null: the old value comes back.
 export function repeatTyped(raw) {

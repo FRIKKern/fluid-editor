@@ -144,7 +144,7 @@ import { rowValue, copyThemeRows } from './theme-rows.js';
 import { PRESETS as PALETTE_PRESETS } from './theme-rows-data.js';
 import { demoModel } from './demo.js';
 import { rowOn, ownOf, animPhoneOrder, TABS, REST, newAnimation, poseKey, typed, scrubbed, commas, defaultOf, playPreview, splitStep, holdPose, releasePose, playTile, playStage, bindTriggers, startPageMotion, stopPageMotion, PRESETS, customStart, staggerRows } from './animations.js';
-import { animListHtml, animPickerHtml, animEditorHtml, animOptionsHtml, animClipMenuHtml, animStaggerHtml, staggerOf, barAt, POSE_RANGE } from './anim-panel.js';
+import { animListHtml, animPickerHtml, animEditorHtml, animOptionValue, animOptionsHtml, animClipMenuHtml, animStaggerHtml, staggerOf, barAt, POSE_RANGE } from './anim-panel.js';
 import { savedPresets, fromSaved } from './anim-presets.js';
 import { tiltMax } from './anim-tilt.js';
 import { repeatTyped } from './anim-loop-count.js'; import { waitOf } from './loop-wait.js'; import { slowedRow } from './anim-slowmo.js';
@@ -4631,7 +4631,13 @@ shapePop.hidden = true;
 document.body.append(shapePop);
 // The popup's role matches what it holds: options sit in a listbox, menu items in a menu, the rest in a named dialog.
 function popRole(role, label) { shapePop.setAttribute('role', role); shapePop.setAttribute('aria-label', label); }
-function closeShapePop() { shapeUi = null; shapePop.hidden = true; blockPanel.querySelector('.bp-anchor')?.removeAttribute('aria-expanded'); blockPanel.querySelector('.st-color.is-open')?.classList.remove('is-open'); }
+function closeShapePop() {
+  if (shapeUi?.kind === 'mapstyle') shapeUi.opener.setAttribute('aria-expanded', 'false');
+  shapeUi = null;
+  shapePop.hidden = true;
+  blockPanel.querySelector('.bp-anchor')?.removeAttribute('aria-expanded');
+  blockPanel.querySelector('.st-color.is-open')?.classList.remove('is-open');
+}
 const MAP_ORDER = [1, 2, 3, 5, 4, 6]; // Original, Grayscale, Satellite, Dark, Light, Blue
 // An Appear pick plays the effect once on the Quote, in the editor (CAP-T12QUOTEAPPEAR3.json, CAP-T12QUOTEAPPEAR4.json, two
 // reads each): the quote stays put about 290 ms after the press, takes the effect's start pose, holds to about 545 ms, then
@@ -4777,7 +4783,7 @@ function renderShapePop() {
   if (kind === 'animopts') {
     const u = shapeUi, one = u.mode === 'row' ? ' animation' : ' animations', a = animRows()[anim.i];
     if (u.mode === 'stagger') { popRole('dialog', 'Apply to section'); shapePop.innerHTML = animStaggerHtml(); shapePop.style.cssText = `left:${u.rect.left - 54}px;top:${u.rect.top - 6}px`; }
-    else if (u.mode === 'sel') { popRole('listbox', 'Animation options'); shapePop.innerHTML = animOptionsHtml(u.key, a?.[u.key]); shapePop.style.cssText = `left:${u.rect.left - 9}px;top:${u.rect.top}px`; }
+    else if (u.mode === 'sel') { popRole('listbox', 'Animation options'); shapePop.innerHTML = animOptionsHtml(u.key, animOptionValue(a, u.key)); shapePop.style.cssText = `left:${u.rect.left - 9}px;top:${u.rect.top}px`; }
     else { popRole('listbox', `Copy or paste${one}`); shapePop.innerHTML = animClipMenuHtml(u.mode, !!animClip); shapePop.style.cssText = `left:${u.rect.left - 54}px;top:${u.rect.top - 6}px`; }
   } else if (kind === 'editmenu') {
     // Edit (IMAGEEDITOR.json). The two AI rows need an AI service behind them: not built.
@@ -4833,7 +4839,10 @@ function renderShapePop() {
     shapePop.style.cssText = `left:${r.left - 54}px;top:${r.top - 6}px`;
   } else if (kind === 'mapstyle') {
     // The chosen row sits over the picker (T11.json): rows of 88 and 6px above the first.
-    const cur = mapOf(b).style, at = [...MAP_ORDER].indexOf(cur), r = blockPanel.querySelector('.bp-map-style').getBoundingClientRect();
+    const opener = blockPanel.querySelector('.bp-map-style');
+    const cur = mapOf(b).style, at = [...MAP_ORDER].indexOf(cur), r = opener.getBoundingClientRect();
+    shapeUi.opener = opener;
+    opener.setAttribute('aria-expanded', 'true');
     popRole('listbox', 'Map style');
     shapePop.innerHTML = mapStylesHtml(cur);
     shapePop.style.cssText = `left:${r.left}px;top:${Math.max(60, r.top - at * 88 - 6)}px`;
@@ -5263,8 +5272,15 @@ shapePop.addEventListener('keydown', (e) => {
 });
 bindShapeGridKeys(shapePop);
 bindPopupKeys({
-  panel: blockPanel, popup: shapePop, popupOpener: () => shapeUi?.opener,
-  closePopup: closeShapePop, closeBlend: () => { blendOpen = false; blendPrev.end(); renderBlockPanel(); },
+  panel: blockPanel, popup: shapePop, popupOpener: () => shapeUi?.opener, closePopup: closeShapePop,
+  inlineLists: [
+    { opener: '[data-blend-toggle]', list: '.bp-blend-doc .bp-listbox', sideArrows: true,
+      close: () => { blendOpen = false; blendPrev.end(); renderBlockPanel(); } },
+    { opener: '[data-bpstyle-toggle]', list: '.bp-bs-list [role="listbox"]', tabThrough: true,
+      close: () => { bstyleOpen = false; renderBlockPanel(); } },
+    { opener: '[data-anim="menu"]', list: '.an-menu',
+      close: () => { anim.menu = false; renderBlockPanel(); } },
+  ],
 });
 document.addEventListener('mousedown', (e) => { if (shapeUi && !shapePop.contains(e.target) && !e.target.closest('[data-shape-act], [data-acc-menu], [data-ff-menu], [data-sp-color], [data-image-sel], [data-appear]')) closeShapePop(); }, true);
 // Button and image Content tabs: the text and the link (parity/findings/BUTTONEDIT.json). The
