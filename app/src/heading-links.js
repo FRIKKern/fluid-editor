@@ -7,9 +7,12 @@
 // page-a11y.js appends HEADING_LINKS_SCRIPT, so the functions are written into the page as text: they import nothing.
 
 // A heading's id from its words, one not in taken (which then holds it): lower case, marks dropped, spaces as '-'.
-export function headingSlug(text, taken) {
-  const words = String(text || '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s+/g, '-');
-  const base = /[\p{L}\p{N}]/u.test(words) ? words : 'section';
+export function headingSlug(text, taken, legacy = false) {
+  const source = String(text || '');
+  // Previously, trimming before stripping punctuation left a dash at each edge of '— Our Team —'.
+  let words = (legacy ? source.trim() : source.normalize('NFC')).toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '');
+  if (!legacy) words = /[\p{L}\p{N}]/u.test(words) ? words.trim() : '';
+  const base = words.replace(/\s+/g, '-') || 'section';
   let id = base;
   for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
   taken.add(id);
@@ -20,12 +23,27 @@ export function headingSlug(text, taken) {
 export function anchorHeadings(doc, slugOf) {
   const selector = ':is(.sqs-block-html .sqs-html-content, .sqs-block-markdown) :is(h1, h2, h3, h4, h5, h6)';
   const heads = [...doc.querySelectorAll(selector)].filter((h) => !h.closest('[contenteditable]'));
+  const noCopy = '#header, .site-header, #footer-sections, footer, .accordion-item';
+  const copyable = heads.filter((h) => !h.matches('h5, h6') && !h.closest(noCopy));
   const unnamed = heads.filter((h) => !h.id);
   if (unnamed.length) {
     const taken = new Set([...doc.querySelectorAll('[id]')].map((el) => el.id));
-    for (const h of unnamed) h.id = slugOf(h.textContent, taken);
+    // Reserve the fragments shared by the old copy buttons first so none can move to a different heading.
+    const legacyIds = new Map(copyable.filter((h) => !h.id).map((h) => [h, slugOf(h.textContent, taken, true)]));
+    for (const h of unnamed) {
+      const legacy = legacyIds.get(h);
+      if (legacy) taken.delete(legacy);
+      h.id = slugOf(h.textContent, taken);
+      if (!legacy || legacy === h.id) continue;
+      taken.add(legacy);
+      const alias = (doc.ownerDocument || doc).createElement('span');
+      alias.id = legacy;
+      alias.className = 'fe-hlink-alias';
+      alias.setAttribute('aria-hidden', 'true');
+      h.prepend(alias);
+    }
   }
-  return heads;
+  return { heads, copyable };
 }
 
 export function bindHeadingLinks(doc, headingSlug, anchorHeadings) {
@@ -33,7 +51,6 @@ export function bindHeadingLinks(doc, headingSlug, anchorHeadings) {
   // The editor's canvas and its Preview run in the frame #site-frame: their headings stay as drawn.
   if (win.__headingLinks || win.frameElement?.id === 'site-frame') return;
   win.__headingLinks = true;
-  const NO_COPY = '#header, .site-header, #footer-sections, footer, .accordion-item';
   const style = doc.createElement('style');
   style.textContent = '.fe-hlink{position:absolute;margin-left:.35em;padding:0 .2em;border:0;background:none;color:inherit;font:inherit;'
     + 'line-height:inherit;cursor:pointer;opacity:0;transition:opacity .15s}'
@@ -41,7 +58,7 @@ export function bindHeadingLinks(doc, headingSlug, anchorHeadings) {
     + '.fe-hlink-h:hover .fe-hlink,.fe-hlink:focus,.fe-hlink:focus-visible{opacity:.6}.fe-hlink:hover{opacity:1}'
     + '.fe-hlink:focus-visible{outline:2px solid currentColor;outline-offset:2px}'
     + '@media (hover:none){.fe-hlink{opacity:.4}}'
-    + '.fe-hlink-h{scroll-margin-top:var(--fe-hlink-margin,0px)}'
+    + '.fe-hlink-alias{position:absolute}.fe-hlink-h,.fe-hlink-alias{scroll-margin-top:var(--fe-hlink-margin,0px)}'
     + '@media print{.fe-hlink{display:none!important}}';
   doc.head.append(style);
   const live = doc.createElement('div');
@@ -73,10 +90,10 @@ export function bindHeadingLinks(doc, headingSlug, anchorHeadings) {
   let jumped = false;
   const run = () => {
     margin();
-    const heads = anchorHeadings(doc, headingSlug);
-    for (const h of heads) {
-      if (!h.classList.contains('fe-hlink-h')) h.classList.add('fe-hlink-h');
-      if (h.matches('h5, h6') || h.closest(NO_COPY) || h.querySelector('.fe-hlink')) continue;
+    const { heads, copyable } = anchorHeadings(doc, headingSlug);
+    for (const h of heads) if (!h.classList.contains('fe-hlink-h')) h.classList.add('fe-hlink-h');
+    for (const h of copyable) {
+      if (h.querySelector('.fe-hlink')) continue;
       const words = h.textContent.replace(/\s+/g, ' ').trim();
       const b = doc.createElement('button');
       b.type = 'button';
@@ -92,7 +109,8 @@ export function bindHeadingLinks(doc, headingSlug, anchorHeadings) {
     if (jumped || !win.location.hash) return;
     let want = '';
     try { want = decodeURIComponent(win.location.hash.slice(1)); } catch { return; }
-    const to = doc.getElementById(want);
+    const target = doc.getElementById(want);
+    const to = target?.className === 'fe-hlink-alias' ? target.parentElement : target;
     if (heads.includes(to)) { jumped = true; to.scrollIntoView({ block: 'start', behavior: 'instant' }); }
   };
   let queued = false;

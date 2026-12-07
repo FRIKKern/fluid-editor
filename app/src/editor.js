@@ -35,7 +35,7 @@ import { openImageEditor } from './image-editor.js';
 import { copyEffect, effectClipMenuHtml, liveEffectTiles, pastedEffect } from './effect-panel.js';
 import { EFFECTS, IMAGE_EFFECT_SCRIPT, effectData, effectDefaults, isEffectDefault, paintEffectTiles, shuffleEffect } from './image-effects.js';
 import { bindPreviewScripts } from './preview-scripts.js';
-import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderFooter, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, MAP_SCRIPT, exportHtml, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, ACCORDION_SCRIPT, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, splitSocialLinks, mapOf, MAP_ZOOMS, pageDescription } from './render.js';
+import { socialLook, ACCORDION_STYLES, ACCORDION_ICON, ACCORDION_LINE, ACCORDION_PAD, ACCORDION_WIDTH, BLEND_MODES, renderPage, renderFooter, renderSection, renderHeader, headerTheme, HEADER_SCRIPT, MAP_SCRIPT, exportHtmlFile, LAST_LINE, COLS, DESIGN_DEFAULTS, STROKE_PX, designBag, designFor, ACCORDION_DESCRIPTION, ACCORDION_SCRIPT, stackAxes, kidSize, kidSizeKey, DEFAULT_SOCIAL, socialKind, splitSocialLinks, mapOf, MAP_ZOOMS, pageDescription } from './render.js';
 import * as fmt from './text-format.js';
 import { splitHtml, joinHtml, isSplitKey, isJoinKey } from './text-split.js'; import { STYLE_KEYS, styleKey, styleName, styleHtml } from './group-text-style.js';
 import { fitScaledText } from './scaled-text.js';
@@ -11615,8 +11615,9 @@ $('export').addEventListener('click', async () => {
   // A data: picture over 2400 px wide or 600 KB goes in the file redrawn smaller; the page keeps the original (export-shrink.js).
   const { model: out, ...shrunk } = await shrinkPictures(media, canvasRedraw);
   // The font service's stylesheets and files go in the file as data: @font-face rules; one that cannot be fetched stays a link (export-fonts.js).
-  const fonts = await embedFonts(exportHtml(out, css, page), fetch);
-  note(`Exported ${saveFile(fonts.html, fileName(model.title, 'html'), 'text/html')}${shrinkNote(shrunk)}${fontsNote(fonts)}${leftOutNote(left)}`);
+  const { name, text } = exportHtmlFile(out, css, page);
+  const fonts = await embedFonts(text, fetch);
+  note(`Exported ${saveFile(fonts.html, name, 'text/html')}${shrinkNote(shrunk)}${fontsNote(fonts)}${leftOutNote(left)}`);
   updateUi();
 });
 // Export Markdown: the page's words and pictures as <page title>.md; what it cannot hold is named (export-markdown.js).

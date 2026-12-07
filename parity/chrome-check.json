@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 119,
-  "total": 119,
+  "pass": 122,
+  "total": 122,
   "results": [
     {
       "name": "text",
@@ -323,6 +323,18 @@
     },
     {
       "name": "panel opened again beside the box",
+      "same": true
+    },
+    {
+      "name": "Export headings: a published legacy fragment still opens the original heading",
+      "same": true
+    },
+    {
+      "name": "Export HTML: links to pages with the same title open their distinct download files",
+      "same": true
+    },
+    {
+      "name": "Export preflight: generated Text, Markdown and legacy fragments work while a missing fragment is reported",
       "same": true
     },
     {

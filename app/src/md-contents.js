@@ -83,7 +83,7 @@ export function bindToc(doc, anchorHeadings, headingSlug, tree, levelsOf) {
   const upgrade = () => {
     const pending = [...doc.querySelectorAll('nav.fe-toc')].filter((nav) => !built.has(nav));
     if (pending.length) {
-      const heads = anchorHeadings(doc, headingSlug);
+      const { heads } = anchorHeadings(doc, headingSlug);
       for (const nav of pending) build(nav, heads);
     }
     later();

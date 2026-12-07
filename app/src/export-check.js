@@ -6,6 +6,8 @@
 // on a row closes it and hands the row to show(), which opens that page and the block's panel. Nothing found: no dialog.
 // A Button with no address at all is a plain button (the demo's Learn more) and Check Page's to name (page-check.js).
 import { sitePages } from './page-list.js';
+import { exportHtml } from './render.js';
+import { anchorHeadings, headingSlug } from './heading-links.js';
 
 const PAGE_LINK = /^\/([a-z0-9-]*)\/?(?=[?#]|$)/i; // '/about', '/about#team', '/': one site page, as Preview reads it (preview-links.js)
 const A_HREF = /<a\b(?:"[^"]*"|'[^']*'|[^"'>])*?\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
@@ -47,7 +49,15 @@ function targetsOf(model) {
     }
     walk(s.blocks);
   }
-  return { ids, forms };
+  // Read the same markup and assign IDs in the same order as the published page. Template contents stay inert.
+  const rendered = new Set();
+  if (model && typeof document !== 'undefined') {
+    const page = document.createElement('template');
+    page.innerHTML = exportHtml(model, '', '', {}, { rewritePageLinks: false });
+    anchorHeadings(page.content, headingSlug);
+    for (const node of page.content.querySelectorAll('[id]')) rendered.add(node.id);
+  }
+  return { ids, forms, rendered };
 }
 
 // 'Button "Book"', 'Image "Cat"', 'Text "Read our story…"': the block's kind and its first words.
@@ -84,9 +94,11 @@ export async function exportProblems(site, read, only = site.map((p) => p.name ?
     const id = decode(hash || '');
     if (!id) return null;
     const there = to === p ? 'this page' : to.title || to.name;
+    const { ids, forms, rendered } = targetsOfPage(to);
+    if (rendered.has(id)) return null;
     const form = /^form-(.+)$/.exec(id);
-    if (form) return targetsOfPage(to).forms.has(form[1]) ? null : `${href}: no form with that id on ${there}`;
-    return targetsOfPage(to).ids.has(id) ? null : `${href}: no section or block on ${there} has that name`;
+    if (form) return forms.has(form[1]) ? null : `${href}: no form with that id on ${there}`;
+    return ids.has(id) ? null : `${href}: no section, block or heading on ${there} has that name`;
   };
   const rows = [];
   for (const name of only) {
