@@ -1,6 +1,6 @@
 {
-  "pass": 329,
-  "total": 329,
+  "pass": 376,
+  "total": 376,
   "results": [
     {
       "what": "A new Text lands at 1/2/3/10, 71 tall",
@@ -327,11 +327,11 @@
       "ok": true
     },
     {
-      "what": "Text Design, tabs alone: Tab, 14 stops",
+      "what": "Text Design, tabs alone: Tab, 21 stops",
       "ok": true
     },
     {
-      "what": "Text Design, tabs alone: Shift+Tab, 14 stops",
+      "what": "Text Design, tabs alone: Shift+Tab, 21 stops",
       "ok": true
     },
     {
@@ -343,11 +343,11 @@
       "ok": true
     },
     {
-      "what": "Form field list, a Back row, no tabs: Tab, 29 stops",
+      "what": "Form field list, a Back row, no tabs: Tab, 43 stops",
       "ok": true
     },
     {
-      "what": "Form field list, a Back row, no tabs: Shift+Tab, 29 stops",
+      "what": "Form field list, a Back row, no tabs: Shift+Tab, 43 stops",
       "ok": true
     },
     {
@@ -359,11 +359,11 @@
       "ok": true
     },
     {
-      "what": "Image Shape, a Back row, no tabs: Tab, 19 stops",
+      "what": "Image Shape, a Back row, no tabs: Tab, 2 stops",
       "ok": true
     },
     {
-      "what": "Image Shape, a Back row, no tabs: Shift+Tab, 19 stops",
+      "what": "Image Shape, a Back row, no tabs: Shift+Tab, 3 stops",
       "ok": true
     },
     {
@@ -371,11 +371,11 @@
       "ok": true
     },
     {
-      "what": "Animation End, a foot below: Tab, 11 stops",
+      "what": "Animation End, a foot below: Tab, 16 stops",
       "ok": true
     },
     {
-      "what": "Animation End, a foot below: Shift+Tab, 11 stops",
+      "what": "Animation End, a foot below: Shift+Tab, 16 stops",
       "ok": true
     },
     {
@@ -456,6 +456,22 @@
     },
     {
       "what": "Shape Blur 40: filter on its contents",
+      "ok": true
+    },
+    {
+      "what": "Drop Shadow on: four rows, 2px 2px 3px as before",
+      "ok": true
+    },
+    {
+      "what": "Offset X 6, Blur 10: the shadow follows",
+      "ok": true
+    },
+    {
+      "what": "One Cmd+Z: Blur back to 3px, Offset X stays",
+      "ok": true
+    },
+    {
+      "what": "Drop Shadow off: rows hidden, no filter, values kept",
       "ok": true
     },
     {
@@ -1087,11 +1103,27 @@
       "ok": true
     },
     {
-      "what": "Blend Enter Text: Enter on the toggle opens the list with the focus on its box, as the oracle's",
+      "what": "Blend keys: Enter focuses the current mode, Normal",
       "ok": true
     },
     {
-      "what": "Blend Enter Text: Escape then closes the list and the panel, the focus where the oracle's is",
+      "what": "Blend keys: arrows focus Multiply then Screen, Enter chooses Screen and returns focus",
+      "ok": true
+    },
+    {
+      "what": "Blend keys: reopen on Screen, type o for Overlay, Escape returns without a change",
+      "ok": true
+    },
+    {
+      "what": "Blend keys: ArrowDown opens, Home and End reach the ends, arrows wrap, Tab returns",
+      "ok": true
+    },
+    {
+      "what": "Blend keys: Space opens on Screen, ArrowDown then Enter chooses Overlay",
+      "ok": true
+    },
+    {
+      "what": "Blend keys: Space picks, Shift+Tab closes and returns focus",
       "ok": true
     },
     {
@@ -1103,39 +1135,11 @@
       "ok": true
     },
     {
-      "what": "Blend fit Shape: a press on Multiply picks it",
+      "what": "Blend fit Shape: a press on Multiply picks it and returns focus",
       "ok": true
     },
     {
       "what": "Blend fit Text: the list at its toggle, 1 under its top",
-      "ok": true
-    },
-    {
-      "what": "Blend keys Text: ArrowDown on the open list's box, as the oracle's",
-      "ok": true
-    },
-    {
-      "what": "Blend keys Text: ArrowUp on the open list's box, as the oracle's",
-      "ok": true
-    },
-    {
-      "what": "Blend keys Text: Enter on the open list's box, as the oracle's",
-      "ok": true
-    },
-    {
-      "what": "Blend keys Text: Space on the open list's box, as the oracle's",
-      "ok": true
-    },
-    {
-      "what": "Blend keys Text: Tab on the open list's box, as the oracle's",
-      "ok": true
-    },
-    {
-      "what": "Blend keys Text: Shift+Tab on the open list's box, as the oracle's",
-      "ok": true
-    },
-    {
-      "what": "Blend keys Text: a press on Multiply puts the focus on the toggle",
       "ok": true
     },
     {
@@ -1171,11 +1175,11 @@
       "ok": true
     },
     {
-      "what": "Blend side Text: ArrowRight on the open list's box closes it, the focus on the toggle",
+      "what": "Blend side Text: ArrowRight on an option closes the list, the focus on the toggle",
       "ok": true
     },
     {
-      "what": "Blend side Text: ArrowLeft on the open list's box closes it, the focus on the toggle",
+      "what": "Blend side Text: ArrowLeft on an option closes the list, the focus on the toggle",
       "ok": true
     },
     {
@@ -1255,6 +1259,10 @@
       "ok": true
     },
     {
+      "what": "Thickness Text: a step that leaves the run's first text between two quick range keys keeps them two undo steps",
+      "ok": true
+    },
+    {
       "what": "Corner Video, 0: Tab and Shift+Tab through the Corner row",
       "ok": true
     },
@@ -1316,6 +1324,186 @@
     },
     {
       "what": "Text panel, Individual corner radii: the four fields and the rows to Blur at the oracle's tops and heights",
+      "ok": true
+    },
+    {
+      "what": "Stack: the fill Color swatch picks the background, one undo step",
+      "ok": true
+    },
+    {
+      "what": "Stack: Stroke Color picks the border colour, one undo step",
+      "ok": true
+    },
+    {
+      "what": "Recent: a Shape's popup lists #CC0000 then #336699",
+      "ok": true
+    },
+    {
+      "what": "Recent: Text Color Custom shows the same row",
+      "ok": true
+    },
+    {
+      "what": "Recent: a press colours the word, one undo takes it off",
+      "ok": true
+    },
+    {
+      "what": "Eyedropper: the stubbed #00FF00 paints the Shape",
+      "ok": true
+    },
+    {
+      "what": "Scale link: off, then on, named Unlink",
+      "ok": true
+    },
+    {
+      "what": "Scale link on: X 150 sets Y 150, one undo 100/100",
+      "ok": true
+    },
+    {
+      "what": "Scale link off: X 80, Y stays 150",
+      "ok": true
+    },
+    {
+      "what": "Animation Scale link: ArrowUp on Y moves X too",
+      "ok": true
+    },
+    {
+      "what": "Choice groups: Tab reaches Alignment on the picked Left",
+      "ok": true
+    },
+    {
+      "what": "Choice groups: ArrowRight picks Center, the block stays",
+      "ok": true
+    },
+    {
+      "what": "Choice groups: one Tab leaves the group",
+      "ok": true
+    },
+    {
+      "what": "Choice groups: ArrowRight on Embed as Link picks Code Snippet",
+      "ok": true
+    },
+    {
+      "what": "Section animations: one row, 2 animations, one faded",
+      "ok": true
+    },
+    {
+      "what": "Section animations: a press opens the block on Animation",
+      "ok": true
+    },
+    {
+      "what": "Text columns: Columns 2, a gap of 32px",
+      "ok": true
+    },
+    {
+      "what": "Text columns: Rule on draws a solid rule",
+      "ok": true
+    },
+    {
+      "what": "Text columns: the phone layout is one column",
+      "ok": true
+    },
+    {
+      "what": "Text columns: published at 1200 px has 2, under 640 one",
+      "ok": true
+    },
+    {
+      "what": "Drop cap: off, the first letter is the paragraph size",
+      "ok": true
+    },
+    {
+      "what": "Drop cap: on and Lines 3, each one undo step",
+      "ok": true
+    },
+    {
+      "what": "Drop cap: the first letter at least 2.5x the paragraph",
+      "ok": true
+    },
+    {
+      "what": "Drop cap: the published page HTML holds the rule",
+      "ok": true
+    },
+    {
+      "what": "Drop cap: a block starting with an h2 draws none",
+      "ok": true
+    },
+    {
+      "what": "Read more: on, Lines 8 then 6, each one undo step",
+      "ok": true
+    },
+    {
+      "what": "Read more: the canvas shows all 20 lines and no button",
+      "ok": true
+    },
+    {
+      "what": "Read more: in Preview the text is 6 lines tall with a Read more button",
+      "ok": true
+    },
+    {
+      "what": "Read more: a press shows all 20 lines and Show less",
+      "ok": true
+    },
+    {
+      "what": "Read more: the published page HTML holds the cut, the button and its script",
+      "ok": true
+    },
+    {
+      "what": "Read more: a 4-line block shows no button",
+      "ok": true
+    },
+    {
+      "what": "Blend preview: pointing at Multiply shows it, nothing stored",
+      "ok": true
+    },
+    {
+      "what": "Blend preview: off the list puts it back, no undo step",
+      "ok": true
+    },
+    {
+      "what": "Blend preview: a press on Multiply stores it",
+      "ok": true
+    },
+    {
+      "what": "Quote style: Plain at the start, no bar, no mark",
+      "ok": true
+    },
+    {
+      "what": "Quote style: Side bar draws a 4px bar on the left, one step",
+      "ok": true
+    },
+    {
+      "what": "Quote style: Large marks draws a \\201C mark, one step",
+      "ok": true
+    },
+    {
+      "what": "Quote style: Card is rounded and padded, one step",
+      "ok": true
+    },
+    {
+      "what": "Quote style: one Cmd+Z takes Card back to Large marks",
+      "ok": true
+    },
+    {
+      "what": "Quote style: the published page HTML holds the style",
+      "ok": true
+    },
+    {
+      "what": "Quote style: Plain is the quote as before, one step",
+      "ok": true
+    },
+    {
+      "what": "Callout: Warning is one undo step, drawn on the canvas",
+      "ok": true
+    },
+    {
+      "what": "Callout: published, a note with a 4px band, Warning first",
+      "ok": true
+    },
+    {
+      "what": "Callout: the title reads at 4.5 or more on the box",
+      "ok": true
+    },
+    {
+      "what": "Callout: None is the Text as before, one step",
       "ok": true
     }
   ]
