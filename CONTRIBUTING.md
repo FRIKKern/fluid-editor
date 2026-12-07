@@ -20,6 +20,50 @@ item in parity/items.json ─► trace on the oracle (if unknown) ─► branch 
 npm run check
 ```
 
+## Compare with Squarespace
+
+We use a Squarespace trial site as the reference, called the oracle. We record its behaviour by watching the editor. See the [black-box decision](docs/decisions/0001-black-box-oracle.md) and the [trial setup](QUALITY.md#a-new-trial) for `FLUID_ORACLE_SITE` and `ORACLE_SURFACE`.
+
+Compare the published block positions at five widths (Gate B). Replace the example ports with the headless Chrome ports for our editor and the oracle. The oracle demo page is built by `scripts/oracle-build.mjs`. Our published version is `app/page.html`. See the [demo page and preview frame decision](docs/decisions/0004-oracle-page-and-preview-frame.md).
+
+```sh
+node scripts/box-diff.mjs \
+  --surface cdp:9222 \
+  --oracle-frame cdp:9350 \
+  --oracle-path /how-fluid-engine-works \
+  --ours http://127.0.0.1:5178/page.html
+```
+
+Record one keyboard gesture on a probe page with a block to move. Set `ORACLE_SURFACE` to the oracle session and replace the example trace ID with an unused one. Leave the page through Exit Without Saving. See the [oracle rules](QUALITY.md#oracle-rules).
+
+```sh
+node scripts/oracle-record.mjs \
+  --page 'Gestures Probe' --path /gestures-probe \
+  --id T0099-key-down --journey J07 --keys ArrowDown
+```
+
+Replay the recorded gestures in our editor (Gate C). Use the editor's browser reference for `FLUID_SURFACE`.
+
+```sh
+FLUID_SURFACE=cdp:9222 node scripts/replay.mjs
+```
+
+The gap review lists missing controls, compares screenshots, and publishes a Barkpark paper. It clicks in edit mode on the demo page, so run it only when the lead asks. See the [demo rules](docs/decisions/0006-oracle-in-headless-chrome.md) and the [review workflow](QUALITY.md#finding-what-is-missing).
+
+```sh
+surface_exports=$(npm run -s surfaces) &&
+  eval "$surface_exports" &&
+  ORACLE_DEMO_WRITES=1 npm run review
+```
+
+## Capture layout fixtures
+
+Fetch the listed public pages, then extract their layout CSS. See the [fixture guide](fixtures/README.md).
+
+```sh
+npm run capture && npm run fixtures
+```
+
 ## Adding a check case
 
 A case for `check-chrome`, `check-search` or `check-anim` (all in `npm run check`) goes in a new file of its own, never at the end of the check, so two PRs that add cases never touch the same lines:

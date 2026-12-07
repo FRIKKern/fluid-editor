@@ -1,23 +1,44 @@
-[![Fluid editor roadmap: milestones M0 to M6, each with the reward it ships, its item count and its status on the board](docs/images/roadmap.svg)](docs/ROADMAP.md)
-[![Parity: every item that has to match Fluid Engine, one cell each, done, partial, open or unknown](docs/images/parity.svg)](docs/PARITY.md)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/wordmark-dark.svg">
+  <img src="docs/brand/wordmark-light.svg" alt="Fluid Editor, a Barkpark project">
+</picture>
 
-## Vision
+<a href="docs/ROADMAP.md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/milestones-dark.svg">
+    <img src="docs/brand/milestones-light.svg" alt="Fluid Editor milestone roadmap">
+  </picture>
+</a>
 
-A grid editor that behaves like Squarespace Fluid Engine, 1:1. Same grid, same published CSS, same feel when you drag, resize and type. We copy behaviour by watching it, never by copying Squarespace code ([0001](docs/decisions/0001-black-box-oracle.md)). "1:1" is a number here. A real Squarespace trial site is the oracle, and three gates compare against it: CSS round trip, block boxes at 5 widths, and recorded gestures replayed in both editors ([0002](docs/decisions/0002-three-gates.md)).
+**Fluid Editor records how Squarespace Fluid Engine places blocks on its grid, snaps them into place, and responds to keys and gestures, then tests its own editor for a 1:1 match.**
+[Agility Editor](https://github.com/FRIKKern/agility-editor) builds on those rules for Barkpark's Universal Block.
+
+**Three things matter most**
+
+1. [Compare published layouts](QUALITY.md#the-gates) at five screen widths.
+2. [Replay recorded drags and resizes](traces/README.md) to check where blocks land.
+3. [Follow the editing journeys](JOURNEYS.md#editor) through saving and keyboard use.
 
 ![The editor during a drag: the grid shows, a dashed outline marks where the block was, the blue area shows where it will land](docs/images/editor/drag-desktop.png)
 
-## What we get
+## Run it
 
-| Reward | Milestone |
+```sh
+npm run dev        # open the editor at http://127.0.0.1:5178
+npm run check      # 35 plain-Node guards: layouts, traces, docs and more
+npm run status     # progress by milestone and area
+```
+
+See [Contributing](CONTRIBUTING.md) for the comparison, recording, and fixture commands.
+
+## Where things live
+
+| What | Where |
 |---|---|
-| 1:1 becomes a number we can watch go up | M0 |
-| The demo page exists on real Squarespace to compare against | M1 |
-| Published pages match the oracle at every width | M2 |
-| Nothing left to guess: every unknown has a recorded answer | M3 |
-| Drag, resize and type feel the same | M4 |
-| It looks like the real editor, with every block type | M5 |
-| Save, publish and keyboard use are ready for real work | M6 |
+| What matches and what still differs | [Item status and evidence](docs/PARITY.md) · [Known differences](docs/KNOWN-MISSES.md) |
+| What ships next | [Roadmap](docs/ROADMAP.md) · [Live milestone status](https://github.com/FRIKKern/fluid-editor/issues/1) |
+| How we measure a match | [Quality checks](QUALITY.md) · [Captured layouts](fixtures/README.md) |
+| Why we built it this way | [Decisions](docs/decisions/) |
 
 ## News
 
@@ -33,48 +54,12 @@ A grid editor that behaves like Squarespace Fluid Engine, 1:1. Same grid, same p
 - **Red checks mended:** a form message keeps its highlight and Paragraph 1 and 3; a pack picked in a key-opened Site Styles popover stays on the canvas; J14 reaches Mobile View by the Device group's arrows ([#1866](https://github.com/FRIKKern/fluid-editor/pull/1866), [#1865](https://github.com/FRIKKern/fluid-editor/pull/1865), [#1867](https://github.com/FRIKKern/fluid-editor/pull/1867))
 <!-- news:end -->
 
-## Where things live (one fact, one home)
-
-| What | Where |
-|---|---|
-| Milestones | [`docs/ROADMAP.md`](docs/ROADMAP.md) |
-| Every item and its status, with evidence | [`parity/items.json`](parity/items.json), listed in [`docs/PARITY.md`](docs/PARITY.md) |
-| Status of milestones, who does what | Goal issue [#1](https://github.com/FRIKKern/fluid-editor/issues/1) and its sub-issues. Never in docs |
-| The journeys (the spec of "works") | [`JOURNEYS.md`](JOURNEYS.md) |
-| The quality bar and the gates | [`QUALITY.md`](QUALITY.md) |
-| Captured oracle CSS, stamped | [`fixtures/`](fixtures/README.md) |
-| Gate results; what the corpus covers | [`parity/`](parity/): `gate-a.json`, `gate-b.json`, `gate-c.json`, `corpus.json` |
-| Recorded oracle gestures | [`traces/`](traces/README.md) |
-| What the oracle shows that ours does not | `docs/MISSING.md`, from `npm run review` ([QUALITY.md](QUALITY.md#finding-what-is-missing)) |
-| How we work | [`CONTRIBUTING.md`](CONTRIBUTING.md), [`AGENTS.md`](AGENTS.md) |
-| Decisions | [`docs/decisions/`](docs/decisions/), one page each |
-
-## Layout
-
-```
-app/          the editor: index.html shell, site.html canvas, src/ renderer + editor
-              page.html published page (Exit, Gate B); help-markdown.html, help-embed.html help pages
-docs/         roadmap, parity list, decisions, news
-fixtures/     oracle CSS per section (css/, index.json); raw pages stay local
-parity/       items.json (one home for item status), gate results
-scripts/      gates, generators for the pictures, doc checks
-traces/       recorded oracle gestures, replayed by Gate C
-```
-
-## Run it
-
-```sh
-npm run dev        # the editor on http://127.0.0.1:5178
-npm run check      # 35 plain-Node guards: render, design, items, traces, claims, docs and more
-npm run status     # progress per milestone and area
-npm run capture && npm run fixtures   # grow the corpus politely, then extract CSS
-node scripts/box-diff.mjs --surface cdp:<ours> --oracle-frame cdp:<oracle> --oracle-path /how-fluid-engine-works --ours http://127.0.0.1:<port>/page.html   # Gate B, headless Chrome
-node scripts/oracle-record.mjs --page <title> --path <path> --id T0002-… --journey J07 --keys ArrowDown   # H6, on an oracle page that is not the demo
-FLUID_SURFACE=<ref> node scripts/replay.mjs   # Gate C: replay every trace in our editor
-eval "$(npm run -s surfaces)"; ORACLE_DEMO_WRITES=1 npm run review   # gap inventory, pixel diff, Barkpark paper; demo clicks, only when the lead asks (0006)
-```
-
-The oracle is a Squarespace trial site, set by `FLUID_ORACLE_SITE` and driven through cmux. A new trial follows [QUALITY.md, "A new trial"](QUALITY.md#a-new-trial). Its page "How Fluid Engine works" is built by `scripts/oracle-build.mjs` ([0004](docs/decisions/0004-oracle-page-and-preview-frame.md)). `app/page.html` is our published version of it.
-
 ## Licence
 Our code and docs are under the [Apache License 2.0](LICENSE); see [NOTICE](NOTICE). Not covered, and owned by their respective owners: what we recorded from Squarespace's editor and from public Squarespace sites, kept only for testing. That is `parity/findings/` (captures of the editor's UI and behaviour), `fixtures/css/`, `fixtures/sites.txt`, `fixtures/index.json` and `fixtures/design.json` (CSS captured from public sites, its index and the design rules read from those pages), and the imported oracle pages and gestures with Squarespace ids and HTML: `fixtures/oracle/`, `app/src/demo-data.js`, `app/src/pages/` and `traces/`.
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/park-dark.svg"><img src="docs/brand/park-light.svg" width="768" alt="Paris Champ-de-Mars park with the Eiffel Tower and fleur scroll"></picture></p>
+
+## Barkpark family
+
+The knitted letters and rose stitch come from the Barkpark brand kit.
+[Barkpark](https://github.com/FRIKKern/barkpark) · [Agility Editor](https://github.com/FRIKKern/agility-editor) · [Portable Doc](https://github.com/FRIKKern/portable-doc)

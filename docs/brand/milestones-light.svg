@@ -1,0 +1,240 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="246" viewBox="0 0 760 246" role="img" aria-labelledby="bp-title bp-desc">
+  <title id="bp-title">Fluid Editor · Milestones</title>
+  <desc id="bp-desc">3 of 7 milestones complete. M0 Harness (done), M1 Oracle page (done), M2 Renderer (in motion), M3 Unknowns (done), M4 Editor core (in motion), M5 Chrome and blocks (upcoming), M6 Save and polish (upcoming).</desc>
+  <style>
+text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+.bp-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.bp-halo { animation: bp-halo-breathe 3.2s steps(1, end) infinite; }
+@keyframes bp-halo-breathe {
+  0%, 100% { opacity: .32; }
+  13%, 86% { opacity: .45; }
+  26%, 73% { opacity: .60; }
+  38%, 63% { opacity: .75; }
+  48% { opacity: .90; }
+}
+
+.frames &gt; g { opacity: 0; animation-duration: 3.6s; animation-iteration-count: infinite;
+      animation-timing-function: steps(1, end); }
+    .frames &gt; .f0 { opacity: 1; }
+    .f0 { animation-name: fe-p0; }
+    .f1 { animation-name: fe-p1; }
+    .f2 { animation-name: fe-p2; }
+    .f3 { animation-name: fe-p3; }
+    .f4 { animation-name: fe-p4; }
+    .f5 { animation-name: fe-p5; }
+    .f6 { animation-name: fe-p6; }
+    .f7 { animation-name: fe-p7; }
+    .f8 { animation-name: fe-p8; }
+    .f9 { animation-name: fe-p9; }
+    .f10 { animation-name: fe-p10; }
+    .f11 { animation-name: fe-p11; }
+    .f12 { animation-name: fe-p12; }
+
+    @keyframes fe-p0 { 26%, 100% { opacity: 0; } 0% { opacity: 1; } }
+    @keyframes fe-p1 { 0%, 31%, 100% { opacity: 0; } 26% { opacity: 1; } }
+    @keyframes fe-p2 { 0%, 38%, 100% { opacity: 0; } 31% { opacity: 1; } }
+    @keyframes fe-p3 { 0%, 42%, 100% { opacity: 0; } 38% { opacity: 1; } }
+    @keyframes fe-p4 { 0%, 46%, 100% { opacity: 0; } 42% { opacity: 1; } }
+    @keyframes fe-p5 { 0%, 50%, 100% { opacity: 0; } 46% { opacity: 1; } }
+    @keyframes fe-p6 { 0%, 56%, 100% { opacity: 0; } 50% { opacity: 1; } }
+    @keyframes fe-p7 { 0%, 62%, 100% { opacity: 0; } 56% { opacity: 1; } }
+    @keyframes fe-p8 { 0%, 81%, 100% { opacity: 0; } 62% { opacity: 1; } }
+    @keyframes fe-p9 { 0%, 87%, 100% { opacity: 0; } 81% { opacity: 1; } }
+    @keyframes fe-p10 { 0%, 91%, 100% { opacity: 0; } 87% { opacity: 1; } }
+    @keyframes fe-p11 { 0%, 96%, 100% { opacity: 0; } 91% { opacity: 1; } }
+    @keyframes fe-p12 { 0% { opacity: 0; } 96%, 100% { opacity: 1; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .frames &gt; g { animation: none; }
+    }
+@media (prefers-reduced-motion: reduce) {
+  .bp-halo { animation: none; opacity: .55; }
+  [data-emblem] [data-frame] { animation: none; opacity: 0; }
+  [data-emblem] [data-rest] { opacity: 1; }
+}
+</style>
+  <g shape-rendering="crispEdges" aria-hidden="true">
+    <path d="M6 0h748v2h4v4h2v234h-2v4h-4v2H6v-2H2v-4H0V6h2V2h4z" fill="#faf8f4" />
+    <path d="M6 0h748v2h4v4h2v234h-2v4h-4v2H6v-2H2v-4H0V6h2V2h4zM6 1h748v2h4v3h1v234h-1v3h-4v2H6v-2H2v-3H1V6h1V3h4z" fill="#e5dfd5" fill-rule="evenodd" />
+    <rect x="28" y="27" width="6" height="6" fill="#e5577a" />
+    <rect x="78" y="148" width="81" height="2" fill="#1c1917" />
+    <rect x="183" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="193" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="203" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="213" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="223" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="233" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="243" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="253" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="287" y="148" width="27" height="2" fill="#e5577a" />
+    <rect x="320" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="330" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="340" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="350" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="360" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="392" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="402" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="412" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="422" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="432" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="442" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="452" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="462" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="497" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="507" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="517" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="527" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="537" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="547" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="557" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="567" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="601" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="611" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="621" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="631" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="641" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="651" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="661" y="148" width="4" height="2" fill="#a3998e" />
+    <rect x="671" y="148" width="4" height="2" fill="#a3998e" />
+    <path d="M60 141h12v2h2v12h-2v2h-12v-2h-2v-12h2z" fill="#1c1917" />
+    <rect x="64" y="147" width="4" height="4" fill="#faf8f4" />
+    <path d="M165 141h12v2h2v12h-2v2h-12v-2h-2v-12h2z" fill="#1c1917" />
+    <rect x="169" y="147" width="4" height="4" fill="#faf8f4" />
+    <path d="M265 135h20v4h4v20h-4v4h-20v-4h-4v-20h4zM267 137h16v4h4v16h-4v4h-16v-4h-4v-16h4z" fill="#e5577a" class="bp-halo" fill-rule="evenodd" />
+    <path d="M269 141h12v2h2v12h-2v2h-12v-2h-2v-12h2z" fill="#1c1917" />
+    <path d="M271 143h8v2h2v8h-2v2h-8v-2h-2v-8h2z" fill="#faf8f4" />
+    <rect x="273" y="147" width="4" height="4" fill="#e5577a" />
+    <path d="M374 141h12v2h2v12h-2v2h-12v-2h-2v-12h2z" fill="#1c1917" />
+    <rect x="378" y="147" width="4" height="4" fill="#faf8f4" />
+    <path d="M479 141h12v2h2v12h-2v2h-12v-2h-2v-12h2z" fill="#1c1917" />
+    <path d="M481 143h8v2h2v8h-2v2h-8v-2h-2v-8h2z" fill="#faf8f4" />
+    <rect x="483" y="147" width="4" height="4" fill="#61584f" />
+    <path d="M583 141h12v2h2v12h-2v2h-12v-2h-2v-12h2z" fill="#a3998e" />
+    <path d="M585 143h8v2h2v8h-2v2h-8v-2h-2v-8h2z" fill="#faf8f4" />
+    <path d="M688 141h12v2h2v12h-2v2h-12v-2h-2v-12h2z" fill="#a3998e" />
+    <path d="M690 143h8v2h2v8h-2v2h-8v-2h-2v-8h2z" fill="#faf8f4" />
+  </g>
+  <g data-emblem="" shape-rendering="crispEdges" aria-hidden="true" transform="translate(245 73) scale(3)">
+    <g class="frames" aria-hidden="true">
+      <g class="f0" data-frame="" data-rest="">
+        <path fill="#4a3d20" d="M6 3h6v1h-6zM4 5h1v6h-1zM13 5h1v4h-1zM6 12h5v1h-5z" />
+        <path fill="#1c1917" d="M4 3h2v2h-2zM12 3h2v2h-2zM12 9h1v1h-1zM12 10h2v1h-2zM4 11h2v2h-2zM12 11h3v1h-3zM12 12h4v1h-4zM12 13h5v1h-5zM12 14h1v1h-1zM14 14h1v1h-1zM15 15h1v1h-1z" />
+        <path fill="#e5577a" d="M8 6h2v2h-2z" />
+      </g>
+      <g class="f1" data-frame="">
+        <path fill="#3f341d" d="M15 1h1v1h-1zM7 5h1v1h-1zM12 5h1v1h-1zM15 6h1v1h-1zM15 9h1v1h-1zM7 10h1v1h-1zM2 14h1v1h-1zM7 14h1v1h-1zM10 14h1v1h-1z" />
+        <path fill="#4a3d20" d="M6 3h6v1h-6zM4 5h1v6h-1zM13 5h1v4h-1zM6 12h4v1h-4z" />
+        <path fill="#1c1917" d="M4 3h2v2h-2zM12 3h2v2h-2zM11 8h1v1h-1zM11 9h2v1h-2zM11 10h3v1h-3zM4 11h2v2h-2zM11 11h4v1h-4zM11 12h5v1h-5zM11 13h1v1h-1zM13 13h1v1h-1zM14 14h1v1h-1z" />
+        <path fill="#e5577a" d="M8 6h2v2h-2z" />
+      </g>
+      <g class="f2" data-frame="">
+        <path fill="#3f341d" d="M7 5h1v1h-1zM12 5h1v1h-1zM15 6h1v1h-1zM15 9h1v1h-1zM7 10h1v1h-1zM7 14h1v1h-1zM10 14h1v1h-1z" />
+        <path fill="#4a3d20" d="M15 1h1v1h-1zM2 14h1v1h-1z" />
+        <path fill="#6b562b" d="M6 3h6v1h-6zM4 5h1v6h-1zM13 5h1v2h-1zM6 12h2v1h-2z" />
+        <path fill="#1c1917" d="M4 3h2v2h-2zM12 3h2v2h-2zM11 8h1v1h-1zM11 9h2v1h-2zM11 10h3v1h-3zM4 11h2v2h-2zM11 11h4v1h-4zM11 12h5v1h-5zM11 13h1v1h-1zM13 13h1v1h-1zM14 14h1v1h-1z" />
+        <path fill="#e5577a" d="M9 6h1v1h-1zM8 7h2v1h-2zM13 7h1v1h-1zM8 12h1v1h-1z" />
+        <path fill="#ff8aa6" d="M8 6h1v1h-1zM13 8h1v1h-1zM9 12h1v1h-1z" />
+      </g>
+      <g class="f3" data-frame="">
+        <path fill="#3f341d" d="M7 5h1v1h-1zM12 5h1v1h-1zM7 10h1v1h-1z" />
+        <path fill="#4a3d20" d="M15 6h1v1h-1zM15 9h1v1h-1zM7 14h1v1h-1zM10 14h1v1h-1z" />
+        <path fill="#6b562b" d="M15 1h1v1h-1zM6 3h7v1h-7zM4 5h1v7h-1zM14 5h1v5h-1zM6 13h5v1h-5zM2 14h1v1h-1z" />
+        <path fill="#1c1917" d="M4 3h2v2h-2zM13 3h2v2h-2zM12 9h1v1h-1zM12 10h2v1h-2zM12 11h3v1h-3zM4 12h2v2h-2zM12 12h4v1h-4zM12 13h5v1h-5zM12 14h1v1h-1zM14 14h1v1h-1zM15 15h1v1h-1z" />
+        <path fill="#e5577a" d="M8 7h2v2h-2z" />
+      </g>
+      <g class="f4" data-frame="">
+        <path fill="#3f341d" d="M7 5h1v1h-1zM12 5h1v1h-1zM7 10h1v1h-1z" />
+        <path fill="#6b562b" d="M15 1h1v1h-1zM6 3h8v1h-8zM4 5h1v8h-1zM15 5h1v6h-1zM2 14h1v1h-1zM6 14h6v1h-6z" />
+        <path fill="#1c1917" d="M4 3h2v2h-2zM14 3h2v2h-2zM13 10h1v1h-1zM13 11h2v1h-2zM13 12h3v1h-3zM4 13h2v2h-2zM13 13h4v1h-4zM13 14h5v1h-5zM13 15h1v1h-1zM15 15h1v1h-1zM16 16h1v1h-1z" />
+        <path fill="#e5577a" d="M9 7h2v2h-2z" />
+      </g>
+      <g class="f5" data-frame="">
+        <path fill="#3f341d" d="M7 5h1v1h-1zM12 5h1v1h-1zM15 6h1v1h-1zM15 9h1v1h-1zM7 10h1v1h-1zM12 10h1v1h-1zM7 14h1v1h-1zM10 14h1v1h-1z" />
+        <path fill="#6b562b" d="M15 1h1v1h-1zM6 3h9v1h-9zM4 5h1v9h-1zM16 5h1v7h-1zM2 14h1v1h-1zM6 15h7v1h-7z" />
+        <path fill="#1c1917" d="M4 3h2v2h-2zM15 3h2v2h-2zM14 11h1v1h-1zM14 12h2v1h-2zM14 13h3v1h-3zM4 14h2v2h-2zM14 14h4v1h-4zM14 15h5v1h-5zM14 16h1v1h-1zM16 16h1v1h-1zM17 17h1v1h-1z" />
+        <path fill="#e5577a" d="M15 2h1v1h-1zM10 8h2v2h-2zM3 14h1v1h-1z" />
+      </g>
+      <g class="f6" data-frame="">
+        <path fill="#3f341d" d="M7 5h1v1h-1zM12 5h1v1h-1zM7 10h1v1h-1z" />
+        <path fill="#6b562b" d="M6 3h8v1h-8zM4 5h1v8h-1z" />
+        <path fill="#1c1917" d="M4 3h2v2h-2zM14 3h2v2h-2zM13 10h1v1h-1zM13 11h2v1h-2zM13 12h3v1h-3zM4 13h2v2h-2zM13 13h4v1h-4zM13 14h5v1h-5zM13 15h1v1h-1zM15 15h1v1h-1zM16 16h1v1h-1z" />
+        <path fill="#e5577a" d="M15 2h1v1h-1zM15 5h1v6h-1zM9 8h2v1h-2zM3 14h1v1h-1zM6 14h6v1h-6z" />
+        <path fill="#ff8aa6" d="M15 1h1v1h-1zM9 7h2v1h-2zM2 14h1v1h-1z" />
+      </g>
+      <g class="f7" data-frame="">
+        <path fill="#3f341d" d="M7 5h1v1h-1zM12 5h1v1h-1zM7 10h1v1h-1z" />
+        <path fill="#6b562b" d="M6 3h8v1h-8zM4 5h1v8h-1zM15 5h1v6h-1zM6 14h6v1h-6z" />
+        <path fill="#1c1917" d="M4 3h2v2h-2zM14 3h2v2h-2zM13 10h1v1h-1zM13 11h2v1h-2zM13 12h3v1h-3zM4 13h2v2h-2zM13 13h4v1h-4zM13 14h5v1h-5zM13 15h1v1h-1zM15 15h1v1h-1zM16 16h1v1h-1z" />
+        <path fill="#e5577a" d="M15 1h1v1h-1zM10 7h1v1h-1zM9 8h2v1h-2zM2 14h1v1h-1z" />
+        <path fill="#ff8aa6" d="M9 7h1v1h-1z" />
+      </g>
+      <g class="f8" data-frame="">
+        <path fill="#3f341d" d="M15 1h1v1h-1zM7 5h1v1h-1zM12 5h1v1h-1zM7 10h1v1h-1zM2 14h1v1h-1z" />
+        <path fill="#4a3d20" d="M6 3h8v1h-8zM4 5h1v8h-1zM15 5h1v6h-1zM6 14h6v1h-6z" />
+        <path fill="#1c1917" d="M4 3h2v2h-2zM14 3h2v2h-2zM13 10h1v1h-1zM13 11h2v1h-2zM13 12h3v1h-3zM4 13h2v2h-2zM13 13h4v1h-4zM13 14h5v1h-5zM13 15h1v1h-1zM15 15h1v1h-1zM16 16h1v1h-1z" />
+        <path fill="#e5577a" d="M9 7h2v2h-2z" />
+      </g>
+      <g class="f9" data-frame="">
+        <path fill="#4a3d20" d="M6 3h8v1h-8zM4 5h1v8h-1zM15 5h1v6h-1zM6 14h7v1h-7z" />
+        <path fill="#1c1917" d="M4 3h2v2h-2zM14 3h2v2h-2zM14 11h1v1h-1zM14 12h2v1h-2zM4 13h2v2h-2zM14 13h3v1h-3zM14 14h4v1h-4zM14 15h5v1h-5zM14 16h1v1h-1zM16 16h1v1h-1zM17 17h1v1h-1z" />
+        <path fill="#e5577a" d="M9 7h2v2h-2z" />
+      </g>
+      <g class="f10" data-frame="">
+        <path fill="#6b562b" d="M6 3h7v1h-7zM4 5h1v7h-1zM14 5h1v5h-1zM6 13h6v1h-6z" />
+        <path fill="#1c1917" d="M4 3h2v2h-2zM13 3h2v2h-2zM13 10h1v1h-1zM13 11h2v1h-2zM4 12h2v2h-2zM13 12h3v1h-3zM13 13h4v1h-4zM13 14h5v1h-5zM13 15h1v1h-1zM15 15h1v1h-1zM16 16h1v1h-1z" />
+        <path fill="#e5577a" d="M8 7h2v2h-2z" />
+      </g>
+      <g class="f11" data-frame="">
+        <path fill="#4a3d20" d="M6 3h6v1h-6zM4 5h1v6h-1z" />
+        <path fill="#6b562b" d="M13 5h1v4h-1zM6 12h6v1h-6z" />
+        <path fill="#1c1917" d="M4 3h2v2h-2zM12 3h2v2h-2zM13 10h1v1h-1zM4 11h2v2h-2zM13 11h2v1h-2zM13 12h3v1h-3zM13 13h4v1h-4zM13 14h5v1h-5zM13 15h1v1h-1zM15 15h1v1h-1zM16 16h1v1h-1z" />
+        <path fill="#e5577a" d="M13 1h1v1h-1zM8 6h2v2h-2zM2 12h1v1h-1z" />
+      </g>
+      <g class="f12" data-frame="">
+        <path fill="#4a3d20" d="M6 3h6v1h-6zM4 5h1v6h-1zM13 5h1v5h-1zM6 12h5v1h-5z" />
+        <path fill="#1c1917" d="M4 3h2v2h-2zM12 3h2v2h-2zM12 10h1v1h-1zM4 11h2v2h-2zM12 11h2v1h-2zM12 12h3v1h-3zM12 13h4v1h-4zM12 14h5v1h-5zM12 15h1v1h-1zM14 15h1v1h-1zM15 16h1v1h-1z" />
+        <path fill="#e5577a" d="M8 6h2v2h-2z" />
+      </g>
+    </g>
+  </g>
+  <text x="42" y="34" fill="#1c1917" font-size="14" font-weight="700" text-anchor="start">Fluid Editor · Milestones</text>
+  <text x="732" y="35" fill="#1c1917" font-size="18" font-weight="700" text-anchor="end" class="bp-mono">3<tspan fill="#61584f" font-weight="400"> / 7</tspan>
+  </text>
+  <text x="732" y="52" fill="#61584f" font-size="11.5" font-weight="400" text-anchor="end">milestones complete</text>
+  <g data-milestone-labels="">
+    <g data-milestone="M0">
+      <text x="66" y="180" fill="#61584f" font-size="11" font-weight="700" text-anchor="middle" class="bp-mono">M0</text>
+      <text x="66" y="198" fill="#1c1917" font-size="12.5" font-weight="600" text-anchor="middle">Harness</text>
+      <text x="66" y="229" fill="#61584f" font-size="10.5" font-weight="400" text-anchor="middle">done</text>
+    </g>
+    <g data-milestone="M1">
+      <text x="171" y="180" fill="#61584f" font-size="11" font-weight="700" text-anchor="middle" class="bp-mono">M1</text>
+      <text x="171" y="198" fill="#1c1917" font-size="12.5" font-weight="600" text-anchor="middle">Oracle page</text>
+      <text x="171" y="229" fill="#61584f" font-size="10.5" font-weight="400" text-anchor="middle">done</text>
+    </g>
+    <g data-milestone="M2">
+      <text x="275" y="180" fill="#a6274c" font-size="11" font-weight="700" text-anchor="middle" class="bp-mono">M2</text>
+      <text x="275" y="198" fill="#1c1917" font-size="12.5" font-weight="700" text-anchor="middle">Renderer</text>
+      <text x="275" y="229" fill="#a6274c" font-size="10.5" font-weight="600" text-anchor="middle">in motion</text>
+    </g>
+    <g data-milestone="M3">
+      <text x="380" y="180" fill="#61584f" font-size="11" font-weight="700" text-anchor="middle" class="bp-mono">M3</text>
+      <text x="380" y="198" fill="#1c1917" font-size="12.5" font-weight="600" text-anchor="middle">Unknowns</text>
+      <text x="380" y="229" fill="#61584f" font-size="10.5" font-weight="400" text-anchor="middle">done</text>
+    </g>
+    <g data-milestone="M4">
+      <text x="485" y="180" fill="#61584f" font-size="11" font-weight="700" text-anchor="middle" class="bp-mono">M4</text>
+      <text x="485" y="198" fill="#1c1917" font-size="12.5" font-weight="600" text-anchor="middle">Editor core</text>
+      <text x="485" y="229" fill="#61584f" font-size="10.5" font-weight="400" text-anchor="middle">in motion</text>
+    </g>
+    <g data-milestone="M5">
+      <text x="589" y="180" fill="#61584f" font-size="11" font-weight="700" text-anchor="middle" class="bp-mono">M5</text>
+      <text x="589" y="198" fill="#61584f" font-size="12.5" font-weight="600" text-anchor="middle">Chrome</text>
+      <text x="589" y="212" fill="#61584f" font-size="12.5" font-weight="600" text-anchor="middle">and blocks</text>
+    </g>
+    <g data-milestone="M6">
+      <text x="694" y="180" fill="#61584f" font-size="11" font-weight="700" text-anchor="middle" class="bp-mono">M6</text>
+      <text x="694" y="198" fill="#61584f" font-size="12.5" font-weight="600" text-anchor="middle">Save and polish</text>
+    </g>
+  </g>
+</svg>
