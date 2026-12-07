@@ -1,0 +1,2021 @@
+{
+ "item": "CAP-Y2UNDOROWS3-PREDICTED",
+ "question": "Y2: refit 2 of rule U on measured heights (CAP-Y2HEIGHTS.json), rival U1 as built (#2005), on 5 unseen Heading 2 walks (4, 7, 10 and 12 lines), Cmd+Z back to each step and Cmd+Shift+Z forward, read twice (runs A and B) on Gestures Probe, nothing saved.",
+ "rule": "Two rules, both evaluated on oracle-measured heights (CAP-Y2HEIGHTS.json: H1 75.97, H2 67.86, H3 50.34, H4 33.1, P1 34.15, P 22.4, P3 19.72 px at 1600x945). U2, refit 2 of rule U (scripts/cases/text/y2-undo-rows-fit.mjs): a Cmd+Z that shortens the text takes most = max(rows, need(h0)) and subtracts the rows the lost height spans, next = max(1, most - ceil((h0 - h + 11) / 41.1 - 0.02)), with the wrapped-line guard for lost < 41.1 on unchanged paragraphs (min(most, need(h))); zero fitted constants, unified with the Enter and spare-row rule. It holds all 218 seen rows (109 undo rows) of CAP-Y2SCORE, CAP-Y2HEAD, CAP-Y2KEYS9, CAP-Y2UNDOROWS and CAP-Y2UNDOROWS2. Rival U1, as built in #2005: d = min(41.1, max(0, removed chars * line_u1 - 1900) / 70), rows = max(need(h - d), ceil(line_u1 / 41.1)); 210 of 218 seen on measured heights. Both: typing grows to need(h), Cmd+Shift+Z takes need(h), unchanged height keeps rows. U2 and U1 differ in 8 of 21 cases: rows H2 h4a 1 z, rows H2 h7a 1 z, rows H2 h7a 2 z, rows H2 h7b 1 z, rows H2 h10a 1 z, rows H2 h10a 2 z, rows H2 h12a 1 z, rows H2 h12a 2 z.",
+ "predicted": {
+  "rows H2 h4a typed": {
+   "U2": {
+    "area": "1/2/8/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of</h2>"
+   },
+   "U1": {
+    "area": "1/2/8/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of</h2>"
+   }
+  },
+  "rows H2 h4a 1 z": {
+   "U2": {
+    "area": "1/2/2/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc</h2>"
+   },
+   "U1": {
+    "area": "1/2/3/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc</h2>"
+   }
+  },
+  "rows H2 h4a 2 y": {
+   "U2": {
+    "area": "1/2/8/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of</h2>"
+   },
+   "U1": {
+    "area": "1/2/8/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of</h2>"
+   }
+  },
+  "rows H2 h7a typed": {
+   "U2": {
+    "area": "1/2/13/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block and then on and on over a second</h2>"
+   },
+   "U1": {
+    "area": "1/2/13/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block and then on and on over a second</h2>"
+   }
+  },
+  "rows H2 h7a 1 z": {
+   "U2": {
+    "area": "1/2/7/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of</h2>"
+   },
+   "U1": {
+    "area": "1/2/8/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of</h2>"
+   }
+  },
+  "rows H2 h7a 2 z": {
+   "U2": {
+    "area": "1/2/2/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc</h2>"
+   },
+   "U1": {
+    "area": "1/2/3/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc</h2>"
+   }
+  },
+  "rows H2 h7a 3 y": {
+   "U2": {
+    "area": "1/2/8/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of</h2>"
+   },
+   "U1": {
+    "area": "1/2/8/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of</h2>"
+   }
+  },
+  "rows H2 h7a 4 y": {
+   "U2": {
+    "area": "1/2/13/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block and then on and on over a second</h2>"
+   },
+   "U1": {
+    "area": "1/2/13/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block and then on and on over a second</h2>"
+   }
+  },
+  "rows H2 h7b typed": {
+   "U2": {
+    "area": "1/2/13/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block and then on and on over a second</h2>"
+   },
+   "U1": {
+    "area": "1/2/13/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block and then on and on over a second</h2>"
+   }
+  },
+  "rows H2 h7b 1 z": {
+   "U2": {
+    "area": "1/2/9/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block</h2>"
+   },
+   "U1": {
+    "area": "1/2/10/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block</h2>"
+   }
+  },
+  "rows H2 h7b 2 z": {
+   "U2": {
+    "area": "1/2/3/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc</h2>"
+   },
+   "U1": {
+    "area": "1/2/3/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc</h2>"
+   }
+  },
+  "rows H2 h7b 3 y": {
+   "U2": {
+    "area": "1/2/10/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block</h2>"
+   },
+   "U1": {
+    "area": "1/2/10/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block</h2>"
+   }
+  },
+  "rows H2 h10a typed": {
+   "U2": {
+    "area": "1/2/18/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block and then on and on over a second line and more words to fill it and then</h2>"
+   },
+   "U1": {
+    "area": "1/2/18/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block and then on and on over a second line and more words to fill it and then</h2>"
+   }
+  },
+  "rows H2 h10a 1 z": {
+   "U2": {
+    "area": "1/2/12/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block and then on and on over a second</h2>"
+   },
+   "U1": {
+    "area": "1/2/13/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block and then on and on over a second</h2>"
+   }
+  },
+  "rows H2 h10a 2 z": {
+   "U2": {
+    "area": "1/2/2/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc</h2>"
+   },
+   "U1": {
+    "area": "1/2/3/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc</h2>"
+   }
+  },
+  "rows H2 h10a 3 y": {
+   "U2": {
+    "area": "1/2/13/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block and then on and on over a second</h2>"
+   },
+   "U1": {
+    "area": "1/2/13/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block and then on and on over a second</h2>"
+   }
+  },
+  "rows H2 h12a typed": {
+   "U2": {
+    "area": "1/2/22/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block and then on and on over a second line and more words to fill it and then again on and on over a third line</h2>"
+   },
+   "U1": {
+    "area": "1/2/22/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block and then on and on over a second line and more words to fill it and then again on and on over a third line</h2>"
+   }
+  },
+  "rows H2 h12a 1 z": {
+   "U2": {
+    "area": "1/2/10/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block</h2>"
+   },
+   "U1": {
+    "area": "1/2/9/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words that runs on past the end of the block</h2>"
+   }
+  },
+  "rows H2 h12a 2 z": {
+   "U2": {
+    "area": "1/2/4/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words</h2>"
+   },
+   "U1": {
+    "area": "1/2/5/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words</h2>"
+   }
+  },
+  "rows H2 h12a 3 z": {
+   "U2": {
+    "area": "1/2/3/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc</h2>"
+   },
+   "U1": {
+    "area": "1/2/3/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc</h2>"
+   }
+  },
+  "rows H2 h12a 4 y": {
+   "U2": {
+    "area": "1/2/5/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words</h2>"
+   },
+   "U1": {
+    "area": "1/2/5/10",
+    "html": "<h2 style=\"white-space:pre-wrap;\" data-rte-preserve-empty=\"true\">abc longer line of words</h2>"
+   }
+  }
+ },
+ "cases": {
+  "rows H2 h4a typed": [
+   "A rows H2 h4a typed",
+   "B rows H2 h4a typed"
+  ],
+  "rows H2 h4a 1 z": [
+   "A rows H2 h4a 1 z",
+   "B rows H2 h4a 1 z"
+  ],
+  "rows H2 h4a 2 y": [
+   "A rows H2 h4a 2 y",
+   "B rows H2 h4a 2 y"
+  ],
+  "rows H2 h7a typed": [
+   "A rows H2 h7a typed",
+   "B rows H2 h7a typed"
+  ],
+  "rows H2 h7a 1 z": [
+   "A rows H2 h7a 1 z",
+   "B rows H2 h7a 1 z"
+  ],
+  "rows H2 h7a 2 z": [
+   "A rows H2 h7a 2 z",
+   "B rows H2 h7a 2 z"
+  ],
+  "rows H2 h7a 3 y": [
+   "A rows H2 h7a 3 y",
+   "B rows H2 h7a 3 y"
+  ],
+  "rows H2 h7a 4 y": [
+   "A rows H2 h7a 4 y",
+   "B rows H2 h7a 4 y"
+  ],
+  "rows H2 h7b typed": [
+   "A rows H2 h7b typed",
+   "B rows H2 h7b typed"
+  ],
+  "rows H2 h7b 1 z": [
+   "A rows H2 h7b 1 z",
+   "B rows H2 h7b 1 z"
+  ],
+  "rows H2 h7b 2 z": [
+   "A rows H2 h7b 2 z",
+   "B rows H2 h7b 2 z"
+  ],
+  "rows H2 h7b 3 y": [
+   "A rows H2 h7b 3 y",
+   "B rows H2 h7b 3 y"
+  ],
+  "rows H2 h10a typed": [
+   "A rows H2 h10a typed",
+   "B rows H2 h10a typed"
+  ],
+  "rows H2 h10a 1 z": [
+   "A rows H2 h10a 1 z",
+   "B rows H2 h10a 1 z"
+  ],
+  "rows H2 h10a 2 z": [
+   "A rows H2 h10a 2 z",
+   "B rows H2 h10a 2 z"
+  ],
+  "rows H2 h10a 3 y": [
+   "A rows H2 h10a 3 y",
+   "B rows H2 h10a 3 y"
+  ],
+  "rows H2 h12a typed": [
+   "A rows H2 h12a typed",
+   "B rows H2 h12a typed"
+  ],
+  "rows H2 h12a 1 z": [
+   "A rows H2 h12a 1 z",
+   "B rows H2 h12a 1 z"
+  ],
+  "rows H2 h12a 2 z": [
+   "A rows H2 h12a 2 z",
+   "B rows H2 h12a 2 z"
+  ],
+  "rows H2 h12a 3 z": [
+   "A rows H2 h12a 3 z",
+   "B rows H2 h12a 3 z"
+  ],
+  "rows H2 h12a 4 y": [
+   "A rows H2 h12a 4 y",
+   "B rows H2 h12a 4 y"
+  ]
+ },
+ "steps": [
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pick",
+   0,
+   "new"
+  ],
+  [
+   "click",
+   "Write"
+  ],
+  [
+   "keys",
+   "abc"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "click",
+   "Text Style"
+  ],
+  [
+   "click",
+   "Heading 2"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " longer line of words that runs on past the end of"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "read",
+   "A rows H2 h4a typed",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "A rows H2 h4a 1 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+Shift+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "A rows H2 h4a 2 y",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   200
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pick",
+   0,
+   "new"
+  ],
+  [
+   "click",
+   "Write"
+  ],
+  [
+   "keys",
+   "abc"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "click",
+   "Text Style"
+  ],
+  [
+   "click",
+   "Heading 2"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " longer line of words that runs on past the end of"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " the block and then on and on over a second"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "read",
+   "A rows H2 h7a typed",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "A rows H2 h7a 1 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "A rows H2 h7a 2 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+Shift+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "A rows H2 h7a 3 y",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+Shift+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "A rows H2 h7a 4 y",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   200
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pick",
+   0,
+   "new"
+  ],
+  [
+   "click",
+   "Write"
+  ],
+  [
+   "keys",
+   "abc"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "click",
+   "Text Style"
+  ],
+  [
+   "click",
+   "Heading 2"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " longer line of words that runs on past the end of the block"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " and then on and on over a second"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "read",
+   "A rows H2 h7b typed",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "A rows H2 h7b 1 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "A rows H2 h7b 2 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+Shift+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "A rows H2 h7b 3 y",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   200
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pick",
+   0,
+   "new"
+  ],
+  [
+   "click",
+   "Write"
+  ],
+  [
+   "keys",
+   "abc"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "click",
+   "Text Style"
+  ],
+  [
+   "click",
+   "Heading 2"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " longer line of words that runs on past the end of the block and then on and on over a second"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " line and more words to fill it and then"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "read",
+   "A rows H2 h10a typed",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "A rows H2 h10a 1 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "A rows H2 h10a 2 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+Shift+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "A rows H2 h10a 3 y",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   200
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pick",
+   0,
+   "new"
+  ],
+  [
+   "click",
+   "Write"
+  ],
+  [
+   "keys",
+   "abc"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "click",
+   "Text Style"
+  ],
+  [
+   "click",
+   "Heading 2"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " longer line of words"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " that runs on past the end of the block"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " and then on and on over a second line and more words to fill it and then again on and on over a third line"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "read",
+   "A rows H2 h12a typed",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "A rows H2 h12a 1 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "A rows H2 h12a 2 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "A rows H2 h12a 3 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+Shift+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "A rows H2 h12a 4 y",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   200
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pick",
+   0,
+   "new"
+  ],
+  [
+   "click",
+   "Write"
+  ],
+  [
+   "keys",
+   "abc"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "click",
+   "Text Style"
+  ],
+  [
+   "click",
+   "Heading 2"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " longer line of words that runs on past the end of"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "read",
+   "B rows H2 h4a typed",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "B rows H2 h4a 1 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+Shift+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "B rows H2 h4a 2 y",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   200
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pick",
+   0,
+   "new"
+  ],
+  [
+   "click",
+   "Write"
+  ],
+  [
+   "keys",
+   "abc"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "click",
+   "Text Style"
+  ],
+  [
+   "click",
+   "Heading 2"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " longer line of words that runs on past the end of"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " the block and then on and on over a second"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "read",
+   "B rows H2 h7a typed",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "B rows H2 h7a 1 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "B rows H2 h7a 2 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+Shift+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "B rows H2 h7a 3 y",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+Shift+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "B rows H2 h7a 4 y",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   200
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pick",
+   0,
+   "new"
+  ],
+  [
+   "click",
+   "Write"
+  ],
+  [
+   "keys",
+   "abc"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "click",
+   "Text Style"
+  ],
+  [
+   "click",
+   "Heading 2"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " longer line of words that runs on past the end of the block"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " and then on and on over a second"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "read",
+   "B rows H2 h7b typed",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "B rows H2 h7b 1 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "B rows H2 h7b 2 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+Shift+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "B rows H2 h7b 3 y",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   200
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pick",
+   0,
+   "new"
+  ],
+  [
+   "click",
+   "Write"
+  ],
+  [
+   "keys",
+   "abc"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "click",
+   "Text Style"
+  ],
+  [
+   "click",
+   "Heading 2"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " longer line of words that runs on past the end of the block and then on and on over a second"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " line and more words to fill it and then"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "read",
+   "B rows H2 h10a typed",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "B rows H2 h10a 1 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "B rows H2 h10a 2 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+Shift+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "B rows H2 h10a 3 y",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   200
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "exit"
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pick",
+   0,
+   "new"
+  ],
+  [
+   "click",
+   "Write"
+  ],
+  [
+   "keys",
+   "abc"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "click",
+   "Text Style"
+  ],
+  [
+   "click",
+   "Heading 2"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " longer line of words"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " that runs on past the end of the block"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "keysFast",
+   " and then on and on over a second line and more words to fill it and then again on and on over a third line"
+  ],
+  [
+   "pause",
+   1300
+  ],
+  [
+   "read",
+   "B rows H2 h12a typed",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "B rows H2 h12a 1 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "B rows H2 h12a 2 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "B rows H2 h12a 3 z",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Meta+Shift+z"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "read",
+   "B rows H2 h12a 4 y",
+   {
+    "html": [
+     0,
+     "new"
+    ],
+    "areas": 0,
+    "has": [
+     "Bold",
+     "Write"
+    ]
+   }
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   200
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "pause",
+   300
+  ],
+  [
+   "exit"
+  ]
+ ]
+}
