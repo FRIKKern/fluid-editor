@@ -21,6 +21,20 @@ button { font: inherit; color: inherit; }
 .btn:hover:not(:disabled) { background: #f6f6f6; }
 .btn:disabled { opacity: 0.45; cursor: default; }
 
+/* The offer floats below the desktop toolbar. On the phone its slot reserves the bar's full height. */
+.draft-slot { position: relative; z-index: 70; flex: none; }
+.draft-bar {
+  position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 11px; padding: 8px 8px 8px 16px;
+  background: #fff; color: #0e0e0e; border-radius: 3px;
+  box-shadow: rgba(0, 0, 0, 0.12) 0 8px 32px, rgba(0, 0, 0, 0.08) 0 0 1px;
+  font: 400 13px/20px "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+body:has(.stage.is-mobile) .draft-slot { padding: 8px; }
+body:has(.stage.is-mobile) .draft-bar {
+  position: static; transform: none; width: max-content; max-width: 100%; margin-inline: auto;
+}
+
 .work { flex: 1; display: flex; min-height: 0; }
 .stage { flex: 1; min-width: 0; display: flex; justify-content: center; overflow: hidden; position: relative; }
 #site-frame { width: 100%; height: 100%; border: 0; background: #fff; }

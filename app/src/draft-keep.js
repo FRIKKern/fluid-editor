@@ -27,15 +27,16 @@ export function offerDraft(key, savedJson, restore) {
   try { d = JSON.parse(localStorage.getItem(draftKey(key)) || 'null'); } catch {}
   if (!d) return null;
   if (!d.model?.sections || (d.base && d.base !== baseOf(savedJson)) || JSON.stringify(d.model) === savedJson) { clearDraft(key); return null; }
+  const slot = document.createElement('div');
+  slot.className = 'draft-slot';
   const bar = document.createElement('div');
   bar.className = 'draft-bar';
   bar.setAttribute('role', 'status');
-  const top = document.querySelector('header.bar')?.getBoundingClientRect().bottom ?? 55;
-  bar.style.cssText = `position: fixed; top: ${top + 8}px; left: 50%; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 11px; padding: 8px 8px 8px 16px; background: #fff; color: #0e0e0e; border-radius: 3px; box-shadow: rgba(0, 0, 0, 0.12) 0 8px 32px, rgba(0, 0, 0, 0.08) 0 0 1px; font: 400 13px/20px "Helvetica Neue", Helvetica, Arial, sans-serif;`;
   const text = document.createElement('span');
   text.textContent = Number.isFinite(d.at) ? `Unsaved changes from ${clock(d.at)} were found` : 'Unsaved changes from an earlier visit were found';
-  const button = (label, act) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.addEventListener('click', () => { bar.remove(); act(); }); return b; };
+  const button = (label, act) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.addEventListener('click', () => { slot.remove(); act(); }); return b; };
   bar.append(text, button('Restore', () => restore(d.model)), button('Discard', () => clearDraft(key)));
-  document.body.append(bar);
+  slot.append(bar);
+  document.getElementById('top-bar').after(slot);
   return bar;
 }
