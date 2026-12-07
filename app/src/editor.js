@@ -7853,35 +7853,20 @@ const noteTextRise = (ed, short, full, height) => {
   const rows = (j) => { const a = JSON.parse(j).sections.find((o) => o.id === ed.sid).blocks.find((o) => o.id === ed.bid)?.layout[bp].area; return a ? a[2] - a[0] : Infinity; };
   if (rows(short) < Math.ceil((height + ed.m.rg) / ed.m.pitch - 0.02)) textRises.set(short, full);
 };
-// Going back over a step that made the text taller: the old text comes back and the rows fall, by one of two rules, each
-// kept to the walks it was read on.
-// Rule U1 (the last refit of rule U, frozen), for a step that keeps the text's paragraphs, the block at the rows its text
-// fills: the old text is measured d short, d growing with what the step takes away, the removed characters times the
-// style's line height: d = min(pitch, max(0, chars * line - 1900) / 70). So a short step measures true and a long one at most
-// a row short. The rows are what that height fills, never below the rows one line of the style spans (2 for Heading 1 and 2).
-// CAP-Y2UNDOROWS2.json 31 of 36 fresh on modelled heights; on ours' measured Heading 2 it misses w3c 1 z by a row (named in
-// text-check, task-b2d0c31f3e78d938). Fitted in scripts/cases/text/y2-undo-rows-fit.mjs
-// on CAP-Y2SCORE, CAP-Y2HEAD, CAP-Y2KEYS9 and CAP-Y2UNDOROWS, all typed words with no rows over the text.
-// Otherwise, a step that takes paragraphs away (Enter) or a block with rows over its text (a drag, a push): the rows are the
-// larger of what the block has now and what the step had, less the height lost and a gap, rounded up, so the text can come
-// back a row short. One row at least. Spare rows are not given back (CAP-TEXTPUSH2.json q8, CAP-TEXTPUSH5.json t13 and t14,
-// CAP-TEXTPUSH6.json v7 and v8, CAP-Y2KEYS3.json, CAP-Y2KEYS4.json, CAP-Y2KEYS5.json, CAP-Y2KEYS7.json U and V). There U1
-// ends a row or two off the oracle (16 text-check reads; it was never fitted on such walks).
+// Going back over a step that made the text taller: the old text comes back and the rows fall by rule U2 (refit 2 of
+// rule U on oracle-measured heights, CAP-Y2HEIGHTS.json): starting from most = max(rows, then, need(height + lost)) —
+// the larger of the block's current rows, the step's rows, and the rows the text before the Cmd+Z filled, so a prior
+// 1-row shortage does not accumulate while spare rows stay — subtract the rows the lost height spans,
+// ceil((lost + gap) / pitch - 0.02), one row at least. A wrapped line lost under a row with the same paragraphs keeps at
+// least min(most, need(height)) (CAP-Y2KEYS6.json, CAP-Y2KEYS8.json, CAP-Y2KEYS9.json: Heading 4 back to abc keeps 2
+// rows). Spare rows are not given back (CAP-TEXTPUSH2.json q8, CAP-TEXTPUSH5.json t13 and t14, CAP-TEXTPUSH6.json v7
+// and v8, CAP-Y2KEYS3.json to CAP-Y2KEYS7.json). Fitted in scripts/cases/text/y2-undo-rows-fit.mjs on CAP-Y2SCORE,
+// CAP-Y2HEAD, CAP-Y2KEYS9, CAP-Y2UNDOROWS and CAP-Y2UNDOROWS2 (218 of 218 seen rows); holds 21 of 21 fresh (10 of 10
+// undo, 0 unsteady; rival U1 13 of 21, 2 of 10 undo) on unseen Heading 2 lengths in CAP-Y2UNDOROWS3.json.
 // When a typing burst adds a paragraph and text and grows a fitted block by one row, keep the saved layout if both versions fit.
 // The shrink rule can take an extra row with the gap, and it cannot reliably reverse the push around neighboring blocks.
 // Undo of a blank paragraph takes the measured fall (CAP-Y2KEYS4.json I, CAP-Y2KEYS5.json M).
-// Under both, a wrapped line lost, under a row with the same paragraphs, keeps the rows the text needs (CAP-Y2KEYS6.json,
-// CAP-Y2KEYS8.json, CAP-Y2KEYS9.json: Heading 4 back to abc keeps 2 rows).
 const textBlocksIn = (html) => (html.match(/<\/(p|h[1-4]|pre|li)>/g) ?? []).length;
-// Each style's line height: Heading 1 measured (CAP-Y2BARROWS.json), the rest fitted; another style's is read off the page.
-const TEXT_LINE = { h1: 75.9, h2: 59.6, h3: 39.75, h4: 34.5, 'p sqsrte-large': 34.5, 'p sqsrte-small': 18, p: 22 };
-const textLine = (html, bid) => {
-  const m = html.match(/^\s*<(\w+)([^>]*)>/), tag = m?.[1].toLowerCase(), cls = (m?.[2].match(/class="([^"]*)"/) || [])[1] || '';
-  const size = tag === 'p' && /sqsrte-(large|small)/.exec(cls)?.[0];
-  if (TEXT_LINE[size ? `p ${size}` : tag]) return TEXT_LINE[size ? `p ${size}` : tag];
-  const el = blockEl(bid)?.querySelector('.sqs-html-content > *');
-  return (el && parseFloat(win.getComputedStyle(el).lineHeight)) || TEXT_LINE.p;
-};
 // The characters a text holds, a break between paragraphs counted as one.
 const textChars = (html) => {
   const paras = [...html.matchAll(/<(p|h[1-6]|pre|li)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((o) => o[2].replace(/<[^>]+>/g, '').replace(/&[^;\s]+;/g, 'x'));
@@ -7896,12 +7881,8 @@ function textFall(ed, live, target, lost, height) {
   const addedBlocks = textBlocksIn(b.html) - textBlocksIn(t.html), same = addedBlocks === 0;
   if (addedBlocks === 1 && lost < ed.m.pitch && rows === thenRows + 1 && rows === need(height + lost) && thenRows === need(height)
       && textChars(b.html) - textChars(t.html) > addedBlocks) return target;
-  const most = Math.max(rows, thenRows);
-  let next;
-  if (same && rows <= need(height + lost)) {
-    const line = textLine(t.html, ed.bid), d = Math.min(ed.m.pitch, Math.max(0, (textChars(b.html) - textChars(t.html)) * line - 1900) / 70);
-    next = Math.max(need(height - d), Math.ceil(line / ed.m.pitch));
-  } else next = Math.max(1, most - Math.ceil((lost + ed.m.rg) / ed.m.pitch - 0.02));
+  const most = Math.max(rows, thenRows, need(height + lost));
+  let next = Math.max(1, most - Math.ceil((lost + ed.m.rg) / ed.m.pitch - 0.02));
   if (lost < ed.m.pitch && same) next = Math.max(next, Math.min(most, need(height)));
   moveWithText(s, b, a, next - rows);
   a[2] = a[0] + next;
