@@ -7,6 +7,7 @@ import { evalJs, goto, viewport, pause, ensureVisible, mouse, browser, drag } fr
 import { BASE } from './lib/base.mjs';
 import { near } from './lib/near.mjs';
 import { pngPixels } from './lib/png-pixels.mjs';
+import { classifyBarAxis } from './lib/bar-axis-known.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const read = (f) => JSON.parse(readFileSync(new URL(`../parity/findings/${f}`, import.meta.url)));
@@ -459,32 +460,11 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
 }
 {
   // A Bar Chart's value axis (frozen refit, CAP-T12BARAXIS2-PREDICTED.json): every read claimed by the fit — CAP-T12YSCALE.json
-  // (A to I, bar and flip), CAP-T12BARAXIS.json (J to Q readByEye, bar and flip), and CAP-T12BARAXIS2.json (R to Y readByEye,
-  // bar and flip). Flip X And Y Axes keeps the value axis upright, as read. Only the three frozen misses of CAP-T12BARAXIS2 are
-  // named in known (kind a, frozen after the last refit).
-  const BAR_AXIS_KNOWN = {
-    'R bar': {
-      what: 'CAP-T12BARAXIS2 R bar (320, 380, 350): read 0 to 400 by 80, frozen rule gives 0 to 400 by 100',
-      size: '1 step (step 100 vs 80, 4 steps vs 5; 1 of 16 fresh cases)',
-      kind: 'a',
-      read: 'parity/findings/CAP-T12BARAXIS2.json',
-    },
-    'R flip': {
-      what: 'CAP-T12BARAXIS2 R flip (320, 380, 350): read 0 to 400 by 80, frozen rule gives 0 to 400 by 100',
-      size: '1 step (step 100 vs 80, 4 steps vs 5; 1 of 16 fresh cases)',
-      kind: 'a',
-      read: 'parity/findings/CAP-T12BARAXIS2.json',
-    },
-    'V bar': {
-      what: 'CAP-T12BARAXIS2 V bar (520, 560, 540): read 0 to 640 by 160, tilted; frozen rule gives 0 to 600 by 100',
-      size: '2 steps (6 steps vs 4, top 600 vs 640; 1 of 16 fresh cases)',
-      kind: 'a',
-      read: 'parity/findings/CAP-T12BARAXIS2.json',
-    },
-  };
+  // (A to I, bar and flip), CAP-T12BARAXIS.json (J to Q readByEye, bar and flip), CAP-T12BARAXIS2.json (R to Y readByEye,
+  // bar and flip), and CAP-T12CHARTSERIES.json (3-series bar3 and flip3, recorded in CAP-T12YSCALE-PREDICTED.json). Flip X And Y Axes
+  // keeps the value axis upright, as read. Known misses (R bar, R flip, V bar, bar3; kind a) are checked by classifyBarAxis against
+  // their exact frozen-rule ticks and upright flag so any unexpected failure fails as DIFF.
   const { id } = await fresh('Chart');
-  const fix = (v) => +v.toPrecision(12);
-  const expOf = (r) => Array.from({ length: Math.round((r.to - r.from) / r.step) + 1 }, (_, n) => fix(r.from + n * r.step));
   const readEye = (finding, pred) => {
     const eye = read(finding).readByEye;
     return Object.entries(read(pred).predicted).map(([k, p]) => {
@@ -506,22 +486,28 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
     const ticks = els.map((e) => +(parseFloat(e.textContent) * ({ K: 1e3, M: 1e6, B: 1e9 }[e.textContent.slice(-1)] ?? 1)).toPrecision(12));
     const upright = els.length >= 2 && els.every((e) => e.getAttribute('x') === els[0].getAttribute('x')) && Number(els[0].getAttribute('y')) > Number(els.at(-1).getAttribute('y'));
     return JSON.stringify({ ticks, upright });`);
+  const score = (key, label, got, want) => {
+    const res = classifyBarAxis(key, got, want);
+    if (res.status === 'known') knownMiss(label, res.entry, JSON.stringify(got));
+    else add(label, res.status === 'pass', JSON.stringify(got));
+  };
   for (const [k, vals, barWant, flipWant] of sets) {
     q(`for (const [n, v] of ${JSON.stringify(vals)}.entries()) { const c = dl.querySelector('[data-dl-cell="' + (n + 1) + ',1"]'); c.value = String(v); c.dispatchEvent(new Event('change', { bubbles: true })); await sleep(100); } return 'true';`);
     const up = readTicks();
-    const score = (kind, got, want) => {
-      const exp = expOf(want), ok = got.upright && JSON.stringify(got.ticks) === JSON.stringify(exp);
-      const label = `Chart Bar ${k} ${kind} (${vals.join(', ')}): ticks ${want.from} to ${want.to} by ${want.step}`;
-      const miss = BAR_AXIS_KNOWN[`${k} ${kind}`];
-      if (!ok && miss) knownMiss(label, miss, JSON.stringify(got));
-      else add(label, ok, JSON.stringify(got));
-    };
-    score('bar', up, barWant);
+    score(`${k} bar`, `Chart Bar ${k} bar (${vals.join(', ')}): ticks ${barWant.from} to ${barWant.to} by ${barWant.step}`, up, barWant);
     pick('button[data-dl="chartFlip"]');
     const fl = readTicks();
-    score('flip', fl, flipWant);
+    score(`${k} flip`, `Chart Bar ${k} flip (${vals.join(', ')}): ticks ${flipWant.from} to ${flipWant.to} by ${flipWant.step}`, fl, flipWant);
     pick('button[data-dl="chartFlip"]');
   }
+  const seen3 = read('CAP-T12YSCALE-PREDICTED.json').seen;
+  const series3 = [['150', '200', '50'], ['250', '100', '120'], ['150', '300', '220']];
+  q(`for (let k = 0; k < 2; k++) { dl.querySelector('[data-dl-add="series"]')?.click(); await sleep(150); }
+    for (const [r, row] of ${JSON.stringify(series3)}.entries()) for (const [c, v] of row.entries()) { const el = dl.querySelector('[data-dl-cell="' + (r + 1) + ',' + (c + 1) + '"]'); el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); await sleep(60); } return 'true';`);
+  score('bar3', `Chart Bar bar3 (3 series): ticks ${seen3.bar3.from} to ${seen3.bar3.to} by ${seen3.bar3.step}`, readTicks(), seen3.bar3);
+  pick('button[data-dl="chartFlip"]');
+  score('flip3', `Chart Bar flip3 (3 series): ticks ${seen3.flip3.from} to ${seen3.flip3.to} by ${seen3.flip3.step}`, readTicks(), seen3.flip3);
+  pick('button[data-dl="chartFlip"]');
 }
 {
   // Cells copied from a spreadsheet, pasted into New York's label: the block lands there rightward and downward, the grid

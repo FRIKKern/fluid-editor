@@ -48,18 +48,23 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
     const half = st.bar && cs.length > 1 ? (cs[1] - cs[0]) / 2 : 0;
     return [cs[0] - half, cs.at(-1) + half];
   };
-  // The value axis as drawn, from two marks of different values: a bar's top (or its baseline for 0), a point's centre.
+  // The value axis as drawn, from two marks of different values: a bar's tip (top for > 0, bottom for < 0) or baseline (0), a point's centre.
   const axis = (st) => {
-    const at = [];
+    const tips = [], zeros = [];
+    let hasNeg = false;
     for (const m of st.svg.querySelectorAll(st.bar ? '.fe-chart-bar' : '.fe-chart-point')) {
-      if (st.bar) { const v = valueOf(m), y = +m.getAttribute('y'), h = +m.getAttribute('height'); at.push([0, y + h]); if (v > 0) at.push([v, y]); }
-      else at.push([+m.dataset.v, +m.getAttribute('cy')]);
+      if (st.bar) {
+        const v = valueOf(m), y = +m.getAttribute('y'), h = +m.getAttribute('height');
+        if (v < 0 && h > 0) { hasNeg = true; tips.push([v, y + h]); zeros.push([0, y]); }
+        else { zeros.push([0, y + h]); if (v > 0 && h > 0) tips.push([v, y]); }
+      } else tips.push([+m.dataset.v, +m.getAttribute('cy')]);
     }
+    const at = [...tips, ...zeros];
     const a = at[0], b = at.find((p) => p[0] !== a?.[0]);
     if (!a) return () => 0;
     if (!b) return () => a[1];
     const k = (b[1] - a[1]) / (b[0] - a[0]);
-    return (v) => (st.bar ? Math.min(a[1] + k * (Math.max(0, v) - a[0]), at[0][1]) : a[1] + k * (v - a[0]));
+    return (v) => (st.bar && !hasNeg ? Math.min(a[1] + k * (Math.max(0, v) - a[0]), zeros[0][1]) : a[1] + k * (v - a[0]));
   };
   const drawAverage = (st) => {
     for (const g of st.svg.querySelectorAll(':scope > .fe-chart-avg')) g.remove();
