@@ -375,9 +375,8 @@ export const blendValue = (label) => label.toLowerCase().replace(/ /g, '-');
 const CHEV = '<svg class="bp-chev" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>';
 function blendRow(cur, open, chev = false) {
   const name = BLEND_MODES.find((m) => blendValue(m) === cur) || 'Normal';
-  // The open list sits in a focusable box (role document), where Enter on the toggle puts the focus, as the oracle's popover
-  // (CAP-T12BLENDENTER.json).
-  const list = open ? `<div class="bp-blend-doc" role="document" tabindex="0"><div class="bp-listbox" role="listbox" aria-label="Blend Mode">${BLEND_MODES.map((m) => `<div role="option" class="bp-option" aria-selected="${m === name}" data-blend="${blendValue(m)}">${m}</div>`).join('')}</div></div>` : '';
+  // The fixed wrapper positions the list over its toggle. Keyboard focus goes to an option.
+  const list = open ? `<div class="bp-blend-doc"><div class="bp-listbox" role="listbox" aria-label="Blend Mode">${BLEND_MODES.map((m) => `<div role="option" class="bp-option" tabindex="-1" aria-selected="${m === name}" data-blend="${blendValue(m)}">${m}</div>`).join('')}</div></div>` : '';
   return `<div class="bp-blend-wrap"><div class="sp-row bp-blend" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="${open}" data-blend-toggle><span class="sp-label">Blend Mode</span><span class="bp-blend-value">${name}</span>${chev ? CHEV : ''}</div>${list}</div>`;
 }
 // A Quote's Design tab ends with Effects and an Appear menu (CAP-DESIGNTAB-EFFECTS2.json); Text and Shape have none.
@@ -515,7 +514,7 @@ function buttonStyleHtml(style, open) {
   const c = { style };
   const aa = '<span class="bp-bs-aa">Aa</span>';
   const name = BUTTON_STYLES.find(([k]) => k === c.style)[1];
-  const list = !open ? '' : `<div class="bp-bs-list" role="listbox" aria-label="Button style">${BUTTON_STYLES.map(([k, n]) => `<button type="button" role="option" class="bp-bs-opt" aria-selected="${k === c.style}" data-bpstyle="${k}">${aa}<span>${n}</span>${k === c.style ? pi('<path d="M5 12.5l4.5 4.5L19 7.5"/>') : ''}</button>`).join('')}<button type="button" class="bp-bs-edit" data-bpstyle-edit>Edit Button Styles</button></div>`;
+  const list = !open ? '' : `<div class="bp-bs-list"><div role="listbox" aria-label="Button style">${BUTTON_STYLES.map(([k, n]) => `<button type="button" role="option" tabindex="-1" class="bp-bs-opt" aria-selected="${k === c.style}" data-bpstyle="${k}">${aa}<span>${n}</span>${k === c.style ? pi('<path d="M5 12.5l4.5 4.5L19 7.5"/>') : ''}</button>`).join('')}</div><button type="button" class="bp-bs-edit" data-bpstyle-edit>Edit Button Styles</button></div>`;
   return `<div class="bp-bs-wrap"><button type="button" class="bp-bs-cur" data-bpstyle-toggle aria-haspopup="listbox" aria-expanded="${open}">${aa}<span>${name}</span>${pi('<path d="M7 10l5 5 5-5"/>')}</button>${list}</div>`;
 }
 function buttonDesignHtml(c, open) {
@@ -671,7 +670,7 @@ function mapContentHtml(c) {
 function mapDesignHtml(c, pairs) {
   const name = MAP_STYLES.find(([, id]) => id === c.style)[0];
   const sw = (key, on, label) => `<div class="sp-row"><span class="sp-label">${label}</span><label class="sp-switch"><input type="checkbox" aria-label="${label}" data-map-set="${key}"${on ? ' checked' : ''}><span aria-hidden="true"></span></label></div>`;
-  return `<button type="button" role="combobox" class="bp-map-style" data-shape-act="mapstyle" aria-haspopup="listbox" aria-label="${name}">${mapThumb(c.style)}<span>${name}</span>${pi('<path d="M7 10l5 5 5-5"/>')}</button>`
+  return `<button type="button" role="combobox" class="bp-map-style" data-shape-act="mapstyle" aria-haspopup="listbox" aria-expanded="false" aria-label="${name}">${mapThumb(c.style)}<span>${name}</span>${pi('<path d="M7 10l5 5 5-5"/>')}</button>`
     + '<div class="bp-soccap bp-map-cap">Elements</div>'
     + `<div class="bp-map-zoom"><span class="sp-label">Zoom</span><input type="text" aria-label="Zoom" data-map-zoomfield value="${MAP_ZOOMS[c.zoom] ?? c.zoom}"><span class="bp-map-x">x</span><button type="button" aria-label="decrement" data-map-zoom="-1"${c.zoom <= 0 ? ' disabled' : ''}>${pi('<path d="M5 12h14"/>')}</button><button type="button" aria-label="increment" data-map-zoom="1"${c.zoom >= MAP_ZOOMS.length - 1 ? ' disabled' : ''}>${pi('<path d="M12 5v14M5 12h14"/>')}</button></div>`
     + sw('mapLabels', c.labels, 'Labels') + sw('mapTerrain', c.terrain, 'Terrain') + sw('mapControls', c.controls, 'Controls')

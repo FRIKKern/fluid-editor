@@ -1,7 +1,70 @@
 {
-  "pass": 408,
-  "total": 408,
+  "pass": 563,
+  "total": 568,
+  "known": [
+    "Follow chase: CAP-T15CHASE A out 0.3-0.9",
+    "Follow chase: CAP-T15CHASE A out 0.75-0.75",
+    "Follow chase: CAP-T15FRESH2 T0.8-0.15 back",
+    "Follow chase: CAP-T15FRESH3 T0.2-0.4 out",
+    "Follow chase: CAP-T15FRESH3 T0.5-0.95 back"
+  ],
   "results": [
+    {
+      "what": "Appear keys: opens on Site Default and Escape returns focus",
+      "ok": true
+    },
+    {
+      "what": "Appear keys: switching from Blend Mode anchors to the redrawn opener",
+      "ok": true
+    },
+    {
+      "what": "Lightbox Theme keys: opens on Dark Overlay and Escape returns focus",
+      "ok": true
+    },
+    {
+      "what": "Image Effect Interaction keys: opens on Mouse and Escape returns focus",
+      "ok": true
+    },
+    {
+      "what": "Accordion Icon keys: opens on Plus and Escape returns focus",
+      "ok": true
+    },
+    {
+      "what": "Form option menu keys: opens on Add follow-up question and Escape returns focus",
+      "ok": true
+    },
+    {
+      "what": "Map Style keys: opens on the current style, picks the next style and returns focus",
+      "ok": true
+    },
+    {
+      "what": "Button Style keys: opens on Primary, picks Secondary and returns focus",
+      "ok": true
+    },
+    {
+      "what": "Button Style keys: Tab reaches Edit Button Styles",
+      "ok": true
+    },
+    {
+      "what": "Timing keys: reduced opens on Play anyway and Escape returns focus",
+      "ok": true
+    },
+    {
+      "what": "Timing keys: split opens on None and Escape returns focus",
+      "ok": true
+    },
+    {
+      "what": "Timing keys: endAt opens on Rest and Escape returns focus",
+      "ok": true
+    },
+    {
+      "what": "Ease keys: a taller popup fits the viewport and scrolls",
+      "ok": true
+    },
+    {
+      "what": "Ease keys: opening and navigation skip disabled and hidden options",
+      "ok": true
+    },
     {
       "what": "Empty: tabs, Triggers and the prompt",
       "ok": true
@@ -48,6 +111,10 @@
     },
     {
       "what": "Trigger menu: six on their boxes",
+      "ok": true
+    },
+    {
+      "what": "Trigger menu keys: opens on Hover, picks Follow and returns focus",
       "ok": true
     },
     {
@@ -219,6 +286,10 @@
       "ok": true
     },
     {
+      "what": "Ease keys: Enter focuses Linear, ArrowDown then Enter selects Custom and returns focus",
+      "ok": true
+    },
+    {
       "what": "Custom: its curve field",
       "ok": true
     },
@@ -280,6 +351,154 @@
     },
     {
       "what": "Undo brings the row back",
+      "ok": true
+    },
+    {
+      "what": "Row actions: Duplicate animation third",
+      "ok": true
+    },
+    {
+      "what": "Duplicate: two Appear rows, deep-equal",
+      "ok": true
+    },
+    {
+      "what": "Duplicate: one undo step, opens nothing",
+      "ok": true
+    },
+    {
+      "what": "One undo leaves one row",
+      "ok": true
+    },
+    {
+      "what": "List actions: no Duplicate",
+      "ok": true
+    },
+    {
+      "what": "split appear: Timing has Split None, no Stagger yet",
+      "ok": true
+    },
+    {
+      "what": "split appear: Split Words shows Stagger 0.05s",
+      "ok": true
+    },
+    {
+      "what": "split appear: the row keeps Split Words, Stagger 0.1s",
+      "ok": true
+    },
+    {
+      "what": "split appear: Preview makes 3 word spans",
+      "ok": true
+    },
+    {
+      "what": "split appear: they start 0, 0.1 and 0.2 s apart",
+      "ok": true
+    },
+    {
+      "what": "split appear: the block box stays still",
+      "ok": true
+    },
+    {
+      "what": "split appear: after the play the HTML is as it was",
+      "ok": true
+    },
+    {
+      "what": "split appear: Split None hides Stagger",
+      "ok": true
+    },
+    {
+      "what": "split appear: Split None makes no spans",
+      "ok": true
+    },
+    {
+      "what": "stage ghosts: poseTransform(REST) is no move, turn, scale or skew",
+      "ok": true
+    },
+    {
+      "what": "stage ghosts: an On Hover row with End Move X 120px goes from translate(0px to translate(120px",
+      "ok": true
+    },
+    {
+      "what": "stage ghosts: an On Scroll row starts at its Start pose",
+      "ok": true
+    },
+    {
+      "what": "stage ghosts: an On Appear row goes from its Start to rest",
+      "ok": true
+    },
+    {
+      "what": "stage ghosts: the dotted line joins the centres, a % move of the 36px square",
+      "ok": true
+    },
+    {
+      "what": "stage ghosts: ghostLabel of the hover row says 'From 0 px to 120 px'",
+      "ok": true
+    },
+    {
+      "what": "stage ghosts: with Rotate 45 it says 'From 0 px to 120 px, turning 45 degrees'",
+      "ok": true
+    },
+    {
+      "what": "stage ghosts: the editor stage has two ghosts, its name and a Ghosts switch",
+      "ok": true
+    },
+    {
+      "what": "stage ghosts: an On Scroll editor has the switch with no scrub bar",
+      "ok": true
+    },
+    {
+      "what": "staggerRows: by row, then column, a step more each",
+      "ok": true
+    },
+    {
+      "what": "Row actions: Apply to section fourth",
+      "ok": true
+    },
+    {
+      "what": "Apply to section: asks for a Stagger, 0.1s to start",
+      "ok": true
+    },
+    {
+      "what": "Apply to section: B at 0.15s, C at 0.3s, as A otherwise",
+      "ok": true
+    },
+    {
+      "what": "Apply to section: one undo step, a note says 2 blocks animated",
+      "ok": true
+    },
+    {
+      "what": "Apply to section: the step is named Apply animation to section",
+      "ok": true
+    },
+    {
+      "what": "Apply to section: one undo leaves only A animated",
+      "ok": true
+    },
+    {
+      "what": "Eye: Appear off, its values kept, one undo step",
+      "ok": true
+    },
+    {
+      "what": "Eye: the off row is faded, its eye pressed",
+      "ok": true
+    },
+    {
+      "what": "Eye: the published file plays only Hover",
+      "ok": true
+    },
+    {
+      "what": "Eye: on again brings Appear back as it was",
+      "ok": true
+    },
+    {
+      "what": "Eye: on again, the file plays both",
+      "ok": true
+    },
+    {
+      "what": "Eye: undo switches it off again",
+      "ok": true
+    },
+    {
+      "what": "Eye: undo again brings Appear back",
       "ok": true
     },
     {
@@ -511,15 +730,39 @@
       "ok": true
     },
     {
+      "what": "On Scroll stage: the wheel plays the pose by progress",
+      "ok": true
+    },
+    {
+      "what": "On Scroll stage: after Back it is at rest and starts from 0",
+      "ok": true
+    },
+    {
+      "what": "stage scrub: half way reads 0.5s, between rest and End",
+      "ok": true
+    },
+    {
+      "what": "stage scrub: End puts the square at its End pose",
+      "ok": true
+    },
+    {
+      "what": "stage scrub: Escape puts it at rest, and nothing is stored",
+      "ok": true
+    },
+    {
       "what": "On Scroll Passes: its rows",
       "ok": true
     },
     {
-      "what": "On Scroll: a grey Scroll to preview",
+      "what": "On Scroll: Scroll to preview is a live button",
       "ok": true
     },
     {
       "what": "On Scroll: edges chosen Top and Bottom",
+      "ok": true
+    },
+    {
+      "what": "Start edge Middle: the Middle button reads as pressed",
       "ok": true
     },
     {
@@ -555,7 +798,7 @@
       "ok": true
     },
     {
-      "what": "On Appear: its rows",
+      "what": "On Appear: its rows, then our Split on a Text block",
       "ok": true
     },
     {
@@ -579,7 +822,7 @@
       "ok": true
     },
     {
-      "what": "Loop: its rows",
+      "what": "Loop: its rows, then our Repeat and Pause on hover",
       "ok": true
     },
     {
@@ -636,6 +879,22 @@
     },
     {
       "what": "Follow: blank shows a Custom tile",
+      "ok": true
+    },
+    {
+      "what": "Custom from In Out: In Out's numbers, and a graph with two handles",
+      "ok": true
+    },
+    {
+      "what": "Custom graph: a drag of the first handle to the middle-top stores 0.5, 1",
+      "ok": true
+    },
+    {
+      "what": "Custom graph: one undo takes the drag back",
+      "ok": true
+    },
+    {
+      "what": "Custom graph: ArrowRight on the second handle moves its x 0.01",
       "ok": true
     },
     {
@@ -700,6 +959,46 @@
     },
     {
       "what": "Preview mode: leaving goes back",
+      "ok": true
+    },
+    {
+      "what": "press stays: the Timing switch writes the row",
+      "ok": true
+    },
+    {
+      "what": "press stays: after let go the block stays at scale 1.2",
+      "ok": true
+    },
+    {
+      "what": "press stays: aria-pressed is true",
+      "ok": true
+    },
+    {
+      "what": "press stays: the next press plays back to scale 1",
+      "ok": true
+    },
+    {
+      "what": "press stays: switch off, held down it plays, let go it comes back",
+      "ok": true
+    },
+    {
+      "what": "Published: Enter held on a focused button plays On Press",
+      "ok": true
+    },
+    {
+      "what": "Published: keyup Enter goes back to rest",
+      "ok": true
+    },
+    {
+      "what": "Published: a tap plays On Hover",
+      "ok": true
+    },
+    {
+      "what": "Published: lifting the finger goes back to rest",
+      "ok": true
+    },
+    {
+      "what": "Published: a mouse click without leaving keeps On Hover",
       "ok": true
     },
     {
@@ -899,6 +1198,30 @@
       "ok": true
     },
     {
+      "what": "Loop: a hidden tab holds it on the published page",
+      "ok": true
+    },
+    {
+      "what": "Loop: it turns again when the tab shows",
+      "ok": true
+    },
+    {
+      "what": "Loop: a footer block plays on the published page",
+      "ok": true
+    },
+    {
+      "what": "Loop: Export HTML carries a footer block's rows",
+      "ok": true
+    },
+    {
+      "what": "Loop: off screen it holds on the published page",
+      "ok": true
+    },
+    {
+      "what": "Loop: scrolled into view it turns again",
+      "ok": true
+    },
+    {
       "what": "Loop: Float reaches its End at 2 s",
       "ok": true
     },
@@ -1035,123 +1358,372 @@
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.25 Bounce 0.3",
+      "what": "Follow chase: CAP-T15CHASE A out 0.15-0.5",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.25 Bounce 0.3",
+      "what": "Follow chase: CAP-T15CHASE A back 0.15-0.5",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.75 Bounce 0.3",
+      "what": "Follow chase: CAP-T15CHASE B out 0.15-0.5",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.75 Bounce 0.3",
+      "what": "Follow chase: CAP-T15CHASE B back 0.15-0.5",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 1 Bounce 0.3",
+      "what": "Follow chase: CAP-T15CHASE A out 0.3-0.9",
+      "ok": false,
+      "known": "the first trace of its run, delay 0 (rms .043 in the finding); its B trace passes"
+    },
+    {
+      "what": "Follow chase: CAP-T15CHASE A back 0.3-0.9",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 1 Bounce 0.3",
+      "what": "Follow chase: CAP-T15CHASE B out 0.3-0.9",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.5 Bounce 0.3",
+      "what": "Follow chase: CAP-T15CHASE B back 0.3-0.9",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.5 Bounce 0.3",
+      "what": "Follow chase: CAP-T15CHASE A out 0.4-0",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.5 Bounce 0.6",
+      "what": "Follow chase: CAP-T15CHASE A back 0.4-0",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.5 Bounce 0.6",
+      "what": "Follow chase: CAP-T15CHASE B out 0.4-0",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.5 Bounce 0",
+      "what": "Follow chase: CAP-T15CHASE B back 0.4-0",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.5 Bounce 0",
+      "what": "Follow chase: CAP-T15CHASE A out 0.45-0.7",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.5 Bounce 0",
+      "what": "Follow chase: CAP-T15CHASE A back 0.45-0.7",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 1 Bounce 0",
+      "what": "Follow chase: CAP-T15CHASE B out 0.45-0.7",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 1 Bounce 0",
+      "what": "Follow chase: CAP-T15CHASE B back 0.45-0.7",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.35 Bounce 0.15",
+      "what": "Follow chase: CAP-T15CHASE A out 0.6-0.1",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.35 Bounce 0.15",
+      "what": "Follow chase: CAP-T15CHASE A back 0.6-0.1",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.4 Bounce 0.8",
+      "what": "Follow chase: CAP-T15CHASE B out 0.6-0.1",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.4 Bounce 0.8",
+      "what": "Follow chase: CAP-T15CHASE B back 0.6-0.1",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.6 Bounce 0.45",
+      "what": "Follow chase: CAP-T15CHASE A out 0.75-0.75",
+      "ok": false,
+      "known": "the first trace of its run, delay 0 (rms .031 in the finding); its B trace passes"
+    },
+    {
+      "what": "Follow chase: CAP-T15CHASE A back 0.75-0.75",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.6 Bounce 0.45",
+      "what": "Follow chase: CAP-T15CHASE B out 0.75-0.75",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.3 Bounce 0.5",
+      "what": "Follow chase: CAP-T15CHASE B back 0.75-0.75",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.3 Bounce 0.5",
+      "what": "Follow chase: CAP-T15CHASE A out 0.85-0.4",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.45 Bounce 0.25",
+      "what": "Follow chase: CAP-T15CHASE A back 0.85-0.4",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.45 Bounce 0.25",
+      "what": "Follow chase: CAP-T15CHASE B out 0.85-0.4",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.7 Bounce 0.7",
+      "what": "Follow chase: CAP-T15CHASE B back 0.85-0.4",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.7 Bounce 0.7",
+      "what": "Follow chase: CAP-T15CHASE A out 0.95-0.2",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.8 Bounce 0.15",
+      "what": "Follow chase: CAP-T15CHASE A back 0.95-0.2",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.2 Bounce 0.4",
+      "what": "Follow chase: CAP-T15CHASE B out 0.95-0.2",
       "ok": true
     },
     {
-      "what": "Follow chase: Smoothing 0.35 Bounce 0.6",
+      "what": "Follow chase: CAP-T15CHASE B back 0.95-0.2",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15CHASE 30 of 32, 30 of 32 or better",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.25 Bounce 0.3 at 112 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.25 Bounce 0.3 at 136 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.75 Bounce 0.3 at 64 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.75 Bounce 0.3 at 80 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 1 Bounce 0.3 at 104 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 1 Bounce 0.3 at 120 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.5 Bounce 0.3 at 96 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.5 Bounce 0.3 at 112 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.5 Bounce 0.6 at 112 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.5 Bounce 0.6 at 152 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.5 Bounce 0 at 160 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.5 Bounce 0 at 112 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.5 Bounce 0 at 112 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 1 Bounce 0 at 120 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 1 Bounce 0 at 176 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.35 Bounce 0.15 at 120 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.35 Bounce 0.15 at 112 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.4 Bounce 0.8 at 96 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.4 Bounce 0.8 at 96 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.6 Bounce 0.45 at 88 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.6 Bounce 0.45 at 88 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.3 Bounce 0.5 at 120 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.3 Bounce 0.5 at 152 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.45 Bounce 0.25 at 88 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.45 Bounce 0.25 at 80 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.7 Bounce 0.7 at 96 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.7 Bounce 0.7 at 120 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.8 Bounce 0.15 at 96 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.2 Bounce 0.4 at 184 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FOLLOW Smoothing 0.35 Bounce 0.6 at 120 ms",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH T0.35-0.15 out",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH T0.35-0.15 back",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH T0.4-0.8 out",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH T0.4-0.8 back",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH T0.6-0.45 out",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH T0.6-0.45 back",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH T0.9-0.6 out",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH T0.9-0.6 back",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH2 T0.3-0.5 out",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH2 T0.3-0.5 back",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH2 T0.45-0.25 out",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH2 T0.45-0.25 back",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH2 T0.55-0.9 out",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH2 T0.55-0.9 back",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH2 T0.7-0.7 out",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH2 T0.7-0.7 back",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH2 T0.8-0.15 out",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH2 T0.8-0.15 back",
+      "ok": false,
+      "known": "a 132 ms frame gap where it starts (named in the finding)"
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH3 T0.2-0.4 out",
+      "ok": false,
+      "known": "a 59 ms frame gap where it starts"
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH3 T0.2-0.4 back",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH3 T0.35-0.6 out",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH3 T0.35-0.6 back",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH3 T0.5-0.95 out",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH3 T0.5-0.95 back",
+      "ok": false,
+      "known": "it starts at 73.9 px, still ringing from the step out, not at rest"
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH3 T0.65-0.3 out",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH3 T0.65-0.3 back",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH3 T0.9-0.85 out",
+      "ok": true
+    },
+    {
+      "what": "Follow chase: CAP-T15FRESH3 T0.9-0.85 back",
       "ok": true
     },
     {
@@ -1419,6 +1991,30 @@
       "ok": true
     },
     {
+      "what": "Save as preset: on the foot beside Preview",
+      "ok": true
+    },
+    {
+      "what": "Save as preset: asks for a name, On Hover 1 by default",
+      "ok": true
+    },
+    {
+      "what": "Save as preset: the Hover picker shows a Saved tile named Soft",
+      "ok": true
+    },
+    {
+      "what": "Save as preset: a reload keeps it",
+      "ok": true
+    },
+    {
+      "what": "Save as preset: a press on another block makes a Hover row, 1.2s, the same pose",
+      "ok": true
+    },
+    {
+      "what": "Save as preset: Remove on the tile leaves no Saved group",
+      "ok": true
+    },
+    {
       "what": "The block menu: box",
       "ok": true
     },
@@ -1632,6 +2228,62 @@
     },
     {
       "what": "Stage square on Follow: still 692 to 1230 ms, to 1.838 at 1500 ms, down to 0.885, then at rest, as read",
+      "ok": true
+    },
+    {
+      "what": "loop pause: the Timing switch sets Pause on hover",
+      "ok": true
+    },
+    {
+      "what": "loop pause: in Preview it holds while pointed at",
+      "ok": true
+    },
+    {
+      "what": "loop pause: it goes on when the pointer leaves",
+      "ok": true
+    },
+    {
+      "what": "loop pause: the published page has one Pause motion button",
+      "ok": true
+    },
+    {
+      "what": "loop pause: pressed, every loop holds and it reads Play motion",
+      "ok": true
+    },
+    {
+      "what": "tilt: the right edge turns Y by the Max angle and X not at all",
+      "ok": true
+    },
+    {
+      "what": "tilt: Motion Tilt, its Range tab a Max angle of 10°",
+      "ok": true
+    },
+    {
+      "what": "tilt: in Preview the pointer at the right edge turns it near 10deg about Y",
+      "ok": true
+    },
+    {
+      "what": "tilt: in Preview the pointer away, no turn within 1 s",
+      "ok": true
+    },
+    {
+      "what": "tilt: the published page turns it near 10deg about Y too",
+      "ok": true
+    },
+    {
+      "what": "less motion: an On Appear row rests by default, Fade fades",
+      "ok": true
+    },
+    {
+      "what": "less motion: Timing keeps With less motion Fade, and the preset",
+      "ok": true
+    },
+    {
+      "what": "less motion: the list row shows its mark",
+      "ok": true
+    },
+    {
+      "what": "less motion: Fade in Preview, reduced motion emulated: opacity 0 to 1, transform none",
       "ok": true
     }
   ]

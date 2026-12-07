@@ -144,7 +144,7 @@ import { rowValue, copyThemeRows } from './theme-rows.js';
 import { PRESETS as PALETTE_PRESETS } from './theme-rows-data.js';
 import { demoModel } from './demo.js';
 import { rowOn, ownOf, animPhoneOrder, TABS, REST, newAnimation, poseKey, typed, scrubbed, commas, defaultOf, playPreview, splitStep, holdPose, releasePose, playTile, playStage, bindTriggers, startPageMotion, stopPageMotion, PRESETS, customStart, staggerRows } from './animations.js';
-import { animListHtml, animPickerHtml, animEditorHtml, animOptionsHtml, animClipMenuHtml, animStaggerHtml, staggerOf, barAt, POSE_RANGE } from './anim-panel.js';
+import { animListHtml, animPickerHtml, animEditorHtml, animOptionValue, animOptionsHtml, animClipMenuHtml, animStaggerHtml, staggerOf, barAt, POSE_RANGE } from './anim-panel.js';
 import { savedPresets, fromSaved } from './anim-presets.js';
 import { tiltMax } from './anim-tilt.js';
 import { repeatTyped } from './anim-loop-count.js'; import { waitOf } from './loop-wait.js'; import { slowedRow } from './anim-slowmo.js';
@@ -194,6 +194,7 @@ import { isViewKey, readPlace, givePlace } from './view-switch.js';
 import { rowHandleKeys, markRowHandle } from './row-keys.js';
 import { blockToolbarKeys, isBarKey } from './bar-keys.js';
 import { bindShapeGridKeys } from './shape-grid-keys.js'; import { textBarKeys } from './text-bar-keys.js'; import { textMenuKeys } from './text-menu-keys.js'; import { textPreview } from './text-preview.js'; import { textListKey } from './text-list-keys.js';
+import { bindPopupKeys } from './popup-keys.js';
 import { addBlockMenuKeys } from './add-block-keys.js';
 import { favBlocks, bindFavStars } from './block-favs.js';
 import { ffTileKeys } from './ff-tile-keys.js';
@@ -3178,7 +3179,7 @@ function animPreview(a) {
   playPreview(el, anim.view === 'editor' ? slowedRow(a) : a, () => { animPlaying = false; if (sel && designOpen === sel.bid) syncAnimView(B(sel.sid, sel.bid)); }, anim.view === 'editor' && anim.tab === 'End');
 }
 function openAnimOptions(mode, target, extra = {}) {
-  shapeUi = { kind: 'animopts', bid: sel.bid, custom: null, mode, rect: target.getBoundingClientRect(), ...extra };
+  shapeUi = { kind: 'animopts', bid: sel.bid, custom: null, mode, rect: target.getBoundingClientRect(), opener: mode === 'sel' ? target : null, ...extra };
   renderShapePop();
   shapePop.hidden = false;
 }
@@ -3676,34 +3677,10 @@ function setDesign(k, v) {
   });
   commit(before, `${k} set on ${b.id}`);
 }
-blockPanel.addEventListener('keydown', (e) => {
-  const t = e.target.closest('[data-blend-toggle]');
-  if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); blendOpen = !blendOpen; renderBlockPanel(); }
-  // Enter that opens the list puts the focus on the list's box, as the oracle's does (CAP-T12BLENDENTER.json; Space not read).
-  if (t && e.key === 'Enter' && blendOpen) blockPanel.querySelector('.bp-blend-doc')?.focus({ preventScroll: true });
-  if (blendOpen && e.target.matches('.bp-blend-doc') && !e.metaKey && !e.ctrlKey && !e.altKey) blendBoxKey(e);
-});
 const blendOption = (el) => { const o = el?.closest?.('.bp-listbox [data-blend]'); return o && blockPanel.contains(o) ? o : null; };
 blockPanel.addEventListener('pointerover', (e) => { const o = blendOption(e.target); if (o && sel && blendOpen) blendPrev.hover(sel.bid, o.dataset.blend); });
 blockPanel.addEventListener('pointerout', (e) => { if (!blendOption(e.relatedTarget)) blendPrev.end(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') blendPrev.end(); }, true);
-// Keys with the focus on the open list's box (CAP-T12BLENDKEYS.json, R1 and R3; Shift+Tab R4 and R5). ArrowDown does nothing
-// and ArrowUp scrolls the list to its foot; neither picks, moves the block or makes an undo step (onKey on the document would
-// move the block, so they stop here). Enter, Space, Tab and Shift+Tab close the list, pick nothing and put the focus on the
-// toggle. ArrowLeft and ArrowRight do the same, and the block stays (CAP-T12BLENDSIDE.json: J1 J2, J6 J7; on main they reached onKey
-// and moved the block). Not read: Shift with an arrow, Home, End, typed letters.
-function blendBoxKey(e) {
-  if (e.shiftKey && e.key !== 'Tab') return;
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-    e.preventDefault(); e.stopPropagation();
-    const list = e.target.querySelector('.bp-listbox');
-    if (e.key === 'ArrowUp' && list) list.scrollTop = list.scrollHeight;
-  } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Tab' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-    e.preventDefault(); e.stopPropagation();
-    blendOpen = false; renderBlockPanel();
-    blockPanel.querySelector('[data-blend-toggle]')?.focus({ preventScroll: true });
-  }
-}
 
 // Image Layout, Inline or Poster (image-layout-poster.js), one undo step each.
 blockPanel.addEventListener('click', (e) => {
@@ -3765,14 +3742,14 @@ blockPanel.addEventListener('click', (e) => {
   const a = e.target.closest('[data-appear]');
   if (!a || !sel) return;
   if (shapeUi?.kind === 'appear') { closeShapePop(); return; }
-  shapeUi = { kind: 'appear', bid: sel.bid, custom: null, rect: a.getBoundingClientRect() };
+  shapeUi = { kind: 'appear', bid: sel.bid, custom: null, rect: a.getBoundingClientRect(), opener: a };
   renderShapePop();
 });
 blockPanel.addEventListener('click', (e) => {
   const a = e.target.closest('[data-image-sel]');
   if (!a || !sel) return;
   if (shapeUi?.kind === 'imagesel' && shapeUi.key === a.dataset.imageSel) { closeShapePop(); return; }
-  shapeUi = { kind: 'imagesel', key: a.dataset.imageSel, bid: sel.bid, custom: null, rect: a.getBoundingClientRect() };
+  shapeUi = { kind: 'imagesel', key: a.dataset.imageSel, bid: sel.bid, custom: null, rect: a.getBoundingClientRect(), opener: a };
   if (a.dataset.imageSel === 'vblend') a.blur(); // No ring while its list is open (CAP-VBLEND.json list); a pick brings it back.
   renderShapePop();
 });
@@ -3812,7 +3789,7 @@ blockPanel.addEventListener('click', (e) => {
     setEffect((x) => { x.effect[d.fxSeg] = d.fxVal; Object.assign(x.effect, EFFECTS[x.effect.kind].presets?.[d.fxSeg]?.[d.fxVal]); }, `image effect ${d.fxSeg} ${d.fxVal}`);
   } else {
     if (shapeUi?.kind === 'fxmenu') { closeShapePop(); return; }
-    shapeUi = { kind: 'fxmenu', key: d.fxSel, bid: sel.bid, custom: null, rect: t.getBoundingClientRect() };
+    shapeUi = { kind: 'fxmenu', key: d.fxSel, bid: sel.bid, custom: null, rect: t.getBoundingClientRect(), opener: t };
     renderShapePop();
   }
 });
@@ -4654,7 +4631,13 @@ shapePop.hidden = true;
 document.body.append(shapePop);
 // The popup's role matches what it holds: options sit in a listbox, menu items in a menu, the rest in a named dialog.
 function popRole(role, label) { shapePop.setAttribute('role', role); shapePop.setAttribute('aria-label', label); }
-function closeShapePop() { shapeUi = null; shapePop.hidden = true; blockPanel.querySelector('.bp-anchor')?.removeAttribute('aria-expanded'); blockPanel.querySelector('.st-color.is-open')?.classList.remove('is-open'); }
+function closeShapePop() {
+  if (shapeUi?.kind === 'mapstyle') shapeUi.opener.setAttribute('aria-expanded', 'false');
+  shapeUi = null;
+  shapePop.hidden = true;
+  blockPanel.querySelector('.bp-anchor')?.removeAttribute('aria-expanded');
+  blockPanel.querySelector('.st-color.is-open')?.classList.remove('is-open');
+}
 const MAP_ORDER = [1, 2, 3, 5, 4, 6]; // Original, Grayscale, Satellite, Dark, Light, Blue
 // An Appear pick plays the effect once on the Quote, in the editor (CAP-T12QUOTEAPPEAR3.json, CAP-T12QUOTEAPPEAR4.json, two
 // reads each): the quote stays put about 290 ms after the press, takes the effect's start pose, holds to about 545 ms, then
@@ -4800,7 +4783,7 @@ function renderShapePop() {
   if (kind === 'animopts') {
     const u = shapeUi, one = u.mode === 'row' ? ' animation' : ' animations', a = animRows()[anim.i];
     if (u.mode === 'stagger') { popRole('dialog', 'Apply to section'); shapePop.innerHTML = animStaggerHtml(); shapePop.style.cssText = `left:${u.rect.left - 54}px;top:${u.rect.top - 6}px`; }
-    else if (u.mode === 'sel') { popRole('listbox', 'Animation options'); shapePop.innerHTML = animOptionsHtml(u.key, a?.[u.key]); shapePop.style.cssText = `left:${u.rect.left - 9}px;top:${u.rect.top}px`; }
+    else if (u.mode === 'sel') { popRole('listbox', 'Animation options'); shapePop.innerHTML = animOptionsHtml(u.key, animOptionValue(a, u.key)); shapePop.style.cssText = `left:${u.rect.left - 9}px;top:${u.rect.top}px`; }
     else { popRole('listbox', `Copy or paste${one}`); shapePop.innerHTML = animClipMenuHtml(u.mode, !!animClip); shapePop.style.cssText = `left:${u.rect.left - 54}px;top:${u.rect.top - 6}px`; }
   } else if (kind === 'editmenu') {
     // Edit (IMAGEEDITOR.json). The two AI rows need an AI service behind them: not built.
@@ -4812,7 +4795,8 @@ function renderShapePop() {
     // Interaction (IMAGEEFFECT.json): a list over its row, the current one on the row with a check.
     const row = EFFECTS[b.effect.kind].groups.flatMap(([, rows]) => rows).find((r) => r[2] === shapeUi.key);
     popRole('listbox', row[1]);
-    shapePop.innerHTML = row[3].map((o) => `<button type="button" role="option" class="${o === b.effect[shapeUi.key] ? 'is-cur' : ''}" data-fx-opt="${o}">${o}${o === b.effect[shapeUi.key] ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 12l4 4 8-9"/></svg>' : ''}</button>`).join('');
+    const cur = b.effect[shapeUi.key];
+    shapePop.innerHTML = row[3].map((o) => `<button type="button" role="option" class="${o === cur ? 'is-cur' : ''}" aria-selected="${o === cur}" data-fx-opt="${o}">${o}${o === cur ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 12l4 4 8-9"/></svg>' : ''}</button>`).join('');
     shapePop.style.cssText = `left:${P.left + 11}px;top:${shapeUi.rect.top - 5}px`;
   } else if (kind === 'appear') {
     // What a pick does on the page is not read: it is kept on the block.
@@ -4828,7 +4812,7 @@ function renderShapePop() {
     const on = video ? blockPanel.querySelector('[data-image-sel="vblend"]')?.dataset.cur || 'normal' : b.overlayBlend || 'normal';
     const cur = blend ? BLEND_MODES.find((m) => blendValue(m) === on) : b.lightboxTheme === 'light' ? 'Light Overlay' : 'Dark Overlay';
     popRole('listbox', blend ? 'Blend Mode' : 'Lightbox Theme');
-    shapePop.innerHTML = list.map((o) => `<button type="button" role="option" class="${o === cur ? 'is-cur' : ''}" data-image-opt="${o}">${o}</button>`).join('');
+    shapePop.innerHTML = list.map((o) => `<button type="button" role="option" class="${o === cur ? 'is-cur' : ''}" aria-selected="${o === cur}" data-image-opt="${o}">${o}</button>`).join('');
     shapePop.style.cssText = `left:${shapeUi.rect.left - 9}px;top:${shapeUi.rect.top}px;max-height:${video ? Math.min(220, innerHeight - shapeUi.rect.top - 8) : innerHeight - shapeUi.rect.top - 8}px;overflow:auto`;
   } else if (kind === 'ffmenu') {
     // An option's menu (followUp.menu): its right edge 4 left of the button, 40 below the button's top.
@@ -4855,7 +4839,10 @@ function renderShapePop() {
     shapePop.style.cssText = `left:${r.left - 54}px;top:${r.top - 6}px`;
   } else if (kind === 'mapstyle') {
     // The chosen row sits over the picker (T11.json): rows of 88 and 6px above the first.
-    const cur = mapOf(b).style, at = [...MAP_ORDER].indexOf(cur), r = blockPanel.querySelector('.bp-map-style').getBoundingClientRect();
+    const opener = blockPanel.querySelector('.bp-map-style');
+    const cur = mapOf(b).style, at = [...MAP_ORDER].indexOf(cur), r = opener.getBoundingClientRect();
+    shapeUi.opener = opener;
+    opener.setAttribute('aria-expanded', 'true');
     popRole('listbox', 'Map style');
     shapePop.innerHTML = mapStylesHtml(cur);
     shapePop.style.cssText = `left:${r.left}px;top:${Math.max(60, r.top - at * 88 - 6)}px`;
@@ -4899,7 +4886,7 @@ blockPanel.addEventListener('click', (e) => {
   const m = e.target.closest('[data-ff-menu]');
   if (!m || !sel) return;
   if (shapeUi?.kind === 'ffmenu' && shapeUi.key === m.dataset.ffMenu) { closeShapePop(); return; }
-  shapeUi = { kind: 'ffmenu', key: m.dataset.ffMenu, bid: sel.bid, custom: null, rect: m.getBoundingClientRect() };
+  shapeUi = { kind: 'ffmenu', key: m.dataset.ffMenu, bid: sel.bid, custom: null, rect: m.getBoundingClientRect(), opener: m };
   renderShapePop();
 });
 shapePop.addEventListener('click', (e) => {
@@ -5284,6 +5271,17 @@ shapePop.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeShapePop();
 });
 bindShapeGridKeys(shapePop);
+bindPopupKeys({
+  panel: blockPanel, popup: shapePop, popupOpener: () => shapeUi?.opener, closePopup: closeShapePop,
+  inlineLists: [
+    { opener: '[data-blend-toggle]', list: '.bp-blend-doc .bp-listbox', sideArrows: true,
+      close: () => { blendOpen = false; blendPrev.end(); renderBlockPanel(); } },
+    { opener: '[data-bpstyle-toggle]', list: '.bp-bs-list [role="listbox"]', tabThrough: true,
+      close: () => { bstyleOpen = false; renderBlockPanel(); } },
+    { opener: '[data-anim="menu"]', list: '.an-menu',
+      close: () => { anim.menu = false; renderBlockPanel(); } },
+  ],
+});
 document.addEventListener('mousedown', (e) => { if (shapeUi && !shapePop.contains(e.target) && !e.target.closest('[data-shape-act], [data-acc-menu], [data-ff-menu], [data-sp-color], [data-image-sel], [data-appear]')) closeShapePop(); }, true);
 // Button and image Content tabs: the text and the link (parity/findings/BUTTONEDIT.json). The
 // text is one undo step when the field is left; each link change is one step.
@@ -6294,7 +6292,7 @@ blockPanel.addEventListener('click', (e) => {
   const m = e.target.closest('[data-acc-menu]');
   if (!m || !sel) return;
   if (shapeUi?.kind === 'accmenu' && shapeUi.key === m.dataset.accMenu) { closeShapePop(); return; }
-  shapeUi = { kind: 'accmenu', key: m.dataset.accMenu, bid: sel.bid, custom: null, rect: m.getBoundingClientRect() };
+  shapeUi = { kind: 'accmenu', key: m.dataset.accMenu, bid: sel.bid, custom: null, rect: m.getBoundingClientRect(), opener: m };
   renderShapePop();
 });
 

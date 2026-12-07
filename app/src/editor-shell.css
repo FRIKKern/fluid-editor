@@ -1036,13 +1036,13 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 /* Blend Mode list (parity/findings/BLEND.json): 16 options under the Blend Mode row. */
 .bp-blend-wrap { position: relative; }
 .bp-blend-doc { position: fixed; z-index: 4; } /* placed by placeBlendList (editor.js) */
-.bp-blend-doc:focus { outline: none; }
 .bp-blend { cursor: pointer; }
 .bp-blend-value { color: #6f6f6f; }
 .bp-listbox { max-height: 400px; overflow: auto; background: #fff; border-radius: 6px; box-shadow: 0 2px 12px rgba(0, 0, 0, .16); } /* 16 rows of 45 in 400 (CAP-T12BLENDFIT.json) */
 .bp-option { padding: 0 12px; line-height: 45px; cursor: pointer; }
 .bp-option:hover { background: #f2f2f2; }
 .bp-option[aria-selected="true"] { font-weight: 500; }
+.bp-option:focus-visible, .bp-bs-opt:focus-visible, .an-mopt:focus-visible, #shape-pop :is([role="option"], [role="menuitem"]):focus-visible { outline: 2px solid #0e0e0e; outline-offset: -2px; }
 
 /* The panel header is the drag handle (U13): a layer across the top, under the tabs. */
 .bp-drag { position: absolute; left: 0; top: 0; right: 0; height: 71px; cursor: grab; }
