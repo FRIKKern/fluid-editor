@@ -1,15 +1,12 @@
 {
   "check": "mid-gesture flags, guides, center snap and group resize",
-  "pass": 1366,
+  "pass": 1574,
   "known": [
-    "hold phone, full width -24,12",
-    "hold CAP-X2T9 R1 w6 1545 -1",
-    "hold CAP-X2T9 R1 w6 1545 -20",
     "R2 phone wider 2, at the drop",
     "R2 rule S, CAP-R2SUBPIXEL R1 c3 L15 at the drop",
     "R2 rule S, CAP-R2ENDLINE-C R1 c3 L15 at the drop"
   ],
-  "total": 1372,
+  "total": 1577,
   "results": [
     {
       "trace": "T0004-snap-03",
@@ -285,6 +282,14 @@
       "diffs": []
     },
     {
+      "name": "group Cmd+ArrowRight",
+      "diffs": []
+    },
+    {
+      "name": "group Duplicate selects every copy",
+      "diffs": []
+    },
+    {
       "name": "marquee 29px is no box",
       "diffs": []
     },
@@ -350,6 +355,10 @@
     },
     {
       "name": "layers with a hole 2",
+      "diffs": []
+    },
+    {
+      "name": "Delete on a Layers row",
       "diffs": []
     },
     {
@@ -899,10 +908,8 @@
     },
     {
       "name": "hold phone, full width -24,12",
-      "diffs": [
-        "line: oracle null, ours centered"
-      ],
-      "known": true
+      "diffs": [],
+      "known": false
     },
     {
       "name": "hold phone, full width -20,12",
@@ -3028,17 +3035,11 @@
     },
     {
       "name": "hold CAP-X2T9 R1 w6 1545 -1",
-      "diffs": [
-        "ring: oracle 1 / 21 / 7 / 27, ours 1 / 19 / 7 / 25"
-      ],
-      "known": "refit 2: M is 61.6, over one column, so it jumps to 19; the oracle keeps 21"
+      "diffs": []
     },
     {
       "name": "hold CAP-X2T9 R1 w6 1545 -20",
-      "diffs": [
-        "ring: oracle 1 / 21 / 7 / 27, ours 1 / 19 / 7 / 25"
-      ],
-      "known": "refit 2: as at -1"
+      "diffs": []
     },
     {
       "name": "hold CAP-X2T9 R1 w6 1545 -50",
@@ -3150,6 +3151,218 @@
     },
     {
       "name": "hold CAP-X2T9 R1 w3 rows8 -1347",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W39 R1 w9 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W39 R1 w9 -20",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W39 R1 w9 -48",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W39 R1 w9 -54",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W39 R1 w9 -133",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W39 R1 w9 -139",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W39 R1 w9 -191",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W39 R1 w9 -197",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W39 R1 w9 -250",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W39 R1 w9 -256",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W39 R1 w9 -483",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W39 R1 w9 -520",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W39 R1 w9 -555",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W39 R1 w9 -897",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W39 R1 w9 -903",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W39 R1 w9 -989",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W39 R1 w9 -995",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1545 1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1545 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1546 1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1546 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1547 1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1547 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1548 1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1548 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1549 1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1549 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1550 1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1550 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1551 1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1551 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1552 1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1552 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1553 1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1553 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1554 1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1554 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1555 1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1555 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1556 1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1556 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1557 1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1557 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1558 1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1558 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1559 1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1559 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1560 1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1560 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1561 1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1561 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1562 1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2JUMP2 R1 w6 1562 -1",
       "diffs": []
     },
     {
@@ -3413,6 +3626,10 @@
       "diffs": []
     },
     {
+      "name": "per layout: Layers marks phone overrides and resets them",
+      "diffs": []
+    },
+    {
       "name": "section settings on phone",
       "diffs": []
     },
@@ -3457,6 +3674,26 @@
       "diffs": []
     },
     {
+      "name": "Cmd+Shift+L locks a block",
+      "diffs": []
+    },
+    {
+      "name": "a lock holds Shift+S",
+      "diffs": []
+    },
+    {
+      "name": "a lock holds the block menu's Stack",
+      "diffs": []
+    },
+    {
+      "name": "a lock holds the group toolbar's Stack",
+      "diffs": []
+    },
+    {
+      "name": "unlocked, Shift+S stacks",
+      "diffs": []
+    },
+    {
       "name": "Y4 copy changes nothing",
       "diffs": []
     },
@@ -3486,6 +3723,18 @@
     },
     {
       "name": "Y4 after a reload, Cmd+V on a selected block",
+      "diffs": []
+    },
+    {
+      "name": "U11 a clip from another open tab pastes",
+      "diffs": []
+    },
+    {
+      "name": "Cmd+X cuts a block, Cmd+V pastes it",
+      "diffs": []
+    },
+    {
+      "name": "U11 a pasted group keeps its places",
       "diffs": []
     },
     {
@@ -4351,7 +4600,8 @@
     {
       "name": "R2 phone wider 2, at the drop",
       "diffs": [
-        "phone area: oracle 1/2/4/8, ours 1/2/3/8"
+        "phone area: oracle 1/2/4/8, ours 1/2/3/8",
+        "pressed on canvas div.fe-handle"
       ],
       "known": "the oracle keeps 3 rows at the drop, 2 when let go; ours takes 2 at the drop (rule S on a phone is for one line only)"
     },
@@ -4425,6 +4675,522 @@
     },
     {
       "name": "R2 c5 Shape pushed by 1, widened 3",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move rule fits CAP-A2ROUND2 f1 video moved",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move rule fits CAP-STOPMOVE g1 video moved",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move rule fits CAP-STOPMOVE g3 video moved down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move rule fits CAP-STOPMOVE g4 video moved",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move rule fits CAP-STOPMOVE2 h1 video moved",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move rule fits CAP-STOPMOVE2 h4 video moved down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move rule fits CAP-STOPMOVE3 k1 video moved down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move rule fits CAP-STOPMOVE3 k2 video moved down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2ROUND2 f1 video moved",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-STOPMOVE g1 video moved",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-STOPMOVE g3 video moved down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-STOPMOVE g4 video moved",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-STOPMOVE2 h1 video moved",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-STOPMOVE2 h4 video moved down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-STOPMOVE3 k1 video moved down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-STOPMOVE3 k2 video moved down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 A s1 2 line moved 4 right",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 A s1 4 video moved 6 right",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 A s2 2 line moved 4 right",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 A s2 4 video moved 3 right",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 A s3 2 line moved 3 down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 A s3 4 video moved 3 down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 A s4 2 line moved 3 down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 A s4 4 video moved 2 down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 A s5 2 line moved 10 down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 A s5 4 video moved 2 right",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 A s5 5 video moved 10 down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 A s6 3 button moved 2 down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 A s7 3 button moved 4 right",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 B s1 2 line moved 4 right",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 B s1 4 video moved 6 right",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 B s2 2 line moved 4 right",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 B s2 4 video moved 3 right",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 B s3 2 line moved 3 down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 B s3 4 video moved 3 down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 B s4 2 line moved 3 down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 B s4 4 video moved 2 down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 B s5 2 line moved 10 down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 B s5 4 video moved 2 right",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 B s5 5 video moved 10 down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 B s6 3 button moved 2 down",
+      "diffs": []
+    },
+    {
+      "name": "A2 stopped-phone move refit fits CAP-A2STOPMOVE4 B s7 3 button moved 4 right",
+      "diffs": []
+    },
+    {
+      "name": "R2 R1 a Text that falls on widening lifts blocks in its old rows by the fall",
+      "diffs": []
+    },
+    {
+      "name": "R2 R2 a Text that falls on widening lifts blocks in its old rows by the fall",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W5 R1 w5 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W5 R1 w5 -45",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W5 R1 w5 -57",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W5 R1 w5 -130",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W5 R1 w5 -140",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W5 R1 w5 -190",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W5 R1 w5 -200",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W5 R1 w5 -250",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W5 R1 w5 -258",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W5 R2 w5 -1",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W5 R2 w5 -45",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W5 R2 w5 -57",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W5 R2 w5 -130",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W5 R2 w5 -140",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W5 R2 w5 -190",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W5 R2 w5 -200",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W5 R2 w5 -250",
+      "diffs": []
+    },
+    {
+      "name": "hold CAP-X2W5 R2 w5 -258",
+      "diffs": []
+    },
+    {
+      "name": "X8 group Move Backward A before",
+      "diffs": []
+    },
+    {
+      "name": "X8 group Move Backward A group",
+      "diffs": []
+    },
+    {
+      "name": "X8 group Move Backward A backward once",
+      "diffs": []
+    },
+    {
+      "name": "X8 group Move Backward A backward twice",
+      "diffs": []
+    },
+    {
+      "name": "X8 group Move Backward A forward once",
+      "diffs": []
+    },
+    {
+      "name": "X8 group Move Backward B before",
+      "diffs": []
+    },
+    {
+      "name": "X8 group Move Backward B group",
+      "diffs": []
+    },
+    {
+      "name": "X8 group Move Backward B backward once",
+      "diffs": []
+    },
+    {
+      "name": "X8 group Move Backward B backward twice",
+      "diffs": []
+    },
+    {
+      "name": "X8 group Move Backward B forward once",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8LAG2 m1 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8LAG2 m1 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8LAG2 m2 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8LAG2 m2 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8LAG2 m3 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8LAG2 m3 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8LAG2 m4 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8LAG2 m4 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8LAG2 m5 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8LAG2 m5 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8LAG2 m6 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8LAG2 m6 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-SHORTPULL a next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-SHORTPULL a next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-SHORTPULL b next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-SHORTPULL b next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-SHORTPULL c next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-SHORTPULL c next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-SHORTPULL shape next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-SHORTPULL shape next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-SHORTPULL image next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-SHORTPULL image next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8NARROW A u1 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8NARROW A u1 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8NARROW A u2 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8NARROW A u2 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8NARROW A u3 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8NARROW A u3 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 misses as named CAP-X8NARROW A u4 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 misses as named CAP-X8NARROW A u4 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8NARROW A u5 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8NARROW A u5 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8NARROW A u6 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8NARROW A u6 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8NARROW A u7 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2 fits CAP-X8NARROW A u7 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 narrowing refit 2: 36 seen reads, refit 2 34, refit 1 32, ours 16",
+      "diffs": []
+    },
+    {
+      "name": "X8 other Quote R1 o1 the Quote keeps its rows",
+      "diffs": []
+    },
+    {
+      "name": "X8 other Quote R1 o2 the Text grows to its need",
+      "diffs": []
+    },
+    {
+      "name": "X8 other Quote R1 o3 the Shape under the Text moves by the drag only",
+      "diffs": []
+    },
+    {
+      "name": "X8 other Quote R2 o1 the Quote keeps its rows",
+      "diffs": []
+    },
+    {
+      "name": "X8 other Quote R2 o2 the Text grows to its need",
+      "diffs": []
+    },
+    {
+      "name": "X8 other Quote R2 o3 the Shape under the Text moves by the drag only",
+      "diffs": []
+    },
+    {
+      "name": "X8 Quote3 A q1 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 Quote3 A q1 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 Quote3 B q1 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 Quote3 B q1 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 Quote3 A q2 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 Quote3 A q2 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 Quote3 B q2 next",
+      "diffs": []
+    },
+    {
+      "name": "X8 Quote3 B q2 next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 short pull shape dropped",
+      "diffs": []
+    },
+    {
+      "name": "X8 short pull shape next",
+      "diffs": []
+    },
+    {
+      "name": "X8 short pull shape next let go",
+      "diffs": []
+    },
+    {
+      "name": "X8 short pull image dropped",
+      "diffs": []
+    },
+    {
+      "name": "X8 short pull image next",
+      "diffs": []
+    },
+    {
+      "name": "X8 short pull image next let go",
       "diffs": []
     },
     {
@@ -5460,6 +6226,34 @@
       "diffs": []
     },
     {
+      "name": "group from the keyboard: Shift+Enter and Shift+Space add, Shift+Enter takes out",
+      "diffs": []
+    },
+    {
+      "name": "Cmd+A selects the section's shown blocks as a group",
+      "diffs": []
+    },
+    {
+      "name": "Distribute Horizontally spaces three blocks evenly, one undo step",
+      "diffs": []
+    },
+    {
+      "name": "Match Width and Match Height give the first-picked block's size, one undo step each",
+      "diffs": []
+    },
+    {
+      "name": "Swap Places trades two blocks' top lefts, sizes kept, one undo step; off on three",
+      "diffs": []
+    },
+    {
+      "name": "Center in Section puts a group's box or one block on the middle line, one undo step",
+      "diffs": []
+    },
+    {
+      "name": "Shift-click on a Layers row adds its block, again takes it out",
+      "diffs": []
+    },
+    {
       "name": "group bar: CAP-X8PIN R1 pin outside",
       "diffs": []
     },
@@ -5957,6 +6751,22 @@
     },
     {
       "name": "selected on let go: c 35, 70 px, let go",
+      "diffs": []
+    },
+    {
+      "name": "Alt+Shift+Arrow: to the front, to the back",
+      "diffs": []
+    },
+    {
+      "name": "Cmd+click picks the next block underneath, round to the top",
+      "diffs": []
+    },
+    {
+      "name": "Cmd+right press lists the blocks underneath to pick from",
+      "diffs": []
+    },
+    {
+      "name": "undo history keeps the newest 500 steps",
       "diffs": []
     }
   ]
