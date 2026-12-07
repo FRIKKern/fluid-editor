@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 114,
-  "total": 114,
+  "pass": 119,
+  "total": 119,
   "results": [
     {
       "name": "text",
@@ -323,6 +323,26 @@
     },
     {
       "name": "panel opened again beside the box",
+      "same": true
+    },
+    {
+      "name": "draft clearance: Desktop keeps the offer 8 px below the header and the canvas flush",
+      "same": true
+    },
+    {
+      "name": "draft clearance: Mobile reserves space for the bar above the canvas",
+      "same": true
+    },
+    {
+      "name": "draft clearance: a real press selects the first-row block while the offer stays open",
+      "same": true
+    },
+    {
+      "name": "draft clearance: a wrapping offer still fits and clears a narrow Mobile canvas after reload",
+      "same": true
+    },
+    {
+      "name": "draft clearance: Discard returns the canvas to the header and clears the draft",
       "same": true
     },
     {
