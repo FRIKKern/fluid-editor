@@ -10,12 +10,13 @@
 // compare, it passes and says so. Covered: a check's own file, a module only it imports (app or scripts, as
 // pr-browser-checks picks), and its case files. Not covered: rows fed from findings, traces or known lists, and a module two
 // checks share; those still meet the stored file on main.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prPlan, MAIN_ONLY, CHECKS } from './ci-checks.mjs';
+import { clean, git as gitIn } from './lib/temp-git.mjs';
 const NAMES = new Set(CHECKS.map(([c]) => c));
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -241,12 +242,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     // Real-git e2e tests with core.quotePath=true (default Git C-quoting) covering non-ASCII & special paths
     const tmp = mkdtempSync(join(tmpdir(), 'check-stored-cases-'));
     try {
-      const rgit = (a) => execFileSync('git', a, { cwd: tmp, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      const rgit = (a) => gitIn(tmp, ...a);
       const rread = (p) => { try { return readFileSync(join(tmp, p), 'utf8'); } catch { return null; } };
       const rwrite = (p, text) => { mkdirSync(join(tmp, p, '..'), { recursive: true }); writeFileSync(join(tmp, p), text); };
       rgit(['init', '-b', 'main']);
-      rgit(['config', 'user.name', 'test']);
-      rgit(['config', 'user.email', 'test@example.com']);
       rgit(['config', 'core.quotePath', 'true']);
       rwrite('package.json', JSON.stringify({ scripts: { 'mid-check': 'node scripts/mid-check.mjs' } }));
       rwrite('scripts/mid-check.mjs', "runCaseFiles('mid', h);\n");
@@ -300,6 +299,53 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         e2eQuoted.changed.includes('scripts/cases/mid/quote "space" case.mjs') && e2eQuotedProblems.length === 1);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
+    }
+
+    // Inherited GIT_* env vars (e.g. inside a git hook) must never read or mutate the caller's repo
+    if (!process.env.CHECK_STORED_CASES_SUBTEST) {
+      const caller = mkdtempSync(join(tmpdir(), 'check-stored-cases-caller-'));
+      try {
+        const cgit = (...a) => gitIn(caller, ...a);
+        cgit('init', '-b', 'main');
+        cgit('config', 'user.name', 'caller-user');
+        cgit('config', 'user.email', 'caller@example.com');
+        cgit('config', 'core.quotePath', 'false');
+        writeFileSync(join(caller, 'caller.txt'), 'keep\n');
+        cgit('add', 'caller.txt');
+        cgit('commit', '-m', 'caller initial');
+        const snap = () => JSON.stringify({
+          config: readFileSync(join(caller, '.git', 'config'), 'utf8'),
+          headSym: cgit('symbolic-ref', 'HEAD').trim(),
+          head: cgit('rev-parse', 'HEAD').trim(),
+          main: cgit('rev-parse', 'refs/heads/main').trim(),
+          refs: cgit('for-each-ref', '--format=%(refname) %(objectname)'),
+          stage: cgit('ls-files', '--stage'),
+          index: readFileSync(join(caller, '.git', 'index')).toString('hex'),
+          status: cgit('status', '--porcelain'),
+        });
+        const before = snap();
+        const selfPath = fileURLToPath(import.meta.url);
+        const baseEnv = clean();
+        delete baseEnv.GITHUB_BASE_REF;
+        delete baseEnv.GITHUB_EVENT_PATH;
+        baseEnv.CHECK_STORED_CASES_SUBTEST = '1';
+
+        const r1 = spawnSync(process.execPath, [selfPath], {
+          cwd: root,
+          env: { ...baseEnv, GIT_DIR: join(caller, '.git') },
+          encoding: 'utf8',
+        });
+        proof('inherited GIT_DIR: guard exits 0 and leaves caller repo unchanged', r1.status === 0 && snap() === before);
+
+        const r2 = spawnSync(process.execPath, [selfPath], {
+          cwd: root,
+          env: { ...baseEnv, GIT_DIR: join(caller, '.git'), GIT_WORK_TREE: caller, GIT_INDEX_FILE: join(caller, '.git', 'index') },
+          encoding: 'utf8',
+        });
+        proof('inherited GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE: guard exits 0 and leaves caller repo unchanged', r2.status === 0 && snap() === before);
+      } finally {
+        rmSync(caller, { recursive: true, force: true });
+      }
     }
   }
 
