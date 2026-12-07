@@ -3,6 +3,7 @@
 // counts match its rows and each row names known items, a known state and a yes/no safeRead.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { findingJson } from './oracle/finding-json.mjs';
 
 const ROOT = new URL('..', import.meta.url);
 const BINARY = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|otf|mp4|webm)$/i;
@@ -56,6 +57,16 @@ proof('a known comma list passes', badEntries({ entries: [ok] }, known).length =
 proof('an unknown item', badEntries({ entries: [{ ...ok, item: 'T12, sweep' }] }, known).length === 1);
 proof('an unknown state', badEntries({ entries: [{ ...ok, state: 'done' }] }, known).length === 1);
 proof('an unknown safeRead', badEntries({ entries: [{ ...ok, safeRead: 'maybe' }] }, known).length === 1);
+
+// JSON.stringify escapes the quotes around href values. Redaction must leave those escapes intact.
+const html = '<a href="https://trial.sqsp.example/edit">Trial</a> <a href="http://example.invalid/help">Help</a>';
+const expectedHtml = '<a href="<url>">Trial</a> <a href="<http>example.invalid/help">Help</a>';
+const capture = findingJson({ reads: { link: { html } } });
+try {
+  proof('capture redacts href targets and preserves the HTML', JSON.parse(capture).reads?.link?.html === expectedHtml);
+} catch (e) {
+  fails.push(`capture redaction wrote invalid JSON for quoted hrefs: ${e.message}`);
+}
 
 // Tracked and new unignored files, as check-docs lists them, so the ignored fixtures/raw pages stay out.
 const listed = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
