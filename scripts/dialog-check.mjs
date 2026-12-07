@@ -12,8 +12,10 @@ const S = process.env.FLUID_SURFACE || 'surface:59';
 const read = (f) => JSON.parse(readFileSync(new URL(`../parity/findings/${f}`, import.meta.url)));
 const D = read('CAP-DIALOGS.json');
 let pass = 0, total = 0;
-const results = [];
+const results = [], known = [];
 const add = (what, ok, detail = '') => { total++; if (ok) pass++; results.push({ what, ok: !!ok }); console.log(`${what.padEnd(58)} ${ok ? 'match' : `DIFF ${detail}`}`); };
+// Named known misses (docs/decisions/0008): printed every run, never counted as pass, not a failed run. Each carries what, size, kind and read.
+const knownMiss = (what, entry, detail = '') => { total++; known.push({ ...entry, row: what }); results.push({ what, ok: false, known: entry }); console.log(`${what.padEnd(58)} KNOWN MISS (${entry.kind}, ${entry.size}) ${detail}`); };
 
 // Each tile's reads and the tab each was taken on. The oracle's block was 8 columns wide, its right edge at 559.4
 // (Calendar 12 wide, 794.5); its frame starts 55 below the window's top.
@@ -379,8 +381,9 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
     const hz = [...g.querySelectorAll('.fe-chart-grid')].map(R).filter((r) => r.height < 1.5).length; return JSON.stringify({ hz, v: v.slice(0, 2), axis: [Math.round(base.top - ax.top), Math.round(ax.bottom - base.top)], ticks, op: [V.getComputedStyle(g.querySelector('.fe-chart-grid')).opacity, V.getComputedStyle(g.querySelector('.fe-chart-axis')).opacity] });`);
   add('Chart lines: band edges, the axis and its ticks where the oracle draws them', !!lines && JSON.stringify(lines.v) === JSON.stringify([[124, 0, 0], [247, 0, 0]]) && near(lines.axis, [170, 4], 1) && lines.ticks.length === lines.hz && lines.hz >= 2 && lines.ticks.every((w) => near([w], [5], 0.5)) && JSON.stringify(lines.op) === JSON.stringify(['0.05', '0.1']), JSON.stringify(lines));
   // Each line one pixel wide, at the oracle's pixels from the axis's and the baseline's (CAP-T12CHARTCELLS.json P1 shot, by pixel:
-  // grid rows 167, 111 and 55 above the baseline for 300, 200 and 100, band edges 124 and 247 right of the axis). The data here tops
-  // at 200, so its rows are the top's 167 and floor(167 / 2) (inferred, one picture); ours drew each line across two pixels before.
+  // grid rows 167, 111 and 55 above the baseline for 300, 200 and 100, band edges 124 and 247 right of the axis). Under the frozen
+  // bar axis rule the data here ([150, 0, 50, 0, 150, 0]) runs 0 to 200 by 40, so its 5 grid rows sit at -167, -133, -100, -66
+  // and -33 above the baseline, each 1px wide; ours drew each line across two pixels before.
   // Each line is a box the browser paints at its rounded place, so the axis's and the baseline's pixels are their rounded edges.
   const at1 = q(`const o = f.getBoundingClientRect(), g = d.querySelector('.fe-block[data-block-id="${id}"] .fe-chart-plot'), R = (e) => e.getBoundingClientRect(); return JSON.stringify([Math.round(o.left + R(g.querySelector('.fe-chart-axis + .fe-chart-axis')).left), Math.round(o.top + R(g.querySelector('.fe-chart-axis')).top)]);`);
   const shot1 = `/tmp/dialog-check-chart-${process.pid}.png`; browser(S, 'screenshot', '--out', shot1);
@@ -388,7 +391,7 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   const runs = (n, at) => { const out = []; for (let k = 0; k < n.length; k++) if (isLine(at(n[k]))) { const last = out.at(-1); if (last && last[0] + last[1] === n[k]) last[1]++; else out.push([n[k], 1]); } return out; };
   const span = (a, b) => Array.from({ length: b - a }, (_, k) => a + k);
   const px1 = { rows: runs(span(by0 - 180, by0 + 2), (y) => pix(ax0 + 2, y)).map(([y, w]) => [y - by0, w]), cols: runs(span(ax0 - 2, ax0 + 260), (x) => pix(x, by0 - 150)).map(([x, w]) => [x - ax0, w]) };
-  add('Chart lines: each one pixel, at the oracle\'s pixels', JSON.stringify(px1) === JSON.stringify({ rows: [[-167, 1], [-83, 1], [0, 1]], cols: [[0, 1], [124, 1], [247, 1]] }), JSON.stringify(px1));
+  add('Chart lines: each one pixel, at the oracle\'s pixels', JSON.stringify(px1) === JSON.stringify({ rows: [[-167, 1], [-133, 1], [-100, 1], [-66, 1], [-33, 1], [0, 1]], cols: [[0, 1], [124, 1], [247, 1]] }), JSON.stringify(px1));
   // Two series' bars stand apart, and each + is a 12px cross a little above its box's middle (CAP-T12CHARTCELLS3.json headplus shot, by pixel:
   // bars 54 wide 2.6 apart in a 123.5 band; the cross 12 by 12, its middle 17.2 across and 21.1 down the 35.6 by 44 box).
   const pair = q(`const r = [...d.querySelectorAll('.fe-block[data-block-id="${id}"] .fe-chart-bar')].slice(0, 2).map((e) => [+e.getAttribute('x'), +e.getAttribute('width')]); return JSON.stringify([Math.round(r[0][1] * 10) / 10, Math.round(r[1][1] * 10) / 10, Math.round((r[1][0] - r[0][0] - r[0][1]) * 10) / 10]);`);
@@ -452,6 +455,72 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
       const t = [...d.querySelectorAll('.fe-block[data-block-id="${id}"] svg .fe-chart-text')].map((e) => e.textContent).filter((x) => /^-?[0-9.]+[KMB]?$/.test(x)).map((x) => Math.round(parseFloat(x) * ({ K: 1e3, M: 1e6, B: 1e9 }[x.slice(-1)] ?? 1))); return JSON.stringify(t);`);
     const exp = Array.from({ length: Math.round((want.to - want.from) / want.step) + 1 }, (_, n) => want.from + n * want.step);
     add(`Chart Line ${k} (${vals.join(', ')}): ticks ${want.from} to ${want.to} by ${want.step}`, JSON.stringify(got) === JSON.stringify(exp), JSON.stringify(got));
+  }
+}
+{
+  // A Bar Chart's value axis (frozen refit, CAP-T12BARAXIS2-PREDICTED.json): every read claimed by the fit — CAP-T12YSCALE.json
+  // (A to I, bar and flip), CAP-T12BARAXIS.json (J to Q readByEye, bar and flip), and CAP-T12BARAXIS2.json (R to Y readByEye,
+  // bar and flip). Flip X And Y Axes keeps the value axis upright, as read. Only the three frozen misses of CAP-T12BARAXIS2 are
+  // named in known (kind a, frozen after the last refit).
+  const BAR_AXIS_KNOWN = {
+    'R bar': {
+      what: 'CAP-T12BARAXIS2 R bar (320, 380, 350): read 0 to 400 by 80, frozen rule gives 0 to 400 by 100',
+      size: '1 step (step 100 vs 80, 4 steps vs 5; 1 of 16 fresh cases)',
+      kind: 'a',
+      read: 'parity/findings/CAP-T12BARAXIS2.json',
+    },
+    'R flip': {
+      what: 'CAP-T12BARAXIS2 R flip (320, 380, 350): read 0 to 400 by 80, frozen rule gives 0 to 400 by 100',
+      size: '1 step (step 100 vs 80, 4 steps vs 5; 1 of 16 fresh cases)',
+      kind: 'a',
+      read: 'parity/findings/CAP-T12BARAXIS2.json',
+    },
+    'V bar': {
+      what: 'CAP-T12BARAXIS2 V bar (520, 560, 540): read 0 to 640 by 160, tilted; frozen rule gives 0 to 600 by 100',
+      size: '2 steps (6 steps vs 4, top 600 vs 640; 1 of 16 fresh cases)',
+      kind: 'a',
+      read: 'parity/findings/CAP-T12BARAXIS2.json',
+    },
+  };
+  const { id } = await fresh('Chart');
+  const fix = (v) => +v.toPrecision(12);
+  const expOf = (r) => Array.from({ length: Math.round((r.to - r.from) / r.step) + 1 }, (_, n) => fix(r.from + n * r.step));
+  const readEye = (finding, pred) => {
+    const eye = read(finding).readByEye;
+    return Object.entries(read(pred).predicted).map(([k, p]) => {
+      const pair = (kind) => {
+        const a = eye[`A ${k} ${kind}`], b = eye[`B ${k} ${kind}`];
+        if (!a || !b || a.from !== b.from || a.to !== b.to || a.step !== b.step) throw new Error(`${finding} ${k} ${kind}: runs A and B disagree`);
+        return a;
+      };
+      return [k, p.values, pair('bar'), pair('flip')];
+    });
+  };
+  const Y = read('CAP-T12YSCALE.json').reads;
+  const sets = [
+    ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map((k) => [k, Y[k].values, Y[k].bar, Y[k].flippedBar]),
+    ...readEye('CAP-T12BARAXIS.json', 'CAP-T12BARAXIS-PREDICTED.json'),
+    ...readEye('CAP-T12BARAXIS2.json', 'CAP-T12BARAXIS2-PREDICTED.json'),
+  ];
+  const readTicks = () => q(`const els = [...d.querySelectorAll('.fe-block[data-block-id="${id}"] svg .fe-chart-text[text-anchor="end"]')];
+    const ticks = els.map((e) => +(parseFloat(e.textContent) * ({ K: 1e3, M: 1e6, B: 1e9 }[e.textContent.slice(-1)] ?? 1)).toPrecision(12));
+    const upright = els.length >= 2 && els.every((e) => e.getAttribute('x') === els[0].getAttribute('x')) && Number(els[0].getAttribute('y')) > Number(els.at(-1).getAttribute('y'));
+    return JSON.stringify({ ticks, upright });`);
+  for (const [k, vals, barWant, flipWant] of sets) {
+    q(`for (const [n, v] of ${JSON.stringify(vals)}.entries()) { const c = dl.querySelector('[data-dl-cell="' + (n + 1) + ',1"]'); c.value = String(v); c.dispatchEvent(new Event('change', { bubbles: true })); await sleep(100); } return 'true';`);
+    const up = readTicks();
+    const score = (kind, got, want) => {
+      const exp = expOf(want), ok = got.upright && JSON.stringify(got.ticks) === JSON.stringify(exp);
+      const label = `Chart Bar ${k} ${kind} (${vals.join(', ')}): ticks ${want.from} to ${want.to} by ${want.step}`;
+      const miss = BAR_AXIS_KNOWN[`${k} ${kind}`];
+      if (!ok && miss) knownMiss(label, miss, JSON.stringify(got));
+      else add(label, ok, JSON.stringify(got));
+    };
+    score('bar', up, barWant);
+    pick('button[data-dl="chartFlip"]');
+    const fl = readTicks();
+    score('flip', fl, flipWant);
+    pick('button[data-dl="chartFlip"]');
   }
 }
 {
@@ -666,6 +735,6 @@ for (const [file, plan] of [['CAP-T12INSTAFLOOR-1.json', { P1: ['ArrowDown', 2],
   const wrote = ids && q(`return JSON.stringify(!!d.querySelector('.fe-block[data-block-id="${ids?.[1]}"] [contenteditable="true"]'));`);
   add('Double-click: a Text is written in, as before', wrote === true, JSON.stringify(wrote));
 }
-writeFileSync(new URL('../parity/dialog-check.json', import.meta.url), `${JSON.stringify({ pass, total, results }, null, 1)}\n`);
-console.log(`\n${pass} of ${total}`);
-process.exit(total && pass === total ? 0 : 1);
+writeFileSync(new URL('../parity/dialog-check.json', import.meta.url), `${JSON.stringify({ pass, total, ...(known.length && { known }), results }, null, 1)}\n`);
+console.log(`\n${pass} of ${total}${known.length ? `, ${known.length} named known miss${known.length === 1 ? '' : 'es'}` : ''}`);
+process.exit(total && pass + known.length === total ? 0 : 1);
