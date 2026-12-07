@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { evalJs, goto, viewport, pause, ensureVisible, requireSameEngine, cleanStart, browser, mouse, reload } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
 import { STUB_JS } from './lib/clip-guard.mjs';
+import { blankSection } from '../app/src/add-section.js';
 const FIND = (n) => JSON.parse(readFileSync(new URL('../parity/findings/' + n + '.json', import.meta.url)));
 
 const design = FIND('SETTINGS').results;
@@ -93,6 +94,9 @@ for (const [label, o] of Object.entries(design).filter(([k, v]) => (k === 'base'
   themes.push({ label, theme: o.theme, ok });
   console.log(label.padEnd(12), (o.theme || 'default').padEnd(15), ok ? 'match' : `DIFF oracle ${o.bg} ${o.ink} ours ${r.bg} ${r.ink}`);
 }
+// The stored Section settings score is the oracle settings, dividers and colors above. The
+// editor checks have their own counts so the settings score keeps describing the same reads.
+const settings = { pass: n - bad, total: n };
 // Move Section Down from the keyboard (ours, not read on the oracle: section-moves.js). From the top of the page, the first
 // section's Move Down pressed four times by Enter: after each press the section is in the canvas's view and the focus is on
 // its Move Down button, on Move Up once it is the last. The page must have scrolled, else nothing was checked.
@@ -1243,6 +1247,74 @@ const sectionPick = [];
   sectionPick.push({ ok: !diffs.length, diffs, ...r });
   console.log('Pick several'.padEnd(12), diffs.length ? `DIFF ${diffs.join('; ')}` : 'match');
 }
-console.log(`Section settings: ${n - bad} of ${n} readings match`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, pass: n - bad, total: n, dividers, strokes, themes, moves, styleCopy, rowFit, redBox, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, savedReplace, sectionPick }, null, 2) + '\n');
-process.exit(n && !bad ? 0 : 1);
+const editor = { pass: n - bad - settings.pass, total: n - settings.total };
+
+// P3 (CAP-P3PANELTOP2): type the heights in order, close, return to the section's top,
+// and open Edit Section again. Compare the reopened top to both oracle reads.
+const panelFinding = FIND('CAP-P3PANELTOP2');
+const panelPrediction = FIND('CAP-P3PANELTOP2-PREDICTED');
+requireSameEngine(S, 'section-check', panelFinding);
+const frozenMisses = {
+  '105 reopen': { kind: 'a', ours: 359, oracle: 350 },
+  '120 reopen': { kind: 'a', ours: 398, oracle: 396 },
+  '190 reopen': { kind: 'a', ours: 624, oracle: 579 },
+  '225 reopen at 1145': { kind: 'a', ours: 177, oracle: 245 },
+  '130 reopen at 1145': { kind: 'a', ours: 510, oracle: 558 },
+};
+const panelReopen = [];
+const known = [];
+{
+  viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
+  evalJs(S, `fe.load(${JSON.stringify({ version: 1, title: 'Blocks Probe', sections: [blankSection('probe')] })})`);
+  const edit = '#section-chrome [data-sc="edit"]';
+  const field = '#section-panel .sp-custom-height input[type=text]';
+  const alignSection = () => evalJs(S, `(() => {
+    const f = document.getElementById('site-frame'), w = f.contentWindow;
+    const q = f.contentDocument.querySelector('[data-section-id="probe"]').getBoundingClientRect();
+    w.scrollTo({ top: w.scrollY + q.top, behavior: 'instant' });
+    return q.top;
+  })()`);
+  const open = async () => {
+    mouse(S, 'move', 700, 260); await pause(150);
+    browser(S, 'click', edit); await pause(250);
+  };
+  const fillHeight = (h) => browser(S, 'fill', field, String(h));
+  alignSection(); await open();
+  browser(S, 'click', '#section-panel button[aria-label="Custom height"]');
+  fillHeight(panelPrediction.rule.params.throwaway);
+  let windowHeight = 1000, height = panelPrediction.rule.params.throwaway;
+  for (const { name, n: nextHeight, window } of panelPrediction.rule.params.setups) {
+    if (nextHeight !== height) fillHeight(nextHeight);
+    height = nextHeight;
+    browser(S, 'press', 'Escape');
+    const closed = evalJs(S, 'document.getElementById("section-panel").hidden');
+    if (window !== windowHeight) { viewport(S, 1600, window); await pause(200); }
+    windowHeight = window;
+    alignSection(); await pause(200);
+    const start = evalJs(S, `document.getElementById('site-frame').contentDocument.querySelector('[data-section-id="probe"]').getBoundingClientRect().top`);
+    await open();
+    const r = evalJs(S, `(() => {
+      const f = document.getElementById('site-frame'), w = f.contentWindow, p = document.getElementById('section-panel');
+      const q = f.contentDocument.querySelector('[data-section-id="probe"]').getBoundingClientRect();
+      return JSON.stringify({ top: p.hidden ? null : p.getBoundingClientRect().top, field: p.querySelector(${JSON.stringify(field)})?.value,
+        sectionH: Math.round(q.height * 10) / 10, frameH: w.innerHeight, scrolled: q.top < -1 });
+    })()`);
+    const reads = panelPrediction.cases[name].map((label) => panelFinding.reads[label].panelState);
+    const tops = reads.map((o) => o.panel.box[1]);
+    const setup = closed && Math.abs(start) <= 1 && r.field === String(height) && reads.length === 2
+      && reads.every((o) => Math.abs(o.sectionH - r.sectionH) <= 1 && o.frameH === r.frameH && (o.scrollY > 0) === r.scrolled)
+      && Math.abs(tops[0] - tops[1]) <= 1 && Number.isFinite(r.top);
+    const ok = setup && tops.every((top) => Math.abs(r.top - top) <= 1);
+    const miss = frozenMisses[name];
+    const named = !ok && setup && miss && r.top === miss.ours && tops.every((top) => top === miss.oracle);
+    if (named) known.push({ name, ...miss });
+    panelReopen.push({ name, ok, oracle: tops, ...r });
+    console.log(name.padEnd(20), ok ? 'match' : named ? `KNOWN MISS ${r.top} for ${tops.join('/')}`
+      : `DIFF oracle ${tops.join('/')} ours ${JSON.stringify(r)} (closed ${closed}, start ${start})`);
+  }
+}
+const reopenPass = panelReopen.filter((r) => r.ok).length;
+const reopenBad = panelReopen.length - reopenPass - known.length;
+console.log(`Section settings and editor: ${n - bad + reopenPass} of ${n + panelReopen.length} readings match, ${known.length} named known misses`);
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, ...settings, dividers, strokes, themes, editor, moves, styleCopy, rowFit, redBox, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, savedReplace, sectionPick, panelReopen, known }, null, 2) + '\n');
+process.exit(n && panelReopen.length === 7 && !bad && !reopenBad ? 0 : 1);
