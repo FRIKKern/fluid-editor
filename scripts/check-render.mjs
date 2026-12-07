@@ -527,6 +527,29 @@ const linkedOk = /<a class="header-nav-item" href="blob:x\/contact\.html"/.test(
 console.log(`Preview Export points each page's links to the other files at their blob addresses: ${linkedOk ? 'yes' : `NO ${JSON.stringify([...linkedAbout.matchAll(/href="([^"]*)"/g)].map((m) => m[1]))}`}`);
 if (!linkedOk) process.exitCode = 1;
 
+// Export HTML opens other downloaded pages, with queries and anchors intact.
+const linkExportModel = demoModel();
+const linkExportNav = [
+  ['About', '/about', 'about.html'],
+  ['Contact', './contact/?find=hours&view=all#details', 'contact.html?find=hours&amp;view=all#details'],
+  ['Home', '/', 'how-fluid-engine-works.html'],
+  ['Imported Home', '/home', 'home.html'],
+  ['External', 'https://example.com/about', 'https://example.com/about'],
+  ['External host', '//example.com/services', '//example.com/services'],
+  ['Local anchor', '#top', '#top'],
+  ['Local query', '?view=all#top', '?view=all#top'],
+  ['File', './downloads/guide.html', './downloads/guide.html'],
+];
+linkExportModel.header = { ...linkExportModel.header, nav: linkExportNav.map(([label, href]) => ({ label: `Export link ${label}`, href })) };
+linkExportModel.sections[0].blocks.push({ id: 'export-team', layout, type: 'button', href: '/services#team', label: 'Export link Team' });
+const linkExportHtml = exportHtml(linkExportModel, '');
+const linkExportActual = new Map([...linkExportHtml.matchAll(/<a\b[^>]*\shref="([^"]*)"[^>]*>Export link ([^<]+)<\/a>/g)].map(([, href, label]) => [label, href]));
+const linkExportWant = [...linkExportNav.map(([label, , href]) => [label, href]), ['Team', 'services.html#team']];
+const linkExportMiss = linkExportWant.filter(([label, href]) => linkExportActual.get(label) !== href)
+  .map(([label, want]) => ({ label, want, got: linkExportActual.get(label) }));
+console.log(`Export HTML links to downloaded page files: ${linkExportMiss.length ? `NO ${JSON.stringify(linkExportMiss)}` : 'yes'}`);
+if (linkExportMiss.length) process.exitCode = 1;
+
 // Export HTML with pictures (.zip): an Image's data: picture becomes images/<Alternate Filename> beside the page, which
 // points at it; Export HTML of the About page opened as about marks its own header link.
 const picFiles = exportFiles({ sections: [{ ...base, blocks: [{ id: 'xp1', layout, type: 'image', src: 'data:image/webp;base64,AAAA', filename: 'team photo' }] }] }, '');
@@ -534,7 +557,7 @@ const aboutOwn = exportHtml({ header: demoModel().header, ...aboutPage }, '', 'a
 const picZipOk = JSON.stringify(picFiles.map((f) => f.name)) === JSON.stringify(['page.html', 'images/team-photo.webp'])
   && /<img src="images\/team-photo\.webp"/.test(picFiles[0].text) && !picFiles[0].text.includes('data:image/webp')
   && picFiles[1].text instanceof Uint8Array && picFiles[1].text.length === 3 && picFiles[1].text.every((b) => b === 0)
-  && /<a class="header-nav-item" href="\/about" aria-current="page"/.test(aboutOwn);
+  && /<a class="header-nav-item" href="about\.html" aria-current="page"/.test(aboutOwn);
 console.log(`Export HTML with pictures puts each picture in images/ by its Alternate Filename and marks the page's own link: ${picZipOk ? 'yes' : `NO ${JSON.stringify(picFiles.map((f) => f.name))}`}`);
 if (!picZipOk) process.exitCode = 1;
 

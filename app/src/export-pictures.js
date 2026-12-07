@@ -61,6 +61,6 @@ export function liftPictures(model, slug = '') {
 
 // The zip's files: the page as Export HTML renders it (named by its title), then its pictures.
 export function exportFiles(model, siteCss, slug = '') {
-  const { model: out, files } = liftPictures(model, slug);
+  const { model: out, files } = liftPictures(model, slug ?? 'home');
   return [{ name: fileName(model.title, 'html'), text: exportHtml(out, siteCss, slug) }, ...files];
 }

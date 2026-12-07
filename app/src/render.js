@@ -77,6 +77,7 @@ import { darkModeScript } from './ss-dark-mode.js';
 import { bgFocalStyle, bgOverlayHtml } from './section-bg-look.js';
 import { footerSectionsHtml } from './site-footer.js';
 import { pagerLinks, pagerHtml } from './page-pager.js';
+import { rewriteExportPageLinks } from './export-page-links.js';
 import { CODE_COPY_SCRIPT } from './code-copy.js';
 import { parseCopy } from './link-copy.js';
 import { MD_TABLE_SORT_SCRIPT } from './md-table-sort.js';
@@ -1427,12 +1428,15 @@ export function pageMetaHtml(model, base) {
   return `<meta property="og:title" content="${title}">${model.noindex ? '\n<meta name="robots" content="noindex">' : ''}${seoHeadHtml(model)}${d ? `\n<meta name="description" content="${d}">\n<meta property="og:description" content="${d}">` : ''}\n${pageIconHtml(model, base)}\n${pageSchemaHtml(model)}`;
 }
 
-// slug: the page's own name ('home' for the demo), whose header link the file marks aria-current, as page.html does.
-// pager: Export Site's { pages, hrefOf } for Page Links (page-pager.js); one page's export links them by site path.
-export function exportHtml(model, siteCss, slug = '', pager = {}) {
+// slug: the page's own name (null for the demo), whose header link the file marks aria-current, as page.html does.
+// pager: Export Site's { pages, hrefOf } for Page Links (page-pager.js). Site exports handle their own link paths.
+export function exportHtml(model, siteCss, slug = '', pager = {}, { rewritePageLinks = true } = {}) {
   const was = liveView;
   liveView = null;
-  try { return withInjection(exportPage(visibleSections(model), siteCss, slug, pager), model); } finally { liveView = was; } // Code Injection (code-injection.js)
+  try {
+    const html = exportPage(visibleSections(model), siteCss, slug ?? 'home', pager);
+    return withInjection(rewritePageLinks ? rewriteExportPageLinks(html, model, slug) : html, model);
+  } finally { liveView = was; }
 }
 // Print Site (print-site.js): the page's shown sections and the site footer as Export HTML draws them, without its
 // header, pop-ups or scripts.
