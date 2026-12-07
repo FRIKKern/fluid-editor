@@ -11,7 +11,9 @@
 // pr-browser-checks picks), and its case files. Not covered: rows fed from findings, traces or known lists, and a module two
 // checks share; those still meet the stored file on main.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prPlan, MAIN_ONLY, CHECKS } from './ci-checks.mjs';
 const NAMES = new Set(CHECKS.map(([c]) => c));
@@ -40,25 +42,32 @@ export function editedChecks(changed, readFile) {
   return out;
 }
 
-// Parse `git diff --name-status` lines into { status, path } entries. Renames (R*) expand to delete + add so moved case
-// files and moved stored results count on both sides; copies (C*) expand to add on the destination. Malformed lines throw.
+// Parse `git diff -z --name-status` output (NUL-delimited, never C-quoted) into { status, path } entries.
+// Status grammar: ^[AMTD]$ takes 1 path; ^[RC]\d{1,3}$ takes 2 paths (renames expand to delete + add so moved case
+// files and moved stored results count on both sides; copies expand to add on the destination). Malformed records throw.
 export function parseChanges(diff) {
+  if (typeof diff !== 'string') throw new Error(`unexpected git diff -z --name-status output: ${typeof diff}`);
+  if (!diff) return [];
+  if (!diff.endsWith('\0')) throw new Error(`unterminated git diff -z --name-status output: ${JSON.stringify(diff)}`);
+  const tokens = diff.slice(0, -1).split('\0');
   const out = [];
-  for (const raw of diff.split(/\r?\n/)) {
-    if (!raw) continue;
-    const parts = raw.split('\t');
-    const status = parts[0];
-    if (parts.length < 2 || !/^[A-Z]\d*$/.test(status) || !parts[1]) throw new Error(`unexpected git diff --name-status line: ${JSON.stringify(raw)}`);
-    const code = status[0];
-    if (code === 'R') {
-      if (parts.length < 3 || !parts[2]) throw new Error(`unexpected git diff --name-status rename line: ${JSON.stringify(raw)}`);
-      out.push({ status: 'D', path: parts[1], renamed: true, from: parts[1], to: parts[2] });
-      out.push({ status: 'A', path: parts[2], renamed: true, from: parts[1], to: parts[2] });
-    } else if (code === 'C') {
-      if (parts.length < 3 || !parts[2]) throw new Error(`unexpected git diff --name-status copy line: ${JSON.stringify(raw)}`);
-      out.push({ status: 'A', path: parts[2], from: parts[1], to: parts[2] });
+  for (let i = 0; i < tokens.length; ) {
+    const status = tokens[i++];
+    if (/^[AMTD]$/.test(status)) {
+      if (i >= tokens.length || !tokens[i]) throw new Error(`incomplete git diff -z --name-status record for ${JSON.stringify(status)}`);
+      out.push({ status, path: tokens[i++] });
+    } else if (/^[RC]\d{1,3}$/.test(status)) {
+      if (i + 1 >= tokens.length || !tokens[i] || !tokens[i + 1]) throw new Error(`incomplete git diff -z --name-status ${status[0] === 'R' ? 'rename' : 'copy'} record for ${JSON.stringify(status)}`);
+      const from = tokens[i++];
+      const to = tokens[i++];
+      if (status[0] === 'R') {
+        out.push({ status: 'D', path: from, renamed: true, from, to });
+        out.push({ status: 'A', path: to, renamed: true, from, to });
+      } else {
+        out.push({ status: 'A', path: to, from, to });
+      }
     } else {
-      out.push({ status: code, path: parts[1] });
+      throw new Error(`unexpected git diff -z --name-status status: ${JSON.stringify(status)}`);
     }
   }
   return out;
@@ -106,7 +115,7 @@ export function storedProblems(edited, changes, messages, stored = () => true) {
 // stored result still counts on both sides), its own commits' messages and its description, and whether the base stores
 // a check. git(args) returns stdout or throws.
 export function gather(base, git, body = '') {
-  const changes = parseChanges(git(['diff', '--no-renames', '--name-status', `origin/${base}...HEAD`]));
+  const changes = parseChanges(git(['diff', '-z', '--no-renames', '--name-status', `origin/${base}...HEAD`]));
   const changed = [...new Set(changes.map((c) => c.path))];
   const messages = `${git(['log', '--no-merges', '--format=%B', `origin/${base}..HEAD`])}\n${body}`;
   const stored = (c) => git(['ls-tree', '--name-only', `origin/${base}`, `parity/${c}.json`]).trim() === `parity/${c}.json`;
@@ -155,31 +164,55 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     proof('restoring or adding a stored result alone fails without a reason and names addition', addAlone.length === 1 && /was added/.test(addAlone[0]));
     proof('restoring or adding a stored result alone passes with a reason', storedProblems(new Map(), [ch('A', 'parity/standin-check.json')], 'Stored standin-check: restored baseline from macOS run', no).length === 0);
 
-    // Renames and copies parsed from git diff --name-status
-    const renOut = parseChanges('R100\tparity/standin-check.json\tparity/standin-check.bak.json\n');
+    // Renames, copies, non-ASCII/special paths, and strict grammar parsed from git diff -z --name-status
+    const throws = (fn) => { try { fn(); return false; } catch { return true; } };
+    const renOut = parseChanges('R100\0parity/standin-check.json\0parity/standin-check.bak.json\0');
     const renOutProblems = storedProblems(new Map(), renOut, '', yes);
     proof('renaming a stored result away fails without a reason and names rename/deletion', renOutProblems.length === 1 && /renamed to parity\/standin-check\.bak\.json \(deleted\)/.test(renOutProblems[0]));
     proof('renaming a stored result away passes with a reason', storedProblems(new Map(), renOut, 'Stored standin-check: archived old baseline', yes).length === 0);
-    const renIn = parseChanges('R100\tparity/standin-check.bak.json\tparity/standin-check.json\n');
+    const renIn = parseChanges('R100\0parity/standin-check.bak.json\0parity/standin-check.json\0');
     const renInProblems = storedProblems(new Map(), renIn, '', no);
     proof('renaming a file into a stored result fails without a reason and names rename/addition', renInProblems.length === 1 && /was added \(renamed from parity\/standin-check\.bak\.json\)/.test(renInProblems[0]));
     proof('renaming a file into a stored result passes with a reason', storedProblems(new Map(), renIn, 'Stored standin-check: restored from archive', no).length === 0);
-    const renSwap = parseChanges('R100\tparity/mid-check.json\tparity/standin-check.json\n');
+    const renSwap = parseChanges('R100\0parity/mid-check.json\0parity/standin-check.json\0');
     proof('renaming one stored result onto another requires reasons for both checks', storedProblems(new Map(), renSwap, '', yes).length === 2
       && storedProblems(new Map(), renSwap, 'Stored mid-check: moved', yes).length === 1
       && storedProblems(new Map(), renSwap, 'Stored mid-check: moved\nStored standin-check: replaced', yes).length === 0);
-    const copied = parseChanges('C100\tparity/mid-check.json\tparity/standin-check.json\n');
+    const copied = parseChanges('C100\0parity/mid-check.json\0parity/standin-check.json\0');
     proof('copying into a stored result requires a reason for the destination check', storedProblems(new Map(), copied, '', no).length === 1
       && storedProblems(new Map(), copied, 'Stored standin-check: seeded baseline', no).length === 0);
-    let badLine = false; try { parseChanges('scripts/standin-check.mjs\n'); } catch { badLine = true; }
-    proof('parseChanges refuses a --name-only line without git status', badLine);
-    let badRename = false; try { parseChanges('R100\tparity/mid-check.json\n'); } catch { badRename = true; }
-    proof('parseChanges refuses a malformed rename line', badRename);
+    const nonAscii = parseChanges('M\0scripts/cases/mid/résumé.mjs\0A\0scripts/cases/mid/quote "space" case.mjs\0');
+    proof('parseChanges preserves non-ASCII and special characters without C-quoting',
+      nonAscii.length === 2 && nonAscii[0].path === 'scripts/cases/mid/résumé.mjs' && nonAscii[1].path === 'scripts/cases/mid/quote "space" case.mjs');
+    const renNonAscii = parseChanges('R095\0scripts/cases/mid/résumé.mjs\0scripts/misc/résumé.mjs\0');
+    proof('parseChanges expands non-ASCII rename into delete + add with raw paths',
+      renNonAscii.length === 2 && renNonAscii[0].status === 'D' && renNonAscii[0].path === 'scripts/cases/mid/résumé.mjs'
+      && renNonAscii[1].status === 'A' && renNonAscii[1].path === 'scripts/misc/résumé.mjs');
+    proof('parseChanges accepts all valid single-path statuses A, M, T, D',
+      parseChanges('A\0a\0M\0b\0T\0c\0D\0d\0').map((x) => `${x.status}:${x.path}`).join(',') === 'A:a,M:b,T:c,D:d');
+    proof('parseChanges refuses a --name-only line without git status', throws(() => parseChanges('scripts/standin-check.mjs\n')));
+    proof('parseChanges refuses non-NUL tab-delimited malformed inputs (Z\\tx, M\\tx\\ty, R\\told\\tnew)',
+      throws(() => parseChanges('Z\tx')) && throws(() => parseChanges('M\tx\ty')) && throws(() => parseChanges('R\told\tnew')));
+    proof('parseChanges refuses unknown status Z in NUL format', throws(() => parseChanges('Z\0x\0')));
+    proof('parseChanges refuses M with 2 paths / trailing token in NUL format', throws(() => parseChanges('M\0x\0y\0')));
+    proof('parseChanges refuses R or C without score digits or with >3 digits',
+      throws(() => parseChanges('R\0old\0new\0')) && throws(() => parseChanges('C\0old\0new\0')) && throws(() => parseChanges('R1000\0old\0new\0')));
+    proof('parseChanges refuses score digits on 1-path status', throws(() => parseChanges('M100\0x\0')));
+    proof('parseChanges refuses incomplete records, empty paths, and unterminated output',
+      throws(() => parseChanges('R100\0parity/mid-check.json\0'))
+      && throws(() => parseChanges('C100\0parity/mid-check.json\0'))
+      && throws(() => parseChanges('M\0'))
+      && throws(() => parseChanges('M\0\0'))
+      && throws(() => parseChanges('M\0scripts/x.mjs'))
+      && throws(() => parseChanges('\0')));
     proof('parseChanges accepts an empty diff', parseChanges('').length === 0);
 
     const files = { 'package.json': JSON.stringify({ scripts: { 'mid-check': 'node scripts/mid-check.mjs', 'coverage-check': 'node scripts/coverage-check.mjs', 'neworder-check': 'node scripts/neworder-check.mjs', 'textpush-check': 'node scripts/neworder-check.mjs --text' } }), 'scripts/mid-check.mjs': "import x from './lib/only-mid.mjs';\nrunCaseFiles('mid', h)", 'scripts/coverage-check.mjs': "import y from '../app/src/cov.js';\nrunCaseFiles('cov', h)", 'scripts/neworder-check.mjs': '' };
     const rd = (p) => files[p] ?? null;
     proof('a case file maps to the check that runs its folder', editedChecks(['scripts/cases/mid/x8.mjs'], rd).get('mid-check')?.[0] === 'scripts/cases/mid/x8.mjs');
+    proof('non-ASCII and quoted/spaced case files map to the check that runs their folder',
+      editedChecks(['scripts/cases/mid/résumé.mjs'], rd).get('mid-check')?.[0] === 'scripts/cases/mid/résumé.mjs'
+      && editedChecks(['scripts/cases/mid/quote "space" case.mjs'], rd).get('mid-check')?.[0] === 'scripts/cases/mid/quote "space" case.mjs');
     proof('a main-only check is left out', !editedChecks(['scripts/cases/cov/a.mjs'], rd).has('coverage-check'));
     proof('an app file no check imports feeds no check', editedChecks(['app/src/editor.js'], rd).size === 0);
     proof('a module only one check imports feeds that check', editedChecks(['scripts/lib/only-mid.mjs'], rd).has('mid-check'));
@@ -188,22 +221,86 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
     let diffArgs = null;
     const fake = (out) => (a) => { if (a[0] === 'diff') diffArgs = a; const k = a[0]; if (k in out) return out[k]; throw new Error('no'); };
-    const g = gather('main', fake({ diff: 'M\tscripts/x.mjs\nM\tparity/mid-check.json\n', log: 'a\nStored mid-check: one row\n', 'ls-tree': 'parity/mid-check.json\n' }), 'body line');
-    proof('gather uses --no-renames --name-status and reads changes, paths, messages and description',
-      diffArgs?.includes('--no-renames') && diffArgs?.includes('--name-status')
+    const g = gather('main', fake({ diff: 'M\0scripts/x.mjs\0M\0parity/mid-check.json\0', log: 'a\nStored mid-check: one row\n', 'ls-tree': 'parity/mid-check.json\n' }), 'body line');
+    proof('gather uses -z --no-renames --name-status and reads changes, paths, messages and description',
+      diffArgs?.includes('-z') && diffArgs?.includes('--no-renames') && diffArgs?.includes('--name-status')
       && g.changes.length === 2 && g.changes[1].status === 'M' && g.changed.length === 2
       && /Stored mid-check: one row/.test(g.messages) && /body line/.test(g.messages) && g.stored('mid-check'));
-    const gDel = gather('main', fake({ diff: 'D\tparity/mid-check.json\n', log: '', 'ls-tree': 'parity/mid-check.json\n' }));
+    const gDel = gather('main', fake({ diff: 'D\0parity/mid-check.json\0', log: '', 'ls-tree': 'parity/mid-check.json\n' }));
     proof('gather -> storedProblems catches a deleted stored result without a reason',
       storedProblems(editedChecks(gDel.changed, rd), gDel.changes, gDel.messages, gDel.stored).length === 1);
-    const gMissing = gather('main', fake({ diff: 'M\tscripts/cases/mid/x8.mjs\n', log: '', 'ls-tree': '' }));
-    proof('gather -> storedProblems catches a case edit when base has no stored file',
+    const gMissing = gather('main', fake({ diff: 'M\0scripts/cases/mid/résumé.mjs\0', log: '', 'ls-tree': '' }));
+    proof('gather -> storedProblems catches a non-ASCII case edit when base has no stored file',
       !gMissing.stored('mid-check') && storedProblems(editedChecks(gMissing.changed, rd), gMissing.changes, gMissing.messages, gMissing.stored).length === 1);
-    const gRestore = gather('main', fake({ diff: 'A\tparity/mid-check.json\n', log: '', 'ls-tree': '' }));
+    const gRestore = gather('main', fake({ diff: 'A\0parity/mid-check.json\0', log: '', 'ls-tree': '' }));
     proof('gather -> storedProblems catches restoring a stored result without a reason',
       storedProblems(editedChecks(gRestore.changed, rd), gRestore.changes, gRestore.messages, gRestore.stored).length === 1);
     let threw = false; try { gather('main', fake({})); } catch { threw = true; }
     proof('a git failure is not a pass', threw);
+
+    // Real-git e2e tests with core.quotePath=true (default Git C-quoting) covering non-ASCII & special paths
+    const tmp = mkdtempSync(join(tmpdir(), 'check-stored-cases-'));
+    try {
+      const rgit = (a) => execFileSync('git', a, { cwd: tmp, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      const rread = (p) => { try { return readFileSync(join(tmp, p), 'utf8'); } catch { return null; } };
+      const rwrite = (p, text) => { mkdirSync(join(tmp, p, '..'), { recursive: true }); writeFileSync(join(tmp, p), text); };
+      rgit(['init', '-b', 'main']);
+      rgit(['config', 'user.name', 'test']);
+      rgit(['config', 'user.email', 'test@example.com']);
+      rgit(['config', 'core.quotePath', 'true']);
+      rwrite('package.json', JSON.stringify({ scripts: { 'mid-check': 'node scripts/mid-check.mjs' } }));
+      rwrite('scripts/mid-check.mjs', "runCaseFiles('mid', h);\n");
+      rwrite('scripts/cases/mid/résumé.mjs', 'export const a = 1;\n');
+      rwrite('scripts/cases/mid/quote "space" case.mjs', 'export const b = 1;\n');
+      rwrite('parity/mid-check.json', '{}\n');
+      rgit(['add', '.']);
+      rgit(['commit', '-m', 'base with baseline']);
+      rgit(['rm', 'parity/mid-check.json']);
+      rgit(['commit', '-m', 'delete baseline on base']);
+      rgit(['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+
+      // 1) Deleted parity/mid-check.json on base + edit scripts/cases/mid/résumé.mjs without reason -> must fail
+      rgit(['checkout', '-b', 'edit-non-ascii', 'origin/main']);
+      rwrite('scripts/cases/mid/résumé.mjs', 'export const a = 2;\n');
+      rgit(['add', 'scripts/cases/mid/résumé.mjs']);
+      rgit(['commit', '-m', 'edit non-ascii case']);
+      const e2eEdit = gather('main', rgit);
+      const e2eEditProblems = storedProblems(editedChecks(e2eEdit.changed, rread), e2eEdit.changes, e2eEdit.messages, e2eEdit.stored);
+      proof('real-git e2e: deleted baseline on base + edit scripts/cases/mid/résumé.mjs fails without reason',
+        !e2eEdit.stored('mid-check')
+        && e2eEdit.changed.includes('scripts/cases/mid/résumé.mjs')
+        && e2eEditProblems.length === 1 && /missing on the base/.test(e2eEditProblems[0]));
+      proof('real-git e2e: deleted baseline on base + edit scripts/cases/mid/résumé.mjs passes with reason',
+        storedProblems(editedChecks(e2eEdit.changed, rread), e2eEdit.changes, `${e2eEdit.messages}\nStored mid-check: baseline pending`, e2eEdit.stored).length === 0);
+
+      // 2) Moving scripts/cases/mid/résumé.mjs out of its folder -> must catch and enforce
+      rgit(['checkout', '-b', 'move-non-ascii', 'origin/main']);
+      mkdirSync(join(tmp, 'scripts/misc'), { recursive: true });
+      rgit(['mv', 'scripts/cases/mid/résumé.mjs', 'scripts/misc/résumé.mjs']);
+      rgit(['commit', '-m', 'move non-ascii case out of folder']);
+      const e2eMove = gather('main', rgit);
+      const e2eMoveEdited = editedChecks(e2eMove.changed, rread);
+      const e2eMoveProblems = storedProblems(e2eMoveEdited, e2eMove.changes, e2eMove.messages, e2eMove.stored);
+      proof('real-git e2e: moving scripts/cases/mid/résumé.mjs out of its folder fails without reason',
+        e2eMove.changes.some((c) => c.status === 'D' && c.path === 'scripts/cases/mid/résumé.mjs')
+        && e2eMove.changes.some((c) => c.status === 'A' && c.path === 'scripts/misc/résumé.mjs')
+        && e2eMoveEdited.get('mid-check')?.includes('scripts/cases/mid/résumé.mjs')
+        && e2eMoveProblems.length === 1);
+      proof('real-git e2e: moving scripts/cases/mid/résumé.mjs out of its folder passes with reason',
+        storedProblems(e2eMoveEdited, e2eMove.changes, `${e2eMove.messages}\nStored mid-check: retired case`, e2eMove.stored).length === 0);
+
+      // 3) Special filename with spaces and quotes
+      rgit(['checkout', '-b', 'edit-quoted', 'origin/main']);
+      rwrite('scripts/cases/mid/quote "space" case.mjs', 'export const b = 2;\n');
+      rgit(['add', 'scripts/cases/mid/quote "space" case.mjs']);
+      rgit(['commit', '-m', 'edit quoted space case']);
+      const e2eQuoted = gather('main', rgit);
+      const e2eQuotedProblems = storedProblems(editedChecks(e2eQuoted.changed, rread), e2eQuoted.changes, e2eQuoted.messages, e2eQuoted.stored);
+      proof('real-git e2e: editing a case file with spaces and quotes fails without reason',
+        e2eQuoted.changed.includes('scripts/cases/mid/quote "space" case.mjs') && e2eQuotedProblems.length === 1);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   }
 
   const base = process.env.GITHUB_BASE_REF;
