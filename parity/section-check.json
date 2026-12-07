@@ -357,7 +357,7 @@
       "shown": true,
       "label": "Edit this page in the editor",
       "href": "index.html?page=about&section=6ae35c85908fad60b011d405",
-      "abs": "http://127.0.0.1:5282/index.html?page=about&section=6ae35c85908fad60b011d405",
+      "abs": "http://127.0.0.1:5208/index.html?page=about&section=6ae35c85908fad60b011d405",
       "last": true,
       "editor": {
         "page": "about",
@@ -632,12 +632,12 @@
       "down": {
         "grip": true,
         "line": true,
-        "scrolled": 12
+        "scrolled": 21
       },
       "esc": {
         "grip": true,
         "line": true,
-        "scrolled": 7
+        "scrolled": 13
       }
     }
   ],
@@ -765,7 +765,7 @@
       "split": {
         "ids": [
           "s",
-          "245628f493a81a24dfb243e",
+          "a01e3f2245501a24f03c4a4",
           "t"
         ],
         "secs": [
@@ -849,7 +849,7 @@
       "undo2": {
         "ids": [
           "s",
-          "bc4c8eefe59f1a24dfb2798",
+          "b19c27e235901a24f03c800",
           "t"
         ],
         "secs": [
@@ -1106,13 +1106,13 @@
         "6ae9c8ed003fad56b11dd976"
       ],
       "copy": {
-        "id": "00f17d8f3fe81a24dfbf9c7",
+        "id": "f37be93f15ba1a24f04796c",
         "blocks": [
-          "yui_copy_03bd4b307d1a1a24dfbf9c7",
-          "yui_copy_3b2bfd5806441a24dfbf9c7",
-          "yui_copy_afa7e2a4a7f71a24dfbf9c7",
-          "yui_copy_2878bf6d67f11a24dfbf9c7",
-          "yui_copy_e68501fc9e601a24dfbf9c7"
+          "yui_copy_824d400519a31a24f04796c",
+          "yui_copy_ee9bfea72d3a1a24f04796c",
+          "yui_copy_677a50dae32b1a24f04796c",
+          "yui_copy_1540e84c22ac1a24f04796c",
+          "yui_copy_1a3726471d191a24f04796c"
         ]
       }
     }
@@ -1215,11 +1215,14 @@
       "name": "105 reopen",
       "ok": false,
       "oracle": [
-        350,
-        350
+        295,
+        295
       ],
-      "top": 359,
+      "top": 304,
+      "bottom": 780,
       "field": "105",
+      "fieldTop": 631,
+      "fieldBottom": 653,
       "sectionH": 992.3,
       "frameH": 945,
       "scrolled": false
@@ -1228,11 +1231,14 @@
       "name": "120 reopen",
       "ok": false,
       "oracle": [
-        396,
-        396
+        341,
+        341
       ],
-      "top": 398,
+      "top": 343,
+      "bottom": 819,
       "field": "120",
+      "fieldTop": 670,
+      "fieldBottom": 692,
       "sectionH": 1134,
       "frameH": 945,
       "scrolled": false
@@ -1241,24 +1247,30 @@
       "name": "160 reopen",
       "ok": true,
       "oracle": [
-        521,
-        521
+        466,
+        466
       ],
-      "top": 521,
+      "top": 466,
+      "bottom": 942,
       "field": "160",
+      "fieldTop": 793,
+      "fieldBottom": 815,
       "sectionH": 1512,
       "frameH": 945,
       "scrolled": false
     },
     {
       "name": "190 reopen",
-      "ok": false,
+      "ok": true,
       "oracle": [
-        579,
-        579
+        524,
+        524
       ],
-      "top": 624,
+      "top": 524,
+      "bottom": 1000,
       "field": "190",
+      "fieldTop": 851,
+      "fieldBottom": 873,
       "sectionH": 1795.5,
       "frameH": 945,
       "scrolled": false
@@ -1267,11 +1279,14 @@
       "name": "225 reopen",
       "ok": true,
       "oracle": [
-        177,
-        178
+        122,
+        123
       ],
-      "top": 177,
+      "top": 122,
+      "bottom": 598,
       "field": "225",
+      "fieldTop": 449,
+      "fieldBottom": 471,
       "sectionH": 2126.3,
       "frameH": 945,
       "scrolled": true
@@ -1280,11 +1295,14 @@
       "name": "225 reopen at 1145",
       "ok": false,
       "oracle": [
-        245,
-        245
+        190,
+        190
       ],
-      "top": 177,
+      "top": 122,
+      "bottom": 598,
       "field": "225",
+      "fieldTop": 449,
+      "fieldBottom": 471,
       "sectionH": 2576.3,
       "frameH": 1145,
       "scrolled": true
@@ -1293,11 +1311,14 @@
       "name": "130 reopen at 1145",
       "ok": false,
       "oracle": [
-        558,
-        558
+        503,
+        503
       ],
-      "top": 510,
+      "top": 455,
+      "bottom": 931,
       "field": "130",
+      "fieldTop": 782,
+      "fieldBottom": 804,
       "sectionH": 1488.5,
       "frameH": 1145,
       "scrolled": false
@@ -1307,32 +1328,53 @@
     {
       "name": "105 reopen",
       "kind": "a",
-      "ours": 359,
-      "oracle": 350
+      "ours": 304,
+      "oracle": 295,
+      "diff": 9
     },
     {
       "name": "120 reopen",
       "kind": "a",
-      "ours": 398,
-      "oracle": 396
-    },
-    {
-      "name": "190 reopen",
-      "kind": "a",
-      "ours": 624,
-      "oracle": 579
-    },
+      "ours": 343,
+      "oracle": 341,
+      "diff": 2
+    }
+  ],
+  "openPartial": [
     {
       "name": "225 reopen at 1145",
-      "kind": "a",
-      "ours": 177,
-      "oracle": 245
+      "ours": 122,
+      "oracle": 190,
+      "diff": -68
     },
     {
       "name": "130 reopen at 1145",
-      "kind": "a",
-      "ours": 510,
-      "oracle": 558
+      "ours": 455,
+      "oracle": 503,
+      "diff": -48
+    }
+  ],
+  "panelRegressions": [
+    {
+      "name": "1280x800 190 reopen",
+      "ok": true,
+      "hidden": false,
+      "top": 324,
+      "bottom": 800,
+      "field": "190",
+      "fieldTop": 651,
+      "fieldBottom": 673,
+      "H": 800
+    },
+    {
+      "name": "1600x1000 225 preview",
+      "ok": true,
+      "scrollBefore": 0,
+      "scrollY": 0,
+      "hidden": false,
+      "field": "225",
+      "top": 600,
+      "bottom": 1076
     }
   ]
 }

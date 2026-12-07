@@ -1250,19 +1250,27 @@ const sectionPick = [];
 const editor = { pass: n - bad - settings.pass, total: n - settings.total };
 
 // P3 (CAP-P3PANELTOP2): type the heights in order, close, return to the section's top,
-// and open Edit Section again. Compare the reopened top to both oracle reads.
+// and open Edit Section again. Compare the reopened 476 px dialog top (and bottom) to
+// both oracle reads (panelState.panel.box reads the 421 px body 55 px below the dialog top).
 const panelFinding = FIND('CAP-P3PANELTOP2');
 const panelPrediction = FIND('CAP-P3PANELTOP2-PREDICTED');
 requireSameEngine(S, 'section-check', panelFinding);
+const PANEL_TAB_HEIGHT = 55;
+// Only small, unclipped frame-945 deviations qualify as Decision 0008 kind-a frozen misses.
 const frozenMisses = {
-  '105 reopen': { kind: 'a', ours: 359, oracle: 350 },
-  '120 reopen': { kind: 'a', ours: 398, oracle: 396 },
-  '190 reopen': { kind: 'a', ours: 624, oracle: 579 },
-  '225 reopen at 1145': { kind: 'a', ours: 177, oracle: 245 },
-  '130 reopen at 1145': { kind: 'a', ours: 510, oracle: 558 },
+  '105 reopen': { kind: 'a', ours: 304, oracle: 295, diff: 9 },
+  '120 reopen': { kind: 'a', ours: 343, oracle: 341, diff: 2 },
+};
+// Larger frame-1145 misses do NOT qualify under Decision 0008's smallness rule; they keep P3 partial
+// while still requiring the reopened dialog and Custom Height field to stay unclipped in the viewport.
+const openPartialMisses = {
+  '225 reopen at 1145': { ours: 122, oracle: 190, diff: -68 },
+  '130 reopen at 1145': { ours: 455, oracle: 503, diff: -48 },
 };
 const panelReopen = [];
 const known = [];
+const openPartial = [];
+const panelRegressions = [];
 {
   viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2500);
   evalJs(S, `fe.load(${JSON.stringify({ version: 1, title: 'Blocks Probe', sections: [blankSection('probe')] })})`);
@@ -1296,25 +1304,75 @@ const known = [];
     const r = evalJs(S, `(() => {
       const f = document.getElementById('site-frame'), w = f.contentWindow, p = document.getElementById('section-panel');
       const q = f.contentDocument.querySelector('[data-section-id="probe"]').getBoundingClientRect();
-      return JSON.stringify({ top: p.hidden ? null : p.getBoundingClientRect().top, field: p.querySelector(${JSON.stringify(field)})?.value,
+      const pr = p.hidden ? null : p.getBoundingClientRect();
+      const inp = p.querySelector(${JSON.stringify(field)});
+      const ir = inp ? inp.getBoundingClientRect() : null;
+      return JSON.stringify({ top: pr ? Math.round(pr.top) : null, bottom: pr ? Math.round(pr.bottom) : null,
+        field: inp?.value, fieldTop: ir ? Math.round(ir.top) : null, fieldBottom: ir ? Math.round(ir.bottom) : null,
         sectionH: Math.round(q.height * 10) / 10, frameH: w.innerHeight, scrolled: q.top < -1 });
     })()`);
     const reads = panelPrediction.cases[name].map((label) => panelFinding.reads[label].panelState);
-    const tops = reads.map((o) => o.panel.box[1]);
-    const setup = closed && Math.abs(start) <= 1 && r.field === String(height) && reads.length === 2
-      && reads.every((o) => Math.abs(o.sectionH - r.sectionH) <= 1 && o.frameH === r.frameH && (o.scrollY > 0) === r.scrolled)
-      && Math.abs(tops[0] - tops[1]) <= 1 && Number.isFinite(r.top);
+    const tops = reads.map((o) => o.panel.box[1] - PANEL_TAB_HEIGHT);
+    const inView = Number.isFinite(r.top) && r.top >= 0 && Number.isFinite(r.bottom) && r.bottom <= window
+      && Number.isFinite(r.fieldTop) && r.fieldTop >= 0 && Number.isFinite(r.fieldBottom) && r.fieldBottom <= window;
+    const setup = closed && Math.abs(start) <= 1 && r.field === String(height) && reads.length === 2 && inView
+      && reads.every((o) => o.panel.box[3] === 421 && Math.abs(o.sectionH - r.sectionH) <= 1 && o.frameH === r.frameH && (o.scrollY > 0) === r.scrolled)
+      && Math.abs(tops[0] - tops[1]) <= 1;
     const ok = setup && tops.every((top) => Math.abs(r.top - top) <= 1);
     const miss = frozenMisses[name];
+    const partial = openPartialMisses[name];
     const named = !ok && setup && miss && r.top === miss.ours && tops.every((top) => top === miss.oracle);
+    const partialNamed = !ok && setup && partial && r.top === partial.ours && tops.every((top) => top === partial.oracle);
     if (named) known.push({ name, ...miss });
+    if (partialNamed) openPartial.push({ name, ...partial });
     panelReopen.push({ name, ok, oracle: tops, ...r });
-    console.log(name.padEnd(20), ok ? 'match' : named ? `KNOWN MISS ${r.top} for ${tops.join('/')}`
-      : `DIFF oracle ${tops.join('/')} ours ${JSON.stringify(r)} (closed ${closed}, start ${start})`);
+    console.log(name.padEnd(20), ok ? 'match' : named ? `KNOWN MISS (${miss.diff > 0 ? '+' : ''}${miss.diff}px) dialog ${r.top} for ${tops.join('/')}`
+      : partialNamed ? `OPEN PARTIAL MISS (${partial.diff}px, keeps P3 partial) dialog ${r.top} for ${tops.join('/')}`
+      : `DIFF oracle dialog ${tops.join('/')} ours ${JSON.stringify(r)} (closed ${closed}, start ${start}, inView ${inView})`);
   }
+
+  // Regression (P2 #1): 1280x800, Custom Height 190, Escape, align top, reopen -> panel unclipped and field visible.
+  viewport(S, 1280, 800); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2000);
+  evalJs(S, `fe.load(${JSON.stringify({ version: 1, title: 'Reopen 1280x800', sections: [blankSection('probe')] })})`);
+  alignSection(); await open();
+  browser(S, 'click', '#section-panel button[aria-label="Custom height"]');
+  fillHeight(190); await pause(200);
+  browser(S, 'press', 'Escape'); await pause(150);
+  alignSection(); await pause(150);
+  await open();
+  const r1280 = evalJs(S, `(() => {
+    const p = document.getElementById('section-panel'), pr = p.hidden ? null : p.getBoundingClientRect();
+    const inp = p.querySelector(${JSON.stringify(field)}), ir = inp ? inp.getBoundingClientRect() : null;
+    return JSON.stringify({ hidden: p.hidden, top: pr ? Math.round(pr.top) : null, bottom: pr ? Math.round(pr.bottom) : null,
+      field: inp?.value, fieldTop: ir ? Math.round(ir.top) : null, fieldBottom: ir ? Math.round(ir.bottom) : null, H: innerHeight });
+  })()`);
+  const ok1280 = !r1280.hidden && r1280.field === '190' && r1280.top >= 0 && r1280.bottom <= 800 && r1280.fieldTop >= 0 && r1280.fieldBottom <= 800;
+  panelRegressions.push({ name: '1280x800 190 reopen', ok: ok1280, ...r1280 });
+  console.log('1280x800 190 reopen'.padEnd(20), ok1280 ? `match (panel ${r1280.top}..${r1280.bottom}, field ${r1280.fieldTop}..${r1280.fieldBottom})` : `DIFF ${JSON.stringify(r1280)}`);
+
+  // Regression (P2 #2): 1600x1000, Custom Height 225, top-aligned with panel open -> Preview on/off preserves scroll 0.
+  viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html?replay`); await pause(2000);
+  evalJs(S, `fe.load(${JSON.stringify({ version: 1, title: 'Preview 225', sections: [blankSection('probe')] })})`);
+  alignSection(); await open();
+  browser(S, 'click', '#section-panel button[aria-label="Custom height"]');
+  fillHeight(225); await pause(200);
+  alignSection(); await pause(150);
+  const scrollBefore = evalJs(S, `Math.round(document.getElementById('site-frame').contentWindow.scrollY)`);
+  browser(S, 'click', '#preview'); await pause(250);
+  browser(S, 'click', '#preview'); await pause(350);
+  const rPrev = evalJs(S, `(() => {
+    const w = document.getElementById('site-frame').contentWindow, p = document.getElementById('section-panel');
+    const pr = p.hidden ? null : p.getBoundingClientRect();
+    const inp = p.querySelector(${JSON.stringify(field)});
+    return JSON.stringify({ scrollY: Math.round(w.scrollY), hidden: p.hidden, field: inp?.value, top: pr ? Math.round(pr.top) : null, bottom: pr ? Math.round(pr.bottom) : null });
+  })()`);
+  const okPrev = scrollBefore === 0 && rPrev.scrollY === 0 && !rPrev.hidden && rPrev.field === '225';
+  panelRegressions.push({ name: '1600x1000 225 preview', ok: okPrev, scrollBefore, ...rPrev });
+  console.log('1600x1000 225 prev'.padEnd(20), okPrev ? `match (scrollY ${rPrev.scrollY}, panel ${rPrev.top}..${rPrev.bottom})` : `DIFF before ${scrollBefore} after ${JSON.stringify(rPrev)}`);
 }
 const reopenPass = panelReopen.filter((r) => r.ok).length;
-const reopenBad = panelReopen.length - reopenPass - known.length;
-console.log(`Section settings and editor: ${n - bad + reopenPass} of ${n + panelReopen.length} readings match, ${known.length} named known misses`);
-writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, ...settings, dividers, strokes, themes, editor, moves, styleCopy, rowFit, redBox, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, savedReplace, sectionPick, panelReopen, known }, null, 2) + '\n');
-process.exit(n && panelReopen.length === 7 && !bad && !reopenBad ? 0 : 1);
+const reopenBad = panelReopen.length - reopenPass - known.length - openPartial.length;
+const regBad = panelRegressions.filter((r) => !r.ok).length;
+console.log(`Section settings and editor: ${n - bad + reopenPass + panelRegressions.length - regBad} of ${n + panelReopen.length + panelRegressions.length} readings match, ${known.length} small frozen misses, ${openPartial.length} open partial misses`);
+writeFileSync(new URL('../parity/section-check.json', import.meta.url), JSON.stringify({ check: 'section settings', tolerance: 1, ...settings, dividers, strokes, themes, editor, moves, styleCopy, rowFit, redBox, restack, rowKeys, emptyPage, layoutKeys, layoutPreview, layoutLock, bgDrop, scrollPlace, editLink, siteFooter, navSpy, quickAdd, putBack, fold, sectionNames, anchorCopy, viewHide, sectionLock, sectionDrag, rowInsert, sectionSplit, gradientBg, patternBg, bgSlides, bgZoom, sectionClip, savedReplace, sectionPick, panelReopen, known, openPartial, panelRegressions }, null, 2) + '\n');
+process.exit(n && panelReopen.length === 7 && panelRegressions.length === 2 && !bad && !reopenBad && !regBad ? 0 : 1);

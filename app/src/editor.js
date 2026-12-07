@@ -9226,10 +9226,10 @@ document.addEventListener('mousedown', (e) => {
   if (e.target.closest('#section-chrome')) layoutsPress = true;
   closeLayouts();
 });
-function openEditSection(sid) {
+function openEditSection(sid, { restore = false } = {}) {
   const s = S(sid);
   let reopenFrame = 0;
-  if (editSid !== sid && editSectionOpened.has(sid) && bp === 'desktop' && s.height === 'custom' && s.customHeight > 0 && !s.flat) {
+  if (!restore && editSid !== sid && editSectionOpened.has(sid) && bp === 'desktop' && s.height === 'custom' && s.customHeight > 0 && !s.flat) {
     const q = sectionEl(sid)?.getBoundingClientRect();
     // P3 reopens with the section's top aligned to the canvas.
     if (q && Math.abs(q.top) <= 1) {
@@ -11730,7 +11730,7 @@ let previewKept = null;
 const previewReturn = { has: (sid, bid) => !!S(sid) && (bid == null || !!B(sid, bid)), select,
   shown: (sid, bid) => !B(sid, bid)?.layout?.[bp]?.hidden, hidden: () => { note(`Hidden on ${bp}`); renderPanel(); }, // nothing may be selected after, so draw the note now
   openEdit: (bid, p) => { const b = B(sel.sid, bid); dblPanel = null; kidSizeOpen = null; designOpen = bid; if (dialogOf(b)) dlgTab = p.dlgTab; else designTab = p.tab; updateUi(); },
-  openSection: (sid, tab) => { openEditSection(sid); sectionTab = tab; renderSectionPanel(); placeChrome(); },
+  openSection: (sid, tab) => { openEditSection(sid, { restore: true }); sectionTab = tab; renderSectionPanel(); placeChrome(); },
   openLayers: (sid) => { layersPanel.dataset.sid = sid; renderLayersPanel(); layersPanel.hidden = false; markChromeOpen(); } };
 // A reload reopens the place the tab was left at: the canvas's scroll and what was picked, as Preview gives it back (reload-place.js; ours).
 bindReloadPlace({ name: () => page, doc: () => doc, sectionEl, give: (k) => givePicked(k, previewReturn),
