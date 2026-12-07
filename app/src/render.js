@@ -35,7 +35,7 @@ import { fullNumber, shortNumber } from './chart-numbers.js';
 import { withUnit, unitHtml } from './chart-units.js';
 import { valueMarks } from './chart-values.js';
 import { axisTitleBox, axisTitlesOf, axisTitlesSaid, axisTitlesSvg } from './chart-axis-titles.js';
-import { axisRange, hasAxisRange } from './chart-y-range.js';
+import { axisRange, barAxis, hasAxisRange } from './chart-y-range.js';
 import { goalOf, axisWithGoal, goalLineSvg, goalDescription, darkestOf } from './chart-goal.js';
 import { seriesColor } from './chart-colors.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
@@ -406,26 +406,23 @@ function chartHtml(b, lang = 'en') {
   // A series added from the + (CAP-T12CHARTCELLS3.json) is drawn beside the first: bars side by side in each label's band, a
   // line each, a legend item each, in the palette's order (the oracle's canvas marks aren't read; inferred from its picture).
   const c = chartOf(b), pal = CHART_PALETTES[c.palette], names = c.data[0].slice(1), ns = Math.max(1, names.length);
-  const all = c.data.slice(1).map((r) => Array.from({ length: ns }, (_, k) => Number(r[k + 1]) || 0)), rows = c.data.slice(1).map((r, n) => [r[0], all[n][0]]);
+  const cellNum = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+  const all = c.data.slice(1).map((r) => Array.from({ length: ns }, (_, k) => cellNum(r[k + 1]))), rows = c.data.slice(1).map((r, n) => [r[0], all[n][0]]);
   // A Goal (chart-goal.js) is one more value the value axis holds; a Pie has none.
-  const goal = c.type === 'Pie Chart' ? null : goalOf(b), fit = axisWithGoal(all.flat(), goal);
-  // Flipped, the axes swap: a band per series under its name, a bar per row in the row's colour (CAP-T12CHARTSERIES.json flip3,
-  // CAP-T12CHARTLEGEND2.json flip2, CAP-T12CHARTASK.json legflip). Its value axis ticks every 50 in those shots, values up to 250
-  // and 300, where the upright one ticks every 100: half the upright step. Its end, a step past the top value as upright, is inferred.
-  const max = Math.max(1, ...fit), step = 10 ** Math.floor(Math.log10(max)) / (c.flip ? 2 : 1), top = +((Math.floor(max / step) + 1) * step).toPrecision(12);
+  const pie = c.type === 'Pie Chart', goal = pie ? null : goalOf(b), fit = axisWithGoal(all.flat(), goal);
+  // Flipped, the axes swap rows and series while keeping the value axis upright (CAP-T12CHARTSERIES.json flip3,
+  // CAP-T12CHARTLEGEND2.json flip2, CAP-T12BARAXIS.json, CAP-T12BARAXIS2.json): a band per series under its name, a bar per row in the row's colour.
   const groups = c.flip ? names.map((nm, k) => [nm, all.map((r) => r[k])]) : rows.map(([l], n) => [l, all[n]]), per = Math.max(1, groups[0]?.[1].length ?? 1);
   // A Line Chart's plot is its own box, wider and taller than a Bar's, its points on the band lines: the first on the axis, the
   // last on the right edge (CAP-T12LINECHART.json line1 and line3 shots, by pixel: 352 by 184 from 48.5, 16.5 in the picture).
   // X Axis Title and Y Axis Title take their room off the plot's bottom and left (chart-axis-titles.js); empty, the box is as here.
   const line = c.type === 'Line Chart', [L, R, T, B] = axisTitleBox(c, line ? [48.5, 400.5, 16.5, 200.5] : [80, 450.5, 16, 184]);
-  // A Line Chart's value axis (CAP-T12YSCALE.json, the rule in CAP-T12YSCALE-REFIT2-PREDICTED.json, frozen at 5 of 9; its line
-  // part predicted 6 of 6 unseen lines): start and end on multiples of u, the power of 10 under the values' range, and the most
-  // even split into at most 7 steps of 1, 2, 4, 5 or 8 times a power of 10 that both ends sit on, the end moving up by u until
-  // one works. Bars keep ours: the frozen rule missed D, H and I and the older bar3 there.
-  // Axis Start and Axis End (chart-y-range.js) set either chart's axis; empty, a Bar Chart keeps ours from 0.
-  const [base, end, by] = line || hasAxisRange(c) ? axisRange(fit, c.yStart, c.yEnd) : [0, top, step], floor = Math.max(0, base);
+  // Value axis (chart-y-range.js): Line uses the frozen CAP-T12YSCALE-REFIT2 rule; Bar uses the frozen CAP-T12BARAXIS2 refit
+  // (34 of 34 seen in CAP-T12YSCALE and CAP-T12BARAXIS, 13 of 16 fresh in CAP-T12BARAXIS2 with all 8 tilts right; flipped keeps
+  // the value axis upright on plot height 183). Axis Start and Axis End override either chart's axis when typed.
+  const [base, end, by] = pie ? [0, 1, 1] : line || hasAxisRange(c) ? axisRange(fit, c.yStart, c.yEnd) : barAxis(fit, c.flip, goal?.value), floor = Math.max(0, base);
   const y = (v) => B - ((B - T) * (v - base)) / (end - base), band = (R - L) / Math.max(1, groups.length), px = (n) => (groups.length > 1 ? L + ((R - L) * n) / (groups.length - 1) : (L + R) / 2);
-  const ticks = Array.from({ length: Math.floor((end - base) / by + 1e-6) + 1 }, (_, n) => +(base + n * by).toPrecision(12));
+  const ticks = pie ? [] : Array.from({ length: Math.min(100, Math.floor((end - base) / by + 1e-6)) + 1 }, (_, n) => +(base + n * by).toPrecision(12));
   // A Bar Chart's lines (CAP-T12CHARTCELLS3.json headplus shot, CAP-T12CHARTCELLS.json P1 shot, by pixel): a faint grid at each
   // value and each band's edge, from 3 above the top value down to the baseline; the axis, the baseline and 5px ticks past them
   // twice as dark. The right edge's line is under the dialog in both shots (inferred).
@@ -437,7 +434,7 @@ function chartHtml(b, lang = 'en') {
   // A Line Chart keeps its SVG lines, at its own places (CAP-T12LINECHART.json).
   const isBar = !line, cx = (v) => (isBar ? Math.round(v) + 0.5 : v), ex = (v) => (isBar ? Math.round(v) : v);
   const yl = (t) => (isBar ? B + 0.5 - Math.floor(((B - T - 1) * (t - base)) / (end - base)) : y(t)), past = isBar ? 5 : 4;
-  const up = isBar ? yl(ticks.at(-1)) - 3.5 : y(ticks.at(-1)) - 3;
+  const up = pie ? T : isBar ? yl(ticks.at(-1)) - 3.5 : y(ticks.at(-1)) - 3;
   // A place in the picture's units as a length: the picture is 459 wide, and its 229 high units sit 0.25 down its 229.5 (2:1).
   const u = (v, d = 0) => `calc(${+(v + d).toFixed(3)} * 100cqw / 459)`, box = (k, l, t, w, h) => `<i class="fe-chart-rule fe-chart-${k}" style="left:${l};top:${t};width:${w};height:${h}"></i>`;
   const hl = (x0, x1, yc, k) => (isBar ? box(k, u(x0), u(yc - 0.5, 0.25), u(x1 - x0), '1px') : `<path d="M${x0} ${yc}H${x1}" class="fe-chart-rule fe-chart-${k}"/>`);
@@ -459,10 +456,10 @@ function chartHtml(b, lang = 'en') {
   // A 0 is drawn as a 1px line on the baseline in its colour (CAP-T12CHARTCELLS3.json headplus shot: 54 wide, the second swatch),
   // along the baseline's middle (B + 0.5, as the baseline's box).
   // Two series' bars stand 2.5 apart in the band (the same shot, by pixel; one read).
-  // Bars stand on 0, or on the axis's start when Axis Start is above 0; a value under that is drawn there as a 0 (inferred),
-  // never as a negative height.
+  // Bars stand on 0 (or on the axis's start when Axis Start is above 0); negative values hang down from 0 when the axis starts
+  // below 0, and a value under a positive Axis Start is drawn at floor as a 0 (inferred), never as a negative height.
   const barAt = (n, k) => { const w = (band * 0.89 - 2.5 * (per - 1)) / per; return [L + band * n + band * 0.055 + k * (w + 2.5), w]; };
-  const bar = (n, k, raw) => { const v = Math.max(floor, raw), [x, w] = barAt(n, k); return `<rect x="${x}" y="${y(v)}" width="${w}" height="${y(floor) - y(v)}" fill="${colour(k)}" class="fe-chart-bar" data-series="${k}">${tip(n, k)}</rect>${v > floor ? '' : `<path d="M${x} ${y(floor) + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero" data-series="${k}"/>`}`; };
+  const bar = (n, k, raw) => { const [x, w] = barAt(n, k), neg = raw < floor && base < 0, v = neg ? raw : Math.max(floor, raw), y0 = y(floor), y1 = y(v), topY = neg ? y0 : y1, h = Math.abs(y0 - y1); return `<rect x="${x}" y="${topY}" width="${w}" height="${h}" fill="${colour(k)}" class="fe-chart-bar" data-series="${k}">${tip(n, k)}</rect>${h > 0 ? '' : `<path d="M${x} ${y0 + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero" data-series="${k}"/>`}`; };
   if (c.type === 'Bar Chart') marks = groups.map(([, vs], n) => vs.map((v, k) => bar(n, k, v)).join('')).join('');
   // The line is a smooth curve through every point: at a point between two others it runs along the chord from the one before to
   // the one after, its handles a fifth of that chord long; at the ends it leaves straight (curve type inferred: fitted on the
@@ -490,7 +487,7 @@ function chartHtml(b, lang = 'en') {
   // Flipped, the legend names the rows in their colours, and a one-series chart has none (CAP-T12CHARTSERIES.json, CAP-T12CHARTLEGEND2.json:
   // two and three series, the switch on; CAP-T12CHARTASK.json, CAP-T12CHARTLOOK.json: one series).
   // A Pie's slices are its rows, so its legend names the rows whatever Flip is set to (inferred: one item per slice in its colour).
-  const pie = c.type === 'Pie Chart', keys = c.flip || pie ? c.data.slice(1).map((r) => r[0] || '') : Array.from({ length: ns }, (_, k) => c.data[0][k + 1] || '');
+  const keys = c.flip || pie ? c.data.slice(1).map((r) => r[0] || '') : Array.from({ length: ns }, (_, k) => c.data[0][k + 1] || '');
   const legend = c.legend && (pie || !c.flip || ns > 1) ? `<div class="chart-block-legend"><figcaption class="legend-content"><ul class="${c.type === 'Line Chart' ? 'line' : 'bar'}-legend">${keys.map((t, k) => `<li><span style="background-color:${colour(k)}"></span>${escapeHtml(t)}</li>`).join('')}</ul></figcaption></div>` : '';
   // The drawing is hidden from screen readers, so the plot box names it: the type, the title, and each row's label and values,
   // a value per series named by its series when there are more than one ('Bar Chart: New York 150, Las Vegas 250').

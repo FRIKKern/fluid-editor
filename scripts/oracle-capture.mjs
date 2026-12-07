@@ -11,7 +11,7 @@
 //   frameTrace label i k x y ms (block i, k's matrix every frame for ms after a move to x, y; frame gaps over 25 ms listed) |
 //   hoverNamed label | moveAt x y (skips the page check: it presses nothing, and its timing matters) | frameTo y | outlineStart | outlineStop name (every section outline, per frame, between the two) | gridStart i | gridStop name (section i's rows and block areas, per frame, with the keys) | fadeWatch i name | addStart | addStop name (every Add Section, per frame, between the two) | addSectionWatch i name | scrollWalk name dy n [wait] | scrollTrace name dy n [wait] [sec] [tail] | tipDelay label name [tries] | tipRead label name | searchWords name [words] | searchCrawl name [wait] | rangeKey key
 //   selectKey shown key (focuses the panel's select showing that option and types a key, which picks the next option starting with it, as oracle-rows does) |
-//   click label | clickIf label | press key | keys text | keysFast text | keysList [keys] | keysGap ms [keys] | fill label value | fillValue shown value | rightClick i k
+//   click label | clickIf label | press key | needFocus label [tag] | keys text | keysFast text | keysList [keys] | keysGap ms [keys] | fill label value | fillValue shown value | rightClick i k
 //   groupDrag i dx dy | stubClipboard | synthClip copy|paste [frame|top] | clipHold | clipGive | clickAt x y | walk i k part mx my [grab dx,dy]| pressAtHandle i k s | dragAt x y x2 y2 | typeAt x y text | dragRow name label n dx [step] (a real drag by the field's top or left strip, value per step) | typeRow label n text (no Enter) | rowValues name [labels] | fillRange value | fillStill value name (no scroll; refuses a field off screen) | fillRow label n value | hoverRow label [n] | pressTile [n] | pressTileButton words [holdMs] (holdMs between down and up) | pressEl selector [n] | hoverEl selector [n] | pressNamed label | pressLayout n | pressAfter label | pressPart label n | pressReset label [n] | dragAt x y x2 y2 | scrollBlock i k gap | scrollFrame y | setCode text | moveFrame selector [n] | pressFrame selector [n] | moveAfter label | moveIcon label | scrollTo label | holdAt x y | moveAt x y | releaseAt (window pixels) |
 //   hold i k part dx dy [mods] | holdRaw i k part dx dy | pressOnly i k [part] (no move) | shiftClick i k [part] | move dx dy | release [home] | drag i k part dx dy {pointerType}
 //   touch i k part dx dy {holdMs} | pasteMid i k html | pasteHere i k html (over the selection as it is) | undoWalk name [n] [html] | stamp i k | shot name
@@ -28,7 +28,7 @@ import { execFileSync } from 'node:child_process';
 import { browser, evalJs, mouse, wheel, cdp, goto, pause, reload, waitFor, engine, viewport } from './lib/cmux.mjs';
 import { enterEdit, exitWithoutSaving, hoverSection, openSectionPanel, addBlock, openAddBlock, addSection, blockIds, escape, select } from './oracle/ui.mjs';
 import { RECIPES } from './oracle/recipes.mjs';
-import { takesText } from './oracle/takes-text.mjs';
+import { takesText, readActiveField, checkFocusedField } from './oracle/takes-text.mjs';
 import { STUB_JS } from './lib/clip-guard.mjs';
 import { runSteps, waitUntil } from './oracle/run-steps.mjs';
 
@@ -430,6 +430,12 @@ const STEPS = {
   // A row in Layers by name, selected whatever its state: opens Layers if an action closed it, selects the stack if its children are folded, and presses again if the press took the selection off.
   pressRow: async (name, i = 0) => { const vis = () => evalJs(S, `(() => { const b = [...document.querySelectorAll('button')].find((x) => (x.getAttribute('aria-label') === ${JSON.stringify(name)} || x.textContent.trim() === ${JSON.stringify(name)}) && x.getBoundingClientRect().left < 60 && x.getBoundingClientRect().height === 44); return JSON.stringify(!!b); })()`); const edit = () => evalJs(S, `JSON.stringify(!![...document.querySelectorAll('button')].find((x) => x.getAttribute('aria-label') === 'Edit' && x.getBoundingClientRect().width > 0))`); if (!vis()) { await STEPS.hover(i); await STEPS.clickIf('Open Layers Panel'); await pause(700); if (!vis() && name !== 'Stack') { await STEPS.pressNamed('Stack'); await pause(500); } } await STEPS.pressNamed(name); await pause(400); if (!edit()) { await STEPS.pressNamed(name); await pause(400); } },
   pressCombo: async (n) => { if (!tag(`() => [...document.querySelectorAll('[role=combobox]')].filter((e) => e.getBoundingClientRect().width > 0 && !e.closest('#sqs-site-frame'))[${n}]`)) throw new Error(`no combobox ${n}`); const at = evalJs(S, `(() => { const q = document.getElementById('fx-target').getBoundingClientRect(); return JSON.stringify([q.left + q.width / 2, q.top + q.height / 2]); })()`); mouse(S, 'move', at[0], at[1]); await pause(200); mouse(S, 'down', at[0], at[1]); mouse(S, 'up', at[0], at[1]); await pause(500); },
+  // Fails closed unless the top-document active element is a visible, writable <tag> labelled `label`
+  // (e.g. the Menu panel's "Menu text" textarea, not its unlabeled zero-height sibling).
+  needFocus: (label, tag = 'textarea') => {
+    const why = checkFocusedField(evalJs(S, readActiveField('sqs-site-frame')), label, tag);
+    if (why) throw new Error(`focus check failed (${label}): ${why}`);
+  },
   // A long run of keys in one process: `keys` starts one per key.
   keysFast: async (text) => { needTextEditor(); cdp(S, { op: 'presses', keys: [...text].map((c) => (c === ' ' ? 'Space' : c)) }); await pause(1500); },
   // Keys with no wait between them, so a Cmd+B is inside one burst of typing.

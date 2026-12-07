@@ -942,7 +942,7 @@ function groupZSwap(sid, ids, up) {
   const top = Math.max(...members.map((L) => L.z)), bottom = Math.min(...members.map((L) => L.z));
   const out = (L) => !members.includes(L);
   // With none beyond the group, a block between the members crosses: the lower member passes it
-  // going forward (CAP-GROUPFORWARD.json). Backward from there is inferred.
+  // going forward (CAP-GROUPFORWARD.json), the upper one going backward (CAP-GROUPBACKWARD.json).
   const other = up ? all.find((L) => L.z > top && out(L)) || all.find((L) => L.z > bottom && out(L)) : [...all].reverse().find((L) => L.z < bottom && out(L)) || [...all].reverse().find((L) => L.z < top && out(L));
   if (!other) return;
   const rest = all.filter((L) => L !== other);
@@ -1911,9 +1911,10 @@ function onCancel(e) {
 // / (L - top)). So a 1-row block on row 3 stays at 1.08 (v3 a Line, w1 a Shape), a Button on rows 3-5 moves 1 (w2), and at 2.57
 // rows 3-5 move 1 (v4), 4-6 move 2 (w4). Blocks outside the group take the same rules (v1), and one that starts above the
 // Quote's top and ends above L stays (v2, the Quote on row 3). A Quote in a group whose written Text runs over more grows only
-// its own overflow, not the Text's d, even across L: 1 when short (x5), none when not (v5). Not read: a Quote other than the one
-// the next gesture drags, a short Text that is not the one running over most, a block ending on L below the top when r is
-// over 1.5, a Quote's own shortness numbers (ours).
+// its own overflow, not the Text's d, even across L: 1 when short (x5), none when not (v5), and when the next gesture drags
+// another block too (CAP-X8OTHERQUOTE.json, o1, o2). CAP-X8QUOTE3.json (A and B, predictions pushed first): a short Text when
+// the Quote runs over most grows its own 1 and keeps its top (q1), and at 2.57 a block ending on L below the top moves 3 (q2).
+// Not read: a Quote's own shortness numbers (ours).
 let stored = null;
 function storedRows(g) {
   const m = measure(feEl(g.sid)), s = S(g.sid), own = new Map();
@@ -7862,14 +7863,25 @@ const noteTextRise = (ed, short, full, height) => {
 // and v8, CAP-Y2KEYS3.json to CAP-Y2KEYS7.json). Fitted in scripts/cases/text/y2-undo-rows-fit.mjs on CAP-Y2SCORE,
 // CAP-Y2HEAD, CAP-Y2KEYS9, CAP-Y2UNDOROWS and CAP-Y2UNDOROWS2 (218 of 218 seen rows); holds 21 of 21 fresh (10 of 10
 // undo, 0 unsteady; rival U1 13 of 21, 2 of 10 undo) on unseen Heading 2 lengths in CAP-Y2UNDOROWS3.json.
+// When a typing burst adds a paragraph and text and grows a fitted block by one row, keep the saved layout if both versions fit.
+// The shrink rule can take an extra row with the gap, and it cannot reliably reverse the push around neighboring blocks.
+// Undo of a blank paragraph takes the measured fall (CAP-Y2KEYS4.json I, CAP-Y2KEYS5.json M).
 const textBlocksIn = (html) => (html.match(/<\/(p|h[1-4]|pre|li)>/g) ?? []).length;
+// The characters a text holds, a break between paragraphs counted as one.
+const textChars = (html) => {
+  const paras = [...html.matchAll(/<(p|h[1-6]|pre|li)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((o) => o[2].replace(/<[^>]+>/g, '').replace(/&[^;\s]+;/g, 'x'));
+  return paras.reduce((n, t) => n + t.length, 0) + Math.max(0, paras.length - 1);
+};
 function textFall(ed, live, target, lost, height) {
   const m = JSON.parse(live), s = m.sections.find((o) => o.id === ed.sid), b = s.blocks.find((o) => o.id === ed.bid);
   const t = JSON.parse(target).sections.find((o) => o.id === ed.sid)?.blocks.find((o) => o.id === ed.bid);
   if (!b || !t) return target;
-  const a = b.layout[bp].area, rows = a[2] - a[0], then = t.layout[bp].area;
-  const need = (h) => Math.max(1, Math.ceil((h + ed.m.rg) / ed.m.pitch - 0.02)), same = textBlocksIn(b.html) === textBlocksIn(t.html);
-  const most = Math.max(rows, then[2] - then[0], need(height + lost));
+  const a = b.layout[bp].area, rows = a[2] - a[0], then = t.layout[bp].area, thenRows = then[2] - then[0];
+  const need = (h) => Math.max(1, Math.ceil((h + ed.m.rg) / ed.m.pitch - 0.02));
+  const addedBlocks = textBlocksIn(b.html) - textBlocksIn(t.html), same = addedBlocks === 0;
+  if (addedBlocks === 1 && lost < ed.m.pitch && rows === thenRows + 1 && rows === need(height + lost) && thenRows === need(height)
+      && textChars(b.html) - textChars(t.html) > addedBlocks) return target;
+  const most = Math.max(rows, thenRows, need(height + lost));
   let next = Math.max(1, most - Math.ceil((lost + ed.m.rg) / ed.m.pitch - 0.02));
   if (lost < ed.m.pitch && same) next = Math.max(next, Math.min(most, need(height)));
   moveWithText(s, b, a, next - rows);

@@ -3,6 +3,7 @@
 // Usage: node scripts/check-press-stop.mjs
 import { readFileSync } from 'node:fs';
 import { runSteps, waitUntil } from './oracle/run-steps.mjs';
+import { takesText, readActiveField, checkFocusedField } from './oracle/takes-text.mjs';
 
 let fails = 0, total = 0;
 const is = (what, ok) => { total++; if (!ok) { fails++; console.log(`press stop DIFF ${what}`); } };
@@ -63,5 +64,79 @@ is('oracle-capture runs its steps through runSteps', /await runSteps\(recipe\.st
 const fin = src.slice(src.lastIndexOf('} finally {'));
 is('the finally exits, reads back and writes', /exitWithoutSaving\(\)[\s\S]*readBack[\s\S]*writeFileSync\(file, text\)/.test(fin));
 
-console.log(`press stop ${fails || total !== 15 ? 'FAILS' : 'ok'}: ${total - fails} of ${total} (holds 15)`);
-process.exit(fails === 0 && total === 15 ? 0 : 1);
+// Focus guards before typing (takesText, readActiveField, checkFocusedField, needFocus): fail closed on
+// wrong, unlabeled, zero-height, hidden, disabled, read-only or in-frame focus before Meta+a / Backspace.
+{
+  const makeEl = ({
+    tagName = 'TEXTAREA', type = '', ariaLabel = '', labelledBy = '', isContentEditable = false,
+    disabled = false, readOnly = false, width = 254, height = 1188,
+    display = 'block', visibility = 'visible', opacity = '1', parent = null, inFrame = false, id = '',
+  } = {}) => {
+    const el = {
+      nodeType: 1, tagName, type, isContentEditable, disabled, readOnly, id, parentElement: parent,
+      getBoundingClientRect: () => ({ width, height }),
+      getAttribute: (k) => (k === 'aria-label' ? ariaLabel : k === 'aria-labelledby' ? labelledBy : null),
+      closest: (sel) => (inFrame && sel === '#sqs-site-frame' ? {} : null),
+    };
+    const style = { display, visibility, opacity };
+    el._style = style;
+    el.ownerDocument = { defaultView: { getComputedStyle: (n) => n._style || { display: 'block', visibility: 'visible', opacity: '1' } } };
+    return el;
+  };
+  const evalTakes = (active, frameActive = null) => {
+    const doc = {
+      activeElement: active,
+      getElementById: (id) => (id === 'sqs-site-frame' ? { contentDocument: { activeElement: frameActive } } : null),
+    };
+    return new Function('document', `return ${takesText('sqs-site-frame')}`)(doc);
+  };
+  const evalField = (active, byId = {}) => {
+    const body = { nodeType: 1, tagName: 'BODY' };
+    const doc = {
+      body, documentElement: { nodeType: 1, tagName: 'HTML' },
+      activeElement: active === 'body' ? body : active,
+      getElementById: (id) => byId[id] || null,
+    };
+    const getComputedStyle = (n) => n._style || { display: 'block', visibility: 'visible', opacity: '1' };
+    return JSON.parse(new Function('document', 'getComputedStyle', `return ${readActiveField('sqs-site-frame')}`)(doc, getComputedStyle));
+  };
+  const zeroOpacityParent = makeEl({ tagName: 'DIV', opacity: '0' });
+
+  is('takesText accepts a visible writable textarea', evalTakes(makeEl({ ariaLabel: 'Menu text' })) === true);
+  is('takesText accepts a visible contenteditable in the frame', evalTakes(null, makeEl({ tagName: 'DIV', isContentEditable: true, width: 300, height: 40 })) === true);
+  is('takesText rejects the unlabeled zero-height textarea', evalTakes(makeEl({ height: 0 })) === false);
+  is('takesText rejects a zero-width textarea', evalTakes(makeEl({ width: 0 })) === false);
+  is('takesText rejects a visibility:hidden or ancestor-opacity-0 textarea', evalTakes(makeEl({ visibility: 'hidden' })) === false && evalTakes(makeEl({ parent: zeroOpacityParent })) === false);
+  is('takesText rejects a disabled, read-only or checkbox field', evalTakes(makeEl({ disabled: true })) === false && evalTakes(makeEl({ readOnly: true })) === false && evalTakes(makeEl({ tagName: 'INPUT', type: 'checkbox' })) === false);
+
+  is('checkFocusedField accepts the visible Menu text textarea', checkFocusedField(evalField(makeEl({ ariaLabel: 'Menu text' })), 'Menu text', 'textarea') === null);
+  is('checkFocusedField accepts aria-labelledby matching Menu text', checkFocusedField(evalField(makeEl({ labelledBy: 'm-lbl' }), { 'm-lbl': { textContent: 'Menu text' } }), 'Menu text', 'textarea') === null);
+  is('checkFocusedField rejects the unlabeled zero-height sibling textarea', /zero size/.test(checkFocusedField(evalField(makeEl({ height: 0 })), 'Menu text', 'textarea') || ''));
+  is('checkFocusedField rejects an unlabeled visible textarea', /unlabeled/.test(checkFocusedField(evalField(makeEl({ ariaLabel: '' })), 'Menu text', 'textarea') || ''));
+  is('checkFocusedField rejects a zero-height textarea even when labelled Menu text', /zero size/.test(checkFocusedField(evalField(makeEl({ ariaLabel: 'Menu text', height: 0 })), 'Menu text', 'textarea') || ''));
+  is('checkFocusedField rejects a wrong label or wrong tag', /labelled "Other"/.test(checkFocusedField(evalField(makeEl({ ariaLabel: 'Other' })), 'Menu text', 'textarea') || '') && /not <textarea>/.test(checkFocusedField(evalField(makeEl({ tagName: 'INPUT', ariaLabel: 'Menu text' })), 'Menu text', 'textarea') || ''));
+  is('checkFocusedField rejects hidden, disabled or read-only Menu text', /hidden/.test(checkFocusedField(evalField(makeEl({ ariaLabel: 'Menu text', parent: zeroOpacityParent })), 'Menu text', 'textarea') || '') && /disabled/.test(checkFocusedField(evalField(makeEl({ ariaLabel: 'Menu text', disabled: true })), 'Menu text', 'textarea') || '') && /read-only/.test(checkFocusedField(evalField(makeEl({ ariaLabel: 'Menu text', readOnly: true })), 'Menu text', 'textarea') || ''));
+  is('checkFocusedField rejects unfocused body or in-frame focus', /no element has focus/.test(checkFocusedField(evalField('body'), 'Menu text', 'textarea') || '') && /page frame/.test(checkFocusedField(evalField(makeEl({ id: 'sqs-site-frame' })), 'Menu text', 'textarea') || ''));
+
+  // A failing needFocus stops the step loop before keysList sends Meta+a / Backspace.
+  const ran = [], errors = [];
+  const fSteps = {
+    press: async (k) => ran.push(`press ${k}`),
+    needFocus: (label, tag) => {
+      ran.push(`needFocus ${label}`);
+      const why = checkFocusedField(evalField(makeEl({ height: 0 })), label, tag);
+      if (why) throw new Error(`focus check failed (${label}): ${why}`);
+    },
+    keysList: async () => ran.push('keysList'),
+  };
+  const stopped = await runSteps([['press', 'Tab'], ['needFocus', 'Menu text', 'textarea'], ['keysList', ['Meta+a', 'Backspace']]], { STEPS: fSteps, errors });
+  is('failing needFocus stops runSteps before keysList runs', stopped.stopped && JSON.stringify(ran) === JSON.stringify(['press Tab', 'needFocus Menu text']) && /zero size/.test(errors[0] || ''));
+
+  is('oracle-capture defines needFocus with readActiveField and checkFocusedField', /needFocus:[\s\S]{0,200}checkFocusedField\(evalJs\(S, readActiveField\(/.test(src));
+  const plan = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12MENUFMT3-PREDICTED.json', import.meta.url), 'utf8'));
+  const klIdx = plan.steps.map((s, i) => (s[0] === 'keysList' ? i : -1)).filter((i) => i >= 0);
+  is('CAP-T12MENUFMT3-PREDICTED verifies Menu text textarea focus before every keysList', klIdx.length === 10 && klIdx.every((i) => JSON.stringify(plan.steps[i - 1]) === JSON.stringify(['needFocus', 'Menu text', 'textarea'])));
+}
+
+console.log(`press stop ${fails || total !== 32 ? 'FAILS' : 'ok'}: ${total - fails} of ${total} (holds 32)`);
+process.exit(fails === 0 && total === 32 ? 0 : 1);

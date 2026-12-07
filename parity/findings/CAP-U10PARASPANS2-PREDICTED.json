@@ -1,0 +1,4424 @@
+{
+ "item": "U10",
+ "kind": "predictions",
+ "capturedAt": "2026-12-06",
+ "question": "CAP-U10PARASPANS2",
+ "note": "Refit 1 of rule S (CAP-U10PARASPANS-PREDICTED.json), pushed before any read of these setups. CAP-U10PARASPANS.json held S at 32 of 40: every paragraph and heading where S put them, and all 8 misses layout 2's button after layout 0, right under the second paragraph (C2, C4, C6, F4) where the 2026-11-09 walks (CAP-U10WALK-W2A/B, CAP-U10BTN-WLA/B, WBA/B) had it a row lower. The reads part the two by the words: in every walk with the row both paragraphs are full at layout 2 (one more line would need one more row: 1 line in 2 rows, 3 in 3), in every fresh case without it one is not (2 lines in 3 rows, 4 in 4, 6 in 5; F4's first paragraph 4 in 4). So the reads do not need the fresh page or a changed editor, but they do not rule them out either: every walk was full and on an old page, every fresh case had a paragraph with room and a fresh page. Rival N says it is not the words; the cases below part it from refit 1 on full paragraphs on a fresh page, one with CAP-U10BTN-WLA's words. Fitted offline (scripts/cases/text/u10-para-spans-refit1-fit.mjs); nothing under app/ uses this yet. Answers go in CAP-U10PARASPANS2.json.",
+ "setup": "Blocks Probe at a 1600 by 1000 window, a blank section, Texts pasted in order (the heading, then the paragraphs), then a Button, as CAP-U10BTN-WLA.json did. View Layouts, picks 0 2 0 3 1 2 1 3 2 4 2 (the last two layout 2 picks are after 3 and after 4), each read for look, areas and aligns. Each case gets a fresh page (toPage leaves without saving) and two runs, A and B. Never Save or Publish.",
+ "rule": {
+  "refit 1": "Rule S, with one change at layout 2: the button is one row under the second paragraph after layouts 0, 3 and 4 only when both paragraphs are full there; else right under it, as after the rest. A paragraph is full at layout 2 (8 columns) when its span at one more line is more than its span now: with S's span (the fewest rows n with 41.09 x n - 11 >= 22.4 x lines + 33.5) that is 1, 3, 5, 7 or 9 lines. Lines as S counts them, a greedy word wrap at floor(7.8 x columns) characters a line. Everything else as S: paragraph spans, the heading steps, layout 3's button.",
+  "S": "As pushed in CAP-U10PARASPANS-PREDICTED.json: the button a row under the second paragraph after 0, 3 and 4 whatever the words.",
+  "N": "Not the words: no row after layout 0 (the fresh-page start, or the reference editor changed since 2026-11-09); after 3 and 4 as S. Else as S.",
+  "ours": "app/src/section-layouts-data.js h1p2 and h1p2b1 at layouts 2 and 3, with S's heading and button steps, every paragraph 3 rows whatever its words.",
+  "rows": "the lowest end line less 1."
+ },
+ "rival": "S, N and ours (see rule). Refit 1 and N agree on every seen fresh read and part on full paragraphs on a fresh page; refit 1 and S part where a paragraph has room, after 0, 3 or 4; N and S part after 0 on every case.",
+ "fit": "Every desktop area and the rows of every seen pick of layout 2 or 3: the four walks S was fitted on (120 picks) and CAP-U10PARASPANS.json's 20 cases, runs A and B (40). Refit 1: 120 and 40. S: 120 and 32. N: 110 and 40 (it misses the walks' 10 picks of layout 2 after 0). Ours: 0 and 0. No seen read is after 3 or 4 with a paragraph that has room, so refit 1's change there is a guess these cases test (G2). Each case's spans at 7 and 8 columns and its fullness hold over the whole fitted range of 7.0 to 8.6 characters a column. Not fitted: the phone areas, the aligns, the picks of layouts 0, 1 and 4.",
+ "scoring": "Per pick of layout 2 or 3, run A and run B each: every block's desktop area (as a sorted list) and the section rows against refit 1, S, N and ours. A pair of runs that disagrees is read again, not scored. A case a start read shows set up wrong (not 4 blocks) is not scored.",
+ "predicted": {
+  "WL 02 layout 2": {
+   "mix": "h1p2b1",
+   "after": 0,
+   "lines": [
+    1,
+    3
+   ],
+   "spans": [
+    2,
+    3
+   ],
+   "full": [
+    true,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/15/3/23",
+     "1/3/2/13",
+     "3/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "S": {
+    "areas": [
+     "1/15/3/23",
+     "1/3/2/13",
+     "3/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "N": {
+    "areas": [
+     "1/15/3/23",
+     "1/3/2/13",
+     "3/15/6/23",
+     "6/15/9/23"
+    ],
+    "rows": 8
+   },
+   "ours": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/2/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   }
+  },
+  "WL 04 layout 3": {
+   "mix": "h1p2b1",
+   "after": 0,
+   "lines": [
+    1,
+    3
+   ],
+   "spans": [
+    2,
+    3
+   ],
+   "full": [
+    true,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/11/3/18",
+     "1/19/4/26",
+     "1/3/3/10",
+     "3/11/6/18"
+    ],
+    "rows": 5
+   },
+   "S": {
+    "areas": [
+     "1/11/3/18",
+     "1/19/4/26",
+     "1/3/3/10",
+     "3/11/6/18"
+    ],
+    "rows": 5
+   },
+   "N": {
+    "areas": [
+     "1/11/3/18",
+     "1/19/4/26",
+     "1/3/3/10",
+     "3/11/6/18"
+    ],
+    "rows": 5
+   },
+   "ours": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/4/26",
+     "1/3/3/10",
+     "4/11/7/18"
+    ],
+    "rows": 6
+   }
+  },
+  "WL 06 layout 2": {
+   "mix": "h1p2b1",
+   "after": 1,
+   "lines": [
+    1,
+    3
+   ],
+   "spans": [
+    2,
+    3
+   ],
+   "full": [
+    true,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/15/3/23",
+     "1/3/3/13",
+     "3/15/6/23",
+     "6/15/9/23"
+    ],
+    "rows": 8
+   },
+   "S": {
+    "areas": [
+     "1/15/3/23",
+     "1/3/3/13",
+     "3/15/6/23",
+     "6/15/9/23"
+    ],
+    "rows": 8
+   },
+   "N": {
+    "areas": [
+     "1/15/3/23",
+     "1/3/3/13",
+     "3/15/6/23",
+     "6/15/9/23"
+    ],
+    "rows": 8
+   },
+   "ours": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/3/13",
+     "4/15/7/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   }
+  },
+  "WL 08 layout 3": {
+   "mix": "h1p2b1",
+   "after": 1,
+   "lines": [
+    1,
+    3
+   ],
+   "spans": [
+    2,
+    3
+   ],
+   "full": [
+    true,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/11/3/18",
+     "1/19/4/26",
+     "1/3/5/10",
+     "4/11/7/18"
+    ],
+    "rows": 6
+   },
+   "S": {
+    "areas": [
+     "1/11/3/18",
+     "1/19/4/26",
+     "1/3/5/10",
+     "4/11/7/18"
+    ],
+    "rows": 6
+   },
+   "N": {
+    "areas": [
+     "1/11/3/18",
+     "1/19/4/26",
+     "1/3/5/10",
+     "4/11/7/18"
+    ],
+    "rows": 6
+   },
+   "ours": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/4/26",
+     "1/3/5/10",
+     "5/11/8/18"
+    ],
+    "rows": 7
+   }
+  },
+  "WL 09 layout 2": {
+   "mix": "h1p2b1",
+   "after": 3,
+   "lines": [
+    1,
+    3
+   ],
+   "spans": [
+    2,
+    3
+   ],
+   "full": [
+    true,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/15/3/23",
+     "1/3/4/13",
+     "3/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "S": {
+    "areas": [
+     "1/15/3/23",
+     "1/3/4/13",
+     "3/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "N": {
+    "areas": [
+     "1/15/3/23",
+     "1/3/4/13",
+     "3/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "ours": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   }
+  },
+  "WL 11 layout 2": {
+   "mix": "h1p2b1",
+   "after": 4,
+   "lines": [
+    1,
+    3
+   ],
+   "spans": [
+    2,
+    3
+   ],
+   "full": [
+    true,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/15/3/23",
+     "1/3/4/13",
+     "3/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "S": {
+    "areas": [
+     "1/15/3/23",
+     "1/3/4/13",
+     "3/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "N": {
+    "areas": [
+     "1/15/3/23",
+     "1/3/4/13",
+     "3/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "ours": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   }
+  },
+  "B3 02 layout 2": {
+   "mix": "h1p2b1",
+   "after": 0,
+   "lines": [
+    3,
+    3
+   ],
+   "spans": [
+    3,
+    3
+   ],
+   "full": [
+    true,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/2/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   },
+   "S": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/2/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   },
+   "N": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/2/13",
+     "4/15/7/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "ours": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/2/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   }
+  },
+  "B3 04 layout 3": {
+   "mix": "h1p2b1",
+   "after": 0,
+   "lines": [
+    3,
+    3
+   ],
+   "spans": [
+    3,
+    3
+   ],
+   "full": [
+    true,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/4/26",
+     "1/3/3/10",
+     "4/11/7/18"
+    ],
+    "rows": 6
+   },
+   "S": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/4/26",
+     "1/3/3/10",
+     "4/11/7/18"
+    ],
+    "rows": 6
+   },
+   "N": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/4/26",
+     "1/3/3/10",
+     "4/11/7/18"
+    ],
+    "rows": 6
+   },
+   "ours": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/4/26",
+     "1/3/3/10",
+     "4/11/7/18"
+    ],
+    "rows": 6
+   }
+  },
+  "B3 06 layout 2": {
+   "mix": "h1p2b1",
+   "after": 1,
+   "lines": [
+    3,
+    3
+   ],
+   "spans": [
+    3,
+    3
+   ],
+   "full": [
+    true,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/3/13",
+     "4/15/7/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "S": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/3/13",
+     "4/15/7/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "N": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/3/13",
+     "4/15/7/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "ours": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/3/13",
+     "4/15/7/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   }
+  },
+  "B3 08 layout 3": {
+   "mix": "h1p2b1",
+   "after": 1,
+   "lines": [
+    3,
+    3
+   ],
+   "spans": [
+    3,
+    3
+   ],
+   "full": [
+    true,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/4/26",
+     "1/3/5/10",
+     "5/11/8/18"
+    ],
+    "rows": 7
+   },
+   "S": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/4/26",
+     "1/3/5/10",
+     "5/11/8/18"
+    ],
+    "rows": 7
+   },
+   "N": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/4/26",
+     "1/3/5/10",
+     "5/11/8/18"
+    ],
+    "rows": 7
+   },
+   "ours": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/4/26",
+     "1/3/5/10",
+     "5/11/8/18"
+    ],
+    "rows": 7
+   }
+  },
+  "B3 09 layout 2": {
+   "mix": "h1p2b1",
+   "after": 3,
+   "lines": [
+    3,
+    3
+   ],
+   "spans": [
+    3,
+    3
+   ],
+   "full": [
+    true,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   },
+   "S": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   },
+   "N": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   },
+   "ours": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   }
+  },
+  "B3 11 layout 2": {
+   "mix": "h1p2b1",
+   "after": 4,
+   "lines": [
+    3,
+    3
+   ],
+   "spans": [
+    3,
+    3
+   ],
+   "full": [
+    true,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   },
+   "S": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   },
+   "N": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   },
+   "ours": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   }
+  },
+  "B1 02 layout 2": {
+   "mix": "h1p2b1",
+   "after": 0,
+   "lines": [
+    3,
+    1
+   ],
+   "spans": [
+    3,
+    2
+   ],
+   "full": [
+    true,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/2/13",
+     "4/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "S": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/2/13",
+     "4/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "N": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/2/13",
+     "4/15/6/23",
+     "6/15/9/23"
+    ],
+    "rows": 8
+   },
+   "ours": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/2/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   }
+  },
+  "B1 04 layout 3": {
+   "mix": "h1p2b1",
+   "after": 0,
+   "lines": [
+    3,
+    1
+   ],
+   "spans": [
+    3,
+    2
+   ],
+   "full": [
+    true,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/3/26",
+     "1/3/3/10",
+     "4/11/7/18"
+    ],
+    "rows": 6
+   },
+   "S": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/3/26",
+     "1/3/3/10",
+     "4/11/7/18"
+    ],
+    "rows": 6
+   },
+   "N": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/3/26",
+     "1/3/3/10",
+     "4/11/7/18"
+    ],
+    "rows": 6
+   },
+   "ours": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/4/26",
+     "1/3/3/10",
+     "4/11/7/18"
+    ],
+    "rows": 6
+   }
+  },
+  "B1 06 layout 2": {
+   "mix": "h1p2b1",
+   "after": 1,
+   "lines": [
+    3,
+    1
+   ],
+   "spans": [
+    3,
+    2
+   ],
+   "full": [
+    true,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/3/13",
+     "4/15/6/23",
+     "6/15/9/23"
+    ],
+    "rows": 8
+   },
+   "S": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/3/13",
+     "4/15/6/23",
+     "6/15/9/23"
+    ],
+    "rows": 8
+   },
+   "N": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/3/13",
+     "4/15/6/23",
+     "6/15/9/23"
+    ],
+    "rows": 8
+   },
+   "ours": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/3/13",
+     "4/15/7/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   }
+  },
+  "B1 08 layout 3": {
+   "mix": "h1p2b1",
+   "after": 1,
+   "lines": [
+    3,
+    1
+   ],
+   "spans": [
+    3,
+    2
+   ],
+   "full": [
+    true,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/3/26",
+     "1/3/5/10",
+     "5/11/8/18"
+    ],
+    "rows": 7
+   },
+   "S": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/3/26",
+     "1/3/5/10",
+     "5/11/8/18"
+    ],
+    "rows": 7
+   },
+   "N": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/3/26",
+     "1/3/5/10",
+     "5/11/8/18"
+    ],
+    "rows": 7
+   },
+   "ours": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/4/26",
+     "1/3/5/10",
+     "5/11/8/18"
+    ],
+    "rows": 7
+   }
+  },
+  "B1 09 layout 2": {
+   "mix": "h1p2b1",
+   "after": 3,
+   "lines": [
+    3,
+    1
+   ],
+   "spans": [
+    3,
+    2
+   ],
+   "full": [
+    true,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "S": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "N": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "ours": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   }
+  },
+  "B1 11 layout 2": {
+   "mix": "h1p2b1",
+   "after": 4,
+   "lines": [
+    3,
+    1
+   ],
+   "spans": [
+    3,
+    2
+   ],
+   "full": [
+    true,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "S": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "N": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "ours": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   }
+  },
+  "G2 02 layout 2": {
+   "mix": "h1p2b1",
+   "after": 0,
+   "lines": [
+    2,
+    1
+   ],
+   "spans": [
+    3,
+    2
+   ],
+   "full": [
+    false,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/2/13",
+     "4/15/6/23",
+     "6/15/9/23"
+    ],
+    "rows": 8
+   },
+   "S": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/2/13",
+     "4/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "N": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/2/13",
+     "4/15/6/23",
+     "6/15/9/23"
+    ],
+    "rows": 8
+   },
+   "ours": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/2/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   }
+  },
+  "G2 04 layout 3": {
+   "mix": "h1p2b1",
+   "after": 0,
+   "lines": [
+    2,
+    1
+   ],
+   "spans": [
+    3,
+    2
+   ],
+   "full": [
+    false,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/3/26",
+     "1/3/3/10",
+     "4/11/7/18"
+    ],
+    "rows": 6
+   },
+   "S": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/3/26",
+     "1/3/3/10",
+     "4/11/7/18"
+    ],
+    "rows": 6
+   },
+   "N": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/3/26",
+     "1/3/3/10",
+     "4/11/7/18"
+    ],
+    "rows": 6
+   },
+   "ours": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/4/26",
+     "1/3/3/10",
+     "4/11/7/18"
+    ],
+    "rows": 6
+   }
+  },
+  "G2 06 layout 2": {
+   "mix": "h1p2b1",
+   "after": 1,
+   "lines": [
+    2,
+    1
+   ],
+   "spans": [
+    3,
+    2
+   ],
+   "full": [
+    false,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/3/13",
+     "4/15/6/23",
+     "6/15/9/23"
+    ],
+    "rows": 8
+   },
+   "S": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/3/13",
+     "4/15/6/23",
+     "6/15/9/23"
+    ],
+    "rows": 8
+   },
+   "N": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/3/13",
+     "4/15/6/23",
+     "6/15/9/23"
+    ],
+    "rows": 8
+   },
+   "ours": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/3/13",
+     "4/15/7/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   }
+  },
+  "G2 08 layout 3": {
+   "mix": "h1p2b1",
+   "after": 1,
+   "lines": [
+    2,
+    1
+   ],
+   "spans": [
+    3,
+    2
+   ],
+   "full": [
+    false,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/3/26",
+     "1/3/5/10",
+     "5/11/8/18"
+    ],
+    "rows": 7
+   },
+   "S": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/3/26",
+     "1/3/5/10",
+     "5/11/8/18"
+    ],
+    "rows": 7
+   },
+   "N": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/3/26",
+     "1/3/5/10",
+     "5/11/8/18"
+    ],
+    "rows": 7
+   },
+   "ours": {
+    "areas": [
+     "1/11/4/18",
+     "1/19/4/26",
+     "1/3/5/10",
+     "5/11/8/18"
+    ],
+    "rows": 7
+   }
+  },
+  "G2 09 layout 2": {
+   "mix": "h1p2b1",
+   "after": 3,
+   "lines": [
+    2,
+    1
+   ],
+   "spans": [
+    3,
+    2
+   ],
+   "full": [
+    false,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/6/23",
+     "6/15/9/23"
+    ],
+    "rows": 8
+   },
+   "S": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "N": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "ours": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   }
+  },
+  "G2 11 layout 2": {
+   "mix": "h1p2b1",
+   "after": 4,
+   "lines": [
+    2,
+    1
+   ],
+   "spans": [
+    3,
+    2
+   ],
+   "full": [
+    false,
+    true
+   ],
+   "refit1": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/6/23",
+     "6/15/9/23"
+    ],
+    "rows": 8
+   },
+   "S": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "N": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/6/23",
+     "7/15/10/23"
+    ],
+    "rows": 9
+   },
+   "ours": {
+    "areas": [
+     "1/15/4/23",
+     "1/3/4/13",
+     "4/15/7/23",
+     "8/15/11/23"
+    ],
+    "rows": 10
+   }
+  }
+ },
+ "cases": {
+  "WL 02 layout 2": [
+   "A WL 02 layout 2",
+   "B WL 02 layout 2"
+  ],
+  "WL 04 layout 3": [
+   "A WL 04 layout 3",
+   "B WL 04 layout 3"
+  ],
+  "WL 06 layout 2": [
+   "A WL 06 layout 2",
+   "B WL 06 layout 2"
+  ],
+  "WL 08 layout 3": [
+   "A WL 08 layout 3",
+   "B WL 08 layout 3"
+  ],
+  "WL 09 layout 2": [
+   "A WL 09 layout 2",
+   "B WL 09 layout 2"
+  ],
+  "WL 11 layout 2": [
+   "A WL 11 layout 2",
+   "B WL 11 layout 2"
+  ],
+  "B3 02 layout 2": [
+   "A B3 02 layout 2",
+   "B B3 02 layout 2"
+  ],
+  "B3 04 layout 3": [
+   "A B3 04 layout 3",
+   "B B3 04 layout 3"
+  ],
+  "B3 06 layout 2": [
+   "A B3 06 layout 2",
+   "B B3 06 layout 2"
+  ],
+  "B3 08 layout 3": [
+   "A B3 08 layout 3",
+   "B B3 08 layout 3"
+  ],
+  "B3 09 layout 2": [
+   "A B3 09 layout 2",
+   "B B3 09 layout 2"
+  ],
+  "B3 11 layout 2": [
+   "A B3 11 layout 2",
+   "B B3 11 layout 2"
+  ],
+  "B1 02 layout 2": [
+   "A B1 02 layout 2",
+   "B B1 02 layout 2"
+  ],
+  "B1 04 layout 3": [
+   "A B1 04 layout 3",
+   "B B1 04 layout 3"
+  ],
+  "B1 06 layout 2": [
+   "A B1 06 layout 2",
+   "B B1 06 layout 2"
+  ],
+  "B1 08 layout 3": [
+   "A B1 08 layout 3",
+   "B B1 08 layout 3"
+  ],
+  "B1 09 layout 2": [
+   "A B1 09 layout 2",
+   "B B1 09 layout 2"
+  ],
+  "B1 11 layout 2": [
+   "A B1 11 layout 2",
+   "B B1 11 layout 2"
+  ],
+  "G2 02 layout 2": [
+   "A G2 02 layout 2",
+   "B G2 02 layout 2"
+  ],
+  "G2 04 layout 3": [
+   "A G2 04 layout 3",
+   "B G2 04 layout 3"
+  ],
+  "G2 06 layout 2": [
+   "A G2 06 layout 2",
+   "B G2 06 layout 2"
+  ],
+  "G2 08 layout 3": [
+   "A G2 08 layout 3",
+   "B G2 08 layout 3"
+  ],
+  "G2 09 layout 2": [
+   "A G2 09 layout 2",
+   "B G2 09 layout 2"
+  ],
+  "G2 11 layout 2": [
+   "A G2 11 layout 2",
+   "B G2 11 layout 2"
+  ]
+ },
+ "steps": [
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<h2>Heading words for a probe</h2>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<p>Paragraph words for a probe</p>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<p>Second paragraph words that run on for a good while, longer than the first one, so that in a narrow column this paragraph takes several lines</p>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Button"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "read",
+   "A WL start",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   300
+  ],
+  [
+   "pause",
+   900
+  ],
+  [
+   "pressEl",
+   "[data-test=\"toolbar-layout-switcher\"]"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "pressLayout",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A WL 01 layout 0",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A WL 02 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A WL 03 layout 0",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   3
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A WL 04 layout 3",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   1
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A WL 05 layout 1",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A WL 06 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   1
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A WL 07 layout 1",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   3
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A WL 08 layout 3",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A WL 09 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   4
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A WL 10 layout 4",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A WL 11 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<h2>Heading words for a probe</h2>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<p>First paragraph words that go on for some time in a narrow column, past the end of one line and over the next, and then on to a third line</p>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<p>Second paragraph words that run on for a good while, longer than the first one, so that in a narrow column this paragraph takes several lines</p>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Button"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "read",
+   "A B3 start",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   300
+  ],
+  [
+   "pause",
+   900
+  ],
+  [
+   "pressEl",
+   "[data-test=\"toolbar-layout-switcher\"]"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "pressLayout",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B3 01 layout 0",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B3 02 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B3 03 layout 0",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   3
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B3 04 layout 3",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   1
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B3 05 layout 1",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B3 06 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   1
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B3 07 layout 1",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   3
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B3 08 layout 3",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B3 09 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   4
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B3 10 layout 4",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B3 11 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<h2>Heading words for a probe</h2>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<p>First paragraph words that go on for some time in a narrow column, past the end of one line and over the next, and then on to a third line</p>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<p>Second paragraph words</p>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Button"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "read",
+   "A B1 start",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   300
+  ],
+  [
+   "pause",
+   900
+  ],
+  [
+   "pressEl",
+   "[data-test=\"toolbar-layout-switcher\"]"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "pressLayout",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B1 01 layout 0",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B1 02 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B1 03 layout 0",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   3
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B1 04 layout 3",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   1
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B1 05 layout 1",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B1 06 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   1
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B1 07 layout 1",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   3
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B1 08 layout 3",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B1 09 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   4
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B1 10 layout 4",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A B1 11 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<h2>Heading words for a probe</h2>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<p>Paragraph words that run on for a good while in a narrow column, then on past the end of the line</p>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<p>Second paragraph words</p>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Button"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "read",
+   "A G2 start",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   300
+  ],
+  [
+   "pause",
+   900
+  ],
+  [
+   "pressEl",
+   "[data-test=\"toolbar-layout-switcher\"]"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "pressLayout",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A G2 01 layout 0",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A G2 02 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A G2 03 layout 0",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   3
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A G2 04 layout 3",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   1
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A G2 05 layout 1",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A G2 06 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   1
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A G2 07 layout 1",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   3
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A G2 08 layout 3",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A G2 09 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   4
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A G2 10 layout 4",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "A G2 11 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<h2>Heading words for a probe</h2>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<p>Paragraph words for a probe</p>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<p>Second paragraph words that run on for a good while, longer than the first one, so that in a narrow column this paragraph takes several lines</p>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Button"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "read",
+   "B WL start",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   300
+  ],
+  [
+   "pause",
+   900
+  ],
+  [
+   "pressEl",
+   "[data-test=\"toolbar-layout-switcher\"]"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "pressLayout",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B WL 01 layout 0",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B WL 02 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B WL 03 layout 0",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   3
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B WL 04 layout 3",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   1
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B WL 05 layout 1",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B WL 06 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   1
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B WL 07 layout 1",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   3
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B WL 08 layout 3",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B WL 09 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   4
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B WL 10 layout 4",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B WL 11 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<h2>Heading words for a probe</h2>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<p>First paragraph words that go on for some time in a narrow column, past the end of one line and over the next, and then on to a third line</p>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<p>Second paragraph words that run on for a good while, longer than the first one, so that in a narrow column this paragraph takes several lines</p>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Button"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "read",
+   "B B3 start",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   300
+  ],
+  [
+   "pause",
+   900
+  ],
+  [
+   "pressEl",
+   "[data-test=\"toolbar-layout-switcher\"]"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "pressLayout",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B3 01 layout 0",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B3 02 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B3 03 layout 0",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   3
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B3 04 layout 3",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   1
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B3 05 layout 1",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B3 06 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   1
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B3 07 layout 1",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   3
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B3 08 layout 3",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B3 09 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   4
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B3 10 layout 4",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B3 11 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<h2>Heading words for a probe</h2>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<p>First paragraph words that go on for some time in a narrow column, past the end of one line and over the next, and then on to a third line</p>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<p>Second paragraph words</p>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Button"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "read",
+   "B B1 start",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   300
+  ],
+  [
+   "pause",
+   900
+  ],
+  [
+   "pressEl",
+   "[data-test=\"toolbar-layout-switcher\"]"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "pressLayout",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B1 01 layout 0",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B1 02 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B1 03 layout 0",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   3
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B1 04 layout 3",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   1
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B1 05 layout 1",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B1 06 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   1
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B1 07 layout 1",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   3
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B1 08 layout 3",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B1 09 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   4
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B1 10 layout 4",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B B1 11 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "toPage",
+   "Blocks Probe"
+  ],
+  [
+   "window",
+   1600,
+   1000
+  ],
+  [
+   "enter"
+  ],
+  [
+   "blank"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<h2>Heading words for a probe</h2>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<p>Paragraph words that run on for a good while in a narrow column, then on past the end of the line</p>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Text"
+  ],
+  [
+   "editText",
+   0,
+   "new"
+  ],
+  [
+   "pasteHere",
+   0,
+   "new",
+   "<p>Second paragraph words</p>"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "add",
+   0,
+   "Button"
+  ],
+  [
+   "press",
+   "Escape"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   600
+  ],
+  [
+   "read",
+   "B G2 start",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "frameTo",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   300
+  ],
+  [
+   "pause",
+   900
+  ],
+  [
+   "pressEl",
+   "[data-test=\"toolbar-layout-switcher\"]"
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "pressLayout",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B G2 01 layout 0",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B G2 02 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   0
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B G2 03 layout 0",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   3
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B G2 04 layout 3",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   1
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B G2 05 layout 1",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B G2 06 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   1
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B G2 07 layout 1",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   3
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B G2 08 layout 3",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B G2 09 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   4
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B G2 10 layout 4",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ],
+  [
+   "pressLayout",
+   2
+  ],
+  [
+   "moveAt",
+   800,
+   28
+  ],
+  [
+   "pause",
+   1200
+  ],
+  [
+   "read",
+   "B G2 11 layout 2",
+   {
+    "look": 0,
+    "areas": 0,
+    "aligns": 0
+   }
+  ]
+ ]
+}

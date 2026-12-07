@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 98,
-  "total": 98,
+  "pass": 114,
+  "total": 114,
   "results": [
     {
       "name": "text",
@@ -323,6 +323,70 @@
     },
     {
       "name": "panel opened again beside the box",
+      "same": true
+    },
+    {
+      "name": "text undo layout, one neighbor: initial text and grid at 1600 × 945",
+      "same": true
+    },
+    {
+      "name": "text undo layout, one neighbor: typing grows the Text and pushes the overlapping and lower Shapes",
+      "same": true
+    },
+    {
+      "name": "text undo layout, one neighbor: Undo restores the text, grid and section rows during editing",
+      "same": true
+    },
+    {
+      "name": "text undo layout, one neighbor: closing the edit keeps the restored layout",
+      "same": true
+    },
+    {
+      "name": "text undo layout, one neighbor: Redo after closing restores the typed text and pushed layout",
+      "same": true
+    },
+    {
+      "name": "text undo layout, one neighbor: Undo after Redo restores the original layout",
+      "same": true
+    },
+    {
+      "name": "text undo layout, one neighbor: closing before Undo commits the grown layout",
+      "same": true
+    },
+    {
+      "name": "text undo layout, one neighbor: Undo of the committed edit restores the original layout",
+      "same": true
+    },
+    {
+      "name": "text undo layout, several neighbors: initial text and grid at 1600 × 945",
+      "same": true
+    },
+    {
+      "name": "text undo layout, several neighbors: typing grows the Text and pushes the overlapping and lower Shapes",
+      "same": true
+    },
+    {
+      "name": "text undo layout, several neighbors: Undo restores the text, grid and section rows during editing",
+      "same": true
+    },
+    {
+      "name": "text undo layout, several neighbors: closing the edit keeps the restored layout",
+      "same": true
+    },
+    {
+      "name": "text undo layout, several neighbors: Redo after closing restores the typed text and pushed layout",
+      "same": true
+    },
+    {
+      "name": "text undo layout, several neighbors: Undo after Redo restores the original layout",
+      "same": true
+    },
+    {
+      "name": "text undo layout, several neighbors: closing before Undo commits the grown layout",
+      "same": true
+    },
+    {
+      "name": "text undo layout, several neighbors: Undo of the committed edit restores the original layout",
       "same": true
     }
   ]
