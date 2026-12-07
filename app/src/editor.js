@@ -7867,6 +7867,9 @@ const noteTextRise = (ed, short, full, height) => {
 // back a row short. One row at least. Spare rows are not given back (CAP-TEXTPUSH2.json q8, CAP-TEXTPUSH5.json t13 and t14,
 // CAP-TEXTPUSH6.json v7 and v8, CAP-Y2KEYS3.json, CAP-Y2KEYS4.json, CAP-Y2KEYS5.json, CAP-Y2KEYS7.json U and V). There U1
 // ends a row or two off the oracle (16 text-check reads; it was never fitted on such walks).
+// When a typing burst adds a paragraph and text and grows a fitted block by one row, keep the saved layout if both versions fit.
+// The shrink rule can take an extra row with the gap, and it cannot reliably reverse the push around neighboring blocks.
+// Undo of a blank paragraph takes the measured fall (CAP-Y2KEYS4.json I, CAP-Y2KEYS5.json M).
 // Under both, a wrapped line lost, under a row with the same paragraphs, keeps the rows the text needs (CAP-Y2KEYS6.json,
 // CAP-Y2KEYS8.json, CAP-Y2KEYS9.json: Heading 4 back to abc keeps 2 rows).
 const textBlocksIn = (html) => (html.match(/<\/(p|h[1-4]|pre|li)>/g) ?? []).length;
@@ -7888,8 +7891,12 @@ function textFall(ed, live, target, lost, height) {
   const m = JSON.parse(live), s = m.sections.find((o) => o.id === ed.sid), b = s.blocks.find((o) => o.id === ed.bid);
   const t = JSON.parse(target).sections.find((o) => o.id === ed.sid)?.blocks.find((o) => o.id === ed.bid);
   if (!b || !t) return target;
-  const a = b.layout[bp].area, rows = a[2] - a[0], then = t.layout[bp].area, most = Math.max(rows, then[2] - then[0]);
-  const need = (h) => Math.max(1, Math.ceil((h + ed.m.rg) / ed.m.pitch - 0.02)), same = textBlocksIn(b.html) === textBlocksIn(t.html);
+  const a = b.layout[bp].area, rows = a[2] - a[0], then = t.layout[bp].area, thenRows = then[2] - then[0];
+  const need = (h) => Math.max(1, Math.ceil((h + ed.m.rg) / ed.m.pitch - 0.02));
+  const addedBlocks = textBlocksIn(b.html) - textBlocksIn(t.html), same = addedBlocks === 0;
+  if (addedBlocks === 1 && lost < ed.m.pitch && rows === thenRows + 1 && rows === need(height + lost) && thenRows === need(height)
+      && textChars(b.html) - textChars(t.html) > addedBlocks) return target;
+  const most = Math.max(rows, thenRows);
   let next;
   if (same && rows <= need(height + lost)) {
     const line = textLine(t.html, ed.bid), d = Math.min(ed.m.pitch, Math.max(0, (textChars(b.html) - textChars(t.html)) * line - 1900) / 70);
