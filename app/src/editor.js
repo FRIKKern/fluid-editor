@@ -1911,10 +1911,10 @@ function onCancel(e) {
 // / (L - top)). So a 1-row block on row 3 stays at 1.08 (v3 a Line, w1 a Shape), a Button on rows 3-5 moves 1 (w2), and at 2.57
 // rows 3-5 move 1 (v4), 4-6 move 2 (w4). Blocks outside the group take the same rules (v1), and one that starts above the
 // Quote's top and ends above L stays (v2, the Quote on row 3). A Quote in a group whose written Text runs over more grows only
-// its own overflow, not the Text's d, even across L: 1 when short (x5), none when not (v5). CAP-X8QUOTE3.json (A and B,
-// predictions pushed first): a short Text when the Quote runs over most grows its own 1 and keeps its top (q1), and at 2.57 a
-// block ending on L below the top moves 3 (q2). Not read: a Quote other than the one the next gesture drags, a Quote's own
-// shortness numbers (ours).
+// its own overflow, not the Text's d, even across L: 1 when short (x5), none when not (v5), and when the next gesture drags
+// another block too (CAP-X8OTHERQUOTE.json, o1, o2). CAP-X8QUOTE3.json (A and B, predictions pushed first): a short Text when
+// the Quote runs over most grows its own 1 and keeps its top (q1), and at 2.57 a block ending on L below the top moves 3 (q2).
+// Not read: a Quote's own shortness numbers (ours).
 let stored = null;
 function storedRows(g) {
   const m = measure(feEl(g.sid)), s = S(g.sid), own = new Map();

@@ -16,7 +16,7 @@ export default async function ({ S, evalJs, groupCases }) {
     const click = (id, shiftKey, fx) => { const r = block(id).getBoundingClientRect(); const c = { ...o, shiftKey, clientX: r.left + r.width * fx, clientY: r.top + r.height / 2 }; block(id).dispatchEvent(new W.PointerEvent('pointerdown', { ...c, buttons: 1 })); d.dispatchEvent(new W.PointerEvent('pointerup', { ...c, buttons: 0 })); };
     const btn = (a) => document.querySelector('[data-tb="' + a + '"]');
     const on = (a) => !!btn(a) && btn(a).getAttribute('aria-disabled') !== 'true' && !btn(a).disabled;
-    const read = () => ({ zs: [...d.querySelectorAll('.fe-block[data-block-id]')].map((el) => fe.model.sections[0].blocks.find((b) => b.id === el.dataset.blockId)).filter(Boolean).map((b) => String(b.layout.desktop.z)), order: fe.model.sections[0].blocks.map((b) => b.id).join(), fwd: on('z+'), back: on('z-') });
+    const read = () => ({ zs: [...d.querySelectorAll('.fe-block[data-block-id]')].map((el) => fe.model.sections[0].blocks.find((b) => b.id === el.dataset.blockId)).filter(Boolean).map((b) => String(b.layout.desktop.z)), order: [...d.querySelectorAll('.fe-block[data-block-id]')].map((el) => el.dataset.blockId).join(), fwd: on('z+'), back: on('z-') });
     const out = { before: read() };
     fe.select('s', 'r'); await sleep(50); click('p', true, 0.15); await sleep(80);
     out.group = read();

@@ -31,20 +31,21 @@ export default async function ({ S, evalJs, groupCases }) {
       const all = () => { const g = group()?.closest('.fe-indicator')?.getBoundingClientRect(); if (!g) return false; const r = ids.map((_, i) => block(i).getBoundingClientRect()); return g.top <= Math.min(...r.map((q) => q.top)) + 2 && g.bottom >= Math.max(...r.map((q) => q.bottom)) - 2 && g.right >= Math.max(...r.map((q) => q.right)) - 2 && g.right <= Math.max(...r.map((q) => q.right)) + 2; };
       fe.select('s', ids[0]); await sleep(60);
       for (const i of [1, 2]) { const [x, y] = at(block(i)); down(block(i), x, y, { shiftKey: true }); up(x, y, { shiftKey: true }); await sleep(60); }
-      if (!all()) return JSON.stringify({ dropped: ['no group of all three'], next: [] });
+      if (!all()) return JSON.stringify({ dropped: ['no group of all three'], next: [], letGo: [] });
       await pull(group(), -600, 0);
       const dropped = areas();
       fe.select(null); await sleep(30);
       // The Quote dragged 2 rows down by its middle.
       const [x, y] = at(block(0)); down(block(0), x, y); for (let k = 1; k <= 8; k++) { move(x, y + k * 82 / 8); await sleep(15); } up(x, y + 82); await sleep(100);
-      fe.select(null);
-      return JSON.stringify({ dropped, next: areas() }); })()`);
+      const nextAreas = areas();
+      fe.select(null); await sleep(150);
+      return JSON.stringify({ dropped, next: nextAreas, letGo: areas() }); })()`);
     for (const run of ['A', 'B']) {
       const drop = F.reads[`${run} ${q} dropped`].areas.map((a) => a[0]), want = F.reads[`${run} ${q} next`].areas.map((a) => a[0]), after = F.reads[`${run} ${q} next let go`].areas.map((a) => a[0]);
       const setup = drop.map((w, i) => got.dropped[i] !== w && `setup, ${kinds[i]} dropped: oracle ${w}, ours ${got.dropped[i]}`).filter(Boolean);
-      for (const [read, wanted] of [['next', want], ['next let go', after]]) groupCases.push({
+      for (const [read, key, wanted] of [['next', 'next', want], ['next let go', 'letGo', after]]) groupCases.push({
         name: `X8 Quote3 ${run} ${q} ${read}`,
-        diffs: [...setup, ...wanted.map((w, i) => got.next[i] !== w && `${kinds[i]}: oracle ${w}, ours ${got.next[i]}`)].filter(Boolean),
+        diffs: [...setup, ...wanted.map((w, i) => got[key][i] !== w && `${kinds[i]}: oracle ${w}, ours ${got[key][i]}`)].filter(Boolean),
       });
     }
   }
