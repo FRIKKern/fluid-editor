@@ -19,6 +19,7 @@ import { missingModel } from '../app/src/page-missing.js';
 import { sitePages } from '../app/src/page-list.js';
 import { KEY, keyFor } from '../app/src/model-key.js';
 import { parseSectionCss } from './lib/parse.mjs';
+import { checkPublishedHeadings } from './lib/check-published-headings.mjs';
 import { chapterTimes, hashTime } from '../app/src/video-chapters.js';
 import { lineChanges, changesLabel, putBack } from '../app/src/code-changes.js';
 import { themeRowsCss, ROW_GROUPS } from '../app/src/theme-rows.js';
@@ -203,6 +204,16 @@ const netsOk = li.net === 'linkedin' && li.aria === 'LinkedIn' && li.name === '/
   && /href="mailto:a@b\.co"/.test(socA[1]) && !/target=/.test(socA[1]);
 console.log(`Social Links names LinkedIn, X, Mastodon, email and other sites: ${netsOk ? 'yes' : `NO ${JSON.stringify([li, socA])}`}`);
 if (!netsOk) process.exitCode = 1;
+
+// Published Text and Markdown headings share their fragment IDs with section anchors.
+const headingModel = { sections: [{ ...base, anchor: 'our-services', blocks: [
+  { id: 'heading-one', layout, type: 'text', html: '<h2>Our Services</h2>' },
+  { id: 'heading-two', layout, type: 'text', html: '<h5>Our Services</h5>' },
+  { id: 'heading-three', layout, type: 'markdown', text: '## Hours & Prices' },
+] }] };
+const headingProblems = checkPublishedHeadings(exportHtml(headingModel, ''));
+console.log(`Published heading IDs and fragments: ${headingProblems.length ? `NO ${headingProblems.join('; ')}` : 'yes'}`);
+if (headingProblems.length) process.exitCode = 1;
 
 // A published link that opens a new window carries rel="noopener noreferrer": social links, a New Tab button,
 // a new-window text link (stored target first, no rel, as the link editor writes it) and a New Tab image.
