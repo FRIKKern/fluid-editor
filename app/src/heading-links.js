@@ -1,29 +1,39 @@
-// A '#' link on each heading of the published page (page.html, Export HTML; ours, not read on the oracle). Headings
-// h1 to h4 in Text and Markdown blocks get a small button after their words, quiet until the heading is pointed at or the
-// button has the keyboard (Tab always reaches it), named 'Copy link to <heading>'. A heading with no id first gets one,
-// as md-anchor-check.js makes Markdown heading ids ('Our Team!' is our-team, a second one our-team-2), so links written
-// by hand and by the Markdown checker agree. A press copies this page's address ending #our-team and says 'Link copied'
+// Published Text and Markdown headings (page.html, Export HTML) get fragment IDs in page order. H1 to H4 also get a
+// small '#' button after their words, quiet until the heading is pointed at or the button has the keyboard (Tab always
+// reaches it), named 'Copy link to <heading>'. A press copies this page's address ending #our-team and says 'Link copied'
 // for 2 s; the address bar stays as it was. Opened with such an address, the page scrolls to the heading below a fixed
 // header. The site header, footer, accordion titles, the canvas and Preview get no button; print leaves it out.
 // The button is absolutely placed where it would sit after the words, so it never wraps a heading onto a new line.
-// page-a11y.js appends HEADING_LINKS_SCRIPT, so both functions are written into the page as text: they import nothing.
+// page-a11y.js appends HEADING_LINKS_SCRIPT, so the functions are written into the page as text: they import nothing.
 
 // A heading's id from its words, one not in taken (which then holds it): lower case, marks dropped, spaces as '-'.
 export function headingSlug(text, taken) {
-  const base = String(text || '').toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s+/g, '-') || 'section';
+  const words = String(text || '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s+/g, '-');
+  const base = /[\p{L}\p{N}]/u.test(words) ? words : 'section';
   let id = base;
   for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
   taken.add(id);
   return id;
 }
 
-export function bindHeadingLinks(doc, headingSlug) {
+// Reserve IDs from the whole page first, including a section anchor or a heading ID that appears later.
+export function anchorHeadings(doc, slugOf) {
+  const selector = ':is(.sqs-block-html .sqs-html-content, .sqs-block-markdown) :is(h1, h2, h3, h4, h5, h6)';
+  const heads = [...doc.querySelectorAll(selector)].filter((h) => !h.closest('[contenteditable]'));
+  const unnamed = heads.filter((h) => !h.id);
+  if (unnamed.length) {
+    const taken = new Set([...doc.querySelectorAll('[id]')].map((el) => el.id));
+    for (const h of unnamed) h.id = slugOf(h.textContent, taken);
+  }
+  return heads;
+}
+
+export function bindHeadingLinks(doc, headingSlug, anchorHeadings) {
   const win = doc.defaultView;
   // The editor's canvas and its Preview run in the frame #site-frame: their headings stay as drawn.
   if (win.__headingLinks || win.frameElement?.id === 'site-frame') return;
   win.__headingLinks = true;
-  const HEADS = ':is(.sqs-block-html .sqs-html-content, .sqs-block-markdown) :is(h1, h2, h3, h4)';
-  const NO = '#header, .site-header, #footer-sections, footer, .accordion-item, [contenteditable]';
+  const NO_COPY = '#header, .site-header, #footer-sections, footer, .accordion-item';
   const style = doc.createElement('style');
   style.textContent = '.fe-hlink{position:absolute;margin-left:.35em;padding:0 .2em;border:0;background:none;color:inherit;font:inherit;'
     + 'line-height:inherit;cursor:pointer;opacity:0;transition:opacity .15s}'
@@ -63,13 +73,11 @@ export function bindHeadingLinks(doc, headingSlug) {
   let jumped = false;
   const run = () => {
     margin();
-    const heads = [...doc.querySelectorAll(HEADS)].filter((h) => !h.closest(NO) && !h.querySelector('.fe-hlink'));
-    if (!heads.length) return;
-    const taken = new Set([...doc.querySelectorAll('[id]')].map((e) => e.id));
+    const heads = anchorHeadings(doc, headingSlug);
     for (const h of heads) {
+      if (!h.classList.contains('fe-hlink-h')) h.classList.add('fe-hlink-h');
+      if (h.matches('h5, h6') || h.closest(NO_COPY) || h.querySelector('.fe-hlink')) continue;
       const words = h.textContent.replace(/\s+/g, ' ').trim();
-      if (!h.id) h.id = headingSlug(words, taken);
-      h.classList.add('fe-hlink-h');
       const b = doc.createElement('button');
       b.type = 'button';
       b.className = 'fe-hlink';
@@ -84,8 +92,8 @@ export function bindHeadingLinks(doc, headingSlug) {
     if (jumped || !win.location.hash) return;
     let want = '';
     try { want = decodeURIComponent(win.location.hash.slice(1)); } catch { return; }
-    const to = heads.find((h) => h.id === want);
-    if (to) { jumped = true; to.scrollIntoView({ block: 'start', behavior: 'instant' }); }
+    const to = doc.getElementById(want);
+    if (heads.includes(to)) { jumped = true; to.scrollIntoView({ block: 'start', behavior: 'instant' }); }
   };
   let queued = false;
   const later = () => { if (queued) return; queued = true; win.requestAnimationFrame(() => { queued = false; run(); }); };
@@ -96,4 +104,4 @@ export function bindHeadingLinks(doc, headingSlug) {
   new win.MutationObserver(later).observe(doc.body, { childList: true, subtree: true });
 }
 
-export const HEADING_LINKS_SCRIPT = `(${bindHeadingLinks})(document, ${headingSlug});`;
+export const HEADING_LINKS_SCRIPT = `(${bindHeadingLinks})(document, ${headingSlug}, ${anchorHeadings});`;
