@@ -81,6 +81,55 @@ export default ({ query }) => {
   ]) query(fitFrames(html) === html, `iframe fitting leaves ${what} alone`);
   const frame = '<iframe width=560 height=315';
   const fit = 'aspect-ratio: 560 / 315; height: auto;';
+  const smallFrame = '<iframe width=4 height=3></iframe>';
+  const fittedSmallFrame = '<iframe width=4 height=3 style="aspect-ratio: 4 / 3; height: auto;"></iframe>';
+  for (const [label, prefix] of [
+    ['a self-closing SVG style', '<svg><style/></svg>'],
+    ['SVG raw-text names', `<svg><style><script/><title/></style>${smallFrame}</svg>`],
+    ['MathML raw-text names', `<math><script/><style/><iframe><title/></iframe>${smallFrame}</math>`],
+    ['an SVG HTML integration point', `<svg><foreignObject><style>${smallFrame}</style></foreignObject></svg>`],
+    ['foreign CDATA', `<svg><![CDATA[<div>${smallFrame}]]></svg>`],
+    ['a foreign self-closing integration point', `<svg><foreignObject data-value=closed />${smallFrame}</svg>`],
+    ['an apostrophe in an unquoted attribute', "<div data-author=Bob's></div>"],
+    ['a double quote in an unquoted attribute', '<div data-author=Bob"s></div>'],
+    ['a processing instruction', `<?ignored "${smallFrame}`],
+    ['a bogus declaration', `<!ignored '${smallFrame}`],
+    ['an HTML CDATA opener', `<![CDATA[${smallFrame}`],
+  ]) {
+    query(fitFrames(prefix + smallFrame) === prefix + fittedSmallFrame, `iframe fitting resumes after ${label}`);
+  }
+  for (const [outer, point] of [
+    ['svg', 'foreignObject'], ['svg', 'desc'], ['svg', 'title'],
+    ...['mi', 'mo', 'mn', 'ms', 'mtext'].map((name) => ['math', name]),
+    ['math', 'annotation-xml encoding="TeXt/HtMl"'], ['math', 'annotation-xml encoding=application/xhtml+xml'],
+    ['math', 'annotation-xml encoding=application&sol;xhtml&#43;xml'],
+  ]) {
+    const start = `<${outer}><${point}><div></${outer}><script>${smallFrame}</script>`;
+    const end = `</div></${point.split(' ')[0]}>${smallFrame}</${outer}>`;
+    query(fitFrames(start + smallFrame + end) === start + fittedSmallFrame + end, `${point} fits HTML iframes and retains its foreign parent`);
+  }
+  for (const [label, start, end] of [
+    ['a slash in an unquoted value', '<svg><foreignObject data-value=open/>', `</foreignObject>${smallFrame}</svg>`],
+    ['SVG inside annotation-xml', '<math><annotation-xml><svg><desc>', `</desc></svg>${smallFrame}</annotation-xml></math>`],
+    ['a div breakout', '<svg><g><div>', '</div>'],
+    ['a font breakout', '<math><mrow><font color=red>', '</font>'],
+    ['an end-tag breakout', '<svg><g></br>', ''],
+  ]) {
+    query(fitFrames(start + smallFrame + end) === start + fittedSmallFrame + end, `iframe fitting follows ${label}`);
+  }
+  for (const html of [
+    `<svg><font>${smallFrame}</font></svg>`,
+    `<math><mtext><mglyph>${smallFrame}</mglyph><malignmark>${smallFrame}</malignmark></mtext></math>`,
+    `<math><annotation-xml encoding=application/xml>${smallFrame}</annotation-xml></math>`,
+    '<iframe width=4 height=3/></iframe>',
+    '<iframe title=one\u00a0width=4 height=3></iframe>',
+  ]) query(fitFrames(html) === html, `iframe fitting preserves ${html}`);
+  for (const attributes of ["title=Bob's", 'title=Bob"s', 'title=one\u00a0two']) {
+    query(fitFrames(`<iframe ${attributes} width=4 height=3></iframe>`) === fittedSmallFrame.replace('<iframe ', `<iframe ${attributes} `), `iframe fitting preserves ${attributes}`);
+  }
+  const quoted = `<div title\t=\n\f\r '${smallFrame}'></div>`;
+  query(fitFrames(quoted + smallFrame) === quoted + fittedSmallFrame, 'ASCII whitespace is allowed around an attribute equals sign');
+  query(fitFrames('<iframe width=4 height=3 /></iframe>') === fittedSmallFrame.replace('></iframe>', ' /></iframe>'), 'iframe fitting retains a separate self-closing slash');
   const script = '<sCrIpT>const tag = "<iframe width=1 height=1>";</scripture></ScRiPt >';
   query(fitFrames(`${script}${frame}></iframe>`) === `${script}${frame} style="${fit}"></iframe>`, 'iframe fitting resumes after the matching raw-text close');
   const escapedScript = '<script>const a="<!--<script></script><iframe width=4 height=3></iframe>";</script>';
@@ -95,17 +144,20 @@ export default ({ query }) => {
       const html = `${raw}${frame}></iframe>`;
       query(fitFrames(html) === `${raw}${frame} style="${fit}"></iframe>`, `iframe fitting skips a ${quote}-quoted ${name} closing attribute and resumes after the tag`);
     }
+    const raw = `<${name}></${name} x=Bob's>`;
+    query(fitFrames(raw + smallFrame) === raw + fittedSmallFrame, `iframe fitting handles an unquoted apostrophe on a ${name} end tag`);
   }
   const unfinishedQuote = '<script></script x="><iframe width=4 height=3></iframe>';
   query(fitFrames(unfinishedQuote) === unfinishedQuote, 'an unfinished quoted raw-text close stays literal');
-  for (const [label, token, suffix] of [
-    ['unfinished raw-text closes', '</script ', ''],
-    ['repeated double-escaped script markers', '<!--<script></script>', '--><iframe width=4 height=3></iframe></script>'],
+  for (const [label, prefix, token, suffix] of [
+    ['unfinished raw-text closes', '<script>', '</script ', ''],
+    ['repeated double-escaped script markers', '<script>', '<!--<script></script>', `-->${smallFrame}</script>`],
+    ['unmatched closes in foreign content', '<svg>', '<g></missing>', '</svg>'],
   ]) {
     const sizes = [18, 36, 72];
     const elapsed = sizes.map((kib) => {
       const size = kib * 1024;
-      const html = `<script>${token.repeat(Math.floor(size / token.length)).padEnd(size)}${suffix}`;
+      const html = `${prefix}${token.repeat(Math.floor(size / token.length)).padEnd(size)}${suffix}`;
       query(fitFrames(html) === html, `iframe fitting leaves ${label} literal at ${kib} KiB`);
       // Compare batches of scans so the scaling check is less sensitive to timer noise.
       const rounds = 20, samples = [];
@@ -120,6 +172,7 @@ export default ({ query }) => {
     query(elapsed[2] < 100 && elapsed[2] < 6 * elapsed[0] + 0.1, `linear scan for ${label} (${timings})`);
   }
   query(fitFrames(`${frame} style=color:red></iframe>`) === `${frame} style="${fit} color:red"></iframe>`, 'iframe fitting retains an unquoted style as the effective style');
+  query(fitFrames(`${frame} style=--name:Bob"s></iframe>`) === `${frame} style="${fit} --name:Bob&quot;s"></iframe>`, 'iframe fitting preserves a literal double quote in an unquoted style');
   query(fitFrames(`${frame} src=https://example.org/?a=b></iframe>`) === `${frame} src=https://example.org/?a=b style="${fit}"></iframe>`, 'iframe fitting preserves an unquoted query string');
   query(fitFrames(`${frame} style="--value:$&"></iframe>`) === `${frame} style="${fit} --value:$&"></iframe>`, 'iframe fitting preserves literal replacement characters in CSS');
   query(fitFrames(`${frame} title=' style="width:50%" '></iframe>`) === `${frame} title=' style="width:50%" ' style="${fit}"></iframe>`, 'iframe fitting leaves style text inside a different attribute alone');
