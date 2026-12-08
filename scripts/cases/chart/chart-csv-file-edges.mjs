@@ -1,17 +1,16 @@
-import { bindChartCsvFile, csvDownloadText } from '../../../app/src/chart-csv-file.js';
+import { bindChartCsvFile } from '../../../app/src/chart-csv-file.js';
 import { CHART_TABLE_SCRIPT } from '../../../app/src/chart-table.js';
 import { chartCsv, parseCsv } from '../../../app/src/dialogs.js';
 
 export default async ({ is }) => {
-  const guard = "'\u2060\u2063\u2060";
-  const original = [['=Label', 'Value'], ['  @name', '-1.25e-3'], ['Mar, "Q1"', '+note'], ['\tName', '-text']];
-  const safe = [[`${guard}=Label`, 'Value'], [`${guard}  @name`, '-1.25e-3'], ['Mar, "Q1"', `${guard}+note`], [`${guard}\tName`, `${guard}-text`]];
-  const exported = csvDownloadText(original);
-  is('CSV downloads preserve quoting and signed numbers while exporting formula-like cells as text',
-    exported.startsWith('\uFEFF') && JSON.stringify(parseCsv(exported.slice(1))) === JSON.stringify(safe));
+  const labels = ["'\u2060\u2063\u2060=North", "'\u2063=North", "'@North", '=May'];
+  const header = ['Label', 'Value'];
+  const data = [header, ...labels.map((label) => [label, '2']),
+    ['  @name', '-1.25e-3'], ['@Mar, "Q1"\nQ2', '+note'], ['\tName', '-text'], ['Toronto \uFFFD', '3']];
+  const csv = chartCsv(data);
 
   const wrap = {
-    dataset: { rows: JSON.stringify(original) },
+    dataset: { rows: JSON.stringify(data) },
     querySelector: (selector) => selector === 'caption' ? { textContent: 'Sales' } : null,
   };
   let clickPublished, publishedBlob, publishedName;
@@ -29,51 +28,52 @@ export default async ({ is }) => {
   };
   new Function('document', CHART_TABLE_SCRIPT)(doc);
   clickPublished({ target: { closest: () => ({ dataset: { chartAct: 'csv' }, closest: () => wrap }) } });
-  is('the published Download CSV saves the same spreadsheet-safe bytes as editor Download .csv',
+  is('the published Download CSV saves the chart rows as typed',
     publishedName === 'sales.csv' && publishedBlob?.type === 'text/csv'
-    && new TextDecoder('utf-8', { ignoreBOM: true }).decode(await publishedBlob.arrayBuffer()) === exported);
+    && new TextDecoder('utf-8', { ignoreBOM: true }).decode(await publishedBlob.arrayBuffer()) === csv);
 
   const note = { textContent: '' }, input = { files: [] };
   const makeArea = () => ({ value: '', events: 0, dispatchEvent() { this.events++; } });
-  let area = makeArea(), change;
+  let area = makeArea(), downloaded;
+  const on = {};
   const dialog = {
-    addEventListener(type, fn) { if (type === 'change') change = fn; },
+    hidden: false,
+    addEventListener(type, fn) { on[type] = fn; },
     querySelector(selector) { return selector === '[data-dl-area]' ? area : selector === '[data-dl-note]' ? note : null; },
   };
-  bindChartCsvFile(dialog, () => null);
+  bindChartCsvFile(dialog, () => ({ title: 'Sales', data }), (text, name) => { downloaded = text; return name; });
   const open = (file) => {
     input.files = [file];
-    return change({ target: { closest: () => input } });
+    return on.change({ target: { closest: (sel) => sel === '[data-dl-file="csv-open"]' ? input : null } });
   };
-  await open(new File(['Label,Value\nToronto �,2'], 'valid.csv'));
-  is('a valid UTF-8 replacement character in a label survives file import', area.value === 'Label,Value\nToronto �,2' && area.events === 1);
-  const expectValid = area.value;
+  const valid = 'Label,Value\nToronto \uFFFD,2\nMay,3';
+  await open(new File(['\uFEFFLabel,Value\r\nToronto \uFFFD,2\rMay,3\r\n\n'], 'valid.csv'));
+  is('Open .csv normalizes line endings and preserves a valid UTF-8 replacement character', area.value === valid && area.events === 1);
   await open(new File([Uint8Array.of(0xc3, 0x28)], 'invalid.csv'));
-  is('changing to an invalid UTF-8 file preserves the valid text', expectValid !== '' && area.value === expectValid && note.textContent.startsWith('invalid.csv is not a text file'));
+  is('Open .csv rejects invalid UTF-8 and preserves the previous text',
+    area.value === valid && area.events === 1 && note.textContent.startsWith('invalid.csv is not a text file'));
+  await open(new File(['Label,Value\nNorth\0,2'], 'nul.csv'));
+  is('Open .csv rejects a NUL and preserves the previous text',
+    area.value === valid && area.events === 1 && note.textContent.startsWith('nul.csv is not a text file'));
+  await open(new File([`\uFEFF\uFEFF${valid}`], 'two-boms.csv'));
+  is('Open .csv strips exactly one leading BOM', area.value === `\uFEFF${valid}`);
 
-  const labels = [['Label', 'Value'], ['@North', '-3'], ["'@North", '+2'], ['@Mar, "Q1"\nQ2', '4'], ["'\u2063@North", '5'], [`${guard}@North`, '6']];
-  const labelsCsv = chartCsv(labels);
-  await open(new File([csvDownloadText(labels)], 'labels.csv'));
-  is('opening a chart download removes only its guards before Update, preserving literal apostrophes and CSV quoting',
-    area.value === labelsCsv && JSON.stringify(parseCsv(area.value)) === JSON.stringify(labels));
-  const external = "Label,Value\n'@North,2\n\"'=April\",3\n=May,4";
-  await open(new File([`\uFEFF${external}`], 'external.csv'));
-  is('an ordinary UTF-8 CSV with a BOM keeps its literal apostrophes', area.value === external);
-  const reexported = csvDownloadText(parseCsv(area.value));
-  is('formula-like labels from external CSVs are protected when downloaded again',
-    reexported.split('\n').at(-1) === `${guard}=May,4`);
-  const otherDialect = `Label,Value\n"${guard}@North",2`;
-  await open(new File([`\uFEFF${otherDialect}`], 'other-dialect.csv'));
-  is('a guard-like string in a differently serialized CSV stays literal', area.value === otherDialect);
-  const literalGuard = "Label,Value\n'\u2063=North,2";
-  await open(new File([`\uFEFF${literalGuard}`], 'literal-guard.csv'));
-  is('an external BOM CSV preserves the literal apostrophe and invisible separator through Update',
-    area.value === literalGuard && parseCsv(area.value)[1]?.[0] === "'\u2063=North");
+  for (const label of labels) {
+    const external = `Label,Value\n${label},2`;
+    await open(new File([`\uFEFF${external}`], 'external.csv'));
+    is(`Open .csv preserves the literal external label ${JSON.stringify(label)}`,
+      area.value === external && parseCsv(area.value)[1]?.[0] === label);
+  }
+  on.click({ target: { closest: (sel) => sel === '[data-dl-action="csv-download"]' ? { disabled: false } : null } });
+  is('Download .csv saves a BOM followed by the chart rows as typed', downloaded === `\uFEFF${csv}`);
+  await open(new File([downloaded], 'sales.csv'));
+  is('Download .csv then Open .csv round-trips every label and value',
+    area.value === csv && JSON.stringify(parseCsv(area.value)) === JSON.stringify(data));
 
   const hold = (file) => {
     let release;
     const ready = new Promise((resolve) => { release = resolve; });
-    const delayed = { name: file.name, size: file.size, async text() { await ready; return file.text(); }, async arrayBuffer() { await ready; return file.arrayBuffer(); } };
+    const delayed = { name: file.name, size: file.size, async arrayBuffer() { await ready; return file.arrayBuffer(); } };
     return { pending: open(delayed), release };
   };
   const first = hold(new File(['Old,Value'], 'old.csv'));
@@ -81,6 +81,15 @@ export default async ({ is }) => {
   first.release();
   await first.pending;
   is('an older file selection cannot overwrite a newer file', area.value === 'New,Value' && note.textContent.startsWith('Opened new.csv'));
+
+  const closed = hold(new File(['Old,Value'], 'old.csv'));
+  dialog.hidden = true;
+  const beforeClose = area.events;
+  closed.release();
+  await closed.pending;
+  is('an open file cannot change the hidden dialog after it closes',
+    area.value === 'New,Value' && area.events === beforeClose && note.textContent.startsWith('Opened new.csv'));
+  dialog.hidden = false;
 
   const previous = hold(new File(['Old,Value'], 'old.csv'));
   area = makeArea();
