@@ -79,52 +79,66 @@ const backedUpDraft = (record) => typeof record === 'string' ? record : record?.
 
 // Capture the draft with the page snapshot. A later draft may already be in IndexedDB when quota
 // forces the guarded write to borrow its localStorage space.
-export function draftForSave(key, before, snapshot, win = globalThis) {
+export function draftForSave(key, before, snapshot, readModel, win = globalThis) {
   const slot = draftKey(key);
   let captured;
   try { captured = win.localStorage.getItem(slot); } catch {}
-  return (current) => {
+  const finish = () => {
     const oldBase = baseOf(before), newBase = baseOf(snapshot);
+    const current = readModel(), latest = current === snapshot ? null : draftJson(current, newBase);
     const rebase = (raw) => {
-      if (raw === captured || raw == null) return null;
+      if (raw === captured || raw == null) return latest;
       const draft = readDraft(raw);
-      if (!draft?.model || (draft.base && draft.base !== oldBase)) return raw;
+      if (draft?.base && draft.base !== oldBase) return raw;
+      if (latest || !draft?.model) return latest ?? raw;
       const model = JSON.stringify(draft.model);
       return model === snapshot ? null : draftJson(model, newBase, Number.isFinite(draft.at) ? draft.at : null);
     };
     let fallback;
     try {
       const store = win.localStorage, raw = store.getItem(slot);
-      const next = rebase(raw) ?? (current === snapshot ? null : draftJson(current, newBase));
+      const next = rebase(raw);
       if (next !== raw) {
         if (next === null) store.removeItem(slot);
         else { fallback = next; store.setItem(slot, next); fallback = undefined; }
       }
     } catch { /* localStorage can still be full after a successful retry */ }
     return updateBackup(win, slot, (record) => {
-      const raw = backedUpDraft(record), next = rebase(raw);
-      return next === raw ? record : next ?? fallback;
+      const raw = backedUpDraft(record), next = raw == null ? fallback : rebase(raw) ?? fallback;
+      return next === raw ? record : next;
     }).catch(() => {});
+  };
+  return {
+    finish, readModel,
+    forRetry: (model, stored) => model === snapshot ? stored : draftJson(model, baseOf(before)),
   };
 }
 
 // Wait for the backup transaction to commit before the guarded retry can remove the draft.
-export async function writeWithDraftSpace(win, key, pageJson, write) {
-  try { return await write(); }
+export async function writeWithDraftSpace(win, key, pageJson, guard, write, drafts) {
+  try { return await guard(() => write()); }
   catch (error) {
     if (failOf(error) !== 'full') throw error;
-    const slot = draftKey(key), draft = win.localStorage.getItem(slot);
+    const slot = draftKey(key), store = win.localStorage, draft = store.getItem(slot);
     if (draft === null) throw error;
-    let staged = false;
-    try {
-      await updateBackup(win, slot, (record) => {
-        staged = win.localStorage.getItem(slot) === draft;
-        // The copy can be recovered against either page if the editor closes before it can rebase the draft.
-        return staged ? { draft, forPage: baseOf(pageJson) } : record;
+    const restage = Symbol();
+    while (true) {
+      let staged = false, model;
+      try {
+        await updateBackup(win, slot, (record) => {
+          if (store.getItem(slot) !== draft) return record;
+          staged = true;
+          model = drafts?.readModel();
+          // Use the live edit even if its localStorage write failed. It can be recovered against either page.
+          return { draft: drafts ? drafts.forRetry(model, draft) : draft, forPage: baseOf(pageJson) };
+        });
+      } catch { throw error; }
+      const result = await guard(() => {
+        if (staged && drafts?.readModel() !== model) return restage;
+        return write(staged ? draft : undefined);
       });
+      if (result !== restage) return result;
     }
-    catch { throw error; }
-    return write(staged ? draft : undefined);
   }
 }
 

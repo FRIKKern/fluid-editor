@@ -81,8 +81,10 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
   const scopes = [];
   // Each name points to its nearest open scope. Popping a scope restores the previous index for that name.
   const openScopes = new Map();
+  let htmlScope = -1;
   const pop = () => {
     const entry = scopes.pop();
+    htmlScope = entry.parentHtml;
     if (entry.previous === undefined) openScopes.delete(entry.name);
     else openScopes.set(entry.name, entry.previous);
   };
@@ -111,6 +113,11 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
     if (tag[1]) {
       if (parent?.foreign && (name === 'p' || name === 'br')) exitForeign();
       const scope = openScopes.get(name);
+      // Foreign end tags match only as far as the first HTML element. In-body handling cannot close a foreign tag.
+      if (scope !== undefined && scope < htmlScope && scopes[scope].foreign) {
+        if (markup && !templates.length) yield { at, end: tags.lastIndex };
+        continue;
+      }
       if (templates.length && scope === templates.at(-1)) {
         templates.pop();
         if (!templates.length && markup) yield { at: templateStart, end: tags.lastIndex };
@@ -139,8 +146,9 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
       tags.lastIndex = end < 0 ? html.length : end;
       if (name === 'style') styleBody = html.slice(start, close?.index ?? html.length);
     } else if (!selfClosing) {
-      scopes.push({ name, foreign, integration: integrationPoint(foreign, name, attrs), previous: openScopes.get(name) });
+      scopes.push({ name, foreign, integration: integrationPoint(foreign, name, attrs), previous: openScopes.get(name), parentHtml: htmlScope });
       openScopes.set(name, scopes.length - 1);
+      if (!foreign) htmlScope = scopes.length - 1;
     }
     const opensTemplate = name === 'template' && !foreign;
     if (!templates.length) {

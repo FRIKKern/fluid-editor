@@ -576,33 +576,46 @@ for (const [name, ok, seen] of [
     if (got !== want) { bad++; console.error(`${name}: ${JSON.stringify(got)}`); }
   }
 }
-// A run of incomplete labels leaves every opener literal and must not repeatedly scan the same suffix.
-for (const label of ['![', '[']) {
+{
+  const source = '[![Photo](/before.png)][ REF ] [ref][](/literal) [ref]\n\n[ref]: /old';
+  const got = mapMarkdownDestinations(source, (address) => `${address}-new`);
+  const want = '[![Photo](/before.png-new)][ REF ] [ref][](/literal) [ref]\n\n[ref]: /old-new';
+  n++;
+  if (got !== want) { bad++; console.error(`Markdown: explicit, collapsed and shortcut references changed unexpectedly: ${got}`); }
+}
+// Deeply nested labels must leave literal brackets in place and scan in linear time.
+for (const [label, sample, visits] of [
+  ['incomplete image', (size) => '!['.repeat(size), 0],
+  ['incomplete link', (size) => '['.repeat(size), 0],
+  ['balanced with references', (size) => `[ref]: /x\n\n${'['.repeat(size)}x${']'.repeat(size)}`, 1],
+]) {
   const sizes = [1_000, 2_000, 4_000, 8_000];
-  const samples = sizes.map((size) => label.repeat(size));
+  const samples = sizes.map(sample);
   const withImage = `${samples.at(-1)} ![Photo](/before.png)`;
   const swap = (address) => address === '/before.png' ? '/after.png' : address;
   n++;
   if (mapMarkdownDestinations(withImage, swap) !== `${samples.at(-1)} ![Photo](/after.png)`) {
-    bad++; console.error(`Markdown: incomplete ${label} labels hid the following image`);
+    bad++; console.error(`Markdown: ${label} labels hid the following image`);
   }
   let visited = 0, unchanged = true;
   const identity = (address) => { visited++; return address; };
+  const rounds = 7, batchSize = 12;
   const batch = (source) => {
-    const start = performance.now();
-    for (let i = 0; i < 12; i++) unchanged = (mapMarkdownDestinations(source, identity) === source) && unchanged;
-    return (performance.now() - start) / 12;
+    const start = process.cpuUsage();
+    for (let i = 0; i < batchSize; i++) unchanged = (mapMarkdownDestinations(source, identity) === source) && unchanged;
+    const { user, system } = process.cpuUsage(start);
+    return (user + system) / (1_000 * batchSize);
   };
   samples.forEach(batch);
   const timings = samples.map(() => []);
-  for (let round = 0; round < 7; round++) {
+  for (let round = 0; round < rounds; round++) {
     for (const [i, source] of samples.entries()) timings[i].push(batch(source));
   }
-  const medians = timings.map((samples) => samples.sort((a, b) => a - b)[3]);
-  const result = `Markdown: incomplete ${label} at 1k / 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(3)).join(' / ')} ms`;
+  const medians = timings.map((samples) => samples.sort((a, b) => a - b)[Math.floor(rounds / 2)]);
+  const result = `Markdown: ${label} at 1k / 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(3)).join(' / ')} ms CPU`;
   console.log(result);
   n++;
-  if (!unchanged || visited || medians[3] >= 16 * medians[0]) {
+  if (!unchanged || visited !== visits * sizes.length * batchSize * (rounds + 1) || medians[3] >= 16 * medians[0]) {
     bad++; console.error(`${result} (8× input must cost less than 16× and stay literal)`);
   }
 }

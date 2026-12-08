@@ -234,6 +234,7 @@ function emphasis(s, i, ctx) {
   return null;
 }
 const INLINE_DESTINATION = /\(\s*(<[^<>\n]*>|(?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*)(?:\s+("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?\s*\)/dy;
+const REFERENCE_SUFFIX = /\[([^\]]*)\]/y;
 
 function labelEnd(s, i) {
   let depth = 0;
@@ -246,7 +247,7 @@ function labelEnd(s, i) {
 }
 
 // [text](dest "title"), [text][ref], [text][] or [text], from the [ at i.
-function link(s, i, ctx, j = labelEnd(s, i), limit = s.length) {
+function link(s, i, ctx, j = labelEnd(s, i), limit = s.length, canMatchLabel = true) {
   if (j < 0 || j >= limit) return null;
   INLINE_DESTINATION.lastIndex = j + 1;
   const m = s[j + 1] === '(' && INLINE_DESTINATION.exec(s);
@@ -256,9 +257,12 @@ function link(s, i, ctx, j = labelEnd(s, i), limit = s.length) {
       end: INLINE_DESTINATION.lastIndex, address: [from + wrapped, to - wrapped] };
   }
   if (!ctx.refs.size) return null;
-  const label = s.slice(i + 1, j), rest = s.slice(j + 1, limit);
-  const r = rest.match(/^\[([^\]]*)\]/), key = (r && r[1] ? r[1] : label).toLowerCase().replace(/\s+/g, ' ').trim(), def = ctx.refs.get(key);
-  return def ? { text: label, href: def.href, title: def.title, end: j + 1 + (r ? r[0].length : 0) } : null;
+  REFERENCE_SUFFIX.lastIndex = j + 1;
+  const suffix = s[j + 1] === '[' ? REFERENCE_SUFFIX.exec(s) : null;
+  const ref = REFERENCE_SUFFIX.lastIndex <= limit ? suffix : null;
+  if (!ref?.[1] && !canMatchLabel) return null;
+  const def = ctx.refs.get(refKey(ref?.[1] || s.slice(i + 1, j)));
+  return def ? { text: s.slice(i + 1, j), href: def.href, title: def.title, end: j + 1 + (ref?.[0].length ?? 0) } : null;
 }
 
 const HR = /^ {0,3}([-*_])(?: *\1){2,} *$/;
@@ -475,7 +479,7 @@ function scanInlineDestinations(source, refs, visit) {
   if (!source.includes('[')) return;
   const tokens = new RegExp(ADDRESS_TOKEN), ends = labelEnds(source);
   const labels = [], ctx = { refs };
-  let closes;
+  let closes, commentEnd = 0, firstBracketEnd = -1;
   for (let token; (token = tokens.exec(source));) {
     const parent = labels.at(-1), limit = parent?.close ?? source.length;
     const at = token.index;
@@ -489,8 +493,11 @@ function scanInlineDestinations(source, refs, visit) {
       if (end && end < limit) tokens.lastIndex = end + token[0].length;
     } else if (token[0] === '<') {
       if (source.startsWith('<!--', at)) {
-        const end = source.indexOf('-->', at + 4);
-        tokens.lastIndex = end < 0 ? limit : Math.min(limit, end + 3);
+        if (commentEnd < at + 4) {
+          const end = source.indexOf('-->', at + 4);
+          commentEnd = end < 0 ? Infinity : end;
+        }
+        if (commentEnd + 3 <= limit) tokens.lastIndex = commentEnd + 3;
         continue;
       }
       const tag = TAG.exec(source.slice(at, limit));
@@ -501,7 +508,9 @@ function scanInlineDestinations(source, refs, visit) {
     } else if (token[0] === '![' || token[0] === '[') {
       const image = token[0] === '![', open = tokens.lastIndex - 1, close = ends[open];
       if (!close) continue;
-      const target = link(source, open, ctx, close, limit);
+      // Definitions cannot contain a literal ]. Only normalize a shortcut label that can match one.
+      if (refs.size && firstBracketEnd < open) firstBracketEnd = source.indexOf(']', open + 1);
+      const target = link(source, open, ctx, close, limit, firstBracketEnd === close);
       if (!target) continue;
       if (image) {
         if (target.address) visit(...target.address);

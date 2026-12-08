@@ -245,6 +245,19 @@ export default async ({ query }) => {
       + `Before <span title="![Literal](${inert})">after</span> ![Inline](${src})`;
     const markdownBlock = (text) => ({ type: 'markdown', text });
     const mdRef = `store:${mdHash}`;
+    const commentHash = '414a1c5e93598635f9e07611f284f29e', commentRef = `store:${commentHash}`;
+    pictures.set(commentHash, mdData);
+    for (const [source, expected] of [
+      [`a <!-- ![](${commentRef})`, `a <!-- ![](${mdData})`],
+      [`a <!-- ![Hidden](${commentRef}) --> ![](${commentRef})`, `a <!-- ![Hidden](${commentRef}) --> ![](${mdData})`],
+      [`[a <!-- ![](${commentRef})](/about) <!-- ![Hidden](${commentRef}) -->`,
+        `[a <!-- ![](${mdData})](/about) <!-- ![Hidden](${commentRef}) -->`],
+    ]) {
+      const restored = await fillPictures(markdownBlock(source));
+      const html = markdownHtml(restored.text);
+      query(restored.text === expected && html.includes(`<img src="${mdData}" alt="">`) && !html.includes('Hidden'),
+        `Picture store: Markdown comment boundaries preserve the visible image in ${source}`);
+    }
     const mdInContainers = await fillPictures(markdownBlock(mdWithContainers(mdRef, literal)));
     const htmlWithContainers = markdownHtml(mdInContainers.text);
     query(mdInContainers.text === mdWithContainers(mdData, literal)

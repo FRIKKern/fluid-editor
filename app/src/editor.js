@@ -287,11 +287,11 @@ function load(raw) {
 }
 // The page as json, its pictures kept in the picture store and 'store:' references in its text (picture-store.js).
 // 'ok', 'changed' if another writer intervened, or 'full' or 'blocked' as the browser said.
-async function persist(json, write, afterWrite) {
+async function persist(json, write, afterWrite, drafts) {
   const out = await stashPictures(json);
   if (out.fail) return out.fail;
   try {
-    return (await write(out.json, afterWrite)) ? 'ok' : 'changed';
+    return (await write(out.json, afterWrite, drafts)) ? 'ok' : 'changed';
   } catch (e) {
     return failOf(e);
   }
@@ -11423,13 +11423,13 @@ function isDirty() { return JSON.stringify(model) !== savedJson || !!(editing &&
 async function savePage(write, signal) {
   if (editing) finishTextEdit(); // The words still in the edit go in, as with Exit
   const json = JSON.stringify(model), key = keyFor(page);
-  const finishDraft = draftForSave(key, savedJson, json);
+  const drafts = draftForSave(key, savedJson, json, () => JSON.stringify(model));
   const afterWrite = () => {
     savedJson = json;
-    return finishDraft(JSON.stringify(model));
+    return drafts.finish();
   };
-  let kept = await persist(json, write, afterWrite);
-  while (!signal?.aborted && kept === 'full' && dropOldestVersion(key)) kept = await persist(json, write, afterWrite);
+  let kept = await persist(json, write, afterWrite, drafts);
+  while (!signal?.aborted && kept === 'full' && dropOldestVersion(key)) kept = await persist(json, write, afterWrite, drafts);
   if (signal?.aborted) return false;
   if (kept === 'ok') {
     const snapshot = JSON.parse(json);

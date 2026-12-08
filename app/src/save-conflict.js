@@ -159,8 +159,9 @@ const TEXT = {
   removed: ['Removed in another tab', 'This page was removed in another tab after you opened it. Saving now keeps it again.'],
 };
 
-// save(write): prepares the page, then calls write(raw, afterWrite) to commit it. The optional callback runs after
-// the page is stored, while the write is still guarded. open(raw): loads the stored page, false when there is none.
+// save(write): prepares the page, then calls write(raw, afterWrite, drafts) to commit it. The optional callback runs after
+// the page is stored, while the write is still guarded. The optional drafts supply the live edit for a quota retry.
+// open(raw): loads the stored page, false when there is none.
 // Save and open receive the fallback connection's abort signal so delayed preparation can stop when it closes.
 // status(): redraws the top bar note.
 // Automatic saves leave a detected conflict for the next manual Save.
@@ -223,9 +224,9 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
       interrupted = true;
       return null;
     };
-    const kept = await save(async (raw, afterWrite) => {
+    const kept = await save(async (raw, afterWrite, drafts) => {
       let cleanup;
-      const committed = await writeWithDraftSpace(win, key, raw, (backup) => guard(() => {
+      const committed = await writeWithDraftSpace(win, key, raw, guard, (backup) => {
         const store = win.localStorage, at = Date.now();
         // Check after picture preparation and after staging a backup, while lease changes are excluded.
         const fresh = current();
@@ -243,7 +244,7 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
         mine = { raw, rev }; had = true;
         cleanup = afterWrite?.();
         return true;
-      }));
+      }, drafts);
       await cleanup;
       return committed;
     }, signal);

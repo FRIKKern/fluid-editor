@@ -390,27 +390,33 @@ export default async ({ query }) => {
     await clearDraft(key, reopened.win);
     query(await offerDraft(key, oldRaw, () => {}, reopened.win) === null, 'Save quota: clearing the draft also clears its recovery copy');
 
-    for (const withLease of [false, true]) {
+    for (const withLease of [false, true]) for (const edit of ['one edit', 'two edits', 'edit during staging']) {
       const data = new Map([[key, oldRaw]]);
       const before = oldRaw.trimEnd(), empty = JSON.stringify({ title: '', sections: [] });
       const snapshot = empty.replace('""', `"${'s'.repeat(110 - empty.length)}"`);
+      const newest = JSON.stringify({ title: 'N'.repeat(90), sections: [] });
+      const scenario = `${withLease ? 'fallback lease' : 'Web Locks'}, ${edit}`;
       const paused = Promise.withResolvers(), resume = Promise.withResolvers();
       const written = Promise.withResolvers(), cleanup = Promise.withResolvers();
       const attempts = [];
-      let current = snapshot, blockedFollowup = false;
+      let current = snapshot, rejectedNewest = false, blockedFollowup = false;
       const writer = bind(data, async (write) => {
-        const finish = draftForSave(key, before, snapshot, writer.win);
+        const drafts = draftForSave(key, before, snapshot, () => current, writer.win);
         paused.resolve();
         await resume.promise;
         return write(snapshot, async () => {
           written.resolve();
           await cleanup.promise;
-          return finish(current);
-        });
+          return drafts.finish();
+        }, drafts);
       }, withLease ? null : lockQueue(), (k, v, guarded) => {
         if (k === key) attempts.push([data.has(draftKey), guarded]);
         try { quota(data, k, v, 145); }
-        catch (error) { if (k === draftKey && data.get(key) === snapshot) blockedFollowup = true; throw error; }
+        catch (error) {
+          if (k === draftKey && data.get(key) === snapshot) blockedFollowup = true;
+          if (k === draftKey && data.get(key) === oldRaw && current === newest) rejectedNewest = true;
+          throw error;
+        }
       });
       globalThis.localStorage = writer.localStorage;
       keepDraft(key, empty, before);
@@ -419,6 +425,16 @@ export default async ({ query }) => {
       current = empty.replace('""', `"${'n'.repeat(103 - data.get(draftKey).length)}"`);
       keepDraft(key, current, before);
       const laterDraft = data.get(draftKey);
+      const editAgain = () => { current = newest; keepDraft(key, current, before); };
+      if (edit === 'two edits') editAgain();
+      if (edit === 'edit during staging') {
+        const copies = writer.win.indexedDB.drafts;
+        copies.set = (key, value) => {
+          const result = Map.prototype.set.call(copies, key, value);
+          if (current !== newest) editAgain();
+          return result;
+        };
+      }
       resume.resolve();
       await written.promise;
       const reopened = bind(data, () => {});
@@ -427,24 +443,25 @@ export default async ({ query }) => {
       const early = await offerDraft(key, snapshot, (draft) => { earlyModel = draft; }, reopened.win, snapshot);
       early?.children[1].click();
       query(JSON.stringify(earlyModel) === current,
-        'Save quota: the durable draft is recoverable as soon as the snapshot is committed');
+        `Save quota: the latest draft is recoverable as soon as the snapshot is committed (${scenario})`);
       cleanup.resolve();
       query(await saving === true && oldRaw.length === 20 && snapshot.length === 110 && laterDraft.length === 103
+        && rejectedNewest === (edit !== 'one edit')
         && JSON.stringify(attempts) === JSON.stringify([[true, withLease], [false, withLease]])
         && data.get(key) === snapshot && blockedFollowup && !data.has(draftKey) && !data.has(lease),
-      `Save quota: ${withLease ? 'the fallback lease' : 'Web Locks'} commits the captured page while the newer draft only fits in recovery storage`);
+      `Save quota: the captured page commits while the latest draft only fits in recovery storage (${scenario})`);
       let model;
       const restore = await offerDraft(key, snapshot, (draft) => { model = draft; }, reopened.win, snapshot);
       restore?.children[1].click();
       query(JSON.stringify(model) === current && reopened.win.indexedDB.drafts.has(draftKey),
-        `Save quota: reopening after a successful retry offers the newer edit with ${withLease ? 'the fallback lease' : 'Web Locks'}`);
+        `Save quota: reopening after a successful retry offers the latest edit (${scenario})`);
       const restoredWriter = bind(data, (write) => {
-        const finish = draftForSave(key, snapshot, current, restoredWriter.win);
-        return write(current, () => finish(current));
+        const drafts = draftForSave(key, snapshot, current, () => current, restoredWriter.win);
+        return write(current, drafts.finish, drafts);
       }, withLease ? null : lockQueue(), (k, v) => quota(data, k, v, 145));
       query(await restoredWriter.conflict.save() === true && !data.has(draftKey) && !data.has(lease)
         && !reopened.win.indexedDB.drafts.has(draftKey) && await offerDraft(key, current, () => {}, reopened.win) === null,
-      'Save quota: saving the restored edit retires its durable draft');
+      `Save quota: saving the restored edit retires its durable draft (${scenario})`);
     }
 
     const noBackup = new Map([[key, oldRaw], [draftKey, draft]]);

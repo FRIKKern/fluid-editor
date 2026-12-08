@@ -74,6 +74,17 @@ export default ({ query }) => {
   const closedAncestor = '<svg><foreignObject><svg><desc><svg></foreignObject><style/></svg>';
   query(printHrefs(closedAncestor + htmlRaw + link) === closedAncestor + htmlRaw + printLink,
     'Print links: closing a foreign ancestor unwinds nested scopes and restores HTML parsing after SVG');
+  for (const [open, close] of [
+    ['<svg><desc><p></desc>', '</p></desc></svg>'],
+    ['<svg><desc><em></desc>', '</em></desc></svg>'],
+    ['<svg><desc><p><svg></desc></svg>', '</p></desc></svg>'],
+    ['<math><mtext><p></mtext>', '</p></mtext></math>'],
+    [`<svg><desc><select><textarea>${link}</textarea></desc>`, '</select></desc></svg>'],
+  ]) {
+    const raw = `${open}<title>${link}</title>${close}`;
+    query(printHrefs(raw + link) === raw + printLink,
+      `Print links: ${open} keeps the HTML scope and leaves the title text untouched`);
+  }
 
   const nested = [2_000, 4_000, 8_000].map((n) => '<svg>'.repeat(n) + '<path></path>'.repeat(n) + '</svg>'.repeat(n));
   for (const html of nested) printHrefs(html);
@@ -81,14 +92,15 @@ export default ({ query }) => {
   let unchanged = true;
   for (let round = 0; round < 5; round++) {
     for (const [i, html] of nested.entries()) {
-      const start = performance.now();
+      const start = process.cpuUsage();
       const result = printHrefs(html);
-      samples[i].push(performance.now() - start);
+      const { user, system } = process.cpuUsage(start);
+      samples[i].push((user + system) / 1_000);
       unchanged &&= result === html;
     }
   }
   const medians = samples.map((times) => times.sort((a, b) => a - b)[2]);
-  const timings = `Print links: nested SVG 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(2)).join(' / ')} ms`;
+  const timings = `Print links: nested SVG 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(2)).join(' / ')} ms CPU`;
   console.log(timings);
   query(unchanged && medians[2] < 8 * medians[0], `${timings} (4× input must cost less than 8×)`);
 
