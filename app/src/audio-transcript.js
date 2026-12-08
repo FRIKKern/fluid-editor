@@ -15,6 +15,11 @@ const clock = (t) => { t = Math.floor(t); const h = Math.floor(t / 3600), m = Ma
 const STAMP_CLOCK = String.raw`(?:\d{2,}:)?\d{2}:\d{2}`;
 const STAMP = String.raw`${STAMP_CLOCK}[.,]\d{3}`;
 const TIMING = new RegExp(String.raw`^(${STAMP})[ \t]+-->[ \t]+(${STAMP})(?:[ \t].*)?$`);
+// A full-width timestamp with some surviving digits can have damage in any field.
+const CLOCK_DELIMITERS = String.raw`\s:.,<>`;
+const DAMAGED_DIGIT = `[^${CLOCK_DELIMITERS}]`;
+const DAMAGED_HOURS = String.raw`(?:${DAMAGED_DIGIT}{2}|(?=${DAMAGED_DIGIT}{2})\d*(?:[^\d${CLOCK_DELIMITERS}]\d*)?)`;
+const DAMAGED_STAMP = new RegExp(String.raw`^(?=\S*\d)(?:${DAMAGED_HOURS}:)?${DAMAGED_DIGIT}{2}:${DAMAGED_DIGIT}{2}([.,]${DAMAGED_DIGIT}{3})(?=[ \t]|$)`);
 // Three clock fields or a comma fraction give stronger evidence of SRT.
 // Short clock fields can have a damaged numeric suffix. Letter-led version labels such as 12:v2.0 stay prose.
 const SHORT_CLOCK_FIELD = String.raw`(?:[ \t]*(?:[\dx?][a-z\d?]*|[a-z?]{1,2}))?`;
@@ -28,20 +33,23 @@ const SRT_COMMA_STAMP = new RegExp(String.raw`^${STAMP_CLOCK},\d{3}$`);
 const SRT_ARROW = /(?<![- \t])[ \t]*-[- \t]*>/;
 // A hex escape consumes its digits and optional whitespace once, including inside strings and URLs.
 const CSS_HEX = String.raw`(?:[a-f\d]{6}|[a-f\d]{1,5}(?![a-f\d]))`;
-const CSS_ESCAPE = String.raw`\\(?:${CSS_HEX}(?:[ \t\n\f]|(?![ \t\n\f]))|[^a-f\d]|$)`;
-const CSS_STRING = String.raw`(["'])(?:(?!\1)[^\\\n\f]|${CSS_ESCAPE})*(?:\1|(?=[\n\f]|$))`;
-const CSS_URL = String.raw`(?<![-\w\u0080-\uFFFF])url\((?![ \t\n\f]*["'])(?:[^()\\]|${CSS_ESCAPE})*\)`;
-const CSS_STYLE_TOKEN = new RegExp(String.raw`/\*[\s\S]*?(?:\*/|$)|${CSS_STRING}|${CSS_URL}|${CSS_ESCAPE}`, 'gi');
+const CSS_NAME_ESCAPE = String.raw`\\(?:${CSS_HEX}(?:[ \t\n\f]|(?![ \t\n\f]))|[^a-f\d\n\f]|$)`;
+const CSS_NAME = String.raw`(?:[-\w\u0080-\uFFFF]|${CSS_NAME_ESCAPE})+`;
+const CSS_STRING = String.raw`(["'])(?:(?!\1)[^\\\n\f]|${CSS_NAME_ESCAPE}|\\[\n\f])*(?:\1|(?=[\n\f]|$))`;
+const CSS_STYLE_TOKEN = new RegExp(String.raw`/\*[\s\S]*?(?:\*/|$)|${CSS_STRING}|[#@]?${CSS_NAME}`, 'gi');
+const CSS_NAME_ESCAPES = new RegExp(CSS_NAME_ESCAPE, 'gi');
+const CSS_QUOTED_URL = /[ \t\n\f]*["']/y;
+const CSS_URL_BODY = new RegExp(String.raw`(?:[^)\\]|${CSS_NAME_ESCAPE}|\\(?=[\n\f]))*\)?`, 'iy');
 const PERCENT = String.raw`\d+(?:\.\d+)?%`;
 const WEBVTT_REGION_SETTING = new RegExp(String.raw`^(?:id:\S+|width:${PERCENT}|lines:\d+|(?:region|viewport)anchor:${PERCENT},${PERCENT}|scroll:up)$`);
 
-function numberedArrowKind(line) {
+function srtArrowKind(line) {
   const arrow = SRT_ARROW.exec(line);
   if (!arrow) return null;
   const start = line.slice(0, arrow.index).trimEnd();
   const end = line.slice(arrow.index + arrow[0].length).trimStart();
-  const startClock = SRT_CLOCK.exec(start);
-  const endClock = SRT_CLOCK.exec(end);
+  const startClock = DAMAGED_STAMP.exec(start) || SRT_CLOCK.exec(start);
+  const endClock = DAMAGED_STAMP.exec(end) || SRT_CLOCK.exec(end);
   // A fractional end can also be followed by cue settings.
   const startIsClock = startClock?.[0] === start;
   const endIsClock = endClock?.[0] === end || Boolean(endClock?.[1]);
@@ -50,22 +58,51 @@ function numberedArrowKind(line) {
   if (startIsClock && endIsClock && (startClock[1] || endClock[1])) return 'malformed';
   // An intact SRT comma stamp and separator can carry a single corrupt end field.
   if (arrow[0].trimStart() === '-->' && SRT_COMMA_STAMP.test(start) && /^[a-z\d?]+$/i.test(end)) return 'malformed';
-  // Keep numbered fractional prose alongside cues, including version labels.
+  // Keep fractional prose alongside cues, including version labels.
   if (startClock?.[1] || (/^\d+[ \t]*:/.test(start) && /[.,]/.test(start))) return 'prose';
   return 'ambiguous';
 }
 
+function cssNameEscape(token) {
+  const hex = Number.parseInt(token.slice(1), 16);
+  const char = Number.isNaN(hex) ? token[1] : hex < 128 ? String.fromCharCode(hex) : '';
+  // Only these ASCII characters can contribute to a cue selector or url name.
+  return char && /^[a-z-]$/i.test(char) ? char : '_';
+}
+
+function maskWebvttStyle(css) {
+  const parts = [];
+  let at = 0;
+  CSS_STYLE_TOKEN.lastIndex = 0;
+  for (let match; (match = CSS_STYLE_TOKEN.exec(css));) {
+    const [token] = match;
+    let masked;
+    if (token.startsWith('/*')) masked = '/**/';
+    else if (token[0] === '"' || token[0] === "'") masked = '_';
+    else {
+      masked = token.replace(CSS_NAME_ESCAPES, cssNameEscape);
+      const open = CSS_STYLE_TOKEN.lastIndex;
+      if (css[open] === '(' && /^url$/i.test(masked)) {
+        CSS_QUOTED_URL.lastIndex = open + 1;
+        if (!CSS_QUOTED_URL.test(css)) {
+          // An unquoted URL consumes through its unescaped closing parenthesis or EOF, including /*.
+          CSS_URL_BODY.lastIndex = open + 1;
+          CSS_URL_BODY.exec(css);
+          CSS_STYLE_TOKEN.lastIndex = CSS_URL_BODY.lastIndex;
+          masked = '_';
+        }
+      }
+    }
+    if (masked === token) continue;
+    parts.push(css.slice(at, match.index), masked);
+    at = CSS_STYLE_TOKEN.lastIndex;
+  }
+  parts.push(css.slice(at));
+  return parts.join('');
+}
+
 function hasWebvttStyle(css) {
-  // Comments end at the first */ or EOF. Keep their token boundaries while masking CSS literals.
-  const masked = css.replace(CSS_STYLE_TOKEN, (token) => {
-    if (token.startsWith('/*')) return '/**/';
-    if (token[0] !== '\\') return '_';
-    const hex = Number.parseInt(token.slice(1), 16);
-    if (hex >= 128) return '_';
-    const char = Number.isNaN(hex) ? token[1] : String.fromCharCode(hex);
-    // Only name characters can help identify the pseudo-element. Escaped punctuation stays opaque.
-    return char && /^[a-z-]$/i.test(char) ? char : '_';
-  });
+  const masked = maskWebvttStyle(css);
   const selector = /:(?:\/\*\*\/)*:(?:\/\*\*\/)*cue(?:-region)?/gi;
   const rule = /(?:[ \t\n\f]|\/\*\*\/)*\{[^{}]*\}/y;
   while (selector.test(masked)) {
@@ -128,6 +165,7 @@ function subtitleLines(source) {
   // A header with trailing text can also be prose. Cue or metadata blocks confirm the format.
   let hasSubtitleSyntax = /^WEBVTT[ \t]*(?:\n|$)/.test(source);
   let hasNumberedCue = false, hasAmbiguousArrow = false;
+  let timedCueCount = 0;
   const out = [];
   for (const block of blocks) {
     const lines = block.split('\n').map((line) => line.trim());
@@ -142,10 +180,12 @@ function subtitleLines(source) {
         hasSubtitleSyntax ||= hasWebvttMetadata(lines, block);
         continue;
       }
-      const kind = numbered && numberedArrowKind(second);
-      if (!kind) return null;
+      const timingAt = numbered ? 1 : 0;
+      const kind = srtArrowKind(lines[timingAt] ?? '');
       if (kind === 'malformed') continue;
-      hasAmbiguousArrow ||= kind === 'ambiguous';
+      // Outside the timing position, an arrow is prose even if its line looks like a cue.
+      if (!kind && !lines.slice(timingAt + 1).some((line) => SRT_ARROW.test(line))) return null;
+      hasAmbiguousArrow ||= !numbered || kind !== 'prose';
       out.push(...paragraphLines(lines));
       continue;
     }
@@ -153,12 +193,13 @@ function subtitleLines(source) {
     hasNumberedCue ||= numbered && !first;
     const t = cueSeconds(match[1]), end = cueSeconds(match[2]);
     if (!(end > t)) continue;
+    timedCueCount++;
     // Decode each run of text separately so references cannot span stripped tags.
     const text = cueTextRuns(lines.slice(first ? 1 : 2).join(' ')).map(decodeHtmlReferences).join('').trim();
     if (text) out.push({ t, end, text });
   }
-  // A numbered cue distinguishes SRT with arrow prose from prose with a lone cue-like example.
-  return hasSubtitleSyntax && (!hasAmbiguousArrow || hasNumberedCue) ? out : null;
+  // A numbered cue or multiple timed cues distinguish SRT from prose with a lone cue-like example.
+  return hasSubtitleSyntax && (!hasAmbiguousArrow || hasNumberedCue || timedCueCount > 1) ? out : null;
 }
 
 function paragraphLines(lines) {

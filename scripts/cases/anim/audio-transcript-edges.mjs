@@ -40,6 +40,19 @@ export default function audioTranscriptEdges({ is }) {
     is(`WebVTT without displayable cues produces no transcript (${JSON.stringify(source)})`,
       transcriptLines(source).length === 0 && transcriptHtml({ auTranscript: source }) === '');
   }
+  for (const url of [
+    'url', 'URL', String.raw`\url`, String.raw`\75rl`, String.raw`u\72l`, String.raw`u\72 l`,
+    String.raw`\000075RL`, String.raw`\75\72\6c`, '\\75\nrl',
+  ]) {
+    for (const value of ['img/*literal', String.raw`img\)/*{literal}`, '"img/*}literal"', " \t'img/*}literal'"]) {
+      const source = `WEBVTT captions\n\nSTYLE\n::cue { background-image: ${url}(${value}) }`;
+      is(`WebVTT masks a CSS URL before scanning comments and braces (${JSON.stringify([url, value])})`,
+        transcriptLines(source).length === 0 && transcriptHtml({ auTranscript: source }) === '');
+    }
+  }
+  const escapedStyle = String.raw`::c\75 e /* selector } */ { image: u\72l(img\29 /*literal); /* body { */ color: yellow; }`;
+  is('WebVTT recognizes escaped cue selectors and URLs alongside CSS comments',
+    transcriptLines(`WEBVTT captions\n\nSTYLE\n${escapedStyle}`).length === 0);
   const prose = 'WEBVTT is a subtitle format.\n\nNOTEBOOK\nSTYLE guide\nREGIONAL notes';
   is('Ordinary words that begin like WebVTT metadata still render as prose',
     JSON.stringify(transcriptLines(prose)) === JSON.stringify([
@@ -52,6 +65,9 @@ export default function audioTranscriptEdges({ is }) {
     ['STYLE', '"::cue { color: yellow; }"'], ['STYLE', '::cu/**/e { color: yellow; }'],
     ['STYLE', '/* ::cue(:not(.a)) { color: yellow; } */'],
     ['STYLE', '::cue(:lang(en) /* unbalanced selector */ { color: yellow; }'],
+    ['STYLE', String.raw`::cue { image: my\75rl(img/* unfinished comment) }`],
+    ['STYLE', String.raw`::cue { image: \78 url(img/* unfinished comment) }`],
+    ['STYLE', String.raw`::cue { image: \75rl\28 img/* unfinished comment) }`],
     ['REGION', 'Use short sentences.'], ['REGION', 'Scope: captions'], ['REGION', 'width: unknown'],
     ['NOTE', 'Use short sentences.'],
   ]) {
@@ -119,8 +135,50 @@ export default function audioTranscriptEdges({ is }) {
       { t: 3, end: 4, text: 'Good' },
     ]));
   }
-  const betweenCues = (timing) => `1\n00:00:00,000 --> 00:00:01,000\nFirst\n\n2\n${timing}\nBad\n\n3\n00:00:03,000 --> 00:00:04,000\nLast`;
+  const aroundBlock = (block) => `1\n00:00:00,000 --> 00:00:01,000\nFirst\n\n${block}\n\n3\n00:00:03,000 --> 00:00:04,000\nLast`;
+  const betweenCues = (timing) => aroundBlock(`2\n${timing}\nBad`);
   const adjacentCues = [{ t: 0, end: 1, text: 'First' }, { t: 3, end: 4, text: 'Last' }];
+  for (const number of ['', '2\n']) {
+    for (const lead of ['', 'See below\n', 'See below\nAnother line\n']) {
+      for (const arrow of ['->', '-->']) {
+        const block = `${number}${lead}A ${arrow} B`;
+        const expected = [adjacentCues[0], { t: null, text: block.replaceAll('\n', ' ') }, adjacentCues[1]];
+        is(`An arrow in prose keeps both adjacent SRT cues timed (${JSON.stringify(block)})`,
+          JSON.stringify(transcriptLines(aroundBlock(block))) === JSON.stringify(expected));
+      }
+    }
+  }
+  const laterExample = '2\nSee below\n00:01.000 -> 00:02.000';
+  is('A timestamp example on a later prose line stays visible beside timed SRT cues',
+    JSON.stringify(transcriptLines(aroundBlock(laterExample))) === JSON.stringify([
+      adjacentCues[0], { t: null, text: '2 See below 00:01.000 -> 00:02.000' }, adjacentCues[1],
+    ]));
+  is('Two unnumbered SRT cues keep their timing around prose with an arrow',
+    JSON.stringify(transcriptLines(aroundBlock('See below\nA --> B').replace(/^(\d+\n)/gm, ''))) === JSON.stringify([
+      adjacentCues[0], { t: null, text: 'See below A --> B' }, adjacentCues[1],
+    ]));
+  for (const [start, end, arrow] of [
+    ['00:00:01,000', '00:00:02,000', '-->'], ['00:01.000', '00:02.000', '->'],
+  ]) {
+    for (const [side, stamp] of [['start', start], ['end', end]]) {
+      for (let at = 0; at < stamp.length; at++) {
+        if (!/\d/.test(stamp[at])) continue;
+        for (const damage of ['_', 'y', '?', '!', '\uFFFD']) {
+          const broken = stamp.slice(0, at) + damage + stamp.slice(at + 1);
+          const timing = side === 'start' ? `${broken} ${arrow} ${end}` : `${start} ${arrow} ${broken}`;
+          is(`SRT drops a damaged ${side} stamp and keeps adjacent cue timings (${timing})`,
+            JSON.stringify(transcriptLines(betweenCues(timing))) === JSON.stringify(adjacentCues));
+        }
+      }
+    }
+  }
+  for (const timing of [
+    '0y:01.000 -> 00:02.000 align:start', '00:01.000 -> 0y:02.000 align:start',
+    '00:01.000 -> 00:_2.0?!', '0_:00:01,000 ->', '-> 00:00:0_,000', '0_00:00:01,000 -> 00:00:02,000',
+  ]) {
+    is(`A damaged SRT stamp stays hidden without a sequence number (${timing})`,
+      JSON.stringify(transcriptLines(aroundBlock(`${timing}\nBad`))) === JSON.stringify(adjacentCues));
+  }
   for (const timing of [
     '00:00:01,000 -> 00:00:02,000', '00:00:01,000 ---> 00:00:02,000', '00:00:01,000 -- > 00:00:02,000',
     '00:00:01,000 ->', '00:00:xx,000 -\t- > 00:00:yy,000', 'xx:00:01,000 -> 00:00:02,000', '-> 00:00:02,000',
@@ -153,6 +211,12 @@ export default function audioTranscriptEdges({ is }) {
   is('A literal arrow in numbered prose stays intact before an incidental cue timing line', JSON.stringify(transcriptLines('1\nA --> B\n\n00:01.000 --> 00:02.000\nExample')) === JSON.stringify([
     { t: null, text: '1 A --> B' }, { t: null, text: '00:01.000 --> 00:02.000 Example' },
   ]));
+  for (const lead of ['See below', '1\nSee below']) {
+    is(`Later prose arrows leave an incidental cue example untimed (${JSON.stringify(lead)})`,
+      JSON.stringify(transcriptLines(`${lead}\nA -> B\n\n00:01.000 --> 00:02.000\nExample`)) === JSON.stringify([
+        { t: null, text: `${lead.replaceAll('\n', ' ')} A -> B` }, { t: null, text: '00:01.000 --> 00:02.000 Example' },
+      ]));
+  }
   is('A two-part clock followed by an arrow stays in the plain transcript', JSON.stringify(transcriptLines('1\n12:30 --> Pick up lunch\n\n00:01.000 --> 00:02.000\nExample')) === JSON.stringify([
     { t: null, text: '1' }, { t: 750, text: '--> Pick up lunch' }, { t: null, text: '00:01.000 --> 00:02.000 Example' },
   ]));
@@ -180,6 +244,11 @@ export default function audioTranscriptEdges({ is }) {
         { t: null, text: `1 ${line}` }, { t: 3, end: 4, text: 'Example' },
       ]));
   }
+  const sectionReference = '2\nSection:12:30.000 --> 00:04.000';
+  is('A spelled-out label before two clock fields stays visible beside valid cues',
+    JSON.stringify(transcriptLines(aroundBlock(sectionReference))) === JSON.stringify([
+      adjacentCues[0], { t: null, text: sectionReference.replace('\n', ' ') }, adjacentCues[1],
+    ]));
   is('An opening numbered cue still leaves a later prose block intact', JSON.stringify(transcriptLines('1\n00:00:01,000 --> 00:00:02,000\nExample\n\n2\nClosing')) === JSON.stringify([
     { t: null, text: '1 00:00:01,000 --> 00:00:02,000 Example' }, { t: null, text: '2 Closing' },
   ]));
@@ -195,12 +264,13 @@ export default function audioTranscriptEdges({ is }) {
     afterUnfinished[0]?.text === unfinished && afterUnfinished[1]?.text === 'Words');
   const shortCue = cue('<v '.repeat(1875).trimEnd());
   function scanTime(source) {
-    transcriptLines(source);
+    for (let run = 0; run < 12; run++) transcriptLines(source);
     const samples = [];
     for (let sample = 0; sample < 5; sample++) {
-      const start = performance.now();
-      for (let run = 0; run < 3; run++) transcriptLines(source);
-      samples.push(performance.now() - start);
+      const start = process.cpuUsage();
+      for (let run = 0; run < 24; run++) transcriptLines(source);
+      const { user, system } = process.cpuUsage(start);
+      samples.push((user + system) / 1000);
     }
     return samples.sort((a, b) => a - b)[2];
   }
