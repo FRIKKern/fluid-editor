@@ -6,7 +6,7 @@
 // itself, so they keep the pictures inside. The developer menu's Picture storage (bindPictureStorage) removes the
 // pictures no kept text names.
 import { unusedHashes, storageWords, pictureWords, sizeWords } from './picture-storage.js';
-import { FOREIGN_RAW_MARKUP, HTML_ATTR, htmlTags } from './html-tags.js';
+import { FOREIGN_COMMENT_OR_CDATA, HTML_ATTR, htmlTags } from './html-tags.js';
 const DB = 'fe-pictures', STORE = 'pictures';
 const PIC = /^data:image\/[a-z0-9.+-]+;base64,([a-z0-9+/=]+)$/i;
 const REF = /^store:([0-9a-f]{32})$/;
@@ -49,7 +49,7 @@ function xmlStyleText(css) {
     length += end - at;
     runs.push({ end: length, offset });
   };
-  for (const { 0: markup, 1: cdata, index } of css.matchAll(FOREIGN_RAW_MARKUP)) {
+  for (const { 0: markup, 1: cdata, index } of css.matchAll(FOREIGN_COMMENT_OR_CDATA)) {
     append(from, index);
     if (cdata) {
       const start = index + '<![CDATA['.length;

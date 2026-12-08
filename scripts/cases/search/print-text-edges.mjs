@@ -15,6 +15,10 @@ export default ({ query }) => {
   const comment = '<!-- <a href="https://example.test">Old link</a> -->';
   query(printHrefs(comment) === comment, 'Print links: commented-out links stay untouched');
   const link = '<a href="https://example.test/one&#10;two">Example</a>';
+  const earlyCommentEnds = ['<!-->', '<!--->', '<!--x--!>'];
+  for (const raw of earlyCommentEnds) {
+    query(printHrefs(raw + link) === raw + printHrefs(link), `Print links: ${raw} leaves the following link readable`);
+  }
   const inert = `<script>const markup = '${link}';</script><style>.example { content: '${link}' }</style>`
     + `<textarea>${link}</textarea><template><template></template>${link}</template>`;
   query(printHrefs(inert + link) === inert + printHrefs(link) && printHrefs(link) !== link,
@@ -74,7 +78,7 @@ export default ({ query }) => {
   query(withSvg.includes(`href="${external}" data-print-href="example.test/after-svg"`),
     'Print links: an external link after a self-closing SVG style in an HTML Code block is annotated');
 
-  for (const raw of ['<!-- </style><template> -->', '<!--<![CDATA[-->', '<![CDATA[<!--]]>']) {
+  for (const raw of ['<!-- </style><template> -->', '<!--<![CDATA[-->', '<![CDATA[<!--]]>', ...earlyCommentEnds]) {
     const style = `<svg><style>${raw}</style></svg>`;
     const withStyle = printSiteHtml([
       { title: 'Home', sections: [{ ...section('intro'), blocks: [

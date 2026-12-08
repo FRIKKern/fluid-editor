@@ -114,6 +114,12 @@ export default async ({ query }) => {
       && JSON.parse(commentFile.text).html === commentOnly.html,
       'Picture store: SVG XML comments keep data and store URLs intact without reads or missing pictures');
 
+    for (const raw of ['<!-->', '<!--->', '<!--x--!>', `<!-- background:url(${picture}) --!>`]) {
+      const style = (src) => svg(`${raw} body{background:url(${src})}`);
+      query((await fillPictures({ html: style(picture) })).html === style(data),
+        `Picture store: ${raw} stays intact and the active SVG CSS background restores`);
+    }
+
     const stylesheet = (src) => svg(`${comment}<![CDATA[.hero { background:url(${src}) } <!-- .icon { mask:url('${src}') }]]>`
       + `/* before<!-- between -->url(${literal}) */ .icon { background:url(${src}) }`)
       + `<style><!-- .icon { background:url(${src}) } --></style><img src="${src}">`;

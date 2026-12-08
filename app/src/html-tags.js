@@ -1,8 +1,9 @@
-const TAG = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[|<(\/?)([a-z][\w:.-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>/gi;
-export const FOREIGN_RAW_MARKUP = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)/gi;
+const COMMENT = /<!--(?:>|->|[\s\S]*?(?:--!?>|$))/;
+const TAG = new RegExp(String.raw`${COMMENT.source}|<!\[CDATA\[|<(\/?)([a-z][\w:.-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>`, 'gi');
+export const FOREIGN_COMMENT_OR_CDATA = new RegExp(String.raw`${COMMENT.source}|<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)`, 'gi');
 const RAW = new Map('script style textarea title iframe xmp noembed noframes noscript'.split(' ').map((name) => {
   const close = `</${name}(?=[\\s/>])[^>]*>`;
-  return [name, { html: new RegExp(close, 'gi'), foreign: new RegExp(`(${FOREIGN_RAW_MARKUP.source})|${close}`, 'gi') }];
+  return [name, { html: new RegExp(close, 'gi'), foreign: new RegExp(`(${FOREIGN_COMMENT_OR_CDATA.source})|${close}`, 'gi') }];
 }));
 const FOREIGN_ROOT = new Set(['svg', 'math']);
 const SVG_HTML = new Set(['foreignobject', 'desc']);
