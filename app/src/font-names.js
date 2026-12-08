@@ -17,13 +17,26 @@ const unescapeCss = ([raw, hex, newline, char], inQuote) => {
 const quoteCss = (name) => '"' + name.replace(/["\\]/g, '\\$&')
   .replace(/<(?=\/style)|[\u0000-\u001f\u007f]/gi, (c) => '\\' + c.codePointAt(0).toString(16) + ' ') + '"';
 
+function skipCssSpaceAndComments(value, at) {
+  while (at < value.length) {
+    if (CSS_SPACE.test(value[at])) { at++; continue; }
+    if (!value.startsWith('/*', at)) break;
+    const end = value.indexOf('*/', at + 2);
+    if (end === -1) return value.length;
+    at = end + 2;
+  }
+  return at;
+}
+
 function fontFamilies(value) {
   if (typeof value !== 'string') return [];
   const parts = [];
   let at = 0;
   while (at < value.length) {
+    at = skipCssSpaceAndComments(value, at);
+    if (at === value.length) break;
     const first = value[at];
-    if (first === ',' || CSS_SPACE.test(first)) { at++; continue; }
+    if (first === ',') { at++; continue; }
     const quote = first === '"' || first === "'" ? value[at++] : '';
     let inQuote = !!quote, quoted = false, escaped = false;
     let start = at, end = at;
@@ -32,15 +45,16 @@ function fontFamilies(value) {
       const char = value[at];
       if (!inQuote && char === ',') break;
       const closingQuote = inQuote && char === quote;
-      if (closingQuote || (!inQuote && CSS_SPACE.test(char))) {
+      if (closingQuote || (!inQuote && (CSS_SPACE.test(char) || value.startsWith('/*', at)))) {
         if (closingQuote) at++;
-        const spaceStart = at;
-        while (at < value.length && CSS_SPACE.test(value[at])) at++;
+        const separatorStart = at;
+        at = skipCssSpaceAndComments(value, at);
         if (at === value.length || value[at] === ',') { quoted = closingQuote; break; }
         // A closing quote stays part of the name when more text follows.
         inQuote = false;
-        if (at > spaceStart) {
-          chunks.push(value.slice(start, spaceStart), ' ');
+        // Comments end the preceding token even when no CSS whitespace surrounds them.
+        if (at > separatorStart) {
+          chunks.push(value.slice(start, separatorStart), ' ');
           start = at;
         }
         end = at;

@@ -31,6 +31,30 @@ export default ({ query }) => {
   query(fontFamily('2Type, serif').css === '"2Type", serif'
     && fontFamily('Type_Name, serif').css === '"Type_Name", serif',
     'names with leading digits or special characters stay quoted');
+  query(same(siteFontFamily('Arial/**/, serif'), { name: 'Arial', css: 'Arial, serif', local: true }),
+    'a comment after the primary family preserves the local fallback stack');
+  query(fontFamilyCss(`/* prefix */ Arial/**/ /* skip: , ' " */,/**/ Helvetica, SeRiF/**/`) === 'Arial, Helvetica, serif',
+    'multiple comments and their contents are ignored around family names and commas');
+  query(fontFamilyCss('Gill/**/ \t /**/Sans, serif') === '"Gill Sans", serif'
+    && fontFamilyCss('Gill/**/Sans, serif') === '"Gill Sans", serif',
+    'comments separate identifier tokens and collapse with surrounding CSS whitespace');
+  query(fontFamilyCss('sans/**/-serif, monospace') === '"sans -serif", monospace'
+    && fontFamilyCss('se/**/rif, system-ui') === '"se rif", system-ui'
+    && fontFamilyCss('/**/ sans-serif /**/') === 'sans-serif',
+    'comments between identifiers cannot create a generic, and comments around a generic leave it intact');
+  query(fontFamilyCss(`'Type/* literal, note */Book'/**/, serif`) === '"Type/* literal, note */Book", serif'
+    && fontFamilyCss('"Type/*", serif/**/') === '"Type/*", serif',
+    'quoted strings keep literal comment markers and commas');
+  query(fontFamilyCss(String.raw`Type\/* literal */, serif`) === '"Type/* literal */", serif'
+    && fontFamilyCss(String.raw`"Type\"/* literal */"/**/, serif`) === String.raw`"Type\"/* literal */", serif`,
+    'escaped slashes and escaped quotes preserve literal comment markers');
+  query(fontFamilyCss('Arial, serif/* , cursive') === 'Arial, serif'
+    && fontFamilyCss('Arial/* , serif') === '"Arial", sans-serif'
+    && fontFamilyCss('/* , serif') === 'sans-serif',
+    'an unterminated comment consumes the remaining input and leaves the generated CSS intact');
+  query(fontFamilyCss('Arial/* </style>; {} */, serif') === 'Arial, serif'
+    && fontFamilyCss('"Type/* </style> */", serif') === String.raw`"Type/* \3c /style> */", serif`,
+    'CSS comments are discarded and style end tags in quoted names are escaped');
   const stack = fontRowsHtml(styles('"Type, Book", system-ui'), 'h');
   query(stack.includes('aria-label="Type, Book"') && stack.includes('style="font-family:&quot;Type, Book&quot;, system-ui"'),
     'a quoted comma belongs to the first family, and the system fallback stays generic');
