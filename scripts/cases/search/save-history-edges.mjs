@@ -292,6 +292,16 @@ export default async ({ query }) => {
     query((await stashPictures(JSON.stringify(legacyPage(newMdData, newMdData)))).json === JSON.stringify(legacyPage(`store:${mdId}`, newMdData)),
       'Picture store: saving quoted continuations and table destinations preserves the original Markdown');
 
+    for (const source of ['![Foo `literal](SRC) `', '![Foo `literal](SRC "a ` title")',
+      '# ![Foo `literal](SRC) `', '> ![Foo `literal](SRC) `', '| Image |\n| --- |\n| ![Foo `literal](SRC) ` |',
+      '[![Foo `literal](SRC)](/about) `']) {
+      const model = (src) => markdownBlock(source.replace('SRC', src));
+      const restored = await fillPictures(model(legacyRef));
+      query(restored.text === model(legacyData).text && markdownHtml(restored.text).includes(`<img src="${legacyData}" alt="Foo \`literal"`)
+        && (await stashPictures(JSON.stringify(model(newMdData)))).json === JSON.stringify(model(`store:${mdId}`)),
+      `Picture store: the image destination survives a literal backtick in ${source}`);
+    }
+
     store.set(sk, JSON.stringify([{ at, model: { sections: 'broken' } }]));
     query(await download(at) === null, 'Save download: a malformed history row cannot produce a page file');
   } finally {

@@ -11,6 +11,10 @@ const RAW = new Map('script style textarea title iframe xmp noembed noframes nos
 const FOREIGN_ROOT = new Set(['svg', 'math']);
 const SVG_HTML = new Set(['foreignobject', 'desc', 'title']);
 const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
+const MATH_TEXT_FOREIGN = new Set(['mglyph', 'malignmark']);
+const HTML_VOID = new Set('area base br col embed hr img input link meta param source track wbr'.split(' '));
+const FOREIGN_BREAKOUT = new Set(('b big blockquote body br center code dd div dl dt em embed h1 h2 h3 h4 h5 h6 head hr i img li '
+  + 'listing menu meta nobr ol p pre ruby s small span strong strike sub sup table tt u ul var').split(' '));
 
 // Leave the dashes of <!-- unread so that <!--> can immediately return to script data.
 const SCRIPT_MARKER = /<!(?=--)|<\/?script(?=[\t\n\f\r />])|-->/gi;
@@ -62,11 +66,12 @@ export function selfCloses(attrs) {
   return !last?.[4] || last.index + last[0].length < attrs.length;
 }
 
-function hasHtmlChildren(foreign, name, attrs) {
-  if (foreign === 'svg') return SVG_HTML.has(name);
-  if (foreign !== 'math') return false;
-  return MATH_TEXT.has(name) || (name === 'annotation-xml'
-    && /^(?:text\/html|application\/xhtml\+xml)$/i.test(decodeHtmlAttribute(htmlAttrs(attrs).get('encoding')?.value ?? '')));
+function integrationPoint(foreign, name, attrs) {
+  if (foreign === 'math' && MATH_TEXT.has(name)) return 'math-text';
+  if (foreign === 'svg' && SVG_HTML.has(name)) return 'html';
+  if (foreign === 'math' && name === 'annotation-xml'
+    && /^(?:text\/html|application\/xhtml\+xml)$/i.test(decodeHtmlAttribute(htmlAttrs(attrs).get('encoding')?.value ?? ''))) return 'html';
+  return null;
 }
 
 // Opening tags and their attributes. With styleText, also read SVG and MathML style bodies as CSS for picture restoration.
@@ -76,16 +81,26 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
   const scopes = [];
   // Each name points to its nearest open scope. Popping a scope restores the previous index for that name.
   const openScopes = new Map();
-  let templates = 0, templateStart;
+  const pop = () => {
+    const entry = scopes.pop();
+    if (entry.previous === undefined) openScopes.delete(entry.name);
+    else openScopes.set(entry.name, entry.previous);
+  };
+  const exitForeign = () => {
+    while (scopes.at(-1)?.foreign && !scopes.at(-1).integration) pop();
+  };
+  const templates = [];
+  let templateStart;
   for (let tag; (tag = tags.exec(html));) {
-    const foreign = scopes.at(-1)?.foreign;
+    const parent = scopes.at(-1);
     const at = tag.index;
     if (!tag[2]) {
       if (tag[0] === '<![CDATA[') {
+        const foreign = parent?.foreign && !parent.integration;
         const end = html.indexOf(foreign ? ']]>' : '>', tags.lastIndex);
         tags.lastIndex = end < 0 ? html.length : end + (foreign ? 3 : 1);
       }
-      if (markup && !templates) yield { at, end: tags.lastIndex };
+      if (markup && !templates.length) yield { at, end: tags.lastIndex };
       continue;
     }
     const fieldsStart = tags.lastIndex;
@@ -94,26 +109,27 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
     tags.lastIndex = tagEnd;
     const name = tag[2].toLowerCase();
     if (tag[1]) {
-      if (name === 'template' && templates) {
-        if (!--templates && markup) yield { at: templateStart, end: tags.lastIndex };
-      } else if (markup && !templates) {
+      if (parent?.foreign && (name === 'p' || name === 'br')) exitForeign();
+      const scope = openScopes.get(name);
+      if (templates.length && scope === templates.at(-1)) {
+        templates.pop();
+        if (!templates.length && markup) yield { at: templateStart, end: tags.lastIndex };
+      } else if (markup && !templates.length) {
         yield { name, at, end: tags.lastIndex, closing: true };
       }
-      const scope = openScopes.get(name);
-      if (scope === undefined) continue;
-      while (scopes.length > scope) {
-        const entry = scopes.pop();
-        if (entry.previous === undefined) openScopes.delete(entry.name);
-        else openScopes.set(entry.name, entry.previous);
-      }
+      if (scope !== undefined && scope >= (templates.at(-1) ?? 0)) while (scopes.length > scope) pop();
       continue;
     }
-    const attrs = html.slice(fieldsStart, tagEnd - 1), root = FOREIGN_ROOT.has(name);
-    const selfClosing = (foreign || root) && selfCloses(attrs);
-    if (!selfClosing && (root || hasHtmlChildren(foreign, name, attrs))) {
-      scopes.push({ name, foreign: root ? name : null, previous: openScopes.get(name) });
-      openScopes.set(name, scopes.length - 1);
+    const attrs = html.slice(fieldsStart, tagEnd - 1);
+    let foreign = parent?.foreign;
+    if (parent?.integration && !(parent.integration === 'math-text' && MATH_TEXT_FOREIGN.has(name))) foreign = null;
+    if (foreign === 'math' && parent.name === 'annotation-xml' && name === 'svg') foreign = null;
+    if (foreign && (FOREIGN_BREAKOUT.has(name) || (name === 'font' && [...htmlAttrs(attrs).keys()].some((attr) => /^(?:color|face|size)$/.test(attr))))) {
+      exitForeign();
+      foreign = null;
     }
+    if (!foreign && FOREIGN_ROOT.has(name)) foreign = name;
+    const selfClosing = foreign ? selfCloses(attrs) : HTML_VOID.has(name);
 
     let styleBody = '';
     if (RAW.has(name) && !selfClosing && (!foreign || (styleText && name === 'style'))) {
@@ -122,16 +138,19 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
       const end = close ? afterTag(html, close.index + close[0].length) : -1;
       tags.lastIndex = end < 0 ? html.length : end;
       if (name === 'style') styleBody = html.slice(start, close?.index ?? html.length);
+    } else if (!selfClosing) {
+      scopes.push({ name, foreign, integration: integrationPoint(foreign, name, attrs), previous: openScopes.get(name) });
+      openScopes.set(name, scopes.length - 1);
     }
-    const opensTemplate = name === 'template' && !selfClosing;
-    if (!templates) {
+    const opensTemplate = name === 'template' && !foreign;
+    if (!templates.length) {
       if (markup && opensTemplate) templateStart = at;
       else yield { name, text: html.slice(at, tagEnd), attrs, at, end: tags.lastIndex, styleBody, foreign: Boolean(foreign) };
     }
-    if (opensTemplate) templates++;
+    if (opensTemplate) templates.push(scopes.length - 1);
     if (name === 'plaintext' && !foreign) break;
   }
-  if (markup && templates) yield { at: templateStart, end: html.length };
+  if (markup && templates.length) yield { at: templateStart, end: html.length };
 }
 
 export function htmlAttrs(text) {

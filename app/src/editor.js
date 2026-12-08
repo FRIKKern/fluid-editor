@@ -288,10 +288,11 @@ function load(raw) {
 // The page as json, its pictures kept in the picture store and 'store:' references in its text (picture-store.js).
 // 'ok', 'changed' if another writer intervened, or 'full' or 'blocked' as the browser said.
 async function persist(json, write) {
+  const key = keyFor(page);
   const out = await stashPictures(json);
   if (out.fail) return out.fail;
   try {
-    return (await write(out.json, () => clearDraft(keyFor(page)))) ? 'ok' : 'changed';
+    return (await write(out.json, () => clearDraft(key))) ? 'ok' : 'changed';
   } catch (e) {
     return failOf(e);
   }
@@ -11515,7 +11516,7 @@ savesMenu({ button: $('save'), key: keyFor(page), off: () => !!editing || !!gest
     keepDraft(keyFor(page), JSON.stringify(model), savedJson); keepSteps(); // draft-keep.js, undo-keep.js
     note(label); updateUi();
   } });
-$('exit-discard').addEventListener('click', () => { model = JSON.parse(savedJson); clearDraft(keyFor(page)); leave(); });
+$('exit-discard').addEventListener('click', async () => { model = JSON.parse(savedJson); await clearDraft(keyFor(page)); leave(); });
 // The question is modal: no key reaches the editor or its panels behind it. Escape closes only the question,
 // Tab and Shift+Tab go round Save and Exit, Enter and Space press the focused one; Delete, arrows and Cmd+Z do nothing.
 window.addEventListener('keydown', (e) => {

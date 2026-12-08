@@ -39,7 +39,7 @@ export function decodePrintEntities(text) {
     return n > 0 && n <= 0x10ffff && (n < 0xd800 || n > 0xdfff) ? String.fromCodePoint(n) : '�';
   });
 }
-const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;');
+const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/\r/g, '&#13;');
 
 // Marks each rendered text link and Button with data-print-href, reusing the href's quotes when present.
 export function printHrefs(input) {

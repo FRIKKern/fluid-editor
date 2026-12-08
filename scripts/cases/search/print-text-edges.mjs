@@ -23,6 +23,11 @@ export default ({ query }) => {
     query(marked === tag.slice(0, -1) + ` data-print-href="${label}">Link</a>`,
       `Print links: ${tag} labels the decoded href and preserves the source attribute`);
   }
+  for (const [href, label] of [['a&#13;!', 'a&#13;!'], ['a&#xD;&#10;!', 'a&#13;\n!'], ['a\r\n!', 'a\n!']]) {
+    const tag = `<a href="https://example.test/${href}">`;
+    query(print(tag) === tag.slice(0, -1) + ` data-print-href="example.test/${label}">Link</a>`,
+      `Print links: ${JSON.stringify(href)} keeps reference-produced carriage returns across parsing`);
+  }
   const comment = '<!-- <a href="https://example.test">Old link</a> -->';
   query(printHrefs(comment) === comment, 'Print links: commented-out links stay untouched');
   const link = '<a href="https://example.test/one&#10;two">Example</a>';
@@ -139,6 +144,20 @@ export default ({ query }) => {
   }
   query(printedWith(`<title>${wrongDestination}</title>`).includes('href="#print-2">About</a>'),
     'Print Site: HTML title text leaves the generated fragment available');
+  for (const point of ['mi', 'mo', 'mn', 'ms', 'mtext']) {
+    for (const exception of ['mglyph', 'malignmark']) {
+      const math = (inner) => `<math><${point}>${inner}</${point}></math>`;
+      const title = '<title><g id="print-2"></g></title>';
+      const foreignTitle = `<${exception}>${title}</${exception}>`;
+      const printed = printedWith(math(foreignTitle));
+      query(printed.includes('href="#print-2-2">About</a>')
+        && printed.includes('class="fe-print-page" id="print-2-2">') && (printed.match(/ id="print-2"/g) || []).length === 1,
+        `Print Site: ${exception} directly in ${point} preserves MathML title contents and reserves the authored ID`);
+      query(printedWith(math(`<a>${foreignTitle}</a>`)).includes('href="#print-2">About</a>')
+        && printedWith(math(`<${exception}/>${title}`)).includes('href="#print-2">About</a>'),
+        `Print Site: HTML children and self-closed ${exception} in ${point} leave the next HTML title as text`);
+    }
+  }
   for (const html of ['<p id="print-&#50">Wrong destination</p>',
     '<a name="&#x70rint-2">Wrong destination</a>', '<p id=print-&#x32>Wrong destination</p>',
     '<i data-x="y"id="pri&#110;t-2">Wrong destination</i>',

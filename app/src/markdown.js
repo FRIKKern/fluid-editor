@@ -235,15 +235,20 @@ function emphasis(s, i, ctx) {
 }
 const INLINE_DESTINATION = /^\(\s*(<[^<>\n]*>|(?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*)(?:\s+("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?\s*\)/d;
 
-// [text](dest "title"), [text][ref], [text][] or [text], from the [ at i.
-function link(s, i, ctx) {
-  let depth = 0, j = i;
-  for (; j < s.length; j++) {
+function labelEnd(s, i) {
+  let depth = 0;
+  for (let j = i; j < s.length; j++) {
     if (s[j] === '\\') { j++; continue; }
     if (s[j] === '[') depth++;
-    if (s[j] === ']' && --depth === 0) break;
+    if (s[j] === ']' && --depth === 0) return j;
   }
-  if (j >= s.length) return null;
+  return -1;
+}
+
+// [text](dest "title"), [text][ref], [text][] or [text], from the [ at i.
+function link(s, i, ctx) {
+  const j = labelEnd(s, i);
+  if (j < 0) return null;
   const label = s.slice(i + 1, j), rest = s.slice(j + 1);
   const m = INLINE_DESTINATION.exec(rest);
   if (m) return { text: label, href: m[1].replace(/^<|>$/g, '').replace(/\\(.)/g, '$1'), title: m[2] ? m[2].slice(1, -1).replace(/\\(.)/g, '$1') : null, end: j + 1 + m[0].length };
@@ -435,7 +440,7 @@ export function markdownLineKinds(lines) {
 }
 export const refKey = (label) => label.toLowerCase().replace(/\s+/g, ' ').trim();
 
-const ADDRESS_TOKEN = /<!--[\s\S]*?(?:-->|$)|(?<!`)(?<ticks>`+)(?!`)[\s\S]*?(?<!`)\k<ticks>(?!`)|\\[^\r\n]|[<\[\]]/g;
+const ADDRESS_TOKEN = /<!--[\s\S]*?(?:-->|$)|(?<!`)(?<ticks>`+)(?!`)[\s\S]*?(?<!`)\k<ticks>(?!`)|\\[^\r\n]|!\[|[<\[\]]/g;
 
 function scanInlineDestinations(source, visit) {
   const tokens = new RegExp(ADDRESS_TOKEN);
@@ -448,13 +453,22 @@ function scanInlineDestinations(source, visit) {
         if (!tag[1] && DROPPED_WITH_CONTENT.test(tag[2])) tokens.lastIndex += pastDropped(source.slice(tokens.lastIndex), tag[2]);
       }
     }
-    if (token[0] === '[') depth++;
-    if (token[0] !== ']' || !depth) continue;
-    depth--;
-    const after = tokens.lastIndex;
-    if (source[after] !== '(') continue;
-    const link = INLINE_DESTINATION.exec(source.slice(after));
-    if (!link) continue;
+    let after = tokens.lastIndex, link;
+    if (token[0] === '![') {
+      // The renderer reads an image label as text, including backticks that could match outside it.
+      const end = labelEnd(source, token.index + 1);
+      if (end >= 0 && source[end + 1] === '(') {
+        after = end + 1;
+        link = INLINE_DESTINATION.exec(source.slice(after));
+      }
+      if (!link) { depth++; continue; }
+    } else {
+      if (token[0] === '[') depth++;
+      if (token[0] !== ']' || !depth) continue;
+      depth--;
+      if (source[after] === '(') link = INLINE_DESTINATION.exec(source.slice(after));
+      if (!link) continue;
+    }
     const [start, stop] = link.indices[1], wrapped = link[1].startsWith('<') && link[1].endsWith('>') ? 1 : 0;
     visit(after + start + wrapped, after + stop - wrapped);
     tokens.lastIndex = after + link[0].length;

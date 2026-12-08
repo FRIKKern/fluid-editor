@@ -20,6 +20,8 @@ export function* htmlAttributeEntities(text) {
 }
 
 export function decodeHtmlAttribute(text) {
+  // HTML normalizes the source before decoding references, which may themselves produce a carriage return.
+  text = text.replace(/\r\n?/g, '\n').replace(/\0/g, '\ufffd');
   let out = '', from = 0;
   for (const [at, end, value] of htmlAttributeEntities(text)) {
     out += text.slice(from, at) + value;

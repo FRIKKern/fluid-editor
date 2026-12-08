@@ -1,4 +1,4 @@
-import { writeWithDraftSpace } from './draft-keep.js';
+import { borrowDraftSpace, writeWithDraftSpace } from './draft-keep.js';
 
 // Revision conflicts (Y3, ours: two tabs on one page are not read on the oracle). Each Save of a page writes a revision
 // beside it, under the page's key with ':rev': { n, at, by }, n one on from the newest stored or this tab's own, at the
@@ -223,24 +223,30 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
       interrupted = true;
       return null;
     };
-    const kept = await save((raw, afterWrite) => guard(() => {
-      const store = win.localStorage;
-      const at = Date.now();
-      // Check after picture preparation, while lease changes are excluded.
-      const fresh = writeWithDraftSpace(store, key, () => {
-        const accepted = current();
-        if (accepted) store.setItem(key, raw);
-        return accepted;
-      });
-      if (!fresh) return false;
-      const next = { n: Math.max(mine.rev?.n || 0, fresh.rev?.n || 0) + 1, at, by };
-      let rev = fresh.rev;
-      try { store.setItem(revKey(key), JSON.stringify(next)); rev = next; } catch {}
-      // The stored page is also compared, in case quota allowed the page but not its revision record.
-      mine = { raw, rev }; had = true;
-      afterWrite?.();
-      return true;
-    }), signal);
+    const kept = await save(async (raw, afterWrite) => {
+      let cleanup;
+      const committed = await writeWithDraftSpace(win, key, (backup) => guard(() => {
+        const store = win.localStorage, at = Date.now();
+        // Check after picture preparation and after staging a backup, while lease changes are excluded.
+        const fresh = current();
+        if (!fresh) return false;
+        const accepted = borrowDraftSpace(store, key, backup, (removed) => {
+          const accepted = removed ? current() : fresh;
+          if (accepted) store.setItem(key, raw);
+          return accepted;
+        });
+        if (!accepted) return false;
+        const next = { n: Math.max(mine.rev?.n || 0, accepted.rev?.n || 0) + 1, at, by };
+        let rev = accepted.rev;
+        try { store.setItem(revKey(key), JSON.stringify(next)); rev = next; } catch {}
+        // The stored page is also compared, in case quota allowed the page but not its revision record.
+        mine = { raw, rev }; had = true;
+        cleanup = afterWrite?.();
+        return true;
+      }));
+      await cleanup;
+      return committed;
+    }, signal);
     if (signal?.aborted) return false;
     const latest = readSaveState(win, key);
     refresh(latest);
