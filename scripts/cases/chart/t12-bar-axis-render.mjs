@@ -32,7 +32,7 @@ const tickStringsOf = (html) => [...html.matchAll(/text-anchor="end" class="fe-c
 const ticksOf = (html) => tickStringsOf(html).map(parseTick);
 
 // Minimal SVG/DOM harness to run the published tools script on rendered chart HTML.
-function runPublishedTool(html, tool, arrange, { ahead, table, onReorder } = {}) {
+function runPublishedTool(html, tool, arrange, { ahead, table, onReorder, primeSort = false } = {}) {
   let svgReads = 0;
   const mk = (tag, attrs = {}, text = '') => {
     const el = {
@@ -125,9 +125,9 @@ function runPublishedTool(html, tool, arrange, { ahead, table, onReorder } = {})
   const parseAttrs = (s) => Object.fromEntries([...s.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
   const plotSvg = /<svg ([^>]*)data-value-axis="[^"]+"[^>]*>/.exec(html)?.[0] ?? '';
   const body = mk('body'), box = mk('div', { class: 'fe-chart' }), plot = mk('div', { class: 'fe-chart-plot', 'aria-label': 'Chart' }), svg = mk('svg', parseAttrs(plotSvg));
-  let restoreAfterReorder;
+  let restoreAfterReorder, reorders = 0;
   plot.dispatchEvent = (event) => {
-    if (event.type !== 'fe-chart-reorder' || !onReorder) return;
+    if (event.type !== 'fe-chart-reorder' || !onReorder || ++reorders !== (primeSort ? 3 : 1)) return;
     restoreAfterReorder = onReorder(svg);
     onReorder = undefined;
   };
@@ -188,6 +188,7 @@ function runPublishedTool(html, tool, arrange, { ahead, table, onReorder } = {})
   new Function('document', CHART_TOOLS_SCRIPT)(doc);
   const button = body.querySelectorAll('button').find((b) => b.dataset.chartTool === tool);
   const click = () => { for (const fn of listeners.click) fn({ target: button }); };
+  if (primeSort) { click(); click(); }
   svgReads = 0;
   click();
   if (tableOrder) {
@@ -196,14 +197,19 @@ function runPublishedTool(html, tool, arrange, { ahead, table, onReorder } = {})
     return { sorted, restored: tableOrder(), appendedOneByOne };
   }
   if (tool === 'sort') {
-    const values = () => svg.querySelectorAll('.fe-chart-bar').map((bar) => +bar.dataset.v);
+    const bars = () => svg.querySelectorAll('.fe-chart-bar');
+    const values = () => bars().map((bar) => +bar.dataset.v);
+    const positions = () => bars().map((bar) => +bar.attrs.x);
     const result = { bars: values(), svgReads };
     if (restoreAfterReorder) {
+      result.barX = positions();
       restoreAfterReorder();
       click();
       result.afterSortOff = values();
       click();
       result.afterSortOn = values();
+      result.afterSortOnX = positions();
+      result.afterSortOnLabels = svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]').map((t) => t.textContent);
     }
     return result;
   }
@@ -344,6 +350,49 @@ export default ({ is }) => {
     removed === 4 && withoutLabels.svgReads === 0 && j(withoutLabels.bars) === j([10, 40, 20, 30]));
   is('Sort recovers after the labels are restored and Sort is toggled off and on',
     j(withoutLabels.afterSortOff) === j([10, 40, 20, 30]) && j(withoutLabels.afterSortOn) === j([40, 30, 20, 10]));
+  for (const [values, restore, removeBar, primeSort] of [
+    [[10, 40, 20, 30], 'insertBefore'],
+    [[10, 40, 20, 30], 'append'],
+    [[40, 10, 20, 30], 'insertBefore'],
+    [[40, 10, 20, 30], 'append'],
+    [[10, 40, 20, 30], 'append', false, true],
+    [[10, 40, 20, 30], 'insertBefore', true],
+    [[10, 40, 20, 30], 'append', true],
+  ]) {
+    const html = renderChart({ chartType: 'Bar Chart', chartData: overlayData(values) });
+    let originalX;
+    const partial = runPublishedTool(html, 'sort', undefined, {
+      primeSort,
+      onReorder(svg) {
+        const [, label, nextLabel] = svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]');
+        const bars = svg.querySelectorAll('.fe-chart-bar');
+        const [, bar, nextBar] = bars;
+        originalX = bars.map((m) => +m.attrs.x);
+        label.remove();
+        if (removeBar) bar.remove();
+        return () => {
+          if (restore === 'insertBefore') {
+            nextLabel.before(label);
+            if (removeBar) nextBar.before(bar);
+          } else {
+            svg.append(label);
+            if (removeBar) svg.append(bar);
+          }
+        };
+      },
+    });
+    const scenario = `${j(values)}, ${removeBar ? 'label and bar' : 'label'} restored via ${restore}${primeSort ? ' with a cached order' : ''}`;
+    if (!removeBar) {
+      is(`Sort preserves bar positions during a partial label removal (${scenario})`,
+        partial.svgReads === 0 && j(partial.bars) === j(values) && j(partial.barX) === j(originalX)
+        && j(partial.afterSortOff) === j(values));
+    }
+    const descending = [40, 30, 20, 10];
+    is(`Sort restores the bars, label order and x slots after a partial removal (${scenario}, x ${j(partial.afterSortOnX)})`,
+      j(partial.afterSortOn) === j(descending)
+      && partial.afterSortOnX.every((x, i) => Math.abs(x - originalX[i]) < 0.001)
+      && j(partial.afterSortOnLabels) === j(descending.map((value) => `Column ${values.indexOf(value)}`)));
+  }
   const rows = runPublishedTool(sortHtml, 'sort', undefined, { table: 'rows' });
   is('Sort bars moves individual Show data rows and restores their original order',
     rows.appendedOneByOne && j(rows.sorted) === j(['Column 1', 'Column 3', 'Column 2', 'Column 0'])
@@ -368,8 +417,8 @@ export default ({ is }) => {
     const data = overlayData(Array.from({ length: size }, (_, i) => i + 1));
     const html = renderChart({ chartType: 'Bar Chart', chartData: data });
     const { bars, svgReads } = runPublishedTool(html, 'sort');
-    is(`first Sort bars click for ${size} bars sorts the marks with at most five geometry reads per bar (${svgReads})`,
-      bars.length === size && bars.every((v, i) => v === size - i) && svgReads >= 3 * size && svgReads <= 5 * size);
+    is(`first Sort bars click for ${size} bars sorts the marks with five geometry reads per bar (${svgReads})`,
+      bars.length === size && bars.every((v, i) => v === size - i) && svgReads === 5 * size);
   }
 
   const extremeTrend = overlay('trend', [max, min, -max, -min]);

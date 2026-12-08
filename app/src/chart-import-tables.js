@@ -43,23 +43,61 @@ export const textRecords = (text, sep) => {
 };
 // A record's separators outside its quoted cells.
 const countOut = (r, c, sep = c) => scanText(r, sep, undefined, c).separators;
+// Tabs between content outside quotes may be TSV separators. At either edge of a cell they are padding.
+const hasInnerTab = (record, sep) => {
+  let quoted = false, cellStart = true, seenContent = false, pendingTab = false;
+  for (let i = 0; i < record.length; i++) {
+    const c = record[i];
+    if (quoted) {
+      if (c === '"') {
+        if (record[i + 1] === '"') i++;
+        else quoted = false;
+      }
+    } else if (c === sep) {
+      cellStart = true;
+      seenContent = false;
+      pendingTab = false;
+    } else if (c === '"' && cellStart) {
+      quoted = true;
+      cellStart = false;
+      seenContent = true;
+    } else if (c === '\t') {
+      if (seenContent) pendingTab = true;
+    } else if (c !== ' ') {
+      if (pendingTab) return true;
+      cellStart = false;
+      seenContent = true;
+    }
+  }
+  return false;
+};
+// Every record needs a semicolon and no more commas than semicolons (a decimal comma, 'A;1,5', ties).
+const isSemicolonRecords = (rs) => rs.every((r) => {
+  const semicolons = countOut(r, ';'), commas = countOut(r, ',', ';');
+  return semicolons > 0 && commas <= semicolons && (!commas || countOut(r, ';', ',') > 0);
+});
 const hasTabRecords = (text, minimum = 1) => {
   if (!text.includes('\t')) return false;
   const records = textRecords(text, '\t').filter((r) => r.trim());
   const tabbed = records.filter((r) => countOut(r, '\t') > 0);
   if (tabbed.length < minimum) return false;
-  // A competing delimiter needs a record without unquoted tabs. The header breaks ties.
-  if (tabbed.length < records.length) return ![',', ';'].some((sep) => {
+  return ![',', ';'].some((sep) => {
     if (!text.includes(sep)) return false;
     const sepRecords = textRecords(text, sep).filter((r) => r.trim());
+    if (!sepRecords.length) return false;
+    if (sep === ';' && !isSemicolonRecords(sepRecords)) return false;
     const sepCount = sepRecords.filter((r) => countOut(r, sep) > 0).length;
-    const onlySep = (r) => countOut(r, sep) > 0 && countOut(r, '\t', sep) === 0;
-    return (sepCount > tabbed.length && sepRecords.some(onlySep))
-      || (sepCount === tabbed.length && onlySep(sepRecords[0]));
+    if (!sepCount) return false;
+    const innerTab = (r) => hasInnerTab(r, sep);
+    const innerTabCount = sepRecords.filter(innerTab).length;
+    const header = sepRecords[0], headerHasSep = countOut(header, sep) > 0;
+    if (innerTabCount === 0) return sepCount >= tabbed.length || headerHasSep;
+    // A tabbed header can have punctuation in its labels, and short TSV rows can omit their tabs.
+    if (!headerHasSep) return false;
+    if (!innerTab(header)) return sepCount >= innerTabCount;
+    const onlySep = (r) => countOut(r, sep) > 0 && !innerTab(r);
+    return sepRecords.filter(onlySep).length > innerTabCount;
   });
-  // A different delimiter can introduce a quoted cell containing the only tabs.
-  return !text.includes('"') || ![',', ';'].some((sep) => text.includes(sep)
-    && textRecords(text, sep).filter((r) => r.trim()).every((r) => countOut(r, sep) > 0 && countOut(r, '\t', sep) === 0));
 };
 const hasMarkdownTable = (text) => {
   if (!text.includes('|')) return false;
@@ -118,13 +156,8 @@ export const tableKindOf = (text) => {
   if (hasMarkdownTable(t)) return 'markdown';
   if (hasTabRecords(t)) return 'tab';
   if (!t.includes(';')) return 'csv';
-  // Semicolon when every record holds a ';' and no more ',' than ';' (a decimal comma, 'A;1,5', ties).
   const rs = textRecords(t, ';').filter((r) => r.trim());
-  if (rs.every((r) => {
-    const semicolons = countOut(r, ';'), commas = countOut(r, ',', ';');
-    return semicolons > 0 && commas <= semicolons && (!commas || countOut(r, ';', ',') > 0);
-  })) return 'semicolon';
-  return 'csv';
+  return isSemicolonRecords(rs) ? 'semicolon' : 'csv';
 };
 
 const splitMarkdownCells = (line) => {

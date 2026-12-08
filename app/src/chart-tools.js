@@ -111,17 +111,27 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
   };
   const sort = (plot, st) => {
     plot.dispatchEvent(new win.CustomEvent('fe-chart-reorder', { bubbles: true })); // chart-zoom.js undoes a zoom and forgets it
-    const { svg } = st, labels = labelsOf(svg);
-    if (!labels.length) return;
-    const cs = labels.map((t) => +t.getAttribute('x'));
+    const { svg } = st, domLabels = labelsOf(svg);
+    const first = shownSeries(svg)[0];
+    const firstBars = first !== undefined ? [...svg.querySelectorAll(`.fe-chart-bar[data-series="${first}"]`)] : [];
+    if (!domLabels.length || firstBars.length > domLabels.length) return;
+    let labels = domLabels, cs = labels.map((t) => +t.getAttribute('x'));
+    // A restored label can be appended after its original slot, even with the same cached columns.
+    let slots;
+    if (cs.some((x, i) => i > 0 && x < cs[i - 1])) {
+      slots = cs.map((x, i) => ({ x, i })).sort((a, b) => a.x - b.x);
+      labels = slots.map(({ i }) => domLabels[i]);
+      cs = slots.map(({ x }) => x);
+    }
     const marks = [...svg.querySelectorAll('[data-series]')];
-    if (!st.order) {
+    if (!st.order || st.order.length !== labels.length || labels.some((t) => !home.has(t))) {
       st.order = labels.map((_, n) => n);
       labels.forEach((t, n) => home.set(t, n));
-      // Index the centres by position while keeping each centre's first column in document order.
-      const firstByX = new Map();
-      cs.forEach((x, n) => { if (!firstByX.has(x)) firstByX.set(x, n); });
-      const entries = Array.from(firstByX, ([x, n]) => ({ x, n })).sort((a, b) => a.x - b.x);
+      // Index the distinct centres while keeping document order for coincident or equidistant columns.
+      const entries = [];
+      cs.forEach((x, n) => {
+        if (n === 0 || x !== cs[n - 1]) entries.push({ x, n, domIndex: slots?.[n].i ?? n });
+      });
       for (const m of marks) {
         const x = centre(m);
         let lo = 0, hi = entries.length;
@@ -136,11 +146,11 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
           continue;
         }
         const dl = x - left.x, dr = right.x - x;
-        home.set(m, dl < dr || (dl === dr && left.n < right.n) ? left.n : right.n);
+        home.set(m, dl < dr || (dl === dr && left.domIndex < right.domIndex) ? left.n : right.n);
       }
     }
-    const first = shownSeries(svg)[0], by = new Map();
-    if (first !== undefined) for (const m of svg.querySelectorAll(`.fe-chart-bar[data-series="${first}"]`)) by.set(home.get(m), valueOf(m));
+    const by = new Map();
+    for (const m of firstBars) by.set(home.get(m), valueOf(m));
     const order = st.order.slice().sort((a, b) => a - b);
     if (st.sorted && first !== undefined) order.sort((a, b) => (by.get(b) ?? 0) - (by.get(a) ?? 0) || a - b);
     const was = new Map(st.order.map((g, s) => [g, s])), now = new Map(order.map((g, s) => [g, s]));
@@ -155,7 +165,7 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
       if (!still && el.animate) el.animate([{ transform: `translateX(${-dx}px)` }, { transform: 'translateX(0)' }], { duration: 450, easing: 'cubic-bezier(.2, .7, .3, 1)' });
     }
     const rank = (el) => now.get(home.get(el)) ?? -1;
-    permute(labels, rank);
+    permute(domLabels, rank);
     permute(marks.filter((m) => m.tagName.toLowerCase() !== 'text'), rank);
     permute(marks.filter((m) => m.tagName.toLowerCase() === 'text'), rank);
     // Show data's table: a row per column, or flipped a table column per chart column, in the shown order.

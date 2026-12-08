@@ -249,6 +249,16 @@ export default async ({ is }) => {
   is('stray tabs after quoted names leave ragged CSV fields and values intact',
     tableKindOf(raggedCsv) === 'csv'
     && JSON.stringify(parseCsv(raggedCsv)) === JSON.stringify([nameHeader, ['Alice', '5'], ['Bob', '6'], ['Other', '']]));
+  for (const [text, kind, rows] of [
+    ['"Name"\t,Value\nAlice,5\n"Bob"\t', 'csv', [nameHeader, ['Alice', '5'], ['Bob', '']]],
+    ['"Name"\t,Value\n"Alice"\t,5', 'csv', [nameHeader, ['Alice', '5']]],
+    ['"Name"\t;Value\n"Alice"\t;5', 'semicolon', [nameHeader, ['Alice', '5']]],
+    ['First\tName,Value\nAlice,5\nBob,6\nCarol,7', 'csv',
+      [['First\tName', 'Value'], ['Alice', '5'], ['Bob', '6'], ['Carol', '7']]],
+  ]) {
+    is('Update keeps the delimiter and fields with tabs in ' + JSON.stringify(text),
+      tableKindOf(text) === kind && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
+  }
   const mixedCsv = 'Name,Value\nAlice\t5';
   is('the comma header breaks a tie with a tabbed data row',
     tableKindOf(mixedCsv) === 'csv' && JSON.stringify(parseCsv(mixedCsv)) === JSON.stringify([nameHeader, ['Alice\t5', '']]));
@@ -257,13 +267,21 @@ export default async ({ is }) => {
     const rows = [header, ['East' + sep + ' district', '4'], ['Other' + sep + ' note', '']];
     is('the tabbed header breaks a tie with punctuation in both data labels (' + sep + ')',
       tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
+    is('the tabbed header wins over punctuation in more ragged rows (' + sep + ')',
+      tableKindOf(text + '\nWest' + sep + ' note') === 'tab'
+      && JSON.stringify(parseCsv(text + '\nWest' + sep + ' note')) === JSON.stringify([...rows, ['West' + sep + ' note', '']]));
   }
+  const cityTsv = 'City, Country\tValue\nOslo, Norway\t2\nOther, note';
+  const cityRows = [['City, Country', 'Value'], ['Oslo, Norway', '2'], ['Other, note', '']];
   for (const [text, rows] of [
     ['Name\tValue\nAlice', [nameHeader, ['Alice', '']]],
     ['Name\tValue\nAlice, Bob', [nameHeader, ['Alice, Bob', '']]],
     ['City, Country\tValue\nOslo, Norway\t2\nBergen, Norway\t4\nOther',
       [['City, Country', 'Value'], ['Oslo, Norway', '2'], ['Bergen, Norway', '4'], ['Other', '']]],
     ['Label\tValue\nEast\t4\nOther, note', [header, ['East', '4'], ['Other, note', '']]],
+    [cityTsv, cityRows],
+    [cityTsv + '\nWest, note', [...cityRows, ['West, note', '']]],
+    ['Label\t\nEast\t\nOther, note', [['Label', ''], ['East', ''], ['Other, note', '']]],
   ]) {
     is('ragged TSV keeps blank cells and literal commas', tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
   }
