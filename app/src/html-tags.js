@@ -98,7 +98,8 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
     const at = tag.index;
     if (!tag[2]) {
       if (tag[0] === '<![CDATA[') {
-        const foreign = parent?.foreign && !parent.integration;
+        // An integration point keeps its foreign namespace, even when its child tags parse as HTML.
+        const foreign = parent?.foreign;
         const end = html.indexOf(foreign ? ']]>' : '>', tags.lastIndex);
         tags.lastIndex = end < 0 ? html.length : end + (foreign ? 3 : 1);
       }

@@ -390,6 +390,67 @@ export default async ({ query }) => {
     await clearDraft(key, reopened.win);
     query(await offerDraft(key, oldRaw, () => {}, reopened.win) === null, 'Save quota: clearing the draft also clears its recovery copy');
 
+    for (const withLease of [false, true]) {
+      const data = new Map([[key, oldRaw], [rev, '{"n":1}']]);
+      const before = oldRaw.trimEnd();
+      const edit = (title) => JSON.stringify({ title, sections: [] });
+      const snapshot = edit('s'.repeat(145));
+      const first = edit('First edit'), second = edit('Second edit'.repeat(8));
+      const scenario = withLease ? 'fallback lease' : 'Web Locks';
+      const paused = Promise.withResolvers(), resume = Promise.withResolvers();
+      const attempts = [];
+      let current = snapshot, secondRejected = false;
+      const writer = bind(data, async (write) => {
+        const drafts = draftForSave(key, before, snapshot, () => current, writer.win);
+        paused.resolve();
+        await resume.promise;
+        try { return await write(snapshot, drafts.finish, drafts); }
+        catch (error) { return error.name; }
+      }, withLease ? null : lockQueue(), (k, value, guarded) => {
+        if (k === key) attempts.push([data.has(draftKey), guarded]);
+        try { quota(data, k, value, 145); }
+        catch (error) {
+          if (k === draftKey && !attempts.length && value.includes(second)) secondRejected = true;
+          throw error;
+        }
+      });
+      globalThis.localStorage = writer.localStorage;
+      const saving = writer.conflict.save();
+      await paused.promise;
+      current = first;
+      keepDraft(key, current, before);
+      const firstDraft = data.get(draftKey);
+      current = second;
+      keepDraft(key, current, before);
+      query(secondRejected && firstDraft?.includes(first) && data.get(draftKey) === firstDraft,
+        `Save quota: only the first of two edits fits while Save is paused (${scenario})`);
+      resume.resolve();
+      query(await saving === 'QuotaExceededError'
+        && JSON.stringify(attempts) === JSON.stringify([[true, withLease], [false, withLease]])
+        && data.get(key) === oldRaw && data.get(rev) === '{"n":1}' && !data.has(lease)
+        && JSON.stringify(JSON.parse(writer.win.indexedDB.drafts.get(draftKey)?.draft ?? 'null')?.model) === second,
+        `Save quota: retry fails after reclaiming the local draft and the saved page and latest edit survive (${scenario})`);
+      const reopened = bind(data, () => {});
+      reopened.win.document = { createElement, getElementById: () => ({ after() {} }) };
+      let model;
+      const restore = await offerDraft(key, before, (draft) => { model = draft; }, reopened.win, oldRaw);
+      restore?.children[1].click();
+      query(JSON.stringify(model) === second && !data.has(draftKey),
+        `Save quota: reopening after a failed retry offers the second edit and drops the displaced local draft (${scenario})`);
+
+      // A later edit that fits still wins, even with the same timestamp as the staged edit.
+      globalThis.localStorage = writer.localStorage;
+      keepDraft(key, edit('Third edit'), before);
+      const latest = await offerDraft(key, before, (draft) => { model = draft; }, reopened.win, oldRaw);
+      latest?.children[1].click();
+      query(model?.title === 'Third edit' && data.has(draftKey),
+        `Save quota: a subsequent local edit takes precedence over the recovery copy (${scenario})`);
+      (await offerDraft(key, before, () => {}, reopened.win, oldRaw))?.children[2].click();
+      query(await offerDraft(key, before, () => {}, reopened.win, oldRaw) === null
+        && !data.has(draftKey) && !reopened.win.indexedDB.drafts.has(draftKey),
+        `Save quota: Discard clears both stores after a failed quota retry (${scenario})`);
+    }
+
     for (const withLease of [false, true]) for (const edit of ['one edit', 'two edits', 'edit during staging']) {
       const data = new Map([[key, oldRaw]]);
       const before = oldRaw.trimEnd(), empty = JSON.stringify({ title: '', sections: [] });

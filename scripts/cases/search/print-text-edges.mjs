@@ -68,6 +68,30 @@ export default ({ query }) => {
     + '<math><mrow><style type=text/css/ /><script/></mrow></math>';
   query(printHrefs(foreign + link) === foreign + printHrefs(link),
     'Print links: SVG CDATA stays inert and self-closing SVG and MathML tags leave the next link readable');
+  const cdata = '<![CDATA[><a href=https://example.test>]]>';
+  const repro = `<svg><desc>${cdata}`;
+  query(printHrefs(repro) === repro, 'Print links: the literal link in SVG desc CDATA stays untouched');
+  for (const [open, close] of [
+    ['<svg><title>', '</title></svg>'],
+    ['<svg><desc>', '</desc></svg>'],
+    ['<svg><foreignObject>', '</foreignObject></svg>'],
+    ['<math><mtext>', '</mtext></math>'],
+    ['<math><annotation-xml encoding="text/html">', '</annotation-xml></math>'],
+    ['<math><annotation-xml encoding="Application&sol;XHTML+XML">', '</annotation-xml></math>'],
+  ]) {
+    const literal = cdata.replace(']]>', `${close}]]>`);
+    query(printHrefs(open + link + literal + link + close) === open + printLink + literal + printLink + close,
+      `Print links: ${open} preserves CDATA and annotates links on both sides`);
+  }
+  const nestedForeign = (a) => `<svg><foreignObject>${a}<math><mtext>${cdata}<svg><g>${cdata}</g><desc>${a}${cdata}${a}</desc></svg>${a}</mtext></math>${a}</foreignObject></svg>`;
+  query(printHrefs(nestedForeign(link) + link) === nestedForeign(printLink) + printLink,
+    'Print links: nested SVG and MathML preserve CDATA and restore HTML integration when closed');
+  const unterminated = `<svg><desc>${link}<![CDATA[>${link}</desc></svg>${link}`;
+  query(printHrefs(unterminated) === unterminated.replace(link, printLink),
+    'Print links: unterminated foreign CDATA extends to the end of the input');
+  const htmlChild = (a) => `<svg><desc><div><![CDATA[>${a}]]></div>${a}</desc></svg>`;
+  query(printHrefs(htmlChild(link)) === htmlChild(printLink),
+    'Print links: an HTML child of an integration point treats CDATA syntax as a bogus comment');
   const embeddedHtml = `<svg><foreignObject><style/>${link}</style></foreignObject></svg>`;
   query(printHrefs(embeddedHtml + link) === embeddedHtml + printHrefs(link),
     'Print links: an HTML style inside foreignObject still needs its closing tag');
@@ -86,7 +110,8 @@ export default ({ query }) => {
       `Print links: ${open} keeps the HTML scope and leaves the title text untouched`);
   }
 
-  const nested = [2_000, 4_000, 8_000].map((n) => '<svg>'.repeat(n) + '<path></path>'.repeat(n) + '</svg>'.repeat(n));
+  const nested = [2_000, 4_000, 8_000].map((n) =>
+    '<svg>'.repeat(n) + `<path></path><desc>${cdata}</desc>`.repeat(n) + '</svg>'.repeat(n));
   for (const html of nested) printHrefs(html);
   const samples = nested.map(() => []);
   let unchanged = true;
@@ -100,9 +125,10 @@ export default ({ query }) => {
     }
   }
   const medians = samples.map((times) => times.sort((a, b) => a - b)[2]);
-  const timings = `Print links: nested SVG 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(2)).join(' / ')} ms CPU`;
+  const ratio = medians[2] / medians[0];
+  const timings = `Print links: nested SVG 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(3)).join(' / ')} ms CPU (8k/2k ${ratio.toFixed(2)}×)`;
   console.log(timings);
-  query(unchanged && medians[2] < 8 * medians[0], `${timings} (4× input must cost less than 8×)`);
+  query(unchanged && ratio < 8, `${timings} (4× input must cost less than 8× and CDATA must stay literal)`);
 
   const models = [
     { title: 'Home <&>', sections: [

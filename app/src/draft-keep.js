@@ -123,35 +123,37 @@ export async function writeWithDraftSpace(win, key, pageJson, guard, write, draf
     if (draft === null) throw error;
     const restage = Symbol();
     while (true) {
-      let staged = false, model;
+      let staged, model;
       try {
         await updateBackup(win, slot, (record) => {
           if (store.getItem(slot) !== draft) return record;
-          staged = true;
           model = drafts?.readModel();
           // Use the live edit even if its localStorage write failed. It can be recovered against either page.
-          return { draft: drafts ? drafts.forRetry(model, draft) : draft, forPage: baseOf(pageJson) };
+          const recovery = drafts ? drafts.forRetry(model, draft) : draft;
+          staged = { local: draft, recovery };
+          return { draft: recovery, forPage: baseOf(pageJson) };
         });
       } catch { throw error; }
       const result = await guard(() => {
         if (staged && drafts?.readModel() !== model) return restage;
-        return write(staged ? draft : undefined);
+        return write(staged);
       });
       if (result !== restage) return result;
     }
   }
 }
 
-// Called inside the synchronous save guard. Only remove the exact draft that was backed up.
-export function borrowDraftSpace(store, key, backedUp, write) {
+// Called inside the synchronous save guard. Only remove the local draft seen when the backup was staged.
+export function borrowDraftSpace(store, key, staged, write) {
   const slot = draftKey(key);
-  if (backedUp === undefined || store.getItem(slot) !== backedUp) return write(false);
+  if (!staged || store.getItem(slot) !== staged.local) return write(false);
   store.removeItem(slot);
   let kept;
   try { kept = write(true); return kept; }
   finally {
-    try { if (!kept && store.getItem(slot) === null) store.setItem(slot, backedUp); }
-    catch { /* the durable backup remains available when localStorage has filled again */ }
+    // Putting an older edit back here would hide the newer backup on reopen.
+    try { if (!kept && store.getItem(slot) === null) store.setItem(slot, staged.recovery); }
+    catch { /* the durable backup remains available if the recovery draft cannot fit */ }
   }
 }
 
