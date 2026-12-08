@@ -120,7 +120,7 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
       const firstByX = new Map();
       cs.forEach((x, n) => { if (!firstByX.has(x)) firstByX.set(x, n); });
       const entries = Array.from(firstByX, ([x, n]) => ({ x, n })).sort((a, b) => a.x - b.x);
-      for (const m of marks) {
+      if (entries.length) for (const m of marks) {
         const x = centre(m);
         let lo = 0, hi = entries.length;
         while (lo < hi) {

@@ -217,6 +217,20 @@ export default ({ is }) => {
   }
   is('two equal maximum-value donut slices keep the same label positions as equal small values',
     JSON.stringify(pieValues([max, max], 0.5)) === JSON.stringify(semicircleLabels));
+  for (const [values, invalid] of [[[Infinity, 1, 1], 0], [[max, max, NaN], 2]]) {
+    const expected = (pair, blank) => {
+      const result = [...pair];
+      result.splice(invalid, 0, blank);
+      return JSON.stringify(result);
+    };
+    const { weights, sum, shares } = pieParts(values);
+    is('non-finite Pie values have zero weight and leave two equal shares',
+      sum === 2 && JSON.stringify(weights) === expected([1, 1], 0) && JSON.stringify(shares) === expected([50, 50], 0));
+    is('non-finite Pie values leave two finite semicircle paths',
+      JSON.stringify(pieSlices(values)) === expected(pieSlices([1, 1]), null));
+    is('non-finite Pie values leave two finite donut label positions',
+      JSON.stringify(pieValues(values, 0.5)) === expected(semicircleLabels, null));
+  }
   const published = runPublishedPie([1, 1, 4, 1]);
   is('the exported legend recalculates slice tooltips and labels with exact ties after hiding a slice',
     published?.slices.map((slice) => slice.dataset.tip).join() === 'A: 1 (17%),B: 1 (17%),C: 4 (66%),'

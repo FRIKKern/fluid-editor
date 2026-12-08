@@ -6,6 +6,7 @@
 const LINE_BREAK = /\r\n?|\n/;
 const lines = (text) => String(text).split(LINE_BREAK).filter((l) => l.trim());
 const MD_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+const UNESCAPED_PIPE = /(?:^|[^\\])(?:\\\\)*\|/;
 // Detection and reading use the same rule for quotes at the start of a cell.
 const scanText = (t, sep, recordEnd, count = sep) => {
   let quoted = false, cellStart = true, separators = 0;
@@ -46,9 +47,13 @@ const hasTabRecords = (text, minimum = 1) => {
   const records = textRecords(text, '\t').filter((r) => r.trim());
   const tabbed = records.filter((r) => countOut(r, '\t') > 0);
   if (tabbed.length < minimum) return false;
-  // Short TSV rows are valid, but a consistent comma or semicolon delimiter wins over stray tabs.
-  if (tabbed.length < records.length) return tabbed.length >= 2 && ![',', ';'].some((sep) => text.includes(sep)
-    && textRecords(text, sep).filter((r) => r.trim()).every((r) => countOut(r, sep) > 0));
+  // A competing delimiter must explain at least as many records and appear on a record without unquoted tabs.
+  if (tabbed.length < records.length) return ![',', ';'].some((sep) => {
+    if (!text.includes(sep)) return false;
+    const sepRecords = textRecords(text, sep).filter((r) => r.trim());
+    return sepRecords.filter((r) => countOut(r, sep) > 0).length >= tabbed.length
+      && sepRecords.some((r) => countOut(r, sep) > 0 && countOut(r, '\t', sep) === 0);
+  });
   // A different delimiter can introduce a quoted cell containing the only tabs.
   return !text.includes('"') || ![',', ';'].some((sep) => text.includes(sep)
     && textRecords(text, sep).filter((r) => r.trim()).every((r) => countOut(r, sep) > 0 && countOut(r, '\t', sep) === 0));
@@ -56,7 +61,7 @@ const hasTabRecords = (text, minimum = 1) => {
 const hasMarkdownTable = (text) => {
   if (!text.includes('|')) return false;
   const ls = lines(text);
-  return ls.every((l) => l.includes('|'))
+  return ls.every((l) => UNESCAPED_PIPE.test(l))
     && (ls.some((l) => MD_RULE.test(l) && l.includes('-')) || ls.every((l) => /^\s*\|.*\|\s*$/.test(l)));
 };
 
@@ -100,7 +105,9 @@ export const tableKindOf = (text) => {
         || /^[ \t]*"?[ \t]*[,;]/.test(after) || quoted || tabular;
       const table = clean.slice(start, end);
       if (!delimited && /<tr[\s>]/i.test(table) && /<t[dh][\s>]/i.test(table)) {
-        return (/\|[^>]*$/.test(before) || /^[^<]*\|/.test(after)) && hasMarkdownTable(t) ? 'markdown' : 'html';
+        const beside = UNESCAPED_PIPE.test(before.slice(before.lastIndexOf('>') + 1))
+          || UNESCAPED_PIPE.test(after.includes('<') ? after.slice(0, after.indexOf('<')) : after);
+        return beside && hasMarkdownTable(t) ? 'markdown' : 'html';
       }
     }
   }

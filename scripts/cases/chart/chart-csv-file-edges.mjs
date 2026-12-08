@@ -166,6 +166,17 @@ export default async ({ is }) => {
   is('a Markdown header can end with an HTML table as literal cell text',
     tableKindOf(markdownWithFinalTable) === 'markdown'
     && JSON.stringify(parseCsv(markdownWithFinalTable)) === JSON.stringify([[region, T], ['Syd', '4']]));
+  const escapedCaption = T + ' \\| Copied from Reports\n--- | ---\nName | Value';
+  is('an escaped caption pipe leaves the table as HTML',
+    tableKindOf(escapedCaption) === 'html' && JSON.stringify(parseCsv(escapedCaption)) === '[["North"]]');
+  const tableWithPipe = tag('table', tag('tr', tag('td', 'North | East')));
+  for (const text of [region + ' \\| ' + tableWithPipe, tableWithPipe + ' \\| Copied from Reports']) {
+    is('an escaped pipe beside a table stays HTML when the table contains a pipe',
+      tableKindOf(text + '\n--- | ---\nName | Value') === 'html');
+  }
+  const afterBackslash = T + ' \\\\| Value\n--- | ---\nNorth | 4';
+  is('a pipe after an escaped backslash can delimit a Markdown header with a table cell',
+    tableKindOf(afterBackslash) === 'markdown');
   for (const html of [tag('b', 'Region | Value') + T, T + tag('b', 'Region | Value'),
     tag('div title="Region | Value"', T)]) {
     const text = html + '\n--- | ---\nNorth | 4';
@@ -217,8 +228,22 @@ export default async ({ is }) => {
         tableKindOf(tsv) === 'tab' && JSON.stringify(parseCsv(tsv)) === JSON.stringify(padded));
     }
   }
+  const nameHeader = ['Name', 'Value'];
+  const shortCsv = 'Name,Value\n"Alice"\t,5';
   is('one stray tab after a quoted name leaves a comma-delimited file as CSV',
-    tableKindOf('Name,Value\n"Alice"\t,5') === 'csv');
+    tableKindOf(shortCsv) === 'csv' && JSON.stringify(parseCsv(shortCsv)) === JSON.stringify([nameHeader, ['Alice', '5']]));
+  const raggedCsv = shortCsv + '\n"Bob"\t,6\nOther';
+  is('stray tabs after quoted names leave ragged CSV fields and values intact',
+    tableKindOf(raggedCsv) === 'csv'
+    && JSON.stringify(parseCsv(raggedCsv)) === JSON.stringify([nameHeader, ['Alice', '5'], ['Bob', '6'], ['Other', '']]));
+  for (const [text, rows] of [
+    ['Name\tValue\nAlice', [nameHeader, ['Alice', '']]],
+    ['City, Country\tValue\nOslo, Norway\t2\nBergen, Norway\t4\nOther',
+      [['City, Country', 'Value'], ['Oslo, Norway', '2'], ['Bergen, Norway', '4'], ['Other', '']]],
+    ['Label\tValue\nEast\t4\nOther, note', [header, ['East', '4'], ['Other, note', '']]],
+  ]) {
+    is('ragged TSV keeps blank cells and literal commas', tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
+  }
   for (const [sep, kind] of [[',', 'csv'], [';', 'semicolon']]) {
     const text = ['Name' + sep + 'Value', 'Alice\t East' + sep + '5', 'Bob\t West' + sep + '7'].join('\n');
     is('tabs in several fields leave a consistent comma or semicolon delimiter intact', tableKindOf(text) === kind);

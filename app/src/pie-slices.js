@@ -1,26 +1,27 @@
 // A Pie Chart's slices (ours, inferred: the oracle's canvas was not read). The disc is 100 round at 229.5 114.5 in the
 // plot's 459 by 229 picture; the slices run clockwise from twelve o'clock in row order, each as wide as its value's part of
-// the sum. Only values above 0 are slices (null for the rest): a negative one would sweep backwards. A lone slice is the
+// the sum. Only finite values above 0 are slices (null for the rest). A lone slice is the
 // whole disc, drawn as two half arcs, since an arc that ends where it starts draws nothing. Each slice's share is a whole
 // per cent of the sum ('27' for 150 of 550), rounded by largest remainder so the shown shares add up to 100: three equal
 // slices read 34, 33 and 33 (ties go to the earlier row). The grid, slice titles and value labels share this calculation.
 export function pieParts(vs) {
-  const total = vs.reduce((a, v) => a + (v > 0 ? v : 0), 0);
+  const valid = vs.map((v) => (Number.isFinite(v) && v > 0 ? v : 0));
+  const total = valid.reduce((a, v) => a + v, 0);
   // Normalize extreme totals for angles.
   const scale = total > Number.MAX_VALUE / 100 || (total > 0 && total < 2 ** -1022)
-    ? vs.reduce((peak, v) => Math.max(peak, v), 0) : 1;
-  const weights = scale === 1 ? vs : vs.map((v) => (v > 0 ? v / scale : 0));
+    ? valid.reduce((peak, v) => (v > peak ? v : peak), 0) : 1;
+  const weights = scale === 1 ? valid : valid.map((v) => v / scale);
   const sum = scale === 1 ? total : weights.reduce((a, v) => a + v, 0);
   // Count each value in units of the smallest subnormal so percentage remainders compare exactly.
   // The published legend and donut centre serialize this function with no imports.
   const dv = new DataView(new ArrayBuffer(8)), implicitBit = 1n << 52n;
-  const exact = vs.map((v) => {
-    if (!(v > 0) || !Number.isFinite(v)) return 0n;
+  const exact = valid.map((v) => {
+    if (!v) return 0n;
     dv.setFloat64(0, v);
     const bits = dv.getBigUint64(0), exp = (bits >> 52n) & 0x7ffn, frac = bits & (implicitBit - 1n);
     return exp === 0n ? frac : (implicitBit | frac) << (exp - 1n);
   });
-  const exactTotal = exact.reduce((a, v) => a + v, 0n), shares = vs.map(() => 0);
+  const exactTotal = exact.reduce((a, v) => a + v, 0n), shares = valid.map(() => 0);
   if (exactTotal === 0n) return { weights, sum, shares, lone: false };
   const remainders = exact.map((v, i) => {
     const scaled = 100n * v;
@@ -43,7 +44,7 @@ export function pieSlices(vs, hole = 0) {
   const coincides = (p, q) => Math.fround(p[0]) === Math.fround(q[0]) && Math.fround(p[1]) === Math.fround(q[1]);
   let a = -Math.PI / 2;
   return vs.map((v, i) => {
-    if (!(v > 0)) return null;
+    if (!(v > 0) || !Number.isFinite(v)) return null;
     const share = shares[i];
     const start = a, fraction = weights[i] / sum;
     a += 2 * Math.PI * fraction;

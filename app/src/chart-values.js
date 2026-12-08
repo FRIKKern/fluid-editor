@@ -14,7 +14,7 @@ export function pieValues(vs, hole = 0) {
   const { weights, sum, shares, lone } = pieParts(vs), r = hole > 0 ? 50 + 50 * hole : 65;
   let a = -Math.PI / 2;
   return vs.map((v, i) => {
-    if (!(v > 0)) return null;
+    if (!(v > 0) || !Number.isFinite(v)) return null;
     const fraction = weights[i] / sum;
     const a1 = a + 2 * Math.PI * fraction, m = (a + a1) / 2, thin = (a1 - a) * r < 30, share = shares[i];
     a = a1;

@@ -32,7 +32,7 @@ const tickStringsOf = (html) => [...html.matchAll(/text-anchor="end" class="fe-c
 const ticksOf = (html) => tickStringsOf(html).map(parseTick);
 
 // Minimal SVG/DOM harness to run the published tools script on rendered chart HTML.
-function runPublishedTool(html, tool, arrange, { ahead, table } = {}) {
+function runPublishedTool(html, tool, arrange, { ahead, table, onReorder } = {}) {
   let svgReads = 0;
   const mk = (tag, attrs = {}, text = '') => {
     const el = {
@@ -125,6 +125,7 @@ function runPublishedTool(html, tool, arrange, { ahead, table } = {}) {
   const parseAttrs = (s) => Object.fromEntries([...s.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
   const plotSvg = /<svg ([^>]*)data-value-axis="[^"]+"[^>]*>/.exec(html)?.[0] ?? '';
   const body = mk('body'), box = mk('div', { class: 'fe-chart' }), plot = mk('div', { class: 'fe-chart-plot', 'aria-label': 'Chart' }), svg = mk('svg', parseAttrs(plotSvg));
+  plot.dispatchEvent = (event) => { if (event.type === 'fe-chart-reorder') onReorder?.(svg); };
   body.append(box); box.append(plot); plot.append(svg);
   for (const m of html.matchAll(/<text ([^>]*)>([^<]*)<\/text>/g)) svg.append(mk('text', parseAttrs(m[1]), m[2]));
   for (const [, tag, attrs, title] of html.matchAll(/<(rect|circle) ([^>]*)><title>([^<]*)<\/title><\/\1>/g)) {
@@ -169,7 +170,7 @@ function runPublishedTool(html, tool, arrange, { ahead, table } = {}) {
       : tbody.rows.map((row) => row.cells[0].textContent);
   }
   const listeners = {};
-  const win = { MutationObserver: class { observe() {} }, CustomEvent: class {}, matchMedia: () => ({ matches: true }), setTimeout: (f) => f(), Option: function (text, value) { return mk('option', { value }, text); } };
+  const win = { MutationObserver: class { observe() {} }, CustomEvent: class { constructor(type) { this.type = type; } }, matchMedia: () => ({ matches: true }), setTimeout: (f) => f(), Option: function (text, value) { return mk('option', { value }, text); } };
   const doc = {
     defaultView: win,
     body,
@@ -317,6 +318,16 @@ export default ({ is }) => {
   is('published Bar Trend keeps the configured units with a scientific first value', withUnits.text === '+$10 ms a column');
 
   const sortHtml = renderChart({ chartType: 'Bar Chart', chartData: overlayData([10, 40, 20, 30]) });
+  let removed = 0;
+  const withoutLabels = runPublishedTool(sortHtml, 'sort', undefined, {
+    onReorder(svg) {
+      const labels = svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]');
+      removed = labels.length;
+      labels.forEach((label) => label.remove());
+    },
+  });
+  is('first Sort preserves the bars when a reorder listener removes all column labels',
+    removed === 4 && j(withoutLabels.bars) === j([10, 40, 20, 30]));
   const rows = runPublishedTool(sortHtml, 'sort', undefined, { table: 'rows' });
   is('Sort bars moves individual Show data rows and restores their original order',
     rows.appendedOneByOne && j(rows.sorted) === j(['Column 1', 'Column 3', 'Column 2', 'Column 0'])
