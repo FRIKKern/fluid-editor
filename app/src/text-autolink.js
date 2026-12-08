@@ -6,33 +6,53 @@
 
 // The links in a run of text, in order, none overlapping: { start, end, text, href }.
 export function autoLinks(text) {
-  const s = String(text || ''), hits = [];
-  const free = (a, b) => hits.every((h) => b <= h.start || a >= h.end);
+  const s = String(text || ''), hits = [], blocked = [];
+  const free = (a, b) => hits.every((h) => b <= h.start || a >= h.end)
+    && blocked.every(([start, end]) => b <= start || a >= end);
   const add = (start, word, href) => { if (free(start, start + word.length)) hits.push({ start, end: start + word.length, text: word, href }); };
   const brackets = { ')': '(', ']': '[', '}': '{' };
+  const punctuation = /[’.,;:!?…。，、；：！？]/u;
   // A right curly apostrophe can appear inside a URL or close a quote around it.
-  for (const m of s.matchAll(/(?<![\p{L}\p{M}\p{N}_@/.\\-]|\b(?:javascript|vbscript|data):)(?:https?:\/\/|www\.)[^\s<>"'`‘“”«»‹›]+/giu)) {
-    const word = m[0], open = [], extra = new Set();
-    for (let i = 0; i < word.length; i++) {
-      const c = word[i];
+  const urlBreak = /[\s<>"'`‘“”«»‹›]/u;
+  const urlEnd = (start) => {
+    const open = [], extra = new Set();
+    let end = start;
+    for (; end < s.length; end++) {
+      const c = s[end];
+      if (urlBreak.test(c)) break;
       if ('([{'.includes(c)) open.push(c);
       else if (brackets[c]) {
         if (open.at(-1) === brackets[c]) open.pop();
-        else extra.add(i);
+        else if (punctuation.test(s[end + 1] ?? '')) break;
+        else extra.add(end);
       }
     }
-    let end = word.length;
-    while (end && (extra.has(end - 1) || /[’.,;:!?…。，、；：！？]/u.test(word[end - 1]))) end--;
-    const w = word.slice(0, end), bare = /^www\./i.test(w), href = bare ? `https://${w}` : w;
-    if (!/^https?:\/\/(?![^/?#]*@)[^/\\]/i.test(href) || w.includes('\\')) continue;
+    while (end > start && (extra.has(end - 1) || punctuation.test(s[end - 1]))) end--;
+    return end;
+  };
+  const address = /[a-z0-9][\w%+-]*(?:\.[\w%+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}/;
+  const bareEmail = new RegExp('^' + address.source + '(?:$|[,;。，、；])', 'iu');
+  const urls = /(?<![\p{L}\p{M}\p{N}_@/.\\-]|\b(?:javascript|vbscript|data):)(?:https?:\/\/|www\.)/giu;
+  for (let m; (m = urls.exec(s));) {
+    const end = urlEnd(urls.lastIndex);
+    urls.lastIndex = end;
+    const w = s.slice(m.index, end), bare = /^www\./i.test(w), href = bare ? `https://${w}` : w;
+    if (/^https?:\/\/[^/?#]*@/i.test(href)) {
+      // A plain email address can have a local part beginning with www.
+      if (!bare || !bareEmail.test(w)) blocked.push([m.index, end]);
+      continue;
+    }
+    if (!/^https?:\/\/[^/\\]/i.test(href) || w.includes('\\')) continue;
     let host;
     try { host = new URL(href).hostname; } catch { continue; }
     if (!/^[a-z0-9-]+(?:\.[a-z0-9-]+)+\.?$/i.test(host) || (bare && !/^www\.[^.]+\.[a-z]/i.test(host))) continue;
     add(m.index, w, href);
   }
-  // Skip URL tokens here too, including credentials in URLs rejected above.
-  for (const m of s.matchAll(/(?:\/\/|\bmailto:)[^\s<>"'`‘“”«»‹›]+|(?<![\p{L}\p{M}\p{N}_.%+@/-])([a-z0-9][\w%+-]*(?:\.[\w%+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?!\.?[\p{L}\p{M}\p{N}_-]))/giu)) {
+  // Skip the address in explicit mailto: and // tokens, then resume after the trimmed span.
+  const emails = new RegExp(String.raw`\/\/|\bmailto:|(?<![\p{L}\p{M}\p{N}_.%+@/-])(${address.source})(?!\.?[\p{L}\p{M}\p{N}_-])`, 'giu');
+  for (let m; (m = emails.exec(s));) {
     if (m[1]) add(m.index, m[1], `mailto:${m[1]}`);
+    else emails.lastIndex = urlEnd(emails.lastIndex);
   }
   for (const m of s.matchAll(/(?<![\w@./+,-])\+?\(?\d[\d (). -]{5,}\d(?![\w@])/g)) {
     const w = m[0], plus = w.startsWith('+'), digits = w.replace(/\D/g, ''), groups = w.split(/\D+/).filter(Boolean);
