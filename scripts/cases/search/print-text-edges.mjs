@@ -255,41 +255,57 @@ export default ({ query }) => {
   query(printHrefs(distinct(link)) === distinct(printLink),
     'Print links: distinct formatting attributes preserve all four entries when reconstructed');
 
-  const start = (name, attrs = '') => `<${name}${attrs}>`, end = (name) => `</${name}>`;
+  const open = (name, attrs = '') => `<${name}${attrs}>`, end = (name) => `</${name}>`;
   const wrappers = [
     ...['desc', 'title', 'foreignObject'].map((name) => ['svg', name, '']),
     ...['text/html', 'application/xhtml+xml'].map((encoding) => ['math', 'annotation-xml', ` encoding="${encoding}"`]),
     ...['mi', 'mo', 'mn', 'ms', 'mtext'].map((name) => ['math', name, '']),
   ];
+  const probe = open('a', ' href="https://example.test/cdata"') + 'Probe' + end('a');
+  const printedProbe = open('a', ' href="https://example.test/cdata" data-print-href="example.test/cdata"') + 'Probe' + end('a');
+  const closedSpan = open('span') + end('span');
+  const pendingBold = open('p') + open('b') + end('p');
+  const rebuiltBold = pendingBold + closedSpan;
+  const probeLayout = { desktop: { area: [1, 1, 2, 5] }, mobile: { area: [1, 1, 2, 5] } };
   for (const [root, name, attrs] of wrappers) {
-    const prefix = start(root) + start(name, attrs) + start('p') + start('b') + end('p');
-    const suffix = start(root === 'svg' ? 'text' : 'mrow') + cdata + end(root === 'svg' ? 'text' : 'mrow') + end(root);
-    for (const content of [start('span') + end('span'), start('span'), 'Reconstructed from text']) {
-      const body = prefix + content + end(name) + suffix;
-      query(printHrefs(body + link) === body + printLink,
-        `Print links: closing ${name}${attrs} after ${content} keeps the following foreign CDATA literal`);
+    const prefix = open(root) + open(name, attrs);
+    const sibling = root === 'svg' ? 'text' : 'mrow';
+    const body = (children, anchor) => prefix + children + end(name)
+      + open(sibling) + htmlCdata(anchor) + end(sibling) + end(root);
+    for (const [label, children, visible] of [
+      ['reconstructed bold from a span', rebuiltBold, true],
+      ['reconstructed bold from text', pendingBold + 'Reconstructed from text', true],
+      ['unclosed span', open('span'), true],
+      ['div above reconstructed bold', rebuiltBold + open('div'), true],
+      ['closed span', closedSpan, false],
+      ['closed reconstructed bold', rebuiltBold + end('b'), false],
+      ['no HTML child', '', false],
+    ]) {
+      const html = body(children, probe), expected = body(children, visible ? printedProbe : probe);
+      query(printHrefs(html) === expected,
+        `Print links: ${name}${attrs} with ${label} parses the CDATA probe as ${visible ? 'a visible HTML link' : 'literal text'}`);
+      const block = { id: 'probe', type: 'code', html, layout: probeLayout };
+      const section = { id: 'probe-section', rows: { desktop: 1, mobile: 1 }, blocks: [block] };
+      query(printSiteHtml([{ title: 'Probe', sections: [section] }], '').includes(expected),
+        `Print Site: ${name}${attrs} with ${label} prints the same annotation in the full page`);
     }
-    const blocked = prefix + start('span') + end('span') + start('div') + end(name);
-    const afterBlock = end('div') + end(name) + suffix;
-    query(printHrefs(blocked + htmlCdata(link) + afterBlock) === blocked + htmlCdata(printLink) + afterBlock,
-      `Print links: a special HTML block above ${name}${attrs} prevents closing the integration point`);
   }
-  const bold = start('b', ' x=1');
-  const adoption = start('p') + start('i') + start('u').repeat(2) + bold + end('p')
-    + bold + start('p') + bold.repeat(2) + end('i') + end('p') + end('u');
-  const nestedParagraphAdoption = start('p') + start('i') + start('u') + bold + start('b') + end('p')
-    + bold + start('p').repeat(2) + bold + end('p') + bold + end('i') + end('p') + end('u');
-  const distinctWhitespace = (char) => start('p') + start('b', ` ${char}`) + start('b').repeat(3)
+  const bold = open('b', ' x=1');
+  const adoption = open('p') + open('i') + open('u').repeat(2) + bold + end('p')
+    + bold + open('p') + bold.repeat(2) + end('i') + end('p') + end('u');
+  const nestedParagraphAdoption = open('p') + open('i') + open('u') + bold + open('b') + end('p')
+    + bold + open('p').repeat(2) + bold + end('p') + bold + end('i') + end('p') + end('u');
+  const distinctWhitespace = (char) => open('p') + open('b', ` ${char}`) + open('b').repeat(3)
     + end('p') + 'x' + end('b').repeat(3);
   for (const [root, name, attrs] of wrappers) {
-    const open = start(root) + start(name, attrs), close = end(name) + end(root);
-    const wrap = (body, literal, following) => open + body + htmlCdata(literal) + following + close;
+    const wrapper = open(root) + open(name, attrs), close = end(name) + end(root);
+    const wrap = (body, literal, following) => wrapper + body + htmlCdata(literal) + following + close;
     query(printHrefs(wrap(adoption, link, link)) === wrap(adoption, link, printLink),
-      `Print links: adoption in ${open} counts an evicted element among the three intervening nodes`);
+      `Print links: adoption in ${wrapper} counts an evicted element among the three intervening nodes`);
     query(printHrefs(wrap(nestedParagraphAdoption, link, link)) === wrap(nestedParagraphAdoption, link, printLink),
-      `Print links: implied paragraph closes in ${open} keep adoption from acting on already closed blocks`);
+      `Print links: implied paragraph closes in ${wrapper} keep adoption from acting on already closed blocks`);
 
-    const paragraph = start('p') + start('b'), pendingBold = paragraph + end('p');
+    const paragraph = open('p') + open('b'), pendingBold = paragraph + end('p');
     for (const [tag, suffix, inParagraph, afterParagraph] of [
       ['hr', '', false, false], ['div', end('div'), false, false], ['li', end('li'), false, false],
       ['h2', end('h2'), false, false], ['p', end('p'), false, false],
@@ -298,40 +314,42 @@ export default ({ query }) => {
       ['source', '', true, false], ['style', end('style'), true, false], ['xmp', end('xmp'), true, true],
     ]) {
       for (const [prefix, annotate] of [[paragraph, inParagraph], [pendingBold, afterParagraph]]) {
-        const body = prefix + start(tag) + suffix;
+        const body = prefix + open(tag) + suffix;
         query(printHrefs(wrap(body, link, link)) === wrap(body, annotate ? printLink : link, printLink),
-          `Print links: ${body} in ${open} parses CDATA as ${annotate ? 'HTML' : 'foreign text'}`);
+          `Print links: ${body} in ${wrapper} parses CDATA as ${annotate ? 'HTML' : 'foreign text'}`);
       }
     }
     for (const [body, annotate] of [
-      [start('dd') + start('dt') + end('dd'), true],
-      [start('dd') + start('dt') + end('dt'), false],
-      [start('li') + start('div') + start('li') + end('li'), false],
-      [start('h1') + start('h2') + end('h2'), false],
+      [open('dd') + open('dt') + end('dd'), true],
+      [open('dd') + open('dt') + end('dt'), false],
+      [open('li') + open('div') + open('li') + end('li'), false],
+      [open('h1') + open('h2') + end('h2'), false],
     ]) {
       query(printHrefs(wrap(body, link, link)) === wrap(body, annotate ? printLink : link, printLink),
-        `Print links: ${body} updates the open block scopes in ${open}`);
+        `Print links: ${body} updates the open block scopes in ${wrapper}`);
     }
-    const button = paragraph + start('button') + start('hr') + end('button');
+    const button = paragraph + open('button') + open('hr') + end('button');
     query(printHrefs(wrap(button, link, link)) === wrap(button, printLink, printLink),
-      `Print links: an hr inside a button in ${open} leaves the paragraph outside button scope open`);
+      `Print links: an hr inside a button in ${wrapper} leaves the paragraph outside button scope open`);
     for (const char of ['\u00a0', '\u2003', '\u000b', ' \t\n\f\r']) {
       const body = distinctWhitespace(char);
       const ascii = char === ' \t\n\f\r';
       query(printHrefs(wrap(body, link, link)) === wrap(body, ascii ? link : printLink, printLink),
-        `Print links: Noah's Ark in ${open} distinguishes attributes made of ${JSON.stringify(char)}`);
+        `Print links: Noah's Ark in ${wrapper} distinguishes attributes made of ${JSON.stringify(char)}`);
     }
   }
 
-  const boldStarts = (n) => Array.from({ length: n }, (_, i) => start('b', ` x=${i}`)).join('');
-  const formatting = (before, after) => `<svg><desc><p>${before}</p>${after}${cdata}</desc></svg>`;
+  const boldStarts = (n) => Array.from({ length: n }, (_, i) => open('b', ` x=${i}`)).join('');
+  const formatting = (before, after) => open('svg') + open('desc') + open('p') + before + end('p')
+    + after + cdata + end('desc') + end('svg');
   for (const [name, input] of [
-    ['nested SVG', (n) => '<body><div><span><form>' + '<svg>'.repeat(n)
-      + `<path></path><desc><body><form></body></div></span>${cdata}</desc>`.repeat(n)
-      + '</svg>'.repeat(n) + '</form></span></div></body>'],
-    ['identical bold', (n) => formatting(start('b').repeat(n), '<p>x</p>'.repeat(n))],
-    ['distinct bold', (n) => formatting(boldStarts(n), '<p>x</p>'.repeat(n))],
-    ['distinct bold with interleaved closes', (n) => formatting(boldStarts(n), '<span></span></b>'.repeat(n))],
+    ['nested SVG', (n) => open('body') + open('div') + open('span') + open('form') + open('svg').repeat(n)
+      + (open('path') + end('path') + open('desc') + open('body') + open('form') + end('body') + end('div')
+        + end('span') + cdata + end('desc')).repeat(n)
+      + end('svg').repeat(n) + end('form') + end('span') + end('div') + end('body')],
+    ['identical bold', (n) => formatting(open('b').repeat(n), (open('p') + 'x' + end('p')).repeat(n))],
+    ['distinct bold', (n) => formatting(boldStarts(n), (open('p') + 'x' + end('p')).repeat(n))],
+    ['distinct bold with interleaved closes', (n) => formatting(boldStarts(n), (closedSpan + end('b')).repeat(n))],
   ]) {
     const cases = [1_000, 2_000, 4_000, 8_000].map(input);
     let literal = true;

@@ -3,7 +3,8 @@ import { downloadVersion, versionFileName } from '../../../app/src/save-download
 import { cleanName } from '../../../app/src/save-pins.js';
 import { fillPictures, pictureOf, readSavedPage, stashPictures } from '../../../app/src/picture-store.js';
 import { markdownHtml } from '../../../app/src/markdown.js';
-import { renderBlock } from '../../../app/src/render.js';
+import { unusedHashes } from '../../../app/src/picture-storage.js';
+import { escapeHtml, renderBlock } from '../../../app/src/render.js';
 
 export default async ({ query }) => {
   const globals = ['localStorage', 'indexedDB'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
@@ -271,6 +272,66 @@ export default async ({ query }) => {
       && savedCode.json === JSON.stringify(mixedMarkdown(`store:${codeHash}`, literal))
       && JSON.stringify(await readSavedPage(key)) === JSON.stringify(newCodePage),
     'Picture store: both Markdown block types stash one shared image and round-trip without altering examples');
+
+    const open = (tag, attrs = '') => `<${tag}${attrs}>`, end = (tag) => `</${tag}>`;
+    const withCode = (...blocks) => ({ ...page('Code pictures'), sections: [{ blocks }] });
+    const sourceBlock = (codeMode, html, showSource = false) => ({ id: 'code', type: 'code', codeMode, html, showSource });
+    const images = (src) => `![Photo](${src})\n\n![Wrapped](<${src}> "Title")`;
+    const withMarkdownCode = (src, example) => {
+      const source = images(src) + `\n\n\`![Example](${example})\``;
+      return withCode(sourceBlock('markdown', source), sourceBlock('markdown', source, true));
+    };
+    // A one-pixel PNG with enough ancillary text to pass the picture store's size threshold.
+    const pngPrefix = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAAWXRFWHRDb21tZW50AFRU'
+      + 'VFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRU'
+      + 'VFRUVFRUVFRUVFRUVFRUVFRUVEC9RFsAAAAMSURBVHicY2AIOAAAAWQBERHkqesAAAAASUVORK5CYII';
+    const completePng = pngPrefix + '=', escapedPng = pngPrefix + String.raw`\=`;
+    const legacyPaddingHash = '1fe594ac4dbf85586b4f2c13fb67ec07', legacyPaddingRef = `store:${legacyPaddingHash}`;
+    pictures.set(legacyPaddingHash, pngPrefix);
+    const paddedLegacy = withMarkdownCode(legacyPaddingRef + String.raw`\=`, escapedPng);
+    store.set(key, JSON.stringify(paddedLegacy));
+    const beforePaddingRead = requested.length, loadedPadding = await readSavedPage(key);
+    const [paddedImage, paddedSource] = loadedPadding.sections[0].blocks;
+    const drawnPadding = renderBlock(paddedImage, loadedPadding);
+    query(JSON.stringify(loadedPadding) === JSON.stringify(withMarkdownCode(escapedPng, escapedPng))
+      && requested.slice(beforePaddingRead).join() === legacyPaddingHash
+      && drawnPadding.includes(open('img', ` src="${completePng}" alt="Photo"`))
+      && drawnPadding.includes(open('img', ` src="${completePng}" alt="Wrapped" title="Title"`))
+      && renderBlock(paddedSource, loadedPadding).includes(open('pre', ' class="source-code"') + escapeHtml(paddedSource.html) + end('pre')),
+    'Picture store: a legacy Markdown Code reference followed by escaped padding restores from IndexedDB and renders both image destinations');
+
+    const beforePaddingSave = pictures.size;
+    const paddingSave = await stashPictures(JSON.stringify(withMarkdownCode(escapedPng, literal)));
+    const paddingId = [...pictures].find(([, src]) => src === completePng)?.[0];
+    store.set(key, paddingSave.json);
+    const freshPadding = await readSavedPage(key), freshPaddedBlock = freshPadding.sections[0].blocks[0];
+    query(!!paddingId && pictures.size === beforePaddingSave + 1 && !paddingSave.json.includes(pngPrefix)
+      && paddingSave.json === JSON.stringify(withMarkdownCode(`store:${paddingId}`, literal))
+      && JSON.stringify(freshPadding) === JSON.stringify(withMarkdownCode(completePng, literal))
+      && renderBlock(freshPaddedBlock, freshPadding).includes(open('img', ` src="${completePng}" alt="Photo"`)),
+    'Picture store: fresh Markdown Code saves store a complete image once and reopen both destination forms with their titles and examples');
+
+    const scriptHash = '72'.repeat(16), scriptMiss = '73'.repeat(16), unused = '74'.repeat(16);
+    const scriptRef = `store:${scriptHash}`, scriptData = `data:image/png;base64,${'W'.repeat(200)}`;
+    const script = (src) => `const photo = "${src}";\nconst snippet = '${open('img', ` src="${src}"`)}';`;
+    const scriptWithMissing = (src) => script(src) + `\nconst missing = "store:${scriptMiss}", longer = "${scriptRef}a";`;
+    pictures.set(scriptHash, scriptData);
+    const scriptJson = JSON.stringify(withCode(sourceBlock('javascript', scriptWithMissing(scriptRef)), sourceBlock('plain', scriptRef)));
+    store.set(key, scriptJson);
+    const beforeScriptRead = requested.length, loadedScript = await readSavedPage(key);
+    const [javascript, plain] = loadedScript.sections[0].blocks;
+    const drawnScript = renderBlock(javascript, loadedScript);
+    query(javascript.html === scriptWithMissing(scriptData) && plain.html === scriptData
+      && drawnScript.includes(open('pre', ' class="source-code"') + escapeHtml(scriptWithMissing(scriptData)) + end('pre'))
+      && requested.slice(beforeScriptRead).sort().join() === [scriptHash, scriptMiss].join()
+      && unusedHashes([scriptHash, legacyPaddingHash, unused], [scriptJson, JSON.stringify(paddedLegacy)]).join() === unused,
+    'Picture store: JavaScript and Plain Text restore known legacy references, keep missing and longer tokens, and retain legacy pictures in cleanup');
+
+    const freshScriptData = `data:image/png;base64,${'X'.repeat(200)}`;
+    const freshScript = JSON.stringify(withCode(sourceBlock('javascript', script(freshScriptData))));
+    const beforeScriptSave = pictures.size;
+    query((await stashPictures(freshScript)).json === freshScript && pictures.size === beforeScriptSave,
+      'Picture store: fresh JavaScript saves preserve both the data URL and a markup string containing it');
 
     const mdWithContainers = (src, inert) => `- item\r\n    ![Hero](${src})\r\n\r\n`
       + `  - nested\r\n      ![Nested](${src})\r\n\r\n`

@@ -12,6 +12,8 @@ import { mapMarkdownDestinations } from './markdown.js';
 const DB = 'fe-pictures', STORE = 'pictures';
 const PIC = /^data:image\/[a-z0-9.+-]+;base64,([a-z0-9+/=]+)$/i;
 const REF = /^[\t\n\f\r ]*store:([0-9a-f]{32})[\t\n\f\r ]*$/;
+const LEGACY_CODE_REF = /store:[0-9a-f]{32}(?![0-9a-z])/g;
+const LEGACY_MARKDOWN_REF = /^store:[0-9a-f]{32}(?=\\.)/;
 const SOURCE = /^(?:src|bgImage|bgFallback|image|imageUrl|poster|logo|icon|href|url|pics|custom)$|Src$/;
 const MARKUP = /^(?:html|siteHeader|siteFooter|pageHeader)$|Html$/;
 const ADDRESS_ATTR = /^(?:src|data-src|poster|background|href|xlink:href)$/i;
@@ -154,8 +156,21 @@ function markupPictures(html, swap) {
   return out + html.slice(from);
 }
 
-// Only address values are references. phoneCopies is an address-to-picture map, so its exact address keys are too.
-function mapPictures(model, swap) {
+function markdownPictures(text, swap, restoreLegacy) {
+  return mapMarkdownDestinations(text, (address) => {
+    if (restoreLegacy) {
+      // Older saves stored the base64 prefix and left the escape and the following bytes in the source.
+      return LEGACY_MARKDOWN_REF.test(address) ? address.replace(LEGACY_MARKDOWN_REF, restoreLegacy) : swap(address);
+    }
+    const decoded = address.replace(/\\(.)/g, '$1');
+    const next = swap(decoded);
+    return next === decoded ? address : next;
+  });
+}
+
+// An exact address is a reference, including address keys in phoneCopies. Older saves
+// also put references in Code source without distinguishing it from rendered content.
+function mapPictures(model, swap, restoreLegacy) {
   const walk = (node, key = '') => {
     if (Array.isArray(node)) return node.map((value) => walk(value, key));
     if (node && typeof node === 'object') {
@@ -164,9 +179,15 @@ function mapPictures(model, swap) {
         return address ? [[address, walk(copy)]] : [];
       }));
       return Object.fromEntries(Object.entries(node).map(([name, value]) => {
-        const markdown = (node.type === 'markdown' && name === 'text')
-          || (node.type === 'code' && node.codeMode === 'markdown' && name === 'html');
-        if (markdown && typeof value === 'string') return [name, mapMarkdownDestinations(value, swap)];
+        const code = node.type === 'code' && name === 'html';
+        const markdown = (node.type === 'markdown' && name === 'text') || (code && node.codeMode === 'markdown');
+        if (typeof value === 'string' && (code || markdown)) {
+          const mode = node.codeMode || 'html';
+          const next = markdown ? markdownPictures(value, swap, restoreLegacy)
+            : mode === 'css' ? cssPictures(value, swap)
+              : mode === 'html' ? walk(value, name) : value;
+          return [name, code && restoreLegacy ? next.replace(LEGACY_CODE_REF, restoreLegacy) : next];
+        }
         return [name, walk(value, name === 'html' && node.codeMode === 'css' ? 'css' : name)];
       }));
     }
@@ -221,7 +242,8 @@ export async function stashPictures(pageJson, ownsSave) {
 export async function fillPictures(m, { missing } = {}) {
   if (!m || typeof m !== 'object') return m;
   const refs = new Set();
-  mapPictures(m, (ref) => { const h = REF.exec(ref)?.[1]; if (h) refs.add(h); return ref; });
+  const collect = (ref) => { const h = REF.exec(ref)?.[1]; if (h) refs.add(h); return ref; };
+  mapPictures(m, collect, collect);
   if (!refs.size) return m;
   const want = [...refs].filter((h) => !known.has(h));
   if (want.length) {
@@ -244,7 +266,7 @@ export async function fillPictures(m, { missing } = {}) {
   return mapPictures(m, (ref) => {
     const h = REF.exec(ref)?.[1];
     return h ? known.get(h) ?? (missing ? missing(`store:${h}`) : ref) : ref;
-  });
+  }, (ref) => known.get(ref.slice('store:'.length)) ?? ref);
 }
 
 // The saved page under key in local storage, its pictures back; null when there is none or it is not JSON.

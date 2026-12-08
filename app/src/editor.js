@@ -11437,7 +11437,9 @@ async function savePage(write, signal) {
   while (kept === 'full') {
     // Picture storage can report quota without reaching the guarded page write.
     if (!ownsSave()) { updateUi(); return false; }
-    if (!dropOldestVersion(key)) break;
+    const dropped = await drafts.guardQuotaRetry(() => signal?.aborted ? null : dropOldestVersion(key));
+    if (dropped === null) { updateUi(); return false; }
+    if (!dropped) break;
     kept = await persist(json, write, afterWrite, drafts, ownsSave);
   }
   if (signal?.aborted) return false;

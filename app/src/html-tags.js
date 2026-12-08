@@ -116,7 +116,7 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
   const scopes = [];
   // Indexed scope boundaries keep repeated ignored end tags from walking the foreign stack.
   const openScopes = new Map();
-  const htmlScopes = [], reconstructedScopes = [], scopeStops = [], specialScopes = [], listStops = [], tableScopes = [], templates = [];
+  const htmlScopes = [], scopeStops = [], specialScopes = [], listStops = [], tableScopes = [], templates = [];
   const formatGroup = (marker) => ({ marker, first: null, last: null, names: new Map(), signatures: new Map(),
     byName: new Map(), opened: [], runs: [], order: 0 });
   const formatting = [formatGroup()];
@@ -136,7 +136,6 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
       else openScopes.set(entry.name, previous);
     }
     while (scopes[htmlScopes.at(-1)]?.removed) htmlScopes.pop();
-    while (scopes[reconstructedScopes.at(-1)]?.removed) reconstructedScopes.pop();
     while (scopes[scopeStops.at(-1)]?.removed) scopeStops.pop();
     while (scopes[specialScopes.at(-1)]?.removed) specialScopes.pop();
     while (scopes[listStops.at(-1)]?.removed) listStops.pop();
@@ -263,7 +262,6 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
     if (!first) return;
     // A run of reconstructed formatting elements has one HTML scope until an end tag needs to trim it.
     const scope = pushScope('', null);
-    reconstructedScopes.push(scope.index);
     scope.run = { first, last: group.last, start: first.order, end: group.last.order, inactiveStart: Infinity };
     while (group.runs.length && (group.runs.at(-1).removed || !group.runs.at(-1).run.first)) group.runs.pop();
     group.opened.push(scope);
@@ -431,13 +429,8 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
     if (tag[1]) {
       if (parent?.foreign && (name === 'p' || name === 'br')) exitForeign();
       const match = openScopes.get(name);
-      // A formatting run reconstructed inside an integration point can be popped by
-      // its matching end tag, provided no special element stands in the way.
-      const foreignEnd = match !== undefined && (
-        (scopes.at(-1)?.foreign && match > (htmlScopes.at(-1) ?? -1))
-        || (scopes[match].integration && match < (reconstructedScopes.at(-1) ?? -1)
-          && match >= (specialScopes.at(-1) ?? -1))
-      );
+      // Foreign end tags only match above the last HTML element while the current node is foreign.
+      const foreignEnd = match !== undefined && scopes.at(-1)?.foreign && match > (htmlScopes.at(-1) ?? -1);
       const format = !foreignEnd && formatting.at(-1).names.get(name);
       if (format) {
         closeFormatting(format);

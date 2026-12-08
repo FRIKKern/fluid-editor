@@ -69,19 +69,22 @@ function leaseDb() {
             });
             return tx;
           }
-          return { objectStore: () => ({ get() {
+          const tx = { objectStore: () => ({ get() {
             const read = {};
             queue.request(name, () => {
               active = mode === 'readwrite';
               try { read.onsuccess(); } finally { active = false; }
+              tx.oncomplete?.();
             });
             return read;
           } }) };
+          return tx;
         },
       } };
       queueMicrotask(() => {
         const finish = () => request.onsuccess();
         if (database === 'fe-draft-recovery' && databaseMock.finishDraftOpen) databaseMock.finishDraftOpen(request, finish);
+        else if (database === 'fe-save-leases' && databaseMock.finishLeaseOpen) databaseMock.finishLeaseOpen(finish);
         else finish();
       });
       return request;
@@ -978,13 +981,14 @@ export default async ({ query }) => {
     const protectedKeys = [key, rev, FOOTER_KEY, historyKey];
     const firstPicture = picturePage('First', 'Q'), nextPicture = picturePage('Successor', 'R');
     const pictureHash = (model) => hashOf(model.sections[0].blocks[0].src);
-    for (const outcome of ['successor', 'expiry', 'revision', 'still owned']) {
+    for (const outcome of ['successor', 'successor after ownership check', 'revision after ownership check',
+      'expiry', 'revision', 'still owned', 'no history']) {
       // Each editor has its own picture-store connection and shares the same durable pictures.
       const { stashPictures: stash } = await import(`../../../app/src/picture-store.js?quota=${outcome}`);
       const data = new Map([[key, originalJson], [rev, '{"n":1}']]), pictures = new Map();
       const paused = Promise.withResolvers(), notes = [];
       const quotaError = new DOMException('Picture storage is full', 'QuotaExceededError');
-      let opens = 0, writes = 0;
+      let opens = 0, writes = 0, removedInGuard = false, successorOpening = false;
       const failOpen = (req) => { req.error = quotaError; req.onerror(); };
       Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: {
         open() {
@@ -995,7 +999,7 @@ export default async ({ query }) => {
           } } };
           if (++opens === 1) paused.resolve(req);
           else {
-            const full = outcome === 'revision' || (outcome === 'successor' && opens > 2);
+            const full = outcome.startsWith('revision') || (outcome.startsWith('successor') && !successorOpening);
             queueMicrotask(() => full ? failOpen(req) : req.onsuccess());
           }
           return req;
@@ -1003,40 +1007,61 @@ export default async ({ query }) => {
       } });
       const tab = saveTab(data, firstPicture, originalJson, {
         locks: outcome === 'revision' ? lockQueue() : null, stash, note: (msg) => notes.push(msg),
+        beforeMutation(k, value, guarded) {
+          if (k === historyKey && value === null) removedInGuard = guarded;
+        },
       });
       globalThis.localStorage = tab.localStorage;
       keepSiteFooter(original);
-      keepVersion(key, originalJson);
+      if (outcome !== 'no history') keepVersion(key, originalJson);
       const saving = tab.conflict.save({ automatic: true });
       const req = await paused.promise;
       query(tab.conflict.pending() && data.get(key) === originalJson && writes === 0,
         `Save picture quota: preparation pauses before any page or picture write (${outcome})`);
-      if (outcome === 'successor' || outcome === 'expiry') now = JSON.parse(data.get(lease)).until + 1;
-      if (outcome === 'successor') {
-        const { stashPictures: nextStash } = await import('../../../app/src/picture-store.js?quota-successor');
+
+      let resumeGuard;
+      if (outcome.endsWith('after ownership check')) {
+        const db = tab.win.indexedDB;
+        db.finishLeaseOpen = (finish) => { resumeGuard = finish; };
+        failOpen(req);
+        await turn();
+        db.finishLeaseOpen = null;
+        query(!!resumeGuard && tab.conflict.pending() && JSON.parse(data.get(historyKey) ?? '[]').length === 1,
+          `Save picture quota: the eviction guard waits after the initial ownership check (${outcome})`);
+      }
+      if (outcome.startsWith('successor') || outcome === 'expiry') now = JSON.parse(data.get(lease) ?? '{"until":0}').until + 1;
+      if (outcome.startsWith('successor')) {
+        const { stashPictures: nextStash } = await import(`../../../app/src/picture-store.js?quota-next=${outcome}`);
         const successor = saveTab(data, nextPicture, originalJson, { stash: nextStash });
         globalThis.localStorage = successor.localStorage;
-        const history = () => JSON.parse(data.get(historyKey)).map(({ model }) => model.title).join();
-        query(await successor.conflict.save() === true && pictures.has(pictureHash(nextPicture))
+        const history = () => JSON.parse(data.get(historyKey) ?? '[]').map(({ model }) => model.title).join();
+        successorOpening = true;
+        const successorResult = await successor.conflict.save();
+        successorOpening = false;
+        query(successorResult === true && pictures.has(pictureHash(nextPicture))
           && withSiteFooter(JSON.parse(data.get(key))).footer[0].id === nextPicture.title
           && history() === [nextPicture.title, original.title].join(),
-        'Save picture quota: a successor saves its picture and footer before the expired editor resumes');
+        `Save picture quota: the successor saves its page, footer, picture and both history rows (${outcome})`);
         globalThis.localStorage = tab.localStorage;
       }
-      if (outcome === 'revision') data.set(rev, '{"n":2,"by":"other-writer"}');
+      if (outcome.startsWith('revision')) data.set(rev, '{"n":2,"by":"other-writer"}');
       const beforeRetry = protectedKeys.map((k) => data.get(k));
       const previousPictures = JSON.stringify([...pictures]);
       const previousOpens = opens;
-      // All attempts by the expired editor fail on quota in the reported successor race.
-      if (outcome === 'expiry') req.onsuccess();
-      else failOpen(req);
+      if (resumeGuard) resumeGuard();
+      else if (outcome === 'expiry') req.onsuccess();
+      else if (!outcome.endsWith('after ownership check')) failOpen(req);
       const result = await saving;
       if (outcome === 'still owned') {
         const history = JSON.parse(data.get(historyKey)).map(({ model }) => model.title);
-        query(result === true && opens === 2 && writes === 1 && pictures.has(pictureHash(firstPicture))
+        query(result === true && removedInGuard && opens === 2 && writes === 1 && pictures.has(pictureHash(firstPicture))
           && JSON.parse(data.get(key)).sections[0].blocks[0].src === `store:${pictureHash(firstPicture)}`
           && history.join() === firstPicture.title,
-        'Save picture quota: the active owner can still drop the oldest save and retry successfully');
+        'Save picture quota: the active owner removes the sole history row while guarded and retries successfully');
+      } else if (outcome === 'no history') {
+        query(result === false && opens === 1 && writes === 0 && data.get(key) === originalJson
+          && !data.has(historyKey) && !data.has(lease) && notes.length === 1 && notes[0].includes('storage is full'),
+        'Save picture quota: a current owner with no history stops retrying and reports full storage');
       } else {
         query(result !== true && opens === previousOpens && JSON.stringify([...pictures]) === previousPictures
           && protectedKeys.every((k, i) => data.get(k) === beforeRetry[i])

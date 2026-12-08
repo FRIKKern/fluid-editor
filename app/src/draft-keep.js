@@ -7,19 +7,21 @@
 import { failOf } from './picture-store.js';
 
 const draftKey = (key) => `${key}:draft`;
+const leaseKey = (key) => `fluid-editor:save:${key}`;
 const DB = 'fe-draft-recovery', STORE = 'drafts';
 
-function openBackup(win) {
+function openStore(win, database, store) {
   return new Promise((resolve, reject) => {
-    const request = win.indexedDB.open(DB, 1);
+    const request = win.indexedDB.open(database, 1);
     let failed = false;
     const fail = (error) => { failed = true; win.clearTimeout(timer); reject(error); };
-    const timer = win.setTimeout(() => fail(new Error('Timed out opening draft recovery storage')), 1000);
-    request.onblocked = () => fail(new Error('Draft recovery storage is blocked'));
+    const label = database === DB ? 'draft recovery' : 'save lease';
+    const timer = win.setTimeout(() => fail(new Error(`Timed out opening ${label} storage`)), 1000);
+    request.onblocked = () => fail(new Error(`${label} storage is blocked`));
     request.onerror = () => fail(request.error);
     request.onupgradeneeded = () => {
       if (failed) request.transaction.abort();
-      else request.result.createObjectStore(STORE);
+      else request.result.createObjectStore(store);
     };
     request.onsuccess = () => {
       win.clearTimeout(timer);
@@ -29,12 +31,12 @@ function openBackup(win) {
   });
 }
 
-async function backup(win, mode, run) {
-  const db = await openBackup(win);
+async function withStore(win, mode, run, database = DB, store = STORE) {
+  const db = await openStore(win, database, store);
   try {
     return await new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, mode, { durability: 'strict' });
-      const request = run(tx.objectStore(STORE));
+      const tx = db.transaction(store, mode, { durability: 'strict' });
+      const request = run(tx.objectStore(store));
       tx.oncomplete = () => resolve(request.result);
       tx.onabort = () => reject(tx.error);
     });
@@ -42,7 +44,7 @@ async function backup(win, mode, run) {
 }
 
 function updateBackup(win, slot, update) {
-  return backup(win, 'readwrite', (store) => {
+  return withStore(win, 'readwrite', (store) => {
     const read = store.get(slot);
     read.onsuccess = () => {
       const next = update(read.result);
@@ -99,8 +101,7 @@ function recoveryGuard(win, key, activeLease = false, baseline = draftBaseline(w
   try {
     const store = win.localStorage, rev = `${key}:rev`;
     const fallback = !win.navigator?.locks?.request;
-    const leaseKey = `fluid-editor:save:${key}`;
-    const readLease = () => fallback ? readDraft(store.getItem(leaseKey)) : null;
+    const readLease = () => fallback ? readDraft(store.getItem(leaseKey(key))) : null;
     const { raw, revision } = baseline, owner = readLease()?.by;
     return () => {
       try {
@@ -122,6 +123,7 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
   let captured;
   try { captured = win.localStorage.getItem(slot); } catch {}
   let publish;
+  const ownsSave = recoveryGuard(win, key, true);
   const finish = async (reclaimed) => {
     const ownsRecovery = recoveryGuard(win, key, true);
     const verifyRecovery = () => {
@@ -189,8 +191,22 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
     }
   };
   return {
-    finish, readModel,
-    ownsSave: recoveryGuard(win, key, true),
+    finish, readModel, ownsSave,
+    async guardQuotaRetry(run) {
+      const retry = () => ownsSave() ? run() : null;
+      if (win.navigator?.locks?.request) return retry();
+      // Use the same readwrite lock as Save's fallback lease, even when picture
+      // preparation failed before the page write could supply its guard.
+      let result = null;
+      try {
+        await withStore(win, 'readwrite', (store) => {
+          const request = store.get(leaseKey(key));
+          request.onsuccess = () => { result = retry(); };
+          return request;
+        }, 'fe-save-leases', 'locks');
+      } catch { return null; }
+      return result;
+    },
     guardCommit(guard) {
       const current = recoveryGuard(win, key, true);
       publish = (run) => guard(() => current() && run());
@@ -289,7 +305,7 @@ export async function offerDraft(key, savedJson, restore, win = globalThis, base
     const raw = win.localStorage.getItem(slotKey);
     d = recoverable(raw);
     if (!d) {
-      const recovered = await backup(win, 'readonly', (store) => store.get(slotKey));
+      const recovered = await withStore(win, 'readonly', (store) => store.get(slotKey));
       const page = baseline.raw;
       const durable = recoverable(backedUpDraft(recovered), page != null && recovered?.forPage === baseOf(page));
       const latest = win.localStorage.getItem(slotKey);
