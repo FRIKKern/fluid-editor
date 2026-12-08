@@ -101,6 +101,38 @@ export default async ({ query }) => {
     doubleEscapedScript + `<?x ${inertAnchor}` + linkedContact,
     'export preserves script and bogus-comment links in the decoded confirmation source');
 
+  for (const [name, prefix] of [
+    ...['style', 'title', 'script'].map((tag) => [`self-closing SVG ${tag}`, `<svg><${tag}/></svg>`]),
+    ...['style', 'title', 'textarea', 'iframe', 'xmp', 'script'].map((tag) =>
+      [`SVG ${tag} contents`, `<svg><${tag}>{link}</${tag}></svg>`]),
+    ['SVG CDATA', '<svg><![CDATA[{inert}]]></svg>'],
+    ['foreignObject style', '<svg><foreignObject><style>{inert}</style></foreignObject></svg>'],
+    ['foreignObject HTML end tags', '<svg><foreignObject><div></svg></div></foreignObject><style/>{link}</svg>'],
+    ['foreignObject script data', '<svg><foreignObject><script><!--<script></script>{inert}</script></foreignObject></svg>'],
+    ['foreignObject CDATA', '<svg><foreignObject><![CDATA[{inert}]]></foreignObject></svg>'],
+    ['unquoted slash in SVG attribute', '<svg><foreignObject data-note=x/><style>{inert}</style></foreignObject></svg>'],
+    ['quoted SVG attribute followed by slash', '<svg><foreignObject data-note="x"/><style>{link}</style></svg>'],
+    ['self-closing SVG root followed by HTML style', '<svg/><style>{inert}</style>'],
+    ['HTML breakout from SVG', '<svg><g><div><style>{inert}</style></div></g></svg>'],
+    ...['desc', 'title'].map((tag) => [`SVG ${tag} integration`, `<svg><${tag}><style>{inert}</style></${tag}></svg>`]),
+    ...['mi', 'mo', 'mn', 'ms', 'mtext'].map((tag) =>
+      [`MathML ${tag} integration`, `<math><${tag}><style/>{inert}</style></${tag}></math>`]),
+    ['MathML mglyph inside mtext', '<math><mtext><mglyph><style>{link}</style></mglyph></mtext></math>'],
+    ...['TEXT/HTML', 'application/xhtml+xml'].map((encoding) => [`MathML annotation-xml with ${encoding}`,
+      `<math><annotation-xml encoding="${encoding}"><style>{inert}</style></annotation-xml></math>`]),
+    ['MathML annotation-xml with non-HTML encoding', '<math><annotation-xml encoding="application/xml"><style>{link}</style></annotation-xml></math>'],
+    ['SVG in MathML annotation-xml', '<math><annotation-xml><svg><title><style>{inert}</style></title></svg></annotation-xml></math>'],
+  ]) {
+    const markup = (original, rewritten) => prefix.replaceAll('{inert}', original.replace('>Contact<', '>x<'))
+      .replaceAll('{link}', rewritten) + rewritten;
+    same(rewriteExportPageLinks(markup(contactLink, contactLink), contactFiles), markup(contactLink, linkedContact),
+      `Export HTML rewrites active links around ${name}`);
+    const flatLink = contactLink.replace('/contact', 'contact.html');
+    const [home] = folderFiles([{ name: 'home.html', text: markup(flatLink, flatLink) }, { name: 'contact.html' }]);
+    same(home.text, markup(flatLink, flatLink.replace('contact.html', 'contact/')),
+      `Folders export rewrites active links around ${name}`);
+  }
+
   const padded = `<div${' '.repeat(8000)}>${bareLink}</div>`;
   query(rewriteExportPageLinks(padded, files) === padded.replace('/contact', 'Contact-2.html'),
     'export preserves long tag whitespace and rewrites the following link');
@@ -121,7 +153,8 @@ export default async ({ query }) => {
     'two words', 'example', 'https://', 'https://two words', 'ftp://example.com',
     'https://[:::]', 'https://[1::2::3]', 'https://[1:2:3:4:5:6:7:8::]', 'https://[::ffff:256.1.1.1]',
     'https://256.1.1.1', '256.1.1.1/path', 'https://a.co:65536', 'https://a.co:000000', 'a.co:0',
-    'https://a.１', 'https://１.2.3.4', 'https://a.١', 'https://a.①', 'https://a.1\u034F',
+    'https://a.⒈', 'https://a.⒛', 'https://a.🄀', 'https://a.①', 'https://a.１', 'https://a.1\u034F',
+    'https://a.⒈x1', 'https://a.⒈.com', 'https://a.🄀.com', 'https://１.2.3.4', 'https://a.١',
     'https://a。１', 'https://a．1｡', 'a｡１/path', 'https://a.０ｘｆ', 'https://a.０ˣ𝓯', 'https://256。1．1｡1',
   ]) {
     query(urlConstraints?.every((pattern) => !pattern.test(value)), `Website rejects ${JSON.stringify(value)}`);
@@ -131,10 +164,15 @@ export default async ({ query }) => {
     'http://localhost:1', 'https://255.0.12.1:65535/path?q=1#part', '127.0.0.1:00080/',
     'https://[::1]', 'http://[2001:db8::]:65535/#part', 'https://[1:2:3:4:5:6:7:8]',
     'https://[::ffff:192.0.2.128]:443?query', 'https://[1:2:3:4:5:6:192.0.2.128]',
-    'https://münchen.de', 'münchen。de', 'https://例え｡テスト', 'https://a.１a',
+    'https://münchen.de', 'münchen。de', 'https://例え｡テスト', 'https://a.１a', 'https://a.Ⅰ',
+    'https://a.①.com', 'https://a.１.com', 'https://a.🄁', 'https://a.Ⅰ.com/🄀',
     'https://a.0xcorp', 'https://a.０ˣ𝓯𝓵𝓸𝔀', 'https://255。0．12｡1:65535',
   ]) {
     query(urlConstraints?.every((pattern) => pattern.test(value)), `Website accepts ${JSON.stringify(value)}`);
+  }
+  for (const value of ['https://a.𜳰x1', 'https://a.𜳱.com']) {
+    query(urlConstraints?.every((pattern) => pattern.test(value) === URL.canParse(value)),
+      `Website follows IDNA support for outlined digits in ${JSON.stringify(value)}`);
   }
 
   query(!!sendTargetOf({ sendTo: 'service', sendAddress: 'https://user@example.test/submit' })?.error, 'service addresses with credentials are refused before send');

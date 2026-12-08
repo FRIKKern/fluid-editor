@@ -44,6 +44,15 @@ const SCRIPT_DATA = /<!--|<\/script(?=[\t\n\f\r />])/gi;
 const SCRIPT_ESCAPED = /-->|<\/?script(?=[\t\n\f\r />])/gi;
 const SCRIPT_DOUBLE_ESCAPED = /-->|<\/script(?=[\t\n\f\r />])/gi;
 const RAW_TEXT = new Set(['style', 'textarea', 'title', 'iframe', 'xmp']);
+const VOID_HTML = new Set('area base br col embed hr img input link meta param source track wbr'.split(' '));
+const FOREIGN_ROOT = new Set(['svg', 'math']);
+const SVG_HTML = new Set(['foreignobject', 'desc', 'title']);
+const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
+const MATH_FOREIGN = new Set(['mglyph', 'malignmark']);
+const HTML_ENCODING = /^(?:text\/html|application\/xhtml\+xml)$/i;
+const HTML_BREAKOUT = new Set(('b big blockquote body br center code dd div dl dt em embed h1 h2 h3 h4 h5 h6 head hr i '
+  + 'img li listing menu meta nobr ol p pre ruby s small span strong strike sub sup table tt u ul var').split(' '));
+const FONT_BREAKOUT_ATTRS = new Set(['color', 'face', 'size']);
 const POST_TEMPLATE = '<template data-fe-post-source>';
 const POST_START = `${POST_TEMPLATE}<textarea>\n`;
 const POST_END = '</textarea></template>';
@@ -55,16 +64,28 @@ function skipSpace(html, at) {
 }
 
 // Consume each name, whitespace run and value once. Link ranges exclude their quotes.
-function tagEnd(html, at, links) {
+function tagEnd(html, at, attributes) {
   while (at < html.length) {
     at = skipSpace(html, at);
     if (html[at] === '>') return at + 1;
-    if (html[at] === '/') { at++; continue; }
+    if (html[at] === '/') {
+      if (html[at + 1] === '>') {
+        if (attributes) attributes.selfClosing = true;
+        return at + 2;
+      }
+      at++;
+      continue;
+    }
     if (at === html.length) break;
     ATTR_NAME.lastIndex = at;
     const [name] = ATTR_NAME.exec(html);
+    const attribute = attributes && name.toLowerCase();
+    if (attributes?.font && FONT_BREAKOUT_ATTRS.has(attribute)) attributes.htmlFont = true;
     at = skipSpace(html, ATTR_NAME.lastIndex);
-    if (html[at] !== '=') continue;
+    if (html[at] !== '=') {
+      if (attribute === 'encoding') attributes.encoding ??= '';
+      continue;
+    }
 
     let from = skipSpace(html, at + 1), to;
     const quote = html[from];
@@ -77,10 +98,8 @@ function tagEnd(html, at, links) {
       BARE_VALUE.test(html);
       at = to = BARE_VALUE.lastIndex;
     }
-    if (links) {
-      const attribute = name.toLowerCase();
-      if (attribute === 'href' || attribute === 'src') links.push({ attribute, from, to });
-    }
+    if (attribute === 'href' || attribute === 'src') attributes.links.push({ attribute, from, to });
+    if (attribute === 'encoding') attributes.encoding ??= html.slice(from, to);
   }
   return -1;
 }
@@ -108,8 +127,14 @@ function scriptEnd(html, at) {
   }
 }
 
+function htmlChildren(namespace, element, encoding) {
+  if (namespace === 'svg') return SVG_HTML.has(element);
+  return namespace === 'math' && (MATH_TEXT.has(element)
+    || (element === 'annotation-xml' && HTML_ENCODING.test(encoding)));
+}
+
 function rewriteLinks(html, linkTo, decodePostSource) {
-  const parts = [], links = [];
+  const parts = [], scopes = [], attributes = { links: [] };
   let at = 0, copied = 0;
   const replace = (from, to, text) => {
     parts.push(html.slice(copied, from), text);
@@ -118,6 +143,13 @@ function rewriteLinks(html, linkTo, decodePostSource) {
   while (at >= 0) {
     const open = html.indexOf('<', at);
     if (open < 0) break;
+    let parent = scopes.at(-1);
+    if (parent?.namespace && html.startsWith('<![CDATA[', open)) {
+      const end = html.indexOf(']]>', open + 9);
+      if (end < 0) break;
+      at = end + 3;
+      continue;
+    }
     if (html.startsWith('<!--', open)) {
       at = open + 4;
       if (html[at] === '>') at++;
@@ -130,7 +162,7 @@ function rewriteLinks(html, linkTo, decodePostSource) {
       continue;
     }
 
-    const postSource = decodePostSource && html.startsWith(POST_START, open);
+    const postSource = decodePostSource && (!parent?.namespace || parent.htmlChildren) && html.startsWith(POST_START, open);
     TAG_START.lastIndex = open + (postSource ? POST_TEMPLATE.length : 0);
     const tag = TAG_START.exec(html);
     if (!tag) {
@@ -147,20 +179,50 @@ function rewriteLinks(html, linkTo, decodePostSource) {
     }
     const [, closing, name] = tag;
     const element = name.toLowerCase();
-    links.length = 0;
-    at = tagEnd(html, TAG_START.lastIndex, closing ? undefined : links);
+    attributes.links.length = 0;
+    attributes.selfClosing = false;
+    attributes.encoding = undefined;
+    attributes.font = element === 'font';
+    attributes.htmlFont = false;
+    at = tagEnd(html, TAG_START.lastIndex, closing ? undefined : attributes);
     if (at < 0) break;
-    for (const { attribute, from, to } of links) {
+    const breakout = closing ? element === 'p' || element === 'br' : HTML_BREAKOUT.has(element) || attributes.htmlFont;
+    if (breakout) {
+      while (parent?.namespace && !parent.htmlChildren) {
+        scopes.pop();
+        parent = scopes.at(-1);
+      }
+    }
+    if (closing) {
+      for (let i = scopes.length - 1; i >= 0; i--) {
+        if (scopes[i].element === element) { scopes.length = i; break; }
+        // An HTML end tag inside an integration point cannot close its foreign ancestors.
+        if (scopes[i].htmlChildren) break;
+      }
+      continue;
+    }
+    for (const { attribute, from, to } of attributes.links) {
       const next = linkTo(html.slice(from, to).trim(), attribute, element);
       if (next != null) replace(from, to, next);
     }
 
-    if (closing) continue;
+    const foreign = parent?.namespace;
+    const mathForeignChild = foreign === 'math' && MATH_TEXT.has(parent.element) && MATH_FOREIGN.has(element);
+    const annotationSvg = foreign === 'math' && parent.element === 'annotation-xml' && element === 'svg';
+    const asHtml = !foreign || (parent.htmlChildren && !mathForeignChild) || annotationSvg;
+    const namespace = asHtml ? (FOREIGN_ROOT.has(element) ? element : null) : foreign;
+    if (namespace) {
+      if (!attributes.selfClosing) scopes.push({ element, namespace, htmlChildren: htmlChildren(namespace, element, attributes.encoding) });
+      continue;
+    }
     if (element === 'script') {
       at = scriptEnd(html, at);
       continue;
     }
-    if (!RAW_TEXT.has(element)) continue;
+    if (!RAW_TEXT.has(element)) {
+      if (scopes.length && !VOID_HTML.has(element)) scopes.push({ element, namespace });
+      continue;
+    }
     const endTag = new RegExp(`</${element}(?=[\\t\\n\\f\\r />])`, 'gi');
     endTag.lastIndex = at;
     const end = endTag.exec(html);

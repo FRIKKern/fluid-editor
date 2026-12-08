@@ -120,14 +120,17 @@ export const otherFieldIds = (html) => html.replace(/ (id|for|aria-labelledby|ar
 const caption = (t, cls = '', id = '') => `<label class="caption"${forId(id)}><span class="caption-row${cls}">${req(t)}</span></label>`;
 
 // The displayed http:// prefix lets visitors enter a domain with or without a scheme.
-const WEB_LABEL = String.raw`[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}\-]*[\p{L}\p{M}\p{N}])?`;
-const WEB_DOT = String.raw`[.\u3002\uFF0E\uFF61]`;
 // IDNA maps alternative dots and compatibility digits before HTTP(S) checks the last label for IPv4.
+// Digits with a full stop are disallowed anywhere in a label. Outlined digits require newer IDNA data.
+const WEB_UNSUPPORTED_DIGITS = URL.canParse?.('https://a.𜳰.com') === false ? String.raw`\u{1CCF0}-\u{1CCF9}` : '';
+const WEB_DISALLOWED_NUMBERS = String.raw`[\u2488-\u249B\u{1F100}${WEB_UNSUPPORTED_DIGITS}]`;
+const WEB_LABEL = String.raw`(?![\p{L}\p{M}\p{N}\-]*${WEB_DISALLOWED_NUMBERS})[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}\-]*[\p{L}\p{M}\p{N}])?`;
+const WEB_DOT = String.raw`[.\u3002\uFF0E\uFF61]`;
 const WEB_DIGITS = String.raw`\p{Nd}¹²³⁰⁴-⁹₀-₉①-⑳⓪㉑-㉟㊱-㊿`;
 const WEB_IGNORABLE = String.raw`\p{Default_Ignorable_Code_Point}`;
 const WEB_DECIMAL = String.raw`[${WEB_DIGITS}][${WEB_DIGITS}${WEB_IGNORABLE}]*`;
 // The hex form also recognizes zero, x, and hex letters that IDNA folds to ASCII.
-const WEB_ZERO = '0⁰₀⓪０𝟎𝟘𝟢𝟬𝟶🯰';
+const WEB_ZERO = '0⁰₀⓪０𝟎𝟘𝟢𝟬𝟶🯰𜳰';
 const WEB_X = 'XxˣₓⅩⅹＸｘ𝐗𝐱𝑋𝑥𝑿𝒙𝒳𝓍𝓧𝔁𝔛𝔵𝕏𝕩𝖃𝖝𝖷𝗑𝗫𝘅𝘟𝘹𝙓𝙭𝚇𝚡';
 const WEB_HEX_LETTERS = 'A-Fa-fªᴬᴮᴰᴱᵃᵇ-ᵉᶜᶠₐₑℂℬℭℯ-ℱⅅ-ⅇⅭⅮⅽⅾꟲꟳﬀＡ-Ｆａ-ｆ'
   + '𝐀-𝐅𝐚-𝐟𝐴-𝐹𝑎-𝑓𝑨-𝑭𝒂-𝒇𝒜𝒞𝒟𝒶-𝒹𝒻𝓐-𝓕𝓪-𝓯𝔄𝔅𝔇-𝔉𝔞-𝔣𝔸𝔹𝔻-𝔽𝕒-𝕗'
