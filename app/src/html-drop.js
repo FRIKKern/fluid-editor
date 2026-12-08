@@ -12,9 +12,10 @@ const RAW = /^(?:script|style|title|textarea|iframe|xmp|noembed|noframes)$/;
 const VOID = /^(?:embed|frame|input|link|meta|base)$/;
 const HEAD = /^(?:html|head|base|basefont|bgsound|link|meta|title|noscript|noframes|style|script|template)$/;
 const FOREIGN = /^(?:svg|math)$/;
-const TAG_START = /<!--|<(\/?)([a-z][\w:-]*)(?=[\t\n\f\r />])/gi;
+const TAG_START = /<!--|<!\[CDATA\[|<(\/?)([a-z][\w:-]*)(?=[\t\n\f\r />])/gi;
 const SPACE = /[\t\n\f\r ]/;
 const ATTR_END = /[\t\n\f\r =/<>]/;
+const RAW_CLOSE_ATTR_END = /[\t\n\f\r =/>]/;
 const VALUE_END = /[\t\n\f\r >]/;
 
 function skipSpaces(source, at) {
@@ -23,18 +24,22 @@ function skipSpaces(source, at) {
 }
 
 function readTag(source, match, at) {
-  const [prefix, slash, name] = match;
+  const [prefix, slash, tagName] = match;
+  const name = tagName.toLowerCase(), close = !!slash;
+  // A stray '<' in a raw-text end tag's attribute name still belongs to that tag.
+  const rawClose = close && RAW.test(name);
+  const attrEnd = rawClose ? RAW_CLOSE_ATTR_END : ATTR_END;
   let html = prefix, removed = false;
   while (at < source.length) {
     const start = at;
     at = skipSpaces(source, at);
     const char = source[at];
-    if (char === '<' || at === source.length) return null;
+    if ((!rawClose && char === '<') || at === source.length) return null;
     const separator = removed && start === at && char !== '>' ? ' ' : '';
     const selfClosing = source.startsWith('/>', at);
     if (char === '>' || selfClosing) {
       const end = at + (selfClosing ? 2 : 1);
-      return { index: match.index, end, name: name.toLowerCase(), close: !!slash, selfClosing, html: html + separator + source.slice(start, end) };
+      return { index: match.index, end, name, close, selfClosing, html: html + separator + source.slice(start, end) };
     }
     if (char === '/') {
       html += separator + source.slice(start, ++at);
@@ -43,7 +48,7 @@ function readTag(source, match, at) {
     }
 
     const keyStart = at++;
-    while (at < source.length && !ATTR_END.test(source[at])) at++;
+    while (at < source.length && !attrEnd.test(source[at])) at++;
     const key = source.slice(keyStart, at);
     const equals = skipSpaces(source, at);
     let openQuote = -1;
@@ -68,12 +73,19 @@ function readTag(source, match, at) {
   return null;
 }
 
-function nextTag(source, starts) {
+function nextTag(source, starts, foreign = false) {
   for (let match = starts.exec(source); match; match = starts.exec(source)) {
-    if (!match[2]) {
+    if (match[0] === '<!--') {
       const close = source.indexOf('-->', starts.lastIndex);
       const end = starts.lastIndex = close < 0 ? source.length : close + 3;
       return { index: match.index, end };
+    }
+    if (!match[2]) {
+      if (foreign && match[0] === '<![CDATA[') {
+        const close = source.indexOf(']]>', starts.lastIndex);
+        starts.lastIndex = close < 0 ? source.length : close + 3;
+      }
+      continue;
     }
     const tag = readTag(source, match, starts.lastIndex);
     if (tag) {
@@ -85,34 +97,41 @@ function nextTag(source, starts) {
 }
 
 function withoutDroppedOnce(source) {
-  const tags = new RegExp(TAG_START), dropped = [], parts = [];
+  const tags = new RegExp(TAG_START), dropped = [], openDepths = Object.create(null), parts = [];
   let at = 0, foreignDepth = 0;
-  for (let tag = nextTag(source, tags); tag; tag = nextTag(source, tags)) {
+  const closeDropped = (name) => {
+    const depth = openDepths[name];
+    if (depth === undefined) return;
+    // Each frame restores the previous depth for its name when popped.
+    while (dropped.length > depth) {
+      const top = dropped.pop();
+      openDepths[top.name] = top.previousDepth;
+      if (FOREIGN.test(top.name)) foreignDepth--;
+    }
+  };
+  for (let tag = nextTag(source, tags, foreignDepth > 0); tag; tag = nextTag(source, tags, foreignDepth > 0)) {
     const { index, end, name, close, selfClosing, html } = tag;
     // A saved page may omit </head> before the body or its first element.
-    if (name && !close && dropped.length === 1 && dropped[0] === 'head' && !HEAD.test(name)) dropped.pop();
+    if (name && !close && dropped.length === 1 && dropped[0].name === 'head' && !HEAD.test(name)) closeDropped('head');
     if (!dropped.length) parts.push(source.slice(at, index));
     at = end;
     if (!name) continue;
     if (RAW.test(name)) {
       const foreignEnd = selfClosing && foreignDepth > 0;
       if (!close && !foreignEnd) {
-        const closing = new RegExp(`<(\\/)(${name})(?=[\\t\\n\\f\\r />])`, 'gi');
+        const closing = new RegExp(`<!\\[CDATA\\[|<(\\/)(${name})(?=[\\t\\n\\f\\r />])`, 'gi');
         closing.lastIndex = at;
-        at = tags.lastIndex = nextTag(source, closing)?.end ?? source.length;
+        at = tags.lastIndex = nextTag(source, closing, foreignDepth > 0)?.end ?? source.length;
       }
     } else if (DROP.test(name)) {
       if (close) {
-        const i = dropped.lastIndexOf(name);
-        if (i >= 0) {
-          while (dropped.length > i) {
-            if (FOREIGN.test(dropped.pop())) foreignDepth--;
-          }
-        }
+        closeDropped(name);
       } else {
         const foreign = FOREIGN.test(name);
         if (selfClosing && foreign) continue;
-        dropped.push(name);
+        const previousDepth = openDepths[name];
+        openDepths[name] = dropped.length;
+        dropped.push({ name, previousDepth });
         if (foreign) foreignDepth++;
       }
     } else if (!dropped.length && !VOID.test(name)) {

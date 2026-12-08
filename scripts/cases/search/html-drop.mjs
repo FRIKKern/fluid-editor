@@ -26,6 +26,8 @@ export default ({ query }) => {
     const html = htmlFileBody(null, `<main><${tag}>Dropped text</${tag} a=1<2><p>Story</p></main>`);
     query(html === '<p>Story</p>', `htmlFileBody: a less-than sign in the ${tag} closing tag leaves following text`);
   }
+  const rawEndName = htmlFileBody(null, '<style>p{}</style a<b><p>Story</p>');
+  query(rawEndName === '<p>Story</p>', 'htmlFileBody: a less-than sign in a raw closing attribute name leaves following text');
   const malformedOpen = htmlFileBody(null, '<main><iframe a=1<2>Dropped text</iframe><p a=1<2 onclick="">Story</p></main>');
   query(malformedOpen === '<p a=1<2>Story</p>', 'htmlFileBody: a less-than sign in an unquoted value does not hide the tag or its event attributes');
   const openRawQuote = htmlFileBody(null, '<main><iframe title="unfinished>Dropped text</iframe><p>Story</p></main>');
@@ -54,6 +56,14 @@ export default ({ query }) => {
       query(html === '<p>Story</p>', `htmlFileBody: a self-closing ${rawTag} inside ${foreign} leaves following text`);
     }
   }
+  for (const [foreign, contents] of [
+    ['svg', '<text><![CDATA[<style> is text]]></text>'],
+    ['svg', '<style><![CDATA[</style></svg><p>Discarded</p>]]></style>'],
+    ['math', '<![CDATA[</math><style> is text]]>'],
+  ]) {
+    const html = htmlFileBody(null, `<${foreign}>${contents}</${foreign}><p>Story</p>`);
+    query(html === '<p>Story</p>', `htmlFileBody: CDATA in ${foreign} leaves following text, got ${JSON.stringify(html)}`);
+  }
   const htmlScript = htmlFileBody(null, '<main><script/>Dropped text</script><p>Story</p></main>');
   query(htmlScript === '<p>Story</p>', 'htmlFileBody: a slash in an HTML script start tag does not end it');
   const mixedForeign = htmlFileBody(null, '<main><template><svg><math><style/></math><script/></template><svg/><math/><script/>Dropped text</script><p>Story</p></main>');
@@ -73,6 +83,30 @@ export default ({ query }) => {
   query(deepHtml === '<p>Story</p>' && tests <= deepForeign.length, `htmlFileBody: foreign detection takes at most ${deepForeign.length} regex tests, got ${tests}`);
   const nested = htmlFileBody(null, '<main><template><template>Inner</template>Outer</template><p>Story</p></main>');
   query(nested === '<p>Story</p>', 'htmlFileBody: a nested template and its contents are left out');
+  const dropWork = (count) => {
+    const source = `<object>${'<template>'.repeat(count)}${'</form>'.repeat(count)}</object><p>Story</p>`;
+    const { lastIndexOf, pop } = Array.prototype;
+    let work = 0, html;
+    try {
+      Array.prototype.lastIndexOf = function (...args) {
+        // These unmatched closes would examine every entry in a stack search.
+        if (args[0] === 'form') work += this.length;
+        return lastIndexOf.apply(this, args);
+      };
+      Array.prototype.pop = function () {
+        work++;
+        return pop.call(this);
+      };
+      html = htmlFileBody(null, source);
+    } finally {
+      Array.prototype.lastIndexOf = lastIndexOf;
+      Array.prototype.pop = pop;
+    }
+    return { html, work };
+  };
+  const small = dropWork(1000), large = dropWork(2000);
+  query(small.html === '<p>Story</p>' && large.html === '<p>Story</p>' && small.work >= 1000 && large.work <= 2 * small.work,
+    `htmlFileBody: doubling the drop stack and unmatched closes at most doubles stack entries examined (${small.work} to ${large.work})`);
   const articles = htmlFileBody(null, '<body><article><p>First</p></article><nav>Menu</nav><article><p>Second</p></article></body>');
   query(articles === '<p>First</p>\n<p>Second</p>', 'htmlFileBody: separate articles leave out the navigation between them');
   const similar = htmlFileBody(null, '<body><main-menu>Menu</main-menu><article><p>Story</p></article></body>');
@@ -81,6 +115,8 @@ export default ({ query }) => {
   query(raw === '<p>Story</p>', 'htmlFileBody: a raw-text closing tag must match the whole tag name');
   const openHead = htmlFileBody(null, '<html><head><title>Page</title><body><p>Story</p></body></html>');
   query(openHead === '<p>Story</p>', 'htmlFileBody: the body may follow an implicit head close');
+  const strayHead = htmlFileBody(null, '<head><body><form></head><p>Discarded</p></form><p>Story</p></body>');
+  query(strayHead === '<p>Story</p>', 'htmlFileBody: a stray head close after an implicit close leaves a form dropped');
   query(htmlFileBody(null, '<html><head><title>Only</title></head><body> </body></html>') === '', 'htmlFileBody: a page with no words is empty');
   query(isHtmlFile({ name: 'page.HTM' }) === true, "isHtmlFile({ name: 'page.HTM' }) is true");
   query(isHtmlFile({ name: 'a.txt' }) === false, "isHtmlFile({ name: 'a.txt' }) is false");
