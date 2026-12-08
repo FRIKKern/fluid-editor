@@ -11435,7 +11435,7 @@ function isDirty() { return JSON.stringify(model) !== savedJson || !!(editing &&
 async function savePage(write, signal) {
   if (editing) finishTextEdit(); // The words still in the edit go in, as with Exit
   const json = JSON.stringify(model), key = keyFor(page);
-  const drafts = draftForSave(key, savedJson, json, () => JSON.stringify(model), window);
+  const drafts = draftForSave(key, savedJson, json, () => JSON.stringify(model), window, savedBaseline);
   const ownsSave = () => !signal?.aborted && drafts.ownsSave();
   let pageKept = false;
   const afterWrite = (reclaimed) => {

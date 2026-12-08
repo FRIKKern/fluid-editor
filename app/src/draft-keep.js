@@ -129,9 +129,11 @@ function stagedFor(record, baseline, draft) {
 
 // Capture the draft with the page snapshot. A later draft may already be in IndexedDB when quota
 // forces the guarded write to borrow its localStorage space.
-export function draftForSave(key, before, snapshot, readModel, win = globalThis) {
+export function draftForSave(key, before, snapshot, readModel, win = globalThis, savedBaseline) {
   const slot = draftKey(key);
   const beforeBaseline = draftBaseline(win, key), beforeRev = beforeBaseline.revision ?? null;
+  // Save mine can run after the stored revision has moved on from the editor's saved model.
+  const modelBaseline = savedBaseline ?? beforeBaseline, draftRev = modelBaseline.revision ?? null;
   let captured;
   try { captured = win.localStorage.getItem(slot); } catch {}
   let publish;
@@ -235,12 +237,18 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
       publish = (run) => guard(() => current() && run());
     },
     publish: (run) => publish?.(run),
+    matchesSavedBase(draft, live) {
+      // The editor's saved model may have been hydrated from the raw page.
+      return modelBaseline.raw === live.raw && modelBaseline.revision === live.revision
+        && matchesDraftBase(draft, baseOf(before), draftRev);
+    },
     forRetry(model, stored) {
-      // A local draft written since capture can come from another tab while our snapshot stays the same.
-      if (model === before || (model === snapshot && stored !== null && stored !== captured)) return stored;
       const draft = readDraft(stored), base = baseOf(before);
-      if (draft && (!matchesDraftBase(draft, base, beforeRev) || JSON.stringify(draft.model) === model)) return stored;
-      return draftJson(model, base, undefined, beforeRev);
+      const sameBase = Boolean(draft && matchesDraftBase(draft, base, draftRev));
+      // A local draft written since capture can come from another tab while our snapshot stays the same.
+      if (model === before || (model === snapshot && stored !== null && stored !== captured && sameBase)) return stored;
+      if (sameBase && JSON.stringify(draft.model) === model) return stored;
+      return draftJson(model, base, undefined, draftRev);
     },
   };
 }
@@ -279,13 +287,17 @@ export async function writeWithDraftSpace(win, key, pageJson, guard, write, getD
           model = drafts?.readModel();
           recovery = model === undefined ? local : drafts.forRetry(model, local);
           if (recovery == null) return record;
+          const liveBaseline = draftBaseline(win, key), liveRev = liveBaseline.revision ?? null;
+          const liveBase = liveBaseline.raw == null ? null : baseOf(liveBaseline.raw);
+          const existing = readDraft(backedUpDraft(record)), incoming = readDraft(recovery);
+          const matchesLive = (draft) => liveBase === null ? matchesRevision(draft, liveRev)
+            : matchesDraftBase(draft, liveBase, liveRev) || drafts?.matchesSavedBase(draft, liveBaseline);
+          // A quota retry can displace a stale local draft before anything commits. Keep a live recovery copy intact.
+          const liveBackup = existing && (existing.rev === liveRev || (existing.rev === undefined && matchesLive(existing))
+            || (record?.forRevision === liveRev && stagedFor(record, liveBaseline, existing)));
+          if (liveBackup && (!incoming || !matchesLive(incoming))) return record;
           // A page retry can be recovered before the write or against the exact revision it commits.
           if (pageJson !== null) return { draft: recovery, forPage: baseOf(pageJson), forRevision: pageRevision };
-          const liveBaseline = draftBaseline(win, key), liveRev = liveBaseline.revision ?? null;
-          const existing = readDraft(backedUpDraft(record)), incoming = readDraft(recovery);
-          // Claiming a lease for a stale tab can displace its local draft. Keep the live tab's recovery copy.
-          const liveBackup = existing && (existing.rev === liveRev || (record?.forRevision === liveRev && stagedFor(record, liveBaseline, existing)));
-          if (liveBackup && (!incoming || !matchesRevision(incoming, liveRev))) return record;
           return recovery === backedUpDraft(record) ? record : { draft: recovery };
         });
       } catch { throw error; }

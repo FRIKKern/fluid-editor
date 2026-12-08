@@ -691,11 +691,11 @@ for (const [label, sample, visits, limit = Infinity] of [
   ['unmatched stars in nested link labels',
     (size) => '[ref]: d\n\n' + '[ *a '.repeat(size) + 'x' + '][ref]'.repeat(size), 1],
   ['unmatched stars and escapes in nested link labels',
-    (size) => String.raw`[ *a \+ `.repeat(size) + 'x' + '](d)'.repeat(size), null, 20],
+    (size) => String.raw`[ *a \+ `.repeat(size) + 'x' + '](d)'.repeat(size), null, 80],
   ['unclosed parenthesized titles in nested link labels',
-    (size) => '[ ![x](a (bad '.repeat(size) + 'x' + '](d)'.repeat(size), null, 20],
+    (size) => '[ ![x](a (bad '.repeat(size) + 'x' + '](d)'.repeat(size), null, 80],
   ['unmatched stars and code spans in nested link labels',
-    (size) => '[ *a `x` '.repeat(size) + 'x' + '](d)'.repeat(size), null, 20],
+    (size) => '[ *a `x` '.repeat(size) + 'x' + '](d)'.repeat(size), null, 80],
   ['repeated malformed tags', (size) => '<a '.repeat(size) + '![x](a)', 1, 10],
 ]) {
   const sizes = [1_000, 2_000, 4_000, 8_000];

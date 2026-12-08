@@ -975,18 +975,8 @@ export default async ({ query }) => {
       'Save lease: Open theirs leaves Tab C’s revision-2 draft available');
     }
 
-    {
-      const data = new Map([[key, before], [rev, '{"n":1}']]);
-      const staleEdit = edit('Tab A finishes an edit'), liveEdit = edit('Tab C edits revision 2');
-      let open, leaseFailures = 0, pageFailures = 0;
-      const tabA = bind(data, () => { throw new Error('Open theirs must not save'); }, null, (k, value) => {
-        if (k === lease && value !== null && data.has(draftKey)) {
-          leaseFailures++;
-          throw new DOMException('Lease needs the stale draft space', 'QuotaExceededError');
-        }
-      }, undefined, (...args) => open(...args));
-      const firstBaseline = draftBaseline(tabA.win, key);
-      open = editorOpenTheirs({ window: tabA.win, key, model: JSON.parse(staleEdit), savedJson: before, draftBaseline, fillPictures, clearDraft });
+    const stageLiveDraft = async (data) => {
+      const liveEdit = edit('Tab C edits revision 2');
       const tabB = bind(data, (write) => write(before), null);
       query(await tabB.conflict.save() === true && JSON.parse(data.get(rev)).n === 2,
         'Save lease: Tab B saves identical content while Tab A stays on revision 1');
@@ -996,6 +986,7 @@ export default async ({ query }) => {
       keepDraft(key, liveEdit, before, tabC.win);
       const liveLocal = data.get(draftKey);
       const committed = Promise.withResolvers(), resumeCleanup = Promise.withResolvers();
+      let pageFailures = 0;
       const tabD = bind(data, (write) => {
         const drafts = draftForSave(key, before, before, () => before, tabD.win);
         return write(before, async (reclaimed) => {
@@ -1012,7 +1003,7 @@ export default async ({ query }) => {
       const fourthSave = tabD.conflict.save();
       await Promise.race([committed.promise, fourthSave]);
       const thirdRevision = data.get(rev);
-      const backups = tabA.win.indexedDB.drafts, staged = backups.get(draftKey);
+      const backups = tabD.win.indexedDB.drafts, staged = backups.get(draftKey);
       query(JSON.parse(liveLocal)?.rev === secondRevision && JSON.parse(thirdRevision).n === 3
         && pageFailures === 1 && data.get(key) === before && !data.has(draftKey)
         && staged?.draft === liveLocal && staged.forPage && staged.forRevision === thirdRevision
@@ -1020,6 +1011,22 @@ export default async ({ query }) => {
       'Save lease: Tab D stages Tab C’s revision-2 draft for the identical revision 3 before cleanup');
 
       now = JSON.parse(data.get(lease)).until + 1;
+      return { backups, staged, liveEdit, thirdRevision, resumeCleanup, fourthSave };
+    };
+
+    {
+      const data = new Map([[key, before], [rev, '{"n":1}']]);
+      const staleEdit = edit('Tab A finishes an edit');
+      let open, leaseFailures = 0;
+      const tabA = bind(data, () => { throw new Error('Open theirs must not save'); }, null, (k, value) => {
+        if (k === lease && value !== null && data.has(draftKey)) {
+          leaseFailures++;
+          throw new DOMException('Lease needs the stale draft space', 'QuotaExceededError');
+        }
+      }, undefined, (...args) => open(...args));
+      const firstBaseline = draftBaseline(tabA.win, key);
+      open = editorOpenTheirs({ window: tabA.win, key, model: JSON.parse(staleEdit), savedJson: before, draftBaseline, fillPictures, clearDraft });
+      const { backups, staged, liveEdit, resumeCleanup, fourthSave } = await stageLiveDraft(data);
       keepDraft(key, staleEdit, before, tabA.win, firstBaseline);
       query(JSON.parse(data.get(draftKey))?.rev === firstBaseline.revision,
         'Save lease: Tab A fills the local slot with its revision-1 edit while Tab D is paused');
@@ -1167,6 +1174,92 @@ export default async ({ query }) => {
       });
       return tab;
     };
+
+    for (const scenario of ['oversized edit', 'oversized edit with stale draft after capture', 'identical-content Save', 'Save mine']) {
+      const data = new Map([[key, before], [rev, '{"n":1}']]);
+      const staleEdit = edit('Tab A finishes an edit');
+      const oversized = scenario.startsWith('oversized'), saveMine = scenario === 'Save mine';
+      const afterCapture = scenario === 'oversized edit with stale draft after capture';
+      const current = oversized ? edit('E'.repeat(300)) : before;
+      const attempts = [], notes = [];
+      const beforeMutation = (k, value, guarded) => {
+        if (k === key) {
+          attempts.push([data.has(draftKey), guarded]);
+          throw new DOMException('Page cannot fit even without the local draft', 'QuotaExceededError');
+        }
+        quota(data, k, value, 250);
+      };
+      const note = (message) => notes.push(message);
+      const tabA = saveTab(data, JSON.parse(staleEdit), before, { beforeMutation, note });
+      const firstBaseline = draftBaseline(tabA.win, key);
+      const { backups, staged, liveEdit, thirdRevision, resumeCleanup, fourthSave } = await stageLiveDraft(data);
+      const putStaleDraft = () => {
+        keepDraft(key, staleEdit, before, tabA.win, firstBaseline);
+        query(JSON.parse(data.get(draftKey) ?? 'null')?.rev === firstBaseline.revision,
+          `Save quota: Tab A writes its revision-1 draft into the local slot (${scenario})`);
+      };
+      if (!afterCapture) putStaleDraft();
+
+      const writer = saveMine ? tabA : saveTab(data, JSON.parse(current), before, {
+        beforeMutation, note,
+        prepareDrafts: (...args) => {
+          const drafts = draftForSave(...args);
+          if (afterCapture) putStaleDraft();
+          return drafts;
+        },
+      });
+      if (oversized) {
+        const local = data.get(draftKey);
+        keepDraft(key, current, before, writer.win);
+        query(data.get(draftKey) === local, `Save quota: Tab E’s edit cannot fit in the local slot (${scenario})`);
+      }
+      globalThis.localStorage = writer.localStorage;
+      const saving = writer.conflict.save();
+      if (saveMine) {
+        await turn();
+        query(writer.conflict.note() === 'Saved in another tab' && !data.has(lease) && attempts.length === 0,
+          'Save quota: stale Tab A must confirm Save mine before attempting to write');
+        writer.saveMine();
+      }
+      query(await saving === false && notes.at(-1)?.includes('storage is full')
+        && JSON.stringify(attempts) === JSON.stringify([[true, true], [false, true]])
+        && data.get(key) === before && data.get(rev) === thirdRevision && !data.has(lease),
+      `Save quota: both page writes fail and leave revision 3 in place (${scenario})`);
+
+      resumeCleanup.resolve();
+      query(await fourthSave instanceof Error, `Save quota: Tab D’s expired cleanup cannot complete (${scenario})`);
+      if (oversized) {
+        const draft = JSON.parse(backups.get(draftKey)?.draft ?? 'null');
+        query(!data.has(draftKey) && draft?.rev === thirdRevision && await reopen(data) === current,
+          `Save quota: reload offers Tab E’s oversized revision-3 edit (${scenario})`);
+      } else {
+        query(backups.get(draftKey) === staged && await reopen(data) === liveEdit,
+          `Save quota: reload offers Tab C’s intact staged draft (${scenario})`);
+      }
+    }
+
+    for (const raw of [null, before]) {
+      const data = new Map();
+      if (raw !== null) data.set(key, raw);
+      const liveEdit = edit('An older draft format with no revision'), staleEdit = edit('Edit from a superseded revision');
+      let attempts = 0;
+      const writer = saveTab(data, JSON.parse(before), before, { beforeMutation: (k) => {
+        if (k !== key) return;
+        attempts++;
+        throw new DOMException('Page cannot fit', 'QuotaExceededError');
+      } });
+      keepDraft(key, liveEdit, before, writer.win);
+      const { rev: legacyRevision, ...legacy } = JSON.parse(data.get(draftKey));
+      const backup = JSON.stringify(legacy), backups = writer.win.indexedDB.drafts;
+      backups.set(draftKey, backup);
+      data.set(draftKey, JSON.stringify({ ...legacy, rev: '{"n":1}', model: JSON.parse(staleEdit) }));
+      globalThis.localStorage = writer.localStorage;
+      query(legacyRevision === null && await writer.conflict.save() === false && attempts === 2
+        && (data.get(key) ?? null) === raw && !data.has(rev)
+        && backups.get(draftKey) === backup && await reopen(data) === liveEdit,
+      `Save quota: a legacy backup without a revision survives stale recovery (${raw === null ? 'no saved page' : 'unversioned saved page'})`);
+    }
+
     for (const outcome of ['successor saves', 'lease expires', 'revision advances', 'recovery fails while still owned']) {
       const original = modelWithFooter('Original'), firstModel = modelWithFooter('First'), nextModel = modelWithFooter('Successor');
       const originalJson = JSON.stringify(original), firstJson = JSON.stringify(firstModel);
