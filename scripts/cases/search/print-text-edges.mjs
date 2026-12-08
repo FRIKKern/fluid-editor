@@ -1,6 +1,7 @@
 import { printHrefs } from '../../../app/src/print-clean.js';
 import { contentsEntries, contentsHtml } from '../../../app/src/print-contents.js';
 import { printSiteHtml } from '../../../app/src/print-site.js';
+import { decodeHtmlAttribute } from '../../../app/src/html-attribute-entities.js';
 
 export default ({ query }) => {
   const print = (tag) => printHrefs(`${tag}Link</a>`);
@@ -109,6 +110,22 @@ export default ({ query }) => {
   const svg = '<svg><style/></svg>', external = 'https://example.test/after-svg';
   const code = { id: 'inline-svg', type: 'code', codeMode: 'html', html: `${svg}<a href="${external}">More</a>`,
     layout: { desktop: { area: [1, 1, 2, 5] }, mobile: { area: [1, 1, 2, 5] } } };
+  const printedWith = (html) => printSiteHtml([
+    { title: 'Home', sections: [{ ...section('intro'), blocks: [{ ...code, html }] }] },
+    { title: 'About', sections: [] },
+  ], '');
+  for (const html of ['<p id="print-&#50">Wrong destination</p>',
+    '<a name="&#x70rint-2">Wrong destination</a>', '<p id=print-&#x32>Wrong destination</p>']) {
+    const printed = printedWith(html);
+    query(printed.includes(html) && printed.includes('href="#print-2-2">About</a>')
+      && printed.includes('class="fe-print-page" id="print-2-2">'),
+      `Print Site: ${html} reserves the same fragment as its decoded ID or anchor name`);
+  }
+  query(printedWith('<p id="print-&amp;#50">Literal entity</p>').includes('href="#print-2">About</a>'),
+    'Print Site: entity output is not decoded a second time when reserving fragments');
+  query(decodeHtmlAttribute('&NewLine;&fjlig;&#128&#x91;&QUOT &quot= &QuOt; &notit;') === '\nfj€‘" &quot= &QuOt; &notit;',
+    'Print Site: HTML attributes use case-sensitive named references, legacy quote rules and C1 remapping');
+
   const withSvg = printSiteHtml([
     { title: 'Home', sections: [{ ...section('intro'), blocks: [code] }, section('print-2')] },
     { title: 'About', sections: [] },

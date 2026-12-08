@@ -201,6 +201,20 @@ export default async ({ query }) => {
       && JSON.stringify(await readSavedPage(key)) === JSON.stringify(setPage(newSetData, newSetData)),
     'Picture store: quoted image-set options stash and round-trip alongside url() options');
 
+    const quotedCss = (src) => `<i style="background:image-set(&quot;${src}&quot; 1x, &#39;${src}&#39; 2x);`
+      + `content:&quot;url(${literal})&quot;"></i>`;
+    const quotedHash = '6'.repeat(32), quotedData = `data:image/png;base64,${'K'.repeat(200)}`;
+    pictures.set(quotedHash, quotedData);
+    store.set(key, JSON.stringify({ ...page('Quoted CSS'), html: quotedCss(`store:${quotedHash}`) }));
+    const beforeQuotedRead = requested.length;
+    query((await readSavedPage(key)).html === quotedCss(quotedData) && requested.slice(beforeQuotedRead).join() === quotedHash,
+      'Saved page load: HTML-encoded CSS quotes delimit image-set URLs and keep CSS string literals intact');
+    const quotedNew = `data:image/png;base64,${'L'.repeat(200)}`;
+    const quotedStored = JSON.parse((await stashPictures(JSON.stringify({ html: quotedCss(quotedNew) }))).json);
+    const quotedId = [...pictures].find(([, src]) => src === quotedNew)?.[0];
+    query(!!quotedId && quotedStored.html === quotedCss(`store:${quotedId}`) && (await fillPictures(quotedStored)).html === quotedCss(quotedNew),
+      'Picture store: CSS options in an HTML style attribute round-trip with the original entity spellings');
+
     const mdHash = '5'.repeat(32), mdData = `data:image/png;base64,${'I'.repeat(200)}`;
     const markdown = (src, inert) => `![Hero](${src}) and [Open [portrait]](<${src}> "Portrait")\r\n\r\n`
       + `![Poster][poster]\n\n[poster]: <${src}>\n\n`
@@ -223,6 +237,23 @@ export default async ({ query }) => {
     query(!!mdId && savedMd.json === JSON.stringify(mdPage(`store:${mdId}`, newMdData))
       && JSON.stringify(await readSavedPage(key)) === JSON.stringify(mdPage(newMdData, newMdData)),
     'Picture store: Markdown destinations stash and round-trip with examples and non-Markdown text intact');
+
+    const mdWithContainers = (src, inert) => `- item\r\n    ![Hero](${src})\r\n\r\n`
+      + `  - nested\r\n      ![Nested](${src})\r\n\r\n`
+      + `    \`\`\`md\r\n    ![Example](${inert})\r\n    \`\`\`\r\n\r\n`
+      + `        ![Code](${inert})\r\n\r\n`
+      + `Before <span title="![Literal](${inert})">after</span> ![Inline](${src})`;
+    const markdownBlock = (text) => ({ type: 'markdown', text });
+    const mdRef = `store:${mdHash}`;
+    const mdInContainers = await fillPictures(markdownBlock(mdWithContainers(mdRef, literal)));
+    const htmlWithContainers = markdownHtml(mdInContainers.text);
+    query(mdInContainers.text === mdWithContainers(mdData, literal)
+      && ['Hero', 'Nested', 'Inline'].every((alt) => htmlWithContainers.includes(`<img src="${mdData}" alt="${alt}">`))
+      && htmlWithContainers.includes(`title="![Literal](${literal})"`),
+      'Picture store: Markdown images in list continuations render and literal raw HTML attributes stay intact');
+    const stashContainers = await stashPictures(JSON.stringify(markdownBlock(mdWithContainers(newMdData, newMdData))));
+    query(JSON.parse(stashContainers.json).text === mdWithContainers(`store:${mdId}`, newMdData),
+      'Picture store: Markdown list images stash while code and raw HTML attributes retain their original text');
 
     store.set(sk, JSON.stringify([{ at, model: { sections: 'broken' } }]));
     query(await download(at) === null, 'Save download: a malformed history row cannot produce a page file');

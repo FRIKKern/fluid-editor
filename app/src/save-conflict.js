@@ -29,6 +29,29 @@ export function readSaveState(win, key) {
 const sameSave = (a, b) => a.raw === b.raw && !isNewer(a.rev, b.rev) && !isNewer(b.rev, a.rev);
 
 const LEASE_MS = 15_000, POLL_MS = 50;
+const LEASE_DB = 'fe-save-leases', LEASE_STORE = 'locks';
+
+function openLeaseDb(win) {
+  return new Promise((resolve, reject) => {
+    const req = win.indexedDB.open(LEASE_DB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(LEASE_STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// A readwrite transaction serializes the synchronous lease and page mutations across tabs. Keep picture
+// preparation and lease polling outside it, so a tab that stops there can still be overtaken after expiry.
+function underLeaseGuard(db, key, run) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(LEASE_STORE, 'readwrite');
+    tx.onabort = () => reject(tx.error);
+    const request = tx.objectStore(LEASE_STORE).get(key);
+    request.onsuccess = () => {
+      try { resolve(run()); } catch (e) { reject(e); }
+    };
+  });
+}
 
 function waitForLease(win, store, key) {
   let wake, timer;
@@ -45,6 +68,8 @@ function waitForLease(win, store, key) {
 
 async function withSaveLease(win, key, by, run) {
   const store = win.localStorage;
+  const db = await openLeaseDb(win);
+  const guard = (task) => underLeaseGuard(db, key, task);
   const read = () => {
     const raw = store.getItem(key);
     let lease;
@@ -56,29 +81,35 @@ async function withSaveLease(win, key, by, run) {
     const lease = read();
     return lease?.by === by && lease.until > Date.now();
   };
-  let timer;
-  const renew = () => {
+  let timer, stopped = false;
+  const renew = async () => {
     try {
-      if (!owns()) return;
-      claim();
+      const renewed = await guard(() => {
+        if (stopped || !owns()) return false;
+        claim();
+        return true;
+      });
+      if (renewed && !stopped) timer = win.setTimeout(renew, LEASE_MS / 3);
     } catch { return; }
-    timer = win.setTimeout(renew, LEASE_MS / 3);
   };
   try {
     while (true) {
-      const lease = read();
-      if (!lease || lease.until <= Date.now()) {
+      const acquired = await guard(() => {
+        const lease = read();
+        if (lease && lease.until > Date.now()) return false;
         claim();
-        if (owns()) break;
-      }
+        return true;
+      });
+      if (acquired) break;
       await waitForLease(win, store, key);
     }
     timer = win.setTimeout(renew, LEASE_MS / 3);
-    return await run(owns);
+    return await run(owns, guard);
   } finally {
+    stopped = true;
     win.clearTimeout(timer);
-    // An expired claim can already have a successor, even if the read still returned our claim.
-    try { if (owns()) store.removeItem(key); } catch {}
+    try { await guard(() => { if (read()?.by === by) store.removeItem(key); }); } catch {}
+    db.close();
   }
 }
 
@@ -141,7 +172,7 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
     buttons()[0].focus();
   });
 
-  const keep = async (stored, owns, automatic) => {
+  const keep = async (stored, owns, guard, automatic) => {
     let interrupted = false;
     const current = () => {
       const fresh = readSaveState(win, key);
@@ -149,14 +180,14 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
       interrupted = true;
       return null;
     };
-    const kept = await save((raw, beforeWrite) => {
+    const kept = await save((raw, beforeWrite) => guard(() => {
       if (beforeWrite) {
         if (!current()) return false;
         beforeWrite();
       }
       const store = win.localStorage;
       const at = Date.now();
-      // Check again after picture preparation and draft cleanup. Keep the final check and write together.
+      // Check again after picture preparation and draft cleanup, while lease changes are excluded.
       const fresh = current();
       if (!fresh) return false;
       store.setItem(key, raw);
@@ -166,7 +197,7 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
       // The stored page is also compared, in case quota allowed the page but not its revision record.
       mine = { raw, rev }; had = true;
       return true;
-    });
+    }));
     const latest = readSaveState(win, key);
     refresh(latest);
     if (interrupted) {
@@ -179,7 +210,7 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
   // Both lock paths release the page before asking a question.
   const locked = async (run) => {
     let acquired = false;
-    const attempt = (owns = () => true) => { acquired = true; return run(owns); };
+    const attempt = (owns = () => true, guard = (task) => task()) => { acquired = true; return run(owns, guard); };
     try {
       const locks = win.navigator?.locks;
       return await (locks?.request ? locks.request(lockName, () => attempt()) : withSaveLease(win, lockName, by, attempt));
@@ -200,10 +231,10 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
       try {
         let approved = null;
         while (true) {
-          const result = await locked((owns) => {
+          const result = await locked((owns, guard) => {
             const stored = readSaveState(win, key);
             refresh(stored);
-            if (!state || (approved && sameSave(approved, stored))) return keep(stored, owns, automatic);
+            if (!state || (approved && sameSave(approved, stored))) return keep(stored, owns, guard, automatic);
             return automatic ? null : { stored, why: state };
           });
           if (!result?.why) return result;

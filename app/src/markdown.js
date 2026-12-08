@@ -142,6 +142,7 @@ function rawHtml(s, ctx) {
 
 const PUNCT = /[!-/:-@[-`{-~]/;
 function inline(s, ctx) {
+  if (ctx.literalLines) return '';
   let out = '';
   for (let i = 0; i < s.length;) {
     const c = s[i], rest = s.slice(i);
@@ -279,14 +280,19 @@ export const isTable = (lines, i) => lines[i].includes('|') && i + 1 < lines.len
 export const startsBlock = (line) => HEADING.test(line) || FENCE.test(line) || HR.test(line) || QUOTE.test(line) || htmlBlock(line);
 
 // Every block ends in a new line, as the oracle's Code block keeps them. Tight is a list item's: no <p>.
-function blocks(lines, ctx, tight = false) {
+function blocks(lines, ctx, tight = false, offset = 0) {
   const out = [];
+  const markLiteral = (from, to) => {
+    if (ctx.literalLines) for (let i = from; i < to; i++) ctx.literalLines.add(offset + i);
+  };
   for (let i = 0; i < lines.length;) {
+    const start = i;
     const line = lines[i];
     if (!line.trim()) { i++; continue; }
     if (/^ {4}/.test(line)) {
       const body = [];
       while (i < lines.length && (/^ {4}/.test(lines[i]) || !lines[i].trim())) body.push(lines[i++].slice(4));
+      markLiteral(start, i);
       while (body.length && !body.at(-1).trim()) body.pop();
       out.push(`<pre><code>${code(body.join('\n'))}\n</code></pre>\n`);
       continue;
@@ -295,7 +301,8 @@ function blocks(lines, ctx, tight = false) {
     if (fence) {
       const close = new RegExp(`^ {0,3}${fence[1][0]}{${fence[1].length},} *$`), body = [];
       for (i++; i < lines.length && !close.test(lines[i]); i++) body.push(lines[i]);
-      i++;
+      if (i < lines.length) i++;
+      markLiteral(start, i);
       // A file name after the language (```js app.js) names the published Download's file (code-download.js).
       const file = /^[\w-][\w.-]*\.[A-Za-z0-9]+$/.exec(fence[3].trim().split(/\s+/)[0])?.[0];
       out.push(`<pre><code${fence[2] ? ` class="language-${attr(fence[2])}"` : ''}${file ? ` data-file="${attr(file)}"` : ''}>${body.length ? `${code(body.join('\n'))}\n` : ''}</code></pre>\n`);
@@ -308,8 +315,8 @@ function blocks(lines, ctx, tight = false) {
       const body = [];
       while (i < lines.length && lines[i].trim() && (QUOTE.test(lines[i]) || (!startsBlock(lines[i]) && !ITEM.test(lines[i])))) body.push(lines[i++].replace(/^ {0,3}> ?/, ''));
       const alert = alertHead(body[0]); // > [!NOTE] and its kin draw as a callout (md-alerts.js), > [!TIP]- Title folded (md-alert-fold.js)
-      if (alert && body.slice(1).some((l) => l.trim())) { const inner = blocks(body.slice(1), ctx).join(''); out.push(alert.fold ? foldedAlertHtml(alert.kind, alert.title, alert.fold === 'open', inner) : alertHtml(alert.kind, inner, alert.title)); }
-      else out.push(`<blockquote>\n${blocks(body, ctx).join('')}</blockquote>\n`);
+      if (alert && body.slice(1).some((l) => l.trim())) { const inner = blocks(body.slice(1), ctx, false, offset + start + 1).join(''); out.push(alert.fold ? foldedAlertHtml(alert.kind, alert.title, alert.fold === 'open', inner) : alertHtml(alert.kind, inner, alert.title)); }
+      else out.push(`<blockquote>\n${blocks(body, ctx, false, offset + start).join('')}</blockquote>\n`);
       continue;
     }
     const item = line.match(ITEM);
@@ -317,16 +324,17 @@ function blocks(lines, ctx, tight = false) {
     // (CAP-93MDEMBED.json). Other empty items are not read.
     const bare = item && /^[-+*]$/.test(item[2]) && item[3] && !line.slice(item[0].length).trim() && !(lines[i + 1] ?? '').trim() && !(lines[i - 1] ?? '').trim();
     if (bare) { out.push(tight ? inline(line.replace(/^ {0,3}/, ''), ctx) : `<p>${inline(line.replace(/^ {0,3}/, ''), ctx)}</p>\n`); i++; continue; }
-    if (item) { const l = list(lines, i, ctx); out.push(l.html); i = l.next; continue; }
+    if (item) { const l = list(lines, i, ctx, offset); out.push(l.html); i = l.next; continue; }
     if (htmlBlock(line)) {
       const script = line.match(/^ {0,3}<(script|style|pre|textarea)\b/i), comment = /^ {0,3}<!--/.test(line), body = [];
       // A comment alone on a line comes out as text, with the mark raw HTML gets after its name (CAP-T10MD9.json).
-      if (/^ {0,3}<!--.*-->\s*$/.test(line)) { out.push(`<p>${code(line.trim().replace(/^<!/, '<! data-preserve-html-node="true"'))}</p>\n`); i++; continue; }
+      if (/^ {0,3}<!--.*-->\s*$/.test(line)) { markLiteral(i, i + 1); out.push(`<p>${code(line.trim().replace(/^<!/, '<! data-preserve-html-node="true"'))}</p>\n`); i++; continue; }
       if (script || comment) {
         const end = script ? new RegExp(`</${script[1]}\\s*>`, 'i') : /-->/;
         for (; i < lines.length; i++) { body.push(lines[i]); if (end.test(lines[i])) { i++; break; } }
       } else while (i < lines.length && lines[i].trim()) body.push(lines[i++]);
-      const html = rawHtml(body.join('\n'), ctx);
+      markLiteral(start, i);
+      const html = ctx.literalLines ? '' : rawHtml(body.join('\n'), ctx);
       if (html) out.push(`${html}\n`);
       continue;
     }
@@ -360,7 +368,7 @@ function blocks(lines, ctx, tight = false) {
   }
   return out;
 }
-function list(lines, start, ctx) {
+function list(lines, start, ctx, offset) {
   const first = lines[start].match(ITEM), ordered = /\d/.test(first[2]), mark = ordered ? first[2].at(-1) : first[2];
   const same = (m) => m && (ordered ? /\d/.test(m[2]) && m[2].at(-1) === mark : m[2] === mark);
   const items = [];
@@ -368,7 +376,8 @@ function list(lines, start, ctx) {
   while (i < lines.length) {
     const m = lines[i].match(ITEM);
     if (!same(m) || HR.test(lines[i])) break;
-    const pad = m[3].length > 4 || !m[3].length ? 1 : m[3].length, indent = m[1].length + m[2].length + pad, body = [lines[i].slice(indent)];
+    const at = i, pad = m[3].length > 4 || !m[3].length ? 1 : m[3].length;
+    const indent = m[1].length + m[2].length + pad, body = [lines[i].slice(indent)];
     for (i++; i < lines.length; i++) {
       const l = lines[i];
       if (!l.trim()) {
@@ -387,16 +396,16 @@ function list(lines, start, ctx) {
     let k = next;
     while (k < lines.length && !lines[k].trim()) k++;
     if (k > next && k < lines.length && same(lines[k].match(ITEM))) { loose = true; i = k; }
-    items.push(body);
+    items.push({ body, at });
     if (body.some((l, n) => !l.trim() && n < body.length - 1)) loose = true;
   }
   let html = '';
-  for (const body of items) {
+  for (const { body, at } of items) {
     const t = body.slice();
     const task = t[0].match(/^\[([ xX])\] +(.*)$/);
     const box = task ? `<input${/x/i.test(task[1]) ? ' checked=""' : ''} disabled="" type="checkbox"> ` : '';
     if (task) t[0] = task[2];
-    const inner = loose ? blocks(t, ctx) : blocks(t, ctx, true);
+    const inner = blocks(t, ctx, !loose, offset + at);
     if (box && inner.length) inner[0] = loose ? inner[0].replace(/^<p>/, `<p>${box}`) : box + inner[0];
     else if (box) inner.push(box);
     html += `<li>${inner.join('')}</li>\n`;
@@ -424,13 +433,20 @@ export function markdownLineKinds(lines) {
 }
 export const refKey = (label) => label.toLowerCase().replace(/\s+/g, ' ').trim();
 
-const ADDRESS_TOKEN = /<!--[\s\S]*?(?:-->|$)|(?<!`)(?<ticks>`+)(?!`)(?:(?!\r?\n[\t ]*\r?\n)[\s\S])*?(?<!`)\k<ticks>(?!`)|\\[^\r\n]|\r?\n[\t ]*\r?\n|[\[\]]/g;
+const ADDRESS_TOKEN = /<!--[\s\S]*?(?:-->|$)|(?<!`)(?<ticks>`+)(?!`)(?:(?!\r?\n[\t ]*\r?\n)[\s\S])*?(?<!`)\k<ticks>(?!`)|\\[^\r\n]|\r?\n[\t ]*\r?\n|[<\[\]]/g;
 
 function mapInlineDestinations(source, swap) {
   const tokens = new RegExp(ADDRESS_TOKEN);
   let depth = 0, out = '', from = 0;
   for (let token; (token = tokens.exec(source));) {
     if (token[0].startsWith('\n') || token[0].startsWith('\r')) depth = 0;
+    if (token[0] === '<') {
+      const tag = TAG.exec(source.slice(token.index));
+      if (tag) {
+        tokens.lastIndex = token.index + tag[0].length;
+        if (!tag[1] && DROPPED_WITH_CONTENT.test(tag[2])) tokens.lastIndex += pastDropped(source.slice(tokens.lastIndex), tag[2]);
+      }
+    }
     if (token[0] === '[') depth++;
     if (token[0] !== ']' || !depth) continue;
     depth--;
@@ -449,18 +465,21 @@ function mapInlineDestinations(source, swap) {
 
 // Change the addresses in Markdown source without changing its formatting, titles or code examples.
 export function mapMarkdownDestinations(text, swap) {
+  if (!text.includes('[')) return text;
   const parts = text.split(/(\r\n?|\n)/), lines = parts.filter((_, i) => i % 2 === 0);
-  const kinds = markdownLineKinds(lines.map((line) => line.replace(/\t/g, '    ')));
-  let out = '', source = '';
+  const normalized = lines.map((line) => line.replace(/\t/g, '    ')), kinds = markdownLineKinds(normalized);
+  const literalLines = new Set();
+  // Follow the renderer's lists, quotes and paragraph continuations before classifying indented lines.
+  blocks(normalized.filter((_, i) => !kinds[i]?.href), { literalLines });
+  let out = '', source = '', blockLine = 0;
   for (const [i, line] of lines.entries()) {
-    const ending = parts[2 * i + 1] ?? '', kind = kinds[i];
-    if (!kind && (!line.trim() || !/^(?: {4}|\t)/.test(line))) {
+    const ending = parts[2 * i + 1] ?? '', href = kinds[i]?.href;
+    if (href === undefined && !literalLines.has(blockLine++)) {
       source += line + ending;
       continue;
     }
     out += mapInlineDestinations(source, swap);
     source = '';
-    const href = kind?.href;
     const at = href && /^ {0,3}\[[^\]]+\]:[ \t]*<?/.exec(line)?.[0].length;
     out += href && at !== undefined && line.startsWith(href, at)
       ? line.slice(0, at) + swap(href) + line.slice(at + href.length) + ending

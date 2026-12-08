@@ -7,6 +7,7 @@
 // pictures no kept text names.
 import { unusedHashes, storageWords, pictureWords, sizeWords } from './picture-storage.js';
 import { FOREIGN_COMMENT_OR_CDATA, HTML_ATTR, htmlTags } from './html-tags.js';
+import { htmlAttributeEntities } from './html-attribute-entities.js';
 import { mapMarkdownDestinations } from './markdown.js';
 const DB = 'fe-pictures', STORE = 'pictures';
 const PIC = /^data:image\/[a-z0-9.+-]+;base64,([a-z0-9+/=]+)$/i;
@@ -81,24 +82,53 @@ function* cssAddresses(css) {
   }
 }
 
-function cssPictures(css, swap, foreign = false) {
-  const { text, runs } = foreign ? xmlStyleText(css) : { text: css, runs: [] };
-  let out = '', from = 0, run = 0;
-  for (let [at, end] of cssAddresses(text)) {
-    const address = text.slice(at, end);
-    if (runs.length) {
-      while (at >= runs[run].end) run++;
-      // Keep the original XML markup when an address itself straddles two text runs.
-      if (end > runs[run].end) continue;
-      at += runs[run].offset;
-      end += runs[run].offset;
-    }
+function rewriteCssPictures(css, text, swap, sourceRange = (at, end) => [at, end]) {
+  let out = '', from = 0;
+  for (const [start, stop] of cssAddresses(text)) {
+    const range = sourceRange(start, stop);
+    if (!range) continue;
+    const [at, end] = range, address = text.slice(start, stop);
     const next = swap(address);
     if (next === address) continue;
     out += css.slice(from, at) + next;
     from = end;
   }
   return out + css.slice(from);
+}
+
+function cssPictures(css, swap, foreign = false) {
+  if (!foreign) return rewriteCssPictures(css, css, swap);
+  const { text, runs } = xmlStyleText(css);
+  let run = 0;
+  return rewriteCssPictures(css, text, swap, (at, end) => {
+    if (!runs.length) return [at, end];
+    while (at >= runs[run].end) run++;
+    // Keep the original XML markup when an address itself straddles two text runs.
+    if (end <= runs[run].end) return [at + runs[run].offset, end + runs[run].offset];
+  });
+}
+
+function styleAttributePictures(css, swap) {
+  let text = '', from = 0;
+  const boundaries = [];
+  for (const [at, end, value] of htmlAttributeEntities(css)) {
+    text += css.slice(from, at);
+    const start = text.length;
+    text += value;
+    boundaries.push({ start, end: text.length, offset: end - text.length });
+    from = end;
+  }
+  text += css.slice(from);
+  let next = 0, offset = 0;
+  const sourceAt = (at) => {
+    while (boundaries[next]?.end <= at) offset = boundaries[next++].offset;
+    // The source cannot be split inside a reference that decodes to multiple characters.
+    return boundaries[next]?.start < at ? null : at + offset;
+  };
+  return rewriteCssPictures(css, text, swap, (at, end) => {
+    const start = sourceAt(at), stop = sourceAt(end);
+    if (start !== null && stop !== null) return [start, stop];
+  });
 }
 
 function markupPictures(html, swap) {
@@ -109,7 +139,7 @@ function markupPictures(html, swap) {
       if (!address) return attr;
       let next = address;
       if (ADDRESS_ATTR.test(name)) next = swap(address);
-      if (name.toLowerCase() === 'style') next = cssPictures(address, swap);
+      if (name.toLowerCase() === 'style') next = styleAttributePictures(address, swap);
       if (name.toLowerCase() === 'srcset') next = address.replace(/(^|,\s*)(\s*)(data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+|store:[0-9a-f]+)(?=[\s,]|$)/gi,
         (_, start, space, src) => start + space + swap(src));
       if (next === address) return attr;

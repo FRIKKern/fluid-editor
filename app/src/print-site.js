@@ -13,7 +13,7 @@ import { keptFolders, folderNames } from './export-folders.js';
 import { contentsEntries, contentsHtml, CONTENTS_CSS } from './print-contents.js';
 import { pageQrHtml, PRINT_QR_CSS } from './print-site-qr.js';
 import { htmlAttrs, htmlTags } from './html-tags.js';
-import { decodePrintEntities } from './print-clean.js';
+import { decodeHtmlAttribute } from './html-attribute-entities.js';
 
 // The 'Contents page' tick beside Print Site, kept in this browser: on unless turned off.
 const CONTENTS_KEY = 'fluid-editor:print-contents:v1';
@@ -27,8 +27,8 @@ function* pageIds(bodies) {
   for (const body of bodies) {
     for (const { name, attrs } of htmlTags(body)) {
       const fields = htmlAttrs(attrs);
-      if (fields.has('id')) yield decodePrintEntities(fields.get('id').value);
-      if (name === 'a' && fields.has('name')) yield decodePrintEntities(fields.get('name').value);
+      if (fields.has('id')) yield decodeHtmlAttribute(fields.get('id').value);
+      if (name === 'a' && fields.has('name')) yield decodeHtmlAttribute(fields.get('name').value);
     }
   }
 }

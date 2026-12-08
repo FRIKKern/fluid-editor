@@ -291,7 +291,7 @@ async function persist(json, write) {
   const out = await stashPictures(json);
   if (out.fail) return out.fail;
   try {
-    return write(out.json, () => clearDraft(keyFor(page))) ? 'ok' : 'changed';
+    return (await write(out.json, () => clearDraft(keyFor(page)))) ? 'ok' : 'changed';
   } catch (e) {
     return failOf(e);
   }
