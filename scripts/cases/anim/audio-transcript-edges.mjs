@@ -7,6 +7,10 @@ export default function audioTranscriptEdges({ is }) {
   ].join('\r\n\r\n');
   const vttLines = [{ t: 1.25, end: 3, text: 'A & B <hello>' }, { t: 3, end: 5, text: 'Next line' }];
   is('WebVTT keeps cue bounds and skips the header, NOTE, STYLE, REGION, cue id, and settings', JSON.stringify(transcriptLines(vtt)) === JSON.stringify(vttLines));
+  const classedVtt = 'WEBVTT\n\n00:01.000 --> 00:02.000\n<c.français>Bonjour</c> <c.日本語.dialogue>こんにちは</c>';
+  is('WebVTT strips cue tags with non-ASCII class names', JSON.stringify(transcriptLines(classedVtt)) === JSON.stringify([
+    { t: 1, end: 2, text: 'Bonjour こんにちは' },
+  ]));
 
   const srt = '1\r00:00:02,500 --> 00:00:04,000\rSay <b>hello</b> & goodbye\r\r2\r00:00:01,000 --> 00:00:01,500\rEarlier cue\r\r3\r00:00:09,000 --> 00:00:08,000\rReversed cue';
   const srtLines = [{ t: 2.5, end: 4, text: 'Say hello & goodbye' }, { t: 1, end: 1.5, text: 'Earlier cue' }];
@@ -23,7 +27,7 @@ export default function audioTranscriptEdges({ is }) {
   for (const timing of [
     '00:00:01,00 --> 00:00:02,00', '00:00:01,000 --> bad', '00:00:01,000 -->bad',
     '00:01:02 --> 00:01:05,000', '00:00:01 -->00:00:02,000', '00:00:01 -->00:00:02,00',
-    '99:99:99,999 --> 00:00:02,000',
+    '99:99:99,999 --> 00:00:02,000', '00:00:xx,000 --> 00:00:02,000', 'invalid-->00:02.000',
   ]) {
     const source = `1\n${timing}\nBad\n\n2\n00:00:03,000 --> 00:00:04,000\nGood`;
     is(`SRT keeps later cue timing after a malformed cue (${timing})`, JSON.stringify(transcriptLines(source)) === JSON.stringify([
@@ -52,8 +56,8 @@ export default function audioTranscriptEdges({ is }) {
   is('Two whole-second clocks separated by an arrow stay in the plain transcript', JSON.stringify(transcriptLines('1\n01:12:30 --> 01:13:00\nNotes\n\n00:01.000 --> 00:02.000\nExample')) === JSON.stringify([
     { t: null, text: '1' }, { t: 4350, text: '--> 01:13:00 Notes' }, { t: null, text: '00:01.000 --> 00:02.000 Example' },
   ]));
-  is('A prose word followed by an arrow and timestamp stays intact in a numbered paragraph', JSON.stringify(transcriptLines('1\nSkip --> 00:02.000\n\n00:03.000 --> 00:04.000\nExample')) === JSON.stringify([
-    { t: null, text: '1 Skip --> 00:02.000' }, { t: null, text: '00:03.000 --> 00:04.000 Example' },
+  is('A prose phrase followed by an arrow and timestamp stays intact in a numbered paragraph', JSON.stringify(transcriptLines('1\nSkip ahead --> 00:02.000\n\n00:03.000 --> 00:04.000\nExample')) === JSON.stringify([
+    { t: null, text: '1 Skip ahead --> 00:02.000' }, { t: null, text: '00:03.000 --> 00:04.000 Example' },
   ]));
   is('An opening numbered cue still leaves a later prose block intact', JSON.stringify(transcriptLines('1\n00:00:01,000 --> 00:00:02,000\nExample\n\n2\nClosing')) === JSON.stringify([
     { t: null, text: '1 00:00:01,000 --> 00:00:02,000 Example' }, { t: null, text: '2 Closing' },
