@@ -1,8 +1,7 @@
 // The displayed http:// prefix lets visitors enter a dotted domain with or without a scheme.
-// Include IDNA punctuation, its mapped variants, and the non-letter PVALID exceptions.
-// Keep label characters disjoint from separators.
-const LABEL = String.raw`[\p{L}\p{M}\p{N}\p{Default_Ignorable_Code_Point}\-\u00B7\u0375\u0387\u05F3\u05F4\u06FD\u06FE\u0F0B\u0F0C\u30FB\uFF65]+`;
+// Leave Unicode label characters to IDNA mapping. Keep the four separators disjoint from labels.
 const DOT = String.raw`[.\u3002\uFF0E\uFF61]`;
+const LABEL = String.raw`(?:(?!${DOT})[A-Za-z0-9\-\u0080-\u{10FFFF}])+`;
 const DOMAIN = String.raw`${LABEL}(?:${DOT}${LABEL})*${DOT}?`;
 const PORT = String.raw`0*(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])`;
 export const WEBSITE_PATTERN = String.raw`(?:[Hh][Tt][Tt][Pp][Ss]?:\/\/|(?=${LABEL}${DOT}))(?:${DOMAIN}|\[[\dA-Fa-f:.]+\])(?::${PORT})?(?:[\/?#]\S*)?`;
@@ -23,10 +22,10 @@ export function websiteHostValid(value) {
       .replace(/[\u3002\uFF0E\uFF61]/g, '.');
     // A canonical code point can compose from at most four input code points.
     // Bound each label before URL can reorder combining marks or encode Punycode.
-    const labelSyntax = /^[\p{L}\p{M}\p{N}\p{Default_Ignorable_Code_Point}\-\u00B7\u0375\u0387\u05F3\u05F4\u06FD\u06FE\u0F0B\u0F0C\u30FB\uFF65]{1,252}$/u;
+    const boundedLabel = /^[A-Za-z0-9\u0080-\u{10FFFF}-]{1,252}$/u;
     const asciiWidth = /^[a-z0-9\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A-]+$/i;
     for (const label of host.replace(/\.$/, '').split('.')) {
-      if (!labelSyntax.test(label) || (label.length > 63 && asciiWidth.test(label))) return false;
+      if (!boundedLabel.test(label) || (label.length > 63 && asciiWidth.test(label))) return false;
     }
   } else if (!/^\[[\dA-Fa-f:.]{1,45}\]$/.test(host)) return false;
 
@@ -75,9 +74,10 @@ export function websiteHostValid(value) {
   };
 
   return domain.split('.').every((label) => {
-    if (label.length > 63) return false;
+    if (!/^[a-z0-9-]{1,63}$/.test(label)) return false;
     const normalized = label.startsWith('xn--') ? unicodeLabel(label) : label;
     if (!/^[\p{L}\p{N}\u0375\u06FD\u06FE\u0F0B\u30FB]/u.test(normalized) || normalized.endsWith('-')) return false;
+    if (/[^\p{L}\p{M}\p{N}\u00B7\u0375\u05F3\u05F4\u06FD\u06FE\u0F0B\u200C\u200D\u30FB-]/u.test(normalized)) return false;
 
     // RFC 5892 Appendix A defines these contexts on the mapped Unicode label.
     if (/(?<!l)·|·(?!l)/.test(normalized)) return false;
