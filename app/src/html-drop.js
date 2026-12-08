@@ -73,7 +73,7 @@ function readTag(source, match, at) {
   return null;
 }
 
-function nextTag(source, starts, foreign = false) {
+function nextTag(source, starts, foreign = false, inRawText = false) {
   for (let match = starts.exec(source); match; match = starts.exec(source)) {
     if (match[0] === '<!--') {
       const close = source.indexOf('-->', starts.lastIndex);
@@ -92,6 +92,8 @@ function nextTag(source, starts, foreign = false) {
       starts.lastIndex = tag.end;
       return tag;
     }
+    // A raw-text closing candidate can only fail at EOF. Its attributes may contain other apparent closes.
+    if (inRawText) return null;
   }
   return null;
 }
@@ -121,7 +123,7 @@ function withoutDroppedOnce(source) {
       if (!close && !foreignEnd) {
         const closing = new RegExp(`<!\\[CDATA\\[|<(\\/)(${name})(?=[\\t\\n\\f\\r />])`, 'gi');
         closing.lastIndex = at;
-        at = tags.lastIndex = nextTag(source, closing, foreignDepth > 0)?.end ?? source.length;
+        at = tags.lastIndex = nextTag(source, closing, foreignDepth > 0, true)?.end ?? source.length;
       }
     } else if (DROP.test(name)) {
       if (close) {

@@ -1,6 +1,21 @@
 // scripts/cases/search/html-drop.mjs: a dropped .html file's article for a Text block (html-drop.js; ours, not read).
 import { isHtmlFile, htmlFileBody } from '../../../app/src/html-drop.js';
 
+function regexWork(source) {
+  const regexTest = RegExp.prototype.test;
+  let work = 0, html;
+  try {
+    RegExp.prototype.test = function (value) {
+      work++;
+      return regexTest.call(this, value);
+    };
+    html = htmlFileBody(null, source);
+  } finally {
+    RegExp.prototype.test = regexTest;
+  }
+  return { html, work };
+}
+
 export default ({ query }) => {
   const page = '<html><head><title>T</title><script>x()</script></head><body><nav>Menu</nav><main><h2>Hi</h2><p onclick="x()">One <b>two</b></p></main></body></html>';
   const got = htmlFileBody(null, page);
@@ -28,6 +43,14 @@ export default ({ query }) => {
   }
   const rawEndName = htmlFileBody(null, '<style>p{}</style a<b><p>Story</p>');
   query(rawEndName === '<p>Story</p>', 'htmlFileBody: a less-than sign in a raw closing attribute name leaves following text');
+  const fragment = '</style a<b';
+  for (const [suffix, description] of [['', 'without a greater-than sign'], [' x=">"', 'with a quoted greater-than sign']]) {
+    const small = regexWork(`<style>${fragment.repeat(100)}${suffix}`);
+    const large = regexWork(`<style>${fragment.repeat(200)}${suffix}`);
+    // The tag matcher consumes the first closing name, so that fragment takes fewer attribute checks.
+    query(small.html === '' && large.html === '' && small.work > 0 && large.work <= 2 * small.work + fragment.length,
+      `htmlFileBody: doubling unterminated raw closing tags ${description} leaves empty HTML with linear regex work (${small.work} to ${large.work})`);
+  }
   const malformedOpen = htmlFileBody(null, '<main><iframe a=1<2>Dropped text</iframe><p a=1<2 onclick="">Story</p></main>');
   query(malformedOpen === '<p a=1<2>Story</p>', 'htmlFileBody: a less-than sign in an unquoted value does not hide the tag or its event attributes');
   const openRawQuote = htmlFileBody(null, '<main><iframe title="unfinished>Dropped text</iframe><p>Story</p></main>');
@@ -69,18 +92,8 @@ export default ({ query }) => {
   const mixedForeign = htmlFileBody(null, '<main><template><svg><math><style/></math><script/></template><svg/><math/><script/>Dropped text</script><p>Story</p></main>');
   query(mixedForeign === '<p>Story</p>', 'htmlFileBody: foreign ancestry follows nested, implicit and self-closing ends');
   const deepForeign = `<form>${'<template>'.repeat(256)}<svg>${'<script/>'.repeat(256)}</form><p>Story</p>`;
-  const regexTest = RegExp.prototype.test;
-  let tests = 0, deepHtml;
-  try {
-    RegExp.prototype.test = function (value) {
-      tests++;
-      return regexTest.call(this, value);
-    };
-    deepHtml = htmlFileBody(null, deepForeign);
-  } finally {
-    RegExp.prototype.test = regexTest;
-  }
-  query(deepHtml === '<p>Story</p>' && tests <= deepForeign.length, `htmlFileBody: foreign detection takes at most ${deepForeign.length} regex tests, got ${tests}`);
+  const deep = regexWork(deepForeign);
+  query(deep.html === '<p>Story</p>' && deep.work <= deepForeign.length, `htmlFileBody: foreign detection takes at most ${deepForeign.length} regex tests, got ${deep.work}`);
   const nested = htmlFileBody(null, '<main><template><template>Inner</template>Outer</template><p>Story</p></main>');
   query(nested === '<p>Story</p>', 'htmlFileBody: a nested template and its contents are left out');
   const dropWork = (count) => {
