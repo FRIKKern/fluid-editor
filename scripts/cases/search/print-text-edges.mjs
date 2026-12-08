@@ -230,6 +230,31 @@ export default ({ query }) => {
       `Print links: CDATA character tokens in ${open} can reconstruct a formatting element after its ancestor closes`);
   }
 
+  const integrationPoints = [
+    ...['desc', 'title', 'foreignObject'].map((name) => [`<svg><${name}>`, `</${name}></svg>`]),
+    ...['text/html', 'application/xhtml+xml'].map((encoding) => [
+      `<math><annotation-xml encoding="${encoding}">`, '</annotation-xml></math>',
+    ]),
+  ];
+  for (const [outer, outerEnd] of integrationPoints) for (const [inner, innerEnd] of integrationPoints) {
+    const markup = (a) => `${outer}<b><i></b>${inner}${htmlCdata(link)}${htmlCdata(link)}${innerEnd}</i>${a}${outerEnd}`;
+    query(printHrefs(markup(link)) === markup(printLink),
+      `Print links: reconstructing formatting before ${inner} inside ${outer} leaves both CDATA sections literal`);
+  }
+  for (const [open, close] of integrationPoints) {
+    const evicted = (a) => `${open}<p><b x=1></p>x${'<b x=1>'.repeat(3)}${'</b>'.repeat(4)}${cdata}${a}${close}`;
+    query(printHrefs(evicted(link)) === evicted(printLink),
+      `Print links: Noah's Ark leaves a reconstructed element in ${open} until its ordinary end tag closes it`);
+  }
+  const capped = (a) => '<svg><desc><p><b a=x z="a"><b z="&#97;" a=x><B A=x Z=a><b a=x z=a /></p>x</b></b></b>'
+    + cdata + a + '</desc></svg>';
+  query(printHrefs(capped(link)) === capped(printLink),
+    'Print links: formatting entries with equivalent decoded attributes and reordered names are capped at three');
+  const distinct = (a) => '<svg><desc><p><b x=1><b x=2><b x=3><b x=4></p>x</b></b></b>'
+    + htmlCdata(a) + '</b>' + cdata + a + '</desc></svg>';
+  query(printHrefs(distinct(link)) === distinct(printLink),
+    'Print links: distinct formatting attributes preserve all four entries when reconstructed');
+
   const nested = [2_000, 4_000, 8_000].map((n) =>
     '<body><div><span><form>' + '<svg>'.repeat(n) + `<path></path><desc><body><form></body></div></span>${cdata}</desc>`.repeat(n)
     + '</svg>'.repeat(n) + '</form></span></div></body>');
@@ -250,6 +275,29 @@ export default ({ query }) => {
   const timings = `Print links: nested SVG 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(3)).join(' / ')} ms CPU (8k/2k ${ratio.toFixed(2)}×)`;
   console.log(timings);
   query(unchanged && ratio < 8, `${timings} (4× input must cost less than 8× and CDATA must stay literal)`);
+
+  for (const attributes of ['identical', 'distinct']) {
+    const cases = [1_000, 2_000, 4_000, 8_000].map((n) => {
+      const starts = attributes === 'identical' ? '<b>'.repeat(n) : Array.from({ length: n }, (_, i) => `<b x=${i}>`).join('');
+      return `<svg><desc><p>${starts}</p>${'<p>x</p>'.repeat(n)}</desc></svg>`;
+    });
+    let literal = true;
+    const cpu = (html) => {
+      const start = process.cpuUsage();
+      const output = printHrefs(html);
+      const { user, system } = process.cpuUsage(start);
+      literal &&= output === html;
+      return (user + system) / 1_000;
+    };
+    for (const html of cases) { cpu(html); cpu(html); }
+    const measurements = cases.map(() => []);
+    for (let round = 0; round < 7; round++) cases.forEach((html, i) => measurements[i].push(cpu(html)));
+    const medians = measurements.map((times) => times.sort((a, b) => a - b)[3]);
+    const ratio = medians.at(-1) / medians[0];
+    const result = `Print links: ${attributes} formatting 1k / 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(3)).join(' / ')} ms CPU (8k/1k ${ratio.toFixed(2)}×)`;
+    console.log(result);
+    query(literal && ratio < 16, `${result} (8× input must cost less than 16×)`);
+  }
 
   const models = [
     { title: 'Home <&>', sections: [

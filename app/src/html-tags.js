@@ -95,6 +95,13 @@ function integrationPoint(foreign, name, attrs) {
   return null;
 }
 
+function formattingSignature(name, attrs) {
+  if (!attrs.trim()) return name;
+  const fields = [...htmlAttrs(attrs)].map(([key, { value }]) => [key, decodeHtmlAttribute(value)]);
+  fields.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  return fields.length ? JSON.stringify([name, fields]) : name;
+}
+
 // Opening tags and their attributes. With styleText, also read SVG and MathML style bodies as CSS for picture restoration.
 // With markup, also report closing tags and skipped spans so callers can read the text between tokens.
 export function* htmlTags(html, { markup = false, styleText = false } = {}) {
@@ -103,7 +110,9 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
   // Indexed scope boundaries keep repeated ignored end tags from walking the foreign stack.
   const openScopes = new Map();
   const htmlScopes = [], scopeStops = [], specialScopes = [], tableScopes = [], templates = [];
-  const formatting = [{ last: null, names: new Map() }];
+  const formatGroup = (marker) => ({ marker, first: null, last: null, names: new Map(), signatures: new Map(),
+    byName: new Map(), opened: [], runs: [], order: 0 });
+  const formatting = [formatGroup()];
   let templateStart, form;
   // A form removed from the middle keeps its index until the entries above it are popped.
   const remove = (index) => {
@@ -127,11 +136,11 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
   };
   const pop = () => remove(scopes.length - 1);
   const clearTo = (index) => { while (scopes.length - 1 > index) pop(); };
-  const pushScope = (name, foreign, attrs = '', format) => {
+  const pushScope = (name, foreign, attrs = '') => {
     const index = scopes.length, parent = scopes.at(-1);
     const integration = integrationPoint(foreign, name, attrs);
     const entry = { name, foreign, integration, index, previous: openScopes.get(name), parent: parent?.index,
-      child: undefined, removed: false, specialDepth: specialScopes.length, format };
+      child: undefined, removed: false, specialDepth: specialScopes.length, format: null, run: null };
     if (parent) parent.child = index;
     scopes.push(entry);
     openScopes.set(name, index);
@@ -142,23 +151,67 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
       if (HTML_SCOPE_STOP.has(name)) scopeStops.push(index);
       if (HTML_SPECIAL.has(name)) specialScopes.push(index);
       if (name === 'table' || HTML_TABLE_ONLY.has(name)) tableScopes.push(index);
-      if (FORMATTING_MARKERS.has(name)) formatting.push({ marker: index, last: null, names: new Map() });
+      if (FORMATTING_MARKERS.has(name)) formatting.push(formatGroup(index));
       if (name === 'template') entry.templateMode = 'initial';
-      if (format) format.element = entry;
     }
     return entry;
   };
-  const addFormatting = (entry) => {
+  const formattingRun = (format) => {
+    const { runs } = formatting.at(-1);
+    while (runs.length && (runs.at(-1).removed || !runs.at(-1).run.first)) runs.pop();
+    let left = 0, right = runs.length;
+    while (left < right) {
+      const mid = (left + right) >>> 1;
+      if (runs[mid].run.start <= format.order) left = mid + 1;
+      else right = mid;
+    }
+    const scope = runs[left - 1], run = scope?.run;
+    if (scope && !scope.removed && run.first && run.first.order <= format.order && run.last.order >= format.order) return scope;
+  };
+  const addFormatting = (entry, attrs) => {
     const group = formatting.at(-1);
-    const format = { name: entry.name, element: entry, before: group.last, after: null, sameName: group.names.get(entry.name) };
+    const signature = formattingSignature(entry.name, attrs);
+    let identical = group.signatures.get(signature);
+    if (!identical) { identical = []; group.signatures.set(signature, identical); }
+    // Noah's Ark removes the oldest equivalent active entry without popping its open element.
+    if (identical.length === 3) forgetFormatting(identical[0], true);
+    const format = { name: entry.name, signature, order: ++group.order, element: entry,
+      before: group.last, after: null, sameName: group.names.get(entry.name),
+      previousNamed: group.byName.get(entry.name), nextNamed: null };
+    if (format.previousNamed) format.previousNamed.nextNamed = format;
+    group.byName.set(entry.name, format);
     if (group.last) group.last.after = format;
+    else group.first = format;
     group.last = format;
     group.names.set(entry.name, format);
+    identical.push(format);
     entry.format = format;
+    group.opened.push(entry);
   };
-  const forgetFormatting = (format) => {
+  const forgetNamed = (group, format) => {
+    const { previousNamed, nextNamed } = format;
+    if (previousNamed) previousNamed.nextNamed = nextNamed;
+    if (nextNamed) nextNamed.previousNamed = previousNamed;
+    else if (previousNamed) group.byName.set(format.name, previousNamed);
+    else group.byName.delete(format.name);
+  };
+  const forgetFormatting = (format, preserveScope = false, scope = format.element ? null : formattingRun(format)) => {
     const group = formatting.at(-1);
+    if (!(scope && preserveScope)) forgetNamed(group, format);
+    if (scope) {
+      const run = scope.run;
+      if (preserveScope) {
+        format.inactiveScope = scope;
+        run.inactiveStart = Math.min(run.inactiveStart, format.order);
+      }
+      if (run.first === format && run.last === format) {
+        run.first = run.last = null;
+        if (run.end < run.inactiveStart) remove(scope.index);
+      } else if (run.first === format) run.first = format.after;
+      else if (run.last === format) run.last = format.before;
+    }
     if (format.before) format.before.after = format.after;
+    else group.first = format.after;
     if (format.after) format.after.before = format.before;
     else group.last = format.before;
     format.forgotten = true;
@@ -167,14 +220,36 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
       while (previous?.forgotten) previous = previous.sameName;
       group.names.set(format.name, previous);
     }
+    const identical = group.signatures.get(format.signature);
+    identical.splice(identical.indexOf(format), 1);
+    if (!identical.length) group.signatures.delete(format.signature);
+  };
+  const inactiveFormatting = (name) => {
+    // Entries removed by Noah's Ark can still be found by the ordinary end-tag rule.
+    const group = formatting.at(-1);
+    let format = group.byName.get(name);
+    while (format) {
+      const scope = format.inactiveScope;
+      if (scope && !scope.removed && format.order <= scope.run.end) return format;
+      const previous = format.previousNamed;
+      forgetNamed(group, format);
+      format = previous;
+    }
   };
   const reconstructFormatting = () => {
-    const missing = [];
-    for (let format = formatting.at(-1).last; format && !format.element; format = format.before) missing.push(format);
-    while (missing.length) {
-      const format = missing.pop();
-      pushScope(format.name, null, '', format);
-    }
+    const group = formatting.at(-1);
+    if (!group.last) return;
+    const openedFormat = (scope) => scope?.run?.last ?? (!scope?.format?.forgotten ? scope?.format : null);
+    while (group.opened.length && (group.opened.at(-1).removed || !openedFormat(group.opened.at(-1)))) group.opened.pop();
+    const lastOpen = openedFormat(group.opened.at(-1));
+    const first = lastOpen ? lastOpen.after : group.first;
+    if (!first) return;
+    // A run of reconstructed formatting elements has one HTML scope until an end tag needs to trim it.
+    const scope = pushScope('', null);
+    scope.run = { first, last: group.last, start: first.order, end: group.last.order, inactiveStart: Infinity };
+    while (group.runs.length && (group.runs.at(-1).removed || !group.runs.at(-1).run.first)) group.runs.pop();
+    group.opened.push(scope);
+    group.runs.push(scope);
   };
   const reconstructForText = () => {
     const current = scopes.at(-1);
@@ -242,8 +317,26 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
     // The in-body rule for other end tags stops at the first special element.
     return index >= (specialScopes.at(-1) ?? -1) ? index : -1;
   };
+  const trimInnerRun = (scope, after, keep) => {
+    const { first, last } = scope.run;
+    if (!first) { remove(scope.index); return keep; }
+    for (let format = last; format && format.order >= first.order && format.order > after;) {
+      const before = format.before;
+      if (keep) keep--;
+      else forgetFormatting(format, false, scope);
+      format = before;
+    }
+    return keep;
+  };
+  const trimRun = (scope, order, before) => {
+    const { run } = scope;
+    run.end = order - 1;
+    if (run.first && before?.order >= run.first.order) run.last = before;
+    else if (run.end >= run.inactiveStart) run.first = run.last = null;
+    else remove(scope.index);
+  };
   const closeFormatting = (format) => {
-    const element = format.element;
+    const element = format.element ?? formattingRun(format);
     if (!element) { forgetFormatting(format); return; }
     if (element.index < (scopeStops.at(-1) ?? -1)) return;
     // The adoption agency keeps special blocks open when it removes their formatting ancestor.
@@ -251,22 +344,33 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
     for (let i = element.specialDepth; i < specialScopes.length && blocks < 8; i++) {
       const block = scopes[specialScopes[i]];
       if (block.removed) continue;
-      let distance = 0;
+      let keep = 3;
       for (let parent = block.parent; parent > previousBlock;) {
         const entry = scopes[parent];
         parent = entry.parent;
-        if (++distance <= 3 && entry.format) continue;
-        if (entry.format) forgetFormatting(entry.format);
-        remove(entry.index);
+        if (entry.run) keep = trimInnerRun(entry, -1, keep);
+        else {
+          const active = entry.format && !entry.format.forgotten;
+          if (!(keep && active)) {
+            if (active) forgetFormatting(entry.format);
+            remove(entry.index);
+          }
+          if (keep) keep--;
+        }
       }
+      if (!blocks && element.run) trimInnerRun(element, format.order, keep);
       previousBlock = block.index;
       blocks++;
     }
-    forgetFormatting(format);
-    if (!blocks) clearTo(element.index - 1);
-    else {
+    if (!blocks && element.run) {
+      clearTo(element.index);
+      trimRun(element, format.order, format.before);
+      forgetFormatting(format);
+    } else {
+      forgetFormatting(format);
+      if (!blocks) { clearTo(element.index - 1); return; }
       if (blocks < 8) clearTo(previousBlock);
-      remove(element.index);
+      if (!element.run) remove(element.index);
     }
   };
   let scanned = 0;
@@ -297,6 +401,19 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
       const format = !foreignEnd && formatting.at(-1).names.get(name);
       if (format) {
         closeFormatting(format);
+        if (markup && !templates.length) yield { name, at, end: tags.lastIndex, closing: true };
+        continue;
+      }
+      const inactive = !foreignEnd && FORMATTING.has(name) ? inactiveFormatting(name) : null;
+      if (inactive && inactive.inactiveScope.index > htmlIndex(name)) {
+        const scope = inactive.inactiveScope;
+        if (scope.index >= (specialScopes.at(-1) ?? -1)) {
+          clearTo(scope.index);
+          let last = scope.run.last;
+          while (last && last.order >= inactive.order) last = last.before;
+          trimRun(scope, inactive.order, last);
+          forgetNamed(formatting.at(-1), inactive);
+        }
         if (markup && !templates.length) yield { name, at, end: tags.lastIndex, closing: true };
         continue;
       }
@@ -340,7 +457,10 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
       if (markup && !templates.length) yield { at, end: tags.lastIndex };
       continue;
     }
-    if (!foreign && FOREIGN_ROOT.has(name)) foreign = name;
+    if (!foreign && FOREIGN_ROOT.has(name)) {
+      reconstructFormatting();
+      foreign = name;
+    }
     const selfClosing = foreign ? selfCloses(attrs) : HTML_VOID.has(name);
     const current = scopes.at(-1);
     const inBody = current && (current.foreign || (current.name !== 'html' && current.name !== 'head'));
@@ -364,7 +484,7 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
       if (!foreign && FORMATTING.has(name)) reconstructFormatting();
       const entry = pushScope(name, foreign, attrs);
       if (!foreign && name === 'form' && !templates.length) form = entry;
-      if (!foreign && FORMATTING.has(name)) addFormatting(entry);
+      if (!foreign && FORMATTING.has(name)) addFormatting(entry, attrs);
     }
     const opensTemplate = name === 'template' && !foreign;
     if (!templates.length) {

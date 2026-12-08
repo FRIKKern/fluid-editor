@@ -11424,14 +11424,16 @@ async function savePage(write, signal) {
   if (editing) finishTextEdit(); // The words still in the edit go in, as with Exit
   const json = JSON.stringify(model), key = keyFor(page);
   const drafts = draftForSave(key, savedJson, json, () => JSON.stringify(model));
+  let pageKept = false;
   const afterWrite = (reclaimed) => {
     savedJson = json;
+    pageKept = true;
     return drafts.finish(reclaimed);
   };
   let kept = await persist(json, write, afterWrite, drafts);
   while (!signal?.aborted && kept === 'full' && dropOldestVersion(key)) kept = await persist(json, write, afterWrite, drafts);
   if (signal?.aborted) return false;
-  if (kept === 'ok') {
+  if (pageKept) {
     const snapshot = JSON.parse(json);
     keepSiteFooter(snapshot); // every page draws this footer from now on (site-footer.js)
     keepSiteAnnouncement(snapshot); // and this Announcement Bar (announcement-bar.js)
@@ -11440,7 +11442,7 @@ async function savePage(write, signal) {
     keepSiteInfo(snapshot); // and this Mobile Information Bar (info-bar.js)
     keepSiteCode(snapshot); // and Code Injection's Site Header and Footer (code-injection.js)
     keepVersion(key, json); // the save menu lists it (save-versions.js)
-    note('Saved to this browser');
+    note(kept === 'ok' ? 'Saved to this browser' : 'Page saved. Edits made during Save could not be backed up.');
   } else if (kept !== 'changed') {
     note(kept === 'full' ? "This browser's storage is full: Download Page File in the developer menu keeps this page" : 'Save failed: storage is blocked');
   }

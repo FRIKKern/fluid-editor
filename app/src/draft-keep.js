@@ -83,32 +83,63 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
   const slot = draftKey(key);
   let captured;
   try { captured = win.localStorage.getItem(slot); } catch {}
-  const finish = (reclaimed) => {
+  const finish = async (reclaimed) => {
     const oldBase = baseOf(before), newBase = baseOf(snapshot);
-    const current = readModel(), latest = current === snapshot ? null : draftJson(current, newBase);
-    const rebase = (raw) => {
-      if (raw === captured || raw === reclaimed || raw == null) return latest;
-      const draft = readDraft(raw);
-      if (draft?.base && draft.base !== oldBase) return raw;
-      if (latest || !draft?.model) return latest ?? raw;
-      const model = JSON.stringify(draft.model);
-      return model === snapshot ? null : draftJson(model, newBase, Number.isFinite(draft.at) ? draft.at : null);
-    };
-    let fallback;
-    try {
-      const store = win.localStorage, raw = store.getItem(slot);
-      const next = rebase(raw);
-      if (next !== raw) {
-        if (next === null) store.removeItem(slot);
-        else { fallback = next; store.setItem(slot, next); fallback = undefined; }
+    let lastLocal, lastRecovery, retried = false;
+    while (true) {
+      const current = readModel(), latest = current === snapshot ? null : draftJson(current, newBase);
+      let fallback = latest, displaced;
+      try {
+        const store = win.localStorage, raw = store.getItem(slot), draft = readDraft(raw);
+        let next = latest;
+        if (raw !== captured && raw !== reclaimed && raw !== lastLocal && raw !== null) {
+          if (draft?.base && draft.base !== oldBase && (!latest || draft.base !== newBase)) next = raw;
+          else if (!latest) {
+            if (draft?.model) {
+              const model = JSON.stringify(draft.model);
+              next = model === snapshot ? null : draftJson(model, newBase, Number.isFinite(draft.at) ? draft.at : null);
+            } else next = raw;
+          }
+        }
+        if (next !== raw) {
+          if (next === null) store.removeItem(slot);
+          else {
+            fallback = next;
+            displaced = raw;
+            store.setItem(slot, next);
+            lastLocal = next;
+            fallback = null;
+          }
+        } else if (draft?.base === newBase && JSON.stringify(draft.model) === current) {
+          lastLocal = raw;
+          fallback = null;
+        }
+      } catch { /* a newer draft may still exceed the localStorage quota */ }
+
+      try {
+        let recovery = lastRecovery;
+        await updateBackup(win, slot, (record) => {
+          const raw = backedUpDraft(record), draft = readDraft(raw);
+          if (draft?.base && draft.base !== oldBase && raw !== lastRecovery && (!fallback || draft.base !== newBase)) return record;
+          recovery = fallback;
+          return fallback;
+        });
+        lastRecovery = recovery;
+        // An older local draft would hide the new durable copy. Delete it only if it is still the one we displaced.
+        try {
+          if (fallback && displaced != null && win.localStorage.getItem(slot) === displaced) win.localStorage.removeItem(slot);
+        } catch {}
+      } catch (error) {
+        if (readModel() === current) {
+          if (!fallback) return;
+          if (retried) throw new Error('Could not keep edits made during Save', { cause: error });
+          retried = true;
+          continue;
+        }
       }
-    } catch { /* localStorage can still be full after a successful retry */ }
-    return updateBackup(win, slot, (record) => {
-      const draft = readDraft(backedUpDraft(record));
-      if (draft?.base && draft.base !== oldBase) return record;
-      // On success, only carry forward a newer draft that could not fit locally during this Save.
-      return fallback;
-    }).catch(() => {});
+      if (readModel() === current) return;
+      retried = false;
+    }
   };
   return {
     finish, readModel,

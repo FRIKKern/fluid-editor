@@ -16,7 +16,7 @@ function leaseDb() {
   const queue = lockQueue();
   const drafts = new Map();
   let active = false;
-  return {
+  const databaseMock = {
     drafts,
     get active() { return active; },
     open(database) {
@@ -38,8 +38,11 @@ function leaseDb() {
               put: (draft, key) => operation(() => drafts.set(key, draft)),
               delete: (key) => operation(() => drafts.delete(key)),
             }) };
-            queue.request(database, () => {
+            queue.request(database, async () => {
+              const error = await databaseMock.beforeDraftTransaction?.(mode);
+              if (error) { tx.error = error; tx.onabort(); return; }
               for (const run of operations) run();
+              await databaseMock.afterDraftOperations?.(mode);
               tx.oncomplete();
             });
             return tx;
@@ -58,6 +61,7 @@ function leaseDb() {
       return request;
     },
   };
+  return databaseMock;
 }
 
 export default async ({ query }) => {
@@ -707,6 +711,80 @@ export default async ({ query }) => {
       query(await restoredWriter.conflict.save() === true && !data.has(draftKey) && !data.has(lease)
         && !reopened.win.indexedDB.drafts.has(draftKey) && await offerDraft(key, current, () => {}, reopened.win) === null,
       `Save quota: saving the restored edit retires its durable draft (${scenario})`);
+    }
+
+    for (const withLease of [false, true]) for (const outcome of [
+      'edit before cleanup writes', 'edit before cleanup commits', 'edit after a fitting draft',
+      'transient open', 'transient abort', 'persistent open', 'persistent abort',
+    ]) {
+      const data = new Map([[key, oldRaw], [rev, '{"n":1}']]);
+      const fits = outcome === 'edit after a fitting draft';
+      const snapshot = fits ? edit('S') : edit('s'.repeat(63));
+      const earlier = edit('First oversized edit'.repeat(8)), latest = edit('Newest oversized edit'.repeat(8));
+      const prepare = Promise.withResolvers(), save = Promise.withResolvers();
+      const reachedCleanup = Promise.withResolvers(), resumeCleanup = Promise.withResolvers();
+      const scenario = `${withLease ? 'fallback lease' : 'Web Locks'}, ${outcome}`;
+      const racing = outcome.startsWith('edit'), persistent = outcome.startsWith('persistent');
+      const storageError = new DOMException('Test recovery failure', outcome.endsWith('abort') ? 'AbortError' : 'UnknownError');
+      let current = snapshot, saved = before, error, faults = 0, pause = racing, inject = !racing;
+      const writer = bind(data, async (write) => {
+        const drafts = draftForSave(key, before, snapshot, () => current, writer.win);
+        prepare.resolve();
+        await save.promise;
+        try {
+          return await write(snapshot, (reclaimed) => { saved = snapshot; return drafts.finish(reclaimed); }, drafts);
+        } catch (cause) { error = cause; return false; }
+      }, withLease ? null : lockQueue(), (k, v) => quota(data, k, v, 145, !fits));
+      const db = writer.win.indexedDB, open = db.open.bind(db);
+      const fail = () => inject && (persistent || faults === 0) && data.get(key) === snapshot;
+      const hold = async (mode) => {
+        if (mode !== 'readwrite' || !pause || data.get(key) !== snapshot) return;
+        pause = false;
+        reachedCleanup.resolve();
+        await resumeCleanup.promise;
+      };
+      if (outcome.endsWith('open')) db.open = (name) => {
+        if (name !== 'fe-draft-recovery' || !fail()) return open(name);
+        faults++;
+        const request = { error: storageError };
+        queueMicrotask(() => request.onerror());
+        return request;
+      };
+      if (outcome.endsWith('abort')) db.beforeDraftTransaction = (mode) => {
+        if (mode === 'readwrite' && fail()) { faults++; return storageError; }
+      };
+      if (racing) {
+        if (outcome.endsWith('writes')) db.beforeDraftTransaction = hold;
+        else db.afterDraftOperations = hold;
+      }
+
+      globalThis.localStorage = writer.localStorage;
+      const saving = writer.conflict.save();
+      await prepare.promise;
+      current = earlier;
+      keepDraft(key, current, saved);
+      save.resolve();
+      if (racing) {
+        await reachedCleanup.promise;
+        if (fits) {
+          current = edit('');
+          keepDraft(key, current, saved);
+          query(JSON.stringify(JSON.parse(data.get(draftKey) ?? 'null')?.model) === current,
+            `Save quota: an intermediate edit fits in the local slot before the larger edit (${scenario})`);
+        }
+        current = latest;
+        keepDraft(key, current, saved);
+        query(data.get(key) === snapshot && data.has(draftKey) === fits && writer.conflict.pending(),
+          `Save quota: the page is committed while another oversized edit waits on recovery storage (${scenario})`);
+        resumeCleanup.resolve();
+      }
+      const result = await saving;
+      inject = false;
+      query(data.get(key) === snapshot && !data.has(draftKey) && !data.has(lease) && !writer.conflict.pending()
+        && result === !persistent && faults === (racing ? 0 : persistent ? 2 : 1)
+        && (persistent ? error?.cause === storageError && current === earlier : !error)
+        && await reopen(data, snapshot) === (persistent ? undefined : racing ? latest : earlier),
+      `Save quota: recovery converges on the live edit or reports storage failure (${scenario})`);
     }
 
     const noBackup = new Map([[key, oldRaw], [draftKey, draft]]);
