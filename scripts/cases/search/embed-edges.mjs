@@ -288,6 +288,30 @@ export default ({ query }) => {
   query(fitFrames(eightBlocks + '<svg></b>' + smallFrame + '</b>' + smallFrame) ===
     eightBlocks + '<svg></b>' + smallFrame + '</b>' + fittedSmallFrame,
     'eight adoptions keep the stack above the last block for the next token');
+  const nestedAnchor = '<a>' + '<div>'.repeat(8) + '<a></a><svg></a>';
+  query(fitFrames(nestedAnchor + smallFrame) === nestedAnchor + fittedSmallFrame,
+    'a nested anchor retains the clone left by the eighth adoption');
+  for (const name of ['b', 'big', 'code', 'em', 'font', 'i', 's', 'small', 'strike', 'strong', 'tt', 'u']) {
+    const prefix = `<p><b></p><${name}><svg></b>`;
+    query(fitFrames(prefix + smallFrame) === prefix + fittedSmallFrame, `a ${name} start reconstructs formatting before becoming active`);
+  }
+  for (const name of ['span', 'ruby', 'x-inline']) {
+    const prefix = `<p><b></p><${name}></b><svg></${name}>`;
+    query(fitFrames(prefix + smallFrame) === prefix + smallFrame, `a ${name} start nests inside the reconstructed formatting`);
+  }
+  for (const start of ['<img>', '</br>', '<input>', '<xmp></xmp>', '<object></object>']) {
+    const prefix = '<p><b></p>' + start + '<div>'.repeat(8) + '<svg></b>';
+    query(fitFrames(prefix + smallFrame) === prefix + smallFrame, `${start} reconstructs formatting before the eight blocks`);
+  }
+  for (const [label, starts, fit] of [
+    ['four identical entries', '<b>'.repeat(4), false],
+    ['equivalent parsed attributes', '<b class=x title="&euro;"><B TITLE=€ CLASS=x><b title=&#128; class=x><b class=x CLASS=y title=&#x20ac>', false],
+    ['a different attribute value', '<b class=x>'.repeat(3) + '<b class=y>', true],
+    ['a separate marker', '<b>'.repeat(3) + '<object>' + '<b>'.repeat(3) + '</object><b class=x>', true],
+  ]) {
+    const prefix = '<div>' + starts + '</div><button></button></b></b></b><svg></b>';
+    query(fitFrames(prefix + smallFrame) === prefix + (fit ? fittedSmallFrame : smallFrame), `Noah’s Ark reconstruction handles ${label}`);
+  }
   const selectCdata = '<math><mtext><select><span><![CDATA[>';
   query(fitFrames(selectCdata + smallFrame + ']]>' + smallFrame) === selectCdata + fittedSmallFrame + ']]>' + fittedSmallFrame,
     'an HTML child of a select at a MathML integration point treats a CDATA opener as a bogus comment');

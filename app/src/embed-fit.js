@@ -1,3 +1,5 @@
+import { HTML_NAMED_REFERENCES } from './html-named-references.js';
+
 // An iframe pasted into an Embed, Code or Markdown block (a video or map from a site's Share box) keeps the
 // shape its width and height attributes give it as site.css narrows it to the block: aspect-ratio from those
 // two numbers, and height auto so the ratio draws. A style of its own comes after and wins. Ours.
@@ -27,11 +29,12 @@ const TABLE_MODES = new Map([
   ...TABLE_CELLS.map((name) => [name, 'cell']),
 ]);
 const TEMPLATE_HEAD_START = new Set('base basefont bgsound link meta noframes script style template title'.split(' '));
-const HTML_FORMATTING_END = new Set('a b big code em font i nobr s small strike strong tt u'.split(' '));
+const HTML_FORMATTING = new Set('a b big code em font i nobr s small strike strong tt u'.split(' '));
 const FORMATTING_MARKERS = new Set(['applet', 'marquee', 'object', 'caption', 'template', ...TABLE_CELLS]);
 const IGNORE_START = new Set(['html', 'head', 'body', 'frame', 'frameset']);
 const IMPLIED_END = new Set('dd dt li optgroup option p rb rp rt rtc'.split(' '));
 const RUBY_PARTS = new Set(['rb', 'rp', 'rt', 'rtc']);
+const NO_FORMATTING_RECONSTRUCTION = new Set(['param', 'source', 'track', ...TEMPLATE_HEAD_START, ...RUBY_PARTS]);
 const SVG_HTML = new Set(['foreignobject', 'desc', 'title']);
 const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
 const BREAKOUT = new Set(('b big blockquote body br center code dd div dl dt em embed h1 h2 h3 h4 h5 h6 head hr i img li ' +
@@ -102,7 +105,7 @@ function scanTag(html, from, attrs) {
       }
     }
     if (attrs) {
-      const name = lower(html.slice(nameStart, nameEnd));
+      const name = lower(html.slice(nameStart, nameEnd)).replaceAll('\0', '\ufffd');
       if (!attrs.has(name)) attrs.set(name, { start, end: at, value, quote });
     }
     attrsEnd = at;
@@ -158,6 +161,29 @@ function decodeAscii(value) {
   });
 }
 
+const ATTRIBUTE_REF = /&#(?:[xX]([\da-fA-F]+)|(\d+));?|&([A-Za-z][\dA-Za-z]*;?)/g;
+const C1_REPLACEMENTS = '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ';
+
+function formattingKey(name, attrs) {
+  if (!attrs.size) return name;
+  // Compare parsed attributes irrespective of source order, quoting, or character references.
+  const values = [...attrs.keys()].sort().map((key) => {
+    const value = attrs.get(key).value.replace(/\r\n?/g, '\n').replaceAll('\0', '\ufffd');
+    const decoded = value.replace(ATTRIBUTE_REF, (ref, hex, dec, named, at) => {
+      if (named) {
+        if (!named.endsWith(';') && value[at + ref.length] === '=') return ref;
+        return HTML_NAMED_REFERENCES.get(named) ?? ref;
+      }
+      const code = hex ? parseInt(hex, 16) : Number(dec);
+      if (!code || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return '\ufffd';
+      if (code >= 0x80 && code <= 0x9f) return C1_REPLACEMENTS[code - 0x80];
+      return String.fromCodePoint(code);
+    });
+    return [key, decoded];
+  });
+  return `${name}:${JSON.stringify(values)}`;
+}
+
 function integrationPoint(namespace, name, attrs) {
   if (namespace === 'svg' && SVG_HTML.has(name)) return 'html';
   if (namespace !== 'math') return null;
@@ -172,7 +198,7 @@ export function fitFrames(value) {
   const html = String(value ?? ''), parts = [];
   // Track HTML children of integration points too, so their end tags stay in their own scope.
   const lastHtml = new Map(), lastForeign = new Map();
-  const formattingList = () => ({ last: null, names: new Map() });
+  const formattingList = () => ({ last: null, names: new Map(), matches: new Map() });
   const bodyFormatting = formattingList();
   let top = null, mode = 'body', form = null;
   const unlink = (element) => {
@@ -235,48 +261,61 @@ export function fitFrames(value) {
     unlink(element);
     while (above.length) push(above.pop());
   };
-  const linkFormatting = (element, previous) => {
-    const list = element.formattingContext;
-    element.formattingPrevious = previous;
-    element.formattingNext = previous?.formattingNext;
-    if (element.formattingNext) element.formattingNext.formattingPrevious = element;
-    else list.last = element;
-    if (previous) previous.formattingNext = element;
+  const linkFormatting = (entry, previous) => {
+    entry.previous = previous;
+    entry.next = previous?.next;
+    if (entry.next) entry.next.previous = entry;
+    else entry.list.last = entry;
+    if (previous) previous.next = entry;
   };
-  const pushHtml = (name) => {
+  const unlinkFormatting = (entry) => {
+    const { previous, next, list } = entry;
+    if (previous) previous.next = next;
+    if (next) next.previous = previous;
+    else list.last = previous;
+  };
+  const removeFormatting = (entry) => {
+    unlinkFormatting(entry);
+    const { element, list, key, previousName, nextName } = entry;
+    if (previousName) previousName.nextName = nextName;
+    if (nextName) nextName.previousName = previousName;
+    else if (previousName) list.names.set(element.name, previousName);
+    else list.names.delete(element.name);
+    const matches = list.matches.get(key);
+    matches.splice(matches.indexOf(entry), 1);
+    if (!matches.length) list.matches.delete(key);
+    element.formattingEntry = null;
+  };
+  const pushHtml = (name, attrs) => {
     const element = { name, namespace: null, point: null };
     push(element);
-    if (HTML_FORMATTING_END.has(name)) {
-      const list = element.formattingContext;
-      linkFormatting(element, list.last);
-      element.formattingPreviousName = list.names.get(name);
-      if (element.formattingPreviousName) element.formattingPreviousName.formattingNextName = element;
-      list.names.set(name, element);
-    }
+    if (!HTML_FORMATTING.has(name)) return;
+    const list = element.formattingContext, key = formattingKey(name, attrs);
+    const matches = list.matches.get(key) ?? [];
+    // Noah's Ark: keep at most three matching entries since the last marker.
+    if (matches.length === 3) removeFormatting(matches[0]);
+    const entry = { element, list, key, previousName: list.names.get(name) };
+    linkFormatting(entry, list.last);
+    if (entry.previousName) entry.previousName.nextName = entry;
+    list.names.set(name, entry);
+    matches.push(entry);
+    list.matches.set(key, matches);
+    element.formattingEntry = entry;
   };
-  const unlinkFormatting = (element) => {
-    const list = element.formattingContext;
-    const { formattingPrevious, formattingNext } = element;
-    if (formattingPrevious) formattingPrevious.formattingNext = formattingNext;
-    if (formattingNext) formattingNext.formattingPrevious = formattingPrevious;
-    else list.last = formattingPrevious;
-  };
-  const removeFormatting = (element) => {
-    unlinkFormatting(element);
-    const { name, formattingPreviousName, formattingNextName } = element;
-    const { names } = element.formattingContext;
-    if (formattingPreviousName) formattingPreviousName.formattingNextName = formattingNextName;
-    if (formattingNextName) formattingNextName.formattingPreviousName = formattingPreviousName;
-    else if (formattingPreviousName) names.set(name, formattingPreviousName);
-    else names.delete(name);
-    element.formattingPrevious = element.formattingNext = element.formattingPreviousName = element.formattingNextName = null;
+  const cloneFormatting = (entry) => {
+    const old = entry.element;
+    const clone = { ...old };
+    old.formattingEntry = null;
+    old.open = false;
+    entry.element = clone;
+    return clone;
   };
   const reconstructFormatting = () => {
     const missing = [];
-    for (let entry = (top?.formattingContext ?? bodyFormatting).last; entry && !entry.open; entry = entry.formattingPrevious) {
+    for (let entry = (top?.formattingContext ?? bodyFormatting).last; entry && !entry.element.open; entry = entry.previous) {
       missing.push(entry);
     }
-    while (missing.length) push(missing.pop());
+    while (missing.length) push(cloneFormatting(missing.pop()));
   };
   const resetMode = () => {
     const context = top?.tableContext;
@@ -302,11 +341,12 @@ export function fitFrames(value) {
       unlink(top);
     }
   };
-  const closeFormatting = (element) => {
+  const closeFormatting = (entry) => {
     for (let iteration = 0; iteration < 8; iteration++) {
+      const element = entry.element;
       if (top.specialDepth <= element.depth) {
         popThrough(element);
-        removeFormatting(element);
+        removeFormatting(entry);
         return;
       }
       // The block is the first special element above the formatting element. Only
@@ -316,23 +356,43 @@ export function fitFrames(value) {
       let distance = 0, bookmark;
       for (let node = block.below; node !== element;) {
         const below = node.below;
-        const active = !node.namespace && HTML_FORMATTING_END.has(node.name);
+        const active = node.formattingEntry;
         if (++distance > 3 || !active) {
-          if (active) removeFormatting(node);
+          if (active) removeFormatting(active);
           unlink(node);
         } else {
-          bookmark ??= node;
+          const clone = cloneFormatting(active);
+          clone.below.above = clone;
+          clone.above.below = clone;
+          if (clone.previous) clone.previous.next = clone;
+          if (clone.next) clone.next.previous = clone;
+          else lastHtml.set(clone.name, clone);
+          bookmark ??= active;
         }
         node = below;
       }
       if (bookmark) {
-        unlinkFormatting(element);
-        linkFormatting(element, bookmark);
+        // The moved entry is already the latest of its name and matching attributes.
+        unlinkFormatting(entry);
+        linkFormatting(entry, bookmark);
       }
       // Share the block's depth to keep the untouched suffix and its indexes intact.
       unlink(element);
-      insert(element, block, block.depth);
+      insert(cloneFormatting(entry), block, block.depth);
     }
+  };
+  const activeFormatting = (name) => (top?.formattingContext ?? bodyFormatting).names.get(name);
+  const adoptFormatting = (name) => {
+    if (top?.name === name && !top.namespace && !top.formattingEntry) {
+      unlink(top);
+      return true;
+    }
+    const entry = activeFormatting(name);
+    if (!entry) return false;
+    const { element } = entry;
+    if (!element.open) removeFormatting(entry);
+    else if (element.depth >= top.scopeDepth) closeFormatting(entry);
+    return true;
   };
   const closeAt = (name, nextMode) => {
     popThrough(lastHtml.get(name));
@@ -458,7 +518,7 @@ export function fitFrames(value) {
     }
 
     const closing = tag[1] === '/', name = lower(tag[2]);
-    const attrs = !closing && (name === 'iframe' || name === 'annotation-xml' || name === 'font' || name === 'input') ? new Map() : null;
+    const attrs = !closing && (HTML_FORMATTING.has(name) || name === 'iframe' || name === 'annotation-xml' || name === 'input') ? new Map() : null;
     const bounds = scanTag(html, from, attrs);
     if (!bounds) break;
     TAG.lastIndex = bounds.end + 1;
@@ -506,6 +566,10 @@ export function fitFrames(value) {
     parent = top;
 
     if (closing) {
+      if (name === 'br') {
+        reconstructFormatting();
+        continue;
+      }
       if (name === 'p') {
         closeParagraph();
         continue;
@@ -519,14 +583,7 @@ export function fitFrames(value) {
         removeAt(match);
         continue;
       }
-      if (HTML_FORMATTING_END.has(name)) {
-        const entry = (parent?.formattingContext ?? bodyFormatting).names.get(name);
-        if (entry) {
-          if (!entry.open) removeFormatting(entry);
-          else if (entry.depth >= parent.scopeDepth) closeFormatting(entry);
-          continue;
-        }
-      }
+      if (HTML_FORMATTING.has(name) && adoptFormatting(name)) continue;
       if (!match) continue;
       let boundary = parent.specialDepth;
       if (name === 'li') boundary = parent.listScopeDepth;
@@ -566,29 +623,24 @@ export function fitFrames(value) {
     } else if ((name === 'option' || name === 'optgroup') && parent?.name === 'option' && !parent.namespace) {
       unlink(top);
     }
-    if (name === 'button') {
-      if (inScope('button')) popThrough(lastHtml.get('button'));
-      reconstructFormatting();
-    }
+    if (name === 'button' && inScope('button')) popThrough(lastHtml.get('button'));
     if (name === 'a') {
-      const anchor = (top?.formattingContext ?? bodyFormatting).names.get('a');
-      if (anchor?.open) {
-        if (anchor.depth >= top.scopeDepth) closeFormatting(anchor);
-        if (anchor.open) {
-          removeAt(anchor);
-          removeFormatting(anchor);
-        }
-      } else if (anchor) {
-        removeFormatting(anchor);
+      const anchor = activeFormatting('a')?.element;
+      if (anchor) {
+        adoptFormatting('a');
+        if (anchor.open) removeAt(anchor);
+        if (anchor.formattingEntry) removeFormatting(anchor.formattingEntry);
       }
-      reconstructFormatting();
     }
     if (name === 'nobr') {
       reconstructFormatting();
       if (inScope('nobr')) {
-        closeFormatting(lastHtml.get('nobr'));
+        const nobr = lastHtml.get('nobr');
+        if (!adoptFormatting('nobr') && nobr.depth >= top.specialDepth) popThrough(nobr);
         reconstructFormatting();
       }
+    } else if (name === 'xmp' || (!P_CLOSERS.has(name) && !RAW_TEXT.has(name) && !NO_FORMATTING_RECONSTRUCTION.has(name))) {
+      reconstructFormatting();
     }
     if (RUBY_PARTS.has(name) && inScope('ruby')) implyEnds(name === 'rp' || name === 'rt' ? 'rtc' : undefined);
 
@@ -607,7 +659,7 @@ export function fitFrames(value) {
       if (!close) break;
       TAG.lastIndex = close.end + 1;
     } else if (!HTML_VOID.has(name)) {
-      pushHtml(name);
+      pushHtml(name, attrs);
       if (newForm) form = top;
       if (name === 'table') mode = 'table';
     }
