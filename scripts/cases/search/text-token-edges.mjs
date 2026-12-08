@@ -117,6 +117,18 @@ export default ({ query }) => {
   ]) {
     checkScope(`<svg><foreignObject>${tags}`, foreign, '</foreignObject></svg>');
   }
+  for (const [tags, foreign] of [
+    ['<div><select></div>', false], ['<p><select><hr>', false],
+    ['<a><div></a></div>', true], ['<p><b></p><span></b>', true],
+    ['<a><b><div></a></div></b>', true], ['<select><b><select>X', false],
+    ['<select><b><b><b><b><input></b></b></b>', true],
+    ['<select><b x=a y=b><b Y=b X=&#97;><b x=&acE; y=b><b y=b x=∾̳><input></b></b></b>', false],
+    ['<select><b x="∾̳" y=b><b Y=b X=&acE;><b x=&acE; y=b><b y=b x=∾̳><input></b></b></b>', true],
+    ['<p><b></p><![CDATA[x]]>', false], ['<p><b></p><![CDATA[]]>', true],
+    ['<template><b><object></template>X', false], ['<template><b></template>X', true],
+  ]) checkScope(`<svg><desc>${tags}`, foreign);
+  check('<svg><desc><p><b></p><![CDATA[>{page}]]><![CDATA[>{page}]]>',
+    '<svg><desc><p><b></p><![CDATA[>{page}]]><![CDATA[>About]]>');
   checkScope('<svg><foreignObject><select><b><input></foreignObject>', false, `</b>${cdataToken}</foreignObject></svg>`);
   for (const tag of ['td', 'th', 'tr', 'tbody', 'thead', 'tfoot', 'caption']) {
     checkScope(`<svg><foreignObject><template><${tag}><svg><desc></${tag}>`, false);
@@ -143,7 +155,7 @@ export default ({ query }) => {
   checkScope(tableSelect + '<input type="text" TYPE="hidd&#101;n"><svg><g></select>', true);
   for (const [encoding, foreign] of [
     ['text&sol;html', false], ['application&#x2f;xhtml&plus;xml', false], ['text&solhtml', true],
-    ['text&amp;sol;html', true], ['text/html&Tab;', true],
+    ['text&amp;sol;html', true], ['text/html&Tab;', true], ['text/html&NewLine;', true],
   ]) {
     checkScope(`<math><annotation-xml encoding="${encoding}"><section>`, foreign);
   }

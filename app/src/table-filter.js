@@ -16,7 +16,7 @@ export function bindTableFilter(doc, cellText = visibleCellText, visibilityOf = 
   const SEL = '.sqs-block-markdown table, .sqs-block-code .sqs-code-container table';
   const MIN_ROWS = 8;
   const style = doc.createElement('style');
-  style.textContent = '.table-filter{display:flex;align-items:center;gap:.5em;margin:0 0 .5em;font-size:.9em}.table-filter input{font:inherit;padding:.2em .4em;min-width:0;flex:0 1 16em}.table-filter input::-webkit-search-cancel-button{display:none}.table-filter-clear{font:inherit;cursor:pointer}.table-filter[hidden],.table-filter-count[hidden],.table-filter-clear[hidden],table[data-table-filter] tr[hidden]{display:none!important}.table-filter-count{font-size:.85em;margin:.2em 0 0}.table-filter-count:empty{display:none}.table-filter-none td{font-style:italic;opacity:.7}';
+  style.textContent = '.table-filter{display:flex;align-items:center;gap:.5em;margin:0 0 .5em;font-size:.9em}.table-filter input{font:inherit;padding:.2em .4em;min-width:0;flex:0 1 16em}.table-filter input::-webkit-search-cancel-button{display:none}.table-filter-clear{font:inherit;cursor:pointer}.table-filter[hidden],.table-filter-count[hidden],.table-filter-clear[hidden],tr[data-table-filter-hidden][hidden]:not([hidden="until-found" i]){display:none!important}.table-filter-count{font-size:.85em;margin:.2em 0 0}.table-filter-count:empty{display:none}.table-filter-none td{font-style:italic;opacity:.7}';
   doc.head.append(style);
   // Letters NFD keeps whole (ø, æ, ß ...) fold by hand, so 'tromso' finds Tromsø.
   const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase().replace(/[øœæßđłþ]/g, (c) => ({ ø: 'o', œ: 'oe', æ: 'ae', ß: 'ss', đ: 'd', ł: 'l', þ: 'th' })[c]);
@@ -32,6 +32,24 @@ export function bindTableFilter(doc, cellText = visibleCellText, visibilityOf = 
   const visibleRows = (bodies) => bodies.flatMap((body) => [...body.rows]
     .filter((row) => hasVisibleCells(row, win, cellText, visibilityOf)));
   const filters = new WeakMap();
+  const owners = new WeakMap();
+  const release = (row) => {
+    const owner = owners.get(row);
+    if (!owner) return false;
+    owners.delete(row);
+    owner.delete(row);
+    row.removeAttribute('data-table-filter-hidden');
+    return true;
+  };
+  // An authored write takes ownership, even when it sets the same hidden value.
+  const authorship = (records) => { for (const { target } of records) release(target); };
+  const authoredChanges = new win.MutationObserver(authorship);
+  const restore = (row) => { if (release(row)) row.hidden = false; };
+  const restoreIncoming = (table) => {
+    authorship(authoredChanges.takeRecords());
+    // A moved row can still be hidden by its previous table when the destination refreshes first.
+    for (const row of table.rows) restore(row);
+  };
   let n = 0;
   const refresh = (table) => {
     const existing = filters.get(table);
@@ -39,6 +57,8 @@ export function bindTableFilter(doc, cellText = visibleCellText, visibilityOf = 
       existing();
       return;
     }
+    restoreIncoming(table);
+    authoredChanges.takeRecords();
     if (table.rows.length < MIN_ROWS || visibleRows(visibleBodies(table)).length < MIN_ROWS) return;
     table.dataset.tableFilter = '1';
     const id = `table-filter-${++n}`;
@@ -79,17 +99,9 @@ export function bindTableFilter(doc, cellText = visibleCellText, visibilityOf = 
     none.append(doc.createElement('tr'));
     none.rows[0].append(cell);
     const filtered = new Set();
-    const releaseAuthoredRows = (records) => {
-      for (const { target } of records) filtered.delete(target);
-    };
-    const authoredChanges = new win.MutationObserver(releaseAuthoredRows);
     const apply = () => {
-      // An authored write takes ownership, even when it sets the same hidden value.
-      releaseAuthoredRows(authoredChanges.takeRecords());
-      authoredChanges.disconnect();
-      // Sample authored visibility after lifting the hidden attribute set by the previous filter pass.
-      for (const r of filtered) r.hidden = false;
-      filtered.clear();
+      restoreIncoming(table);
+      for (const r of filtered) restore(r);
       const bodies = visibleBodies(table);
       const rows = visibleRows(bodies);
       const available = rows.length >= MIN_ROWS;
@@ -102,9 +114,12 @@ export function bindTableFilter(doc, cellText = visibleCellText, visibilityOf = 
         }
       }
       for (const r of filtered) {
+        owners.set(r, filtered);
         r.hidden = true;
+        r.setAttribute('data-table-filter-hidden', '');
         authoredChanges.observe(r, { attributeFilter: ['hidden'] });
       }
+      authoredChanges.takeRecords();
       const shown = rows.length - filtered.size;
       clear.hidden = !want.length;
       const status = want.length ? `Showing ${shown} of ${rows.length} rows` : '';

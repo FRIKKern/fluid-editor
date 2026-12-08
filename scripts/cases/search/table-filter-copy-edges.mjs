@@ -26,11 +26,24 @@ class Element {
   get nextElementSibling() { return this.parentElement.children[this.parentElement.children.indexOf(this) + 1]; }
   get isConnected() { return this.tagName === 'BODY' || !!this.parentElement?.isConnected; }
   getClientRects() { return [{}]; }
-  append(...children) { for (const child of children) { child.parentElement = this; this.children.push(child); } }
+  append(...children) {
+    for (const child of children) {
+      child.remove();
+      child.parentElement = this;
+      this.children.push(child);
+    }
+    if (children.length) this.notify({ type: 'childList', target: this });
+  }
   before(child) { child.parentElement = this.parentElement; this.parentElement.children.splice(this.parentElement.children.indexOf(this), 0, child); }
   after(child) { child.parentElement = this.parentElement; this.parentElement.children.splice(this.parentElement.children.indexOf(this) + 1, 0, child); }
   replaceWith(child) { this.before(child); this.remove(); }
-  remove() { if (this.parentElement) this.parentElement.children.splice(this.parentElement.children.indexOf(this), 1); this.parentElement = null; }
+  remove() {
+    const parent = this.parentElement;
+    if (!parent) return;
+    parent.children.splice(parent.children.indexOf(this), 1);
+    this.parentElement = null;
+    parent.notify({ type: 'childList', target: parent });
+  }
   get hidden() {
     const value = this.getAttribute('hidden');
     return value === 'until-found' ? value : value !== null;
@@ -48,10 +61,14 @@ class Element {
     if (this.attributes.delete(name)) this.attributeChanged(name);
   }
   attributeChanged(name) {
+    this.notify({ type: 'attributes', target: this, attributeName: name });
+  }
+  notify(record) {
     for (let node = this; node; node = node.parentElement) {
       for (const [observer, options] of node.observers) {
-        if ((node === this || options.subtree) && options.attributeFilter?.includes(name)) {
-          observer.records.push({ type: 'attributes', target: this, attributeName: name });
+        if ((node === this || options.subtree) &&
+            (record.type === 'childList' ? options.childList : options.attributeFilter?.includes(record.attributeName))) {
+          observer.records.push(record);
         }
       }
     }
@@ -81,7 +98,7 @@ const page = (root, table = root) => {
     ...el.style,
   });
   const doc = {
-    head: node('head'), body: node('body', root), createElement: (tag) => new Element(tag), querySelectorAll: () => [table],
+    head: node('head'), body: node('body', root), createElement: (tag) => new Element(tag), querySelectorAll: () => [table].flat(),
     addEventListener(_event, fn) { this.onCopy = fn; },
     removeEventListener() { this.onCopy = null; },
     execCommand() { this.onCopy({ clipboardData: { setData: (type, data) => { clipboard[type] = data; } }, preventDefault() {} }); },
@@ -121,7 +138,48 @@ const page = (root, table = root) => {
   return { doc, clipboard, change, flush };
 };
 
+export function rowOwnershipRegressions({ query }) {
+  const makeTable = (letter) => node('table', node('tbody', ...Array.from({ length: 9 }, (_, i) => row(`${letter} ${i}`))));
+  const a = makeTable('A'), b = makeTable('B');
+  const wrapper = node('div', a, b);
+  const { doc, flush } = page(wrapper, [a, b]);
+  new Function('document', TABLE_FILTER_SCRIPT)(doc);
+  const [filterA, filterB] = wrapper.children.filter((el) => el.className === 'table-filter');
+  const filter = (box, value) => {
+    box.children[1].value = value;
+    box.children[1].events.input();
+    flush();
+  };
+  const shown = (table) => table.rows.filter((row) => !row.hidden).map((row) => row.textContent).join(', ');
+  const moved = b.rows[1];
+  filter(filterA, 'A 0');
+  filter(filterB, 'B 0');
+  a.tBodies[0].append(moved);
+  flush();
+  query(shown(a) === 'A 0' && shown(b) === 'B 0' && moved.getAttribute('data-table-filter-hidden') === '',
+    'Moving a filtered-out row into an earlier filtered table gives the destination ownership');
+  filter(filterB, '');
+  query(shown(a) === 'A 0' && b.rows.every((r) => !r.hidden), 'Clearing the source filter leaves the moved row hidden');
+  filter(filterA, 'B 1');
+  query(shown(a) === 'B 1', 'The destination filter can match the incoming row');
+
+  const authored = styled(row('Find me'), { display: 'block' });
+  authored.setAttribute('hidden', 'until-found');
+  a.tBodies[0].append(authored);
+  flush();
+  const css = doc.head.children[0].textContent;
+  query(css.includes('tr[data-table-filter-hidden][hidden]') && !css.includes(' tr[hidden]') &&
+    authored.getAttribute('data-table-filter-hidden') === null, 'Filter CSS hides only filter-owned rows, including with inline display');
+  filter(filterA, '');
+  query(authored.hidden === 'until-found' && authored.style.display === 'block' && shown(a).split(', ').length === 10,
+    'Clearing the filter preserves an authored until-found row and its inline display');
+  authored.removeAttribute('hidden');
+  flush();
+  query(shown(a).endsWith('Find me'), 'The filter respects a revealed until-found row');
+}
+
 export default ({ query }) => {
+  rowOwnershipRegressions({ query });
   const hiddenCell = td('Tromsø', { hidden: true, colSpan: 2, rowSpan: 2 });
   const undisplayedCell = td('Tromsø', { style: { display: 'none' } });
   const invisibleCell = td('Tromsø', { style: { visibility: 'hidden' } });
