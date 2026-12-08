@@ -17,15 +17,21 @@ const TIMING = new RegExp(String.raw`^(${STAMP})[ \t]+-->[ \t]+(${STAMP})(?:[ \t
 // Three clock fields or a comma fraction give stronger evidence of SRT.
 // In a two-field clock, mixed letters and digits can be a version label such as 12:v2.0.
 const SHORT_CLOCK_FIELD = String.raw`(?:[ \t]*(?:\d+|[a-z]{1,2}))?`;
+const SHORT_DOT_FRACTION = String.raw`(?:[ \t]*(?:\d+(?:[a-z]\d*)?|[a-z]{1,2}))?`;
 const SRT_FIELD = String.raw`(?:[ \t]*[a-z\d]+)?`;
-const SRT_HOURS = String.raw`(?:\d+|[a-z\d]{1,2})`;
-const CLOCK_FIELDS = String.raw`(?:${SRT_HOURS}[ \t]*:${SRT_FIELD}[ \t]*:${SRT_FIELD}|\d+[ \t]*:${SHORT_CLOCK_FIELD})`;
-const CLOCK_FRACTION = String.raw`[ \t]*(?:,${SRT_FIELD}|\.${SHORT_CLOCK_FIELD})`;
-const SRT_START_CLOCK = new RegExp(`^${CLOCK_FIELDS}(${CLOCK_FRACTION})?$`, 'i');
-const SRT_END_CLOCK = new RegExp(String.raw`^${CLOCK_FIELDS}${CLOCK_FRACTION}(?=\s|$)`, 'i');
+const SRT_HOURS = String.raw`(?:[a-z]{0,2}\d[a-z\d]*|[a-z]{1,2})`;
+const LONG_CLOCK = String.raw`${SRT_HOURS}[ \t]*:${SRT_FIELD}[ \t]*:${SRT_FIELD}`;
+const SHORT_CLOCK = String.raw`\d+[ \t]*:${SHORT_CLOCK_FIELD}`;
+const FRACTIONAL_CLOCK = String.raw`(?:${LONG_CLOCK}[ \t]*[.,]${SRT_FIELD}|${SHORT_CLOCK}[ \t]*(?:,${SRT_FIELD}|\.${SHORT_DOT_FRACTION}))`;
+const SRT_START_CLOCK = new RegExp(`^(?:(${FRACTIONAL_CLOCK})|${LONG_CLOCK}|${SHORT_CLOCK})$`, 'i');
+const SRT_END_CLOCK = new RegExp(String.raw`^${FRACTIONAL_CLOCK}(?=\s|$)`, 'i');
 // Try each run of spaces and dashes once, even when its closing angle bracket is missing.
 const SRT_ARROW = /(?<![- \t])[ \t]*-[- \t]*>/;
-const WEBVTT_STYLE = /::cue(?:-region)?(?:\([^(){}]*\))?\s*\{[^{}]*\}/;
+const CSS_ESCAPE = String.raw`\\(?:[\s\S]|$)`;
+const CSS_STRING = String.raw`(["'])(?:(?!\1)[^\\\n\f]|${CSS_ESCAPE})*(?:\1|(?=[\n\f]|$))`;
+const CSS_URL = String.raw`(?<![-\w\u0080-\uFFFF])url\((?![ \t\n\f]*["'])(?:[^()\\]|${CSS_ESCAPE})*\)`;
+const CSS_STYLE_TOKEN = new RegExp(String.raw`/\*[\s\S]*?(?:\*/|$)|${CSS_STRING}|${CSS_URL}|${CSS_ESCAPE}`, 'gi');
+const WEBVTT_STYLE = /:(?:\/\*\*\/)*:(?:\/\*\*\/)*cue(?:-region)?(?:\([^(){}]*\))?(?:\s|\/\*\*\/)*\{[^{}]*\}/;
 const PERCENT = String.raw`\d+(?:\.\d+)?%`;
 const WEBVTT_REGION_SETTING = new RegExp(String.raw`^(?:id:\S+|width:${PERCENT}|lines:\d+|(?:region|viewport)anchor:${PERCENT},${PERCENT}|scroll:up)$`);
 
@@ -41,10 +47,20 @@ function numberedArrowKind(line) {
   return startClock?.[1] || SRT_END_CLOCK.test(line.slice(arrow.index + arrow[0].length).trimStart()) ? 'malformed' : null;
 }
 
+function hasWebvttStyle(css) {
+  // Comments end at the first */ or EOF. Keep their token boundaries while masking CSS literals.
+  let masked = '', from = 0;
+  for (const token of css.matchAll(CSS_STYLE_TOKEN)) {
+    masked += css.slice(from, token.index) + (token[0].startsWith('/*') ? '/**/' : '_');
+    from = token.index + token[0].length;
+  }
+  return WEBVTT_STYLE.test(masked + css.slice(from));
+}
+
 function hasWebvttMetadata([heading, ...body]) {
   // A bare NOTE can be a prose heading. An inline note can confirm a header with trailing text.
   if (/^NOTE[ \t]/.test(heading)) return true;
-  if (heading === 'STYLE') return WEBVTT_STYLE.test(body.join('\n'));
+  if (heading === 'STYLE') return hasWebvttStyle(body.join('\n'));
   return heading === 'REGION' && body.some((line) => line.split(/[ \t]+/).some((setting) => WEBVTT_REGION_SETTING.test(setting)));
 }
 
