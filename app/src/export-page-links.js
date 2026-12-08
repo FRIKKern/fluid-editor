@@ -39,6 +39,7 @@ const TAG_START = /<(\/?)([a-z][^\t\n\f\r />]*)/iy;
 const SPACE = /[\t\n\f\r ]*/y;
 const ATTR_NAME = /=?[^\t\n\f\r /=>]*/y;
 const BARE_VALUE = /[^\t\n\f\r >]*/y;
+const COMMENT_END = /--!?>/g;
 const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp']);
 const POST_TEMPLATE = '<template data-fe-post-source>';
 const POST_START = `${POST_TEMPLATE}<textarea>\n`;
@@ -92,9 +93,14 @@ function rewriteLinks(html, linkTo, decodePostSource) {
     const open = html.indexOf('<', at);
     if (open < 0) break;
     if (html.startsWith('<!--', open)) {
-      const end = html.indexOf('-->', open + 4);
-      if (end < 0) break;
-      at = end + 3;
+      at = open + 4;
+      if (html[at] === '>') at++;
+      else if (html.startsWith('->', at)) at += 2;
+      else {
+        COMMENT_END.lastIndex = at;
+        if (!COMMENT_END.test(html)) break;
+        at = COMMENT_END.lastIndex;
+      }
       continue;
     }
 

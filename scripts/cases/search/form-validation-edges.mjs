@@ -62,6 +62,20 @@ export default async ({ query }) => {
   same(confirmationSource(converted.find((f) => f.name === 'Form/index.html')?.text), linkedConfirmation('../Contact-2/'),
     'Folders export rewrites confirmation links that already use flat filenames');
 
+  const contactLink = '<a href="/contact">Contact</a>';
+  const commentedLink = `<!-- ${contactLink} -->`;
+  const contactFiles = new Map([['contact', 'Contact.html']]);
+  const formBlock = formPage.sections[0].blocks[0];
+  for (const comment of ['<!-->', '<!--->', '<!--x--!>']) {
+    formBlock.post.html = `${comment}${contactLink}${commentedLink}`;
+    same(confirmationSource(exportHtml(formPage, '', '', {}, { files: contactFiles })),
+      `${comment}${contactLink.replace('/contact', 'Contact.html')}${commentedLink}`,
+      `Export HTML rewrites the confirmation link after ${comment} and preserves the commented link`);
+  }
+  same(rewriteExportPageLinks(`<!-- ${contactLink} --!>${contactLink}`, contactFiles),
+    `<!-- ${contactLink} --!>${contactLink.replace('/contact', 'Contact.html')}`,
+    'Export HTML preserves links inside bang-closed comments');
+
   const padded = `<div${' '.repeat(8000)}>${bareLink}</div>`;
   query(rewriteExportPageLinks(padded, files) === padded.replace('/contact', 'Contact-2.html'),
     'export preserves long tag whitespace and rewrites the following link');
@@ -77,10 +91,19 @@ export default async ({ query }) => {
   query(/ autocomplete="url" required>/.test(websiteInput), 'the required Website keeps its autocomplete purpose and required constraint');
   const urlPattern = / pattern="([^"]+)"/.exec(websiteInput)?.[1];
   const urlConstraint = urlPattern && new RegExp(`^(?:${urlPattern})$`, 'v');
-  for (const value of ['two words', 'example', 'https://', 'https://two words', 'ftp://example.com']) {
+  for (const value of [
+    'two words', 'example', 'https://', 'https://two words', 'ftp://example.com',
+    'https://[:::]', 'https://[1::2::3]', 'https://[1:2:3:4:5:6:7:8::]', 'https://[::ffff:256.1.1.1]',
+    'https://256.1.1.1', '256.1.1.1/path', 'https://a.co:65536', 'https://a.co:000000', 'a.co:0',
+  ]) {
     query(!!urlConstraint && !urlConstraint.test(value), `Website rejects ${JSON.stringify(value)}`);
   }
-  for (const value of ['http://example.com', 'HTTPS://www.example.test:8080/path?q=1#part', 'www.example.test', 'example.test/path', 'https://[::1]']) {
+  for (const value of [
+    'http://example.com', 'HTTPS://www.example.test:8080/path?q=1#part', 'www.example.test', 'example.test/path',
+    'http://localhost:1', 'https://255.0.12.1:65535/path?q=1#part', '127.0.0.1:00080/',
+    'https://[::1]', 'http://[2001:db8::]:65535/#part', 'https://[1:2:3:4:5:6:7:8]',
+    'https://[::ffff:192.0.2.128]:443?query', 'https://[1:2:3:4:5:6:192.0.2.128]',
+  ]) {
     query(urlConstraint?.test(value), `Website accepts ${JSON.stringify(value)}`);
   }
 

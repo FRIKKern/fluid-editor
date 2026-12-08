@@ -121,8 +121,23 @@ const caption = (t, cls = '', id = '') => `<label class="caption"${forId(id)}><s
 
 // The displayed http:// prefix lets visitors enter a domain with or without a scheme.
 const WEB_LABEL = String.raw`[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}\-]*[\p{L}\p{M}\p{N}])?`;
-const WEB_HOST = String.raw`${WEB_LABEL}(?:\.${WEB_LABEL})*\.?`;
-const WEBSITE_PATTERN = String.raw`(?:[Hh][Tt][Tt][Pp][Ss]?:\/\/(?:${WEB_HOST}|\[[\dA-Fa-f]*:[\dA-Fa-f:.]*\])|${WEB_LABEL}\.${WEB_HOST})(?::\d+)?(?:[\/?#]\S*)?`;
+// HTTP(S) treats a numeric final label as IPv4, so it must pass the octet check.
+const WEB_DOMAIN = String.raw`(?:${WEB_LABEL}\.)*(?!(?:\d+|0[xX][\dA-Fa-f]*)\.?(?:[:\/?#]|$))${WEB_LABEL}\.?`;
+const WEB_OCTET = String.raw`(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)`;
+const WEB_IPV4 = String.raw`(?:${WEB_OCTET}\.){3}${WEB_OCTET}`;
+const WEB_HEXTET = String.raw`[\dA-Fa-f]{1,4}`;
+// A double colon takes at least one of eight groups, and a dotted IPv4 tail takes two.
+const WEB_COMPRESSED_IPV6 = Array.from({ length: 8 }, (_, before) => {
+  const prefix = before ? `(?:${WEB_HEXTET}:){${before}}:` : '::';
+  const remaining = 7 - before;
+  const tails = [''];
+  if (remaining >= 1) tails.push(`${WEB_HEXTET}(?::${WEB_HEXTET}){0,${remaining - 1}}`);
+  if (remaining >= 2) tails.push(`(?:${WEB_HEXTET}:){0,${remaining - 2}}${WEB_IPV4}`);
+  return `${prefix}(?:${tails.join('|')})`;
+});
+const WEB_IPV6 = [`(?:${WEB_HEXTET}:){6}(?:${WEB_HEXTET}:${WEB_HEXTET}|${WEB_IPV4})`, ...WEB_COMPRESSED_IPV6].join('|');
+const WEB_PORT = String.raw`0*(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])`;
+const WEBSITE_PATTERN = String.raw`(?:[Hh][Tt][Tt][Pp][Ss]?:\/\/|(?=${WEB_LABEL}\.))(?:${WEB_IPV4}\.?|${WEB_DOMAIN}|\[(?:${WEB_IPV6})\])(?::${WEB_PORT})?(?:[\/?#]\S*)?`;
 
 // Follow-up questions (FORMFIELDS.json, followUp). Kept per option in f.follow, next to f.options.
 export const followOf = (f, i) => f.follow?.[i] || [];
