@@ -22,17 +22,24 @@ function classes() {
 }
 
 function headerFitFixture() {
-  const d = { defaultView: { getComputedStyle: (el) => ({ ...el.css, display: el.hidden ? 'none' : 'flex' }) } };
+  // These styles match direct children of .header-nav and stop applying when an anchor goes into More.
+  const d = { defaultView: { getComputedStyle: (el) => ({
+    ...el.css,
+    display: el.hidden || (nav.children.includes(el) && el.navDisplayNone) ? 'none' : 'flex',
+    visibility: (nav.children.includes(el) && el.navVisibilityHidden) || (menu.children.includes(el) && el.menuVisibilityHidden) ? 'hidden' : 'visible',
+  }) } };
   const element = (selector, width, css = {}) => ({
     ...events(), css, width, children: [], scrollWidth: width,
+    get nextElementSibling() { return nav.children[nav.children.indexOf(this) + 1] ?? null; },
     getBoundingClientRect() { return { width: this.width, height: 48 }; },
     matches: (selectors) => selectors.split(', ').includes(selector),
     focus() { d.activeElement = this; },
   });
-  const links = [0, 40, 0, 80].map((width) => element('.header-nav-item', width));
-  links[0].hidden = links[2].hidden = true;
+  const links = [24, 40, 24, 40, 16, 80, 24].map((width) => element('.header-nav-item', width));
+  links[0].navDisplayNone = links[2].navDisplayNone = links[6].navDisplayNone = true;
+  links[4].navVisibilityHidden = true;
   const nav = element('.header-nav', 80, { columnGap: '10px' });
-  const inner = element('.header-inner', 100);
+  const inner = element('.header-inner', 130);
   const header = { classList: classes(), isConnected: true,
     querySelector: (selector) => selector === '.header-nav' ? nav : inner, ownerDocument: d,
     getBoundingClientRect: () => ({ height: 48 }) };
@@ -49,7 +56,7 @@ function headerFitFixture() {
   menu.contains = (el) => menu.children.includes(el);
   menu.querySelectorAll = () => [...menu.children];
   menu.append = (a) => { nav.children.splice(nav.children.indexOf(a), 1); menu.children.push(a); };
-  nav.insertBefore = (a) => { menu.children.splice(menu.children.indexOf(a), 1); nav.children.splice(nav.children.indexOf(box), 0, a); };
+  nav.insertBefore = (a, before) => { menu.children.splice(menu.children.indexOf(a), 1); nav.children.splice(nav.children.indexOf(before), 0, a); };
   nav.insertAdjacentHTML = () => { nav.children.push(box); nav.lastElementChild = box; box.hidden = true; menu.hidden = true; };
   const win = events();
   new Function('document', 'addEventListener', HEADER_FIT_SCRIPT)(d, win.addEventListener);
@@ -58,9 +65,9 @@ function headerFitFixture() {
 
 export default ({ query }) => {
   const { d, header, inner, first, win, nav, links, box, menu, button } = headerFitFixture();
-  query(!header.classList.contains('is-collapsed') && nav.children.includes(links[1]) && menu.children.length === 2
-    && menu.children[0] === links[2] && menu.children[1] === links[3],
-    'Header fitting leaves the first visible link beside More and keeps the overflow links in order');
+  query(!header.classList.contains('is-collapsed') && [0, 1, 2, 4, 6].every((i) => nav.children.includes(links[i]))
+    && menu.children.length === 2 && menu.children[0] === links[3] && menu.children[1] === links[5],
+    'Header fitting leaves CSS-hidden links in the nav and moves only visible overflow links into More in order');
   button.fire('click');
   const firstVisible = d.activeElement === links[3];
   const stillOpen = [0, -1].every((width) => {
@@ -70,16 +77,18 @@ export default ({ query }) => {
   });
   query(stillOpen, 'An unmeasurable header leaves the current navigation and section padding alone');
   header.classList.remove('is-collapsed');
-  inner.width = 100;
+  inner.width = 130;
   win.fire('resize');
   button.fire('click');
   menu.fire('click', { target: { closest: () => links[3] } });
   query(firstVisible && menu.hidden && d.activeElement === button && button['aria-expanded'] === 'false',
     'More focuses its first visible link and returns focus to the button when the link is activated');
+  links[3].menuVisibilityHidden = true;
   button.fire('click');
+  query(d.activeElement === links[5], 'Opening More skips an overflow link hidden by menu styles');
   box.fire('focusout', { relatedTarget: {} });
   const closedByTab = menu.hidden && button['aria-expanded'] === 'false';
-  inner.width = 200;
+  inner.width = 250;
   win.fire('resize');
   query(closedByTab && box.hidden && links.every((link, i) => nav.children[i] === link),
     'Tabbing out closes More and widening the header restores every link in order');

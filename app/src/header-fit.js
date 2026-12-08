@@ -32,9 +32,17 @@ export function bindHeaderFit(d, add, more) {
     const ns = w.getComputedStyle(nav);
     if (ns.display === 'none') return false;
     const gap = px(ns.columnGap);
-    const links = [...nav.children].filter((k) => k.matches('.header-nav-item') && w.getComputedStyle(k).display !== 'none');
-    const widths = links.map((k) => { const ks = w.getComputedStyle(k); return px(ks.marginLeft) + px(ks.marginRight) + Math.max(k.getBoundingClientRect().width, k.scrollWidth) + gap; });
-    const room = width + 0.5 - (natural(inner) - natural(nav)) - px(ns.paddingLeft) - px(ns.paddingRight) + gap;
+    let room = width + 0.5 - (natural(inner) - natural(nav)) - px(ns.paddingLeft) - px(ns.paddingRight) + gap;
+    const links = [], widths = [];
+    for (const k of nav.children) {
+      if (!k.matches('.header-nav-item')) continue;
+      const ks = w.getComputedStyle(k);
+      if (ks.display === 'none') continue;
+      const linkWidth = px(ks.marginLeft) + px(ks.marginRight) + Math.max(k.getBoundingClientRect().width, k.scrollWidth) + gap;
+      // A link hidden with visibility still uses space in the nav.
+      if (ks.visibility !== 'visible') room -= linkWidth;
+      else { links.push(k); widths.push(linkWidth); }
+    }
     return over.place(links, widths, room);
   };
   const check = () => {

@@ -21,7 +21,7 @@ const ruleHtml = (model) => `<div class="fe-footer-rule" data-footer-rule><span>
 // a model without a footer draws neither and leaves the mode. A footer whose sections were all removed while it is edited
 // keeps its rule until Done Editing Footer, so Add Section can give it one again.
 export function drawFooter(doc, html, model) {
-  const focused = doc.activeElement?.closest('[data-footer-rule] [data-footer-edit]');
+  const focused = doc.hasFocus() && doc.activeElement?.closest('[data-footer-rule] [data-footer-edit]');
   for (const el of doc.querySelectorAll('[data-footer-rule], #footer-sections')) el.remove();
   if (!html && !(on && Array.isArray(model?.footer))) on = false;
   else doc.getElementById('page').insertAdjacentHTML('afterend', ruleHtml(model) + (html || '<footer class="sections" id="footer-sections"></footer>'));

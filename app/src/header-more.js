@@ -28,7 +28,10 @@ export function bindHeaderMore(header, fit, html, add) {
   nav.insertAdjacentHTML('beforeend', html);
   const box = nav.lastElementChild, btn = box.querySelector('.header-more-button'), menu = box.querySelector('.header-more-menu');
   const doc = header.ownerDocument, w = doc.defaultView;
-  const items = () => [...menu.querySelectorAll('a')].filter((a) => w.getComputedStyle(a).display !== 'none');
+  const items = () => [...menu.querySelectorAll('a')].filter((a) => {
+    const cs = w.getComputedStyle(a);
+    return cs.display !== 'none' && cs.visibility === 'visible';
+  });
   const set = (open, focus) => {
     menu.hidden = !open; btn.setAttribute('aria-expanded', String(open));
     if (open && focus) items().at(focus > 0 ? 0 : -1)?.focus();
@@ -53,9 +56,12 @@ export function bindHeaderMore(header, fit, html, add) {
     if (focused) btn.focus({ preventScroll: true });
   });
   add('click', (e) => { if (isOpen() && !box.contains(e.target)) set(false); }, true);
+  let moved = [];
   const reset = () => {
     set(false);
-    for (const a of menu.querySelectorAll('a')) nav.insertBefore(a, box);
+    // Restore from the end so each link's original next sibling is already in the nav.
+    for (const [a, next] of moved.reverse()) nav.insertBefore(a, next);
+    moved = [];
     box.hidden = true;
   };
   const place = (links, widths, room) => {
@@ -64,9 +70,8 @@ export function bindHeaderMore(header, fit, html, add) {
     const more = box.getBoundingClientRect().width + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0) + (parseFloat(w.getComputedStyle(nav).columnGap) || 0);
     const n = fit(widths, room, more);
     if (n === 0 || n >= links.length) { box.hidden = true; return false; }
-    // Move the whole suffix so reset also restores hidden links in their original order.
-    const children = [...nav.children], last = children.indexOf(links[n - 1]);
-    for (const a of children.slice(last + 1)) if (a.matches('.header-nav-item')) menu.append(a);
+    moved = links.slice(n).map((a) => [a, a.nextElementSibling]);
+    for (const [a] of moved) menu.append(a);
     return true;
   };
   return { place, reset };
