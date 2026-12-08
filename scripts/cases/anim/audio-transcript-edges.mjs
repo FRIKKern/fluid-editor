@@ -70,6 +70,18 @@ export default function audioTranscriptEdges({ is }) {
     '@namespace v url(urn:test); v|caption { color: white } ::cue-region { color: white }',
     'caption.example, #captions, [data-track], *, ::cue-region { color: white }',
     'main > .example, /**/ ::cue { color: white }',
+    'section > span:hover, ::cue { color: white }',
+    'section > span, ::cue { color: white }',
+    'section span, ::cue { color: white }',
+    'section + span, ::cue { color: white }',
+    'section ~ span[data-track="a,b"]::before, ::cue-region { color: white }',
+    'main article[data-track="a>b"] > span:not(.quiet, .muted), ::cue { color: white }',
+    'caption-list caption-item, ::cue { color: white }',
+    '@media screen { .example { color: red } }\n::cue { color: white }',
+    '@supports (display: grid) { section > span { color: red } } ::cue { color: white }',
+    '@layer captions { @container (width > 10px) { section { a:hover { color: red } } } } ::cue-region { color: white }',
+    '@container captions (width > 10px) { section { & > span { --value: {name: red} } } } ::cue { color: white }',
+    'section { @media screen { & span { --marker: ` } } } ::cue { color: white }',
     ':/**/:cue(.speaker), /* separator */ ::cue-region { color: white }',
     'a, b, ::cue { color: white }',
     '.example, span, ::cue { color: white }',
@@ -94,6 +106,7 @@ export default function audioTranscriptEdges({ is }) {
     '::cue-region { color: white /* unclosed comment',
     '::cue(b), ::cue(i) {',
     'span, ::cue { --speaker: {name: test}',
+    'span, ::cue { color: white; .example {',
   ]) {
     const source = `WEBVTT captions\n\nSTYLE\n${css}`;
     is(`An unclosed cue rule confirms WebVTT STYLE (${JSON.stringify(css)})`, transcriptLines(source).length === 0);
@@ -127,6 +140,16 @@ export default function audioTranscriptEdges({ is }) {
     ['STYLE', 'Keep {placeholders} ::cue {'],
     ['STYLE', 'Keep {outer {name:value}}; ::cue {'],
     ['STYLE', 'Keep {"label: value"} ::cue {'],
+    ['STYLE', 'Keep these placeholders! {name: value} ::cue {'],
+    ['STYLE', 'Keep these placeholders {name: value} ::cue { color: yellow }'],
+    ['STYLE', 'Placeholders: {name: value; label: "a:b"}; ::cue {'],
+    ['STYLE', 'Put .example here? {name: value} ::cue {'],
+    ['STYLE', '"Keep" {name: value} ::cue {'],
+    ['STYLE', 'Keep {name: {value: label}} ::cue {'],
+    ['STYLE', '{name: value} ::cue { color: yellow }'],
+    ['STYLE', '@media screen { Keep these placeholders! {name: value} } ::cue {'],
+    ['STYLE', '@supports (display: grid) { {name: value} } ::cue {'],
+    ['STYLE', '@layer `a prose example`; ::cue {'],
     ['STYLE', 'Use ::cue { for cues.'],
     ['STYLE', 'Try /**/ ::cue-region { in the example.'],
     ['STYLE', '``example; ::cue {``'],
@@ -137,6 +160,10 @@ export default function audioTranscriptEdges({ is }) {
     ['STYLE', 'Note, ::cue {'],
     ['STYLE', 'Note., ::cue { for cues.'],
     ['STYLE', 'Use the .selector, ::cue { for cues.'],
+    ['STYLE', 'Use the selector, ::cue { color: white }'],
+    ['STYLE', 'write this, ::cue { color: white }'],
+    ['STYLE', 'Keep the [name] placeholder, ::cue { color: white }'],
+    ['STYLE', 'Use shorthand; ::cue { color: white }'],
     ['STYLE', 'Use shorthand; ::cue { for cues.'],
     ['STYLE', 'Use @namespace shorthand; ::cue { for cues.'],
     ['STYLE', '@, ::cue { for cues.'],
@@ -279,6 +306,20 @@ export default function audioTranscriptEdges({ is }) {
       JSON.stringify(transcriptLines(source)) === JSON.stringify([
         opening, ...[validDotted, invalid].map((block) => ({ t: null, text: block.replace('\n', ' ') })), closing,
       ]) && !transcriptHtml({ auTranscript: source }).includes('data-t='));
+    const dottedProse = { t: null, text: invalid.replace('\n', ' ') };
+    const malformedSrt = '2\n00:00:05,000 --> 00:00:01,000\nBroken';
+    for (const broken of [invalidCue, malformedSrt, malformedSrt.slice(2)]) {
+      const mixed = [opening.text, invalid, broken, closing.text].join('\n\n');
+      const html = transcriptHtml({ auTranscript: mixed });
+      is(`An invalid dotted example stays visible alongside a malformed SRT cue (${invalid}, ${broken})`,
+        JSON.stringify(transcriptLines(mixed)) === JSON.stringify([opening, dottedProse, closing]) &&
+        html.includes(dottedProse.text.replace('>', '&gt;')) && !html.includes('Broken'));
+      const timed = [broken, opening.text, invalid, validDotted, closing.text].join('\n\n');
+      is(`A timed caption and a dotted prose example keep their order after a malformed SRT cue (${invalid}, ${broken})`,
+        JSON.stringify(transcriptLines(timed)) === JSON.stringify([
+          opening, dottedProse, { t: 1, end: 2, text: 'Example' }, closing,
+        ]));
+    }
     is(`An invalid dotted timing still drops from a file containing only cues (${invalid})`,
       transcriptLines(invalid).length === 0 &&
       JSON.stringify(transcriptLines(`${validDotted}\n\n${invalid}`)) === JSON.stringify([{ t: 1, end: 2, text: 'Example' }]));

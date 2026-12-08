@@ -86,7 +86,7 @@ function maskWebvttStyle(css) {
     const [token] = match;
     let masked;
     if (token.startsWith('/*')) masked = '/**/';
-    else if (token[0] === '"' || token[0] === "'") masked = '_';
+    else if (token[0] === '"' || token[0] === "'") masked = '"';
     else {
       masked = token.replace(CSS_NAME_ESCAPES, cssNameEscape);
       const open = CSS_STYLE_TOKEN.lastIndex;
@@ -97,7 +97,7 @@ function maskWebvttStyle(css) {
           CSS_URL_BODY.lastIndex = open + 1;
           CSS_URL_BODY.exec(css);
           CSS_STYLE_TOKEN.lastIndex = CSS_URL_BODY.lastIndex;
-          masked = '_';
+          masked = '"';
         }
       }
     }
@@ -110,128 +110,195 @@ function maskWebvttStyle(css) {
 }
 
 const CSS_BLOCK_END = { '{': '}', '(': ')', '[': ']' };
-const CSS_IDENT = String.raw`[-_a-z\u0080-\uFFFF][-\w\u0080-\uFFFF]*`;
+const CSS_IDENT = String.raw`(?:--|-?[_a-z\u0080-\uFFFF])[-\w\u0080-\uFFFF]*`;
 const CSS_TRIVIA = String.raw`(?:[ \t\n\f]|\/\*\*\/)*`;
+const CSS_PROPERTY = new RegExp(String.raw`(${CSS_IDENT})${CSS_TRIVIA}:`, 'iy');
+const CSS_AT_RULE = new RegExp(String.raw`@${CSS_IDENT}`, 'iy');
+const CSS_TYPE = String.raw`(?:${CSS_IDENT}|\*)`;
+const CSS_TYPE_SELECTOR = new RegExp(String.raw`(?:(?:${CSS_TYPE})?\|)?${CSS_TYPE}`, 'iy');
+const CSS_SELECTOR_SUFFIX = new RegExp(String.raw`[.#]${CSS_IDENT}|:(?:\/\*\*\/)*(?:(:)(?:\/\*\*\/)*)?(${CSS_IDENT})`, 'iy');
+// Bare words can be prose. HTML tags and custom elements are evidence of a type selector
+// when there is no qualifier or explicit combinator to distinguish it.
+const HTML_TYPES = new Set((
+  'a abbr acronym address area article aside audio b base bdi bdo big blockquote body br button canvas caption center cite code ' +
+  'col colgroup data datalist dd del details dfn dialog div dl dt em embed fieldset figcaption figure font footer form frame ' +
+  'frameset h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link main map mark math ' +
+  'menu meta meter nav nobr noembed noframes noscript object ol optgroup option output p param picture plaintext pre progress ' +
+  'q rp rt ruby s samp script search section select slot small source span strike strong style sub summary sup svg table tbody ' +
+  'td template textarea tfoot th thead time title tr track tt u ul var video wbr xmp'
+).split(' '));
+const CSS_CUSTOM_ELEMENT = /^[a-z][-\w\u0080-\uFFFF]*-/i;
+const CSS_SPACE = /[ \t\n\f]/;
 
-function cssTriviaLength(css, at) {
-  if (/[ \t\n\f]/.test(css[at])) return 1;
-  return css[at] === '/' && css.startsWith('/**/', at) ? 4 : 0;
+function skipCssTrivia(css, at) {
+  while (at < css.length) {
+    if (CSS_SPACE.test(css[at])) at++;
+    else if (css.startsWith('/**/', at)) at += 4;
+    else break;
+  }
+  return at;
 }
 
-function readCssBlock(css, open) {
-  const property = new RegExp(String.raw`${CSS_IDENT}${CSS_TRIVIA}:`, 'iy');
-  const closing = ['}'];
-  let empty = true, hasDeclaration = false, atDeclarationStart = true;
+function skipCssGroup(css, open) {
+  const closing = [CSS_BLOCK_END[css[open]]];
   for (let at = open + 1; at < css.length; at++) {
-    const trivia = cssTriviaLength(css, at);
-    if (trivia) {
-      at += trivia - 1;
-      continue;
-    }
-    const token = css[at];
-    if (closing.length === 1) {
-      if (token === '}') return { end: at, hasDeclarationBlock: empty || hasDeclaration };
-      empty = false;
-      if (atDeclarationStart && !hasDeclaration) {
-        property.lastIndex = at;
-        hasDeclaration = property.test(css);
-      }
-      atDeclarationStart = token === ';';
-    }
-    const end = CSS_BLOCK_END[token];
+    const token = css[at], end = CSS_BLOCK_END[token];
     if (end) closing.push(end);
     else if (token === closing[closing.length - 1]) {
       closing.pop();
-      if (token === '}' && closing.length === 1) atDeclarationStart = true;
+      if (!closing.length) return at + 1;
     }
   }
-  return { end: css.length, hasDeclarationBlock: hasDeclaration };
+  return css.length;
+}
+
+function readCssStatement(css, start, context = 'rule') {
+  let codeTicks = 0, hasInlineCode = false;
+  let at = start;
+  while (at < css.length) {
+    const token = css[at];
+    if (context === 'style' && token === '`') {
+      // Markdown examples can contain whole rules. Backticks inside CSS blocks are literal.
+      let end = at + 1;
+      while (css[end] === '`') end++;
+      const width = end - at;
+      hasInlineCode = true;
+      if (!codeTicks) codeTicks = width;
+      else if (codeTicks === width) codeTicks = 0;
+      at = end;
+    } else if (codeTicks) at++;
+    else if (token === '(' || token === '[' || (context === 'value' && token === '{')) at = skipCssGroup(css, at);
+    else if (token === '{' || token === ';' || token === '}') break;
+    else at++;
+  }
+  return { end: at, hasInlineCode };
+}
+
+function readCssCompound(css, start, nested) {
+  CSS_TYPE_SELECTOR.lastIndex = start;
+  const type = CSS_TYPE_SELECTOR.exec(css)?.[0];
+  let at = start + (type?.length ?? Number(nested && css[start] === '&'));
+  let hasSuffix = false, cue = false;
+  while (at < css.length) {
+    if (css.startsWith('/**/', at)) {
+      at += 4;
+      continue;
+    }
+    const token = css[at];
+    CSS_SELECTOR_SUFFIX.lastIndex = at;
+    const suffix = CSS_SELECTOR_SUFFIX.exec(css);
+    if (!suffix && token !== '[') break;
+    if (suffix) {
+      cue ||= Boolean(suffix[1] && /^cue(?:-region)?$/i.test(suffix[2]));
+      at = CSS_SELECTOR_SUFFIX.lastIndex;
+    }
+    if (token === '[' || (token === ':' && css[at] === '(')) {
+      const end = skipCssGroup(css, at);
+      if (/[{}]/.test(css.slice(at, end))) return null;
+      at = end;
+    }
+    hasSuffix = true;
+  }
+  if (!hasSuffix && at === start) return null;
+  const bareWord = type && !hasSuffix && type !== '*' && !type.includes('|');
+  const proseLike = bareWord && !HTML_TYPES.has(type.toLowerCase()) && !CSS_CUSTOM_ELEMENT.test(type);
+  return { end: at, cue, proseLike };
+}
+
+function cssRulePrelude(css, start, end, nested = false) {
+  if (start === end) return null;
+  CSS_AT_RULE.lastIndex = start;
+  if (CSS_AT_RULE.test(css)) return 'at-rule';
+  let listHasCue = false, listHasOther = false, hasSelector = false;
+  let at = start;
+  while (at < end) {
+    let compound = readCssCompound(css, at, nested);
+    if (!compound) return null;
+    let cue = compound.cue, proseLike = compound.proseLike;
+    while (true) {
+      at = skipCssTrivia(css, compound.end);
+      if (at === end || css[at] === ',') break;
+      const explicit = css.startsWith('||', at) ? 2 : '>+~'.includes(css[at]) ? 1 : 0;
+      if (!explicit && (at === compound.end || compound.proseLike)) return null;
+      at = skipCssTrivia(css, at + explicit);
+      compound = readCssCompound(css, at, nested);
+      if (!compound || (!explicit && compound.proseLike)) return null;
+      cue ||= compound.cue;
+      proseLike = false;
+    }
+    listHasCue ||= cue;
+    listHasOther ||= !cue;
+    hasSelector ||= !proseLike;
+    if (at === end) break;
+    at = skipCssTrivia(css, at + 1);
+    if (at === end) return null;
+  }
+  if (listHasCue) return listHasOther ? 'mixed-cue' : 'cue';
+  return hasSelector ? 'selector' : null;
+}
+
+function readCssBlock(css, open) {
+  const stack = [];
+  let empty = true, hasDeclaration = false, hasRule = false;
+  for (let at = open + 1; at < css.length;) {
+    at = skipCssTrivia(css, at);
+    if (css[at] === '}') {
+      const validBody = empty || hasDeclaration || hasRule;
+      if (!stack.length) return { end: at + 1, hasDeclarationBlock: empty || hasDeclaration, validBody };
+      ({ hasDeclaration, hasRule } = stack.pop());
+      hasRule ||= validBody;
+      empty = false;
+      at++;
+      continue;
+    }
+    if (at === css.length) break;
+    empty = false;
+    const { end } = readCssStatement(css, at);
+    CSS_PROPERTY.lastIndex = at;
+    const property = CSS_PROPERTY.exec(css)?.[1];
+    if (css[end] === '{') {
+      if (property?.startsWith('--')) {
+        // Braces in a custom property are part of the value.
+        hasDeclaration = true;
+        at = readCssStatement(css, end, 'value').end;
+      } else if (cssRulePrelude(css, at, end, true)) {
+        stack.push({ hasDeclaration, hasRule });
+        empty = true;
+        hasDeclaration = hasRule = false;
+        at = end + 1;
+      } else at = skipCssGroup(css, end);
+    } else {
+      hasDeclaration ||= Boolean(property);
+      at = css[end] === ';' ? end + 1 : end;
+    }
+  }
+  const rootHasDeclaration = stack.length ? stack[0].hasDeclaration : hasDeclaration;
+  return { end: css.length, hasDeclarationBlock: rootHasDeclaration, validBody: false };
 }
 
 function hasWebvttStyle(css) {
   const masked = maskWebvttStyle(css);
-  const selector = /:(?:\/\*\*\/)*:(?:\/\*\*\/)*cue(?:-region)?/iy;
-  const explicitSelector = String.raw`(?:[.#](?=[-\w\u0080-\uFFFF])|:(?=[:\w\u0080-\uFFFF-])|[\[*])`;
-  const selectorLead = new RegExp(String.raw`(?:${CSS_IDENT}${CSS_TRIVIA}(?=[{,])|(?:${CSS_IDENT}${CSS_TRIVIA}(?:[>+~]${CSS_TRIVIA})?)?${explicitSelector})`, 'iy');
-  const atRuleStart = /@[-_a-z\u0080-\uFFFF]/iy;
-  const closing = [];
-  let boundary = 'rule', codeTicks = 0;
-  let cueSelector = false, hasSelectorSyntax = false, atRule = false;
-  let listHasCue = false, listHasOther = false;
-  for (let at = 0; at < masked.length; at++) {
-    const token = masked[at];
-    // Top-level prose examples can contain whole rules. Backticks inside CSS blocks are literal.
-    if (!closing.length && token === '`') {
-      let end = at + 1;
-      while (masked[end] === '`') end++;
-      const width = end - at;
-      if (!codeTicks) codeTicks = width;
-      else if (codeTicks === width) codeTicks = 0;
-      boundary = null;
-      cueSelector = hasSelectorSyntax = atRule = false;
-      listHasCue = listHasOther = false;
-      at = end - 1;
-      continue;
-    }
-    if (codeTicks) continue;
-    const trivia = cssTriviaLength(masked, at);
-    if (trivia) {
-      at += trivia - 1;
-      continue;
-    }
-    if (!closing.length) {
-      if (token === '{') {
-        // A cue-only selector list is enough even when the rule body is truncated.
-        if (cueSelector && !listHasOther) return true;
-        const block = readCssBlock(masked, at);
-        if (block.hasDeclarationBlock && (cueSelector || (listHasCue && hasSelectorSyntax))) return true;
-        boundary = block.hasDeclarationBlock ? 'rule' : null;
-        cueSelector = hasSelectorSyntax = atRule = false;
-        listHasCue = listHasOther = false;
+  let boundary = true;
+  for (let at = skipCssTrivia(masked, 0); at < masked.length; at = skipCssTrivia(masked, at)) {
+    const { end, hasInlineCode } = readCssStatement(masked, at, 'style');
+    const prelude = boundary && !hasInlineCode && cssRulePrelude(masked, at, end);
+    if (masked[end] === '{') {
+      // A cue-only selector list is enough even when the rule body is truncated.
+      if (prelude === 'cue') return true;
+      if (prelude) {
+        const block = readCssBlock(masked, end);
+        // A mixed list needs direct declarations to distinguish it from prose with placeholders.
+        if (prelude === 'mixed-cue' && block.hasDeclarationBlock) return true;
+        boundary = block.validBody;
         at = block.end;
-        continue;
+      } else {
+        boundary = false;
+        at = skipCssGroup(masked, end);
       }
-      if (token === ';') {
-        boundary = boundary === 'rule' || atRule ? 'rule' : null;
-        cueSelector = hasSelectorSyntax = atRule = false;
-        listHasCue = listHasOther = false;
-        continue;
-      }
-      if (token === ',') {
-        if (cueSelector || hasSelectorSyntax) {
-          listHasCue ||= cueSelector;
-          listHasOther ||= !cueSelector;
-          boundary = 'selector';
-        } else {
-          listHasCue = listHasOther = false;
-          boundary = null;
-        }
-        cueSelector = hasSelectorSyntax = false;
-        continue;
-      }
-      if (boundary) {
-        atRuleStart.lastIndex = selectorLead.lastIndex = at;
-        atRule = boundary === 'rule' && atRuleStart.test(masked);
-        hasSelectorSyntax = !atRule && selectorLead.test(masked);
-        boundary = null;
-        selector.lastIndex = at;
-        if (token === ':' && selector.test(masked)) {
-          cueSelector = hasSelectorSyntax = true;
-          at = selector.lastIndex - 1;
-          if (masked[at + 1] === '(') {
-            closing.push(')');
-            at++;
-          }
-          continue;
-        }
-      }
-      cueSelector = false;
-    } else if (token === '{' || token === '}') {
-      cueSelector = false;
+    } else {
+      boundary = masked[end] === ';' && (at === end ? boundary : prelude === 'at-rule');
+      at = end + 1;
     }
-    const end = CSS_BLOCK_END[token];
-    if (end) closing.push(end);
-    else if (token === closing[closing.length - 1]) closing.pop();
   }
   return false;
 }
@@ -275,7 +342,7 @@ function subtitleLines(source) {
 
   // A header with trailing text can also be prose. Cue or metadata blocks confirm the format.
   let hasSubtitleSyntax = /^WEBVTT[ \t]*(?:\n|$)/.test(source);
-  let hasNumberedCue = false, hasAmbiguousArrow = false, hasPlainProse = false, hasMalformedCue = false;
+  let hasNumberedCue = false, hasAmbiguousArrow = false, hasPlainProse = false, hasProse = false, hasMalformedCue = false;
   let timedCueCount = 0;
   const out = [];
   for (const block of blocks) {
@@ -300,6 +367,7 @@ function subtitleLines(source) {
       // Outside the timing position, an arrow is prose even if its line looks like a cue.
       if (!kind && !lines.slice(timingAt + 1).some((line) => SRT_ARROW.test(line))) hasPlainProse = true;
       else hasAmbiguousArrow ||= !numbered || kind !== 'prose';
+      hasProse = true;
       out.push(...paragraphLines(lines));
       continue;
     }
@@ -307,7 +375,9 @@ function subtitleLines(source) {
     hasNumberedCue ||= numbered && !first;
     const t = cueSeconds(match[1]), end = cueSeconds(match[2]);
     if (!(end > t)) {
-      hasMalformedCue ||= (numbered && !first) || match[1].includes(',') || match[2].includes(',');
+      if ((numbered && !first) || match[1].includes(',') || match[2].includes(',')) hasMalformedCue = true;
+      // Keep ambiguous dotted examples available when an SRT cue forces the mixed-prose result.
+      else if (!webvtt) out.push({ dottedExample: lines });
       continue;
     }
     timedCueCount++;
@@ -315,10 +385,12 @@ function subtitleLines(source) {
     const text = cueTextRuns(lines.slice(first ? 1 : 2).join(' ')).map(decodeHtmlReferences).join('').trim();
     if (text) out.push({ t, end, text });
   }
-  if (hasMalformedCue) return out;
-  if (hasPlainProse) return null;
+  if (hasMalformedCue && hasProse) return out.flatMap((entry) => entry.dottedExample ? paragraphLines(entry.dottedExample) : [entry]);
   // A numbered cue or multiple timed cues distinguish SRT from prose with a lone cue-like example.
-  return hasSubtitleSyntax && (!hasAmbiguousArrow || hasNumberedCue || timedCueCount > 1) ? out : null;
+  if (hasMalformedCue || (!hasPlainProse && hasSubtitleSyntax && (!hasAmbiguousArrow || hasNumberedCue || timedCueCount > 1))) {
+    return out.filter((entry) => !entry.dottedExample);
+  }
+  return null;
 }
 
 function paragraphLines(lines) {
