@@ -13,6 +13,22 @@ const TOKEN = new RegExp(`\\{\\{(${NAMES.join('|')})\\}\\}|\\{(${NAMES.join('|')
 // Keep comments, quoted attributes and raw-text elements whole while finding text to fill.
 const HTML = /(<!--[\s\S]*?(?:-->|$)|<(style|textarea|title)(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>[\s\S]*?(?:<\/\2(?=[\s/>])[^>]*>|$)|<\/?[a-z][\w:-]*(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>|<![^>]*>)|([^<]+)/gi;
 
+// A quote opens a quoted value only immediately after the attribute's equals sign and optional whitespace.
+const scriptTagEnd = (source, start) => {
+  const attr = /[\t\n\f\r /]*(?:(>)|[^\t\n\f\r />][^\t\n\f\r /=>]*(?:[\t\n\f\r ]*(=)[\t\n\f\r ]*)?)/y;
+  const value = /"[^"]*"|'[^']*'|[^"'\t\n\f\r >][^\t\n\f\r >]*/y;
+  attr.lastIndex = start;
+  for (let hit; (hit = attr.exec(source)); ) {
+    if (hit[1]) return attr.lastIndex;
+    if (hit[2] && source[attr.lastIndex] !== '>') {
+      value.lastIndex = attr.lastIndex;
+      if (!value.test(source)) break;
+      attr.lastIndex = value.lastIndex;
+    }
+  }
+  return source.length;
+};
+
 // In escaped script data, <script starts double escaping. </script there returns to escaped data.
 const scriptEnd = (source, start) => {
   const markers = /<!(?=--)|-->|<(\/?)script(?=[\t\n\f\r />])/gi;
@@ -24,11 +40,7 @@ const scriptEnd = (source, start) => {
     } else if (hit[0] === '-->') {
       state = 'data';
     } else if (hit[1]) {
-      if (state !== 'doubleEscaped') {
-        const close = /(?:[^>"']|"[^"]*"|'[^']*')*>/y;
-        close.lastIndex = markers.lastIndex;
-        return close.test(source) ? close.lastIndex : source.length;
-      }
+      if (state !== 'doubleEscaped') return scriptTagEnd(source, markers.lastIndex);
       state = 'escaped';
     } else if (state === 'escaped') {
       state = 'doubleEscaped';

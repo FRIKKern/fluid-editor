@@ -4,43 +4,35 @@
 // block holding the table, pipes lined up.
 // A file with no rows or over 200 is refused with a note. Ours, not read on the oracle.
 import { readNumber, decimalCommaOf } from './chart-cell-numbers.js';
-import { readDelimited } from './chart-import-tables.js';
+import { padRows, readDelimited, readDelimitedRecords } from './chart-import-tables.js';
 
 export const MAX_ROWS = 200;
 export const isTableFile = (f) => !!f && (/\.(?:csv|tsv)$/i.test(f.name || '') || ['text/csv', 'text/tab-separated-values'].includes(f.type));
 const isTsv = (f) => /\.tsv$/i.test(f.name || '') || f.type === 'text/tab-separated-values';
 
 const SEPARATORS = [',', '\t', ';'];
-const separatorOf = (text) => {
-  const empty = () => ({ ',': 0, '\t': 0, ';': 0 });
-  const rows = [];
-  let counts = empty(), start = 0;
-  // Quoted fields can contain both separators and line breaks.
-  for (const { 0: part, index } of text.matchAll(/"(?:[^"]|"")*"|[,;\t\n]/g)) {
-    if (part === '\n') {
-      if (text.slice(start, index).trim()) rows.push(counts);
-      counts = empty();
-      start = index + 1;
-    } else if (Object.hasOwn(counts, part)) counts[part]++;
-  }
-  if (text.slice(start).trim()) rows.push(counts);
-  const [head, ...body] = rows;
-  // Prefer the header's width repeated in the body, then allow for ragged rows.
-  const choices = SEPARATORS.filter((sep) => head?.[sep]).map((sep) => ({
-    sep,
-    aligned: body.filter((r) => r[sep] === head[sep]).length,
-    present: body.filter((r) => r[sep] > 0).length,
-    width: head[sep],
-  }));
-  choices.sort((a, b) => b.aligned - a.aligned || b.present - a.present || b.width - a.width);
-  return choices[0]?.sep ?? ',';
+const csvRows = (text) => {
+  const candidates = SEPARATORS.map((sep) => {
+    const records = readDelimitedRecords(text, sep), [head, ...body] = records;
+    const width = head?.cells.length ?? 0;
+    return {
+      records, width,
+      quoted: records.reduce((n, r) => n + r.quoted, 0),
+      aligned: body.filter((r) => r.cells.length === width).length,
+      present: body.filter((r) => r.cells.length > 1).length,
+    };
+  });
+  // A quoted field must end at a column or record boundary. After quotes, prefer a repeated header width.
+  const choices = candidates.filter((r) => r.width > 1);
+  choices.sort((a, b) => b.quoted - a.quoted || b.aligned - a.aligned || b.present - a.present || b.width - a.width);
+  return padRows((choices[0] ?? candidates[0]).records.map(({ cells }) => cells));
 };
 
 // The file's rows, every row as wide as the widest. A .tsv reads as Chart Import reads tab text: a cell in double quotes
 // may hold a tab or a line break, its quotes doubled, and loses its quote marks.
 export function tableRows(file, text) {
   const source = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-  return readDelimited(source, isTsv(file) ? '\t' : separatorOf(source));
+  return isTsv(file) ? readDelimited(source, '\t') : csvRows(source);
 }
 
 // A value cell as Chart Data stores it ('1,200', '$1,200' and '1.2k' are '1200', '12%' and '12 €' are '12'), '' for an empty
@@ -75,8 +67,7 @@ export function chartFromRows(rows, name = '') {
 // (a quoted CSV cell may hold one) is written <br>, a tag the Markdown reader keeps, so each record stays one table row.
 export function markdownTable(rows) {
   const cells = rows.map((r) => r.map((c) => String(c)
-    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-    .replace(/[\\`*_\[~|]/g, '\\$&').replace(/\r\n?|\n/g, '<br>')));
+    .replace(/[&<>\\`*_\[~|]/g, '\\$&').replace(/\r\n?|\n/g, '<br>')));
   const widths = cells[0].map((_, k) => Math.max(3, ...cells.map((r) => r[k].length)));
   const line = (r) => `| ${r.map((c, k) => c.padEnd(widths[k])).join(' | ')} |`;
   return [line(cells[0]), line(widths.map((w) => '-'.repeat(w))), ...cells.slice(1).map(line)].join('\n');

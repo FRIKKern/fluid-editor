@@ -27,6 +27,14 @@ export default ({ is }) => {
     tableRows(csv, 'City;Quarter;Total\nOslo;3,25\nBergen;4,5;8'),
     [['City', 'Quarter', 'Total'], ['Oslo', '3,25', ''], ['Bergen', '4,5', '8']],
   ));
+  is('CSV drop uses the comma after a quoted label even when semicolons also align', same(
+    tableRows(csv, 'Name,Tea;Coffee;Juice\n"Ada, Jr.",1;2;3'),
+    [['Name', 'Tea;Coffee;Juice'], ['Ada, Jr.', '1;2;3']],
+  ));
+  is('CSV drop uses the semicolon after a quoted label in a ragged semicolon file', same(
+    tableRows(csv, 'City;Quarter;Net, gross\n"Oslo";3,25'),
+    [['City', 'Quarter', 'Net, gross'], ['Oslo', '3,25', '']],
+  ));
 
   const { fill } = tableFill(csv, 'Name,Note\nA,$1,\nB,=2+3,\nC,"*stock* <b>item</b> A\\|B &amp;"');
   const block = {};
@@ -34,4 +42,16 @@ export default ({ is }) => {
   const markup = markdownHtml(block.text || '');
   is('CSV drop keeps currency and formula values as text in a Markdown table', fill?.kind === 'Markdown' && markup.includes('<td>$1</td>') && markup.includes('<td>=2+3</td>'));
   is('CSV drop keeps Markdown punctuation, HTML, backslashes and entities as literal cell text', markup.includes('<td>*stock* &lt;b&gt;item&lt;/b&gt; A\\|B &amp;amp;</td>'));
+
+  const links = {};
+  const url = 'https://example.org/a_b?x=1&y=2';
+  const literalEntity = 'https://example.org/a_b?x=&amp;y';
+  tableFill(csv, `Name,Note\nA,${url}\nB,See ${literalEntity} for details`).fill?.(links);
+  const linked = markdownHtml(links.text || '');
+  is('CSV drop preserves underscores and query separators in a bare URL', linked.includes(
+    '<td><a href="https://example.org/a_b?x=1&amp;y=2">https://example.org/a_b?x=1&amp;y=2</a></td>',
+  ));
+  is('CSV drop preserves entity-looking URL text and destinations literally', linked.includes(
+    '<td>See <a href="https://example.org/a_b?x=&amp;amp;y">https://example.org/a_b?x=&amp;amp;y</a> for details</td>',
+  ));
 };

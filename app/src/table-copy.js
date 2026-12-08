@@ -6,8 +6,9 @@
 // shown (a sorted Markdown table copies as sorted), a table with no header row copies its first row as data, and a
 // merged cell keeps its columns with empty cells. A table of one cell gets no button. The button sits outside a wide
 // table's sideways scroller (page-a11y.js), so it stays at the visible corner. The editor canvas and Preview show none.
-// Self-contained, as it runs as page source.
-export function bindTableCopy(doc) {
+import { visibleCellText } from './table-cell-text.js';
+
+export function bindTableCopy(doc, cellText = visibleCellText) {
   const win = doc.defaultView;
   if (win.__tableCopy) return;
   win.__tableCopy = true;
@@ -15,10 +16,15 @@ export function bindTableCopy(doc) {
   const style = doc.createElement('style');
   style.textContent = '.table-copy{position:relative}.table-copy-button{position:absolute;top:4px;right:4px;z-index:1;padding:2px 8px;border:1px solid rgba(0,0,0,.2);border-radius:4px;background:rgba(255,255,255,.9);color:#000;font:12px/1.4 system-ui,sans-serif;cursor:pointer;opacity:0}.table-copy:hover>.table-copy-button,.table-copy:focus-within>.table-copy-button{opacity:1}.table-copy-button:focus-visible{outline:2px solid currentColor;outline-offset:2px}';
   doc.head.append(style);
+  const signedNumber = /^[+-](?:\d+(?:[.,]\d+)*|[.,]\d+)(?:e[+-]?\d+)?$/i;
+  const signedGroups = /^[+-]\d+(?:[ \u00a0\u202f]+\d+)+(?:[.,]\d+)?$/;
   const words = (cell) => {
-    const text = (cell.innerText ?? cell.textContent).replace(/\r\n?/g, '\n');
+    const rendered = cell.getClientRects().length > 0;
+    const text = ((rendered ? cell.innerText : null) ?? cellText(cell, win)).replace(/\r\n?/g, '\n');
     // Both clipboard formats can land in a spreadsheet. Prefix formula-like text before quoting or escaping it.
-    return /^\s*[=+@\t\n-]/u.test(text) ? "'" + text : text;
+    const value = text.trim();
+    const formula = /^\s*[=@\t\n]/u.test(text) || (/^[+-]/.test(value) && !signedNumber.test(value) && !signedGroups.test(value));
+    return formula ? "'" + text : text;
   };
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   // Read all rows for the column positions, even when a filter hides the start of a spanning cell.
@@ -112,4 +118,4 @@ export function bindTableCopy(doc) {
   // A redraw of the page (page.html draws a newer Save in place) brings new blocks.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }
-export const TABLE_COPY_SCRIPT = `(${bindTableCopy})(document);`;
+export const TABLE_COPY_SCRIPT = `(${bindTableCopy})(document, ${visibleCellText});`;

@@ -5,8 +5,10 @@
 // Rows are only hidden, never moved, so the header sort (md-table-sort.js) and the filter work together: a sorted table
 // filters in its sorted order and a filtered one sorts its shown rows. The words typed are not kept. Tables under eight
 // rows get no box. The editor canvas and Preview keep plain tables: only page.html and the exported page run this, as
-// part of MD_TABLE_SORT_SCRIPT. Self-contained, as it runs as page source.
-export function bindTableFilter(doc) {
+// part of MD_TABLE_SORT_SCRIPT.
+import { visibleCellText } from './table-cell-text.js';
+
+export function bindTableFilter(doc, cellText = visibleCellText) {
   const win = doc.defaultView;
   if (win.__tableFilter) return;
   win.__tableFilter = true;
@@ -69,7 +71,7 @@ export function bindTableFilter(doc) {
       filtered.clear();
       let shown = 0;
       for (const r of rows) {
-        const text = [...r.cells].filter(visibleCell).map((c) => fold(c.textContent)).join('\n');
+        const text = [...r.cells].filter(visibleCell).map((c) => fold(cellText(c, win))).join('\n');
         const hit = want.every((w) => text.includes(w));
         r.hidden = !hit;
         if (hit) shown++;
@@ -93,4 +95,4 @@ export function bindTableFilter(doc) {
   // A redraw of the page (page.html draws a newer Save in place) brings new blocks.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }
-export const TABLE_FILTER_SCRIPT = `(${bindTableFilter})(document);`;
+export const TABLE_FILTER_SCRIPT = `(${bindTableFilter})(document, ${visibleCellText});`;

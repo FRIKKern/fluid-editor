@@ -17,6 +17,10 @@ export default ({ query }) => {
   check(`${script}<p>{year}</p>`, `${script}<p><span data-token="year">2026</span></p>`);
   const repeated = '<script><!--<script></script><script></script>{year}--></script>';
   check(`${repeated} {page}`, `${repeated} About`);
+  const unquoted = "<script>{year}</script data-note=x'>";
+  check(`${unquoted} <p>{year}</p>`, `${unquoted} <p><span data-token="year">2026</span></p>`);
+  const mixed = `<script>{year}</script data-note=x" another='> {year}'>`;
+  check(`${mixed} <p>{year}</p>`, `${mixed} <p><span data-token="year">2026</span></p>`);
   check('7 < 8 {page} {{days until 2026-12-09}} {days until 2026-12-09}',
     '7 < 8 About {days until 2026-12-09} <span data-token="until" data-at="2026-12-09">tomorrow</span>');
 };

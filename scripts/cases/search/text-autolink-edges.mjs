@@ -18,6 +18,9 @@ export default ({ query }) => {
   check('See ‘https://example.org/O’Connor?q=don’t’.', [
     ['https://example.org/O’Connor?q=don’t', 'https://example.org/O’Connor?q=don’t'],
   ]);
+  check('See ‘https://shop.example’store.com/O’Connor’.', [
+    ['https://shop.example’store.com/O’Connor', 'https://shop.example’store.com/O’Connor'],
+  ]);
   check('Read:https://example.org and visit:www.example.org/path.', [
     ['https://example.org', 'https://example.org'], ['www.example.org/path', 'https://www.example.org/path'],
   ]);

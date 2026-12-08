@@ -4,6 +4,7 @@ import { TABLE_COPY_SCRIPT } from '../../../app/src/table-copy.js';
 class Element {
   constructor(tag, text = '') {
     this.tagName = tag.toUpperCase();
+    this.nodeType = 1;
     this.textContent = text;
     this.children = [];
     this.dataset = {};
@@ -12,6 +13,9 @@ class Element {
     this.hidden = false;
     this.colSpan = this.rowSpan = 1;
   }
+  get childNodes() { return [...(this.text ? [{ nodeType: 3, data: this.text }] : []), ...this.children]; }
+  get textContent() { return this.text + this.children.map((child) => child.textContent).join(''); }
+  set textContent(text) { this.text = text; this.children = []; }
   get classList() { return { contains: (name) => this.className === name }; }
   get tBodies() { return this.children.filter((el) => el.tagName === 'TBODY'); }
   get rows() { return this.tagName === 'TABLE' ? this.children.flatMap((el) => el.rows) : this.children; }
@@ -19,6 +23,7 @@ class Element {
   get sectionRowIndex() { return this.parentElement.rows.indexOf(this); }
   get nextElementSibling() { return this.parentElement.children[this.parentElement.children.indexOf(this) + 1]; }
   get isConnected() { return this.tagName === 'BODY' || !!this.parentElement?.isConnected; }
+  getClientRects() { return [{}]; }
   append(...children) { for (const child of children) { child.parentElement = this; this.children.push(child); } }
   before(child) { child.parentElement = this.parentElement; this.parentElement.children.splice(this.parentElement.children.indexOf(this), 0, child); }
   after(child) { child.parentElement = this.parentElement; this.parentElement.children.splice(this.parentElement.children.indexOf(this) + 1, 0, child); }
@@ -35,6 +40,8 @@ const node = (tag, ...children) => {
 };
 const td = (text, props) => Object.assign(new Element('td', text), props);
 const row = (...values) => node('tr', ...values.map((v) => typeof v === 'string' ? td(v) : v));
+const nestedCell = () => node('td', node('table', node('tbody', row('Public', td('Private', { hidden: true }),
+  td('Undisplayed', { style: { display: 'none' } }), td('Invisible', { style: { visibility: 'hidden' } })))));
 
 const page = (table) => {
   const clipboard = {};
@@ -56,7 +63,7 @@ export default ({ query }) => {
   const undisplayedCell = td('Tromsø', { style: { display: 'none' } });
   const invisibleCell = td('Tromsø', { style: { visibility: 'hidden' } });
   const first = node('tbody', row('Rome', 'Cafe', hiddenCell), row('Oslo', 'Cafe', undisplayedCell),
-    row('Bergen', 'Cafe', invisibleCell), row('Paris', 'Cafe'));
+    row('Bergen', 'Cafe', invisibleCell), row('Paris', 'Cafe', nestedCell()));
   const match = row('Tromsø', 'Café');
   const hidden = Object.assign(row('Tromsø', 'Café'), { hidden: true });
   const second = node('tbody', match, hidden, row('Madrid'), row('Dublin'), row('Prague'));
@@ -71,6 +78,12 @@ export default ({ query }) => {
     input.value = 'tromso cafe';
     input.events.input();
     matched = table.rows.filter((r) => !r.hidden).length === 1 && !match.hidden && count.textContent === 'Showing 1 of 8 rows';
+    for (const value of ['private', 'undisplayed', 'invisible', 'public']) {
+      input.value = value;
+      input.events.input();
+      query(count.textContent === `Showing ${value === 'public' ? 1 : 0} of 8 rows`,
+        `Table filter searches visible nested text for ${value}`);
+    }
     input.value = 'absent';
     input.events.input();
     emptyResult = table.tBodies.at(-1).className === 'table-filter-none' && count.textContent === 'Showing 0 of 8 rows';
@@ -104,6 +117,18 @@ export default ({ query }) => {
   query(cells['text/plain'] === 'Rome\tCafe\nOslo\t' &&
     cells['text/html'] === '<table><tr><td>Rome</td><td>Cafe</td></tr><tr><td>Oslo</td><td></td></tr></table>',
   'Table copy omits hidden cells and preserves the column position of invisible cells');
+
+  const unrendered = nestedCell();
+  unrendered.getClientRects = () => [];
+  unrendered.innerText = unrendered.textContent;
+  const nested = copyTable(row('Paris', unrendered));
+  query(nested['text/plain'] === 'Paris\tPublic' && nested['text/html'] === '<table><tr><td>Paris</td><td>Public</td></tr></table>',
+    'Table copy includes only visible nested text in both clipboard formats');
+
+  const signed = copyTable(row('-12.50', '+47 555 0100', '-1\u202f234,50', '+2.5e-3', '+2-1', ' \t-12.50'));
+  query(signed['text/plain'] === "-12.50\t+47 555 0100\t-1\u202f234,50\t+2.5e-3\t'+2-1\t\"' \t-12.50\"" &&
+    signed['text/html'] === "<table><tr><td>-12.50</td><td>+47 555 0100</td><td>-1\u202f234,50</td><td>+2.5e-3</td><td>'+2-1</td><td>' \t-12.50</td></tr></table>",
+  'Table copy preserves signed numbers and phones while guarding arithmetic and leading tabs');
 
   const formulas = copyTable(row('=1+1', '+2+2', '-3+3', '@SUM(4)', '\titem', '\ritem', '  =5+5', 'Ordinary "text"'));
   const plain = ["'=1+1", "'+2+2", "'-3+3", "'@SUM(4)", `"'\titem"`, `"'\nitem"`, "'  =5+5", '"Ordinary ""text"""'].join('\t');

@@ -10,8 +10,8 @@ export function autoLinks(text) {
   const free = (a, b) => hits.every((h) => b <= h.start || a >= h.end);
   const add = (start, word, href) => { if (free(start, start + word.length)) hits.push({ start, end: start + word.length, text: word, href }); };
   const brackets = { ')': '(', ']': '[', '}': '{' };
-  // An apostrophe can be part of a path or query, but can also close a quote around the link.
-  for (const m of s.matchAll(/(?<![\p{L}\p{M}\p{N}_@/.\\-]|\b(?:javascript|vbscript|data):)(?:https?:\/\/|www\.)[^\s<>"'`‘’“”«»‹›/?#]+(?:[/?#][^\s<>"'`‘“”«»‹›]*)?/giu)) {
+  // A right curly apostrophe can appear inside a URL or close a quote around it.
+  for (const m of s.matchAll(/(?<![\p{L}\p{M}\p{N}_@/.\\-]|\b(?:javascript|vbscript|data):)(?:https?:\/\/|www\.)[^\s<>"'`‘“”«»‹›]+/giu)) {
     const word = m[0], open = [], extra = new Set();
     for (let i = 0; i < word.length; i++) {
       const c = word[i];
