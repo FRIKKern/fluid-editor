@@ -36,6 +36,40 @@ export default ({ query }) => {
   query(visibleImages('<svg/><math><style/><script/></math><script/>"<img src=script.png>"</script><img src=visible.png>'), 'A trailing slash closes MathML styles and scripts and leaves an HTML script open');
   query(visibleImages('<svg><foreignObject><style/>x{content:"<img src=css.png>"}</style></foreignObject></svg><img src=visible.png>'), 'A style inside SVG foreignObject follows HTML rules');
   query(visibleImages('<math><annotation-xml encoding="text/html"><style/>"<img src=css.png>"</style></annotation-xml></math><img src=visible.png>'), 'A style inside an HTML MathML annotation follows HTML rules');
+  for (const [prefix, what] of [
+    ['<svg><style><!--<![CDATA[--></style></svg>', 'An SVG style comment hides a CDATA opener'],
+    ['<svg><style><!--</style>--></style></svg>', 'A comment can contain an SVG style end tag'],
+    ['<svg><style><!--</style><img src=hidden.png>--></style></svg>', 'An apparent end tag inside a style comment leaves the image inside the comment'],
+    ['<svg><style><![CDATA[<!--]]></style></svg>', 'SVG style CDATA hides a comment opener'],
+    ['<svg><style><!--<![CDATA[-->]]>tail</style></svg>', 'An SVG style comment ends before the apparent CDATA closer'],
+    ['<svg><foreignObject><![CDATA[<img src=hidden.png>]]></foreignObject></svg>', 'CDATA markup directly inside foreignObject hides the image'],
+    ['<svg><desc><![CDATA[<img src=hidden.png>]]></desc></svg>', 'CDATA markup directly inside SVG desc hides the image'],
+    ['<math><mtext><![CDATA[<img src=hidden.png>]]></mtext></math>', 'CDATA markup directly inside MathML mtext hides the image'],
+    ['<math><annotation-xml encoding="text/html"><![CDATA[<img src=hidden.png>]]></annotation-xml></math>', 'CDATA markup inside an HTML MathML annotation hides the image'],
+    ['<![CDATA[<img src=hidden.png>]]>', 'Top-level HTML CDATA hides the image as a bogus comment'],
+    ['<!unknown <img src=hidden.png>', 'An unrecognized declaration hides the image as a bogus comment'],
+    ['<!doctype html><!-- > <img src=hidden.png> -->', 'A DOCTYPE and a comment containing greater-than signs leave the next image visible'],
+  ]) query(visibleImages(`${prefix}<img src=visible.png>`), what);
+  query(visibleImages('<svg><foreignObject><![CDATA[<img src=hidden.png><img src=visible.png>]]></foreignObject></svg>'), 'A bogus comment inside foreignObject ends at the first greater-than sign');
+  query(visibleImages('<img src=visible.png><svg><style><!--</style><img src=hidden.png>'), 'An unclosed SVG style comment extends to the end of the page');
+  query(visibleImages('<img src=visible.png><svg><style><![CDATA[</style><img src=hidden.png>'), 'Unclosed SVG style CDATA extends to the end of the page');
+
+  const scanTime = (html) => Math.min(...Array.from({ length: 3 }, () => {
+    const start = performance.now();
+    for (let i = 0; i < 24; i++) visibleImages(html);
+    return performance.now() - start;
+  }));
+  for (const context of ['<svg><style>', '<svg><foreignObject>']) {
+    for (const opener of ['<![CDATA[', '<!--']) {
+      const input = (size) => `<img src=visible.png>${context}${opener.repeat(Math.ceil(size / opener.length)).slice(0, size)}`;
+      const small = input(12_500), large = input(200_000);
+      const correct = visibleImages(small) && visibleImages(large);
+      const ratio = scanTime(large) / scanTime(small);
+      // Allow timing noise above the 16x input growth while catching quadratic rescans (256x).
+      query(correct && ratio < 64, `Unclosed ${opener} in ${context} scales linearly (${ratio.toFixed(1)}x for 16x the input)`);
+    }
+  }
+
   const styles = `<svg><style data-note="a > b" /></svg><img src="first.png">
     <style data-note="/>">x { content: '<img src="css.png">'; }</style>
     <style data-path=/theme/>x { content: '<img src="more-css.png">'; }</style><img src="last.png">`;

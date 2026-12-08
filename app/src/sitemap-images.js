@@ -16,7 +16,7 @@ const unesc = (s) => s.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (all, dec
   return cp > 0 && cp <= 0x10FFFF && !(cp >= 0xD800 && cp <= 0xDFFF) ? String.fromCodePoint(cp) : '\uFFFD';
 });
 
-const TAGS = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[|<(\/?)([a-z][\w:-]*)(?=[\s/>])((?:"[^"]*"|'[^']*'|[^"'<>])*)>/gi;
+const TAGS = /<!--|<!\[CDATA\[|<!|<(\/?)([a-z][\w:-]*)(?=[\s/>])((?:"[^"]*"|'[^']*'|[^"'<>])*)>/gi;
 const CDATA_OPEN = '<![CDATA[';
 const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp']);
 const FOREIGN_ROOTS = new Set(['svg', 'math']);
@@ -50,9 +50,13 @@ function childNamespace(kind, raw, namespace) {
   return namespace;
 }
 
-function afterCdata(text, start) {
-  const end = text.indexOf(']]>', start);
-  return end === -1 ? text.length : end + 3;
+function afterDeclaration(text, start, opener, namespace) {
+  // HTML treats CDATA as a bogus comment. Foreign CDATA and ordinary comments have their own terminators.
+  let terminator = '>';
+  if (opener === '<!--') terminator = '-->';
+  else if (namespace && opener === CDATA_OPEN) terminator = ']]>';
+  const end = text.indexOf(terminator, start);
+  return end === -1 ? text.length : end + terminator.length;
 }
 
 function afterEndTag(text, start) {
@@ -72,11 +76,11 @@ function afterEndTag(text, start) {
 }
 
 function afterRawText(text, start, kind, namespace) {
-  const close = new RegExp(`</${kind}(?=[\\t\\n\\f\\r />])${namespace ? '|<!\\[CDATA\\[' : ''}`, 'gi');
+  const close = new RegExp(`</${kind}(?=[\\t\\n\\f\\r />])${namespace ? '|<!--|<!\\[CDATA\\[|<!' : ''}`, 'gi');
   close.lastIndex = start;
   for (let match; (match = close.exec(text));) {
     if (match[0][1] === '/') return afterEndTag(text, close.lastIndex);
-    if (match[0] === CDATA_OPEN) close.lastIndex = afterCdata(text, close.lastIndex);
+    close.lastIndex = afterDeclaration(text, close.lastIndex, match[0], namespace);
   }
   return text.length;
 }
@@ -90,8 +94,8 @@ export function pageImages(base, name, text) {
     const [, closing, tag, raw] = match;
     const kind = tag?.toLowerCase();
     const namespace = scopes.at(-1)?.namespace;
-    if (namespace && match[0] === CDATA_OPEN) {
-      tags.lastIndex = afterCdata(text, tags.lastIndex);
+    if (match[0][1] === '!') {
+      tags.lastIndex = afterDeclaration(text, tags.lastIndex, match[0], namespace);
       continue;
     }
     if (!closing && RAW_TEXT.has(kind)) {
