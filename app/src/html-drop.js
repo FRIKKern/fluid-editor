@@ -11,47 +11,127 @@ const DROP = /^(?:noscript|template|head|frameset|object|form|select|button|svg|
 const RAW = /^(?:script|style|title|textarea|iframe)$/;
 const VOID = /^(?:embed|frame|input|link|meta|base)$/;
 const HEAD = /^(?:html|head|base|basefont|bgsound|link|meta|title|noscript|noframes|style|script|template)$/;
-const TAG = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-z][\w:-]*)(?=[\t\n\f\r />])((?:"[^"]*"|'[^']*'|[^"'<>])*)>/gi;
-const ATTR = /[\t\n\f\r ]*([^\t\n\f\r =/>]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'|[^\t\n\f\r >]+))?/g;
+const FOREIGN = /^(?:svg|math)$/;
+const TAG_START = /<!--|<(\/?)([a-z][\w:-]*)(?=[\t\n\f\r />])/gi;
+const SPACE = /[\t\n\f\r ]/;
+const ATTR_END = /[\t\n\f\r =/<>]/;
+const VALUE_END = /[\t\n\f\r <>]/;
 
-function withoutDropped(source) {
-  const tags = new RegExp(TAG), dropped = [], parts = [];
-  let at = 0;
-  for (let m = tags.exec(source); m; m = tags.exec(source)) {
-    const [tag, close, name, attrs] = m;
-    const lower = name?.toLowerCase();
-    // A saved page may omit </head> before the body or its first element.
-    if (lower && !close && dropped.length === 1 && dropped[0] === 'head' && !HEAD.test(lower)) dropped.pop();
-    if (!dropped.length) parts.push(source.slice(at, m.index));
-    at = tags.lastIndex;
-    if (!name) continue;
-    if (RAW.test(lower)) {
-      if (!close) {
-        const end = new RegExp(`</${lower}(?=[\\t\\n\\f\\r />])[^>]*>`, 'gi');
-        end.lastIndex = at;
-        at = tags.lastIndex = end.test(source) ? end.lastIndex : source.length;
+function skipSpaces(source, at) {
+  while (SPACE.test(source[at])) at++;
+  return at;
+}
+
+function readTag(source, match, at) {
+  const [prefix, slash, name] = match;
+  let html = prefix, removed = false;
+  while (at < source.length) {
+    const start = at;
+    at = skipSpaces(source, at);
+    const char = source[at];
+    if (char === '<' || at === source.length) return null;
+    const separator = removed && start === at && char !== '>' ? ' ' : '';
+    const selfClosing = source.startsWith('/>', at);
+    if (char === '>' || selfClosing) {
+      const end = at + (selfClosing ? 2 : 1);
+      return { index: match.index, end, name: name.toLowerCase(), close: !!slash, selfClosing, html: html + separator + source.slice(start, end) };
+    }
+    if (char === '/') {
+      html += separator + source.slice(start, ++at);
+      removed = false;
+      continue;
+    }
+
+    const keyStart = at++;
+    while (at < source.length && !ATTR_END.test(source[at])) at++;
+    const key = source.slice(keyStart, at);
+    const equals = skipSpaces(source, at);
+    let openQuote = -1;
+    if (source[equals] === '=') {
+      at = skipSpaces(source, equals + 1);
+      const quote = source[at];
+      const quoted = quote === '"' || quote === "'";
+      const endQuote = quoted ? source.indexOf(quote, at + 1) : -1;
+      if (endQuote >= 0) at = endQuote + 1;
+      else {
+        if (quoted) openQuote = at;
+        while (at < source.length && !VALUE_END.test(source[at])) at++;
       }
-    } else if (DROP.test(lower)) {
+    }
+    removed = /^on[a-z]/i.test(key);
+    if (!removed) {
+      // Keep an unmatched quote as a literal character so the next parse sees the same tag end.
+      html += separator + (openQuote < 0 ? source.slice(start, at)
+        : `${source.slice(start, openQuote)}&#${source.charCodeAt(openQuote)};${source.slice(openQuote + 1, at)}`);
+    }
+  }
+  return null;
+}
+
+function nextTag(source, starts) {
+  for (let match = starts.exec(source); match; match = starts.exec(source)) {
+    if (!match[2]) {
+      const close = source.indexOf('-->', starts.lastIndex);
+      const end = starts.lastIndex = close < 0 ? source.length : close + 3;
+      return { index: match.index, end };
+    }
+    const tag = readTag(source, match, starts.lastIndex);
+    if (tag) {
+      starts.lastIndex = tag.end;
+      return tag;
+    }
+  }
+  return null;
+}
+
+function withoutDroppedOnce(source) {
+  const tags = new RegExp(TAG_START), dropped = [], parts = [];
+  let at = 0;
+  for (let tag = nextTag(source, tags); tag; tag = nextTag(source, tags)) {
+    const { index, end, name, close, selfClosing, html } = tag;
+    // A saved page may omit </head> before the body or its first element.
+    if (name && !close && dropped.length === 1 && dropped[0] === 'head' && !HEAD.test(name)) dropped.pop();
+    if (!dropped.length) parts.push(source.slice(at, index));
+    at = end;
+    if (!name) continue;
+    if (RAW.test(name)) {
+      const foreignEnd = selfClosing && (name === 'script' || name === 'style') && dropped.some((n) => FOREIGN.test(n));
+      if (!close && !foreignEnd) {
+        const closing = new RegExp(`<(\\/)(${name})(?=[\\t\\n\\f\\r />])`, 'gi');
+        closing.lastIndex = at;
+        at = tags.lastIndex = nextTag(source, closing)?.end ?? source.length;
+      }
+    } else if (DROP.test(name)) {
       if (close) {
-        const i = dropped.lastIndexOf(lower);
+        const i = dropped.lastIndexOf(name);
         if (i >= 0) dropped.length = i;
-      } else if (!(/^(?:svg|math)$/.test(lower) && tag.endsWith('/>'))) dropped.push(lower);
-    } else if (!dropped.length && !VOID.test(lower)) {
-      parts.push(close ? tag : `<${name}${attrs.replace(ATTR, (attr, key) => /^on[a-z]/i.test(key) ? '' : attr)}>`);
+      } else if (!(selfClosing && FOREIGN.test(name))) dropped.push(name);
+    } else if (!dropped.length && !VOID.test(name)) {
+      parts.push(html);
     }
   }
   if (!dropped.length) parts.push(source.slice(at));
   return parts.join('');
 }
 
+function withoutDropped(source) {
+  // Removals can join fragments into new tags or attributes. Only use a result that has stopped changing.
+  for (let pass = 0; pass < 4; pass++) {
+    const clean = withoutDroppedOnce(source);
+    if (clean === source) return clean;
+    source = clean;
+  }
+  return '';
+}
+
 function regions(source, name) {
-  const parts = [];
+  const tags = new RegExp(TAG_START), parts = [];
   let start = 0, depth = 0;
-  for (const m of source.matchAll(TAG)) {
-    if (m[2]?.toLowerCase() !== name) continue;
-    if (!m[1]) {
-      if (depth++ === 0) start = m.index + m[0].length;
-    } else if (depth && --depth === 0) parts.push(source.slice(start, m.index));
+  for (let tag = nextTag(source, tags); tag; tag = nextTag(source, tags)) {
+    if (tag.name !== name) continue;
+    if (!tag.close) {
+      if (depth++ === 0) start = tag.end;
+    } else if (depth && --depth === 0) parts.push(source.slice(start, tag.index));
   }
   if (depth) parts.push(source.slice(start));
   return parts;

@@ -14,6 +14,37 @@ export default ({ query }) => {
   query(body === '<p>A</p>', `htmlFileBody: forms, styles and frames left out, got ${JSON.stringify(body)}`);
   const quoted = htmlFileBody(null, '<body><main title="1 > 0"><p title="A > B" onclick="">Story</p></main></body>');
   query(quoted === '<p title="A > B">Story</p>', 'htmlFileBody: a quoted greater-than sign stays inside its attribute');
+  const oddQuote = htmlFileBody(null, '<main><p data-x=1" onclick="">Story</p></main>');
+  query(oddQuote === '<p data-x=1">Story</p>', 'htmlFileBody: a quote inside an unquoted value does not hide the next attribute');
+  const openQuote = htmlFileBody(null, "<main><p title = 'unfinished>Story</p></main>");
+  query(openQuote === '<p title = &#39;unfinished>Story</p>', 'htmlFileBody: an unclosed quoted value recovers at the tag end');
+  for (const tag of ['script', 'iframe', 'form', 'svg', 'template', 'title']) {
+    const html = htmlFileBody(null, `<main><${tag} title="test" data-x=1">Dropped text</${tag} data-x=1'><p>Story</p></main>`);
+    query(html === '<p>Story</p>', `htmlFileBody: stray quotes in ${tag} tags do not keep their contents`);
+  }
+  const openRawQuote = htmlFileBody(null, '<main><iframe title="unfinished>Dropped text</iframe><p>Story</p></main>');
+  query(openRawQuote === '<p>Story</p>', 'htmlFileBody: an unclosed quoted value does not keep iframe text');
+  for (const [source, want] of [
+    ['<p on onclick=""load="">Story</p>', '<p on load="">Story</p>'],
+    ['<img src=x on onclick=""error=""><p>Story</p>', '<img src=x on error=""><p>Story</p>'],
+    ['<p onclick=""class="x">Story</p>', '<p class="x">Story</p>'],
+  ]) {
+    query(htmlFileBody(null, `<main>${source}</main>`) === want, `htmlFileBody: removing an event attribute keeps ${want} separated`);
+  }
+  for (const gap of ['<!---->', '<embed>', '<form>Discard this</form>']) {
+    const html = htmlFileBody(null, `<main><scr${gap}ipt>Dropped text</scr${gap}ipt><p>Story</p></main>`);
+    query(html === '<p>Story</p>', `htmlFileBody: removing ${gap} cannot leave a rejoined script tag`);
+  }
+  const splitAttr = htmlFileBody(null, '<main><img src=x on<!---->error=""><p>Story</p></main>');
+  query(splitAttr === '<img src=x><p>Story</p>', 'htmlFileBody: an event attribute formed by comment removal is stripped');
+  for (const foreign of ['svg', 'math']) {
+    for (const rawTag of ['script', 'style']) {
+      const html = htmlFileBody(null, `<main><${foreign}><${rawTag}/></${foreign}><p>Story</p></main>`);
+      query(html === '<p>Story</p>', `htmlFileBody: a self-closing ${rawTag} inside ${foreign} leaves following text`);
+    }
+  }
+  const htmlScript = htmlFileBody(null, '<main><script/>Dropped text</script><p>Story</p></main>');
+  query(htmlScript === '<p>Story</p>', 'htmlFileBody: a slash in an HTML script start tag does not end it');
   const nested = htmlFileBody(null, '<main><template><template>Inner</template>Outer</template><p>Story</p></main>');
   query(nested === '<p>Story</p>', 'htmlFileBody: a nested template and its contents are left out');
   const articles = htmlFileBody(null, '<body><article><p>First</p></article><nav>Menu</nav><article><p>Second</p></article></body>');

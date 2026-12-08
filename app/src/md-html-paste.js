@@ -31,7 +31,8 @@ function plainTree(html) {
       for (const [, key, raw = ''] of m[3].matchAll(ATTR)) {
         const name = key.toLowerCase();
         if (!KEEP_AT.includes(name) || Object.hasOwn(at, name)) continue;
-        at[name] = decodeHtmlEntities(/^["']/.test(raw) ? raw.slice(1, -1) : raw);
+        const quoted = raw.length >= 2 && (raw[0] === '"' || raw[0] === "'") && raw.at(-1) === raw[0];
+        at[name] = decodeHtmlEntities(quoted ? raw.slice(1, -1) : raw);
       }
       if (tag === 'li' && top.tag === 'li') stack.pop();
       const node = { tag, at, kids: [] };
