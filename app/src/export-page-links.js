@@ -40,7 +40,10 @@ const SPACE = /[\t\n\f\r ]*/y;
 const ATTR_NAME = /=?[^\t\n\f\r /=>]*/y;
 const BARE_VALUE = /[^\t\n\f\r >]*/y;
 const COMMENT_END = /--!?>/g;
-const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp']);
+const SCRIPT_DATA = /<!--|<\/script(?=[\t\n\f\r />])/gi;
+const SCRIPT_ESCAPED = /-->|<\/?script(?=[\t\n\f\r />])/gi;
+const SCRIPT_DOUBLE_ESCAPED = /-->|<\/script(?=[\t\n\f\r />])/gi;
+const RAW_TEXT = new Set(['style', 'textarea', 'title', 'iframe', 'xmp']);
 const POST_TEMPLATE = '<template data-fe-post-source>';
 const POST_START = `${POST_TEMPLATE}<textarea>\n`;
 const POST_END = '</textarea></template>';
@@ -82,6 +85,29 @@ function tagEnd(html, at, links) {
   return -1;
 }
 
+// Only the script tokenizer transitions can change where the outer element ends.
+function scriptEnd(html, at) {
+  let state = SCRIPT_DATA;
+  while (true) {
+    state.lastIndex = at;
+    const token = state.exec(html)?.[0];
+    if (!token) return -1;
+    at = state.lastIndex;
+    if (token === '<!--') {
+      state = SCRIPT_ESCAPED;
+      at -= 2; // The opener's two dashes can also end the escape in <!-->.
+    } else if (token === '-->') {
+      state = SCRIPT_DATA;
+    } else if (state === SCRIPT_DOUBLE_ESCAPED) {
+      state = SCRIPT_ESCAPED;
+    } else if (token[1] !== '/') {
+      state = SCRIPT_DOUBLE_ESCAPED;
+    } else {
+      return tagEnd(html, at);
+    }
+  }
+}
+
 function rewriteLinks(html, linkTo, decodePostSource) {
   const parts = [], links = [];
   let at = 0, copied = 0;
@@ -107,7 +133,18 @@ function rewriteLinks(html, linkTo, decodePostSource) {
     const postSource = decodePostSource && html.startsWith(POST_START, open);
     TAG_START.lastIndex = open + (postSource ? POST_TEMPLATE.length : 0);
     const tag = TAG_START.exec(html);
-    if (!tag) { at = open + 1; continue; }
+    if (!tag) {
+      const next = html[open + 1];
+      if (next === '?' || next === '!' || next === '/') {
+        // A bogus comment ends at its first >, even within quotes.
+        const end = html.indexOf('>', open + 2);
+        if (end < 0) break;
+        at = end + 1;
+      } else {
+        at = open + 1;
+      }
+      continue;
+    }
     const [, closing, name] = tag;
     const element = name.toLowerCase();
     links.length = 0;
@@ -118,7 +155,12 @@ function rewriteLinks(html, linkTo, decodePostSource) {
       if (next != null) replace(from, to, next);
     }
 
-    if (closing || !RAW_TEXT.has(element)) continue;
+    if (closing) continue;
+    if (element === 'script') {
+      at = scriptEnd(html, at);
+      continue;
+    }
+    if (!RAW_TEXT.has(element)) continue;
     const endTag = new RegExp(`</${element}(?=[\\t\\n\\f\\r />])`, 'gi');
     endTag.lastIndex = at;
     const end = endTag.exec(html);

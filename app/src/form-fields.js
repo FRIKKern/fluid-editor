@@ -121,10 +121,22 @@ const caption = (t, cls = '', id = '') => `<label class="caption"${forId(id)}><s
 
 // The displayed http:// prefix lets visitors enter a domain with or without a scheme.
 const WEB_LABEL = String.raw`[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}\-]*[\p{L}\p{M}\p{N}])?`;
-// HTTP(S) treats a numeric final label as IPv4, so it must pass the octet check.
-const WEB_DOMAIN = String.raw`(?:${WEB_LABEL}\.)*(?!(?:\d+|0[xX][\dA-Fa-f]*)\.?(?:[:\/?#]|$))${WEB_LABEL}\.?`;
+const WEB_DOT = String.raw`[.\u3002\uFF0E\uFF61]`;
+// IDNA maps alternative dots and compatibility digits before HTTP(S) checks the last label for IPv4.
+const WEB_DIGITS = String.raw`\p{Nd}¹²³⁰⁴-⁹₀-₉①-⑳⓪㉑-㉟㊱-㊿`;
+const WEB_IGNORABLE = String.raw`\p{Default_Ignorable_Code_Point}`;
+const WEB_DECIMAL = String.raw`[${WEB_DIGITS}][${WEB_DIGITS}${WEB_IGNORABLE}]*`;
+// The hex form also recognizes zero, x, and hex letters that IDNA folds to ASCII.
+const WEB_ZERO = '0⁰₀⓪０𝟎𝟘𝟢𝟬𝟶🯰';
+const WEB_X = 'XxˣₓⅩⅹＸｘ𝐗𝐱𝑋𝑥𝑿𝒙𝒳𝓍𝓧𝔁𝔛𝔵𝕏𝕩𝖃𝖝𝖷𝗑𝗫𝘅𝘟𝘹𝙓𝙭𝚇𝚡';
+const WEB_HEX_LETTERS = 'A-Fa-fªᴬᴮᴰᴱᵃᵇ-ᵉᶜᶠₐₑℂℬℭℯ-ℱⅅ-ⅇⅭⅮⅽⅾꟲꟳﬀＡ-Ｆａ-ｆ'
+  + '𝐀-𝐅𝐚-𝐟𝐴-𝐹𝑎-𝑓𝑨-𝑭𝒂-𝒇𝒜𝒞𝒟𝒶-𝒹𝒻𝓐-𝓕𝓪-𝓯𝔄𝔅𝔇-𝔉𝔞-𝔣𝔸𝔹𝔻-𝔽𝕒-𝕗'
+  + '𝕬-𝕱𝖆-𝖋𝖠-𝖥𝖺-𝖿𝗔-𝗙𝗮-𝗳𝘈-𝘍𝘢-𝘧𝘼-𝙁𝙖-𝙛𝙰-𝙵𝚊-𝚏';
+const WEB_HEX = String.raw`[${WEB_ZERO}]${WEB_IGNORABLE}*[${WEB_X}][${WEB_DIGITS}${WEB_HEX_LETTERS}${WEB_IGNORABLE}]*`;
+const WEB_DOMAIN = String.raw`(?:${WEB_LABEL}${WEB_DOT})*(?!${WEB_IGNORABLE}*(?:${WEB_DECIMAL}|${WEB_HEX})${WEB_DOT}?(?:[:\/?#]|$))${WEB_LABEL}${WEB_DOT}?`;
 const WEB_OCTET = String.raw`(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)`;
-const WEB_IPV4 = String.raw`(?:${WEB_OCTET}\.){3}${WEB_OCTET}`;
+const ipv4Pattern = (dot) => `(?:${WEB_OCTET}${dot}){3}${WEB_OCTET}`;
+const WEB_IPV4 = ipv4Pattern(String.raw`\.`);
 const WEB_HEXTET = String.raw`[\dA-Fa-f]{1,4}`;
 // A double colon takes at least one of eight groups, and a dotted IPv4 tail takes two.
 const WEB_COMPRESSED_IPV6 = Array.from({ length: 8 }, (_, before) => {
@@ -137,7 +149,7 @@ const WEB_COMPRESSED_IPV6 = Array.from({ length: 8 }, (_, before) => {
 });
 const WEB_IPV6 = [`(?:${WEB_HEXTET}:){6}(?:${WEB_HEXTET}:${WEB_HEXTET}|${WEB_IPV4})`, ...WEB_COMPRESSED_IPV6].join('|');
 const WEB_PORT = String.raw`0*(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])`;
-const WEBSITE_PATTERN = String.raw`(?:[Hh][Tt][Tt][Pp][Ss]?:\/\/|(?=${WEB_LABEL}\.))(?:${WEB_IPV4}\.?|${WEB_DOMAIN}|\[(?:${WEB_IPV6})\])(?::${WEB_PORT})?(?:[\/?#]\S*)?`;
+const WEBSITE_PATTERN = String.raw`(?:[Hh][Tt][Tt][Pp][Ss]?:\/\/|(?=${WEB_LABEL}${WEB_DOT}))(?:${ipv4Pattern(WEB_DOT)}${WEB_DOT}?|${WEB_DOMAIN}|\[(?:${WEB_IPV6})\])(?::${WEB_PORT})?(?:[\/?#]\S*)?`;
 
 // Follow-up questions (FORMFIELDS.json, followUp). Kept per option in f.follow, next to f.options.
 export const followOf = (f, i) => f.follow?.[i] || [];

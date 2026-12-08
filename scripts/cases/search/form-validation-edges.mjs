@@ -76,6 +76,31 @@ export default async ({ query }) => {
     `<!-- ${contactLink} --!>${contactLink.replace('/contact', 'Contact.html')}`,
     'Export HTML preserves links inside bang-closed comments');
 
+  const inertAnchor = "<a href='/contact'>";
+  const linkedContact = contactLink.replace('/contact', 'Contact.html');
+  for (const prefix of ['<?x', '<!x', '</?x']) {
+    const bogusComment = `${prefix} ${inertAnchor}`;
+    same(rewriteExportPageLinks(bogusComment + contactLink, contactFiles), bogusComment + linkedContact,
+      `export preserves the bogus comment at ${prefix} and rewrites the following link`);
+  }
+  const doubleEscapedScript = `<script>const a = "<!--<script></script>${inertAnchor}";</script>`;
+  for (const [name, script] of [
+    ['inner script end tag', doubleEscapedScript],
+    ['double escape with a mixed-case name and slash delimiter', `<script><!--<ScRiPt/></sCrIpT/>${inertAnchor}</script>`],
+    ['dash-dash exit from double-escaped data', `<script><!--<script>--></script>`],
+    ['dash-dash exit after the escape opener', `<script><!--><script></script>`],
+    ['escape opener with an extra dash', `<script><!---><script></script>`],
+    ['nonmatching script name', `<script><!--<scripture></script>`],
+    ['quoted attribute on the outer end tag', `<script><!--<script></script></script data-note='> ${contactLink}'>`],
+  ]) {
+    same(rewriteExportPageLinks(script + contactLink, contactFiles), script + linkedContact,
+      `export keeps script markup intact and rewrites the following link after ${name}`);
+  }
+  formBlock.post.html = doubleEscapedScript + `<?x ${inertAnchor}` + contactLink;
+  same(confirmationSource(exportHtml(formPage, '', '', {}, { files: contactFiles })),
+    doubleEscapedScript + `<?x ${inertAnchor}` + linkedContact,
+    'export preserves script and bogus-comment links in the decoded confirmation source');
+
   const padded = `<div${' '.repeat(8000)}>${bareLink}</div>`;
   query(rewriteExportPageLinks(padded, files) === padded.replace('/contact', 'Contact-2.html'),
     'export preserves long tag whitespace and rewrites the following link');
@@ -90,21 +115,26 @@ export default async ({ query }) => {
   const websiteInput = /<input\b[^>]*>/.exec(website)?.[0] || '';
   query(/ autocomplete="url" required>/.test(websiteInput), 'the required Website keeps its autocomplete purpose and required constraint');
   const urlPattern = / pattern="([^"]+)"/.exec(websiteInput)?.[1];
-  const urlConstraint = urlPattern && new RegExp(`^(?:${urlPattern})$`, 'v');
+  query(!!urlPattern, 'the Website input has a pattern');
+  const urlConstraints = urlPattern && ['v', 'u'].map((flag) => new RegExp(`^(?:${urlPattern})$`, flag));
   for (const value of [
     'two words', 'example', 'https://', 'https://two words', 'ftp://example.com',
     'https://[:::]', 'https://[1::2::3]', 'https://[1:2:3:4:5:6:7:8::]', 'https://[::ffff:256.1.1.1]',
     'https://256.1.1.1', '256.1.1.1/path', 'https://a.co:65536', 'https://a.co:000000', 'a.co:0',
+    'https://a.１', 'https://１.2.3.4', 'https://a.١', 'https://a.①', 'https://a.1\u034F',
+    'https://a。１', 'https://a．1｡', 'a｡１/path', 'https://a.０ｘｆ', 'https://a.０ˣ𝓯', 'https://256。1．1｡1',
   ]) {
-    query(!!urlConstraint && !urlConstraint.test(value), `Website rejects ${JSON.stringify(value)}`);
+    query(urlConstraints?.every((pattern) => !pattern.test(value)), `Website rejects ${JSON.stringify(value)}`);
   }
   for (const value of [
     'http://example.com', 'HTTPS://www.example.test:8080/path?q=1#part', 'www.example.test', 'example.test/path',
     'http://localhost:1', 'https://255.0.12.1:65535/path?q=1#part', '127.0.0.1:00080/',
     'https://[::1]', 'http://[2001:db8::]:65535/#part', 'https://[1:2:3:4:5:6:7:8]',
     'https://[::ffff:192.0.2.128]:443?query', 'https://[1:2:3:4:5:6:192.0.2.128]',
+    'https://münchen.de', 'münchen。de', 'https://例え｡テスト', 'https://a.１a',
+    'https://a.0xcorp', 'https://a.０ˣ𝓯𝓵𝓸𝔀', 'https://255。0．12｡1:65535',
   ]) {
-    query(urlConstraint?.test(value), `Website accepts ${JSON.stringify(value)}`);
+    query(urlConstraints?.every((pattern) => pattern.test(value)), `Website accepts ${JSON.stringify(value)}`);
   }
 
   query(!!sendTargetOf({ sendTo: 'service', sendAddress: 'https://user@example.test/submit' })?.error, 'service addresses with credentials are refused before send');
