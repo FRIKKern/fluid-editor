@@ -267,6 +267,9 @@ export default ({ query }) => {
     ['a nested anchor closes the previous anchor', '<svg><foreignObject><a><a></a></foreignObject><g>', false],
     ['a nested anchor removes an out-of-scope anchor without popping the integration point', '<math><mtext><a><svg><foreignObject><a></a></mtext><mrow>', false],
     ['a replacement anchor reconstructs formatting before its SVG child', '<i><a><i><a><svg></i>', true],
+    ['a replacement anchor reconstructs the suffix popped with a virtual anchor', '<p><i><a><b></p>x<a><svg></b>', true],
+    ['a replacement anchor keeps the virtual prefix below a special block', '<p><i><a><b></p>x<div><a><svg></i>', true],
+    ['a replacement anchor keeps the virtual prefix below an integration point', '<math><mtext><p><i><a></p>x<svg><foreignObject><a></a></mtext><mrow>', true],
     ['an object separates its anchors from outer formatting', '<svg><foreignObject><a><object><a></a></object></foreignObject><g>', true],
     ['a nested nobr closes the previous nobr', '<math><mtext><nobr><nobr></nobr></mtext><mrow>', false],
     ['a replacement nobr reconstructs formatting before its SVG child', '<i><nobr><i><nobr><svg></i>', true],
@@ -444,15 +447,15 @@ export default ({ query }) => {
     const timings = sizes.map((kib, i) => `${kib} KiB ${elapsed[i].toFixed(3)} ms`).join(', ');
     query(elapsed[2] < 100 && elapsed[2] < 6 * elapsed[0] + 0.1, `linear scan for ${label} (${timings})`);
   }
-  const adoptionSizes = [1000, 2000, 4000, 8000];
-  const adoptionInputs = adoptionSizes.map((blocks) => {
+  const formattingSizes = [1000, 2000, 4000, 8000];
+  const adoptionInputs = formattingSizes.map((blocks) => {
     const html = '<b>' + '<div>'.repeat(blocks) + '</b>'.repeat(blocks / 8 + 1);
     const probe = html + '<svg></b>' + smallFrame;
     query(fitFrames(probe) === probe, `repeated adoption closes formatting across ${blocks} blocks`);
     return html;
   });
   const adoptionTimes = medianRunTimes(fitFrames, adoptionInputs, 5);
-  const adoptionTimings = adoptionSizes.map((blocks, i) => `${blocks} blocks ${adoptionTimes[i].toFixed(3)} ms`).join(', ');
+  const adoptionTimings = formattingSizes.map((blocks, i) => `${blocks} blocks ${adoptionTimes[i].toFixed(3)} ms`).join(', ');
   query(adoptionTimes[3] < 100 && adoptionTimes[3] < 12 * adoptionTimes[0] + 0.1,
     `linear scan for repeated adoptions (${adoptionTimings})`);
   const partialSlices = (size, tail) => {
@@ -464,6 +467,25 @@ export default ({ query }) => {
     const [small, large] = medianRunTimes(fitFrames, inputs, 5);
     query(inputs.every((html) => fitFrames(html) === html) && large < 16 * small,
       `repeated partial closes with ${label} scale linearly (${(large / small).toFixed(2)}x CPU for 8x the input)`);
+  }
+  const anchorPrefixes = formattingSizes.map((size) =>
+    '<p>' + Array.from({ length: size }, (_, i) => `<i x=${i}>`).join('') + '</p>');
+  for (const [label, cycle] of [
+    ['a plain div', '<div>x<a></div>'],
+    ['a nested div', '<div>x<div><a></div></div>'],
+    ['a button', '<div>x<button><a></button></div>'],
+    ['an SVG integration point', '<div>x<svg><foreignObject><p><a></p></foreignObject></svg></div>'],
+  ]) {
+    const inputs = anchorPrefixes.map((prefix, i) => {
+      const html = prefix + cycle.repeat(formattingSizes[i]), probe = html + '<svg></i>';
+      query(fitFrames(probe + smallFrame) === probe + fittedSmallFrame,
+        `repeated anchors in ${label} keep earlier formatting at ${formattingSizes[i]} anchors`);
+      return html;
+    });
+    const elapsed = medianRunTimes(fitFrames, inputs, 3);
+    const timings = formattingSizes.map((size, i) =>
+      `${size} anchors ${elapsed[i].toFixed(3)} ms (${(elapsed[i] / elapsed[0]).toFixed(3)}x)`).join(', ');
+    query(elapsed[3] < 16 * elapsed[0], `linear scan for repeated anchors in ${label} (${timings})`);
   }
   query(fitFrames(`${frame} style=color:red></iframe>`) === `${frame} style="${fit} color:red"></iframe>`, 'iframe fitting retains an unquoted style as the effective style');
   query(fitFrames(`${frame} style=--name:Bob"s></iframe>`) === `${frame} style="${fit} --name:Bob&quot;s"></iframe>`, 'iframe fitting preserves a literal double quote in an unquoted style');

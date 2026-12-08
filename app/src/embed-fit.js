@@ -164,8 +164,8 @@ function decodeAscii(value) {
 const ATTRIBUTE_REF = /&#(?:[xX]([\da-fA-F]+)|(\d+));?|&([A-Za-z][\dA-Za-z]*;?)/g;
 const C1_REPLACEMENTS = '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ';
 
-function formattingKey(name, attrs) {
-  if (!attrs.size) return name;
+function formattingKey(attrs) {
+  if (!attrs.size) return '';
   // Compare parsed attributes irrespective of source order, quoting, or character references.
   const values = [...attrs.keys()].sort().map((key) => {
     const value = attrs.get(key).value.replace(/\r\n?/g, '\n').replaceAll('\0', '\ufffd');
@@ -181,7 +181,7 @@ function formattingKey(name, attrs) {
     });
     return [key, decoded];
   });
-  return `${name}:${JSON.stringify(values)}`;
+  return JSON.stringify(values);
 }
 
 function integrationPoint(namespace, name, attrs) {
@@ -339,9 +339,10 @@ export function fitFrames(value) {
       setPredecessor(nextName.record, nextName.previous?.record);
     } else if (previousName) list.names.set(element.name, previousName);
     else list.names.delete(element.name);
-    const matches = list.matches.get(key);
+    const byKey = list.matches.get(element.name);
+    const matches = byKey.get(key);
     matches.splice(matches.indexOf(entry), 1);
-    if (!matches.length) list.matches.delete(key);
+    if (!matches.length) byKey.delete(key);
     if (element.open) unlinkOpen(element);
     element.formattingEntry = null;
     entry.record = null;
@@ -350,8 +351,14 @@ export function fitFrames(value) {
     const element = { name, namespace: null, point: null };
     if (FORMATTING_MARKERS.has(name)) formatting = formattingList(formatting);
     if (HTML_FORMATTING.has(name)) {
-      const list = formatting, key = formattingKey(name, attrs);
-      const matches = list.matches.get(key) ?? [];
+      const list = formatting, key = formattingKey(attrs);
+      // Keep repeated additions and deletions of one tag out of other tags' attribute maps.
+      let byKey = list.matches.get(name);
+      if (!byKey) {
+        byKey = new Map();
+        list.matches.set(name, byKey);
+      }
+      const matches = byKey.get(key) ?? [];
       // Noah's Ark: keep at most three matching entries since the last marker.
       if (matches.length === 3) removeFormatting(matches[0]);
       const entry = { element, list, key, previousName: list.names.get(name) };
@@ -359,7 +366,7 @@ export function fitFrames(value) {
       if (entry.previousName) entry.previousName.nextName = entry;
       list.names.set(name, entry);
       matches.push(entry);
-      list.matches.set(key, matches);
+      byKey.set(key, matches);
       element.formattingEntry = entry;
     }
     push(element);
@@ -398,27 +405,6 @@ export function fitFrames(value) {
     while (link.revision > snapshot) link = link.older;
     return link;
   };
-  const materialize = (slice, target) => {
-    const { element, before, last, revision: snapshot, slots } = slice;
-    const successors = new Map(slots.map((slot) => [slot.name, slot.next]));
-    const activeSuccessors = new Map(slots.map((slot) => [slot.name, slot.active?.next]));
-    const records = [];
-    for (let record = last; record !== before; ) {
-      records.push(record);
-      record = linksAt(record, snapshot).previous;
-    }
-    let parent = element.below, found;
-    const above = element.above;
-    unlink(element);
-    while (records.length) {
-      const record = records.pop(), { entry } = record;
-      const member = activeRecord(record) ? cloneFormatting(entry) : { name: entry.element.name, namespace: null, point: null };
-      insert(member, parent, element.depth, successors, activeSuccessors, above);
-      if (record === target) found = member;
-      parent = member;
-    }
-    return found;
-  };
   const trimSliceSlot = (slot, last) => {
     const { record: start, slice: { revision: snapshot } } = slot;
     let record = start, firstSkipped;
@@ -438,14 +424,13 @@ export function fitFrames(value) {
     start.trimmed = { revision: snapshot, firstSkipped, record };
     return record;
   };
-  const popSliceThrough = (slice, target) => {
-    popAbove(slice.element);
+  const trimSliceThrough = (slice, target) => {
     const last = linksAt(target, slice.revision).previous;
     if (last === slice.before) {
       unlink(slice.element);
       return;
     }
-    // An end tag within the slice can pop its suffix and keep the prefix virtual.
+    // Keep the prefix virtual and update its indexes in place.
     const boundary = slice.before?.rank ?? 0;
     for (let i = slice.slots.length - 1; i >= 0; i--) {
       const slot = slice.slots[i];
@@ -456,13 +441,37 @@ export function fitFrames(value) {
         unlinkName(lastHtml, slot);
         slice.slots.splice(i, 1);
       } else {
-        slot.cursor = slot.record = record;
-        if (slot.active) slot.active.record = record;
-        else if (!record.entry.list.cleared) linkOpen(slot, record);
+        slot.record = record;
+        if (slot.active) slot.cursor = slot.active.record = record;
       }
     }
     slice.last = last;
     slice.element.name = last.entry.element.name;
+  };
+  const popSliceThrough = (slice, target) => {
+    popAbove(slice.element);
+    trimSliceThrough(slice, target);
+  };
+  const materialize = (slice, target) => {
+    const { element, before, last, revision: snapshot, slots } = slice;
+    const successors = new Map(slots.map((slot) => [slot.name, slot.next]));
+    const activeSuccessors = new Map(slots.map((slot) => [slot.name, slot.active?.next]));
+    const { below, above, depth } = element, records = [];
+    for (let record = last; record !== before; record = linksAt(record, snapshot).previous) {
+      records.push(record);
+      if (record === target) break;
+    }
+    if (target) trimSliceThrough(slice, target);
+    else unlink(element);
+    let parent = element.open ? element : below, first;
+    while (records.length) {
+      const record = records.pop(), { entry } = record;
+      const member = activeRecord(record) ? cloneFormatting(entry) : { name: entry.element.name, namespace: null, point: null };
+      insert(member, parent, depth, successors, activeSuccessors, above);
+      first ??= member;
+      parent = member;
+    }
+    return target ? first : parent;
   };
   const popThrough = (element) => {
     if (element.slice) popSliceThrough(element.slice, element.record);
@@ -526,7 +535,7 @@ export function fitFrames(value) {
       while (!block.special) block = block.above;
       let distance = 0, bookmark;
       for (let node = block.below; node !== element;) {
-        if (node.slice) node = materialize(node.slice, node.slice.last);
+        if (node.slice) node = materialize(node.slice);
         const below = node.below;
         const active = node.formattingEntry?.list.cleared ? null : node.formattingEntry;
         if (++distance > 3 || !active) {
@@ -555,28 +564,37 @@ export function fitFrames(value) {
     }
   };
   const activeFormatting = (name) => formatting.names.get(name);
-  const adoptFormatting = (name) => {
+  const adoptFormatting = (name, replace = false) => {
+    let poppedInactive = false;
     if (top?.name === name && !top.namespace) {
       const last = top.slice?.last;
       const active = last ? activeRecord(last) : top.formattingEntry && !top.formattingEntry.list.cleared;
       if (!active) {
         if (last) popSliceThrough(top.slice, last);
         else unlink(top);
-        return true;
+        if (!replace) return true;
+        poppedInactive = true;
       }
     }
     const entry = activeFormatting(name);
     if (!entry) return false;
     const { element } = entry;
     const open = element.open ? element : openFormatting(name)?.slot;
-    if (open?.active?.record !== entry.record) removeFormatting(entry);
-    else if (open.depth >= top.scopeDepth) {
-      if (open.slice && top.specialDepth <= open.depth) {
-        popSliceThrough(open.slice, entry.record);
-        removeFormatting(entry);
-      } else {
-        if (open.slice) materialize(open.slice, entry.record);
-        closeFormatting(entry);
+    if (open?.active?.record !== entry.record) {
+      removeFormatting(entry);
+      return true;
+    }
+    const close = !poppedInactive && open.depth >= top.scopeDepth;
+    if (close && open.slice && top.specialDepth <= open.depth) {
+      popSliceThrough(open.slice, entry.record);
+      removeFormatting(entry);
+    } else if (close || replace) {
+      const original = open.slice ? materialize(open.slice, entry.record) : open;
+      if (close) closeFormatting(entry);
+      if (replace) {
+        // Clean up the original anchor, even if adoption left a clone open.
+        if (original.open) removeAt(original);
+        if (original.formattingEntry) removeFormatting(original.formattingEntry);
       }
     }
     return true;
@@ -822,16 +840,7 @@ export function fitFrames(value) {
       unlink(top);
     }
     if (name === 'button' && inScope('button')) popThrough(lastHtml.get('button'));
-    if (name === 'a') {
-      const entry = activeFormatting('a');
-      const open = entry && openFormatting('a');
-      const anchor = open?.slot.slice && open.record === entry.record ? materialize(open.slot.slice, entry.record) : entry?.element;
-      if (anchor) {
-        adoptFormatting('a');
-        if (anchor.open) removeAt(anchor);
-        if (anchor.formattingEntry) removeFormatting(anchor.formattingEntry);
-      }
-    }
+    if (name === 'a' && activeFormatting('a')) adoptFormatting('a', true);
     if (name === 'nobr') {
       reconstructFormatting();
       if (inScope('nobr')) {
