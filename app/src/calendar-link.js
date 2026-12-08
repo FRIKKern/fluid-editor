@@ -32,8 +32,9 @@ export function eventFields(e) {
   return { ...e, title: cap(e.title, 200), location: cap(e.location, 400), details: cap(e.details, 4000), start: date(e.start), end: date(e.end) };
 }
 // Stored times need an explicit zone. Only the editor's datetime-local input uses the local clock.
-function eventDate(value, kind) {
+export function eventDate(value, kind) {
   const s = String(value ?? '');
+  if (s.length > 40) return null;
   const m = /^(\d{4}-\d\d-\d\d)(?:T([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?(Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?)?$/i.exec(s);
   if (!m) return null;
   const day = new Date(`${m[1]}T00:00:00Z`);
@@ -52,15 +53,20 @@ function eventStamp(value, allDay = false) {
   return (allDay ? iso.slice(0, 10) : iso.replace(/\.\d{3}Z$/, 'Z')).replace(/[-:]/g, '');
 }
 // Start and end as calendars write them: 20260312T190000Z, or for a whole day 20260312 and the day after the last (DTEND is exclusive).
-// A timed event with no valid end lasts an hour. An end before the start is the start. A missing or invalid start or a
-// computed end outside the four-digit years gives null.
+// A timed event without a later end at calendar precision lasts an hour. A missing or invalid start or a computed end
+// outside the four-digit years gives null.
 export function eventSpan(e) {
   const allDay = !!e.allDay, kind = allDay ? 'date' : 'timed';
   const from = eventDate(e.start, kind), to = eventDate(e.end, kind);
   if (!from) return null;
-  const last = Math.max(+from, +(to ?? from)), extra = allDay ? 86400000 : to ? 0 : 3600000;
-  const end = eventStamp(last + extra, allDay);
-  return end ? { allDay, start: eventStamp(from, allDay), end } : null;
+  const start = eventStamp(from, allDay);
+  let end;
+  if (allDay) end = eventStamp(Math.max(+from, +(to ?? from)) + 86400000, true);
+  else {
+    end = to && eventStamp(to);
+    if (!end || end <= start) end = eventStamp(+from + 3600000);
+  }
+  return end ? { allDay, start, end } : null;
 }
 // The event file (RFC 5545): CRLF lines folded at 75 octets, a UID that stays the same for the same event and page, and the
 // page's address when it is a web address. Whatever the link's text, the file holds only the event's own properties: in a TEXT
@@ -150,14 +156,15 @@ const localTime = (t) => {
 // The kind's rows in the link editor: Title, All day, Starts, Ends (with the note an end before the start gets), Location, Details.
 export function eventBodyHtml(href) {
   const e = href ? parseEvent(href) : { title: '' }, type = e.allDay ? 'date' : 'datetime-local';
-  const at = (v) => {
+  const field = (f, label, v, kind = 'text', ph = '', stored = '') => `<div class="lk-g" data-g="${f}"><div class="lk-flabel">${label}</div><div class="lk-row"><input data-f="${f}" type="${kind}" aria-label="${label}"${ph ? ` placeholder="${ph}"` : ''} value="${esc(v)}"${stored ? ` data-stored-time="${esc(stored)}"` : ''}></div></div>`;
+  const at = (f, label, v) => {
     const t = eventDate(v, e.allDay ? 'date' : 'timed');
-    return t ? (e.allDay ? v : localTime(t)) : '';
+    const value = t ? (e.allDay ? v : localTime(t)) : '';
+    return field(f, label, value, type, '', !e.allDay && value ? v : '');
   };
-  const field = (f, label, v, kind = 'text', ph = '') => `<div class="lk-g" data-g="${f}"><div class="lk-flabel">${label}</div><div class="lk-row"><input data-f="${f}" type="${kind}" aria-label="${label}"${ph ? ` placeholder="${ph}"` : ''} value="${esc(v)}"></div></div>`;
   return `<div class="lk-mail lk-event">${field('title', 'Title', e.title, 'text', 'Enter event name')}`
     + `<label class="lk-newtab">All day<input data-f="allday" type="checkbox"${e.allDay ? ' checked' : ''}></label>`
-    + `${field('start', 'Starts', at(e.start), type)}${field('end', 'Ends', at(e.end), type)}`
+    + `${at('start', 'Starts', e.start)}${at('end', 'Ends', e.end)}`
     + '<div class="lk-ev-note" role="alert" style="margin-top:4px;font-size:12px;color:#c1272d" hidden></div>'
     + `${field('location', 'Location', e.location || '')}`
     + `<div class="lk-g" data-g="details"><div class="lk-flabel">Details</div><div class="lk-row lk-area"><textarea data-f="details" aria-label="Details">${esc(e.details || '')}</textarea></div></div></div>`;
@@ -170,14 +177,17 @@ export function eventFormHref(root) {
     const el = f(k), want = allDay ? 'date' : 'datetime-local';
     if (el.type !== want) { const v = el.value; el.type = want; el.value = !v ? '' : allDay ? v.slice(0, 10) : `${v.slice(0, 10)}T09:00`; }
   }
-  const at = (v) => {
+  const at = (el) => {
+    const v = el.value;
+    // An unchanged clock time can represent either instant during the repeated hour.
+    if (!allDay && v && v === el.defaultValue && el.dataset?.storedTime) return el.dataset.storedTime;
     const t = eventDate(v, allDay ? 'date' : 'local');
     return t ? (allDay ? v : t.toISOString().replace(/\.\d{3}Z$/, 'Z')) : '';
   };
-  const start = f('start').value, end = f('end').value;
+  const start = f('start'), end = f('end');
   const ev = { title: f('title').value.trim(), start: at(start), end: at(end), allDay, location: f('location').value.trim(), details: f('details').value };
-  const invalid = start && !ev.start ? 'start' : end && !ev.end ? 'end' : '';
-  const reversed = ev.start && ev.end && ev.end < ev.start;
+  const invalid = start.value && !ev.start ? 'start' : end.value && !ev.end ? 'end' : '';
+  const reversed = ev.start && ev.end && Date.parse(ev.end) < Date.parse(ev.start);
   if (reversed) ev.end = '';
   let message = '';
   if (ev.start && !eventSpan(ev)) {

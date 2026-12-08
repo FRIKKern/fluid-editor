@@ -31,6 +31,12 @@ export default ({ query }) => {
   query(embedPlayer('https://www.google.com/maps/place/C%2B%2B+Museum')?.src === 'https://maps.google.com/maps?q=C%2B%2B%20Museum&output=embed', 'Maps preserves encoded plus signs and decodes separator plus signs');
   query(postName('https://example.org/?from=instagram.com') === null, 'post names come from the player host, not its query');
   query(postName('https://instagram.com.example.org/p/a/embed') === null, 'a lookalike host is not a post player');
+  const playlistSrc = 'https://www.youtube-nocookie.com/embed/videoseries?list=PLReview';
+  for (const url of [playlistSrc, 'https://www.youtube.com/embed/videoseries?list=PLReview&other=1', 'https://www.youtube.com/playlist?list=PLReview']) {
+    const player = embedPlayer(url);
+    query(player?.src === playlistSrc && player.kind === 'playlist' && player.height === null, `YouTube playlist uses the playlist player: ${url}`);
+  }
+  query(embedPlayer('https://www.youtube.com/embed/videoseries?list=bad%20id') === null, 'a direct YouTube playlist requires a valid list ID');
   query(stillOf('https://www.youtube-nocookie.com/embed/videoseries?list=PL1') === null, 'a YouTube playlist has no video still');
   query(stillOf('https://www.youtube-nocookie.com/embed/live_stream?channel=abc') === null, 'a YouTube channel live player has no video still');
 
@@ -45,6 +51,13 @@ export default ({ query }) => {
   ]) query(fitFrames(html) === html, `iframe fitting leaves ${what} alone`);
   const frame = '<iframe width=560 height=315';
   const fit = 'aspect-ratio: 560 / 315; height: auto;';
+  const script = '<sCrIpT>const tag = "<iframe width=1 height=1>";</scripture></ScRiPt >';
+  query(fitFrames(`${script}${frame}></iframe>`) === `${script}${frame} style="${fit}"></iframe>`, 'iframe fitting resumes after the matching raw-text close');
+  const unfinished = `<script>${'</script '.repeat(8192)}`;
+  const started = performance.now();
+  const fitted = fitFrames(unfinished);
+  const elapsed = performance.now() - started;
+  query(fitted === unfinished && elapsed < 100, `unfinished raw-text closes stay literal and scan in under 100 ms (${elapsed.toFixed(2)} ms)`);
   query(fitFrames(`${frame} style=color:red></iframe>`) === `${frame} style="${fit} color:red"></iframe>`, 'iframe fitting retains an unquoted style as the effective style');
   query(fitFrames(`${frame} src=https://example.org/?a=b></iframe>`) === `${frame} src=https://example.org/?a=b style="${fit}"></iframe>`, 'iframe fitting preserves an unquoted query string');
   query(fitFrames(`${frame} style="--value:$&"></iframe>`) === `${frame} style="${fit} --value:$&"></iframe>`, 'iframe fitting preserves literal replacement characters in CSS');

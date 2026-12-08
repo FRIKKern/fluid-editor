@@ -1,5 +1,8 @@
 import { itemLink, bindItemLinks } from '../../../app/src/accordion-link.js';
 import { ACCORDION_ALL_SCRIPT } from '../../../app/src/accordion-all.js';
+import { ACCORDION_MOTION_SCRIPT } from '../../../app/src/accordion-motion.js';
+import { demoModel } from '../../../app/src/demo.js';
+import { ACCORDION_SCRIPT, exportHtml } from '../../../app/src/render.js';
 
 export default ({ query }) => {
   const page = 'https://site.example/faq?from=menu';
@@ -7,6 +10,29 @@ export default ({ query }) => {
   const id = 'answer#2:%[]&"é';
   const link = itemLink(`${page}#old\nfragment`, id);
   query(link === `${page}#${encodeURIComponent(id)}`, 'an accordion link replaces the whole old fragment and encodes the literal ID');
+
+  const model = demoModel(), section = model.sections[0];
+  section.anchor = 'button-demo-1';
+  model.footer = [{ ...section, id: 'faq-footer', anchor: 'dropdown-demo-1-item', blocks: [] }];
+  section.blocks.push({ id: 'demo', type: 'accordion', layout: section.blocks[0].layout, items: [{ title: 'Question' }, { title: 'Other' }] });
+  const html = exportHtml(model, '');
+  const targetId = html.match(/<button id="(button-demo-1[^"]*)" class="accordion-item__click-target"/)?.[1];
+  const panelId = html.match(/aria-controls="(dropdown-demo-1[^"]*)"/)?.[1];
+  const ids = [...html.matchAll(/<(section|button|div)\b[^<>]*?\sid="([^"]+)"/g)].map(([, tag, id]) => ({ tag, id }));
+  query(['button-demo-1', 'dropdown-demo-1-item', targetId, panelId].every((key) => ids.filter(({ id }) => key === id).length === 1), 'exported section and accordion IDs are unique across page and footer');
+  query(html.includes(`id="${panelId}" role="region" aria-labelledby="${targetId}"`) && html.includes('id="button-demo-2"'), 'the adjusted IDs keep their ARIA pair and leave the next item ID intact');
+  const item = { parentElement: { dataset: { shouldAllowMultipleOpenItems: 'true' } }, setAttribute(k, v) { this[k] = v; } };
+  const button = { classList: { contains: () => true }, closest: () => item, setAttribute(k, v) { this[k] = v; }, scrollIntoView() {} };
+  const hashDoc = {
+    addEventListener() {},
+    getElementById(id) {
+      const element = ids.find((entry) => entry.id === id);
+      return element?.tag === 'button' ? button : element && { classList: { contains: () => false } };
+    },
+  };
+  const controls = ACCORDION_SCRIPT.split(ACCORDION_MOTION_SCRIPT)[0];
+  new Function('document', 'window', 'location', controls)(hashDoc, { addEventListener() {} }, new URL(itemLink(page, targetId)));
+  query(item['data-is-open'] === 'true' && button['aria-expanded'] === 'true', 'following the copied fragment opens the exported accordion item');
 
   const appended = [], target = { id }, title = '<FAQ "item">';
   const row = {

@@ -20,14 +20,16 @@ export function embedPlayer(url) {
   let u;
   try { u = new URL(String(url || '').trim()); } catch { return null; }
   if ((u.protocol !== 'https:' && u.protocol !== 'http:') || u.username || u.password || u.port) return null;
-  const video = embedVideo(u.href);
-  if (video) return { src: video, kind: 'video', height: null };
   const host = u.hostname.replace(/^(www\.|m\.)/, ''), path = u.pathname.split('/').filter(Boolean);
   const q = (k) => u.searchParams.get(k);
-  // A YouTube playlist (list=) and a Vimeo showcase.
-  if ((host === 'youtube.com' || host === 'youtube-nocookie.com') && path[0] === 'playlist' && ok(q('list'))) {
-    return { src: `https://www.youtube-nocookie.com/embed/videoseries?list=${q('list')}`, kind: 'playlist', height: null };
+  // Recognize a direct playlist embed before parsing individual videos.
+  const playlist = path[0] === 'playlist' || (path[0] === 'embed' && path[1] === 'videoseries');
+  if ((host === 'youtube.com' || host === 'youtube-nocookie.com') && playlist) {
+    const list = q('list');
+    return ok(list) ? { src: `https://www.youtube-nocookie.com/embed/videoseries?list=${list}`, kind: 'playlist', height: null } : null;
   }
+  const video = embedVideo(u.href);
+  if (video) return { src: video, kind: 'video', height: null };
   if (host === 'vimeo.com' && path[0] === 'showcase' && /^\d+$/.test(path[1] || '')) {
     return { src: `https://vimeo.com/showcase/${path[1]}/embed`, kind: 'playlist', height: null };
   }
