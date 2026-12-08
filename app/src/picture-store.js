@@ -7,7 +7,7 @@
 // pictures no kept text names.
 import { unusedHashes, storageWords, pictureWords, sizeWords } from './picture-storage.js';
 import { FOREIGN_COMMENT_OR_CDATA, HTML_ATTR, htmlTags } from './html-tags.js';
-import { htmlAttributeEntities } from './html-attribute-entities.js';
+import { decodeHtmlAttribute, htmlAttributeEntities } from './html-attribute-entities.js';
 import { mapMarkdownDestinations } from './markdown.js';
 const DB = 'fe-pictures', STORE = 'pictures';
 const PIC = /^data:image\/[a-z0-9.+-]+;base64,([a-z0-9+/=]+)$/i;
@@ -17,7 +17,8 @@ const MARKUP = /^(?:html|siteHeader|siteFooter|pageHeader)$|Html$/;
 const ADDRESS_ATTR = /^(?:src|data-src|poster|background|href|xlink:href)$/i;
 const CSS_COMMENT = /\/\*[\s\S]*?(?:\*\/|$)/;
 const CSS_STRING = /"(?:[^"\\\r\n\f]|\\[\s\S])*"?|'(?:[^'\\\r\n\f]|\\[\s\S])*'?/;
-const CSS_URL_ARG = /\s*(?:"(?<dq>(?:[^"\\\r\n\f]|\\[\s\S])*)"|'(?<sq>(?:[^'\\\r\n\f]|\\[\s\S])*)'|(?<bare>[^\s()"']+))\s*\)/dy;
+const CSS_SPACE = /[\t\n\f\r ]*/y;
+const CSS_BARE_URL = /[^\t\n\f\r ()"'\\]+/y;
 const CSS_NAME = /(?:[-\w\u0080-\uffff]|\\[^\r\n\f])+/;
 const CSS_TOKEN = new RegExp(`${CSS_COMMENT.source}|(?<string>${CSS_STRING.source})|(?<name>${CSS_NAME.source})\\(|${CSS_NAME.source}|\\S`, 'dgi');
 const known = new Map(); // hash -> data address, every picture stored or read in this tab
@@ -44,7 +45,7 @@ export const pictureOf = (src) => { const m = REF.exec(src || ''); return m ? kn
 
 // Join the text runs so CSS strings and comments can span XML nodes. Record offsets into the original style body.
 function xmlStyleText(css) {
-  const parts = [], runs = [];
+  const parts = [], runs = [], notes = [];
   let length = 0, from = 0;
   const append = (at, end, cdata = false) => {
     if (at === end) return;
@@ -53,36 +54,90 @@ function xmlStyleText(css) {
     length += end - at;
     runs.push({ end: length, offset, cdata });
   };
+  const appendText = (at, end) => {
+    const chunk = css.slice(at, end);
+    if (chunk.includes('&')) {
+      const offset = at;
+      for (const [start, stop, value] of htmlAttributeEntities(chunk)) {
+        append(at, offset + start);
+        parts.push(value);
+        length += value.length;
+        runs.push({ end: length, cdata: false, entity: true, sourceStart: offset + start, sourceEnd: offset + stop });
+        at = offset + stop;
+      }
+    }
+    append(at, end);
+  };
   for (const { 0: markup, 1: cdata, index } of css.matchAll(FOREIGN_COMMENT_OR_CDATA)) {
-    append(from, index);
-    if (cdata) {
+    appendText(from, index);
+    if (cdata === undefined) notes.push({ at: length, markup });
+    else {
       const start = index + '<![CDATA['.length;
       append(start, start + cdata.length, true);
     }
     from = index + markup.length;
   }
-  if (!from) return { text: css, runs };
-  append(from, css.length);
-  return { text: parts.join(''), runs };
+  appendText(from, css.length);
+  return { text: parts.join(''), runs, notes };
+}
+
+function skipUrlSpace(css, at, lastCommentEnd = -1) {
+  while (true) {
+    CSS_SPACE.lastIndex = at;
+    CSS_SPACE.test(css);
+    at = CSS_SPACE.lastIndex;
+    if (at + 2 > lastCommentEnd || !css.startsWith('/*', at)) return at;
+    at = css.indexOf('*/', at + 2) + 2;
+  }
+}
+
+function consumeUrl(css, pos, lastClose, lastCommentEnd) {
+  const start = skipUrlSpace(css, pos);
+  const leadingComment = css.startsWith('/*', start);
+  let at = leadingComment ? skipUrlSpace(css, start, lastCommentEnd) : start;
+  const quote = css[at];
+  if (quote === '"' || quote === "'") {
+    const strStart = ++at;
+    while (at < css.length && css[at] !== quote) {
+      if (css[at] === '\\') at += css.startsWith('\r\n', at + 1) ? 3 : 2;
+      else if (css[at] === '\r' || css[at] === '\n' || css[at] === '\f') return null;
+      else at++;
+    }
+    if (at >= css.length) return null;
+    const strEnd = at;
+    at = skipUrlSpace(css, at + 1, lastCommentEnd);
+    if (css[at] === ')') return { range: [strStart, strEnd], next: at + 1 };
+  } else if (!leadingComment) {
+    CSS_BARE_URL.lastIndex = at;
+    if (CSS_BARE_URL.test(css)) {
+      const stop = CSS_BARE_URL.lastIndex;
+      at = skipUrlSpace(css, stop);
+      if (css[at] === ')') return { range: [start, stop], next: at + 1 };
+    }
+  }
+  // Bad URL tokens consume through the first unescaped close, including any apparent nested URLs.
+  while (at <= lastClose) {
+    if (css[at] === ')') return { bad: true, next: at + 1 };
+    at += css[at] === '\\' ? 2 : 1;
+  }
+  return { bad: true, next: css.length };
 }
 
 function* cssAddresses(css) {
   const lastClose = css.lastIndexOf(')');
+  const lastCommentEnd = css.lastIndexOf('*/');
   const functions = [];
   let option = false, match;
   CSS_TOKEN.lastIndex = 0;
   while ((match = CSS_TOKEN.exec(css))) {
     const { 0: token, groups, indices } = match;
     if (token.startsWith('/*')) continue;
-    if (groups.name && /^url$/i.test(groups.name) && CSS_TOKEN.lastIndex <= lastClose) {
-      CSS_URL_ARG.lastIndex = CSS_TOKEN.lastIndex;
-      const arg = CSS_URL_ARG.exec(css);
+    if (groups.name && /^url$/i.test(groups.name)) {
+      const arg = consumeUrl(css, CSS_TOKEN.lastIndex, lastClose, lastCommentEnd);
       if (arg) {
         // Replacing an address can scan more CSS before this generator resumes.
-        const next = CSS_URL_ARG.lastIndex;
-        const { dq, sq, bare } = arg.indices.groups;
-        yield dq ?? sq ?? bare;
-        CSS_TOKEN.lastIndex = next;
+        if (!arg.bad) yield arg.range;
+        CSS_TOKEN.lastIndex = arg.next;
         option = false;
         continue;
       }
@@ -114,21 +169,29 @@ function rewriteCssPictures(css, text, swap, sourceRange = (at, end) => [at, end
 
 function cssPictures(css, swap, foreign = false) {
   if (!foreign) return rewriteCssPictures(css, css, swap);
-  const { text, runs } = xmlStyleText(css);
-  let run = 0;
+  const { text, runs, notes } = xmlStyleText(css);
+  let run = 0, noteIdx = 0;
   return rewriteCssPictures(css, text, swap, (at, end) => {
-    if (!runs.length) return [at, end];
+    if (at === end) return;
     let startRun = run;
     while (at >= runs[startRun].end) startRun++;
     let endRun = startRun;
     while (end > runs[endRun].end) endRun++;
     run = endRun;
     const first = runs[startRun], last = runs[endRun];
-    if (startRun === endRun) return [at + first.offset, end + first.offset];
+    if ((first.entity && at > (runs[startRun - 1]?.end ?? 0)) || (last.entity && end < last.end)) return;
+    const srcStart = first.entity ? first.sourceStart : at + first.offset;
+    const srcEnd = last.entity ? last.sourceEnd : end + last.offset;
+    let preserved = '';
+    while (noteIdx < notes.length && notes[noteIdx].at < end) {
+      const note = notes[noteIdx++];
+      if (note.at > at) preserved += note.markup;
+    }
     // Repair CDATA boundaries removed with the address so the surrounding CSS keeps its original context.
     const before = first.cdata && !last.cdata ? ']]' + '>' : '';
+    const middle = first.cdata && last.cdata && preserved ? ']]' + '>' + preserved + '\x3c![CDATA[' : preserved;
     const after = !first.cdata && last.cdata ? '\x3c![CDATA[' : '';
-    return [at + first.offset, end + last.offset, before, after];
+    return [srcStart, srcEnd, before, middle + after];
   });
 }
 
@@ -158,13 +221,21 @@ function styleAttributePictures(css, swap) {
 function markupPictures(html, swap) {
   let out = '', from = 0;
   for (const { at, attrs, text, styleBody, foreign } of htmlTags(html, { styleText: true })) {
+    const seen = new Set();
     const fields = attrs.replace(HTML_ATTR, (attr, name, quote, value, bare) => {
+      const lower = name.toLowerCase();
+      if (seen.has(lower)) return attr;
+      seen.add(lower);
       const address = value ?? bare;
       if (!address) return attr;
       let next = address;
-      if (ADDRESS_ATTR.test(name)) next = swap(address);
-      if (name.toLowerCase() === 'style') next = styleAttributePictures(address, swap);
-      if (name.toLowerCase() === 'srcset') next = address.replace(/(^|,\s*)(\s*)(data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+|store:[0-9a-f]+)(?=[\s,]|$)/gi,
+      if (ADDRESS_ATTR.test(lower)) {
+        const decoded = address.includes('&') ? decodeHtmlAttribute(address) : address;
+        const swapped = swap(decoded);
+        next = swapped === decoded ? address : swapped;
+      }
+      if (lower === 'style') next = styleAttributePictures(address, swap);
+      if (lower === 'srcset') next = address.replace(/(^|,\s*)(\s*)(data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+|store:[0-9a-f]+)(?=[\s,]|$)/gi,
         (_, start, space, src) => start + space + swap(src));
       if (next === address) return attr;
       const delimiter = quote || (next ? '' : '"');
@@ -236,12 +307,32 @@ const done = (tx) => new Promise((res, rej) => { tx.oncomplete = () => res(); tx
 export const failOf = (e) => (e?.name === 'QuotaExceededError' || e?.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e?.code === 22 || e?.code === 1014
   || (e?.name === 'AbortError' && /quota/i.test(e?.message || '')) ? 'full' : 'blocked');
 
-// A doubled backslash in JSON can encode an escaped Markdown destination.
-const hasCandidatePicture = (pageJson) => pageJson.length >= 220 && (
-  /data:image\/|\\\\/i.test(pageJson)
-  || (/style(?:[\t\n\f\r ]|\\[tnfr]|\\u000[9acd])*=/i.test(pageJson) && /&(?:#|[a-z]+;)/i.test(pageJson))
-  || (/\x3cstyle\b/i.test(pageJson) && /\x3c!|\x3c\?/i.test(pageJson))
-);
+const PICTURE_ATTRIBUTE = /(?:style|(?:data-)?src|poster|background|(?:xlink:)?href)(?:[\t\n\f\r ]|\\[tnfr]|\\u000[9acd])*=(?:[\t\n\f\r ]|\\[tnfr]|\\u000[9acd])*(?:\\?"[^"\x3c\x3e]*|'[^'\x3c\x3e]*|[^\s"'\x3c\x3e\\]+)/gi;
+const ENTITY_MARKER = /&(?:#|[a-z]+;)/i;
+
+function hasCandidatePicture(pageJson) {
+  if (pageJson.length < 220) return false;
+  // A doubled backslash in JSON can encode an escaped Markdown destination.
+  if (/data:image\/|\\\\/i.test(pageJson)) return true;
+  if (/\x3cstyle\b/i.test(pageJson) && (/\x3c!|\x3c\?/i.test(pageJson) || ENTITY_MARKER.test(pageJson))) return true;
+  // Start from ampersands, so tags without entities do not need an attribute scan.
+  let from = 0, amp;
+  while ((amp = pageJson.indexOf('&', from)) !== -1) {
+    let start = amp;
+    while (start > from && pageJson[start - 1] !== '<' && pageJson[start - 1] !== '>') start--;
+    const inTag = start > from && pageJson[start - 1] === '<';
+    from = amp + 1;
+    if (!inTag) continue;
+    let end = from;
+    while (end < pageJson.length && pageJson[end] !== '<' && pageJson[end] !== '>') end++;
+    // Consume each candidate value once, even when the value contains another "src=".
+    for (const [attr] of pageJson.slice(start, end).matchAll(PICTURE_ATTRIBUTE)) {
+      if (ENTITY_MARKER.test(attr)) return true;
+    }
+    from = end;
+  }
+  return false;
+}
 
 // The page's json for local storage, each picture swapped for its reference, after the pictures not yet stored are
 // written. Resolves { json } or { fail: 'full' | 'blocked' | 'changed' }.

@@ -74,11 +74,11 @@ export function draftBaseline(win, key) {
   } catch { return {}; }
 }
 
-export function clearDraft(key, savedJson, win = globalThis, baseline = draftBaseline(win, key)) {
+export function clearDraft(key, savedJson, win = globalThis, baseline = draftBaseline(win, key), guardBaseline = baseline) {
   const base = baseOf(savedJson);
   const page = baseline.raw == null ? null : baseOf(baseline.raw);
   const slot = draftKey(key);
-  const current = recoveryGuard(win, key, false, baseline);
+  const current = recoveryGuard(win, key, false, guardBaseline);
   if (!current()) return Promise.resolve();
   const matches = (record) => {
     const draft = readDraft(backedUpDraft(record));

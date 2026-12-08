@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { bindSaveConflict, revKey } from '../../../app/src/save-conflict.js';
 import { bindAutoSave } from '../../../app/src/auto-save.js';
 import { clearDraft, draftBaseline, draftForSave, keepDraft, offerDraft } from '../../../app/src/draft-keep.js';
-import { failOf, hashOf, stashPictures } from '../../../app/src/picture-store.js';
+import { failOf, fillPictures, hashOf, stashPictures } from '../../../app/src/picture-store.js';
 import { FOOTER_KEY, keepSiteFooter, withSiteFooter } from '../../../app/src/site-footer.js';
 import { dropOldestVersion, keepVersion } from '../../../app/src/save-versions.js';
 
@@ -22,6 +22,20 @@ const editorSave = new Function('context', `
   ${editor.match(/^async function persist\([^]*?^}/m)[0]}
   ${editor.match(/^async function savePage\([^]*?^}/m)[0]}
   return savePage;
+`);
+
+const editorOpenTheirs = new Function('context', `
+  const { window, key, draftBaseline, clearDraft, fillPictures } = context;
+  const page = null, keyFor = () => key, load = JSON.parse, undoStack = [], redoStack = [];
+  const passthrough = (model) => model, noop = () => {};
+  const withSiteCode = passthrough, withSiteHeaderFixed = passthrough, withSiteInfo = passthrough,
+    withSitePromo = passthrough, withSiteAnnouncement = passthrough, withSiteFooter = passthrough;
+  const closeFloating = noop, closeSectionPanel = noop, select = noop, ruleForget = noop, renderAll = noop,
+    pushStep = noop, keepUndo = noop, note = noop, updateUi = noop;
+  let editing = null, model = context.model, savedJson = context.savedJson;
+  let savedBaseline = draftBaseline(window, key);
+  ${editor.match(/^async function openTheirs\([^]*?^}/m)[0]}
+  return openTheirs;
 `);
 
 const turn = () => new Promise(setImmediate);
@@ -104,7 +118,7 @@ export default async ({ query }) => {
   const key = 'page', rev = revKey(key);
   const databases = new WeakMap();
   let unavailable = 0;
-  const bind = (store, save, locks = lockQueue(), beforeMutation = () => {}, draftForLease) => {
+  const bind = (store, save, locks = lockQueue(), beforeMutation = () => {}, draftForLease, open) => {
     if (!databases.has(store)) databases.set(store, leaseDb());
     const indexedDB = databases.get(store);
     const listeners = new Map();
@@ -133,12 +147,14 @@ export default async ({ query }) => {
       },
       removeEventListener: (name, cb) => listeners.get(name)?.delete(cb),
     };
-    const conflict = bindSaveConflict({ win, key, save, draftForLease, status() {}, unavailable: () => unavailable++ });
+    const conflict = bindSaveConflict({ win, key, save, open, draftForLease, status() {}, unavailable: () => unavailable++ });
     const send = (name, event) => { for (const cb of listeners.get(name)) cb(event); };
     const escape = () => send('keydown', { key: 'Escape', preventDefault() {}, stopImmediatePropagation() {} });
-    const saveMine = () => clickConflict({ target: { closest: () => ({ dataset: { pick: 'mine' } }) } });
+    const pickConflict = (pick) => clickConflict({ target: { closest: () => ({ dataset: { pick } }) } });
+    const saveMine = () => pickConflict('mine');
     const storage = (key) => send('storage', { key, storageArea: localStorage });
-    return { store, win, conflict, escape, saveMine, fields, storage, localStorage, storageListeners: () => listeners.get('storage').size };
+    return { store, win, conflict, escape, saveMine, pickConflict, fields, storage, localStorage,
+      storageListeners: () => listeners.get('storage').size };
   };
 
   const unlocked = new Map([[key, '{"title":"Before"}'], [rev, '{"n":1}']]);
@@ -909,6 +925,41 @@ export default async ({ query }) => {
       'Save conflict: Undo cannot clear a local draft based on an identical page at a newer revision');
     await keepDraft(key, before, before, currentTab.win, currentBaseline);
     query(!samePage.has(draftKey), 'Save conflict: Undo clears a local draft from the current revision');
+
+    for (const sameContent of [true, false]) for (const staged of [false, true]) {
+      const data = new Map([[key, oldRaw], [rev, '{"n":1}']]);
+      const ours = edit('Edit in the first tab'), theirs = sameContent ? before : edit('Newly saved content');
+      const nextRaw = sameContent ? oldRaw : theirs + ' ';
+      const unsaved = sameContent ? ours : edit('Edit in the second tab');
+      let open, clearing;
+      const tab = bind(data, () => { throw new Error('Open theirs must not save'); },
+        undefined, undefined, undefined, (...args) => open(...args));
+      open = editorOpenTheirs({
+        window: tab.win, key, model: JSON.parse(ours), savedJson: before, draftBaseline, fillPictures,
+        clearDraft: (...args) => { clearing = clearDraft(...args); return clearing; },
+      });
+      data.set(key, nextRaw);
+      data.set(rev, '{"n":2}');
+      const backups = tab.win.indexedDB.drafts;
+      if (staged) {
+        keepDraft(key, unsaved, nextRaw, tab.win);
+        const { base: forPage } = JSON.parse(data.get(draftKey));
+        keepDraft(key, unsaved, edit('Base before staging'), tab.win);
+        backups.set(draftKey, { draft: data.get(draftKey), forPage });
+        data.delete(draftKey);
+      } else keepDraft(key, unsaved, theirs, tab.win);
+      const confirmed = await reopen(data, theirs);
+      const openRequest = tab.conflict.save();
+      await turn();
+      tab.pickConflict('theirs');
+      const result = await openRequest;
+      await clearing;
+      const recovered = await reopen(data, theirs);
+      query(confirmed === unsaved && result === null && !tab.conflict.stale()
+        && Boolean(clearing) && (data.has(draftKey) || backups.has(draftKey)) === !sameContent
+        && recovered === (sameContent ? undefined : unsaved),
+      `Save conflict: Open theirs ${sameContent ? 'clears discarded edits after an identical save' : 'preserves a draft on newer page contents'} (${staged ? 'staged' : 'local'})`);
+    }
 
     const modelWithFooter = (title) => ({ title, sections: [], footer: [{ id: title, blocks: [] }] });
     const saveTab = (data, model, savedJson, {
