@@ -214,12 +214,12 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
       let { part, positions } = trackedPositions(parts, st.tableGroups, now) ?? {};
       if (!part) {
         const names = labels.map((t) => t.textContent);
-        let previous = st.order;
-        part = matchingPart(parts, names);
+        // A new table starts in written order, even when repeated labels also match the displayed order.
+        let previous = order.slice().sort((a, b) => a - b);
+        part = matchingPart(parts, previous.map((g) => names[was.get(g)]));
         if (!part) {
-          // A newly attached table can still be in written order after a column returns to a partially sorted plot.
-          previous = order.slice().sort((a, b) => a - b);
-          part = matchingPart(parts, previous.map((g) => names[was.get(g)]));
+          previous = st.order;
+          part = matchingPart(parts, names);
         }
         if (part) {
           rememberTable(st, parts[part], previous);

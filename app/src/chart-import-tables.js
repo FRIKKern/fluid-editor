@@ -96,14 +96,18 @@ const hasTabRecords = (text, minimum = 1) => {
     if (sep === ';' && !isSemicolonRecords(sepRecords)) return false;
     const sepCount = sepRecords.filter((r) => countOut(r, sep) > 0).length;
     if (!sepCount) return false;
-    const header = sepRecords[0], { lastSeparator } = scanText(header, sep);
-    const headerHasSep = lastSeparator >= 0;
+    const header = sepRecords[0];
+    const headerHasSep = countOut(header, sep) > 0;
     if (tabCount === 0) return sepCount >= tabbed.length || headerHasSep;
     // A tabbed header without sep keeps TSV even when ragged rows contain sep.
     if (!headerHasSep) return false;
     if (!realTab(header)) return sepCount >= tabCount;
-    // A separator followed by a space or tab can be punctuation in the TSV's first cell.
-    return sepCount > tabCount && (![' ', '\t'].includes(header[lastSeparator + 1]) || realTab(header.slice(0, lastSeparator)));
+    // A comma before whitespace can be punctuation in the first cell of a ragged TSV.
+    const proseCommaTsv = sep === ',' && tabCount >= 2 && sepRecords.every((r) => {
+      const { lastSeparator: at } = scanText(r, ',');
+      return at < 0 || ([' ', '\t'].includes(r[at + 1]) && !realTab(r.slice(0, at)));
+    });
+    return sepCount > tabCount && !proseCommaTsv;
   });
 };
 const hasMarkdownTable = (text) => {
@@ -168,12 +172,12 @@ export const tableKindOf = (text) => {
       const quoted = quoting.includes('"') && [',', ';', '\t'].some((sep) => scanText(quoting, sep).quoted);
       // Tabs beside the table can be indentation or a caption. Require multiple TSV records, or explicit extra cells.
       const leadingTab = /^[ \r\n]*\t[ \t]*$/.test(prefix);
+      const beforeTab = lastTab >= 0 && (gt >= 0 || /\S/.test(beforeTail.slice(0, lastTab)));
       const trailingTab = /^(?:" *)?\t/.test(after);
-      const singleTsv = (leadingTab && trailingTab) || /^\t *"/.test(after) || (after.includes('\t') && countOut(after, '\t') > 1);
-      const tabular = (leadingTab || trailingTab) && hasTabRecords(t, singleTsv ? 1 : 2);
-      const delimited = /[,;]/.test(beforeTail)
-        || (lastTab >= 0 && (gt >= 0 || /\S/.test(beforeTail.slice(0, lastTab))))
-        || /^[ \t]*(?:"[ \t]*)?[,;]/.test(after) || quoted || tabular;
+      const singleTsv = ((leadingTab || beforeTab) && trailingTab) || /^\t *"/.test(after)
+        || (after.includes('\t') && countOut(after, '\t') > 1);
+      const tabular = (leadingTab || beforeTab || trailingTab) && hasTabRecords(t, singleTsv ? 1 : 2);
+      const delimited = /[,;]/.test(beforeTail) || /^[ \t]*(?:"[ \t]*)?[,;]/.test(after) || quoted || tabular;
       const table = clean.slice(start, end);
       if (!delimited && /<tr[\s>]/i.test(table) && /<t[dh][\s>]/i.test(table)) {
         const beside = UNESCAPED_PIPE.test(beforeTail)

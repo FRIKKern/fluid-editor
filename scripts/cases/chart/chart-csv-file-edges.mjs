@@ -202,6 +202,17 @@ export default async ({ is }) => {
   const captioned = T + '\tCopied from Reports';
   is('a tab between a genuine HTML table and its caption stays HTML',
     tableKindOf(captioned) === 'html' && JSON.stringify(parseCsv(captioned)) === '[["North"]]');
+  const multilineTable = '<table>\n<tr><td>North</td></tr>\n</table>';
+  for (const [tabs, tableMarkup] of [['\t', multilineTable], ['\t\t', multilineTable], ['\t', T]]) {
+    const text = tag('div', tag('p', 'Caption') + tabs + tableMarkup);
+    is('tab indentation after an HTML sibling stays HTML in ' + JSON.stringify(text),
+      tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === '[["North"]]');
+  }
+  for (const rows of [[['Label', T, '3']], [[tag('b', 'Label'), T], ['North', '4']]]) {
+    const text = rows.map((row) => row.join('\t')).join('\n');
+    is('tabs delimit fields before a table-shaped cell in ' + JSON.stringify(text),
+      tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
+  }
   const tableWithTsvCell = T + '\t"Value\tNote"';
   is('an explicitly quoted TSV field after a table-shaped cell stays TSV',
     tableKindOf(tableWithTsvCell) === 'tab' && JSON.stringify(parseCsv(tableWithTsvCell)) === JSON.stringify([[T, 'Value\tNote']]));
@@ -267,6 +278,13 @@ export default async ({ is }) => {
     ['First\tName,Value\n"Alice"\t,5', 'csv', [tabbedHeader, ['Alice', '5']]],
     ['Value,First\tName\n5,Alice', 'csv', [['Value', 'First\tName'], ['5', 'Alice']]],
     ['Value;First\tName\n1,5;Alice', 'semicolon', [['Value', 'First\tName'], ['1,5', 'Alice']]],
+    ['Value, First\tName\n5,Alice', 'csv', [['Value', 'First\tName'], ['5', 'Alice']]],
+    ['Value, First\tName\n5, Alice', 'csv', [['Value', 'First\tName'], ['5', 'Alice']]],
+    ['Value; First\tName\n1,5;Alice', 'semicolon', [['Value', 'First\tName'], ['1,5', 'Alice']]],
+    ['Value; First\tName\n1,5; Alice', 'semicolon', [['Value', 'First\tName'], ['1,5', 'Alice']]],
+    ['Value, First\tName\n1, Second\tName\n5,Alice', 'csv', [['Value', 'First\tName'], ['1', 'Second\tName'], ['5', 'Alice']]],
+    ['Value; First\tName\n1; Second\tName\n5; Alice', 'semicolon', [['Value', 'First\tName'], ['1', 'Second\tName'], ['5', 'Alice']]],
+    ['A\tB, Value\nC\tD, 5\nE, 6', 'csv', [['A\tB', 'Value'], ['C\tD', '5'], ['E', '6']]],
     ['A,B\tC\n1,2\t3\n4,5', 'csv', [['A', 'B\tC'], ['1', '2\t3'], ['4', '5']]],
   ]) {
     is('Update keeps the delimiter and fields with tabs in ' + JSON.stringify(text),
