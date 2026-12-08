@@ -13,8 +13,9 @@ const clock = (t) => { t = Math.floor(t); const h = Math.floor(t / 3600), m = Ma
 const STAMP = String.raw`(?:\d{2,}:)?\d{2}:\d{2}[.,]\d{3}`;
 const CUE_START = String.raw`^(${STAMP})[ \t]+-->`;
 const TIMING = new RegExp(String.raw`${CUE_START}[ \t]+(${STAMP})(?:[ \t].*)?$`);
-// A malformed cue needs a fractional start or a complete end after an optional whole-second start.
-const SRT_TIMING_LINE = new RegExp(String.raw`^(?:(?:\d{2,}:)?\d{2}:\d{2}[.,]\d+[ \t]*-->|(?:(?:\d{2,}:)?\d{2}:\d{2}[ \t]*)?-->[ \t]+${STAMP}(?:[ \t]|$))`);
+// A malformed cue needs a fractional start or a fractional end after an optional whole-second start.
+const SRT_PARTIAL_STAMP = String.raw`(?:\d{2,}:)?\d{2}:\d{2}[.,]\d+`;
+const SRT_TIMING_LINE = new RegExp(String.raw`^(?:${SRT_PARTIAL_STAMP}[ \t]*-->|(?:(?:\d{2,}:)?\d{2}:\d{2}[ \t]*)?-->[ \t]*${SRT_PARTIAL_STAMP}(?:[ \t]|$))`);
 // Stop at the next '<' so successive unfinished tags cannot rescan the same text.
 const CUE_TAG = /<\/?(?:[biucv]|ruby|rt|lang)(?:\.[\w-]+)*(?:[ \t][^<>\n]*)?>|<(?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3}>/g;
 const CUE_ENTITIES = { amp: '&', lt: '<', gt: '>', nbsp: '\u00a0', lrm: '\u200e', rlm: '\u200f', quot: '"', apos: "'" };

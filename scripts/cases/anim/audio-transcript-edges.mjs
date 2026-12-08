@@ -22,11 +22,12 @@ export default function audioTranscriptEdges({ is }) {
   ]));
   for (const timing of [
     '00:00:01,00 --> 00:00:02,00', '00:00:01,000 --> bad', '00:00:01,000 -->bad',
-    '00:01:02 --> 00:01:05,000', '99:99:99,999 --> 00:00:02,000',
+    '00:01:02 --> 00:01:05,000', '00:00:01 -->00:00:02,000', '00:00:01 -->00:00:02,00',
+    '99:99:99,999 --> 00:00:02,000',
   ]) {
-    const source = `1\n${timing}\nA\n\n2\n00:00:03,000 --> 00:00:04,000\nB`;
+    const source = `1\n${timing}\nBad\n\n2\n00:00:03,000 --> 00:00:04,000\nGood`;
     is(`SRT keeps later cue timing after a malformed cue (${timing})`, JSON.stringify(transcriptLines(source)) === JSON.stringify([
-      { t: 3, end: 4, text: 'B' },
+      { t: 3, end: 4, text: 'Good' },
     ]));
   }
 
@@ -48,8 +49,8 @@ export default function audioTranscriptEdges({ is }) {
   is('A three-part clock followed by an arrow and prose stays in the plain transcript', JSON.stringify(transcriptLines('1\n01:12:30 --> Pick up lunch\n\n00:01.000 --> 00:02.000\nExample')) === JSON.stringify([
     { t: null, text: '1' }, { t: 4350, text: '--> Pick up lunch' }, { t: null, text: '00:01.000 --> 00:02.000 Example' },
   ]));
-  is('Two whole-second clocks separated by an arrow stay in the plain transcript', JSON.stringify(transcriptLines('1\n01:12:30 --> 01:13:00\n\n00:01.000 --> 00:02.000\nExample')) === JSON.stringify([
-    { t: null, text: '1' }, { t: 4350, text: '--> 01:13:00' }, { t: null, text: '00:01.000 --> 00:02.000 Example' },
+  is('Two whole-second clocks separated by an arrow stay in the plain transcript', JSON.stringify(transcriptLines('1\n01:12:30 --> 01:13:00\nNotes\n\n00:01.000 --> 00:02.000\nExample')) === JSON.stringify([
+    { t: null, text: '1' }, { t: 4350, text: '--> 01:13:00 Notes' }, { t: null, text: '00:01.000 --> 00:02.000 Example' },
   ]));
   is('A prose word followed by an arrow and timestamp stays intact in a numbered paragraph', JSON.stringify(transcriptLines('1\nSkip --> 00:02.000\n\n00:03.000 --> 00:04.000\nExample')) === JSON.stringify([
     { t: null, text: '1 Skip --> 00:02.000' }, { t: null, text: '00:03.000 --> 00:04.000 Example' },
