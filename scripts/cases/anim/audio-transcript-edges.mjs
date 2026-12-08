@@ -29,6 +29,10 @@ export default function audioTranscriptEdges({ is }) {
     'WEBVTT Captions\n\nSTYLE\n/* before */\n::cue /* first\n/* still in the first comment */\n/**/{ /* } */ color: yellow; /* { */ }',
     'WEBVTT Captions\n\nSTYLE\n:/**/:cue(c/* selector */.speaker) { font-family: "/* literal"; /* note */ color: yellow; }',
     'WEBVTT Captions\n\nSTYLE\n::cue /* note */ { background-image: url(example/*literal); }',
+    'WEBVTT Captions\n\nSTYLE\n::cue(:lang(en)) /* note */ { color: yellow; }',
+    'WEBVTT Captions\n\nSTYLE\n::cue(:not(/* selector\ncomment */.a)) /* first */ /* second */ { color: yellow; }',
+    'WEBVTT Captions\n\nSTYLE\n::cue(v[voice="A (1)"]) { font-family: "/* literal"; /* note */ color: yellow; }',
+    'WEBVTT Captions\n\nSTYLE\n::cue(v[voice="*/ ) /*"]) { font-family: \'*/ literal\'; }',
     'WEBVTT Captions\n\nREGION\nid:captions',
     'WEBVTT Captions\n\nNOTE metadata',
     'WEBVTT Captions\n\nNOTE\n00:02.000 --> 00:02.000\nZero\n\n00:03.000 --> 00:02.000\nReversed',
@@ -46,6 +50,8 @@ export default function audioTranscriptEdges({ is }) {
     ['STYLE', 'Use short sentences.'], ['STYLE', 'Keep {placeholders} as written.'],
     ['STYLE', '/* ::cue { color: yellow; } */'], ['STYLE', '/* ::cue { color: yellow; }'],
     ['STYLE', '"::cue { color: yellow; }"'], ['STYLE', '::cu/**/e { color: yellow; }'],
+    ['STYLE', '/* ::cue(:not(.a)) { color: yellow; } */'],
+    ['STYLE', '::cue(:lang(en) /* unbalanced selector */ { color: yellow; }'],
     ['REGION', 'Use short sentences.'], ['REGION', 'Scope: captions'], ['REGION', 'width: unknown'],
     ['NOTE', 'Use short sentences.'],
   ]) {
@@ -119,7 +125,8 @@ export default function audioTranscriptEdges({ is }) {
     '00:00:01,000 -> 00:00:02,000', '00:00:01,000 ---> 00:00:02,000', '00:00:01,000 -- > 00:00:02,000',
     '00:00:01,000 ->', '00:00:xx,000 -\t- > 00:00:yy,000', 'xx:00:01,000 -> 00:00:02,000', '-> 00:00:02,000',
     '00:00:01.0x -> 00:00:02.000', '0x0:00:01,000 ->', '00:00:01.0x ->', '00:00:01 -> 0x0:00:02.x0',
-    '00:01.0x -> 00:02.000',
+    '00:01.0x -> 00:02.000', '00:01.0xx -> 00:02.000', '00:01.000 -> 00:02.0xx', '00:01.0xx ->', '-> 00:02.0xx',
+    '00:01.bad -> 00:02.000', '00:01.000 -> 00:02.xx0', '00:00:01 ->', '-> 00:00:02',
   ]) {
     is(`SRT keeps adjacent timed cues after a broken separator (${timing})`,
       JSON.stringify(transcriptLines(betweenCues(timing))) === JSON.stringify(adjacentCues));
@@ -164,8 +171,11 @@ export default function audioTranscriptEdges({ is }) {
         { t: null, text: `1 ${line}` }, { t: null, text: '00:03.000 --> 00:04.000 Example' },
       ]));
   }
-  for (const line of ['12:version2.0 --> continue', '12:v2.0 --> continue', '12:v2.0 --> 00:04.000', '12:v2.0 -> continue', '12:30.release -> continue']) {
-    is(`Numbered version prose keeps its text and the adjacent cue keeps its timing (${line})`,
+  for (const line of [
+    '12:version2.0 --> continue', '12:v2.0 --> continue', '12:v2.0 --> 00:04.000', '12:v2.0 -> continue', '12:30.release -> continue',
+    '12:30.1a -> revision B', '12:30.1abc --> revision B', '00:12:30,000 --> revision B',
+  ]) {
+    is(`Numbered fractional prose keeps its text and the adjacent cue keeps its timing (${line})`,
       JSON.stringify(transcriptLines(`1\n${line}\n\n00:03.000 --> 00:04.000\nExample`)) === JSON.stringify([
         { t: null, text: `1 ${line}` }, { t: 3, end: 4, text: 'Example' },
       ]));

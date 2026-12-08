@@ -12,26 +12,24 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const TIME = /^(?:(\d{1,2}):)?(\d{1,3}):([0-5]\d)(?=\s|$)\s*/;
 const clock = (t) => { t = Math.floor(t); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = String(t % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
 
-const STAMP = String.raw`(?:\d{2,}:)?\d{2}:\d{2}[.,]\d{3}`;
+const STAMP_CLOCK = String.raw`(?:\d{2,}:)?\d{2}:\d{2}`;
+const STAMP = String.raw`${STAMP_CLOCK}[.,]\d{3}`;
 const TIMING = new RegExp(String.raw`^(${STAMP})[ \t]+-->[ \t]+(${STAMP})(?:[ \t].*)?$`);
 // Three clock fields or a comma fraction give stronger evidence of SRT.
-// In a two-field clock, mixed letters and digits can be a version label such as 12:v2.0.
-const SHORT_CLOCK_FIELD = String.raw`(?:[ \t]*(?:\d+|[a-z]{1,2}))?`;
-const SHORT_DOT_FRACTION = String.raw`(?:[ \t]*(?:\d+(?:[a-z]\d*)?|[a-z]{1,2}))?`;
+// Short clock fields can have a damaged numeric suffix. Letter-led version labels such as 12:v2.0 stay prose.
+const SHORT_CLOCK_FIELD = String.raw`(?:[ \t]*(?:\d[a-z\d]*|[a-z]{1,2}))?`;
 const SRT_FIELD = String.raw`(?:[ \t]*[a-z\d]+)?`;
 const SRT_HOURS = String.raw`(?:[a-z]{0,2}\d[a-z\d]*|[a-z]{1,2})`;
 const LONG_CLOCK = String.raw`${SRT_HOURS}[ \t]*:${SRT_FIELD}[ \t]*:${SRT_FIELD}`;
 const SHORT_CLOCK = String.raw`\d+[ \t]*:${SHORT_CLOCK_FIELD}`;
-const FRACTIONAL_CLOCK = String.raw`(?:${LONG_CLOCK}[ \t]*[.,]${SRT_FIELD}|${SHORT_CLOCK}[ \t]*(?:,${SRT_FIELD}|\.${SHORT_DOT_FRACTION}))`;
-const SRT_START_CLOCK = new RegExp(`^(?:(${FRACTIONAL_CLOCK})|${LONG_CLOCK}|${SHORT_CLOCK})$`, 'i');
-const SRT_END_CLOCK = new RegExp(String.raw`^${FRACTIONAL_CLOCK}(?=\s|$)`, 'i');
+const SRT_CLOCK = new RegExp(String.raw`^(?:${LONG_CLOCK}|${SHORT_CLOCK})([ \t]*[.,]${SRT_FIELD})?(?=[ \t]|$)`, 'i');
+const SRT_COMMA_STAMP = new RegExp(String.raw`^${STAMP_CLOCK},\d{3}$`);
 // Try each run of spaces and dashes once, even when its closing angle bracket is missing.
 const SRT_ARROW = /(?<![- \t])[ \t]*-[- \t]*>/;
 const CSS_ESCAPE = String.raw`\\(?:[\s\S]|$)`;
 const CSS_STRING = String.raw`(["'])(?:(?!\1)[^\\\n\f]|${CSS_ESCAPE})*(?:\1|(?=[\n\f]|$))`;
 const CSS_URL = String.raw`(?<![-\w\u0080-\uFFFF])url\((?![ \t\n\f]*["'])(?:[^()\\]|${CSS_ESCAPE})*\)`;
 const CSS_STYLE_TOKEN = new RegExp(String.raw`/\*[\s\S]*?(?:\*/|$)|${CSS_STRING}|${CSS_URL}|${CSS_ESCAPE}`, 'gi');
-const WEBVTT_STYLE = /:(?:\/\*\*\/)*:(?:\/\*\*\/)*cue(?:-region)?(?:\([^(){}]*\))?(?:\s|\/\*\*\/)*\{[^{}]*\}/;
 const PERCENT = String.raw`\d+(?:\.\d+)?%`;
 const WEBVTT_REGION_SETTING = new RegExp(String.raw`^(?:id:\S+|width:${PERCENT}|lines:\d+|(?:region|viewport)anchor:${PERCENT},${PERCENT}|scroll:up)$`);
 
@@ -39,22 +37,45 @@ function numberedArrowKind(line) {
   const arrow = SRT_ARROW.exec(line);
   if (!arrow) return null;
   const start = line.slice(0, arrow.index).trimEnd();
-  const startClock = SRT_START_CLOCK.exec(start);
-  if (start && !startClock) {
-    // Keep prose that resembles a fractional timing line, such as a numbered version label.
-    return /^\d+[ \t]*:/.test(start) && /[.,]/.test(start) ? 'prose' : null;
-  }
-  return startClock?.[1] || SRT_END_CLOCK.test(line.slice(arrow.index + arrow[0].length).trimStart()) ? 'malformed' : null;
+  const end = line.slice(arrow.index + arrow[0].length).trimStart();
+  const startClock = SRT_CLOCK.exec(start);
+  const endClock = SRT_CLOCK.exec(end);
+  // A fractional end can also be followed by cue settings.
+  const startIsClock = startClock?.[0] === start;
+  const endIsClock = endClock?.[0] === end || Boolean(endClock?.[1]);
+  if ((startIsClock && !end) || (!start && endIsClock)) return 'malformed';
+  // A pair of whole-second clocks can appear in prose. Look for a fractional field.
+  if (startIsClock && endIsClock && (startClock[1] || endClock[1])) return 'malformed';
+  // An intact SRT comma stamp and separator can carry a single corrupt end field.
+  if (arrow[0].trimStart() === '-->' && SRT_COMMA_STAMP.test(start) && /^[a-z\d]+$/i.test(end)) return 'malformed';
+  // Keep numbered fractional prose alongside cues, including version labels.
+  if (startClock?.[1] || (/^\d+[ \t]*:/.test(start) && /[.,]/.test(start))) return 'prose';
+  return null;
 }
 
 function hasWebvttStyle(css) {
   // Comments end at the first */ or EOF. Keep their token boundaries while masking CSS literals.
-  let masked = '', from = 0;
-  for (const token of css.matchAll(CSS_STYLE_TOKEN)) {
-    masked += css.slice(from, token.index) + (token[0].startsWith('/*') ? '/**/' : '_');
-    from = token.index + token[0].length;
+  const masked = css.replace(CSS_STYLE_TOKEN, (token) => token.startsWith('/*') ? '/**/' : '_');
+  const selector = /:(?:\/\*\*\/)*:(?:\/\*\*\/)*cue(?:-region)?/g;
+  const rule = /(?:\s|\/\*\*\/)*\{[^{}]*\}/y;
+  while (selector.test(masked)) {
+    let at = selector.lastIndex;
+    if (masked[at] === '(') {
+      let depth = 1;
+      for (at++; depth && at < masked.length; at++) {
+        const token = masked[at];
+        if (token === '(') depth++;
+        else if (token === ')') depth--;
+        else if (token === '{' || token === '}') break;
+      }
+      // Resume after the scan so nested selector prefixes cannot rescan the same text.
+      selector.lastIndex = at;
+      if (depth) continue;
+    }
+    rule.lastIndex = at;
+    if (rule.test(masked)) return true;
   }
-  return WEBVTT_STYLE.test(masked + css.slice(from));
+  return false;
 }
 
 function hasWebvttMetadata([heading, ...body]) {
