@@ -4,6 +4,7 @@
 // after a UTF-8 byte order mark: without one, Excel reads a .csv in the old local code page and Zürich shows as ZÃ¼rich.
 // Open .csv drops that mark again, so a downloaded file opens back to the same data.
 import { chartCsv } from './dialogs.js';
+import { tableKindOf, textRecords } from './chart-import-tables.js';
 import { fileName, saveFile } from './page-file.js';
 
 export const CSV_MAX = 1024 * 1024;
@@ -34,39 +35,40 @@ function replaceRange({ visible, source }, value, start, end) {
   return source.slice(0, start) + value.slice(start, newEnd) + source.slice(end);
 }
 
-// Programmatic changes have no browser edit range. Match exact edges and unique, unchanged line tokens in between.
+// Index complete records, since distinct multiline cells can start with the same visible line.
+function indexRecords(records) {
+  const index = new Map();
+  let offset = 0;
+  for (const record of records) {
+    const entry = index.get(record);
+    if (entry) entry.count++;
+    else index.set(record, { offset, count: 1 });
+    offset += record.length + 1;
+  }
+  return index;
+}
+
+// Programmatic changes have no browser edit range. Match unchanged records and retain exact edit edges.
 function restoreReturns({ visible, source }, value) {
   if (source === visible) return value;
   if (value === visible) return source;
   let start = 0, end = visible.length, newEnd = value.length;
   while (start < end && start < newEnd && visible[start] === value[start]) start++;
   while (end > start && newEnd > start && visible[end - 1] === value[newEnd - 1]) { end--; newEnd--; }
-  const oldMiddle = visible.slice(start, end), newMiddle = value.slice(start, newEnd);
-  if (!source.slice(start, end).includes('\r')) return source.slice(0, start) + newMiddle + source.slice(end);
-  const offsets = new Map();
-  const lines = /[^\n]*(?:\n|$)/g;
-  for (const { 0: line, index } of oldMiddle.matchAll(lines)) {
-    const at = start + index;
-    if (line.length <= 1 || !line.endsWith('\n') || (at && visible[at - 1] !== '\n')) continue;
-    offsets.set(line, offsets.has(line) ? -1 : at);
-  }
-  const matches = new Map();
-  for (const { 0: line, index } of newMiddle.matchAll(lines)) {
-    const at = offsets.get(line);
-    if (at === undefined || at < 0 || source[at + line.length - 1] !== '\r') continue;
-    if (start + index && value[start + index - 1] !== '\n') continue;
-    matches.set(line, matches.has(line) ? -1 : index);
-  }
-  const parts = [];
-  let copied = 0, oldAt = start;
-  for (const [line, index] of matches) {
-    const at = offsets.get(line);
-    if (index < 0 || at < oldAt) continue;
-    parts.push(newMiddle.slice(copied, index), source.slice(at, at + line.length));
-    copied = index + line.length;
-    oldAt = at + line.length;
-  }
-  return source.slice(0, start) + parts.join('') + newMiddle.slice(copied) + source.slice(end);
+  const kind = tableKindOf(visible), sep = kind === 'tab' ? '\t' : kind === 'semicolon' ? ';' : ',';
+  const oldRecords = indexRecords(textRecords(visible, sep));
+  const records = textRecords(value, sep), newRecords = indexRecords(records);
+  let offset = 0;
+  return records.map((record) => {
+    const from = offset, to = from + record.length, old = oldRecords.get(record);
+    offset = to + 1;
+    if (old?.count === 1 && newRecords.get(record).count === 1) return source.slice(old.offset, old.offset + record.length);
+    // A duplicate left after deletion may be the LF copy, even if it lines up with the old CR in an edge.
+    if (old && old.count !== newRecords.get(record).count) return record;
+    const prefix = Math.max(0, Math.min(to, start) - from), suffix = Math.min(record.length, Math.max(0, to - newEnd));
+    return source.slice(from, from + prefix) + record.slice(prefix, record.length - suffix)
+      + source.slice(to - suffix + end - newEnd, to + end - newEnd);
+  }).join('\n');
 }
 
 function trackInput(area, state, event) {

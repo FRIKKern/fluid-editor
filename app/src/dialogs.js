@@ -101,7 +101,8 @@ export const parseCsv = (text) => cleanData(readTableText(text) ?? padRows(csvRe
 // downward. Past the grid's edge it grows as the two + do: a row of 0s with an empty label, a series of 0s with an empty name.
 export const pasteCells = (data, [r, k], text) => {
   const block = Array.isArray(text) ? text : text.replace(/\r?\n$/, '').split(/\r?\n/).map((l) => l.split('\t'));
-  const width = Math.max(data[0]?.length ?? 0, k + Math.max(...block.map((l) => l.length)));
+  let width = data[0]?.length ?? 0;
+  for (const row of block) width = Math.max(width, k + row.length);
   const out = data.map((row) => [...row]);
   while (out.length < r + block.length) out.push(['']);
   out.forEach((row, i) => { while (row.length < width) row.push(i ? '0' : ''); });

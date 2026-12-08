@@ -1,7 +1,9 @@
-import { bindChartCsvFile, chartCsvInput } from '../../../app/src/chart-csv-file.js';
+import { bindChartCsvFile, chartCsvInput, CSV_MAX } from '../../../app/src/chart-csv-file.js';
 import { readHtmlTable, tableKindOf } from '../../../app/src/chart-import-tables.js';
 import { CHART_TABLE_SCRIPT } from '../../../app/src/chart-table.js';
 import { chartCsv, dialogHtml, parseCsv } from '../../../app/src/dialogs.js';
+
+const tag = (name, body) => '<' + name + '>' + body + '</' + name.split(' ')[0] + '>';
 
 export default async ({ is }) => {
   const labels = ["'\u2060\u2063\u2060=North", "'\u2063=North", "'@North", '=May'];
@@ -124,42 +126,55 @@ export default async ({ is }) => {
   is('editing an existing chart in the import box preserves stored adjacent breaks',
     update()[1]?.[0] === 'North\r\nLake' && update()[2]?.[0] === 'West\r\r\n\nEnd');
 
-  const literalMarkup = [header, ['North<table>', '2'], ['<table><tr><td>North</td></tr></table>', '2']];
+  const T = tag('table', tag('tr', tag('td', 'North')));
+  const literalMarkup = [header, ['North' + T.slice(0, T.indexOf('>') + 1), '2'], [T, '2']];
   await open(new File([`\uFEFF${chartCsv(literalMarkup)}`], 'sales.csv'));
   is('Open .csv and Update round-trip literal table markup',
     JSON.stringify(parseCsv(chartCsvInput(area))) === JSON.stringify(literalMarkup));
 
-  const table = '<table><tr><th>Label</th><th>Value</th></tr><tr><td>North</td><td>2</td></tr></table>';
+  const table = tag('table', tag('tr', tag('th', 'Label') + tag('th', 'Value')) + tag('tr', tag('td', 'North') + tag('td', '2')));
   const htmlRows = [header, ['North', '2']];
-  const ignored = '<table><tr><td>Ignore</td></tr></table>';
+  const ignored = tag('table', tag('tr', tag('td', 'Ignore')));
   for (const [name, html] of [
-    ['a clipboard document', `<html><body>${table}</body></html>`],
+    ['a clipboard document', tag('html', tag('body', table))],
     ['a fragment followed by plain text', `${table} Copied from Reports, sheet 1`],
     ['a fragment after a comment containing a table', `<!-- ignored,	${ignored} -->${table}`],
-    ['an indented wrapped table with a comma in its attribute', `<div title="May, June">
-	${table}
-</div> Copied, sheet 1`],
-    ['a fragment after style and script text containing tables', `<style>/* ${ignored} */</style><script>const sample = '${ignored}'</script>${table}`],
+    ['an indented wrapped table with a comma in its attribute', tag('div title="May, June"', '\n\t' + table + '\n') + ' Copied, sheet 1'],
+    ['a fragment after style and script text containing tables', tag('style', '/* ' + ignored + ' */') + tag('script', "const sample = '" + ignored + "'") + table],
   ]) {
     is(`Update reads HTML from ${name}`,
       tableKindOf(html) === 'html' && JSON.stringify(parseCsv(html)) === JSON.stringify(htmlRows)
       && JSON.stringify(readHtmlTable(html)) === JSON.stringify(htmlRows));
   }
-  const markupCells = [['<table><tr><td>North</td></tr></table>', '<value>']];
+  const csvWithTable = [[tag('b', 'Label'), tag('div', '\n' + T + '\n')], ['North', '4'], ['Other', 'x']];
+  await open(new File([chartCsv(csvWithTable)], 'table-cell.csv'));
+  is('a quoted multiline CSV cell containing a wrapped table keeps every row',
+    tableKindOf(chartCsvInput(area)) === 'csv' && JSON.stringify(update()) === JSON.stringify(csvWithTable));
+  const tabWithTable = [['', T], ['North', '4'], ['Other', 'x']];
+  await open(new File([tabWithTable.map((row) => row.join('\t')).join('\n')], 'table-cell.tsv'));
+  is('a leading tab represents an empty TSV field beside a table-shaped cell',
+    tableKindOf(chartCsvInput(area)) === 'tab' && JSON.stringify(update()) === JSON.stringify(tabWithTable));
+  const captioned = T + '\tCopied from Reports';
+  is('a tab between a genuine HTML table and its caption stays HTML',
+    tableKindOf(captioned) === 'html' && JSON.stringify(parseCsv(captioned)) === '[["North"]]');
+  const tableWithTsvCell = T + '\t"Value\tNote"';
+  is('an explicitly quoted TSV field after a table-shaped cell stays TSV',
+    tableKindOf(tableWithTsvCell) === 'tab' && JSON.stringify(parseCsv(tableWithTsvCell)) === JSON.stringify([[T, 'Value\tNote']]));
+  const markupCells = [[T, tag('value', '')]];
   is('Update preserves a row starting with a table-shaped CSV cell',
     JSON.stringify(parseCsv(chartCsv(markupCells))) === JSON.stringify(markupCells));
-  for (const tableCell of [ignored, ignored.replace('<table>', '<table title="May, June">'), `<div>${table}</div>`]) {
-    const rows = [['<b>Label</b>', tableCell], ['North', '4'], ['Other', '<unknown>']];
+  for (const tableCell of [ignored, tag('table title="May, June"', tag('tr', tag('td', 'Ignore'))), tag('div', table)]) {
+    const rows = [[tag('b', 'Label'), tableCell], ['North', '4'], ['Other', tag('unknown', '')]];
     const text = chartCsv(rows);
     is('Update keeps CSV rows with a complete HTML table in the second cell',
       tableKindOf(text) === 'csv' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
   }
 
-  for (const tableCell of [ignored, `<div>${ignored}</div>`]) {
+  for (const tableCell of [ignored, tag('div', ignored)]) {
     for (const rows of [
-      [['<b>Label</b>', tableCell], ['North', '4'], ['Other', '<unknown>']],
-      [['<b></b>', tableCell], ['North', '4'], ['Other', '<unknown>']],
-      [[tableCell, '<b>Value</b>'], ['North', '4'], ['Other', '<unknown>']],
+      [[tag('b', 'Label'), tableCell], ['North', '4'], ['Other', tag('unknown', '')]],
+      [[tag('b', ''), tableCell], ['North', '4'], ['Other', tag('unknown', '')]],
+      [[tableCell, tag('b', 'Value')], ['North', '4'], ['Other', tag('unknown', '')]],
     ]) {
       const tsv = rows.map((row) => row.join('\t')).join('\n');
       is('Update keeps all tab-delimited rows surrounding a wrapped or unwrapped table',
@@ -172,6 +187,17 @@ export default async ({ is }) => {
     tableKindOf(quotedTsv) === 'tab' && JSON.stringify(parseCsv(quotedTsv)) === JSON.stringify(quotedRows));
   await open(new File([quotedTsv], 'quoted.tsv'));
   is('Open and Update keep quoted standalone CR in a TSV row', JSON.stringify(update()) === JSON.stringify(quotedRows));
+
+  const inches = 'Label\tValue\n5" screen\t4" frame\nOther\t5';
+  is('literal inch quotes leave the TSV tab between cells visible',
+    tableKindOf(inches) === 'tab' && JSON.stringify(parseCsv(inches)) === JSON.stringify([header, ['5" screen', '4" frame'], ['Other', '5']]));
+  const paddedQuotes = 'Label\tValue\n5" screen\t  "4""\tframe"\nOther\t5';
+  is('a quote after a tab and optional spaces opens a TSV cell with an embedded tab',
+    tableKindOf(paddedQuotes) === 'tab' && JSON.stringify(parseCsv(paddedQuotes)) === JSON.stringify([header, ['5" screen', '4"\tframe'], ['Other', '5']]));
+  const embeddedTabs = chartCsv([['A', 'B,\tC']]);
+  is('a tab inside a quoted comma CSV cell leaves the file comma-delimited',
+    tableKindOf(embeddedTabs) === 'csv' && JSON.stringify(parseCsv(embeddedTabs)) === JSON.stringify([['A', 'B,\tC']]));
+  is('a semicolon inside a quoted comma CSV cell leaves the file comma-delimited', tableKindOf('A,"B;C"') === 'csv');
 
   const duplicateText = 'Label,Value\n"North\rEast",4\n"North\nEast",4\nOther,5';
   await open(new File([duplicateText], 'duplicates.csv'));
@@ -188,6 +214,11 @@ export default async ({ is }) => {
   history('historyRedo', oneRow);
   history('historyRedo', oneRowEdited);
   is('redo preserves the surviving row’s LF through an intermediate edit', update()[1]?.[0] === 'North\nEast' && update()[2]?.[1] === '6');
+
+  await open(new File([duplicateText], 'duplicates.csv'));
+  area.value = duplicates.slice(0, firstRow) + duplicates.slice(secondRow);
+  is('a programmatic deletion leaves the surviving duplicate row’s LF',
+    JSON.stringify(update()) === JSON.stringify([header, ['North\nEast', '4'], ['Other', '5']]));
 
   await open(new File([duplicateText], 'duplicates.csv'));
   const breakAt = area.value.indexOf('North') + 'North'.length;
@@ -239,6 +270,28 @@ export default async ({ is }) => {
   area.value = 'Label,Value\nWest,4';
   is('Update reads the edited textarea after opening a file with carriage returns',
     JSON.stringify(parseCsv(chartCsvInput(area))) === JSON.stringify([header, ['West', '4']]));
+
+  const disjoint = 'Label,Value\n"North\rLake",4\n"North\nEast",4\nOther,5';
+  await open(new File([disjoint], 'disjoint.csv'));
+  area.value = area.value.replace('Label,Value', 'Place,Count').replace('Other,5', 'Other,7');
+  const disjointRows = [['Place', 'Count'], ['North\rLake', '4'], ['North\nEast', '4'], ['Other', '7']];
+  is('disjoint assignments preserve different breaks in unchanged rows with the same first line',
+    JSON.stringify(update()) === JSON.stringify(disjointRows));
+  await open(new File([disjoint.replaceAll(',', '\t')], 'disjoint.tsv'));
+  area.value = area.value.replace('Label\tValue', 'Place\tCount').replace('Other\t5', 'Other\t7');
+  is('disjoint assignments also preserve the original breaks in unchanged TSV records',
+    JSON.stringify(update()) === JSON.stringify(disjointRows));
+  area.value = 'City,Quantity\n"West\nLake",8\n"West\nEast",9\nFinal,10';
+  is('a full LF-only programmatic replacement clears the old carriage returns',
+    !chartCsvInput(area).includes('\r') && JSON.stringify(update()) === JSON.stringify([['City', 'Quantity'], ['West\nLake', '8'], ['West\nEast', '9'], ['Final', '10']]));
+
+  const largeFile = new File(['Label,Value\n' + 'A,1\n'.repeat(160_000)], 'tall.csv');
+  await open(largeFile);
+  const tall = update();
+  is('Open and Update accept a 160,000-row CSV below 1 MB',
+    largeFile.size === 640_012 && largeFile.size < CSV_MAX && note.textContent.startsWith('Opened tall.csv')
+    && tall.length === 160_001 && tall[0].join() === 'Label,Value'
+    && tall.slice(1).every((row) => row.length === 2 && row[0] === 'A' && row[1] === '1'));
 
   const hold = (file) => {
     let release;

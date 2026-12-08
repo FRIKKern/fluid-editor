@@ -4,6 +4,9 @@ import { pieGridShares, seriesStats, statNumber } from '../../../app/src/chart-s
 import { changeOf, medianOf } from '../../../app/src/chart-stats-more.js';
 import { transposeChart } from '../../../app/src/chart-transpose.js';
 import { trendOf } from '../../../app/src/chart-trend.js';
+import { aheadValues } from '../../../app/src/chart-ahead.js';
+import { valueMarks } from '../../../app/src/chart-values.js';
+import { pasteCells } from '../../../app/src/dialogs.js';
 import { pieSlices } from '../../../app/src/pie-slices.js';
 import { unitOf } from '../../../app/src/chart-units.js';
 import { axisRange, axisTicks, barAxis } from '../../../app/src/chart-y-range.js';
@@ -65,6 +68,16 @@ export default ({ is }) => {
     symmetric?.slope === 0 && symmetric.start === 5e199);
   is('trend fitting ignores whitespace-only cells', trendOf([5, '  ']) === null);
   is('trend fitting declines a slope beyond the finite number range', trendOf([-max, max]) === null);
+  for (const sign of [-1, 1]) {
+    const fit = trendOf([sign * max, sign * max, -sign * max, -sign * max]);
+    is('a finite trend slope keeps an exact fit even when its intercept exceeds the finite range',
+      Number.isFinite(fit?.slope) && fit.start === undefined && fit.at(1.5) === 0
+      && fit.at(0.25) === sign * max && fit.at(2.75) === -sign * max
+      && Math.abs(fit.at(0, (value, scale) => (value / max) * scale) - sign * 1.2) <= Number.EPSILON);
+  }
+  const forecast = aheadValues(trendOf([max, max, 0, 0]), 4, 2);
+  is('Ahead can forecast finite values from a fit with an overflowing intercept',
+    forecast[0] === -max / 2 && Math.abs(forecast[1] / max + 0.9) < Number.EPSILON);
 
   const flat = axisRange([max], max, ''), negativeFlat = axisRange([-max], '', -max);
   is('an auto end can expand inward from an extreme positive start', finiteAxis(flat) && flat[1] === max);
@@ -182,6 +195,15 @@ export default ({ is }) => {
   is('series statistics accept tall charts', tallStats?.low === -3 && tallStats.high === 1 && tallStats.total === 149_997);
   is('axis fitting accepts tall charts', tallAxis && finiteAxis(tallAxis) && tallAxis[0] <= -3 && tallAxis[1] >= 1);
   is('a tall ragged chart transposes without losing blank or extra cells', swapped?.length === 3 && swapped[2].length === rows.length && swapped[2][0] === '' && swapped[2].at(-1) === 'extra');
+  const pasted = pasteCells([['Label', 'Value']], [1, 0], rows);
+  is('a tall ragged paste keeps its final wider row and pads the others',
+    pasted.length === rows.length + 1 && pasted[1].join() === 'A,1,0' && pasted.at(-1).join() === 'Z,-3,extra');
+  const groups = rows.map(([label], i) => [label, [i]]);
+  const labels = valueMarks({ type: 'Line Chart', values: true, which: 'extremes' },
+    { rows: [], groups, px: (i) => i, y: () => 20, lang: 'en' });
+  is('a tall series labels both extrema and places its low value below its point',
+    (labels.match(/fe-chart-value/g) || []).length === 2 && /x="0" y="38"/.test(labels)
+    && /x="150000" y="10"/.test(labels));
 
   is('very large tick labels stay short and localized', shortNumber(max) === '1.8E308' && shortNumber(max, 'de') === '1,8E308');
   is('truncating a stored unit never leaves half an emoji', unitOf('abcde💶') === 'abcde');

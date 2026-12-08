@@ -21,6 +21,11 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
   const NS = 'http://www.w3.org/2000/svg';
   const r3 = (v) => +v.toFixed(3), state = new WeakMap(), home = new WeakMap();
   const labelsOf = (svg) => [...svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]')];
+  const centresOf = (svg) => {
+    const cs = labelsOf(svg).filter((t) => t.getAttribute('display') !== 'none').map((t) => +t.getAttribute('x'));
+    if (cs.some((x, i) => i > 0 && x < cs[i - 1])) cs.sort((a, b) => a - b);
+    return cs;
+  };
   const words = (m) => m.dataset.tip ?? m.querySelector(':scope > title')?.textContent ?? '';
   // Use the original value even when the label is localized or the mark is drawn at the baseline.
   const valueOf = (m) => +m.dataset.v;
@@ -44,8 +49,7 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
   };
   // The plot's ends along x, from the column labels shown (so a zoomed plot's too): a Bar's bands reach half a band past its
   // first and last labels, a Line's ends are its first and last points.
-  const ends = (st) => {
-    const cs = labelsOf(st.svg).filter((t) => t.getAttribute('display') !== 'none').map((t) => +t.getAttribute('x')).sort((a, b) => a - b);
+  const ends = (st, cs = centresOf(st.svg)) => {
     const half = st.bar && cs.length > 1 ? (cs[1] - cs[0]) / 2 : 0;
     return [cs[0] - half, cs.at(-1) + half];
   };
@@ -57,7 +61,7 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
       const distance = v - base;
       let fraction = distance / span;
       if (scale !== 1 || !Number.isFinite(span) || !Number.isFinite(distance)) {
-        const unit = Math.max(2, scale), offset = v / (unit / scale) - base / unit;
+        const unit = scale * 2, offset = v / 2 - base / unit;
         fraction = Number.isFinite(span) ? (offset / span) * unit : offset / (end / unit - base / unit);
       }
       // Keep far off-plot extrapolations within the SVG renderer's float32 coordinate range.
@@ -87,7 +91,7 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
       st.svg.append(g);
     }
   };
-  const h = { doc, NS, r3, axis, ends, shownSeries, valueOf, words, centre, labelsOf, trendOf: fitTrend, trendLabel: trendText, aheadValues: valuesAhead, nextLabels: labelsAhead };
+  const h = { doc, NS, r3, axis, ends, shownSeries, valueOf, words, centre, centresOf, labelsOf, trendOf: fitTrend, trendLabel: trendText, aheadValues: valuesAhead, nextLabels: labelsAhead };
   // The plot's spoken name: 'sorted, highest first' while sorted, and each trend line's words.
   const speak = (plot, st) => {
     const extra = (st.sorted ? ', sorted, highest first' : '') + st.said.map((w) => `, ${w}`).join('');

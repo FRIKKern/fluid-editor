@@ -32,7 +32,7 @@ const tickStringsOf = (html) => [...html.matchAll(/text-anchor="end" class="fe-c
 const ticksOf = (html) => tickStringsOf(html).map(parseTick);
 
 // Minimal SVG/DOM harness to run the published tools script on rendered chart HTML.
-function runPublishedTool(html, tool) {
+function runPublishedTool(html, tool, arrange) {
   const mk = (tag, attrs = {}, text = '') => {
     const el = {
       tagName: tag,
@@ -114,6 +114,7 @@ function runPublishedTool(html, tool) {
     svg.append(mark);
   }
   for (const [, attrs] of html.matchAll(/<path ([^>]*class="fe-chart-line"[^>]*)\/>/g)) svg.append(mk('path', parseAttrs(attrs)));
+  arrange?.(svg);
   const listeners = {};
   const win = { MutationObserver: class { observe() {} }, matchMedia: () => ({ matches: true }), setTimeout: (f) => f(), Option: function (text, value) { return mk('option', { value }, text); } };
   const doc = {
@@ -238,6 +239,28 @@ export default ({ is }) => {
   const extrapolated = overlay('trend', [0, 0, max, max]);
   is(`published Bar Trend projects a fitted end beyond MAX_VALUE to a finite SVG position (${extrapolated.d})`,
     extrapolated.d === 'M80 184L450.5 -34.4');
+  const beyondIntercept = [max, max, -max, -max];
+  const barIntercept = overlay('trend', beyondIntercept);
+  const lineIntercept = overlay('trend', beyondIntercept, { chartType: 'Line Chart' });
+  is(`published Bar Trend projects an overflowing intercept (${barIntercept.d})`,
+    barIntercept.d === 'M80 -34.4L450.5 234.4' && barIntercept.text?.startsWith('-'));
+  is(`published Line Trend projects an overflowing intercept (${lineIntercept.d})`,
+    lineIntercept.d === 'M48.5 -1.9L400.5 218.9' && lineIntercept.text?.startsWith('-'));
+
+  const orderedHtml = renderChart({ chartType: 'Line Chart', chartData: overlayData([5, 10, 30, 40, 50]),
+    chartAxisStart: '0', chartAxisEnd: '100' });
+  const ordered = runPublishedTool(orderedHtml, 'trend');
+  const reversed = runPublishedTool(orderedHtml, 'trend', (svg) => { svg.children.reverse(); });
+  is('published Trend still maps each mark to its column when the SVG order is reversed',
+    !!ordered.d && reversed.d === ordered.d && reversed.text === ordered.text);
+  const tied = runPublishedTool(orderedHtml, 'trend', (svg) => {
+    const columns = svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]');
+    const points = svg.querySelectorAll('.fe-chart-point');
+    [50, 50, 70, 90, 110].forEach((x, i) => columns[i].setAttribute('x', x));
+    [50, 60, 70, 90, 110].forEach((x, i) => points[i].setAttribute('cx', x));
+  });
+  is('published Trend resolves coincident centres and an equidistant mark to the earliest column',
+    tied.text === '+10 a column' && tied.d === 'M50 182.1L110 108.5');
 
   const cancelled = [max, max, -max, -max, 1, 1];
   const avg = overlay('avg', cancelled, { chartPrefix: '$', chartSuffix: ' kr' });

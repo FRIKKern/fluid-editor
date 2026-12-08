@@ -1,7 +1,7 @@
 import { shortNumber } from './chart-numbers.js';
 import { unitHtml } from './chart-units.js';
 import { centerMarks } from './pie-center.js';
-import { pickedMarks } from './chart-values-which.js';
+import { markSelection, pickedMarks } from './chart-values-which.js';
 import { pieParts } from './pie-slices.js';
 // Show Values (ours, not on the oracle): each mark's value written on the chart, as the axis writes it (shortNumber: 150,
 // 1.5K), in the chart's text colour. A bar's value sits 5 past its top, or 15 inside it when that would leave the plot; a
@@ -29,9 +29,15 @@ export function valueMarks(c, g) {
   const text = (x, y, s, at) => `<text x="${+x.toFixed(2)}" y="${+y.toFixed(2)}" text-anchor="middle" class="fe-chart-value"${at}>${s}</text>`;
   // Values (chart-values-which.js): only each series' picked marks get a label. With Highest and lowest the lowest sits under its
   // mark: a point's 18 under it, a bar's 15 inside its top when the bar is 18 tall or more.
-  const series = (k) => g.groups.map(([, vs]) => vs[k]), picks = [];
-  const kept = (n, k) => (picks[k] ??= new Set(pickedMarks(series(k), c.which))).has(n);
-  const low = (v, k) => c.which === 'extremes' && v === Math.min(...series(k)) && v !== Math.max(...series(k));
+  const picks = [];
+  const kept = (n, k) => {
+    if (!picks[k]) {
+      const { indices, low } = markSelection(g.groups.map(([, vs]) => vs[k]), c.which);
+      picks[k] = { indices: new Set(indices), low };
+    }
+    return picks[k].indices.has(n);
+  };
+  const low = (v, k) => v === picks[k].low;
   if (c.type === 'Pie Chart') { const on = new Set(pickedMarks(g.rows, c.which)); return mid + pieValues(g.rows, c.hole).map((p, n) => (p && on.has(n) ? text(p.x, p.y, `${p.share}%`, ` dominant-baseline="central" data-slice="${n}"`) : '')).join(''); }
   if (c.type === 'Line Chart') return g.groups.map(([, vs], n) => vs.map((v, k) => (kept(n, k) ? text(g.px(n), g.y(v) + (low(v, k) ? 18 : -10), unitHtml(shortNumber(v, g.lang), c), ` data-series="${k}"`) : '')).join('')).join('');
   return g.groups.map(([, vs], n) => vs.map((v, k) => {

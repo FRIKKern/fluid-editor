@@ -6,33 +6,54 @@
 const LINE_BREAK = /\r\n?|\n/;
 const lines = (text) => String(text).split(LINE_BREAK).filter((l) => l.trim());
 const MD_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
-const count = (l, c) => l.split(c).length - 1;
-
-// Normalize Windows line ends everywhere. A standalone CR or LF inside a quoted cell stays in that cell.
-// A quote left open at the end reads line by line.
-export const textRecords = (text, sep) => {
-  const t = String(text).replace(/\r\n/g, '\n'), out = [];
-  let start = 0, quoted = false, cellStart = true;
+// Detection and reading use the same rule for quotes at the start of a cell.
+const scanText = (t, sep, recordEnd, count = sep) => {
+  let quoted = false, cellStart = true, separators = 0;
   for (let i = 0; i < t.length; i++) {
     const c = t[i];
     if (quoted) { if (c === '"') { if (t[i + 1] === '"') i++; else quoted = false; } }
     else if (c === '"' && cellStart) { quoted = true; cellStart = false; }
     else if (c === '\n' || c === '\r') {
-      out.push(t.slice(start, i));
-      start = i + 1;
+      recordEnd?.(i);
       cellStart = true;
     }
-    else if (c === sep) cellStart = true;
-    else if (c !== ' ' && c !== '\t') cellStart = false;
+    else {
+      if (c === count) separators++;
+      if (c === sep) cellStart = true;
+      else if (c !== ' ' && c !== '\t') cellStart = false;
+    }
   }
-  return quoted ? t.split(LINE_BREAK) : [...out, t.slice(start)];
+  return { quoted, separators };
+};
+
+// Normalize Windows line ends everywhere. A standalone CR or LF inside a quoted cell stays in that cell.
+// A quote left open at the end reads line by line.
+export const textRecords = (text, sep) => {
+  const t = String(text).replace(/\r\n/g, '\n'), out = [];
+  let start = 0;
+  const { quoted } = scanText(t, sep, (i) => {
+    out.push(t.slice(start, i));
+    start = i + 1;
+  });
+  if (quoted) return t.split(LINE_BREAK);
+  out.push(t.slice(start));
+  return out;
 };
 // A record's separators outside its quoted cells.
-const countOut = (r, c) => count(r.replace(/"(?:[^"]|"")*"/g, ''), c);
+const countOut = (r, c, sep = c) => scanText(r, sep, undefined, c).separators;
+const hasTabRecords = (text) => {
+  if (!text.includes('\t')) return false;
+  const records = textRecords(text, '\t').filter((r) => r.trim());
+  if (!records.length || !records.every((r) => countOut(r, '\t') > 0)) return false;
+  // A different delimiter can introduce a quoted cell containing the only tabs.
+  return !text.includes('"') || ![',', ';'].some((sep) => text.includes(sep)
+    && textRecords(text, sep).filter((r) => r.trim()).every((r) => countOut(r, sep) > 0 && countOut(r, '\t', sep) === 0));
+};
 
 // Rows of different lengths get empty cells at the end, so every row is as wide as the widest.
 export const padRows = (rows) => {
-  const width = Math.max(0, ...rows.map((r) => r.length));
+  let width = 0;
+  for (const row of rows) width = Math.max(width, row.length);
   return rows.map((r) => (r.length < width ? [...r, ...Array(width - r.length).fill('')] : r));
 };
 
@@ -55,23 +76,33 @@ export const tableKindOf = (text) => {
     if (close) {
       // Ignore opening wrappers before the table and closing wrappers after it. Keep sibling tag boundaries
       // so punctuation in their text does not look like a separator beside the table.
-      const before = clean.slice(0, start).replace(HTML_TAG, (tag) => tag.startsWith('</') ? '>' : '').split(LINE_BREAK).at(-1);
-      const after = clean.slice(end + close[0].length).replace(HTML_TAG, (tag) => tag.startsWith('</') ? '' : '<').split(LINE_BREAK)[0];
+      const prefix = clean.slice(0, start), suffix = clean.slice(end + close[0].length);
+      const before = prefix.replace(HTML_TAG, (tag) => tag.startsWith('</') ? '>' : '').split(LINE_BREAK).at(-1);
+      const after = suffix.replace(HTML_TAG, (tag) => tag.startsWith('</') ? '' : '<').split(LINE_BREAK)[0];
+      const quoting = prefix.replace(HTML_TAG, '<>');
+      const quoted = quoting.includes('"') && [',', ';', '\t'].some((sep) => scanText(quoting, sep).quoted);
+      // A leading tab can be an empty first cell. A tab after an HTML table can introduce a plain-text caption.
+      const leadingTab = /^[ \r\n]*\t[ \t]*$/.test(prefix);
+      const trailingTab = /^ *"? *\t[ \t]*\S/.test(after)
+        && (LINE_BREAK.test(suffix.trim()) || /^ *\t *"/.test(after) || countOut(after, '\t') > 1) && hasTabRecords(t);
       const delimited = /[,;][^>]*$/.test(before) || /\S.*\t[^>]*$/.test(before)
-        || /^[ \t]*"?[ \t]*[,;]/.test(after) || /^ *"? *\t[ \t]*\S/.test(after);
+        || /^[ \t]*"?[ \t]*[,;]/.test(after) || quoted || leadingTab || trailingTab;
       const table = clean.slice(start, end);
       if (!delimited && /<tr[\s>]/i.test(table) && /<t[dh][\s>]/i.test(table)) return 'html';
     }
   }
-  const ls = lines(t);
-  if (!ls.length) return 'csv';
-  const piped = ls.every((l) => l.includes('|'));
-  if (piped && (ls.some((l) => MD_RULE.test(l) && l.includes('-')) || ls.every((l) => /^\s*\|.*\|\s*$/.test(l)))) return 'markdown';
-  const tabs = textRecords(t, '\t').filter((r) => r.trim());
-  if (tabs.every((r) => countOut(r, '\t') > 0)) return 'tab';
+  if (t.includes('|')) {
+    const ls = lines(t), piped = ls.every((l) => l.includes('|'));
+    if (piped && (ls.some((l) => MD_RULE.test(l) && l.includes('-')) || ls.every((l) => /^\s*\|.*\|\s*$/.test(l)))) return 'markdown';
+  }
+  if (hasTabRecords(t)) return 'tab';
+  if (!t.includes(';')) return 'csv';
   // Semicolon when every record holds a ';' and no more ',' than ';' (a decimal comma, 'A;1,5', ties).
   const rs = textRecords(t, ';').filter((r) => r.trim());
-  if (rs.every((r) => countOut(r, ';') > 0 && countOut(r, ',') <= countOut(r, ';'))) return 'semicolon';
+  if (rs.every((r) => {
+    const semicolons = countOut(r, ';'), commas = countOut(r, ',', ';');
+    return semicolons > 0 && commas <= semicolons && (!commas || countOut(r, ';', ',') > 0);
+  })) return 'semicolon';
   return 'csv';
 };
 
