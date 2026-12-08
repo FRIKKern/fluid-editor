@@ -7,6 +7,7 @@
 // but the time format it is handed; Preview and the editor do not run it, so nothing is kept there.
 import { vpTime } from './video-seek.js';
 import { timeShown, bindTimeLeft } from './video-time-left.js';
+import { videoTrimBounds } from './video-trim-bounds.js';
 
 export function bindVideoResume(document, fmt) {
   const win = document.defaultView;
@@ -80,4 +81,4 @@ export function bindVideoResume(document, fmt) {
   new win.MutationObserver((recs) => { if (recs.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1 && (n.matches('video') || n.querySelector('video'))))) scan(); }).observe(document.documentElement, { childList: true, subtree: true });
 }
 // The time under Seek turns to the time left on a press (video-time-left.js), in the same script.
-export const VIDEO_RESUME_SCRIPT = `(${bindVideoResume})(document, ${vpTime});\n(${bindTimeLeft})(document, ${timeShown}, ${vpTime});`;
+export const VIDEO_RESUME_SCRIPT = `(${bindVideoResume})(document, ${vpTime});\n(${bindTimeLeft})(document, ${timeShown}, ${vpTime}, ${videoTrimBounds});`;

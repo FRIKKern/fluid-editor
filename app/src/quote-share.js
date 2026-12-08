@@ -10,13 +10,16 @@ import { textFragment } from './quote-link.js';
 // Runs as page source too (QUOTE_SHARE_SCRIPT): it uses nothing outside itself.
 export function xIntent(quote, source, url) {
   const q = String(quote || '').replace(/\s+/g, ' ').trim(), s = String(source || '').replace(/\s+/g, ' ').trim();
-  let text = `“${q}”${s ? ` — ${s}` : ''}`;
+  let text = `“${q}”${s ? ` — ${s}` : ''}`.toWellFormed();
   const letters = Array.from(text);
   if (letters.length > 280) text = `${letters.slice(0, 279).join('').trimEnd()}…`;
-  return `https://x.com/intent/post?text=${encodeURIComponent(text)}${url ? `&url=${encodeURIComponent(url)}` : ''}`;
+  return `https://x.com/intent/post?text=${encodeURIComponent(text)}${url ? `&url=${encodeURIComponent(String(url).toWellFormed())}` : ''}`;
 }
-export const linkedinShare = (url) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url || '')}`;
-export const quoteLinkOf = (quote, url) => `${url}#:~:text=${textFragment(quote)}`;
+export const linkedinShare = (url) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(String(url || '').toWellFormed())}`;
+export const quoteLinkOf = (quote, url, fragmentOf = textFragment) => {
+  const page = String(url ?? '').split('#')[0], fragment = fragmentOf(quote);
+  return fragment ? `${page}#:~:text=${fragment}` : page;
+};
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const icon = (d) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -43,7 +46,7 @@ export function bindQuoteShare(doc, xIntentOf, fragmentOf) {
     const x = row.querySelector('[data-share="x"]'), li = row.querySelector('[data-share="linkedin"]'), copy = row.querySelector('.fe-quote-share-copy');
     if (x) x.href = xIntentOf(q, s, page);
     if (li) li.href = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(page)}`;
-    if (copy) copy.dataset.link = `${page}#:~:text=${fragmentOf(q)}`;
+    if (copy) copy.dataset.link = quoteLinkOf(q, page, fragmentOf);
   }
   const put = (text) => {
     if (win.navigator.clipboard?.writeText) return win.navigator.clipboard.writeText(text);
@@ -66,4 +69,8 @@ export function bindQuoteShare(doc, xIntentOf, fragmentOf) {
   });
 }
 
-export const QUOTE_SHARE_SCRIPT = `(${bindQuoteShare})(document, ${xIntent}, ${textFragment});`;
+export const QUOTE_SHARE_SCRIPT = `{
+  const textFragment = ${textFragment};
+  const quoteLinkOf = ${quoteLinkOf};
+  (${bindQuoteShare})(document, ${xIntent}, textFragment);
+}`;

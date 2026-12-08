@@ -8,7 +8,7 @@ import { openFrameView } from './video-frame.js';
 import { bindTrimRows } from './video-trim.js';
 import { startRates, startRate } from './video-start-speed.js';
 import { SHADOW_LIMITS } from './shadow-rows.js';
-import { escapeHtml, embedVideo, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
+import { escapeHtml, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
 import { embedPlayer } from './embed-players.js';
 import { imageShapeById } from './image-shapes.js';
 import { renewIds, copySectionIds } from './block-ids.js';
@@ -125,7 +125,7 @@ import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js'
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
 import { formColor } from './form-colors.js';
 import { customFontFaces, fontFileName, fontFileRefusal, fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
-import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim, siteAnimStyle } from './site-anim.js'; import { bindAnimMarks } from './anim-badges.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { styleChanges, changesHtml } from './ss-changes.js'; import { putBackStyle, putBackAll } from './ss-put-back.js'; import { blendPreview } from './blend-preview.js';
+import { ALL_FONT_PACKS, fontLink, siteStylesHead, siteFontFamily, fontPickerStyles, addCustomFont, removeCustomFont, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim, siteAnimStyle } from './site-anim.js'; import { bindAnimMarks } from './anim-badges.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { styleChanges, changesHtml } from './ss-changes.js'; import { putBackStyle, putBackAll } from './ss-put-back.js'; import { blendPreview } from './blend-preview.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, swapEnds } from './site-palette.js';
 import { harmonyPalette } from './palette-harmony.js';
@@ -2871,7 +2871,7 @@ function renderBlockPanel() {
     : b.type === 'social' ? (() => { const l = socialLook(b, bp === 'mobile'); return { kind: 'social', links: socialList(), err: socErr, socialMode: b.socialMode, shareOff: b.shareOff, iconBorder: l.iconBorder, iconStyle: l.iconStyle, iconThick: l.iconThick, iconSize: l.iconSize, align: l.align, showNames: l.showNames, socialLayout: l.socialLayout }; })()
     : b.type === 'map' ? { kind: 'map', ...mapOf(b), mapName: b.mapName, mapAddress: b.mapAddress, mapCity: b.mapCity, mapCountry: b.mapCountry }
     : b.type === 'form' ? { kind: 'form', sendTo: b.sendTo, sendAddress: b.sendAddress, sendEmail: b.sendEmail, fieldShape: formValues(model.siteStyles).shape, formName: b.formName || `${pageTitle()} Form`, button: b.button || 'Send', ...formView(b, bp), highlight: b.highlight || 'none', fihOpen, lightboxBg: shapeColorOf(b, 'lightboxBg'), fields: b.fields || [], post: postOf(b), pages: siteLinkGroups() }
-    : b.type === 'embed' ? { kind: 'embed', html: b.html, as: b.embedAs || 'link', url: b.embedUrl, invalid: b.embedInvalid, description: b.description, video: b.embedAs !== 'code' && !!embedVideo(b.embedUrl), thumb: !!b.embedThumb, thumbSrc: b.embedThumbSrc }
+    : b.type === 'embed' ? { kind: 'embed', html: b.html, as: b.embedAs || 'link', url: b.embedUrl, invalid: b.embedInvalid, description: b.description, video: b.embedAs !== 'code' && embedPlayer(b.embedUrl)?.kind === 'video', thumb: !!b.embedThumb, thumbSrc: b.embedThumbSrc }
     : b.standin === 'quote' ? { kind: 'quote', ...quoteOf(b), appear: b.appear, quoteStyle: b.quoteStyle, quoteShare: !!b.quoteShare }
     : b.standin === 'newsletter' ? { kind: 'newsletter', ...newsletterOf(b), post: postOf(b), pages: siteLinkGroups() }
     : b.type === 'scrolling' ? { kind: 'scrolling', ...scrollOf(b, bp), sizeMore: scrMore === b.id, href: b.href, linkHeld: scrollLinkHeld(b), pages: siteLinkGroups(), item: scrView?.bid === b.id && designTab === 'Content' ? scrView.n : null }
@@ -9879,13 +9879,26 @@ function closeFontList() {
   siteStyles.querySelector(`[data-ss-fontrow="${fontPop.key}"]`)?.setAttribute('aria-expanded', 'false');
   fontPop = null; fontList.hidden = true; fontList.innerHTML = '';
 }
+function prepareFontRows(host) {
+  for (const row of host.querySelectorAll('[data-ss-custom]')) {
+    const pick = row.dataset.ssFont;
+    if (!pick.startsWith('"')) continue;
+    // The row value includes the CSS quotes. Its label and sample use the uploaded face's name.
+    const { name, css } = siteFontFamily(pick, model.siteStyles);
+    row.style.fontFamily = css;
+    row.setAttribute('aria-label', name);
+    row.firstElementChild.textContent = name;
+    row.nextElementSibling.setAttribute('aria-label', `Remove ${name}`);
+  }
+  fontRowFocus(host);
+  fontPop.watch = watchFontRows(host);
+}
 function fontRowsNow() {
   const host = fontList.querySelector('.ss-fl-scroll'), top = host.scrollTop;
   fontPop.watch?.disconnect();
-  host.innerHTML = fontRowsHtml(model.siteStyles, fontPop.key, fontPop.query);
+  host.innerHTML = fontRowsHtml(fontPickerStyles(model.siteStyles, fontPop.key), fontPop.key, fontPop.query);
   host.scrollTop = top;
-  fontRowFocus(host);
-  fontPop.watch = watchFontRows(host);
+  prepareFontRows(host);
 }
 // The tiles of a Font Packs tab draw in their own fonts: those load when the tab first opens, a name at a time, so the panel still works offline.
 const packFontsDone = new Set();
@@ -9906,11 +9919,10 @@ document.addEventListener('pointerdown', (e) => { if (ssTierFont && !e.target.cl
 function openFontList(btn) {
   fontPop = { key: btn.dataset.ssFontrow, query: '' };
   btn.setAttribute('aria-expanded', 'true');
-  fontList.innerHTML = fontListHtml(model.siteStyles, fontPop.key);
+  fontList.innerHTML = fontListHtml(fontPickerStyles(model.siteStyles, fontPop.key), fontPop.key);
   fontList.style.top = `${fontListTop(btn.getBoundingClientRect().bottom, innerHeight)}px`;
   fontList.hidden = false;
-  fontRowFocus(fontList.querySelector('.ss-fl-scroll'));
-  fontPop.watch = watchFontRows(fontList.querySelector('.ss-fl-scroll'));
+  prepareFontRows(fontList.querySelector('.ss-fl-scroll'));
 }
 // Upload (ours): a font file becomes a custom font the rows can pick, one undo step; Remove takes it out, one undo step, and the
 // rows that used it go back to the pack's font.
@@ -9925,7 +9937,7 @@ fontList.addEventListener('change', (e) => {
   const name = fontFileName(file.name), read = new FileReader();
   read.onload = () => {
     if (!fontPop) return;
-    setSiteStyleKeys(`upload font ${name}`, (st) => ({ ...st, fonts: [...(st.fonts || []).filter((f) => f?.name !== name), { name, src: String(read.result) }] }));
+    setSiteStyleKeys(`upload font ${name}`, (st) => addCustomFont(st, name, String(read.result)));
     fontRowsNow();
   };
   read.onerror = () => fontRefuse(`${file.name} could not be read`);
@@ -9935,10 +9947,8 @@ fontList.addEventListener('click', (e) => {
   if (e.target.closest('.ss-fl-up')) { fontList.querySelector('.ss-fl-file')?.click(); return; }
   const gone = e.target.closest('[data-ss-font-remove]')?.dataset.ssFontRemove;
   if (gone) {
-    setSiteStyleKeys(`remove font ${gone}`, (st) => {
-      const type = Object.fromEntries(Object.entries(st.type || {}).map(([k, t]) => { if (t?.family !== gone) return [k, t]; const { family, ...rest } = t; return [k, rest]; }));
-      return { ...st, fonts: (st.fonts || []).filter((f) => f?.name !== gone), ...(st.type ? { type } : {}) };
-    });
+    const { name } = siteFontFamily(gone, model.siteStyles);
+    setSiteStyleKeys(`remove font ${name}`, (st) => removeCustomFont(st, gone));
     fontRowsNow();
     return;
   }
@@ -9947,7 +9957,8 @@ fontList.addEventListener('click', (e) => {
   const key = fontPop.key, f = pick.dataset.ssFont, rows = () => [...fontList.querySelectorAll('.ss-fl-row')];
   // A pick from a focused row keeps the focus on that font's row nearest where it was, through the redraw.
   const at = document.activeElement === pick ? rows().indexOf(pick) : -1;
-  recentFonts.add(f);
+  // Quoted uploads belong to Custom and would request a web font from Recent after removal.
+  if (!pick.hasAttribute('data-ss-custom') || !f.startsWith('"')) recentFonts.add(f);
   setSiteStyleKeys(`${key} font ${f}`, (st) => { st.type = { ...(st.type || {}), [key]: { ...(st.type?.[key] || {}), family: f } }; return st; });
   fontRowsNow();
   if (at < 0) return;

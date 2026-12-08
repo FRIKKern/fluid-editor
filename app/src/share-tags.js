@@ -21,12 +21,30 @@ export const LOCALES = {
 export const REL_ME = new Set(['mastodon', 'bluesky', 'github']);
 
 const attr = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const tidy = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
-const meta = (key, name, value) => (tidy(value) ? `\n<meta ${key}="${name}" content="${attr(tidy(value))}">` : '');
+const tidy = (s) => String(s ?? '').replace(/\x00/g, '').replace(/\s+/g, ' ').trim();
+const meta = (key, name, value) => {
+  const content = tidy(value);
+  return content ? `\n<meta ${key}="${name}" content="${attr(content)}">` : '';
+};
 
 // A shown social link's web address, when the link guard lets it through.
-const webLinks = (model) => (model?.socialLinks || []).filter((l) => !l.hidden && l.url).map((l) => String(l.url).trim())
-  .filter((url) => safeUrl(url) && /^https?:\/\//i.test(url));
+function webLinks(links, base) {
+  if (!Array.isArray(links)) return [];
+  const out = [];
+  for (const link of links) {
+    const href = typeof link?.url === 'string' ? link.url.trim() : '';
+    if (!href || link.hidden || !safeUrl(href)) continue;
+    try {
+      const url = /^https?:\/\//i.test(href) ? new URL(href) : new URL(href, base);
+      if (url.protocol === 'http:' || url.protocol === 'https:') out.push(url.href);
+    } catch { /* An incomplete URL has no tag. */ }
+  }
+  return out;
+}
+
+const sectionsOf = (list) => Array.isArray(list)
+  ? list.filter((s) => s && typeof s === 'object').map((s) => ({ ...s, blocks: Array.isArray(s.blocks) ? s.blocks.filter(Boolean) : [] }))
+  : [];
 // The X account an x.com (or twitter.com) link names: its first path piece, as X allows handles.
 export function xHandle(url) {
   const k = socialKind(url);
@@ -39,13 +57,14 @@ export const relMe = (url) => REL_ME.has(socialKind(url)?.net);
 export const pageType = (model) => (tidy(model?.title).toLowerCase() === 'home' ? 'website' : 'article');
 
 export function shareTagsHtml(model, base) {
-  const links = webLinks(model), pic = pagePicture(model, base);
+  const page = { ...model, sections: sectionsOf(model?.sections), footer: sectionsOf(model?.footer) };
+  const links = webLinks(model?.socialLinks, base), pic = pagePicture(page, base);
   const handle = links.map(xHandle).find(Boolean) || '';
   return meta('property', 'og:site_name', model?.header?.title)
     + meta('property', 'og:type', pageType(model))
     + meta('property', 'og:locale', LOCALES[pageLang(model)])
     + meta('name', 'twitter:title', pageSeoTitle(model))
-    + meta('name', 'twitter:description', pageDescription(model))
+    + meta('name', 'twitter:description', pageDescription(page))
     + (pic.url ? meta('property', 'og:image:alt', pic.block?.alt) : '\n<meta name="twitter:card" content="summary">')
     + meta('name', 'twitter:site', handle)
     + links.filter(relMe).map((url) => `\n<link rel="me" href="${attr(url)}">`).join('');

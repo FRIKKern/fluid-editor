@@ -11,8 +11,10 @@ export function bindAccordionAll(doc) {
   const win = doc.defaultView;
   if (win.__accordionAll) return;
   win.__accordionAll = true;
-  const live = () => !win.frameElement || doc.body.classList.contains('is-preview'); // while editing a press selects
-  const allOpen = (ul) => [...ul.children].every((li) => li.hasAttribute('data-is-open'));
+  const live = () => !win.frameElement || doc.body?.classList.contains('is-preview'); // while editing a press selects
+  const itemsOf = (ul) => [...ul.children].filter((li) => li.matches('.accordion-item'));
+  const allOpen = (ul) => itemsOf(ul).every((li) => li.hasAttribute('data-is-open'));
+  const isList = (el) => el?.matches('ul.accordion-items-container');
   const buttonOf = (ul) => (ul.previousElementSibling?.classList.contains('accordion-all') ? ul.previousElementSibling : null);
   const scan = () => {
     const on = live();
@@ -20,7 +22,7 @@ export function bindAccordionAll(doc) {
     for (const ul of doc.querySelectorAll('ul.accordion-items-container')) {
       let btn = buttonOf(ul);
       bindAccordionMore(ul);
-      if (!on || ul.children.length < 4) { btn?.remove(); continue; }
+      if (!on || itemsOf(ul).length < 4) { btn?.remove(); continue; }
       if (!btn) {
         btn = doc.createElement('button');
         btn.type = 'button';
@@ -48,8 +50,8 @@ export function bindAccordionAll(doc) {
   doc.addEventListener('click', (e) => {
     const b = e.target.closest?.('.accordion-item__click-target');
     if (!b || !live()) return;
-    const li = b.closest('.accordion-item'), ul = li.parentElement;
-    if (ul.dataset.shouldAllowMultipleOpenItems === 'true' || !li.hasAttribute('data-is-open') || ul.querySelectorAll(':scope > [data-is-open]').length < 2) return;
+    const li = b.closest('.accordion-item'), ul = li?.parentElement;
+    if (!isList(ul) || ul.dataset.shouldAllowMultipleOpenItems === 'true' || !li.hasAttribute('data-is-open') || ul.querySelectorAll(':scope > .accordion-item[data-is-open]').length < 2) return;
     li.removeAttribute('data-is-open');
   }, true);
   doc.addEventListener('click', (e) => {
@@ -57,10 +59,10 @@ export function bindAccordionAll(doc) {
     const ul = btn?.nextElementSibling;
     const k = keyed;
     keyed = null;
-    if (!ul?.classList.contains('accordion-items-container') || !live()) return;
+    if (!isList(ul) || !live()) return;
     const open = k ? k.open : !allOpen(ul), anchor = k ? k.anchor : btn, top = anchor.getBoundingClientRect().top;
-    for (const li of ul.children) {
-      const t = li.querySelector('.accordion-item__click-target');
+    for (const li of itemsOf(ul)) {
+      const t = li.querySelector(':scope > .accordion-item__title-wrapper > .accordion-item__click-target');
       if (!t) continue;
       if (open) li.setAttribute('data-is-open', 'true'); else li.removeAttribute('data-is-open');
       t.setAttribute('aria-expanded', String(open));
@@ -70,18 +72,20 @@ export function bindAccordionAll(doc) {
   });
   // The keys go through the button's click, so accordion-motion.js knows the change was asked for and slides it.
   doc.addEventListener('keydown', (e) => {
-    const open = { ArrowDown: true, ArrowUp: false }[e.key];
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     const b = e.target.closest?.('.accordion-item__click-target');
-    if (open === undefined || !b || !e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || !live()) return;
-    const btn = buttonOf(b.closest('.accordion-item').parentElement);
+    if (!b || !e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || !live()) return;
+    const ul = b.closest('.accordion-item')?.parentElement;
+    if (!isList(ul)) return;
+    const btn = buttonOf(ul);
     if (!btn) return;
     e.preventDefault();
-    keyed = { open, anchor: b };
+    keyed = { open: e.key === 'ArrowDown', anchor: b };
     btn.click();
   });
   const start = () => {
     const watch = new win.MutationObserver(scan);
-    watch.observe(doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-is-open'] });
+    watch.observe(doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-is-open', 'id'] });
     watch.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
     scan();
   };

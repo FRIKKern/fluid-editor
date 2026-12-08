@@ -583,6 +583,17 @@ for (const [name, ok, seen] of [
   n++;
   if (got !== want) { bad++; console.error(`Markdown: explicit, collapsed and shortcut references changed unexpectedly: ${got}`); }
 }
+{
+  const source = String.raw`See https://example.test/![Literal](/x)\!. ![Photo](/before.png)`;
+  const want = source.replace('/before.png', '/after.png');
+  const got = mapMarkdownDestinations(source, (address) => address === '/before.png' ? '/after.png' : '');
+  const html = markdownHtml(got);
+  n++;
+  if (got !== want || !html.includes('href="https://example.test/![Literal](/x)!">https://example.test/![Literal](/x)!</a>.')
+    || !html.includes('<img src="/after.png" alt="Photo">')) {
+    bad++; console.error(`Markdown: an escaped autolink changed unexpectedly: ${got} / ${html}`);
+  }
+}
 for (const [source, destination, title] of [
   ['[x](  "title with spaces")', '', 'title with spaces'],
   ['[x](<path with spaces> "title")', 'path with spaces', 'title'],

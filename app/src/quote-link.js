@@ -13,7 +13,7 @@ import { CODE_LINES_SCRIPT } from './code-lines.js';
 // The fragment for a selection's text: up to ten words whole, longer ones as their first and last three words.
 export function textFragment(text) {
   const words = String(text || '').trim().split(/\s+/).filter(Boolean);
-  const enc = (w) => encodeURIComponent(w.join(' ')).replace(/-/g, '%2D');
+  const enc = (w) => encodeURIComponent(w.join(' ').toWellFormed()).replace(/-/g, '%2D');
   if (!words.length) return '';
   return words.length <= 10 ? enc(words) : `${enc(words.slice(0, 3))},${enc(words.slice(-3))}`;
 }
@@ -101,40 +101,49 @@ export function bindQuoteLink(doc, fragmentOf) {
   let start = '', end = '';
   try { [start, end = ''] = m[1].split(',').map((s) => decodeURIComponent(s).trim()); } catch { return; }
   if (!start) return;
-  const norm = (s) => s.replace(/\s+/g, ' ').toLowerCase();
+  // Both lowercase sigmas share a fold. Folding one code point at a time keeps the original node offsets available.
+  const fold = (c) => c === 'ς' ? 'σ' : c.toLowerCase();
+  const norm = (s) => Array.from(s.replace(/\s+/g, ' '), fold).join('');
+  const startText = norm(start), endText = norm(end);
   const root = doc.querySelector('main') || doc.body;
   for (const block of root.querySelectorAll('.fe-block')) {
     // The block's text with each whitespace run as one space; at[k] is the text node and offset of character k.
-    let text = '', at = [], space = true;
+    let text = '', space = true;
+    const at = [];
     const walk = doc.createTreeWalker(block, 4);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
       if (n.parentElement?.closest('script, style, ' + NO)) continue;
-      for (let i = 0; i < n.nodeValue.length; i++) {
-        const ws = /\s/.test(n.nodeValue[i]);
+      let offset = 0;
+      for (const c of n.nodeValue) {
+        const ws = /\s/.test(c), from = offset;
+        offset += c.length;
         if (ws && space) continue;
-        space = ws; text += ws ? ' ' : n.nodeValue[i].toLowerCase(); at.push([n, i]);
+        space = ws;
+        const folded = ws ? ' ' : fold(c), part = [n, from, offset];
+        text += folded;
+        for (let i = 0; i < folded.length; i++) at.push(part);
       }
     }
-    const s = text.indexOf(norm(start));
+    const s = text.indexOf(startText);
     if (s < 0) continue;
-    let e = s + norm(start).length;
-    if (end) { const k = text.indexOf(norm(end), e); if (k < 0) continue; e = k + norm(end).length; }
+    let e = s + startText.length;
+    if (endText) { const k = text.indexOf(endText, e); if (k < 0) continue; e = k + endText.length; }
     // Wrap each text node's part of [s, e) in a mark, last first so earlier offsets stay true.
     const parts = [];
     for (let k = s; k < e; k++) {
-      const [n, i] = at[k], last = parts[parts.length - 1];
-      if (last && last.n === n) last.to = i + 1; else parts.push({ n, from: i, to: i + 1 });
+      const [n, from, to] = at[k], last = parts[parts.length - 1];
+      if (last && last.n === n) last.to = to; else parts.push({ n, from, to });
     }
-    const marks = [];
+    let firstMark;
     for (const { n, from, to } of parts.reverse()) {
       const r = doc.createRange();
       r.setStart(n, from); r.setEnd(n, to);
       const mark = doc.createElement('mark');
       mark.className = 'fe-find';
       r.surroundContents(mark);
-      marks.unshift(mark);
+      firstMark = mark;
     }
-    marks[0]?.scrollIntoView({ block: 'center' });
+    firstMark?.scrollIntoView({ block: 'center' });
     return;
   }
 }

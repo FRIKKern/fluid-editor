@@ -3,20 +3,67 @@
 // stays empty) make a Bar Chart whose Chart Data is that table, titled by the file name; anything else makes a Markdown
 // block holding the table, pipes lined up.
 // A file with no rows or over 200 is refused with a note. Ours, not read on the oracle.
-import { parseCsv } from './dialogs.js';
 import { readNumber, decimalCommaOf } from './chart-cell-numbers.js';
-import { readDelimited } from './chart-import-tables.js';
+import { padRows, readDelimited, readDelimitedRecords } from './chart-import-tables.js';
 
 export const MAX_ROWS = 200;
 export const isTableFile = (f) => !!f && (/\.(?:csv|tsv)$/i.test(f.name || '') || ['text/csv', 'text/tab-separated-values'].includes(f.type));
 const isTsv = (f) => /\.tsv$/i.test(f.name || '') || f.type === 'text/tab-separated-values';
 
+const SEPARATORS = [',', '\t', ';'];
+const csvRows = (text) => {
+  const commaRecords = readDelimitedRecords(text, ',');
+  const [comma, ...alternates] = SEPARATORS.map((sep) => {
+    const records = sep === ',' ? commaRecords : readDelimitedRecords(text, sep);
+    const [head, ...body] = records;
+    const width = head?.cells.length ?? 0;
+    const widths = new Map();
+    let consistent = 0, present = 0;
+    for (const { cells } of body) {
+      if (cells.length < 2) continue;
+      const count = (widths.get(cells.length) ?? 0) + 1;
+      widths.set(cells.length, count);
+      consistent = Math.max(consistent, count);
+      present++;
+    }
+    // A grouping comma alone is weak evidence when the comma reader finds extra fields in that record.
+    const commaNumbers = sep === ';' && records.some(({ cells }, i) => {
+      if (i === 0 && body.length) return false;
+      const atLeastAsWide = records.length === commaRecords.length && cells.length >= commaRecords[i].cells.length;
+      return cells.slice(1).some((cell) => cell.includes(',') && readNumber(cell, true) !== null &&
+        (atLeastAsWide || decimalCommaOf([cell])));
+    });
+    return {
+      sep, records, width,
+      quoted: records.reduce((n, r) => n + (r.cells.length > 1 ? r.quoted : 0), 0),
+      aligned: widths.get(width) ?? 0,
+      consistent, present, commaNumbers,
+    };
+  });
+  // Quotes can identify the delimiter even on a lone row. A ragged comma file can look regular with semicolons.
+  // Prefer commas unless semicolons preserve comma-formatted values or consistently split more data records.
+  const commaSplitsTable = comma.width > 1 && comma.present > 0;
+  const preferCommaNumbers = commaSplitsTable || (commaRecords.length === 1 && comma.width > 1);
+  const choices = [comma, ...alternates.filter(({ sep, records, width, present, quoted, aligned, commaNumbers }) => {
+    if (quoted > 0) return true;
+    if (records.length === 1) return width > 1 && (comma.width === 1 || (commaNumbers && width >= comma.width));
+    if (sep === ';' && commaSplitsTable) {
+      return (commaNumbers && aligned > 0 && aligned >= comma.aligned)
+        || (present > comma.present && aligned > 1 && aligned > comma.aligned);
+    }
+    return width > 1 && present > 0;
+  })];
+  choices.sort((a, b) => b.quoted - a.quoted || b.aligned - a.aligned
+    || (preferCommaNumbers ? Number(b.commaNumbers) - Number(a.commaNumbers) : 0)
+    || b.consistent - a.consistent || b.present - a.present || b.width - a.width);
+  return padRows(choices[0].records.map(({ cells }) => cells));
+};
+
 // The file's rows, every row as wide as the widest. A .tsv reads as Chart Import reads tab text: a cell in double quotes
 // may hold a tab or a line break, its quotes doubled, and loses its quote marks.
 export function tableRows(file, text) {
-  const rows = isTsv(file) ? readDelimited(text, '\t') : parseCsv(text);
-  const width = Math.max(0, ...rows.map((r) => r.length));
-  return rows.map((r) => [...r, ...Array(width - r.length).fill('')]);
+  const source = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  return isTsv(file) ? readDelimited(source, '\t') : csvRows(source);
 }
 
 // A value cell as Chart Data stores it ('1,200', '$1,200' and '1.2k' are '1200', '12%' and '12 €' are '12'), '' for an empty
@@ -50,7 +97,8 @@ export function chartFromRows(rows, name = '') {
 // The rows as a Markdown table, the first row its header, every column padded to its widest cell. A line break in a cell
 // (a quoted CSV cell may hold one) is written <br>, a tag the Markdown reader keeps, so each record stays one table row.
 export function markdownTable(rows) {
-  const cells = rows.map((r) => r.map((c) => String(c).replaceAll('|', '\\|').replace(/\r\n?|\n/g, '<br>')));
+  const cells = rows.map((r) => r.map((c) => String(c)
+    .replace(/[&<>\\`*_\[~|]/g, '\\$&').replace(/\r\n?|\n/g, '<br>')));
   const widths = cells[0].map((_, k) => Math.max(3, ...cells.map((r) => r[k].length)));
   const line = (r) => `| ${r.map((c, k) => c.padEnd(widths[k])).join(' | ')} |`;
   return [line(cells[0]), line(widths.map((w) => '-'.repeat(w))), ...cells.slice(1).map(line)].join('\n');

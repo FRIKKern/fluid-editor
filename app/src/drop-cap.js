@@ -16,7 +16,7 @@ export const dropCapOf = (d) => {
 // The heading font in force: Fonts > Headings, else the font pack's or theme's, else none (headings draw in the body's).
 function headingFont(styles) {
   const h = styles?.type?.h, pack = resolveSiteStyles(styles).font;
-  const fam = h?.family ? fontFamilyCss(h.family) : pack?.h ? `"${pack.h}", sans-serif` : '';
+  const fam = h?.family ? fontFamilyCss(h.family, styles) : pack?.h ? `"${pack.h}", sans-serif` : '';
   const weight = h?.weight || pack?.hw || '';
   return (fam ? ` font-family: ${fam};` : '') + (weight ? ` font-weight: ${weight};` : '');
 }

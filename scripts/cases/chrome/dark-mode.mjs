@@ -50,6 +50,8 @@ export default ({ errors }) => {
   is("darkTheme('Light 1', {'Light 1': 'Nope'}) stays", darkTheme('Light 1', { 'Light 1': 'Nope' }), 'Light 1');
   is('a theme mapped to nothing has no key', darkKeys(on({ 'Light 1': 'Nope' }))?.light, undefined);
   is("and then '' has none either", darkKeys(on({ 'Light 1': 'Nope' }))?.[''], undefined);
+  is('an inherited property is not a dark theme', darkTheme('Light 1', { 'Light 1': 'constructor' }), 'Light 1');
+  is('an array cannot stand for a theme name', darkTheme('Light 1', { 'Light 1': ['Dark 1'] }), 'Light 1');
 
   const script = darkModeScript(on());
   is('darkModeScript is written when on', script.length > 0, true);
@@ -76,6 +78,9 @@ export default ({ errors }) => {
   is('the footer Light beats a dark system', s.themes(), ['light-bold']);
   s.click('dark');
   is('the footer Dark switches back', s.themes(), ['dark-bold']);
+  const unknown = stubPage({ matches: true, themes: ['constructor', 'toString', 'custom'] });
+  bindDarkMode(unknown.doc, keys);
+  is('unmapped attributes stay as they are', unknown.themes(), ['constructor', 'toString', 'custom']);
   const l = stubPage({ matches: false, themes: ['white'] });
   bindDarkMode(l.doc, keys, { toggle: true });
   is('system light stays light', l.themes(), ['white']);

@@ -1,10 +1,10 @@
 // The font list under a Font row (U12, parity/findings/CAP-U12FONTLIST.json). Boxes, heads, names and order are read; nothing in it was picked, since
 // Site Styles is read only. Inferred: a press stores the name and the list stays open, as Shape's does; Search filters by the words; In Use holds what the
 // rows use. The oracle draws each name as a picture of its own font; ours draws it as text in that font, loaded when its row comes into view.
-import { FONT_GROUPS, OTHER_FONTS } from './font-names.js';
+import { FONT_GROUPS, OTHER_FONTS, fontFamily, fontName, isFontName } from './font-names.js';
 import { pairsHtml } from './font-pairs.js';
 import { loadPairSample } from './font-pair-preview.js';
-import { customFontCss, customFontNames, fontFamilyCss, fontName, isFontStack, pickedFonts, resolveSiteStyles } from './site-style-packs.js';
+import { customFontCss, customFontNames, fontPickerStyles, pickedFonts, resolveSiteStyles } from './site-style-packs.js';
 
 const GLOBE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.6 6 3.6 9s-.6 6-3.6 9c-3-3-3.6-6-3.6-9S9 6 12 3z"/></svg>';
 const UPLOAD = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 4h14M12 21V8M6.5 13.5L12 8l5.5 5.5"/></svg>';
@@ -17,11 +17,16 @@ export const fontListTop = (rowBottom, windowHeight) => Math.max(8, Math.min(row
 
 export function fontInRow(styles, key) {
   const pack = resolveSiteStyles(styles).font;
-  return styles?.type?.[key]?.family || (key === 'h' ? pack?.h : pack?.p) || 'Poppins';
+  const family = styles?.type?.[key]?.family;
+  return isFontName(family) ? family : (key === 'h' ? pack?.h : pack?.p) || 'Poppins';
 }
-export const inUse = (styles) => { const own = customFontNames(styles); return [...new Set([...pickedFonts(styles), ...['h', 'p'].map((k) => fontInRow(styles, k))])].filter((f) => !own.includes(f)); };
+export function inUse(styles) {
+  const own = customFontNames(styles);
+  const rows = ['h', 'p'].map((key) => fontInRow(fontPickerStyles(styles, key), key));
+  return [...new Set([...pickedFonts(styles), ...rows])].filter((f) => isFontName(f) && !own.includes(f));
+}
 
-// Custom fonts (ours, not read on the oracle): a file picked from Upload becomes { name, src } in siteStyles.fonts, its name taken
+// Custom fonts (ours, not read on the oracle): a file picked from Upload is stored in siteStyles.fonts, its name taken
 // from the file's. 2 MB at most, of the four kinds a page can draw; anything else is refused with a note and adds nothing.
 export const FONT_FILE_MAX = 2 * 1024 * 1024;
 export const FONT_FILE_KINDS = ['woff2', 'woff', 'ttf', 'otf'];
@@ -36,26 +41,31 @@ export function fontFileRefusal(name, size) {
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const customRow = (f, now) => `<div class="ss-fl-custom">${row(f, now, true)}<button type="button" class="ss-fl-rm" data-ss-font-remove="${esc(f)}" aria-label="Remove ${esc(f)}">Remove</button></div>`;
 
-const row = (f, now, own, extra = '') => `<button type="button" class="ss-fl-row${f === now ? ' is-on' : ''}${extra ? ' ss-fl-paired' : ''}" data-ss-font="${f.replace(/"/g, '&quot;')}"${own ? ' data-ss-custom' : ''} aria-label="${esc(fontName(f))}" aria-pressed="${f === now}" tabindex="-1"${isFontStack(f) ? ` style="font-family:${fontFamilyCss(f).replace(/"/g, '&quot;')}"` : ''}><span>${esc(fontName(f))}</span>${f === now ? CHECK : ''}${extra}</button>`;
+const row = (f, now, own, extra = '') => {
+  const { name, css, local } = fontFamily(f, own), label = esc(name);
+  return `<button type="button" class="ss-fl-row${f === now ? ' is-on' : ''}${extra ? ' ss-fl-paired' : ''}" data-ss-font="${esc(f)}"${own ? ' data-ss-custom' : ''} aria-label="${label}" aria-pressed="${f === now}" tabindex="-1"${local ? ` style="font-family:${esc(css)}"` : ''}><span>${label}</span>${f === now ? CHECK : ''}${extra}</button>`;
+};
 // extra(f), when given, draws under a row's name (the Pairs with sample, font-pair-preview.js).
 const group = (head, names, now, extra) => (names.length ? `<h3 class="ss-fl-h">${head}</h3>${names.map((f) => row(f, now, false, extra?.(f) || '')).join('')}` : '');
 
 // Recently Used (ours, not read on the oracle): the last five fonts picked from any font list in this browser, newest first.
 // Kept in browser storage under its own key, never in the page model; a storage that throws reads as empty.
 const RECENT_KEY = 'fe-recent-fonts', RECENT_MAX = 5;
+const cleanRecent = (fonts) => Array.isArray(fonts) ? [...new Set(fonts.filter(isFontName))].slice(0, RECENT_MAX) : [];
 export const recentFonts = {
   list() {
-    try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(v) ? v.filter((f) => typeof f === 'string').slice(0, RECENT_MAX) : []; } catch { return []; }
+    try { return cleanRecent(JSON.parse(localStorage.getItem(RECENT_KEY) || '[]')); } catch { return []; }
   },
   add(f) {
-    try { localStorage.setItem(RECENT_KEY, JSON.stringify([f, ...recentFonts.list().filter((x) => x !== f)].slice(0, RECENT_MAX))); } catch {}
+    if (!isFontName(f)) return;
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(cleanRecent([f, ...recentFonts.list()]))); } catch {}
   },
 };
 
 export function fontRowsHtml(styles, key, query = '') {
   const now = fontInRow(styles, key), q = query.trim().toLowerCase(), hit = (f) => !q || fontName(f).toLowerCase().includes(q);
   const own = customFontNames(styles), used = inUse(styles), recent = recentFonts.list().filter((f) => !used.includes(f) && !own.includes(f));
-  const mine = own.filter(hit), custom = mine.length ? `<h3 class="ss-fl-h">Custom</h3>${mine.map((f) => customRow(f, now)).join('')}` : '';
+  const mine = own.filter((f) => f.toLowerCase().includes(q)), custom = mine.length ? `<h3 class="ss-fl-h">Custom</h3>${mine.map((f) => customRow(f, now)).join('')}` : '';
   const use = custom + (q ? '' : `${group('In Use', used, now)}<p class="ss-fl-note">Fewer fonts, faster site. <span data-unbuilt>Learn More</span></p>${group('Recently Used', recent, now)}${pairsHtml(styles, key, group, now)}`);
   return use + FONT_GROUPS.map(([h, names]) => group(h, names.filter(hit), now)).join('') + group('Other', OTHER_FONTS.filter(hit), now);
 }
@@ -97,12 +107,14 @@ export function watchFontRows(host) {
       seen.unobserve(target);
       const f = target.dataset.ssFont, pair = target.querySelector('.ss-fl-pair');
       if (pair) for (const g of loadPairSample(pair)) asked.add(g);
-      if (isFontStack(f)) continue;
-      target.style.fontFamily = fontFamilyCss(f);
-      if (asked.has(f) || target.hasAttribute('data-ss-custom')) continue;
+      if (target.hasAttribute('data-ss-custom')) continue;
+      const { name, css, local } = fontFamily(f);
+      if (local) continue;
+      target.style.fontFamily = css;
+      if (asked.has(f)) continue;
       asked.add(f);
-      const n = fontName(f);
-      document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=${n.replace(/ /g, '+')}&text=${encodeURIComponent(n)}&display=swap">`);
+      const params = new URLSearchParams({ family: name, text: name, display: 'swap' });
+      document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="https://fonts.googleapis.com/css?${esc(params.toString())}">`);
     }
   }, { root: host });
   host.querySelectorAll('.ss-fl-row').forEach((e) => seen.observe(e));
