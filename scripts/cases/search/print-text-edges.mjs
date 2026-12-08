@@ -259,6 +259,8 @@ export default ({ query }) => {
   const bold = start('b', ' x=1');
   const adoption = start('p') + start('i') + start('u').repeat(2) + bold + end('p')
     + bold + start('p') + bold.repeat(2) + end('i') + end('p') + end('u');
+  const nestedParagraphAdoption = start('p') + start('i') + start('u') + bold + start('b') + end('p')
+    + bold + start('p').repeat(2) + bold + end('p') + bold + end('i') + end('p') + end('u');
   const distinctWhitespace = (char) => start('p') + start('b', ` ${char}`) + start('b').repeat(3)
     + end('p') + 'x' + end('b').repeat(3);
   for (const [open, close] of [
@@ -268,6 +270,35 @@ export default ({ query }) => {
     const wrap = (body, literal, following) => open + body + htmlCdata(literal) + following + close;
     query(printHrefs(wrap(adoption, link, link)) === wrap(adoption, link, printLink),
       `Print links: adoption in ${open} counts an evicted element among the three intervening nodes`);
+    query(printHrefs(wrap(nestedParagraphAdoption, link, link)) === wrap(nestedParagraphAdoption, link, printLink),
+      `Print links: implied paragraph closes in ${open} keep adoption from acting on already closed blocks`);
+
+    const paragraph = start('p') + start('b'), pendingBold = paragraph + end('p');
+    for (const [tag, suffix, inParagraph, afterParagraph] of [
+      ['hr', '', false, false], ['div', end('div'), false, false], ['li', end('li'), false, false],
+      ['h2', end('h2'), false, false], ['p', end('p'), false, false],
+      ['span', end('span'), true, true], ['label', end('label'), true, true],
+      ['custom-inline', end('custom-inline'), true, true], ['img', '', true, true],
+      ['source', '', true, false], ['style', end('style'), true, false], ['xmp', end('xmp'), true, true],
+    ]) {
+      for (const [prefix, annotate] of [[paragraph, inParagraph], [pendingBold, afterParagraph]]) {
+        const body = prefix + start(tag) + suffix;
+        query(printHrefs(wrap(body, link, link)) === wrap(body, annotate ? printLink : link, printLink),
+          `Print links: ${body} in ${open} parses CDATA as ${annotate ? 'HTML' : 'foreign text'}`);
+      }
+    }
+    for (const [body, annotate] of [
+      [start('dd') + start('dt') + end('dd'), true],
+      [start('dd') + start('dt') + end('dt'), false],
+      [start('li') + start('div') + start('li') + end('li'), false],
+      [start('h1') + start('h2') + end('h2'), false],
+    ]) {
+      query(printHrefs(wrap(body, link, link)) === wrap(body, annotate ? printLink : link, printLink),
+        `Print links: ${body} updates the open block scopes in ${open}`);
+    }
+    const button = paragraph + start('button') + start('hr') + end('button');
+    query(printHrefs(wrap(button, link, link)) === wrap(button, printLink, printLink),
+      `Print links: an hr inside a button in ${open} leaves the paragraph outside button scope open`);
     for (const char of ['\u00a0', '\u2003', '\u000b', ' \t\n\f\r']) {
       const body = distinctWhitespace(char);
       const ascii = char === ' \t\n\f\r';
@@ -276,32 +307,17 @@ export default ({ query }) => {
     }
   }
 
-  const nested = [2_000, 4_000, 8_000].map((n) =>
-    '<body><div><span><form>' + '<svg>'.repeat(n) + `<path></path><desc><body><form></body></div></span>${cdata}</desc>`.repeat(n)
-    + '</svg>'.repeat(n) + '</form></span></div></body>');
-  for (const html of nested) printHrefs(html);
-  const samples = nested.map(() => []);
-  let unchanged = true;
-  for (let round = 0; round < 5; round++) {
-    for (const [i, html] of nested.entries()) {
-      const start = process.cpuUsage();
-      const result = printHrefs(html);
-      const { user, system } = process.cpuUsage(start);
-      samples[i].push((user + system) / 1_000);
-      unchanged &&= result === html;
-    }
-  }
-  const medians = samples.map((times) => times.sort((a, b) => a - b)[2]);
-  const ratio = medians[2] / medians[0];
-  const timings = `Print links: nested SVG 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(3)).join(' / ')} ms CPU (8k/2k ${ratio.toFixed(2)}×)`;
-  console.log(timings);
-  query(unchanged && ratio < 8, `${timings} (4× input must cost less than 8× and CDATA must stay literal)`);
-
-  for (const attributes of ['identical', 'distinct']) {
-    const cases = [1_000, 2_000, 4_000, 8_000].map((n) => {
-      const starts = attributes === 'identical' ? '<b>'.repeat(n) : Array.from({ length: n }, (_, i) => `<b x=${i}>`).join('');
-      return `<svg><desc><p>${starts}</p>${'<p>x</p>'.repeat(n)}</desc></svg>`;
-    });
+  const boldStarts = (n) => Array.from({ length: n }, (_, i) => start('b', ` x=${i}`)).join('');
+  const formatting = (before, after) => `<svg><desc><p>${before}</p>${after}${cdata}</desc></svg>`;
+  for (const [name, input] of [
+    ['nested SVG', (n) => '<body><div><span><form>' + '<svg>'.repeat(n)
+      + `<path></path><desc><body><form></body></div></span>${cdata}</desc>`.repeat(n)
+      + '</svg>'.repeat(n) + '</form></span></div></body>'],
+    ['identical bold', (n) => formatting(start('b').repeat(n), '<p>x</p>'.repeat(n))],
+    ['distinct bold', (n) => formatting(boldStarts(n), '<p>x</p>'.repeat(n))],
+    ['distinct bold with interleaved closes', (n) => formatting(boldStarts(n), '<span></span></b>'.repeat(n))],
+  ]) {
+    const cases = [1_000, 2_000, 4_000, 8_000].map(input);
     let literal = true;
     const cpu = (html) => {
       const start = process.cpuUsage();
@@ -315,9 +331,9 @@ export default ({ query }) => {
     for (let round = 0; round < 7; round++) cases.forEach((html, i) => measurements[i].push(cpu(html)));
     const medians = measurements.map((times) => times.sort((a, b) => a - b)[3]);
     const ratio = medians.at(-1) / medians[0];
-    const result = `Print links: ${attributes} formatting 1k / 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(3)).join(' / ')} ms CPU (8k/1k ${ratio.toFixed(2)}×)`;
+    const result = `Print links: ${name} 1k / 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(3)).join(' / ')} ms CPU (8k/1k ${ratio.toFixed(2)}×)`;
     console.log(result);
-    query(literal && ratio < 16, `${result} (8× input must cost less than 16×)`);
+    query(literal && ratio < 16 && medians[3] / medians[1] < 8, `${result} (8× input must cost less than 16× and CDATA must stay literal)`);
   }
 
   const models = [

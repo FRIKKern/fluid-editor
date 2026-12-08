@@ -210,7 +210,7 @@ import { fieldsFromText, previewHtml as pastePreviewHtml } from './form-paste-fi
 import { bindPreviewDevice } from './preview-device.js';
 import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js'; import './key-hints.js';
-import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, draftForSave, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict, readSaveState } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
+import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, draftBaseline, draftForSave, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict, revisionOf } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js'; import { styleSearch, bindStyleSearch } from './ss-search.js';
@@ -248,7 +248,8 @@ let page = new URLSearchParams(location.search).get('page') || null;
 const pageModel = page && await pageStart(page);
 if (!pageModel) page = null; // an unknown or odd name edits the demo
 const startModel = () => (page ? structuredClone(pageModel) : demoModel());
-const openedSave = readSaveState(window, keyFor(page));
+let savedBaseline = draftBaseline(window, keyFor(page));
+const openedSave = { raw: savedBaseline.raw, rev: revisionOf(savedBaseline.revision) };
 let model = withSiteHeaderFixed(withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter((await fillPictures(load(openedSave.raw))) ?? startModel())), page))); // and the Mobile Information Bar (info-bar.js) // the footer and the Announcement Bar (announcement-bar.js) as last saved on any page (site-footer.js); its pictures from the store (picture-store.js)
 model = withSiteCode(model); // Code Injection's Site Header and Footer as last saved on any page (code-injection.js)
 let savedJson = JSON.stringify(model);
@@ -343,7 +344,7 @@ function commit(before, label, force = false, base = before, placed = null) {
   redoStack.length = 0;
   trash.note(before, model, layerLabel); // blocks the step took off the page, for Layers' Removed list (block-trash.js)
   followPhoneRows(base, placed, foot, alone);
-  keepDraft(keyFor(page), JSON.stringify(model), savedJson); // a closed tab offers it back (draft-keep.js)
+  keepDraft(keyFor(page), JSON.stringify(model), savedJson, window, savedBaseline); // a closed tab offers it back (draft-keep.js)
   keepSteps();
   note(label);
   updateUi();
@@ -525,7 +526,7 @@ function undo(button = false, pick = false) {
   refitScrollingUndone(now, lines);
   syncLayouts();
   revealUndone(now);
-  keepDraft(keyFor(page), JSON.stringify(model), savedJson); // undone to the saved page: no draft (draft-keep.js)
+  keepDraft(keyFor(page), JSON.stringify(model), savedJson, window, savedBaseline); // undone to the saved page: no draft (draft-keep.js)
   keepSteps();
   redrawCodeModal(); // an open Code Editor view shows the block undone (code-file.js)
   if (ed || bare) select(null); else if (pick || !selectKept(selWas)) backToField(held);
@@ -543,7 +544,7 @@ function redo(pick = false) {
   const selAfter = passSel('redo', redoStack, undoStack); // the selection held after the step (undo-select.js)
   const had = new Set(model.sections.flatMap((o) => o.blocks.map((x) => x.id)));
   const json = redoStack.pop();
-  model = JSON.parse(json); keepDraft(keyFor(page), json, savedJson); keepSteps(); // draft-keep.js, undo-keep.js
+  model = JSON.parse(json); keepDraft(keyFor(page), json, savedJson, window, savedBaseline); keepSteps(); // draft-keep.js, undo-keep.js
   // A rule S hold undone comes back with its Redo and falls when let go (CAP-R2HOLDVIEWUNDO-A/B.json E: held 1/2/7/15, Cmd+Z
   // 1/2/7/10, Cmd+Shift+Z 1/2/7/15, Escape 1/2/5/15).
   if (holdUndone?.json === json) { unsettled = holdUndone.hold; holdUndone = null; }
@@ -11423,10 +11424,11 @@ function isDirty() { return JSON.stringify(model) !== savedJson || !!(editing &&
 async function savePage(write, signal) {
   if (editing) finishTextEdit(); // The words still in the edit go in, as with Exit
   const json = JSON.stringify(model), key = keyFor(page);
-  const drafts = draftForSave(key, savedJson, json, () => JSON.stringify(model));
+  const drafts = draftForSave(key, savedJson, json, () => JSON.stringify(model), window);
   let pageKept = false;
   const afterWrite = (reclaimed) => {
     savedJson = json;
+    savedBaseline = draftBaseline(window, key);
     pageKept = true;
     return drafts.finish(reclaimed);
   };
@@ -11434,14 +11436,19 @@ async function savePage(write, signal) {
   while (!signal?.aborted && kept === 'full' && dropOldestVersion(key)) kept = await persist(json, write, afterWrite, drafts);
   if (signal?.aborted) return false;
   if (pageKept) {
-    const snapshot = JSON.parse(json);
-    keepSiteFooter(snapshot); // every page draws this footer from now on (site-footer.js)
-    keepSiteAnnouncement(snapshot); // and this Announcement Bar (announcement-bar.js)
-    keepSiteHeaderFixed(snapshot); // and the header's Fixed Position (header-fixed.js)
-    keepSitePromo(snapshot); // and this Promotional Pop-up (promo-popup.js)
-    keepSiteInfo(snapshot); // and this Mobile Information Bar (info-bar.js)
-    keepSiteCode(snapshot); // and Code Injection's Site Header and Footer (code-injection.js)
-    keepVersion(key, json); // the save menu lists it (save-versions.js)
+    // Another Save can take over while draft recovery is waiting on IndexedDB.
+    const published = await drafts.publish(() => {
+      const snapshot = JSON.parse(json);
+      keepSiteFooter(snapshot); // every page draws this footer from now on (site-footer.js)
+      keepSiteAnnouncement(snapshot); // and this Announcement Bar (announcement-bar.js)
+      keepSiteHeaderFixed(snapshot); // and the header's Fixed Position (header-fixed.js)
+      keepSitePromo(snapshot); // and this Promotional Pop-up (promo-popup.js)
+      keepSiteInfo(snapshot); // and this Mobile Information Bar (info-bar.js)
+      keepSiteCode(snapshot); // and Code Injection's Site Header and Footer (code-injection.js)
+      keepVersion(key, json); // the save menu lists it (save-versions.js)
+      return true;
+    });
+    if (!published) { updateUi(); return false; }
     note(kept === 'ok' ? 'Saved to this browser' : 'Page saved. Draft recovery could not be updated.');
   } else if (kept !== 'changed') {
     note(kept === 'full' ? "This browser's storage is full: Download Page File in the developer menu keeps this page" : 'Save failed: storage is blocked');
@@ -11454,15 +11461,19 @@ async function savePage(write, signal) {
 async function openTheirs(raw, signal) {
   const stored = load(raw);
   if (!stored?.sections) return false;
+  const theirsBaseline = draftBaseline(window, keyFor(page));
+  if (theirsBaseline.raw !== raw) return false;
   const theirs = withSiteCode(withSiteHeaderFixed(withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter((await fillPictures(stored)) ?? startModel())), page))));
   if (signal?.aborted) return false;
   if (editing) finishTextEdit();
   closeFloating(); closeSectionPanel();
   const before = JSON.stringify(model), label = 'Opened the page saved in another tab';
   select(null); model = theirs; ruleForget(); renderAll();
+  clearDraft(keyFor(page), savedJson, window, savedBaseline);
   savedJson = JSON.stringify(model);
+  savedBaseline = theirsBaseline;
   if (savedJson !== before) { pushStep(undoStack, before, label); redoStack.length = 0; }
-  clearDraft(keyFor(page)); keepUndo(keyFor(page), () => ({ modelJson: savedJson, stack: [], redo: [] }));
+  keepUndo(keyFor(page), () => ({ modelJson: savedJson, stack: [], redo: [] }));
   note(label); updateUi();
   return true;
 }
@@ -11521,10 +11532,10 @@ savesMenu({ button: $('save'), key: keyFor(page), off: () => !!editing || !!gest
     if (JSON.stringify(m) === before) { note('That save is the page already'); updateUi(); return; }
     select(null); model = m; ruleForget(); renderAll();
     pushStep(undoStack, before, label); redoStack.length = 0;
-    keepDraft(keyFor(page), JSON.stringify(model), savedJson); keepSteps(); // draft-keep.js, undo-keep.js
+    keepDraft(keyFor(page), JSON.stringify(model), savedJson, window, savedBaseline); keepSteps(); // draft-keep.js, undo-keep.js
     note(label); updateUi();
   } });
-$('exit-discard').addEventListener('click', async () => { model = JSON.parse(savedJson); await clearDraft(keyFor(page)); leave(); });
+$('exit-discard').addEventListener('click', async () => { model = JSON.parse(savedJson); await clearDraft(keyFor(page), savedJson, window, savedBaseline); leave(); });
 // The question is modal: no key reaches the editor or its panels behind it. Escape closes only the question,
 // Tab and Shift+Tab go round Save and Exit, Enter and Space press the focused one; Delete, arrows and Cmd+Z do nothing.
 window.addEventListener('keydown', (e) => {
@@ -11966,7 +11977,7 @@ function boot() {
   { const q = takeFind(page); if (q) requestAnimationFrame(() => requestAnimationFrame(() => findBar.open(q))); } // opened from Find's All pages (find-pages.js)
   { const at = new URLSearchParams(location.search).get('section'); if (at && S(at)) requestAnimationFrame(() => requestAnimationFrame(() => sectionEl(at)?.scrollIntoView({ block: 'start', behavior: 'instant' }))); } // ?section=id, from a published page's Edit button (page-edit-link.js)
   { const r = takeShow(page); if (r) requestAnimationFrame(() => requestAnimationFrame(() => showProblem(r))); } // Show from Export's check on another page (export-check.js)
-  offerDraft(keyFor(page), savedJson, (m) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); select(null); model = m; ruleForget(); renderAll(); pushStep(undoStack, before, 'Restored unsaved changes'); redoStack.length = 0; keepSteps(); note('Restored unsaved changes'); updateUi(); }, window, openedSave.raw);
+  offerDraft(keyFor(page), savedJson, (m) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); select(null); model = m; ruleForget(); renderAll(); pushStep(undoStack, before, 'Restored unsaved changes'); redoStack.length = 0; keepSteps(); note('Restored unsaved changes'); updateUi(); }, window, savedBaseline);
   // Expose state for automated checks (cmux / Playwright).
   // Replay mode (?replay) always hides the inspector so the canvas width matches the oracle frame.
   if (new URLSearchParams(location.search).has('replay')) document.body.classList.add('is-replay');

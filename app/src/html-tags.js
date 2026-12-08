@@ -29,6 +29,13 @@ const HTML_SPECIAL = new Set(('address applet area article aside base basefont b
   + 'object ol p param plaintext pre script search section select source style summary table tbody td template textarea tfoot '
   + 'th thead title tr track ul wbr xmp').split(' '));
 const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+const CLOSES_PARAGRAPH = new Set(('address article aside blockquote center dd details dialog dir div dl dt fieldset '
+  + 'figcaption figure footer form header hgroup hr li listing main menu nav ol p plaintext pre search section summary '
+  + 'table ul ' + HEADINGS.join(' ')).split(' '));
+const NO_FORMATTING_RECONSTRUCTION = new Set([...CLOSES_PARAGRAPH, ...TEMPLATE_HEAD, ...HTML_TABLE_ONLY,
+  'iframe', 'noembed', 'noscript', 'param', 'source', 'textarea', 'track']);
+const LIST_ITEM = new Set(['li', 'dd', 'dt']);
+const LIST_SCOPE_PASS = new Set(['address', 'div', 'p']);
 const END_IN_SCOPE = new Set(('address applet article aside blockquote button center dd details dialog dir div dl dt fieldset '
   + 'figcaption figure footer form header hgroup listing main marquee menu nav object ol pre search section select summary ul').split(' '));
 const FORMATTING = new Set('a b big code em font i nobr s small strike strong tt u'.split(' '));
@@ -109,7 +116,7 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
   const scopes = [];
   // Indexed scope boundaries keep repeated ignored end tags from walking the foreign stack.
   const openScopes = new Map();
-  const htmlScopes = [], scopeStops = [], specialScopes = [], tableScopes = [], templates = [];
+  const htmlScopes = [], scopeStops = [], specialScopes = [], listStops = [], tableScopes = [], templates = [];
   const formatGroup = (marker) => ({ marker, first: null, last: null, names: new Map(), signatures: new Map(),
     byName: new Map(), opened: [], runs: [], order: 0 });
   const formatting = [formatGroup()];
@@ -131,6 +138,7 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
     while (scopes[htmlScopes.at(-1)]?.removed) htmlScopes.pop();
     while (scopes[scopeStops.at(-1)]?.removed) scopeStops.pop();
     while (scopes[specialScopes.at(-1)]?.removed) specialScopes.pop();
+    while (scopes[listStops.at(-1)]?.removed) listStops.pop();
     while (scopes[tableScopes.at(-1)]?.removed) tableScopes.pop();
     while (scopes.at(-1)?.removed) scopes.pop();
   };
@@ -145,11 +153,18 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
     scopes.push(entry);
     openScopes.set(name, index);
     if (foreign) {
-      if (integration || (foreign === 'math' && name === 'annotation-xml')) { scopeStops.push(index); specialScopes.push(index); }
+      if (integration || (foreign === 'math' && name === 'annotation-xml')) {
+        scopeStops.push(index);
+        specialScopes.push(index);
+        listStops.push(index);
+      }
     } else {
       htmlScopes.push(index);
       if (HTML_SCOPE_STOP.has(name)) scopeStops.push(index);
-      if (HTML_SPECIAL.has(name)) specialScopes.push(index);
+      if (HTML_SPECIAL.has(name)) {
+        specialScopes.push(index);
+        if (!LIST_SCOPE_PASS.has(name)) listStops.push(index);
+      }
       if (name === 'table' || HTML_TABLE_ONLY.has(name)) tableScopes.push(index);
       if (FORMATTING_MARKERS.has(name)) formatting.push(formatGroup(index));
       if (name === 'template') entry.templateMode = 'initial';
@@ -490,6 +505,25 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
       || (HTML_BODY_IGNORED.has(name) && (inBody || (name === 'html' && current)))
       || (HTML_TABLE_ONLY.has(name) && htmlIndex('table') <= template && !TABLE_CONTEXT.has(scopes[template]?.templateMode)));
 
+    if (!foreign && !ignored) {
+      if (LIST_ITEM.has(name)) {
+        const item = name === 'li' ? htmlIndex('li') : Math.max(htmlIndex('dd'), htmlIndex('dt'));
+        if (item >= Math.max(0, listStops.at(-1) ?? -1)) clearTo(item - 1);
+      }
+      if (CLOSES_PARAGRAPH.has(name) || name === 'xmp') {
+        // Pop phrasing elements with the paragraph so adoption only sees the blocks that are still open.
+        const paragraph = endScope('p');
+        if (paragraph >= 0) clearTo(paragraph - 1);
+      }
+      if (HEADINGS.includes(name) && HEADINGS.includes(scopes.at(-1)?.name)) pop();
+      if (name === 'button') {
+        const button = endScope('button');
+        if (button >= 0) clearTo(button - 1);
+      }
+      // Generic HTML starts, including void elements such as img, reconstruct before inserting.
+      if (!NO_FORMATTING_RECONSTRUCTION.has(name)) reconstructFormatting();
+    }
+
     let styleBody = '';
     if (RAW.has(name) && !selfClosing && (!foreign || (styleText && name === 'style'))) {
       const start = tags.lastIndex;
@@ -498,7 +532,6 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
       tags.lastIndex = end < 0 ? html.length : end;
       if (name === 'style') styleBody = html.slice(start, close?.index ?? html.length);
     } else if (!selfClosing && !ignored) {
-      if (!foreign && FORMATTING.has(name)) reconstructFormatting();
       const entry = pushScope(name, foreign, attrs);
       if (!foreign && name === 'form' && !templates.length) form = entry;
       if (!foreign && FORMATTING.has(name)) addFormatting(entry, attrs);

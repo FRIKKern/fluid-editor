@@ -64,11 +64,29 @@ function baseOf(savedJson) {
   }
   return hash;
 }
-export function clearDraft(key, win = globalThis) {
+// Capture the persisted revision alongside the editor's saved model, which may have hydrated pictures or site settings.
+export function draftBaseline(win, key) {
+  try {
+    const store = win.localStorage;
+    return { raw: store.getItem(key), revision: store.getItem(`${key}:rev`) };
+  } catch { return {}; }
+}
+
+export function clearDraft(key, savedJson, win = globalThis, baseline = draftBaseline(win, key)) {
+  const base = baseOf(savedJson);
+  const page = baseline.raw == null ? null : baseOf(baseline.raw);
   const slot = draftKey(key);
-  const current = recoveryGuard(win, key);
-  try { win.localStorage.removeItem(slot); } catch {}
-  return updateBackup(win, slot, (record) => current() ? undefined : record).catch(() => {});
+  const current = recoveryGuard(win, key, false, baseline);
+  if (!current()) return Promise.resolve();
+  const matches = (record) => {
+    const draft = readDraft(backedUpDraft(record));
+    return draft && (!draft.base || draft.base === base || (page !== null && record?.forPage === page));
+  };
+  try {
+    const store = win.localStorage;
+    if (matches(store.getItem(slot)) && current()) store.removeItem(slot);
+  } catch {}
+  return updateBackup(win, slot, (record) => matches(record) && current() ? undefined : record).catch(() => {});
 }
 
 function readDraft(raw) {
@@ -77,13 +95,13 @@ function readDraft(raw) {
 
 // Check again inside the recovery transaction. Opening the database can outlast the Save lease,
 // and another writer can commit a new revision even when its page contents are identical.
-function recoveryGuard(win, key, activeLease = false) {
+function recoveryGuard(win, key, activeLease = false, baseline = draftBaseline(win, key)) {
   try {
     const store = win.localStorage, rev = `${key}:rev`;
     const fallback = !win.navigator?.locks?.request;
     const leaseKey = `fluid-editor:save:${key}`;
     const readLease = () => fallback ? readDraft(store.getItem(leaseKey)) : null;
-    const raw = store.getItem(key), revision = store.getItem(rev), owner = readLease()?.by;
+    const { raw, revision } = baseline, owner = readLease()?.by;
     return () => {
       try {
         const lease = readLease();
@@ -103,6 +121,7 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
   const slot = draftKey(key);
   let captured;
   try { captured = win.localStorage.getItem(slot); } catch {}
+  let publish;
   const finish = async (reclaimed) => {
     const ownsRecovery = recoveryGuard(win, key, true);
     const verifyRecovery = () => {
@@ -171,6 +190,11 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
   };
   return {
     finish, readModel,
+    guardCommit(guard) {
+      const current = recoveryGuard(win, key, true);
+      publish = (run) => guard(() => current() && run());
+    },
+    publish: (run) => publish?.(run),
     forRetry(model, stored) {
       // A local draft written since capture can come from another tab while our snapshot stays the same.
       if (model === before || (model === snapshot && stored !== null && stored !== captured)) return stored;
@@ -184,9 +208,16 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
 // Wait for the backup transaction to commit before a page write or lease claim can borrow local space.
 export async function writeWithDraftSpace(win, key, pageJson, guard, write, getDrafts) {
   let canStage;
+  // Capture the committed revision before leaving the write guard. Publishing re-enters that guard
+  // after draft recovery, when the fallback lease may already have expired or changed hands.
+  const commit = (staged) => {
+    const kept = write(staged);
+    if (kept && pageJson !== null) getDrafts?.()?.guardCommit?.(guard);
+    return kept;
+  };
   try {
     return await guard(() => {
-      try { return write(); }
+      try { return commit(); }
       catch (error) {
         if (failOf(error) === 'full') canStage = recoveryGuard(win, key, pageJson !== null);
         throw error;
@@ -214,9 +245,9 @@ export async function writeWithDraftSpace(win, key, pageJson, guard, write, getD
         });
       } catch { throw error; }
       const result = await guard(() => {
-        if (!canStage()) return write();
+        if (!canStage()) return commit();
         if (store.getItem(slot) !== local || drafts?.readModel() !== model) return restage;
-        return write(local === null ? undefined : { local, recovery });
+        return commit(local === null ? undefined : { local, recovery });
       });
       if (result !== restage) return result;
     }
@@ -238,14 +269,15 @@ export function borrowDraftSpace(store, key, staged, write) {
 }
 
 // Back on the saved page (undone to it), no draft is needed.
-export function keepDraft(key, modelJson, savedJson, win = globalThis) {
-  if (modelJson === savedJson) { clearDraft(key, win); return; }
+export function keepDraft(key, modelJson, savedJson, win = globalThis, baseline) {
+  if (modelJson === savedJson) return clearDraft(key, savedJson, win, baseline);
   try { win.localStorage.setItem(draftKey(key), draftJson(modelJson, baseOf(savedJson))); } catch {}
 }
 const clock = (at) => { const d = new Date(at); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 // restore(model) puts the draft on the canvas; the bar goes either way.
-export async function offerDraft(key, savedJson, restore, win = globalThis, openedRaw) {
+export async function offerDraft(key, savedJson, restore, win = globalThis, baseline = draftBaseline(win, key)) {
   const slotKey = draftKey(key);
+  const current = recoveryGuard(win, key, false, baseline);
   const base = baseOf(savedJson);
   const recoverable = (raw, matchesPage = false) => {
     const draft = readDraft(raw);
@@ -257,14 +289,14 @@ export async function offerDraft(key, savedJson, restore, win = globalThis, open
     d = recoverable(raw);
     if (!d) {
       const recovered = await backup(win, 'readonly', (store) => store.get(slotKey));
-      const page = openedRaw === undefined ? win.localStorage.getItem(key) : openedRaw;
+      const page = baseline.raw;
       const durable = recoverable(backedUpDraft(recovered), page != null && recovered?.forPage === baseOf(page));
       const latest = win.localStorage.getItem(slotKey);
       d = recoverable(latest) ?? durable;
-      if (!d && raw !== null && raw === latest && !recovered?.forPage) win.localStorage.removeItem(slotKey);
+      if (current() && !d && raw !== null && raw === latest && !recovered?.forPage) win.localStorage.removeItem(slotKey);
       // A staged copy may belong to a save that is still in flight.
       if (typeof recovered === 'string' && !durable) {
-        await updateBackup(win, slotKey, (latest) => latest === recovered ? undefined : latest);
+        await updateBackup(win, slotKey, (latest) => current() && latest === recovered ? undefined : latest);
       }
     }
   } catch {}
@@ -278,7 +310,7 @@ export async function offerDraft(key, savedJson, restore, win = globalThis, open
   const text = document.createElement('span');
   text.textContent = Number.isFinite(d.at) ? `Unsaved changes from ${clock(d.at)} were found` : 'Unsaved changes from an earlier visit were found';
   const button = (label, act) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.addEventListener('click', () => { slot.remove(); act(); }); return b; };
-  bar.append(text, button('Restore', () => restore(d.model)), button('Discard', () => clearDraft(key, win)));
+  bar.append(text, button('Restore', () => restore(d.model)), button('Discard', () => clearDraft(key, savedJson, win, baseline)));
   slot.append(bar);
   document.getElementById('top-bar').after(slot);
   return bar;

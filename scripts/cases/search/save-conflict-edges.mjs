@@ -1,6 +1,28 @@
+import { readFileSync } from 'node:fs';
 import { bindSaveConflict, revKey } from '../../../app/src/save-conflict.js';
 import { bindAutoSave } from '../../../app/src/auto-save.js';
-import { clearDraft, draftForSave, keepDraft, offerDraft } from '../../../app/src/draft-keep.js';
+import { clearDraft, draftBaseline, draftForSave, keepDraft, offerDraft } from '../../../app/src/draft-keep.js';
+import { failOf, stashPictures } from '../../../app/src/picture-store.js';
+import { FOOTER_KEY, keepSiteFooter, withSiteFooter } from '../../../app/src/site-footer.js';
+import { dropOldestVersion, keepVersion } from '../../../app/src/save-versions.js';
+
+const editor = readFileSync(new URL('../../../app/src/editor.js', import.meta.url), 'utf8');
+// Run the editor's Save with real persistence helpers and no canvas or browser.
+const editorSave = new Function('context', `
+  const { window, key, draftBaseline, draftForSave, stashPictures, failOf, dropOldestVersion,
+    keepSiteFooter, keepVersion, note, updateUi } = context;
+  const keepSiteAnnouncement = context.keepSiteSetting('announcement');
+  const keepSiteHeaderFixed = context.keepSiteSetting('header');
+  const keepSitePromo = context.keepSiteSetting('promo');
+  const keepSiteInfo = context.keepSiteSetting('info');
+  const keepSiteCode = context.keepSiteSetting('code');
+  const page = null, keyFor = () => key;
+  let editing = null, model = context.model, savedJson = context.savedJson;
+  let savedBaseline = draftBaseline(window, key);
+  ${editor.match(/^async function persist\([^]*?^}/m)[0]}
+  ${editor.match(/^async function savePage\([^]*?^}/m)[0]}
+  return savePage;
+`);
 
 const turn = () => new Promise(setImmediate);
 const lockQueue = () => {
@@ -309,7 +331,7 @@ export default async ({ query }) => {
     const draftPage = () => seed().set(draftKey, recovery);
     const duringCleanup = draftPage();
     let cleanupAfterCommit;
-    const draftWriter = bind(duringCleanup, (write) => write(firstRaw, () => clearDraft(key)), null, (k, value, guarded) => {
+    const draftWriter = bind(duringCleanup, (write) => write(firstRaw, () => clearDraft(key, firstRaw)), null, (k, value, guarded) => {
       if (k !== draftKey || value !== null) return;
       cleanupAfterCommit = guarded && duringCleanup.get(key) === firstRaw && JSON.parse(duringCleanup.get(rev)).n === 2;
       now += 16_000;
@@ -321,7 +343,7 @@ export default async ({ query }) => {
     const beforeCommit = draftPage();
     const expiredWriter = bind(beforeCommit, (write) => {
       now += 16_000;
-      return write(firstRaw, () => clearDraft(key));
+      return write(firstRaw, () => clearDraft(key, firstRaw));
     }, null);
     globalThis.localStorage = expiredWriter.localStorage;
     query(await expiredWriter.conflict.save() === false && beforeCommit.get(draftKey) === recovery
@@ -330,7 +352,7 @@ export default async ({ query }) => {
 
     const fullPage = draftPage();
     const fullWriter = bind(fullPage, async (write) => {
-      try { return await write(firstRaw, () => clearDraft(key)); } catch { return false; }
+      try { return await write(firstRaw, () => clearDraft(key, firstRaw)); } catch { return false; }
     }, null, (k) => { if (k === key) throw new Error('Quota exceeded'); });
     globalThis.localStorage = fullWriter.localStorage;
     query(await fullWriter.conflict.save() === false && fullPage.get(draftKey) === recovery
@@ -351,7 +373,7 @@ export default async ({ query }) => {
       const attempts = [];
       let reclaimed = false;
       const writer = bind(data, async (write) => {
-        try { return await write(candidate, () => clearDraft(key, writer.win)); }
+        try { return await write(candidate, () => clearDraft(key, candidate, writer.win)); }
         catch (error) { return error.name; }
       }, committed ? lockQueue() : null, (k, value, guarded) => {
         if (k === key) attempts.push(data.has(draftKey));
@@ -397,7 +419,7 @@ export default async ({ query }) => {
     const bar = await offerDraft(key, oldRaw, (model) => { recovered = model; }, reopened.win);
     bar?.children[1].click();
     query(recovered?.title === 'Unsaved draft', 'Save quota: a reopened editor offers Restore from the durable recovery copy');
-    await clearDraft(key, reopened.win);
+    await clearDraft(key, oldRaw, reopened.win);
     query(await offerDraft(key, oldRaw, () => {}, reopened.win) === null, 'Save quota: clearing the draft also clears its recovery copy');
 
     const before = oldRaw.trimEnd();
@@ -532,7 +554,7 @@ export default async ({ query }) => {
       const reopened = bind(data, () => {});
       reopened.win.document = { createElement, getElementById: () => ({ after() {} }) };
       let model;
-      const restore = await offerDraft(key, before, (draft) => { model = draft; }, reopened.win, oldRaw);
+      const restore = await offerDraft(key, before, (draft) => { model = draft; }, reopened.win);
       restore?.children[1].click();
       query(JSON.stringify(model) === second && !data.has(draftKey),
         `Save quota: reopening after a failed retry offers the second edit and drops the displaced local draft (${scenario})`);
@@ -581,12 +603,12 @@ export default async ({ query }) => {
       // A later edit that fits still wins, even with the same timestamp as the staged edit.
       globalThis.localStorage = writer.localStorage;
       keepDraft(key, edit('Third edit'), before);
-      const latest = await offerDraft(key, before, (draft) => { model = draft; }, reopened.win, oldRaw);
+      const latest = await offerDraft(key, before, (draft) => { model = draft; }, reopened.win);
       latest?.children[1].click();
       query(model?.title === 'Third edit' && data.has(draftKey),
         `Save quota: a subsequent local edit takes precedence over the recovery copy (${scenario})`);
-      (await offerDraft(key, before, () => {}, reopened.win, oldRaw))?.children[2].click();
-      query(await offerDraft(key, before, () => {}, reopened.win, oldRaw) === null
+      (await offerDraft(key, before, () => {}, reopened.win))?.children[2].click();
+      query(await offerDraft(key, before, () => {}, reopened.win) === null
         && !data.has(draftKey) && !reopened.win.indexedDB.drafts.has(draftKey),
         `Save quota: Discard clears both stores after a failed quota retry (${scenario})`);
     }
@@ -693,7 +715,7 @@ export default async ({ query }) => {
       const reopened = bind(data, () => {});
       reopened.win.document = { createElement, getElementById: () => ({ after() {} }) };
       let earlyModel;
-      const early = await offerDraft(key, snapshot, (draft) => { earlyModel = draft; }, reopened.win, snapshot);
+      const early = await offerDraft(key, snapshot, (draft) => { earlyModel = draft; }, reopened.win);
       early?.children[1].click();
       query(JSON.stringify(earlyModel) === current,
         `Save quota: the latest draft is recoverable as soon as the snapshot is committed (${scenario})`);
@@ -704,7 +726,7 @@ export default async ({ query }) => {
         && data.get(key) === snapshot && blockedFollowup && !data.has(draftKey) && !data.has(lease),
       `Save quota: the captured page commits while the latest draft only fits in recovery storage (${scenario})`);
       let model;
-      const restore = await offerDraft(key, snapshot, (draft) => { model = draft; }, reopened.win, snapshot);
+      const restore = await offerDraft(key, snapshot, (draft) => { model = draft; }, reopened.win);
       restore?.children[1].click();
       query(JSON.stringify(model) === current && reopened.win.indexedDB.drafts.has(draftKey),
         `Save quota: reopening after a successful retry offers the latest edit (${scenario})`);
@@ -804,6 +826,7 @@ export default async ({ query }) => {
       const scenario = stageFirst ? 'during quota staging' : 'after the first page commits';
       const firstRecovery = Promise.withResolvers();
       let firstModel = firstPage, nextModel = nextPage, nextError, faults = 0, quotaRetries = 0;
+      let firstBaseline;
       const requireDraftSpace = (k, v) => {
         draftQuota(k, v);
         if (k === key && data.has(draftKey)) {
@@ -815,7 +838,11 @@ export default async ({ query }) => {
         const drafts = draftForSave(key, before, firstPage, () => firstModel, firstTab.win);
         firstModel = firstEdit;
         keepDraft(key, firstModel, before, firstTab.win);
-        return write(firstPage, drafts.finish, drafts).catch((error) => error);
+        firstBaseline = draftBaseline(firstTab.win, key);
+        return write(firstPage, (reclaimed) => {
+          firstBaseline = draftBaseline(firstTab.win, key);
+          return drafts.finish(reclaimed);
+        }, drafts).catch((error) => error);
       }, null, stageFirst ? requireDraftSpace : draftQuota);
       const db = firstTab.win.indexedDB;
       db.finishDraftOpen = (_request, finish) => firstRecovery.resolve(finish);
@@ -849,6 +876,93 @@ export default async ({ query }) => {
       query((stageFirst ? firstResult === null : firstResult instanceof Error)
         && db.drafts.get(draftKey) === staged && reopened === nextEdit,
       `Save lease: the expired owner leaves the successor’s staged draft intact (${scenario})`);
+
+      const firstSaved = stageFirst ? before : firstPage;
+      await keepDraft(key, firstSaved, firstSaved, firstTab.win, firstBaseline);
+      query(db.drafts.get(draftKey) === staged && await reopen(data, nextPage) === nextEdit,
+        `Save lease: Undo to the stale tab’s saved snapshot preserves the successor’s only draft (${scenario})`);
+      await keepDraft(key, nextPage, nextPage, nextTab.win, draftBaseline(nextTab.win, key));
+      query(!db.drafts.has(draftKey) && await reopen(data, nextPage) === undefined,
+        `Save lease: Undo in the successor can clear its own staged draft (${scenario})`);
+    }
+
+    const samePage = new Map([[key, oldRaw], [rev, '{"n":1}']]);
+    const staleTab = bind(samePage, () => {});
+    const staleBaseline = draftBaseline(staleTab.win, key);
+    samePage.set(rev, '{"n":2}');
+    const currentTab = bind(samePage, () => {});
+    const currentBaseline = draftBaseline(currentTab.win, key), successorDraft = edit('Successor local edit');
+    keepDraft(key, successorDraft, before, currentTab.win, currentBaseline);
+    const localDraft = samePage.get(draftKey);
+    await keepDraft(key, before, before, staleTab.win, staleBaseline);
+    query(samePage.get(draftKey) === localDraft && await reopen(samePage) === successorDraft,
+      'Save conflict: Undo cannot clear a local draft based on an identical page at a newer revision');
+    await keepDraft(key, before, before, currentTab.win, currentBaseline);
+    query(!samePage.has(draftKey), 'Save conflict: Undo clears a local draft from the current revision');
+
+    const modelWithFooter = (title) => ({ title, sections: [], footer: [{ id: title, blocks: [] }] });
+    for (const outcome of ['successor saves', 'lease expires', 'revision advances', 'recovery fails while still owned']) {
+      const original = modelWithFooter('Original'), firstModel = modelWithFooter('First'), nextModel = modelWithFooter('Successor');
+      const originalJson = JSON.stringify(original), firstJson = JSON.stringify(firstModel);
+      const data = new Map([[key, originalJson], [rev, '{"n":1}']]);
+      const notes = [];
+      let guardedSettings = true;
+      const saveTab = (model, savedJson) => {
+        let save;
+        const tab = bind(data, (...args) => save(...args), null, (k) => {
+          if (k === FOOTER_KEY || k === `${key}:saves`) guardedSettings &&= tab.win.indexedDB.active;
+        });
+        save = editorSave({
+          window: tab.win, key, model, savedJson, draftBaseline, draftForSave, stashPictures, failOf,
+          dropOldestVersion, keepSiteFooter, keepVersion, note: (text) => notes.push(text),
+          updateUi() {}, keepSiteSetting: (name) => (snapshot) => tab.localStorage.setItem(name, snapshot.title),
+        });
+        return tab;
+      };
+      const firstTab = saveTab(firstModel, originalJson);
+      globalThis.localStorage = firstTab.localStorage;
+      keepSiteFooter(original);
+      keepVersion(key, originalJson);
+      guardedSettings = true;
+      const db = firstTab.win.indexedDB, pause = Promise.withResolvers();
+      let faults = 0;
+      db.finishDraftOpen = (request, finish) => pause.resolve({ request, finish });
+      const saving = firstTab.conflict.save();
+      const { request, finish } = await pause.promise;
+      query(data.get(key) === firstJson && JSON.parse(data.get(rev)).n === 2 && firstTab.conflict.pending()
+        && JSON.parse(data.get(`${key}:saves`)).length === 1,
+      `Save lease: the first page commits before publishing settings and history (${outcome})`);
+
+      db.finishDraftOpen = null;
+      let saved = firstModel, published = original;
+      if (outcome === 'successor saves' || outcome === 'lease expires') now = JSON.parse(data.get(lease)).until + 1;
+      if (outcome === 'successor saves') {
+        const successor = saveTab(nextModel, firstJson);
+        globalThis.localStorage = successor.localStorage;
+        query(await successor.conflict.save() === true && !data.has(lease),
+          'Save lease: a successor can save its footer while the first Save waits on recovery');
+        saved = published = nextModel;
+      } else if (outcome === 'revision advances') {
+        data.set(rev, '{"n":3,"by":"new-writer"}');
+      } else if (outcome === 'recovery fails while still owned') {
+        db.finishDraftOpen = (request) => { faults++; failDraftOpen(request); };
+        faults++;
+        published = firstModel;
+      }
+      if (faults) failDraftOpen(request);
+      else finish();
+
+      const result = await saving;
+      const history = JSON.parse(data.get(`${key}:saves`)).map(({ model }) => model.title);
+      const expectedHistory = published === original ? [original.title] : [published.title, original.title];
+      const settings = ['announcement', 'header', 'promo', 'info', 'code'].map((name) => data.get(name) ?? original.title);
+      query(result === false && !data.has(lease) && guardedSettings
+        && JSON.stringify(history) === JSON.stringify(expectedHistory)
+        && data.get(key) === JSON.stringify(saved)
+        && withSiteFooter(JSON.parse(data.get(key))).footer[0].id === published.title
+        && settings.every((title) => title === published.title)
+        && (faults ? faults === 2 && notes.at(-1) === 'Page saved. Draft recovery could not be updated.' : true),
+      `Save lease: settings and history publish only from the current committed revision with an active lease (${outcome})`);
     }
 
     for (const withLease of [false, true]) for (const timing of ['before recovery writes', 'before recovery commits', 'persistent failure']) {
