@@ -26,7 +26,7 @@ export function writeNumberBound(f, key, v) {
   if (!s) { delete f[key]; return true; }
   if (!NUM.test(s)) return false;
   const n = Number(s), lo = key === 'min' ? n : Number(f.min ?? -Infinity), hi = key === 'max' ? n : Number(f.max ?? Infinity);
-  if ((key === 'step' && n <= 0) || lo > hi) return false;
+  if (!Number.isFinite(n) || (key === 'step' && n <= 0) || lo > hi) return false;
   f[key] = s;
   return true;
 }

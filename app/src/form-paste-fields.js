@@ -9,7 +9,8 @@ const KIND_WORDS = [[/\be-?mail\b/i, 'Email'], [/\bphone\b/i, 'Phone'], [/\bdate
 const tidy = (s) => s.replace(/\s+/g, ' ').trim();
 const starred = (s) => { const t = tidy(s); return t.endsWith('*') ? [tidy(t.slice(0, -1)), true] : [t, false]; };
 const choices = (s) => {
-  const m = /^(one|any) of\b\s*/i.exec(s), list = s.slice(m ? m[0].length : 0).split(/[|,]/).map(tidy).filter(Boolean);
+  const text = s.trimStart(), m = /^(one|any) of\s+/i.exec(text);
+  const list = text.slice(m ? m[0].length : 0).split(/[|,]/).map(tidy).filter(Boolean);
   return { tile: !m ? 'Dropdown' : m[1].toLowerCase() === 'one' ? 'Radio' : 'Checkbox', list };
 };
 
@@ -29,7 +30,7 @@ export function fieldFromLine(line = '') {
 
 // The pasted text's fields in order, empty lines skipped; more than PASTE_MAX are refused with a note.
 export function fieldsFromText(text = '') {
-  const fields = String(text).split(/\r?\n/).map(fieldFromLine).filter(Boolean);
+  const fields = String(text).split(/\r\n|[\r\n\u2028\u2029]/).map(fieldFromLine).filter(Boolean);
   return fields.length > PASTE_MAX ? { fields: [], note: `${fields.length} questions: at most ${PASTE_MAX} at a time.` } : { fields, note: '' };
 }
 
