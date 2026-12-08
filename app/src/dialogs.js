@@ -80,8 +80,8 @@ const chartRows = (data) => (data.length ? data : [['']]);
 // A Pie Chart drawn as a donut (ours, not on the oracle): its hole as a part of the disc, 0.3 to 0.8; 0 is the whole disc.
 const holeOf = (b) => (dialogValue(b, 'chartType') === 'Pie Chart' && dialogValue(b, 'chartDonut') ? Math.min(80, Math.max(30, Number(dialogValue(b, 'chartHole')) || 50)) / 100 : 0);
 export const chartOf = (b) => ({ type: dialogValue(b, 'chartType'), flip: dialogValue(b, 'chartFlip'), title: dialogValue(b, 'chartTitle'), caption: dialogValue(b, 'chartCaption'), xTitle: dialogValue(b, 'chartXTitle'), yTitle: dialogValue(b, 'chartYTitle'), yStart: dialogValue(b, 'chartAxisStart'), yEnd: dialogValue(b, 'chartAxisEnd'), legend: dialogValue(b, 'chartLegend'), values: dialogValue(b, 'chartValues'), which: valuePickOf(dialogValue(b, 'chartValuesWhich'), dialogValue(b, 'chartType')), palette: dialogValue(b, 'chartPalette'), colors: dialogValue(b, 'chartColors'), line: dialogValue(b, 'chartLine'), points: dialogValue(b, 'chartPoints'), fill: dialogValue(b, 'chartFill'), hole: holeOf(b), prefix: unitOf(dialogValue(b, 'chartPrefix')), suffix: unitOf(dialogValue(b, 'chartSuffix')), data: chartRows(dialogValue(b, 'chartData')) });
-// Quote commas, quotes, tabs, line breaks and edge spaces.
-export const csvCell = (c) => (/[",\t\r\n]|^\s|\s$/.test(c) ? `"${c.replaceAll('"', '""')}"` : c);
+// Quote delimiter characters, quotes, line breaks and edge spaces.
+export const csvCell = (c) => (/[",;|\t\r\n]|^\s|\s$/.test(c) ? `"${c.replaceAll('"', '""')}"` : c);
 export const chartCsv = (data) => data.map((r) => r.map(csvCell).join(',')).join('\n');
 const CSV_CELL = /\s*(?:"((?:[^"]|"")*)"\s*|([^,]*))(,|$)/y;
 const csvLine = (l) => {

@@ -95,15 +95,43 @@ export default async ({ is }) => {
   is('Download .csv then Open .csv round-trips every label and value',
     area.value === csv && JSON.stringify(parseCsv(area.value)) === JSON.stringify(data));
 
+  for (const [rows, quotedCsv] of [
+    [[['Period; region', 'Value'], ['North; East', '5']], '"Period; region",Value\n"North; East",5'],
+    [[['| A', 'B |'], ['| C', 'D |']], '"| A","B |"\n"| C","D |"'],
+    [[['A | B', 'Value'], ['--- | ---', '5']], '"A | B",Value\n"--- | ---",5'],
+  ]) {
+    savedRows = rows;
+    download();
+    await open(new File([downloaded], 'punctuation.csv'));
+    is('downloaded CSV preserves semicolons and pipes in ' + JSON.stringify(rows[0]),
+      downloaded === `\uFEFF${quotedCsv}` && tableKindOf(area.value) === 'csv'
+      && JSON.stringify(update()) === JSON.stringify(rows));
+  }
+
   const lineEnds = 'Label,Value\r\n"North\rEast",4\r"South\r\nWest",5\n"North\r\r\nWest",6\r\n';
-  const lineRows = [header, ['North\rEast', '4'], ['South\r\nWest', '5'], ['North\r\r\nWest', '6']];
+  const lineRows = [header, ['North\rEast', '4'], ['South\nWest', '5'], ['North\r\nWest', '6']];
   await open(new File([lineEnds], 'line-ends.csv'));
-  is('Open .csv and Update normalize record ends and preserve all quoted line breaks',
-    area.value === 'Label,Value\n"North\nEast",4\n"South\nWest",5\n"North\n\nWest",6'
-    && JSON.stringify(parseCsv(chartCsvInput(area))) === JSON.stringify(lineRows));
+  is('Windows CSV folds quoted CRLF to LF and preserves standalone CR',
+    area.value === 'Label,Value\n"North\nEast",4\n"South\nWest",5\n"North\nWest",6'
+    && JSON.stringify(update()) === JSON.stringify(lineRows)
+    && JSON.stringify(parseCsv(lineEnds)) === JSON.stringify(lineRows));
+  const west = area.value.lastIndexOf('West');
+  replace(west, west + 4, 'Coast', 'insertText');
+  is('editing a normalized Windows CSV preserves the remaining quoted carriage returns',
+    JSON.stringify(update()) === JSON.stringify([...lineRows.slice(0, 3), ['North\r\nCoast', '6']]));
+  await open(new File(['"North\r\nEast",4\r\n'], 'one-windows-row.csv'));
+  is('a final CRLF is enough to identify a one-record Windows CSV',
+    area.value === '"North\nEast",4' && JSON.stringify(update()) === JSON.stringify([['North\nEast', '4']]));
 
   const repeatedBreaks = 'Label,Value\n"North\r\nEast",4\n"West\r\r\n\nEnd",5\n"North\rEast",4';
   const repeatedRows = [header, ['North\r\nEast', '4'], ['West\r\r\n\nEnd', '5'], ['North\rEast', '4']];
+  await open(new File([repeatedBreaks], 'adjacent.csv'));
+  replace(0, 5, 'City', 'insertText');
+  savedRows = update();
+  download();
+  is('Open, Edit, Update and Download retain each LF-delimited file’s quoted break',
+    JSON.stringify(savedRows) === JSON.stringify([['City', 'Value'], ...repeatedRows.slice(1)])
+    && downloaded === `\uFEFF${repeatedBreaks.replace('Label', 'City')}`);
   await open(new File([repeatedBreaks], 'adjacent.csv'));
   let stable = true;
   for (let i = 0; i < 3; i++) {
@@ -210,6 +238,11 @@ export default async ({ is }) => {
   is('a tab between a genuine HTML table and its caption stays HTML',
     tableKindOf(captioned) === 'html' && JSON.stringify(parseCsv(captioned)) === '[["North"]]');
   const multilineTable = '<table>\n\t<tr><td>North</td></tr>\n</table>';
+  const siblings = tag('p', 'Caption') + '\t' + tag('p', 'Subtitle') + '\t' + T;
+  for (const text of [siblings, tag('div', siblings), tag('div', tag('p', 'Caption') + '\t42\t' + T)]) {
+    is('tab-separated siblings or caption text stay HTML in ' + JSON.stringify(text),
+      tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === '[["North"]]');
+  }
   for (const [tabs, tableMarkup] of [['\t', multilineTable], ['\t\t', multilineTable], ['\t', T]]) {
     const text = tag('div', tag('p', 'Caption') + tabs + tableMarkup);
     is('tab indentation after an HTML sibling stays HTML in ' + JSON.stringify(text),
@@ -222,7 +255,13 @@ export default async ({ is }) => {
     is('tabs indenting rows and cells inside a table leave the fragment as HTML',
       tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === '[["North"]]');
   }
-  for (const rows of [[['Label', T, '3']], [[tag('b', 'Label'), T], ['North', '4']], [[tag('b', 'Label'), '42', T]]]) {
+  for (const rows of [
+    [['Label', T, '3']],
+    [[tag('b', 'Label'), T], ['North', '4']],
+    [[tag('b', 'Label'), '42', T]],
+    [['Label', '42', T]],
+    [[tag('b', 'Label'), tag('i', 'Sub'), T], ['North', '4', '5']],
+  ]) {
     const text = rows.map((row) => row.join('\t')).join('\n');
     is('tabs delimit fields before a table-shaped cell in ' + JSON.stringify(text),
       tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));

@@ -149,8 +149,8 @@ function runPublishedTool(html, tool, arrange, {
   }
   let attachTable, tableOrder, appendedOneByOne = true, titleRowAppends = 0;
   if (table) {
-    const markup = /<table class="fe-chart-table"[^>]*>([\s\S]*?)<\/table>/.exec(html)[1];
-    const tableEl = mk('table', { class: 'fe-chart-table' }), tbody = mk('tbody'), thead = mk('thead');
+    const [, attrs, markup] = /<table (class="fe-chart-table"[^>]*)>([\s\S]*?)<\/table>/.exec(html);
+    const tableEl = mk('table', parseAttrs(attrs)), tbody = mk('tbody'), thead = mk('thead');
     const singleAppend = (el, titleRow = false) => {
       const append = el.append;
       el.append = (...nodes) => {
@@ -464,6 +464,26 @@ export default ({ is }) => {
       got.titleRowAppends === 0 && j(got.bars) === j(sortedBars) && j(got.tableAfterFirstSort) === j(sorted)
       && j(got.afterSortOff) === j(writtenBars) && j(got.tableAfterSortOff) === j(written)
       && j(got.afterSortOn) === j(sortedBars) && j(got.tableAfterSortOn) === j(sorted));
+  }
+  const squareTable = (labels, values) => [
+    ['Label', ...labels],
+    ...writtenLabels.map((label) => [label, ...values.map(String)]),
+  ];
+  const groupedBars = (values) => values.flatMap((value) => writtenLabels.map(() => value));
+  for (const chartYTitle of ['', 'Units']) {
+    const chartData = squareTable(writtenLabels, writtenBars);
+    const html = renderChart({ chartType: 'Bar Chart', chartFlip: true, chartYTitle, chartData });
+    const title = chartYTitle ? [['', chartYTitle]] : [];
+    const written = [...title, ...chartData], sorted = [...title, ...squareTable(sortedLabels, sortedBars)];
+    for (const tableAt of ['bind', 'first-sort']) {
+      const got = runPublishedTool(html, 'sort', undefined, { table: 'columns', tableAt });
+      is(`flipped Sort reorders headers and all body cells with matching row labels (Y title ${j(chartYTitle)}, table at ${tableAt})`,
+        got.titleRowAppends === 0 && j(got.bars) === j(groupedBars(sortedBars))
+        && j(got.tableAfterFirstSort) === j(sorted) && j(got.tableAfterSortOff) === j(written)
+        && j(got.afterSortOff) === j(groupedBars(writtenBars)) && j(got.afterSortOffLabels) === j(writtenLabels)
+        && j(got.afterSortOn) === j(groupedBars(sortedBars)) && j(got.afterSortOnLabels) === j(sortedLabels)
+        && j(got.tableAfterSortOn) === j(sorted));
+    }
   }
   for (const table of ['rows', 'columns']) {
     const namedHtml = chartWithTable(table, writtenLabels);

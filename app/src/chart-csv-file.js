@@ -18,9 +18,18 @@ function delimiterOf(text) {
   return kind === 'tab' ? '\t' : kind === 'semicolon' ? ';' : ',';
 }
 
-function remember(area, wire) {
-  const visible = wire.replace(/\r\n?/g, '\n');
-  const source = wire !== visible && wire.includes('"') ? textRecords(wire, delimiterOf(wire)).join('\n') : visible;
+function remember(area, wire, trimTrailingBreaks = false) {
+  let source = wire;
+  if (wire.includes('\r')) {
+    source = wire.includes('"') ? textRecords(wire, delimiterOf(wire)).join('\n') : wire.replace(/\r\n?/g, '\n');
+  }
+  if (trimTrailingBreaks) {
+    // Let the record scanner see the file's final separator before removing it.
+    let end = source.length;
+    while (source[end - 1] === '\n') end--;
+    source = source.slice(0, end);
+  }
+  const visible = source.replace(/\r\n?/g, '\n');
   // Each token spans one textarea position, including a quoted CR or CRLF displayed as one LF.
   areaText.set(area, source === visible ? null : {
     history: [{ tokens: source.match(/\r\n|[\s\S]/g), visible }], index: 0, pending: null,
@@ -167,7 +176,7 @@ export function bindChartCsvFile(dialogEl, read, save = saveFile) {
     try { text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()); } catch {}
     if (ticket !== revision || dialogEl.hidden || area !== dialogEl.querySelector('[data-dl-area]') || area.value !== original) return;
     if (text == null || text.includes('\0')) { say(`${file.name} is not a text file; nothing changed`); return; }
-    area.value = remember(area, text.replace(/[\r\n]+$/, ''));
+    area.value = remember(area, text, true);
     area.dispatchEvent(new Event('input', { bubbles: true }));
     say(`Opened ${file.name}; press Update to use it`);
   });

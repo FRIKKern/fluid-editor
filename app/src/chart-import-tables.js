@@ -10,14 +10,17 @@ const UNESCAPED_PIPE = /(?:^|[^\\])(?:\\\\)*\|/;
 const END_PIPE = /(?:^|[^\\])(?:\\\\)*\|\s*$/;
 // Detection and reading use the same rule for quotes at the start of a cell.
 const scanText = (t, sep, recordEnd, count = sep) => {
-  let quoted = false, cellStart = true, separators = 0, lastSeparator = -1;
+  let quoted = false, cellStart = true, crlf = false, separators = 0, lastSeparator = -1;
   for (let i = 0; i < t.length; i++) {
     const c = t[i];
     if (quoted) { if (c === '"') { if (t[i + 1] === '"') i++; else quoted = false; } }
     else if (c === '"' && cellStart) { quoted = true; cellStart = false; }
     else if (c === '\n' || c === '\r') {
       const end = i;
-      if (c === '\r' && t[i + 1] === '\n') i++;
+      if (c === '\r' && t[i + 1] === '\n') {
+        crlf = true;
+        i++;
+      }
       recordEnd?.(end, i + 1);
       cellStart = true;
     }
@@ -27,23 +30,23 @@ const scanText = (t, sep, recordEnd, count = sep) => {
       else if (c !== ' ' && c !== '\t') cellStart = false;
     }
   }
-  return { quoted, separators, lastSeparator };
+  return { quoted, crlf, separators, lastSeparator };
 };
 
-// Outside quotes, CRLF, CR and LF each end one record. Inside quotes, keep the original characters.
+// Outside quotes, CRLF, CR and LF each end one record. A CRLF record ending also folds quoted CRLF to LF.
 // A quote left open at the end reads line by line.
 export const textRecords = (text, sep) => {
   const t = String(text);
   if (!t.includes('"')) return t.split(LINE_BREAK);
   const out = [];
   let start = 0;
-  const { quoted } = scanText(t, sep, (end, next) => {
+  const { quoted, crlf } = scanText(t, sep, (end, next) => {
     out.push(t.slice(start, end));
     start = next;
   });
   if (quoted) return t.split(LINE_BREAK);
   out.push(t.slice(start));
-  return out;
+  return crlf ? out.map((r) => r.replaceAll('\r\n', '\n')) : out;
 };
 // A record's separators outside its quoted cells.
 const countOut = (r, c, sep = c) => scanText(r, sep, undefined, c).separators;
@@ -155,18 +158,17 @@ const tableBounds = (text) => {
   const close = start < 0 ? null : TABLE_END.exec(text.slice(start));
   return { start, end: close ? start + close.index : text.length, close };
 };
-// Only cells terminated by a tab precede the table's cell.
+// Count tab-terminated cells. At least one must end in plain text.
 const hasTwoTabCells = (text) => {
-  const nonspace = /\S/g;
-  let tab = -1;
-  for (let cells = 0; cells < 2; cells++) {
-    nonspace.lastIndex = tab + 1;
-    const first = nonspace.exec(text);
-    if (!first) return false;
-    tab = text.indexOf('\t', first.index + 1);
-    if (tab < 0) return false;
+  let cells = 0, plain = false;
+  for (let start = 0, tab; (tab = text.indexOf('\t', start)) >= 0; start = tab + 1) {
+    const cell = text.slice(start, tab).trim();
+    if (!cell) continue;
+    cells++;
+    plain ||= !cell.endsWith('>');
+    if (cells >= 2 && plain) return true;
   }
-  return true;
+  return false;
 };
 
 // 'html', 'markdown', 'tab', 'semicolon' or 'csv' (the plain comma reader, as before).
@@ -179,7 +181,20 @@ export const tableKindOf = (text) => {
       // Ignore opening wrappers before the table and closing wrappers after it. Keep sibling tag boundaries
       // so punctuation in their text does not look like a separator beside the table.
       const prefix = clean.slice(0, start), suffix = clean.slice(end + close[0].length);
-      const before = prefix.replace(HTML_TAG, (tag) => tag.startsWith('</') ? '>' : '').split(LINE_BREAK).at(-1);
+      const wrapper = /^\s*<\/([a-z][a-z0-9-]*)\s*>/i.exec(suffix)?.[1].toLowerCase();
+      const firstTab = prefix.indexOf('\t');
+      const openWrappers = [];
+      const before = prefix.replace(HTML_TAG, (tag, at) => {
+        const closing = tag.startsWith('</');
+        if (wrapper && firstTab >= 0) {
+          const name = /^<\/?([a-z][a-z0-9-]*)(?=[\s/>])/i.exec(tag)?.[1].toLowerCase();
+          if (name === wrapper) {
+            if (closing) openWrappers.pop();
+            else if (!tag.endsWith('/>')) openWrappers.push(at);
+          }
+        }
+        return closing ? '>' : '';
+      }).split(LINE_BREAK).at(-1);
       const after = suffix.replace(HTML_TAG, (tag) => tag.startsWith('</') ? '' : '<').split(LINE_BREAK)[0].replace(/^ +/, '');
       const gt = before.lastIndexOf('>'), beforeTail = before.slice(gt + 1);
       const lastTab = beforeTail.lastIndexOf('\t');
@@ -190,8 +205,9 @@ export const tableKindOf = (text) => {
       const beforeTab = lastTab >= 0 && (gt >= 0 || /\S/.test(beforeTail.slice(0, lastTab)));
       const trailingTab = /^(?:" *)?\t/.test(after);
       const beforeCells = beforeTab && hasTwoTabCells(before);
-      const singleTsv = ((leadingTab || beforeTab) && trailingTab) || beforeCells || /^\t *"/.test(after)
-        || (after.includes('\t') && countOut(after, '\t') > 1);
+      const wrappedHtml = openWrappers.length > 0 && openWrappers[0] < firstTab;
+      const singleTsv = !wrappedHtml && (((leadingTab || beforeTab) && trailingTab) || beforeCells || /^\t *"/.test(after)
+        || (after.includes('\t') && countOut(after, '\t') > 1));
       const tabular = (leadingTab || beforeTab || trailingTab) && hasTabRecords(prefix + 'X' + suffix, singleTsv ? 1 : 2);
       const delimited = /[,;]/.test(beforeTail) || /^[ \t]*(?:"[ \t]*)?[,;]/.test(after) || quoted || tabular;
       const table = clean.slice(start, end);

@@ -45,18 +45,23 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
     const headRow = table.tHead?.rows[table.tHead.rows.length - 1];
     return { headRow, rows: [...(table.tBodies[0]?.rows ?? [])], columns: [...(headRow?.cells ?? [])].slice(1) };
   };
-  const matchingPart = ({ rows, columns }, names) => {
-    const matches = (actual) => actual.length === names.length && actual.every((t, n) => t === names[n]);
-    if (matches(rows.map((r) => r.cells[0]?.textContent))) return 'rows';
-    if (matches(columns.map((c) => c.textContent))) return 'columns';
+  const tableFlipped = (table) => table.dataset?.flip === '1' || table.getAttribute?.('data-flip') === '1';
+  const partOrder = (flipped) => flipped ? ['columns', 'rows'] : ['rows', 'columns'];
+  const matchingPart = (parts, names, flipped) => {
+    for (const part of partOrder(flipped)) {
+      const elements = parts[part];
+      if (elements.length === names.length && elements.every((el, n) => (
+        (part === 'rows' ? el.cells[0]?.textContent : el.textContent) === names[n]
+      ))) return part;
+    }
   };
   const rememberTable = (st, elements, order) => {
     const groups = st.tableGroups ??= new WeakMap();
     elements.forEach((el, n) => { if (!groups.has(el)) groups.set(el, order[n]); });
   };
-  const trackedPositions = (parts, groups, now) => {
+  const trackedPositions = (parts, groups, now, flipped) => {
     if (!groups) return;
-    for (const part of ['rows', 'columns']) {
+    for (const part of partOrder(flipped)) {
       const elements = parts[part];
       if (elements.length !== now.size) continue;
       const positions = new Map(elements.map((el, i) => [groups.get(el), i]));
@@ -77,7 +82,8 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
     // Capture written identities before the first Sort can move or temporarily lose any labels.
     const table = st.bar && !st.order && !st.tableGroups && tableOf(plot);
     if (table) {
-      const parts = tableParts(table), part = matchingPart(parts, labels.map((t) => t.textContent));
+      const flipped = tableFlipped(table);
+      const parts = tableParts(table), part = matchingPart(parts, labels.map((t) => t.textContent), flipped);
       if (part) rememberTable(st, parts[part], labels.map((t) => st.written.get(t)));
     }
     return st;
@@ -238,15 +244,16 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
     const table = tableOf(plot);
     if (table) {
       const parts = tableParts(table);
-      let { part, positions } = trackedPositions(parts, st.tableGroups, now) ?? {};
+      const flipped = tableFlipped(table);
+      let { part, positions } = trackedPositions(parts, st.tableGroups, now, flipped) ?? {};
       if (!part) {
         const names = labels.map((t) => t.textContent);
         // A new table starts in written order, even when repeated labels also match the displayed order.
         let previous = order.slice().sort((a, b) => a - b);
-        part = matchingPart(parts, previous.map((g) => names[was.get(g)]));
+        part = matchingPart(parts, previous.map((g) => names[was.get(g)]), flipped);
         if (!part) {
           previous = st.order;
-          part = matchingPart(parts, names);
+          part = matchingPart(parts, names, flipped);
         }
         if (part) {
           rememberTable(st, parts[part], previous);
