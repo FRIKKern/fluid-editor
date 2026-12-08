@@ -18,20 +18,27 @@ const HTML_SPECIAL = new Set(('address applet area article aside base basefont b
   'param plaintext pre script search section select source style summary table tbody td template textarea tfoot th thead title tr track ul wbr xmp').split(' '));
 const HTML_IN_SCOPE_END = new Set(('address applet article aside blockquote button center dd details dialog dir div dl dt ' +
   'fieldset figcaption figure footer header hgroup listing main marquee menu nav object ol pre search section select summary ul').split(' '));
-const HTML_TABLE_END = new Set('caption table tbody td tfoot th thead tr'.split(' '));
-const HTML_TABLE_INTERIOR = new Set('caption col colgroup tbody td tfoot th thead tr'.split(' '));
+const TABLE_GROUPS = ['tbody', 'tfoot', 'thead'];
+const TABLE_CELLS = ['td', 'th'];
+const TABLE_INTERIOR = new Set(['caption', 'col', 'colgroup', 'tr', ...TABLE_GROUPS, ...TABLE_CELLS]);
+const TABLE_MODES = new Map([
+  ['table', 'table'], ['caption', 'caption'], ['colgroup', 'columns'], ['tr', 'row'],
+  ...TABLE_GROUPS.map((name) => [name, 'row-group']),
+  ...TABLE_CELLS.map((name) => [name, 'cell']),
+]);
 const TEMPLATE_HEAD_START = new Set('base basefont bgsound link meta noframes script style template title'.split(' '));
 const HTML_FORMATTING_END = new Set('a b big code em font i nobr s small strike strong tt u'.split(' '));
-const HTML_CURRENT_END = new Set(['body', 'html']);
-const SELECT_REPROCESS = new Set(['input', 'keygen', 'textarea']);
+const FORMATTING_MARKERS = new Set(['applet', 'marquee', 'object', 'caption', 'template', ...TABLE_CELLS]);
+const IGNORE_START = new Set(['html', 'head', 'body', 'frame', 'frameset']);
 const IMPLIED_END = new Set('dd dt li optgroup option p rb rp rt rtc'.split(' '));
+const RUBY_PARTS = new Set(['rb', 'rp', 'rt', 'rtc']);
 const SVG_HTML = new Set(['foreignobject', 'desc', 'title']);
 const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
 const BREAKOUT = new Set(('b big blockquote body br center code dd div dl dt em embed h1 h2 h3 h4 h5 h6 head hr i img li ' +
   'listing menu meta nobr ol p pre ruby s small span strong strike sub sup table tt u ul var').split(' '));
 const P_CLOSERS = new Set(('address article aside blockquote center dd details dialog dir div dl dt fieldset figcaption ' +
   'figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr li listing main menu nav ol p plaintext pre search section summary table ul xmp').split(' '));
-const HTML_SCOPE = new Set('applet caption html marquee object table td template th'.split(' '));
+const HTML_SCOPE = new Set('applet caption html marquee object select table td template th'.split(' '));
 const HTML_TABLE_SCOPE = new Set(['html', 'table', 'template']);
 const HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 const lower = (s) => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
@@ -143,18 +150,21 @@ function fittedAttrs(html, from, tag, attrs) {
   return html.slice(from, style?.start ?? tag.attrsEnd) + fit + html.slice(style?.end ?? tag.attrsEnd, tag.end);
 }
 
+function decodeAscii(value) {
+  return value.replace(/&#(?:[xX]([\da-fA-F]+)|(\d+));?|&(sol|plus|Tab|NewLine);/g, (ref, hex, dec, named) => {
+    if (named) return { sol: '/', plus: '+', Tab: '\t', NewLine: '\n' }[named];
+    const code = hex ? parseInt(hex, 16) : Number(dec);
+    return code > 0 && code < 128 ? String.fromCharCode(code) : ref;
+  });
+}
+
 function integrationPoint(namespace, name, attrs) {
   if (namespace === 'svg' && SVG_HTML.has(name)) return 'html';
   if (namespace !== 'math') return null;
   if (MATH_TEXT.has(name)) return 'math-text';
   if (name !== 'annotation-xml') return null;
   // Only character references that can contribute to these ASCII MIME types matter here.
-  const encoding = (attrs.get('encoding')?.value ?? '').replace(/&#(?:[xX]([\da-fA-F]+)|(\d+));?|&(sol|plus);/g, (ref, hex, dec, named) => {
-    if (named) return named === 'sol' ? '/' : '+';
-    const code = hex ? parseInt(hex, 16) : Number(dec);
-    return code > 0 && code < 128 ? String.fromCharCode(code) : ref;
-  });
-  const type = lower(encoding);
+  const type = lower(decodeAscii(attrs.get('encoding')?.value ?? ''));
   return type === 'text/html' || type === 'application/xhtml+xml' ? 'html' : null;
 }
 
@@ -162,6 +172,7 @@ export function fitFrames(value) {
   const html = String(value ?? ''), parts = [];
   // Track HTML children of integration points too, so their end tags stay in their own scope.
   const open = [], lastHtml = new Map(), lastForeign = new Map();
+  let mode = 'body', form = null;
   const popTo = (length) => {
     while (open.length > length) {
       const { name, namespace, previous } = open.pop();
@@ -185,21 +196,164 @@ export function fitFrames(value) {
     element.buttonScopeDepth = scopeBoundary || (!namespace && name === 'button') ? depth : parent?.buttonScopeDepth ?? -1;
     element.listScopeDepth = scopeBoundary || (!namespace && (name === 'ol' || name === 'ul')) ? depth : parent?.listScopeDepth ?? -1;
     element.tableScopeDepth = !namespace && HTML_TABLE_SCOPE.has(name) ? depth : parent?.tableScopeDepth ?? -1;
+    element.tableContext = !namespace && (TABLE_MODES.has(name) || name === 'template') ? depth : parent?.tableContext;
+    element.formattingMarker = !namespace && FORMATTING_MARKERS.has(name) ? depth : parent?.formattingMarker ?? -1;
     element.listItemBoundary = special && (namespace || (name !== 'address' && name !== 'div' && name !== 'p'))
       ? depth : parent?.listItemBoundary ?? -1;
     element.previous = names.get(name);
     open.push(element);
     names.set(name, depth);
   };
+  const removeAt = (depth) => {
+    const above = open.slice(depth + 1);
+    popTo(depth);
+    for (const element of above) push(element);
+  };
+  const pushHtml = (name) => push({ name, namespace: null, point: null });
+  const resetMode = () => {
+    const context = open[open.at(-1)?.tableContext];
+    mode = context?.name === 'template' ? context.mode : TABLE_MODES.get(context?.name) ?? 'body';
+  };
+  const inScope = (name, boundary = open.at(-1)?.scopeDepth ?? -1) => {
+    const depth = lastHtml.get(name);
+    return depth !== undefined && depth >= boundary;
+  };
   const closeParagraph = () => {
     const paragraph = lastHtml.get('p');
     if (paragraph !== undefined && paragraph > open.at(-1).buttonScopeDepth) popTo(paragraph);
   };
-  let copied = 0, form = null;
+  const implyEnds = (except) => {
+    while (open.length) {
+      const { name, namespace } = open.at(-1);
+      if (namespace || name === except || !IMPLIED_END.has(name)) break;
+      popTo(open.length - 1);
+    }
+  };
+  const closeFormatting = (depth) => {
+    const blocks = [];
+    let special = open.at(-1).specialDepth;
+    // The adoption agency rule can move the formatting element past a special block
+    // up to eight times. A final iteration with no block pops the remaining suffix.
+    while (special > depth && blocks.length < 8) {
+      blocks.push(special);
+      special = open[special - 1].specialDepth;
+    }
+    if (blocks.length === 8) return;
+    const keep = [];
+    let from = depth + 1;
+    for (const block of blocks.reverse()) {
+      for (let i = Math.max(from, block - 3); i < block; i++) {
+        if (!open[i].namespace && HTML_FORMATTING_END.has(open[i].name)) keep.push(open[i]);
+      }
+      keep.push(open[block]);
+      from = block + 1;
+    }
+    popTo(depth);
+    for (const element of keep) push(element);
+  };
+  const closeAt = (name, nextMode) => {
+    popTo(lastHtml.get(name));
+    mode = nextMode;
+  };
+  const tableTag = (name, closing, attrs, template) => {
+    const interior = TABLE_INTERIOR.has(name), cell = TABLE_CELLS.includes(name), group = TABLE_GROUPS.includes(name);
+    // An implicit close reprocesses the token one level out in the table.
+    while (mode !== 'body') {
+      const boundary = open.at(-1)?.tableScopeDepth ?? -1;
+      if (mode === 'template') {
+        if (closing || TEMPLATE_HEAD_START.has(name)) return closing;
+        mode = !interior ? 'body' : name === 'col' ? 'columns' : cell ? 'row' : name === 'tr' ? 'row-group' : 'table';
+        template.mode = mode;
+        continue;
+      }
+      if (mode === 'columns') {
+        if (name === 'col' || (!closing && name === 'html') || open.at(-1).name !== 'colgroup') return true;
+        closeAt('colgroup', 'table');
+        if (closing && name === 'colgroup') return true;
+        continue;
+      }
+      if (mode === 'cell' || mode === 'caption') {
+        const inCell = mode === 'cell', current = open[open.at(-1).tableContext].name;
+        if (closing) {
+          if (name !== 'table' && !interior) return false;
+          if (!inCell && name !== current && name !== 'table') return true;
+          if (inCell && name !== current && ((!group && name !== 'table' && name !== 'tr') || !inScope(name, boundary))) return true;
+        } else if (!interior) {
+          return false;
+        }
+        closeAt(current, inCell ? 'row' : 'table');
+        if (closing && name === current) return true;
+        continue;
+      }
+      if (mode === 'row') {
+        if (!closing && cell) {
+          popTo(Math.max(boundary, lastHtml.get('tr') ?? -1) + 1);
+          pushHtml(name);
+          mode = 'cell';
+          return true;
+        }
+        if ((!closing && interior) || (closing && (name === 'tr' || name === 'table' || group))) {
+          if (!inScope('tr', boundary) || (closing && group && !inScope(name, boundary))) return true;
+          closeAt('tr', 'row-group');
+          if (closing && name === 'tr') return true;
+          continue;
+        }
+      }
+      if (mode === 'row-group') {
+        const current = TABLE_GROUPS.find((tag) => inScope(tag, boundary));
+        if (!closing && (name === 'tr' || cell)) {
+          popTo((current ? lastHtml.get(current) : boundary) + 1);
+          pushHtml('tr');
+          mode = 'row';
+          if (name === 'tr') return true;
+          continue;
+        }
+        if ((!closing && interior) || (closing && (name === 'table' || group))) {
+          if (!current || (closing && group && name !== current)) return true;
+          closeAt(current, 'table');
+          if (closing && group) return true;
+          continue;
+        }
+      }
+      // In table, also used as the fallback in a row or row group.
+      if (name === 'table') {
+        if (!inScope('table', boundary)) return true;
+        popTo(lastHtml.get('table'));
+        resetMode();
+        if (closing) return true;
+        continue;
+      }
+      if (interior) {
+        if (closing) return true;
+        popTo(boundary + 1);
+        if (name === 'tr' || cell) {
+          pushHtml('tbody');
+          mode = 'row-group';
+          continue;
+        }
+        pushHtml(name === 'col' ? 'colgroup' : name);
+        mode = name === 'col' ? 'columns' : TABLE_MODES.get(name);
+        return true;
+      }
+      if (!closing && name === 'form') {
+        // The table form is immediately removed from the stack, but keeps the pointer.
+        if (!template && !form) form = { name };
+        return true;
+      }
+      return !closing && name === 'input' && lower(decodeAscii(attrs.get('type')?.value ?? '')) === 'hidden';
+    }
+    return false;
+  };
+  let copied = 0;
   TAG.lastIndex = 0;
-  for (let tag; (tag = TAG.exec(html));) {
+  for (let dataStart = 0, tag; (tag = TAG.exec(html)); dataStart = TAG.lastIndex) {
     const from = TAG.lastIndex;
     let parent = open.at(-1);
+    if (mode === 'columns' && parent?.name === 'colgroup' && tag.index > dataStart &&
+      /[^\t\n\f\r ]/.test(decodeAscii(html.slice(dataStart, tag.index).replaceAll('</>', '')))) {
+      closeAt('colgroup', 'table');
+      parent = open.at(-1);
+    }
     if (tag[0] === '<!--') {
       if (html[from] === '>') TAG.lastIndex = from + 1;
       else if (html.startsWith('->', from)) TAG.lastIndex = from + 2;
@@ -220,36 +374,10 @@ export function fitFrames(value) {
     }
 
     const closing = tag[1] === '/', name = lower(tag[2]);
-    const attrs = !closing && (name === 'iframe' || name === 'annotation-xml' || name === 'font') ? new Map() : null;
+    const attrs = !closing && (name === 'iframe' || name === 'annotation-xml' || name === 'font' || name === 'input') ? new Map() : null;
     const bounds = scanTag(html, from, attrs);
     if (!bounds) break;
     TAG.lastIndex = bounds.end + 1;
-
-    const templateDepth = lastHtml.get('template') ?? -1, template = open[templateDepth];
-    const tableDepth = lastHtml.get('table') ?? -1;
-    // A leading col in a template selects column-group mode without opening a colgroup.
-    if (template?.mode === 'columns' && name !== 'template') continue;
-    const inTable = tableDepth > templateDepth || template?.mode === 'table';
-    const select = lastHtml.get('select') ?? -1;
-    // In select mode only options and optgroups can sit above the select until a template switches modes.
-    if (select > templateDepth && name !== 'template') {
-      const tableTag = inTable && HTML_TABLE_END.has(name);
-      if (tableTag && (!closing || (lastHtml.get(name) ?? -1) >= parent.tableScopeDepth)) {
-        popTo(select);
-      } else if (name === 'select' || (!closing && SELECT_REPROCESS.has(name))) {
-        popTo(select);
-        if (name === 'select') continue;
-      } else if (name === 'option' || name === 'optgroup' || (!closing && name === 'hr')) {
-        if (parent.name === 'option' && (!closing || name === 'option' || open.at(-2).name === 'optgroup')) {
-          popTo(open.length - 1);
-        }
-        if (open.at(-1).name === 'optgroup' && name !== 'option') popTo(open.length - 1);
-        if (closing || name === 'hr') continue;
-      } else if (closing || name !== 'script') {
-        continue;
-      }
-      parent = open.at(-1);
-    }
 
     const htmlStart = parent?.point === 'html' ||
       (parent?.point === 'math-text' && name !== 'mglyph' && name !== 'malignmark') ||
@@ -262,14 +390,38 @@ export function fitFrames(value) {
         parent = open.at(-1);
       }
     }
-    if (closing) {
-      const foreignMatch = lastForeign.get(name);
-      if (parent?.namespace && !breakout && foreignMatch !== undefined && foreignMatch >= parent.scopeStart) {
-        // Foreign end tags can match through SVG and MathML up to the nearest HTML element.
-        popTo(foreignMatch);
+    if (parent?.namespace && !breakout) {
+      if (closing) {
+        const match = lastForeign.get(name);
+        if (match !== undefined && match >= parent.scopeStart) {
+          // Foreign end tags can match through SVG and MathML up to the nearest HTML element.
+          popTo(match);
+          continue;
+        }
+      } else if (!htmlStart) {
+        if (!bounds.selfClosing) {
+          const namespace = parent.namespace;
+          push({ name, namespace, point: integrationPoint(namespace, name, attrs) });
+        }
         continue;
       }
-      // With no foreign match, apply the HTML end-tag rules to the same stack.
+    }
+
+    const templateDepth = lastHtml.get('template'), template = open[templateDepth];
+    if (name === 'template') {
+      if (!closing) {
+        pushHtml(name);
+        mode = open.at(-1).mode = 'template';
+      } else if (template) {
+        popTo(templateDepth);
+        resetMode();
+      }
+      continue;
+    }
+    if (mode !== 'body' && tableTag(name, closing, attrs, template)) continue;
+    parent = open.at(-1);
+
+    if (closing) {
       if (name === 'p') {
         closeParagraph();
         continue;
@@ -281,64 +433,30 @@ export function fitFrames(value) {
         const target = form;
         form = null;
         if (!target || open[match] !== target || match < parent.scopeDepth) continue;
-        while (open.length > match + 1 && !open.at(-1).namespace && IMPLIED_END.has(open.at(-1).name)) {
-          popTo(open.length - 1);
-        }
-        // Reindex the descendants that stay open. Only the form that was active when each opened can trigger this.
-        const above = open.slice(match + 1);
-        popTo(match);
-        for (const element of above) push(element);
+        implyEnds();
+        removeAt(match);
         continue;
       }
       if (match < 0) continue;
-      let boundary = parent.specialDepth;
-      if (name === 'template') boundary = 0;
-      else if (name === 'li') boundary = parent.listScopeDepth;
-      else if (HTML_IN_SCOPE_END.has(name) || HEADINGS.has(name) || name === 'form') boundary = parent.scopeDepth;
-      else if (HTML_TABLE_END.has(name)) boundary = parent.tableScopeDepth;
-      else if (HTML_FORMATTING_END.has(name)) boundary = parent.namespace ? parent.scopeDepth : parent.scopeStart;
-      else if (HTML_CURRENT_END.has(name)) {
-        // Body and html end tags in foreign content leave the stack in place.
-        if (!parent.namespace) boundary = parent.scopeStart;
-        else continue;
+      if (HTML_FORMATTING_END.has(name)) {
+        if (match >= parent.scopeDepth) closeFormatting(match);
+        continue;
       }
+      let boundary = parent.specialDepth;
+      if (name === 'li') boundary = parent.listScopeDepth;
+      else if (HTML_IN_SCOPE_END.has(name) || HEADINGS.has(name) || name === 'form') boundary = parent.scopeDepth;
       if (match >= boundary) popTo(match);
       continue;
     }
 
-    const foreign = parent?.namespace && !htmlStart && !breakout;
-    const namespace = foreign ? parent.namespace : name === 'svg' || name === 'math' ? name : null;
-    if (!foreign && template && template.mode === undefined && !TEMPLATE_HEAD_START.has(name)) {
-      template.mode = name === 'col' ? 'columns' : HTML_TABLE_INTERIOR.has(name) ? 'table' : 'body';
-    }
-    const tableBoundary = Math.max(tableDepth, templateDepth);
-    if (!namespace && HTML_TABLE_INTERIOR.has(name)) {
-      if (!inTable && template?.mode !== 'table') continue;
-      if (name === 'col' && parent?.name === 'colgroup' && !parent.namespace) continue;
-      // A new cell, row, or row group clears back to its table context before it is inserted.
-      const cell = name === 'td' || name === 'th';
-      const rowGroup = Math.max(lastHtml.get('tbody') ?? -1, lastHtml.get('thead') ?? -1, lastHtml.get('tfoot') ?? -1);
-      const row = lastHtml.get('tr') ?? -1;
-      let context = tableBoundary;
-      if (cell || name === 'tr') context = Math.max(context, rowGroup);
-      if (cell) context = Math.max(context, row);
-      popTo(context + 1);
-      if ((cell || name === 'tr') && context === tableDepth && tableDepth > templateDepth) {
-        push({ name: 'tbody', namespace: null, point: null });
-      }
-      if (cell && row <= tableBoundary && (rowGroup > tableBoundary || tableDepth > templateDepth)) {
-        push({ name: 'tr', namespace: null, point: null });
-      }
-    }
-    const newForm = !namespace && name === 'form' && !template;
-    if (newForm && form) continue;
-    if (!namespace && name === 'form' && inTable &&
-      Math.max(lastHtml.get('td') ?? -1, lastHtml.get('th') ?? -1, lastHtml.get('caption') ?? -1) <= tableBoundary) {
-      // In table mode the form pointer is set without keeping a form on the stack.
-      if (newForm) form = { name };
+    if (IGNORE_START.has(name) || TABLE_INTERIOR.has(name)) continue;
+    if (name === 'svg' || name === 'math') {
+      if (!bounds.selfClosing) push({ name, namespace: name, point: null });
       continue;
     }
-    if (!namespace && P_CLOSERS.has(name)) {
+    const newForm = name === 'form' && !template;
+    if (newForm && form) continue;
+    if (P_CLOSERS.has(name)) {
       if (name === 'li' || name === 'dd' || name === 'dt') {
         const item = name === 'li' ? lastHtml.get('li') ?? -1 : Math.max(lastHtml.get('dd') ?? -1, lastHtml.get('dt') ?? -1);
         if (item >= 0 && item >= parent.listItemBoundary) popTo(item);
@@ -350,24 +468,46 @@ export function fitFrames(value) {
         popTo(open.length - 1);
       }
     }
-    if (!namespace && name === 'iframe') {
+    // Select children use the normal body rules, including raw text and form ends.
+    if (inScope('select')) {
+      if (name === 'select' || name === 'input' || name === 'textarea') {
+        popTo(lastHtml.get('select'));
+        if (name === 'select') continue;
+      } else if (name === 'option' || name === 'optgroup' || name === 'hr') {
+        implyEnds(name === 'option' ? 'optgroup' : undefined);
+      }
+    } else if ((name === 'option' || name === 'optgroup') && parent?.name === 'option' && !parent.namespace) {
+      popTo(open.length - 1);
+    }
+    if (name === 'button' && inScope('button')) popTo(lastHtml.get('button'));
+    if (name === 'a') {
+      const anchor = lastHtml.get('a'), current = open.at(-1);
+      if (anchor !== undefined && anchor > current.formattingMarker) {
+        if (anchor >= current.scopeDepth) closeFormatting(anchor);
+        else removeAt(anchor);
+      }
+    }
+    if (name === 'nobr' && inScope('nobr')) closeFormatting(lastHtml.get('nobr'));
+    if (RUBY_PARTS.has(name) && inScope('ruby')) implyEnds(name === 'rp' || name === 'rt' ? 'rtc' : undefined);
+
+    if (name === 'iframe') {
       const fitted = fittedAttrs(html, from, bounds, attrs);
       if (fitted !== null) {
         parts.push(html.slice(copied, from), fitted);
         copied = bounds.end;
       }
     }
-    if (!namespace && RAW_TEXT.has(name)) {
+    if (RAW_TEXT.has(name)) {
       // Find one matching close prefix, then scan for its end once, including when the rest is unfinished.
       const closeFrom = rawTextClose(html, name, TAG.lastIndex);
       if (closeFrom === -1) break;
       const close = scanTag(html, closeFrom);
       if (!close) break;
       TAG.lastIndex = close.end + 1;
-    } else if (namespace ? !bounds.selfClosing : !HTML_VOID.has(name)) {
-      const element = { name, namespace, point: integrationPoint(namespace, name, attrs) };
-      push(element);
-      if (newForm) form = element;
+    } else if (!HTML_VOID.has(name)) {
+      pushHtml(name);
+      if (newForm) form = open.at(-1);
+      if (name === 'table') mode = 'table';
     }
   }
   return parts.length ? parts.join('') + html.slice(copied) : html;

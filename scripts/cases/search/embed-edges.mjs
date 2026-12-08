@@ -194,20 +194,20 @@ export default ({ query }) => {
   for (const [label, prefix, fit] of [
     ['a second select start tag', '<div><select><select><svg></div>', true],
     ['a second select below optgroup and option', '<div><select><optgroup><option><select><svg></div>', true],
-    ['an iframe start ignored in select mode', `<select>${smallFrame}</select>`, true],
-    ['a select start after an ignored iframe start', '<div><select><iframe><select><svg></div>', true],
-    ['an input that closes a select', '<div><select><svg></div><input>', true],
+    ['an iframe in a customizable select', '<select><div><option>', true],
+    ['a select start in iframe raw text', '<div><select><iframe><select><svg></div>', false],
+    ['a foreign input below a select that blocks the div end', '<div><select><svg></div><input>', false],
     ['a textarea reprocessed after closing a select', `<select><textarea>${smallFrame}</textarea>`, true],
-    ['a select scoped to a template', '<select><template><select><option></select></template>', false],
+    ['a select scoped to a template', '<select><template><select><option></select></template>', true],
     ['a foreign select name', '<svg><select><select>', false],
     ['a select inside an SVG integration point', '<svg><foreignObject><select><select>', true],
-    ['a stray table cell in a select outside a table', '<div><select><td></div>', false],
+    ['a stray cell ignored in a select outside a table', '<div><select><td></div>', true],
     ['a new cell that closes a select in a table', '<table><tr><td><select><td>', true],
     ['a row end that closes a select in a table', '<table><tr><td><select></tr>', true],
-    ['a cell end outside the select’s table scope', '<table><tr><td><select></th>', false],
+    ['a mismatched cell end in a select', '<table><tr><td><select></th>', true],
     ['a new row that replaces the previous cell', '<table><tr><td><select><tr><svg></td>', false],
-    ['a column that leaves a select open', '<table><tr><td><select><col>', false],
-    ['a template that separates a select from an outer table', '<table><select><template><select><tr>', false],
+    ['a column that closes the cell and its select', '<table><tr><td><select><col>', true],
+    ['a template that separates a select from an outer table', '<table><select><template><select><tr>', true],
     ['a table row inside a template', '<template><tr><td><select><td>', true],
     ['a leading template column that ignores a select', '<template><col><select><select>', false],
     ['a stray table cell after a template enters body mode', '<template><div><td><svg></div>', true],
@@ -220,6 +220,85 @@ export default ({ query }) => {
     ['a new form after an out-of-scope form end', '<svg><foreignObject><form><object></form></object><form><p></form></foreignObject><g>', true],
     ['a template form end that leaves the outer form pointer in place', '<svg><foreignObject><form><template></form></template><p><form></foreignObject><g>', true],
     ['a form pointer set without an open form in table mode', '<table><svg><foreignObject><form></foreignObject><g>', false],
+  ]) {
+    query(fitFrames(prefix + smallFrame) === prefix + (fit ? fittedSmallFrame : smallFrame), `iframe fitting follows ${label}`);
+  }
+  query(fitFrames('<select>' + smallFrame + '</select>') === '<select>' + fittedSmallFrame + '</select>',
+    'a real iframe inside a select is fitted');
+  const selectRawText = '<select><iframe><select>' + smallFrame + '</select>';
+  query(fitFrames(selectRawText) === selectRawText, 'an iframe inside a select keeps nested iframe-looking text literal');
+  const textarea = '<svg><foreignObject><select><div><textarea>';
+  const textareaEnd = '</textarea></foreignObject><g>' + smallFrame;
+  query(fitFrames(textarea + smallFrame + textareaEnd) === textarea + smallFrame + textareaEnd,
+    'a textarea closes an in-scope select before consuming its raw contents');
+  for (const [label, prefix, fit] of [
+    ['a select start closes through an HTML div', '<svg><foreignObject><select><div><select></foreignObject><g>', false],
+    ['input closes through an HTML div', '<svg><foreignObject><select><div><input></foreignObject><g>', false],
+    ['keygen leaves the select open', '<svg><foreignObject><select><keygen></foreignObject><g>', true],
+    ['an object scopes an inner select independently', '<svg><foreignObject><select><object><select></object></select></foreignObject><g>', true],
+    ['a form end in a select clears the out-of-scope form pointer', '<svg><foreignObject><form><select></form></select><p><form></p></form></foreignObject><g>', true],
+    ['a hidden table input leaves the select open', '<table><svg><foreignObject><select><input type=hidd&#101;n></foreignObject><g>', true],
+    ['a visible table input closes the select', '<table><svg><foreignObject><select><input></foreignObject><g>', false],
+    ['a second option closes the first outside a select', '<option><option></option><svg></option>', false],
+    ['an optgroup closes a current option outside a select', '<option><optgroup><svg></option>', false],
+    ['a new option closes the previous option in a select', '<select><option><option></option><svg></option>', false],
+    ['a new option preserves the optgroup in a select', '<select><optgroup><option><option><svg></optgroup>', true],
+    ['a new optgroup closes the previous group in a select', '<select><optgroup><option><optgroup></optgroup><svg></optgroup>', false],
+    ['a horizontal rule closes an option and optgroup in a select', '<select><optgroup><option><hr><svg></optgroup>', false],
+    ['a special child blocks an option end tag', '<select><option><div><option></option><svg></option>', false],
+    ['an in-scope button start closes the first button', '<svg><foreignObject><button><div><button></button></foreignObject><g>', false],
+    ['a select blocks a button end', '<svg><foreignObject><button><select></button></select></foreignObject><g>', true],
+    ['an object blocks a button start from closing an outer button', '<svg><foreignObject><button><object><button></button></object></foreignObject><g>', true],
+    ['a heading end closes an in-scope heading of a different level', '<math><mtext><h2><div></h6></mtext><mrow>', false],
+    ['a heading start leaves an earlier heading below a div', '<svg><foreignObject><h1><div><h2></h2></div></foreignObject><g>', true],
+    ['a nested list scopes a list-item end', '<svg><foreignObject><li><ul></li></ul></foreignObject><g>', true],
+    ['a new list item closes through an address', '<svg><foreignObject><li><address><li></li></foreignObject><g>', false],
+    ['a select scopes a definition end tag', '<svg><foreignObject><dd><select></dd></select></foreignObject><g>', true],
+    ['a select scopes a paragraph close', '<svg><foreignObject><p><select><div></div></select></foreignObject><g>', true],
+    ['a nested anchor closes the previous anchor', '<svg><foreignObject><a><a></a></foreignObject><g>', false],
+    ['a nested anchor removes an out-of-scope anchor without popping the integration point', '<math><mtext><a><svg><foreignObject><a></a></mtext><mrow>', false],
+    ['an object separates its anchors from outer formatting', '<svg><foreignObject><a><object><a></a></object></foreignObject><g>', true],
+    ['a nested nobr closes the previous nobr', '<math><mtext><nobr><nobr></nobr></mtext><mrow>', false],
+    ['a misnested formatting end preserves its special block', '<svg><foreignObject><b><div></b></foreignObject><g>', true],
+    ['a select scopes an implied ruby end', '<ruby><select><option><rt><svg></option>', true],
+    ['an rt preserves its rtc container', '<ruby><rtc><rp><rt><svg></rtc>', true],
+  ]) {
+    query(fitFrames(prefix + smallFrame) === prefix + (fit ? fittedSmallFrame : smallFrame), `iframe fitting follows ${label}`);
+  }
+  for (const [first, second] of [['rp', 'rt'], ['rt', 'rp'], ['rb', 'rtc'], ['rtc', 'rb']]) {
+    const prefix = `<ruby><${first}><${second}><svg></${first}>`;
+    query(fitFrames(prefix + smallFrame) === prefix + smallFrame, `ruby ${second} implicitly closes ${first}`);
+  }
+  const buttonCdata = '<svg><foreignObject><button><button></button><![CDATA[>';
+  query(fitFrames(buttonCdata + smallFrame + ']]>' + smallFrame) === buttonCdata + smallFrame + ']]>' + fittedSmallFrame,
+    'closing the replacement button exposes CDATA at the foreign integration point');
+  const selectCdata = '<math><mtext><select><span><![CDATA[>';
+  query(fitFrames(selectCdata + smallFrame + ']]>' + smallFrame) === selectCdata + fittedSmallFrame + ']]>' + fittedSmallFrame,
+    'an HTML child of a select at a MathML integration point treats a CDATA opener as a bogus comment');
+
+  for (const [label, prefix, fit] of [
+    ['a table start replaces an open table', '<svg><foreignObject><table><tr><table></table></foreignObject><g>', false],
+    ['a table start nests inside a cell', '<svg><foreignObject><table><tr><td><table></table></foreignObject><g>', true],
+    ['a table start nests inside a caption', '<svg><foreignObject><table><caption><table></table></foreignObject><g>', true],
+    ['a caption start replaces an open caption', '<table><caption><svg><foreignObject><caption><svg></caption>', true],
+    ['a column start implicitly closes a caption', '<table><caption><svg><foreignObject><col><svg></caption>', false],
+    ['colgroup implicitly closes before the next HTML element', '<table><colgroup><a><svg></a>', true],
+    ['colgroup close restores table mode', '<table><colgroup></colgroup><svg></table>', true],
+    ['colgroup survives whitespace references and a stray col end', '<template><colgroup>&Tab;&#x20;<!-- gap --></col><col></colgroup><col><template><div></template>', true],
+    ['a new th closes the current td and its MathML child', '<table><tr><td><math><mtext><th>', true],
+    ['an end tag for the previous td cannot pop a th', '<table><tr><td><th><svg></td>', false],
+    ['a cell end stays within a nested table', '<table><td><table><svg></td>', false],
+    ['a cell end stays within a template', '<table><td><template><svg></td>', false],
+    ['a row end closes the current cell', '<table><tr><td><svg></tr>', true],
+    ['a row end needs an actual row inside a template', '<template><td><svg></tr>', false],
+    ['a row start closes the current cell and row', '<table><tr><td><svg><foreignObject><tr><svg></td>', false],
+    ['a row-group end needs the requested group in scope', '<table><tr><svg></thead>', false],
+    ['a row-group end in scope closes the row and cell', '<table><thead><tr><td><svg></thead>', true],
+    ['a thead start replaces a tfoot and its row and cell', '<table><tfoot><tr><td><svg><foreignObject><thead><svg></tfoot>', false],
+    ['a tbody start replaces a thead', '<table><thead><tr><svg><foreignObject><tbody><svg></thead>', false],
+    ['a tfoot start replaces a tbody', '<table><tbody><tr><svg><foreignObject><tfoot><svg></tbody>', false],
+    ['a table end closes a template caption without an open table', '<template><caption><svg></table>', true],
+    ['a table end closes through a column group', '<svg><foreignObject><table><colgroup></table></foreignObject><g>', false],
   ]) {
     query(fitFrames(prefix + smallFrame) === prefix + (fit ? fittedSmallFrame : smallFrame), `iframe fitting follows ${label}`);
   }
@@ -285,6 +364,8 @@ export default ({ query }) => {
     ['paragraph closers blocked by button scope', '<svg><title><p><button>', '<span><div></div>', '</button></title></svg>'],
     ['a form end beneath many open descendants', '<form>', '<div>', '</form>'],
     ['repeated form ends leaving descendants open', '', '<form><div></form>', ''],
+    ['select scope checks below many descendants', '<select><object>', '<span><input><select></select>', '</object></select>'],
+    ['implicit row and cell ends', '<table>', '<tr><td><p><svg><foreignObject>', '</table>'],
   ]) {
     const sizes = [18, 36, 72];
     const elapsed = sizes.map((kib) => {
