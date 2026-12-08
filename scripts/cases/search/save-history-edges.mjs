@@ -2,6 +2,7 @@ import { changesOf, dropOldestVersion, keepVersion, markSave } from '../../../ap
 import { downloadVersion, versionFileName } from '../../../app/src/save-download.js';
 import { cleanName } from '../../../app/src/save-pins.js';
 import { fillPictures, pictureOf, readSavedPage, stashPictures } from '../../../app/src/picture-store.js';
+import { markdownHtml } from '../../../app/src/markdown.js';
 
 export default async ({ query }) => {
   const globals = ['localStorage', 'indexedDB'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
@@ -181,6 +182,47 @@ export default async ({ query }) => {
     query((await fillPictures(code(`store:${cssHash}`))).html === code(cssData).html
       && (await stashPictures(JSON.stringify(code(newCssData)))).json === JSON.stringify(code(`store:${cssId}`)),
     'Picture store: CSS-mode Code blocks also restore and stash CSS picture URLs');
+
+    const setHash = '4'.repeat(32), setData = `data:image/png;base64,${'G'.repeat(200)}`;
+    const setPage = (src, inert) => ({ ...page('Responsive picture'), siteStyles: { css:
+      `.hero{background:image-set("${src}" 1x type("image/png"), /* "${inert}" */ url('${src}') 2x);
+  mask:-webkit-image-set('${src}' 1x)}
+/* image-set("${inert}" 1x) */ .label::before{content:"image-set('${inert}' 1x)"}`,
+    } });
+    pictures.set(setHash, setData);
+    store.set(key, JSON.stringify(setPage(`store:${setHash}`, literal)));
+    query(JSON.stringify(await readSavedPage(key)) === JSON.stringify(setPage(setData, literal)) && requested.includes(setHash),
+      'Saved page load: quoted image-set options restore from IndexedDB with CSS comments and literals intact');
+    const newSetData = `data:image/png;base64,${'H'.repeat(200)}`;
+    const savedSet = await stashPictures(JSON.stringify(setPage(newSetData, newSetData)));
+    const setId = [...pictures].find(([, src]) => src === newSetData)?.[0];
+    store.set(key, savedSet.json);
+    query(!!setId && savedSet.json === JSON.stringify(setPage(`store:${setId}`, newSetData))
+      && JSON.stringify(await readSavedPage(key)) === JSON.stringify(setPage(newSetData, newSetData)),
+    'Picture store: quoted image-set options stash and round-trip alongside url() options');
+
+    const mdHash = '5'.repeat(32), mdData = `data:image/png;base64,${'I'.repeat(200)}`;
+    const markdown = (src, inert) => `![Hero](${src}) and [Open [portrait]](<${src}> "Portrait")\r\n\r\n`
+      + `![Poster][poster]\n\n[poster]: <${src}>\n\n`
+      + `Plain ${inert} and \`![Code](${inert})\`.\n\n<!--\n\n![Comment](${inert})\n-->\n\n\`\`\`md\n![Example](${inert})\n\`\`\``;
+    const mdPage = (src, inert) => ({ ...page('Markdown picture'), sections: [{ blocks: [{ type: 'markdown', text: markdown(src, inert) },
+      { type: 'quote', text: `![Quote](${inert})` }] }] });
+    pictures.set(mdHash, mdData);
+    store.set(key, JSON.stringify(mdPage(`store:${mdHash}`, literal)));
+    const loadedMd = await readSavedPage(key);
+    query(JSON.stringify(loadedMd) === JSON.stringify(mdPage(mdData, literal)) && requested.includes(mdHash),
+      'Saved page load: Markdown picture and link destinations restore from IndexedDB');
+    const drawnMd = markdownHtml(loadedMd.sections[0].blocks[0].text);
+    query(drawnMd.includes(`<img src="${mdData}" alt="Hero">`) && drawnMd.includes(`<img src="${mdData}" alt="Poster">`)
+      && !drawnMd.includes(`<a href="${mdData}"`),
+    'Saved page load: restored raster images render in Markdown while data links stay blocked');
+    const newMdData = `data:image/png;base64,${'J'.repeat(200)}`;
+    const savedMd = await stashPictures(JSON.stringify(mdPage(newMdData, newMdData)));
+    const mdId = [...pictures].find(([, src]) => src === newMdData)?.[0];
+    store.set(key, savedMd.json);
+    query(!!mdId && savedMd.json === JSON.stringify(mdPage(`store:${mdId}`, newMdData))
+      && JSON.stringify(await readSavedPage(key)) === JSON.stringify(mdPage(newMdData, newMdData)),
+    'Picture store: Markdown destinations stash and round-trip with examples and non-Markdown text intact');
 
     store.set(sk, JSON.stringify([{ at, model: { sections: 'broken' } }]));
     query(await download(at) === null, 'Save download: a malformed history row cannot produce a page file');

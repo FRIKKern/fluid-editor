@@ -75,6 +75,8 @@ export function safeUrl(u) {
   const scheme = bare.match(/^([^/?#:]*):/);
   return !scheme || /^(?:https?|mailto|tel|sms|copy|event)$/i.test(scheme[1]);
 }
+// Raster data addresses can be rendered by Markdown images. Links and raw HTML keep their scheme checks.
+const INLINE_IMAGE_DATA = /^data:image\/(?:apng|avif|bmp|gif|jpe?g|png|webp|x-icon|vnd\.microsoft\.icon);base64,[a-z0-9+/=]+$/i;
 
 const ATTRS = /([^\s=/"'<>`]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g;
 // Stored rich text as the page writes it: an <a> whose href safeUrl refuses (javascript:, data: and the like)
@@ -165,7 +167,13 @@ function inline(s, ctx) {
     }
     if (c === '!' && s[i + 1] === '[') {
       const l = link(s, i + 1, ctx);
-      if (l) { if (safeUrl(l.href)) out += `<img src="${attr(decode(l.href))}" alt="${attr(decode(l.text))}"${l.title == null ? '' : ` title="${attr(decode(l.title))}"`}>`; else out += text(l.text); i = l.end; continue; }
+      if (l) {
+        if (safeUrl(l.href) || INLINE_IMAGE_DATA.test(l.href)) {
+          out += `<img src="${attr(decode(l.href))}" alt="${attr(decode(l.text))}"${l.title == null ? '' : ` title="${attr(decode(l.title))}"`}>`;
+        } else out += text(l.text);
+        i = l.end;
+        continue;
+      }
     }
     if (c === '[') {
       const l = link(s, i, ctx);
@@ -224,6 +232,8 @@ function emphasis(s, i, ctx) {
   }
   return null;
 }
+const INLINE_DESTINATION = /^\(\s*(<[^<>\n]*>|(?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*)(?:\s+("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?\s*\)/d;
+
 // [text](dest "title"), [text][ref], [text][] or [text], from the [ at i.
 function link(s, i, ctx) {
   let depth = 0, j = i;
@@ -234,7 +244,7 @@ function link(s, i, ctx) {
   }
   if (j >= s.length) return null;
   const label = s.slice(i + 1, j), rest = s.slice(j + 1);
-  const m = rest.match(/^\(\s*(<[^<>\n]*>|(?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*)(?:\s+("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?\s*\)/);
+  const m = INLINE_DESTINATION.exec(rest);
   if (m) return { text: label, href: m[1].replace(/^<|>$/g, '').replace(/\\(.)/g, '$1'), title: m[2] ? m[2].slice(1, -1).replace(/\\(.)/g, '$1') : null, end: j + 1 + m[0].length };
   const r = rest.match(/^\[([^\]]*)\]/), key = (r && r[1] ? r[1] : label).toLowerCase().replace(/\s+/g, ' ').trim(), def = ctx.refs.get(key);
   return def ? { text: label, href: def.href, title: def.title, end: j + 1 + (r ? r[0].length : 0) } : null;
@@ -413,6 +423,51 @@ export function markdownLineKinds(lines) {
   return kinds;
 }
 export const refKey = (label) => label.toLowerCase().replace(/\s+/g, ' ').trim();
+
+const ADDRESS_TOKEN = /<!--[\s\S]*?(?:-->|$)|(?<!`)(?<ticks>`+)(?!`)(?:(?!\r?\n[\t ]*\r?\n)[\s\S])*?(?<!`)\k<ticks>(?!`)|\\[^\r\n]|\r?\n[\t ]*\r?\n|[\[\]]/g;
+
+function mapInlineDestinations(source, swap) {
+  const tokens = new RegExp(ADDRESS_TOKEN);
+  let depth = 0, out = '', from = 0;
+  for (let token; (token = tokens.exec(source));) {
+    if (token[0].startsWith('\n') || token[0].startsWith('\r')) depth = 0;
+    if (token[0] === '[') depth++;
+    if (token[0] !== ']' || !depth) continue;
+    depth--;
+    const after = tokens.lastIndex;
+    if (source[after] !== '(') continue;
+    const link = INLINE_DESTINATION.exec(source.slice(after));
+    if (!link) continue;
+    const [start, stop] = link.indices[1], wrapped = link[1].startsWith('<') && link[1].endsWith('>') ? 1 : 0;
+    const at = after + start + wrapped, end = after + stop - wrapped;
+    out += source.slice(from, at) + swap(source.slice(at, end));
+    from = end;
+    tokens.lastIndex = after + link[0].length;
+  }
+  return out + source.slice(from);
+}
+
+// Change the addresses in Markdown source without changing its formatting, titles or code examples.
+export function mapMarkdownDestinations(text, swap) {
+  const parts = text.split(/(\r\n?|\n)/), lines = parts.filter((_, i) => i % 2 === 0);
+  const kinds = markdownLineKinds(lines.map((line) => line.replace(/\t/g, '    ')));
+  let out = '', source = '';
+  for (const [i, line] of lines.entries()) {
+    const ending = parts[2 * i + 1] ?? '', kind = kinds[i];
+    if (!kind && (!line.trim() || !/^(?: {4}|\t)/.test(line))) {
+      source += line + ending;
+      continue;
+    }
+    out += mapInlineDestinations(source, swap);
+    source = '';
+    const href = kind?.href;
+    const at = href && /^ {0,3}\[[^\]]+\]:[ \t]*<?/.exec(line)?.[0].length;
+    out += href && at !== undefined && line.startsWith(href, at)
+      ? line.slice(0, at) + swap(href) + line.slice(at + href.length) + ending
+      : line + ending;
+  }
+  return out + mapInlineDestinations(source, swap);
+}
 
 // The blocks, each ending in a new line. Options: scriptNote is written where a script was, onScript is told of one,
 // takenIds (a Set) holds ids the page already uses (its sections' anchors), which raw HTML may not take.

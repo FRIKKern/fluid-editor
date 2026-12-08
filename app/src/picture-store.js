@@ -7,15 +7,18 @@
 // pictures no kept text names.
 import { unusedHashes, storageWords, pictureWords, sizeWords } from './picture-storage.js';
 import { FOREIGN_COMMENT_OR_CDATA, HTML_ATTR, htmlTags } from './html-tags.js';
+import { mapMarkdownDestinations } from './markdown.js';
 const DB = 'fe-pictures', STORE = 'pictures';
 const PIC = /^data:image\/[a-z0-9.+-]+;base64,([a-z0-9+/=]+)$/i;
 const REF = /^[\t\n\f\r ]*store:([0-9a-f]{32})[\t\n\f\r ]*$/;
 const SOURCE = /^(?:src|bgImage|bgFallback|image|imageUrl|poster|logo|icon|href|url|pics|custom)$|Src$/;
 const MARKUP = /^(?:html|siteHeader|siteFooter|pageHeader)$|Html$/;
 const ADDRESS_ATTR = /^(?:src|data-src|poster|background|href|xlink:href)$/i;
-const CSS_URL = /(url\(\s*)(?:(["'])(.*?)\2|([^\s)]+))(?=\s*\))/gi;
-const CSS_LITERAL = /\/\*[\s\S]*?(?:\*\/|$)|"(?:[^"\\\n]|\\[\s\S])*"|'(?:[^'\\\n]|\\[\s\S])*'/;
-const STYLESHEET_URL = new RegExp(`${CSS_LITERAL.source}|(?<![\\w-])${CSS_URL.source}`, 'gi');
+const CSS_COMMENT = /\/\*[\s\S]*?(?:\*\/|$)/;
+const CSS_STRING = /"(?:[^"\\\r\n\f]|\\[\s\S])*"?|'(?:[^'\\\r\n\f]|\\[\s\S])*'?/;
+const CSS_URL = /url\(\s*(?:(?<quote>["'])(?<quoted>.*?)\k<quote>|(?<bare>[^\s)]+))\s*\)/;
+const CSS_NAME = /(?:[-\w\u0080-\uffff]|\\[^\r\n\f])+/;
+const CSS_TOKEN = new RegExp(`${CSS_COMMENT.source}|${CSS_URL.source}|(?<string>${CSS_STRING.source})|(?<name>${CSS_NAME.source})\\(|${CSS_NAME.source}|\\S`, 'dgi');
 const known = new Map(); // hash -> data address, every picture stored or read in this tab
 const hashes = new Map(); // data address -> hash, so a picture is hashed once per tab
 const stored = new Set(); // hashes this tab knows are in the store
@@ -62,24 +65,38 @@ function xmlStyleText(css) {
   return { text: parts.join(''), runs };
 }
 
-function cssPictures(css, swap, pattern = CSS_URL, foreign = false) {
+function* cssAddresses(css) {
+  const functions = [];
+  let option = false;
+  for (const { 0: token, groups, indices } of css.matchAll(CSS_TOKEN)) {
+    if (token.startsWith('/*')) continue;
+    const url = indices.groups.quoted ?? indices.groups.bare;
+    if (url) yield url;
+    else if (option && functions.at(-1) && groups.string?.length > 1 && token.at(-1) === token[0]) {
+      yield [indices[0][0] + 1, indices[0][1] - 1];
+    }
+    if (groups.name || token === '(') functions.push(/^(?:-webkit-)?image-set$/i.test(groups.name ?? ''));
+    else if (token === ')') functions.pop();
+    option = !!groups.name || token === '(' || token === ',';
+  }
+}
+
+function cssPictures(css, swap, foreign = false) {
   const { text, runs } = foreign ? xmlStyleText(css) : { text: css, runs: [] };
   let out = '', from = 0, run = 0;
-  for (const match of text.matchAll(pattern)) {
-    const [, start, quote, quoted, bare] = match;
-    if (!start) continue;
-    const address = quoted ?? bare;
-    let at = match.index + start.length + (quote?.length ?? 0);
+  for (let [at, end] of cssAddresses(text)) {
+    const address = text.slice(at, end);
     if (runs.length) {
       while (at >= runs[run].end) run++;
       // Keep the original XML markup when an address itself straddles two text runs.
-      if (at + address.length > runs[run].end) continue;
+      if (end > runs[run].end) continue;
       at += runs[run].offset;
+      end += runs[run].offset;
     }
     const next = swap(address);
     if (next === address) continue;
     out += css.slice(from, at) + next;
-    from = at + address.length;
+    from = end;
   }
   return out + css.slice(from);
 }
@@ -99,7 +116,7 @@ function markupPictures(html, swap) {
       const delimiter = quote || (next ? '' : '"');
       return attr.slice(0, attr.length - address.length - (quote ? 2 : 0)) + delimiter + next + delimiter;
     });
-    const css = styleBody ? cssPictures(styleBody, swap, STYLESHEET_URL, foreign) : '';
+    const css = styleBody ? cssPictures(styleBody, swap, foreign) : '';
     if (fields === attrs && css === styleBody) continue;
     out += html.slice(from, at) + text.slice(0, text.length - attrs.length - 1) + fields + '>' + css;
     from = at + text.length + styleBody.length;
@@ -116,12 +133,14 @@ function mapPictures(model, swap) {
         const address = swap(src);
         return address ? [[address, walk(copy)]] : [];
       }));
-      return Object.fromEntries(Object.entries(node).map(([name, value]) =>
-        [name, walk(value, name === 'html' && node.codeMode === 'css' ? 'css' : name)]));
+      return Object.fromEntries(Object.entries(node).map(([name, value]) => {
+        if (name === 'text' && node.type === 'markdown' && typeof value === 'string') return [name, mapMarkdownDestinations(value, swap)];
+        return [name, walk(value, name === 'html' && node.codeMode === 'css' ? 'css' : name)];
+      }));
     }
     if (typeof node !== 'string') return node;
     if (SOURCE.test(key)) return swap(node);
-    if (key === 'css') return cssPictures(node, swap, STYLESHEET_URL);
+    if (key === 'css') return cssPictures(node, swap);
     return MARKUP.test(key) && node.includes('<') ? markupPictures(node, swap) : node;
   };
   return walk(model);

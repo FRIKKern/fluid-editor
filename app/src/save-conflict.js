@@ -77,7 +77,8 @@ async function withSaveLease(win, key, by, run) {
     return await run(owns);
   } finally {
     win.clearTimeout(timer);
-    try { if (read()?.by === by) store.removeItem(key); } catch {}
+    // An expired claim can already have a successor, even if the read still returned our claim.
+    try { if (owns()) store.removeItem(key); } catch {}
   }
 }
 
@@ -86,8 +87,8 @@ const TEXT = {
   removed: ['Removed in another tab', 'This page was removed in another tab after you opened it. Saving now keeps it again.'],
 };
 
-// save(write): prepares the page, then calls write(raw, beforeWrite) to commit it. The optional callback runs after
-// the conflict check. open(raw): loads the stored page, false when there is none. status(): redraws the top bar note.
+// save(write): prepares the page, then calls write(raw, beforeWrite) to commit it. The optional callback runs between
+// two conflict checks. open(raw): loads the stored page, false when there is none. status(): redraws the top bar note.
 // Automatic saves leave a detected conflict for the next manual Save.
 export function bindSaveConflict({ win, key, save, open, status, back, started = readSaveState(win, key), unavailable = () => {} }) {
   const doc = win.document;
@@ -142,17 +143,24 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
 
   const keep = async (stored, owns, automatic) => {
     let interrupted = false;
-    const kept = await save((raw, beforeWrite) => {
-      // Picture preparation can yield to a writer outside this lock or outlast a lease in a suspended tab.
+    const current = () => {
       const fresh = readSaveState(win, key);
-      if (fresh.raw === undefined || !sameSave(stored, fresh) || !owns()) {
-        interrupted = true;
-        return false;
+      if (fresh.raw !== undefined && sameSave(stored, fresh) && owns()) return fresh;
+      interrupted = true;
+      return null;
+    };
+    const kept = await save((raw, beforeWrite) => {
+      if (beforeWrite) {
+        if (!current()) return false;
+        beforeWrite();
       }
       const store = win.localStorage;
-      const next = { n: Math.max(mine.rev?.n || 0, fresh.rev?.n || 0) + 1, at: Date.now(), by };
-      beforeWrite?.();
+      const at = Date.now();
+      // Check again after picture preparation and draft cleanup. Keep the final check and write together.
+      const fresh = current();
+      if (!fresh) return false;
       store.setItem(key, raw);
+      const next = { n: Math.max(mine.rev?.n || 0, fresh.rev?.n || 0) + 1, at, by };
       let rev = fresh.rev;
       try { store.setItem(revKey(key), JSON.stringify(next)); rev = next; } catch {}
       // The stored page is also compared, in case quota allowed the page but not its revision record.

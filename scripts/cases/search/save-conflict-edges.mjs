@@ -14,7 +14,7 @@ const lockQueue = () => {
 export default async ({ query }) => {
   const key = 'page', rev = revKey(key);
   let unavailable = 0;
-  const bind = (store, save, locks = lockQueue()) => {
+  const bind = (store, save, locks = lockQueue(), afterRead = () => {}) => {
     const listeners = new Map();
     const fields = new Map(['#conflict-title', '#conflict-body', '[data-pick="theirs"]'].map((s) => [s, {}]));
     const doc = {
@@ -27,7 +27,12 @@ export default async ({ query }) => {
       }),
     };
     const localStorage = {
-      getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k),
+      getItem(k) {
+        const value = store.get(k) ?? null;
+        afterRead(k, value);
+        return value;
+      },
+      setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k),
     };
     const win = {
       document: doc, localStorage, navigator: { locks },
@@ -177,6 +182,42 @@ export default async ({ query }) => {
     successorHold.resolve();
     query(await nextSave === true && !expired.has(lease) && timers.size === 0 && successor.storageListeners() === 1,
       'Save lease: the successor cleans up its lease on completion');
+
+    const duringWrite = seed(), readyToWrite = Promise.withResolvers();
+    const replacement = bind(duringWrite, (write) => write(secondRaw), null);
+    let replacementSave;
+    const lateWriter = bind(duringWrite, async (write) => {
+      await readyToWrite.promise;
+      return write(firstRaw, () => {
+        now = JSON.parse(duringWrite.get(lease)).until + 1;
+        replacementSave = replacement.conflict.save();
+      });
+    }, null);
+    const lateSave = lateWriter.conflict.save({ automatic: true });
+    readyToWrite.resolve();
+    const lateResult = await lateSave, replacementResult = await replacementSave;
+    query(lateResult === null && replacementResult === true && lateWriter.conflict.stale()
+      && duringWrite.get(key) === secondRaw && JSON.parse(duringWrite.get(rev)).n === 2 && timers.size === 0,
+    'Save lease: another tab saving during draft cleanup makes the first tab report a conflict');
+
+    const duringRelease = seed(), allowRelease = Promise.withResolvers(), allowSuccessorWrite = Promise.withResolvers();
+    const newOwner = bind(duringRelease, async (write) => { await allowSuccessorWrite.promise; return write(secondRaw); }, null);
+    let releasing = false, newOwnerSave;
+    const oldOwner = bind(duringRelease, async () => { await allowRelease.promise; releasing = true; return false; }, null, (k, value) => {
+      if (!releasing || k !== lease) return;
+      releasing = false;
+      now = JSON.parse(value).until + 1;
+      newOwnerSave = newOwner.conflict.save();
+    });
+    const releasingSave = oldOwner.conflict.save();
+    allowRelease.resolve();
+    await releasingSave;
+    const claimSurvived = duringRelease.has(lease);
+    allowSuccessorWrite.resolve();
+    const newOwnerResult = await newOwnerSave;
+    query(claimSurvived && newOwnerResult === true && duringRelease.get(key) === secondRaw
+      && JSON.parse(duringRelease.get(rev)).n === 2 && !duringRelease.has(lease) && timers.size === 0,
+    'Save lease: cleanup reading an expiring claim cannot remove the successor’s active lease');
 
     const auto = bindAutoSave({
       toggle: button(), saveButton: button(), store: { getItem: (k) => tab.store.get(k) },
