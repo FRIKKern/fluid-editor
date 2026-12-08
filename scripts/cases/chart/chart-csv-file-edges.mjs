@@ -231,7 +231,8 @@ export default async ({ is }) => {
     ['data-colspan="3"', 1],
     ['data_colspan colspan="3"', 3],
     ['data.colspan colspan="3"', 3],
-    ['colspan colspan="3"', 3],
+    ['colspan colspan="3"', 1],
+    ['colspan="2" colspan="5"', 2],
     ['colspan="3"', 3],
     ["colspan='3'", 3],
     ['colspan=3', 3],
@@ -414,8 +415,12 @@ export default async ({ is }) => {
     tag('div', T + '\t\t'),
     tag('div', T + '\t\t' + notes),
     tag('div', T + '\t\t\n'),
+    tag('div', T + '\t\t\n\t\t'),
+    '\t' + tag('div', T + '\t\t\n\t\t'),
+    tag('div', '\n\t' + T + '\t\t\n\t\t'),
     tag('div', T + '\t\t') + tag('p title="a\tb"', 'Notes'),
     tag('div', T + '\t\t') + tag('p title="a\t\nb"', 'Notes'),
+    tag('div', T + '\t\t\n\t\t') + tag('p title="a\n\tb"', 'Notes'),
   ]) {
     is('tabs after the table inside a wrapper stay HTML in ' + JSON.stringify(text),
       tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === JSON.stringify(northRow));
@@ -425,6 +430,9 @@ export default async ({ is }) => {
     is('tabs outside the table and its wrappers delimit TSV in ' + JSON.stringify(text),
       tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify([row]));
   }
+  const wrappedTsv = tag('div', T) + '\t2\nOther\t4';
+  is('tabs outside a table wrapper delimit multiple TSV rows',
+    tableKindOf(wrappedTsv) === 'tab' && JSON.stringify(parseCsv(wrappedTsv)) === JSON.stringify([[tag('div', T), '2'], ['Other', '4']]));
   const markupCells = [[T, tag('value', '')]];
   is('Update preserves a row starting with a table-shaped CSV cell',
     JSON.stringify(parseCsv(chartCsv(markupCells))) === JSON.stringify(markupCells));
@@ -559,6 +567,15 @@ export default async ({ is }) => {
   ]) {
     is('nonbreaking space pads comma CSV quotes in ' + JSON.stringify(text),
       tableKindOf(text) === 'csv' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
+  }
+  for (const [row, cells] of [
+    ['X,\u00a0"A\t1', ['X,\u00a0"A', '1']],
+    ['X, "A\t1', ['X, "A', '1']],
+    ['X, "A\t1" tail', ['X, "A', '1" tail']],
+  ]) {
+    const text = 'Region, Region code\tCount\n' + row;
+    is('malformed comma CSV quotes leave the TSV separator visible in ' + JSON.stringify(row),
+      tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify([['Region, Region code', 'Count'], cells]));
   }
   const tiedTsv = 'A\tB,1\nC\tD,2\nE\tF\nG,3';
   is('a tie between comma and tab records keeps a ragged TSV',
