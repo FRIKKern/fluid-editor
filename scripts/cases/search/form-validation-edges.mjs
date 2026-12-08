@@ -101,15 +101,41 @@ export default async ({ query }) => {
     doubleEscapedScript + `<?x ${inertAnchor}` + linkedContact,
     'export preserves script and bogus-comment links in the decoded confirmation source');
 
-  for (const [name, prefix] of [
+  for (const [name, prefix, trailingLink = true] of [
     ...['style', 'title', 'script'].map((tag) => [`self-closing SVG ${tag}`, `<svg><${tag}/></svg>`]),
-    ...['style', 'title', 'textarea', 'iframe', 'xmp', 'script'].map((tag) =>
+    ...['style', 'title', 'textarea', 'iframe', 'xmp', 'script', 'noembed', 'noframes', 'noscript', 'plaintext'].map((tag) =>
       [`SVG ${tag} contents`, `<svg><${tag}>{link}</${tag}></svg>`]),
     ['SVG CDATA', '<svg><![CDATA[{inert}]]></svg>'],
+    ['CDATA after a greater-than sign in plain SVG', '<svg><g><![CDATA[> {inert}]]></g></svg>'],
     ['foreignObject style', '<svg><foreignObject><style>{inert}</style></foreignObject></svg>'],
+    ...['noembed', 'noframes', 'noscript'].map((tag) => [`foreignObject ${tag} contents`,
+      `<svg><foreignObject><${tag}>{inert}</${tag}></foreignObject></svg>`]),
+    ['foreignObject plaintext to EOF',
+      '<svg><foreignObject>{link}<plaintext>{inert}</plaintext>{inert}</foreignObject></svg>', false],
     ['foreignObject HTML end tags', '<svg><foreignObject><div></svg></div></foreignObject><style/>{link}</svg>'],
     ['foreignObject script data', '<svg><foreignObject><script><!--<script></script>{inert}</script></foreignObject></svg>'],
     ['foreignObject CDATA', '<svg><foreignObject><![CDATA[{inert}]]></foreignObject></svg>'],
+    ...['foreignObject', 'desc', 'title'].map((tag) => [`bogus CDATA comment in SVG ${tag}`,
+      `<svg><${tag}><![CDATA[> {link}]]></${tag}></svg>`]),
+    ...['foreignObject', 'desc', 'title'].map((tag) => [`${tag} end tag under an HTML child`,
+      `<svg><${tag}><span></${tag}><style>{inert}</style></span></${tag}><style>{link}</style></svg>`]),
+    ['foreign end tag crosses a foreign integration point', '<svg><g><title></g><style>{link}</style></svg>'],
+    ['generic HTML end tag stops at a special element',
+      '<svg><foreignObject><x-wrap><div></x-wrap></foreignObject><style>{inert}</style></div></x-wrap></foreignObject></svg>'],
+    ['generic HTML end tag can close across non-special foreign elements',
+      '<svg><foreignObject><x-wrap><svg><g></x-wrap></foreignObject><style>{link}</style></svg>'],
+    ['scoped HTML end tag closes across a special element in scope',
+      '<svg><foreignObject><div><section></div></foreignObject><style>{link}</style></svg>'],
+    ['table end tag closes implied table children in scope',
+      '<svg><foreignObject><table><tbody><tr><td>Cell</table></foreignObject><style>{link}</style></svg>'],
+    ['template end tag closes an open HTML child',
+      '<svg><foreignObject><template><div></template></foreignObject><style>{link}</style></svg>'],
+    ['select end tag closes past ignored HTML start tags',
+      '<svg><foreignObject><select><div>Option</select></foreignObject><style>{link}</style></svg>'],
+    ['form end tag leaves its HTML child open',
+      '<svg><foreignObject><form><div></form></foreignObject><style>{inert}</style></div></foreignObject></svg>'],
+    ...['basefont', 'bgsound', 'frame'].map((tag) => [`foreignObject with HTML ${tag}`,
+      `<svg><foreignObject><${tag}></foreignObject><style>{link}</style></svg>`]),
     ['unquoted slash in SVG attribute', '<svg><foreignObject data-note=x/><style>{inert}</style></foreignObject></svg>'],
     ['quoted SVG attribute followed by slash', '<svg><foreignObject data-note="x"/><style>{link}</style></svg>'],
     ['self-closing SVG root followed by HTML style', '<svg/><style>{inert}</style>'],
@@ -117,19 +143,31 @@ export default async ({ query }) => {
     ...['desc', 'title'].map((tag) => [`SVG ${tag} integration`, `<svg><${tag}><style>{inert}</style></${tag}></svg>`]),
     ...['mi', 'mo', 'mn', 'ms', 'mtext'].map((tag) =>
       [`MathML ${tag} integration`, `<math><${tag}><style/>{inert}</style></${tag}></math>`]),
+    ['bogus CDATA comment in MathML mtext', '<math><mtext><![CDATA[> {link}]]></mtext></math>'],
+    ['CDATA in MathML mglyph', '<math><mtext><mglyph><![CDATA[> {inert}]]></mglyph></mtext></math>'],
+    ['MathML integration point end tag under an HTML child',
+      '<math><mi><span></mi><style>{inert}</style></span></mi><style>{link}</style></math>'],
+    ['non-HTML annotation-xml bounds a generic end tag',
+      '<svg><foreignObject><x-wrap><math><annotation-xml></x-wrap><style>{link}</style></math></x-wrap></foreignObject></svg>'],
     ['MathML mglyph inside mtext', '<math><mtext><mglyph><style>{link}</style></mglyph></mtext></math>'],
-    ...['TEXT/HTML', 'application/xhtml+xml'].map((encoding) => [`MathML annotation-xml with ${encoding}`,
+    ...['TEXT/HTML', 'application/xhtml+xml', 'text&#47;html', 'TEXT&#X2f;HTML', 'text&sol;html', 'application/xhtml&plus;xml',
+      'tex&#116&#0000047;html'].map((encoding) => [`MathML annotation-xml with ${encoding}`,
       `<math><annotation-xml encoding="${encoding}"><style>{inert}</style></annotation-xml></math>`]),
-    ['MathML annotation-xml with non-HTML encoding', '<math><annotation-xml encoding="application/xml"><style>{link}</style></annotation-xml></math>'],
+    ['bogus CDATA comment in HTML-encoded MathML annotation-xml',
+      '<math><annotation-xml encoding=text&#47;html><![CDATA[> {link}]]></annotation-xml></math>'],
+    ...['application/xml', 'text&SOL;html', 'text&solhtml', 'text&amp;#47;html', 'text&#x110000;html'].map((encoding) =>
+      [`non-HTML MathML encoding ${encoding}`, `<math><annotation-xml encoding="${encoding}"><style>{link}</style></annotation-xml></math>`]),
+    ['only the first encoding attribute counts',
+      '<math><annotation-xml encoding="application/xml" ENCODING="text&sol;html"><style>{link}</style></annotation-xml></math>'],
     ['SVG in MathML annotation-xml', '<math><annotation-xml><svg><title><style>{inert}</style></title></svg></annotation-xml></math>'],
   ]) {
-    const markup = (original, rewritten) => prefix.replaceAll('{inert}', original.replace('>Contact<', '>x<'))
-      .replaceAll('{link}', rewritten) + rewritten;
-    same(rewriteExportPageLinks(markup(contactLink, contactLink), contactFiles), markup(contactLink, linkedContact),
+    const markup = (original, rewritten) => prefix.replaceAll('{inert}', original)
+      .replaceAll('{link}', rewritten) + (trailingLink ? rewritten : '');
+    const html = markup(contactLink, contactLink);
+    same(rewriteExportPageLinks(html, contactFiles), markup(contactLink, linkedContact),
       `Export HTML rewrites active links around ${name}`);
-    const flatLink = contactLink.replace('/contact', 'contact.html');
-    const [home] = folderFiles([{ name: 'home.html', text: markup(flatLink, flatLink) }, { name: 'contact.html' }]);
-    same(home.text, markup(flatLink, flatLink.replace('contact.html', 'contact/')),
+    const [home] = folderFiles([{ name: 'home.html', text: html }, { name: 'contact.html' }]);
+    same(home.text, markup(contactLink, contactLink.replace('/contact', 'contact/')),
       `Folders export rewrites active links around ${name}`);
   }
 
@@ -146,15 +184,16 @@ export default async ({ query }) => {
   const website = formFieldHtml({ kind: 'website', label: 'Website(required)' }, (html) => html);
   const websiteInput = /<input\b[^>]*>/.exec(website)?.[0] || '';
   query(/ autocomplete="url" required>/.test(websiteInput), 'the required Website keeps its autocomplete purpose and required constraint');
-  const urlPattern = / pattern="([^"]+)"/.exec(websiteInput)?.[1];
+  const urlPattern = / pattern="([^"]+)"/.exec(websiteInput)?.[1].replaceAll('&lt;', '<');
   query(!!urlPattern, 'the Website input has a pattern');
   const urlConstraints = urlPattern && ['v', 'u'].map((flag) => new RegExp(`^(?:${urlPattern})$`, flag));
   for (const value of [
     'two words', 'example', 'https://', 'https://two words', 'ftp://example.com',
     'https://[:::]', 'https://[1::2::3]', 'https://[1:2:3:4:5:6:7:8::]', 'https://[::ffff:256.1.1.1]',
     'https://256.1.1.1', '256.1.1.1/path', 'https://a.co:65536', 'https://a.co:000000', 'a.co:0',
-    'https://a.⒈', 'https://a.⒛', 'https://a.🄀', 'https://a.①', 'https://a.１', 'https://a.1\u034F',
-    'https://a.⒈x1', 'https://a.⒈.com', 'https://a.🄀.com', 'https://１.2.3.4', 'https://a.١',
+    'https://a.⒛', 'https://a.🄀', 'https://a.1\u034F',
+    'https://a.⒈x1', 'https://a.⒈.com', 'https://a.🄀.com', 'https://１.2.3.4',
+    'https://·l.cat', 'https://l·.cat', 'https://a·b.cat', 'https://l·l⒈.cat',
     'https://a。１', 'https://a．1｡', 'a｡１/path', 'https://a.０ｘｆ', 'https://a.０ˣ𝓯', 'https://256。1．1｡1',
   ]) {
     query(urlConstraints?.every((pattern) => !pattern.test(value)), `Website rejects ${JSON.stringify(value)}`);
@@ -170,9 +209,14 @@ export default async ({ query }) => {
   ]) {
     query(urlConstraints?.every((pattern) => pattern.test(value)), `Website accepts ${JSON.stringify(value)}`);
   }
-  for (const value of ['https://a.𜳰x1', 'https://a.𜳱.com']) {
-    query(urlConstraints?.every((pattern) => pattern.test(value) === URL.canParse(value)),
-      `Website follows IDNA support for outlined digits in ${JSON.stringify(value)}`);
+  for (const value of [
+    'https://1.2.3.4', 'https://a.123', 'https://a.⒈', 'https://a.①', 'https://a.１', 'https://a.⁹', 'https://a.₇',
+    'https://a.𝟡', 'https://a.🯷', 'https://a.㊿', 'https://a.𜳰x1', 'https://a.𜳱.com', 'https://a.𜳹',
+    'https://a.१२', 'https://a.١', 'https://a.۱۲', 'https://a.0x१२', 'https://l·l.cat', 'https://ｌ·Ｌ.cat', 'https://l·l·l.cat',
+  ]) {
+    for (const pattern of urlConstraints) {
+      query(pattern.test(value) === URL.canParse(value), `Website (${pattern.flags}) agrees with URL.canParse for ${JSON.stringify(value)}`);
+    }
   }
 
   query(!!sendTargetOf({ sendTo: 'service', sendAddress: 'https://user@example.test/submit' })?.error, 'service addresses with credentials are refused before send');

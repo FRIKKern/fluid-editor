@@ -43,16 +43,28 @@ const COMMENT_END = /--!?>/g;
 const SCRIPT_DATA = /<!--|<\/script(?=[\t\n\f\r />])/gi;
 const SCRIPT_ESCAPED = /-->|<\/?script(?=[\t\n\f\r />])/gi;
 const SCRIPT_DOUBLE_ESCAPED = /-->|<\/script(?=[\t\n\f\r />])/gi;
-const RAW_TEXT = new Set(['style', 'textarea', 'title', 'iframe', 'xmp']);
-const VOID_HTML = new Set('area base br col embed hr img input link meta param source track wbr'.split(' '));
+const RAW_TEXT = new Set(['style', 'textarea', 'title', 'iframe', 'xmp', 'noembed', 'noframes', 'noscript']);
+const VOID_HTML = new Set('area base basefont bgsound br col embed frame hr img input link meta param source track wbr'.split(' '));
 const FOREIGN_ROOT = new Set(['svg', 'math']);
 const SVG_HTML = new Set(['foreignobject', 'desc', 'title']);
 const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
 const MATH_FOREIGN = new Set(['mglyph', 'malignmark']);
 const HTML_ENCODING = /^(?:text\/html|application\/xhtml\+xml)$/i;
+const ENCODING_REFERENCE = /&(?:sol;|plus;|#(?:[xX]([\da-fA-F]+)|(\d+));?)/g;
 const HTML_BREAKOUT = new Set(('b big blockquote body br center code dd div dl dt em embed h1 h2 h3 h4 h5 h6 head hr i '
   + 'img li listing menu meta nobr ol p pre ruby s small span strong strike sub sup table tt u ul var').split(' '));
 const FONT_BREAKOUT_ATTRS = new Set(['color', 'face', 'size']);
+const HTML_SCOPE = new Set('applet caption html marquee object table td template th'.split(' '));
+const HTML_TABLE_SCOPE = new Set(['html', 'table', 'template']);
+const HTML_TABLE_END = new Set('caption colgroup table tbody td tfoot th thead tr'.split(' '));
+const HTML_SPECIAL = new Set([...HTML_SCOPE, ...VOID_HTML, ...RAW_TEXT, ...('address article aside blockquote body button '
+  + 'center dd details dir div dl dt fieldset figcaption figure footer form frameset h1 h2 h3 h4 h5 h6 head header hgroup '
+  + 'li listing main menu nav ol p plaintext pre script section select summary tbody tfoot thead tr ul').split(' ')]);
+const HTML_SCOPED_END = new Set(('address applet article aside blockquote button center dd details dialog dir div dl dt '
+  + 'fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup li listing main marquee menu nav object '
+  + 'ol p pre search section select summary ul').split(' '));
+const HTML_IMPLIED_END = new Set('dd dt li optgroup option p rb rp rt rtc'.split(' '));
+const HEADING = /^h[1-6]$/;
 const POST_TEMPLATE = '<template data-fe-post-source>';
 const POST_START = `${POST_TEMPLATE}<textarea>\n`;
 const POST_END = '</textarea></template>';
@@ -127,10 +139,51 @@ function scriptEnd(html, at) {
   }
 }
 
+function htmlEncoding(value = '') {
+  // Only references that can produce these ASCII MIME types affect the comparison.
+  return HTML_ENCODING.test(value.replace(ENCODING_REFERENCE, (reference, hex, decimal) => {
+    if (reference === '&sol;') return '/';
+    if (reference === '&plus;') return '+';
+    const code = hex === undefined ? Number(decimal) : parseInt(hex, 16);
+    return code > 0 && code <= 0x7f ? String.fromCharCode(code) : reference;
+  }));
+}
+
 function htmlChildren(namespace, element, encoding) {
   if (namespace === 'svg') return SVG_HTML.has(element);
   return namespace === 'math' && (MATH_TEXT.has(element)
-    || (element === 'annotation-xml' && HTML_ENCODING.test(encoding)));
+    || (element === 'annotation-xml' && htmlEncoding(encoding)));
+}
+
+function closeScope(scopes, element, breakout) {
+  // Foreign end tags can match across integration points until they reach an HTML node.
+  for (let i = scopes.length - 1; !breakout && scopes[i]?.namespace; i--) {
+    if (scopes[i].element === element) { scopes.length = i; return; }
+  }
+
+  // HTML end tags match HTML nodes. Generic ones stop at a special element.
+  const boundary = element === 'template' ? null : HTML_TABLE_END.has(element) ? HTML_TABLE_SCOPE
+    : HTML_SCOPED_END.has(element) ? HTML_SCOPE : HTML_SPECIAL;
+  const foreignBoundary = boundary === HTML_SCOPE || boundary === HTML_SPECIAL;
+  const heading = HEADING.test(element);
+  for (let i = scopes.length - 1; i >= 0; i--) {
+    const { namespace, element: open } = scopes[i];
+    if (namespace) {
+      if (foreignBoundary && (namespace === 'svg' ? SVG_HTML.has(open) : MATH_TEXT.has(open) || open === 'annotation-xml')) return;
+    } else {
+      if (open === element || (heading && HEADING.test(open))) {
+        if (element === 'form' && !scopes.some((scope) => !scope.namespace && scope.element === 'template')) {
+          while (scopes.length > i + 1 && !scopes.at(-1).namespace && HTML_IMPLIED_END.has(scopes.at(-1).element)) scopes.pop();
+          scopes.splice(i, 1);
+        } else {
+          scopes.length = i;
+        }
+        return;
+      }
+      if (boundary?.has(open) || (element === 'p' && open === 'button')
+        || (element === 'li' && (open === 'ol' || open === 'ul'))) return;
+    }
+  }
 }
 
 function rewriteLinks(html, linkTo, decodePostSource) {
@@ -144,7 +197,7 @@ function rewriteLinks(html, linkTo, decodePostSource) {
     const open = html.indexOf('<', at);
     if (open < 0) break;
     let parent = scopes.at(-1);
-    if (parent?.namespace && html.startsWith('<![CDATA[', open)) {
+    if (parent?.namespace && !parent.htmlChildren && html.startsWith('<![CDATA[', open)) {
       const end = html.indexOf(']]>', open + 9);
       if (end < 0) break;
       at = end + 3;
@@ -194,11 +247,7 @@ function rewriteLinks(html, linkTo, decodePostSource) {
       }
     }
     if (closing) {
-      for (let i = scopes.length - 1; i >= 0; i--) {
-        if (scopes[i].element === element) { scopes.length = i; break; }
-        // An HTML end tag inside an integration point cannot close its foreign ancestors.
-        if (scopes[i].htmlChildren) break;
-      }
+      if (scopes.length) closeScope(scopes, element, breakout);
       continue;
     }
     for (const { attribute, from, to } of attributes.links) {
@@ -219,6 +268,7 @@ function rewriteLinks(html, linkTo, decodePostSource) {
       at = scriptEnd(html, at);
       continue;
     }
+    if (element === 'plaintext') break;
     if (!RAW_TEXT.has(element)) {
       if (scopes.length && !VOID_HTML.has(element)) scopes.push({ element, namespace });
       continue;
