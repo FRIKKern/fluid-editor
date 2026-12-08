@@ -278,7 +278,16 @@ export function embedVideo(url) {
   const host = u.hostname.replace(/^(www\.|m\.)/, ''), path = u.pathname.split('/').filter(Boolean);
   const yt = (id) => (/^[\w-]{6,}$/.test(id || '') ? `https://www.youtube-nocookie.com/embed/${id}` : null);
   if (host === 'youtu.be') return yt(path[0]);
-  if (host === 'youtube.com' || host === 'youtube-nocookie.com') return path[0] === 'watch' || !path.length ? yt(u.searchParams.get('v')) : ['embed', 'shorts', 'live', 'v'].includes(path[0]) ? yt(path[1]) : null;
+  if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    const [route, id] = path;
+    if (route === 'embed' && (id === 'videoseries' || id === 'live_stream')) {
+      const key = id === 'videoseries' ? 'list' : 'channel';
+      const value = u.searchParams.get(key);
+      return /^[\w-]+$/.test(value || '') ? `${yt(id)}?${key}=${value}` : null;
+    }
+    if (route === 'watch' || !route) return yt(u.searchParams.get('v'));
+    return ['embed', 'shorts', 'live', 'v'].includes(route) ? yt(id) : null;
+  }
   if ((host === 'vimeo.com' && path[0] !== 'showcase') || host === 'player.vimeo.com') { const id = path.find((x) => /^\d+$/.test(x)); return id ? `https://player.vimeo.com/video/${id}` : null; }
   return null;
 }

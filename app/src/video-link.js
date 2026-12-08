@@ -44,7 +44,8 @@ export function bindVideoLinks(d, embed) {
   };
   const open = (a, player, u) => {
     const short = /^\/shorts\//.test(u.pathname), at = startOf(u);
-    const src = player.includes('vimeo') ? `${player}?autoplay=1${at ? `#t=${at}s` : ''}` : `${player}?autoplay=1${at ? `&start=${at}` : ''}`;
+    const autoplay = `${player}${player.includes('?') ? '&' : '?'}autoplay=1`;
+    const src = player.startsWith('https://player.vimeo.com/') ? `${autoplay}${at ? `#t=${at}s` : ''}` : `${autoplay}${at ? `&start=${at}` : ''}`;
     const size = short ? 'height:min(88vh,calc(92vw * 16 / 9));aspect-ratio:9/16' : 'width:min(92vw,calc(88vh * 16 / 9));aspect-ratio:16/9';
     const b = d.createElement('div');
     b.className = 'fe-video-link';

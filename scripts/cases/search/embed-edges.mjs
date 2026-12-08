@@ -5,6 +5,24 @@ import { postName } from '../../../app/src/embed-posts.js';
 import { fitFrames } from '../../../app/src/embed-fit.js';
 import { stillOf } from '../../../app/src/embed-still.js';
 import { morePlayer } from '../../../app/src/embed-more.js';
+import { VIDEO_LINK_SCRIPT } from '../../../app/src/video-link.js';
+
+function clickVideoLink(href) {
+  let click, opened = false, prevented = false;
+  const iframe = {}, close = { focus() {} };
+  const document = {
+    defaultView: { innerWidth: 1000, history: { pushState() {} }, addEventListener() {} },
+    documentElement: { clientWidth: 1000, style: {} },
+    body: { append() { opened = true; } },
+    querySelector: () => null,
+    createElement: () => ({ style: {}, setAttribute() {}, querySelector: (s) => s === 'iframe' ? iframe : close }),
+    addEventListener(type, handler) { if (type === 'click') click = handler; },
+  };
+  new Function('document', VIDEO_LINK_SCRIPT)(document);
+  const anchor = { href, hasAttribute: () => false };
+  click({ button: 0, target: { closest: () => anchor }, preventDefault() { prevented = true; } });
+  return opened && prevented ? iframe.src : null;
+}
 
 export default ({ query }) => {
   for (const parse of [embedVideo, embedPlayer, bgVideoLink]) {
@@ -39,6 +57,18 @@ export default ({ query }) => {
   query(embedPlayer('https://www.youtube.com/embed/videoseries?list=bad%20id') === null, 'a direct YouTube playlist requires a valid list ID');
   query(stillOf('https://www.youtube-nocookie.com/embed/videoseries?list=PL1') === null, 'a YouTube playlist has no video still');
   query(stillOf('https://www.youtube-nocookie.com/embed/live_stream?channel=abc') === null, 'a YouTube channel live player has no video still');
+  for (const [path, param, id] of [['videoseries', 'list', 'PLSynthetic'], ['live_stream', 'channel', 'Synthetic']]) {
+    const url = `https://www.youtube.com/embed/${path}`;
+    const src = `https://www.youtube-nocookie.com/embed/${path}?${param}=${id}`;
+    query(embedVideo(`${url}?${param}=${id}&other=1`) === src, `the shared parser preserves the required ${param} for ${path}`);
+    query(clickVideoLink(`${url}?${param}=${id}`) === `${src}&autoplay=1`, `the published lightbox preserves ${param} and enables autoplay for ${path}`);
+    query(clickVideoLink(`${url}?${param}=${id}&t=30`) === `${src}&autoplay=1&start=30`, `the published lightbox preserves ${param}, autoplay and start for ${path}`);
+    for (const bad of [url, `${url}?${param}=invalid%20id`, url.replace('youtube.com', 'youtube.com.example.org') + `?${param}=${id}`]) {
+      query(embedVideo(bad) === null, `the shared parser rejects ${bad}`);
+    }
+  }
+  query(clickVideoLink('https://www.youtube.com/embed/videoseries?list=PLvimeo&t=30') === 'https://www.youtube-nocookie.com/embed/videoseries?list=PLvimeo&autoplay=1&start=30', 'a YouTube playlist ID containing vimeo keeps its start time in the query');
+  query(clickVideoLink('https://vimeo.com/76979871?t=30') === 'https://player.vimeo.com/video/76979871?autoplay=1#t=30s', 'a Vimeo lightbox keeps its start time in the fragment');
 
   for (const [what, html] of [
     ['markup in another element’s attribute', '<div title="<iframe width=560 height=315>">Example</div>'],
@@ -53,6 +83,15 @@ export default ({ query }) => {
   const fit = 'aspect-ratio: 560 / 315; height: auto;';
   const script = '<sCrIpT>const tag = "<iframe width=1 height=1>";</scripture></ScRiPt >';
   query(fitFrames(`${script}${frame}></iframe>`) === `${script}${frame} style="${fit}"></iframe>`, 'iframe fitting resumes after the matching raw-text close');
+  for (const name of ['style', 'script']) {
+    for (const quote of ['"', "'"]) {
+      const raw = `<${name}></${name} x=${quote}><iframe width=4 height=3></iframe>${quote}>`;
+      const html = `${raw}${frame}></iframe>`;
+      query(fitFrames(html) === `${raw}${frame} style="${fit}"></iframe>`, `iframe fitting skips a ${quote}-quoted ${name} closing attribute and resumes after the tag`);
+    }
+  }
+  const unfinishedQuote = '<script></script x="><iframe width=4 height=3></iframe>';
+  query(fitFrames(unfinishedQuote) === unfinishedQuote, 'an unfinished quoted raw-text close stays literal');
   const unfinished = `<script>${'</script '.repeat(8192)}`;
   const started = performance.now();
   const fitted = fitFrames(unfinished);

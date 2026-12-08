@@ -3,19 +3,20 @@
 // two numbers, and height auto so the ratio draws. A style of its own comes after and wins. Ours.
 // Consume whole tags and raw-text elements so an iframe in a quoted attribute or script string stays text.
 const TAG = /<!--|<(iframe|script|style|textarea|title|xmp|noembed|noframes|noscript)(?=[\t\n\f\r />])|<\/?[a-z]/gi;
+const TAG_END = /[>"']/g;
 const COMMENT_END = /--!?>/g;
 const ATTR = /[\t\n\f\r ]+([^\t\n\f\r =/"'<>`]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*("[^"]*"|'[^']*'|[^\t\n\f\r "'<>]+))?/gy;
 const valueOf = (attr) => (attr?.[2] || '').replace(/^(["'])([\s\S]*)\1$/, '$2');
 const num = (v) => (/^\s*\d+(?:\.\d+)?(?:px)?\s*$/i.test(v || '') ? parseFloat(v) : 0);
 
 function tagEnd(html, from) {
-  for (let i = from; i < html.length; i++) {
-    const c = html[i];
-    if (c === '>') return i;
-    if (c === '"' || c === "'") {
-      i = html.indexOf(c, i + 1);
-      if (i === -1) break;
-    }
+  TAG_END.lastIndex = from;
+  while (TAG_END.test(html)) {
+    const at = TAG_END.lastIndex - 1, c = html[at];
+    if (c === '>') return at;
+    const quoteEnd = html.indexOf(c, at + 1);
+    if (quoteEnd === -1) break;
+    TAG_END.lastIndex = quoteEnd + 1;
   }
   return -1;
 }
@@ -64,7 +65,7 @@ export function fitFrames(value) {
       const close = new RegExp(`</${name}(?=[\\t\\n\\f\\r />])`, 'gi');
       close.lastIndex = TAG.lastIndex;
       if (!close.test(html)) break;
-      const closeEnd = html.indexOf('>', close.lastIndex);
+      const closeEnd = tagEnd(html, close.lastIndex);
       if (closeEnd === -1) break;
       TAG.lastIndex = closeEnd + 1;
     }
