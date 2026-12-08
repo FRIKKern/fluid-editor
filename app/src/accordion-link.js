@@ -3,18 +3,19 @@
 // #button-<block>-<n> on the clipboard; ACCORDION_SCRIPT (render.js) opens that item from such an address and
 // accordion-more.js unfolds its list. A polite line says Link copied for 2 s; where the clipboard is shut the address waits,
 // selected, in a small box to copy by hand. The button sits beside the title's button, so a press never toggles the item.
-// The editor canvas and Preview (a frame) get none; print leaves it out. accordion-all.js runs bindItemLinks from its scan,
+// The editor canvas and Preview get none; print leaves it out. accordion-all.js runs bindItemLinks from its scan,
 // and ACCORDION_ALL_SCRIPT carries both as text, so they import nothing.
 
 // The address that opens one item: the page's own, with its #part swapped for the title button's id.
 export function itemLink(href, button) {
-  return `${String(href).replace(/#.*$/, '')}#${encodeURIComponent(button)}`;
+  const page = String(href ?? '').split('#', 1)[0], id = String(button ?? '');
+  return id ? `${page}#${encodeURIComponent(id)}` : page;
 }
 
 // Adds a link button to each title row lacking one; safe to run on every change of the page.
 export function bindItemLinks(doc, itemLink) {
   const win = doc.defaultView;
-  if (win.top !== win || !doc.body) return;
+  if ((win.top !== win && win.__feTop !== true) || !doc.body) return;
   if (!win.__itemLinks) {
     win.__itemLinks = true;
     const style = doc.createElement('style');
@@ -62,7 +63,7 @@ export function bindItemLinks(doc, itemLink) {
     };
     doc.addEventListener('click', (e) => {
       const b = e.target.closest?.('.fe-item-link');
-      const id = b?.parentElement.querySelector('.accordion-item__click-target')?.id;
+      const id = b?.parentElement?.querySelector(':scope > .accordion-item__click-target')?.id;
       if (!id) return;
       e.preventDefault();
       const link = itemLink(win.location.href, id);
@@ -73,9 +74,13 @@ export function bindItemLinks(doc, itemLink) {
   }
   for (const row of doc.querySelectorAll('.accordion-item__title-wrapper')) {
     const target = row.querySelector(':scope > .accordion-item__click-target');
-    if (!target?.id) continue;
-    const label = `Copy link to ${row.querySelector('.accordion-item__title')?.textContent.trim() || 'this item'}`;
     let btn = row.querySelector(':scope > .fe-item-link');
+    if (!target?.id) {
+      btn?.remove();
+      row.classList.remove('fe-has-item-link');
+      continue;
+    }
+    const label = `Copy link to ${row.querySelector('.accordion-item__title')?.textContent.trim() || 'this item'}`;
     if (!btn) {
       btn = doc.createElement('button');
       btn.type = 'button';

@@ -1,0 +1,44 @@
+import { embedPlayer } from '../../../app/src/embed-players.js';
+import { postName } from '../../../app/src/embed-posts.js';
+import { fitFrames } from '../../../app/src/embed-fit.js';
+import { stillOf } from '../../../app/src/embed-still.js';
+import { morePlayer } from '../../../app/src/embed-more.js';
+
+export default ({ query }) => {
+  for (const url of [
+    'ftp://www.youtube.com/watch?v=abc123xyz09',
+    'file://vimeo.com/123',
+    'https://maps.google.example.com/maps/embed?pb=abc',
+    'https://www.google.com:8443/maps/embed?pb=abc',
+    'https://www.google.com/maps/place/%ZZ',
+    'https://pinterest.com.example.org/pin/123',
+    'https://www.instagram.com/p/Abc123/profile',
+    'https://miro.com/app/board/===/',
+  ]) {
+    let result;
+    try { result = embedPlayer(url); } catch { result = 'threw'; }
+    query(result === null, `embed URL is refused without throwing: ${url}`);
+  }
+  query(morePlayer('https://person@www.figma.com/design/Key/Name') === null, 'Figma refuses a URL with credentials');
+  query(embedPlayer('https://www.google.com/maps/place/C%2B%2B+Museum')?.src === 'https://maps.google.com/maps?q=C%2B%2B%20Museum&output=embed', 'Maps preserves encoded plus signs and decodes separator plus signs');
+  query(postName('https://example.org/?from=instagram.com') === null, 'post names come from the player host, not its query');
+  query(postName('https://instagram.com.example.org/p/a/embed') === null, 'a lookalike host is not a post player');
+  query(stillOf('https://www.youtube-nocookie.com/embed/videoseries?list=PL1') === null, 'a YouTube playlist has no video still');
+  query(stillOf('https://www.youtube-nocookie.com/embed/live_stream?channel=abc') === null, 'a YouTube channel live player has no video still');
+
+  for (const [what, html] of [
+    ['markup in another element’s attribute', '<div title="<iframe width=560 height=315>">Example</div>'],
+    ['markup in a script string', '<script>const tag = "<iframe width=560 height=315>";</script>'],
+    ['markup in a comment', '<!-- <iframe width=560 height=315> -->'],
+    ['dimensions in a title', '<iframe title="test width=560 height=315 text"></iframe>'],
+    ['a zero first width', '<iframe width="0" width="560" height="315"></iframe>'],
+    ['an infinite width', `<iframe width="${'9'.repeat(310)}" height="1"></iframe>`],
+    ['an overflowing ratio', `<iframe width="${'9'.repeat(300)}" height="0.${'0'.repeat(29)}1"></iframe>`],
+  ]) query(fitFrames(html) === html, `iframe fitting leaves ${what} alone`);
+  const frame = '<iframe width=560 height=315';
+  const fit = 'aspect-ratio: 560 / 315; height: auto;';
+  query(fitFrames(`${frame} style=color:red></iframe>`) === `${frame} style="${fit} color:red"></iframe>`, 'iframe fitting retains an unquoted style as the effective style');
+  query(fitFrames(`${frame} src=https://example.org/?a=b></iframe>`) === `${frame} src=https://example.org/?a=b style="${fit}"></iframe>`, 'iframe fitting preserves an unquoted query string');
+  query(fitFrames(`${frame} style="--value:$&"></iframe>`) === `${frame} style="${fit} --value:$&"></iframe>`, 'iframe fitting preserves literal replacement characters in CSS');
+  query(fitFrames(`${frame} title=' style="width:50%" '></iframe>`) === `${frame} title=' style="width:50%" ' style="${fit}"></iframe>`, 'iframe fitting leaves style text inside a different attribute alone');
+};

@@ -5,47 +5,65 @@
 
 export function eventHref({ title = '', start = '', end = '', allDay = false, location = '', details = '' }) {
   if (!title && !start) return '';
+  const enc = (v) => encodeURIComponent(String(v).replace(/[\uD800-\uDFFF]/gu, '\uFFFD')).replace(/'/g, '%27');
   const q = [['start', start], ['end', end], ['allday', allDay ? '1' : ''], ['location', location], ['details', details]].filter(([, v]) => v);
-  return `event:${encodeURIComponent(title)}${q.length ? `?${q.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}` : ''}`;
+  return `event:${enc(title)}${q.length ? `?${q.map(([k, v]) => `${k}=${enc(v)}`).join('&')}` : ''}`;
 }
 // Only what the href holds comes back, so parseEvent(eventHref(e)) is e. Self-contained, as the page script carries it.
 export function parseEvent(href) {
   const dec = (v) => { try { return decodeURIComponent(v); } catch { return v; } };
-  const [title, query = ''] = String(href || '').replace(/^event:/i, '').split(/\?(.*)/s);
+  const [title, query = ''] = String(href || '').split('#', 1)[0].replace(/^event:/i, '').split(/\?(.*)/s);
   const e = { title: dec(title) };
   for (const pair of query.split('&')) {
-    const at = pair.indexOf('='), k = at > 0 ? pair.slice(0, at) : pair;
-    if (k === 'allday') e.allDay = true;
-    else if (['start', 'end', 'location', 'details'].includes(k)) e[k] = dec(pair.slice(at + 1));
+    const at = pair.indexOf('=');
+    if (at < 1) continue;
+    const k = pair.slice(0, at), value = dec(pair.slice(at + 1));
+    if (k === 'allday') {
+      if (value === '1') e.allDay = true;
+      else delete e.allDay;
+    } else if (['start', 'end', 'location', 'details'].includes(k)) e[k] = value;
   }
   return e;
 }
-// The fields an event: link may carry, each cut to a sane length (in code points, so no pair is split): a link anyone can
-// write must not hand a calendar a megabyte of text. icsText, googleCalendarUrl and outlookCalendarUrl all read through it.
+// Cap the event's text fields in code points. Discard overlong dates so truncation cannot turn one into a valid date.
 export function eventFields(e) {
   const cap = (v, n) => Array.from(String(v ?? '')).slice(0, n).join('');
-  return { ...e, title: cap(e.title, 200), location: cap(e.location, 400), details: cap(e.details, 4000), start: cap(e.start, 40), end: cap(e.end, 40) };
+  const date = (v) => { const s = String(v ?? ''); return s.length <= 40 ? s : ''; };
+  return { ...e, title: cap(e.title, 200), location: cap(e.location, 400), details: cap(e.details, 4000), start: date(e.start), end: date(e.end) };
+}
+// Stored times need an explicit zone. Only the editor's datetime-local input uses the local clock.
+function eventDate(value, kind) {
+  const s = String(value ?? '');
+  const m = /^(\d{4}-\d\d-\d\d)(?:T([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?(Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?)?$/i.exec(s);
+  if (!m) return null;
+  const day = new Date(`${m[1]}T00:00:00Z`);
+  if (!Number.isFinite(+day) || day.toISOString().slice(0, 10) !== m[1]) return null;
+  if (kind === 'date') return s === m[1] ? day : null;
+  if (!m[2] || Boolean(m[4]) !== (kind === 'timed')) return null;
+  const t = new Date(s);
+  if (!(t.getUTCFullYear() >= 0 && t.getUTCFullYear() <= 9999)) return null;
+  if (kind === 'local' && (t.getHours() !== +m[2] || t.getMinutes() !== +m[3])) return null;
+  return t;
+}
+function eventStamp(value, allDay = false) {
+  const t = new Date(value), year = t.getUTCFullYear();
+  if (!(year >= 0 && year <= 9999)) throw new RangeError('an event time must fall in the years 0000-9999');
+  const iso = t.toISOString();
+  return (allDay ? iso.slice(0, 10) : iso.replace(/\.\d{3}Z$/, 'Z')).replace(/[-:]/g, '');
 }
 // Start and end as calendars write them: 20260312T190000Z, or for a whole day 20260312 and the day after the last (DTEND is exclusive).
 // A timed event with no end lasts an hour; an end before the start is the start. Only a real date or time comes out: a start
 // that is not one throws (the press then saves nothing), and an end that is not one counts as none.
 export function eventSpan(e) {
+  const kind = e.allDay ? 'date' : 'timed', from = eventDate(e.start, kind), to = eventDate(e.end, kind);
+  if (!from) throw new RangeError('an event needs a valid start date or time');
   if (e.allDay) {
-    const date = (v) => { const m = /^\d{4}-\d\d-\d\d$/.exec(String(v ?? '').slice(0, 10)), t = m && new Date(`${m[0]}T00:00:00Z`); return t && !Number.isNaN(t.getTime()) ? t : null; };
-    const from = date(e.start);
-    if (!from) throw new RangeError('an all-day event needs a start date (YYYY-MM-DD)');
-    const after = date(e.end) || new Date(from);
+    const after = new Date(Math.max(+from, +(to ?? from)));
     after.setUTCDate(after.getUTCDate() + 1);
-    const day = (t) => t.toISOString().slice(0, 10).replace(/-/g, '');
-    return { allDay: true, start: day(from), end: day(after) };
+    return { allDay: true, start: eventStamp(from, true), end: eventStamp(after, true) };
   }
-  const at = (t) => {
-    const s = new Date(t).toISOString().replace(/-|:|\.\d{3}/g, '');
-    if (!/^\d{8}T\d{6}Z$/.test(s)) throw new RangeError('an event time must fall in the years 0000-9999');
-    return s;
-  };
-  const from = Date.parse(e.start), to = e.end ? Date.parse(e.end) : from + 3600000;
-  return { allDay: false, start: at(from), end: at(Math.max(from, to || from)) };
+  const end = to ? Math.max(+from, +to) : +from + 3600000;
+  return { allDay: false, start: eventStamp(from), end: eventStamp(end) };
 }
 // The event file (RFC 5545): CRLF lines folded at 75 octets, a UID that stays the same for the same event and page, and the
 // page's address when it is a web address. Whatever the link's text, the file holds only the event's own properties: in a TEXT
@@ -56,20 +74,23 @@ export function eventSpan(e) {
 export function icsText(e, now = Date.now(), url = '') {
   const f = eventFields(e), s = eventSpan(f);
   const esc = (v) => String(v)
-    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '\uFFFD')
+    .replace(/[\uD800-\uDFFF]/gu, '\uFFFD')
     .replace(/\r\n|[\r\n\u0085\u2028\u2029]/g, '\n')
     .replace(/[\x00-\x08\x0B-\x1F\x7F-\x9F]/g, '')
     .replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
   let u = '';
   try {
-    const t = String(url ?? '').trim();
-    if (/^https?:\/\//i.test(t) && t.length <= 2000) u = t.replace(/[^\x21-\x7E]/gu, (c) => (/[\x00-\x1F\x7F-\x9F\u2028\u2029]/.test(c) ? '' : encodeURIComponent(c)));
+    const t = String(url ?? '').trim().replace(/[\x00-\x1F\x7F-\x9F\u2028\u2029]/g, '');
+    if (/^https?:\/\//i.test(t) && t.length <= 2000) {
+      const page = new URL(t);
+      if (!page.username && !page.password && page.href.length <= 2000) u = page.href;
+    }
   } catch { u = ''; }
   let h = 5381;
   for (const c of [f.title, f.start, f.end, f.location, url].join('|')) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
   const when = (k, v) => (s.allDay ? `${k};VALUE=DATE:${v}` : `${k}:${v}`);
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Fluid Editor//Event link//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
-    `UID:${s.start}-${h.toString(16)}@fluid-editor`, `DTSTAMP:${new Date(now).toISOString().replace(/-|:|\.\d{3}/g, '')}`, when('DTSTART', s.start), when('DTEND', s.end),
+    `UID:${s.start}-${h.toString(16)}@fluid-editor`, `DTSTAMP:${eventStamp(now)}`, when('DTSTART', s.start), when('DTEND', s.end),
     `SUMMARY:${esc(f.title)}`, f.location && `LOCATION:${esc(f.location)}`, f.details && `DESCRIPTION:${esc(f.details)}`, u && `URL:${u}`,
     'END:VEVENT', 'END:VCALENDAR'].filter(Boolean);
   // A fold never splits a character or an escape (\n, \;, \, or \\), so even a reader that unfolds badly keeps them whole.
@@ -112,22 +133,25 @@ export function eventFileName(title) {
 // The panel's link row: Opening night · 12 Mar 19:00, in the editor's own time.
 export function eventSummary(href) {
   const e = parseEvent(href), M = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '), p = (n) => String(n).padStart(2, '0');
+  const t = eventDate(e.start, e.allDay ? 'date' : 'timed');
   let when = '';
-  if (e.allDay && e.start) when = `${+e.start.slice(8, 10)} ${M[+e.start.slice(5, 7) - 1]}`;
-  else if (e.start && !Number.isNaN(Date.parse(e.start))) { const t = new Date(e.start); when = `${t.getDate()} ${M[t.getMonth()]} ${p(t.getHours())}:${p(t.getMinutes())}`; }
+  if (t) when = e.allDay ? `${t.getUTCDate()} ${M[t.getUTCMonth()]}` : `${t.getDate()} ${M[t.getMonth()]} ${p(t.getHours())}:${p(t.getMinutes())}`;
   return { icon: 'event', title: [e.title, when].filter(Boolean).join(' · '), sub: '' };
 }
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 // A stored time in the editor's own time, as a datetime-local field holds it.
-const localTime = (iso) => {
-  const t = new Date(iso), p = (n) => String(n).padStart(2, '0');
-  return Number.isNaN(t.getTime()) ? '' : `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}T${p(t.getHours())}:${p(t.getMinutes())}`;
+const localTime = (t) => {
+  const y = t.getFullYear(), p = (n) => String(n).padStart(2, '0');
+  return y < 1 || y > 9999 ? '' : `${String(y).padStart(4, '0')}-${p(t.getMonth() + 1)}-${p(t.getDate())}T${p(t.getHours())}:${p(t.getMinutes())}`;
 };
 // The kind's rows in the link editor: Title, All day, Starts, Ends (with the note an end before the start gets), Location, Details.
 export function eventBodyHtml(href) {
   const e = href ? parseEvent(href) : { title: '' }, type = e.allDay ? 'date' : 'datetime-local';
-  const at = (v) => (!v ? '' : e.allDay ? v.slice(0, 10) : localTime(v));
+  const at = (v) => {
+    const t = eventDate(v, e.allDay ? 'date' : 'timed');
+    return t ? (e.allDay ? v : localTime(t)) : '';
+  };
   const field = (f, label, v, kind = 'text', ph = '') => `<div class="lk-g" data-g="${f}"><div class="lk-flabel">${label}</div><div class="lk-row"><input data-f="${f}" type="${kind}" aria-label="${label}"${ph ? ` placeholder="${ph}"` : ''} value="${esc(v)}"></div></div>`;
   return `<div class="lk-mail lk-event">${field('title', 'Title', e.title, 'text', 'Enter event name')}`
     + `<label class="lk-newtab">All day<input data-f="allday" type="checkbox"${e.allDay ? ' checked' : ''}></label>`
@@ -144,7 +168,10 @@ export function eventFormHref(root) {
     const el = f(k), want = allDay ? 'date' : 'datetime-local';
     if (el.type !== want) { const v = el.value; el.type = want; el.value = !v ? '' : allDay ? v.slice(0, 10) : `${v.slice(0, 10)}T09:00`; }
   }
-  const at = (v) => (!v ? '' : allDay ? v : Number.isNaN(Date.parse(v)) ? '' : new Date(v).toISOString().replace(/\.\d{3}Z$/, 'Z'));
+  const at = (v) => {
+    const t = eventDate(v, allDay ? 'date' : 'local');
+    return t ? (allDay ? v : t.toISOString().replace(/\.\d{3}Z$/, 'Z')) : '';
+  };
   const ev = { title: f('title').value.trim(), start: at(f('start').value), end: at(f('end').value), allDay, location: f('location').value.trim(), details: f('details').value };
   const bad = !!(ev.start && ev.end && ev.end < ev.start), note = root.querySelector('.lk-ev-note');
   note.hidden = !bad;
@@ -191,4 +218,4 @@ export function bindEventLinks(doc) {
     menu.firstChild.focus();
   });
 }
-export const EVENT_LINK_SCRIPT = `(() => { const eventFields = ${eventFields}; const eventSpan = ${eventSpan}; const eventFileName = ${eventFileName}; const parseEvent = ${parseEvent}; const icsText = ${icsText}; const googleCalendarUrl = ${googleCalendarUrl}; const outlookCalendarUrl = ${outlookCalendarUrl}; (${bindEventLinks})(document); })();`;
+export const EVENT_LINK_SCRIPT = `(() => { const eventDate = ${eventDate}; const eventStamp = ${eventStamp}; const eventFields = ${eventFields}; const eventSpan = ${eventSpan}; const eventFileName = ${eventFileName}; const parseEvent = ${parseEvent}; const icsText = ${icsText}; const googleCalendarUrl = ${googleCalendarUrl}; const outlookCalendarUrl = ${outlookCalendarUrl}; (${bindEventLinks})(document); })();`;
