@@ -12,6 +12,15 @@ const ATTR_NAME_END = /[\t\n\f\r =/>]/;
 const ATTR_VALUE_END = /[\t\n\f\r >]/;
 const RAW_TEXT = new Set('iframe script style textarea title xmp noembed noframes noscript'.split(' '));
 const HTML_VOID = new Set('area base basefont bgsound br col embed frame hr image img input keygen link meta param source track wbr'.split(' '));
+const HTML_SPECIAL = new Set(('address applet area article aside base basefont bgsound blockquote body br button caption ' +
+  'center col colgroup dd details dir div dl dt embed fieldset figcaption figure footer form frame frameset h1 h2 h3 h4 h5 h6 ' +
+  'head header hgroup hr html iframe img input li link listing main marquee menu meta nav noembed noframes noscript object ol p ' +
+  'param plaintext pre script section select source style summary table tbody td template textarea tfoot th thead title tr track ul wbr xmp').split(' '));
+// These end tags have their own handling in the body, table, or select insertion modes.
+const HTML_SCOPED_END = new Set(('a address applet article aside b big blockquote body br button caption center code dd ' +
+  'details dialog dir div dl dt em fieldset figcaption figure font footer form h1 h2 h3 h4 h5 h6 header hgroup html i li listing ' +
+  'main marquee menu nav nobr object ol optgroup option p pre s search section select small strike strong table tbody td ' +
+  'template tfoot th thead tr tt u ul').split(' '));
 const SVG_HTML = new Set(['foreignobject', 'desc', 'title']);
 const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
 const BREAKOUT = new Set(('b big blockquote body br center code dd div dl dt em embed h1 h2 h3 h4 h5 h6 head hr i img li ' +
@@ -147,7 +156,7 @@ export function fitFrames(value) {
       continue;
     }
     if (!tag[2]) {
-      const cdata = tag[0] === '<![CDATA[' && parent?.namespace;
+      const cdata = tag[0] === '<![CDATA[' && parent?.namespace && !parent.point;
       const end = html.indexOf(cdata ? ']]>' : '>', from);
       if (end === -1) break;
       TAG.lastIndex = end + (cdata ? 3 : 1);
@@ -173,7 +182,16 @@ export function fitFrames(value) {
     }
     if (closing) {
       const match = lastNamed.get(name);
-      if (match >= parent?.scopeStart) popTo(match);
+      if (match === undefined) continue;
+      if (parent.namespace && !breakout && match >= parent.scopeStart) {
+        // Foreign rules compare lowercased names until they reach an HTML element.
+        popTo(match);
+      } else if (HTML_SCOPED_END.has(name)) {
+        if (!parent.namespace && match >= parent.scopeStart) popTo(match);
+      } else if (match >= parent.specialDepth && !(name === 'foreignobject' && open[match].namespace === 'svg')) {
+        // Match at the special boundary too. SVG foreignObject keeps its capital O in HTML mode.
+        popTo(match);
+      }
       continue;
     }
 
@@ -196,7 +214,12 @@ export function fitFrames(value) {
     } else if (namespace ? !bounds.selfClosing : parent && !HTML_VOID.has(name)) {
       // Index the nearest name so unmatched end tags never rescan a deep stack.
       const scopeStart = parent && Boolean(parent.namespace) === Boolean(namespace) ? parent.scopeStart : open.length;
-      open.push({ name, namespace, scopeStart, point: integrationPoint(namespace, name, attrs), previous: lastNamed.get(name) });
+      const point = integrationPoint(namespace, name, attrs);
+      const special = namespace
+        ? point !== null || (namespace === 'math' && name === 'annotation-xml')
+        : HTML_SPECIAL.has(name);
+      const specialDepth = special ? open.length : parent?.specialDepth ?? -1;
+      open.push({ name, namespace, scopeStart, point, specialDepth, previous: lastNamed.get(name) });
       lastNamed.set(name, open.length - 1);
     }
   }

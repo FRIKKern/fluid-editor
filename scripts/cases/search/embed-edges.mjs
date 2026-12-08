@@ -88,7 +88,9 @@ export default ({ query }) => {
     ['SVG raw-text names', `<svg><style><script/><title/></style>${smallFrame}</svg>`],
     ['MathML raw-text names', `<math><script/><style/><iframe><title/></iframe>${smallFrame}</math>`],
     ['an SVG HTML integration point', `<svg><foreignObject><style>${smallFrame}</style></foreignObject></svg>`],
-    ['foreign CDATA', `<svg><![CDATA[<div>${smallFrame}]]></svg>`],
+    ['SVG CDATA', `<svg><![CDATA[<p>${smallFrame}]]></svg>`],
+    ['MathML CDATA', `<math><![CDATA[<p>${smallFrame}]]></math>`],
+    ['non-HTML annotation-xml CDATA', `<math><annotation-xml encoding=application/xml><![CDATA[<p>${smallFrame}]]></annotation-xml></math>`],
     ['a foreign self-closing integration point', `<svg><foreignObject data-value=closed />${smallFrame}</svg>`],
     ['an apostrophe in an unquoted attribute', "<div data-author=Bob's></div>"],
     ['a double quote in an unquoted attribute', '<div data-author=Bob"s></div>'],
@@ -104,13 +106,30 @@ export default ({ query }) => {
     ['math', 'annotation-xml encoding="TeXt/HtMl"'], ['math', 'annotation-xml encoding=application/xhtml+xml'],
     ['math', 'annotation-xml encoding=application&sol;xhtml&#43;xml'],
   ]) {
+    const name = point.split(' ')[0];
     const start = `<${outer}><${point}><div></${outer}><script>${smallFrame}</script>`;
-    const end = `</div></${point.split(' ')[0]}>${smallFrame}</${outer}>`;
+    const end = `</div></${name}>${smallFrame}</${outer}>`;
     query(fitFrames(start + smallFrame + end) === start + fittedSmallFrame + end, `${point} fits HTML iframes and retains its foreign parent`);
+    const cdata = `<${outer}><${point}><![CDATA[<p>`;
+    const cdataEnd = `]]></${name}></${outer}>`;
+    query(fitFrames(cdata + smallFrame + cdataEnd) === cdata + fittedSmallFrame + cdataEnd, `${point} treats a CDATA opener as a bogus comment`);
+    const close = `<${outer}><${point}><span></${name}><style/></${outer}>`;
+    const expected = name === 'foreignObject' ? smallFrame : fittedSmallFrame;
+    query(fitFrames(close + smallFrame) === close + expected, `an HTML end tag for ${point} respects the element name`);
   }
+  for (const name of ['div', 'p', 'section', 'li', 'table']) {
+    const html = `<svg><title><${name}></title><style/></svg>${smallFrame}`;
+    query(fitFrames(html) === html, `an open HTML ${name} stops the generic title end tag`);
+  }
+  const custom = `<svg><title><x-outer><section></x-outer></title><style/></svg>${smallFrame}`;
+  query(fitFrames(custom) === custom, 'an open HTML section stops the end tag for a custom element');
   for (const [label, start, end] of [
     ['a slash in an unquoted value', '<svg><foreignObject data-value=open/>', `</foreignObject>${smallFrame}</svg>`],
     ['SVG inside annotation-xml', '<math><annotation-xml><svg><desc>', `</desc></svg>${smallFrame}</annotation-xml></math>`],
+    ['a direct foreignObject end tag', '<svg><foreignObject></foreignobject><style/></svg>', ''],
+    ['an explicit HTML div end tag', '<svg><title><div><section></div></title><style/></svg>', ''],
+    ['a foreign end tag falling back to HTML rules', '<svg><title><span><svg></title><style/></svg>', ''],
+    ['a special non-HTML annotation-xml blocking an end tag', '<math><mtext><span><math><annotation-xml></mtext><svg><title>', '</title></svg>'],
     ['a div breakout', '<svg><g><div>', '</div>'],
     ['a font breakout', '<math><mrow><font color=red>', '</font>'],
     ['an end-tag breakout', '<svg><g></br>', ''],
@@ -153,6 +172,7 @@ export default ({ query }) => {
     ['unfinished raw-text closes', '<script>', '</script ', ''],
     ['repeated double-escaped script markers', '<script>', '<!--<script></script>', `-->${smallFrame}</script>`],
     ['unmatched closes in foreign content', '<svg>', '<g></missing>', '</svg>'],
+    ['HTML end tags blocked by a special element', '<svg><title><div>', '<span></title>', '</div></title></svg>'],
   ]) {
     const sizes = [18, 36, 72];
     const elapsed = sizes.map((kib) => {
