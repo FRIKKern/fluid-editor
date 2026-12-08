@@ -16,18 +16,15 @@ import { hotListMarkdown } from './hotspots-list.js';
 import { calloutOf } from './text-callout.js';
 import { tableMarkdown, alertMarkdown, detailsMarkdown } from './md-export-text.js';
 import { formMarkdown } from './md-export-form.js';
-import { linkMarkdown } from './md-export-links.js';
+import { linkMarkdown, markdownDestination } from './md-export-links.js';
+import { decodeHtmlText, HTML_PARTS, htmlAttribute } from './html-attributes.js';
+import { unwrapUnsafeLinks } from './markdown.js';
 
-const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-const decode = (s) => s.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] !== '#' ? ENT[e.toLowerCase()] ?? m
-  : String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1)))));
 // Plain words: the marks Markdown reads as formatting are escaped, < (a tag) and ~ (strikethrough) too.
 const esc = (t) => String(t ?? '').replace(/([\\`*_[\]<~])/g, '\\$1');
 // At a line's start also the marks that open a heading, list, quote or underline ('1984.', '# ', '- ', '> '), so words stay words.
 const atStart = (t) => String(t).replace(/^([ \t]*)(?:([#>+=-])|(\d{1,9})([.)])(?=\s|$))/gm, (m, sp, mark, n, dot) => (mark ? `${sp}\\${mark}` : `${sp}${n}\\${dot}`));
 const words = (t) => atStart(esc(t));
-const url = (u) => String(u).replace(/ /g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29');
-const attr = (tag, name) => { const m = new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag); return m ? decode(m[2] ?? m[3] ?? m[4]) : null; };
 const fence = (text, mode) => { const f = '`'.repeat(Math.max(3, ...[...String(text).matchAll(/`+/g)].map((m) => m[0].length + 1))); return `${f}${mode || ''}\n${String(text).replace(/\n$/, '')}\n${f}`; };
 
 // A Text block's HTML as Markdown: each table a pipe table (one with merged cells kept as HTML and named in left), the rest
@@ -37,7 +34,7 @@ export function htmlMarkdown(html, left = []) {
     if (i % 2 === 0) return flowMarkdown(part);
     const md = tableMarkdown(part);
     if (md == null) left.push('a table with merged cells (kept as HTML)');
-    return md ?? part.trim();
+    return md ?? unwrapUnsafeLinks(part).trim();
   }).filter(Boolean).join('\n\n');
 }
 
@@ -51,16 +48,16 @@ function flowMarkdown(html) {
     line = ''; if (t) lead = '';
     if (gap && !lists.length && out.length && out[out.length - 1] !== '') out.push('');
   };
-  for (const [, tag, text] of String(html || '').matchAll(/(<[^>]*>)|([^<]+)/g)) {
+  for (const [, tag, text] of String(html || '').matchAll(HTML_PARTS)) {
     if (text != null) {
-      if (pre != null) pre += decode(text);
+      if (pre != null) pre += decodeHtmlText(text);
       else {
-        const w = esc(decode(text).replace(/\s+/g, ' ')).replace(/^ /, line && !line.endsWith(' ') ? ' ' : '');
+        const w = esc(decodeHtmlText(text).replace(/\s+/g, ' ')).replace(/^ /, line && !line.endsWith(' ') ? ' ' : '');
         line += !line || line.endsWith('\n') ? atStart(w) : w;
       }
       continue;
     }
-    const m = /^<(\/?)([a-z0-9]+)/i.exec(tag);
+    const m = /^<(\/?)([a-z][\w:.-]*)/i.exec(tag);
     if (!m) continue;
     const close = !!m[1], name = m[2].toLowerCase();
     if (pre != null && name !== 'pre') continue;
@@ -72,9 +69,11 @@ function flowMarkdown(html) {
     else if (name === 's' || name === 'del' || name === 'strike') line += '~~';
     else if (name === 'code') line += '`';
     else if (name === 'a') {
-      // An Add to calendar or Copy text link as words (md-export-links.js): its label is read back from where it began.
-      if (!close) { const href = attr(tag, 'href'), words = /^(event|copy):/i.test(href || ''); links.push({ href, at: line.length, words }); if (href && !words) line += '['; }
-      else { const l = links.pop(); if (l?.words && line.length >= l.at) line = line.slice(0, l.at) + linkMarkdown(line.slice(l.at).trim(), l.href); else if (l?.href && !l.words) line += `](${url(l.href)})`; }
+      if (!close) links.push({ href: htmlAttribute(tag, 'href'), at: line.length });
+      else {
+        const l = links.pop();
+        if (l?.href && line.length >= l.at) line = line.slice(0, l.at) + linkMarkdown(line.slice(l.at), l.href);
+      }
     } else if (name === 'ul' || name === 'ol') {
       end(false);
       if (!close) lists.push({ ol: name === 'ol', n: 0 });
@@ -108,11 +107,10 @@ export function blockMarkdown(b, left, ctx, model) {
       if (!b.src || b.empty) return '';
       const alt = esc(b.alt || '');
       if (/^data:/i.test(b.src)) { left.push(`picture ${b.alt ? `"${b.alt}"` : b.id}`); return `*Picture left out${b.alt ? `: ${alt}` : ''}.*`; }
-      const pic = `![${alt}](${url(b.src)})`;
-      const notes = hotListMarkdown(b, esc, url); // its hotspots' notes, numbered as the points
-      // An Add to calendar or Copy text link: the picture, then the link as words (md-export-links.js).
-      const words = b.href && !b.lightbox && /^(event|copy):/i.test(b.href) ? linkMarkdown(alt, b.href) : '';
-      const shown = words ? `${pic}\n\n${words}` : b.href && !b.lightbox ? `[${pic}](${url(b.href)})` : pic;
+      const pic = `![${alt}](${markdownDestination(b.src)})`;
+      const notes = hotListMarkdown(b, esc, markdownDestination); // its hotspots' notes, numbered as the points
+      const href = b.lightbox ? '' : String(b.href ?? '').trim();
+      const shown = /^(event|copy):/i.test(href) ? [pic, linkMarkdown(alt, href)].filter(Boolean).join('\n\n') : linkMarkdown(pic, href);
       return shown + (notes ? `\n\n${notes}` : '');
     }
     case 'markdown': return String(b.text || '').trim();
@@ -121,7 +119,7 @@ export function blockMarkdown(b, left, ctx, model) {
     case 'video': case 'embed': {
       const to = b.type === 'embed' ? b.embedAs !== 'code' && b.embedUrl : b.videoUrl || playable(b.video?.src);
       if (!to) { left.push(b.type === 'video' ? 'a video' : 'an embed'); return noted(b.type === 'video' ? 'A video' : 'An embed'); }
-      return `[${esc(b.description?.trim() || to)}](${url(to)})`;
+      return linkMarkdown(esc(b.description?.trim() || to), to);
     }
     case 'scrolling': return words((b.items || [b.text || '']).join(' ').trim());
     case 'line': return '---';
