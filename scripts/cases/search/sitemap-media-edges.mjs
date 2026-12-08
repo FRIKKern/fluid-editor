@@ -93,6 +93,28 @@ export default ({ query }) => {
     ['<template><svg><template></template><img src=x></template><img src=visible.png>', 'Closing a foreign template leaves the enclosing HTML template inert'],
     ['<svg><template><img src=visible.png></template></svg>', 'A foreign template does not make a breakout image inert'],
   ]) query(visibleImages(html), what);
+  for (const tag of ['td', 'th', 'tr', 'caption', 'colgroup', 'col', 'thead', 'tbody', 'tfoot']) {
+    query(visibleImages(`<section hidden><${tag}></section><img src=visible.png>`),
+      `A stray HTML ${tag} leaves the enclosing section in scope`);
+    query(visibleImages(`<svg><foreignObject><${tag}></foreignObject><style><img src=visible.png></style></svg>`),
+      `A stray HTML ${tag} at an SVG integration point leaves the foreignObject end tag effective`);
+  }
+  for (const tag of ['td', 'th', 'caption']) {
+    query(visibleImages(`<section hidden><table><${tag}></section><img src=x></${tag}></table></section><img src=visible.png>`),
+      `A ${tag} inside a table keeps the enclosing section out of scope`);
+  }
+  for (const [html, what] of [
+    ['<section hidden><select></section><img src=x></select></section><img src=visible.png>', 'An open HTML select keeps the enclosing section out of scope'],
+    ['<section hidden><select><optgroup><option><select></section><img src=visible.png>', 'A nested select start tag closes an in-scope select without opening another'],
+    ['<section hidden><select><input></section><img src=visible.png>', 'An input start tag closes an in-scope select before insertion'],
+    ['<select><section hidden></select><img src=visible.png>', 'An in-scope select end tag closes its open children'],
+    ['<section hidden><select><template><select></select></template></section><img src=x></select></section><img src=visible.png>', 'A template keeps a select start tag from closing the outer select'],
+    ['<section hidden><select><object><select></select></object></section><img src=x></select></section><img src=visible.png>', 'An object puts the outer select out of scope for a nested select start tag'],
+    ['<section hidden><svg><select></section><img src=visible.png>', 'A foreign select leaves the HTML section in scope'],
+    ['<form><li></form><section hidden></li><img src=x></section><img src=visible.png>', 'A form end tag closes an implied list item before removing the form'],
+    ['<form><template><form></form></template><li></form><section hidden></li><img src=x></section><img src=visible.png>', 'A form end tag in a template preserves the outer form pointer'],
+    ['<form><select></form></select><svg><foreignObject><form></foreignObject><style><img src=x></style></form></foreignObject></svg><img src=visible.png>', 'An out-of-scope form end tag clears the form pointer for the next form'],
+  ]) query(visibleImages(html), what);
   query(pageImages(base, 'index.html', '<template><img src=x></template>').length === 0, 'Images in an HTML template do not enter the sitemap');
   query(pageImages(base, 'index.html', '<template><img src=x>').length === 0, 'An unclosed HTML template stays inert through EOF');
   const linkThenStyle = '<a></a><style><img src=x></style>';

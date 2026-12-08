@@ -57,11 +57,14 @@ const SPECIAL = {
   svg: SVG_HTML,
 };
 // A dedicated end tag may pass special elements, but only within its scope.
-const HTML_SCOPE_BOUNDARY = new Set(['applet', 'caption', 'html', 'marquee', 'object', 'table', 'td', 'template', 'th']);
+const HTML_SCOPE_BOUNDARY = new Set(['applet', 'caption', 'html', 'marquee', 'object', 'select', 'table', 'td', 'template', 'th']);
 const BLOCK_END = ('address article aside blockquote center details dialog dir div dl fieldset figcaption figure ' +
   'footer header hgroup listing main menu nav ol pre search section summary ul').split(' ');
 const HTML_SCOPED_END = new Set([...BLOCK_END, 'applet', 'button', 'dd', 'dt', 'form', 'marquee', 'object', 'select']);
-const TABLE_END = new Set(['caption', 'colgroup', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr']);
+const TABLE_INTERIOR = ['caption', 'colgroup', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr'];
+const TABLE_START = new Set([...TABLE_INTERIOR, 'col']);
+const TABLE_END = new Set([...TABLE_INTERIOR, 'table']);
+const IMPLIED_END = new Set(['dd', 'dt', 'li', 'optgroup', 'option', 'p', 'rb', 'rp', 'rt', 'rtc']);
 const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 const CLOSE_PARAGRAPH = new Set([...BLOCK_END, ...HEADINGS, 'dd', 'dt', 'form', 'hr', 'li', 'p', 'xmp']);
 const ATTRIBUTE_TAGS = new Set(['annotation-xml', 'font', 'img', 'section']);
@@ -247,24 +250,36 @@ export function pageImages(base, name, text) {
       }
       const opening = htmlEndOpening(kind, htmlOpen, parent?.scopeDepth ?? -1, liveDepth(parent?.specialDepth ?? -1, 'specialDepth'));
       if (kind === 'form' && !htmlOpen.has('template')) {
-        if (form && scopes[opening] === form) {
-          if (parent === form) popScope();
+        const pointedForm = form;
+        form = undefined;
+        if (pointedForm && scopes[opening] === pointedForm) {
+          while (scopes.at(-1)?.elementNamespace === null && IMPLIED_END.has(scopes.at(-1).kind)) popScope();
+          if (scopes.at(-1) === pointedForm) popScope();
           else {
             // Outside a template, a form end tag removes the form without closing its children.
             const below = scopes[opening - 1];
-            form.removed = true;
-            form.htmlDepth = liveDepth(below?.htmlDepth ?? -1, 'htmlDepth');
-            form.specialDepth = liveDepth(below?.specialDepth ?? -1, 'specialDepth');
-            if (form.previous === undefined) htmlOpen.delete(kind);
-            else htmlOpen.set(kind, form.previous);
+            pointedForm.removed = true;
+            pointedForm.htmlDepth = liveDepth(below?.htmlDepth ?? -1, 'htmlDepth');
+            pointedForm.specialDepth = liveDepth(below?.specialDepth ?? -1, 'specialDepth');
+            if (pointedForm.previous === undefined) htmlOpen.delete(kind);
+            else htmlOpen.set(kind, pointedForm.previous);
           }
         }
-        form = undefined;
       } else if (opening >= 0) popThrough(opening);
       continue;
     }
     if (!namespace) {
       if (kind === 'html' || kind === 'body') continue;
+      // Table interior tags in body content cannot introduce scope boundaries outside a table.
+      if (TABLE_START.has(kind) && (htmlOpen.get('table') ?? -1) <= (htmlOpen.get('template') ?? -1)) continue;
+      if (kind === 'select' || kind === 'input') {
+        const select = htmlEndOpening('select', htmlOpen, parent?.scopeDepth ?? -1);
+        if (select >= 0) {
+          popThrough(select);
+          if (kind === 'select') continue;
+          parent = scopes.at(-1);
+        }
+      }
       if (kind === 'form' && form && !htmlOpen.has('template')) continue;
       if (CLOSE_PARAGRAPH.has(kind)) {
         const paragraph = htmlEndOpening('p', htmlOpen, parent?.scopeDepth ?? -1);
