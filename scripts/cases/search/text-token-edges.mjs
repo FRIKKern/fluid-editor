@@ -1,0 +1,18 @@
+import { fillTokens } from '../../../app/src/text-tokens.js';
+
+export default ({ query }) => {
+  const ctx = { year: 2026, site: '<A & B>', page: 'About', now: new Date(2026, 11, 8).getTime() };
+  const check = (input, expected) => {
+    const actual = fillTokens(input, ctx);
+    query(actual === expected, `Text tokens in ${JSON.stringify(input)}: ${JSON.stringify(actual)}`);
+  };
+  check('<p title="1 > 0 {year}" data-note=\'{page} > x\'>{site} {{year}}</p>',
+    '<p title="1 > 0 {year}" data-note=\'{page} > x\'>&lt;A &amp; B&gt; {year}</p>');
+  check('<!-- <code> > {year} --> <pre><code>{page}</code>{site}</pre> {page}',
+    '<!-- <code> > {year} --> <pre><code>{page}</code>{site}</pre> About');
+  check('<code-sample>{page}</code-sample> {year}', '<code-sample>About</code-sample> <span data-token="year">2026</span>');
+  check('<style>.label { content: "{site}" }</style><textarea>{page} <code></textarea> {page}',
+    '<style>.label { content: "{site}" }</style><textarea>{page} <code></textarea> About');
+  check('7 < 8 {page} {{days until 2026-12-09}} {days until 2026-12-09}',
+    '7 < 8 About {days until 2026-12-09} <span data-token="until" data-at="2026-12-09">tomorrow</span>');
+};

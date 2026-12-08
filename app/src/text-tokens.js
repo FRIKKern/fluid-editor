@@ -10,6 +10,8 @@ const NAMES = ['year', 'site', 'page'];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const tidy = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const TOKEN = new RegExp(`\\{\\{(${NAMES.join('|')})\\}\\}|\\{(${NAMES.join('|')})\\}`, 'g');
+// Keep comments, quoted attributes and raw-text elements whole while finding text to fill.
+const HTML = /(<!--[\s\S]*?(?:-->|$)|<(script|style|textarea|title)(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>[\s\S]*?(?:<\/\2(?=[\s/>])[^>]*>|$)|<\/?[a-z][\w:-]*(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>|<![^>]*>)|([^<]+)/gi;
 
 // The values a page's tokens take: this year, the header's title and the page's SEO Title or Title.
 export const tokenCtx = (model, year = new Date().getFullYear()) => ({ year, site: tidy(model?.header?.title), page: tidy(model?.seoTitle) || tidy(model?.title) });
@@ -18,9 +20,9 @@ export const tokenCtx = (model, year = new Date().getFullYear()) => ({ year, sit
 // whose value is empty stays as typed.
 export function fillTokens(html, ctx) {
   let inCode = 0;
-  return String(html ?? '').replace(/(<[^>]*>)|([^<]+)/g, (all, tag, text) => {
+  return String(html ?? '').replace(HTML, (_all, tag, _raw, text) => {
     if (tag) {
-      const m = /^<(\/?)(code|pre)\b/i.exec(tag);
+      const m = /^<(\/?)(code|pre)(?=[\s/>])/i.exec(tag);
       if (m) inCode = Math.max(0, inCode + (m[1] ? -1 : 1));
       return tag;
     }

@@ -9,13 +9,27 @@ export function autoLinks(text) {
   const s = String(text || ''), hits = [];
   const free = (a, b) => hits.every((h) => b <= h.start || a >= h.end);
   const add = (start, word, href) => { if (free(start, start + word.length)) hits.push({ start, end: start + word.length, text: word, href }); };
-  for (const m of s.matchAll(/(?<![\w@/.-])(?:https?:\/\/|www\.)[^\s<>"'`]+/gi)) {
-    let w = m[0].replace(/[.,;:!?'"’”]+$/, '');
-    while (w.endsWith(')') && w.split('(').length < w.split(')').length) w = w.slice(0, -1).replace(/[.,;:!?'"’”]+$/, '');
-    if (/^www\./i.test(w) ? !/^www\.[^\s/.]+\.[a-z]{2,}/i.test(w) : !/^https?:\/\/[^\s/.]+\.[^\s/]/i.test(w)) continue;
-    add(m.index, w, /^www\./i.test(w) ? `https://${w}` : w);
+  const brackets = { ')': '(', ']': '[', '}': '{' };
+  for (const m of s.matchAll(/(?<![\p{L}\p{M}\p{N}_@/.:\\-])(?:https?:\/\/|www\.)[^\s<>"'`‘’“”«»‹›]+/giu)) {
+    const word = m[0], open = [], extra = new Set();
+    for (let i = 0; i < word.length; i++) {
+      const c = word[i];
+      if ('([{'.includes(c)) open.push(c);
+      else if (brackets[c]) {
+        if (open.at(-1) === brackets[c]) open.pop();
+        else extra.add(i);
+      }
+    }
+    let end = word.length;
+    while (end && (extra.has(end - 1) || /[.,;:!?…。，、；：！？]/u.test(word[end - 1]))) end--;
+    const w = word.slice(0, end), bare = /^www\./i.test(w), href = bare ? `https://${w}` : w;
+    if (!/^https?:\/\/(?![^/?#]*@)[^/\\]/i.test(href) || w.includes('\\')) continue;
+    let host;
+    try { host = new URL(href).hostname; } catch { continue; }
+    if (!/^[a-z0-9-]+(?:\.[a-z0-9-]+)+\.?$/i.test(host) || (bare && !/^www\.[^.]+\.[a-z]/i.test(host))) continue;
+    add(m.index, w, href);
   }
-  for (const m of s.matchAll(/(?<![\w.%+-])[a-z0-9][\w.%+-]*@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?![\w-])/gi)) add(m.index, m[0], `mailto:${m[0]}`);
+  for (const m of s.matchAll(/(?<![\p{L}\p{M}\p{N}_.%+@/:-])[a-z0-9][\w%+-]*(?:\.[\w%+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?!\.?[\p{L}\p{M}\p{N}_-])/giu)) add(m.index, m[0], `mailto:${m[0]}`);
   for (const m of s.matchAll(/(?<![\w@./+,-])\+?\(?\d[\d (). -]{5,}\d(?![\w@])/g)) {
     const w = m[0], plus = w.startsWith('+'), digits = w.replace(/\D/g, ''), groups = w.split(/\D+/).filter(Boolean);
     if (digits.length < 7 || digits.length > 15 || (!plus && !/[ (). -]/.test(w))) continue;

@@ -20,8 +20,9 @@ export function bindTableFilter(doc) {
   let n = 0;
   const bind = (table) => {
     if (table.dataset.tableFilter) return;
-    const body = table.tBodies[0];
-    if (!body || body.rows.length < MIN_ROWS) return;
+    const bodies = [...table.tBodies].filter((body) => !body.hidden);
+    const bodyRows = () => bodies.flatMap((body) => [...body.rows]);
+    if (bodyRows().filter((r) => !r.hidden).length < MIN_ROWS) return;
     table.dataset.tableFilter = '1';
     const id = `table-filter-${++n}`;
     const anchor = table.parentElement.classList.contains('fe-table-scroll') ? table.parentElement : table;
@@ -56,19 +57,22 @@ export function bindTableFilter(doc) {
     cell.textContent = 'No rows match';
     none.append(doc.createElement('tr'));
     none.rows[0].append(cell);
+    const filtered = new Set();
     const apply = () => {
       const want = fold(input.value).split(/\s+/).filter(Boolean);
-      const rows = [...body.rows];
+      const rows = bodyRows().filter((r) => !r.hidden || filtered.has(r));
+      filtered.clear();
       let shown = 0;
       for (const r of rows) {
         const text = [...r.cells].map((c) => fold(c.textContent)).join('\n');
         const hit = want.every((w) => text.includes(w));
         r.hidden = !hit;
         if (hit) shown++;
+        else filtered.add(r);
       }
       clear.hidden = !want.length;
       count.textContent = want.length ? `Showing ${shown} of ${rows.length} rows` : '';
-      if (want.length && !shown) { if (!none.isConnected) body.after(none); } else none.remove();
+      if (want.length && !shown) { if (!none.isConnected) bodies.at(-1).after(none); } else none.remove();
     };
     input.addEventListener('input', apply);
     input.addEventListener('keydown', (e) => {

@@ -1,0 +1,88 @@
+import { TABLE_FILTER_SCRIPT } from '../../../app/src/table-filter.js';
+import { TABLE_COPY_SCRIPT } from '../../../app/src/table-copy.js';
+
+class Element {
+  constructor(tag, text = '') {
+    this.tagName = tag.toUpperCase();
+    this.textContent = text;
+    this.children = [];
+    this.dataset = {};
+    this.events = {};
+    this.className = '';
+    this.hidden = false;
+    this.colSpan = this.rowSpan = 1;
+  }
+  get classList() { return { contains: (name) => this.className === name }; }
+  get tBodies() { return this.children.filter((el) => el.tagName === 'TBODY'); }
+  get rows() { return this.tagName === 'TABLE' ? this.children.flatMap((el) => el.rows) : this.children; }
+  get cells() { return this.children; }
+  get sectionRowIndex() { return this.parentElement.rows.indexOf(this); }
+  get nextElementSibling() { return this.parentElement.children[this.parentElement.children.indexOf(this) + 1]; }
+  get isConnected() { return this.tagName === 'BODY' || !!this.parentElement?.isConnected; }
+  append(...children) { for (const child of children) { child.parentElement = this; this.children.push(child); } }
+  before(child) { child.parentElement = this.parentElement; this.parentElement.children.splice(this.parentElement.children.indexOf(this), 0, child); }
+  after(child) { child.parentElement = this.parentElement; this.parentElement.children.splice(this.parentElement.children.indexOf(this) + 1, 0, child); }
+  replaceWith(child) { this.before(child); this.remove(); }
+  remove() { if (this.parentElement) this.parentElement.children.splice(this.parentElement.children.indexOf(this), 1); this.parentElement = null; }
+  setAttribute() {}
+  addEventListener(event, fn) { this.events[event] = fn; }
+}
+
+const node = (tag, ...children) => {
+  const el = new Element(tag);
+  el.append(...children);
+  return el;
+};
+const td = (text, props) => Object.assign(new Element('td', text), props);
+const row = (...values) => node('tr', ...values.map((v) => typeof v === 'string' ? td(v) : v));
+
+const page = (table) => {
+  const clipboard = {};
+  const doc = {
+    head: node('head'), body: node('body', table), createElement: (tag) => new Element(tag), querySelectorAll: () => [table],
+    addEventListener(_event, fn) { this.onCopy = fn; },
+    removeEventListener() { this.onCopy = null; },
+    execCommand() { this.onCopy({ clipboardData: { setData: (type, data) => { clipboard[type] = data; } }, preventDefault() {} }); },
+    defaultView: { navigator: {}, MutationObserver: class { observe() {} }, setTimeout() {}, clearTimeout() {} },
+  };
+  return { doc, clipboard };
+};
+
+export default ({ query }) => {
+  const first = node('tbody', ...['Rome', 'Oslo', 'Bergen', 'Paris'].map((city) => row(city, 'Cafe')));
+  const match = row('Tromsø', 'Café');
+  const hidden = Object.assign(row('Tromsø', 'Café'), { hidden: true });
+  const second = node('tbody', match, hidden, row('Madrid'), row('Dublin'), row('Prague'));
+  const table = node('table', first, second);
+  const { doc } = page(table);
+  new Function('document', TABLE_FILTER_SCRIPT)(doc);
+  const input = doc.body.children.find((el) => el.className === 'table-filter')?.children[1];
+  query(!!input, 'Table filter counts eight visible rows across both table bodies');
+  let matched = false, emptyResult = false, restored = false;
+  if (input) {
+    const count = doc.body.children.find((el) => el.className === 'table-filter-count');
+    input.value = 'tromso cafe';
+    input.events.input();
+    matched = table.rows.filter((r) => !r.hidden).length === 1 && !match.hidden && count.textContent === 'Showing 1 of 8 rows';
+    input.value = 'absent';
+    input.events.input();
+    emptyResult = table.tBodies.at(-1).className === 'table-filter-none' && count.textContent === 'Showing 0 of 8 rows';
+    input.events.keydown({ key: 'Escape', preventDefault() {} });
+    restored = table.tBodies.length === 2 && hidden.hidden && table.rows.filter((r) => !r.hidden).length === 8;
+  }
+  query(matched, 'Table filter matches words in a later body and keeps authored hidden rows hidden');
+  query(emptyResult, 'Table filter shows one empty result after the last body');
+  query(restored, 'Clearing the table filter restores its rows and leaves authored hidden rows hidden');
+
+  const merged = td('Merged', { colSpan: 2, rowSpan: 0 });
+  const note = td('Say "hi"\tthereagain < & >', { innerText: 'Say "hi"\tthere\nagain < & >' });
+  const records = node('tbody', row(merged, note, '5'), Object.assign(row('Hidden', '6'), { hidden: true }), row('Last'));
+  const later = node('tbody', Object.assign(row(td('Private', { rowSpan: 2 }), '99'), { hidden: true }), row('After'));
+  const empty = Object.assign(node('tbody', row('No rows match')), { className: 'table-filter-none' });
+  const sheet = node('table', records, later, empty);
+  const copy = page(sheet);
+  new Function('document', TABLE_COPY_SCRIPT)(copy.doc);
+  copy.doc.body.children[0].children.find((el) => el.tagName === 'BUTTON')?.events.click();
+  query(copy.clipboard['text/plain'] === 'Merged\t\t"Say ""hi""\tthere\nagain < & >"\t5\n\t\tLast\t\n\tAfter\t\t', `Table copy quotes cells and keeps visible columns aligned: ${JSON.stringify(copy.clipboard['text/plain'])}`);
+  query(copy.clipboard['text/html'] === '<table><tr><td colspan="2" rowspan="2">Merged</td><td>Say "hi"\tthere<br>again &lt; &amp; &gt;</td><td>5</td></tr><tr><td>Last</td><td></td></tr><tr><td></td><td>After</td><td></td><td></td></tr></table>', `Table copy keeps visible merges and escapes HTML: ${copy.clipboard['text/html']}`);
+};

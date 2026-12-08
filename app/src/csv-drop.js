@@ -3,7 +3,6 @@
 // stays empty) make a Bar Chart whose Chart Data is that table, titled by the file name; anything else makes a Markdown
 // block holding the table, pipes lined up.
 // A file with no rows or over 200 is refused with a note. Ours, not read on the oracle.
-import { parseCsv } from './dialogs.js';
 import { readNumber, decimalCommaOf } from './chart-cell-numbers.js';
 import { readDelimited } from './chart-import-tables.js';
 
@@ -11,12 +10,23 @@ export const MAX_ROWS = 200;
 export const isTableFile = (f) => !!f && (/\.(?:csv|tsv)$/i.test(f.name || '') || ['text/csv', 'text/tab-separated-values'].includes(f.type));
 const isTsv = (f) => /\.tsv$/i.test(f.name || '') || f.type === 'text/tab-separated-values';
 
+const SEPARATORS = [',', '\t', ';'];
+const separatorOf = (text) => {
+  const counts = { ',': 0, '\t': 0, ';': 0 };
+  const source = text.replace(/^(?:[ \t]*\n)+/, '');
+  // A ragged body doesn't vote on the delimiter, and quoted separators aren't columns.
+  for (const [part] of source.matchAll(/"(?:[^"]|"")*"|[,;\t\n]/g)) {
+    if (part === '\n') break;
+    if (Object.hasOwn(counts, part)) counts[part]++;
+  }
+  return SEPARATORS.reduce((best, sep) => counts[sep] > counts[best] ? sep : best);
+};
+
 // The file's rows, every row as wide as the widest. A .tsv reads as Chart Import reads tab text: a cell in double quotes
 // may hold a tab or a line break, its quotes doubled, and loses its quote marks.
 export function tableRows(file, text) {
-  const rows = isTsv(file) ? readDelimited(text, '\t') : parseCsv(text);
-  const width = Math.max(0, ...rows.map((r) => r.length));
-  return rows.map((r) => [...r, ...Array(width - r.length).fill('')]);
+  const source = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  return readDelimited(source, isTsv(file) ? '\t' : separatorOf(source));
 }
 
 // A value cell as Chart Data stores it ('1,200', '$1,200' and '1.2k' are '1200', '12%' and '12 €' are '12'), '' for an empty
@@ -50,7 +60,9 @@ export function chartFromRows(rows, name = '') {
 // The rows as a Markdown table, the first row its header, every column padded to its widest cell. A line break in a cell
 // (a quoted CSV cell may hold one) is written <br>, a tag the Markdown reader keeps, so each record stays one table row.
 export function markdownTable(rows) {
-  const cells = rows.map((r) => r.map((c) => String(c).replaceAll('|', '\\|').replace(/\r\n?|\n/g, '<br>')));
+  const cells = rows.map((r) => r.map((c) => String(c)
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replace(/[\\`*_\[~|]/g, '\\$&').replace(/\r\n?|\n/g, '<br>')));
   const widths = cells[0].map((_, k) => Math.max(3, ...cells.map((r) => r[k].length)));
   const line = (r) => `| ${r.map((c, k) => c.padEnd(widths[k])).join(' | ')} |`;
   return [line(cells[0]), line(widths.map((w) => '-'.repeat(w))), ...cells.slice(1).map(line)].join('\n');

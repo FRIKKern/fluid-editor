@@ -15,14 +15,46 @@ export function bindTableCopy(doc) {
   const style = doc.createElement('style');
   style.textContent = '.table-copy{position:relative}.table-copy-button{position:absolute;top:4px;right:4px;z-index:1;padding:2px 8px;border:1px solid rgba(0,0,0,.2);border-radius:4px;background:rgba(255,255,255,.9);color:#000;font:12px/1.4 system-ui,sans-serif;cursor:pointer;opacity:0}.table-copy:hover>.table-copy-button,.table-copy:focus-within>.table-copy-button{opacity:1}.table-copy-button:focus-visible{outline:2px solid currentColor;outline-offset:2px}';
   doc.head.append(style);
-  const words = (cell) => cell.textContent.replace(/\s+/g, ' ').trim();
+  const words = (cell) => (cell.innerText ?? cell.textContent).replace(/\r\n?/g, '\n');
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  // The rows as shown, each cell's words; a cell spanning columns is followed by empty ones so the columns line up.
-  const read = (table) => [...table.rows].map((r) => [...r.cells].map((c) => ({ text: words(c), head: c.tagName === 'TH', span: c.colSpan || 1 })));
-  const tsv = (rows) => rows.map((r) => r.flatMap((c) => [c.text, ...Array(c.span - 1).fill('')]).join('\t')).join('\n');
+  // Read all rows for the column positions, even when a filter hides the start of a spanning cell.
+  const read = (table) => {
+    const rows = [];
+    let group, spans = [];
+    for (const r of table.rows) {
+      if (r.parentElement !== group) { group = r.parentElement; spans = []; }
+      if (group.classList.contains('table-filter-none')) continue;
+      const visible = !group.hidden && !r.hidden, index = r.sectionRowIndex;
+      const slots = [];
+      spans.forEach((c, col) => { if (c.end > index) slots[col] = c; });
+      let col = 0;
+      for (const cell of r.cells) {
+        while (slots[col]) col++;
+        const span = cell.colSpan;
+        const end = cell.rowSpan === 0 ? Infinity : index + cell.rowSpan;
+        const c = { text: visible ? words(cell) : '', head: cell.tagName === 'TH', span, end, height: 0 };
+        for (let k = 0; k < span; k++) slots[col++] = c;
+      }
+      spans = slots;
+      if (!visible) continue;
+      // A null slot belongs to a merge. An undefined slot is a missing cell.
+      rows.push(Array.from(slots, (c, k) => {
+        if (!c) return undefined;
+        if (c === slots[k - 1]) return null;
+        c.height++;
+        return c.height === 1 ? c : null;
+      }));
+    }
+    const width = rows.reduce((n, r) => Math.max(n, r.length), 0);
+    return rows.map((r) => Array.from({ length: width }, (_, k) => r[k]));
+  };
+  const quote = (s) => /["\t\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+  const tsv = (rows) => rows.map((r) => r.map((c) => quote(c?.text ?? '')).join('\t')).join('\n');
   const html = (rows) => `<table>${rows.map((r) => `<tr>${r.map((c) => {
+    if (c === null) return '';
+    if (!c) return '<td></td>';
     const tag = c.head ? 'th' : 'td';
-    return `<${tag}${c.span > 1 ? ` colspan="${c.span}"` : ''}>${esc(c.text)}</${tag}>`;
+    return `<${tag}${c.span > 1 ? ` colspan="${c.span}"` : ''}${c.height > 1 ? ` rowspan="${c.height}"` : ''}>${esc(c.text).replaceAll('\n', '<br>')}</${tag}>`;
   }).join('')}</tr>`).join('')}</table>`;
   // Both forms where the clipboard takes several; else a copy event that sets both; else the text alone.
   const put = (text, markup) => {
@@ -43,7 +75,7 @@ export function bindTableCopy(doc) {
   };
   const bind = (table) => {
     if (table.dataset.tableCopy) return;
-    if (read(table).reduce((n, r) => n + r.length, 0) < 2) return;
+    if ([...table.rows].reduce((n, r) => n + r.cells.length, 0) < 2) return;
     table.dataset.tableCopy = '1';
     // A wide table's scroller (page-a11y.js) goes inside the wrapper with it; one wrapped later lands inside too.
     const box = table.parentElement.classList.contains('fe-table-scroll') ? table.parentElement : table;
