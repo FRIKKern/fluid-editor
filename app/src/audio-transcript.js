@@ -109,26 +109,106 @@ function maskWebvttStyle(css) {
   return parts.join('');
 }
 
+const CSS_BLOCK_END = { '{': '}', '(': ')', '[': ']' };
+const CSS_IDENT = String.raw`[-_a-z\u0080-\uFFFF][-\w\u0080-\uFFFF]*`;
+const CSS_TRIVIA = String.raw`(?:[ \t\n\f]|\/\*\*\/)*`;
+
+function cssTriviaLength(css, at) {
+  if (/[ \t\n\f]/.test(css[at])) return 1;
+  return css[at] === '/' && css.startsWith('/**/', at) ? 4 : 0;
+}
+
+function readCssBlock(css, open) {
+  const property = new RegExp(String.raw`${CSS_IDENT}${CSS_TRIVIA}:`, 'iy');
+  const closing = ['}'];
+  let empty = true, hasDeclaration = false, atDeclarationStart = true;
+  for (let at = open + 1; at < css.length; at++) {
+    const trivia = cssTriviaLength(css, at);
+    if (trivia) {
+      at += trivia - 1;
+      continue;
+    }
+    const token = css[at];
+    if (closing.length === 1) {
+      if (token === '}') return { end: at, hasDeclarationBlock: empty || hasDeclaration };
+      empty = false;
+      if (atDeclarationStart && !hasDeclaration) {
+        property.lastIndex = at;
+        hasDeclaration = property.test(css);
+      }
+      atDeclarationStart = token === ';';
+    }
+    const end = CSS_BLOCK_END[token];
+    if (end) closing.push(end);
+    else if (token === closing[closing.length - 1]) {
+      closing.pop();
+      if (token === '}' && closing.length === 1) atDeclarationStart = true;
+    }
+  }
+  return { end: css.length, hasDeclarationBlock: hasDeclaration };
+}
+
 function hasWebvttStyle(css) {
   const masked = maskWebvttStyle(css);
   const selector = /:(?:\/\*\*\/)*:(?:\/\*\*\/)*cue(?:-region)?/iy;
-  // A type name alone could be prose. Require explicit selector syntax before a comma.
-  const selectorLead = /(?:[-\w\u0080-\uFFFF]+(?:[ \t\n\f]|\/\*\*\/)*(?:[>+~](?:[ \t\n\f]|\/\*\*\/)*)?)?(?:[.#](?=[-\w\u0080-\uFFFF])|:(?=[:\w\u0080-\uFFFF-])|[\[*])/y;
+  const explicitSelector = String.raw`(?:[.#](?=[-\w\u0080-\uFFFF])|:(?=[:\w\u0080-\uFFFF-])|[\[*])`;
+  const selectorLead = new RegExp(String.raw`(?:${CSS_IDENT}${CSS_TRIVIA}(?=[{,])|(?:${CSS_IDENT}${CSS_TRIVIA}(?:[>+~]${CSS_TRIVIA})?)?${explicitSelector})`, 'iy');
   const atRuleStart = /@[-_a-z\u0080-\uFFFF]/iy;
-  const blockEnd = { '{': '}', '(': ')', '[': ']' };
   const closing = [];
-  let boundary = 'rule';
+  let boundary = 'rule', codeTicks = 0;
   let cueSelector = false, hasSelectorSyntax = false, atRule = false;
+  let listHasCue = false, listHasOther = false;
   for (let at = 0; at < masked.length; at++) {
     const token = masked[at];
-    if (/[ \t\n\f]/.test(token)) continue;
-    if (token === '/' && masked.startsWith('/**/', at)) {
-      at += 3;
+    // Top-level prose examples can contain whole rules. Backticks inside CSS blocks are literal.
+    if (!closing.length && token === '`') {
+      let end = at + 1;
+      while (masked[end] === '`') end++;
+      const width = end - at;
+      if (!codeTicks) codeTicks = width;
+      else if (codeTicks === width) codeTicks = 0;
+      boundary = null;
+      cueSelector = hasSelectorSyntax = atRule = false;
+      listHasCue = listHasOther = false;
+      at = end - 1;
+      continue;
+    }
+    if (codeTicks) continue;
+    const trivia = cssTriviaLength(masked, at);
+    if (trivia) {
+      at += trivia - 1;
       continue;
     }
     if (!closing.length) {
-      // A top-level cue rule opener identifies STYLE even when its body is truncated.
-      if (cueSelector && token === '{') return true;
+      if (token === '{') {
+        // A cue-only selector list is enough even when the rule body is truncated.
+        if (cueSelector && !listHasOther) return true;
+        const block = readCssBlock(masked, at);
+        if (block.hasDeclarationBlock && (cueSelector || (listHasCue && hasSelectorSyntax))) return true;
+        boundary = block.hasDeclarationBlock ? 'rule' : null;
+        cueSelector = hasSelectorSyntax = atRule = false;
+        listHasCue = listHasOther = false;
+        at = block.end;
+        continue;
+      }
+      if (token === ';') {
+        boundary = boundary === 'rule' || atRule ? 'rule' : null;
+        cueSelector = hasSelectorSyntax = atRule = false;
+        listHasCue = listHasOther = false;
+        continue;
+      }
+      if (token === ',') {
+        if (cueSelector || hasSelectorSyntax) {
+          listHasCue ||= cueSelector;
+          listHasOther ||= !cueSelector;
+          boundary = 'selector';
+        } else {
+          listHasCue = listHasOther = false;
+          boundary = null;
+        }
+        cueSelector = hasSelectorSyntax = false;
+        continue;
+      }
       if (boundary) {
         atRuleStart.lastIndex = selectorLead.lastIndex = at;
         atRule = boundary === 'rule' && atRuleStart.test(masked);
@@ -146,22 +226,12 @@ function hasWebvttStyle(css) {
         }
       }
       cueSelector = false;
-      if (token === ';') {
-        if (atRule) boundary = 'rule';
-        atRule = hasSelectorSyntax = false;
-      } else if (token === ',') {
-        if (hasSelectorSyntax) boundary = 'selector';
-        hasSelectorSyntax = false;
-      }
     } else if (token === '{' || token === '}') {
       cueSelector = false;
     }
-    const end = blockEnd[token];
+    const end = CSS_BLOCK_END[token];
     if (end) closing.push(end);
-    else if (token === closing[closing.length - 1]) {
-      closing.pop();
-      if (token === '}' && !closing.length) boundary = 'rule';
-    }
+    else if (token === closing[closing.length - 1]) closing.pop();
   }
   return false;
 }
@@ -237,7 +307,7 @@ function subtitleLines(source) {
     hasNumberedCue ||= numbered && !first;
     const t = cueSeconds(match[1]), end = cueSeconds(match[2]);
     if (!(end > t)) {
-      hasMalformedCue = true;
+      hasMalformedCue ||= (numbered && !first) || match[1].includes(',') || match[2].includes(',');
       continue;
     }
     timedCueCount++;

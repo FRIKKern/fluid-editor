@@ -71,6 +71,14 @@ export default function audioTranscriptEdges({ is }) {
     'caption.example, #captions, [data-track], *, ::cue-region { color: white }',
     'main > .example, /**/ ::cue { color: white }',
     ':/**/:cue(.speaker), /* separator */ ::cue-region { color: white }',
+    'a, b, ::cue { color: white }',
+    '.example, span, ::cue { color: white }',
+    'a, b, ::cue-region { /**/ }',
+    '::cue(b), span { color /* declaration */ : white }',
+    '.example { color: red }; ::cue { color: white }',
+    'div { /**/ }; ; ::cue { color: white }',
+    '@layer foo; ; ::cue-region { color: white }',
+    '.example[data-tick=`] { --marker: fn(`) } ::cue { color: white }',
   ]) {
     const source = `WEBVTT captions\n\nSTYLE\n${rule}`;
     is(`WebVTT hides STYLE with balanced declaration blocks (${JSON.stringify(rule)})`, transcriptLines(source).length === 0);
@@ -84,6 +92,8 @@ export default function audioTranscriptEdges({ is }) {
     String.raw`::cue { --speaker: {name: "}"; /* } */ close: \}; image: u\72l(img/*}) }`,
     String.raw`::c\75 e(:not(.quiet)) /* } */ { --speaker: {name: test}; ::cue { color: white }`,
     '::cue-region { color: white /* unclosed comment',
+    '::cue(b), ::cue(i) {',
+    'span, ::cue { --speaker: {name: test}',
   ]) {
     const source = `WEBVTT captions\n\nSTYLE\n${css}`;
     is(`An unclosed cue rule confirms WebVTT STYLE (${JSON.stringify(css)})`, transcriptLines(source).length === 0);
@@ -112,11 +122,19 @@ export default function audioTranscriptEdges({ is }) {
     ['STYLE', String.raw`.example { image: \75rl(img::cue{literal) }`],
     ['STYLE', 'Use `::cue {` for cues.'],
     ['STYLE', '`::cue {`'],
+    ['STYLE', 'Use `div {color:red} ::cue {` for cues.'],
+    ['STYLE', 'Use ``div {color:red} ` ::cue {`` for cues.'],
+    ['STYLE', 'Keep {placeholders} ::cue {'],
+    ['STYLE', 'Keep {outer {name:value}}; ::cue {'],
+    ['STYLE', 'Keep {"label: value"} ::cue {'],
     ['STYLE', 'Use ::cue { for cues.'],
     ['STYLE', 'Try /**/ ::cue-region { in the example.'],
     ['STYLE', '``example; ::cue {``'],
     ['STYLE', 'Use the selector, ::cue { for cues.'],
     ['STYLE', 'Note, ::cue { for cues.'],
+    ['STYLE', 'Note, ::cue { for cues: read this }'],
+    ['STYLE', 'Note, ::cue { nested { color: white } }'],
+    ['STYLE', 'Note, ::cue {'],
     ['STYLE', 'Note., ::cue { for cues.'],
     ['STYLE', 'Use the .selector, ::cue { for cues.'],
     ['STYLE', 'Use shorthand; ::cue { for cues.'],
@@ -252,6 +270,27 @@ export default function audioTranscriptEdges({ is }) {
     is(`An invalid numeric SRT cue stays hidden alongside prose and timed cues (${timing})`,
       JSON.stringify(transcriptLines(`${opening.text}\n\n${aroundBlock(invalid)}\n\n${closing.text}`)) ===
         JSON.stringify([opening, ...adjacentCues, closing]));
+  }
+  const validDotted = '00:01.000 --> 00:02.000\nExample';
+  const reversedDotted = '00:02.000 --> 00:01.000\nReversed example';
+  for (const invalid of [reversedDotted, '00:01.000 --> 00:01.000\nZero-length example', '00:01.000 --> 00:65.000\nOut-of-range example']) {
+    const source = [opening.text, validDotted, invalid, closing.text].join('\n\n');
+    is(`An invalid unnumbered dotted timing example stays in surrounding prose (${invalid})`,
+      JSON.stringify(transcriptLines(source)) === JSON.stringify([
+        opening, ...[validDotted, invalid].map((block) => ({ t: null, text: block.replace('\n', ' ') })), closing,
+      ]) && !transcriptHtml({ auTranscript: source }).includes('data-t='));
+    is(`An invalid dotted timing still drops from a file containing only cues (${invalid})`,
+      transcriptLines(invalid).length === 0 &&
+      JSON.stringify(transcriptLines(`${validDotted}\n\n${invalid}`)) === JSON.stringify([{ t: 1, end: 2, text: 'Example' }]));
+  }
+  for (const invalid of [
+    `2\n${reversedDotted}`,
+    '00:02,000 --> 00:01.000\nBroken',
+    '00:02.000 --> 00:01,000\nBroken',
+  ]) {
+    const source = [opening.text, invalid, validDotted, closing.text].join('\n\n');
+    is(`An invalid numeric cue with SRT evidence drops while the valid cue stays timed (${invalid})`,
+      JSON.stringify(transcriptLines(source)) === JSON.stringify([opening, { t: 1, end: 2, text: 'Example' }, closing]));
   }
   for (const number of ['', '2\n']) {
     for (const lead of ['', 'See below\n', 'See below\nAnother line\n']) {
