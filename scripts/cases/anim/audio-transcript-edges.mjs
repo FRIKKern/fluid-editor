@@ -64,6 +64,13 @@ export default function audioTranscriptEdges({ is }) {
     '.example, /* cue selector */ ::cue(:not(.quiet)) { color: white }',
     '@namespace "urn:test"; /**/ ::cue-region { color: white }',
     String.raw`.example { --text: "}; ::cue {"; --close: \}; }::c\75 e { color: white }`,
+    '.example { --marker: ` } ::cue { color: yellow }',
+    '.example { --marker: { nested: ` }; --other: "}" } /* rule */ ::cue { color: yellow }',
+    '@import url("captions;style.css"); ::cue { color: white }',
+    '@namespace v url(urn:test); v|caption { color: white } ::cue-region { color: white }',
+    'caption.example, #captions, [data-track], *, ::cue-region { color: white }',
+    'main > .example, /**/ ::cue { color: white }',
+    ':/**/:cue(.speaker), /* separator */ ::cue-region { color: white }',
   ]) {
     const source = `WEBVTT captions\n\nSTYLE\n${rule}`;
     is(`WebVTT hides STYLE with balanced declaration blocks (${JSON.stringify(rule)})`, transcriptLines(source).length === 0);
@@ -104,9 +111,19 @@ export default function audioTranscriptEdges({ is }) {
     ['STYLE', String.raw`.example { image: \75rl\28 img/* unfinished comment) } ::cue { color: yellow }`],
     ['STYLE', String.raw`.example { image: \75rl(img::cue{literal) }`],
     ['STYLE', 'Use `::cue {` for cues.'],
+    ['STYLE', '`::cue {`'],
     ['STYLE', 'Use ::cue { for cues.'],
     ['STYLE', 'Try /**/ ::cue-region { in the example.'],
     ['STYLE', '``example; ::cue {``'],
+    ['STYLE', 'Use the selector, ::cue { for cues.'],
+    ['STYLE', 'Note, ::cue { for cues.'],
+    ['STYLE', 'Note., ::cue { for cues.'],
+    ['STYLE', 'Use the .selector, ::cue { for cues.'],
+    ['STYLE', 'Use shorthand; ::cue { for cues.'],
+    ['STYLE', 'Use @namespace shorthand; ::cue { for cues.'],
+    ['STYLE', '@, ::cue { for cues.'],
+    ['STYLE', '@media screen, ::cue { for cues.'],
+    ['STYLE', 'Note,; ::cue { for cues.'],
     ['STYLE', '.example { --example: ::cue {'],
     ['STYLE', '.example { --example: { name: test }; --selectors: x, ::cue { color: white } }'],
     ['STYLE', '.example { --example: ::cue { color: white } }'],
@@ -217,6 +234,24 @@ export default function audioTranscriptEdges({ is }) {
     is(`Malformed SRT stays hidden without discarding surrounding prose (${JSON.stringify(blocks)})`,
       JSON.stringify(transcriptLines(source)) === JSON.stringify(expected) &&
       !transcriptHtml({ auTranscript: source }).includes('Broken'));
+  }
+  for (const timing of [
+    '00:00:02,000 --> 00:00:01,000',
+    '00:00:01,000 --> 00:00:01,000',
+    '00:00:65,000 --> 00:00:01,000',
+    '00:00:01,000 --> 00:00:65,000',
+    '00:60:01,000 --> 01:00:02,000',
+    '00:00:01,000 --> 00:60:02,000',
+    '00:00:01,000 --> 999999999999999:00:02,000',
+  ]) {
+    const invalid = `2\n${timing}\nBroken`;
+    const withProse = `${opening.text}\n\n${invalid}\n\n${closing.text}`;
+    is(`An invalid numeric SRT cue stays hidden between prose paragraphs (${timing})`,
+      JSON.stringify(transcriptLines(withProse)) === JSON.stringify([opening, closing]) &&
+      !transcriptHtml({ auTranscript: withProse }).includes('Broken'));
+    is(`An invalid numeric SRT cue stays hidden alongside prose and timed cues (${timing})`,
+      JSON.stringify(transcriptLines(`${opening.text}\n\n${aroundBlock(invalid)}\n\n${closing.text}`)) ===
+        JSON.stringify([opening, ...adjacentCues, closing]));
   }
   for (const number of ['', '2\n']) {
     for (const lead of ['', 'See below\n', 'See below\nAnother line\n']) {
@@ -382,6 +417,20 @@ export default function audioTranscriptEdges({ is }) {
     JSON.stringify(transcriptLines(aroundBlock(versionParagraph))) === JSON.stringify([
       adjacentCues[0], { t: null, text: '2 12:v2.000 --> 00:04.000' }, adjacentCues[1],
     ]));
+  for (const label of ['rév2', 're\u0301v2', 'r\u0315\u0300v2', 'r\u0300\u0315v2']) {
+    for (const timing of [`12:${label}.000 --> 00:04.000`, `00:04.000 --> 12:${label}.000`]) {
+      is(`Dotted version labels preserve their original spelling beside timed cues (${timing})`,
+        JSON.stringify(transcriptLines(aroundBlock(`2\n${timing}`))) === JSON.stringify([
+          adjacentCues[0], { t: null, text: `2 ${timing}` }, adjacentCues[1],
+        ]));
+    }
+  }
+  for (const field of ['éx', 'e\u0301x', 'éx_', 'e\u0301x_']) {
+    for (const timing of [`00:00:${field},000 --> 00:00:02,000`, `00:00:01,000 --> 00:00:${field}.000`]) {
+      is(`Combining marks in damaged three-field clocks leave adjacent cues timed (${timing})`,
+        JSON.stringify(transcriptLines(betweenCues(timing))) === JSON.stringify(adjacentCues));
+    }
+  }
   const sectionReference = '2\nSection:12:30.000 --> 00:04.000';
   is('A spelled-out label before two clock fields stays visible beside valid cues',
     JSON.stringify(transcriptLines(aroundBlock(sectionReference))) === JSON.stringify([

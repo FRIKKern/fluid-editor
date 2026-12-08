@@ -17,9 +17,12 @@ const STAMP = String.raw`${STAMP_CLOCK}[.,]\d{3}`;
 const TIMING = new RegExp(String.raw`^(${STAMP})[ \t]+-->[ \t]+(${STAMP})(?:[ \t].*)?$`);
 // Wider fields can start with a digit or contain short letter runs mixed into the damage.
 const CLOCK_DELIMITERS = String.raw`\s:.,<>`;
-const DAMAGED_DIGIT = `[^${CLOCK_DELIMITERS}]`;
-const CLOCK_NUMBER = String.raw`[^\p{L}${CLOCK_DELIMITERS}]`;
-const WIDER_CLOCK_FIELD = String.raw`(?:\d${DAMAGED_DIGIT}*|(?:${CLOCK_NUMBER}|\p{L}{1,2}(?!\p{L}))+)`;
+// Consume attached combining marks with their base character and count the pair as one slot.
+const CLOCK_MARKS = String.raw`\p{M}*(?!\p{M})`;
+const DAMAGED_DIGIT = String.raw`(?:[^\p{M}${CLOCK_DELIMITERS}]${CLOCK_MARKS})`;
+const CLOCK_NUMBER = String.raw`[^\p{L}\p{M}${CLOCK_DELIMITERS}]${CLOCK_MARKS}`;
+const CLOCK_LETTER = String.raw`(?:\p{L}${CLOCK_MARKS})`;
+const WIDER_CLOCK_FIELD = String.raw`(?:\d${CLOCK_MARKS}${DAMAGED_DIGIT}*|(?:${CLOCK_NUMBER}|${CLOCK_LETTER}{1,2}(?!\p{L}))+)`;
 const damagedField = (width) => String.raw`(?:${DAMAGED_DIGIT}{${width}}|(?=${DAMAGED_DIGIT}{${width + 1}})${WIDER_CLOCK_FIELD})`;
 const DAMAGED_CLOCK = damagedField(2);
 const DAMAGED_STAMP = new RegExp(String.raw`^(?=\S*\d)(?:${DAMAGED_CLOCK}:)?${DAMAGED_CLOCK}:${DAMAGED_CLOCK}([.,]${damagedField(3)})(?=[ \t]|$)`, 'u');
@@ -31,7 +34,7 @@ const LONG_CLOCK = String.raw`${SRT_HOURS}[ \t]*:${SRT_FIELD}[ \t]*:${SRT_FIELD}
 const SHORT_CLOCK = String.raw`[\dx?]+[ \t]*:${SHORT_CLOCK_FIELD}`;
 const SRT_CLOCK = new RegExp(String.raw`^(?:${LONG_CLOCK}|${SHORT_CLOCK})([ \t]*[.,]${SRT_FIELD})?(?=[ \t]|$)`, 'i');
 // In a two-field dotted stamp, a letter-led second field can be a version label.
-const SRT_VERSION_LABEL = /^\d+[ \t]*:[ \t]*\p{L}[\p{L}\d-]*[ \t]*\./u;
+const SRT_VERSION_LABEL = /^\d+[ \t]*:[ \t]*\p{L}[\p{L}\p{M}\d-]*[ \t]*\./u;
 const srtClock = (stamp) => SRT_VERSION_LABEL.test(stamp) ? null : DAMAGED_STAMP.exec(stamp) || SRT_CLOCK.exec(stamp);
 const SRT_COMMA_STAMP = new RegExp(String.raw`^${STAMP_CLOCK},\d{3}$`);
 // Try each run of spaces and dashes once, even when its closing angle bracket is missing.
@@ -109,22 +112,16 @@ function maskWebvttStyle(css) {
 function hasWebvttStyle(css) {
   const masked = maskWebvttStyle(css);
   const selector = /:(?:\/\*\*\/)*:(?:\/\*\*\/)*cue(?:-region)?/iy;
+  // A type name alone could be prose. Require explicit selector syntax before a comma.
+  const selectorLead = /(?:[-\w\u0080-\uFFFF]+(?:[ \t\n\f]|\/\*\*\/)*(?:[>+~](?:[ \t\n\f]|\/\*\*\/)*)?)?(?:[.#](?=[-\w\u0080-\uFFFF])|:(?=[:\w\u0080-\uFFFF-])|[\[*])/y;
+  const atRuleStart = /@[-_a-z\u0080-\uFFFF]/iy;
   const blockEnd = { '{': '}', '(': ')', '[': ']' };
   const closing = [];
-  let atSelectorStart = true, cueSelector = false, codeTicks = 0;
+  let boundary = 'rule';
+  let cueSelector = false, hasSelectorSyntax = false, atRule = false;
   for (let at = 0; at < masked.length; at++) {
     const token = masked[at];
-    if (token === '`') {
-      let end = at + 1;
-      while (masked[end] === '`') end++;
-      const width = end - at;
-      if (!codeTicks) codeTicks = width;
-      else if (codeTicks === width) codeTicks = 0;
-      atSelectorStart = cueSelector = false;
-      at = end - 1;
-      continue;
-    }
-    if (codeTicks || /[ \t\n\f]/.test(token)) continue;
+    if (/[ \t\n\f]/.test(token)) continue;
     if (token === '/' && masked.startsWith('/**/', at)) {
       at += 3;
       continue;
@@ -132,11 +129,14 @@ function hasWebvttStyle(css) {
     if (!closing.length) {
       // A top-level cue rule opener identifies STYLE even when its body is truncated.
       if (cueSelector && token === '{') return true;
-      if (atSelectorStart && token === ':') {
+      if (boundary) {
+        atRuleStart.lastIndex = selectorLead.lastIndex = at;
+        atRule = boundary === 'rule' && atRuleStart.test(masked);
+        hasSelectorSyntax = !atRule && selectorLead.test(masked);
+        boundary = null;
         selector.lastIndex = at;
-        if (selector.test(masked)) {
-          cueSelector = true;
-          atSelectorStart = false;
+        if (token === ':' && selector.test(masked)) {
+          cueSelector = hasSelectorSyntax = true;
           at = selector.lastIndex - 1;
           if (masked[at + 1] === '(') {
             closing.push(')');
@@ -146,7 +146,13 @@ function hasWebvttStyle(css) {
         }
       }
       cueSelector = false;
-      atSelectorStart = token === ';' || token === ',';
+      if (token === ';') {
+        if (atRule) boundary = 'rule';
+        atRule = hasSelectorSyntax = false;
+      } else if (token === ',') {
+        if (hasSelectorSyntax) boundary = 'selector';
+        hasSelectorSyntax = false;
+      }
     } else if (token === '{' || token === '}') {
       cueSelector = false;
     }
@@ -154,7 +160,7 @@ function hasWebvttStyle(css) {
     if (end) closing.push(end);
     else if (token === closing[closing.length - 1]) {
       closing.pop();
-      if (token === '}' && !closing.length) atSelectorStart = true;
+      if (token === '}' && !closing.length) boundary = 'rule';
     }
   }
   return false;
@@ -230,7 +236,10 @@ function subtitleLines(source) {
     hasSubtitleSyntax = true;
     hasNumberedCue ||= numbered && !first;
     const t = cueSeconds(match[1]), end = cueSeconds(match[2]);
-    if (!(end > t)) continue;
+    if (!(end > t)) {
+      hasMalformedCue = true;
+      continue;
+    }
     timedCueCount++;
     // Decode each run of text separately so references cannot span stripped tags.
     const text = cueTextRuns(lines.slice(first ? 1 : 2).join(' ')).map(decodeHtmlReferences).join('').trim();
