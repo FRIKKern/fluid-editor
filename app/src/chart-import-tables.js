@@ -16,7 +16,9 @@ const scanText = (t, sep, recordEnd, count = sep) => {
     if (quoted) { if (c === '"') { if (t[i + 1] === '"') i++; else quoted = false; } }
     else if (c === '"' && cellStart) { quoted = true; cellStart = false; }
     else if (c === '\n' || c === '\r') {
-      recordEnd?.(i);
+      const end = i;
+      if (c === '\r' && t[i + 1] === '\n') i++;
+      recordEnd?.(end, i + 1);
       cellStart = true;
     }
     else {
@@ -28,16 +30,16 @@ const scanText = (t, sep, recordEnd, count = sep) => {
   return { quoted, separators, lastSeparator };
 };
 
-// Normalize Windows line ends everywhere. A standalone CR or LF inside a quoted cell stays in that cell.
+// Outside quotes, CRLF, CR and LF each end one record. Inside quotes, keep the original characters.
 // A quote left open at the end reads line by line.
 export const textRecords = (text, sep) => {
-  const t = String(text).replace(/\r\n/g, '\n');
+  const t = String(text);
   if (!t.includes('"')) return t.split(LINE_BREAK);
   const out = [];
   let start = 0;
-  const { quoted } = scanText(t, sep, (i) => {
-    out.push(t.slice(start, i));
-    start = i + 1;
+  const { quoted } = scanText(t, sep, (end, next) => {
+    out.push(t.slice(start, end));
+    start = next;
   });
   if (quoted) return t.split(LINE_BREAK);
   out.push(t.slice(start));
@@ -153,6 +155,19 @@ const tableBounds = (text) => {
   const close = start < 0 ? null : TABLE_END.exec(text.slice(start));
   return { start, end: close ? start + close.index : text.length, close };
 };
+// Only cells terminated by a tab precede the table's cell.
+const hasTwoTabCells = (text) => {
+  const nonspace = /\S/g;
+  let tab = -1;
+  for (let cells = 0; cells < 2; cells++) {
+    nonspace.lastIndex = tab + 1;
+    const first = nonspace.exec(text);
+    if (!first) return false;
+    tab = text.indexOf('\t', first.index + 1);
+    if (tab < 0) return false;
+  }
+  return true;
+};
 
 // 'html', 'markdown', 'tab', 'semicolon' or 'csv' (the plain comma reader, as before).
 export const tableKindOf = (text) => {
@@ -174,9 +189,10 @@ export const tableKindOf = (text) => {
       const leadingTab = /^[ \r\n]*\t[ \t]*$/.test(prefix);
       const beforeTab = lastTab >= 0 && (gt >= 0 || /\S/.test(beforeTail.slice(0, lastTab)));
       const trailingTab = /^(?:" *)?\t/.test(after);
-      const singleTsv = ((leadingTab || beforeTab) && trailingTab) || /^\t *"/.test(after)
+      const beforeCells = beforeTab && hasTwoTabCells(before);
+      const singleTsv = ((leadingTab || beforeTab) && trailingTab) || beforeCells || /^\t *"/.test(after)
         || (after.includes('\t') && countOut(after, '\t') > 1);
-      const tabular = (leadingTab || beforeTab || trailingTab) && hasTabRecords(t, singleTsv ? 1 : 2);
+      const tabular = (leadingTab || beforeTab || trailingTab) && hasTabRecords(prefix + 'X' + suffix, singleTsv ? 1 : 2);
       const delimited = /[,;]/.test(beforeTail) || /^[ \t]*(?:"[ \t]*)?[,;]/.test(after) || quoted || tabular;
       const table = clean.slice(start, end);
       if (!delimited && /<tr[\s>]/i.test(table) && /<t[dh][\s>]/i.test(table)) {

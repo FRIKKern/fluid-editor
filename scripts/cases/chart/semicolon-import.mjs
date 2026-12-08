@@ -11,7 +11,8 @@ export default ({ is }) => {
   const brk = parseCsv('Label;Value\n"Two\nlines";5');
   is(`semicolon import: a quoted line break stays in its cell (${j(brk)})`, j(brk) === j([['Label', 'Value'], ['Two\nlines', '5']]));
   const crlf = parseCsv('Label;Value\r\n"Two\r\nlines";5\r\n');
-  is(`semicolon import: \\r\\n lines read the same (${j(crlf)})`, j(crlf) === j([['Label', 'Value'], ['Two\nlines', '5']]));
+  is(`semicolon import: CRLF ends records and stays verbatim inside quotes (${j(crlf)})`,
+    j(crlf) === j([['Label', 'Value'], ['Two\r\nlines', '5']]));
   is(`semicolon import: a ';' inside a comma CSV's quotes keeps it comma (${tableKindOf('Name,Note\nA,"x;y"')})`, tableKindOf('Name,Note\nA,"x;y"') === 'csv');
   const comma = parseCsv('Label,Value\nA,"1,5"\n"Two\nlines",3');
   is(`semicolon import: a comma CSV reads as before (${j(comma)})`, j(comma) === j([['Label', 'Value'], ['A', '1.5'], ['Two\nlines', '3']]));

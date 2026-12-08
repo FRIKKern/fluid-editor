@@ -20,7 +20,7 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
   if (win.__chartTools) return;
   win.__chartTools = true;
   const NS = 'http://www.w3.org/2000/svg';
-  const r3 = (v) => +v.toFixed(3), state = new WeakMap(), home = new WeakMap();
+  const r3 = (v) => +v.toFixed(3), state = new WeakMap(), home = new WeakMap(), slotOf = new WeakMap();
   const labelsOf = (svg) => [...svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]')];
   const centresOf = (svg) => {
     const cs = labelsOf(svg).filter((t) => t.getAttribute('display') !== 'none').map((t) => +t.getAttribute('x'));
@@ -41,10 +41,10 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
     return +el.getAttribute(tag === 'circle' ? 'cx' : 'x');
   };
   const tableOf = (plot) => plot.closest('.fe-chart')?.parentElement?.querySelector('.fe-chart-table');
-  const tableParts = (table) => ({
-    rows: [...(table.tBodies[0]?.rows ?? [])],
-    columns: [...(table.tHead?.rows[0]?.cells ?? [])].slice(1),
-  });
+  const tableParts = (table) => {
+    const headRow = table.tHead?.rows[table.tHead.rows.length - 1];
+    return { headRow, rows: [...(table.tBodies[0]?.rows ?? [])], columns: [...(headRow?.cells ?? [])].slice(1) };
+  };
   const matchingPart = ({ rows, columns }, names) => {
     const matches = (actual) => actual.length === names.length && actual.every((t, n) => t === names[n]);
     if (matches(rows.map((r) => r.cells[0]?.textContent))) return 'rows';
@@ -56,7 +56,8 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
   };
   const trackedPositions = (parts, groups, now) => {
     if (!groups) return;
-    for (const [part, elements] of Object.entries(parts)) {
+    for (const part of ['rows', 'columns']) {
+      const elements = parts[part];
       if (elements.length !== now.size) continue;
       const positions = new Map(elements.map((el, i) => [groups.get(el), i]));
       if (positions.size === now.size && [...positions.keys()].every((g) => now.has(g))) return { part, positions };
@@ -165,11 +166,11 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
         return g;
       };
       st.order = labels.map(groupOf);
-      labels.forEach((t, n) => home.set(t, st.order[n]));
+      labels.forEach((t, n) => { home.set(t, st.order[n]); slotOf.set(t, n); });
       // Index the distinct centres while keeping document order for coincident or equidistant columns.
       const entries = [];
       cs.forEach((x, n) => {
-        if (n === 0 || x !== cs[n - 1]) entries.push({ x, g: st.order[n], domIndex: slots?.[n].i ?? n });
+        if (n === 0 || x !== cs[n - 1]) entries.push({ x, slot: n, domIndex: slots?.[n].i ?? n });
       });
       for (const m of marks) {
         const x = centre(m);
@@ -180,24 +181,50 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
           else hi = mid;
         }
         const left = entries[lo - 1], right = entries[lo];
-        if (!left || !right) {
-          home.set(m, (left ?? right).g);
-          continue;
+        let nearest = left ?? right;
+        if (left && right) {
+          const dl = x - left.x, dr = right.x - x;
+          nearest = dl < dr || (dl === dr && left.domIndex < right.domIndex) ? left : right;
         }
-        const dl = x - left.x, dr = right.x - x;
-        home.set(m, dl < dr || (dl === dr && left.domIndex < right.domIndex) ? left.g : right.g);
+        home.set(m, st.order[nearest.slot]);
+        slotOf.set(m, nearest.slot);
+      }
+    }
+    const order = st.order.slice().sort((a, b) => a - b);
+    const unhomed = marks.filter((m) => !home.has(m));
+    if (unhomed.length) {
+      // A mark absent during indexing is still at its written slot, even if its label has moved.
+      const buckets = new Map();
+      const bucketOf = (m) => {
+        const key = m.tagName + ':' + m.dataset.series;
+        if (!buckets.has(key)) buckets.set(key, new Set());
+        return buckets.get(key);
+      };
+      for (const m of marks) if (home.has(m)) bucketOf(m).add(home.get(m));
+      for (const m of unhomed) {
+        const claimed = bucketOf(m), x = centre(m), hasFree = claimed.size < order.length;
+        let slot = 0, distance = Infinity;
+        for (let n = 0; n < order.length; n++) {
+          if (hasFree && claimed.has(order[n])) continue;
+          const dx = Math.abs(x - cs[n]);
+          if (dx < distance) { slot = n; distance = dx; }
+        }
+        home.set(m, order[slot]);
+        slotOf.set(m, slot);
+        claimed.add(order[slot]);
       }
     }
     const by = new Map();
     for (const m of firstBars) by.set(home.get(m), valueOf(m));
-    const order = st.order.slice().sort((a, b) => a - b);
     if (st.sorted && first !== undefined) order.sort((a, b) => (by.get(b) ?? 0) - (by.get(a) ?? 0) || a - b);
     const was = new Map(st.order.map((g, s) => [g, s])), now = new Map(order.map((g, s) => [g, s]));
     const still = win.matchMedia('(prefers-reduced-motion: reduce)').matches;
     for (const el of [...labels, ...marks]) {
       const g = home.get(el);
       if (g === undefined) continue;
-      const dx = cs[now.get(g)] - cs[was.get(g)];
+      const toSlot = now.get(g), fromSlot = slotOf.get(el) ?? was.get(g);
+      const dx = cs[toSlot] - cs[fromSlot];
+      slotOf.set(el, toSlot);
       if (!dx) continue;
       if (el.tagName.toLowerCase() === 'path') el.setAttribute('d', (el.getAttribute('d') || '').replace(/([MH])\s*([-\d.]+)/g, (_, c, v) => c + r3(+v + dx)));
       else el.setAttribute('x', r3(+el.getAttribute('x') + dx));
@@ -230,7 +257,9 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
       if (part === 'rows') {
         for (const row of pick(parts.rows)) table.tBodies[0].append(row);
       } else if (part === 'columns') {
-        for (const row of table.rows) for (const cell of pick([...row.cells].slice(1))) row.append(cell);
+        for (const row of [...(parts.headRow ? [parts.headRow] : []), ...parts.rows]) {
+          for (const cell of pick([...row.cells].slice(1))) row.append(cell);
+        }
       }
     }
     st.order = order;

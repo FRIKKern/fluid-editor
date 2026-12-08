@@ -30,7 +30,8 @@ export default async ({ is }) => {
     createElement: () => ({ click() { publishedName = this.download; } }),
   };
   new Function('document', CHART_TABLE_SCRIPT)(doc);
-  clickPublished({ target: { closest: () => ({ dataset: { chartAct: 'csv' }, closest: () => wrap }) } });
+  const downloadPublished = () => clickPublished({ target: { closest: () => ({ dataset: { chartAct: 'csv' }, closest: () => wrap }) } });
+  downloadPublished();
   is('the published Download CSV saves the chart rows as typed',
     publishedName === 'sales.csv' && publishedBlob?.type === 'text/csv'
     && new TextDecoder('utf-8', { ignoreBOM: true }).decode(await publishedBlob.arrayBuffer()) === csv);
@@ -95,15 +96,14 @@ export default async ({ is }) => {
     area.value === csv && JSON.stringify(parseCsv(area.value)) === JSON.stringify(data));
 
   const lineEnds = 'Label,Value\r\n"North\rEast",4\r"South\r\nWest",5\n"North\r\r\nWest",6\r\n';
-  const lineRows = [header, ['North\rEast', '4'], ['South\nWest', '5'], ['North\r\nWest', '6']];
+  const lineRows = [header, ['North\rEast', '4'], ['South\r\nWest', '5'], ['North\r\r\nWest', '6']];
   await open(new File([lineEnds], 'line-ends.csv'));
-  is('Open .csv and Update normalize CRLF while preserving standalone CR inside quoted cells',
+  is('Open .csv and Update normalize record ends and preserve all quoted line breaks',
     area.value === 'Label,Value\n"North\nEast",4\n"South\nWest",5\n"North\n\nWest",6'
     && JSON.stringify(parseCsv(chartCsvInput(area))) === JSON.stringify(lineRows));
 
-  // External CRLF is one LF. A preceding standalone CR makes the run two logical breaks.
-  const repeatedBreaks = 'Label,Value\n"North\r\r\nEast",4\n"West\r\r\r\n\nEnd",5';
-  const repeatedRows = [header, ['North\r\nEast', '4'], ['West\r\r\n\nEnd', '5']];
+  const repeatedBreaks = 'Label,Value\n"North\r\nEast",4\n"West\r\r\n\nEnd",5\n"North\rEast",4';
+  const repeatedRows = [header, ['North\r\nEast', '4'], ['West\r\r\n\nEnd', '5'], ['North\rEast', '4']];
   await open(new File([repeatedBreaks], 'adjacent.csv'));
   let stable = true;
   for (let i = 0; i < 3; i++) {
@@ -113,15 +113,22 @@ export default async ({ is }) => {
     await open(new File([downloaded], 'adjacent.csv'));
   }
   is('repeated Open, Update and Download cycles preserve adjacent CR and LF without adding breaks', stable);
-  is('Export then Update also keeps consecutive standalone CR and LF',
-    JSON.stringify(parseCsv(chartCsv(repeatedRows))) === JSON.stringify(repeatedRows));
+  is('Export preserves each quoted line break verbatim',
+    chartCsv(repeatedRows) === repeatedBreaks && JSON.stringify(parseCsv(repeatedBreaks)) === JSON.stringify(repeatedRows));
+  wrap.dataset.rows = JSON.stringify(repeatedRows);
+  downloadPublished();
+  is('the published Download CSV preserves the original quoted CRLF and CR bytes',
+    await publishedBlob.text() === repeatedBreaks);
 
   const importHtml = dialogHtml({ type: 'shape', label: 'Chart', chartData: repeatedRows }, 'Import / Export');
   const encoded = /<textarea [^>]+>([\s\S]*?)<\/textarea>/.exec(importHtml)?.[1] ?? '';
-  is('the import box escapes stored CRs before HTML can normalize them', encoded.includes('North&#13;&#13;\nEast'));
+  is('the import box escapes stored CRs before HTML can normalize them',
+    encoded.includes('North&#13;\nEast') && encoded.includes('West&#13;&#13;\n\nEnd') && encoded.includes('North&#13;East'));
   area = makeArea();
   area.defaultValue = encoded.replaceAll('&#13;', '\r').replaceAll('&quot;', '"');
   area.value = area.defaultValue;
+  is('Update restores quoted line breaks from the import box defaultValue',
+    area.value === repeatedBreaks.replace(/\r\n?/g, '\n') && JSON.stringify(update()) === JSON.stringify(repeatedRows));
   replace(area.value.indexOf('East'), area.value.indexOf('East') + 4, 'Lake', 'insertText');
   is('editing an existing chart in the import box preserves stored adjacent breaks',
     update()[1]?.[0] === 'North\r\nLake' && update()[2]?.[0] === 'West\r\r\n\nEnd');
@@ -202,13 +209,20 @@ export default async ({ is }) => {
   const captioned = T + '\tCopied from Reports';
   is('a tab between a genuine HTML table and its caption stays HTML',
     tableKindOf(captioned) === 'html' && JSON.stringify(parseCsv(captioned)) === '[["North"]]');
-  const multilineTable = '<table>\n<tr><td>North</td></tr>\n</table>';
+  const multilineTable = '<table>\n\t<tr><td>North</td></tr>\n</table>';
   for (const [tabs, tableMarkup] of [['\t', multilineTable], ['\t\t', multilineTable], ['\t', T]]) {
     const text = tag('div', tag('p', 'Caption') + tabs + tableMarkup);
     is('tab indentation after an HTML sibling stays HTML in ' + JSON.stringify(text),
       tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === '[["North"]]');
   }
-  for (const rows of [[['Label', T, '3']], [[tag('b', 'Label'), T], ['North', '4']]]) {
+  for (const text of [
+    '<div><p>Caption</p>\t<table>\n\t<tr>\n\t\t<td>North</td>\n\t</tr>\n</table></div>',
+    '<div>\n\t<p>Caption</p>\t<table>\n\t\t<tr><td>North</td></tr>\n\t</table>\n</div>',
+  ]) {
+    is('tabs indenting rows and cells inside a table leave the fragment as HTML',
+      tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === '[["North"]]');
+  }
+  for (const rows of [[['Label', T, '3']], [[tag('b', 'Label'), T], ['North', '4']], [[tag('b', 'Label'), '42', T]]]) {
     const text = rows.map((row) => row.join('\t')).join('\n');
     is('tabs delimit fields before a table-shaped cell in ' + JSON.stringify(text),
       tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
@@ -238,11 +252,11 @@ export default async ({ is }) => {
     }
   }
   const quotedTsv = 'Label\tValue\n"North\rEast"\t4\n"May\r\nJune\tJuly"\t5\nOther\t6';
-  const quotedRows = [header, ['North\rEast', '4'], ['May\nJune\tJuly', '5'], ['Other', '6']];
+  const quotedRows = [header, ['North\rEast', '4'], ['May\r\nJune\tJuly', '5'], ['Other', '6']];
   is('TSV detection counts separators outside quoted standalone CR, CRLF and tab characters',
     tableKindOf(quotedTsv) === 'tab' && JSON.stringify(parseCsv(quotedTsv)) === JSON.stringify(quotedRows));
   await open(new File([quotedTsv], 'quoted.tsv'));
-  is('Open and Update keep quoted standalone CR in a TSV row', JSON.stringify(update()) === JSON.stringify(quotedRows));
+  is('Open and Update keep quoted standalone CR and CRLF in TSV rows', JSON.stringify(update()) === JSON.stringify(quotedRows));
 
   for (const label of ['Label', T]) {
     for (const rows of [[[label, 'Value'], ['East', '4'], ['Other']], [[label, 'Value'], ['Other'], ['East', '4']]]) {
@@ -344,6 +358,7 @@ export default async ({ is }) => {
   // The chart worker times out if detection rescans these long rows and captions.
   for (const [text, kind, label] of [
     [tag('b', 'x,'.repeat(80_000)) + '\t' + table + '\nOther\t4', 'tab', 'commas inside an HTML sibling'],
+    [tag('div', tag('p', 'Caption') + '\t '.repeat(79_900) + multilineTable), 'html', 'a long tab-indented caption'],
     [tag('b', 'x'.repeat(80_000) + '\t') + ' ' + table, 'html', 'a tab inside an HTML sibling'],
     [table + ' '.repeat(80_000) + 'x', 'html', 'spaces before a caption'],
     ['<!--'.repeat(20_000) + '<script>'.repeat(10_000) + table, 'html', 'unclosed comments and scripts'],

@@ -11,13 +11,20 @@ export const CSV_MAX = 1024 * 1024;
 
 export const csvDownloadText = (data) => `\uFEFF${chartCsv(data)}`;
 
-// Each source character occupies one position in the textarea. CRLF on the wire has already folded to LF.
-const visibleText = (source) => source.replaceAll('\r', '\n');
 const areaText = new WeakMap();
 
+function delimiterOf(text) {
+  const kind = tableKindOf(text);
+  return kind === 'tab' ? '\t' : kind === 'semicolon' ? ';' : ',';
+}
+
 function remember(area, wire) {
-  const source = wire.replaceAll('\r\n', '\n'), visible = visibleText(source);
-  areaText.set(area, source === visible ? null : { history: [{ source, visible }], index: 0, pending: null });
+  const visible = wire.replace(/\r\n?/g, '\n');
+  const source = wire !== visible && wire.includes('"') ? textRecords(wire, delimiterOf(wire)).join('\n') : visible;
+  // Each token spans one textarea position, including a quoted CR or CRLF displayed as one LF.
+  areaText.set(area, source === visible ? null : {
+    history: [{ tokens: source.match(/\r\n|[\s\S]/g), visible }], index: 0, pending: null,
+  });
   return visible;
 }
 
@@ -29,10 +36,10 @@ function stateOf(area) {
   return areaText.get(area);
 }
 
-function replaceRange({ visible, source }, value, start, end) {
+function replaceRange({ visible, tokens }, value, start, end) {
   const newEnd = value.length - (visible.length - end);
   if (newEnd < start || !value.startsWith(visible.slice(0, start)) || !value.endsWith(visible.slice(end))) return null;
-  return source.slice(0, start) + value.slice(start, newEnd) + source.slice(end);
+  return tokens.slice(0, start).concat(value.slice(start, newEnd).split(''), tokens.slice(end));
 }
 
 // Index complete records, since distinct multiline cells can start with the same visible line.
@@ -49,29 +56,30 @@ function indexRecords(records) {
 }
 
 // Programmatic changes have no browser edit range. Match unchanged records and retain exact edit edges.
-function restoreReturns({ visible, source }, value) {
-  if (source === visible) return value;
-  if (value === visible) return source;
+function restoreReturns({ visible, tokens }, value) {
+  if (value === visible) return tokens;
   let start = 0, end = visible.length, newEnd = value.length;
   while (start < end && start < newEnd && visible[start] === value[start]) start++;
   while (end > start && newEnd > start && visible[end - 1] === value[newEnd - 1]) { end--; newEnd--; }
-  const kind = tableKindOf(visible), sep = kind === 'tab' ? '\t' : kind === 'semicolon' ? ';' : ',';
+  const sep = delimiterOf(visible);
   const oldRecords = indexRecords(textRecords(visible, sep));
   const records = textRecords(value, sep), newRecords = indexRecords(records);
   let offset = 0;
-  return records.map((record) => {
+  const restored = records.flatMap((record) => {
     const from = offset, to = from + record.length, old = oldRecords.get(record);
     offset = to + 1;
     if (old) {
       // Match equal counts by occurrence. A changed count makes the original breaks ambiguous, including at an edit edge.
-      if (old.offsets.length !== newRecords.get(record).offsets.length) return record;
+      if (old.offsets.length !== newRecords.get(record).offsets.length) return record.split('').concat('\n');
       const at = old.offsets[old.next++];
-      return source.slice(at, at + record.length);
+      return tokens.slice(at, at + record.length).concat('\n');
     }
     const prefix = Math.max(0, Math.min(to, start) - from), suffix = Math.min(record.length, Math.max(0, to - newEnd));
-    return source.slice(from, from + prefix) + record.slice(prefix, record.length - suffix)
-      + source.slice(to - suffix + end - newEnd, to + end - newEnd);
-  }).join('\n');
+    return tokens.slice(from, from + prefix).concat(record.slice(prefix, record.length - suffix).split(''),
+      tokens.slice(to - suffix + end - newEnd, to + end - newEnd), '\n');
+  });
+  restored.pop(); // The separators belong between records.
+  return restored;
 }
 
 function trackInput(area, state, event) {
@@ -84,7 +92,7 @@ function trackInput(area, state, event) {
       if (history[n].visible === value) { state.index = n; return; }
     }
   }
-  let source = null;
+  let tokens = null;
   if (pending?.type === type && pending?.before === before) {
     let { start, end } = pending;
     if (start === end && type?.startsWith('delete')) {
@@ -92,19 +100,19 @@ function trackInput(area, state, event) {
       if (type.endsWith('Backward')) start -= removed;
       if (type.endsWith('Forward')) end += removed;
     }
-    if (start >= 0 && start <= end && end <= before.visible.length) source = replaceRange(before, value, start, end);
+    if (start >= 0 && start <= end && end <= before.visible.length) tokens = replaceRange(before, value, start, end);
   }
-  if (source === null) {
+  if (tokens === null) {
     // A paste with no usable range provides no evidence that old carriage returns survived.
-    source = type === 'insertFromPaste' ? value : restoreReturns(before, value);
+    tokens = type === 'insertFromPaste' ? value.split('') : restoreReturns(before, value);
   }
-  if (value === before.visible && source === before.source) return;
-  history.splice(index + 1, history.length, { visible: value, source });
+  if (value === before.visible && (tokens === before.tokens || tokens.every((token, i) => token === before.tokens[i]))) return;
+  history.splice(index + 1, history.length, { visible: value, tokens });
   // Keep recent native undo states without holding an unbounded number of large file snapshots.
   let size = 0, keep = history.length;
   while (keep > 0 && history.length - keep < 100 && size < 8 * CSV_MAX) {
     const entry = history[--keep];
-    size += entry.visible.length + (entry.source === entry.visible ? 0 : entry.source.length);
+    size += entry.visible.length + entry.tokens.length;
   }
   history.splice(0, Math.min(keep, history.length - 2));
   state.index = history.length - 1;
@@ -114,8 +122,7 @@ export const chartCsvInput = (area) => {
   const state = stateOf(area);
   if (!state) return area.value;
   if (area.value !== state.history[state.index].visible) trackInput(area, state);
-  // Encode a logical CR followed by a logical LF so the CSV reader's CRLF folding preserves both.
-  return state.history[state.index].source.replaceAll('\r\n', '\r\r\n');
+  return state.history[state.index].tokens.join('');
 };
 
 // read() gives the open Chart ({ title, data }, as chartOf) or null. save is saveFile; a check hands its own.

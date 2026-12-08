@@ -32,7 +32,9 @@ const tickStringsOf = (html) => [...html.matchAll(/text-anchor="end" class="fe-c
 const ticksOf = (html) => tickStringsOf(html).map(parseTick);
 
 // Minimal SVG/DOM harness to run the published tools script on rendered chart HTML.
-function runPublishedTool(html, tool, arrange, { ahead, table, tableAt = 'bind', onReorder, primeSort = false, resortFromLegend = false } = {}) {
+function runPublishedTool(html, tool, arrange, {
+  ahead, table, tableAt = 'bind', onReorder, afterFirstSort, primeSort = false, resortFromLegend = false,
+} = {}) {
   let svgReads = 0;
   const matchOne = (node, s, direct) => {
     if (s.startsWith(':scope > ')) return direct && matchOne(node, s.slice(9), true);
@@ -145,14 +147,15 @@ function runPublishedTool(html, tool, arrange, { ahead, table, tableAt = 'bind',
     legend.append(legendItem);
     box.append(legend);
   }
-  let attachTable, tableOrder, appendedOneByOne = true;
+  let attachTable, tableOrder, appendedOneByOne = true, titleRowAppends = 0;
   if (table) {
     const markup = /<table class="fe-chart-table"[^>]*>([\s\S]*?)<\/table>/.exec(html)[1];
     const tableEl = mk('table', { class: 'fe-chart-table' }), tbody = mk('tbody'), thead = mk('thead');
-    const singleAppend = (el) => {
+    const singleAppend = (el, titleRow = false) => {
       const append = el.append;
       el.append = (...nodes) => {
         appendedOneByOne &&= nodes.length === 1;
+        if (titleRow) titleRowAppends += nodes.length;
         append(...nodes);
       };
     };
@@ -160,9 +163,9 @@ function runPublishedTool(html, tool, arrange, { ahead, table, tableAt = 'bind',
       const source = markup.split('<' + section.tagName + '>')[1].split('</' + section.tagName + '>')[0];
       for (const [, cells] of source.matchAll(/<tr>([\s\S]*?)<\/tr>/g)) {
         const row = mk('tr');
-        for (const [, tag, text] of cells.matchAll(/<(th|td)\b[^>]*>([^<]*)<\/\1>/g)) row.append(mk(tag, {}, text));
+        for (const [, tag, attrs, text] of cells.matchAll(/<(th|td)\b([^>]*)>([^<]*)<\/\1>/g)) row.append(mk(tag, parseAttrs(attrs), text));
         row.cells = row.children;
-        singleAppend(row);
+        singleAppend(row, row.cells.some((cell) => cell.attrs.scope === 'colgroup'));
         section.append(row);
       }
       section.rows = section.children;
@@ -202,10 +205,11 @@ function runPublishedTool(html, tool, arrange, { ahead, table, tableAt = 'bind',
     const values = () => bars().map((bar) => +bar.dataset.v);
     const positions = () => bars().map((bar) => +bar.attrs.x);
     const result = { bars: values(), svgReads };
-    if (restoreAfterReorder || tableOrder) {
+    if (restoreAfterReorder || afterFirstSort || tableOrder) {
       result.barX = positions();
       result.tableAfterFirstSort = tableOrder?.();
       restoreAfterReorder?.();
+      const restoreAfterSortOff = afterFirstSort?.(svg);
       if (tableAt === 'restore' || tableAt === 'after-sort') attachTable();
       result.tableAfterRestore = tableOrder?.();
       if (resortFromLegend) {
@@ -215,14 +219,17 @@ function runPublishedTool(html, tool, arrange, { ahead, table, tableAt = 'bind',
       }
       click();
       result.afterSortOff = values();
+      result.afterSortOffX = positions();
       result.afterSortOffLabels = svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]').map((t) => t.textContent);
       result.tableAfterSortOff = tableOrder?.();
+      restoreAfterSortOff?.();
       click();
       result.afterSortOn = values();
       result.afterSortOnX = positions();
       result.afterSortOnLabels = svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]').map((t) => t.textContent);
       result.tableAfterSortOn = tableOrder?.();
       result.appendedOneByOne = appendedOneByOne;
+      result.titleRowAppends = titleRowAppends;
     }
     return result;
   }
@@ -408,12 +415,33 @@ export default ({ is }) => {
   }
   const writtenBars = [10, 40, 20, 30], sortedBars = [40, 30, 20, 10];
   const writtenLabels = ['A', 'B', 'C', 'D'], sortedLabels = ['B', 'D', 'C', 'A'];
+  const onlyBar = (svg) => {
+    const bar = svg.querySelectorAll('.fe-chart-bar').find((m) => +m.dataset.v === 40);
+    bar.remove();
+    return () => svg.append(bar);
+  };
+  let writtenX;
+  const trackSlots = (svg) => { writtenX = svg.querySelectorAll('.fe-chart-bar').map((bar) => +bar.attrs.x); };
+  const matchesSlots = (xs, slots = writtenX) => xs.length === slots.length && xs.every((x, i) => Math.abs(x - slots[i]) < 0.001);
+  const absentInitially = runPublishedTool(sortHtml, 'sort', trackSlots, { onReorder: onlyBar });
+  is('Sort off restores the written order and slots of a bar absent during the first reorder',
+    j(absentInitially.bars) === j([30, 20, 10]) && j(absentInitially.afterSortOff) === j(writtenBars)
+    && matchesSlots(absentInitially.afterSortOffX));
+  is('Sort on moves the restored bar and the other bars to distinct slots',
+    j(absentInitially.afterSortOn) === j(sortedBars) && matchesSlots(absentInitially.afterSortOnX));
+  const absentAfterMoving = runPublishedTool(sortHtml, 'sort', trackSlots, { afterFirstSort: onlyBar });
+  is('Sort on recovers a bar removed while it occupied its sorted slot and restored after Sort off',
+    j(absentAfterMoving.bars) === j(sortedBars) && j(absentAfterMoving.afterSortOff) === j([10, 20, 30])
+    && matchesSlots(absentAfterMoving.afterSortOffX, [writtenX[0], writtenX[2], writtenX[3]])
+    && j(absentAfterMoving.afterSortOn) === j(sortedBars) && matchesSlots(absentAfterMoving.afterSortOnX));
+
   const tableData = (table, names, values) => table === 'rows'
     ? names.map((label, i) => [label, String(values[i])])
     : [['Label', ...names], ['V', ...values.map(String)]];
-  const chartWithTable = (table, names) => renderChart({
+  const chartWithTable = (table, names, options = {}) => renderChart({
     chartType: 'Bar Chart', chartFlip: table === 'columns',
     chartData: table === 'rows' ? [['Label', 'V'], ...tableData(table, names, writtenBars)] : tableData(table, names, writtenBars),
+    ...options,
   });
   const withoutSecondBar = (restore) => (svg) => {
     const [, label, nextLabel] = svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]');
@@ -427,6 +455,16 @@ export default ({ is }) => {
       }
     };
   };
+  for (const chartXTitle of ['', 'Categories']) {
+    const html = chartWithTable('columns', writtenLabels, { chartXTitle, chartYTitle: 'Units' });
+    const got = runPublishedTool(html, 'sort', undefined, { table: 'columns' });
+    const displayed = (labels, values) => [['', 'Units'], [chartXTitle || 'Label', ...labels], ['V', ...values.map(String)]];
+    const sorted = displayed(sortedLabels, sortedBars), written = displayed(writtenLabels, writtenBars);
+    is(`flipped Show data sorts the columns in lockstep with the bars and preserves the Units title row (X title ${j(chartXTitle)})`,
+      got.titleRowAppends === 0 && j(got.bars) === j(sortedBars) && j(got.tableAfterFirstSort) === j(sorted)
+      && j(got.afterSortOff) === j(writtenBars) && j(got.tableAfterSortOff) === j(written)
+      && j(got.afterSortOn) === j(sortedBars) && j(got.tableAfterSortOn) === j(sorted));
+  }
   for (const table of ['rows', 'columns']) {
     const namedHtml = chartWithTable(table, writtenLabels);
     const writtenTable = tableData(table, writtenLabels, writtenBars), sortedTable = tableData(table, sortedLabels, sortedBars);
