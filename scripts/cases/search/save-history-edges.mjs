@@ -1,7 +1,7 @@
 import { changesOf, dropOldestVersion, keepVersion, markSave } from '../../../app/src/save-versions.js';
 import { downloadVersion, versionFileName } from '../../../app/src/save-download.js';
 import { cleanName } from '../../../app/src/save-pins.js';
-import { stashPictures } from '../../../app/src/picture-store.js';
+import { readSavedPage, stashPictures } from '../../../app/src/picture-store.js';
 
 export default async ({ query }) => {
   const globals = ['localStorage', 'indexedDB'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
@@ -17,12 +17,15 @@ export default async ({ query }) => {
   };
   const download = (id) => downloadVersion(key, id, undefined, { store: storage, save() {} });
   const hash = 'a'.repeat(32), data = `data:image/png;base64,${'B'.repeat(200)}`;
+  const loadHash = 'c'.repeat(32), downloadHash = 'd'.repeat(32);
+  const loadData = `data:image/png;base64,${'C'.repeat(200)}`, downloadData = `data:image/png;base64,${'D'.repeat(200)}`;
+  const pictures = new Map([[hash, data], [loadHash, loadData], [downloadHash, downloadData]]);
   const requested = [];
   const db = {
     open() {
       const req = { result: { transaction: () => ({ objectStore: () => ({ get(id) {
         requested.push(id);
-        const read = { result: id === hash ? data : undefined };
+        const read = { result: pictures.get(id) };
         queueMicrotask(() => read.onsuccess());
         return read;
       } }) }) } };
@@ -69,6 +72,26 @@ export default async ({ query }) => {
     query(image.src === data && absent.src === '' && rich.html === `<p>${prose}</p><img src="${data}"><img src='${longer}'><img src="">`
       && result.missing === 1 && requested.join() === [hash, missingHash].join(),
       'Save download: real stored pictures fill exact references and missing pictures are counted once');
+
+    const literal = `store:${'e'.repeat(32)}`;
+    const header = (src, fallback) => `<script>const css = '<style>.hero { background: url(${literal}) }</style>';</script>
+<style media="screen">
+  .hero { background-image: url( '${src}' ); }
+  .fallback { background-image: url(${fallback}), url("${fallback}"); }
+  .label::before { content: "url(${literal})"; }
+  /* url(${literal}) */
+</style>`;
+    const oldPage = (h) => ({ ...page('Old page'), codeInjection: { pageHeader: header(`store:${h}`, missing) } });
+    store.set(key, JSON.stringify(oldPage(loadHash)));
+    const loaded = await readSavedPage(key);
+    query(loaded?.codeInjection.pageHeader === header(loadData, missing) && requested.includes(loadHash),
+      'Saved page load: This Page Header restores a CSS background from IndexedDB and keeps missing references and literals');
+    store.set(sk, JSON.stringify([{ at, model: oldPage(downloadHash) }]));
+    const oldFile = await download(at);
+    query(JSON.parse(oldFile?.text ?? 'null')?.codeInjection.pageHeader === header(downloadData, '')
+      && oldFile.missing === 1 && requested.includes(downloadHash) && !requested.includes(literal.slice(6)),
+      'Save download: This Page Header restores a CSS background from IndexedDB and counts a repeated missing CSS picture once');
+
     const original = { ...page(data), [data]: 'untouched' };
     original.sections[0].blocks = [{ src: data, html: `<img src="${data}" alt="${data}">` }];
     const { json } = await stashPictures(JSON.stringify(original));

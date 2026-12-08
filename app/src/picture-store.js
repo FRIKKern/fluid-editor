@@ -13,6 +13,9 @@ const REF = /^store:([0-9a-f]{32})$/;
 const SOURCE = /^(?:src|bgImage|bgFallback|image|imageUrl|poster|logo|icon|href|url|pics|custom)$|Src$/;
 const MARKUP = /^(?:html|siteHeader|siteFooter|pageHeader)$|Html$/;
 const ADDRESS_ATTR = /^(?:src|data-src|poster|background|href|xlink:href)$/i;
+const CSS_URL = /(url\(\s*)(?:(["'])(.*?)\2|([^\s)]+))(?=\s*\))/gi;
+const CSS_LITERAL = /\/\*[\s\S]*?(?:\*\/|$)|"(?:[^"\\\n]|\\[\s\S])*"|'(?:[^'\\\n]|\\[\s\S])*'/;
+const STYLESHEET_URL = new RegExp(`${CSS_LITERAL.source}|(?<![\\w-])${CSS_URL.source}`, 'gi');
 const known = new Map(); // hash -> data address, every picture stored or read in this tab
 const hashes = new Map(); // data address -> hash, so a picture is hashed once per tab
 const stored = new Set(); // hashes this tab knows are in the store
@@ -35,25 +38,33 @@ export function hashOf(src) {
 // The data address a picture stands for: a 'store:' reference as this tab read it (null when not yet read), else src.
 export const pictureOf = (src) => { const m = REF.exec(src || ''); return m ? known.get(m[1]) ?? null : src || null; };
 
+function cssPictures(css, swap, pattern = CSS_URL) {
+  return css.replace(pattern, (match, start, quote, quoted, bare) => {
+    if (!start) return match;
+    const q = quote || '';
+    return `${start}${q}${swap(quoted ?? bare)}${q}`;
+  });
+}
+
 function markupPictures(html, swap) {
   let out = '', from = 0;
-  for (const { at, attrs, text } of htmlTags(html)) {
+  for (const { at, attrs, text, styleBody } of htmlTags(html)) {
     const fields = attrs.replace(HTML_ATTR, (attr, name, quote, value, bare) => {
       const address = value ?? bare;
       if (!address) return attr;
       let next = address;
       if (ADDRESS_ATTR.test(name)) next = swap(address);
-      if (name.toLowerCase() === 'style') next = address.replace(/(url\(\s*)(?:(["'])(.*?)\2|([^\s)]+))(?=\s*\))/gi,
-        (_, start, q, quoted, unquoted) => `${start}${q || ''}${swap(quoted ?? unquoted)}${q || ''}`);
+      if (name.toLowerCase() === 'style') next = cssPictures(address, swap);
       if (name.toLowerCase() === 'srcset') next = address.replace(/(^|,\s*)(\s*)(data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+|store:[0-9a-f]+)(?=[\s,]|$)/gi,
         (_, start, space, src) => start + space + swap(src));
       if (next === address) return attr;
       const delimiter = quote || (next ? '' : '"');
       return attr.slice(0, attr.length - address.length - (quote ? 2 : 0)) + delimiter + next + delimiter;
     });
-    if (fields === attrs) continue;
-    out += html.slice(from, at) + text.slice(0, text.length - attrs.length - 1) + fields + '>';
-    from = at + text.length;
+    const css = styleBody ? cssPictures(styleBody, swap, STYLESHEET_URL) : '';
+    if (fields === attrs && css === styleBody) continue;
+    out += html.slice(from, at) + text.slice(0, text.length - attrs.length - 1) + fields + '>' + css;
+    from = at + text.length + styleBody.length;
   }
   return out + html.slice(from);
 }

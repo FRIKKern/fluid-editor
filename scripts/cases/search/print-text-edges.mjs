@@ -19,6 +19,16 @@ export default ({ query }) => {
     + `<textarea>${link}</textarea><template><template></template>${link}</template>`;
   query(printHrefs(inert + link) === inert + printHrefs(link) && printHrefs(link) !== link,
     'Print links: scripts, styles, textareas and nested templates are untouched, and the next link is rewritten');
+  const htmlRaw = `<style/>${link}</style><script/>${link}</script>`;
+  query(printHrefs(htmlRaw + link) === htmlRaw + printHrefs(link),
+    'Print links: slash syntax leaves HTML style and script bodies open until their closing tags');
+  const foreign = `<svg><![CDATA[</svg>${link}]]><script><![CDATA[</script></svg>${link}]]></script><script/></svg>`
+    + '<math><mrow><style type=text/css/ /><script/></mrow></math>';
+  query(printHrefs(foreign + link) === foreign + printHrefs(link),
+    'Print links: SVG CDATA stays inert and self-closing SVG and MathML tags leave the next link readable');
+  const embeddedHtml = `<svg><foreignObject><style/>${link}</style></foreignObject></svg>`;
+  query(printHrefs(embeddedHtml + link) === embeddedHtml + printHrefs(link),
+    'Print links: an HTML style inside foreignObject still needs its closing tag');
 
   const models = [
     { title: 'Home <&>', sections: [
@@ -49,4 +59,18 @@ export default ({ query }) => {
     && site.includes(`class="fe-print-page" id="${about}">\n<h1 class="fe-print-title">About</h1>`)
     && (site.match(/ id="print-2"/g) || []).length === 1 && (site.match(/ id="print-2-2"/g) || []).length === 1,
     'Print contents: an entry points to its page even when the original ID belongs to an authored section');
+
+  const svg = '<svg><style/></svg>', external = 'https://example.test/after-svg';
+  const code = { id: 'inline-svg', type: 'code', codeMode: 'html', html: `${svg}<a href="${external}">More</a>`,
+    layout: { desktop: { area: [1, 1, 2, 5] }, mobile: { area: [1, 1, 2, 5] } } };
+  const withSvg = printSiteHtml([
+    { title: 'Home', sections: [{ ...section('intro'), blocks: [code] }, section('print-2')] },
+    { title: 'About', sections: [] },
+  ], '');
+  query(withSvg.includes(svg) && (withSvg.match(/ id="print-2"/g) || []).length === 1
+    && withSvg.includes('href="#print-2-2">About</a>')
+    && withSvg.includes('class="fe-print-page" id="print-2-2">'),
+    'Print contents: a self-closing SVG style in an HTML Code block leaves the next section ID reserved');
+  query(withSvg.includes(`href="${external}" data-print-href="example.test/after-svg"`),
+    'Print links: an external link after a self-closing SVG style in an HTML Code block is annotated');
 };
