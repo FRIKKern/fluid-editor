@@ -36,6 +36,28 @@ export default ({ query }) => {
   query(visibleImages('<svg/><math><style/><script/></math><script/>"<img src=script.png>"</script><img src=visible.png>'), 'A trailing slash closes MathML styles and scripts and leaves an HTML script open');
   query(visibleImages('<svg><foreignObject><style/>x{content:"<img src=css.png>"}</style></foreignObject></svg><img src=visible.png>'), 'A style inside SVG foreignObject follows HTML rules');
   query(visibleImages('<math><annotation-xml encoding="text/html"><style/>"<img src=css.png>"</style></annotation-xml></math><img src=visible.png>'), 'A style inside an HTML MathML annotation follows HTML rules');
+  for (const [open, close, context] of [
+    ['', '', 'HTML'],
+    ['<svg><style>', '</style></svg>', 'SVG style'],
+    ['<math><style>', '</style></math>', 'MathML style'],
+  ]) {
+    for (const comment of ['<!-->', '<!--->', '<!--<img src=hidden.png>-->', '<!--x<img src=hidden.png>--!>']) {
+      query(visibleImages(`${open}${comment}${close}<img src=visible.png>`), `${context} keeps the image after ${comment}`);
+    }
+  }
+  for (const root of ['svg', 'math']) {
+    for (const kind of ['style', 'script', 'title', 'textarea', 'iframe', 'xmp']) {
+      query(visibleImages(`<${root}><${kind}><img src=visible.png></${kind}></${root}>`), `An image in ${root} ${kind} is parsed as a tag`);
+    }
+  }
+  for (const breakout of ['<img src=visible.png>', '<div>', '</br>', '<font color=red>']) {
+    const image = breakout.startsWith('<img') ? '' : '<img src=visible.png>';
+    query(visibleImages(`<svg><style>${breakout}<style><img src=hidden.png></style>${image}</style></svg>`), `${breakout} leaves the following style in HTML`);
+  }
+  query(visibleImages('<svg><style><font faceplate=red><![CDATA[<img src=hidden.png><img src=also-hidden.png>]]></font></style></svg><img src=visible.png>'), 'A foreign font without color, face, or size keeps CDATA in SVG');
+  query(visibleImages('<svg><style><section hidden><img src=visible.png></section></style></svg>'), 'An image breaks out of a foreign section into HTML');
+  query(visibleImages('<svg><title><style><img src=hidden.png></style><img src=visible.png></title><style><![CDATA[<img src=hidden.png><img src=also-hidden.png>]]></style></svg>'), 'SVG title parses HTML children and leaves the enclosing SVG open');
+  query(visibleImages('<svg><foreignObject><svg><style><img src=visible.png></style></svg></foreignObject><style><![CDATA[<img src=hidden.png><img src=also-hidden.png>]]></style></svg>'), 'An image breaks out to foreignObject and leaves the enclosing SVG open');
   for (const [prefix, what] of [
     ['<svg><style><!--<![CDATA[--></style></svg>', 'An SVG style comment hides a CDATA opener'],
     ['<svg><style><!--</style>--></style></svg>', 'A comment can contain an SVG style end tag'],
@@ -53,20 +75,25 @@ export default ({ query }) => {
   query(visibleImages('<svg><foreignObject><![CDATA[<img src=hidden.png><img src=visible.png>]]></foreignObject></svg>'), 'A bogus comment inside foreignObject ends at the first greater-than sign');
   query(visibleImages('<img src=visible.png><svg><style><!--</style><img src=hidden.png>'), 'An unclosed SVG style comment extends to the end of the page');
   query(visibleImages('<img src=visible.png><svg><style><![CDATA[</style><img src=hidden.png>'), 'Unclosed SVG style CDATA extends to the end of the page');
+  query(visibleImages('<svg><style><!--<img src=hidden.png>--><![CDATA[<img src=hidden.png>]]></style></svg><img src=visible.png>'), 'SVG style comments and CDATA hide embedded image markup');
 
   const scanTime = (html) => Math.min(...Array.from({ length: 3 }, () => {
     const start = performance.now();
     for (let i = 0; i < 24; i++) visibleImages(html);
     return performance.now() - start;
   }));
-  for (const context of ['<svg><style>', '<svg><foreignObject>']) {
-    for (const opener of ['<![CDATA[', '<!--']) {
-      const input = (size) => `<img src=visible.png>${context}${opener.repeat(Math.ceil(size / opener.length)).slice(0, size)}`;
+  for (const [open, context] of [['', 'HTML'], ['<svg><style>', 'SVG style'], ['<svg><foreignObject>', 'SVG foreignObject']]) {
+    for (const [token, label, before, after] of [
+      ['<!--', 'Unclosed comments', '<img src=visible.png>', '<img src=hidden.png>'],
+      ['<!-->', 'Abruptly closed comments', '', '<img src=visible.png>'],
+      ['<![CDATA[', 'Unclosed CDATA', '<img src=visible.png>', '<img src=hidden.png>'],
+    ]) {
+      const input = (size) => `${before}${open}${token.repeat(Math.floor(size / token.length))}${after}`;
       const small = input(12_500), large = input(200_000);
       const correct = visibleImages(small) && visibleImages(large);
       const ratio = scanTime(large) / scanTime(small);
       // Allow timing noise above the 16x input growth while catching quadratic rescans (256x).
-      query(correct && ratio < 64, `Unclosed ${opener} in ${context} scales linearly (${ratio.toFixed(1)}x for 16x the input)`);
+      query(correct && ratio < 64, `${label} in ${context} scale linearly (${ratio.toFixed(1)}x for 16x the input)`);
     }
   }
 

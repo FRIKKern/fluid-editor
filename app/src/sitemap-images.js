@@ -20,7 +20,12 @@ const TAGS = /<!--|<!\[CDATA\[|<!|<(\/?)([a-z][\w:-]*)(?=[\s/>])((?:"[^"]*"|'[^'
 const CDATA_OPEN = '<![CDATA[';
 const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp']);
 const FOREIGN_ROOTS = new Set(['svg', 'math']);
-const SVG_HTML = new Set(['desc', 'foreignobject']);
+const FOREIGN_BREAKOUT = new Set([
+  'b', 'big', 'blockquote', 'body', 'br', 'center', 'code', 'dd', 'div', 'dl', 'dt', 'em', 'embed', 'h1', 'h2', 'h3',
+  'h4', 'h5', 'h6', 'head', 'hr', 'i', 'img', 'li', 'listing', 'menu', 'meta', 'nobr', 'ol', 'p', 'pre', 'ruby', 's',
+  'small', 'span', 'strong', 'strike', 'sub', 'sup', 'table', 'tt', 'u', 'ul', 'var',
+]);
+const SVG_HTML = new Set(['desc', 'foreignobject', 'title']);
 const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
 const NAMESPACE_SCOPES = new Set([...FOREIGN_ROOTS, ...SVG_HTML, ...MATH_TEXT, 'annotation-xml']);
 const ATTR = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
@@ -50,11 +55,24 @@ function childNamespace(kind, raw, namespace) {
   return namespace;
 }
 
+function exitsForeign(kind, raw, closing) {
+  if (closing) return kind === 'br' || kind === 'p';
+  if (kind !== 'font') return FOREIGN_BREAKOUT.has(kind);
+  const attrs = attrsOf(raw);
+  return attrs.has('color') || attrs.has('face') || attrs.has('size');
+}
+
 function afterDeclaration(text, start, opener, namespace) {
-  // HTML treats CDATA as a bogus comment. Foreign CDATA and ordinary comments have their own terminators.
-  let terminator = '>';
-  if (opener === '<!--') terminator = '-->';
-  else if (namespace && opener === CDATA_OPEN) terminator = ']]>';
+  if (opener === '<!--') {
+    // Empty comments may close abruptly right after the opener.
+    if (text[start] === '>') return start + 1;
+    if (text.startsWith('->', start)) return start + 2;
+    const close = /--!?>/g;
+    close.lastIndex = start;
+    return close.test(text) ? close.lastIndex : text.length;
+  }
+  // HTML treats CDATA as a bogus comment.
+  const terminator = namespace && opener === CDATA_OPEN ? ']]>' : '>';
   const end = text.indexOf(terminator, start);
   return end === -1 ? text.length : end + terminator.length;
 }
@@ -75,14 +93,10 @@ function afterEndTag(text, start) {
   return text.length;
 }
 
-function afterRawText(text, start, kind, namespace) {
-  const close = new RegExp(`</${kind}(?=[\\t\\n\\f\\r />])${namespace ? '|<!--|<!\\[CDATA\\[|<!' : ''}`, 'gi');
+function afterRawText(text, start, kind) {
+  const close = new RegExp(`</${kind}(?=[\\t\\n\\f\\r />])`, 'gi');
   close.lastIndex = start;
-  for (let match; (match = close.exec(text));) {
-    if (match[0][1] === '/') return afterEndTag(text, close.lastIndex);
-    close.lastIndex = afterDeclaration(text, close.lastIndex, match[0], namespace);
-  }
-  return text.length;
+  return close.test(text) ? afterEndTag(text, close.lastIndex) : text.length;
 }
 
 // The full addresses of the pictures page `name` (its exported text) shows, in page order, each once.
@@ -98,11 +112,14 @@ export function pageImages(base, name, text) {
       tags.lastIndex = afterDeclaration(text, tags.lastIndex, match[0], namespace);
       continue;
     }
-    if (!closing && RAW_TEXT.has(kind)) {
+    if (!namespace && !closing && RAW_TEXT.has(kind)) {
       // HTML raw-text elements stay open through their end tag even with a trailing slash.
-      if (namespace && selfClosing(raw)) continue;
-      tags.lastIndex = afterRawText(text, tags.lastIndex, kind, namespace);
+      tags.lastIndex = afterRawText(text, tags.lastIndex, kind);
       continue;
+    }
+    if (namespace && exitsForeign(kind, raw, closing)) {
+      // Pop foreign scopes up to the nearest HTML context or integration point.
+      while (scopes.at(-1)?.namespace) scopes.pop();
     }
     if (NAMESPACE_SCOPES.has(kind) && (scopes.length || FOREIGN_ROOTS.has(kind))) {
       if (closing) {
@@ -114,7 +131,7 @@ export function pageImages(base, name, text) {
       }
       continue;
     }
-    if (kind === 'section') {
+    if (!namespace && kind === 'section') {
       if (closing) hidden.pop();
       else {
         // A section hidden on mobile and on desktop (section-view-hide.js), or marked hidden, shows nowhere.
