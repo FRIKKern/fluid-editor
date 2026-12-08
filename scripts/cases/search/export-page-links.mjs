@@ -3,6 +3,31 @@ import { medianRunTimes } from '../../lib/case-timing.mjs';
 
 const contactLink = '<a href="/contact">Contact</a>';
 const contactFiles = new Map([['contact', 'Contact.html']]);
+const inForeignObject = (html, link = '{link}') =>
+  `<svg><foreignObject>${html}</foreignObject><style>${link}</style></svg>`;
+const reconstructed = '<a><p><b><div></div><button><svg></a></button>';
+const impliedCloses = [
+  ['successive list items', '<li><li></li>'],
+  ['list item across address, div and paragraph', '<li><address><div><p><li></li>'],
+  ['successive description items', '<dd><dt></dt>'],
+  ['description item closes the latest dd or dt', '<dt><address><dd></dd>'],
+  ['nested buttons', '<button><button></button>'],
+  ['center closes a paragraph', '<p><center></center>'],
+  ['ignored table-only tags in body', '<td><th><caption><tbody><tr>'],
+  ['ruby text generates implied end tags', '<ruby><rb><rt><rtc><rp><rt></rt></rtc></ruby>'],
+  ['table start closes the previous table', '<table><table></table>'],
+  ['row start closes the previous row and cell', '<table><tr><td><tr><td></table>'],
+  ['section start closes the previous section', '<table><tbody><tr><td><tfoot><tr><th></tfoot></table>'],
+  ['cell start closes the caption', '<table><caption><td></table>'],
+  ['column group ends on row start', '<table><col><tr><td></table>'],
+  ['column group ends on non-whitespace text', '<table><colgroup>X<tr><td></table>'],
+  ['a cell marker discards formatting from the previous cell', '<table><td><b><th></table>'],
+];
+const selectCloses = [
+  ['select start closes a select', '<select><select>'],
+  ['input start closes a select', '<select><div><input>'],
+  ['option and hr starts close implied children', '<select><optgroup><option><option><hr></select>'],
+];
 
 export const htmlFixtures = [
   ...['style', 'title', 'script'].map((tag) => [`self-closing SVG ${tag}`, `<svg><${tag}/></svg>`]),
@@ -42,6 +67,10 @@ export const htmlFixtures = [
   ['anchor adoption preserves intervening active formatting',
     '<svg><foreignObject><a><b><span><div><svg></a></div></foreignObject><style>{inert}</style>'
     + '</b></foreignObject><style>{link}</style></svg>'],
+  ['anchor adoption retains formatting reconstructed at a button',
+    inForeignObject(reconstructed, '{inert}') + '</b></foreignObject></svg>{link}'],
+  ['text reconstructs formatting after a scoped close',
+    '<svg><foreignObject><div><b></div>X</foreignObject><style>{inert}</style></b></foreignObject><style>{link}</style></svg>'],
   ['foreign anchor match wins before HTML adoption',
     '<svg><foreignObject><a><div><svg><a></a><style>{link}</style></svg></div></a></foreignObject><style>{link}</style></svg>'],
   ['foreign integration point bounds HTML anchor adoption',
@@ -93,6 +122,25 @@ export const htmlFixtures = [
     '<svg><foreignObject><p><button><p></button></foreignObject><style>{inert}</style></p></foreignObject><style>{link}</style></svg>'],
   ['a MathML integration point bounds implied paragraph closure',
     '<svg><foreignObject><p><math><mtext><p></p></mtext></math></foreignObject><style>{inert}</style></p></foreignObject><style>{link}</style></svg>'],
+  ...impliedCloses.map(([name, html]) => [name, inForeignObject(html)]),
+  ['an intervening special element bounds implied list item closure',
+    inForeignObject('<li><section><li></li></section>', '{inert}') + '</li></foreignObject></svg>{link}'],
+  ['a nested form start is ignored before it can close a paragraph',
+    '<svg><foreignObject><form><x-wrap><p><form><span></form></x-wrap></foreignObject><style>{inert}</style>'
+    + '</span></p></x-wrap></foreignObject><style>{link}</style></svg>'],
+  ['a mismatched cell end leaves the current cell and SVG open',
+    inForeignObject('<table><tr><td><th><svg></td><style>{link}</style></svg></table>')],
+  ...selectCloses.map(([name, html]) => [`customizable select: ${name}`, inForeignObject(html)]),
+  ['customizable select: textarea preserves the select',
+    '<svg><foreignObject><select><textarea>{inert}</textarea></foreignObject><style>{inert}</style>'
+    + '</select></foreignObject><style>{link}</style></svg>'],
+  ['customizable select: select bounds a scoped div end tag',
+    '<svg><foreignObject><div><select></div><input></foreignObject><style>{inert}</style>'
+    + '</div></foreignObject><style>{link}</style></svg>'],
+  ['customizable select: content under a select can enter SVG',
+    '<svg><foreignObject><select><svg><style>{link}</style></svg></select></foreignObject></svg>'],
+  ['customizable select: hidden input processed in table preserves the select',
+    inForeignObject('<table><select><input type="hidd&#101;n"><svg></select><style>{inert}</style></svg></table>')],
   ['a same-name foreign tag below the last HTML node stays open',
     '<svg><g><foreignObject><span><svg><path></g></path></svg></span></foreignObject><style>{link}</style></g></svg>'],
   ['SVG in MathML annotation-xml', '<math><annotation-xml><svg><title><style>{inert}</style></title></svg></annotation-xml></math>'],
@@ -160,5 +208,25 @@ export default ({ query, report = () => {} }) => {
     const timings = depths.map((depth, i) => `${depth} tags in ${medians[i].toFixed(3)} ms`).join(', ');
     report(`${name}: ${timings}`);
     query(medians[3] < medians[0] * 16, `export scales linearly through ${name} end tags (${timings})`);
+  }
+
+  const forAdoption = (n) => inForeignObject('<a>' + '<div>'.repeat(n) + '</a>'.repeat(n / 8 + 1) + '</div>'.repeat(n));
+  const transitions = inForeignObject(reconstructed, '{inert}') + '</b></foreignObject></svg>'
+    + inForeignObject('<li><li></li><dd><dt></dt><button><button></button><p><center></center>'
+      + '<table><tr><td><th><svg></td><style>{link}</style></svg></table><select><select><select><input>');
+  for (const [name, fixture, repeats] of [
+    ['repeated anchor adoption', forAdoption, 8],
+    ['formatting, implicit closures and select transitions', (n) => transitions.repeat(n / 8), 4],
+  ]) {
+    const inputs = depths.map((n) => fixture(n).replaceAll('{inert}', contactLink).replaceAll('{link}', contactLink));
+    const rewrite = (html) => rewriteExportPageLinks(html, contactFiles);
+    for (const [i, size] of depths.entries()) {
+      const expected = fixture(size).replaceAll('{inert}', contactLink).replaceAll('{link}', linkedContact);
+      query(rewrite(inputs[i]) === expected, `export rewrites active links for ${name} at ${size}`);
+    }
+    const medians = medianRunTimes(rewrite, inputs, repeats);
+    const timings = depths.map((depth, i) => `${depth} in ${medians[i].toFixed(3)} ms`).join(', ');
+    report(`${name}: ${timings}`);
+    query(medians[3] < medians[0] * 16, `export scales linearly through ${name} (${timings})`);
   }
 };

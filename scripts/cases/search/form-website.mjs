@@ -80,12 +80,18 @@ export default ({ query, report = () => {} }) => {
     ['https://\u00ad-example.com', 'https://-example.com', false],
     ['https://example－.com', 'https://example-.com', false],
     ['https://a·b.cat', 'https://xn--ab-0ea.cat', false],
+    ['https://a\u0387b.cat', 'https://xn--ab-0ea.cat', false],
+    ['https://l\u0387l.cat', 'https://xn--ll-0ea.cat', true],
     ['https://l\u00ad·\u00adl.cat', 'https://xn--ll-0ea.cat', true],
     ['https://ｌ·Ｌ.cat', 'https://xn--ll-0ea.cat', true],
     ['https://l·lé.cat', 'https://xn--ll-0ea5r.cat', true],
     ['https://l·ĺ.cat', 'https://xn--l-gda70b.cat', false],
     [`https://${'é'.repeat(57)}.cat`, `https://xn--9c${'a'.repeat(57)}.cat`, true],
     [`https://${'é'.repeat(58)}.cat`, `https://xn--9c${'a'.repeat(58)}.cat`, false],
+    [`https://${'e\u0301'.repeat(57)}.cat`, `https://xn--9c${'a'.repeat(57)}.cat`, true],
+    [`https://${'e\u0301'.repeat(58)}.cat`, `https://xn--9c${'a'.repeat(58)}.cat`, false],
+    [`https://${'ａ'.repeat(63)}.cat`, `https://${'a'.repeat(63)}.cat`, true],
+    [`https://${'ａ'.repeat(64)}.cat`, `https://${'a'.repeat(64)}.cat`, false],
   ]) {
     query(new URL(unicode).hostname === new URL(ascii).hostname, `Website fixture ${JSON.stringify(unicode)} has the same canonical host as ${ascii}`);
     for (const pattern of urlConstraints) {
@@ -95,6 +101,30 @@ export default ({ query, report = () => {} }) => {
   }
 
   const sizes = [1000, 2000, 4000, 8000];
+  let urlCalls = 0;
+  const countUrl = class extends URL { constructor(value) { urlCalls++; super(value); } };
+  const boundedHostValid = new Function('URL', `return (${websiteHostValid});`)(countUrl);
+  for (const [name, label, accepted] of [
+    ['overlong ASCII', (n) => 'a'.repeat(n), false],
+    ['overlong fullwidth', (n) => 'ａ'.repeat(n), false],
+    ['overlong Punycode', (n) => 'xn--9c' + 'a'.repeat(n), false],
+    ['reordered combining marks', (n) => 'a' + '\u0315'.repeat(n / 2) + '\u0300'.repeat(n / 2), false],
+    ['ano teleia with ignored characters', (n) => 'l\u0387' + '\u00AD'.repeat(n) + 'l', true],
+  ]) {
+    const inputs = sizes.map((n) => `https://${label(n)}.cat`);
+    for (const [i, n] of sizes.entries()) {
+      urlCalls = 0;
+      query(boundedHostValid(inputs[i]) === accepted && urlCalls === Number(accepted),
+        `Website handles ${name} at ${n} with ${Number(accepted)} URL calls`);
+      query(urlConstraints.every((pattern) => websiteAccepts(inputs[i], pattern) === accepted),
+        `Website applies the same published submit rule to ${name} at ${n}`);
+    }
+    const medians = medianRunTimes(websiteHostValid, inputs, 64);
+    const timings = sizes.map((size, i) => `${size} characters in ${medians[i].toFixed(3)} ms`).join(', ');
+    report(`Website (${name}): ${timings}`);
+    query(medians[3] < medians[0] * 16, `Website scales linearly for ${name} (${timings})`);
+  }
+
   for (const [suffix, accepted] of [['!', false], ['.cat', true]]) {
     const inputs = sizes.map((size) => 'https://l' + '\u00ad'.repeat(size) + suffix);
     for (const pattern of urlConstraints) {
