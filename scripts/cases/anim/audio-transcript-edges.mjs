@@ -2,11 +2,11 @@ import { TRANSCRIPT_SCRIPT, transcriptHtml, transcriptLines, transcriptMarkdown 
 
 export default function audioTranscriptEdges({ is }) {
   const vtt = '\uFEFFWEBVTT\r\nKind: captions\r\n\r\nNOTE ignored\r\ncomment\r\n\r\ncue id\r\n00:01.250 --> 00:03.000 align:start\r\n<v Pat><b>A &amp; B</b></v>\r\n&lt;hello&gt;\r\n\r\n00:03.000 --> 00:05.000\r\nNext line';
-  const vttLines = [{ t: 1.25, text: 'A & B <hello>' }, { t: 3, text: 'Next line' }];
-  is('WebVTT uses cue starts and skips the header, note, cue id, and settings', JSON.stringify(transcriptLines(vtt)) === JSON.stringify(vttLines));
+  const vttLines = [{ t: 1.25, end: 3, text: 'A & B <hello>' }, { t: 3, end: 5, text: 'Next line' }];
+  is('WebVTT keeps cue bounds and skips the header, note, cue id, and settings', JSON.stringify(transcriptLines(vtt)) === JSON.stringify(vttLines));
 
   const srt = '1\r00:00:02,500 --> 00:00:04,000\rSay <b>hello</b> & goodbye\r\r2\r00:00:01,000 --> 00:00:01,500\rEarlier cue\r\r3\r00:00:09,000 --> 00:00:08,000\rReversed cue';
-  const srtLines = [{ t: 2.5, text: 'Say hello & goodbye' }, { t: 1, text: 'Earlier cue' }];
+  const srtLines = [{ t: 2.5, end: 4, text: 'Say hello & goodbye' }, { t: 1, end: 1.5, text: 'Earlier cue' }];
   is('SRT skips sequence numbers and reversed ranges and keeps the file order', JSON.stringify(transcriptLines(srt)) === JSON.stringify(srtLines));
   is('Ordinary transcripts keep paragraphs and minute-only times', JSON.stringify(transcriptLines('Chapter 1\n\n75:05 Words\ncontinue')) === JSON.stringify([
     { t: null, text: 'Chapter 1' }, { t: 4505, text: 'Words continue' },
@@ -18,18 +18,35 @@ export default function audioTranscriptEdges({ is }) {
   is('Unsupported cue tags remain safely escaped and entities decode once', transcriptHtml({ auTranscript: markup }).includes('&lt;em&gt;literal&lt;/em&gt; &amp;lt;'));
   is('Markdown export gets plain cue text and a whole-second clock label', transcriptMarkdown({ auTranscript: vtt }, (s) => `[${s}]`) === '0:01 [A & B <hello>]\n\n0:03 [Next line]');
 
-  const rows = ['12', '5', '20'].map((t) => ({
-    dataset: { t },
-    classList: { marked: false, contains() { return this.marked; }, add() { this.marked = true; } },
-    setAttribute() {},
-  }));
-  const transcript = { matches: () => true, querySelectorAll: (q) => q.endsWith('[data-t]') ? rows : [] };
+  let rows;
+  const readRows = (source) => [...transcriptHtml({ auTranscript: source }).matchAll(/<p class="audio-tr-line" data-t="([^"]+)"(?: data-end="([^"]+)")?/g)]
+    .map(([, t, end]) => ({
+      dataset: { t, end },
+      classList: { marked: false, contains() { return this.marked; }, add() { this.marked = true; }, remove() { this.marked = false; } },
+      setAttribute(name, value) { this[name] = value; },
+      removeAttribute(name) { delete this[name]; },
+    }));
+  const transcript = { matches: () => true, querySelectorAll: (q) => q.endsWith('[data-t]') ? rows : rows.filter((p) => p.classList.marked) };
   class Audio {
-    currentTime = 14;
     closest() { return { nextElementSibling: transcript }; }
   }
   const handlers = new Map(), doc = { defaultView: { HTMLAudioElement: Audio }, addEventListener: (type, run) => handlers.set(type, run) };
   new Function('document', TRANSCRIPT_SCRIPT)(doc);
-  handlers.get('timeupdate')({ target: new Audio() });
-  is('The published transcript marks the closest past cue when cue times are out of order', rows[0].classList.marked && !rows[1].classList.marked);
+  const audio = new Audio();
+  const markAt = (time) => { audio.currentTime = time; handlers.get('timeupdate')({ target: audio }); };
+  rows = readRows('0:12 Later\n0:05 Earlier\n0:20 Last');
+  markAt(14);
+  is('Plain transcripts mark the closest past time even when lines are out of order', rows[0].classList.marked && !rows[1].classList.marked);
+
+  rows = readRows('WEBVTT\n\n00:01.000 --> 00:02.000\nFirst\n\n00:20.000 --> 00:21.000\nSecond');
+  markAt(1.5);
+  is('The published transcript highlights a cue while it is active', rows[0].classList.marked && rows[0]['aria-current'] === 'true');
+  markAt(2);
+  is('A cue loses its highlight and aria-current at its end', !rows[0].classList.marked && rows[0]['aria-current'] === undefined);
+  markAt(10);
+  is('The published transcript leaves gaps between cues unmarked', rows.every((p) => !p.classList.marked));
+  markAt(19.98);
+  is('A cue with an explicit start stays unmarked before that start', !rows[1].classList.marked);
+  markAt(20);
+  is('The next cue highlights at its start', rows[1].classList.marked);
 }

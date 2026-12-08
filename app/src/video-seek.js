@@ -8,6 +8,7 @@
 
 import { VIDEO_CHAPTERS_SCRIPT } from './video-chapters.js';
 import { VIDEO_TRIM_SCRIPT } from './video-trim.js';
+import { videoTrimBounds } from './video-trim-bounds.js';
 import { VIDEO_TIME_LINK_SCRIPT } from './video-time-link.js';
 import { seekFramesScript } from './video-scrub.js';
 import { MEDIA_VOLUME_SCRIPT } from './media-volume.js';
@@ -15,20 +16,18 @@ import { MEDIA_VOLUME_SCRIPT } from './media-volume.js';
 // A time as the player writes it: 0:42, 1:05:09.
 export const vpTime = (x) => { x = Math.floor(x); const h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, sec = String(x % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`; };
 
-export function bindVideoSeek(document, fmt) {
+export function bindVideoSeek(document, fmt, bounds = videoTrimBounds) {
   const THUMB = 12; // the thumb's width in site.css: its middle runs from 6 px in to 6 px short of the end
   const playerOf = (t) => t?.closest?.('.native-video-player');
-  // A trimmed video's part (video-trim.js): its start and length; the bar and the label read the part alone.
-  const partOf = (v) => { const a = Number(v.dataset.trimStart) || 0, z = Number(v.dataset.trimEnd); return [a, Math.min(z > a ? z : Infinity, v.duration) - a]; };
   const pct = (n) => `${Math.max(0, Math.min(100, Math.round(n * 10000) / 100))}%`;
   const paint = (v) => {
-    const s = playerOf(v)?.querySelector('.vp-seek'), [from, d] = partOf(v);
+    const s = playerOf(v)?.querySelector('.vp-seek'), [from, endAt] = bounds(v), d = endAt - from;
     if (!s || !Number.isFinite(d) || !d) return;
     // The loaded range that holds the play head, else the furthest one; within a twentieth of a second of the end is all of it.
     let end = 0;
     for (let i = 0; i < v.buffered.length; i++) { const a = v.buffered.start(i), b = v.buffered.end(i); if (a <= v.currentTime && v.currentTime <= b) { end = b; break; } end = Math.max(end, b); }
     s.classList.add('vp-loads');
-    s.style.setProperty('--vp-loaded', from + d - end < 0.05 ? '100%' : pct((end - from) / d));
+    s.style.setProperty('--vp-loaded', endAt - end < 0.05 ? '100%' : pct((end - from) / d));
     s.style.setProperty('--vp-played', pct((v.currentTime - from) / d));
   };
   for (const k of ['progress', 'loadedmetadata', 'loadeddata', 'durationchange', 'canplaythrough', 'timeupdate', 'seeked', 'suspend']) document.addEventListener(k, (e) => { if (e.target.matches?.('.native-video-player video')) paint(e.target); }, true);
@@ -46,7 +45,7 @@ export function bindVideoSeek(document, fmt) {
   document.addEventListener('pointermove', (e) => {
     const s = e.target.closest?.('.vp-seek');
     if (!s || e.pointerType === 'touch') return;
-    const v = playerOf(s)?.querySelector('video'), tip = tipOf(s), [from, d] = v ? partOf(v) : [0, NaN];
+    const v = playerOf(s)?.querySelector('video'), tip = tipOf(s), [from, end] = v ? bounds(v) : [0, NaN], d = end - from;
     if (!Number.isFinite(d) || !d) { tip.hidden = true; return; }
     const r = s.getBoundingClientRect(), along = Math.max(0, Math.min(1, (e.clientX - r.left - THUMB / 2) / Math.max(1, r.width - THUMB)));
     tip.textContent = fmt(along * d);
@@ -83,4 +82,4 @@ export function bindVideoSeek(document, fmt) {
 // Times in a Video's Description run with it, and the picture over the label (video-scrub.js, after the chapters so
 // the label is whole), and the visitor's volume and Mute kept for the next video and visit (media-volume.js): one
 // script, so the page and Export HTML name nothing new.
-export const VIDEO_SEEK_SCRIPT = `(${bindVideoSeek})(document, ${vpTime});\n${VIDEO_CHAPTERS_SCRIPT}\n${VIDEO_TRIM_SCRIPT}\n${VIDEO_TIME_LINK_SCRIPT}\n${seekFramesScript(vpTime)}\n${MEDIA_VOLUME_SCRIPT}`;
+export const VIDEO_SEEK_SCRIPT = `(${bindVideoSeek})(document, ${vpTime}, ${videoTrimBounds});\n${VIDEO_CHAPTERS_SCRIPT}\n${VIDEO_TRIM_SCRIPT}\n${VIDEO_TIME_LINK_SCRIPT}\n${seekFramesScript(vpTime)}\n${MEDIA_VOLUME_SCRIPT}`;

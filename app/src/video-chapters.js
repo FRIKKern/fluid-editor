@@ -7,6 +7,7 @@
 // times in descriptions: not read on the oracle. The page and Export HTML run it as VIDEO_CHAPTERS_SCRIPT, appended
 // to VIDEO_SEEK_SCRIPT, so it names nothing outside itself.
 import { chaptersIn, chapterAt, bindChapterMenu } from './video-chapter-menu.js';
+import { videoTrimBounds } from './video-trim-bounds.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const T = String.raw`\d{1,2}(?::[0-5]\d){1,2}`;
@@ -62,7 +63,7 @@ export const timeAt = (hash, ids, read) => {
   return t != null && (!ids || ids.includes(id)) ? { id, t } : null;
 };
 
-export function bindVideoChapters(document, hashTime) {
+export function bindVideoChapters(document, hashTime, bounds = videoTrimBounds) {
   const win = document.defaultView, THUMB = 12; // the Seek thumb's width, as in video-seek.js
   const blockOf = (n) => n?.closest?.('.sqs-block-video');
   // A block's video and a video's block, kept while the corner player (video-mini.js) holds the video elsewhere.
@@ -88,9 +89,10 @@ export function bindVideoChapters(document, hashTime) {
   for (const v of document.querySelectorAll('.sqs-block-video video')) fit(v);
 
   // Seek to t; play when asked. Before the length is known the seek waits for it.
-  const seek = (v, t, play) => {
-    if (v.readyState >= 1) v.currentTime = t;
-    else { v.addEventListener('loadedmetadata', () => { v.currentTime = t; }, { once: true }); if (v.preload === 'none') v.preload = 'metadata'; }
+  const seek = (v, t, play, relative = false) => {
+    const go = () => { v.currentTime = t + (relative ? bounds(v)[0] : 0); };
+    if (v.readyState >= 1) go();
+    else { v.addEventListener('loadedmetadata', go, { once: true }); if (v.preload === 'none') v.preload = 'metadata'; }
     if (play) v.play()?.catch?.(() => {});
   };
   const show = (v) => { const r = v.getBoundingClientRect(); if (r.top < 0 || r.bottom > win.innerHeight) v.scrollIntoView({ block: 'center' }); };
@@ -117,13 +119,14 @@ export function bindVideoChapters(document, hashTime) {
     const b = document.getElementById(at.id), v = blockOf(b) && videoOf(b);
     if (!v) return;
     b.scrollIntoView({ block: 'center' });
-    seek(v, at.t + (Number(v.dataset.trimStart) || 0), false); // a trimmed video's time counts from its Start at
+    seek(v, at.t, false, true); // a trimmed video's time counts from its Start at
   };
   if (document.readyState === 'complete') fromHash(); else win.addEventListener('load', fromHash, { once: true });
   win.addEventListener('hashchange', fromHash);
 }
 export const VIDEO_CHAPTERS_SCRIPT = `{
   const timeAt = ${timeAt};
-  (${bindVideoChapters})(document, ${hashTime});
-}
-(${bindChapterMenu})(document, ${chaptersIn}, ${chapterAt});`;
+  const bounds = ${videoTrimBounds};
+  (${bindVideoChapters})(document, ${hashTime}, bounds);
+  (${bindChapterMenu})(document, ${chaptersIn}, ${chapterAt}, bounds);
+}`;

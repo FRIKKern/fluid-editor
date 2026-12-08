@@ -51,6 +51,7 @@ import { LIGHTBOX_GALLERY_SCRIPT } from './lightbox-gallery.js';
 import { VIDEO_VIEW_SCRIPT } from './video-view.js';
 import { VIDEO_SEEK_SCRIPT } from './video-seek.js';
 import { trimAttrs } from './video-trim.js';
+import { videoTrimBounds } from './video-trim-bounds.js';
 import { speedAttr } from './video-start-speed.js';
 import { labelWithIcon } from './button-icon.js';
 import { VIDEO_RESUME_SCRIPT } from './video-resume.js';
@@ -274,6 +275,7 @@ export function sectionCss(s) {
 export function embedVideo(url) {
   let u;
   try { u = new URL(String(url || '').trim()); } catch { return null; }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
   const host = u.hostname.replace(/^(www\.|m\.)/, ''), path = u.pathname.split('/').filter(Boolean);
   const yt = (id) => (/^[\w-]{6,}$/.test(id || '') ? `https://www.youtube-nocookie.com/embed/${id}` : null);
   if (host === 'youtu.be') return yt(path[0]);
@@ -1201,15 +1203,13 @@ ${HEADER_MENU_SCRIPT}`;
 
 // The player's own buttons and keys, on a published page and in preview. In edit mode a click there selects, and
 // `live` says no. The published page gets this function's own text.
-export function bindVideoPlayer(document, live = () => true, calm = false, keys = videoKey) {
+export function bindVideoPlayer(document, live = () => true, calm = false, keys = videoKey, bounds = videoTrimBounds) {
   // The published page and the export pass calm: a visitor who asked for less motion gets no autoplay, on a block
   // video or a section background; a block video's Play button still starts it. Inferred, not read on the oracle.
   if (calm && document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     for (const v of document.querySelectorAll('video[autoplay]')) { v.removeAttribute('autoplay'); v.autoplay = false; v.pause(); }
   }
   const vpOf = (e) => e.target.closest('.native-video-player');
-  // A video's part (video-trim.js): where it starts and how long it runs, so Seek and the time read the part alone.
-  const partOf = (v) => { const a = Number(v.dataset.trimStart) || 0, z = Number(v.dataset.trimEnd); return [a, Math.min(z > a ? z : Infinity, v.duration) - a]; };
   // vpClose(keep) closes every menu but the one inside the player keep.
   const vpClose = (keep) => { for (const m of document.querySelectorAll('.vp-menu')) { if (m.closest('.native-video-player') === keep) continue; m.hidden = true; m.querySelector('.vp-home').hidden = false; m.querySelector('.vp-speeds').hidden = true; m.closest('.native-video-player').querySelector('[data-vp="settings"]').setAttribute('aria-expanded', 'false'); } };
   // The rows of the list that shows, Settings or Speed. Opening or swapping a list focuses its first row.
@@ -1221,7 +1221,7 @@ export function bindVideoPlayer(document, live = () => true, calm = false, keys 
     if (held && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { const rows = vpRows(held), at = rows.indexOf(document.activeElement); rows[(at + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]?.focus(); e.preventDefault(); return; }
     // With the focus in a player (not its menu), its keys (video-keys.js).
     const foc = document.activeElement, kp = !held && live() && foc?.closest?.('.native-video-player');
-    if (kp && !e.ctrlKey && !e.metaKey && !e.altKey && keys(e, kp, foc, document)) { e.preventDefault(); return; }
+    if (kp && !e.ctrlKey && !e.metaKey && !e.altKey && keys(e, kp, foc, document, bounds)) { e.preventDefault(); return; }
     if (e.key !== 'Escape') return;
     const open = [...document.querySelectorAll('.vp-menu')].some((m) => !m.hidden);
     vpClose(); held?.closest('.native-video-player')?.querySelector('[data-vp="settings"]')?.focus();
@@ -1261,14 +1261,14 @@ export function bindVideoPlayer(document, live = () => true, calm = false, keys 
   document.addEventListener('input', (e) => {
     const p = live() && vpOf(e); if (!p) return;
     const v = p.querySelector('video'), act = e.target.dataset.vp;
-    const [from, len] = partOf(v);
+    const [from, end] = bounds(v), len = end - from;
     if (act === 'seek' && Number.isFinite(len)) v.currentTime = from + e.target.value / 100 * len;
     // Moving Volume above 0 unmutes the video (they start muted); 0 mutes it.
     if (act === 'volume') { v.volume = Number(e.target.value); v.muted = v.volume === 0; }
   });
   // Metadata sets the text too, so an unplayed video's slider reads '0:00 of 1:05', not a bare 0.
   const seekText = (e) => {
-    const p = e.target.closest?.('.native-video-player'), s = p?.querySelector('.vp-seek'), [from, len] = s ? partOf(e.target) : [];
+    const p = e.target.closest?.('.native-video-player'), s = p?.querySelector('.vp-seek'), [from, end] = s ? bounds(e.target) : [], len = end - from;
     if (!s || !Number.isFinite(len)) return;
     const now = Math.max(0, Math.min(len, e.target.currentTime - from));
     s.value = len > 0 ? now / len * 100 : 0;
@@ -1283,7 +1283,7 @@ export function bindVideoPlayer(document, live = () => true, calm = false, keys 
   for (const k of ['timeupdate', 'loadedmetadata', 'durationchange']) document.addEventListener(k, seekText, true);
 }
 // Starting a video with sound pauses any other playing with sound (video-solo.js).
-export const VIDEO_SCRIPT = `(${bindVideoPlayer})(document, undefined, true, ${videoKey});\n(${soloVideos})(document);`;
+export const VIDEO_SCRIPT = `(${bindVideoPlayer})(document, undefined, true, ${videoKey}, ${videoTrimBounds});\n(${soloVideos})(document);`;
 
 // The path of a rectangle with corners, as read (CAP-T6CORNERS.json). W and H are the box in whole px, w the
 // stroke, radii top left, top right, bottom right, bottom left. Radii that don't fit shrink together as

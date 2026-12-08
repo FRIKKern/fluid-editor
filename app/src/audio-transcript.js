@@ -42,12 +42,12 @@ function subtitleLines(source) {
     if (!(end > t)) continue;
     const text = lines.slice(cue.at + 1).join(' ').replace(CUE_TAG, '')
       .replace(/&(amp|lt|gt|nbsp|lrm|rlm|quot|apos);/g, (_, name) => CUE_ENTITIES[name]).trim();
-    if (text) out.push({ t, text });
+    if (text) out.push({ t, end, text });
   }
   return out;
 }
 
-// The text as paragraphs: [{ t, text }], t the seconds a timed paragraph starts at, null for one with no time.
+// Paragraphs have a start in seconds (t, null for untimed text). Subtitle cues also have an end.
 export function transcriptLines(text) {
   const source = String(text ?? '').slice(0, TRANSCRIPT_MAX).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   const cues = subtitleLines(source);
@@ -69,8 +69,8 @@ export function transcriptLines(text) {
 export function transcriptHtml(v, id = '') {
   const lines = transcriptLines(v?.auTranscript);
   if (!lines.length) return '';
-  const ps = lines.map(({ t, text }) => (t === null ? `<p class="audio-tr-line">${esc(text)}</p>`
-    : `<p class="audio-tr-line" data-t="${t}"><button type="button" class="audio-tr-at" data-t="${t}" aria-label="Play from ${clock(t)}">${clock(t)}</button> ${esc(text)}</p>`)).join('');
+  const ps = lines.map(({ t, end, text }) => (t === null ? `<p class="audio-tr-line">${esc(text)}</p>`
+    : `<p class="audio-tr-line" data-t="${t}"${end === undefined ? '' : ` data-end="${end}"`}><button type="button" class="audio-tr-at" data-t="${t}" aria-label="Play from ${clock(t)}">${clock(t)}</button> ${esc(text)}</p>`)).join('');
   const ctl = id ? ` aria-controls="${esc(id)}"` : '', tid = id ? ` id="${esc(id)}"` : '';
   return `<div class="audio-transcript"><button type="button" class="audio-tr-toggle" aria-expanded="false"${ctl}>Transcript</button><div class="audio-tr-text" role="region" aria-label="Transcript"${tid} hidden>${ps}</div></div>`;
 }
@@ -105,7 +105,8 @@ export function bindTranscripts(doc, off = () => false) {
     let hit = null, latest = -Infinity;
     for (const p of tr.querySelectorAll('.audio-tr-line[data-t]')) {
       const t = Number(p.dataset.t);
-      if (t >= latest && t <= now + 0.05) { hit = p; latest = t; }
+      const active = p.dataset.end === undefined ? t <= now + 0.05 : t <= now && now < Number(p.dataset.end);
+      if (active && t >= latest) { hit = p; latest = t; }
     }
     if (a.paused && !now) hit = null;
     for (const p of tr.querySelectorAll('.audio-tr-line.is-now')) if (p !== hit) { p.classList.remove('is-now'); p.removeAttribute('aria-current'); }

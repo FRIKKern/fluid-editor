@@ -1,9 +1,10 @@
-import '../../../app/src/render.js'; // Load the lightbox through its usual page entry point.
+import { embedVideo, VIDEO_SCRIPT } from '../../../app/src/render.js';
 import { AUDIO_TIME_LINK_SCRIPT, audioTimeAt, timeAt } from '../../../app/src/audio-time-link.js';
 import { VIDEO_CHAPTERS_SCRIPT, chapterTimes, hashTime } from '../../../app/src/video-chapters.js';
 import { VIDEO_LINK_SCRIPT } from '../../../app/src/video-link.js';
+import { bindVideoSeek, vpTime } from '../../../app/src/video-seek.js';
 import { timeLink } from '../../../app/src/video-time-link.js';
-import { bindTrimRows, formatTime, parseTime, trimAttrs } from '../../../app/src/video-trim.js';
+import { bindTrimRows, bindVideoTrim, formatTime, parseTime, trimAttrs } from '../../../app/src/video-trim.js';
 
 function trimPanel() {
   const video = { src: 'clip.mp4', length: '1:00' }, changes = [];
@@ -17,7 +18,7 @@ function trimPanel() {
   return { video, change };
 }
 
-function lightboxSource(href) {
+function clickVideoLink(href) {
   const frame = {}, close = { focus() {} }, handlers = new Map();
   const document = {
     defaultView: { frameElement: {}, innerWidth: 800, addEventListener() {} },
@@ -29,8 +30,53 @@ function lightboxSource(href) {
   };
   new Function('document', VIDEO_LINK_SCRIPT)(document);
   const link = { href, hasAttribute: () => false };
-  handlers.get('click')({ button: 0, target: { closest: () => link }, preventDefault() {} });
-  return frame.src;
+  let prevented = false;
+  handlers.get('click')({ button: 0, target: { closest: () => link }, preventDefault() { prevented = true; } });
+  return { src: frame.src, prevented };
+}
+
+const lightboxSource = (href) => clickVideoLink(href).src;
+
+function savedTrim(start, end) {
+  const handlers = new Map(), time = {}, style = new Map(), tip = { dataset: {}, style: {} };
+  const bar = { querySelector: () => tip };
+  const seek = {
+    dataset: { vp: 'seek' },
+    style: { setProperty: (name, value) => style.set(name, value) },
+    classList: { add() {} },
+    closest: (q) => ({ '.native-video-player': player, '.vp-bar': bar, '.vp-seek': seek })[q],
+    getBoundingClientRect: () => ({ left: 0, width: 100 }),
+    offsetLeft: 0,
+    offsetWidth: 100,
+    setAttribute() {},
+  };
+  const video = {
+    duration: 10, readyState: 1, currentTime: 0, paused: true, buffered: { length: 0 },
+    dataset: { trimStart: String(start), trimEnd: String(end) },
+    closest: () => player, matches: () => true, hasAttribute: () => false,
+  };
+  const player = { classList: { toggle() {} }, querySelector: (q) => ({ '.vp-seek': seek, '.vp-time': time, video })[q] };
+  const focus = { matches: () => false, closest: (q) => q === '.native-video-player' ? player : null };
+  const document = {
+    activeElement: focus,
+    querySelectorAll: () => [],
+    addEventListener(type, run) { handlers.set(type, [...(handlers.get(type) ?? []), run]); },
+  };
+  new Function('document', VIDEO_SCRIPT)(document);
+  bindVideoSeek(document, vpTime);
+  bindVideoTrim(document);
+  const fire = (type, event) => { for (const run of handlers.get(type) ?? []) run(event); };
+  fire('loadedmetadata', { target: video });
+  const still = video.currentTime;
+  fire('pointermove', { target: seek, clientX: 50, pointerType: 'mouse' });
+  seek.value = 50;
+  fire('input', { target: seek });
+  const midpoint = video.currentTime;
+  fire('keydown', { key: 'End', preventDefault() {} });
+  const last = video.currentTime;
+  video.paused = false;
+  fire('play', { target: video });
+  return { still, time: time.textContent, hoverAt: tip.dataset.t, hover: tip.textContent, midpoint, last, restart: video.currentTime };
 }
 
 function openTimeLink(kind, id, hash) {
@@ -69,6 +115,12 @@ export default function mediaTimestampEdges({ is }) {
   change('start', '0:30');
   is('A reversed trim restores the previous end', change('end', '0:20') === '1:00' && video.end === 60 && video.start === 30);
   is('Stored reversed or non-finite trim bounds do not reach the player', trimAttrs({ start: 30, end: 20 }) === ' data-trim-start="30"' && trimAttrs({ start: Infinity, end: Infinity }) === '');
+  const pastStart = savedTrim(60, 90);
+  is('An out-of-range saved start does not seek past the clip on load', pastStart.still === 0);
+  is('An out-of-range saved start leaves the full clip on the seek bar', pastStart.hover === '0:05' && pastStart.hoverAt === 5 && pastStart.midpoint === 5);
+  is('The time display and End key use the real duration with an invalid saved start', pastStart.time === '0:00 / 0:10' && pastStart.last === 10);
+  const pastEnd = savedTrim(2, 90);
+  is('An out-of-range saved end uses the media end and replays from the saved start', pastEnd.still === 2 && pastEnd.last === 10 && pastEnd.restart === 2);
 
   const captions = '1:30 Chorus\n0:00 Intro\n-1:00 Negative\nNaN Missing\nSee (0:40] and [0:41) then [0:42] or (0:43).';
   is('Only matching brackets make chapter buttons, and the caption keeps its order', chapterTimes(captions).map(({ t }) => t).join() === '90,0,42,43');
@@ -95,4 +147,10 @@ export default function mediaTimestampEdges({ is }) {
   is('A valid zero query timestamp takes precedence over the fragment', lightboxSource('https://vimeo.com/123456?t=0#t=9s') === vimeo);
   is('The lightbox does not write an infinite start', lightboxSource(`https://youtu.be/abcdef?t=${overflow}`) === yt);
   is('A YouTube ID that contains vimeo still uses a YouTube start parameter', lightboxSource('https://youtu.be/hasvimeo9?t=18') === 'https://www.youtube-nocookie.com/embed/hasvimeo9?autoplay=1&start=18');
+  const ftp = 'ftp://www.youtube.com/watch?v=abcdef';
+  const ftpClick = clickVideoLink(ftp);
+  is('A YouTube host under FTP leaves the original click alone', !ftpClick.prevented && !ftpClick.src);
+  is('Provider matching accepts HTTP and HTTPS and rejects other schemes', embedVideo(ftp) === null
+    && embedVideo('http://youtu.be/abcdef') === 'https://www.youtube-nocookie.com/embed/abcdef'
+    && embedVideo('https://vimeo.com/123456') === 'https://player.vimeo.com/video/123456');
 }

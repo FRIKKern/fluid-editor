@@ -11,6 +11,7 @@
 import { endAttrs, endRowsHtml, bindEndRows, VIDEO_END_SCRIPT } from './video-end.js';
 import { bindChapterRows } from './video-chapter-rows.js';
 import { bindSpeedRow } from './video-start-speed.js';
+import { videoTrimBounds } from './video-trim-bounds.js';
 
 // '1:05' is 65; '65' and '1:02:05' are read too. Empty is null, anything else not a time NaN.
 export const parseTime = (s) => {
@@ -78,25 +79,33 @@ export function bindTrimRows(panel, video, set, clip) {
 
 // The player hook: keeps a trimmed video inside its part. Checked on each frame while it plays, so End at holds to
 // within a frame, not the quarter second between timeupdates.
-export function bindVideoTrim(document) {
+export function bindVideoTrim(document, bounds = videoTrimBounds) {
   const ours = (v) => v?.matches?.('.native-video-player video') && (v.dataset.trimStart || v.dataset.trimEnd);
-  const span = (v) => { const a = Number(v.dataset.trimStart) || 0, b = Number(v.dataset.trimEnd); return [a, b > a ? b : Infinity]; };
   const keep = (v) => {
-    const [a, b] = span(v), t = v.currentTime;
+    const [a, b] = bounds(v), t = v.currentTime;
     if (t < a - 0.05) v.currentTime = a;
-    else if (t >= b) {
+    else if (t >= b && b < v.duration) {
       if (v.loop) { v.currentTime = a; if (v.paused) v.play()?.catch?.(() => {}); }
       else { if (!v.paused) v.pause(); if (t > b + 0.05) v.currentTime = b; }
     }
   };
   const watch = (v) => { if (v.paused || !v.isConnected) return; keep(v); requestAnimationFrame(() => watch(v)); };
   // Play from the end of the part, or from before it, starts at Start at.
-  document.addEventListener('play', (e) => { const v = e.target; if (!ours(v)) return; const [a, b] = span(v); if (v.currentTime < a - 0.05 || v.currentTime >= b - 0.05) v.currentTime = a; }, true);
+  document.addEventListener('play', (e) => {
+    const v = e.target;
+    if (!ours(v)) return;
+    const [a, b] = bounds(v), end = Number(v.dataset.trimEnd);
+    if (v.currentTime < a - 0.05 || (Number.isFinite(end) && end > a && v.currentTime >= b - 0.05)) v.currentTime = a;
+  }, true);
   document.addEventListener('playing', (e) => { if (ours(e.target)) watch(e.target); }, true);
   for (const k of ['timeupdate', 'seeked']) document.addEventListener(k, (e) => { if (ours(e.target)) keep(e.target); }, true);
   // The still frame before a play: Start at's, unless a Custom thumbnail is shown (a seek would take it away).
-  const still = (v) => { if (ours(v) && v.paused && !v.hasAttribute('poster') && v.readyState >= 1 && v.currentTime < span(v)[0] - 0.05) v.currentTime = span(v)[0]; };
+  const still = (v) => {
+    if (!ours(v) || !v.paused || v.hasAttribute('poster') || v.readyState < 1) return;
+    const [a] = bounds(v);
+    if (v.currentTime < a - 0.05) v.currentTime = a;
+  };
   document.addEventListener('loadedmetadata', (e) => still(e.target), true);
   for (const v of document.querySelectorAll('.native-video-player video')) still(v);
 }
-export const VIDEO_TRIM_SCRIPT = `(${bindVideoTrim})(document);\n${VIDEO_END_SCRIPT}`;
+export const VIDEO_TRIM_SCRIPT = `(${bindVideoTrim})(document, ${videoTrimBounds});\n${VIDEO_END_SCRIPT}`;
