@@ -185,9 +185,11 @@ export default ({ query }) => {
   query(visibleImages('<svg><style><!--<img src=hidden.png>--><![CDATA[<img src=hidden.png>]]></style></svg><img src=visible.png>'), 'SVG style comments and CDATA hide embedded image markup');
 
   const scanTime = (html, runs = 24) => Math.min(...Array.from({ length: 3 }, () => {
-    const start = performance.now();
+    // Measure scanner work even when other processes are competing for the test runner's CPU.
+    const start = process.cpuUsage();
     for (let i = 0; i < runs; i++) pageImages(base, 'index.html', html);
-    return performance.now() - start;
+    const { user, system } = process.cpuUsage(start);
+    return (user + system) / 1000;
   }));
   for (const [root, endTag, context] of [['svg', 'math', 'MathML end tags in SVG'], ['math', 'svg', 'SVG end tags in MathML']]) {
     const unmatched = (n) => `<${root}><style>${`<${root}>`.repeat(n)}${`</${endTag}>`.repeat(n)}<img src=visible.png>`;

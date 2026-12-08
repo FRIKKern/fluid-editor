@@ -32,8 +32,102 @@ const unesc = (s) => s.replace(/&(?:#(?:(\d+)|[xX]([\da-fA-F]+));?|([A-Za-z][A-Z
 const ASCII_ALPHA = /[A-Za-z]/;
 const ASCII_SPACE = /[\t\n\f\r ]/;
 const NON_SPACE = /[^\t\n\f\r ]/;
-const HTML_DOCTYPE = /^<!doctype[\t\n\f\r ]+html(?:[\t\n\f\r ]+system[\t\n\f\r ]+(?:"about:legacy-compat"|'about:legacy-compat'))?[\t\n\f\r ]*>$/i;
+const FRAMESET_TEXT = /[^\x00\t\n\f\r ]/;
 const asciiLower = (s) => s.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+// https://html.spec.whatwg.org/multipage/parsing.html#the-initial-insertion-mode
+const QUIRKS_PUBLIC_IDS = new Set(['-//w3o//dtd w3 html strict 3.0//en//', '-/w3c/dtd html 4.0 transitional/en', 'html']);
+const QUIRKS_PUBLIC_PREFIXES = [
+  '+//silmaril//dtd html pro v0r11 19970101//',
+  '-//as//dtd html 3.0 aswedit + extensions//',
+  '-//advasoft ltd//dtd html 3.0 aswedit + extensions//',
+  '-//ietf//dtd html 2.0 level 1//',
+  '-//ietf//dtd html 2.0 level 2//',
+  '-//ietf//dtd html 2.0 strict level 1//',
+  '-//ietf//dtd html 2.0 strict level 2//',
+  '-//ietf//dtd html 2.0 strict//',
+  '-//ietf//dtd html 2.0//',
+  '-//ietf//dtd html 2.1e//',
+  '-//ietf//dtd html 3.0//',
+  '-//ietf//dtd html 3.2 final//',
+  '-//ietf//dtd html 3.2//',
+  '-//ietf//dtd html 3//',
+  '-//ietf//dtd html level 0//',
+  '-//ietf//dtd html level 1//',
+  '-//ietf//dtd html level 2//',
+  '-//ietf//dtd html level 3//',
+  '-//ietf//dtd html strict level 0//',
+  '-//ietf//dtd html strict level 1//',
+  '-//ietf//dtd html strict level 2//',
+  '-//ietf//dtd html strict level 3//',
+  '-//ietf//dtd html strict//',
+  '-//ietf//dtd html//',
+  '-//metrius//dtd metrius presentational//',
+  '-//microsoft//dtd internet explorer 2.0 html strict//',
+  '-//microsoft//dtd internet explorer 2.0 html//',
+  '-//microsoft//dtd internet explorer 2.0 tables//',
+  '-//microsoft//dtd internet explorer 3.0 html strict//',
+  '-//microsoft//dtd internet explorer 3.0 html//',
+  '-//microsoft//dtd internet explorer 3.0 tables//',
+  '-//netscape comm. corp.//dtd html//',
+  '-//netscape comm. corp.//dtd strict html//',
+  "-//o'reilly and associates//dtd html 2.0//",
+  "-//o'reilly and associates//dtd html extended 1.0//",
+  "-//o'reilly and associates//dtd html extended relaxed 1.0//",
+  '-//sq//dtd html 2.0 hotmetal + extensions//',
+  '-//softquad software//dtd hotmetal pro 6.0::19990601::extensions to html 4.0//',
+  '-//softquad//dtd hotmetal pro 4.0::19971010::extensions to html 4.0//',
+  '-//spyglass//dtd html 2.0 extended//',
+  '-//sun microsystems corp.//dtd hotjava html//',
+  '-//sun microsystems corp.//dtd hotjava strict html//',
+  '-//w3c//dtd html 3 1995-03-24//',
+  '-//w3c//dtd html 3.2 draft//',
+  '-//w3c//dtd html 3.2 final//',
+  '-//w3c//dtd html 3.2//',
+  '-//w3c//dtd html 3.2s draft//',
+  '-//w3c//dtd html 4.0 frameset//',
+  '-//w3c//dtd html 4.0 transitional//',
+  '-//w3c//dtd html experimental 19960712//',
+  '-//w3c//dtd html experimental 970421//',
+  '-//w3c//dtd w3 html//',
+  '-//w3o//dtd w3 html 3.0//',
+  '-//webtechs//dtd mozilla html 2.0//',
+  '-//webtechs//dtd mozilla html//',
+];
+const HTML_401_PUBLIC_PREFIXES = ['-//w3c//dtd html 4.01 frameset//', '-//w3c//dtd html 4.01 transitional//'];
+const XHTML_PUBLIC_PREFIXES = ['-//w3c//dtd xhtml 1.0 frameset//', '-//w3c//dtd xhtml 1.0 transitional//'];
+const DOCTYPE_NAME = /^[\t\n\f\r ]*([^\t\n\f\r ]+)[\t\n\f\r ]*/;
+const DOCTYPE_ID = /^[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)')[\t\n\f\r ]*/;
+
+function doctypeMode(declaration, terminated) {
+  const name = DOCTYPE_NAME.exec(declaration);
+  if (asciiLower(name?.[1] ?? '') !== 'html') return 'quirks';
+  let rest = declaration.slice(name[0].length);
+  const keyword = asciiLower(rest.slice(0, 6));
+  let publicId = '', systemId = '';
+  if (keyword === 'public') {
+    const identifier = DOCTYPE_ID.exec(rest.slice(6));
+    if (!identifier) return 'quirks';
+    publicId = asciiLower(identifier[1] ?? identifier[2]);
+    rest = rest.slice(6 + identifier[0].length);
+  } else if (keyword === 'system') {
+    rest = rest.slice(6);
+  }
+  if (rest || keyword === 'system') {
+    if (keyword !== 'public' && keyword !== 'system') return 'quirks';
+    const identifier = DOCTYPE_ID.exec(rest);
+    if (!identifier) return 'quirks';
+    systemId = asciiLower(identifier[1] ?? identifier[2]);
+    // Only a bogus tail after a complete system identifier can end at EOF without forcing quirks.
+    terminated ||= identifier[0].length < rest.length;
+  }
+  if (!terminated || systemId === 'http://www.ibm.com/data/dtd/v11/ibmxhtml1-transitional.dtd' ||
+    QUIRKS_PUBLIC_IDS.has(publicId) || QUIRKS_PUBLIC_PREFIXES.some(prefix => publicId.startsWith(prefix))) return 'quirks';
+  // HTML 4.01 treats an empty system identifier like a missing one for this decision.
+  if (HTML_401_PUBLIC_PREFIXES.some(prefix => publicId.startsWith(prefix))) return systemId ? 'limited-quirks' : 'quirks';
+  if (XHTML_PUBLIC_PREFIXES.some(prefix => publicId.startsWith(prefix))) return 'limited-quirks';
+  return 'no-quirks';
+}
+
 const CDATA_OPEN = '<![CDATA[';
 const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp', 'noembed', 'noframes', 'noscript']);
 const SCRIPT_DATA = /<!--|<\/script(?=[\t\n\f\r />])/gi;
@@ -66,19 +160,22 @@ const HTML_SCOPED_END = new Set([...BLOCK_END, 'applet', 'button', 'dd', 'dt', '
 const TABLE_INTERIOR = ['caption', 'colgroup', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr'];
 const TABLE_START = new Set([...TABLE_INTERIOR, 'col']);
 const TABLE_END = new Set([...TABLE_INTERIOR, 'table']);
+const FOSTER_TARGETS = new Set(['table', 'tbody', 'tfoot', 'thead', 'tr']);
+const PREVENT_FRAMESET = new Set('applet area body br button dd dt embed hr iframe img keygen li listing marquee object pre select table template textarea wbr xmp'.split(' '));
 const TABLE_MODES = new Map([
   ['table', 'table'], ['caption', 'caption'], ['colgroup', 'column group'],
   ['tbody', 'table body'], ['thead', 'table body'], ['tfoot', 'table body'],
   ['tr', 'row'], ['td', 'cell'], ['th', 'cell'], ['template', 'template'],
 ]);
 const TEMPLATE_HEAD_START = new Set(['base', 'basefont', 'bgsound', 'link', 'meta', 'noframes', 'script', 'style', 'template', 'title']);
+const BEFORE_BODY_START = new Set([...TEMPLATE_HEAD_START, 'head', 'html', 'noscript']);
 const IMPLIED_END = new Set(['dd', 'dt', 'li', 'optgroup', 'option', 'p', 'rb', 'rp', 'rt', 'rtc']);
 const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 const LIST_ITEM_START = new Set(['li', 'dd', 'dt']);
 const LIST_ITEM_EXCEPTIONS = new Set(['address', 'div', 'p']);
 const RUBY_TEXT = new Set(['rb', 'rp', 'rt', 'rtc']);
 const CLOSE_PARAGRAPH = new Set([...BLOCK_END, ...HEADINGS, 'dd', 'dt', 'form', 'hr', 'li', 'p', 'xmp']);
-const ATTRIBUTE_TAGS = new Set(['annotation-xml', 'font', 'img', 'input', 'section']);
+const ATTRIBUTE_TAGS = new Set(['annotation-xml', 'font', 'image', 'img', 'input', 'section']);
 
 function scanTagTail(text, at, attrs) {
   while (at < text.length) {
@@ -197,22 +294,36 @@ function htmlEndOpening(kind, open, scopeDepth, specialDepth = -1) {
 // The full addresses of the pictures page `name` (its exported text) shows, in page order, each once.
 export function pageImages(base, name, text) {
   if (typeof base !== 'string' || typeof name !== 'string' || !name || typeof text !== 'string') return [];
-  const page = addressOf(base, name), seen = new Set();
+  const page = addressOf(base, name), rootSite = { order: [], hidden: false };
   const scopes = [], htmlOpen = new Map(), foreignOpen = new Map();
-  let form, initial = true, standardsMode = false;
-  const pushScope = (kind, elementNamespace = null, attrs = null) => {
+  let form, initial = true, documentMode = 'quirks', bodyStarted = false, framesetOk = true;
+  const startBody = () => {
+    if (bodyStarted || htmlOpen.has('template')) return;
+    bodyStarted = framesetOk = true;
+  };
+  const pushScope = (kind, elementNamespace = null, attrs = null, site = scopes.at(-1)?.site ?? rootSite) => {
     const parent = scopes.at(-1), depth = scopes.length;
     const open = elementNamespace ? foreignOpen : htmlOpen;
     const special = SPECIAL[elementNamespace ?? 'html'].has(kind);
     const boundsScope = elementNamespace ? special : HTML_SCOPE_BOUNDARY.has(kind);
     const tableMode = elementNamespace ? undefined : TABLE_MODES.get(kind);
-    let hidden = parent?.hidden ?? false;
-    if (!elementNamespace && kind === 'section' && !hidden) {
+    let fosterSite;
+    if (tableMode === 'template') site = { order: null, hidden: site.hidden }; // Template contents are inert.
+    if (tableMode === 'table' && site.order) {
+      // Keep two runs in the enclosing order. Later fostered siblings go before all table contents.
+      const { order, hidden } = site;
+      fosterSite = { order: [], hidden };
+      site = { order: [], hidden };
+      order.push(fosterSite.order, site.order);
+    }
+    if (!elementNamespace && kind === 'section' && !site.hidden) {
       const classes = (attrs.get('class') || '').split(ASCII_SPACE);
-      hidden = attrs.has('hidden') || (classes.includes('section-hide--mobile') && classes.includes('section-hide--desktop'));
+      if (attrs.has('hidden') || (classes.includes('section-hide--mobile') && classes.includes('section-hide--desktop'))) {
+        site = { order: site.order, hidden: true };
+      }
     }
     const entry = {
-      kind, elementNamespace, childrenNamespace: childNamespace(kind, attrs, elementNamespace), hidden, previous: open.get(kind),
+      kind, elementNamespace, childrenNamespace: childNamespace(kind, attrs, elementNamespace), site, previous: open.get(kind),
       htmlDepth: elementNamespace ? parent?.htmlDepth ?? -1 : depth,
       specialDepth: special ? depth : parent?.specialDepth ?? -1,
       listItemDepth: special && (elementNamespace || !LIST_ITEM_EXCEPTIONS.has(kind)) ? depth : parent?.listItemDepth ?? -1,
@@ -220,6 +331,7 @@ export function pageImages(base, name, text) {
       tableDepth: tableMode ? depth : parent?.tableDepth ?? -1,
       tableMode,
     };
+    if (fosterSite) entry.fosterSite = fosterSite;
     scopes.push(entry);
     open.set(kind, depth);
     return entry;
@@ -251,6 +363,13 @@ export function pageImages(base, name, text) {
   };
   const tableMode = () => scopes[scopes.at(-1)?.tableDepth]?.tableMode;
   const usesInTableRules = (mode) => mode === 'table' || mode === 'table body' || mode === 'row';
+  const fosterInsertionSite = (parent) => {
+    if (parent?.elementNamespace !== null || !FOSTER_TARGETS.has(parent.kind)) return parent?.site ?? rootSite;
+    const table = htmlOpen.get('table') ?? -1, template = htmlOpen.get('template') ?? -1;
+    if (template > table) return scopes[template].site;
+    const tableScope = scopes[table];
+    return tableScope?.fosterSite ?? tableScope?.site ?? rootSite;
+  };
   // Clearing a table context also pops any fostered elements still on the stack above it.
   const prepareTableStart = (kind) => {
     const cell = kind === 'td' || kind === 'th';
@@ -300,10 +419,17 @@ export function pageImages(base, name, text) {
       }
     }
   };
-  for (let at = 0; at < text.length;) {
+  for (let at = text[0] === '\uFEFF' ? 1 : 0; at < text.length;) {
     const open = text.indexOf('<', at);
     if (open === -1) break;
-    if (initial && NON_SPACE.test(text.slice(at === 0 && text[0] === '\uFEFF' ? 1 : at, open))) initial = false;
+    if ((framesetOk || !bodyStarted) && open > at) {
+      const characters = unesc(text.slice(at, open));
+      if (NON_SPACE.test(characters)) {
+        initial = false;
+        startBody();
+        if (FRAMESET_TEXT.test(characters)) framesetOk = false;
+      }
+    }
     // Non-whitespace character tokens close a real colgroup before the next tag.
     if (scopes.at(-1)?.kind === 'colgroup' && tableMode() === 'column group' &&
       NON_SPACE.test(unesc(text.slice(at, open)))) popScope();
@@ -312,12 +438,15 @@ export function pageImages(base, name, text) {
     let parent = scopes.at(-1);
     if (next === '!') {
       const opener = text.startsWith('<!--', open) ? '<!--' : text.startsWith(CDATA_OPEN, open) ? CDATA_OPEN : '<!';
-      at = afterDeclaration(text, open + opener.length, opener, parent?.elementNamespace);
-      if (initial && /^<!doctype/i.test(text.slice(open, open + 9))) {
-        // Exported pages declare the HTML doctype. A bare snippet uses quirks-mode table handling.
-        standardsMode = HTML_DOCTYPE.test(text.slice(open, at));
+      const start = open + opener.length;
+      at = afterDeclaration(text, start, opener, parent?.elementNamespace);
+      if (initial && opener === '<!' && /^doctype/i.test(text.slice(start, start + 7))) {
+        const terminated = text[at - 1] === '>';
+        documentMode = doctypeMode(text.slice(start + 7, terminated ? at - 1 : at), terminated);
         initial = false;
       }
+      if (framesetOk && opener === CDATA_OPEN && parent?.elementNamespace &&
+        FRAMESET_TEXT.test(text.slice(start, text.endsWith(']]>', at) ? at - 3 : at))) framesetOk = false;
       continue;
     }
     let namespace = parent?.childrenNamespace;
@@ -327,6 +456,8 @@ export function pageImages(base, name, text) {
       if (closing || next === '?') at = afterTerminator(text, at, '>');
       else {
         initial = false;
+        startBody();
+        framesetOk = false;
         if (parent?.kind === 'colgroup' && tableMode() === 'column group') popScope();
       }
       continue;
@@ -334,7 +465,7 @@ export function pageImages(base, name, text) {
     initial = false;
     const nameStart = at++;
     while (at < text.length && !ASCII_SPACE.test(text[at]) && text[at] !== '/' && text[at] !== '>') at++;
-    const kind = asciiLower(text.slice(nameStart, at));
+    let kind = asciiLower(text.slice(nameStart, at));
     const attrs = !closing && ATTRIBUTE_TAGS.has(kind) ? new Map() : null;
     const tag = scanTagTail(text, at, attrs);
     if (!tag) break;
@@ -354,6 +485,10 @@ export function pageImages(base, name, text) {
       if (foreign > liveDepth(parent?.htmlDepth ?? -1, 'htmlDepth')) {
         popThrough(foreign);
         continue;
+      }
+      if (kind === 'br' || kind === 'body' || kind === 'html') {
+        startBody();
+        if (kind === 'br') framesetOk = false;
       }
       if (tableMode() === 'column group' && kind !== 'template') {
         if (kind === 'col' || parent?.kind !== 'colgroup') continue;
@@ -382,9 +517,20 @@ export function pageImages(base, name, text) {
       } else if (opening >= 0) popThrough(opening);
       continue;
     }
+    let foster = false;
     if (!namespace) {
+      if (kind === 'image') kind = 'img';
       if (!prepareTableStart(kind)) continue;
       parent = scopes.at(-1);
+      if (kind === 'frameset') {
+        // An accepted frameset replaces the implicit body. The remaining modes only allow frame content and raw noframes.
+        if ((!bodyStarted || framesetOk) && !htmlOpen.has('template')) break;
+        continue;
+      }
+      if (!bodyStarted && !BEFORE_BODY_START.has(kind)) startBody();
+      if (framesetOk && (PREVENT_FRAMESET.has(kind) || (kind === 'input' && asciiLower(attrs.get('type') ?? '') !== 'hidden'))) {
+        framesetOk = false;
+      }
       if (kind === 'html' || kind === 'body') continue;
       if (usesInTableRules(tableMode())) {
         // A table-mode form sets the pointer but does not remain on the stack.
@@ -393,6 +539,7 @@ export function pageImages(base, name, text) {
           continue;
         }
         if (kind === 'input' && asciiLower(attrs.get('type') ?? '') === 'hidden') continue;
+        foster = kind !== 'template' && !TABLE_START.has(kind);
       }
       if (kind === 'select' || kind === 'input') {
         const select = htmlEndOpening('select', htmlOpen, parent?.scopeDepth ?? -1);
@@ -412,7 +559,7 @@ export function pageImages(base, name, text) {
         const button = htmlEndOpening(kind, htmlOpen, parent?.scopeDepth ?? -1);
         if (button >= 0) popThrough(button);
       }
-      if (CLOSE_PARAGRAPH.has(kind) || (kind === 'table' && standardsMode)) {
+      if (CLOSE_PARAGRAPH.has(kind) || (kind === 'table' && documentMode !== 'quirks')) {
         parent = scopes.at(-1);
         const paragraph = htmlEndOpening('p', htmlOpen, parent?.scopeDepth ?? -1);
         if (paragraph >= 0) popThrough(paragraph);
@@ -440,11 +587,12 @@ export function pageImages(base, name, text) {
     // Track HTML children inside integration points so direct-child rules use the actual parent.
     const annotationSvg = kind === 'svg' && namespace === 'math' && parent.kind === 'annotation-xml';
     const elementNamespace = annotationSvg ? 'svg' : namespace || (FOREIGN_ROOTS.has(kind) ? kind : null);
+    const site = foster ? fosterInsertionSite(parent) : parent?.site ?? rootSite;
     if (elementNamespace ? !tag.selfClosing : !HTML_VOID.has(kind)) {
-      const entry = pushScope(kind, elementNamespace, attrs);
+      const entry = pushScope(kind, elementNamespace, attrs, site);
       if (!elementNamespace && kind === 'form' && !htmlOpen.has('template')) form = entry;
     }
-    if (kind !== 'img' || parent?.hidden || htmlOpen.has('template')) continue;
+    if (kind !== 'img' || site.hidden || !site.order) continue;
     // Strip the same leading controls and spaces as URL parsing, keeping NBSP in the address.
     const src = (attrs.get('src') || '').replace(/^[\x00-\x20]+/, '');
     if (!src || /^data:/i.test(src)) continue;
@@ -452,8 +600,15 @@ export function pageImages(base, name, text) {
     let url;
     try { url = new URL(src, page); } catch { continue; }
     if (url.protocol !== 'http:' && url.protocol !== 'https:') continue;
-    seen.add(url.href);
-    if (seen.size >= MAX) break;
+    site.order.push(url.href);
+  }
+  // Walk the nested table runs in tree order and stop at the cap.
+  const seen = new Set(), pending = [rootSite.order.values()];
+  while (pending.length && seen.size < MAX) {
+    const { value, done } = pending.at(-1).next();
+    if (done) pending.pop();
+    else if (typeof value === 'string') seen.add(value);
+    else pending.push(value.values());
   }
   return [...seen];
 }
