@@ -6,7 +6,7 @@
 // itself, so they keep the pictures inside. The developer menu's Picture storage (bindPictureStorage) removes the
 // pictures no kept text names.
 import { unusedHashes, storageWords, pictureWords, sizeWords } from './picture-storage.js';
-import { HTML_ATTR, htmlTags } from './html-tags.js';
+import { FOREIGN_RAW_MARKUP, HTML_ATTR, htmlTags } from './html-tags.js';
 const DB = 'fe-pictures', STORE = 'pictures';
 const PIC = /^data:image\/[a-z0-9.+-]+;base64,([a-z0-9+/=]+)$/i;
 const REF = /^store:([0-9a-f]{32})$/;
@@ -38,17 +38,55 @@ export function hashOf(src) {
 // The data address a picture stands for: a 'store:' reference as this tab read it (null when not yet read), else src.
 export const pictureOf = (src) => { const m = REF.exec(src || ''); return m ? known.get(m[1]) ?? null : src || null; };
 
-function cssPictures(css, swap, pattern = CSS_URL) {
-  return css.replace(pattern, (match, start, quote, quoted, bare) => {
-    if (!start) return match;
-    const q = quote || '';
-    return `${start}${q}${swap(quoted ?? bare)}${q}`;
-  });
+// Join the text runs so CSS strings and comments can span XML nodes. Record offsets into the original style body.
+function xmlStyleText(css) {
+  const parts = [], runs = [];
+  let length = 0, from = 0;
+  const append = (at, end) => {
+    if (at === end) return;
+    const offset = at - length;
+    parts.push(css.slice(at, end));
+    length += end - at;
+    runs.push({ end: length, offset });
+  };
+  for (const { 0: markup, 1: cdata, index } of css.matchAll(FOREIGN_RAW_MARKUP)) {
+    append(from, index);
+    if (cdata) {
+      const start = index + '<![CDATA['.length;
+      append(start, start + cdata.length);
+    }
+    from = index + markup.length;
+  }
+  if (!from) return { text: css, runs };
+  append(from, css.length);
+  return { text: parts.join(''), runs };
+}
+
+function cssPictures(css, swap, pattern = CSS_URL, foreign = false) {
+  const { text, runs } = foreign ? xmlStyleText(css) : { text: css, runs: [] };
+  let out = '', from = 0, run = 0;
+  for (const match of text.matchAll(pattern)) {
+    const [, start, quote, quoted, bare] = match;
+    if (!start) continue;
+    const address = quoted ?? bare;
+    let at = match.index + start.length + (quote?.length ?? 0);
+    if (runs.length) {
+      while (at >= runs[run].end) run++;
+      // Keep the original XML markup when an address itself straddles two text runs.
+      if (at + address.length > runs[run].end) continue;
+      at += runs[run].offset;
+    }
+    const next = swap(address);
+    if (next === address) continue;
+    out += css.slice(from, at) + next;
+    from = at + address.length;
+  }
+  return out + css.slice(from);
 }
 
 function markupPictures(html, swap) {
   let out = '', from = 0;
-  for (const { at, attrs, text, styleBody } of htmlTags(html)) {
+  for (const { at, attrs, text, styleBody, foreign } of htmlTags(html)) {
     const fields = attrs.replace(HTML_ATTR, (attr, name, quote, value, bare) => {
       const address = value ?? bare;
       if (!address) return attr;
@@ -61,7 +99,7 @@ function markupPictures(html, swap) {
       const delimiter = quote || (next ? '' : '"');
       return attr.slice(0, attr.length - address.length - (quote ? 2 : 0)) + delimiter + next + delimiter;
     });
-    const css = styleBody ? cssPictures(styleBody, swap, STYLESHEET_URL) : '';
+    const css = styleBody ? cssPictures(styleBody, swap, STYLESHEET_URL, foreign) : '';
     if (fields === attrs && css === styleBody) continue;
     out += html.slice(from, at) + text.slice(0, text.length - attrs.length - 1) + fields + '>' + css;
     from = at + text.length + styleBody.length;

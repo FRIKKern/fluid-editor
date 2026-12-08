@@ -73,4 +73,18 @@ export default ({ query }) => {
     'Print contents: a self-closing SVG style in an HTML Code block leaves the next section ID reserved');
   query(withSvg.includes(`href="${external}" data-print-href="example.test/after-svg"`),
     'Print links: an external link after a self-closing SVG style in an HTML Code block is annotated');
+
+  for (const raw of ['<!-- </style><template> -->', '<!--<![CDATA[-->', '<![CDATA[<!--]]>']) {
+    const style = `<svg><style>${raw}</style></svg>`;
+    const withStyle = printSiteHtml([
+      { title: 'Home', sections: [{ ...section('intro'), blocks: [
+        { ...code, html: `${style}<a id="print-2" href="https://example.test/after">More</a>` },
+      ] }] },
+      { title: 'About', sections: [] },
+    ], '');
+    query(withStyle.includes(style) && (withStyle.match(/ id="print-2"/g) || []).length === 1
+      && withStyle.includes('href="#print-2-2">About</a>') && withStyle.includes('class="fe-print-page" id="print-2-2">')
+      && withStyle.includes('<a id="print-2" href="https://example.test/after" data-print-href="example.test/after">More</a>'),
+      `Print Site: ${raw} in an SVG style leaves the authored ID reserved and the following link annotated`);
+  }
 };

@@ -1,8 +1,8 @@
 const TAG = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[|<(\/?)([a-z][\w:.-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>/gi;
-const CDATA = /<!\[CDATA\[[\s\S]*?(?:\]\]>|$)/;
+export const FOREIGN_RAW_MARKUP = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)/gi;
 const RAW = new Map('script style textarea title iframe xmp noembed noframes noscript'.split(' ').map((name) => {
   const close = `</${name}(?=[\\s/>])[^>]*>`;
-  return [name, { html: new RegExp(close, 'gi'), foreign: new RegExp(`(${CDATA.source})|${close}`, 'gi') }];
+  return [name, { html: new RegExp(close, 'gi'), foreign: new RegExp(`(${FOREIGN_RAW_MARKUP.source})|${close}`, 'gi') }];
 }));
 const FOREIGN_ROOT = new Set(['svg', 'math']);
 const SVG_HTML = new Set(['foreignobject', 'desc']);
@@ -60,7 +60,7 @@ export function* htmlTags(html) {
       tags.lastIndex = close ? end.lastIndex : html.length;
       if (name === 'style') styleBody = html.slice(start, close?.index ?? html.length);
     }
-    if (!templates) yield { name, text: tag[0], attrs, at: tag.index, styleBody };
+    if (!templates) yield { name, text: tag[0], attrs, at: tag.index, styleBody, foreign: Boolean(foreign) };
     if (name === 'template' && !selfClosing) templates++;
     if (name === 'plaintext' && !foreign) return;
   }

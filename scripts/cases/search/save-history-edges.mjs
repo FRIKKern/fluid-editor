@@ -1,7 +1,7 @@
 import { changesOf, dropOldestVersion, keepVersion, markSave } from '../../../app/src/save-versions.js';
 import { downloadVersion, versionFileName } from '../../../app/src/save-download.js';
 import { cleanName } from '../../../app/src/save-pins.js';
-import { readSavedPage, stashPictures } from '../../../app/src/picture-store.js';
+import { fillPictures, readSavedPage, stashPictures } from '../../../app/src/picture-store.js';
 
 export default async ({ query }) => {
   const globals = ['localStorage', 'indexedDB'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
@@ -99,6 +99,30 @@ export default async ({ query }) => {
     query(stored.title === data && stored[data] === 'untouched' && stored.sections[0].blocks[0].src === picture
       && stored.sections[0].blocks[0].html === `<img src="${picture}" alt="${data}">`,
       'Picture store: storing a picture preserves identical text in titles, object keys and alt text');
+
+    const comment = `<!-- background:url(${literal}); mask:url(${data}) -->`;
+    const svg = (css) => `<svg><style>${css}</style></svg>`;
+    const commentOnly = { ...page('Commented picture'), html: svg(comment) };
+    const requestedBefore = requested.length;
+    let missingComments = 0;
+    const withComments = await fillPictures(commentOnly, { missing: () => { missingComments++; return ''; } });
+    const commentStash = await stashPictures(JSON.stringify(commentOnly));
+    store.set(sk, JSON.stringify([{ at, model: commentOnly }]));
+    const commentFile = await download(at);
+    query(commentStash.json === JSON.stringify(commentOnly) && withComments.html === commentOnly.html
+      && requested.length === requestedBefore && missingComments === 0 && commentFile.missing === 0
+      && JSON.parse(commentFile.text).html === commentOnly.html,
+      'Picture store: SVG XML comments keep data and store URLs intact without reads or missing pictures');
+
+    const stylesheet = (src) => svg(`${comment}<![CDATA[.hero { background:url(${src}) } <!-- .icon { mask:url('${src}') }]]>`
+      + `/* before<!-- between -->url(${literal}) */ .icon { background:url(${src}) }`)
+      + `<style><!-- .icon { background:url(${src}) } --></style><img src="${src}">`;
+    const savedStyle = { html: stylesheet(picture) }, inlineStyle = { html: stylesheet(data) };
+    query((await fillPictures(savedStyle)).html === inlineStyle.html,
+      'Picture store: SVG CDATA, active SVG and HTML CSS, and the trailing image restore with XML and CSS comments intact');
+    query((await stashPictures(JSON.stringify(inlineStyle))).json === JSON.stringify(savedStyle),
+      'Picture store: active SVG and HTML CSS pictures stash without shifting the following markup');
+
     store.set(sk, JSON.stringify([{ at, model: { sections: 'broken' } }]));
     query(await download(at) === null, 'Save download: a malformed history row cannot produce a page file');
   } finally {
