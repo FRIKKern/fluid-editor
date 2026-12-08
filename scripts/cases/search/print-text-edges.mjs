@@ -99,6 +99,65 @@ export default ({ query }) => {
     query(printHrefs(htmlChild(link)) === htmlChild(printLink),
       `Print links: a real HTML child in ${point} still changes CDATA parsing until it closes`);
   }
+  for (const [open, close] of [
+    ...['desc', 'title', 'foreignObject'].map((name) => [`<svg><${name}>`, `</${name}></svg>`]),
+    ...['mi', 'mo', 'mn', 'ms', 'mtext'].map((name) => [`<math><${name}>`, `</${name}></math>`]),
+    ...['text/html', 'application/xhtml+xml'].map((encoding) => [
+      `<math><annotation-xml encoding="${encoding}">`, '</annotation-xml></math>',
+    ]),
+  ]) {
+    for (const [prefix, ignored, suffix] of [
+      ['<form>', '<form>', '</form>'],
+      ['<html><body>', '</body>', '</body></html>'],
+      ['<html><body>', '</html>', '</body></html>'],
+      ['<html><head>', '</head>', '</head></html>'],
+      ['<div>', '</div>', '</div>'],
+      ['<span>', '</span>', '</span>'],
+      ['<p>', '</p>', '</p>'],
+      ['<b>', '</b>', '</b>'],
+      ['<ul><li>', '</li>', '</li></ul>'],
+      ['<form>', '</form>', '</form>'],
+      ['', '</bogus>', ''],
+    ]) {
+      const test = (a) => prefix + open + ignored + cdata + a + close + suffix + a;
+      query(printHrefs(test(link)) === test(printLink),
+        `Print links: ${ignored} under ${prefix}${open} leaves CDATA literal and following anchors printable`);
+    }
+    const form = (a) => `${open}<form><![CDATA[>${a}]]></form>${cdata}${a}${close}`;
+    query(printHrefs(form(link)) === form(printLink), `Print links: a real form in ${open} changes CDATA parsing`);
+    for (const name of ['html', 'head', 'body', 'tr']) {
+      const test = (a) => `${open}<span><${name}></span>${cdata}${a}${close}`;
+      query(printHrefs(test(link)) === test(printLink),
+        `Print links: ignored <${name}> leaves the real span closable inside ${open}`);
+    }
+  }
+  const poppedForm = `<div><form></div><svg><desc><form>${cdata}${link}</desc></svg>`;
+  query(printHrefs(poppedForm) === poppedForm.replace(link, printLink),
+    'Print links: the HTML form pointer survives an ancestor close that pops its form');
+  const clearedForm = (a) => `<form><svg><desc></form>${cdata}<form><![CDATA[>${a}]]></form>${cdata}${a}</desc></svg>`;
+  query(printHrefs(clearedForm(link)) === clearedForm(printLink),
+    'Print links: an out-of-scope form end clears the form pointer and leaves the foreign node in place');
+  const unstackedForm = (a) => `<svg><desc><form><span></form><![CDATA[>${a}]]></span>${cdata}${a}</desc></svg>`;
+  query(printHrefs(unstackedForm(link)) === unstackedForm(printLink),
+    'Print links: an in-scope form end removes only its form and leaves its HTML span open');
+  const templatedForm = `<form><template><svg><desc><form>${cdata}</form></desc></svg></template><svg><desc><form>${cdata}${link}</desc></svg>`;
+  query(printHrefs(templatedForm) === templatedForm.replace(link, printLink),
+    'Print links: closing an inner template form leaves the outer form pointer intact');
+  const realTemplateForm = (a) => `<form><template><svg><desc><form><![CDATA[></template>${a}]]>`;
+  query(printHrefs(realTemplateForm(link)) === realTemplateForm(printLink),
+    'Print links: a template can open a real HTML form even when the outer form pointer is set');
+  const foreignForm = (a) => `<form><svg><form></form><desc><form>${cdata}${a}</desc></svg></form>`;
+  query(printHrefs(foreignForm(link)) === foreignForm(printLink),
+    'Print links: a foreign form end tag leaves the HTML form pointer intact');
+  const foreignHtml = (a) => `<svg><html><foreignObject></html><custom/>${cdata}</svg>${a}`;
+  query(printHrefs(foreignHtml(link)) === foreignHtml(printLink),
+    'Print links: a matching foreign </html> closes its foreign element');
+  const closedDiv = (a) => `<div><svg><g></div><![CDATA[>${a}]]>`;
+  query(printHrefs(closedDiv(link)) === closedDiv(printLink),
+    'Print links: a matching HTML end tag can close through foreign nodes outside a scope boundary');
+  const mismatchedSpan = (a) => `<span><div><svg><g></span>${cdata}</g></svg></div>${a}</span>`;
+  query(printHrefs(mismatchedSpan(link)) === mismatchedSpan(printLink),
+    'Print links: an ordinary end tag cannot cross a special HTML element to close its ancestor');
   const nestedForeign = (a) => `<svg><foreignObject>${a}<math><mtext>${cdata}<svg><g>${cdata}</g><desc>${a}${cdata}${a}</desc></svg>${a}</mtext></math>${a}</foreignObject></svg>`;
   query(printHrefs(nestedForeign(link) + link) === nestedForeign(printLink) + printLink,
     'Print links: nested SVG and MathML preserve CDATA and restore HTML integration when closed');
@@ -127,7 +186,8 @@ export default ({ query }) => {
   }
 
   const nested = [2_000, 4_000, 8_000].map((n) =>
-    '<svg>'.repeat(n) + `<path></path><desc><body>${cdata}</desc>`.repeat(n) + '</svg>'.repeat(n));
+    '<body><div><span><form>' + '<svg>'.repeat(n) + `<path></path><desc><body><form></body></div></span>${cdata}</desc>`.repeat(n)
+    + '</svg>'.repeat(n) + '</form></span></div></body>');
   for (const html of nested) printHrefs(html);
   const samples = nested.map(() => []);
   let unchanged = true;

@@ -88,7 +88,7 @@ function waitForLease(win, store, key, signal) {
   });
 }
 
-async function withSaveLease(win, pageKey, key, by, run) {
+async function withSaveLease(win, pageKey, key, by, run, getDrafts) {
   const store = win.localStorage;
   const db = await openLeaseDb(win);
   const connection = new AbortController(), { signal } = connection;
@@ -132,10 +132,10 @@ async function withSaveLease(win, pageKey, key, by, run) {
         if (lease && lease.until > Date.now()) return false;
         return borrowDraftSpace(store, pageKey, backup, (removed) => {
           claim();
-          if (removed) reclaimed = backup.local;
+          if (removed) reclaimed = backup.recovery;
           return true;
         });
-      });
+      }, getDrafts);
       if (signal.aborted) return false;
       if (acquired) {
         timer = win.setTimeout(renew, LEASE_MS / 3);
@@ -165,12 +165,12 @@ const TEXT = {
 
 // save(write): prepares the page, then calls write(raw, afterWrite, drafts) to commit it. The optional callback runs after
 // the page is stored, while the write is still guarded, and receives the draft displaced by lease acquisition, if any.
-// The optional drafts supply the live edit for a quota retry.
+// The optional drafts supply the live edit for a quota retry. draftForLease supplies it if the lease cannot be claimed.
 // open(raw): loads the stored page, false when there is none.
 // Save and open receive the fallback connection's abort signal so delayed preparation can stop when it closes.
 // status(): redraws the top bar note.
 // Automatic saves leave a detected conflict for the next manual Save.
-export function bindSaveConflict({ win, key, save, open, status, back, started = readSaveState(win, key), unavailable = () => {} }) {
+export function bindSaveConflict({ win, key, save, open, status, back, draftForLease, started = readSaveState(win, key), unavailable = () => {} }) {
   const doc = win.document;
   const by = Math.random().toString(36).slice(2, 10);
   // A separate namespace keeps even the demo's lease out of the named page keys.
@@ -250,7 +250,7 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
         cleanup = afterWrite?.(leaseDraft);
         leaseDraft = undefined;
         return true;
-      }, drafts);
+      }, () => drafts);
       await cleanup;
       return committed;
     }, signal);
@@ -265,7 +265,7 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
     return kept;
   };
   // Both lock paths release the page before asking a question.
-  const locked = async (run) => {
+  const locked = async (run, prepareDraft) => {
     let acquired = false;
     const attempt = (owns = () => true, guard = (task) => task(), signal, reclaimed) => {
       acquired = true;
@@ -273,9 +273,16 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
       if (reclaimed !== undefined) leaseDraft = reclaimed;
       return run(owns, guard, signal);
     };
+    const getDrafts = () => {
+      // Recovery against this editor's base must not overwrite a draft for a page saved by another tab.
+      const current = () => mine.raw !== undefined && sameSave(mine, readSaveState(win, key));
+      if (!prepareDraft || !current()) return;
+      const drafts = prepareDraft();
+      return { ...drafts, readModel: () => current() ? drafts.readModel() : undefined };
+    };
     try {
       const locks = win.navigator?.locks;
-      return await (locks?.request ? locks.request(lockName, () => attempt()) : withSaveLease(win, key, lockName, by, attempt));
+      return await (locks?.request ? locks.request(lockName, () => attempt()) : withSaveLease(win, key, lockName, by, attempt, getDrafts));
     } catch (e) {
       if (acquired && !(e instanceof SaveLeaseClosed)) throw e;
       unavailable();
@@ -298,7 +305,7 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
             refresh(stored);
             if (!state || (approved && sameSave(approved, stored))) return keep(stored, owns, guard, automatic, signal);
             return automatic ? null : { stored, why: state };
-          });
+          }, draftForLease);
           if (!result?.why) return result;
           const pick = await ask(result.why);
           if (pick === 'cancel') return null;

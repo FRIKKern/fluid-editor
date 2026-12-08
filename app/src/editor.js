@@ -11465,6 +11465,11 @@ async function openTheirs(raw, signal) {
   return true;
 }
 saveConflict = bindSaveConflict({ win: window, key: keyFor(page), save: savePage, open: openTheirs, started: openedSave,
+  draftForLease: () => {
+    if (editing) finishTextEdit();
+    const readModel = () => JSON.stringify(model);
+    return draftForSave(keyFor(page), savedJson, readModel(), readModel);
+  },
   status: () => updateUi(), back: $('save'), unavailable: () => { note('Save failed: this browser could not lock page storage'); updateUi(); } });
 // Save by hand: Cancel and Open theirs keep nothing, so Autosave's mark is left as it was.
 const saveAsked = async () => { const kept = await saveConflict.save(); if (kept !== null) autoSave.saved(kept); return kept; };

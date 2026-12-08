@@ -12,9 +12,20 @@ const FOREIGN_ROOT = new Set(['svg', 'math']);
 const SVG_HTML = new Set(['foreignobject', 'desc', 'title']);
 const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
 const MATH_TEXT_FOREIGN = new Set(['mglyph', 'malignmark']);
-const HTML_VOID = new Set('area base basefont bgsound br col embed hr image img input keygen link meta param source track wbr'.split(' '));
+const HTML_VOID = new Set('area base basefont bgsound br col embed frame hr image img input keygen link meta param source track wbr'.split(' '));
 const HTML_BODY_IGNORED = new Set(['body', 'frame', 'frameset', 'head', 'html']);
 const HTML_TABLE_ONLY = new Set(['caption', 'colgroup', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr']);
+const HTML_SCOPE_STOP = new Set('applet caption html marquee object select table td template th'.split(' '));
+const HTML_SPECIAL = new Set(('address applet area article aside base basefont bgsound blockquote body br button caption center '
+  + 'col colgroup dd details dir div dl dt embed fieldset figcaption figure footer form frame frameset h1 h2 h3 h4 h5 h6 '
+  + 'head header hgroup hr html iframe img input keygen li link listing main marquee menu meta nav noembed noframes noscript '
+  + 'object ol p param plaintext pre script search section select source style summary table tbody td template textarea tfoot '
+  + 'th thead title tr track ul wbr xmp').split(' '));
+const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+const END_IN_SCOPE = new Set(('a address applet article aside b big blockquote button center code dd details dialog dir div dl dt '
+  + 'em fieldset figcaption figure font footer form header hgroup i listing main marquee menu nav nobr object ol pre s search '
+  + 'section select small strike strong summary tt u ul').split(' '));
+const IMPLIED_END = new Set('dd dt li optgroup option p rb rp rt rtc'.split(' '));
 const FOREIGN_BREAKOUT = new Set(('b big blockquote body br center code dd div dl dt em embed h1 h2 h3 h4 h5 h6 head hr i img li '
   + 'listing menu meta nobr ol p pre ruby s small span strong strike sub sup table tt u ul var').split(' '));
 
@@ -81,20 +92,48 @@ function integrationPoint(foreign, name, attrs) {
 export function* htmlTags(html, { markup = false, styleText = false } = {}) {
   const tags = new RegExp(TAG_START);
   const scopes = [];
-  // Each name points to its nearest open scope. Popping a scope restores the previous index for that name.
+  // Indexed scope boundaries keep repeated ignored end tags from walking the foreign stack.
   const openScopes = new Map();
-  let htmlScope = -1;
-  const pop = () => {
-    const entry = scopes.pop();
-    htmlScope = entry.parentHtml;
-    if (entry.previous === undefined) openScopes.delete(entry.name);
-    else openScopes.set(entry.name, entry.previous);
+  const htmlScopes = [], scopeStops = [], specialScopes = [], templates = [];
+  let templateStart, form;
+  // A form removed from the middle keeps its index until the entries above it are popped.
+  const remove = (index) => {
+    const entry = scopes[index];
+    entry.removed = true;
+    if (openScopes.get(entry.name) === index) {
+      let previous = entry.previous;
+      while (scopes[previous]?.removed) previous = scopes[previous].previous;
+      if (previous === undefined) openScopes.delete(entry.name);
+      else openScopes.set(entry.name, previous);
+    }
+    while (scopes[htmlScopes.at(-1)]?.removed) htmlScopes.pop();
+    while (scopes[scopeStops.at(-1)]?.removed) scopeStops.pop();
+    while (scopes[specialScopes.at(-1)]?.removed) specialScopes.pop();
+    while (scopes.at(-1)?.removed) scopes.pop();
   };
+  const pop = () => remove(scopes.length - 1);
   const exitForeign = () => {
     while (scopes.at(-1)?.foreign && !scopes.at(-1).integration) pop();
   };
-  const templates = [];
-  let templateStart;
+  const htmlIndex = (name) => {
+    const index = openScopes.get(name);
+    return index !== undefined && !scopes[index].foreign ? index : -1;
+  };
+  const endScope = (name) => {
+    if (name === 'body' || name === 'html' || name === 'br') return -1;
+    if (name === 'template') return templates.at(-1) ?? -1;
+    const index = htmlIndex(name), stop = scopeStops.at(-1) ?? -1;
+    if (name === 'p') return index >= Math.max(stop, htmlIndex('button')) ? index : -1;
+    if (name === 'li') return index >= Math.max(stop, htmlIndex('ol'), htmlIndex('ul')) ? index : -1;
+    if (HEADINGS.includes(name)) {
+      const heading = Math.max(...HEADINGS.map(htmlIndex));
+      return heading >= stop ? heading : -1;
+    }
+    if (END_IN_SCOPE.has(name)) return index >= stop ? index : -1;
+    if (name === 'table' || HTML_TABLE_ONLY.has(name)) return index;
+    // The in-body rule for other end tags stops at the first special element.
+    return index >= (specialScopes.at(-1) ?? -1) ? index : -1;
+  };
   for (let tag; (tag = tags.exec(html));) {
     const parent = scopes.at(-1);
     const at = tag.index;
@@ -115,9 +154,18 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
     const name = tag[2].toLowerCase();
     if (tag[1]) {
       if (parent?.foreign && (name === 'p' || name === 'br')) exitForeign();
-      const scope = openScopes.get(name);
-      // Foreign end tags match only as far as the first HTML element. In-body handling cannot close a foreign tag.
-      if (scope !== undefined && scope < htmlScope && scopes[scope].foreign) {
+      const match = openScopes.get(name);
+      const foreignEnd = scopes.at(-1)?.foreign && match !== undefined && match > (htmlScopes.at(-1) ?? -1);
+      let scope = foreignEnd ? match : endScope(name);
+      const removesForm = !foreignEnd && name === 'form' && !templates.length;
+      if (removesForm) {
+        // Outside a template, </form> clears the pointer even when its element is out of scope or already popped.
+        const element = form;
+        form = undefined;
+        scope = element && scopes[element.index] === element && !element.removed
+          && element.index >= (scopeStops.at(-1) ?? -1) ? element.index : -1;
+      }
+      if (scope < (templates.at(-1) ?? 0)) {
         if (markup && !templates.length) yield { at, end: tags.lastIndex };
         continue;
       }
@@ -127,7 +175,12 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
       } else if (markup && !templates.length) {
         yield { name, at, end: tags.lastIndex, closing: true };
       }
-      if (scope !== undefined && scope >= (templates.at(-1) ?? 0)) while (scopes.length > scope) pop();
+      if (removesForm) {
+        while (!scopes.at(-1).foreign && IMPLIED_END.has(scopes.at(-1).name)) pop();
+        remove(scope);
+      } else {
+        while (scopes.length > scope) pop();
+      }
       continue;
     }
     const attrs = html.slice(fieldsStart, tagEnd - 1);
@@ -140,9 +193,13 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
     }
     if (!foreign && FOREIGN_ROOT.has(name)) foreign = name;
     const selfClosing = foreign ? selfCloses(attrs) : HTML_VOID.has(name);
-    // In-body tokens that leave the stack alone must also leave the adjusted current node foreign.
-    const ignored = !foreign && scopes.at(-1)?.foreign
-      && (HTML_BODY_IGNORED.has(name) || (HTML_TABLE_ONLY.has(name) && !openScopes.has('table')));
+    const current = scopes.at(-1);
+    const inBody = current && (current.foreign || (current.name !== 'html' && current.name !== 'head'));
+    // Ignored tags in an HTML child must not block its closing tag and keep the scanner in HTML.
+    // A duplicate form remains ignored until its pointer clears, even if its element left the stack.
+    const ignored = !foreign && ((name === 'form' && form && !templates.length)
+      || (HTML_BODY_IGNORED.has(name) && (inBody || (name === 'html' && current)))
+      || (HTML_TABLE_ONLY.has(name) && htmlIndex('table') < 0));
 
     let styleBody = '';
     if (RAW.has(name) && !selfClosing && (!foreign || (styleText && name === 'style'))) {
@@ -152,9 +209,17 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
       tags.lastIndex = end < 0 ? html.length : end;
       if (name === 'style') styleBody = html.slice(start, close?.index ?? html.length);
     } else if (!selfClosing && !ignored) {
-      scopes.push({ name, foreign, integration: integrationPoint(foreign, name, attrs), previous: openScopes.get(name), parentHtml: htmlScope });
-      openScopes.set(name, scopes.length - 1);
-      if (!foreign) htmlScope = scopes.length - 1;
+      const index = scopes.length, integration = integrationPoint(foreign, name, attrs);
+      const entry = { name, foreign, integration, previous: openScopes.get(name), index, removed: false };
+      scopes.push(entry);
+      openScopes.set(name, index);
+      const foreignStop = integration || (foreign === 'math' && name === 'annotation-xml');
+      if (foreign ? foreignStop : HTML_SCOPE_STOP.has(name)) scopeStops.push(index);
+      if (foreign ? foreignStop : HTML_SPECIAL.has(name)) specialScopes.push(index);
+      if (!foreign) {
+        htmlScopes.push(index);
+        if (name === 'form' && !templates.length) form = entry;
+      }
     }
     const opensTemplate = name === 'template' && !foreign;
     if (!templates.length) {

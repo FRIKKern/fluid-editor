@@ -121,11 +121,12 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
 }
 
 // Wait for the backup transaction to commit before a page write or lease claim can borrow local space.
-export async function writeWithDraftSpace(win, key, pageJson, guard, write, drafts) {
+export async function writeWithDraftSpace(win, key, pageJson, guard, write, getDrafts) {
   try { return await guard(() => write()); }
   catch (error) {
     if (failOf(error) !== 'full') throw error;
     const slot = draftKey(key), store = win.localStorage;
+    const drafts = getDrafts?.();
     if (!drafts && store.getItem(slot) === null) throw error;
     const restage = Symbol();
     while (true) {
@@ -134,7 +135,7 @@ export async function writeWithDraftSpace(win, key, pageJson, guard, write, draf
         await updateBackup(win, slot, (record) => {
           local = store.getItem(slot);
           model = drafts?.readModel();
-          recovery = drafts ? drafts.forRetry(model, local) : local;
+          recovery = model === undefined ? local : drafts.forRetry(model, local);
           if (recovery == null) return record;
           // A page retry can be recovered against either page. A lease claim leaves the saved page as it was.
           if (pageJson !== null) return { draft: recovery, forPage: baseOf(pageJson) };

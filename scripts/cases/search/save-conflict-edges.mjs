@@ -64,7 +64,7 @@ export default async ({ query }) => {
   const key = 'page', rev = revKey(key);
   const databases = new WeakMap();
   let unavailable = 0;
-  const bind = (store, save, locks = lockQueue(), beforeMutation = () => {}) => {
+  const bind = (store, save, locks = lockQueue(), beforeMutation = () => {}, draftForLease) => {
     if (!databases.has(store)) databases.set(store, leaseDb());
     const indexedDB = databases.get(store);
     const listeners = new Map();
@@ -93,7 +93,7 @@ export default async ({ query }) => {
       },
       removeEventListener: (name, cb) => listeners.get(name)?.delete(cb),
     };
-    const conflict = bindSaveConflict({ win, key, save, status() {}, unavailable: () => unavailable++ });
+    const conflict = bindSaveConflict({ win, key, save, draftForLease, status() {}, unavailable: () => unavailable++ });
     const send = (name, event) => { for (const cb of listeners.get(name)) cb(event); };
     const escape = () => send('keydown', { key: 'Escape', preventDefault() {}, stopImmediatePropagation() {} });
     const saveMine = () => clickConflict({ target: { closest: () => ({ dataset: { pick: 'mine' } }) } });
@@ -331,9 +331,9 @@ export default async ({ query }) => {
 
     const quotaPage = () => seed().set(draftKey, JSON.stringify({ model: 'x'.repeat(58) }));
     const withinQuota = JSON.stringify({ title: 'x'.repeat(65) });
-    const quota = (data, k, value, limit = 100) => {
-      if (k === lease || value === null) return;
-      const otherBytes = [...data].reduce((bytes, [name, raw]) => (name === k || name === lease) ? bytes : bytes + raw.length, 0);
+    const quota = (data, k, value, limit = 100, shared = false) => {
+      if (value === null || (!shared && k === lease)) return;
+      const otherBytes = [...data].reduce((bytes, [name, raw]) => (name === k || (!shared && name === lease)) ? bytes : bytes + raw.length, 0);
       if (otherBytes + value.length > limit) throw new DOMException(`${limit} bytes`, 'QuotaExceededError');
     };
     for (const outcome of ['commit', 'quota', 'ownership']) {
@@ -428,7 +428,7 @@ export default async ({ query }) => {
         `Save quota: reopening after a failed Save offers the oversized snapshot (${scenario})`);
     }
 
-    for (const outcome of ['commit', 'conflict', 'quota', 'blocked']) {
+    for (const outcome of ['commit', 'conflict', 'quota', 'blocked', 'live draft']) {
       const fitting = edit('s'.repeat(52));
       const snapshot = outcome === 'quota' ? edit('n'.repeat(145)) : fitting;
       const local = JSON.stringify({ model: JSON.parse(outcome === 'blocked' ? snapshot : edit('Earlier edit')) }).padEnd(112);
@@ -443,18 +443,19 @@ export default async ({ query }) => {
       }, null, (k, value, guarded) => {
         if (k === draftKey && value === null && data.has(draftKey)) {
           const record = writer.win.indexedDB.drafts.get(draftKey);
-          backedUp = guarded && (record?.draft ?? record) === local;
+          const raw = record?.draft ?? record;
+          backedUp = guarded && (outcome === 'live draft' ? JSON.stringify(JSON.parse(raw ?? 'null')?.model) === snapshot : raw === local);
         }
         if (k === key) {
           attempts.push(guarded && data.has(lease) && !data.has(draftKey));
-          if (outcome === 'blocked') throw new DOMException('Blocked', 'SecurityError');
+          if (outcome === 'blocked' || outcome === 'live draft') throw new DOMException('Blocked', 'SecurityError');
         }
         if (value === null) return;
         const bytes = [...data].reduce((sum, [name, raw]) => sum + (name === k ? 0 : raw.length), value.length);
         if (bytes <= 145) return;
         if (k === lease) leaseFailures++;
         throw new DOMException('145 bytes', 'QuotaExceededError');
-      });
+      }, outcome === 'live draft' ? () => draftForSave(key, before, snapshot, () => snapshot, writer.win) : undefined);
       if (outcome === 'conflict') data.set(rev, '{"n":2}');
       const saving = writer.conflict.save();
       if (outcome === 'conflict') {
@@ -485,8 +486,10 @@ export default async ({ query }) => {
       const scenario = withLease ? 'fallback lease' : 'Web Locks';
       const paused = Promise.withResolvers(), resume = Promise.withResolvers();
       const attempts = [];
-      let current = initial, secondRejected = false;
+      let current = initial, secondRejected = false, pressure = false, leaseAttempts = 0;
+      let preparations = 0;
       const writer = bind(data, async (write) => {
+        preparations++;
         const snapshot = current;
         const drafts = draftForSave(key, before, snapshot, () => current, writer.win);
         paused.resolve();
@@ -495,12 +498,13 @@ export default async ({ query }) => {
         catch (error) { return error.name; }
       }, withLease ? null : lockQueue(), (k, value, guarded) => {
         if (k === key) attempts.push([data.has(draftKey), guarded]);
-        try { quota(data, k, value, 145); }
+        if (pressure && k === lease && value !== null && guarded) leaseAttempts++;
+        try { quota(data, k, value, 145, pressure); }
         catch (error) {
           if (k === draftKey && !attempts.length && value.includes(second)) secondRejected = true;
           throw error;
         }
-      });
+      }, () => draftForSave(key, before, current, () => current, writer.win));
       globalThis.localStorage = writer.localStorage;
       const saving = writer.conflict.save();
       await paused.promise;
@@ -533,6 +537,39 @@ export default async ({ query }) => {
         && data.get(rev) === '{"n":1}' && !data.has(lease) && !data.has(draftKey) && await reopen(data) === third,
       `Save quota: a second failed Save replaces the IndexedDB-only draft with the newest edit (${scenario})`);
 
+      pressure = true;
+      data.set(otherPage, 'x'.repeat(98)); // The page and revision take 27 bytes, leaving only 20 bytes for the lease.
+      const fourth = edit('Fourth oversized edit'.repeat(8));
+      current = fourth;
+      keepDraft(key, current, before);
+      query(!data.has(draftKey) && await reopen(data) === third,
+        `Save quota: with 20 bytes free, the previous edit is still only in IndexedDB before Save (${scenario})`);
+      const beforeSave = preparations;
+      const result = await writer.conflict.save();
+      query(result === (withLease ? false : 'QuotaExceededError') && leaseAttempts === (withLease ? 2 : 0)
+        && preparations === beforeSave + (withLease ? 0 : 1) && !writer.conflict.pending(),
+      `Save quota: the exhausted fallback lease fails before page preparation while Web Locks reaches it (${scenario})`);
+      query(data.get(key) === oldRaw && data.get(rev) === '{"n":1}' && data.get(otherPage)?.length === 98
+        && !data.has(lease) && !data.has(draftKey) && await reopen(data) === fourth,
+      `Save quota: reopening after an exhausted lease claim or page write offers the fourth edit (${scenario})`);
+
+      if (withLease) {
+        const copies = writer.win.indexedDB.drafts;
+        const fifth = edit('Fifth oversized edit'.repeat(8));
+        const sixth = edit('Sixth oversized edit'.repeat(8));
+        current = fifth;
+        copies.set = (slot, value) => {
+          const result = Map.prototype.set.call(copies, slot, value);
+          if (current === fifth) { current = sixth; keepDraft(key, current, before); }
+          return result;
+        };
+        query(await writer.conflict.save() === false && preparations === beforeSave
+          && !data.has(draftKey) && await reopen(data) === sixth,
+        'Save quota: a failed lease claim restages an oversized edit made during the backup transaction');
+        delete copies.set;
+      }
+      data.delete(otherPage);
+
       // A later edit that fits still wins, even with the same timestamp as the staged edit.
       globalThis.localStorage = writer.localStorage;
       keepDraft(key, edit('Third edit'), before);
@@ -545,6 +582,21 @@ export default async ({ query }) => {
         && !data.has(draftKey) && !reopened.win.indexedDB.drafts.has(draftKey),
         `Save quota: Discard clears both stores after a failed quota retry (${scenario})`);
     }
+
+    const replaced = new Map([[key, oldRaw], [rev, '{"n":1}']]);
+    const newerPage = edit('From another tab'), newerDraft = edit('Another tab kept editing');
+    let prepared = false;
+    const staleWriter = bind(replaced, () => { prepared = true; }, null, (k, v) => quota(replaced, k, v, 145, true), () => {
+      const live = edit('Oversized stale edit'.repeat(8));
+      return draftForSave(key, before, live, () => live, staleWriter.win);
+    });
+    replaced.set(key, newerPage);
+    replaced.set(rev, '{"n":2}');
+    replaced.set(otherPage, 'x'.repeat(125 - newerPage.length - replaced.get(rev).length));
+    staleWriter.win.indexedDB.drafts.set(draftKey, JSON.stringify({ model: JSON.parse(newerDraft) }));
+    query(await staleWriter.conflict.save() === false && !prepared && !replaced.has(lease)
+      && !replaced.has(draftKey) && await reopen(replaced, newerPage) === newerDraft,
+    'Save quota: a stale editor whose claim fails leaves the new saved page and its recovery copy intact');
 
     for (const withLease of [false, true]) for (const edit of ['one edit', 'two edits', 'edit during staging']) {
       const data = new Map([[key, oldRaw]]);
