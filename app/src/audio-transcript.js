@@ -152,6 +152,13 @@ function skipCssTrivia(css, at) {
   return at;
 }
 
+function hasCssSpace(css, start, end) {
+  for (let at = start; at < end; at++) {
+    if (CSS_SPACE.test(css[at])) return true;
+  }
+  return false;
+}
+
 function skipCssGroup(css, open) {
   const closing = [CSS_BLOCK_END[css[open]]];
   for (let at = open + 1; at < css.length; at++) {
@@ -221,16 +228,15 @@ function readCssCompound(css, start, nested) {
   CSS_TYPE_SELECTOR.lastIndex = start;
   const type = CSS_TYPE_SELECTOR.exec(css)?.[0];
   let at = start + (type?.length ?? Number(nested && css[start] === '&'));
-  let hasSuffix = false, cue = false, bareCue = false;
+  let hasSuffix = false, hasAttribute = false, cue = false, bareCue = false;
   while (at < css.length) {
-    if (css.startsWith('/**/', at)) {
-      at += 4;
-      continue;
-    }
-    const token = css[at];
-    CSS_SELECTOR_SUFFIX.lastIndex = at;
+    let next = at;
+    while (css.startsWith('/**/', next)) next += 4;
+    const token = css[next];
+    CSS_SELECTOR_SUFFIX.lastIndex = next;
     const suffix = CSS_SELECTOR_SUFFIX.exec(css);
     if (!suffix && token !== '[') break;
+    at = next;
     const cueSuffix = Boolean(suffix?.[1] && /^cue(?:-region)?$/i.test(suffix[2]));
     bareCue = at === start && cueSuffix;
     cue ||= cueSuffix;
@@ -243,6 +249,7 @@ function readCssCompound(css, start, nested) {
       at = end;
     }
     hasSuffix = true;
+    hasAttribute ||= token === '[';
   }
   if (!hasSuffix && at === start) return null;
   const bareType = type && !hasSuffix && type !== '*' && !type.includes('|') ? type : '';
@@ -250,9 +257,9 @@ function readCssCompound(css, start, nested) {
   const capitalized = bareType !== lowerType;
   const htmlType = HTML_TYPES.has(lowerType);
   const tagAnchor = htmlType && (!capitalized || bareType === bareType.toUpperCase());
-  const bracketedWord = css[start] === '[' && /^\[\w+\]$/.test(css.slice(start, at));
+  const bracketedWord = css[start] === '[' && /^\[\w+\]$/.test(css.slice(start, at).replace(/\/\*\*\//g, ''));
   const explicitSyntax = (!bareType && !bracketedWord) || CSS_CUSTOM_ELEMENT.test(bareType);
-  return { end: at, cue, bareCue, bareType, capitalized, htmlType, tagAnchor, explicitSyntax, bracketedWord };
+  return { end: at, cue, bareCue, bareType, capitalized, htmlType, tagAnchor, explicitSyntax, bracketedWord, hasAttribute };
 }
 
 const cssCombinatorWidth = (css, at) => css.startsWith('||', at) ? 2 : '>+~'.includes(css[at]) ? 1 : 0;
@@ -260,40 +267,47 @@ const cssCombinatorWidth = (css, at) => css.startsWith('||', at) ? 2 : '>+~'.inc
 function cssRulePrelude(css, start, end, nested = false) {
   if (start === end) return null;
   CSS_AT_RULE.lastIndex = start;
-  if (CSS_AT_RULE.test(css) && css[CSS_AT_RULE.lastIndex] !== ':') return 'at-rule';
-  let listHasCue = false, listHasOther = false, bareCueList = true, needsBody = false;
+  if (CSS_AT_RULE.test(css) && css[CSS_AT_RULE.lastIndex] !== ':') return { kind: 'at-rule' };
+  let listHasCue = false, listHasOther = false, bareCueList = true, needsBody = false, hasAttributeChain = false;
   let at = start;
   while (at < end) {
     let combinator = nested ? cssCombinatorWidth(css, at) : 0;
-    let compound, compoundCount = 0, allTagsOrAttributes = true;
+    let compoundCount = 0, bareCount = 0, loneBare, allTagsOrAttributes = true;
     let cue = false, bareCue = false, explicitSyntax = false;
-    let hasBracketedWord = false, hasTagAnchor = false, hasUnfamiliarBareType = false;
+    let hasBracketedWord = false, hasTagAnchor = false, hasUnfamiliarBareType = false, hasAttribute = false;
     while (true) {
       if (combinator) at = skipCssTrivia(css, at + combinator);
-      compound = readCssCompound(css, at, nested);
+      const compound = readCssCompound(css, at, nested);
       if (!compound) return null;
       cue ||= compound.cue;
       bareCue = !compoundCount && !combinator && compound.bareCue;
       explicitSyntax ||= Boolean(combinator) || compound.explicitSyntax;
       hasBracketedWord ||= compound.bracketedWord;
       hasTagAnchor ||= compound.tagAnchor;
-      hasUnfamiliarBareType ||= Boolean(compound.bareType) && !compound.htmlType;
+      hasAttribute ||= compound.hasAttribute;
+      if (compound.bareType) {
+        bareCount++;
+        loneBare = compound;
+        hasUnfamiliarBareType ||= !compound.htmlType;
+      }
       compoundCount++;
       allTagsOrAttributes &&= compound.tagAnchor || compound.bracketedWord;
-      at = skipCssTrivia(css, compound.end);
+      const gapStart = compound.end;
+      at = skipCssTrivia(css, gapStart);
       if (at === end || css[at] === ',') break;
       combinator = cssCombinatorWidth(css, at);
-      if (!combinator && at === compound.end) return null;
+      if (!combinator && !hasCssSpace(css, gapStart, at)) return null;
     }
     // In a mixed-case chain, a bracketed word needs a recognizable tag and no unfamiliar bare words.
     explicitSyntax ||= hasBracketedWord && hasTagAnchor && !hasUnfamiliarBareType;
-    if (!explicitSyntax && compoundCount > 1 && !allTagsOrAttributes) return null;
-    if (!explicitSyntax && compoundCount === 1 && compound.capitalized) {
-      const { bareType } = compound;
-      if (bareType !== bareType.toUpperCase() && !compound.htmlType) return null;
+    if (!explicitSyntax && bareCount > 1 && !allTagsOrAttributes) return null;
+    if (!explicitSyntax && bareCount === 1 && loneBare.capitalized) {
+      const { bareType } = loneBare;
+      if (bareType !== bareType.toUpperCase() && !loneBare.htmlType) return null;
       // A lone capitalized word needs its own CSS body.
       needsBody = true;
     }
+    hasAttributeChain ||= compoundCount > 1 && hasAttribute;
     listHasCue ||= cue;
     listHasOther ||= !cue;
     bareCueList &&= bareCue;
@@ -301,10 +315,10 @@ function cssRulePrelude(css, start, end, nested = false) {
     at = skipCssTrivia(css, at + 1);
     if (at === end) return null;
   }
-  if (!listHasCue) return needsBody ? 'selector-needs-body' : 'selector';
+  if (!listHasCue) return { kind: 'selector', needsBody, hasAttributeChain };
   if (needsBody) return null;
-  if (bareCueList) return 'bare-cue';
-  return listHasOther ? 'mixed-cue' : 'cue';
+  if (bareCueList) return { kind: 'bare-cue' };
+  return { kind: listHasOther ? 'mixed-cue' : 'cue' };
 }
 
 function readCssBlock(css, open) {
@@ -315,7 +329,7 @@ function readCssBlock(css, open) {
     if (css[at] === '}') {
       if (!stack.length) return { end: at + 1, closed: true, empty, hasDeclaration, hasRule };
       const parent = stack.pop();
-      hasRule = parent.hasRule || hasDeclaration || hasRule || (empty && parent.prelude !== 'selector-needs-body');
+      hasRule = parent.hasRule || hasDeclaration || hasRule || (empty && !parent.prelude.needsBody);
       hasDeclaration = parent.hasDeclaration;
       empty = false;
       at++;
@@ -352,7 +366,7 @@ function readCssBlock(css, open) {
 
 function hasWebvttStyle(css) {
   const masked = maskWebvttStyle(css);
-  let boundary = true;
+  let boundary = true, hasAttributeRule = false;
   for (let at = skipCssTrivia(masked, 0); at < masked.length; at = skipCssTrivia(masked, at)) {
     const { end, hasInlineCode } = readCssStatement(masked, at, 'style');
     if (masked[end] === '{') {
@@ -361,12 +375,14 @@ function hasWebvttStyle(css) {
         const block = readCssBlock(masked, end);
         const { closed, empty, hasDeclaration, hasRule } = block;
         const hasCssBody = hasDeclaration || hasRule;
-        boundary = closed && (hasCssBody || (empty && prelude !== 'selector-needs-body'));
+        boundary = closed && (hasCssBody || (empty && !prelude.needsBody));
         // A standalone cue selector can confirm STYLE even if the source ends at the opening brace.
-        if (prelude === 'bare-cue' && (empty || hasCssBody)) return true;
-        if (prelude === 'cue' && (boundary || hasCssBody)) return true;
+        if (prelude.kind === 'bare-cue' && (empty || hasCssBody)) return true;
+        if (prelude.kind === 'cue' && (boundary || hasCssBody)) return true;
         // A mixed list needs direct declarations to distinguish it from prose with placeholders.
-        if (prelude === 'mixed-cue' && (hasDeclaration || (closed && empty))) return true;
+        if (prelude.kind === 'mixed-cue' && (hasDeclaration || (closed && empty))) return true;
+        // Without a cue selector, an attribute chain needs a complete rule and no trailing prose.
+        if (prelude.hasAttributeChain && closed && hasCssBody) hasAttributeRule = true;
         at = block.end;
       } else {
         boundary = false;
@@ -377,7 +393,7 @@ function hasWebvttStyle(css) {
       at = end + 1;
     }
   }
-  return false;
+  return boundary && hasAttributeRule;
 }
 
 function hasWebvttMetadata([heading, ...body], block) {
