@@ -27,19 +27,23 @@ export function bindHeaderFit(d, add, more) {
     return need;
   };
   // Fits the nav links that have room and puts the rest under More: true when More holds some.
-  const fitMore = () => {
+  const fitMore = (width) => {
     if (!over) return false;
-    const gap = px(w.getComputedStyle(nav).columnGap), links = [...nav.children].filter((k) => k.matches('.header-nav-item'));
-    const widths = links.map((k) => { const ks = w.getComputedStyle(k); return px(ks.marginLeft) + px(ks.marginRight) + Math.max(k.getBoundingClientRect().width, k.scrollWidth) + gap; });
     const ns = w.getComputedStyle(nav);
-    const room = inner.getBoundingClientRect().width + 0.5 - (natural(inner) - natural(nav)) - px(ns.paddingLeft) - px(ns.paddingRight) + gap;
+    if (ns.display === 'none') return false;
+    const gap = px(ns.columnGap);
+    const links = [...nav.children].filter((k) => k.matches('.header-nav-item') && w.getComputedStyle(k).display !== 'none');
+    const widths = links.map((k) => { const ks = w.getComputedStyle(k); return px(ks.marginLeft) + px(ks.marginRight) + Math.max(k.getBoundingClientRect().width, k.scrollWidth) + gap; });
+    const room = width + 0.5 - (natural(inner) - natural(nav)) - px(ns.paddingLeft) - px(ns.paddingRight) + gap;
     return over.place(links, widths, room);
   };
   const check = () => {
+    if (!header.isConnected) return;
+    const width = inner.getBoundingClientRect().width;
+    if (!(width > 0)) return;
     over?.reset();
-    if (!header.isConnected || header.classList.contains('is-collapsed')) return;
-    if (natural(inner) <= inner.getBoundingClientRect().width + 0.5) return;
-    if (fitMore()) return;
+    if (header.classList.contains('is-collapsed') || natural(inner) <= width + 0.5) return;
+    if (fitMore(width)) return;
     header.classList.add('is-collapsed');
     const first = d.querySelector('main#page .page-section');
     if (first) first.style.paddingTop = header.getBoundingClientRect().height + 'px';

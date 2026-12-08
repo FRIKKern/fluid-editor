@@ -18,7 +18,7 @@ export function fitLinks(widths, room, moreWidth) {
   return n;
 }
 
-export const moreHtml = () => '<div class="header-more" hidden><button class="header-more-button" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="header-more-menu">More</button><div class="header-more-menu" id="header-more-menu" hidden></div></div>';
+export const moreHtml = () => '<div class="header-more" hidden><button class="header-more-button" type="button" aria-expanded="false" aria-controls="header-more-menu">More</button><div class="header-more-menu" id="header-more-menu" hidden></div></div>';
 
 // Returns place(links, widths, room) and reset(): place moves the links that do not fit under More and says whether
 // More is shown; reset puts every link back before More, closed and hidden.
@@ -27,10 +27,11 @@ export function bindHeaderMore(header, fit, html, add) {
   if (!nav) return null;
   nav.insertAdjacentHTML('beforeend', html);
   const box = nav.lastElementChild, btn = box.querySelector('.header-more-button'), menu = box.querySelector('.header-more-menu');
-  const items = () => [...menu.querySelectorAll('a')];
+  const doc = header.ownerDocument, w = doc.defaultView;
+  const items = () => [...menu.querySelectorAll('a')].filter((a) => w.getComputedStyle(a).display !== 'none');
   const set = (open, focus) => {
     menu.hidden = !open; btn.setAttribute('aria-expanded', String(open));
-    if (open && focus) items()[focus > 0 ? 0 : items().length - 1]?.focus();
+    if (open && focus) items().at(focus > 0 ? 0 : -1)?.focus();
   };
   const isOpen = () => !menu.hidden;
   btn.addEventListener('click', () => set(!isOpen(), isOpen() ? 0 : 1));
@@ -44,20 +45,28 @@ export function bindHeaderMore(header, fit, html, add) {
     e.preventDefault(); all[(to + all.length) % all.length].focus();
   });
   box.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) { e.stopPropagation(); set(false); btn.focus(); } });
-  menu.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
+  box.addEventListener('focusout', (e) => { if (isOpen() && !box.contains(e.relatedTarget)) set(false); });
+  menu.addEventListener('click', (e) => {
+    if (!e.target.closest('a')) return;
+    const focused = menu.contains(doc.activeElement);
+    set(false);
+    if (focused) btn.focus({ preventScroll: true });
+  });
   add('click', (e) => { if (isOpen() && !box.contains(e.target)) set(false); }, true);
   const reset = () => {
     set(false);
-    for (const a of items()) nav.insertBefore(a, box);
+    for (const a of menu.querySelectorAll('a')) nav.insertBefore(a, box);
     box.hidden = true;
   };
   const place = (links, widths, room) => {
     box.hidden = false;
-    const w = header.ownerDocument.defaultView, cs = w.getComputedStyle(box);
+    const cs = w.getComputedStyle(box);
     const more = box.getBoundingClientRect().width + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0) + (parseFloat(w.getComputedStyle(nav).columnGap) || 0);
     const n = fit(widths, room, more);
     if (n === 0 || n >= links.length) { box.hidden = true; return false; }
-    for (const a of links.slice(n)) menu.append(a);
+    // Move the whole suffix so reset also restores hidden links in their original order.
+    const children = [...nav.children], last = children.indexOf(links[n - 1]);
+    for (const a of children.slice(last + 1)) if (a.matches('.header-nav-item')) menu.append(a);
     return true;
   };
   return { place, reset };
