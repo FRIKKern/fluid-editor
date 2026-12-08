@@ -7,11 +7,11 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 
 // { code } (code '' when none) or { error } naming what is wrong.
 export function promoCodeOf(p) {
-  const s = String(p?.code ?? '').trim().toUpperCase();
+  const s = String(p?.code ?? '').trim();
   if (!s) return { code: '' };
-  if (!/^[A-Z0-9_-]+$/.test(s)) return { error: 'Use letters, digits, - and _' };
+  if (!/^[A-Za-z0-9_-]+$/.test(s)) return { error: 'Use letters, digits, - and _' };
   if (s.length > 32) return { error: 'Use at most 32 characters' };
-  return { code: s };
+  return { code: s.toUpperCase() };
 }
 
 // Run as the button's onclick (so it works on page.html's drawn pop-up and in Export HTML alike); `this` is the button.

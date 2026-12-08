@@ -11,8 +11,9 @@ import { VIDEO_LOOP_SCRIPT } from './video-loop-menu.js';
 
 // The page's address, its own hash dropped, at block id and secs into the video (start: the trimmed part's start).
 export const timeLink = (href, id, secs, start) => {
-  const at = Math.floor((Number(secs) || 0) - (Number(start) || 0));
-  return `${String(href).split('#')[0]}#${id}${at > 0 ? `&t=${at}` : ''}`;
+  const from = Number(start);
+  const at = Math.floor(Number(secs) - (Number.isFinite(from) ? Math.max(0, from) : 0));
+  return `${String(href).split('#')[0]}#${encodeURIComponent(String(id).toWellFormed())}${Number.isSafeInteger(at) && at > 0 ? `&t=${at}` : ''}`;
 };
 
 // The Settings menu's row; no time yet reads Copy link.

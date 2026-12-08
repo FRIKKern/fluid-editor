@@ -17,16 +17,24 @@ export const parseTime = (s) => {
   s = String(s ?? '').trim();
   if (!s) return null;
   if (!/^\d+(?::[0-5]?\d){0,2}$/.test(s)) return NaN;
-  return s.split(':').reduce((a, x) => a * 60 + Number(x), 0);
+  const t = s.split(':').reduce((a, x) => a * 60 + Number(x), 0);
+  return Number.isSafeInteger(t) ? t : NaN;
 };
 // 65 is '1:05', 3725 '1:02:05', as the player writes a time.
-export const formatTime = (x) => { x = Math.max(0, Math.floor(x)); const h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, sec = String(x % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`; };
+export const formatTime = (x) => {
+  const t = Math.floor(x), s = Number.isSafeInteger(t) ? Math.max(0, t) : 0;
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+};
 
 const TRIM = [['start', 'Start at'], ['end', 'End at']];
 const shown = (t) => (t == null ? '' : formatTime(t));
 export const trimRowsHtml = (v) => TRIM.map(([k, label]) => `<div class="sp-row bp-vtrim"><span class="sp-label">${label}</span><input class="bp-vtrim-time" type="text" inputmode="numeric" placeholder="0:00" aria-label="${label}" data-video-trim="${k}" value="${shown(v[k])}"><button type="button" class="bp-vtrim-set" data-video-trim-set="${k}" aria-label="Set ${label} from preview">Set from preview</button></div>`).join('') + endRowsHtml(v);
 // The <video>'s attributes the player script reads.
-export const trimAttrs = (v) => `${v.start > 0 ? ` data-trim-start="${Number(v.start)}"` : ''}${v.end > 0 ? ` data-trim-end="${Number(v.end)}"` : ''}${endAttrs(v)}`;
+export const trimAttrs = (v) => {
+  const a = Number(v.start), b = Number(v.end), start = Number.isFinite(a) && a > 0 ? a : 0;
+  return `${start ? ` data-trim-start="${start}"` : ''}${Number.isFinite(b) && b > start ? ` data-trim-end="${b}"` : ''}${endAttrs(v)}`;
+};
 
 // The panel's two rows. video() is the selected block's video, set(change) stores one change as one undo step, clip()
 // the canvas's <video>.
@@ -39,8 +47,10 @@ export function bindTrimRows(panel, video, set, clip) {
   const put = (k, t, box) => {
     const v = video();
     if (!v?.src) return;
-    const len = lengthOf(v), start = k === 'start' ? t : v.start, end = k === 'end' ? t : v.end;
-    const ok = t === null || (Number.isFinite(t) && t >= 0 && !(len > 0 && t > len) && !(start != null && end != null && end <= start));
+    const len = lengthOf(v), start = Number(v.start), end = Number(v.end);
+    const ok = t === null || (Number.isFinite(t) && (k === 'start'
+      ? t >= 0 && !(len > 0 && t >= len) && !(Number.isFinite(end) && end > 0 && t >= end)
+      : t > (Number.isFinite(start) ? Math.max(0, start) : 0) && !(len > 0 && t > len)));
     if (!ok || t === (v[k] ?? null)) { if (box) box.value = shown(v[k]); return; }
     set((x) => { if (t === null) delete x[k]; else x[k] = t; }, k === 'start' ? 'Video Start at' : 'Video End at');
   };
