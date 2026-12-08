@@ -29,19 +29,24 @@ const TEXT = {
 // Cancel or Open theirs), stale() and note().
 export function bindSaveConflict({ win, key, save, open, status, back }) {
   const doc = win.document;
-  const read = (k) => { try { return win.localStorage.getItem(k); } catch { return null; } };
+  const read = (k) => { try { return win.localStorage.getItem(k); } catch { return undefined; } };
   const by = Math.random().toString(36).slice(2, 10);
-  let mine = revisionOf(read(revKey(key))), had = read(key) != null, gone = false, state = '';
-  // heard: a storage event, so a missing page was removed by another tab (a clear in this tab sends none).
-  const look = (heard) => {
-    const missing = read(key) == null;
-    if (heard) gone = had && missing; else if (!missing) gone = false;
-    state = gone ? 'removed' : isNewer(mine, revisionOf(read(revKey(key)))) ? 'saved' : '';
+  let mine = revisionOf(read(revKey(key))), had = read(key) != null, state = '', busy = false;
+  // A Save can run before the storage event arrives. A failed read is distinct from a missing page.
+  const look = () => {
+    const stored = read(key);
+    if (stored === undefined) return;
+    if (stored === null) state = had ? 'removed' : '';
+    else {
+      had = true;
+      state = isNewer(mine, revisionOf(read(revKey(key)))) ? 'saved' : '';
+    }
   };
+  const refresh = () => { const was = state; look(); if (state !== was) status(); };
   win.addEventListener('storage', (e) => {
     let local = null; try { local = win.localStorage; } catch {}
     if (e.storageArea !== local || (e.key !== null && e.key !== key && e.key !== revKey(key))) return;
-    const was = state; look(true); if (state !== was) status();
+    refresh();
   });
 
   const veil = doc.createElement('div'); veil.className = 'exit-overlay'; veil.hidden = true;
@@ -78,7 +83,7 @@ export function bindSaveConflict({ win, key, save, open, status, back }) {
     if (kept) {
       const next = { n: Math.max(mine?.n || 0, revisionOf(read(revKey(key)))?.n || 0) + 1, at: Date.now(), by };
       try { win.localStorage.setItem(revKey(key), JSON.stringify(next)); } catch {}
-      mine = next; had = true; gone = false; look(false); status();
+      mine = next; had = true; look(); status();
     }
     return kept;
   };
@@ -86,18 +91,22 @@ export function bindSaveConflict({ win, key, save, open, status, back }) {
     note: () => (state ? TEXT[state][0] : ''),
     stale: () => !!state,
     async save() {
-      if (done) return null; // already asking
-      look(false);
-      if (state) {
-        const pick = await ask(state);
-        if (pick === 'cancel') return null;
-        if (pick === 'theirs') {
-          const theirs = revisionOf(read(revKey(key)));
-          if ((await open()) !== false) { mine = theirs; had = true; gone = false; look(false); status(); }
-          return null;
+      if (busy) return null;
+      busy = true;
+      try {
+        refresh();
+        if (state) {
+          const pick = await ask(state);
+          if (pick === 'cancel') return null;
+          if (pick === 'theirs') {
+            const theirs = revisionOf(read(revKey(key)));
+            if ((await open()) !== false) { mine = theirs; had = true; }
+            look(); status();
+            return null;
+          }
         }
-      }
-      return keep();
+        return await keep();
+      } finally { busy = false; }
     },
   };
 }

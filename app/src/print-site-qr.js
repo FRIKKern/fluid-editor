@@ -11,10 +11,10 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // The block's markup for one page, or ''.
 export function pageQrHtml(address, fileName) {
   const base = siteAddress(address);
-  if (!base || !fileName || /(^|\/)404\.html$/.test(fileName)) return '';
-  const href = pageAddress(base, fileName);
+  if (!base || typeof fileName !== 'string' || !fileName || /(^|\/)404\.html$/.test(fileName)) return '';
+  const href = pageAddress(base, fileName.toWellFormed());
   const matrix = qrMatrix(href);
-  return `<div class="fe-print-qr">${matrix ? qrSvg(matrix, '2.5cm') : ''}<p>Scan to open this page: ${esc(href)}</p></div>`;
+  return `<div class="fe-print-qr">${matrix ? qrSvg(matrix, '2.5cm') : ''}<p>${matrix ? 'Scan to open this page: ' : ''}${esc(href)}</p></div>`;
 }
 
 // The frame is only ever printed, so the block shows as it prints; it never splits across sheets.

@@ -3,33 +3,32 @@
 // Text and Markdown blocks, under it, and its address when Export Site has one. Black on white in the site's fonts; it
 // breaks onto its own sheet. A site of one page gets none (printSiteHtml).
 import { pageNames } from './export-site.js';
-import { pageAddress } from './export-sitemap.js';
+import { pageAddress, siteAddress } from './export-sitemap.js';
 import { folderNames } from './export-folders.js';
+import { markdownHtml } from './markdown.js';
+import { decodePrintEntities } from './print-clean.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'", nbsp: ' ' };
-const plain = (html) => String(html).replace(/<[^>]*>/g, '').replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (_, e) => ENTITIES[e]).replace(/\s+/g, ' ').trim();
+const MARKUP = /<!--[\s\S]*?(?:-->|$)|<(?:[^<>"']|"[^"]*"|'[^']*')*>/g;
+const HEADINGS = /<!--[\s\S]*?(?:-->|$)|<(script|style|textarea|template)(?=[\s>])(?:[^<>"']|"[^"]*"|'[^']*')*>[\s\S]*?(?:<\/\1\s*>|$)|<h([1-6])(?=[\s>])(?:[^<>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/h\2\s*>|<[a-z][\w:-]*(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
+const plain = (html) => decodePrintEntities(html.replace(MARKUP, (tag) => (/^<br[\s/>]/i.test(tag) ? ' ' : ''))).replace(/\s+/g, ' ').trim();
 
-// A block's headings in order: <h1>–<h6> of a Text block, # lines of a Markdown block outside its code fences.
+// A block's headings in order, as written by its Text or rendered Markdown.
 function blockHeads(b) {
-  if (b?.type === 'text') return [...String(b.html || '').matchAll(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/gi)].map((m) => plain(m[1]));
-  if (b?.type !== 'markdown') return [];
-  let fence = false;
-  return String(b.text || '').split('\n').flatMap((line) => {
-    if (/^\s{0,3}(```|~~~)/.test(line)) { fence = !fence; return []; }
-    const m = !fence && line.match(/^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$/);
-    return m ? [plain(m[1].replace(/[*_`]/g, ''))] : [];
-  });
+  if (b?.type === 'stack') return (b.children || []).flatMap(blockHeads);
+  const html = b?.type === 'text' ? String(b.html || '') : b?.type === 'markdown' ? markdownHtml(b.text || '') : '';
+  return [...html.matchAll(HEADINGS)].flatMap((m) => m[2] ? [plain(m[3])] : []);
 }
 
 // One entry per page model: { title, id, heads } and, with a site address, its address: about.html, or with Export
 // Site's Folders choice on (`folders`) about/ and the home page the site address itself, as the canonical links name them.
 export function contentsEntries(models, address = '', folders = false) {
-  const names = !address ? [] : folders ? folderNames(pageNames(models)) : pageNames(models);
+  const base = siteAddress(address);
+  const names = !base ? [] : folders ? folderNames(pageNames(models)) : pageNames(models);
   return models.map((m, i) => {
     const heads = (m.sections || []).filter((s) => !s.hidden).flatMap((s) => (s.blocks || []).flatMap(blockHeads)).filter(Boolean).slice(0, 3);
     const e = { title: m.title || 'Page', id: `print-${i + 1}`, heads };
-    if (address) e.address = pageAddress(address, names[i]);
+    if (base) e.address = pageAddress(base, names[i].toWellFormed());
     return e;
   });
 }

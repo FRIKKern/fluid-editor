@@ -29,19 +29,32 @@ export function printHref(href) {
   return fileKindOf(h) ? h : '';
 }
 
-const HREF = /\shref\s*=\s*(["'])([\s\S]*?)\1/i;
-const CLASS = /\sclass\s*=\s*(["'])([\s\S]*?)\1/i;
-const unescape = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const OPEN = /<!--[\s\S]*?(?:-->|$)|<([a-z][\w:-]*)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
+const ATTR = /\s([^\s=/<>"']+)(?:\s*=\s*(?:(["'])([\s\S]*?)\2|([^\s<>"']+)))?/g;
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+export function decodePrintEntities(text) {
+  return text.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (all, dec, hex, name) => {
+    if (name) return Object.hasOwn(ENTITIES, name.toLowerCase()) ? ENTITIES[name.toLowerCase()] : all;
+    const n = dec ? Number(dec) : parseInt(hex, 16);
+    return n > 0 && n <= 0x10ffff && (n < 0xd800 || n > 0xdfff) ? String.fromCodePoint(n) : '�';
+  });
+}
 const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;');
 
 // Marks each text link (no class of its own, as the text editor writes it) and Button with data-print-href, quoted as
 // its href is, so a link written inside a page script's string keeps that string whole.
 export function printHrefs(html) {
-  return String(html ?? '').replace(/<a\b[^>]*>/gi, (open) => {
-    const cls = CLASS.exec(open)?.[2];
-    if ((cls != null && !/\bsqs-block-button-element\b/.test(cls)) || /\sdata-print-href\s*=/i.test(open)) return open;
-    const href = HREF.exec(open);
-    const to = href ? printHref(unescape(href[2])) : '';
-    return to ? open.replace(/\s*\/?>$/, (end) => ` data-print-href=${href[1]}${attr(to)}${href[1]}${end}`) : open;
+  return String(html ?? '').replace(OPEN, (open, name) => {
+    if (name?.toLowerCase() !== 'a') return open;
+    const attrs = new Map();
+    for (const [, raw, quote, value, bare] of open.matchAll(ATTR)) {
+      const key = raw.toLowerCase();
+      if (!attrs.has(key)) attrs.set(key, { quote, value: value ?? bare ?? '' });
+    }
+    const cls = attrs.get('class');
+    if ((cls && !decodePrintEntities(cls.value).split(/\s+/).includes('sqs-block-button-element')) || attrs.has('data-print-href')) return open;
+    const href = attrs.get('href');
+    const to = href?.quote ? printHref(decodePrintEntities(href.value)) : '';
+    return to ? open.replace(/\s*\/?>$/, (end) => ` data-print-href=${href.quote}${attr(to)}${href.quote}${end}`) : open;
   });
 }
