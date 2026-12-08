@@ -116,7 +116,26 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
     if (!st.order) {
       st.order = labels.map((_, n) => n);
       labels.forEach((t, n) => home.set(t, n));
-      for (const m of marks) home.set(m, cs.reduce((b, c, n) => (Math.abs(c - centre(m)) < Math.abs(cs[b] - centre(m)) ? n : b), 0));
+      // Index the centres by position while keeping each centre's first column in document order.
+      const firstByX = new Map();
+      cs.forEach((x, n) => { if (!firstByX.has(x)) firstByX.set(x, n); });
+      const entries = Array.from(firstByX, ([x, n]) => ({ x, n })).sort((a, b) => a.x - b.x);
+      for (const m of marks) {
+        const x = centre(m);
+        let lo = 0, hi = entries.length;
+        while (lo < hi) {
+          const mid = Math.floor((lo + hi) / 2);
+          if (entries[mid].x < x) lo = mid + 1;
+          else hi = mid;
+        }
+        const left = entries[lo - 1], right = entries[lo];
+        if (!left || !right) {
+          home.set(m, (left ?? right).n);
+          continue;
+        }
+        const dl = x - left.x, dr = right.x - x;
+        home.set(m, dl < dr || (dl === dr && left.n < right.n) ? left.n : right.n);
+      }
     }
     const first = shownSeries(svg)[0], by = new Map();
     if (first !== undefined) for (const m of svg.querySelectorAll(`.fe-chart-bar[data-series="${first}"]`)) by.set(home.get(m), valueOf(m));

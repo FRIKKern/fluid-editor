@@ -6,16 +6,30 @@
 // slices read 34, 33 and 33 (ties go to the earlier row). The grid, slice titles and value labels share this calculation.
 export function pieParts(vs) {
   const total = vs.reduce((a, v) => a + (v > 0 ? v : 0), 0);
-  // Normalize extreme totals for angles. Subnormal values can still use the original weights for percentage rounding.
-  const large = total > Number.MAX_VALUE / 100;
-  const scale = large || (total > 0 && total < 2 ** -1022) ? vs.reduce((peak, v) => Math.max(peak, v), 0) : 1;
+  // Normalize extreme totals for angles.
+  const scale = total > Number.MAX_VALUE / 100 || (total > 0 && total < 2 ** -1022)
+    ? vs.reduce((peak, v) => Math.max(peak, v), 0) : 1;
   const weights = scale === 1 ? vs : vs.map((v) => (v > 0 ? v / scale : 0));
   const sum = scale === 1 ? total : weights.reduce((a, v) => a + v, 0);
-  const shareWeights = large ? weights : vs, shareTotal = large ? sum : total;
-  const raw = shareWeights.map((v) => (v > 0 ? (100 * v) / shareTotal : 0)), shares = raw.map((x) => Math.floor(x));
-  let left = 100 - shares.reduce((t, x) => t + x, 0);
-  const slices = vs.map((v, i) => i).filter((i) => vs[i] > 0);
-  slices.sort((i, j) => raw[j] - shares[j] - (raw[i] - shares[i])).forEach((i) => {
+  // Count each value in units of the smallest subnormal so percentage remainders compare exactly.
+  // The published legend and donut centre serialize this function with no imports.
+  const dv = new DataView(new ArrayBuffer(8)), implicitBit = 1n << 52n;
+  const exact = vs.map((v) => {
+    if (!(v > 0) || !Number.isFinite(v)) return 0n;
+    dv.setFloat64(0, v);
+    const bits = dv.getBigUint64(0), exp = (bits >> 52n) & 0x7ffn, frac = bits & (implicitBit - 1n);
+    return exp === 0n ? frac : (implicitBit | frac) << (exp - 1n);
+  });
+  const exactTotal = exact.reduce((a, v) => a + v, 0n), shares = vs.map(() => 0);
+  if (exactTotal === 0n) return { weights, sum, shares, lone: false };
+  const remainders = exact.map((v, i) => {
+    const scaled = 100n * v;
+    shares[i] = Number(scaled / exactTotal);
+    return scaled % exactTotal;
+  });
+  let left = 100 - shares.reduce((a, v) => a + v, 0);
+  const slices = exact.map((_, i) => i).filter((i) => exact[i] > 0n);
+  slices.sort((i, j) => remainders[j] > remainders[i] ? 1 : remainders[j] < remainders[i] ? -1 : i - j).forEach((i) => {
     if (left > 0) { shares[i]++; left--; }
   });
   return { weights, sum, shares, lone: slices.length === 1 };

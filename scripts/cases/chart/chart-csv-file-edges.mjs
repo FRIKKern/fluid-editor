@@ -158,10 +158,20 @@ export default async ({ is }) => {
   const trailingTab = tabWithEmptyCell.map((row) => row.join('\t')).join('\n');
   is('a trailing tab represents an empty TSV field after a table-shaped cell',
     tableKindOf(trailingTab) === 'tab' && JSON.stringify(parseCsv(trailingTab)) === JSON.stringify(tabWithEmptyCell));
-  const markdownWithTable = T + ' | Value\n---|---\nNorth|4\nOther|5';
+  const markdownWithTable = T + ' | Value\n--- | ---\nNorth | 4';
   is('a Markdown header can start with an HTML table as literal cell text',
     tableKindOf(markdownWithTable) === 'markdown'
-    && JSON.stringify(parseCsv(markdownWithTable)) === JSON.stringify([[T, 'Value'], ['North', '4'], ['Other', '5']]));
+    && JSON.stringify(parseCsv(markdownWithTable)) === JSON.stringify([[T, 'Value'], ['North', '4']]));
+  const region = tag('b', 'Region'), markdownWithFinalTable = region + ' | ' + T + '\n--- | ---\nSyd | 4';
+  is('a Markdown header can end with an HTML table as literal cell text',
+    tableKindOf(markdownWithFinalTable) === 'markdown'
+    && JSON.stringify(parseCsv(markdownWithFinalTable)) === JSON.stringify([[region, T], ['Syd', '4']]));
+  for (const html of [tag('b', 'Region | Value') + T, T + tag('b', 'Region | Value'),
+    tag('div title="Region | Value"', T)]) {
+    const text = html + '\n--- | ---\nNorth | 4';
+    is('a pipe in a sibling element or wrapper attribute leaves the table as HTML',
+      tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === '[["North"]]');
+  }
   const indented = '\t' + T + '\nCopied from Reports';
   is('a tab-indented HTML table with a plain caption stays HTML',
     tableKindOf(indented) === 'html' && JSON.stringify(parseCsv(indented)) === '[["North"]]');
@@ -198,6 +208,21 @@ export default async ({ is }) => {
     tableKindOf(quotedTsv) === 'tab' && JSON.stringify(parseCsv(quotedTsv)) === JSON.stringify(quotedRows));
   await open(new File([quotedTsv], 'quoted.tsv'));
   is('Open and Update keep quoted standalone CR in a TSV row', JSON.stringify(update()) === JSON.stringify(quotedRows));
+
+  for (const label of ['Label', T]) {
+    for (const rows of [[[label, 'Value'], ['East', '4'], ['Other']], [[label, 'Value'], ['Other'], ['East', '4']]]) {
+      const tsv = rows.map((row) => row.join('\t')).join('\n');
+      const padded = rows.map((row) => row.length === 1 ? [...row, ''] : row);
+      is('Update pads a short TSV row and keeps the original header text',
+        tableKindOf(tsv) === 'tab' && JSON.stringify(parseCsv(tsv)) === JSON.stringify(padded));
+    }
+  }
+  is('one stray tab after a quoted name leaves a comma-delimited file as CSV',
+    tableKindOf('Name,Value\n"Alice"\t,5') === 'csv');
+  for (const [sep, kind] of [[',', 'csv'], [';', 'semicolon']]) {
+    const text = ['Name' + sep + 'Value', 'Alice\t East' + sep + '5', 'Bob\t West' + sep + '7'].join('\n');
+    is('tabs in several fields leave a consistent comma or semicolon delimiter intact', tableKindOf(text) === kind);
+  }
 
   const inches = 'Label\tValue\n5" screen\t4" frame\nOther\t5';
   is('literal inch quotes leave the TSV tab between cells visible',

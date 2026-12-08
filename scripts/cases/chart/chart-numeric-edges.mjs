@@ -7,17 +7,66 @@ import { trendOf } from '../../../app/src/chart-trend.js';
 import { aheadValues } from '../../../app/src/chart-ahead.js';
 import { pieValues, valueMarks } from '../../../app/src/chart-values.js';
 import { pasteCells } from '../../../app/src/dialogs.js';
-import { pieSlices } from '../../../app/src/pie-slices.js';
+import { CHART_LEGEND_SCRIPT } from '../../../app/src/chart-legend.js';
+import { PIE_CENTER_SCRIPT } from '../../../app/src/pie-center.js';
+import { pieParts, pieSlices } from '../../../app/src/pie-slices.js';
 import { unitOf } from '../../../app/src/chart-units.js';
 import { axisRange, axisTicks, barAxis } from '../../../app/src/chart-y-range.js';
 import { bindChartGridStats } from '../../../app/src/chart-grid.js';
 import { demoModel } from '../../../app/src/demo.js';
-import { renderSection } from '../../../app/src/render.js';
+import { exportHtml, renderSection } from '../../../app/src/render.js';
 
 const section = demoModel().sections[0], layout = section.blocks[0].layout;
 const render = (chartType, chartData, options = {}) => renderSection({
   ...section, blocks: [{ id: 'c', type: 'shape', standin: 'chart', label: 'Chart', layout, chartType, chartData, ...options }],
 }, { sections: [] });
+
+function runPublishedPie(values) {
+  const model = demoModel(), labels = ['A', 'B', 'C', 'D'];
+  model.sections[0].blocks = [{
+    id: 'c', type: 'shape', standin: 'chart', label: 'Chart', layout,
+    chartType: 'Pie Chart', chartData: [['Label', 'Value'], ...values.map((v, i) => [labels[i], String(v)])],
+    chartDonut: true, chartHole: 50, chartLegend: true, chartValues: true,
+  }];
+  const html = exportHtml(model, '');
+  const scripts = [CHART_LEGEND_SCRIPT, PIE_CENTER_SCRIPT];
+  if (!scripts.every((script) => html.includes(script))) return null;
+
+  const element = (dataset = {}) => {
+    const attrs = new Map();
+    return { dataset, style: {}, getAttribute: (k) => attrs.get(k), hasAttribute: (k) => attrs.has(k),
+      setAttribute: (k, v) => attrs.set(k, v) };
+  };
+  const listeners = new Map();
+  const fire = (type, target) => { for (const listener of listeners.get(type) ?? []) listener({ target }); };
+  const legend = {}, ul = { children: labels.map(() => ({
+    ...element(), tagName: 'LI',
+    closest(s) { return s === '.chart-block-legend li[aria-pressed]' ? this : s === '.chart-block-legend' ? legend : null; },
+  })) };
+  const slices = values.map((v, i) => ({
+    ...element({ series: String(i), v: String(v), label: labels[i] }), tagName: 'path', querySelector: () => null,
+    closest: (s) => s === '.fe-chart-plot' ? plot : s === '.fe-chart-slice' ? slices[i] : null,
+  }));
+  const marks = values.map((_, i) => element({ slice: String(i) }));
+  const middle = element(), center = { ...element({ size: '24', pre: '', post: '' }), querySelectorAll: () => [middle] };
+  const svg = { dataset: { hole: '0.5' }, querySelectorAll: (s) => s === '[data-series]' ? slices : marks };
+  const plot = { ...element({ kind: 'Pie Chart' }), querySelector: (s) => s === 'svg.fe-chart-pie' ? svg : center,
+    querySelectorAll: () => slices, closest: (s) => s === '.fe-chart-plot' ? plot : null,
+    dispatchEvent: (e) => fire(e.type, plot) };
+  legend.parentElement = { querySelector: () => plot, querySelectorAll: () => [slices.at(-1)] };
+  for (const li of ul.children) li.parentElement = ul;
+  const doc = {
+    body: {}, contains: (el) => ul.children.includes(el),
+    defaultView: { addEventListener() {}, MutationObserver: class { observe() {} },
+      CustomEvent: class { constructor(type) { this.type = type; } } },
+    querySelectorAll: (s) => s === '.chart-block-legend ul' ? [ul] : [],
+    addEventListener: (type, listener) => listeners.set(type, [...(listeners.get(type) ?? []), listener]),
+  };
+  for (const script of scripts) new Function('document', script)(doc);
+  fire('click', ul.children.at(-1));
+  fire('fe-chart-mark', slices[1]);
+  return { marks, slices, middle };
+}
 
 export default ({ is }) => {
   const max = Number.MAX_VALUE, min = Number.MIN_VALUE;
@@ -162,6 +211,19 @@ export default ({ is }) => {
     JSON.stringify(pieValues([min, 2 * min, 3 * min], 0.5)) === JSON.stringify(pieValues([1, 2, 3], 0.5)));
   is('scaling subnormal geometry keeps the earliest row’s extra percentage when remainders tie',
     pieSlices([min, min, 10 * min], 0.5).map((slice) => slice.share).join() === '9,8,83');
+  for (const x of [1, min, max / 4]) {
+    is(`exact tied Pie remainders at scale ${x} award points to the first two rows`,
+      pieParts([x, x, 4 * x]).shares.join() === '17,17,66');
+  }
+  is('two equal maximum-value donut slices keep the same label positions as equal small values',
+    JSON.stringify(pieValues([max, max], 0.5)) === JSON.stringify(semicircleLabels));
+  const published = runPublishedPie([1, 1, 4, 1]);
+  is('the exported legend recalculates slice tooltips and labels with exact ties after hiding a slice',
+    published?.slices.map((slice) => slice.dataset.tip).join() === 'A: 1 (17%),B: 1 (17%),C: 4 (66%),'
+    && published.marks.map((mark) => mark.textContent).join() === '17%,17%,66%,'
+    && published.slices.at(-1).style.display === 'none' && published.marks.at(-1).style.display === 'none');
+  is('the exported donut centre uses the same share when focusing a slice after a legend redraw',
+    published?.middle.textContent === 'B 1, 17%');
   const tinyDonut = render('Pie Chart', dataOf([min, min]), { chartDonut: true, chartHole: 50, chartValues: true });
   const labelPositions = [...tinyDonut.matchAll(/x="([^"]+)" y="([^"]+)"[^>]*data-slice="\d+">(\d+)%/g)]
     .map(([, x, y, share]) => ({ x: +x, y: +y, share: +share }));

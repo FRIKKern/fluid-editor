@@ -44,7 +44,11 @@ const countOut = (r, c, sep = c) => scanText(r, sep, undefined, c).separators;
 const hasTabRecords = (text, minimum = 1) => {
   if (!text.includes('\t')) return false;
   const records = textRecords(text, '\t').filter((r) => r.trim());
-  if (records.length < minimum || !records.every((r) => countOut(r, '\t') > 0)) return false;
+  const tabbed = records.filter((r) => countOut(r, '\t') > 0);
+  if (tabbed.length < minimum) return false;
+  // Short TSV rows are valid, but a consistent comma or semicolon delimiter wins over stray tabs.
+  if (tabbed.length < records.length) return tabbed.length >= 2 && ![',', ';'].some((sep) => text.includes(sep)
+    && textRecords(text, sep).filter((r) => r.trim()).every((r) => countOut(r, sep) > 0));
   // A different delimiter can introduce a quoted cell containing the only tabs.
   return !text.includes('"') || ![',', ';'].some((sep) => text.includes(sep)
     && textRecords(text, sep).filter((r) => r.trim()).every((r) => countOut(r, sep) > 0 && countOut(r, '\t', sep) === 0));
@@ -96,7 +100,7 @@ export const tableKindOf = (text) => {
         || /^[ \t]*"?[ \t]*[,;]/.test(after) || quoted || tabular;
       const table = clean.slice(start, end);
       if (!delimited && /<tr[\s>]/i.test(table) && /<t[dh][\s>]/i.test(table)) {
-        return /^\s*\|/.test(after) && hasMarkdownTable(t) ? 'markdown' : 'html';
+        return (/\|[^>]*$/.test(before) || /^[^<]*\|/.test(after)) && hasMarkdownTable(t) ? 'markdown' : 'html';
       }
     }
   }

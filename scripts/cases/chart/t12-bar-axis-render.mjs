@@ -33,6 +33,7 @@ const ticksOf = (html) => tickStringsOf(html).map(parseTick);
 
 // Minimal SVG/DOM harness to run the published tools script on rendered chart HTML.
 function runPublishedTool(html, tool, arrange, { ahead, table } = {}) {
+  let svgReads = 0;
   const mk = (tag, attrs = {}, text = '') => {
     const el = {
       tagName: tag,
@@ -45,6 +46,7 @@ function runPublishedTool(html, tool, arrange, { ahead, table } = {}) {
       parentElement: null,
       classList: { contains: (c) => String(el.className || el.attrs.class || '').split(/\s+/).includes(c) },
       getAttribute: (k) => {
+        if (k === 'x' || k === 'width' || k === 'cx' || k === 'd') svgReads++;
         if (k in el.attrs) return el.attrs[k];
         if (k === 'class') return el.className || null;
         if (k.startsWith('data-')) {
@@ -180,11 +182,16 @@ function runPublishedTool(html, tool, arrange, { ahead, table } = {}) {
   new Function('document', CHART_TOOLS_SCRIPT)(doc);
   const button = body.querySelectorAll('button').find((b) => b.dataset.chartTool === tool);
   const click = () => { for (const fn of listeners.click) fn({ target: button }); };
+  svgReads = 0;
   click();
   if (tableOrder) {
     const sorted = tableOrder();
     click();
     return { sorted, restored: tableOrder(), appendedOneByOne };
+  }
+  if (tool === 'sort') {
+    const bars = svg.querySelectorAll('.fe-chart-bar').map((bar) => +bar.dataset.v);
+    return { bars, svgReads };
   }
   if (ahead) {
     const pick = body.querySelector('[data-chart-ahead]');
@@ -318,6 +325,25 @@ export default ({ is }) => {
   is('Sort bars moves individual Show data cells and restores their original columns',
     columns.appendedOneByOne && j(columns.sorted) === j([['Label', 'Column 1', 'Column 3', 'Column 2', 'Column 0'], ['V', '40', '30', '20', '10']])
     && j(columns.restored) === j([['Label', 'Column 0', 'Column 1', 'Column 2', 'Column 3'], ['V', '10', '40', '20', '30']]));
+  const coincident = runPublishedTool(sortHtml, 'sort', (svg) => {
+    svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]').forEach((label, i) => {
+      label.setAttribute('x', [30, 10, 10, 50][i]);
+    });
+    svg.querySelectorAll('.fe-chart-bar').forEach((bar, i) => {
+      bar.setAttribute('width', 2);
+      bar.setAttribute('x', [20, 10, 40, 60][i] - 1);
+    });
+  });
+  is('Sort bars assigns duplicate centres and equidistant marks to the earliest column in SVG order',
+    j(coincident.bars) === j([40, 30, 10, 20]));
+
+  for (const size of [1000, 2000, 4000]) {
+    const data = overlayData(Array.from({ length: size }, (_, i) => i + 1));
+    const html = renderChart({ chartType: 'Bar Chart', chartData: data });
+    const { bars, svgReads } = runPublishedTool(html, 'sort');
+    is(`first Sort bars click for ${size} bars sorts the marks with at most five geometry reads per bar (${svgReads})`,
+      bars.length === size && bars.every((v, i) => v === size - i) && svgReads >= 3 * size && svgReads <= 5 * size);
+  }
 
   const extremeTrend = overlay('trend', [max, min, -max, -min]);
   is(`published Bar Trend draws both ends across an overflowing axis span (${extremeTrend.d})`,
