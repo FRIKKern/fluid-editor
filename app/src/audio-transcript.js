@@ -248,10 +248,11 @@ function readCssCompound(css, start, nested) {
   const bareType = type && !hasSuffix && type !== '*' && !type.includes('|') ? type : '';
   const lowerType = bareType.toLowerCase();
   const capitalized = bareType !== lowerType;
-  const htmlType = HTML_TYPES.has(lowerType) && (!capitalized || bareType === bareType.toUpperCase());
+  const htmlType = HTML_TYPES.has(lowerType);
+  const tagAnchor = htmlType && (!capitalized || bareType === bareType.toUpperCase());
   const bracketedWord = css[start] === '[' && /^\[\w+\]$/.test(css.slice(start, at));
   const explicitSyntax = (!bareType && !bracketedWord) || CSS_CUSTOM_ELEMENT.test(bareType);
-  return { end: at, cue, bareCue, bareType, capitalized, htmlType, explicitSyntax, bracketedWord };
+  return { end: at, cue, bareCue, bareType, capitalized, htmlType, tagAnchor, explicitSyntax, bracketedWord };
 }
 
 const cssCombinatorWidth = (css, at) => css.startsWith('||', at) ? 2 : '>+~'.includes(css[at]) ? 1 : 0;
@@ -264,9 +265,9 @@ function cssRulePrelude(css, start, end, nested = false) {
   let at = start;
   while (at < end) {
     let combinator = nested ? cssCombinatorWidth(css, at) : 0;
-    let compound, compoundCount = 0, allHtmlTypes = true;
+    let compound, compoundCount = 0, allTagsOrAttributes = true;
     let cue = false, bareCue = false, explicitSyntax = false;
-    let hasBracketedWord = false, hasCapitalizedBareType = false, hasUnfamiliarLowercaseType = false;
+    let hasBracketedWord = false, hasTagAnchor = false, hasUnfamiliarBareType = false;
     while (true) {
       if (combinator) at = skipCssTrivia(css, at + combinator);
       compound = readCssCompound(css, at, nested);
@@ -275,21 +276,21 @@ function cssRulePrelude(css, start, end, nested = false) {
       bareCue = !compoundCount && !combinator && compound.bareCue;
       explicitSyntax ||= Boolean(combinator) || compound.explicitSyntax;
       hasBracketedWord ||= compound.bracketedWord;
-      hasCapitalizedBareType ||= compound.capitalized && !compound.htmlType;
-      hasUnfamiliarLowercaseType ||= Boolean(compound.bareType) && !compound.capitalized && !compound.htmlType;
+      hasTagAnchor ||= compound.tagAnchor;
+      hasUnfamiliarBareType ||= Boolean(compound.bareType) && !compound.htmlType;
       compoundCount++;
-      allHtmlTypes &&= compound.htmlType;
+      allTagsOrAttributes &&= compound.tagAnchor || compound.bracketedWord;
       at = skipCssTrivia(css, compound.end);
       if (at === end || css[at] === ',') break;
       combinator = cssCombinatorWidth(css, at);
       if (!combinator && at === compound.end) return null;
     }
-    // A bracketed word can be a prose placeholder among unfamiliar types.
-    explicitSyntax ||= hasBracketedWord && !(hasCapitalizedBareType && hasUnfamiliarLowercaseType);
-    if (!explicitSyntax && compoundCount > 1 && !allHtmlTypes) return null;
+    // In a mixed-case chain, a bracketed word needs a recognizable tag and no unfamiliar bare words.
+    explicitSyntax ||= hasBracketedWord && hasTagAnchor && !hasUnfamiliarBareType;
+    if (!explicitSyntax && compoundCount > 1 && !allTagsOrAttributes) return null;
     if (!explicitSyntax && compoundCount === 1 && compound.capitalized) {
       const { bareType } = compound;
-      if (bareType !== bareType.toUpperCase() && !HTML_TYPES.has(bareType.toLowerCase())) return null;
+      if (bareType !== bareType.toUpperCase() && !compound.htmlType) return null;
       // A lone capitalized word needs its own CSS body.
       needsBody = true;
     }
@@ -413,7 +414,8 @@ const cueSeconds = (stamp) => {
 
 function subtitleLines(source) {
   const webvtt = /^WEBVTT(?:[ \t\n]|$)/.test(source);
-  const blocks = source.trim().split(/\n(?:[^\S\n]*\n)+/);
+  // Only spaces and tabs count as blank-line padding in WebVTT.
+  const blocks = source.trim().split(webvtt ? /\n(?:[ \t]*\n)+/ : /\n(?:[^\S\n]*\n)+/);
   if (webvtt) blocks.shift();
 
   // A header with trailing text can also be prose. Cue or metadata blocks confirm the format.
@@ -463,7 +465,8 @@ function subtitleLines(source) {
     }
     timedCueCount++;
     // Decode each run of text separately so references cannot span stripped tags.
-    const text = cueTextRuns(lines.slice(first ? 1 : 2).join(' ')).map(decodeHtmlReferences).join('').trim();
+    const payload = lines.slice(first ? 1 : 2).filter(Boolean).join(' ');
+    const text = cueTextRuns(payload).map(decodeHtmlReferences).join('').trim();
     if (text) out.push({ t, end, text });
   }
   // A numbered cue or multiple timed cues distinguish SRT from prose with a lone cue-like example.

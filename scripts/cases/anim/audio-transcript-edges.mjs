@@ -16,6 +16,14 @@ export default function audioTranscriptEdges({ is }) {
     JSON.stringify(transcriptLines(metadataAndCues)) === JSON.stringify([
       { t: 0, end: 1, text: 'Styled cue' }, { t: 1, end: 2, text: 'Region cue' }, { t: 2, end: 3, text: 'Note cue' },
     ]));
+  for (const [name, whitespace] of [['NBSP', '\u00a0'], ['form feed', '\f'], ['en quad', '\u2000']]) {
+    const source = `WEBVTT\n\n00:01.000 --> 00:02.000\nFirst line\n${whitespace}\nSecond line`;
+    is(`WebVTT joins cue text across a payload line containing ${name}`,
+      JSON.stringify(transcriptLines(source)) === JSON.stringify([{ t: 1, end: 2, text: 'First line Second line' }]));
+  }
+  is('A space-and-tab separator starts a new WebVTT cue',
+    JSON.stringify(transcriptLines('WEBVTT\n\n00:01.000 --> 00:02.000\nFirst\n \t\n00:02.000 --> 00:03.000\nSecond')) ===
+      JSON.stringify([{ t: 1, end: 2, text: 'First' }, { t: 2, end: 3, text: 'Second' }]));
   is('WebVTT prose without cues falls back to ordinary transcript paragraphs',
     JSON.stringify(transcriptLines('WEBVTT is a subtitle format.\n\nThis is the rest of my transcript.')) === JSON.stringify([
       { t: null, text: 'WEBVTT is a subtitle format.' }, { t: null, text: 'This is the rest of my transcript.' },
@@ -87,6 +95,8 @@ export default function audioTranscriptEdges({ is }) {
     'Section > span { color: red }\n::cue { color: white }',
     'Section span.active { color: red }\n::cue { color: white }',
     'Section [name] span { color: red }\n::cue { color: white }',
+    'Section [data-kind="cue"] { color: red }\n::cue { color: white }',
+    '[open] [checked] { color: red }\n::cue { color: white }',
     'section Widget span.active { color: red }\n::cue { color: white }',
     'SECTION span { color: red }\n::cue { color: white }',
     'SECTION SPAN { color: red }\n::cue { color: white }',
@@ -142,6 +152,10 @@ export default function audioTranscriptEdges({ is }) {
     is(`An unclosed WebVTT cue rule renders no transcript (${JSON.stringify(css)})`, transcriptHtml({ auTranscript: source }) === '');
   }
   for (const body of [
+    'Keep The [name] Placeholder {name: value}\n::cue { color: white }',
+    'Keep the [name] placeholder {name: value}\n::cue { color: white }',
+    'Select [name] Time {name: value}\n::cue { color: white }',
+    'Print The [name] caption {name: value}\n::cue { color: white }',
     'Select Time {name: value}',
     'Select Time ::cue { for later.',
     'Select Time {name: value} ::cue {',
@@ -297,6 +311,9 @@ export default function audioTranscriptEdges({ is }) {
   const srt = '1\r00:00:02,500 --> 00:00:04,000\rSay <b>hello</b> & goodbye\r\r2\r00:00:01,000 --> 00:00:01,500\rEarlier cue\r\r3\r00:00:09,000 --> 00:00:08,000\rReversed cue';
   const srtLines = [{ t: 2.5, end: 4, text: 'Say hello & goodbye' }, { t: 1, end: 1.5, text: 'Earlier cue' }];
   is('SRT skips sequence numbers and reversed ranges and keeps the file order', JSON.stringify(transcriptLines(srt)) === JSON.stringify(srtLines));
+  is('SRT keeps cue 4 timed after an isolated index and a nonbreaking-space separator',
+    JSON.stringify(transcriptLines('3\n\u00a0\n4\n00:00:06,000 --> 00:00:07,000\nNext caption')) ===
+      JSON.stringify([{ t: 6, end: 7, text: 'Next caption' }]));
 
   const mixedSrt = '1\n00:00:01,000 -->\nMissing end\n\n2\n00:00:20,000 --> 00:00:21,000\nValid cue';
   is('SRT skips a first cue with a missing end and keeps later cue timing', JSON.stringify(transcriptLines(mixedSrt)) === JSON.stringify([
