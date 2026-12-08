@@ -2,7 +2,7 @@
 // canvas's width, on the first section's colours. A line opens the view that sets it; the sheet stores nothing.
 // Sizes follow site.css's formula (the canvas's h1 to h4, .sqsrte-large and -small, body), the theme's sizes and the type rows,
 // as siteStylesCss writes them; a form's Input is 16px and its Caption Paragraph 3 until Forms > Fonts sets them (form-rows.js).
-import { TYPE_DEFAULTS, SPACE_DEFAULTS, resolveSiteStyles, baseSize, fontName, fontFamilyCss } from './site-style-packs.js';
+import { TYPE_DEFAULTS, SPACE_DEFAULTS, resolveSiteStyles, baseSize, siteFontFamily } from './site-style-packs.js';
 import { fontInRow } from './font-list.js';
 import { formFont, formFontRem, formFontStyle } from './form-rows.js';
 
@@ -50,9 +50,10 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').repl
 export function typeSheetHtml(styles, { canvas, theme } = {}) {
   const bg = theme?.bg || '#fff', ink = theme?.ink || '#000';
   const line = (r) => {
-    const family = r.font === 'monospace' ? 'monospace' : fontFamilyCss(r.font), meta = `${r.size}px · ${fontName(r.font)} ${r.weight}`;
+    const { name, css: family } = siteFontFamily(r.font, r.view === 'FontMisc' ? undefined : styles);
+    const meta = `${r.size}px · ${name} ${r.weight}`;
     const look = `font-family:${esc(family)};font-weight:${r.weight};font-style:${r.italic ? 'italic' : 'normal'};font-size:${Math.min(r.size, 40)}px;line-height:1.2;${r.link ? 'text-decoration:underline;' : ''}white-space:nowrap;overflow:hidden;text-overflow:ellipsis`;
-    return `<button type="button" class="ss-ts-line" data-ss-view="${r.view}" data-ss-sheet aria-label="${esc(`${r.name}, ${meta}`)}" style="display:block;width:100%;margin:0;padding:8px 10px;border:0;border-bottom:1px solid currentColor;background:none;color:inherit;text-align:left;cursor:pointer"><span class="ss-ts-s" style="display:block;${look}">${r.name}</span><span class="ss-ts-m" style="display:block;margin-top:2px;font:12px/16px 'Helvetica Neue',Helvetica,Arial,sans-serif;opacity:.75"><b class="ss-ts-px" style="font-weight:500">${r.size}px</b> · ${esc(fontName(r.font))} ${r.weight}</span></button>`;
+    return `<button type="button" class="ss-ts-line" data-ss-view="${r.view}" data-ss-sheet aria-label="${esc(`${r.name}, ${meta}`)}" style="display:block;width:100%;margin:0;padding:8px 10px;border:0;border-bottom:1px solid currentColor;background:none;color:inherit;text-align:left;cursor:pointer"><span class="ss-ts-s" style="display:block;${look}">${r.name}</span><span class="ss-ts-m" style="display:block;margin-top:2px;font:12px/16px 'Helvetica Neue',Helvetica,Arial,sans-serif;opacity:.75"><b class="ss-ts-px" style="font-weight:500">${r.size}px</b> · ${esc(name)} ${r.weight}</span></button>`;
   };
   return `<p class="ss-lead">Every text style of the site at the canvas's width. Press one to change it.</p><div class="ss-ts" style="width:276px;background:${esc(bg)};color:${esc(ink)}">${sheetRows(styles, canvas).map(line).join('')}</div>`;
 }
