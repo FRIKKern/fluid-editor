@@ -102,8 +102,8 @@ const hasTabRecords = (text, minimum = 1) => {
     // A tabbed header without sep keeps TSV even when ragged rows contain sep.
     if (!headerHasSep) return false;
     if (!realTab(header)) return sepCount >= tabCount;
-    // A separator before the first tab can be punctuation in the TSV's first cell.
-    return sepCount > tabCount && realTab(header.slice(0, lastSeparator));
+    // A separator followed by a space or tab can be punctuation in the TSV's first cell.
+    return sepCount > tabCount && (![' ', '\t'].includes(header[lastSeparator + 1]) || realTab(header.slice(0, lastSeparator)));
   });
 };
 const hasMarkdownTable = (text) => {

@@ -265,6 +265,9 @@ export default async ({ is }) => {
     ['"Name"\t;Value\n"Alice"\t;5', 'semicolon', [nameHeader, ['Alice', '5']]],
     ['First\tName;Value\nAlice;1,5', 'semicolon', [tabbedHeader, ['Alice', '1.5']]],
     ['First\tName,Value\n"Alice"\t,5', 'csv', [tabbedHeader, ['Alice', '5']]],
+    ['Value,First\tName\n5,Alice', 'csv', [['Value', 'First\tName'], ['5', 'Alice']]],
+    ['Value;First\tName\n1,5;Alice', 'semicolon', [['Value', 'First\tName'], ['1,5', 'Alice']]],
+    ['A,B\tC\n1,2\t3\n4,5', 'csv', [['A', 'B\tC'], ['1', '2\t3'], ['4', '5']]],
   ]) {
     is('Update keeps the delimiter and fields with tabs in ' + JSON.stringify(text),
       tableKindOf(text) === kind && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
