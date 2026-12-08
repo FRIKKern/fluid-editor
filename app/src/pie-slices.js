@@ -20,18 +20,22 @@ export function pieParts(vs) {
 }
 
 // A donut (hole, the inner radius as a part of the disc's, above 0) draws each slice as a band: the outer arc, a line in,
-// the inner arc back. A lone slice is then the whole ring: the outer circle and the inner one drawn the other way round.
+// the inner arc back. A slice that fills the disc draws the outer circle and the inner one the other way round.
 export function pieSlices(vs, hole = 0) {
   const { weights, sum, shares, lone } = pieParts(vs), r = +(100 * hole).toFixed(3);
-  const p = (t, k = 100) => `${229.5 + k * Math.cos(t)} ${114.5 + k * Math.sin(t)}`;
+  const point = (t, k = 100) => [229.5 + k * Math.cos(t), 114.5 + k * Math.sin(t)];
   let a = -Math.PI / 2;
   return vs.map((v, i) => {
     if (!(v > 0)) return null;
     const share = shares[i];
-    if (lone) return { d: `M229.5 14.5A100 100 0 1 1 229.5 214.5A100 100 0 1 1 229.5 14.5Z${r > 0 ? `M229.5 ${114.5 - r}A${r} ${r} 0 1 0 229.5 ${114.5 + r}A${r} ${r} 0 1 0 229.5 ${114.5 - r}Z` : ''}`, share };
-    const a1 = a + 2 * Math.PI * (weights[i] / sum), big = a1 - a > Math.PI ? 1 : 0;
-    const d = r > 0 ? `M${p(a)}A100 100 0 ${big} 1 ${p(a1)}L${p(a1, r)}A${r} ${r} 0 ${big} 0 ${p(a, r)}Z` : `M229.5 114.5L${p(a)}A100 100 0 ${big} 1 ${p(a1)}Z`;
-    a = a1;
+    const start = a, fraction = weights[i] / sum;
+    a += 2 * Math.PI * fraction;
+    const from = point(start), to = point(a), big = a - start > Math.PI ? 1 : 0;
+    // The SVG arc disappears if both endpoints round to the same rendered coordinates.
+    const full = lone || fraction === 1 || (big && from.every((v, k) => Math.fround(v) === Math.fround(to[k])));
+    if (full) return { d: `M229.5 14.5A100 100 0 1 1 229.5 214.5A100 100 0 1 1 229.5 14.5Z${r > 0 ? `M229.5 ${114.5 - r}A${r} ${r} 0 1 0 229.5 ${114.5 + r}A${r} ${r} 0 1 0 229.5 ${114.5 - r}Z` : ''}`, share };
+    const outer = `A100 100 0 ${big} 1 ${to.join(' ')}`;
+    const d = r > 0 ? `M${from.join(' ')}${outer}L${point(a, r).join(' ')}A${r} ${r} 0 ${big} 0 ${point(start, r).join(' ')}Z` : `M229.5 114.5L${from.join(' ')}${outer}Z`;
     return { d, share };
   });
 }

@@ -8,10 +8,10 @@ const lines = (text) => String(text).split(LINE_BREAK).filter((l) => l.trim());
 const MD_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 const count = (l, c) => l.split(c).length - 1;
 
-// The text's records, cells split at sep: a line break inside a quoted cell (a quote opening the cell) stays in that
-// cell. A quote left open at the end reads line by line.
+// Normalize Windows line ends everywhere. A standalone CR or LF inside a quoted cell stays in that cell.
+// A quote left open at the end reads line by line.
 export const textRecords = (text, sep) => {
-  const t = String(text), out = [];
+  const t = String(text).replace(/\r\n/g, '\n'), out = [];
   let start = 0, quoted = false, cellStart = true;
   for (let i = 0; i < t.length; i++) {
     const c = t[i];
@@ -19,7 +19,6 @@ export const textRecords = (text, sep) => {
     else if (c === '"' && cellStart) { quoted = true; cellStart = false; }
     else if (c === '\n' || c === '\r') {
       out.push(t.slice(start, i));
-      if (c === '\r' && t[i + 1] === '\n') i++;
       start = i + 1;
       cellStart = true;
     }
@@ -37,15 +36,27 @@ export const padRows = (rows) => {
   return rows.map((r) => (r.length < width ? [...r, ...Array(width - r.length).fill('')] : r));
 };
 
+const stripHtmlNoise = (text) => String(text).replace(/<!--[\s\S]*?-->|<(style|script)\b[\s\S]*?<\/\1\s*>/gi, '');
+const TABLE_START = /<table[\s>]/i;
+const TABLE_END = /<\/table\s*>/i;
+const tableBounds = (text) => {
+  const start = text.search(TABLE_START);
+  const close = start < 0 ? null : TABLE_END.exec(text.slice(start));
+  return { start, end: close ? start + close.index : text.length, close };
+};
+
 // 'html', 'markdown', 'tab', 'semicolon' or 'csv' (the plain comma reader, as before).
 export const tableKindOf = (text) => {
   const t = String(text ?? '');
-  const trimmed = t.trim();
-  if (trimmed.startsWith('<') && trimmed.endsWith('>')) {
-    const start = trimmed.search(/<table[\s>]/i), end = /<\/table\s*>/i.exec(trimmed);
-    if (start >= 0 && end && start < end.index) {
-      const table = trimmed.slice(start, end.index), tail = trimmed.slice(end.index + end[0].length).trimStart();
-      if ((!tail || tail.startsWith('<')) && /<tr[\s>]/i.test(table) && /<t[dh][\s>]/i.test(table)) return 'html';
+  if (t.trimStart().startsWith('<')) {
+    const clean = stripHtmlNoise(t);
+    const { start, end, close } = tableBounds(clean);
+    if (close) {
+      const before = clean.slice(0, start), after = clean.slice(end + close[0].length);
+      // A delimiter adjoining a complete table indicates that the markup is one cell of a delimited record.
+      const delimited = /[,;][^<>]*$/.test(before) || /^[ \t]*"?[ \t]*[,;]/.test(after);
+      const table = clean.slice(start, end);
+      if (!delimited && /<tr[\s>]/i.test(table) && /<t[dh][\s>]/i.test(table)) return 'html';
     }
   }
   const ls = lines(t);
@@ -76,9 +87,8 @@ const words = (html) => html
 // The first table's rows: each tr a row, its th and td the cells, nested markup reduced to its words, a colspan cell
 // repeated that many times. Comments, styles and scripts (as a spreadsheet's clipboard carries) are left out.
 export const readHtmlTable = (html) => {
-  const clean = String(html).replace(/<!--[\s\S]*?-->/g, '').replace(/<(style|script)\b[\s\S]*?<\/\1\s*>/gi, '');
-  const at = clean.search(/<table[\s>]/i), end = clean.search(/<\/table\s*>/i);
-  const table = at < 0 ? clean : clean.slice(at, end > at ? end : undefined);
+  const clean = stripHtmlNoise(html), { start, end } = tableBounds(clean);
+  const table = start < 0 ? clean : clean.slice(start, end);
   const rows = [];
   for (const tr of table.split(/<tr\b[^>]*>/i).slice(1)) {
     const row = [];
@@ -100,8 +110,7 @@ const cellRe = (sep) => {
 };
 export const readDelimitedRecords = (text, sep) => {
   const re = cellRe(sep);
-  // Keep the table readers' existing CRLF normalization. The Chart's plain CSV reader uses textRecords directly.
-  return textRecords(String(text).replace(/\r\n/g, '\n'), sep).filter((l) => l.trim()).map((l) => {
+  return textRecords(text, sep).filter((l) => l.trim()).map((l) => {
     const cells = [];
     let m, quoted = 0;
     re.lastIndex = 0;

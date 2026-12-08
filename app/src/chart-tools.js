@@ -12,6 +12,7 @@
 // column as a dotted forecast. Pie Charts are left alone. Only the published page (page.html, exportPage) runs this.
 import { trendOf, trendLabel, drawTrend } from './chart-trend.js';
 import { aheadValues, nextLabels, drawAhead } from './chart-ahead.js';
+import { subnormalUnits, roundedValue } from './chart-float.js';
 
 export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead, labelsAhead, drawAheads) {
   const win = doc.defaultView;
@@ -212,4 +213,6 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
   // A redraw of the page (page.html draws a newer Save in place) brings new charts.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }
-export const CHART_TOOLS_SCRIPT = `(${bindChartTools})(document, ${trendOf}, ${trendLabel}, ${drawTrend}, ${aheadValues}, ${nextLabels}, ${drawAhead});`;
+export const CHART_TOOLS_SCRIPT = `((subnormalUnits, roundedValue) => {
+  (${bindChartTools})(document, ${trendOf}, ${trendLabel}, ${drawTrend}, ${aheadValues}, ${nextLabels}, ${drawAhead});
+})(${subnormalUnits}, ${roundedValue});`;

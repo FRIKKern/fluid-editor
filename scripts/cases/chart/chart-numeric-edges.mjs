@@ -6,7 +6,7 @@ import { transposeChart } from '../../../app/src/chart-transpose.js';
 import { trendOf } from '../../../app/src/chart-trend.js';
 import { pieSlices } from '../../../app/src/pie-slices.js';
 import { unitOf } from '../../../app/src/chart-units.js';
-import { axisRange, barAxis } from '../../../app/src/chart-y-range.js';
+import { axisRange, axisTicks, barAxis } from '../../../app/src/chart-y-range.js';
 import { bindChartGridStats } from '../../../app/src/chart-grid.js';
 import { demoModel } from '../../../app/src/demo.js';
 import { renderSection } from '../../../app/src/render.js';
@@ -52,6 +52,17 @@ export default ({ is }) => {
   const a = 1e200, b = 1.0000000000000001e200, clustered = trendOf([a, a, b, b]);
   is('trend fitting preserves the slope between adjacent large floating-point values',
     clustered?.slope === (2 * (b - a)) / 5 && clustered.start === a);
+  for (const magnitude of [2 ** 664, 1e308]) {
+    const cancelledFit = trendOf([magnitude, -magnitude, -magnitude, magnitude, 1, -1]);
+    is(`trend slope and intercept retain the residual after cancelling ±${magnitude}`,
+      cancelledFit?.slope === -2 / 35 && cancelledFit.start === 1 / 7);
+  }
+  const small = 6.798566308054619e183, wide = trendOf([small, 1e200, 1e308]);
+  is('trend fitting rounds the slope and intercept once across extreme magnitudes',
+    wide?.slope === 5e307 && wide.start === -1.6666666666666666e307);
+  const symmetric = trendOf([small, 1e200, 1e200, small]);
+  is('a symmetric large series gives a zero slope and a correctly rounded intercept',
+    symmetric?.slope === 0 && symmetric.start === 5e199);
   is('trend fitting ignores whitespace-only cells', trendOf([5, '  ']) === null);
   is('trend fitting declines a slope beyond the finite number range', trendOf([-max, max]) === null);
 
@@ -60,6 +71,9 @@ export default ({ is }) => {
   is('an auto start can expand inward from an extreme negative end', finiteAxis(negativeFlat) && negativeFlat[0] === -max);
   is('rounded auto limits still cover fractional values', axisRange([3.0000000000001], 0, '')[1] >= 3.0000000000001 && axisRange([-3.0000000000001], '', 0)[0] <= -3.0000000000001);
   is('explicit and bar axes keep finite steps when their spans overflow', finiteAxis(axisRange([-max, max], -max, max)) && finiteAxis(barAxis([-max, max])));
+  is('ticks include a bound between steps and a bound beyond the tick cap',
+    axisTicks([0, 10, 3]).join(',') === '0,3,6,9,10'
+    && axisTicks([0, 10_000, 1]).length === 101 && axisTicks([0, 10_000, 1]).at(-1) === 10_000);
 
   const extremes = dataOf([-max, 0, max]);
   const bar = render('Bar Chart', extremes), line = render('Line Chart', extremes);
@@ -88,6 +102,27 @@ export default ({ is }) => {
   const asymmetric = render('Line Chart', dataOf([-max, 1e308]));
   is('an asymmetric extreme line axis extends to the highest point',
     axisLabels(asymmetric).at(-1) === '1E308' && asymmetric.includes('d="M48.5 13.5V204.5" class="fe-chart-rule fe-chart-axis"'));
+  for (const values of [[-b, -a], [a, b], [-a, b], [8e307, max], [-max, 1e308], [-min, min]]) {
+    const range = axisRange(values), ticks = axisTicks(range);
+    const plotted = render('Line Chart', dataOf(values));
+    const [, top, bottom] = /d="M48\.5 ([^ ]+)V([^"]+)" class="fe-chart-rule fe-chart-axis"/.exec(plotted) ?? [];
+    const dots = [...plotted.matchAll(/<circle [^>]*cy="([^"]*)" [^>]*class="fe-chart-point"/g)].map(([, y]) => Number(y));
+    is(`Line ticks cover ${values} and both points lie within the vertical axis`,
+      ticks.every((tick, i) => Number.isFinite(tick) && (i === 0 || tick > ticks[i - 1]))
+      && ticks[0] === range[0] && ticks[0] <= values[0] && ticks.at(-1) === range[1] && ticks.at(-1) >= values[1]
+      && Number(top) === 13.5 && Number(bottom) === 204.5 && dots.length === 2
+      && dots.every((cy) => cy >= Number(top) && cy <= Number(bottom)));
+  }
+  const pulledBar = render('Bar Chart', dataOf([130, 170, 160]));
+  const barTop = /fe-chart-axis" style="left:[^;]*;top:calc\(([^ ]+) [^;]*;width:1px/.exec(pulledBar)?.[1];
+  const highestBar = Math.min(...[...pulledBar.matchAll(/<rect [^>]*y="([^"]*)" [^>]*class="fe-chart-bar"/g)].map(([, y]) => Number(y)));
+  is('the Bar axis covers a mark that rises above the automatic top tick',
+    axisLabels(pulledBar).at(-1) === '160' && Number(barTop) - 0.25 <= highestBar);
+  const negativeBar = render('Bar Chart', dataOf([-b, -a]), { chartAxisStart: String(-b), chartAxisEnd: String(-a) });
+  const negativeBars = [...negativeBar.matchAll(/<rect [^>]*y="([^"]*)" [^>]*height="([^"]*)" [^>]*class="fe-chart-bar"/g)]
+    .map(([, y, height]) => [Number(y), Number(height)]);
+  is('a negative-only Bar range keeps both ends of each mark within the vertical axis',
+    JSON.stringify(negativeBars) === JSON.stringify([[16, 168], [16, 0]]));
 
   const shared = dataOf([6, 4, -6, 0]);
   const cells = shared.flatMap((row, r) => row.map((value, k) => ({
@@ -107,6 +142,21 @@ export default ({ is }) => {
     pieGridShares(dataOf([1, 1, 1, -1])).join(',') === '34%,33%,33%,');
   is('two equal subnormal Pie values draw exactly the same two semicircles as normal values',
     JSON.stringify(pieSlices([min, min])) === JSON.stringify(pieSlices([1, 1])));
+  for (const hole of [0, 0.5]) {
+    const full = pieSlices([1], hole)[0].d;
+    for (const [values, dominant] of [[[min, 1], 1], [[1, min], 0], [[1e-10, 1], 1]]) {
+      const slices = pieSlices(values, hole);
+      is(`a ${hole ? 'donut' : 'pie'} with values ${values} draws a full circle at collapsed SVG endpoints`,
+        slices[dominant].share === 100 && slices[dominant].d === full
+        && slices[1 - dominant].share === 0 && slices[1 - dominant].d !== full);
+    }
+    const visibleRemainder = pieSlices([1, 0.001], hole);
+    is(`a ${hole ? 'donut' : 'pie'} keeps the visible gap even when its dominant share rounds to 100%`,
+      visibleRemainder[0].share === 100 && visibleRemainder[0].d !== full);
+    const dominantHtml = render('Pie Chart', dataOf([min, 1]), { chartDonut: hole > 0 });
+    is(`the rendered ${hole ? 'donut' : 'pie'} emits the full path on the dominant slice`,
+      dominantHtml.includes(`<path d="${full}"`) && (full.match(/A100 100/g) ?? []).length === 2);
+  }
   const largePie = dataOf([max, max, -max]);
   const largePieHtml = render('Pie Chart', largePie, { chartValues: true });
   is('Pie grid, slice titles and value labels stay in agreement when the positive sum overflows',

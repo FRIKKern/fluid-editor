@@ -36,12 +36,13 @@ function lineFit(lo, hi) {
   const u = unitOf(lo, hi), on = (v, s) => Math.abs(v / s - Math.round(v / s)) < 1e-6;
   const nice = (s) => s > 0 && Number.isFinite(s) && NICE_STEPS.includes(+(s / 10 ** Math.floor(Math.log10(s) + 1e-9)).toFixed(6));
   const from = Math.floor(lo / u) * u, top = Math.ceil(hi / u) * u;
-  if (Number.isFinite(from) && Number.isFinite(top)) {
+  if (Number.isFinite(from) && Number.isFinite(top) && from <= lo) {
     let prev = -Infinity;
     for (let i = 0; i <= 20; i++) {
       const to = top + i * u;
       if (!Number.isFinite(to) || to <= prev) break;
       prev = to;
+      if (to < hi) continue;
       for (let n = 7; n >= 1; n--) { const s = (to - from) / n; if (nice(s) && on(from, s) && on(to, s)) return [from, to, s]; }
     }
   }
@@ -77,14 +78,16 @@ export const axisTicks = ([from, to, by]) => {
   const scale = Number.isFinite(to - from) ? 1 : 2;
   const start = from / scale, stop = to / scale, step = by / scale;
   const intervals = (stop - start) / step;
-  const count = Math.min(100, Math.floor(intervals + 1e-6));
-  const ticks = Array.from({ length: count + 1 }, (_, i) => {
-    if (i === 0) return from;
-    if (Math.abs(intervals - i) <= 1e-6) return to;
-    const tick = Math.min(stop, start + i * step) * scale, rounded = fix(tick);
-    return rounded > from && rounded < to && Math.abs(rounded - tick) <= by * 1e-6 ? rounded : tick;
-  });
-  return [...new Set(ticks)];
+  const count = Math.min(99, Math.ceil(intervals - 1e-6) - 1);
+  const ticks = [from];
+  for (let i = 1; i <= count; i++) {
+    const raw = (start + i * step) * scale, rounded = fix(raw);
+    const tick = rounded > from && rounded < to && Math.abs(rounded - raw) <= by * 1e-6 ? rounded : raw;
+    if (tick > ticks.at(-1) && tick < to) ticks.push(tick);
+  }
+  // A typed or floating-point bound can fall between steps.
+  ticks.push(to);
+  return ticks;
 };
 const barLabelWidth = (label) => [...label].reduce((t, c) => t + (c === '1' || c === '.' ? 0.5 : 1), 0);
 export const barTiltsWith = (axis) => Math.max(...axisTicks(axis).map((tick) => barLabelWidth(String(tick)))) > 2.5;
@@ -100,7 +103,7 @@ function barFit(lo, hi, plot, mustHold = null) {
   const up = fix(to + u);
   if (up > to && covers(from, up) && holdsGoal(up) && (s = barSplit(from, up, maxN))) return [from, up, s];
   const down = fix(to - u);
-  if (down > 0 && holdsGoal(down) && hi <= down * BAR_PULL && (s = barSplit(from, down, maxN))) return [from, down, s];
+  if (down > 0 && from <= Math.min(0, lo) && holdsGoal(down) && hi <= down * BAR_PULL && (s = barSplit(from, down, maxN))) return [from, down, s];
   if (up > to) {
     let prev = up;
     for (let i = 2; i <= 101; i++) {
@@ -160,7 +163,7 @@ export function axisRange(values, start, end) {
     const s = fix(k * e);
     if (!(s > 0) || !Number.isFinite(s)) continue;
     const f = S != null ? S : fix(Math.floor(lo2 / s + 1e-9) * s), t = E != null ? E : fix(f + Math.ceil((hi2 - f) / s - 1e-9) * s);
-    if (Number.isFinite(f) && Number.isFinite(t) && t > f && f <= lo && t >= hi && Math.floor((t - f) / s + 1e-6) + 1 <= 7) return Object.assign([f, t, s], { notes });
+    if (Number.isFinite(f) && Number.isFinite(t) && t > f && f <= lo && t >= hi && Math.ceil((t - f) / s - 1e-6) + 1 <= 7) return Object.assign([f, t, s], { notes });
   }
   const f = S ?? lo2, t = E ?? hi2;
   return Object.assign(t > f ? [f, t, fallbackStep(f, t)] : [0, 1, 1], { notes });

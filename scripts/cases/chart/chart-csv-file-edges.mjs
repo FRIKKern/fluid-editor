@@ -1,4 +1,5 @@
 import { bindChartCsvFile, chartCsvInput } from '../../../app/src/chart-csv-file.js';
+import { readHtmlTable, tableKindOf } from '../../../app/src/chart-import-tables.js';
 import { CHART_TABLE_SCRIPT } from '../../../app/src/chart-table.js';
 import { chartCsv, parseCsv } from '../../../app/src/dialogs.js';
 
@@ -76,21 +77,57 @@ export default async ({ is }) => {
   is('Download .csv then Open .csv round-trips every label and value',
     area.value === csv && JSON.stringify(parseCsv(area.value)) === JSON.stringify(data));
 
-  for (const [name, variants] of [
-    ['quoted carriage returns', ['North\rEast', 'North\r\nEast']],
-    ['literal table markup', ['North<table>', '<table><tr><td>North</td></tr></table>']],
+  const lineEnds = 'Label,Value\r\n"North\rEast",4\r"South\r\nWest",5\n"North\r\r\nWest",6\r\n';
+  const lineRows = [header, ['North\rEast', '4'], ['South\nWest', '5'], ['North\r\nWest', '6']];
+  await open(new File([lineEnds], 'line-ends.csv'));
+  is('Open .csv and Update normalize CRLF while preserving standalone CR inside quoted cells',
+    area.value === 'Label,Value\n"North\nEast",4\n"South\nWest",5\n"North\n\nWest",6'
+    && JSON.stringify(parseCsv(chartCsvInput(area))) === JSON.stringify(lineRows));
+
+  const literalMarkup = [header, ['North<table>', '2'], ['<table><tr><td>North</td></tr></table>', '2']];
+  await open(new File([`\uFEFF${chartCsv(literalMarkup)}`], 'sales.csv'));
+  is('Open .csv and Update round-trip literal table markup',
+    JSON.stringify(parseCsv(chartCsvInput(area))) === JSON.stringify(literalMarkup));
+
+  const table = '<table><tr><th>Label</th><th>Value</th></tr><tr><td>North</td><td>2</td></tr></table>';
+  const htmlRows = [header, ['North', '2']];
+  const ignored = '<table><tr><td>Ignore</td></tr></table>';
+  for (const [name, html] of [
+    ['a clipboard document', `<html><body>${table}</body></html>`],
+    ['a fragment followed by plain text', `${table} Copied from Reports, sheet 1`],
+    ['a fragment after a comment containing a table', `<!-- ${ignored} -->${table}`],
+    ['a fragment after style and script text containing tables', `<style>/* ${ignored} */</style><script>const sample = '${ignored}'</script>${table}`],
   ]) {
-    const original = [header, ...variants.map((label) => [label, '2'])];
-    await open(new File([`\uFEFF${chartCsv(original)}`], 'sales.csv'));
-    is(`Open .csv and Update round-trip ${name}`,
-      JSON.stringify(parseCsv(chartCsvInput(area))) === JSON.stringify(original));
+    is(`Update reads HTML from ${name}`,
+      tableKindOf(html) === 'html' && JSON.stringify(parseCsv(html)) === JSON.stringify(htmlRows)
+      && JSON.stringify(readHtmlTable(html)) === JSON.stringify(htmlRows));
   }
-  const html = '<html><body><table><tr><th>Label</th><th>Value</th></tr><tr><td>North</td><td>2</td></tr></table></body></html>';
-  is('Update still reads a real HTML table from a clipboard document',
-    JSON.stringify(parseCsv(html)) === JSON.stringify([header, ['North', '2']]));
   const markupCells = [['<table><tr><td>North</td></tr></table>', '<value>']];
   is('Update preserves a row starting with a table-shaped CSV cell',
     JSON.stringify(parseCsv(chartCsv(markupCells))) === JSON.stringify(markupCells));
+  for (const tableCell of [ignored, ignored.replace('<table>', '<table title="May, June">')]) {
+    const rows = [['<b>Label</b>', tableCell], ['North', '4'], ['Other', '<unknown>']];
+    const text = chartCsv(rows);
+    is('Update keeps CSV rows with a complete HTML table in the second cell',
+      tableKindOf(text) === 'csv' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
+  }
+
+  await open(new File(['Label,Value\r\n"North\rEast",4\r\nOther,5'], 'edits.csv'));
+  const originalText = area.value;
+  area.value = originalText.replace('Other,5', 'Other,6');
+  on.input({ target: area, inputType: 'insertText' });
+  is('Update retains standalone CR in an untouched label after editing another cell',
+    JSON.stringify(parseCsv(chartCsvInput(area))) === JSON.stringify([header, ['North\rEast', '4'], ['Other', '6']]));
+  area.value = area.value.replace('Label,Value', 'Region,Count').replace('Other,6', 'Other,7');
+  is('Update retains unchanged standalone CR between disjoint edits',
+    JSON.stringify(parseCsv(chartCsvInput(area))) === JSON.stringify([['Region', 'Count'], ['North\rEast', '4'], ['Other', '7']]));
+  area.value = area.value.replace('East', '\nEast');
+  is('an LF inserted next to a retained CR stays a separate line break',
+    parseCsv(chartCsvInput(area))[1]?.[0] === 'North\r\nEast');
+  area.value = originalText;
+  on.input({ target: area, inputType: 'historyUndo' });
+  is('undoing edits back to the opened text recovers the file’s line breaks',
+    JSON.stringify(parseCsv(chartCsvInput(area))) === JSON.stringify([header, ['North\rEast', '4'], ['Other', '5']]));
   await open(new File(['Label,Value\n"North\rEast",2'], 'edits.csv'));
   area.value = 'Label,Value\nWest,4';
   is('Update reads the edited textarea after opening a file with carriage returns',

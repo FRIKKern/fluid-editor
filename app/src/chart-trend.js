@@ -3,26 +3,30 @@
 // per column in the values' own prefix and suffix ('+12 a column'); the plot's spoken name adds 'trend up 12 a column'.
 // A series with fewer than two values, or only blanks (drawn as 0), gets none. The fit runs over the columns shown, so a
 // zoom (chart-zoom.js) fits it again to them; while Sort bars is on there is no trend (the written order is the x axis).
-// These three go into chart-tools.js's script as text: each reads only its arguments.
+// These three go into chart-tools.js's script as text, with the exact arithmetic helpers in scope.
+import { subnormalUnits, roundedValue } from './chart-float.js';
 
 // The least-squares line through the filled values, x being the column number: its rise per column and its value at
 // column 0. null with fewer than two filled values.
 export function trendOf(values) {
-  const ps = [];
-  let max = 0;
-  values.forEach((v, x) => {
-    if (v == null || (typeof v === 'string' && !v.trim()) || !Number.isFinite(+v)) return;
-    ps.push([x, +v]);
-    max = Math.max(max, Math.abs(v));
+  const bits = new DataView(new ArrayBuffer(8));
+  let count = 0n, sumX = 0n, sumY = 0n, sumXX = 0n, sumXY = 0n;
+  values.forEach((v, i) => {
+    if (v == null || (typeof v === 'string' && !v.trim())) return;
+    const number = +v;
+    if (!Number.isFinite(number)) return;
+    const x = BigInt(i), y = subnormalUnits(number, bits);
+    count++;
+    sumX += x;
+    sumY += y;
+    sumXX += x * x;
+    sumXY += x * y;
   });
-  if (ps.length < 2) return null;
-  // A power of two rescales nearby values without rounding away bits. Center on the first value before taking the mean.
-  const scale = max > 1e150 || (max > 0 && max < 1e-150) ? 2 ** Math.min(1023, Math.floor(Math.log2(max))) : 1;
-  const origin = ps[0][1] / scale, delta = (v) => v / scale - origin;
-  const mx = ps.reduce((s, p) => s + p[0], 0) / ps.length, my = ps.reduce((s, p) => s + delta(p[1]), 0) / ps.length;
-  let sxy = 0, sxx = 0;
-  for (const [x, v] of ps) { sxy += (x - mx) * (delta(v) - my); sxx += (x - mx) * (x - mx); }
-  const rise = sxy / sxx, slope = rise * scale, start = (origin + (my - rise * mx)) * scale;
+  if (count < 2n) return null;
+  // Solve the least-squares normal equations with integer column indices and exact y values, then round each result.
+  const denominator = count * sumXX - sumX * sumX;
+  const slope = roundedValue(count * sumXY - sumX * sumY, denominator);
+  const start = roundedValue(sumXX * sumY - sumX * sumXY, denominator);
   return Number.isFinite(slope) && Number.isFinite(start) ? { slope, start } : null;
 }
 // '+12 a column', '-2.5 a column'; fmt writes the size of the rise.

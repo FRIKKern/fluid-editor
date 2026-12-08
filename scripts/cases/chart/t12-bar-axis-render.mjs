@@ -8,9 +8,7 @@ import { renderSection } from '../../../app/src/render.js';
 import { demoModel } from '../../../app/src/demo.js';
 import { axisRange, barAxis, barTiltsWith, lineAxis } from '../../../app/src/chart-y-range.js';
 import { fullNumber, shortNumber } from '../../../app/src/chart-numbers.js';
-import { bindChartTools } from '../../../app/src/chart-tools.js';
-import { trendOf, trendLabel, drawTrend } from '../../../app/src/chart-trend.js';
-import { aheadValues, nextLabels, drawAhead } from '../../../app/src/chart-ahead.js';
+import { CHART_TOOLS_SCRIPT } from '../../../app/src/chart-tools.js';
 import { classifyBarAxis } from '../../lib/bar-axis-known.mjs';
 
 const read = (name) => JSON.parse(readFileSync(new URL(`../../../parity/findings/${name}`, import.meta.url), 'utf8'));
@@ -32,8 +30,8 @@ const renderBar = (vals, flip) => renderChart({
 const tickStringsOf = (html) => [...html.matchAll(/text-anchor="end" class="fe-chart-text">([^<]*)</g)].map((m) => m[1]);
 const ticksOf = (html) => tickStringsOf(html).map(parseTick);
 
-// Minimal SVG/DOM harness to run bindChartTools' Average switch directly on rendered Bar Chart HTML.
-function runPublishedAverage(html) {
+// Minimal SVG/DOM harness to run the published tools script on rendered Bar Chart HTML.
+function runPublishedTool(html, tool) {
   const mk = (tag, attrs = {}, text = '') => {
     const el = {
       tagName: tag,
@@ -118,10 +116,10 @@ function runPublishedAverage(html) {
     createElementNS: (_, t) => mk(t),
     addEventListener: (ev, fn) => { (listeners[ev] ??= []).push(fn); },
   };
-  bindChartTools(doc, trendOf, trendLabel, drawTrend, aheadValues, nextLabels, drawAhead);
-  const avgBtn = body.querySelectorAll('button').find((b) => b.dataset.chartTool === 'avg');
-  for (const fn of listeners.click || []) fn({ target: avgBtn });
-  const g = svg.querySelector(':scope > .fe-chart-avg');
+  new Function('document', CHART_TOOLS_SCRIPT)(doc);
+  const button = body.querySelectorAll('button').find((b) => b.dataset.chartTool === tool);
+  for (const fn of listeners.click || []) fn({ target: button });
+  const g = svg.querySelector(`:scope > .fe-chart-${tool}`);
   const d = g?.querySelector('path')?.getAttribute('d') || '';
   const y = Number(/^M[-\d.]+ ([-\d.]+)H/.exec(d)?.[1]);
   return { text: g?.querySelector('text')?.textContent ?? null, y, d };
@@ -206,12 +204,18 @@ export default ({ is }) => {
 
   // P2 regression: published Average on [-20, 10, 40, 50] draws Avg 20 at the 20 gridline (y=100), not the 40 gridline (y=58).
   const mixedHtml = renderChart({ chartType: 'Bar Chart', chartData: [['Label', 'V'], ['A', '-20'], ['B', '10'], ['C', '40'], ['D', '50']] });
-  const mixedAvg = runPublishedAverage(mixedHtml);
+  const mixedAvg = runPublishedTool(mixedHtml, 'avg');
   is(`T12 bar axis render: published Average of [-20, 10, 40, 50] draws Avg 20 at y=100 (${j(mixedAvg)})`, mixedAvg.text === 'Avg 20' && Math.abs(mixedAvg.y - 100) < 0.01);
   // Negative mean: [-50, -40, -10, 20] has mean -20 on axis [-50, 50, 50] (B=184, T=16 => y(0)=100, y(-20)=133.6).
   const negMeanHtml = renderChart({ chartType: 'Bar Chart', chartData: [['Label', 'V'], ['A', '-50'], ['B', '-40'], ['C', '-10'], ['D', '20']] });
-  const negMeanAvg = runPublishedAverage(negMeanHtml);
+  const negMeanAvg = runPublishedTool(negMeanHtml, 'avg');
   is(`T12 bar axis render: published Average of [-50, -40, -10, 20] draws Avg -20 at y=133.6, not clamped to y(0)=100 (${j(negMeanAvg)})`, negMeanAvg.text === 'Avg -20' && Math.abs(negMeanAvg.y - 133.6) < 0.01);
+
+  const a = 2 ** 664;
+  const trendData = [['Label', 'V'], ...[a, -a, -a, a, 1, -1].map((v, n) => [`Column ${n}`, String(v)])];
+  const trend = runPublishedTool(renderChart({ chartType: 'Bar Chart', chartData: trendData }), 'trend');
+  is('the published Trend switch draws and labels the residual slope',
+    trend.text === '-0.06 a column' && /^M[\d.]+ [\d.]+L[\d.]+ [\d.]+$/.test(trend.d));
 
   // P3 regression: tiny nonzero ticks (1e-21) stay distinguishable instead of all formatting as '0'.
   const tinyLabels = tickStringsOf(renderChart({ chartType: 'Bar Chart', chartData: [['Label', 'V'], ['a', '1e-21'], ['b', '1e-21']] }));

@@ -4,40 +4,14 @@
 import { fullNumber, shortNumber } from './chart-numbers.js';
 import { medianOf, changeOf, moreStatsHtml } from './chart-stats-more.js';
 import { pieParts } from './pie-slices.js';
+import { subnormalUnits, roundedValue } from './chart-float.js';
 
 const valueOf = (cell) => { const t = String(cell ?? '').trim(); return t === '' ? undefined : Number.isFinite(Number(t)) ? Number(t) : NaN; };
-
-const floatBits = new DataView(new ArrayBuffer(8));
-const implicitBit = 1n << 52n;
-
-// Every finite binary64 value is an integer multiple of the smallest subnormal, 2^-1074.
-function subnormalUnits(value) {
-  floatBits.setFloat64(0, value);
-  const bits = floatBits.getBigUint64(0);
-  const exponent = (bits >> 52n) & 0x7ffn;
-  const fraction = bits & (implicitBit - 1n);
-  const units = exponent === 0n ? fraction : (implicitBit | fraction) << (exponent - 1n);
-  return value < 0 ? -units : units;
-}
-
-// Round the exact quotient once, to the nearest binary64 value, with ties to even.
-function roundedValue(units, count) {
-  const negative = units < 0n;
-  const magnitude = negative ? -units : units;
-  const divisor = BigInt(count);
-  const whole = magnitude / divisor;
-  const shift = Math.max(0, whole.toString(2).length - 53);
-  const step = divisor << BigInt(shift);
-  let significand = whole >> BigInt(shift);
-  const twiceRemainder = 2n * (magnitude - significand * step);
-  if (twiceRemainder > step || (twiceRemainder === step && significand % 2n !== 0n)) significand++;
-  const value = Number(significand) * 2 ** (shift - 1074);
-  return negative ? -value : value;
-}
 
 // data: the grid's rows, the header first, the labels in column 0. Average, low, high and median are null for a series with no
 // numbers; change (chart-stats-more.js) needs two numeric ends and a nonzero first value.
 export function seriesStats(data) {
+  const bits = new DataView(new ArrayBuffer(8));
   return (data[0] || []).slice(1).map((_, k) => {
     const vals = data.slice(1).map((row) => valueOf(row?.[k + 1])).filter((v) => v !== undefined);
     const nums = vals.filter((v) => !Number.isNaN(v));
@@ -45,10 +19,10 @@ export function seriesStats(data) {
     for (const v of nums) {
       low = Math.min(low, v);
       high = Math.max(high, v);
-      units += subnormalUnits(v);
+      units += subnormalUnits(v, bits);
     }
-    const total = roundedValue(units, 1);
-    const average = nums.length ? roundedValue(units, nums.length) : null;
+    const total = roundedValue(units, 1n);
+    const average = nums.length ? roundedValue(units, BigInt(nums.length)) : null;
     return { total, average, low: nums.length ? low : null, high: nums.length ? high : null, bad: vals.length - nums.length,
       median: medianOf(nums), change: changeOf(vals) };
   });

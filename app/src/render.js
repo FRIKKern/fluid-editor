@@ -423,7 +423,7 @@ function chartHtml(b, lang = 'en') {
   // Value axis (chart-y-range.js): Line uses the frozen CAP-T12YSCALE-REFIT2 rule; Bar uses the frozen CAP-T12BARAXIS2 refit
   // (34 of 34 seen in CAP-T12YSCALE and CAP-T12BARAXIS, 13 of 16 fresh in CAP-T12BARAXIS2 with all 8 tilts right; flipped keeps
   // the value axis upright on plot height 183). Axis Start and Axis End override either chart's axis when typed.
-  const [base, end, by] = pie ? [0, 1, 1] : line || hasAxisRange(c) ? axisRange(fit, c.yStart, c.yEnd) : barAxis(fit, c.flip, goal?.value), floor = Math.max(0, base);
+  const [base, end, by] = pie ? [0, 1, 1] : line || hasAxisRange(c) ? axisRange(fit, c.yStart, c.yEnd) : barAxis(fit, c.flip, goal?.value), floor = Math.max(base, Math.min(0, end));
   // Halve extreme bounds to keep their differences finite. Divide first when converting a large distance to pixels.
   const scale = Math.max(Math.abs(base), Math.abs(end)) > Number.MAX_VALUE / 2 ? 2 : 1;
   const start = base / scale, span = end / scale - start;
@@ -444,7 +444,8 @@ function chartHtml(b, lang = 'en') {
   // A Line Chart keeps its SVG lines, at its own places (CAP-T12LINECHART.json).
   const isBar = !line, cx = (v) => (isBar ? Math.round(v) + 0.5 : v), ex = (v) => (isBar ? Math.round(v) : v);
   const yl = (t) => (isBar ? B + 0.5 - Math.floor(offset(t, B - T - 1)) : y(t)), past = isBar ? 5 : 4;
-  const up = pie ? T : isBar ? yl(ticks.at(-1)) - 3.5 : y(ticks.at(-1)) - 3;
+  // Auto Bar ticks can end just below the highest bar. Extend the rules to span the marks there too.
+  const up = pie ? T : isBar ? yl(fit.reduce((peak, v) => Math.max(peak, v), end)) - 3.5 : T - 3;
   // A place in the picture's units as a length: the picture is 459 wide, and its 229 high units sit 0.25 down its 229.5 (2:1).
   const u = (v, d = 0) => `calc(${+(v + d).toFixed(3)} * 100cqw / 459)`, box = (k, l, t, w, h) => `<i class="fe-chart-rule fe-chart-${k}" style="left:${l};top:${t};width:${w};height:${h}"></i>`;
   const hl = (x0, x1, yc, k) => (isBar ? box(k, u(x0), u(yc - 0.5, 0.25), u(x1 - x0), '1px') : `<path d="M${x0} ${yc}H${x1}" class="fe-chart-rule fe-chart-${k}"/>`);
@@ -466,8 +467,8 @@ function chartHtml(b, lang = 'en') {
   // A 0 is drawn as a 1px line on the baseline in its colour (CAP-T12CHARTCELLS3.json headplus shot: 54 wide, the second swatch),
   // along the baseline's middle (B + 0.5, as the baseline's box).
   // Two series' bars stand 2.5 apart in the band (the same shot, by pixel; one read).
-  // Bars stand on 0 (or on the axis's start when Axis Start is above 0); negative values hang down from 0 when the axis starts
-  // below 0, and a value under a positive Axis Start is drawn at floor as a 0 (inferred), never as a negative height.
+  // Bars stand on 0 or the nearest axis bound. Negative values hang down from that baseline, and a value under a positive
+  // Axis Start is drawn at floor as a 0 (inferred), never as a negative height.
   const barAt = (n, k) => { const w = (band * 0.89 - 2.5 * (per - 1)) / per; return [L + band * n + band * 0.055 + k * (w + 2.5), w]; };
   const bar = (n, k, raw) => { const [x, w] = barAt(n, k), neg = raw < floor && base < 0, v = neg ? raw : Math.max(floor, raw), y0 = y(floor), y1 = y(v), topY = neg ? y0 : y1, h = Math.abs(y0 - y1); return `<rect x="${x}" y="${topY}" width="${w}" height="${h}" fill="${colour(k)}" class="fe-chart-bar" data-series="${k}">${tip(n, k)}</rect>${h > 0 ? '' : `<path d="M${x} ${y0 + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero" data-series="${k}"/>`}`; };
   if (c.type === 'Bar Chart') marks = groups.map(([, vs], n) => vs.map((v, k) => bar(n, k, v)).join('')).join('');
