@@ -103,11 +103,18 @@ function afterRawText(text, start, kind) {
 export function pageImages(base, name, text) {
   if (typeof base !== 'string' || typeof name !== 'string' || !name || typeof text !== 'string') return [];
   const page = addressOf(base, name), seen = new Set(), hidden = [];
-  const tags = new RegExp(TAGS), scopes = [];
+  const tags = new RegExp(TAGS), scopes = [], openCounts = new Map();
+  const popScope = () => {
+    const { kind } = scopes.pop();
+    const count = openCounts.get(kind) - 1;
+    if (count) openCounts.set(kind, count);
+    else openCounts.delete(kind);
+  };
   for (let match; (match = tags.exec(text));) {
     const [, closing, tag, raw] = match;
     const kind = tag?.toLowerCase();
-    const namespace = scopes.at(-1)?.namespace;
+    const parent = scopes.at(-1);
+    const namespace = parent?.namespace;
     if (match[0][1] === '!') {
       tags.lastIndex = afterDeclaration(text, tags.lastIndex, match[0], namespace);
       continue;
@@ -117,26 +124,30 @@ export function pageImages(base, name, text) {
       tags.lastIndex = afterRawText(text, tags.lastIndex, kind);
       continue;
     }
-    if (namespace && exitsForeign(kind, raw, closing)) {
-      // Pop foreign scopes up to the nearest HTML context or integration point.
-      while (scopes.at(-1)?.namespace) scopes.pop();
-    }
-    if (NAMESPACE_SCOPES.has(kind) && (scopes.length || FOREIGN_ROOTS.has(kind))) {
-      if (closing) {
-        const start = scopes.findLastIndex((scope) => scope.kind === kind);
-        if (start !== -1) scopes.length = start;
-      } else {
-        const elementNamespace = namespace || (FOREIGN_ROOTS.has(kind) ? kind : null);
-        if (!elementNamespace || !selfClosing(raw)) scopes.push({ kind, namespace: childNamespace(kind, raw, elementNamespace) });
-      }
-      continue;
-    }
     if (!namespace && kind === 'section') {
       if (closing) hidden.pop();
       else {
         // A section hidden on mobile and on desktop (section-view-hide.js), or marked hidden, shows nowhere.
         const attrs = attrsOf(raw), classes = (attrs.get('class') || '').split(/\s+/);
         hidden.push(hidden.at(-1) || attrs.has('hidden') || (classes.includes('section-hide--mobile') && classes.includes('section-hide--desktop')));
+      }
+      continue;
+    }
+    if (namespace && exitsForeign(kind, raw, closing)) {
+      // Pop foreign scopes up to the nearest HTML context or integration point.
+      while (scopes.at(-1)?.namespace) popScope();
+    } else if (closing && openCounts.has(kind)) {
+      // Only walk the stack when we can remove a matching scope.
+      while (scopes.at(-1).kind !== kind) popScope();
+      popScope();
+      continue;
+    } else if (!closing && (namespace || FOREIGN_ROOTS.has(kind) || (scopes.length && NAMESPACE_SCOPES.has(kind)))) {
+      // Keep every foreign parent so only a direct SVG child of a MathML annotation switches namespaces.
+      const annotationSvg = kind === 'svg' && namespace === 'math' && parent.kind === 'annotation-xml';
+      const elementNamespace = annotationSvg ? 'svg' : namespace || (FOREIGN_ROOTS.has(kind) ? kind : null);
+      if (!elementNamespace || !selfClosing(raw)) {
+        scopes.push({ kind, namespace: childNamespace(kind, raw, elementNamespace) });
+        openCounts.set(kind, (openCounts.get(kind) ?? 0) + 1);
       }
       continue;
     }

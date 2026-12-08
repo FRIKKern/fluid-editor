@@ -36,6 +36,11 @@ export default ({ query }) => {
   query(visibleImages('<svg/><math><style/><script/></math><script/>"<img src=script.png>"</script><img src=visible.png>'), 'A trailing slash closes MathML styles and scripts and leaves an HTML script open');
   query(visibleImages('<svg><foreignObject><style/>x{content:"<img src=css.png>"}</style></foreignObject></svg><img src=visible.png>'), 'A style inside SVG foreignObject follows HTML rules');
   query(visibleImages('<math><annotation-xml encoding="text/html"><style/>"<img src=css.png>"</style></annotation-xml></math><img src=visible.png>'), 'A style inside an HTML MathML annotation follows HTML rules');
+  const annotationSvg = '<svg><title><style><img src=x></style></title></svg>';
+  query(pageImages(base, 'index.html', `<math><annotation-xml>${annotationSvg}</annotation-xml></math>`).length === 0, 'An SVG child of a MathML annotation uses HTML raw text inside its title');
+  query(visibleImages(`<math><annotation-xml><mrow></mrow>${annotationSvg}<style><img src=visible.png></style></annotation-xml></math>`), 'Closing a MathML wrapper lets the next SVG switch namespaces, and closing that SVG restores MathML');
+  query(visibleImages('<math><annotation-xml><mrow><svg><title><style><img src=visible.png></style></title></svg></mrow></annotation-xml></math>'), 'An SVG tag inside a MathML wrapper retains the MathML namespace');
+  query(visibleImages('<math><annotation-xml encoding="text/html"><svg><g><div><style><img src=x></style><img src=visible.png></div></annotation-xml><![CDATA[<img src=x><img src=y>]]></math>'), 'An SVG breakout stops at the HTML annotation and leaves its enclosing MathML open');
   for (const [open, close, context] of [
     ['', '', 'HTML'],
     ['<svg><style>', '</style></svg>', 'SVG style'],
@@ -77,11 +82,16 @@ export default ({ query }) => {
   query(visibleImages('<img src=visible.png><svg><style><![CDATA[</style><img src=hidden.png>'), 'Unclosed SVG style CDATA extends to the end of the page');
   query(visibleImages('<svg><style><!--<img src=hidden.png>--><![CDATA[<img src=hidden.png>]]></style></svg><img src=visible.png>'), 'SVG style comments and CDATA hide embedded image markup');
 
-  const scanTime = (html) => Math.min(...Array.from({ length: 3 }, () => {
+  const scanTime = (html, runs = 24) => Math.min(...Array.from({ length: 3 }, () => {
     const start = performance.now();
-    for (let i = 0; i < 24; i++) visibleImages(html);
+    for (let i = 0; i < runs; i++) pageImages(base, 'index.html', html);
     return performance.now() - start;
   }));
+  const unmatched = (n) => `<svg><style>${'<svg>'.repeat(n)}${'</math>'.repeat(n)}</style></svg>`;
+  const smallForeign = unmatched(1_041), largeForeign = unmatched(16 * 1_041);
+  const smallTime = scanTime(smallForeign, 1), largeTime = scanTime(largeForeign, 1);
+  const foreignRatio = largeTime / smallTime;
+  query(foreignRatio < 25, `Unmatched MathML end tags in SVG scale linearly (${smallTime.toFixed(3)} ms to ${largeTime.toFixed(3)} ms, ${foreignRatio.toFixed(2)}x for 16x the repeated tags)`);
   for (const [open, context] of [['', 'HTML'], ['<svg><style>', 'SVG style'], ['<svg><foreignObject>', 'SVG foreignObject']]) {
     for (const [token, label, before, after] of [
       ['<!--', 'Unclosed comments', '<img src=visible.png>', '<img src=hidden.png>'],
