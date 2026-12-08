@@ -111,7 +111,9 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
   };
   const sort = (plot, st) => {
     plot.dispatchEvent(new win.CustomEvent('fe-chart-reorder', { bubbles: true })); // chart-zoom.js undoes a zoom and forgets it
-    const { svg } = st, labels = labelsOf(svg), cs = labels.map((t) => +t.getAttribute('x'));
+    const { svg } = st, labels = labelsOf(svg);
+    if (!labels.length) return;
+    const cs = labels.map((t) => +t.getAttribute('x'));
     const marks = [...svg.querySelectorAll('[data-series]')];
     if (!st.order) {
       st.order = labels.map((_, n) => n);
@@ -120,7 +122,7 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
       const firstByX = new Map();
       cs.forEach((x, n) => { if (!firstByX.has(x)) firstByX.set(x, n); });
       const entries = Array.from(firstByX, ([x, n]) => ({ x, n })).sort((a, b) => a.x - b.x);
-      if (entries.length) for (const m of marks) {
+      for (const m of marks) {
         const x = centre(m);
         let lo = 0, hi = entries.length;
         while (lo < hi) {

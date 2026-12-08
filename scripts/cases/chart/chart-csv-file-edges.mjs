@@ -176,7 +176,20 @@ export default async ({ is }) => {
   }
   const afterBackslash = T + ' \\\\| Value\n--- | ---\nNorth | 4';
   is('a pipe after an escaped backslash can delimit a Markdown header with a table cell',
-    tableKindOf(afterBackslash) === 'markdown');
+    tableKindOf(afterBackslash) === 'markdown'
+    && JSON.stringify(parseCsv(afterBackslash)) === JSON.stringify([[T + ' \\', 'Value'], ['North', '4']]));
+  for (const [name, text, rows] of [
+    ['an even pair of backslashes before a cell delimiter', String.raw`City \\| Value` + '\n--- | ---\nNorth | 4',
+      [['City \\', 'Value'], ['North', '4']]],
+    ['an odd run of backslashes before a literal pipe', String.raw`City \\\| Value | Count` + '\n--- | ---\nNorth | 4',
+      [['City \\| Value', 'Count'], ['North', '4']]],
+    ['a literal pipe inside a bordered row', '| Ana | Chef\\|Cook |', [['Ana', 'Chef|Cook']]],
+    ['an escaped backslash before the closing border', String.raw`| City | North \\|`, [['City', 'North \\']]],
+  ]) {
+    is('Markdown reads ' + name, tableKindOf(text) === 'markdown' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
+  }
+  is('a final escaped pipe cannot close a Markdown border',
+    tableKindOf('| Ana | Chef\\|') === 'csv');
   for (const html of [tag('b', 'Region | Value') + T, T + tag('b', 'Region | Value'),
     tag('div title="Region | Value"', T)]) {
     const text = html + '\n--- | ---\nNorth | 4';
@@ -236,8 +249,18 @@ export default async ({ is }) => {
   is('stray tabs after quoted names leave ragged CSV fields and values intact',
     tableKindOf(raggedCsv) === 'csv'
     && JSON.stringify(parseCsv(raggedCsv)) === JSON.stringify([nameHeader, ['Alice', '5'], ['Bob', '6'], ['Other', '']]));
+  const mixedCsv = 'Name,Value\nAlice\t5';
+  is('the comma header breaks a tie with a tabbed data row',
+    tableKindOf(mixedCsv) === 'csv' && JSON.stringify(parseCsv(mixedCsv)) === JSON.stringify([nameHeader, ['Alice\t5', '']]));
+  for (const sep of [',', ';']) {
+    const text = 'Label\tValue\nEast' + sep + ' district\t4\nOther' + sep + ' note';
+    const rows = [header, ['East' + sep + ' district', '4'], ['Other' + sep + ' note', '']];
+    is('the tabbed header breaks a tie with punctuation in both data labels (' + sep + ')',
+      tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
+  }
   for (const [text, rows] of [
     ['Name\tValue\nAlice', [nameHeader, ['Alice', '']]],
+    ['Name\tValue\nAlice, Bob', [nameHeader, ['Alice, Bob', '']]],
     ['City, Country\tValue\nOslo, Norway\t2\nBergen, Norway\t4\nOther',
       [['City, Country', 'Value'], ['Oslo, Norway', '2'], ['Bergen, Norway', '4'], ['Other', '']]],
     ['Label\tValue\nEast\t4\nOther, note', [header, ['East', '4'], ['Other, note', '']]],

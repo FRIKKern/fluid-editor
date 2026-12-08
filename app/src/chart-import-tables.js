@@ -7,6 +7,7 @@ const LINE_BREAK = /\r\n?|\n/;
 const lines = (text) => String(text).split(LINE_BREAK).filter((l) => l.trim());
 const MD_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 const UNESCAPED_PIPE = /(?:^|[^\\])(?:\\\\)*\|/;
+const END_PIPE = /(?:^|[^\\])(?:\\\\)*\|\s*$/;
 // Detection and reading use the same rule for quotes at the start of a cell.
 const scanText = (t, sep, recordEnd, count = sep) => {
   let quoted = false, cellStart = true, separators = 0;
@@ -47,12 +48,14 @@ const hasTabRecords = (text, minimum = 1) => {
   const records = textRecords(text, '\t').filter((r) => r.trim());
   const tabbed = records.filter((r) => countOut(r, '\t') > 0);
   if (tabbed.length < minimum) return false;
-  // A competing delimiter must explain at least as many records and appear on a record without unquoted tabs.
+  // A competing delimiter needs a record without unquoted tabs. The header breaks ties.
   if (tabbed.length < records.length) return ![',', ';'].some((sep) => {
     if (!text.includes(sep)) return false;
     const sepRecords = textRecords(text, sep).filter((r) => r.trim());
-    return sepRecords.filter((r) => countOut(r, sep) > 0).length >= tabbed.length
-      && sepRecords.some((r) => countOut(r, sep) > 0 && countOut(r, '\t', sep) === 0);
+    const sepCount = sepRecords.filter((r) => countOut(r, sep) > 0).length;
+    const onlySep = (r) => countOut(r, sep) > 0 && countOut(r, '\t', sep) === 0;
+    return (sepCount > tabbed.length && sepRecords.some(onlySep))
+      || (sepCount === tabbed.length && onlySep(sepRecords[0]));
   });
   // A different delimiter can introduce a quoted cell containing the only tabs.
   return !text.includes('"') || ![',', ';'].some((sep) => text.includes(sep)
@@ -62,7 +65,8 @@ const hasMarkdownTable = (text) => {
   if (!text.includes('|')) return false;
   const ls = lines(text);
   return ls.every((l) => UNESCAPED_PIPE.test(l))
-    && (ls.some((l) => MD_RULE.test(l) && l.includes('-')) || ls.every((l) => /^\s*\|.*\|\s*$/.test(l)));
+    && (ls.some((l) => MD_RULE.test(l) && l.includes('-'))
+      || ls.every((l) => /^\s*\|/.test(l) && END_PIPE.test(l.trim().slice(1))));
 };
 
 // Rows of different lengths get empty cells at the end, so every row is as wide as the widest.
@@ -123,11 +127,25 @@ export const tableKindOf = (text) => {
   return 'csv';
 };
 
+const splitMarkdownCells = (line) => {
+  const s = line.trim(), cells = [];
+  let start = s.startsWith('|') ? 1 : 0, slashes = 0;
+  for (let i = start; i < s.length; i++) {
+    const c = s[i];
+    if (c === '|' && slashes % 2 === 0) {
+      cells.push(s.slice(start, i));
+      start = i + 1;
+    }
+    slashes = c === '\\' ? slashes + 1 : 0;
+  }
+  if (start < s.length || !cells.length) cells.push(s.slice(start));
+  return cells.map((c) => c.trim().replace(/\\([\\|])/g, '$1'));
+};
+
 // Pipes between cells, edge pipes optional, its --- line (alignment colons and all) left out; \| is a pipe in a cell.
-export const readMarkdownTable = (text) => padRows(lines(text).filter((l) => !(MD_RULE.test(l) && l.includes('-'))).map((l) => {
-  const s = l.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '');
-  return s.split(/(?<!\\)\|/).map((c) => c.trim().replaceAll('\\|', '|'));
-}));
+export const readMarkdownTable = (text) => padRows(
+  lines(text).filter((l) => !(MD_RULE.test(l) && l.includes('-'))).map(splitMarkdownCells),
+);
 
 const ENTITY = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const words = (html) => html

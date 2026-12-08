@@ -125,7 +125,12 @@ function runPublishedTool(html, tool, arrange, { ahead, table, onReorder } = {})
   const parseAttrs = (s) => Object.fromEntries([...s.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
   const plotSvg = /<svg ([^>]*)data-value-axis="[^"]+"[^>]*>/.exec(html)?.[0] ?? '';
   const body = mk('body'), box = mk('div', { class: 'fe-chart' }), plot = mk('div', { class: 'fe-chart-plot', 'aria-label': 'Chart' }), svg = mk('svg', parseAttrs(plotSvg));
-  plot.dispatchEvent = (event) => { if (event.type === 'fe-chart-reorder') onReorder?.(svg); };
+  let restoreAfterReorder;
+  plot.dispatchEvent = (event) => {
+    if (event.type !== 'fe-chart-reorder' || !onReorder) return;
+    restoreAfterReorder = onReorder(svg);
+    onReorder = undefined;
+  };
   body.append(box); box.append(plot); plot.append(svg);
   for (const m of html.matchAll(/<text ([^>]*)>([^<]*)<\/text>/g)) svg.append(mk('text', parseAttrs(m[1]), m[2]));
   for (const [, tag, attrs, title] of html.matchAll(/<(rect|circle) ([^>]*)><title>([^<]*)<\/title><\/\1>/g)) {
@@ -191,8 +196,16 @@ function runPublishedTool(html, tool, arrange, { ahead, table, onReorder } = {})
     return { sorted, restored: tableOrder(), appendedOneByOne };
   }
   if (tool === 'sort') {
-    const bars = svg.querySelectorAll('.fe-chart-bar').map((bar) => +bar.dataset.v);
-    return { bars, svgReads };
+    const values = () => svg.querySelectorAll('.fe-chart-bar').map((bar) => +bar.dataset.v);
+    const result = { bars: values(), svgReads };
+    if (restoreAfterReorder) {
+      restoreAfterReorder();
+      click();
+      result.afterSortOff = values();
+      click();
+      result.afterSortOn = values();
+    }
+    return result;
   }
   if (ahead) {
     const pick = body.querySelector('[data-chart-ahead]');
@@ -324,10 +337,13 @@ export default ({ is }) => {
       const labels = svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]');
       removed = labels.length;
       labels.forEach((label) => label.remove());
+      return () => svg.append(...labels);
     },
   });
   is('first Sort preserves the bars when a reorder listener removes all column labels',
-    removed === 4 && j(withoutLabels.bars) === j([10, 40, 20, 30]));
+    removed === 4 && withoutLabels.svgReads === 0 && j(withoutLabels.bars) === j([10, 40, 20, 30]));
+  is('Sort recovers after the labels are restored and Sort is toggled off and on',
+    j(withoutLabels.afterSortOff) === j([10, 40, 20, 30]) && j(withoutLabels.afterSortOn) === j([40, 30, 20, 10]));
   const rows = runPublishedTool(sortHtml, 'sort', undefined, { table: 'rows' });
   is('Sort bars moves individual Show data rows and restores their original order',
     rows.appendedOneByOne && j(rows.sorted) === j(['Column 1', 'Column 3', 'Column 2', 'Column 0'])
