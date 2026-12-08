@@ -277,8 +277,7 @@ export default async ({ query }) => {
     const stashJson = async (json) => (await stashPictures(json)).json;
     for (const entity of ['', '&amp; ']) {
       const paragraph = (text) => open('p', ' class="note"') + text + end('p') + '\n';
-      const inputs = sizes.map((n) => JSON.stringify({ html: paragraph('Example text').repeat(n - 1)
-        + paragraph('Example ' + entity + 'text') }));
+      const inputs = sizes.map((n) => JSON.stringify({ html: paragraph('Example ' + entity + 'text').repeat(n) }));
       await checkScaling('stash image-free paragraphs' + (entity ? ' with &amp;' : ''), inputs, stashJson, { batch: 32, limit: 1 });
     }
     const splitId = [...pictures].find(([, src]) => src === splitData)?.[0];
@@ -311,6 +310,12 @@ export default async ({ query }) => {
     const quotedId = [...pictures].find(([, src]) => src === quotedNew)?.[0];
     query(!!quotedId && quotedStored.html === quotedCss(`store:${quotedId}`) && (await fillPictures(quotedStored)).html === quotedCss(quotedNew),
       'Picture store: HTML-encoded data URLs in CSS options round-trip with the original quote entities');
+    for (const space of ['\n', '\t', '\f', '\r']) {
+      const styled = (src) => ({ html: open('i', ` style${space}="background:url(${src})"`) + end('i') });
+      const saved = await stashPictures(JSON.stringify(styled(encodedData)));
+      query(!!quotedId && saved.json === JSON.stringify(styled(`store:${quotedId}`)),
+        `Picture store: an encoded style URL stashes with ${JSON.stringify(space)} before the equals sign`);
+    }
 
     const mdHash = '5'.repeat(32), mdData = `data:image/png;base64,${'I'.repeat(200)}`;
     const markdown = (src, inert) => `![Hero](${src}) and [Open [portrait]](<${src}> "Portrait")\r\n\r\n`

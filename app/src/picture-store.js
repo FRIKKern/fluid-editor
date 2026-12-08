@@ -239,7 +239,7 @@ export const failOf = (e) => (e?.name === 'QuotaExceededError' || e?.name === 'N
 // A doubled backslash in JSON can encode an escaped Markdown destination.
 const hasCandidatePicture = (pageJson) => pageJson.length >= 220 && (
   /data:image\/|\\\\/i.test(pageJson)
-  || (/style[\t\n\f\r ]*=/i.test(pageJson) && /&(?:#|[a-z]+;)/i.test(pageJson))
+  || (/style(?:[\t\n\f\r ]|\\[tnfr]|\\u000[9acd])*=/i.test(pageJson) && /&(?:#|[a-z]+;)/i.test(pageJson))
   || (/\x3cstyle\b/i.test(pageJson) && /\x3c!|\x3c\?/i.test(pageJson))
 );
 
