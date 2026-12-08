@@ -304,6 +304,39 @@ export default async ({ is }) => {
     is('tabs in several fields leave a consistent comma or semicolon delimiter intact', tableKindOf(text) === kind);
   }
 
+  for (const [sep, kind] of [[',', 'csv'], [';', 'semicolon']]) {
+    const text = ['A\tB', 'Value'].join(sep) + '\n' + ['C\tD', '5'].join(sep) + '\nE' + sep + '6';
+    is('a majority of ' + kind + ' records beats tabs inside fields in the header and a data row',
+      tableKindOf(text) === kind && JSON.stringify(parseCsv(text)) === '[["A\\tB","Value"],["C\\tD","5"],["E","6"]]');
+  }
+  const tabsInCsv = [['A\tB', 'Value'], ['C\tD', '5']];
+  for (const rows of [tabsInCsv, [...tabsInCsv, ['E', '6']]]) {
+    const text = chartCsv(rows);
+    is('CSV quotes and round-trips interior tabs across ' + rows.length + ' records',
+      text === '"A\tB",Value\n"C\tD",5' + (rows.length === 3 ? '\nE,6' : '')
+      && tableKindOf(text) === 'csv' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
+  }
+  const tiedTsv = 'A\tB,1\nC\tD,2\nE\tF\nG,3';
+  is('a tie between comma and tab records keeps a ragged TSV',
+    tableKindOf(tiedTsv) === 'tab' && JSON.stringify(parseCsv(tiedTsv)) === '[["A","B,1"],["C","D,2"],["E","F"],["G,3",""]]');
+
+  // The chart worker times out if detection rescans these long rows and captions.
+  for (const [text, kind, label] of [
+    [tag('b', 'x,'.repeat(80_000)) + '\t' + table + '\nOther\t4', 'tab', 'commas inside an HTML sibling'],
+    [tag('b', 'x'.repeat(80_000) + '\t') + ' ' + table, 'html', 'a tab inside an HTML sibling'],
+    [table + ' '.repeat(80_000) + 'x', 'html', 'spaces before a caption'],
+    ['<!--'.repeat(20_000) + '<script>'.repeat(10_000) + table, 'html', 'unclosed comments and scripts'],
+    ['a | b\n|---' + ' '.repeat(80_000) + '|invalid', 'csv', 'a malformed Markdown rule'],
+  ]) {
+    is('import detects ' + kind + ' for long input with ' + label, tableKindOf(text) === kind);
+  }
+  const unclosed = '<td '.repeat(20_000);
+  is('an unfinished cell tag leaves the previous HTML cell intact',
+    JSON.stringify(readHtmlTable('<table><tr><td>North' + unclosed)) === '[["North"]]');
+  const literalTail = '<x'.repeat(40_000);
+  is('unfinished markup stays literal at the end of an HTML cell',
+    readHtmlTable('<table><tr><td>North' + literalTail)[0]?.[0] === 'North' + literalTail);
+
   const inches = 'Label\tValue\n5" screen\t4" frame\nOther\t5';
   is('literal inch quotes leave the TSV tab between cells visible',
     tableKindOf(inches) === 'tab' && JSON.stringify(parseCsv(inches)) === JSON.stringify([header, ['5" screen', '4" frame'], ['Other', '5']]));

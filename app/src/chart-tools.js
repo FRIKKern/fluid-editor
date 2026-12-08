@@ -40,6 +40,28 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
     if (tag === 'path') { const ns = [...(el.getAttribute('d') || '').matchAll(/[MH]\s*([-\d.]+)/g)].map((m) => +m[1]); return ns.length ? (ns[0] + ns.at(-1)) / 2 : 0; }
     return +el.getAttribute(tag === 'circle' ? 'cx' : 'x');
   };
+  const tableOf = (plot) => plot.closest('.fe-chart')?.parentElement?.querySelector('.fe-chart-table');
+  const tableParts = (table) => ({
+    rows: [...(table.tBodies[0]?.rows ?? [])],
+    columns: [...(table.tHead?.rows[0]?.cells ?? [])].slice(1),
+  });
+  const matchingPart = ({ rows, columns }, names) => {
+    const matches = (actual) => actual.length === names.length && actual.every((t, n) => t === names[n]);
+    if (matches(rows.map((r) => r.cells[0]?.textContent))) return 'rows';
+    if (matches(columns.map((c) => c.textContent))) return 'columns';
+  };
+  const rememberTable = (st, elements, order) => {
+    const groups = st.tableGroups ??= new WeakMap();
+    elements.forEach((el, n) => { if (!groups.has(el)) groups.set(el, order[n]); });
+  };
+  const trackedPositions = (parts, groups, now) => {
+    if (!groups) return;
+    for (const [part, elements] of Object.entries(parts)) {
+      if (elements.length !== now.size) continue;
+      const positions = new Map(elements.map((el, i) => [groups.get(el), i]));
+      if (positions.size === now.size && [...positions.keys()].every((g) => now.has(g))) return { part, positions };
+    }
+  };
   const read = (plot) => {
     const svg = plot.querySelector(':scope > svg');
     if (!svg || svg.classList.contains('fe-chart-pie') || !svg.querySelector('.fe-chart-bar, .fe-chart-line')) return null;
@@ -50,7 +72,14 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
       order: null, name: plot.getAttribute('aria-label') || '',
       written: new Map(labels.map((t, n) => [t, n])), nextWritten: labels.length,
     });
-    return state.get(plot);
+    const st = state.get(plot);
+    // Capture written identities before the first Sort can move or temporarily lose any labels.
+    const table = st.bar && !st.order && !st.tableGroups && tableOf(plot);
+    if (table) {
+      const parts = tableParts(table), part = matchingPart(parts, labels.map((t) => t.textContent));
+      if (part) rememberTable(st, parts[part], labels.map((t) => st.written.get(t)));
+    }
+    return st;
   };
   // The plot's ends along x, from the column labels shown (so a zoomed plot's too): a Bar's bands reach half a band past its
   // first and last labels, a Line's ends are its first and last points.
@@ -179,25 +208,28 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
     permute(marks.filter((m) => m.tagName.toLowerCase() !== 'text'), rank);
     permute(marks.filter((m) => m.tagName.toLowerCase() === 'text'), rank);
     // Show data's table: a row per column, or flipped a table column per chart column, in the shown order.
-    const table = plot.closest('.fe-chart')?.parentElement?.querySelector('.fe-chart-table');
+    const table = tableOf(plot);
     if (table) {
-      const names = labels.map((t) => t.textContent), rows = [...(table.tBodies[0]?.rows ?? [])];
-      const rowNames = rows.map((r) => r.cells[0]?.textContent);
-      const head = [...(table.tHead?.rows[0]?.cells ?? [])].slice(1).map((c) => c.textContent);
-      const matches = (actual, expected) => actual.length === expected.length && actual.every((t, n) => t === expected[n]);
-      let positions = was, byRow = matches(rowNames, names), byColumn = !byRow && matches(head, names);
-      if (!byRow && !byColumn) {
-        // The table can still be in written order after a column returns to a partially sorted plot.
-        const written = order.slice().sort((a, b) => a - b);
-        const writtenNames = written.map((g) => names[was.get(g)]);
-        byRow = matches(rowNames, writtenNames);
-        byColumn = !byRow && matches(head, writtenNames);
-        if (byRow || byColumn) positions = new Map(written.map((g, s) => [g, s]));
+      const parts = tableParts(table);
+      let { part, positions } = trackedPositions(parts, st.tableGroups, now) ?? {};
+      if (!part) {
+        const names = labels.map((t) => t.textContent);
+        let previous = st.order;
+        part = matchingPart(parts, names);
+        if (!part) {
+          // A newly attached table can still be in written order after a column returns to a partially sorted plot.
+          previous = order.slice().sort((a, b) => a - b);
+          part = matchingPart(parts, previous.map((g) => names[was.get(g)]));
+        }
+        if (part) {
+          rememberTable(st, parts[part], previous);
+          positions = new Map(previous.map((g, i) => [g, i]));
+        }
       }
       const pick = (list) => order.map((g) => list[positions.get(g)]);
-      if (byRow) {
-        for (const row of pick(rows)) table.tBodies[0].append(row);
-      } else if (byColumn) {
+      if (part === 'rows') {
+        for (const row of pick(parts.rows)) table.tBodies[0].append(row);
+      } else if (part === 'columns') {
         for (const row of table.rows) for (const cell of pick([...row.cells].slice(1))) row.append(cell);
       }
     }

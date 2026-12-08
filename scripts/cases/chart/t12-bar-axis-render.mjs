@@ -32,7 +32,7 @@ const tickStringsOf = (html) => [...html.matchAll(/text-anchor="end" class="fe-c
 const ticksOf = (html) => tickStringsOf(html).map(parseTick);
 
 // Minimal SVG/DOM harness to run the published tools script on rendered chart HTML.
-function runPublishedTool(html, tool, arrange, { ahead, table, onReorder, primeSort = false, resortFromLegend = false } = {}) {
+function runPublishedTool(html, tool, arrange, { ahead, table, tableAt = 'bind', onReorder, primeSort = false, resortFromLegend = false } = {}) {
   let svgReads = 0;
   const matchOne = (node, s, direct) => {
     if (s.startsWith(':scope > ')) return direct && matchOne(node, s.slice(9), true);
@@ -145,9 +145,9 @@ function runPublishedTool(html, tool, arrange, { ahead, table, onReorder, primeS
     legend.append(legendItem);
     box.append(legend);
   }
-  let tableOrder, appendedOneByOne = true;
+  let attachTable, tableOrder, appendedOneByOne = true;
   if (table) {
-    const names = svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]').map((n) => n.textContent);
+    const markup = /<table class="fe-chart-table"[^>]*>([\s\S]*?)<\/table>/.exec(html)[1];
     const tableEl = mk('table', { class: 'fe-chart-table' }), tbody = mk('tbody'), thead = mk('thead');
     const singleAppend = (el) => {
       const append = el.append;
@@ -156,28 +156,25 @@ function runPublishedTool(html, tool, arrange, { ahead, table, onReorder, primeS
         append(...nodes);
       };
     };
-    const addRow = (parent, values) => {
-      const row = mk('tr');
-      for (const value of values) row.append(mk('td', {}, value));
-      row.cells = row.children;
-      singleAppend(row);
-      parent.append(row);
-      return row;
-    };
-    const head = addRow(thead, table === 'columns' ? ['Label', ...names] : ['Label', 'Value']);
-    if (table === 'columns') addRow(tbody, ['V', '10', '40', '20', '30']);
-    else names.forEach((name, i) => addRow(tbody, [name, String(i)]));
-    singleAppend(tbody);
-    tbody.rows = tbody.children;
-    thead.rows = thead.children;
+    for (const section of [thead, tbody]) {
+      const source = markup.split('<' + section.tagName + '>')[1].split('</' + section.tagName + '>')[0];
+      for (const [, cells] of source.matchAll(/<tr>([\s\S]*?)<\/tr>/g)) {
+        const row = mk('tr');
+        for (const [, tag, text] of cells.matchAll(/<(th|td)\b[^>]*>([^<]*)<\/\1>/g)) row.append(mk(tag, {}, text));
+        row.cells = row.children;
+        singleAppend(row);
+        section.append(row);
+      }
+      section.rows = section.children;
+      singleAppend(section);
+    }
     tableEl.tBodies = [tbody];
     tableEl.tHead = thead;
-    tableEl.rows = [head, ...tbody.rows];
+    tableEl.rows = [...thead.rows, ...tbody.rows];
     tableEl.append(thead, tbody);
-    body.append(tableEl);
-    tableOrder = () => table === 'columns'
-      ? tableEl.rows.map((row) => row.cells.map((cell) => cell.textContent))
-      : tbody.rows.map((row) => row.cells[0].textContent);
+    attachTable = () => body.append(tableEl);
+    if (tableAt === 'bind') attachTable();
+    tableOrder = () => (table === 'columns' ? tableEl.rows : tbody.rows).map((row) => row.cells.map((cell) => cell.textContent));
   }
   const listeners = {};
   const win = { MutationObserver: class { observe() {} }, CustomEvent: class { constructor(type) { this.type = type; } }, matchMedia: () => ({ matches: true }), setTimeout: (f) => f(), Option: function (text, value) { return mk('option', { value }, text); } };
@@ -191,6 +188,7 @@ function runPublishedTool(html, tool, arrange, { ahead, table, onReorder, primeS
     addEventListener: (ev, fn) => { (listeners[ev] ??= []).push(fn); },
   };
   new Function('document', CHART_TOOLS_SCRIPT)(doc);
+  if (tableAt === 'first-sort') attachTable();
   const button = body.querySelectorAll('button').find((b) => b.dataset.chartTool === tool);
   const click = () => { for (const fn of listeners.click) fn({ target: button }); };
   if (primeSort) { click(); click(); }
@@ -208,7 +206,10 @@ function runPublishedTool(html, tool, arrange, { ahead, table, onReorder, primeS
     const result = { bars: values(), svgReads };
     if (restoreAfterReorder) {
       result.barX = positions();
+      result.tableAfterFirstSort = tableOrder?.();
       restoreAfterReorder();
+      if (tableAt === 'restore') attachTable();
+      result.tableAfterRestore = tableOrder?.();
       if (resortFromLegend) {
         for (const fn of listeners.click) fn({ type: 'click', target: legendItem });
         result.afterLegend = values();
@@ -406,39 +407,37 @@ export default ({ is }) => {
       && partial.afterSortOnX.every((x, i) => Math.abs(x - originalX[i]) < 0.001)
       && j(partial.afterSortOnLabels) === j(descending.map((value) => `Column ${values.indexOf(value)}`)));
   }
-  const rows = runPublishedTool(sortHtml, 'sort', undefined, { table: 'rows' });
-  is('Sort bars moves individual Show data rows and restores their original order',
-    rows.appendedOneByOne && j(rows.sorted) === j(['Column 1', 'Column 3', 'Column 2', 'Column 0'])
-    && j(rows.restored) === j(['Column 0', 'Column 1', 'Column 2', 'Column 3']));
-  const columns = runPublishedTool(sortHtml, 'sort', undefined, { table: 'columns' });
-  is('Sort bars moves individual Show data cells and restores their original columns',
-    columns.appendedOneByOne && j(columns.sorted) === j([['Label', 'Column 1', 'Column 3', 'Column 2', 'Column 0'], ['V', '40', '30', '20', '10']])
-    && j(columns.restored) === j([['Label', 'Column 0', 'Column 1', 'Column 2', 'Column 3'], ['V', '10', '40', '20', '30']]));
-  const writtenLabels = ['A', 'B', 'C', 'D'], writtenBars = [10, 40, 20, 30];
-  const sortedLabels = ['B', 'D', 'C', 'A'], sortedBars = [40, 30, 20, 10];
-  const namedHtml = renderChart({ chartType: 'Bar Chart',
-    chartData: [['Label', 'V'], ...writtenLabels.map((label, i) => [label, String(writtenBars[i])])] });
-  for (const restore of ['insertBefore', 'append']) {
-    for (const table of ['rows', 'columns']) {
-      const tableData = (names, values) => table === 'rows' ? names : [['Label', ...names], ['V', ...values.map(String)]];
-      const writtenTable = tableData(writtenLabels, writtenBars), sortedTable = tableData(sortedLabels, sortedBars);
+  const writtenBars = [10, 40, 20, 30], sortedBars = [40, 30, 20, 10];
+  const writtenLabels = ['A', 'B', 'C', 'D'], sortedLabels = ['B', 'D', 'C', 'A'];
+  const tableData = (table, names, values) => table === 'rows'
+    ? names.map((label, i) => [label, String(values[i])])
+    : [['Label', ...names], ['V', ...values.map(String)]];
+  const chartWithTable = (table, names) => renderChart({
+    chartType: 'Bar Chart', chartFlip: table === 'columns',
+    chartData: table === 'rows' ? [['Label', 'V'], ...tableData(table, names, writtenBars)] : tableData(table, names, writtenBars),
+  });
+  const withoutSecondBar = (restore) => (svg) => {
+    const [, label, nextLabel] = svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]');
+    const [, bar, nextBar] = svg.querySelectorAll('.fe-chart-bar');
+    const nodes = [[label, nextLabel], [bar, nextBar]];
+    for (const [node] of nodes) node.remove();
+    return () => {
+      for (const [node, next] of nodes) {
+        if (restore === 'insertBefore') svg.insertBefore(node, next);
+        else svg.append(node);
+      }
+    };
+  };
+  for (const table of ['rows', 'columns']) {
+    const namedHtml = chartWithTable(table, writtenLabels);
+    const writtenTable = tableData(table, writtenLabels, writtenBars), sortedTable = tableData(table, sortedLabels, sortedBars);
+    const got = runPublishedTool(namedHtml, 'sort', undefined, { table });
+    is('Sort bars moves individual Show data ' + table + ' and restores their original order',
+      got.appendedOneByOne && j(got.sorted) === j(sortedTable) && j(got.restored) === j(writtenTable));
+    for (const restore of ['insertBefore', 'append']) {
       for (const resortFromLegend of [false, true]) {
-        const got = runPublishedTool(namedHtml, 'sort', undefined, {
-          table,
-          resortFromLegend,
-          onReorder(svg) {
-            const [, label, nextLabel] = svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]');
-            const [, bar, nextBar] = svg.querySelectorAll('.fe-chart-bar');
-            const nodes = [[label, nextLabel], [bar, nextBar]];
-            for (const [node] of nodes) node.remove();
-            return () => {
-              for (const [node, next] of nodes) {
-                if (restore === 'insertBefore') svg.insertBefore(node, next);
-                else svg.append(node);
-              }
-            };
-          },
-        });
+        const tableAt = resortFromLegend ? 'restore' : 'bind';
+        const got = runPublishedTool(namedHtml, 'sort', undefined, { table, tableAt, resortFromLegend, onReorder: withoutSecondBar(restore) });
         const scenario = `B restored via ${restore}, Show data ${table}${resortFromLegend ? ', after legend re-sort' : ''}`;
         if (resortFromLegend) {
           is(`a legend re-sort updates the chart and the table still in written order (${scenario})`,
@@ -450,6 +449,26 @@ export default ({ is }) => {
         is(`Sort on reorders the restored chart and table (${scenario})`,
           j(got.afterSortOn) === j(sortedBars) && j(got.afterSortOnLabels) === j(sortedLabels)
           && j(got.tableAfterSortOn) === j(sortedTable));
+      }
+    }
+
+    const repeated = ['X', 'X', 'X', 'X'];
+    const repeatedHtml = chartWithTable(table, repeated);
+    const writtenTableWithRepeats = tableData(table, repeated, writtenBars);
+    const sortedTableWithRepeats = tableData(table, repeated, sortedBars);
+    for (const restore of ['insertBefore', 'append']) {
+      for (const tableAt of ['bind', 'first-sort']) {
+        const got = runPublishedTool(repeatedHtml, 'sort', undefined, { table, tableAt, onReorder: withoutSecondBar(restore) });
+        const scenario = `Show data ${table}, second bar restored via ${restore}${tableAt === 'first-sort' ? ', late table' : ''}`;
+        is(`a partial Sort keeps the full table in written order (${scenario})`,
+          j(got.bars) === j([30, 20, 10]) && j(got.tableAfterFirstSort) === j(writtenTableWithRepeats)
+          && j(got.tableAfterRestore) === j(writtenTableWithRepeats));
+        is(`Sort off restores written bar and table order with repeated labels (${scenario})`,
+          j(got.afterSortOff) === j(writtenBars) && j(got.afterSortOffLabels) === j(repeated)
+          && j(got.tableAfterSortOff) === j(writtenTableWithRepeats));
+        is(`Sort on sorts bars and table together with repeated labels (${scenario})`,
+          j(got.afterSortOn) === j(sortedBars) && j(got.afterSortOnLabels) === j(repeated)
+          && j(got.tableAfterSortOn) === j(sortedTableWithRepeats));
       }
     }
   }
