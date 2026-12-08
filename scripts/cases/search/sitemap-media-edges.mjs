@@ -148,15 +148,16 @@ export default ({ query }) => {
     ['<svg><style><!--</style><img src=hidden.png>--></style></svg>', 'An apparent end tag inside a style comment leaves the image inside the comment'],
     ['<svg><style><![CDATA[<!--]]></style></svg>', 'SVG style CDATA hides a comment opener'],
     ['<svg><style><!--<![CDATA[-->]]>tail</style></svg>', 'An SVG style comment ends before the apparent CDATA closer'],
-    ['<svg><foreignObject><![CDATA[<img src=hidden.png>]]></foreignObject></svg>', 'CDATA markup directly inside foreignObject hides the image'],
-    ['<svg><desc><![CDATA[<img src=hidden.png>]]></desc></svg>', 'CDATA markup directly inside SVG desc hides the image'],
-    ['<math><mtext><![CDATA[<img src=hidden.png>]]></mtext></math>', 'CDATA markup directly inside MathML mtext hides the image'],
-    ['<math><annotation-xml encoding="text/html"><![CDATA[<img src=hidden.png>]]></annotation-xml></math>', 'CDATA markup inside an HTML MathML annotation hides the image'],
+    ['<svg><foreignObject><![CDATA[><img src=hidden.png>]]></foreignObject></svg>', 'CDATA directly inside foreignObject consumes past the first greater-than sign'],
+    ['<svg><desc><![CDATA[><img src=hidden.png>]]></desc></svg>', 'CDATA directly inside SVG desc consumes past the first greater-than sign'],
+    ['<math><mtext><![CDATA[><img src=hidden.png>]]></mtext></math>', 'CDATA directly inside MathML mtext consumes past the first greater-than sign'],
+    ['<math><annotation-xml encoding="text/html"><![CDATA[><img src=hidden.png>]]></annotation-xml></math>', 'CDATA inside MathML annotation-xml with HTML encoding consumes past the first greater-than sign'],
     ['<![CDATA[<img src=hidden.png>]]>', 'Top-level HTML CDATA hides the image as a bogus comment'],
     ['<!unknown <img src=hidden.png>', 'An unrecognized declaration hides the image as a bogus comment'],
     ['<!doctype html><!-- > <img src=hidden.png> -->', 'A DOCTYPE and a comment containing greater-than signs leave the next image visible'],
   ]) query(visibleImages(`${prefix}<img src=visible.png>`), what);
-  query(visibleImages('<svg><foreignObject><![CDATA[<img src=hidden.png><img src=visible.png>]]></foreignObject></svg>'), 'A bogus comment inside foreignObject ends at the first greater-than sign');
+  query(visibleImages('<svg><foreignObject><div><![CDATA[><img src=visible.png>]]></div></foreignObject></svg>'),
+    'A bogus comment inside an HTML child of foreignObject ends at the first greater-than sign');
   query(visibleImages('<img src=visible.png><svg><style><!--</style><img src=hidden.png>'), 'An unclosed SVG style comment extends to the end of the page');
   query(visibleImages('<img src=visible.png><svg><style><![CDATA[</style><img src=hidden.png>'), 'Unclosed SVG style CDATA extends to the end of the page');
   query(visibleImages('<svg><style><!--<img src=hidden.png>--><![CDATA[<img src=hidden.png>]]></style></svg><img src=visible.png>'), 'SVG style comments and CDATA hide embedded image markup');
@@ -209,6 +210,15 @@ export default ({ query }) => {
     <style data-path=/theme/>x { content: '<img src="more-css.png">'; }</style><img src="last.png">`;
   query(pageImages(base, 'index.html', styles).join() === `${base}/first.png,${base}/last.png`, 'A self-closing SVG style leaves later HTML style contents skipped');
   query(pageImages(base, name, '<img src="a&amp;#38;b.png">')[0] === `${base}/caf%C3%A9/a&#38;b.png`, 'An escaped entity is decoded once');
+  for (const [ref, resolved] of [
+    ['&Amp;', '&Amp;'], ['&amp;', '&'], ['&AMP;', '&'], ['&QUOT;', '%22'],
+    ['&Aacute;', '%C3%81'], ['&aacute;', '%C3%A1'], ['&frac12;', '%C2%BD'], ['&NotEqualTilde;', '%E2%89%82%CC%B8'],
+    ['&amp', '&'], ['&COPY', '%C2%A9'], ['&Amp', '&Amp'], ['&apos', '&apos'],
+    ['&amp2', '&amp2'], ['&amp=', '&amp='], ['&notit;', '&notit;'], ['&notin;', '%E2%88%89'],
+  ]) query(pageImages(base, 'index.html', `<img src="${ref}.png">`).join() === `${base}/${resolved}.png`,
+    `Named reference ${ref} resolves to ${resolved} in an image URL`);
+  query(pageImages(base, 'index.html', '<img src=&copy.png>').join() === `${base}/%C2%A9.png`,
+    'A legacy named reference also decodes in an unquoted attribute');
   for (const [ref, encoded] of [
     ['&#128;', '%E2%82%AC'], ['&#x80;', '%E2%82%AC'], ['&#153;', '%E2%84%A2'],
     ['&#129;', '%C2%81'], ['&#0;', '%EF%BF%BD'], ['&#xD800;', '%EF%BF%BD'],

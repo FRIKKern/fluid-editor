@@ -3,25 +3,31 @@
 // (export-pictures.js) gets its full address under the site; a web address stays as it is. Left out: data: pictures kept
 // inside the page, decorative section backgrounds (no alt text), and pictures in a section hidden at every width.
 // One picture used twice is listed once; at most 1,000 per page, as search engines read.
+import { HTML_NAMED_REFERENCES } from './html-named-references.js';
 import { xmlText } from './sitemap-xml.js';
 
 export const IMAGE_NS = 'http://www.google.com/schemas/sitemap-image/1.1';
 const MAX = 1000;
 // The page's own address, as export-sitemap.js's pageAddress (kept here so the two modules do not import each other).
 const addressOf = (base, name) => `${base.replace(/\/+$/, '')}/${name.toWellFormed().replace(/(^|\/)index\.html$/, '$1').split('/').map(encodeURIComponent).join('/')}`;
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00A0' };
 const WINDOWS_1252 = {
   0x80: 0x20AC, 0x82: 0x201A, 0x83: 0x0192, 0x84: 0x201E, 0x85: 0x2026, 0x86: 0x2020, 0x87: 0x2021,
   0x88: 0x02C6, 0x89: 0x2030, 0x8A: 0x0160, 0x8B: 0x2039, 0x8C: 0x0152, 0x8E: 0x017D,
   0x91: 0x2018, 0x92: 0x2019, 0x93: 0x201C, 0x94: 0x201D, 0x95: 0x2022, 0x96: 0x2013, 0x97: 0x2014,
   0x98: 0x02DC, 0x99: 0x2122, 0x9A: 0x0161, 0x9B: 0x203A, 0x9C: 0x0153, 0x9E: 0x017E, 0x9F: 0x0178,
 };
-const unesc = (s) => s.replace(/&(?:#(?:(\d+)|x([\da-f]+));?|([a-z]+);)/gi, (all, dec, hex, name) => {
-  if (name) return Object.hasOwn(ENTITIES, name.toLowerCase()) ? ENTITIES[name.toLowerCase()] : all;
-  const cp = dec ? Number(dec) : parseInt(hex, 16);
-  if (cp === 0 || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) return '\uFFFD';
-  return String.fromCodePoint(WINDOWS_1252[cp] ?? cp);
-});
+const unesc = (s) => s.replace(/&(?:#(?:(\d+)|[xX]([\da-fA-F]+));?|([A-Za-z][A-Za-z0-9]*;?))/g,
+  (all, dec, hex, name, at) => {
+    if (name) {
+      // An attribute keeps a semicolonless reference literal before an ASCII letter, digit, or '='.
+      // The match already includes every following letter or digit, so only '=' needs a separate check.
+      if (!name.endsWith(';') && s[at + all.length] === '=') return all;
+      return Object.hasOwn(HTML_NAMED_REFERENCES, name) ? HTML_NAMED_REFERENCES[name] : all;
+    }
+    const cp = dec ? Number(dec) : parseInt(hex, 16);
+    if (cp === 0 || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) return '\uFFFD';
+    return String.fromCodePoint(WINDOWS_1252[cp] ?? cp);
+  });
 
 const ASCII_ALPHA = /[A-Za-z]/;
 const ASCII_SPACE = /[\t\n\f\r ]/;
@@ -119,7 +125,7 @@ function afterTerminator(text, start, terminator) {
   return end === -1 ? text.length : end + terminator.length;
 }
 
-function afterDeclaration(text, start, opener, namespace) {
+function afterDeclaration(text, start, opener, elementNamespace) {
   if (opener === '<!--') {
     // Empty comments may close abruptly right after the opener.
     if (text[start] === '>') return start + 1;
@@ -128,8 +134,8 @@ function afterDeclaration(text, start, opener, namespace) {
     close.lastIndex = start;
     return close.test(text) ? close.lastIndex : text.length;
   }
-  // HTML treats CDATA as a bogus comment.
-  return afterTerminator(text, start, namespace && opener === CDATA_OPEN ? ']]>' : '>');
+  // The current element's namespace controls CDATA, even when the element accepts HTML children.
+  return afterTerminator(text, start, elementNamespace && opener === CDATA_OPEN ? ']]>' : '>');
 }
 
 function afterScript(text, at) {
@@ -204,12 +210,12 @@ export function pageImages(base, name, text) {
     at = open + 1;
     const next = text[at];
     let parent = scopes.at(-1);
-    let namespace = parent?.childrenNamespace;
     if (next === '!') {
       const opener = text.startsWith('<!--', open) ? '<!--' : text.startsWith(CDATA_OPEN, open) ? CDATA_OPEN : '<!';
-      at = afterDeclaration(text, open + opener.length, opener, namespace);
+      at = afterDeclaration(text, open + opener.length, opener, parent?.elementNamespace);
       continue;
     }
+    let namespace = parent?.childrenNamespace;
     const closing = next === '/';
     if (closing) at++;
     if (!ASCII_ALPHA.test(text[at] ?? '')) {
