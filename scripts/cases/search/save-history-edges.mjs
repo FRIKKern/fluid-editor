@@ -265,26 +265,35 @@ export default async ({ query }) => {
       && (await fillPictures(JSON.parse(escapedSave.json))).css === escapedUrls(newSetData, newCssData).css,
     'Picture store: escaped quotes keep embedded URL text literal while quoted URLs and image-set options round-trip');
 
-    const commentedUrls = (src) => ({ ...page('Commented CSS URLs'), css:
-      `.hero{background:url("${src}" /*keep*/),url(/*pre*/ "${src}" /*post*/)}`,
-    });
-    const commentedSave = await stashPictures(JSON.stringify(commentedUrls(newSetData)));
-    store.set(key, commentedSave.json);
-    query(commentedSave.json === JSON.stringify(commentedUrls(`store:${setId}`))
-      && JSON.stringify(await readSavedPage(key)) === JSON.stringify(commentedUrls(newSetData)),
-    'Picture store: quoted URL arguments stash and reload with their leading and trailing CSS comments');
+    const checkPictureRoundTrip = async (name, input, saved, restored = input) => {
+      const { json } = await stashPictures(JSON.stringify(input));
+      store.set(key, json);
+      keepVersion(key, json, at);
+      const loaded = await readSavedPage(key);
+      const file = await download(rows()[0].id ?? at);
+      const expected = JSON.stringify(restored);
+      query(json === JSON.stringify(saved) && JSON.stringify(loaded) === expected && file?.text === expected && file.missing === 0,
+        'Picture store: ' + name);
+    };
+    const cssPage = (css) => ({ ...page('CSS URLs'), css: `.hero{background:${css}}` });
+    const commentedUrls = (src) => cssPage(`url("${src}" /*keep*/),url( "${src}" /*keep*/ )`);
+    await checkPictureRoundTrip('quoted URLs stash, reload and download with trailing CSS comments',
+      commentedUrls(newSetData), commentedUrls(`store:${setId}`));
     store.set(sk, JSON.stringify([{ at, model: commentedUrls(missing) }]));
     const commentedDownload = await download(at);
     query(commentedDownload?.missing === 1 && commentedDownload.text === JSON.stringify(commentedUrls('')),
-      'Save download: missing quoted URLs leave their leading and trailing CSS comments intact');
+      'Save download: missing quoted URLs leave their trailing CSS comments intact');
 
-    const badUrls = (src, inert) => ({ ...page('Bad CSS URLs'), css: String.raw`
-      .hero{background:url(url(${inert})), url("bad" url(${inert})),
-        url(/*c*/ url(${inert})), url("bad" \) url(${inert})), url("${inert}" extra), url("${src}")}`,
-    });
-    query((await stashPictures(JSON.stringify(badUrls(newSetData, newCssData)))).json
-      === JSON.stringify(badUrls(`store:${setId}`, newCssData)),
-    'Picture store: stashing skips nested URLs inside bad URL tokens and still rewrites the next valid URL');
+    for (const [label, makeUrl] of [
+      ['comment before a quote', (src) => `url(/*keep*/ "${src}")`],
+      ['nested URL', (src) => `url(url(${src}))`],
+      ['comment before a nested URL', (src) => `url(/*c*/ url(${src}))`],
+      ['escaped close', (src) => String.raw`url(x\) url(${src}))`],
+    ]) {
+      const badUrl = cssPage(makeUrl(newCssData));
+      await checkPictureRoundTrip(`bad URL with ${label} is preserved`, badUrl, badUrl);
+    }
+    const badUrls = (src, inert) => cssPage(`url(/*keep*/ "${inert}"), url(url(${inert})), url("${inert}" extra), url(${src})`);
     const badSaved = badUrls(`store:${setId}`, missing);
     store.set(key, JSON.stringify(badSaved));
     store.set(sk, JSON.stringify([{ at, model: badSaved }]));
@@ -293,37 +302,53 @@ export default async ({ query }) => {
     query(JSON.stringify(await readSavedPage(key)) === restoredBad && badDownload?.missing === 0 && badDownload.text === restoredBad,
       'Picture store: reload and download keep invalid URL tokens untouched and restore the next valid URL');
 
+    for (const prefix of ['url("a" "b)"), ', 'url("a" /* ) */ "b"), ', 'url("a" ', String.raw`url(x\\), `,
+      ...['\r', '\n', '\f', '\r\n'].map((newline) => `url(x\\${newline}), `),
+    ]) {
+      const urls = (src) => cssPage(prefix + `url(${src})` + (prefix === 'url("a" ' ? ')' : ''));
+      await checkPictureRoundTrip(`URL after ${JSON.stringify(prefix)} stashes and restores`, urls(newSetData), urls(`store:${setId}`));
+    }
+    const unclosedComment = cssPage(`url("a" /* url(${newCssData})`);
+    await checkPictureRoundTrip('unclosed CSS comment keeps its URL text', unclosedComment, unclosedComment);
+
     const checkScaling = async (name, cases, scan, { batch = 1, limit = Infinity, expected = cases } = {}) => {
       let correct = true;
       const cpu = async (input, output) => {
         const start = process.cpuUsage();
+        const wallStart = performance.now();
         for (let i = 0; i < batch; i++) correct = (await scan(input)) === output && correct;
+        const wall = (performance.now() - wallStart) / batch;
         const { user, system } = process.cpuUsage(start);
-        return (user + system) / (batch * 1_000);
+        return { cpu: (user + system) / (batch * 1_000), wall };
       };
       for (const [i, input] of cases.entries()) { await cpu(input, expected[i]); await cpu(input, expected[i]); }
       const samples = cases.map(() => []);
       for (let round = 0; round < 7; round++) {
         for (const [i, input] of cases.entries()) samples[i].push(await cpu(input, expected[i]));
       }
-      const medians = samples.map((times) => times.sort((a, b) => a - b)[3]);
-      const result = `Picture store: ${name} 1k / 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(3)).join(' / ')} ms CPU`;
+      const medians = (kind) => samples.map((times) => times.map((time) => time[kind]).sort((a, b) => a - b)[3]);
+      const cpuMedians = medians('cpu');
+      const format = (times) => times.map((ms) => ms.toFixed(3)).join(' / ');
+      const result = `Picture store: ${name} 1k / 2k / 4k / 8k median ${format(cpuMedians)} ms CPU, ${format(medians('wall'))} ms wall`;
       console.log(result);
-      query(correct && medians[3] < limit && medians[3] < 16 * medians[0] && medians[3] < 8 * medians[1],
+      query(correct && cpuMedians[3] < limit && cpuMedians[3] < 16 * cpuMedians[0] && cpuMedians[3] < 8 * cpuMedians[1],
         result + ' (expected output and linear CPU scaling)');
     };
     const sizes = [1_000, 2_000, 4_000, 8_000];
     const stashJson = async (json) => (await stashPictures(json)).json;
-    for (const [label, attrs, text] of [
-      ['', ' class="note"', 'Example text'],
-      [' with &amp;', ' class="note"', 'Example &amp; text'],
-      [' with &amp; and style attributes', ' style="color:red"', 'Example &amp; text'],
+    for (const [label, paragraph] of [
+      ['', '<p class="note">Example text</p>\n'],
+      [' with &amp;', '<p>&amp;</p>'],
+      [' with &amp; and style attributes', '<p style="color:red">&amp;</p>'],
     ]) {
-      const paragraph = open('p', attrs) + text + end('p') + '\n';
       const inputs = sizes.map((n) => JSON.stringify({ html: paragraph.repeat(n) }));
       await checkScaling('stash image-free paragraphs' + label, inputs, stashJson, { batch: 32, limit: 1 });
     }
-    const repeatedAttrs = sizes.map((n) => JSON.stringify({ html: open('img', ' src=' + 'src='.repeat(n) + '&amp;') }));
+    for (const text of ["style='a ", 'style="a ', 'style=style=']) {
+      const inputs = sizes.map((n) => JSON.stringify({ html: '<p>&amp;</p>' + text.repeat(n) + '<p>&colon;</p>' }));
+      await checkScaling(`scan repeated ${JSON.stringify(text)} before the last ampersand`, inputs, stashJson, { batch: 16, limit: 5 });
+    }
+    const repeatedAttrs = sizes.map((n) => JSON.stringify({ html: open('img', ' src=' + 'src='.repeat(n) + '&colon;') }));
     await checkScaling('scan repeated attribute names inside one value', repeatedAttrs, stashJson, { batch: 16, limit: 5 });
     const splitId = [...pictures].find(([, src]) => src === splitData)?.[0];
     for (const [label, split, compact] of [['CDATA', splitCdata, plainUrl], ['comment and PI', splitText, compactText]]) {
@@ -344,6 +369,12 @@ export default async ({ query }) => {
       const inputs = sizes.map((n) => ({ css: token.repeat(n * repeats) + ')' }));
       await checkScaling(`scan ${JSON.stringify(token)} with a lone closing parenthesis`, inputs, fillPictures, { batch: 16, limit: 5 });
     }
+    for (const token of ['url("a" /*', 'url("a" "b)', 'url("a" x)', `url(/*c*/ "${newCssData}")`, `url(url(${newCssData}))`]) {
+      // The inert data marker makes Save scan the CSS even when a malformed fragment contains no address.
+      const inputs = sizes.map((n) => JSON.stringify(cssPage('/* data:image/ */' + token.repeat(n))));
+      await checkScaling(`stash malformed URL ${JSON.stringify(token.replaceAll(newCssData, 'DATA'))}`,
+        inputs, stashJson, { batch: 8 });
+    }
 
     const quotedCss = (src) => open('i', ` style="background:image-set(&quot;${src}&quot; 1x, &#39;${src}&#39; 2x);`
       + `content:&quot;url(${literal})&quot;"`) + end('i');
@@ -359,6 +390,24 @@ export default async ({ query }) => {
     const quotedId = [...pictures].find(([, src]) => src === quotedNew)?.[0];
     query(!!quotedId && quotedStored.html === quotedCss(`store:${quotedId}`) && (await fillPictures(quotedStored)).html === quotedCss(quotedNew),
       'Picture store: HTML-encoded data URLs in CSS options round-trip with the original quote entities');
+    const encodedScheme = '&#100;' + quotedNew.slice(1), encodedColon = quotedNew.replace(':', '&#58;');
+    for (const [label, html, encoded] of [
+      ['a CSS URL after a quoted >', (src) => `<div title="1>0" style="background:url(${src})">`, encodedScheme],
+      ['a src after a quoted >', (src) => `<img title="1>0" src="${src}">`, encodedColon],
+      ['a CSS URL after > in its style', (src) => `<div style="content:'>';background:url(${src})">`, encodedScheme],
+      ['a CSS URL after < in its style', (src) => `<div style="content:'<';background:url(${src})">`, encodedScheme],
+      ['a src after a fake quote in another attribute', (src) => `<img data-x='style="a' src="${src}">`, encodedColon],
+      ['a src after a fake quote in text', (src) => `<p>style="hello</p><img src="${src}">`, encodedColon],
+      ['an unquoted src after a quoted >', (src) => `<img title="1>0" src=${src}>`, encodedColon],
+      ['a style with JSON-escaped whitespace after a quoted >', (src) => `<div title="1>0" style\n=\t"background:url(${src})">`, encodedScheme],
+      ['a bare style containing a nonbreaking space', (src) => `<div style=--x:\u00a0;background:url(${src})>`, encodedScheme],
+      ['a bare style containing a quote', (src) => `<div style=content:"x";background:url(${src})>`, encodedScheme],
+      ['a bare style containing <', (src) => `<div style=--x:<;background:url(${src})>`, encodedScheme],
+    ]) {
+      const model = (src) => ({ ...page(label), html: html(src) });
+      await checkPictureRoundTrip(`entity-encoded picture in ${label} stashes, reloads and downloads`,
+        model(encoded), model(`store:${quotedId}`), model(quotedNew));
+    }
     for (const [space, escape, unicode] of [['\t', 't', '9'], ['\n', 'n', 'a'], ['\f', 'f', 'c'], ['\r', 'r', 'd']]) {
       for (const quote of ['"', "'", '']) {
         const styled = (src) => ({ html: open('i', ` style${space}=${space}${quote}background:url(${src})${quote}`) + end('i') });

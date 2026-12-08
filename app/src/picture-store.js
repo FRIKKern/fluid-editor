@@ -93,11 +93,10 @@ function skipUrlSpace(css, at, lastCommentEnd = -1) {
 
 function consumeUrl(css, pos, lastClose, lastCommentEnd) {
   const start = skipUrlSpace(css, pos);
-  const leadingComment = css.startsWith('/*', start);
-  let at = leadingComment ? skipUrlSpace(css, start, lastCommentEnd) : start;
-  const quote = css[at];
+  const quote = css[start];
   if (quote === '"' || quote === "'") {
-    const strStart = ++at;
+    const strStart = start + 1;
+    let at = strStart;
     while (at < css.length && css[at] !== quote) {
       if (css[at] === '\\') at += css.startsWith('\r\n', at + 1) ? 3 : 2;
       else if (css[at] === '\r' || css[at] === '\n' || css[at] === '\f') return null;
@@ -106,19 +105,20 @@ function consumeUrl(css, pos, lastClose, lastCommentEnd) {
     if (at >= css.length) return null;
     const strEnd = at;
     at = skipUrlSpace(css, at + 1, lastCommentEnd);
-    if (css[at] === ')') return { range: [strStart, strEnd], next: at + 1 };
-  } else if (!leadingComment) {
-    CSS_BARE_URL.lastIndex = at;
-    if (CSS_BARE_URL.test(css)) {
-      const stop = CSS_BARE_URL.lastIndex;
-      at = skipUrlSpace(css, stop);
-      if (css[at] === ')') return { range: [start, stop], next: at + 1 };
-    }
+    // A quote after the opening parenthesis and whitespace makes url() a function token.
+    return css[at] === ')' ? { range: [strStart, strEnd], next: at + 1 } : null;
+  }
+  let at = start;
+  CSS_BARE_URL.lastIndex = start;
+  if (CSS_BARE_URL.test(css)) {
+    const stop = CSS_BARE_URL.lastIndex;
+    at = skipUrlSpace(css, stop);
+    if (css[at] === ')') return { range: [start, stop], next: at + 1 };
   }
   // Bad URL tokens consume through the first unescaped close, including any apparent nested URLs.
   while (at <= lastClose) {
     if (css[at] === ')') return { bad: true, next: at + 1 };
-    at += css[at] === '\\' ? 2 : 1;
+    at += css[at] === '\\' && !/[\r\n\f]/.test(css[at + 1]) ? 2 : 1;
   }
   return { bad: true, next: css.length };
 }
@@ -307,29 +307,29 @@ const done = (tx) => new Promise((res, rej) => { tx.oncomplete = () => res(); tx
 export const failOf = (e) => (e?.name === 'QuotaExceededError' || e?.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e?.code === 22 || e?.code === 1014
   || (e?.name === 'AbortError' && /quota/i.test(e?.message || '')) ? 'full' : 'blocked');
 
-const PICTURE_ATTRIBUTE = /(?:style|(?:data-)?src|poster|background|(?:xlink:)?href)(?:[\t\n\f\r ]|\\[tnfr]|\\u000[9acd])*=(?:[\t\n\f\r ]|\\[tnfr]|\\u000[9acd])*(?:\\?"[^"\x3c\x3e]*|'[^'\x3c\x3e]*|[^\s"'\x3c\x3e\\]+)/gi;
-const ENTITY_MARKER = /&(?:#|[a-z]+;)/i;
+const PICTURE_ATTRIBUTE = /(?:style|(?:data-)?src|poster|background|(?:xlink:)?href)(?:[\t\n\f\r ]|\\[tnfr]|\\u000[9acd])*=(?:[\t\n\f\r ]|\\[tnfr]|\\u000[9acd])*(?:(\\?")([^"]*)|(')([^']*)|(?:[^\s"'\x3c\x3e\\]|\\(?![tnfr]|u000[9acd]))+)/gi;
+// &amp; cannot supply a character in a picture address.
+const ENTITY_MARKER = /&(?:#|(?!amp;)[a-z]+;)/i;
 
 function hasCandidatePicture(pageJson) {
   if (pageJson.length < 220) return false;
   // A doubled backslash in JSON can encode an escaped Markdown destination.
   if (/data:image\/|\\\\/i.test(pageJson)) return true;
-  if (/\x3cstyle\b/i.test(pageJson) && (/\x3c!|\x3c\?/i.test(pageJson) || ENTITY_MARKER.test(pageJson))) return true;
-  // Start from ampersands, so tags without entities do not need an attribute scan.
-  let from = 0, amp;
-  while ((amp = pageJson.indexOf('&', from)) !== -1) {
-    let start = amp;
-    while (start > from && pageJson[start - 1] !== '<' && pageJson[start - 1] !== '>') start--;
-    const inTag = start > from && pageJson[start - 1] === '<';
-    from = amp + 1;
-    if (!inTag) continue;
-    let end = from;
-    while (end < pageJson.length && pageJson[end] !== '<' && pageJson[end] !== '>') end++;
-    // Consume each candidate value once, even when the value contains another "src=".
-    for (const [attr] of pageJson.slice(start, end).matchAll(PICTURE_ATTRIBUTE)) {
-      if (ENTITY_MARKER.test(attr)) return true;
+  const lastAmp = pageJson.lastIndexOf('&');
+  if (lastAmp === -1 || !ENTITY_MARKER.test(pageJson)) return /\x3cstyle\b/i.test(pageJson) && /\x3c!|\x3c\?/i.test(pageJson);
+  if (/\x3cstyle\b/i.test(pageJson)) return true;
+  PICTURE_ATTRIBUTE.lastIndex = 0;
+  let match;
+  while ((match = PICTURE_ATTRIBUTE.exec(pageJson))) {
+    if (match.index > lastAmp) break;
+    if (match[0].includes('&') && ENTITY_MARKER.test(match[0])) return true;
+    if (match[1] || match[3]) {
+      // A fake opening quote can hide a real attribute. The spans for each quote kind are disjoint.
+      PICTURE_ATTRIBUTE.lastIndex -= (match[2] ?? match[4]).length;
+    } else if (/[<"']|[^\S\t\n\f\r ]/.test(pageJson[PICTURE_ATTRIBUTE.lastIndex])) {
+      // HTML can keep these characters inside a bare value. Let the markup scan check the rest.
+      return true;
     }
-    from = end;
   }
   return false;
 }
