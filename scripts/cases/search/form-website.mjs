@@ -75,6 +75,7 @@ export default ({ query, report = () => {} }) => {
   query(urlConstraints.every((pattern) => !websiteAccepts('', pattern)), 'a blank required Website blocks submit');
   query(urlConstraints.every((pattern) => websiteAccepts('', pattern, false)), 'a blank optional Website can submit');
 
+  const hostname = (value) => new URL(value.includes('://') ? value : 'https://' + value).hostname;
   for (const [unicode, ascii, accepted] of [
     ['https://example-\u00ad.com', 'https://example-.com', false],
     ['https://\u00ad-example.com', 'https://-example.com', false],
@@ -86,6 +87,24 @@ export default ({ query, report = () => {} }) => {
     ['https://ｌ·Ｌ.cat', 'https://xn--ll-0ea.cat', true],
     ['https://l·lé.cat', 'https://xn--ll-0ea5r.cat', true],
     ['https://l·ĺ.cat', 'https://xn--l-gda70b.cat', false],
+    ['カ・ナ.jp', 'xn--lck2c6g.jp', true],
+    ['ｶ･ﾅ.jp', 'xn--lck2c6g.jp', true],
+    ['・カ.jp', 'xn--lckxi.jp', true],
+    ['ひら・がな.jp', 'xn--v8j0cwa6gy0a.jp', true],
+    ['漢・字.jp', 'xn--vek488jjom.jp', true],
+    ['a・b.jp', 'xn--ab-3n4a.jp', false],
+    ['ー・.jp', 'xn--vekb.jp', false],
+    ['͵α.gr', 'xn--wva4j.gr', true],
+    ['a͵b.gr', 'xn--ab-63b.gr', false],
+    ['א׳.il', 'xn--4db4e.il', true],
+    ['א״ב.il', 'xn--4dbc8h.il', true],
+    ['a׳.il', 'xn--a-0jc.il', false],
+    ['a״.il', 'xn--a-2jc.il', false],
+    ['۽ب.test', 'xn--ngb93b.test', true],
+    ['۾ب.test', 'xn--ngb14b.test', true],
+    ['༌བ.test', 'xn--nbd4m.test', true],
+    ['a＿b.test', 'a_b.test', false],
+    ['aé＿b.test', 'xn--a_b-bma.test', false],
     [`https://${'é'.repeat(57)}.cat`, `https://xn--9c${'a'.repeat(57)}.cat`, true],
     [`https://${'é'.repeat(58)}.cat`, `https://xn--9c${'a'.repeat(58)}.cat`, false],
     [`https://${'e\u0301'.repeat(57)}.cat`, `https://xn--9c${'a'.repeat(57)}.cat`, true],
@@ -93,10 +112,25 @@ export default ({ query, report = () => {} }) => {
     [`https://${'ａ'.repeat(63)}.cat`, `https://${'a'.repeat(63)}.cat`, true],
     [`https://${'ａ'.repeat(64)}.cat`, `https://${'a'.repeat(64)}.cat`, false],
   ]) {
-    query(new URL(unicode).hostname === new URL(ascii).hostname, `Website fixture ${JSON.stringify(unicode)} has the same canonical host as ${ascii}`);
+    query(hostname(unicode) === hostname(ascii), `Website fixture ${JSON.stringify(unicode)} has the same canonical host as ${ascii}`);
+    query([unicode, ascii].every((value) => websiteHostValid(value) === accepted),
+      `Website hostname check applies the same rule to ${JSON.stringify(unicode)} and ${ascii}`);
     for (const pattern of urlConstraints) {
       query([unicode, ascii].every((value) => websiteAccepts(value, pattern) === accepted),
         `Website (${pattern.flags}) applies the same submit rule to ${JSON.stringify(unicode)} and ${ascii}`);
+    }
+  }
+
+  for (const lastLength of [61, 62]) {
+    const labels = [63, 63, 63, lastLength].map((length) => 'a'.repeat(length));
+    const ascii = labels.join('.');
+    const unicode = ['é'.repeat(57), ...labels.slice(1)].join('。');
+    const punycode = hostname(unicode);
+    query(punycode.length === ascii.length, 'Website DNS length fixtures have the same canonical length');
+    const accepted = ascii.length === 253;
+    for (const value of [ascii, ascii + '.', punycode, punycode + '.', unicode, unicode + '｡']) {
+      query(websiteHostValid(value) === accepted && urlConstraints.every((pattern) => websiteAccepts(value, pattern) === accepted),
+        `Website ${accepted ? 'accepts' : 'rejects'} ${JSON.stringify(value)} at ${ascii.length} ASCII characters before the root dot`);
     }
   }
 
