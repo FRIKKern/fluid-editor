@@ -6,9 +6,9 @@
 // filters in its sorted order and a filtered one sorts its shown rows. The words typed are not kept. Tables under eight
 // rows get no box. The editor canvas and Preview keep plain tables: only page.html and the exported page run this, as
 // part of MD_TABLE_SORT_SCRIPT.
-import { visibleCellText } from './table-cell-text.js';
+import { visibleCellText, visibleTableElement } from './table-cell-text.js';
 
-export function bindTableFilter(doc, cellText = visibleCellText) {
+export function bindTableFilter(doc, cellText = visibleCellText, isVisible = visibleTableElement) {
   const win = doc.defaultView;
   if (win.__tableFilter) return;
   win.__tableFilter = true;
@@ -19,17 +19,13 @@ export function bindTableFilter(doc, cellText = visibleCellText) {
   doc.head.append(style);
   // Letters NFD keeps whole (ø, æ, ß ...) fold by hand, so 'tromso' finds Tromsø.
   const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase().replace(/[øœæßđłþ]/g, (c) => ({ ø: 'o', œ: 'oe', æ: 'ae', ß: 'ss', đ: 'd', ł: 'l', þ: 'th' })[c]);
-  const visibleCell = (cell) => {
-    if (cell.hidden) return false;
-    const { display, visibility } = win.getComputedStyle(cell);
-    return display !== 'none' && visibility === 'visible';
-  };
+  const visible = (el) => isVisible(el, win);
   let n = 0;
   const bind = (table) => {
     if (table.dataset.tableFilter) return;
-    const bodies = [...table.tBodies].filter((body) => !body.hidden);
-    const bodyRows = () => bodies.flatMap((body) => [...body.rows]);
-    if (bodyRows().filter((r) => !r.hidden).length < MIN_ROWS) return;
+    const visibleBodies = () => [...table.tBodies].filter((body) => !body.classList.contains('table-filter-none') && visible(body));
+    const visibleRows = (bodies) => bodies.flatMap((body) => [...body.rows].filter(visible));
+    if (visibleRows(visibleBodies()).length < MIN_ROWS) return;
     table.dataset.tableFilter = '1';
     const id = `table-filter-${++n}`;
     const anchor = table.parentElement.classList.contains('fe-table-scroll') ? table.parentElement : table;
@@ -67,19 +63,22 @@ export function bindTableFilter(doc, cellText = visibleCellText) {
     const filtered = new Set();
     const apply = () => {
       const want = fold(input.value).split(/\s+/).filter(Boolean);
-      const rows = bodyRows().filter((r) => !r.hidden || filtered.has(r));
+      // Sample authored visibility after lifting the hidden attribute set by the previous filter pass.
+      for (const r of filtered) r.hidden = false;
       filtered.clear();
+      const bodies = visibleBodies();
+      const rows = visibleRows(bodies);
       let shown = 0;
       for (const r of rows) {
-        const text = [...r.cells].filter(visibleCell).map((c) => fold(cellText(c, win))).join('\n');
+        const text = [...r.cells].filter(visible).map((c) => fold(cellText(c, win))).join('\n');
         const hit = want.every((w) => text.includes(w));
-        r.hidden = !hit;
         if (hit) shown++;
         else filtered.add(r);
       }
+      for (const r of filtered) r.hidden = true;
       clear.hidden = !want.length;
       count.textContent = want.length ? `Showing ${shown} of ${rows.length} rows` : '';
-      if (want.length && !shown) { if (!none.isConnected) bodies.at(-1).after(none); } else none.remove();
+      if (want.length && !shown && bodies.length) { if (!none.isConnected) bodies.at(-1).after(none); } else none.remove();
     };
     input.addEventListener('input', apply);
     input.addEventListener('keydown', (e) => {
@@ -95,4 +94,4 @@ export function bindTableFilter(doc, cellText = visibleCellText) {
   // A redraw of the page (page.html draws a newer Save in place) brings new blocks.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }
-export const TABLE_FILTER_SCRIPT = `(${bindTableFilter})(document, ${visibleCellText});`;
+export const TABLE_FILTER_SCRIPT = `(${bindTableFilter})(document, ${visibleCellText}, ${visibleTableElement});`;

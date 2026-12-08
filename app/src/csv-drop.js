@@ -29,18 +29,26 @@ const csvRows = (text) => {
       quoted: records.reduce((n, r) => n + (r.cells.length > 1 ? r.quoted : 0), 0),
       aligned: widths.get(width) ?? 0,
       consistent, present,
+      decimalCommas: sep === ';' && body.some(({ cells }) => cells.some((cell) =>
+        cell.includes(',') && readNumber(cell, true) !== null)),
     };
   });
-  // Quotes in a split record can identify the delimiter even on a lone row. When commas split both header and body,
-  // unquoted semicolons need to match the header width across more body rows than commas do, with at least two matches.
+  // Quotes can identify the delimiter even on a lone row. When commas split every row, a ragged comma file can look
+  // regular with semicolons. Prefer commas unless semicolons also keep comma-formatted numbers intact.
   const commaSplitsTable = comma.width > 1 && comma.present > 0;
-  const choices = [comma, ...alternates.filter(({ sep, records, width, present, quoted, aligned }) => {
+  const commaSplitsEveryRow = commaSplitsTable && comma.present === comma.records.length - 1;
+  const choices = [comma, ...alternates.filter(({ sep, records, width, present, quoted, aligned, decimalCommas }) => {
     if (quoted > 0) return true;
     if (records.length === 1) return width > 1 && comma.width === 1;
-    if (sep === ';' && commaSplitsTable) return aligned > 1 && aligned > comma.aligned;
+    if (sep === ';' && commaSplitsTable) {
+      if (commaSplitsEveryRow) return decimalCommas && aligned > 1 && aligned >= comma.aligned;
+      return aligned > 1 && aligned > comma.aligned;
+    }
     return width > 1 && present > 0;
   })];
-  choices.sort((a, b) => b.quoted - a.quoted || b.aligned - a.aligned || b.consistent - a.consistent || b.present - a.present || b.width - a.width);
+  choices.sort((a, b) => b.quoted - a.quoted || b.aligned - a.aligned
+    || (commaSplitsEveryRow ? Number(b.decimalCommas) - Number(a.decimalCommas) : 0)
+    || b.consistent - a.consistent || b.present - a.present || b.width - a.width);
   return padRows(choices[0].records.map(({ cells }) => cells));
 };
 

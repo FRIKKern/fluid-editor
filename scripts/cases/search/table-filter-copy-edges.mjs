@@ -40,6 +40,9 @@ const node = (tag, ...children) => {
 };
 const td = (text, props) => Object.assign(new Element('td', text), props);
 const row = (...values) => node('tr', ...values.map((v) => typeof v === 'string' ? td(v) : v));
+const styled = (el, style) => Object.assign(el, { style });
+const undisplayed = (el) => styled(el, { display: 'none' });
+const concealed = (el, visibility) => styled(el, { visibility });
 const nestedCell = () => node('td', node('table', node('tbody', row('Public', td('Private', { hidden: true }),
   td('Undisplayed', { style: { display: 'none' } }), td('Invisible', { style: { visibility: 'hidden' } })))));
 
@@ -52,7 +55,7 @@ const page = (table) => {
     execCommand() { this.onCopy({ clipboardData: { setData: (type, data) => { clipboard[type] = data; } }, preventDefault() {} }); },
     defaultView: {
       navigator: {}, MutationObserver: class { observe() {} }, setTimeout() {}, clearTimeout() {},
-      getComputedStyle: (el) => ({ display: 'table-cell', visibility: 'visible', ...el.style }),
+      getComputedStyle: (el) => ({ display: el.hidden && el.tagName === 'TR' ? 'none' : 'table-cell', visibility: 'visible', ...el.style }),
     },
   };
   return { doc, clipboard };
@@ -94,6 +97,42 @@ export default ({ query }) => {
   query(emptyResult, 'Table filter shows one empty result after the last body');
   query(restored, 'Clearing the table filter restores its rows and leaves authored hidden rows hidden');
 
+  const towns = ['Rome', 'Oslo', 'Bergen', 'Paris', 'Tromsø', 'Madrid', 'Dublin', 'Prague'];
+  const cssHiddenGroup = undisplayed(node('tbody', row('Secret')));
+  const collapsedGroup = concealed(node('tbody', row('Secret')), 'collapse');
+  const cssHiddenRow = undisplayed(row('Secret'));
+  const invisibleRow = concealed(row('Secret'), 'hidden');
+  const publicRows = node('tbody', ...towns.map((town) => row(town)));
+  const cssTable = node('table', publicRows, cssHiddenGroup);
+  const cssDoc = page(cssTable).doc;
+  new Function('document', TABLE_FILTER_SCRIPT)(cssDoc);
+  const cssInput = cssDoc.body.children.find((el) => el.className === 'table-filter')?.children[1];
+  const cssCount = cssDoc.body.children.find((el) => el.className === 'table-filter-count');
+  if (cssInput) {
+    cssInput.value = 'Secret';
+    cssInput.events.input();
+  }
+  query(cssCount?.textContent === 'Showing 0 of 8 rows' && publicRows.nextElementSibling.className === 'table-filter-none',
+    'Table filter excludes a display-none body from the result count and shows the empty state');
+  publicRows.append(cssHiddenRow, invisibleRow);
+  cssTable.append(collapsedGroup);
+  if (cssInput) cssInput.events.input();
+  query(cssCount?.textContent === 'Showing 0 of 8 rows', 'Table filter excludes CSS-hidden rows and collapsed bodies');
+  if (cssInput) {
+    cssInput.value = 'Oslo';
+    cssInput.events.input();
+  }
+  query(cssCount?.textContent === 'Showing 1 of 8 rows' && !publicRows.rows[1].hidden && publicRows.rows[0].hidden,
+    'Table filter can match a row it previously hid');
+  if (cssInput) cssInput.events.keydown({ key: 'Escape', preventDefault() {} });
+  query(cssCount?.textContent === '' && publicRows.rows.every((r) => !r.hidden),
+    'Clearing the table filter restores filtered rows without changing CSS-hidden rows');
+
+  const shortTable = node('table', node('tbody', ...towns.slice(1).map((town) => row(town)), concealed(row('Secret'), 'collapse')));
+  const shortDoc = page(shortTable).doc;
+  new Function('document', TABLE_FILTER_SCRIPT)(shortDoc);
+  query(!shortDoc.body.children.some((el) => el.className === 'table-filter'), 'A CSS-collapsed row does not count toward the filter threshold');
+
   const merged = td('Merged', { colSpan: 2, rowSpan: 0 });
   const note = td('Say "hi"\tthereagain < & >', { innerText: 'Say "hi"\tthere\nagain < & >' });
   const records = node('tbody', row(merged, note, '5'), Object.assign(row('Hidden', '6'), { hidden: true }), row('Last'));
@@ -109,7 +148,6 @@ export default ({ query }) => {
   query(copied['text/plain'] === 'Merged\t\t"Say ""hi""\tthere\nagain < & >"\t5\n\t\tLast\t\n\tAfter\t\t', `Table copy quotes cells and keeps visible columns aligned: ${JSON.stringify(copied['text/plain'])}`);
   query(copied['text/html'] === '<table><tr><td colspan="2" rowspan="2">Merged</td><td>Say "hi"\tthere<br>again &lt; &amp; &gt;</td><td>5</td></tr><tr><td>Last</td><td></td></tr><tr><td></td><td>After</td><td></td><td></td></tr></table>', `Table copy keeps visible merges and escapes HTML: ${copied['text/html']}`);
 
-  const undisplayed = (el) => Object.assign(el, { style: { display: 'none' } });
   const visible = copyTable(
     undisplayed(node('thead', row('Hidden header'))),
     node('tbody', row('Oslo', '5'), undisplayed(row('Hidden row', '6'))),
@@ -119,6 +157,17 @@ export default ({ query }) => {
   query(visible['text/plain'] === 'Oslo\t5', 'Table copy omits CSS-hidden rows and row groups from plain text');
   query(visible['text/html'] === '<table><tr><td>Oslo</td><td>5</td></tr></table>',
     'Table copy omits CSS-hidden rows and row groups from HTML');
+
+  const collapsed = copyTable(node('tbody', row('Oslo')), concealed(node('tbody', row('Bergen')), 'collapse'));
+  query(collapsed['text/plain'] === 'Oslo' && collapsed['text/html'] === '<table><tr><td>Oslo</td></tr></table>',
+    'Table copy omits a collapsed body from both clipboard formats');
+  const hiddenRows = copyTable(
+    concealed(node('thead', row('Header')), 'hidden'),
+    node('tbody', row('Oslo'), concealed(row('Collapsed row'), 'collapse'), concealed(row('Invisible row'), 'hidden')),
+    Object.assign(node('tfoot', row('Footer')), { hidden: true }),
+  );
+  query(hiddenRows['text/plain'] === 'Oslo' && hiddenRows['text/html'] === '<table><tr><td>Oslo</td></tr></table>',
+    'Table copy omits invisible rows, invisible headers and hidden footers from both formats');
 
   const cells = copyTable(node('tbody', row('Rome', td('Private', { hidden: true, colSpan: 2, rowSpan: 2 }), 'Cafe'),
     row(td('Private', { style: { display: 'none' } }), 'Oslo', td('Private', { style: { visibility: 'hidden' } }))));

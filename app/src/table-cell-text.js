@@ -1,3 +1,9 @@
+export function visibleTableElement(el, win) {
+  if (el.hidden) return false;
+  const { display, visibility } = win.getComputedStyle(el);
+  return display !== 'none' && visibility === 'visible';
+}
+
 // Works on filtered-out rows too, where innerText can return text from hidden descendants.
 export function visibleCellText(cell, win) {
   let text = '';

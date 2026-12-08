@@ -10,11 +10,12 @@ const NAMES = ['year', 'site', 'page'];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const tidy = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const TOKEN = new RegExp(`\\{\\{(${NAMES.join('|')})\\}\\}|\\{(${NAMES.join('|')})\\}`, 'g');
-// Keep comments, quoted attributes and raw-text elements whole while finding text to fill.
-const HTML = /(<!--[\s\S]*?(?:-->|$)|<(style|textarea|title)(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>[\s\S]*?(?:<\/\2(?=[\s/>])[^>]*>|$)|<\/?[a-z][\w:-]*(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>|<![^>]*>)|([^<]+)/gi;
+// Find tag names and text. Scan attributes separately so each tag is consumed in one pass.
+const HTML = /<!--|<!|<(\/?)([a-z][^\t\n\f\r />]*)|([^<]+)/gi;
+const RAW_TEXT = new Set(['style', 'textarea', 'title']);
 
 // A quote opens a quoted value only immediately after the attribute's equals sign and optional whitespace.
-const scriptTagEnd = (source, start) => {
+const tagEnd = (source, start) => {
   const attr = /[\t\n\f\r /]*(?:(>)|[^\t\n\f\r />][^\t\n\f\r /=>]*(?:[\t\n\f\r ]*(=)[\t\n\f\r ]*)?)/y;
   const value = /"[^"]*"|'[^']*'|[^"'\t\n\f\r >][^\t\n\f\r >]*/y;
   attr.lastIndex = start;
@@ -40,13 +41,19 @@ const scriptEnd = (source, start) => {
     } else if (hit[0] === '-->') {
       state = 'data';
     } else if (hit[1]) {
-      if (state !== 'doubleEscaped') return scriptTagEnd(source, markers.lastIndex);
+      if (state !== 'doubleEscaped') return tagEnd(source, markers.lastIndex);
       state = 'escaped';
     } else if (state === 'escaped') {
       state = 'doubleEscaped';
     }
   }
   return source.length;
+};
+
+const rawTextEnd = (source, start, name) => {
+  const close = new RegExp(`</${name}(?=[\\t\\n\\f\\r />])`, 'gi');
+  close.lastIndex = start;
+  return close.test(source) ? tagEnd(source, close.lastIndex) : source.length;
 };
 
 // The values a page's tokens take: this year, the header's title and the page's SEO Title or Title.
@@ -58,13 +65,21 @@ export function fillTokens(html, ctx) {
   const source = String(html ?? ''), parts = new RegExp(HTML);
   let inCode = 0, end = 0, out = '';
   for (let hit; (hit = parts.exec(source)); ) {
-    const [, tag, , text] = hit;
+    const [part, closing, tag, text] = hit;
     out += source.slice(end, hit.index);
     end = parts.lastIndex;
     if (tag) {
-      const m = /^<(\/?)(code|pre)(?=[\s/>])/i.exec(tag);
-      if (m) inCode = Math.max(0, inCode + (m[1] ? -1 : 1));
-      if (/^<script(?=[\t\n\f\r />])/i.test(tag)) end = parts.lastIndex = scriptEnd(source, end);
+      const name = tag.toLowerCase();
+      end = tagEnd(source, end);
+      if (name === 'code' || name === 'pre') inCode = Math.max(0, inCode + (closing ? -1 : 1));
+      if (!closing && name === 'script') end = scriptEnd(source, end);
+      if (!closing && RAW_TEXT.has(name)) end = rawTextEnd(source, end, name);
+      parts.lastIndex = end;
+      out += source.slice(hit.index, end);
+    } else if (!text) {
+      const close = part === '<!--' ? '-->' : '>';
+      const at = source.indexOf(close, end);
+      end = parts.lastIndex = at < 0 ? source.length : at + close.length;
       out += source.slice(hit.index, end);
     } else if (inCode || !text.includes('{')) {
       out += text;

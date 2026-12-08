@@ -6,9 +6,9 @@
 // shown (a sorted Markdown table copies as sorted), a table with no header row copies its first row as data, and a
 // merged cell keeps its columns with empty cells. A table of one cell gets no button. The button sits outside a wide
 // table's sideways scroller (page-a11y.js), so it stays at the visible corner. The editor canvas and Preview show none.
-import { visibleCellText } from './table-cell-text.js';
+import { visibleCellText, visibleTableElement } from './table-cell-text.js';
 
-export function bindTableCopy(doc, cellText = visibleCellText) {
+export function bindTableCopy(doc, cellText = visibleCellText, isVisible = visibleTableElement) {
   const win = doc.defaultView;
   if (win.__tableCopy) return;
   win.__tableCopy = true;
@@ -30,12 +30,15 @@ export function bindTableCopy(doc, cellText = visibleCellText) {
   // Read all rows for the column positions, even when a filter hides the start of a spanning cell.
   const read = (table) => {
     const rows = [];
-    let group, spans = [];
+    let group, groupVisible, spans = [];
     for (const r of table.rows) {
-      if (r.parentElement !== group) { group = r.parentElement; spans = []; }
-      if (group.classList.contains('table-filter-none')) continue;
-      const visible = !group.hidden && !r.hidden
-        && win.getComputedStyle(group).display !== 'none' && win.getComputedStyle(r).display !== 'none';
+      if (r.parentElement !== group) {
+        group = r.parentElement;
+        groupVisible = !group.classList.contains('table-filter-none') && isVisible(group, win);
+        spans = [];
+      }
+      if (!groupVisible) continue;
+      const visible = isVisible(r, win);
       const index = r.sectionRowIndex;
       const slots = [];
       spans.forEach((c, col) => { if (c.end > index) slots[col] = c; });
@@ -120,4 +123,4 @@ export function bindTableCopy(doc, cellText = visibleCellText) {
   // A redraw of the page (page.html draws a newer Save in place) brings new blocks.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }
-export const TABLE_COPY_SCRIPT = `(${bindTableCopy})(document, ${visibleCellText});`;
+export const TABLE_COPY_SCRIPT = `(${bindTableCopy})(document, ${visibleCellText}, ${visibleTableElement});`;

@@ -21,6 +21,13 @@ export default ({ query }) => {
   check(`${unquoted} <p>{year}</p>`, `${unquoted} <p><span data-token="year">2026</span></p>`);
   const mixed = `<script>{year}</script data-note=x" another='> {year}'>`;
   check(`${mixed} <p>{year}</p>`, `${mixed} <p><span data-token="year">2026</span></p>`);
+  const inert = '<script type=text/plain data-note=x">{page}</script>';
+  check(`${inert}<p>{page}</p>`, `${inert}<p>About</p>`);
+  for (const tag of ['style', 'textarea', 'title']) {
+    const raw = `<${tag} data-note=x' alt="> {year}">{page} <code></${tag} data-note=x" another='> {site}'>`;
+    check(`${raw} {page}`, `${raw} About`);
+  }
+  check(`<p data-note=x"{site} another='> {year}'>{page}</p>`, `<p data-note=x"{site} another='> {year}'>About</p>`);
   check('7 < 8 {page} {{days until 2026-12-09}} {days until 2026-12-09}',
     '7 < 8 About {days until 2026-12-09} <span data-token="until" data-at="2026-12-09">tomorrow</span>');
 };
