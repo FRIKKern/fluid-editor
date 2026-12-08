@@ -56,6 +56,18 @@ export default ({ query }) => {
   query(visibleImages('<svg/><math><style/><script/></math><script/>"<img src=script.png>"</script><img src=visible.png>'), 'A trailing slash closes MathML styles and scripts and leaves an HTML script open');
   query(visibleImages('<svg><foreignObject><style/>x{content:"<img src=css.png>"}</style></foreignObject></svg><img src=visible.png>'), 'A style inside SVG foreignObject follows HTML rules');
   query(visibleImages('<math><annotation-xml encoding="text/html"><style/>"<img src=css.png>"</style></annotation-xml></math><img src=visible.png>'), 'A style inside an HTML MathML annotation follows HTML rules');
+  query(pageImages(base, 'index.html', '<svg><foreignObject><span></foreignObject><style/></svg><img src=x>').length === 0,
+    'An HTML end tag cannot match the camel-case SVG foreignObject local name');
+  for (const [prefix, what] of [
+    ['<svg><title><span></title>', 'An HTML end tag can match the SVG title local name'],
+    ['<svg><foreignObject></foreignObject>', 'A current SVG foreignObject closes with a case-insensitive match'],
+    ['<svg><foreignObject><div><p></div></foreignObject>', 'An HTML div end tag can close an open paragraph inside foreignObject'],
+  ]) query(visibleImages(`${prefix}<style/></svg><img src=visible.png>`), what);
+  for (const [html, what] of [
+    ['<svg><title><div><span></title><style/></svg><img src=x>', 'An HTML div blocks a generic end tag for SVG title'],
+    ['<svg><desc><search><span></desc><style/></svg><img src=x>', 'An HTML search element blocks a generic end tag for SVG desc'],
+    ['<math><mtext><section><span></mtext><style/></math><img src=x>', 'An HTML section blocks a generic end tag for MathML mtext'],
+  ]) query(pageImages(base, 'index.html', html).length === 0, what);
   const linkThenStyle = '<a></a><style><img src=x></style>';
   for (const point of ['foreignObject', 'title', 'desc']) {
     query(pageImages(base, 'index.html', `<svg><a><${point}>${linkThenStyle}</${point}></a></svg>`).length === 0, `An HTML link end tag in SVG ${point} leaves its enclosing SVG link open`);
@@ -129,6 +141,11 @@ export default ({ query }) => {
     const ratio = largeTime / smallTime;
     query(correct && ratio < 25, `Unmatched ${context} scale linearly (${smallTime.toFixed(3)} ms to ${largeTime.toFixed(3)} ms, ${ratio.toFixed(2)}x for 16x the repeated tags)`);
   }
+  const unmatchedHtml = (n) => `<svg><title><div>${'<span>'.repeat(n)}${'</missing></title>'.repeat(n)}<style/></svg><img src=x>`;
+  const smallHtml = unmatchedHtml(1_041), largeHtml = unmatchedHtml(16 * 1_041);
+  const htmlRatio = scanTime(largeHtml, 8) / scanTime(smallHtml, 8);
+  query(pageImages(base, 'index.html', smallHtml).length === 0 && pageImages(base, 'index.html', largeHtml).length === 0 && htmlRatio < 64,
+    `Unmatched HTML end tags scale linearly (${htmlRatio.toFixed(2)}x for 16x the repeated tags)`);
   const doubleEscaped = (n) => `<script><!--${'<script></script><img src=hidden.png>'.repeat(n)}</script><img src=visible.png>`;
   const smallScript = doubleEscaped(512), largeScript = doubleEscaped(16 * 512);
   const scriptRatio = scanTime(largeScript) / scanTime(smallScript);
@@ -154,6 +171,10 @@ export default ({ query }) => {
     <style data-path=/theme/>x { content: '<img src="more-css.png">'; }</style><img src="last.png">`;
   query(pageImages(base, 'index.html', styles).join() === `${base}/first.png,${base}/last.png`, 'A self-closing SVG style leaves later HTML style contents skipped');
   query(pageImages(base, name, '<img src="a&amp;#38;b.png">')[0] === `${base}/caf%C3%A9/a&#38;b.png`, 'An escaped entity is decoded once');
+  for (const [ref, encoded] of [
+    ['&#128;', '%E2%82%AC'], ['&#x80;', '%E2%82%AC'], ['&#153;', '%E2%84%A2'],
+    ['&#129;', '%C2%81'], ['&#0;', '%EF%BF%BD'], ['&#xD800;', '%EF%BF%BD'],
+  ]) query(pageImages(base, 'index.html', `<img src="${ref}.png">`)[0] === `${base}/${encoded}.png`, `Numeric reference ${ref} resolves to ${encoded} in an image URL`);
   query(pageImages(base, name, '<img src="a&#x110000;b.png">')[0] === `${base}/caf%C3%A9/a%EF%BF%BDb.png`, 'An out-of-range numeric reference becomes a replacement character');
   query(imageTags(['a\u0001&b]]>\uD800']) === '<image:image><image:loc>a&amp;b]]&gt;</image:loc></image:image>', 'Image XML escapes markup and omits illegal XML characters');
   try {

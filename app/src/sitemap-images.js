@@ -10,10 +10,17 @@ const MAX = 1000;
 // The page's own address, as export-sitemap.js's pageAddress (kept here so the two modules do not import each other).
 const addressOf = (base, name) => `${base.replace(/\/+$/, '')}/${name.toWellFormed().replace(/(^|\/)index\.html$/, '$1').split('/').map(encodeURIComponent).join('/')}`;
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00A0' };
+const WINDOWS_1252 = {
+  0x80: 0x20AC, 0x82: 0x201A, 0x83: 0x0192, 0x84: 0x201E, 0x85: 0x2026, 0x86: 0x2020, 0x87: 0x2021,
+  0x88: 0x02C6, 0x89: 0x2030, 0x8A: 0x0160, 0x8B: 0x2039, 0x8C: 0x0152, 0x8E: 0x017D,
+  0x91: 0x2018, 0x92: 0x2019, 0x93: 0x201C, 0x94: 0x201D, 0x95: 0x2022, 0x96: 0x2013, 0x97: 0x2014,
+  0x98: 0x02DC, 0x99: 0x2122, 0x9A: 0x0161, 0x9B: 0x203A, 0x9C: 0x0153, 0x9E: 0x017E, 0x9F: 0x0178,
+};
 const unesc = (s) => s.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (all, dec, hex, name) => {
   if (!dec && !hex) return Object.hasOwn(ENTITIES, name.toLowerCase()) ? ENTITIES[name.toLowerCase()] : all;
   const cp = dec ? Number(dec) : parseInt(hex, 16);
-  return cp > 0 && cp <= 0x10FFFF && !(cp >= 0xD800 && cp <= 0xDFFF) ? String.fromCodePoint(cp) : '\uFFFD';
+  if (cp === 0 || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) return '\uFFFD';
+  return String.fromCodePoint(WINDOWS_1252[cp] ?? cp);
 });
 
 const ASCII_ALPHA = /[A-Za-z]/;
@@ -34,6 +41,19 @@ const FOREIGN_BREAKOUT = new Set([
 const SVG_HTML = new Set(['desc', 'foreignobject', 'title']);
 const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
 const MATH_TEXT_FOREIGN = new Set(['mglyph', 'malignmark']);
+// The HTML parser's special category, by element namespace.
+const SPECIAL = {
+  html: new Set(('address applet area article aside base basefont bgsound blockquote body br button caption center col colgroup dd ' +
+    'details dir div dl dt embed fieldset figcaption figure footer form frame frameset h1 h2 h3 h4 h5 h6 head header hgroup hr ' +
+    'html iframe img input keygen li link listing main marquee menu meta nav noembed noframes noscript object ol p param plaintext ' +
+    'pre script search section select source style summary table tbody td template textarea tfoot th thead title tr track ul wbr xmp').split(' ')),
+  math: new Set([...MATH_TEXT, 'annotation-xml']),
+  svg: SVG_HTML,
+};
+// These HTML end tags have dedicated scope rules outside the generic end-tag fallback.
+const HTML_SCOPED_END = new Set(('address applet article aside blockquote button caption center colgroup dd details dialog dir div dl dt ' +
+  'fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup li listing main marquee menu nav object ol p pre search ' +
+  'section select summary table tbody td template tfoot th thead tr ul').split(' '));
 const ATTRIBUTE_TAGS = new Set(['annotation-xml', 'font', 'img', 'section']);
 
 function scanTagTail(text, at, attrs) {
@@ -142,12 +162,13 @@ export function pageImages(base, name, text) {
   if (typeof base !== 'string' || typeof name !== 'string' || !name || typeof text !== 'string') return [];
   const page = addressOf(base, name), seen = new Set(), hidden = [];
   const scopes = [], openAt = new Map();
-  let integrationDepth = 0;
+  let integrationDepth = 0, specialDepth = 0;
   const popScope = () => {
-    const { kind, previous, outerIntegrationDepth } = scopes.pop();
+    const { kind, previous, outerIntegrationDepth, outerSpecialDepth } = scopes.pop();
     if (previous === undefined) openAt.delete(kind);
     else openAt.set(kind, previous);
     integrationDepth = outerIntegrationDepth;
+    specialDepth = outerSpecialDepth;
   };
   for (let at = 0; at < text.length;) {
     const open = text.indexOf('<', at);
@@ -197,12 +218,16 @@ export function pageImages(base, name, text) {
       }
     }
     if (closing) {
-      // A close can match the integration point itself, or an element opened inside it.
-      // Check the nearest match in constant time and walk only when removing scopes.
+      // Look up the nearest opening once and walk only when removing scopes.
       const opening = openAt.get(kind);
-      if (opening !== undefined && opening >= integrationDepth) {
-        while (scopes.length > opening) popScope();
+      if (opening === undefined || opening < integrationDepth) continue;
+      if (!parent?.elementNamespace) {
+        // HTML's generic end-tag rule checks local names through the first special element.
+        const match = scopes[opening];
+        if (kind === 'foreignobject' && match.elementNamespace === 'svg') continue; // SVG local name is foreignObject.
+        if (opening < specialDepth && (match.elementNamespace || !HTML_SCOPED_END.has(kind))) continue;
       }
+      while (scopes.length > opening) popScope();
       continue;
     }
     // Track HTML children inside integration points so direct-child rules use the actual parent.
@@ -213,10 +238,11 @@ export function pageImages(base, name, text) {
       const depth = scopes.length;
       scopes.push({
         kind, elementNamespace, childrenNamespace,
-        previous: openAt.get(kind), outerIntegrationDepth: integrationDepth,
+        previous: openAt.get(kind), outerIntegrationDepth: integrationDepth, outerSpecialDepth: specialDepth,
       });
       openAt.set(kind, depth);
       if (elementNamespace && !childrenNamespace) integrationDepth = depth;
+      if (SPECIAL[elementNamespace ?? 'html'].has(kind)) specialDepth = depth;
     }
     if (kind !== 'img' || hidden.at(-1)) continue;
     // Strip the same leading controls and spaces as URL parsing, keeping NBSP in the address.
