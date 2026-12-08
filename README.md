@@ -11,7 +11,7 @@
 </a>
 
 **Fluid Editor records how Squarespace Fluid Engine places blocks on its grid, snaps them into place, and responds to keys and gestures, then tests its own editor for a 1:1 match.**
-[Agility Editor](https://github.com/FRIKKern/agility-editor) builds on those rules for Barkpark's Universal Block.
+[Agility Editor](https://github.com/FRIKKern/agility-editor) builds on those rules for Barkpark's visual editor.
 
 **Three things matter most**
 
