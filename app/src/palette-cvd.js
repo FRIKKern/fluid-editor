@@ -2,6 +2,7 @@
 // matrices are the full-strength ones of Machado, Oliveira and Fernandes (2009), worked on linear light; Greyscale keeps
 // the WCAG luminance. The page frame takes the same matrices as an SVG filter, whose colours are linear light by default.
 import { hslToRgb, rgbToHsl } from './color-math.js';
+import { formatPaletteHsl, paletteHslParts } from './palette-colors.js';
 
 export const CVD_MATRICES = {
   protanopia: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
@@ -11,17 +12,25 @@ export const CVD_MATRICES = {
 };
 export const SEE_AS = [['typical', 'Typical'], ['protanopia', 'Red-blind (protanopia)'], ['deuteranopia', 'Green-blind (deuteranopia)'], ['tritanopia', 'Blue-blind (tritanopia)'], ['greyscale', 'Greyscale']];
 
-const toLin = (x) => { const c = x / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const matrixOf = (kind) => Object.hasOwn(CVD_MATRICES, kind) ? CVD_MATRICES[kind] : null;
+const toLin = (x) => { const c = Math.min(255, Math.max(0, x || 0)) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
 const toByte = (c) => { const x = Math.min(1, Math.max(0, c)); return Math.round(255 * (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)); };
 // One [r, g, b] colour as kind sees it; Typical, or a kind it does not know, gives it back.
 export function simulate(rgb, kind) {
-  const m = CVD_MATRICES[kind];
+  const m = matrixOf(kind);
   if (!m) return [...rgb];
-  const lin = rgb.map(toLin);
+  const [r, g, b] = rgb, lin = [r, g, b].map(toLin);
   return m.map((row) => toByte(row.reduce((t, k, i) => t + k * lin[i], 0)));
 }
+const simulateHsl = (value, kind) => {
+  const parts = paletteHslParts(value);
+  return parts ? simulate(hslToRgb(formatPaletteHsl(parts)), kind) : null;
+};
 // v, a role to 'h,s%,l%', as kind sees it, in the same form.
-export const seeAs = (v, kind) => Object.fromEntries(Object.entries(v).map(([k, c]) => [k, CVD_MATRICES[kind] ? rgbToHsl(simulate(hslToRgb(c), kind)) : c]));
+export const seeAs = (v, kind) => Object.fromEntries(Object.entries(v).map(([k, c]) => {
+  const seen = matrixOf(kind) && simulateHsl(c, kind);
+  return [k, seen ? rgbToHsl(seen) : c];
+}));
 
 // CIE L*a*b* (D65) of an [r, g, b] colour.
 function lab(rgb) {
@@ -35,10 +44,14 @@ const FIVE = [['Light', 'white'], ['Light accent', 'lightAccent'], ['Accent', 'a
 // (the a*b* distance), whatever their contrast reads. Each is [role, role, 'Name and Name']. Typical gives none.
 export const HARD_L = 10, HARD_AB = 15;
 export function hardPairs(v, kind) {
-  if (!CVD_MATRICES[kind]) return [];
-  const seen = Object.fromEntries(FIVE.map(([, k]) => [k, lab(simulate(hslToRgb(v[k]), kind))]));
+  if (!matrixOf(kind)) return [];
+  const seen = Object.fromEntries(FIVE.map(([, k]) => {
+    const rgb = simulateHsl(v[k], kind);
+    return [k, rgb && lab(rgb)];
+  }));
   const out = [];
   FIVE.forEach(([an, a], i) => FIVE.slice(i + 1).forEach(([bn, b]) => {
+    if (!seen[a] || !seen[b]) return;
     const [l1, a1, b1] = seen[a], [l2, a2, b2] = seen[b];
     if (Math.abs(l1 - l2) < HARD_L && Math.hypot(a1 - a2, b1 - b2) < HARD_AB) out.push([a, b, `${an} and ${bn}`]);
   }));
@@ -47,7 +60,7 @@ export function hardPairs(v, kind) {
 
 // The page frame drawn as kind sees it, through an SVG filter put once in the frame's document; Typical takes it off.
 export function frameSeeAs(el, kind) {
-  const m = CVD_MATRICES[kind];
+  const m = matrixOf(kind);
   if (!el) return;
   if (m) {
     const doc = el.ownerDocument, id = `fe-cvd-${kind}`;
