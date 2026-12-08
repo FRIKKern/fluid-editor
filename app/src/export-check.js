@@ -8,14 +8,15 @@
 import { sitePages } from './page-list.js';
 import { exportHtml } from './render.js';
 import { anchorHeadings, headingSlug } from './heading-links.js';
+import { decodeExportText } from './export-folders.js';
 
 const PAGE_LINK = /^\/([a-z0-9-]*)\/?(?=[?#]|$)/i; // '/about', '/about#team', '/': one site page, as Preview reads it (preview-links.js)
 const A_HREF = /<a\b(?:"[^"]*"|'[^']*'|[^"'>])*?\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
 const ID_ATTR = /\sid\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
-const unescape = (s) => s.replace(/&quot;/g, '"').replace(/&#0*39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const decode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
-const blocksOf = (s) => (s.blocks || []).flatMap((b) => [b, ...(b.children || [])]);
+const records = (list) => Array.isArray(list) ? list.filter((item) => item && typeof item === 'object' && !Array.isArray(item)) : [];
+const blocksOf = (s) => records(s.blocks).flatMap((b) => [b, ...records(b.children)]);
 
 // Every address a block holds, but not its stack's children (they are blocks of their own): href fields and <a href> in stored text.
 function blockHrefs(b) {
@@ -23,7 +24,7 @@ function blockHrefs(b) {
   const walk = (x, key) => {
     if (typeof x === 'string') {
       if (key === 'href') out.push(x.trim());
-      else if (x.includes('<a')) for (const m of x.matchAll(A_HREF)) out.push(unescape(m[1] ?? m[2] ?? m[3]).trim());
+      else if (x.includes('<a')) for (const m of x.matchAll(A_HREF)) out.push(decodeExportText(m[1] ?? m[2] ?? m[3]).trim());
       return;
     }
     if (!x || typeof x !== 'object') return;
@@ -38,10 +39,10 @@ function blockHrefs(b) {
 function targetsOf(model) {
   const ids = new Set(), forms = new Set();
   const walk = (x) => {
-    if (typeof x === 'string') { if (x.includes('id')) for (const m of x.matchAll(ID_ATTR)) ids.add(unescape(m[1] ?? m[2])); return; }
+    if (typeof x === 'string') { if (x.includes('id')) for (const m of x.matchAll(ID_ATTR)) ids.add(decodeExportText(m[1] ?? m[2])); return; }
     if (x && typeof x === 'object') for (const v of Object.values(x)) walk(v);
   };
-  for (const s of model?.sections || []) {
+  for (const s of records(model?.sections)) {
     if (s.anchor) ids.add(s.anchor);
     for (const b of blocksOf(s)) {
       ids.add(String(b.id)); ids.add(`block-${b.id}`);
@@ -51,19 +52,21 @@ function targetsOf(model) {
   }
   // Read the same markup and assign IDs in the same order as the published page. Template contents stay inert.
   const rendered = new Set();
-  if (model && typeof document !== 'undefined') {
-    const page = document.createElement('template');
-    page.innerHTML = exportHtml(model, '', '', {}, { rewritePageLinks: false });
-    anchorHeadings(page.content, headingSlug);
-    for (const node of page.content.querySelectorAll('[id]')) rendered.add(node.id);
+  if (Array.isArray(model?.sections) && typeof document !== 'undefined') {
+    try {
+      const page = document.createElement('template');
+      page.innerHTML = exportHtml(model, '', '', {}, { rewritePageLinks: false });
+      anchorHeadings(page.content, headingSlug);
+      for (const node of page.content.querySelectorAll('[id]')) rendered.add(node.id);
+    } catch { /* An incomplete model still has its stored targets. */ }
   }
   return { ids, forms, rendered };
 }
 
 // 'Button "Book"', 'Image "Cat"', 'Text "Read our story…"': the block's kind and its first words.
 export function blockLabel(b) {
-  const kind = b.type ? b.type[0].toUpperCase() + b.type.slice(1) : 'Block';
-  const raw = String(b.label || b.alt || (b.html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&[a-z#0-9]+;/gi, '')).trim();
+  const kind = typeof b.type === 'string' && b.type ? b.type[0].toUpperCase() + b.type.slice(1) : 'Block';
+  const raw = String(b.label || b.alt || String(b.html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&[a-z#0-9]+;/gi, '')).trim();
   const w = raw.split(/\s+/).filter(Boolean);
   return w.length ? `${kind} "${w.slice(0, 4).join(' ')}${w.length > 4 ? '…' : ''}"` : kind;
 }
@@ -71,8 +74,15 @@ export function blockLabel(b) {
 // site: [{ name, title, model }], every page a link may point at (name null is the demo; '/' is home). read(src) gives a
 // blob: picture's Blob, or fails when the tab no longer holds it. only: the names of the pages being exported (all when
 // left out). Gives the rows in page, section and block order: { name, sid, bid, text } (bid null: the section's background).
-export async function exportProblems(site, read, only = site.map((p) => p.name ?? null)) {
-  const byName = new Map(site.map((p) => [p.name ?? null, p]));
+export async function exportProblems(site, read, only) {
+  const byName = new Map();
+  const routeOf = (name) => typeof name === 'string' ? name.toLowerCase() : null;
+  const pages = records(site);
+  for (const p of pages) {
+    const route = routeOf(p.name);
+    if (!byName.has(route)) byName.set(route, []);
+    byName.get(route).push(p);
+  }
   const targets = new Map(), lost = new Map();
   const targetsOfPage = (p) => { if (!targets.has(p)) targets.set(p, targetsOf(p.model)); return targets.get(p); };
   const isLost = async (src) => {
@@ -86,8 +96,8 @@ export async function exportProblems(site, read, only = site.map((p) => p.name ?
     else {
       const m = PAGE_LINK.exec(href);
       if (!m) return null; // the web, mail, phone, a file: not ours to judge
-      const name = (m[1] || 'home').toLowerCase();
-      to = byName.get(name) || ((p.name ?? 'home') === name ? p : null);
+      const name = m[1] ? routeOf(m[1]) : null;
+      to = byName.get(name)?.[0] ?? (name === null ? byName.get('home')?.[0] : null);
       if (!to) return `${href} is not a page of this site`;
       hash = /#(.*)$/.exec(href.slice(m[0].length))?.[1] ?? null;
     }
@@ -101,11 +111,10 @@ export async function exportProblems(site, read, only = site.map((p) => p.name ?
     return ids.has(id) ? null : `${href}: no section, block or heading on ${there} has that name`;
   };
   const rows = [];
-  for (const name of only) {
-    const p = byName.get(name ?? null);
-    if (!p) continue;
+  const checked = only === undefined ? pages : [...new Set(only.map(routeOf))].flatMap((route) => byName.get(route) || []);
+  for (const p of checked) {
     const title = p.title || p.model?.title || 'This page';
-    for (const [i, s] of (p.model?.sections || []).entries()) {
+    for (const [i, s] of records(p.model?.sections).entries()) {
       const at = `${title}, section ${i + 1}`;
       const row = (b, what) => rows.push({ name: p.name ?? null, sid: s.id, bid: b ? b.id : null, text: `${at}${b ? `, ${blockLabel(b)}` : ''}: ${what}` });
       if (String(s.bgImage || '').startsWith('blob:') && await isLost(s.bgImage)) row(null, 'the background picture is gone from this tab: upload it again');

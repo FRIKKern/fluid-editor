@@ -8,6 +8,7 @@ import { keyFor } from './model-key.js';
 import { parseUrlMappings, keptMappings, keepMappings } from './url-mappings.js';
 import { pageImages, imageTags, IMAGE_NS } from './sitemap-images.js';
 import { pageVideos, videoTags, VIDEO_NS } from './sitemap-videos.js';
+import { encodeFilePath, exportAttributes, exportHead, isExportPath } from './export-folders.js';
 
 const ADDRESS_KEY = 'fluid-editor:site-address:v1';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -25,44 +26,65 @@ export function siteAddress(typed) {
 
 // A page file's full address: index.html is the site's root, about/index.html is base/about/ (Folders, export-folders.js).
 // Each path segment is percent-encoded (café.html is caf%C3%A9.html), so sitemap.xml, canonical links and the feed hold
-// ASCII addresses only; sitemap-images.js's addressOf does the same.
-export const pageAddress = (base, name) => `${base}/${name.replace(/(^|\/)index\.html$/, '$1').split('/').map(encodeURIComponent).join('/')}`;
-const hidden = (text) => typeof text === 'string' && /<meta name="robots" content="[^"]*noindex/.test(text);
-const lastmod = (t) => (typeof t === 'number' && Number.isFinite(t) ? new Date(t).toISOString() : typeof t === 'string' && t ? t : '');
+// ASCII addresses only; sitemap-images.js also encodes each path segment.
+export const pageAddress = (base, name) => `${base}/${encodeFilePath(name.replace(/(^|\/)index\.html$/, '$1'))}`;
+const hidden = (text) => typeof text === 'string' && exportHead(text).tags.some((tag) => {
+  if (tag.name !== 'meta') return false;
+  const attrs = exportAttributes(tag);
+  return attrs.get('name')?.toLowerCase() === 'robots' && attrs.get('content')?.toLowerCase().split(/[,\s]+/).includes('noindex');
+});
+const validTime = (t) => typeof t === 'number' && Number.isFinite(new Date(t).getTime());
+const lastmod = (t) => validTime(t) ? new Date(t).toISOString() : typeof t === 'string' ? t : '';
+const htmlFiles = (files) => files.filter((f) => typeof f?.name === 'string' && f.name.endsWith('.html'));
 
 // sitemap.xml for the .html files [{ name, text?, time? }]: one <url> each, a file marked noindex left out; each <url>
 // also lists the pictures its page shows (sitemap-images.js) and, from models[n] (the nth file's page), its videos
 // (sitemap-videos.js); xmlns:video is declared only when some page has one.
 export function sitemapXml(base, files, models = []) {
-  const pages = files.filter((f) => f.name.endsWith('.html'));
+  const pages = htmlFiles(files);
   let videos = false;
   const urls = pages.flatMap((f, i) => {
-    if (hidden(f.text)) return [];
-    const mod = lastmod(f.time), vids = videoTags(pageVideos(base, models[i]));
+    if (!isExportPath(f.name) || hidden(f.text)) return [];
+    const url = pageAddress(base, f.name), folder = url.slice(0, url.lastIndexOf('/'));
+    const mod = lastmod(f.time), vids = videoTags(pageVideos(folder, models[i]));
     videos ||= !!vids;
-    return [`  <url><loc>${esc(pageAddress(base, f.name))}</loc>${mod ? `<lastmod>${esc(mod)}</lastmod>` : ''}${imageTags(pageImages(base, f.name, f.text))}${vids}</url>`];
+    return [`  <url><loc>${esc(url)}</loc>${mod ? `<lastmod>${esc(mod)}</lastmod>` : ''}${imageTags(pageImages(base, f.name, f.text))}${vids}</url>`];
   });
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="${IMAGE_NS}"${videos ? ` xmlns:video="${VIDEO_NS}"` : ''}>\n${urls.join('\n')}${urls.length ? '\n' : ''}</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="${IMAGE_NS}"${videos ? ` xmlns:video="${VIDEO_NS}"` : ''}>\n${urls.join('\n')}${urls.length ? '\n' : ''}</urlset>\n`
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '\ufffd').toWellFormed();
 }
 export const robotsTxt = (base) => `User-agent: *\nAllow: /\n\nSitemap: ${base}/sitemap.xml`;
 
+export function canonicalLink(tags) {
+  for (const tag of tags) {
+    if (tag.name !== 'link') continue;
+    const attrs = exportAttributes(tag);
+    if (attrs.get('rel')?.toLowerCase().split(/\s+/).includes('canonical')) return attrs;
+  }
+  return null;
+}
+
 // The page's text with its canonical address and og:url in the head; a page that already names one keeps its own.
 export function withCanonical(html, url) {
-  if (/<link rel="canonical"/.test(html) || !html.includes('</head>')) return html;
+  const head = typeof html === 'string' ? exportHead(html) : null;
+  if (head?.end == null || canonicalLink(head.tags)) return html;
   const tags = `<link rel="canonical" href="${esc(url)}">\n<meta property="og:url" content="${esc(url)}">\n`;
-  return html.replace('</head>', `${tags}</head>`);
+  return html.slice(0, head.end) + tags + html.slice(head.end);
 }
 
 // A page's last Save in this browser (save-versions.js keeps them newest first), else none.
 export function savedTime(name, store = globalThis.localStorage) {
-  try { const at = JSON.parse(store.getItem(`${keyFor(name)}:saves`) || '[]')[0]?.at; return Number.isFinite(at) ? at : undefined; } catch { return undefined; }
+  try { const at = JSON.parse(store.getItem(`${keyFor(name)}:saves`) || '[]')[0]?.at; return validTime(at) ? at : undefined; } catch { return undefined; }
 }
 
 // The exported files with an address: each page canonical, then sitemap.xml and robots.txt. names[i] is page i's name
 // (null for the demo), for its Save time; models[i] is page i's model, for its videos.
 export function withSitemap(files, base, names = [], store = globalThis.localStorage, models = []) {
-  const pages = files.filter((f) => f.name.endsWith('.html'));
-  pages.forEach((f, i) => { f.text = withCanonical(f.text, pageAddress(base, f.name)); f.time = i < names.length ? savedTime(names[i], store) : undefined; });
+  const pages = htmlFiles(files);
+  pages.forEach((f, i) => {
+    if (isExportPath(f.name)) f.text = withCanonical(f.text, pageAddress(base, f.name));
+    f.time = i < names.length ? savedTime(names[i], store) : undefined;
+  });
   const out = [...files, { name: 'sitemap.xml', text: sitemapXml(base, pages, models) }, { name: 'robots.txt', text: robotsTxt(base) }];
   for (const f of pages) delete f.time;
   return out;

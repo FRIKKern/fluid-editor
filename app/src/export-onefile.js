@@ -8,7 +8,9 @@
 // A Search Field's 'Also on' list (search-pages.js) counts the file's other pages and links to their #/page.
 import { exportHtml, escapeHtml } from './render.js';
 import { MOTION_SCRIPT } from './animations.js';
-import { fileOf } from './export-preview.js';
+import { changeExportAttributes, exportAttributes, exportHead, exportTags, rewriteFileLinks } from './export-folders.js';
+import { canonicalLink } from './export-sitemap.js';
+import { styleText } from './custom-css.js';
 import { bindSearchPages } from './search-pages.js';
 import { hitsIn, searchStem } from './search-stem.js';
 import { fileName, saveFile } from './page-file.js';
@@ -19,8 +21,7 @@ import { sitePages } from './page-list.js';
 import { fadeWanted, swapWithFade } from './onefile-fade.js';
 import { pageSeoTitle } from './page-seo-title.js';
 
-const MAIN_OPEN = '<main id="page" tabindex="-1">\n', MAIN_CLOSE = '\n</main>\n';
-const STYLE = /<style\b[^>]*>[\s\S]*?<\/style>/g;
+const MAIN_OPEN = '<main id="page" tabindex="-1">\n', MAIN_CLOSE = '</main>';
 
 // The page's name in the address: '' for the first page, else its file's name ('about' for about.html).
 const routeOf = (name, i) => (i ? name.replace(/\.html$/, '') : '');
@@ -30,15 +31,21 @@ const routeOf = (name, i) => (i ? name.replace(/\.html$/, '') : '');
 function switchPages(doc, win) {
   const mains = [...doc.querySelectorAll('main[data-page]')];
   let shown = null;
-  const routeNow = () => { const h = win.location.hash; return !h || h === '#' ? '' : h.startsWith('#/') ? decodeURIComponent(h.slice(2)) : null; };
+  const routeNow = () => {
+    const h = win.location.hash;
+    if (!h || h === '#') return '';
+    if (!h.startsWith('#/')) return null;
+    const path = h.slice(2);
+    try { return decodeURIComponent(path); } catch { return path; }
+  };
   const show = (route, scroll) => {
     const on = mains.find((m) => m.dataset.page === route) || mains.find((m) => 'missing' in m.dataset) || mains[0];
     const from = shown; shown = on.dataset.page;
     const swap = () => {
       for (const m of mains) { m.hidden = m !== on; if (m === on) m.id = 'page'; else m.removeAttribute('id'); }
-      for (const s of doc.querySelectorAll('style[data-page-style]')) s.media = s.dataset.pageStyle === on.dataset.page ? 'all' : 'not all';
+      for (const s of doc.querySelectorAll('style[data-page-style]')) s.media = s.dataset.pageStyle === on.dataset.page ? s.dataset.pageMedia ?? 'all' : 'not all';
       for (const a of doc.querySelectorAll('#header-nav a[href^="#/"]')) {
-        if (a.getAttribute('href') === `#/${on.dataset.page}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+        if (a.getAttribute('href') === `#/${encodeURIComponent(on.dataset.page)}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       }
       doc.title = on.dataset.title;
       if (scroll) win.scrollTo({ top: 0, behavior: 'instant' });
@@ -66,43 +73,65 @@ function countIn(main, needle) {
 const SEARCH_SCRIPT = `(() => { const SKIP = ${JSON.stringify(SKIP)}; const { hitsIn } = (${searchStem})(); const countOnPage = ${countIn};
 const mains = () => [...document.querySelectorAll('main[data-page]:not([data-missing])')];
 const pages = { [Symbol.iterator]: () => mains().filter((m) => m.hidden).map((m) => ({ name: m.dataset.page, label: m.dataset.label })).values() };
-(${bindSearchPages})(document, { pages, modelOf: (name) => mains().find((m) => m.dataset.page === name), hrefOf: (name) => '#/' + name });
+(${bindSearchPages})(document, { pages, modelOf: (name) => mains().find((m) => m.dataset.page === name), hrefOf: (name) => '#/' + encodeURIComponent(name) });
 })();`;
+
+function mainBounds(html) {
+  let from, depth = 0;
+  for (const tag of exportTags(html)) {
+    if (tag.name !== 'main') continue;
+    if (from === undefined) {
+      if (!html.startsWith(MAIN_OPEN, tag.at)) continue;
+      from = tag.at;
+    }
+    depth += tag.close ? -1 : 1;
+    if (!depth) return { from, to: tag.at };
+  }
+  throw new Error('Exported page has no complete main element');
+}
 
 // models: the site's pages in the Pages menu's order (Page Not Found, file 404.html, among them); slug: the first page's
 // own name, whose header link starts marked. One .html text.
 export function oneFileHtml(models, siteCss, slug = '') {
-  const names = pageNames(models), routes = names.map(routeOf);
+  const names = pageNames(models), routes = names.map(routeOf), css = styleText(siteCss);
   const pages = models.map((m, i) => {
-    const html = exportHtml(m, siteCss, i ? '' : slug, {}, { rewritePageLinks: false });
-    const head = html.slice(html.indexOf('<head>') + 6, html.indexOf('</head>'));
-    const from = html.indexOf(MAIN_OPEN), to = html.lastIndexOf(MAIN_CLOSE);
-    const styles = (head.match(STYLE) || []).filter((s) => s !== `<style>${siteCss}</style>`)
-      .map((s) => s.replace(/^<style\b/, `<style data-page-style="${escapeHtml(routes[i])}" media="${i ? 'not all' : 'all'}"`));
+    const html = exportHtml(m, css, i ? '' : slug, {}, { rewritePageLinks: false });
+    const head = exportHead(html), { from, to } = mainBounds(html);
+    if (head.end === null) throw new Error('Exported page has no complete head element');
+    const pageStyles = head.tags.filter((s) => s.name === 'style' && s.text !== `<style>${css}</style>`);
+    const styles = pageStyles.map((s) => {
+      const media = exportAttributes(s).get('media');
+      const keep = media === undefined ? '' : ` data-page-media="${escapeHtml(media)}"`;
+      return changeExportAttributes(s, (key) => key === 'media' ? null : undefined)
+        .replace(/^<style\b/i, () => `<style data-page-style="${escapeHtml(routes[i])}"${keep} media="${escapeHtml(i ? 'not all' : media ?? 'all')}"`);
+    });
     const label = sitePages()[i]?.title || m.title || 'Page';
     // Its own canonical link, for the code a print of it ends with (print-qr.js); the head keeps only the first page's.
-    const canonical = head.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
+    const canonical = canonicalLink(head.tags)?.get('href');
     const main = `<main data-page="${escapeHtml(routes[i])}" data-title="${escapeHtml(pageSeoTitle(m))}" data-label="${escapeHtml(label)}"`
-      + `${canonical ? ` data-canonical="${canonical}"` : ''}`
-      + `${m.file === '404.html' ? ' data-missing' : ''} tabindex="-1"${i ? ' hidden' : ' id="page"'}>\n${html.slice(from + MAIN_OPEN.length, to)}\n</main>`;
+      + `${canonical ? ` data-canonical="${escapeHtml(canonical)}"` : ''}`
+      + `${m.file === '404.html' ? ' data-missing' : ''} tabindex="-1"${i ? ' hidden' : ' id="page"'}>\n${html.slice(from + MAIN_OPEN.length, to)}</main>`;
     // Its block animations (render.js motionScript), which the first page's script does not hold.
-    const at = i ? html.indexOf(`\n(() => { ${MOTION_SCRIPT}`) : -1, stop = at < 0 ? -1 : html.indexOf('\n})();', html.indexOf('const ROWS = ', at));
+    const at = i ? html.indexOf(`\n(() => { ${MOTION_SCRIPT}`, to) : -1, stop = at < 0 ? -1 : html.indexOf('\n})();', html.indexOf('const ROWS = ', at));
     const motion = stop < 0 ? '' : html.slice(at, stop + '\n})();'.length);
-    return { html, head, styles, main, from, to, motion };
+    return { html, head, pageStyles, styles, main, from, to, motion };
   });
-  const [first] = pages, headAt = first.html.indexOf('<head>') + 6;
-  const ownHead = (head) => head.replace(STYLE, (s) => (s === `<style>${siteCss}</style>` ? s : ''));
+  const [first] = pages;
+  let headAt = 0;
+  const head = first.pageStyles.map((s) => {
+    const keep = first.html.slice(headAt, s.at);
+    headAt = s.at + s.text.length;
+    return keep;
+  }).join('') + first.html.slice(headAt, first.head.end);
   // A Promotional Pop-up for one page only is here when it is the first page's: it waits only while that page is shown.
   const only = models[0]?.promoPopup?.pages === 'this' ? '<div data-route="" class="fe-promo ' : '<div class="fe-promo ';
   const tail = first.html.slice(first.to + MAIN_CLOSE.length).replace('<div class="fe-promo ', only), end = tail.lastIndexOf('</body>');
-  const text = `${first.html.slice(0, headAt)}${ownHead(first.head)}<style>main[data-page][hidden]{display:none!important}</style>\n`
-    + `${pages.flatMap((p) => p.styles).join('\n')}\n${first.html.slice(first.html.indexOf('</head>'), first.from)}`
+  const text = `${head}<style>main[data-page][hidden]{display:none!important}</style>\n`
+    + `${pages.flatMap((p) => p.styles).join('\n')}\n${first.html.slice(first.head.end, first.from)}`
     + `${pages.map((p) => p.main).join('\n')}\n${tail.slice(0, end)}<script>(() => { const fadeWanted = ${fadeWanted}; const swapWithFade = ${swapWithFade};\n(${switchPages})(document, window); })();\n${SEARCH_SCRIPT}${pages.map((p) => p.motion).join('')}</script>\n${tail.slice(end)}`;
   // Each link to one of the site's pages opens its #/page; a #part or ?query of it cannot ride along.
-  return text.replace(/(\shref=")([^"]*)"/g, (all, pre, href) => {
-    const to = fileOf(href, names);
-    return to ? `${pre}#/${escapeHtml(routes[names.indexOf(to.name)])}"` : all;
-  });
+  return rewriteFileLinks(text, names, (to, _suffix, key, tag) => key === 'href' && (tag === 'a' || tag === 'area')
+    ? `#/${encodeURIComponent(routes[names.indexOf(to)].toWellFormed())}` : undefined);
 }
 
 // The One file button after the Export Site button: saves <site title>.html, every page in it, and says so in the note.

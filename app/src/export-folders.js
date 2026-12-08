@@ -3,9 +3,130 @@
 // about/index.html, a -2 name its own folder), so a static host opens them at /about/. 404.html, site.css and site.js
 // stay at the top. Each file's links to the site's files (header nav, text links, Buttons, ?find links, site.css,
 // site.js) are written relative to its own folder, so the site also opens from the unzipped folder.
-import { fileOf } from './export-preview.js';
-
 const FOLDERS_KEY = 'fluid-editor:export-folders:v1';
+const TAG = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-z][\w:.-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>/gi;
+const ATTR = /(\s+)([^\s=/"'<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?/g;
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
+const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp', 'noscript']);
+const HEAD_TAGS = new Set(['base', 'link', 'meta', 'noscript', 'script', 'style', 'title']);
+const escapeHtml = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+export const encodeFilePath = (path) => path.split('/').map((part) => encodeURIComponent(part.toWellFormed())
+  .replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)).join('/');
+
+export function decodeExportText(text) {
+  return text.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (all, dec, hex, name) => {
+    if (name) {
+      const key = name.toLowerCase();
+      return Object.hasOwn(ENTITIES, key) ? ENTITIES[key] : all;
+    }
+    const cp = dec ? Number(dec) : parseInt(hex, 16);
+    return cp === 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff) ? '\ufffd' : String.fromCodePoint(cp);
+  });
+}
+
+export function exportRawEnd(html, name, at) {
+  if (name !== 'script') {
+    const end = new RegExp(`</${name}(?=[\\t\\n\\f\\r />])[^>]*>`, 'gi');
+    end.lastIndex = at;
+    return end.test(html) ? end.lastIndex : html.length;
+  }
+  // In <!--...--> a nested <script> makes the next </script> part of the script's text.
+  const markers = /<!--|-->|<\/?script(?=[\t\n\f\r />])/gi;
+  markers.lastIndex = at;
+  let escaped = false, nested = false;
+  for (let match; (match = markers.exec(html));) {
+    switch (match[0].toLowerCase()) {
+      case '<!--': escaped = true; markers.lastIndex -= 2; break;
+      case '-->': escaped = nested = false; break;
+      case '<script': nested = escaped; break;
+      case '</script': {
+        if (nested) { nested = false; break; }
+        const end = html.indexOf('>', markers.lastIndex);
+        return end < 0 ? html.length : end + 1;
+      }
+    }
+  }
+  return html.length;
+}
+
+// Read whole tags, including their quoted values, without treating comments or raw text as markup.
+export function* exportTags(html) {
+  const tags = new RegExp(TAG);
+  for (let match; (match = tags.exec(html));) {
+    const [, close, name, attrs] = match;
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (!close && RAW_TEXT.has(key)) tags.lastIndex = exportRawEnd(html, key, tags.lastIndex);
+    yield { name: key, close: !!close, attrs, text: html.slice(match.index, tags.lastIndex), at: match.index };
+  }
+}
+
+export function exportAttributes(tag) {
+  const attrs = new Map();
+  for (const [, , key, double, single, bare] of tag.attrs.matchAll(ATTR)) {
+    const name = key.toLowerCase();
+    if (!attrs.has(name)) attrs.set(name, decodeExportText(double ?? single ?? bare ?? ''));
+  }
+  return attrs;
+}
+
+export function changeExportAttributes(tag, change) {
+  const start = tag.name.length + 1;
+  const attrs = tag.attrs.replace(ATTR, (attr, space, key, double, single, bare) => {
+    const value = change(key.toLowerCase(), decodeExportText(double ?? single ?? bare ?? ''));
+    if (value === undefined) return attr;
+    return value === null ? '' : `${space}${key}="${escapeHtml(value)}"`;
+  });
+  return tag.text.slice(0, start) + attrs + tag.text.slice(start + tag.attrs.length);
+}
+
+export function exportHead(html) {
+  let explicit = false, templates = 0;
+  const tags = [];
+  for (const tag of exportTags(html)) {
+    if (tag.name === 'template') { templates = Math.max(0, templates + (tag.close ? -1 : 1)); continue; }
+    if (templates || tag.name === 'html') continue;
+    if (tag.name === 'body') break;
+    if (tag.name === 'head') {
+      if (tag.close) return { end: tag.at, tags };
+      explicit = true;
+      continue;
+    }
+    if (!explicit && !HEAD_TAGS.has(tag.name)) break;
+    if (!tag.close) tags.push(tag);
+  }
+  return { end: null, tags };
+}
+
+export function rewriteFileLinks(html, names, hrefOf) {
+  const byName = new Map(names.map((name) => [name, name]));
+  const byPath = new Map(names.map((name) => [encodeFilePath(name), name]));
+  const find = (map, path) => map.get(path) ?? map.get(`${path}.html`);
+  const out = [];
+  let at = 0;
+  for (const tag of exportTags(html)) {
+    if (tag.close) continue;
+    const text = changeExportAttributes(tag, (key, href) => {
+      if (key !== 'href' && key !== 'src') return undefined;
+      href = href.trim();
+      if (!href || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#|\?)/i.test(href)) return undefined;
+      const cut = href.search(/[?#]/), suffix = cut < 0 ? '' : href.slice(cut);
+      const path = (cut < 0 ? href : href.slice(0, cut)).replace(/^\.?\//, '').replace(/\/$/, '');
+      const encoded = path.replace(/%[\da-f]{2}/gi, (p) => p.toUpperCase());
+      const name = path ? find(byPath, encoded) ?? find(byName, path) : href.startsWith('/') ? names[0] : undefined;
+      return name === undefined ? undefined : hrefOf(name, suffix, key, tag.name);
+    });
+    if (text === tag.text) continue;
+    out.push(html.slice(at, tag.at), text);
+    at = tag.at + tag.text.length;
+  }
+  return out.join('') + html.slice(at);
+}
+
+export const isExportPath = (name) => typeof name === 'string' && name.isWellFormed()
+  && !/^[a-z]:|[\\\u0000-\u001f\u007f]/i.test(name)
+  && name.split('/').every((part) => part && part !== '.' && part !== '..');
 
 // A file's folder name: the first page is index.html, every other page but 404.html goes in a folder of its name.
 const placeOf = (name, first) => (name === first ? 'index.html'
@@ -15,23 +136,34 @@ const placeOf = (name, first) => (name === first ? 'index.html'
 const relative = (from, to) => {
   const up = from ? '../'.repeat(from.split('/').length - 1) : '';
   const target = to === 'index.html' ? '' : to.replace(/(^|\/)index\.html$/, '$1');
-  return `${up}${target}` || './';
+  return `${up}${encodeFilePath(target)}` || './';
 };
 
 // Export Site's files [{ name, text }] (pages first) laid out as folders, each link to another of them made relative.
 // Anything else (off-site addresses, #parts, pictures inside the page) is left as it is.
 export function folderFiles(files) {
-  const names = files.map((f) => f.name), first = names.find((n) => n.endsWith('.html') && n !== '404.html');
-  const place = Object.fromEntries(names.map((n) => [n, placeOf(n, first)]));
+  const names = files.map((f) => f?.name);
+  const first = names.find((n) => typeof n === 'string' && n.endsWith('.html') && n !== '404.html');
+  const place = new Map(), placed = new Set();
+  for (const name of names) {
+    if (!isExportPath(name)) throw new TypeError(`Invalid export path: ${name}`);
+    const path = placeOf(name, first);
+    if (!isExportPath(path)) throw new TypeError(`Invalid export path: ${path}`);
+    if (placed.has(path)) throw new Error(`Duplicate export path: ${path}`);
+    place.set(name, path);
+    placed.add(path);
+  }
+  for (const path of placed) {
+    for (let slash = path.indexOf('/'); slash >= 0; slash = path.indexOf('/', slash + 1)) {
+      const folder = path.slice(0, slash);
+      if (placed.has(folder)) throw new Error(`Export file also used as a folder: ${folder}`);
+    }
+  }
+  const targets = first ? [first, ...names.filter((n) => n !== first)] : names;
   return files.map((f) => {
-    const name = place[f.name], from = name.slice(0, name.lastIndexOf('/') + 1);
+    const name = place.get(f.name), from = name.slice(0, name.lastIndexOf('/') + 1);
     if (typeof f.text !== 'string' || !f.name.endsWith('.html')) return { ...f, name };
-    const text = f.text.replace(/(\s(?:href|src)=")([^"]*)"/g, (all, pre, href) => {
-      const to = fileOf(href, names);
-      if (!to) return all;
-      const cut = href.search(/[?#]/);
-      return `${pre}${relative(from, place[to.name])}${cut < 0 ? '' : href.slice(cut)}"`;
-    });
+    const text = rewriteFileLinks(f.text, targets, (to, suffix) => relative(from, place.get(to)) + suffix);
     return { ...f, name, text };
   });
 }
