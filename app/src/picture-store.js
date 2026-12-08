@@ -116,10 +116,12 @@ function mapPictures(model, swap) {
         const address = swap(src);
         return address ? [[address, walk(copy)]] : [];
       }));
-      return Object.fromEntries(Object.entries(node).map(([name, value]) => [name, walk(value, name)]));
+      return Object.fromEntries(Object.entries(node).map(([name, value]) =>
+        [name, walk(value, name === 'html' && node.codeMode === 'css' ? 'css' : name)]));
     }
     if (typeof node !== 'string') return node;
     if (SOURCE.test(key)) return swap(node);
+    if (key === 'css') return cssPictures(node, swap, STYLESHEET_URL);
     return MARKUP.test(key) && node.includes('<') ? markupPictures(node, swap) : node;
   };
   return walk(model);

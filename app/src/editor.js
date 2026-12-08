@@ -286,13 +286,12 @@ function load(raw) {
   }
 }
 // The page as json, its pictures kept in the picture store and 'store:' references in its text (picture-store.js).
-// 'ok', else 'full' or 'blocked' as the browser said.
-async function persist(json) {
+// 'ok', 'changed' if another writer intervened, or 'full' or 'blocked' as the browser said.
+async function persist(json, write) {
   const out = await stashPictures(json);
   if (out.fail) return out.fail;
   try {
-    localStorage.setItem(keyFor(page), out.json);
-    return 'ok';
+    return write(out.json, () => clearDraft(keyFor(page))) ? 'ok' : 'changed';
   } catch (e) {
     return failOf(e);
   }
@@ -11421,12 +11420,11 @@ bindTidy({ frame, off: () => !!editing || !!gesture || document.body.classList.c
 function isDirty() { return JSON.stringify(model) !== savedJson || !!(editing && !editing.atMark && editing.ce.innerHTML !== B(editing.sid, editing.bid).html); } guardLeave(window, isDirty); // leave-guard.js
 // Save's path, for the button and for Autosave: true when the page is kept.
 // The page as it was when Save was pressed is what is kept, though the pictures are written first.
-async function savePage() {
+async function savePage(write) {
   if (editing) finishTextEdit(); // The words still in the edit go in, as with Exit
-  clearDraft(keyFor(page)); // Save keeps them now; first, so the draft takes no room Save needs (draft-keep.js)
   const json = JSON.stringify(model);
-  let kept = await persist(json);
-  while (kept === 'full' && dropOldestVersion(keyFor(page))) kept = await persist(json); // a full store: the oldest kept saves go first
+  let kept = await persist(json, write);
+  while (kept === 'full' && dropOldestVersion(keyFor(page))) kept = await persist(json, write); // a full store: the oldest kept saves go first
   if (kept === 'ok') {
     const snapshot = JSON.parse(json);
     keepSiteFooter(snapshot); // every page draws this footer from now on (site-footer.js)
@@ -11440,7 +11438,7 @@ async function savePage() {
     if (current !== savedJson) keepDraft(keyFor(page), current, savedJson);
     keepVersion(keyFor(page), savedJson); // the save menu lists it (save-versions.js)
     note('Saved to this browser');
-  } else {
+  } else if (kept !== 'changed') {
     note(kept === 'full' ? "This browser's storage is full: Download Page File in the developer menu keeps this page" : 'Save failed: storage is blocked');
   }
   updateUi();

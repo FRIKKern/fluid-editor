@@ -29,38 +29,43 @@ export default async ({ query }) => {
     const localStorage = {
       getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k),
     };
-    const win = { document: doc, localStorage, navigator: locks ? { locks } : {}, addEventListener: (name, cb) => listeners.set(name, cb) };
+    const win = {
+      document: doc, localStorage, navigator: { locks },
+      setTimeout: (...args) => setTimeout(...args), clearTimeout: (id) => clearTimeout(id),
+      addEventListener(name, cb) {
+        if (!listeners.has(name)) listeners.set(name, new Set());
+        listeners.get(name).add(cb);
+      },
+      removeEventListener: (name, cb) => listeners.get(name)?.delete(cb),
+    };
     const conflict = bindSaveConflict({ win, key, save, status() {}, unavailable: () => unavailable++ });
-    const escape = () => listeners.get('keydown')?.({ key: 'Escape', preventDefault() {}, stopImmediatePropagation() {} });
-    const storage = (key) => listeners.get('storage')({ key, storageArea: localStorage });
-    return { store, conflict, escape, fields, storage };
+    const send = (name, event) => { for (const cb of listeners.get(name)) cb(event); };
+    const escape = () => send('keydown', { key: 'Escape', preventDefault() {}, stopImmediatePropagation() {} });
+    const storage = (key) => send('storage', { key, storageArea: localStorage });
+    return { store, conflict, escape, fields, storage, storageListeners: () => listeners.get('storage').size };
   };
 
   const unlocked = new Map([[key, '{"title":"Before"}'], [rev, '{"n":1}']]);
   const next = '{"title":"Saved without locks"}';
-  const noLocks = bind(unlocked, () => { unlocked.set(key, next); return true; }, null);
+  const noLocks = bind(unlocked, (write) => write(next), null);
   query(await noLocks.conflict.save() === true && unlocked.get(key) === next && JSON.parse(unlocked.get(rev)).n === 2
     && !noLocks.conflict.note() && !noLocks.conflict.pending() && unavailable === 0,
     'Save conflict: browsers without Web Locks can save and advance the revision');
 
   let calls = 0;
   const pending = Promise.withResolvers();
-  const concurrent = bind(new Map(), () => { calls++; return pending.promise; });
+  const concurrent = bind(new Map(), async (write) => { calls++; await pending.promise; return write('{}'); });
   const first = concurrent.conflict.save(), second = concurrent.conflict.save();
   pending.resolve(true);
   query(await first === true && await second === null && calls === 1, 'Save conflict: only one Save runs while persistence is pending');
 
   const shared = new Map([[key, '{"title":"Before"}'], [rev, '{"n":1}']]);
   const locks = lockQueue(), writing = Promise.withResolvers();
-  const firstTab = bind(shared, async () => {
+  const firstTab = bind(shared, async (write) => {
     await writing.promise;
-    shared.set(key, '{"title":"First tab"}');
-    return true;
+    return write('{"title":"First tab"}');
   }, locks);
-  const secondTab = bind(shared, () => {
-    shared.set(key, '{"title":"Second tab"}');
-    return true;
-  }, locks);
+  const secondTab = bind(shared, (write) => write('{"title":"Second tab"}'), locks);
   const a = firstTab.conflict.save(), b = secondTab.conflict.save();
   await turn();
   writing.resolve();
@@ -91,13 +96,15 @@ export default async ({ query }) => {
 
   const globals = ['document', 'window', 'setTimeout', 'clearTimeout'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
   const timers = new Map();
+  const realNow = Date.now;
+  let now = realNow();
   let nextTimer = 0, edits = 1, saved = 0;
   const button = () => ({ dataset: {}, classList: { toggle() {} }, after() {}, setAttribute() {}, addEventListener() {} });
   const hold = Promise.withResolvers();
-  const tab = bind(new Map([['fe-autosave', '1']]), async () => {
+  const tab = bind(new Map([['fe-autosave', '1']]), async (write) => {
     const snapshot = edits;
     await hold.promise;
-    tab.store.set(key, JSON.stringify({ edits: snapshot }));
+    if (!write(JSON.stringify({ edits: snapshot }))) return false;
     saved = snapshot;
     return true;
   });
@@ -112,6 +119,65 @@ export default async ({ query }) => {
       setTimeout: (fn) => { timers.set(++nextTimer, fn); return nextTimer; },
       clearTimeout: (id) => timers.delete(id),
     });
+    Date.now = () => now;
+
+    const lease = `fluid-editor:save:${key}`;
+    const seed = () => new Map([[key, '{"title":"Before"}'], [rev, '{"n":1}']]);
+    const page = seed(), preparing = Promise.withResolvers();
+    const firstRaw = '{"title":"First fallback tab"}', secondRaw = '{"title":"Second fallback tab"}';
+    const owner = bind(page, async (write) => { await preparing.promise; return write(firstRaw); }, null);
+    let waitingWrites = 0;
+    const waiting = bind(page, (write) => { waitingWrites++; return write(secondRaw); }, null);
+    const ownedSave = owner.conflict.save(), waitingSave = waiting.conflict.save();
+    await turn();
+    query(waitingWrites === 0 && page.get(key) === '{"title":"Before"}' && timers.size === 2 && waiting.storageListeners() === 2,
+      'Save lease: a second tab waits while the first prepares its pictures');
+    const originalLease = JSON.parse(page.get(lease));
+    now++;
+    tick(); // The owner's renewal timer was set before the waiter started polling.
+    const renewed = JSON.parse(page.get(lease));
+    query(renewed?.by === originalLease?.by && renewed?.until > originalLease?.until,
+      'Save lease: an active owner renews its lease while preparing pictures');
+    preparing.resolve();
+    const ownedResult = await ownedSave;
+    waiting.storage(lease);
+    await turn();
+    const waitingNote = waiting.conflict.note();
+    waiting.escape();
+    query(ownedResult === true && await waitingSave === null && waitingWrites === 0 && waitingNote === 'Saved in another tab'
+      && page.get(key) === firstRaw && JSON.parse(page.get(rev)).n === 2 && !page.has(lease)
+      && timers.size === 0 && waiting.storageListeners() === 1,
+    'Save lease: a release wakes the other tab to a conflict and both tabs clear their lease resources');
+
+    const bypassed = seed(), bypassHold = Promise.withResolvers();
+    const stale = bind(bypassed, async (write) => { await bypassHold.promise; return write(firstRaw); }, null);
+    const staleSave = stale.conflict.save({ automatic: true });
+    bypassed.set(key, secondRaw); // A writer outside the lease, such as a page rename, can change just the model.
+    bypassHold.resolve();
+    query(await staleSave === null && stale.conflict.note() === 'Saved in another tab' && bypassed.get(key) === secondRaw
+      && JSON.parse(bypassed.get(rev)).n === 1 && !bypassed.has(lease) && timers.size === 0,
+    'Save lease: the final write check catches a changed page even when its revision is unchanged');
+
+    const expired = seed(), expiredHold = Promise.withResolvers(), successorHold = Promise.withResolvers();
+    const old = bind(expired, async (write) => { await expiredHold.promise; return write(firstRaw); }, null);
+    const successor = bind(expired, async (write) => { const kept = write(secondRaw); await successorHold.promise; return kept; }, null);
+    const oldSave = old.conflict.save({ automatic: true });
+    const oldLease = JSON.parse(expired.get(lease));
+    const nextSave = successor.conflict.save();
+    now = oldLease.until + 1;
+    tick(); // A delayed renewal observes that the lease has expired.
+    tick(); // The successor polls and acquires the expired lease without a storage event.
+    await turn();
+    const nextLease = expired.get(lease);
+    expiredHold.resolve();
+    const oldResult = await oldSave;
+    query(oldResult === null && old.conflict.note() === 'Saved in another tab' && JSON.parse(nextLease)?.by !== oldLease.by
+      && expired.get(lease) === nextLease && expired.get(key) === secondRaw && JSON.parse(expired.get(rev)).n === 2,
+    "Save lease: an expired owner cannot write over or remove its successor's lease");
+    successorHold.resolve();
+    query(await nextSave === true && !expired.has(lease) && timers.size === 0 && successor.storageListeners() === 1,
+      'Save lease: the successor cleans up its lease on completion');
+
     const auto = bindAutoSave({
       toggle: button(), saveButton: button(), store: { getItem: (k) => tab.store.get(k) },
       save: () => tab.conflict.save({ automatic: true }), dirty: () => edits !== saved, busy: () => false,
@@ -128,6 +194,7 @@ export default async ({ query }) => {
     await turn();
     query(saved === edits && timers.size === 0, 'Autosave: a timer firing during a manual save retries the unsaved edits');
   } finally {
+    Date.now = realNow;
     for (const [k, descriptor] of globals) {
       if (descriptor) Object.defineProperty(globalThis, k, descriptor); else delete globalThis[k];
     }

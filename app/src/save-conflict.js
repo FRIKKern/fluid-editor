@@ -28,16 +28,72 @@ export function readSaveState(win, key) {
 
 const sameSave = (a, b) => a.raw === b.raw && !isNewer(a.rev, b.rev) && !isNewer(b.rev, a.rev);
 
+const LEASE_MS = 15_000, POLL_MS = 50;
+
+function waitForLease(win, store, key) {
+  let wake, timer;
+  const changed = (e) => { if (e.storageArea === store && (e.key === key || e.key === null)) wake(); };
+  return new Promise((resolve) => {
+    wake = resolve;
+    win.addEventListener('storage', changed);
+    timer = win.setTimeout(resolve, POLL_MS);
+  }).finally(() => {
+    win.clearTimeout(timer);
+    win.removeEventListener('storage', changed);
+  });
+}
+
+async function withSaveLease(win, key, by, run) {
+  const store = win.localStorage;
+  const read = () => {
+    const raw = store.getItem(key);
+    let lease;
+    try { lease = JSON.parse(raw); } catch { return null; }
+    return typeof lease?.by === 'string' && Number.isFinite(lease.until) ? lease : null;
+  };
+  const claim = () => store.setItem(key, JSON.stringify({ by, until: Date.now() + LEASE_MS }));
+  const owns = () => {
+    const lease = read();
+    return lease?.by === by && lease.until > Date.now();
+  };
+  let timer;
+  const renew = () => {
+    try {
+      if (!owns()) return;
+      claim();
+    } catch { return; }
+    timer = win.setTimeout(renew, LEASE_MS / 3);
+  };
+  try {
+    while (true) {
+      const lease = read();
+      if (!lease || lease.until <= Date.now()) {
+        claim();
+        if (owns()) break;
+      }
+      await waitForLease(win, store, key);
+    }
+    timer = win.setTimeout(renew, LEASE_MS / 3);
+    return await run(owns);
+  } finally {
+    win.clearTimeout(timer);
+    try { if (read()?.by === by) store.removeItem(key); } catch {}
+  }
+}
+
 const TEXT = {
   saved: ['Saved in another tab', 'This page was saved in another tab after you opened it. Saving now replaces those changes.'],
   removed: ['Removed in another tab', 'This page was removed in another tab after you opened it. Saving now keeps it again.'],
 };
 
-// save(): Save's own path, true when kept. open(raw): loads the stored page, false when there is none. status(): the top bar
-// draws note() again. back: the Save button. Automatic saves leave a detected conflict for the next manual Save.
+// save(write): prepares the page, then calls write(raw, beforeWrite) to commit it. The optional callback runs after
+// the conflict check. open(raw): loads the stored page, false when there is none. status(): redraws the top bar note.
+// Automatic saves leave a detected conflict for the next manual Save.
 export function bindSaveConflict({ win, key, save, open, status, back, started = readSaveState(win, key), unavailable = () => {} }) {
   const doc = win.document;
   const by = Math.random().toString(36).slice(2, 10);
+  // A separate namespace keeps even the demo's lease out of the named page keys.
+  const lockName = `fluid-editor:save:${key}`;
   let mine = started, had = mine.raw != null, state = '', busy = false;
   // A Save can run before the storage event arrives. A failed read is distinct from a missing page.
   const look = ({ raw, rev }) => {
@@ -84,24 +140,41 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
     buttons()[0].focus();
   });
 
-  const keep = async (stored) => {
-    const kept = await save();
-    if (kept) {
-      const next = { n: Math.max(mine.rev?.n || 0, stored.rev?.n || 0) + 1, at: Date.now(), by };
-      try { win.localStorage.setItem(revKey(key), JSON.stringify(next)); } catch {}
+  const keep = async (stored, owns, automatic) => {
+    let interrupted = false;
+    const kept = await save((raw, beforeWrite) => {
+      // Picture preparation can yield to a writer outside this lock or outlast a lease in a suspended tab.
+      const fresh = readSaveState(win, key);
+      if (fresh.raw === undefined || !sameSave(stored, fresh) || !owns()) {
+        interrupted = true;
+        return false;
+      }
+      const store = win.localStorage;
+      const next = { n: Math.max(mine.rev?.n || 0, fresh.rev?.n || 0) + 1, at: Date.now(), by };
+      beforeWrite?.();
+      store.setItem(key, raw);
+      let rev = fresh.rev;
+      try { store.setItem(revKey(key), JSON.stringify(next)); rev = next; } catch {}
       // The stored page is also compared, in case quota allowed the page but not its revision record.
-      mine = readSaveState(win, key); had = true; look(mine); status();
+      mine = { raw, rev }; had = true;
+      return true;
+    });
+    const latest = readSaveState(win, key);
+    refresh(latest);
+    if (interrupted) {
+      if (state && latest.raw !== undefined) return automatic ? null : { stored: latest, why: state };
+      unavailable();
+      return false;
     }
     return kept;
   };
-  // Use an origin-wide lock per page when Web Locks are available. The revision check also works without one.
-  // An unanswered dialog must leave the lock available to other tabs.
+  // Both lock paths release the page before asking a question.
   const locked = async (run) => {
     let acquired = false;
-    const attempt = () => { acquired = true; return run(); };
+    const attempt = (owns = () => true) => { acquired = true; return run(owns); };
     try {
       const locks = win.navigator?.locks;
-      return await (locks?.request ? locks.request(`fluid-editor:save:${key}`, attempt) : attempt());
+      return await (locks?.request ? locks.request(lockName, () => attempt()) : withSaveLease(win, lockName, by, attempt));
     } catch (e) {
       if (acquired) throw e;
       unavailable();
@@ -119,10 +192,10 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
       try {
         let approved = null;
         while (true) {
-          const result = await locked(() => {
+          const result = await locked((owns) => {
             const stored = readSaveState(win, key);
             refresh(stored);
-            if (!state || (approved && sameSave(approved, stored))) return keep(stored);
+            if (!state || (approved && sameSave(approved, stored))) return keep(stored, owns, automatic);
             return automatic ? null : { stored, why: state };
           });
           if (!result?.why) return result;

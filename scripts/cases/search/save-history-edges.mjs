@@ -20,17 +20,25 @@ export default async ({ query }) => {
   const loadHash = 'c'.repeat(32), downloadHash = 'd'.repeat(32);
   const paddedLoadHash = '1'.repeat(32), paddedDownloadHash = '2'.repeat(32);
   const loadData = `data:image/png;base64,${'C'.repeat(200)}`, downloadData = `data:image/png;base64,${'D'.repeat(200)}`;
+  const cssHash = '3'.repeat(32), cssData = `data:image/png;base64,${'E'.repeat(200)}`;
   const pictures = new Map([[hash, data], [loadHash, loadData], [downloadHash, downloadData],
-    [paddedLoadHash, loadData], [paddedDownloadHash, downloadData]]);
+    [paddedLoadHash, loadData], [paddedDownloadHash, downloadData], [cssHash, cssData]]);
   const requested = [];
   const db = {
     open() {
-      const req = { result: { transaction: () => ({ objectStore: () => ({ get(id) {
-        requested.push(id);
-        const read = { result: pictures.get(id) };
-        queueMicrotask(() => read.onsuccess());
-        return read;
-      } }) }) } };
+      const req = { result: { transaction(_name, mode) {
+        const tx = { objectStore: () => ({
+          get(id) {
+            requested.push(id);
+            const read = { result: pictures.get(id) };
+            queueMicrotask(() => read.onsuccess());
+            return read;
+          },
+          put(src, id) { pictures.set(id, src); },
+        }) };
+        if (mode === 'readwrite') queueMicrotask(() => tx.oncomplete());
+        return tx;
+      } } };
       queueMicrotask(() => req.onsuccess());
       return req;
     },
@@ -154,6 +162,25 @@ export default async ({ query }) => {
       'Picture store: SVG CDATA, active SVG and HTML CSS, and the trailing image restore with XML and CSS comments intact');
     query((await stashPictures(JSON.stringify(inlineStyle))).json === JSON.stringify(savedStyle),
       'Picture store: active SVG and HTML CSS pictures stash without shifting the following markup');
+
+    const custom = (src, inert) => `.hero{background:url(${src}),url('${src}'),url("${src}")}
+/* background:url(${inert}) */ .label::before{content:"url(${inert})"}`;
+    const site = (src, inert) => ({ siteStyles: { css: custom(src, inert) } });
+    const beforeCssRead = requested.length;
+    const restoredCss = await fillPictures(site(`store:${cssHash}`, literal));
+    query(restoredCss.siteStyles.css === custom(cssData, literal) && requested.slice(beforeCssRead).join() === cssHash,
+      'Picture store: saved Custom CSS restores quoted and bare image URLs from IndexedDB and skips comments and strings');
+
+    const newCssData = `data:image/png;base64,${'F'.repeat(200)}`;
+    const beforeCssSave = pictures.size;
+    const savedCss = await stashPictures(JSON.stringify(site(newCssData, newCssData)));
+    const cssId = [...pictures].find(([, src]) => src === newCssData)?.[0];
+    query(!!cssId && pictures.size === beforeCssSave + 1 && savedCss.json === JSON.stringify(site(`store:${cssId}`, newCssData)),
+      'Picture store: Custom CSS stashes one picture for all three URL forms and preserves literal data URLs');
+    const code = (src) => ({ type: 'code', codeMode: 'css', html: custom(src, literal) });
+    query((await fillPictures(code(`store:${cssHash}`))).html === code(cssData).html
+      && (await stashPictures(JSON.stringify(code(newCssData)))).json === JSON.stringify(code(`store:${cssId}`)),
+    'Picture store: CSS-mode Code blocks also restore and stash CSS picture URLs');
 
     store.set(sk, JSON.stringify([{ at, model: { sections: 'broken' } }]));
     query(await download(at) === null, 'Save download: a malformed history row cannot produce a page file');
