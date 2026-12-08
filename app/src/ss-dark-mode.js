@@ -10,7 +10,10 @@ export const FOLLOW = 'Follow visitor';
 export const follows = (styles) => styles?.darkMode?.follow === FOLLOW;
 export const darkMap = (styles) => ({ ...DEFAULT_MAP, ...(styles?.darkMode?.map || {}) });
 // The theme a section of `theme` shows in dark; a theme the map leaves out (or maps to no theme) stays.
-export const darkTheme = (theme, map = DEFAULT_MAP) => (THEME_KEYS[map?.[theme]] ? map[theme] : theme);
+export const darkTheme = (theme, map = DEFAULT_MAP) => {
+  const to = map?.[theme];
+  return typeof to === 'string' && Object.hasOwn(THEME_KEYS, to) ? to : theme;
+};
 
 // The map as the page's attribute values (data-section-theme): light key to dark key, '' too (Light 1); null when Off.
 export function darkKeys(styles) {
@@ -36,7 +39,7 @@ export function bindDarkMode(doc, keys, opts = {}) {
       // A theme the page itself set since (a redraw, a new pick) is the light one now.
       const cur = el.getAttribute('data-section-theme'), set = el.getAttribute('data-dark-set');
       const light = set != null && cur === set ? el.getAttribute('data-light-theme') : cur;
-      const want = dark && st.keys[light] != null ? st.keys[light] : light;
+      const want = dark && Object.hasOwn(st.keys, light) ? st.keys[light] ?? light : light;
       if (want === light) { el.removeAttribute('data-dark-set'); el.removeAttribute('data-light-theme'); } else { el.setAttribute('data-light-theme', light); el.setAttribute('data-dark-set', want); }
       if (cur !== want) el.setAttribute('data-section-theme', want);
     }

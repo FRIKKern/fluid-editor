@@ -11,11 +11,13 @@ const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 // A site page's title for a link, from the Link menu's pages ({ href, label }).
 const pageTitleIn = (groups) => (href) => (groups || []).flatMap((g) => g.pages || []).find((p) => p.href === href)?.label || '';
 
+export const isDecor = (b) => !!b?.decorative || b?.alt === ' ';
+const hasAlt = (alt) => typeof alt === 'string' && alt.trim() !== '';
 // A picture that screen readers skip: it has one, its alt text is empty, and it is not marked as decoration.
-export const needsAlt = (b) => !!b && !!b.src && !b.empty && !b.decorative && !b.alt;
+export const needsAlt = (b) => !!b?.src && !b.empty && !isDecor(b) && !hasAlt(b.alt);
 
 export const altHintHtml = (c) => {
-  if (c?.src && !c.empty && c.alt === ' ') return '<p class="bp-note bp-alt-hint" role="status" data-alt-decor-note>Decoration: screen readers will skip this picture</p>';
+  if (c?.src && !c.empty && isDecor(c)) return '<p class="bp-note bp-alt-hint" role="status" data-alt-decor-note>Decoration: screen readers will skip this picture</p>';
   if (!needsAlt(c)) return '';
   const name = altFromName(c.filename);
   const use = name && !isCameraName(name) && !isCameraName(c.filename) ? ' <button type="button" class="bp-alt-hint-use" data-alt-hint-use>Use words from the file name</button>' : '';
@@ -30,8 +32,9 @@ export function bindAltHint(panel, setAlt) {
   panel.addEventListener('input', (e) => {
     if (!e.target.matches('input[data-content="alt"]')) return;
     const hint = panel.querySelector('[data-alt-hint]'), decor = panel.querySelector('[data-alt-decor-note]');
-    if (hint) hint.hidden = e.target.value !== '';
-    if (decor) decor.hidden = e.target.value !== ' ';
+    const decorative = isDecor({ alt: e.target.value });
+    if (hint) hint.hidden = decorative || hasAlt(e.target.value);
+    if (decor) decor.hidden = !decorative;
   });
   panel.addEventListener('click', (e) => {
     if (e.target.closest('[data-alt-decor]')) { setAlt(' '); return; }
