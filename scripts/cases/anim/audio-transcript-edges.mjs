@@ -30,6 +30,9 @@ export default function audioTranscriptEdges({ is }) {
   is('A numbered prose paragraph stays intact before an incidental cue timing line', JSON.stringify(transcriptLines('1\nJust a numbered paragraph\n\n00:01.000 --> 00:02.000\nExample')) === JSON.stringify([
     { t: null, text: '1 Just a numbered paragraph' }, { t: null, text: '00:01.000 --> 00:02.000 Example' },
   ]));
+  is('A literal arrow in numbered prose stays intact before an incidental cue timing line', JSON.stringify(transcriptLines('1\nA --> B\n\n00:01.000 --> 00:02.000\nExample')) === JSON.stringify([
+    { t: null, text: '1 A --> B' }, { t: null, text: '00:01.000 --> 00:02.000 Example' },
+  ]));
   is('An opening numbered cue still leaves a later prose block intact', JSON.stringify(transcriptLines('1\n00:00:01,000 --> 00:00:02,000\nExample\n\n2\nClosing')) === JSON.stringify([
     { t: null, text: '1 00:00:01,000 --> 00:00:02,000 Example' }, { t: null, text: '2 Closing' },
   ]));
