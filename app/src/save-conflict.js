@@ -88,7 +88,7 @@ function waitForLease(win, store, key, signal) {
   });
 }
 
-async function withSaveLease(win, key, by, run) {
+async function withSaveLease(win, pageKey, key, by, run) {
   const store = win.localStorage;
   const db = await openLeaseDb(win);
   const connection = new AbortController(), { signal } = connection;
@@ -126,16 +126,20 @@ async function withSaveLease(win, key, by, run) {
   };
   const acquire = async () => {
     while (!signal.aborted) {
-      const acquired = await guard(() => {
+      let reclaimed;
+      const acquired = await writeWithDraftSpace(win, pageKey, null, guard, (backup) => {
         const lease = read();
         if (lease && lease.until > Date.now()) return false;
-        claim();
-        return true;
+        return borrowDraftSpace(store, pageKey, backup, (removed) => {
+          claim();
+          if (removed) reclaimed = backup.local;
+          return true;
+        });
       });
       if (signal.aborted) return false;
       if (acquired) {
         timer = win.setTimeout(renew, LEASE_MS / 3);
-        return run(owns, guard, signal);
+        return run(owns, guard, signal, reclaimed);
       }
       await waitForLease(win, store, key, signal);
     }
@@ -160,7 +164,8 @@ const TEXT = {
 };
 
 // save(write): prepares the page, then calls write(raw, afterWrite, drafts) to commit it. The optional callback runs after
-// the page is stored, while the write is still guarded. The optional drafts supply the live edit for a quota retry.
+// the page is stored, while the write is still guarded, and receives the draft displaced by lease acquisition, if any.
+// The optional drafts supply the live edit for a quota retry.
 // open(raw): loads the stored page, false when there is none.
 // Save and open receive the fallback connection's abort signal so delayed preparation can stop when it closes.
 // status(): redraws the top bar note.
@@ -170,7 +175,7 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
   const by = Math.random().toString(36).slice(2, 10);
   // A separate namespace keeps even the demo's lease out of the named page keys.
   const lockName = `fluid-editor:save:${key}`;
-  let mine = started, had = mine.raw != null, state = '', busy = false;
+  let mine = started, had = mine.raw != null, state = '', busy = false, leaseDraft;
   // A Save can run before the storage event arrives. A failed read is distinct from a missing page.
   const look = ({ raw, rev }) => {
     if (raw === undefined) return;
@@ -242,7 +247,8 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
         try { store.setItem(revKey(key), JSON.stringify(next)); rev = next; } catch {}
         // The stored page is also compared, in case quota allowed the page but not its revision record.
         mine = { raw, rev }; had = true;
-        cleanup = afterWrite?.();
+        cleanup = afterWrite?.(leaseDraft);
+        leaseDraft = undefined;
         return true;
       }, drafts);
       await cleanup;
@@ -261,10 +267,15 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
   // Both lock paths release the page before asking a question.
   const locked = async (run) => {
     let acquired = false;
-    const attempt = (owns = () => true, guard = (task) => task(), signal) => { acquired = true; return run(owns, guard, signal); };
+    const attempt = (owns = () => true, guard = (task) => task(), signal, reclaimed) => {
+      acquired = true;
+      // A conflict question releases the lease before the next attempt can consume its draft backup.
+      if (reclaimed !== undefined) leaseDraft = reclaimed;
+      return run(owns, guard, signal);
+    };
     try {
       const locks = win.navigator?.locks;
-      return await (locks?.request ? locks.request(lockName, () => attempt()) : withSaveLease(win, lockName, by, attempt));
+      return await (locks?.request ? locks.request(lockName, () => attempt()) : withSaveLease(win, key, lockName, by, attempt));
     } catch (e) {
       if (acquired && !(e instanceof SaveLeaseClosed)) throw e;
       unavailable();
@@ -296,7 +307,7 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
               const theirs = readSaveState(win, key);
               const opened = await open(theirs.raw, signal);
               if (signal?.aborted) return false;
-              if (opened !== false) { mine = theirs; had = true; }
+              if (opened !== false) { mine = theirs; had = true; leaseDraft = undefined; }
               refresh();
               return null;
             });

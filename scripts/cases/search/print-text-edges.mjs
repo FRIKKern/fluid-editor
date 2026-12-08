@@ -83,6 +83,22 @@ export default ({ query }) => {
     query(printHrefs(open + link + literal + link + close) === open + printLink + literal + printLink + close,
       `Print links: ${open} preserves CDATA and annotates links on both sides`);
   }
+  for (const [root, point] of [
+    ...['desc', 'title', 'foreignObject'].map((name) => ['svg', name]),
+    ...['mi', 'mo', 'mn', 'ms', 'mtext'].map((name) => ['math', name]),
+    ['math', 'annotation-xml'],
+  ]) {
+    const attrs = point === 'annotation-xml' ? ' encoding="text/html"' : '';
+    const open = `<${root}><${point}${attrs}>`, close = `</${point}></${root}>`;
+    for (const name of ['html', 'head', 'body', 'frame', 'frameset', 'tr', 'basefont', 'bgsound', 'image', 'keygen']) {
+      const literal = `<${name}>${cdata}`;
+      query(printHrefs(open + literal + link + close + link) === open + literal + printLink + close + printLink,
+        `Print links: <${name}> in ${point} leaves CDATA untouched and following links printable`);
+    }
+    const htmlChild = (a) => `${open}<div><body><![CDATA[>${a}]]></div>${cdata}${a}${close}`;
+    query(printHrefs(htmlChild(link)) === htmlChild(printLink),
+      `Print links: a real HTML child in ${point} still changes CDATA parsing until it closes`);
+  }
   const nestedForeign = (a) => `<svg><foreignObject>${a}<math><mtext>${cdata}<svg><g>${cdata}</g><desc>${a}${cdata}${a}</desc></svg>${a}</mtext></math>${a}</foreignObject></svg>`;
   query(printHrefs(nestedForeign(link) + link) === nestedForeign(printLink) + printLink,
     'Print links: nested SVG and MathML preserve CDATA and restore HTML integration when closed');
@@ -111,7 +127,7 @@ export default ({ query }) => {
   }
 
   const nested = [2_000, 4_000, 8_000].map((n) =>
-    '<svg>'.repeat(n) + `<path></path><desc>${cdata}</desc>`.repeat(n) + '</svg>'.repeat(n));
+    '<svg>'.repeat(n) + `<path></path><desc><body>${cdata}</desc>`.repeat(n) + '</svg>'.repeat(n));
   for (const html of nested) printHrefs(html);
   const samples = nested.map(() => []);
   let unchanged = true;

@@ -12,7 +12,9 @@ const FOREIGN_ROOT = new Set(['svg', 'math']);
 const SVG_HTML = new Set(['foreignobject', 'desc', 'title']);
 const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
 const MATH_TEXT_FOREIGN = new Set(['mglyph', 'malignmark']);
-const HTML_VOID = new Set('area base br col embed hr img input link meta param source track wbr'.split(' '));
+const HTML_VOID = new Set('area base basefont bgsound br col embed hr image img input keygen link meta param source track wbr'.split(' '));
+const HTML_BODY_IGNORED = new Set(['body', 'frame', 'frameset', 'head', 'html']);
+const HTML_TABLE_ONLY = new Set(['caption', 'colgroup', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr']);
 const FOREIGN_BREAKOUT = new Set(('b big blockquote body br center code dd div dl dt em embed h1 h2 h3 h4 h5 h6 head hr i img li '
   + 'listing menu meta nobr ol p pre ruby s small span strong strike sub sup table tt u ul var').split(' '));
 
@@ -138,6 +140,9 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
     }
     if (!foreign && FOREIGN_ROOT.has(name)) foreign = name;
     const selfClosing = foreign ? selfCloses(attrs) : HTML_VOID.has(name);
+    // In-body tokens that leave the stack alone must also leave the adjusted current node foreign.
+    const ignored = !foreign && scopes.at(-1)?.foreign
+      && (HTML_BODY_IGNORED.has(name) || (HTML_TABLE_ONLY.has(name) && !openScopes.has('table')));
 
     let styleBody = '';
     if (RAW.has(name) && !selfClosing && (!foreign || (styleText && name === 'style'))) {
@@ -146,7 +151,7 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
       const end = close ? afterTag(html, close.index + close[0].length) : -1;
       tags.lastIndex = end < 0 ? html.length : end;
       if (name === 'style') styleBody = html.slice(start, close?.index ?? html.length);
-    } else if (!selfClosing) {
+    } else if (!selfClosing && !ignored) {
       scopes.push({ name, foreign, integration: integrationPoint(foreign, name, attrs), previous: openScopes.get(name), parentHtml: htmlScope });
       openScopes.set(name, scopes.length - 1);
       if (!foreign) htmlScope = scopes.length - 1;

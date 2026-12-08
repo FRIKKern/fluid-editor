@@ -83,11 +83,11 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
   const slot = draftKey(key);
   let captured;
   try { captured = win.localStorage.getItem(slot); } catch {}
-  const finish = () => {
+  const finish = (reclaimed) => {
     const oldBase = baseOf(before), newBase = baseOf(snapshot);
     const current = readModel(), latest = current === snapshot ? null : draftJson(current, newBase);
     const rebase = (raw) => {
-      if (raw === captured || raw == null) return latest;
+      if (raw === captured || raw === reclaimed || raw == null) return latest;
       const draft = readDraft(raw);
       if (draft?.base && draft.base !== oldBase) return raw;
       if (latest || !draft?.model) return latest ?? raw;
@@ -110,33 +110,40 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
   };
   return {
     finish, readModel,
-    forRetry: (model, stored) => model === snapshot ? stored : draftJson(model, baseOf(before)),
+    forRetry(model, stored) {
+      // A local draft written since capture can come from another tab while our snapshot stays the same.
+      if (model === before || (model === snapshot && stored !== null && stored !== captured)) return stored;
+      const draft = readDraft(stored), base = baseOf(before);
+      if ((draft?.base && draft.base !== base) || JSON.stringify(draft?.model) === model) return stored;
+      return draftJson(model, base);
+    },
   };
 }
 
-// Wait for the backup transaction to commit before the guarded retry can remove the draft.
+// Wait for the backup transaction to commit before a page write or lease claim can borrow local space.
 export async function writeWithDraftSpace(win, key, pageJson, guard, write, drafts) {
   try { return await guard(() => write()); }
   catch (error) {
     if (failOf(error) !== 'full') throw error;
-    const slot = draftKey(key), store = win.localStorage, draft = store.getItem(slot);
-    if (draft === null) throw error;
+    const slot = draftKey(key), store = win.localStorage;
+    if (!drafts && store.getItem(slot) === null) throw error;
     const restage = Symbol();
     while (true) {
-      let staged, model;
+      let local, model, recovery;
       try {
         await updateBackup(win, slot, (record) => {
-          if (store.getItem(slot) !== draft) return record;
+          local = store.getItem(slot);
           model = drafts?.readModel();
-          // Use the live edit even if its localStorage write failed. It can be recovered against either page.
-          const recovery = drafts ? drafts.forRetry(model, draft) : draft;
-          staged = { local: draft, recovery };
-          return { draft: recovery, forPage: baseOf(pageJson) };
+          recovery = drafts ? drafts.forRetry(model, local) : local;
+          if (recovery == null) return record;
+          // A page retry can be recovered against either page. A lease claim leaves the saved page as it was.
+          if (pageJson !== null) return { draft: recovery, forPage: baseOf(pageJson) };
+          return recovery === backedUpDraft(record) ? record : { draft: recovery };
         });
       } catch { throw error; }
       const result = await guard(() => {
-        if (staged && drafts?.readModel() !== model) return restage;
-        return write(staged);
+        if (store.getItem(slot) !== local || drafts?.readModel() !== model) return restage;
+        return write(local === null ? undefined : { local, recovery });
       });
       if (result !== restage) return result;
     }

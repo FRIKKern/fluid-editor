@@ -11424,9 +11424,9 @@ async function savePage(write, signal) {
   if (editing) finishTextEdit(); // The words still in the edit go in, as with Exit
   const json = JSON.stringify(model), key = keyFor(page);
   const drafts = draftForSave(key, savedJson, json, () => JSON.stringify(model));
-  const afterWrite = () => {
+  const afterWrite = (reclaimed) => {
     savedJson = json;
-    return drafts.finish();
+    return drafts.finish(reclaimed);
   };
   let kept = await persist(json, write, afterWrite, drafts);
   while (!signal?.aborted && kept === 'full' && dropOldestVersion(key)) kept = await persist(json, write, afterWrite, drafts);
