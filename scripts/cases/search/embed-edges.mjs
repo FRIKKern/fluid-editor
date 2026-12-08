@@ -315,6 +315,31 @@ export default ({ query }) => {
   const selectCdata = '<math><mtext><select><span><![CDATA[>';
   query(fitFrames(selectCdata + smallFrame + ']]>' + smallFrame) === selectCdata + fittedSmallFrame + ']]>' + fittedSmallFrame,
     'an HTML child of a select at a MathML integration point treats a CDATA opener as a bogus comment');
+  for (const [root, start, end, child] of [
+    ['svg', 'title', 'title', 'g'],
+    ['svg', 'desc', 'desc', 'g'],
+    ['svg', 'foreignObject', 'foreignObject', 'g'],
+    ['math', 'mtext', 'mtext', 'mrow'],
+    ['math', 'annotation-xml encoding=TEXT/HTML', 'annotation-xml', 'mrow'],
+    ['math', 'annotation-xml encoding=application/xhtml+xml', 'annotation-xml', 'mrow'],
+  ]) {
+    for (const [label, data] of [['text', 'x'], ['whitespace', ' \t\n'], ['empty', '']]) {
+      const prefix = `<${root}><${start}><p><b></p><![CDATA[${data}]]></${end}><${child}>`;
+      query(fitFrames(prefix + smallFrame) === prefix + (data ? fittedSmallFrame : smallFrame),
+        `${label} CDATA at ${start} follows HTML character rules`);
+    }
+  }
+  for (const [contents, fit] of [['<b><object>', true], ['<b><object><marquee>', false], ['<b><object></object>', false], ['<b>', false]]) {
+    const prefix = `<template>${contents}</template><svg></b>`;
+    query(fitFrames(prefix + smallFrame) === prefix + (fit ? fittedSmallFrame : smallFrame),
+      `a template end clears one marker after ${contents}`);
+  }
+  const evictedMember = '<p><b x=a><i><b x=a><b x=a></p><span><b x=a></b></b></b><svg></b>';
+  query(fitFrames(evictedMember + smallFrame) === evictedMember + fittedSmallFrame,
+    'Noah’s Ark leaves the evicted virtual member on the open stack for its generic end tag');
+  const splitSlice = '<p><b><i></p><span></span><svg><title></b></title><g>' + smallFrame + '</g></svg></i><svg></b>';
+  query(fitFrames(splitSlice + smallFrame) === splitSlice + fittedSmallFrame,
+    'an out-of-scope end leaves a slice intact and later closes preserve its prefix');
 
   for (const [label, prefix, fit] of [
     ['a table start replaces an open table', '<svg><foreignObject><table><tr><table></table></foreignObject><g>', false],

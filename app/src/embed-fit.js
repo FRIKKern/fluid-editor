@@ -198,28 +198,55 @@ export function fitFrames(value) {
   const html = String(value ?? ''), parts = [];
   // Track HTML children of integration points too, so their end tags stay in their own scope.
   const lastHtml = new Map(), lastForeign = new Map();
-  const formattingList = () => ({ last: null, names: new Map(), matches: new Map() });
-  const bodyFormatting = formattingList();
+  // Formatting markers belong to the active list independently of the open stack.
+  const formattingList = (outer) => ({ outer, names: new Map(), matches: new Map(), openNames: new Map() });
+  let formatting = formattingList(), revision = 0;
   let top = null, mode = 'body', form = null;
-  const unlink = (element) => {
-    const { name, namespace, below, above, previous, next } = element;
-    const names = namespace ? lastForeign : lastHtml;
-    if (below) below.above = above;
-    if (above) above.below = below;
-    else top = below;
+  const linkName = (names, slot, next) => {
+    const previous = next ? next.previous : names.get(slot.name);
+    slot.previous = previous;
+    slot.next = next;
+    if (previous) previous.next = slot;
+    if (next) next.previous = slot;
+    else names.set(slot.name, slot);
+  };
+  const unlinkName = (names, { name, previous, next }) => {
     if (previous) previous.next = next;
     if (next) next.previous = previous;
     else if (previous) names.set(name, previous);
     else names.delete(name);
+  };
+  const linkOpen = (slot, record, next) => {
+    slot.active = { name: slot.name, slot, record };
+    linkName(record.entry.list.openNames, slot.active, next);
+  };
+  const unlinkOpen = (slot) => {
+    if (!slot.active) return;
+    unlinkName(slot.active.record.entry.list.openNames, slot.active);
+    slot.active = null;
+  };
+  const unlink = (element) => {
+    const { namespace, below, above, slice } = element;
+    if (below) below.above = above;
+    if (above) above.below = below;
+    else top = below;
+    if (slice) {
+      for (const slot of slice.slots) {
+        unlinkOpen(slot);
+        unlinkName(lastHtml, slot);
+      }
+    } else {
+      unlinkOpen(element);
+      unlinkName(namespace ? lastForeign : lastHtml, element);
+    }
     element.below = element.above = element.previous = element.next = null;
     element.open = false;
   };
   const popAbove = (stop) => {
     while (top !== stop) unlink(top);
   };
-  const popThrough = (element) => popAbove(element.below);
-  const insert = (element, parent, depth) => {
-    const { name, namespace, point } = element;
+  const insert = (element, parent, depth, successors, activeSuccessors, above = parent?.above ?? null) => {
+    const { name, namespace, point, slice } = element;
     const special = namespace
       ? point !== null || (namespace === 'math' && name === 'annotation-xml')
       : HTML_SPECIAL.has(name);
@@ -235,20 +262,23 @@ export function fitFrames(value) {
     element.listScopeDepth = scopeBoundary || (!namespace && (name === 'ol' || name === 'ul')) ? depth : parent?.listScopeDepth ?? -1;
     element.tableScope = !namespace && HTML_TABLE_SCOPE.has(name) ? element : parent?.tableScope;
     element.tableContext = !namespace && (TABLE_MODES.has(name) || name === 'template') ? element : parent?.tableContext;
-    element.formattingContext = !namespace && FORMATTING_MARKERS.has(name)
-      ? element.formattingContext ?? formattingList() : parent?.formattingContext ?? bodyFormatting;
     element.listItemBoundary = special && (namespace || (name !== 'address' && name !== 'div' && name !== 'p'))
       ? depth : parent?.listItemBoundary ?? -1;
     element.below = parent;
-    element.above = parent?.above ?? null;
+    element.above = above;
     if (element.above) element.above.below = element;
     else top = element;
     if (parent) parent.above = element;
-    // Pushes and adoptions insert the highest open element of this name.
-    element.previous = names.get(name);
-    element.next = null;
-    if (element.previous) element.previous.next = element;
-    names.set(name, element);
+    if (slice) {
+      for (const slot of slice.slots) {
+        slot.depth = depth;
+        linkName(lastHtml, slot);
+        if (slot.cursor) linkOpen(slot, slot.cursor);
+      }
+    } else {
+      linkName(names, element, successors?.get(name));
+      if (element.formattingEntry) linkOpen(element, element.formattingEntry.record, activeSuccessors?.get(name));
+    }
     element.open = true;
   };
   const push = (element) => insert(element, top, (top?.depth ?? -1) + 1);
@@ -261,47 +291,83 @@ export function fitFrames(value) {
     unlink(element);
     while (above.length) push(above.pop());
   };
+  const setPredecessor = (record, previous) => {
+    // Open slices keep reading the links from the revision that reconstructed them.
+    record.link = { previous, previousName: record.previousName, revision: ++revision, older: record.link };
+  };
   const linkFormatting = (entry, previous) => {
-    entry.previous = previous;
+    const list = entry.list;
     entry.next = previous?.next;
-    if (entry.next) entry.next.previous = entry;
-    else entry.list.last = entry;
+    // Keep order positions for closed snapshots, even after a live entry moves or is removed.
+    const after = entry.next ? previous.record : list.lastRecord;
+    const next = after?.nextRecord;
+    let rank = next ? (after.rank + next.rank) / 2 : (after?.rank ?? 0) + 1;
+    if (rank === after?.rank || rank === next?.rank) {
+      let index = 0;
+      for (let record = list.firstRecord; record; record = record.nextRecord) record.rank = ++index;
+      rank = (after.rank + next.rank) / 2;
+    }
+    const record = { entry, rank, nextRecord: next, previousName: entry.previousName?.record };
+    if (after) after.nextRecord = record;
+    else list.firstRecord = record;
+    if (!next) list.lastRecord = record;
+    entry.record = record;
+    entry.previous = previous;
+    setPredecessor(record, previous?.record);
+    if (entry.next) {
+      entry.next.previous = entry;
+      setPredecessor(entry.next.record, record);
+    } else list.last = entry;
     if (previous) previous.next = entry;
   };
   const unlinkFormatting = (entry) => {
     const { previous, next, list } = entry;
     if (previous) previous.next = next;
-    if (next) next.previous = previous;
-    else list.last = previous;
+    if (next) {
+      next.previous = previous;
+      setPredecessor(next.record, previous?.record);
+    } else list.last = previous;
   };
   const removeFormatting = (entry) => {
     unlinkFormatting(entry);
     const { element, list, key, previousName, nextName } = entry;
     if (previousName) previousName.nextName = nextName;
-    if (nextName) nextName.previousName = previousName;
-    else if (previousName) list.names.set(element.name, previousName);
+    if (nextName) {
+      nextName.previousName = previousName;
+      nextName.record.previousName = previousName?.record;
+      setPredecessor(nextName.record, nextName.previous?.record);
+    } else if (previousName) list.names.set(element.name, previousName);
     else list.names.delete(element.name);
     const matches = list.matches.get(key);
     matches.splice(matches.indexOf(entry), 1);
     if (!matches.length) list.matches.delete(key);
+    if (element.open) unlinkOpen(element);
     element.formattingEntry = null;
+    entry.record = null;
   };
   const pushHtml = (name, attrs) => {
     const element = { name, namespace: null, point: null };
+    if (FORMATTING_MARKERS.has(name)) formatting = formattingList(formatting);
+    if (HTML_FORMATTING.has(name)) {
+      const list = formatting, key = formattingKey(name, attrs);
+      const matches = list.matches.get(key) ?? [];
+      // Noah's Ark: keep at most three matching entries since the last marker.
+      if (matches.length === 3) removeFormatting(matches[0]);
+      const entry = { element, list, key, previousName: list.names.get(name) };
+      linkFormatting(entry, list.last);
+      if (entry.previousName) entry.previousName.nextName = entry;
+      list.names.set(name, entry);
+      matches.push(entry);
+      list.matches.set(key, matches);
+      element.formattingEntry = entry;
+    }
     push(element);
-    if (!HTML_FORMATTING.has(name)) return;
-    const list = element.formattingContext, key = formattingKey(name, attrs);
-    const matches = list.matches.get(key) ?? [];
-    // Noah's Ark: keep at most three matching entries since the last marker.
-    if (matches.length === 3) removeFormatting(matches[0]);
-    const entry = { element, list, key, previousName: list.names.get(name) };
-    linkFormatting(entry, list.last);
-    if (entry.previousName) entry.previousName.nextName = entry;
-    list.names.set(name, entry);
-    matches.push(entry);
-    list.matches.set(key, matches);
-    element.formattingEntry = entry;
   };
+  const clearFormatting = () => {
+    formatting.cleared = true;
+    formatting = formatting.outer ?? formattingList();
+  };
+  const activeRecord = (record) => record.entry.record === record && !record.entry.list.cleared;
   const cloneFormatting = (entry) => {
     const old = entry.element;
     const clone = { ...old };
@@ -310,12 +376,98 @@ export function fitFrames(value) {
     entry.element = clone;
     return clone;
   };
-  const reconstructFormatting = () => {
-    const missing = [];
-    for (let entry = (top?.formattingContext ?? bodyFormatting).last; entry && !entry.element.open; entry = entry.previous) {
-      missing.push(entry);
+  const openFormatting = (name) => {
+    for (let active; (active = formatting.openNames.get(name));) {
+      const { slot } = active;
+      if (!slot.slice) return active;
+      // A Noah's Ark eviction removes the active entry while its open element stays.
+      const boundary = slot.slice.before?.rank ?? 0;
+      let record = active.record;
+      while (record && record.rank > boundary && record.entry.record !== record) record = record.previousName;
+      if (record && record.rank > boundary) {
+        slot.cursor = active.record = record;
+        return active;
+      }
+      slot.cursor = null;
+      unlinkOpen(slot);
     }
-    while (missing.length) push(cloneFormatting(missing.pop()));
+  };
+  const linksAt = (record, snapshot) => {
+    let link = record.link;
+    while (link.revision > snapshot) link = link.older;
+    return link;
+  };
+  const materialize = (slice, target) => {
+    const { element, before, last, revision: snapshot, slots } = slice;
+    const successors = new Map(slots.map((slot) => [slot.name, slot.next]));
+    const activeSuccessors = new Map(slots.map((slot) => [slot.name, slot.active?.next]));
+    const records = [];
+    for (let record = last; record !== before; ) {
+      records.push(record);
+      record = linksAt(record, snapshot).previous;
+    }
+    let parent = element.below, found;
+    const above = element.above;
+    unlink(element);
+    while (records.length) {
+      const record = records.pop(), { entry } = record;
+      const member = activeRecord(record) ? cloneFormatting(entry) : { name: entry.element.name, namespace: null, point: null };
+      insert(member, parent, element.depth, successors, activeSuccessors, above);
+      if (record === target) found = member;
+      parent = member;
+    }
+    return found;
+  };
+  const popSliceThrough = (slice, target) => {
+    popAbove(slice.element);
+    const last = linksAt(target, slice.revision).previous;
+    if (last === slice.before) {
+      unlink(slice.element);
+      return;
+    }
+    // An end tag within the slice can pop its suffix and keep the prefix virtual.
+    const boundary = slice.before?.rank ?? 0;
+    for (let i = slice.slots.length - 1; i >= 0; i--) {
+      const slot = slice.slots[i];
+      if (slot.record.rank <= last.rank) continue;
+      let record = slot.record;
+      while (record?.rank > last.rank) record = linksAt(record, slice.revision).previousName;
+      if (!record || record.rank <= boundary) {
+        unlinkOpen(slot);
+        unlinkName(lastHtml, slot);
+        slice.slots.splice(i, 1);
+      } else {
+        slot.cursor = slot.record = record;
+        if (slot.active) slot.active.record = record;
+        else if (!record.entry.list.cleared) linkOpen(slot, record);
+      }
+    }
+    slice.last = last;
+    slice.element.name = last.entry.element.name;
+  };
+  const popThrough = (element) => {
+    if (element.slice) popSliceThrough(element.slice, element.record);
+    else popAbove(element.below);
+  };
+  const reconstructFormatting = () => {
+    const { last, names } = formatting;
+    if (!last || openFormatting(last.element.name)?.record === last.record) return;
+    let before;
+    for (const name of names.keys()) {
+      const record = openFormatting(name)?.record;
+      if (record && (!before || record.rank > before.rank)) before = record;
+    }
+    // All members are ordinary HTML elements with the same scope boundaries. Index
+    // only the latest member of each name until a stack operation reaches the slice.
+    const slice = { before, last: last.record, revision, slots: [] };
+    for (const [name, entry] of names) {
+      if (entry.record.rank > (before?.rank ?? 0)) {
+        slice.slots.push({ name, slice, record: entry.record, cursor: entry.record });
+      }
+    }
+    const element = { name: last.element.name, namespace: null, point: null, slice };
+    slice.element = element;
+    push(element);
   };
   const resetMode = () => {
     const context = top?.tableContext;
@@ -355,8 +507,9 @@ export function fitFrames(value) {
       while (!block.special) block = block.above;
       let distance = 0, bookmark;
       for (let node = block.below; node !== element;) {
+        if (node.slice) node = materialize(node.slice, node.slice.last);
         const below = node.below;
-        const active = node.formattingEntry;
+        const active = node.formattingEntry?.list.cleared ? null : node.formattingEntry;
         if (++distance > 3 || !active) {
           if (active) removeFormatting(active);
           unlink(node);
@@ -367,6 +520,7 @@ export function fitFrames(value) {
           if (clone.previous) clone.previous.next = clone;
           if (clone.next) clone.next.previous = clone;
           else lastHtml.set(clone.name, clone);
+          clone.active.slot = clone;
           bookmark ??= active;
         }
         node = below;
@@ -381,21 +535,36 @@ export function fitFrames(value) {
       insert(cloneFormatting(entry), block, block.depth);
     }
   };
-  const activeFormatting = (name) => (top?.formattingContext ?? bodyFormatting).names.get(name);
+  const activeFormatting = (name) => formatting.names.get(name);
   const adoptFormatting = (name) => {
-    if (top?.name === name && !top.namespace && !top.formattingEntry) {
-      unlink(top);
-      return true;
+    if (top?.name === name && !top.namespace) {
+      const last = top.slice?.last;
+      const active = last ? activeRecord(last) : top.formattingEntry && !top.formattingEntry.list.cleared;
+      if (!active) {
+        if (last) popSliceThrough(top.slice, last);
+        else unlink(top);
+        return true;
+      }
     }
     const entry = activeFormatting(name);
     if (!entry) return false;
     const { element } = entry;
-    if (!element.open) removeFormatting(entry);
-    else if (element.depth >= top.scopeDepth) closeFormatting(entry);
+    const open = element.open ? element : openFormatting(name)?.slot;
+    if (open?.active?.record !== entry.record) removeFormatting(entry);
+    else if (open.depth >= top.scopeDepth) {
+      if (open.slice && top.specialDepth <= open.depth) {
+        popSliceThrough(open.slice, entry.record);
+        removeFormatting(entry);
+      } else {
+        if (open.slice) materialize(open.slice, entry.record);
+        closeFormatting(entry);
+      }
+    }
     return true;
   };
   const closeAt = (name, nextMode) => {
     popThrough(lastHtml.get(name));
+    if (FORMATTING_MARKERS.has(name)) clearFormatting();
     mode = nextMode;
   };
   const tableTag = (name, closing, attrs, template) => {
@@ -493,9 +662,14 @@ export function fitFrames(value) {
   for (let dataStart = 0, tag; (tag = TAG.exec(html)); dataStart = TAG.lastIndex) {
     const from = TAG.lastIndex;
     let parent = top;
-    if (mode === 'columns' && parent?.name === 'colgroup' && tag.index > dataStart &&
-      /[^\t\n\f\r ]/.test(decodeAscii(html.slice(dataStart, tag.index).replaceAll('</>', '')))) {
-      closeAt('colgroup', 'table');
+    if (tag.index > dataStart && (!parent?.namespace || parent.point)) {
+      const data = html.slice(dataStart, tag.index).replaceAll('</>', '').replaceAll('\0', '');
+      if (mode === 'columns' && parent?.name === 'colgroup' && /[^\t\n\f\r ]/.test(decodeAscii(data))) {
+        closeAt('colgroup', 'table');
+      }
+      const tableText = TABLE_MODES.has(top?.name) && !top?.namespace &&
+        (mode === 'table' || mode === 'row' || mode === 'row-group');
+      if (data && mode !== 'columns' && (!tableText || /[^\t\n\f\r ]/.test(decodeAscii(data)))) reconstructFormatting();
       parent = top;
     }
     if (tag[0] === '<!--') {
@@ -513,6 +687,7 @@ export function fitFrames(value) {
       const cdata = tag[0] === '<![CDATA[' && parent?.namespace;
       const end = html.indexOf(cdata ? ']]>' : '>', from);
       if (end === -1) break;
+      if (cdata && parent.point && /[^\0]/.test(html.slice(from, end))) reconstructFormatting();
       TAG.lastIndex = end + (cdata ? 3 : 1);
       continue;
     }
@@ -558,6 +733,7 @@ export function fitFrames(value) {
         mode = top.mode = 'template';
       } else if (template) {
         popThrough(template);
+        clearFormatting();
         resetMode();
       }
       continue;
@@ -588,7 +764,10 @@ export function fitFrames(value) {
       let boundary = parent.specialDepth;
       if (name === 'li') boundary = parent.listScopeDepth;
       else if (HTML_IN_SCOPE_END.has(name) || HEADINGS.has(name) || name === 'form') boundary = parent.scopeDepth;
-      if (match.depth >= boundary) popThrough(match);
+      if (match.depth >= boundary) {
+        popThrough(match);
+        if (FORMATTING_MARKERS.has(name)) clearFormatting();
+      }
       continue;
     }
 
@@ -625,7 +804,9 @@ export function fitFrames(value) {
     }
     if (name === 'button' && inScope('button')) popThrough(lastHtml.get('button'));
     if (name === 'a') {
-      const anchor = activeFormatting('a')?.element;
+      const entry = activeFormatting('a');
+      const open = entry && openFormatting('a');
+      const anchor = open?.slot.slice && open.record === entry.record ? materialize(open.slot.slice, entry.record) : entry?.element;
       if (anchor) {
         adoptFormatting('a');
         if (anchor.open) removeAt(anchor);
