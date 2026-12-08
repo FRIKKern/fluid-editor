@@ -15,7 +15,11 @@ export function bindTableCopy(doc) {
   const style = doc.createElement('style');
   style.textContent = '.table-copy{position:relative}.table-copy-button{position:absolute;top:4px;right:4px;z-index:1;padding:2px 8px;border:1px solid rgba(0,0,0,.2);border-radius:4px;background:rgba(255,255,255,.9);color:#000;font:12px/1.4 system-ui,sans-serif;cursor:pointer;opacity:0}.table-copy:hover>.table-copy-button,.table-copy:focus-within>.table-copy-button{opacity:1}.table-copy-button:focus-visible{outline:2px solid currentColor;outline-offset:2px}';
   doc.head.append(style);
-  const words = (cell) => (cell.innerText ?? cell.textContent).replace(/\r\n?/g, '\n');
+  const words = (cell) => {
+    const text = (cell.innerText ?? cell.textContent).replace(/\r\n?/g, '\n');
+    // Both clipboard formats can land in a spreadsheet. Prefix formula-like text before quoting or escaping it.
+    return /^\s*[=+@\t\n-]/u.test(text) ? "'" + text : text;
+  };
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   // Read all rows for the column positions, even when a filter hides the start of a spanning cell.
   const read = (table) => {
@@ -29,10 +33,14 @@ export function bindTableCopy(doc) {
       spans.forEach((c, col) => { if (c.end > index) slots[col] = c; });
       let col = 0;
       for (const cell of r.cells) {
+        if (cell.hidden) continue;
+        const { display, visibility } = win.getComputedStyle(cell);
+        if (display === 'none') continue;
         while (slots[col]) col++;
         const span = cell.colSpan;
         const end = cell.rowSpan === 0 ? Infinity : index + cell.rowSpan;
-        const c = { text: visible ? words(cell) : '', head: cell.tagName === 'TH', span, end, height: 0 };
+        const text = visible && visibility === 'visible' ? words(cell) : '';
+        const c = { text, head: cell.tagName === 'TH', span, end, height: 0 };
         for (let k = 0; k < span; k++) slots[col++] = c;
       }
       spans = slots;

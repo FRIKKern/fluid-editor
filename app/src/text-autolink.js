@@ -10,7 +10,8 @@ export function autoLinks(text) {
   const free = (a, b) => hits.every((h) => b <= h.start || a >= h.end);
   const add = (start, word, href) => { if (free(start, start + word.length)) hits.push({ start, end: start + word.length, text: word, href }); };
   const brackets = { ')': '(', ']': '[', '}': '{' };
-  for (const m of s.matchAll(/(?<![\p{L}\p{M}\p{N}_@/.:\\-])(?:https?:\/\/|www\.)[^\s<>"'`‘’“”«»‹›]+/giu)) {
+  // An apostrophe can be part of a path or query, but can also close a quote around the link.
+  for (const m of s.matchAll(/(?<![\p{L}\p{M}\p{N}_@/.\\-]|\b(?:javascript|vbscript|data):)(?:https?:\/\/|www\.)[^\s<>"'`‘’“”«»‹›/?#]+(?:[/?#][^\s<>"'`‘“”«»‹›]*)?/giu)) {
     const word = m[0], open = [], extra = new Set();
     for (let i = 0; i < word.length; i++) {
       const c = word[i];
@@ -21,7 +22,7 @@ export function autoLinks(text) {
       }
     }
     let end = word.length;
-    while (end && (extra.has(end - 1) || /[.,;:!?…。，、；：！？]/u.test(word[end - 1]))) end--;
+    while (end && (extra.has(end - 1) || /[’.,;:!?…。，、；：！？]/u.test(word[end - 1]))) end--;
     const w = word.slice(0, end), bare = /^www\./i.test(w), href = bare ? `https://${w}` : w;
     if (!/^https?:\/\/(?![^/?#]*@)[^/\\]/i.test(href) || w.includes('\\')) continue;
     let host;

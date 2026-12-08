@@ -12,14 +12,28 @@ const isTsv = (f) => /\.tsv$/i.test(f.name || '') || f.type === 'text/tab-separa
 
 const SEPARATORS = [',', '\t', ';'];
 const separatorOf = (text) => {
-  const counts = { ',': 0, '\t': 0, ';': 0 };
-  const source = text.replace(/^(?:[ \t]*\n)+/, '');
-  // A ragged body doesn't vote on the delimiter, and quoted separators aren't columns.
-  for (const [part] of source.matchAll(/"(?:[^"]|"")*"|[,;\t\n]/g)) {
-    if (part === '\n') break;
-    if (Object.hasOwn(counts, part)) counts[part]++;
+  const empty = () => ({ ',': 0, '\t': 0, ';': 0 });
+  const rows = [];
+  let counts = empty(), start = 0;
+  // Quoted fields can contain both separators and line breaks.
+  for (const { 0: part, index } of text.matchAll(/"(?:[^"]|"")*"|[,;\t\n]/g)) {
+    if (part === '\n') {
+      if (text.slice(start, index).trim()) rows.push(counts);
+      counts = empty();
+      start = index + 1;
+    } else if (Object.hasOwn(counts, part)) counts[part]++;
   }
-  return SEPARATORS.reduce((best, sep) => counts[sep] > counts[best] ? sep : best);
+  if (text.slice(start).trim()) rows.push(counts);
+  const [head, ...body] = rows;
+  // Prefer the header's width repeated in the body, then allow for ragged rows.
+  const choices = SEPARATORS.filter((sep) => head?.[sep]).map((sep) => ({
+    sep,
+    aligned: body.filter((r) => r[sep] === head[sep]).length,
+    present: body.filter((r) => r[sep] > 0).length,
+    width: head[sep],
+  }));
+  choices.sort((a, b) => b.aligned - a.aligned || b.present - a.present || b.width - a.width);
+  return choices[0]?.sep ?? ',';
 };
 
 // The file's rows, every row as wide as the widest. A .tsv reads as Chart Import reads tab text: a cell in double quotes

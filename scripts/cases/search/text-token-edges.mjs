@@ -13,6 +13,10 @@ export default ({ query }) => {
   check('<code-sample>{page}</code-sample> {year}', '<code-sample>About</code-sample> <span data-token="year">2026</span>');
   check('<style>.label { content: "{site}" }</style><textarea>{page} <code></textarea> {page}',
     '<style>.label { content: "{site}" }</style><textarea>{page} <code></textarea> About');
+  const script = '<script><!--<script type="text/plain">{year}</sCRipt > "{year}"</script>';
+  check(`${script}<p>{year}</p>`, `${script}<p><span data-token="year">2026</span></p>`);
+  const repeated = '<script><!--<script></script><script></script>{year}--></script>';
+  check(`${repeated} {page}`, `${repeated} About`);
   check('7 < 8 {page} {{days until 2026-12-09}} {days until 2026-12-09}',
     '7 < 8 About {days until 2026-12-09} <span data-token="until" data-at="2026-12-09">tomorrow</span>');
 };

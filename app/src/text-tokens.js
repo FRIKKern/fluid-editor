@@ -11,7 +11,31 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const tidy = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const TOKEN = new RegExp(`\\{\\{(${NAMES.join('|')})\\}\\}|\\{(${NAMES.join('|')})\\}`, 'g');
 // Keep comments, quoted attributes and raw-text elements whole while finding text to fill.
-const HTML = /(<!--[\s\S]*?(?:-->|$)|<(script|style|textarea|title)(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>[\s\S]*?(?:<\/\2(?=[\s/>])[^>]*>|$)|<\/?[a-z][\w:-]*(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>|<![^>]*>)|([^<]+)/gi;
+const HTML = /(<!--[\s\S]*?(?:-->|$)|<(style|textarea|title)(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>[\s\S]*?(?:<\/\2(?=[\s/>])[^>]*>|$)|<\/?[a-z][\w:-]*(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>|<![^>]*>)|([^<]+)/gi;
+
+// In escaped script data, <script starts double escaping. </script there returns to escaped data.
+const scriptEnd = (source, start) => {
+  const markers = /<!(?=--)|-->|<(\/?)script(?=[\t\n\f\r />])/gi;
+  markers.lastIndex = start;
+  let state = 'data';
+  for (let hit; (hit = markers.exec(source)); ) {
+    if (hit[0] === '<!') {
+      if (state === 'data') state = 'escaped';
+    } else if (hit[0] === '-->') {
+      state = 'data';
+    } else if (hit[1]) {
+      if (state !== 'doubleEscaped') {
+        const close = /(?:[^>"']|"[^"]*"|'[^']*')*>/y;
+        close.lastIndex = markers.lastIndex;
+        return close.test(source) ? close.lastIndex : source.length;
+      }
+      state = 'escaped';
+    } else if (state === 'escaped') {
+      state = 'doubleEscaped';
+    }
+  }
+  return source.length;
+};
 
 // The values a page's tokens take: this year, the header's title and the page's SEO Title or Title.
 export const tokenCtx = (model, year = new Date().getFullYear()) => ({ year, site: tidy(model?.header?.title), page: tidy(model?.seoTitle) || tidy(model?.title) });
@@ -19,21 +43,29 @@ export const tokenCtx = (model, year = new Date().getFullYear()) => ({ year, sit
 // The block's html with its tokens filled. The year is a <span data-token="year"> so TOKEN_SCRIPT can find it; a token
 // whose value is empty stays as typed.
 export function fillTokens(html, ctx) {
-  let inCode = 0;
-  return String(html ?? '').replace(HTML, (_all, tag, _raw, text) => {
+  const source = String(html ?? ''), parts = new RegExp(HTML);
+  let inCode = 0, end = 0, out = '';
+  for (let hit; (hit = parts.exec(source)); ) {
+    const [, tag, , text] = hit;
+    out += source.slice(end, hit.index);
+    end = parts.lastIndex;
     if (tag) {
       const m = /^<(\/?)(code|pre)(?=[\s/>])/i.exec(tag);
       if (m) inCode = Math.max(0, inCode + (m[1] ? -1 : 1));
-      return tag;
+      if (/^<script(?=[\t\n\f\r />])/i.test(tag)) end = parts.lastIndex = scriptEnd(source, end);
+      out += source.slice(hit.index, end);
+    } else if (inCode || !text.includes('{')) {
+      out += text;
+    } else {
+      out += fillUntil(text, ctx?.now).replace(TOKEN, (t, lit, name) => {
+        if (lit) return `{${lit}}`;
+        const v = tidy(ctx?.[name]);
+        if (!v) return t;
+        return name === 'year' ? `<span data-token="year">${esc(v)}</span>` : esc(v);
+      });
     }
-    if (inCode || !text.includes('{')) return text;
-    return fillUntil(text, ctx?.now).replace(TOKEN, (t, lit, name) => {
-      if (lit) return `{${lit}}`;
-      const v = tidy(ctx?.[name]);
-      if (!v) return t;
-      return name === 'year' ? `<span data-token="year">${esc(v)}</span>` : esc(v);
-    });
-  });
+  }
+  return out + source.slice(end);
 }
 
 // The published page's and the file's: a year older than the visitor's clock is brought up to date.

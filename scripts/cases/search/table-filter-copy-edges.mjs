@@ -43,13 +43,20 @@ const page = (table) => {
     addEventListener(_event, fn) { this.onCopy = fn; },
     removeEventListener() { this.onCopy = null; },
     execCommand() { this.onCopy({ clipboardData: { setData: (type, data) => { clipboard[type] = data; } }, preventDefault() {} }); },
-    defaultView: { navigator: {}, MutationObserver: class { observe() {} }, setTimeout() {}, clearTimeout() {} },
+    defaultView: {
+      navigator: {}, MutationObserver: class { observe() {} }, setTimeout() {}, clearTimeout() {},
+      getComputedStyle: (el) => ({ display: 'table-cell', visibility: 'visible', ...el.style }),
+    },
   };
   return { doc, clipboard };
 };
 
 export default ({ query }) => {
-  const first = node('tbody', ...['Rome', 'Oslo', 'Bergen', 'Paris'].map((city) => row(city, 'Cafe')));
+  const hiddenCell = td('Tromsø', { hidden: true, colSpan: 2, rowSpan: 2 });
+  const undisplayedCell = td('Tromsø', { style: { display: 'none' } });
+  const invisibleCell = td('Tromsø', { style: { visibility: 'hidden' } });
+  const first = node('tbody', row('Rome', 'Cafe', hiddenCell), row('Oslo', 'Cafe', undisplayedCell),
+    row('Bergen', 'Cafe', invisibleCell), row('Paris', 'Cafe'));
   const match = row('Tromsø', 'Café');
   const hidden = Object.assign(row('Tromsø', 'Café'), { hidden: true });
   const second = node('tbody', match, hidden, row('Madrid'), row('Dublin'), row('Prague'));
@@ -70,7 +77,7 @@ export default ({ query }) => {
     input.events.keydown({ key: 'Escape', preventDefault() {} });
     restored = table.tBodies.length === 2 && hidden.hidden && table.rows.filter((r) => !r.hidden).length === 8;
   }
-  query(matched, 'Table filter matches words in a later body and keeps authored hidden rows hidden');
+  query(matched, 'Table filter matches words in a later body and ignores hidden rows and cells');
   query(emptyResult, 'Table filter shows one empty result after the last body');
   query(restored, 'Clearing the table filter restores its rows and leaves authored hidden rows hidden');
 
@@ -85,4 +92,22 @@ export default ({ query }) => {
   copy.doc.body.children[0].children.find((el) => el.tagName === 'BUTTON')?.events.click();
   query(copy.clipboard['text/plain'] === 'Merged\t\t"Say ""hi""\tthere\nagain < & >"\t5\n\t\tLast\t\n\tAfter\t\t', `Table copy quotes cells and keeps visible columns aligned: ${JSON.stringify(copy.clipboard['text/plain'])}`);
   query(copy.clipboard['text/html'] === '<table><tr><td colspan="2" rowspan="2">Merged</td><td>Say "hi"\tthere<br>again &lt; &amp; &gt;</td><td>5</td></tr><tr><td>Last</td><td></td></tr><tr><td></td><td>After</td><td></td><td></td></tr></table>', `Table copy keeps visible merges and escapes HTML: ${copy.clipboard['text/html']}`);
+
+  const copyTable = (...rows) => {
+    const { doc, clipboard } = page(node('table', node('tbody', ...rows)));
+    new Function('document', TABLE_COPY_SCRIPT)(doc);
+    doc.body.children[0].children.find((el) => el.tagName === 'BUTTON')?.events.click();
+    return clipboard;
+  };
+  const cells = copyTable(row('Rome', td('Private', { hidden: true, colSpan: 2, rowSpan: 2 }), 'Cafe'),
+    row(td('Private', { style: { display: 'none' } }), 'Oslo', td('Private', { style: { visibility: 'hidden' } })));
+  query(cells['text/plain'] === 'Rome\tCafe\nOslo\t' &&
+    cells['text/html'] === '<table><tr><td>Rome</td><td>Cafe</td></tr><tr><td>Oslo</td><td></td></tr></table>',
+  'Table copy omits hidden cells and preserves the column position of invisible cells');
+
+  const formulas = copyTable(row('=1+1', '+2+2', '-3+3', '@SUM(4)', '\titem', '\ritem', '  =5+5', 'Ordinary "text"'));
+  const plain = ["'=1+1", "'+2+2", "'-3+3", "'@SUM(4)", `"'\titem"`, `"'\nitem"`, "'  =5+5", '"Ordinary ""text"""'].join('\t');
+  const html = `<table><tr><td>'=1+1</td><td>'+2+2</td><td>'-3+3</td><td>'@SUM(4)</td><td>'\titem</td><td>'<br>item</td><td>'  =5+5</td><td>Ordinary "text"</td></tr></table>`;
+  query(formulas['text/plain'] === plain && formulas['text/html'] === html,
+    'Table copy writes formula-like values as text in both clipboard formats');
 };

@@ -19,6 +19,10 @@ export default ({ is }) => {
     tableRows(csv, '"First\tcolumn",Second\nA,"<table>one;two;three</table>"'),
     [['First\tcolumn', 'Second'], ['A', '<table>one;two;three</table>']],
   ));
+  is('CSV drop uses consistent comma columns even with more semicolons in the header', same(
+    tableRows(csv, 'Name,Tea;Coffee;Juice\nAda,1\nGrace,2'),
+    [['Name', 'Tea;Coffee;Juice'], ['Ada', '1'], ['Grace', '2']],
+  ));
   is('CSV drop keeps ragged semicolon records and decimal commas', same(
     tableRows(csv, 'City;Quarter;Total\nOslo;3,25\nBergen;4,5;8'),
     [['City', 'Quarter', 'Total'], ['Oslo', '3,25', ''], ['Bergen', '4,5', '8']],

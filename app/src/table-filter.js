@@ -17,6 +17,11 @@ export function bindTableFilter(doc) {
   doc.head.append(style);
   // Letters NFD keeps whole (ø, æ, ß ...) fold by hand, so 'tromso' finds Tromsø.
   const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase().replace(/[øœæßđłþ]/g, (c) => ({ ø: 'o', œ: 'oe', æ: 'ae', ß: 'ss', đ: 'd', ł: 'l', þ: 'th' })[c]);
+  const visibleCell = (cell) => {
+    if (cell.hidden) return false;
+    const { display, visibility } = win.getComputedStyle(cell);
+    return display !== 'none' && visibility === 'visible';
+  };
   let n = 0;
   const bind = (table) => {
     if (table.dataset.tableFilter) return;
@@ -64,7 +69,7 @@ export function bindTableFilter(doc) {
       filtered.clear();
       let shown = 0;
       for (const r of rows) {
-        const text = [...r.cells].map((c) => fold(c.textContent)).join('\n');
+        const text = [...r.cells].filter(visibleCell).map((c) => fold(c.textContent)).join('\n');
         const hit = want.every((w) => text.includes(w));
         r.hidden = !hit;
         if (hit) shown++;
