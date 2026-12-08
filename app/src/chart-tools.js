@@ -43,8 +43,13 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
   const read = (plot) => {
     const svg = plot.querySelector(':scope > svg');
     if (!svg || svg.classList.contains('fe-chart-pie') || !svg.querySelector('.fe-chart-bar, .fe-chart-line')) return null;
-    if (labelsOf(svg).length < 4) return null;
-    if (!state.has(plot)) state.set(plot, { svg, bar: !!svg.querySelector('.fe-chart-bar'), avg: false, trend: false, ahead: 0, said: [], sorted: false, order: null, name: plot.getAttribute('aria-label') || '' });
+    const labels = labelsOf(svg);
+    if (labels.length < 4) return null;
+    if (!state.has(plot)) state.set(plot, {
+      svg, bar: !!svg.querySelector('.fe-chart-bar'), avg: false, trend: false, ahead: 0, said: [], sorted: false,
+      order: null, name: plot.getAttribute('aria-label') || '',
+      written: new Map(labels.map((t, n) => [t, n])), nextWritten: labels.length,
+    });
     return state.get(plot);
   };
   // The plot's ends along x, from the column labels shown (so a zoomed plot's too): a Bar's bands reach half a band past its
@@ -125,12 +130,17 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
     }
     const marks = [...svg.querySelectorAll('[data-series]')];
     if (!st.order || st.order.length !== labels.length || labels.some((t) => !home.has(t))) {
-      st.order = labels.map((_, n) => n);
-      labels.forEach((t, n) => home.set(t, n));
+      const groupOf = (t) => {
+        let g = st.written.get(t);
+        if (g === undefined) { g = st.nextWritten++; st.written.set(t, g); }
+        return g;
+      };
+      st.order = labels.map(groupOf);
+      labels.forEach((t, n) => home.set(t, st.order[n]));
       // Index the distinct centres while keeping document order for coincident or equidistant columns.
       const entries = [];
       cs.forEach((x, n) => {
-        if (n === 0 || x !== cs[n - 1]) entries.push({ x, n, domIndex: slots?.[n].i ?? n });
+        if (n === 0 || x !== cs[n - 1]) entries.push({ x, g: st.order[n], domIndex: slots?.[n].i ?? n });
       });
       for (const m of marks) {
         const x = centre(m);
@@ -142,11 +152,11 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
         }
         const left = entries[lo - 1], right = entries[lo];
         if (!left || !right) {
-          home.set(m, (left ?? right).n);
+          home.set(m, (left ?? right).g);
           continue;
         }
         const dl = x - left.x, dr = right.x - x;
-        home.set(m, dl < dr || (dl === dr && left.domIndex < right.domIndex) ? left.n : right.n);
+        home.set(m, dl < dr || (dl === dr && left.domIndex < right.domIndex) ? left.g : right.g);
       }
     }
     const by = new Map();
@@ -172,11 +182,22 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
     const table = plot.closest('.fe-chart')?.parentElement?.querySelector('.fe-chart-table');
     if (table) {
       const names = labels.map((t) => t.textContent), rows = [...(table.tBodies[0]?.rows ?? [])];
+      const rowNames = rows.map((r) => r.cells[0]?.textContent);
       const head = [...(table.tHead?.rows[0]?.cells ?? [])].slice(1).map((c) => c.textContent);
-      const pick = (list) => order.map((g) => list[was.get(g)]);
-      if (rows.length === names.length && rows.every((r, n) => r.cells[0]?.textContent === names[n])) {
+      const matches = (actual, expected) => actual.length === expected.length && actual.every((t, n) => t === expected[n]);
+      let positions = was, byRow = matches(rowNames, names), byColumn = !byRow && matches(head, names);
+      if (!byRow && !byColumn) {
+        // The table can still be in written order after a column returns to a partially sorted plot.
+        const written = order.slice().sort((a, b) => a - b);
+        const writtenNames = written.map((g) => names[was.get(g)]);
+        byRow = matches(rowNames, writtenNames);
+        byColumn = !byRow && matches(head, writtenNames);
+        if (byRow || byColumn) positions = new Map(written.map((g, s) => [g, s]));
+      }
+      const pick = (list) => order.map((g) => list[positions.get(g)]);
+      if (byRow) {
         for (const row of pick(rows)) table.tBodies[0].append(row);
-      } else if (head.length === names.length && head.every((t, n) => t === names[n])) {
+      } else if (byColumn) {
         for (const row of table.rows) for (const cell of pick([...row.cells].slice(1))) row.append(cell);
       }
     }

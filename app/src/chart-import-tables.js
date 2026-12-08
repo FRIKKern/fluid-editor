@@ -43,30 +43,30 @@ export const textRecords = (text, sep) => {
 };
 // A record's separators outside its quoted cells.
 const countOut = (r, c, sep = c) => scanText(r, sep, undefined, c).separators;
-// Tabs between content outside quotes may be TSV separators. At either edge of a cell they are padding.
-const hasInnerTab = (record, sep) => {
-  let quoted = false, cellStart = true, seenContent = false, pendingTab = false;
+// An unquoted tab is padding only between a closing quote and the next delimiter or record end.
+const hasTabSeparator = (record, sep) => {
+  let quoted = false, cellStart = true, afterQuote = false, quoteTab = false;
   for (let i = 0; i < record.length; i++) {
     const c = record[i];
     if (quoted) {
       if (c === '"') {
         if (record[i + 1] === '"') i++;
-        else quoted = false;
+        else { quoted = false; afterQuote = true; }
       }
     } else if (c === sep) {
       cellStart = true;
-      seenContent = false;
-      pendingTab = false;
+      afterQuote = false;
+      quoteTab = false;
     } else if (c === '"' && cellStart) {
       quoted = true;
       cellStart = false;
-      seenContent = true;
     } else if (c === '\t') {
-      if (seenContent) pendingTab = true;
+      if (afterQuote) quoteTab = true;
+      else return true;
     } else if (c !== ' ') {
-      if (pendingTab) return true;
+      if (quoteTab) return true;
       cellStart = false;
-      seenContent = true;
+      afterQuote = false;
     }
   }
   return false;
@@ -88,15 +88,17 @@ const hasTabRecords = (text, minimum = 1) => {
     if (sep === ';' && !isSemicolonRecords(sepRecords)) return false;
     const sepCount = sepRecords.filter((r) => countOut(r, sep) > 0).length;
     if (!sepCount) return false;
-    const innerTab = (r) => hasInnerTab(r, sep);
-    const innerTabCount = sepRecords.filter(innerTab).length;
+    const realTab = (r) => hasTabSeparator(r, sep);
+    const tabCount = sepRecords.filter(realTab).length;
     const header = sepRecords[0], headerHasSep = countOut(header, sep) > 0;
-    if (innerTabCount === 0) return sepCount >= tabbed.length || headerHasSep;
-    // A tabbed header can have punctuation in its labels, and short TSV rows can omit their tabs.
+    if (tabCount === 0) return sepCount >= tabbed.length || headerHasSep;
+    // When every record has a real unquoted tab, keep TSV.
+    if (tabCount === sepRecords.length) return false;
+    // A tabbed header without sep keeps TSV even when ragged rows contain sep.
     if (!headerHasSep) return false;
-    if (!innerTab(header)) return sepCount >= innerTabCount;
-    const onlySep = (r) => countOut(r, sep) > 0 && !innerTab(r);
-    return sepRecords.filter(onlySep).length > innerTabCount;
+    if (!realTab(header)) return sepCount >= tabCount;
+    const onlySep = (r) => countOut(r, sep) > 0 && !realTab(r);
+    return sepRecords.filter(onlySep).length >= tabCount;
   });
 };
 const hasMarkdownTable = (text) => {
