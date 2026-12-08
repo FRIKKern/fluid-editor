@@ -14,19 +14,23 @@ const clock = (t) => { t = Math.floor(t); const h = Math.floor(t / 3600), m = Ma
 
 const STAMP = String.raw`(?:\d{2,}:)?\d{2}:\d{2}[.,]\d{3}`;
 const TIMING = new RegExp(String.raw`^(${STAMP})[ \t]+-->[ \t]+(${STAMP})(?:[ \t].*)?$`);
-const CLOCK_FIELDS = String.raw`\d+[ \t]*:[ \t]*(?:\d+[ \t]*:[ \t]*)?[a-z\d]+`;
-const CLOCK_FRACTION = String.raw`[ \t]*[.,](?:[ \t]*[a-z\d]+)?`;
+// Broken clocks can have missing fields or short placeholders such as xx.
+const CLOCK_FIELD = String.raw`(?:\d+|[a-z\d]{1,2})`;
+const CLOCK_FIELDS = String.raw`\d+[ \t]*:(?:(?:[ \t]*${CLOCK_FIELD})?[ \t]*:)?(?:[ \t]*${CLOCK_FIELD})?`;
+const CLOCK_FRACTION = String.raw`[ \t]*[.,](?:[ \t]*${CLOCK_FIELD})?`;
 const SRT_START_CLOCK = new RegExp(`^${CLOCK_FIELDS}(${CLOCK_FRACTION})?$`, 'i');
 const SRT_END_CLOCK = new RegExp(String.raw`^${CLOCK_FIELDS}${CLOCK_FRACTION}(?=\s|$)`, 'i');
 
-// A numbered block looks like SRT when its start is empty or clock-shaped and at least one clock is fractional.
-function malformedSrtTiming(line) {
+function numberedArrowKind(line) {
   const arrow = line.indexOf('-->');
-  if (arrow < 0) return false;
+  if (arrow < 0) return null;
   const start = line.slice(0, arrow).trimEnd();
   const startClock = SRT_START_CLOCK.exec(start);
-  if (start && !startClock) return false;
-  return Boolean(startClock?.[1]) || SRT_END_CLOCK.test(line.slice(arrow + 3).trimStart());
+  if (start && !startClock) {
+    // Keep prose that resembles a fractional timing line, such as a numbered version label.
+    return /^\d+[ \t]*:/.test(start) && /[.,]/.test(start) ? 'prose' : null;
+  }
+  return startClock?.[1] || SRT_END_CLOCK.test(line.slice(arrow + 3).trimStart()) ? 'malformed' : null;
 }
 
 function cueTextRuns(text) {
@@ -55,25 +59,28 @@ const cueSeconds = (stamp) => {
 };
 
 function subtitleLines(source) {
-  const webvtt = /^WEBVTT(?:[ \t].*)?(?:\n|$)/.test(source);
+  const webvtt = /^WEBVTT(?:[ \t\n]|$)/.test(source);
   const blocks = source.trim().split(/\n(?:[ \t]*\n)+/).map((b) => b.split('\n').map((line) => line.trim()));
   if (webvtt) blocks.shift();
 
-  let hasTiming = webvtt;
+  let hasTiming = false;
   const out = [];
   for (const lines of blocks) {
-    if (webvtt && /^(?:NOTE(?:[ \t]|$)|(?:STYLE|REGION)$)/.test(lines[0])) continue;
     const numbered = /^\d+$/.test(lines[0]);
     const second = lines[1] ?? '';
     const first = TIMING.exec(lines[0]);
-    const match = first || ((webvtt || numbered) && TIMING.exec(second));
+    // A timing line on line two makes STYLE, REGION, or NOTE a cue identifier.
+    const hasIdentifier = numbered || (webvtt && !lines[0].includes('-->'));
+    const match = first || (hasIdentifier && TIMING.exec(second));
     if (!match) {
-      // A numbered cue can have a malformed timing line. Any other non-cue block means a headerless transcript is plain text.
-      if (webvtt || (numbered && malformedSrtTiming(second))) continue;
-      return null;
+      if (webvtt) continue;
+      const kind = numbered && numberedArrowKind(second);
+      if (kind === 'prose') out.push(...paragraphLines(lines));
+      else if (kind !== 'malformed') return null;
+      continue;
     }
-    hasTiming = true;
     const t = cueSeconds(match[1]), end = cueSeconds(match[2]);
+    hasTiming ||= !webvtt || end > t;
     if (!(end > t)) continue;
     // Decode each run of text separately so references cannot span stripped tags.
     const text = cueTextRuns(lines.slice(first ? 1 : 2).join(' ')).map(decodeHtmlReferences).join('').trim();
@@ -82,14 +89,10 @@ function subtitleLines(source) {
   return hasTiming ? out : null;
 }
 
-// Paragraphs have a start in seconds (t, null for untimed text). Subtitle cues also have an end.
-export function transcriptLines(text) {
-  const source = String(text ?? '').slice(0, TRANSCRIPT_MAX).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-  const cues = subtitleLines(source);
-  if (cues) return cues;
+function paragraphLines(lines) {
   const out = [];
   let cur = null;
-  for (const raw of source.split('\n')) {
+  for (const raw of lines) {
     const line = raw.trim();
     if (!line) { cur = null; continue; }
     const m = line.match(TIME);
@@ -98,6 +101,12 @@ export function transcriptLines(text) {
     else { cur = { t: null, text: line }; out.push(cur); }
   }
   return out;
+}
+
+// Paragraphs have a start in seconds (t, null for untimed text). Subtitle cues also have an end.
+export function transcriptLines(text) {
+  const source = String(text ?? '').slice(0, TRANSCRIPT_MAX).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  return subtitleLines(source) ?? paragraphLines(source.split('\n'));
 }
 
 // The button and the closed text, after the player (audio-block.js audioHtml). id, when given, ties the button to the text.

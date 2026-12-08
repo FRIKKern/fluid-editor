@@ -7,6 +7,25 @@ export default function audioTranscriptEdges({ is }) {
   ].join('\r\n\r\n');
   const vttLines = [{ t: 1.25, end: 3, text: 'A & B <hello>' }, { t: 3, end: 5, text: 'Next line' }];
   is('WebVTT keeps cue bounds and skips the header, NOTE, STYLE, REGION, cue id, and settings', JSON.stringify(transcriptLines(vtt)) === JSON.stringify(vttLines));
+  const metadataAndCues = [
+    '\uFEFFWEBVTT\tCaptions', 'STYLE\r\n::cue { color: yellow; }', 'REGION\r\nid:captions width:80%', 'NOTE\r\nA comment',
+    'STYLE\r\n00:00.000 --> 00:01.000\r\nStyled cue', 'REGION\r\n00:01.000 --> 00:02.000 region:captions\r\nRegion cue',
+    'NOTE\r\n00:02.000 --> 00:03.000\r\nNote cue',
+  ].join('\r\n\r\n');
+  is('WebVTT accepts a BOM and tab in the header and distinguishes metadata from cue identifiers',
+    JSON.stringify(transcriptLines(metadataAndCues)) === JSON.stringify([
+      { t: 0, end: 1, text: 'Styled cue' }, { t: 1, end: 2, text: 'Region cue' }, { t: 2, end: 3, text: 'Note cue' },
+    ]));
+  is('WebVTT prose without cues falls back to ordinary transcript paragraphs',
+    JSON.stringify(transcriptLines('WEBVTT is a subtitle format.\n\nThis is the rest of my transcript.')) === JSON.stringify([
+      { t: null, text: 'WEBVTT is a subtitle format.' }, { t: null, text: 'This is the rest of my transcript.' },
+    ]));
+  for (const header of ['WEBVTTish', 'WEBVTT\u00a0captions', 'WEBVTT\fcaptions']) {
+    is(`Only a WebVTT signature starts a cue file (${JSON.stringify(header)})`,
+      JSON.stringify(transcriptLines(`${header}\n\n00:00.000 --> 00:01.000\nCaption`)) === JSON.stringify([
+        { t: null, text: header }, { t: null, text: '00:00.000 --> 00:01.000 Caption' },
+      ]));
+  }
   const classedVtt = 'WEBVTT\n\n00:01.000 --> 00:02.000\n<c.français>Bonjour</c> <c.日本語.dialogue>こんにちは</c>';
   is('WebVTT strips cue tags with non-ASCII class names', JSON.stringify(transcriptLines(classedVtt)) === JSON.stringify([
     { t: 1, end: 2, text: 'Bonjour こんにちは' },
@@ -50,12 +69,14 @@ export default function audioTranscriptEdges({ is }) {
       { t: 3, end: 4, text: 'Good' },
     ]));
   }
-  for (const timing of ['00:00: 02,000 --> 00:00:03,000', '00:00:02 --> 00:00:\t03,000']) {
-    const source = `1\n00:00:00,000 --> 00:00:01,000\nFirst\n\n2\n${timing}\nBad\n\n3\n00:00:03,000 --> 00:00:04,000\nLast`;
-    is(`SRT keeps both adjacent cue timings when a timestamp has internal whitespace (${timing})`,
-      JSON.stringify(transcriptLines(source)) === JSON.stringify([
-        { t: 0, end: 1, text: 'First' }, { t: 3, end: 4, text: 'Last' },
-      ]));
+  const betweenCues = (timing) => `1\n00:00:00,000 --> 00:00:01,000\nFirst\n\n2\n${timing}\nBad\n\n3\n00:00:03,000 --> 00:00:04,000\nLast`;
+  const adjacentCues = [{ t: 0, end: 1, text: 'First' }, { t: 3, end: 4, text: 'Last' }];
+  for (const timing of [
+    '00:00: 02,000 --> 00:00:03,000', '00:00:02 --> 00:00:\t03,000',
+    '00:00:,000 --> 00:00:03,000', '00:xx:02,000 --> 00:00:03,000', '00:00:02 --> 00:xx:,000',
+  ]) {
+    is(`SRT keeps both adjacent cue timings after a malformed clock (${timing})`,
+      JSON.stringify(transcriptLines(betweenCues(timing))) === JSON.stringify(adjacentCues));
   }
 
   is('Ordinary transcripts keep paragraphs and minute-only times', JSON.stringify(transcriptLines('Chapter 1\n\n75:05 Words\ncontinue')) === JSON.stringify([
@@ -88,6 +109,10 @@ export default function audioTranscriptEdges({ is }) {
         { t: null, text: `1 ${line}` }, { t: null, text: '00:03.000 --> 00:04.000 Example' },
       ]));
   }
+  is('Numbered prose with a numeric prefix keeps its text and the adjacent cue keeps its timing',
+    JSON.stringify(transcriptLines('1\n12:version2.0 --> continue\n\n00:03.000 --> 00:04.000\nExample')) === JSON.stringify([
+      { t: null, text: '1 12:version2.0 --> continue' }, { t: 3, end: 4, text: 'Example' },
+    ]));
   is('An opening numbered cue still leaves a later prose block intact', JSON.stringify(transcriptLines('1\n00:00:01,000 --> 00:00:02,000\nExample\n\n2\nClosing')) === JSON.stringify([
     { t: null, text: '1 00:00:01,000 --> 00:00:02,000 Example' }, { t: null, text: '2 Closing' },
   ]));
@@ -115,6 +140,13 @@ export default function audioTranscriptEdges({ is }) {
   // Eight times the input gives 64 times the work when every prefix scans the same suffix.
   const shortTime = scanTime(shortCue);
   is('Unterminated voice annotations scale linearly', scanTime(longCue) <= 24 * shortTime + 5);
+  const longClock = (size) => betweenCues(`00:${' '.repeat(size)}:,000 --> 00:00:03,000`);
+  const clockTime = scanTime(longClock(1000));
+  for (const size of [1000, 2000, 4000, 8000]) {
+    const source = longClock(size);
+    is(`SRT skips a malformed clock with ${size} spaces`, JSON.stringify(transcriptLines(source)) === JSON.stringify(adjacentCues));
+    is(`Malformed clock recovery scales linearly at ${size} spaces`, scanTime(source) <= 3 * (size / 1000) * clockTime + 2);
+  }
   is('Markdown export gets plain cue text and a whole-second clock label', transcriptMarkdown({ auTranscript: vtt }, (s) => `[${s}]`) === '0:01 [A & B <hello>]\n\n0:03 [Next line]');
 
   let rows;
