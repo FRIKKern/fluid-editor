@@ -25,7 +25,14 @@ export default ({ query }) => {
   query(pageImages(base, 'index.html', '<svg><style/></svg><img src="/visible.jpg">').join() === 'https://example.com/visible.jpg', 'An image after a self-closing SVG style resolves from the site origin');
   const visibleImages = (html) => pageImages(base, 'index.html', html).join() === `${base}/visible.png`;
   query(visibleImages('<style/>x{content:"<img src=css.png>"}</style><img src=visible.png>'), 'An HTML style with a trailing slash still hides its contents');
+  query(visibleImages('<style/>x</style/><img src=visible.png>'), 'A slash can follow the name of an HTML style end tag');
+  query(visibleImages('<script/>x</script data-x=x><img src=visible.png>'), 'An HTML script end tag can carry attributes');
+  query(visibleImages('<style>x</stylex><img src=css.png></style\u00a0><img src=space.png></STYLE\fdata-note="> <img src=attr.png>"><img src=visible.png>'), 'A raw-text end tag uses HTML whitespace and skips quoted attribute values');
   query(visibleImages('<svg><style/></svg><img src=visible.png>'), 'A self-closing SVG style leaves the following image visible');
+  query(visibleImages('<svg><![CDATA[</svg>]]><style/></svg><img src=visible.png>'), 'An SVG end tag inside CDATA leaves the SVG scope open');
+  query(visibleImages('<math><![CDATA[</math><img src=cdata.png>]]><style/></math><img src=visible.png>'), 'MathML CDATA hides image markup and keeps the MathML scope open');
+  query(visibleImages('<svg><style><![CDATA[</style></svg>]]></style><style/></svg><img src=visible.png>'), 'CDATA inside an SVG style hides its apparent end tag');
+  query(visibleImages('<img src=visible.png><svg><![CDATA[</svg><img src=cdata.png>'), 'Unterminated SVG CDATA extends to the end of the page');
   query(visibleImages('<svg/><math><style/><script/></math><script/>"<img src=script.png>"</script><img src=visible.png>'), 'A trailing slash closes MathML styles and scripts and leaves an HTML script open');
   query(visibleImages('<svg><foreignObject><style/>x{content:"<img src=css.png>"}</style></foreignObject></svg><img src=visible.png>'), 'A style inside SVG foreignObject follows HTML rules');
   query(visibleImages('<math><annotation-xml encoding="text/html"><style/>"<img src=css.png>"</style></annotation-xml></math><img src=visible.png>'), 'A style inside an HTML MathML annotation follows HTML rules');

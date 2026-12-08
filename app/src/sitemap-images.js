@@ -16,7 +16,8 @@ const unesc = (s) => s.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (all, dec
   return cp > 0 && cp <= 0x10FFFF && !(cp >= 0xD800 && cp <= 0xDFFF) ? String.fromCodePoint(cp) : '\uFFFD';
 });
 
-const TAGS = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-z][\w:-]*)(?=[\s/>])((?:"[^"]*"|'[^']*'|[^"'<>])*)>/gi;
+const TAGS = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[|<(\/?)([a-z][\w:-]*)(?=[\s/>])((?:"[^"]*"|'[^']*'|[^"'<>])*)>/gi;
+const CDATA_OPEN = '<![CDATA[';
 const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp']);
 const FOREIGN_ROOTS = new Set(['svg', 'math']);
 const SVG_HTML = new Set(['desc', 'foreignobject']);
@@ -49,6 +50,37 @@ function childNamespace(kind, raw, namespace) {
   return namespace;
 }
 
+function afterCdata(text, start) {
+  const end = text.indexOf(']]>', start);
+  return end === -1 ? text.length : end + 3;
+}
+
+function afterEndTag(text, start) {
+  // Consume the tail of the first matching end tag, one attribute at a time. A quoted value can contain '>'.
+  const part = /[\t\n\f\r /]*(?:(>)|[^\t\n\f\r />][^\t\n\f\r />=]*[\t\n\f\r ]*(=[\t\n\f\r ]*)?)/y;
+  const value = /"[^"]*"|'[^']*'|[^"'\t\n\f\r >][^\t\n\f\r >]*|(?=>)/y;
+  part.lastIndex = start;
+  for (let match; (match = part.exec(text));) {
+    if (match[1]) return part.lastIndex;
+    if (match[2]) {
+      value.lastIndex = part.lastIndex;
+      if (!value.test(text)) break;
+      part.lastIndex = value.lastIndex;
+    }
+  }
+  return text.length;
+}
+
+function afterRawText(text, start, kind, namespace) {
+  const close = new RegExp(`</${kind}(?=[\\t\\n\\f\\r />])${namespace ? '|<!\\[CDATA\\[' : ''}`, 'gi');
+  close.lastIndex = start;
+  for (let match; (match = close.exec(text));) {
+    if (match[0][1] === '/') return afterEndTag(text, close.lastIndex);
+    if (match[0] === CDATA_OPEN) close.lastIndex = afterCdata(text, close.lastIndex);
+  }
+  return text.length;
+}
+
 // The full addresses of the pictures page `name` (its exported text) shows, in page order, each once.
 export function pageImages(base, name, text) {
   if (typeof base !== 'string' || typeof name !== 'string' || !name || typeof text !== 'string') return [];
@@ -58,13 +90,14 @@ export function pageImages(base, name, text) {
     const [, closing, tag, raw] = match;
     const kind = tag?.toLowerCase();
     const namespace = scopes.at(-1)?.namespace;
+    if (namespace && match[0] === CDATA_OPEN) {
+      tags.lastIndex = afterCdata(text, tags.lastIndex);
+      continue;
+    }
     if (!closing && RAW_TEXT.has(kind)) {
       // HTML raw-text elements stay open through their end tag even with a trailing slash.
       if (namespace && selfClosing(raw)) continue;
-      const close = new RegExp(`</${kind}\\s*>`, 'gi');
-      close.lastIndex = tags.lastIndex;
-      if (!close.test(text)) break;
-      tags.lastIndex = close.lastIndex;
+      tags.lastIndex = afterRawText(text, tags.lastIndex, kind, namespace);
       continue;
     }
     if (NAMESPACE_SCOPES.has(kind) && (scopes.length || FOREIGN_ROOTS.has(kind))) {
