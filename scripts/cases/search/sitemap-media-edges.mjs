@@ -57,17 +57,44 @@ export default ({ query }) => {
   query(visibleImages('<svg><foreignObject><style/>x{content:"<img src=css.png>"}</style></foreignObject></svg><img src=visible.png>'), 'A style inside SVG foreignObject follows HTML rules');
   query(visibleImages('<math><annotation-xml encoding="text/html"><style/>"<img src=css.png>"</style></annotation-xml></math><img src=visible.png>'), 'A style inside an HTML MathML annotation follows HTML rules');
   query(pageImages(base, 'index.html', '<svg><foreignObject><span></foreignObject><style/></svg><img src=x>').length === 0,
-    'An HTML end tag cannot match the camel-case SVG foreignObject local name');
+    'A generic HTML end tag cannot close an SVG foreignObject');
   for (const [prefix, what] of [
-    ['<svg><title><span></title>', 'An HTML end tag can match the SVG title local name'],
+    ['<svg><title></title>', 'A current SVG title closes through the foreign-content rules'],
     ['<svg><foreignObject></foreignObject>', 'A current SVG foreignObject closes with a case-insensitive match'],
     ['<svg><foreignObject><div><p></div></foreignObject>', 'An HTML div end tag can close an open paragraph inside foreignObject'],
   ]) query(visibleImages(`${prefix}<style/></svg><img src=visible.png>`), what);
   for (const [html, what] of [
+    ['<svg><title><span></title><style><img src=x></style>', 'A generic HTML end tag cannot close an SVG title'],
+    ['<svg><desc><span></desc><style><img src=x></style>', 'A generic HTML end tag cannot close an SVG desc'],
+    ['<math><mtext><span></mtext><style><img src=x></style>', 'A generic HTML end tag cannot close a MathML text integration point'],
     ['<svg><title><div><span></title><style/></svg><img src=x>', 'An HTML div blocks a generic end tag for SVG title'],
     ['<svg><desc><search><span></desc><style/></svg><img src=x>', 'An HTML search element blocks a generic end tag for SVG desc'],
     ['<math><mtext><section><span></mtext><style/></math><img src=x>', 'An HTML section blocks a generic end tag for MathML mtext'],
   ]) query(pageImages(base, 'index.html', html).length === 0, what);
+  query(pageImages(base, 'index.html', '<svg><title><div><template></div></template></title><style><img src=x></style>').length === 0,
+    'An HTML div end tag inside a template leaves the outer div open');
+  query(visibleImages('<section hidden><svg></section><img src=visible.png>'), 'An unmatched foreign end tag reprocesses an in-scope HTML section end tag');
+  for (const [html, what] of [
+    ['<section hidden><svg><title></section><img src=x>', 'An SVG integration point keeps the hidden section out of scope'],
+    ['<section hidden><math><annotation-xml></section><img src=x>', 'A MathML annotation keeps the hidden section out of scope without an HTML encoding'],
+  ]) query(pageImages(base, 'index.html', html).length === 0, what);
+  for (const [html, what] of [
+    ['<div><section hidden><img src=x></div><img src=visible.png>', 'Popping an ancestor restores visibility after a hidden section'],
+    ['<section hidden><svg><section></section><img src=x></section><img src=visible.png>', 'Closing a foreign section leaves the enclosing HTML section hidden'],
+    ['<section hidden><svg><title></section><img src=x></title></section><img src=visible.png>', 'A section closes after its SVG scope boundary closes'],
+    ['<section hidden><object></section><img src=x></object></section><img src=visible.png>', 'An HTML object keeps the enclosing section out of scope'],
+    ['<section hidden><template><span></section></template><img src=x></section><img src=visible.png>', 'An end tag inside a template leaves the enclosing section hidden'],
+    ['<section hidden><section><img src=x></section><img src=y></section><img src=visible.png>', 'Popping a nested section retains its ancestor’s visibility'],
+    ['<p><section hidden></p><img src=x></section><img src=visible.png>', 'A section start tag implicitly closes the preceding paragraph'],
+    ['<form><section hidden></form><img src=x></section><img src=visible.png>', 'A form end tag outside a template leaves its child section open'],
+    ['<template><template><img src=x></template><img src=y></template><img src=visible.png>', 'A nested template stays inert until the outer template closes'],
+    ['<template/><img src=x></template><img src=visible.png>', 'An HTML template with a trailing slash still makes its contents inert'],
+    ['<template><svg></template><img src=visible.png>', 'An HTML template can close after a foreign end-tag fallback'],
+    ['<template><svg><template></template><img src=x></template><img src=visible.png>', 'Closing a foreign template leaves the enclosing HTML template inert'],
+    ['<svg><template><img src=visible.png></template></svg>', 'A foreign template does not make a breakout image inert'],
+  ]) query(visibleImages(html), what);
+  query(pageImages(base, 'index.html', '<template><img src=x></template>').length === 0, 'Images in an HTML template do not enter the sitemap');
+  query(pageImages(base, 'index.html', '<template><img src=x>').length === 0, 'An unclosed HTML template stays inert through EOF');
   const linkThenStyle = '<a></a><style><img src=x></style>';
   for (const point of ['foreignObject', 'title', 'desc']) {
     query(pageImages(base, 'index.html', `<svg><a><${point}>${linkThenStyle}</${point}></a></svg>`).length === 0, `An HTML link end tag in SVG ${point} leaves its enclosing SVG link open`);
@@ -97,10 +124,16 @@ export default ({ query }) => {
     }
   }
   for (const root of ['svg', 'math']) {
-    for (const kind of ['style', 'script', 'title', 'textarea', 'iframe', 'xmp']) {
+    for (const kind of ['style', 'script', 'title', 'textarea', 'iframe', 'xmp', 'noembed', 'noframes', 'noscript', 'plaintext']) {
       query(visibleImages(`<${root}><${kind}><img src=visible.png></${kind}></${root}>`), `An image in ${root} ${kind} is parsed as a tag`);
     }
   }
+  for (const kind of ['noembed', 'noframes', 'noscript']) {
+    query(visibleImages(`<${kind}/><img src=x></${kind}x><img src=y></${kind}><img src=visible.png>`), `HTML ${kind} is raw text up to its matching end tag`);
+    query(visibleImages(`<svg><title><${kind}><img src=x></${kind}><img src=visible.png></title></svg>`), `HTML ${kind} inside an SVG integration point is raw text`);
+    query(visibleImages(`<img src=visible.png><${kind}><img src=x>`), `Unclosed HTML ${kind} is raw text through EOF`);
+  }
+  query(visibleImages('<img src=visible.png><plaintext/><img src=x></plaintext><img src=y>'), 'HTML plaintext consumes the rest of the page even after an apparent end tag');
   for (const breakout of ['<img src=visible.png>', '<div>', '</br>', '<font color=red>']) {
     const image = breakout.startsWith('<img') ? '' : '<img src=visible.png>';
     query(visibleImages(`<svg><style>${breakout}<style><img src=hidden.png></style>${image}</style></svg>`), `${breakout} leaves the following style in HTML`);
@@ -146,6 +179,11 @@ export default ({ query }) => {
   const htmlRatio = scanTime(largeHtml, 8) / scanTime(smallHtml, 8);
   query(pageImages(base, 'index.html', smallHtml).length === 0 && pageImages(base, 'index.html', largeHtml).length === 0 && htmlRatio < 64,
     `Unmatched HTML end tags scale linearly (${htmlRatio.toFixed(2)}x for 16x the repeated tags)`);
+  const outOfScope = (n) => `<section hidden><template>${'<span>'.repeat(n)}${'</section>'.repeat(n)}</template><img src=x></section><img src=visible.png>`;
+  const smallScope = outOfScope(1_041), largeScope = outOfScope(16 * 1_041);
+  const scopeRatio = scanTime(largeScope, 8) / scanTime(smallScope, 8);
+  query(visibleImages(smallScope) && visibleImages(largeScope) && scopeRatio < 64,
+    `Out-of-scope section end tags scale linearly (${scopeRatio.toFixed(2)}x for 16x the repeated tags)`);
   const doubleEscaped = (n) => `<script><!--${'<script></script><img src=hidden.png>'.repeat(n)}</script><img src=visible.png>`;
   const smallScript = doubleEscaped(512), largeScript = doubleEscaped(16 * 512);
   const scriptRatio = scanTime(largeScript) / scanTime(smallScript);
@@ -174,7 +212,11 @@ export default ({ query }) => {
   for (const [ref, encoded] of [
     ['&#128;', '%E2%82%AC'], ['&#x80;', '%E2%82%AC'], ['&#153;', '%E2%84%A2'],
     ['&#129;', '%C2%81'], ['&#0;', '%EF%BF%BD'], ['&#xD800;', '%EF%BF%BD'],
+    ['&#128', '%E2%82%AC'], ['&#X00080', '%E2%82%AC'], ['&#x99', '%E2%84%A2'],
+    ['&#129', '%C2%81'], ['&#0', '%EF%BF%BD'], ['&#xd800', '%EF%BF%BD'], ['&#x110000', '%EF%BF%BD'],
   ]) query(pageImages(base, 'index.html', `<img src="${ref}.png">`)[0] === `${base}/${encoded}.png`, `Numeric reference ${ref} resolves to ${encoded} in an image URL`);
+  query(pageImages(base, 'index.html', '<img src="/&#128.jpg"><img src=/&#X00080.jpg>').join() === 'https://example.com/%E2%82%AC.jpg',
+    'Semicolonless decimal and hexadecimal references resolve and deduplicate at the site origin');
   query(pageImages(base, name, '<img src="a&#x110000;b.png">')[0] === `${base}/caf%C3%A9/a%EF%BF%BDb.png`, 'An out-of-range numeric reference becomes a replacement character');
   query(imageTags(['a\u0001&b]]>\uD800']) === '<image:image><image:loc>a&amp;b]]&gt;</image:loc></image:image>', 'Image XML escapes markup and omits illegal XML characters');
   try {

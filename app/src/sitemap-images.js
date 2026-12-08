@@ -16,8 +16,8 @@ const WINDOWS_1252 = {
   0x91: 0x2018, 0x92: 0x2019, 0x93: 0x201C, 0x94: 0x201D, 0x95: 0x2022, 0x96: 0x2013, 0x97: 0x2014,
   0x98: 0x02DC, 0x99: 0x2122, 0x9A: 0x0161, 0x9B: 0x203A, 0x9C: 0x0153, 0x9E: 0x017E, 0x9F: 0x0178,
 };
-const unesc = (s) => s.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (all, dec, hex, name) => {
-  if (!dec && !hex) return Object.hasOwn(ENTITIES, name.toLowerCase()) ? ENTITIES[name.toLowerCase()] : all;
+const unesc = (s) => s.replace(/&(?:#(?:(\d+)|x([\da-f]+));?|([a-z]+);)/gi, (all, dec, hex, name) => {
+  if (name) return Object.hasOwn(ENTITIES, name.toLowerCase()) ? ENTITIES[name.toLowerCase()] : all;
   const cp = dec ? Number(dec) : parseInt(hex, 16);
   if (cp === 0 || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) return '\uFFFD';
   return String.fromCodePoint(WINDOWS_1252[cp] ?? cp);
@@ -27,7 +27,7 @@ const ASCII_ALPHA = /[A-Za-z]/;
 const ASCII_SPACE = /[\t\n\f\r ]/;
 const asciiLower = (s) => s.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
 const CDATA_OPEN = '<![CDATA[';
-const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp']);
+const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp', 'noembed', 'noframes', 'noscript']);
 const SCRIPT_DATA = /<!--|<\/script(?=[\t\n\f\r />])/gi;
 const SCRIPT_ESCAPED = /-->|<\/?script(?=[\t\n\f\r />])/gi;
 const SCRIPT_DOUBLE_ESCAPED = /-->|<\/script(?=[\t\n\f\r />])/gi;
@@ -50,10 +50,14 @@ const SPECIAL = {
   math: new Set([...MATH_TEXT, 'annotation-xml']),
   svg: SVG_HTML,
 };
-// These HTML end tags have dedicated scope rules outside the generic end-tag fallback.
-const HTML_SCOPED_END = new Set(('address applet article aside blockquote button caption center colgroup dd details dialog dir div dl dt ' +
-  'fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup li listing main marquee menu nav object ol p pre search ' +
-  'section select summary table tbody td template tfoot th thead tr ul').split(' '));
+// A dedicated end tag may pass special elements, but only within its scope.
+const HTML_SCOPE_BOUNDARY = new Set(['applet', 'caption', 'html', 'marquee', 'object', 'table', 'td', 'template', 'th']);
+const BLOCK_END = ('address article aside blockquote center details dialog dir div dl fieldset figcaption figure ' +
+  'footer header hgroup listing main menu nav ol pre search section summary ul').split(' ');
+const HTML_SCOPED_END = new Set([...BLOCK_END, 'applet', 'button', 'dd', 'dt', 'form', 'marquee', 'object', 'select']);
+const TABLE_END = new Set(['caption', 'colgroup', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr']);
+const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+const CLOSE_PARAGRAPH = new Set([...BLOCK_END, ...HEADINGS, 'dd', 'dt', 'form', 'hr', 'li', 'p', 'xmp']);
 const ATTRIBUTE_TAGS = new Set(['annotation-xml', 'font', 'img', 'section']);
 
 function scanTagTail(text, at, attrs) {
@@ -157,18 +161,42 @@ function afterRawText(text, start, kind) {
   return close.test(text) ? scanTagTail(text, close.lastIndex)?.end ?? text.length : text.length;
 }
 
+function htmlEndOpening(kind, open, scopeDepth, specialDepth = -1) {
+  if (kind === 'html' || kind === 'body') return -1;
+  if (kind === 'template') return open.get(kind) ?? -1;
+  let opening = open.get(kind) ?? -1;
+  let boundary = scopeDepth;
+  if (HEADINGS.includes(kind)) opening = Math.max(...HEADINGS.map((heading) => open.get(heading) ?? -1));
+  else if (kind === 'p') boundary = Math.max(boundary, open.get('button') ?? -1);
+  else if (kind === 'li') boundary = Math.max(boundary, open.get('ol') ?? -1, open.get('ul') ?? -1);
+  else if (TABLE_END.has(kind)) boundary = Math.max(open.get('table') ?? -1, open.get('template') ?? -1);
+  else if (!HTML_SCOPED_END.has(kind)) boundary = specialDepth;
+  return opening >= boundary ? opening : -1;
+}
+
 // The full addresses of the pictures page `name` (its exported text) shows, in page order, each once.
 export function pageImages(base, name, text) {
   if (typeof base !== 'string' || typeof name !== 'string' || !name || typeof text !== 'string') return [];
-  const page = addressOf(base, name), seen = new Set(), hidden = [];
-  const scopes = [], openAt = new Map();
-  let integrationDepth = 0, specialDepth = 0;
+  const page = addressOf(base, name), seen = new Set();
+  const scopes = [], htmlOpen = new Map(), foreignOpen = new Map();
+  let form;
   const popScope = () => {
-    const { kind, previous, outerIntegrationDepth, outerSpecialDepth } = scopes.pop();
-    if (previous === undefined) openAt.delete(kind);
-    else openAt.set(kind, previous);
-    integrationDepth = outerIntegrationDepth;
-    specialDepth = outerSpecialDepth;
+    const { kind, previous, elementNamespace } = scopes.pop();
+    const open = elementNamespace ? foreignOpen : htmlOpen;
+    if (previous === undefined) open.delete(kind);
+    else open.set(kind, previous);
+    while (scopes.at(-1)?.removed) scopes.pop();
+  };
+  const popThrough = (opening) => {
+    while (scopes.length > opening) popScope();
+  };
+  const liveDepth = (depth, field) => {
+    // A form can leave the middle of the stack. Shortcut references to removed forms as they are encountered.
+    const entry = scopes[depth];
+    if (!entry?.removed) return depth;
+    while (scopes[depth]?.removed) depth = scopes[depth][field];
+    entry[field] = depth;
+    return depth;
   };
   for (let at = 0; at < text.length;) {
     const open = text.indexOf('<', at);
@@ -198,53 +226,78 @@ export function pageImages(base, name, text) {
     if (!closing && MATH_TEXT_FOREIGN.has(kind) && parent?.elementNamespace === 'math' && MATH_TEXT.has(parent.kind)) {
       namespace = 'math';
     }
-    if (namespace && exitsForeign(kind, attrs, closing)) {
+    if ((closing ? parent?.elementNamespace : namespace) && exitsForeign(kind, attrs, closing)) {
       // Reprocess the tag in the nearest HTML context or integration point.
       while (scopes.at(-1)?.childrenNamespace) popScope();
       parent = scopes.at(-1);
       namespace = parent?.childrenNamespace;
     }
-    if (!namespace && !closing && RAW_TEXT.has(kind)) {
-      // HTML raw-text elements stay open through their end tag even with a trailing slash.
-      at = afterRawText(text, at, kind);
-      continue;
-    }
-    if (!namespace && kind === 'section') {
-      if (closing) hidden.pop();
-      else {
-        // A section hidden on mobile and on desktop (section-view-hide.js), or marked hidden, shows nowhere.
-        const classes = (attrs.get('class') || '').split(ASCII_SPACE);
-        hidden.push(hidden.at(-1) || attrs.has('hidden') || (classes.includes('section-hide--mobile') && classes.includes('section-hide--desktop')));
-      }
-    }
     if (closing) {
-      // Look up the nearest opening once and walk only when removing scopes.
-      const opening = openAt.get(kind);
-      if (opening === undefined || opening < integrationDepth) continue;
-      if (!parent?.elementNamespace) {
-        // HTML's generic end-tag rule checks local names through the first special element.
-        const match = scopes[opening];
-        if (kind === 'foreignobject' && match.elementNamespace === 'svg') continue; // SVG local name is foreignObject.
-        if (opening < specialDepth && (match.elementNamespace || !HTML_SCOPED_END.has(kind))) continue;
+      // Foreign end tags look for a foreign match up to the nearest HTML element, then fall back to HTML rules.
+      const foreign = parent?.elementNamespace ? foreignOpen.get(kind) ?? -1 : -1;
+      if (foreign > liveDepth(parent?.htmlDepth ?? -1, 'htmlDepth')) {
+        popThrough(foreign);
+        continue;
       }
-      while (scopes.length > opening) popScope();
+      const opening = htmlEndOpening(kind, htmlOpen, parent?.scopeDepth ?? -1, liveDepth(parent?.specialDepth ?? -1, 'specialDepth'));
+      if (kind === 'form' && !htmlOpen.has('template')) {
+        if (form && scopes[opening] === form) {
+          if (parent === form) popScope();
+          else {
+            // Outside a template, a form end tag removes the form without closing its children.
+            const below = scopes[opening - 1];
+            form.removed = true;
+            form.htmlDepth = liveDepth(below?.htmlDepth ?? -1, 'htmlDepth');
+            form.specialDepth = liveDepth(below?.specialDepth ?? -1, 'specialDepth');
+            if (form.previous === undefined) htmlOpen.delete(kind);
+            else htmlOpen.set(kind, form.previous);
+          }
+        }
+        form = undefined;
+      } else if (opening >= 0) popThrough(opening);
       continue;
+    }
+    if (!namespace) {
+      if (kind === 'html' || kind === 'body') continue;
+      if (kind === 'form' && form && !htmlOpen.has('template')) continue;
+      if (CLOSE_PARAGRAPH.has(kind)) {
+        const paragraph = htmlEndOpening('p', htmlOpen, parent?.scopeDepth ?? -1);
+        if (paragraph >= 0) {
+          popThrough(paragraph);
+          parent = scopes.at(-1);
+        }
+      }
+      if (kind === 'plaintext') break;
+      if (RAW_TEXT.has(kind)) {
+        // HTML raw-text elements stay open through their end tag even with a trailing slash.
+        at = afterRawText(text, at, kind);
+        continue;
+      }
     }
     // Track HTML children inside integration points so direct-child rules use the actual parent.
     const annotationSvg = kind === 'svg' && namespace === 'math' && parent.kind === 'annotation-xml';
     const elementNamespace = annotationSvg ? 'svg' : namespace || (FOREIGN_ROOTS.has(kind) ? kind : null);
-    if (elementNamespace ? !tag.selfClosing : parent && !HTML_VOID.has(kind)) {
+    if (elementNamespace ? !tag.selfClosing : !HTML_VOID.has(kind)) {
       const childrenNamespace = childNamespace(kind, attrs, elementNamespace);
       const depth = scopes.length;
+      const open = elementNamespace ? foreignOpen : htmlOpen;
+      const special = SPECIAL[elementNamespace ?? 'html'].has(kind);
+      const boundsScope = elementNamespace ? special : HTML_SCOPE_BOUNDARY.has(kind);
+      let hidden = parent?.hidden ?? false;
+      if (!elementNamespace && kind === 'section' && !hidden) {
+        const classes = (attrs.get('class') || '').split(ASCII_SPACE);
+        hidden = attrs.has('hidden') || (classes.includes('section-hide--mobile') && classes.includes('section-hide--desktop'));
+      }
       scopes.push({
-        kind, elementNamespace, childrenNamespace,
-        previous: openAt.get(kind), outerIntegrationDepth: integrationDepth, outerSpecialDepth: specialDepth,
+        kind, elementNamespace, childrenNamespace, hidden, previous: open.get(kind),
+        htmlDepth: elementNamespace ? parent?.htmlDepth ?? -1 : depth,
+        specialDepth: special ? depth : parent?.specialDepth ?? -1,
+        scopeDepth: boundsScope ? depth : parent?.scopeDepth ?? -1,
       });
-      openAt.set(kind, depth);
-      if (elementNamespace && !childrenNamespace) integrationDepth = depth;
-      if (SPECIAL[elementNamespace ?? 'html'].has(kind)) specialDepth = depth;
+      open.set(kind, depth);
+      if (!elementNamespace && kind === 'form' && !htmlOpen.has('template')) form = scopes.at(-1);
     }
-    if (kind !== 'img' || hidden.at(-1)) continue;
+    if (kind !== 'img' || parent?.hidden || htmlOpen.has('template')) continue;
     // Strip the same leading controls and spaces as URL parsing, keeping NBSP in the address.
     const src = (attrs.get('src') || '').replace(/^[\x00-\x20]+/, '');
     if (!src || /^data:/i.test(src)) continue;
