@@ -77,7 +77,11 @@ export function bindHeaderFixed(d, add, step) {
   // A link to a section on this page scrolls down to it: the header shows and stays while it does.
   const toSection = () => { hold = Date.now() + 1000; show(); };
   add('hashchange', toSection);
-  add('click', (e) => { const a = e.target.closest && e.target.closest('a[href*="#"]'); if (a && a.hash && a.pathname === w.location.pathname) toSection(); });
+  add('click', (e) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest?.('a[href*="#"]'), here = w.location;
+    if (a?.hash && a.origin === here.origin && a.pathname === here.pathname && a.search === here.search) toSection();
+  });
   header.addEventListener('focusin', show);
   header.addEventListener('transitionend', measure);
 }

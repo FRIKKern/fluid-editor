@@ -27,19 +27,31 @@ export function bindHeaderFit(d, add, more) {
     return need;
   };
   // Fits the nav links that have room and puts the rest under More: true when More holds some.
-  const fitMore = () => {
+  const fitMore = (width) => {
     if (!over) return false;
-    const gap = px(w.getComputedStyle(nav).columnGap), links = [...nav.children].filter((k) => k.matches('.header-nav-item'));
-    const widths = links.map((k) => { const ks = w.getComputedStyle(k); return px(ks.marginLeft) + px(ks.marginRight) + Math.max(k.getBoundingClientRect().width, k.scrollWidth) + gap; });
     const ns = w.getComputedStyle(nav);
-    const room = inner.getBoundingClientRect().width + 0.5 - (natural(inner) - natural(nav)) - px(ns.paddingLeft) - px(ns.paddingRight) + gap;
+    if (ns.display === 'none') return false;
+    const gap = px(ns.columnGap);
+    let room = width + 0.5 - (natural(inner) - natural(nav)) - px(ns.paddingLeft) - px(ns.paddingRight) + gap;
+    const links = [], widths = [];
+    for (const k of nav.children) {
+      if (!k.matches('.header-nav-item')) continue;
+      const ks = w.getComputedStyle(k);
+      if (ks.display === 'none') continue;
+      const linkWidth = px(ks.marginLeft) + px(ks.marginRight) + Math.max(k.getBoundingClientRect().width, k.scrollWidth) + gap;
+      // A link hidden with visibility still uses space in the nav.
+      if (ks.visibility !== 'visible') room -= linkWidth;
+      else { links.push(k); widths.push(linkWidth); }
+    }
     return over.place(links, widths, room);
   };
   const check = () => {
+    if (!header.isConnected) return;
+    const width = inner.getBoundingClientRect().width;
+    if (!(width > 0)) return;
     over?.reset();
-    if (!header.isConnected || header.classList.contains('is-collapsed')) return;
-    if (natural(inner) <= inner.getBoundingClientRect().width + 0.5) return;
-    if (fitMore()) return;
+    if (header.classList.contains('is-collapsed') || natural(inner) <= width + 0.5) return;
+    if (fitMore(width)) return;
     header.classList.add('is-collapsed');
     const first = d.querySelector('main#page .page-section');
     if (first) first.style.paddingTop = header.getBoundingClientRect().height + 'px';

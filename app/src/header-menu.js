@@ -28,21 +28,29 @@ export function bindHeaderMenu(d, add) {
       w.scrollTo({ left: k.x, top: k.y, behavior: 'instant' });
     };
   };
-  let run = null;
+  let stopSlide = null;
   const slide = () => {
     if (!header.animate || w.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const top = header.getBoundingClientRect().top, full = header.getBoundingClientRect().height;
     const title = header.querySelector('.header-title'), inner = header.querySelector('.header-inner');
     const row = Math.max(b.getBoundingClientRect().bottom, title ? title.getBoundingClientRect().bottom : 0) - top + parseFloat(w.getComputedStyle(inner).paddingBottom || 0);
     if (!(row < full)) return;
+    const overflow = header.style.overflow;
     header.style.overflow = 'hidden';
-    const a = run = header.animate({ height: [`${row}px`, `${full}px`] }, { duration: 250, easing: 'ease' });
-    a.onfinish = a.oncancel = () => { if (run !== a) return; run = null; header.style.overflow = ''; };
+    const a = header.animate({ height: [`${row}px`, `${full}px`] }, { duration: 250, easing: 'ease' });
+    const finish = () => {
+      if (stopSlide !== cancel) return;
+      stopSlide = null;
+      header.style.overflow = overflow;
+    };
+    const cancel = () => { finish(); a.cancel(); };
+    stopSlide = cancel;
+    a.onfinish = a.oncancel = finish;
   };
   header.feMenuMoved = (open) => {
     if (open === !!r.feMenuHeld) return;
     r.feMenuHeld = open;
-    if (open) { lock(); slide(); } else { run?.cancel(); r.feUnlock?.(); }
+    if (open) { lock(); slide(); } else { stopSlide?.(); r.feUnlock?.(); }
   };
   // Capture on the window, so the press closes the menu before anything on the page takes it.
   add('click', (e) => {
