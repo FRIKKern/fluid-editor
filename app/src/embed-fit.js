@@ -13,9 +13,9 @@ const ATTR_VALUE_END = /[\t\n\f\r >]/;
 const RAW_TEXT = new Set('iframe script style textarea title xmp noembed noframes noscript'.split(' '));
 const HTML_VOID = new Set('area base basefont bgsound br col embed frame hr image img input keygen link meta param source track wbr'.split(' '));
 const HTML_SPECIAL = new Set(('address applet area article aside base basefont bgsound blockquote body br button caption ' +
-  'center col colgroup dd details dir div dl dt embed fieldset figcaption figure footer form frame frameset h1 h2 h3 h4 h5 h6 ' +
+  'center col colgroup dd details dialog dir div dl dt embed fieldset figcaption figure footer form frame frameset h1 h2 h3 h4 h5 h6 ' +
   'head header hgroup hr html iframe img input li link listing main marquee menu meta nav noembed noframes noscript object ol p ' +
-  'param plaintext pre script section select source style summary table tbody td template textarea tfoot th thead title tr track ul wbr xmp').split(' '));
+  'param plaintext pre script search section select source style summary table tbody td template textarea tfoot th thead title tr track ul wbr xmp').split(' '));
 // These end tags have their own handling in the body, table, or select insertion modes.
 const HTML_SCOPED_END = new Set(('a address applet article aside b big blockquote body br button caption center code dd ' +
   'details dialog dir div dl dt em fieldset figcaption figure font footer form h1 h2 h3 h4 h5 h6 header hgroup html i li listing ' +
@@ -25,6 +25,10 @@ const SVG_HTML = new Set(['foreignobject', 'desc', 'title']);
 const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
 const BREAKOUT = new Set(('b big blockquote body br center code dd div dl dt em embed h1 h2 h3 h4 h5 h6 head hr i img li ' +
   'listing menu meta nobr ol p pre ruby s small span strong strike sub sup table tt u ul var').split(' '));
+const P_CLOSERS = new Set(('address article aside blockquote center dd details dialog dir div dl dt fieldset figcaption ' +
+  'figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr li listing main menu nav ol p plaintext pre search section summary table ul xmp').split(' '));
+const HTML_BUTTON_SCOPE = new Set('applet button caption html marquee object table td template th'.split(' '));
+const HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 const lower = (s) => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
 const num = (v) => (/^\s*\d+(?:\.\d+)?(?:px)?\s*$/i.test(v || '') ? parseFloat(v) : 0);
 
@@ -132,15 +136,20 @@ function integrationPoint(namespace, name, attrs) {
 export function fitFrames(value) {
   const html = String(value ?? ''), parts = [];
   // Track HTML children of integration points too, so their end tags stay in their own scope.
-  const open = [], lastNamed = new Map();
+  const open = [], lastHtml = new Map(), lastForeign = new Map();
   const popTo = (length) => {
     while (open.length > length) {
-      const { name, previous } = open.pop();
-      if (previous === undefined) lastNamed.delete(name);
-      else lastNamed.set(name, previous);
+      const { name, namespace, previous } = open.pop();
+      const names = namespace ? lastForeign : lastHtml;
+      if (previous === undefined) names.delete(name);
+      else names.set(name, previous);
     }
   };
-  let copied = 0;
+  const closeParagraph = () => {
+    const paragraph = lastHtml.get('p');
+    if (paragraph !== undefined && paragraph > open.at(-1).buttonScopeDepth) popTo(paragraph);
+  };
+  let copied = 0, formOpen = false;
   TAG.lastIndex = 0;
   for (let tag; (tag = TAG.exec(html));) {
     const from = TAG.lastIndex;
@@ -156,7 +165,8 @@ export function fitFrames(value) {
       continue;
     }
     if (!tag[2]) {
-      const cdata = tag[0] === '<![CDATA[' && parent?.namespace && !parent.point;
+      // CDATA follows the adjusted current node's namespace, including at integration points.
+      const cdata = tag[0] === '<![CDATA[' && parent?.namespace;
       const end = html.indexOf(cdata ? ']]>' : '>', from);
       if (end === -1) break;
       TAG.lastIndex = end + (cdata ? 3 : 1);
@@ -181,15 +191,20 @@ export function fitFrames(value) {
       }
     }
     if (closing) {
-      const match = lastNamed.get(name);
+      const foreignMatch = lastForeign.get(name);
+      if (parent?.namespace && !breakout && foreignMatch !== undefined && foreignMatch >= parent.scopeStart) {
+        // Foreign end tags can match through SVG and MathML up to the nearest HTML element.
+        popTo(foreignMatch);
+        continue;
+      }
+      if (name === 'form' && !lastHtml.has('template')) formOpen = false;
+      const match = lastHtml.get(name);
       if (match === undefined) continue;
-      if (parent.namespace && !breakout && match >= parent.scopeStart) {
-        // Foreign rules compare lowercased names until they reach an HTML element.
-        popTo(match);
+      if (name === 'p') {
+        closeParagraph();
       } else if (HTML_SCOPED_END.has(name)) {
         if (!parent.namespace && match >= parent.scopeStart) popTo(match);
-      } else if (match >= parent.specialDepth && !(name === 'foreignobject' && open[match].namespace === 'svg')) {
-        // Match at the special boundary too. SVG foreignObject keeps its capital O in HTML mode.
+      } else if (match >= parent.specialDepth) {
         popTo(match);
       }
       continue;
@@ -197,6 +212,23 @@ export function fitFrames(value) {
 
     const foreign = parent?.namespace && !htmlStart && !breakout;
     const namespace = foreign ? parent.namespace : name === 'svg' || name === 'math' ? name : null;
+    if (!namespace && P_CLOSERS.has(name)) {
+      if (name === 'form' && !lastHtml.has('template')) {
+        if (formOpen) continue;
+        formOpen = true;
+      }
+      if (name === 'li' || name === 'dd' || name === 'dt') {
+        const item = name === 'li' ? lastHtml.get('li') ?? -1 : Math.max(lastHtml.get('dd') ?? -1, lastHtml.get('dt') ?? -1);
+        if (item >= 0 && item >= parent.listItemBoundary) popTo(item);
+      }
+      closeParagraph();
+      parent = open.at(-1);
+      if (name === 'plaintext') break;
+      if (HEADINGS.has(name) && parent && !parent.namespace && HEADINGS.has(parent.name)) {
+        popTo(open.length - 1);
+        parent = open.at(-1);
+      }
+    }
     if (!namespace && name === 'iframe') {
       const fitted = fittedAttrs(html, from, bounds, attrs);
       if (fitted !== null) {
@@ -211,16 +243,22 @@ export function fitFrames(value) {
       const close = scanTag(html, closeFrom);
       if (!close) break;
       TAG.lastIndex = close.end + 1;
-    } else if (namespace ? !bounds.selfClosing : parent && !HTML_VOID.has(name)) {
+    } else if (namespace ? !bounds.selfClosing : !HTML_VOID.has(name)) {
       // Index the nearest name so unmatched end tags never rescan a deep stack.
       const scopeStart = parent && Boolean(parent.namespace) === Boolean(namespace) ? parent.scopeStart : open.length;
       const point = integrationPoint(namespace, name, attrs);
       const special = namespace
         ? point !== null || (namespace === 'math' && name === 'annotation-xml')
         : HTML_SPECIAL.has(name);
-      const specialDepth = special ? open.length : parent?.specialDepth ?? -1;
-      open.push({ name, namespace, scopeStart, point, specialDepth, previous: lastNamed.get(name) });
-      lastNamed.set(name, open.length - 1);
+      const depth = open.length;
+      const specialDepth = special ? depth : parent?.specialDepth ?? -1;
+      // Cache scope boundaries so paragraph and list-item closures need only indexed lookups.
+      const buttonScopeDepth = (namespace ? special : HTML_BUTTON_SCOPE.has(name)) ? depth : parent?.buttonScopeDepth ?? -1;
+      const listItemBoundary = special && (namespace || (name !== 'address' && name !== 'div' && name !== 'p'))
+        ? depth : parent?.listItemBoundary ?? -1;
+      const names = namespace ? lastForeign : lastHtml;
+      open.push({ name, namespace, scopeStart, point, specialDepth, buttonScopeDepth, listItemBoundary, previous: names.get(name) });
+      names.set(name, depth);
     }
   }
   return parts.length ? parts.join('') + html.slice(copied) : html;

@@ -110,13 +110,49 @@ export default ({ query }) => {
     const start = `<${outer}><${point}><div></${outer}><script>${smallFrame}</script>`;
     const end = `</div></${name}>${smallFrame}</${outer}>`;
     query(fitFrames(start + smallFrame + end) === start + fittedSmallFrame + end, `${point} fits HTML iframes and retains its foreign parent`);
-    const cdata = `<${outer}><${point}><![CDATA[<p>`;
-    const cdataEnd = `]]></${name}></${outer}>`;
-    query(fitFrames(cdata + smallFrame + cdataEnd) === cdata + fittedSmallFrame + cdataEnd, `${point} treats a CDATA opener as a bogus comment`);
-    const close = `<${outer}><${point}><span></${name}><style/></${outer}>`;
-    const expected = name === 'foreignObject' ? smallFrame : fittedSmallFrame;
-    query(fitFrames(close + smallFrame) === close + expected, `an HTML end tag for ${point} respects the element name`);
+    const cdata = `<${outer}><${point}><![CDATA[>${smallFrame}]]>`;
+    const pointEnd = `</${name}>${smallFrame}</${outer}>`;
+    query(fitFrames(cdata + smallFrame + pointEnd) === cdata + fittedSmallFrame + pointEnd, `${point} keeps CDATA literal and fits the frame after it`);
+    const htmlComment = `<${outer}><${point}><span><![CDATA[>`;
+    const spanEnd = `]]></span>${pointEnd}`;
+    query(fitFrames(htmlComment + smallFrame + spanEnd) === htmlComment + fittedSmallFrame + spanEnd, `an HTML child of ${point} treats a CDATA opener as a bogus comment`);
+    const close = `<${outer}><${point}><span></${name}>`;
+    const spanClose = `</span>${pointEnd}`;
+    query(fitFrames(close + smallFrame + spanClose) === close + fittedSmallFrame + spanClose, `an HTML end tag cannot close the foreign ${point}`);
   }
+  const unfinishedCdata = `<svg><title><![CDATA[></title></svg>${smallFrame}`;
+  query(fitFrames(unfinishedCdata) === unfinishedCdata, 'unfinished CDATA at a foreign integration point stays literal through EOF');
+
+  const paragraphClosers = ('address article aside blockquote center dd details dialog dir div dl dt fieldset figcaption ' +
+    'figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr li listing main menu nav ol p pre search section summary table ul xmp').split(' ');
+  for (const name of paragraphClosers) {
+    const closer = name === 'hr' ? '<hr>' : `<${name}></${name}>`;
+    const html = `<svg><title><p><span>${closer}</title>${smallFrame}</svg>`;
+    query(fitFrames(html) === html, `HTML ${name} closes the paragraph in button scope`);
+  }
+  for (const [label, start, end] of [
+    ['button scope', '<svg><title><p><button><div></div></button></title>', '</svg>'],
+    ['object scope', '<svg><title><p><object><div></div></object></title>', '</svg>'],
+    ['template scope', '<svg><title><p><template><div></div></template></title>', '</svg>'],
+    ['SVG title scope', '<svg><title><p><svg><title><div></div></title></svg></title>', '</svg>'],
+    ['MathML mtext scope', '<svg><title><p><math><mtext><hr></mtext></math></title>', '</svg>'],
+    ['an ignored nested form', '<form><svg><title><p><form></title>', '</svg></form>'],
+    ['an inline start tag', '<svg><title><p><span></span></title>', '</svg>'],
+    ['a foreign start tag', '<svg><title><p><svg><section/></svg></title>', '</svg>'],
+  ]) query(fitFrames(start + smallFrame + end) === start + fittedSmallFrame + end, `${label} leaves the paragraph open`);
+  for (const [label, inner] of [
+    ['a second heading', '<h1><p><h2></h2>'],
+    ['a second list item', '<li><p><li></li>'],
+    ['a definition after its term', '<dt><p><dd></dd>'],
+    ['a term after its definition', '<dd><p><dt></dt>'],
+  ]) {
+    const html = `<svg><title>${inner}</title>${smallFrame}</svg>`;
+    query(fitFrames(html) === html, `${label} closes the previous element as well as the paragraph`);
+  }
+  const breakoutParagraph = `<svg><title><p><svg><g><div></div></title>${smallFrame}</svg>`;
+  query(fitFrames(breakoutParagraph) === breakoutParagraph, 'a breakout div closes the paragraph after leaving the nested SVG');
+  const plaintext = `<svg><title><p><plaintext></plaintext></title></svg>${smallFrame}`;
+  query(fitFrames(plaintext) === plaintext, 'HTML plaintext closes the paragraph and keeps all further markup literal');
   for (const name of ['div', 'p', 'section', 'li', 'table']) {
     const html = `<svg><title><${name}></title><style/></svg>${smallFrame}`;
     query(fitFrames(html) === html, `an open HTML ${name} stops the generic title end tag`);
@@ -172,7 +208,9 @@ export default ({ query }) => {
     ['unfinished raw-text closes', '<script>', '</script ', ''],
     ['repeated double-escaped script markers', '<script>', '<!--<script></script>', `-->${smallFrame}</script>`],
     ['unmatched closes in foreign content', '<svg>', '<g></missing>', '</svg>'],
-    ['HTML end tags blocked by a special element', '<svg><title><div>', '<span></title>', '</div></title></svg>'],
+    ['foreign names in HTML end tags', '<svg><title>', '<span></title>', '</title></svg>'],
+    ['HTML end tags blocked by a special element', '<svg><title><x-outer><div>', '<span></x-outer></missing>', '</div></x-outer></title></svg>'],
+    ['paragraph closers blocked by button scope', '<svg><title><p><button>', '<span><div></div>', '</button></title></svg>'],
   ]) {
     const sizes = [18, 36, 72];
     const elapsed = sizes.map((kib) => {
