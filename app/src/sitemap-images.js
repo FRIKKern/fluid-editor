@@ -16,9 +16,14 @@ const unesc = (s) => s.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (all, dec
   return cp > 0 && cp <= 0x10FFFF && !(cp >= 0xD800 && cp <= 0xDFFF) ? String.fromCodePoint(cp) : '\uFFFD';
 });
 
-const TAGS = /<!--|<!\[CDATA\[|<!|<(\/?)([a-z][\w:-]*)(?=[\s/>])((?:"[^"]*"|'[^']*'|[^"'<>])*)>/gi;
+const ASCII_ALPHA = /[A-Za-z]/;
+const ASCII_SPACE = /[\t\n\f\r ]/;
+const asciiLower = (s) => s.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
 const CDATA_OPEN = '<![CDATA[';
 const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp']);
+const SCRIPT_DATA = /<!--|<\/script(?=[\t\n\f\r />])/gi;
+const SCRIPT_ESCAPED = /-->|<\/?script(?=[\t\n\f\r />])/gi;
+const SCRIPT_DOUBLE_ESCAPED = /-->|<\/script(?=[\t\n\f\r />])/gi;
 const HTML_VOID = new Set('area base basefont bgsound br col embed frame hr img input keygen link meta param source track wbr'.split(' '));
 const FOREIGN_ROOTS = new Set(['svg', 'math']);
 const FOREIGN_BREAKOUT = new Set([
@@ -29,38 +34,65 @@ const FOREIGN_BREAKOUT = new Set([
 const SVG_HTML = new Set(['desc', 'foreignobject', 'title']);
 const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
 const MATH_TEXT_FOREIGN = new Set(['mglyph', 'malignmark']);
-const ATTR = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
-function selfClosing(raw) {
-  if (!raw.endsWith('/')) return false;
-  // A trailing slash can belong to an unquoted attribute value.
-  for (const attr of raw.matchAll(ATTR)) {
-    if (attr.index + attr[0].length === raw.length) return false;
+const ATTRIBUTE_TAGS = new Set(['annotation-xml', 'font', 'img', 'section']);
+
+function scanTagTail(text, at, attrs) {
+  while (at < text.length) {
+    while (ASCII_SPACE.test(text[at])) at++;
+    if (text[at] === '>') return { end: at + 1, selfClosing: false };
+    if (text[at] === '/') {
+      if (text[++at] === '>') return { end: at + 1, selfClosing: true };
+      continue;
+    }
+    if (at === text.length) break;
+
+    // An unexpected '=' at the start of an attribute is part of its name.
+    const nameStart = at++;
+    while (at < text.length && !ASCII_SPACE.test(text[at]) && text[at] !== '/' && text[at] !== '>' && text[at] !== '=') at++;
+    const nameEnd = at;
+    while (ASCII_SPACE.test(text[at])) at++;
+    let valueStart = at, valueEnd = at;
+    if (text[at] === '=') {
+      at++;
+      while (ASCII_SPACE.test(text[at])) at++;
+      const quote = text[at];
+      if (quote === '"' || quote === "'") {
+        valueStart = at + 1;
+        valueEnd = text.indexOf(quote, valueStart);
+        if (valueEnd === -1) return;
+        at = valueEnd + 1;
+      } else {
+        // Quotes, slashes and '<' belong to an unquoted value once it starts.
+        valueStart = at;
+        while (at < text.length && !ASCII_SPACE.test(text[at]) && text[at] !== '>') at++;
+        valueEnd = at;
+      }
+    }
+    if (attrs) {
+      const name = asciiLower(text.slice(nameStart, nameEnd));
+      if (!attrs.has(name)) attrs.set(name, unesc(text.slice(valueStart, valueEnd)));
+    }
   }
-  return true;
-}
-function attrsOf(text) {
-  const out = new Map();
-  for (const [, name, quoted, single, bare] of text.matchAll(ATTR)) {
-    const key = name.toLowerCase();
-    if (!out.has(key)) out.set(key, unesc(quoted ?? single ?? bare ?? ''));
-  }
-  return out;
 }
 
-function childNamespace(kind, raw, namespace) {
+function childNamespace(kind, attrs, namespace) {
   if (namespace === 'svg' && SVG_HTML.has(kind)) return null;
   if (namespace === 'math') {
     if (MATH_TEXT.has(kind)) return null;
-    if (kind === 'annotation-xml' && /^(?:text\/html|application\/xhtml\+xml)$/i.test(attrsOf(raw).get('encoding'))) return null;
+    if (kind === 'annotation-xml' && /^(?:text\/html|application\/xhtml\+xml)$/i.test(attrs.get('encoding'))) return null;
   }
   return namespace;
 }
 
-function exitsForeign(kind, raw, closing) {
+function exitsForeign(kind, attrs, closing) {
   if (closing) return kind === 'br' || kind === 'p';
   if (kind !== 'font') return FOREIGN_BREAKOUT.has(kind);
-  const attrs = attrsOf(raw);
   return attrs.has('color') || attrs.has('face') || attrs.has('size');
+}
+
+function afterTerminator(text, start, terminator) {
+  const end = text.indexOf(terminator, start);
+  return end === -1 ? text.length : end + terminator.length;
 }
 
 function afterDeclaration(text, start, opener, namespace) {
@@ -73,38 +105,43 @@ function afterDeclaration(text, start, opener, namespace) {
     return close.test(text) ? close.lastIndex : text.length;
   }
   // HTML treats CDATA as a bogus comment.
-  const terminator = namespace && opener === CDATA_OPEN ? ']]>' : '>';
-  const end = text.indexOf(terminator, start);
-  return end === -1 ? text.length : end + terminator.length;
+  return afterTerminator(text, start, namespace && opener === CDATA_OPEN ? ']]>' : '>');
 }
 
-function afterEndTag(text, start) {
-  // Consume the tail of the first matching end tag, one attribute at a time. A quoted value can contain '>'.
-  const part = /[\t\n\f\r /]*(?:(>)|[^\t\n\f\r />][^\t\n\f\r />=]*[\t\n\f\r ]*(=[\t\n\f\r ]*)?)/y;
-  const value = /"[^"]*"|'[^']*'|[^"'\t\n\f\r >][^\t\n\f\r >]*|(?=>)/y;
-  part.lastIndex = start;
-  for (let match; (match = part.exec(text));) {
-    if (match[1]) return part.lastIndex;
-    if (match[2]) {
-      value.lastIndex = part.lastIndex;
-      if (!value.test(text)) break;
-      part.lastIndex = value.lastIndex;
+function afterScript(text, at) {
+  let state = SCRIPT_DATA;
+  for (;;) {
+    state.lastIndex = at;
+    const token = state.exec(text)?.[0];
+    if (!token) return text.length;
+    at = state.lastIndex;
+    if (token === '<!--') {
+      state = SCRIPT_ESCAPED;
+      at -= 2; // The opener's dashes also count toward the exit in <!-->.
+    } else if (token === '-->') {
+      state = SCRIPT_DATA;
+    } else if (state === SCRIPT_DOUBLE_ESCAPED) {
+      state = SCRIPT_ESCAPED;
+    } else if (token[1] !== '/') {
+      state = SCRIPT_DOUBLE_ESCAPED;
+    } else {
+      return scanTagTail(text, at)?.end ?? text.length;
     }
   }
-  return text.length;
 }
 
 function afterRawText(text, start, kind) {
+  if (kind === 'script') return afterScript(text, start);
   const close = new RegExp(`</${kind}(?=[\\t\\n\\f\\r />])`, 'gi');
   close.lastIndex = start;
-  return close.test(text) ? afterEndTag(text, close.lastIndex) : text.length;
+  return close.test(text) ? scanTagTail(text, close.lastIndex)?.end ?? text.length : text.length;
 }
 
 // The full addresses of the pictures page `name` (its exported text) shows, in page order, each once.
 export function pageImages(base, name, text) {
   if (typeof base !== 'string' || typeof name !== 'string' || !name || typeof text !== 'string') return [];
   const page = addressOf(base, name), seen = new Set(), hidden = [];
-  const tags = new RegExp(TAGS), scopes = [], openAt = new Map();
+  const scopes = [], openAt = new Map();
   let integrationDepth = 0;
   const popScope = () => {
     const { kind, previous, outerIntegrationDepth } = scopes.pop();
@@ -112,19 +149,35 @@ export function pageImages(base, name, text) {
     else openAt.set(kind, previous);
     integrationDepth = outerIntegrationDepth;
   };
-  for (let match; (match = tags.exec(text));) {
-    const [, closing, tag, raw] = match;
-    const kind = tag?.toLowerCase();
+  for (let at = 0; at < text.length;) {
+    const open = text.indexOf('<', at);
+    if (open === -1) break;
+    at = open + 1;
+    const next = text[at];
     let parent = scopes.at(-1);
     let namespace = parent?.childrenNamespace;
-    if (match[0][1] === '!') {
-      tags.lastIndex = afterDeclaration(text, tags.lastIndex, match[0], namespace);
+    if (next === '!') {
+      const opener = text.startsWith('<!--', open) ? '<!--' : text.startsWith(CDATA_OPEN, open) ? CDATA_OPEN : '<!';
+      at = afterDeclaration(text, open + opener.length, opener, namespace);
       continue;
     }
+    const closing = next === '/';
+    if (closing) at++;
+    if (!ASCII_ALPHA.test(text[at] ?? '')) {
+      if (closing || next === '?') at = afterTerminator(text, at, '>');
+      continue;
+    }
+    const nameStart = at++;
+    while (at < text.length && !ASCII_SPACE.test(text[at]) && text[at] !== '/' && text[at] !== '>') at++;
+    const kind = asciiLower(text.slice(nameStart, at));
+    const attrs = !closing && ATTRIBUTE_TAGS.has(kind) ? new Map() : null;
+    const tag = scanTagTail(text, at, attrs);
+    if (!tag) break;
+    at = tag.end;
     if (!closing && MATH_TEXT_FOREIGN.has(kind) && parent?.elementNamespace === 'math' && MATH_TEXT.has(parent.kind)) {
       namespace = 'math';
     }
-    if (namespace && exitsForeign(kind, raw, closing)) {
+    if (namespace && exitsForeign(kind, attrs, closing)) {
       // Reprocess the tag in the nearest HTML context or integration point.
       while (scopes.at(-1)?.childrenNamespace) popScope();
       parent = scopes.at(-1);
@@ -132,14 +185,14 @@ export function pageImages(base, name, text) {
     }
     if (!namespace && !closing && RAW_TEXT.has(kind)) {
       // HTML raw-text elements stay open through their end tag even with a trailing slash.
-      tags.lastIndex = afterRawText(text, tags.lastIndex, kind);
+      at = afterRawText(text, at, kind);
       continue;
     }
     if (!namespace && kind === 'section') {
       if (closing) hidden.pop();
       else {
         // A section hidden on mobile and on desktop (section-view-hide.js), or marked hidden, shows nowhere.
-        const attrs = attrsOf(raw), classes = (attrs.get('class') || '').split(/\s+/);
+        const classes = (attrs.get('class') || '').split(ASCII_SPACE);
         hidden.push(hidden.at(-1) || attrs.has('hidden') || (classes.includes('section-hide--mobile') && classes.includes('section-hide--desktop')));
       }
     }
@@ -155,8 +208,8 @@ export function pageImages(base, name, text) {
     // Track HTML children inside integration points so direct-child rules use the actual parent.
     const annotationSvg = kind === 'svg' && namespace === 'math' && parent.kind === 'annotation-xml';
     const elementNamespace = annotationSvg ? 'svg' : namespace || (FOREIGN_ROOTS.has(kind) ? kind : null);
-    if (elementNamespace ? !selfClosing(raw) : parent && !HTML_VOID.has(kind)) {
-      const childrenNamespace = childNamespace(kind, raw, elementNamespace);
+    if (elementNamespace ? !tag.selfClosing : parent && !HTML_VOID.has(kind)) {
+      const childrenNamespace = childNamespace(kind, attrs, elementNamespace);
       const depth = scopes.length;
       scopes.push({
         kind, elementNamespace, childrenNamespace,
@@ -166,10 +219,10 @@ export function pageImages(base, name, text) {
       if (elementNamespace && !childrenNamespace) integrationDepth = depth;
     }
     if (kind !== 'img' || hidden.at(-1)) continue;
-    const attrs = attrsOf(raw);
-    const src = (attrs.get('src') || '').trim();
+    // Strip the same leading controls and spaces as URL parsing, keeping NBSP in the address.
+    const src = (attrs.get('src') || '').replace(/^[\x00-\x20]+/, '');
     if (!src || /^data:/i.test(src)) continue;
-    if (/(^|\s)section-background-image(\s|$)/.test(attrs.get('class') || '') && !(attrs.get('alt') || '').trim()) continue;
+    if ((attrs.get('class') || '').split(ASCII_SPACE).includes('section-background-image') && !(attrs.get('alt') || '').trim()) continue;
     let url;
     try { url = new URL(src, page); } catch { continue; }
     if (url.protocol !== 'http:' && url.protocol !== 'https:') continue;

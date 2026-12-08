@@ -28,7 +28,27 @@ export default ({ query }) => {
   query(visibleImages('<style/>x</style/><img src=visible.png>'), 'A slash can follow the name of an HTML style end tag');
   query(visibleImages('<script/>x</script data-x=x><img src=visible.png>'), 'An HTML script end tag can carry attributes');
   query(visibleImages('<style>x</stylex><img src=css.png></style\u00a0><img src=space.png></STYLE\fdata-note="> <img src=attr.png>"><img src=visible.png>'), 'A raw-text end tag uses HTML whitespace and skips quoted attribute values');
+  query(pageImages(base, 'index.html', `<img src=O'Brien.jpg><img src=double"quote.jpg>`).join() ===
+    `${base}/O'Brien.jpg,${base}/double%22quote.jpg`, 'Quotes inside unquoted src values survive URL resolution');
+  query(visibleImages(`<img data-note"=yes src=\f"visible.png">`), 'A quote inside an attribute name leaves the next attribute readable');
+  query(pageImages(base, 'index.html', '<style\u00a0x><img src=x>').join() === `${base}/x`, 'NBSP is part of the tag name');
+  query(pageImages(base, 'index.html', '<img src\u00a0=hidden.png><img\u00a0src=hidden.png><img src=photo.png\u00a0>').join() ===
+    `${base}/photo.png%C2%A0`, 'NBSP stays in attribute names and unquoted values');
+  query(pageImages(base, 'index.html', '<script><!--<script></script><img src=x></script>').length === 0, 'An inner script end tag leaves double-escaped script content hidden');
+  for (const [prefix, what] of [
+    ['<script><!--><script></script>', 'An abrupt script comment ends the escape'],
+    ['<script><!--<script>--><script></script>', 'A comment closer returns double-escaped script to script data'],
+    ['<script><!--<script\u00a0></script>', 'NBSP after a script name leaves the script escaped'],
+    ['<script><!--<ScRiPt/></sCrIpT\u00a0><img src=hidden.png></sCrIpT ><img src=also-hidden.png></SCRIPT data-note=">">', 'Script escapes use case-insensitive names and ASCII delimiters'],
+    ['<?note <img src=hidden.png>', 'A processing instruction starts a bogus comment'],
+    ['</é <img src=hidden.png>', 'A non-ASCII initial letter in an end tag starts a bogus comment'],
+    ['<?note ">', 'A bogus comment ends at its first greater-than sign, including inside a quote'],
+  ]) query(visibleImages(`${prefix}<img src=visible.png>`), what);
   query(visibleImages('<svg><style/></svg><img src=visible.png>'), 'A self-closing SVG style leaves the following image visible');
+  for (const open of ['<svg data-path=one/>', '<svg / >']) {
+    query(visibleImages(`${open}<style><img src=visible.png></style></svg>`), `${open} leaves SVG open`);
+  }
+  query(visibleImages('<svg data-path=one/ /><style><img src=hidden.png></style><img src=visible.png>'), 'A slash after an unquoted value and a space closes SVG');
   query(visibleImages('<svg><![CDATA[</svg>]]><style/></svg><img src=visible.png>'), 'An SVG end tag inside CDATA leaves the SVG scope open');
   query(visibleImages('<math><![CDATA[</math><img src=cdata.png>]]><style/></math><img src=visible.png>'), 'MathML CDATA hides image markup and keeps the MathML scope open');
   query(visibleImages('<svg><style><![CDATA[</style></svg>]]></style><style/></svg><img src=visible.png>'), 'CDATA inside an SVG style hides its apparent end tag');
@@ -102,13 +122,18 @@ export default ({ query }) => {
     return performance.now() - start;
   }));
   for (const [root, endTag, context] of [['svg', 'math', 'MathML end tags in SVG'], ['math', 'svg', 'SVG end tags in MathML']]) {
-    const unmatched = (n) => `<${root}><style>${`<${root}>`.repeat(n)}${`</${endTag}>`.repeat(n)}</style></${root}>`;
+    const unmatched = (n) => `<${root}><style>${`<${root}>`.repeat(n)}${`</${endTag}>`.repeat(n)}<img src=visible.png>`;
     const small = unmatched(1_041), large = unmatched(16 * 1_041);
-    const correct = [small, large].every((html) => pageImages(base, 'index.html', html).length === 0);
-    const smallTime = scanTime(small, 1), largeTime = scanTime(large, 1);
+    const correct = visibleImages(small) && visibleImages(large);
+    const smallTime = scanTime(small, 8), largeTime = scanTime(large, 8);
     const ratio = largeTime / smallTime;
     query(correct && ratio < 25, `Unmatched ${context} scale linearly (${smallTime.toFixed(3)} ms to ${largeTime.toFixed(3)} ms, ${ratio.toFixed(2)}x for 16x the repeated tags)`);
   }
+  const doubleEscaped = (n) => `<script><!--${'<script></script><img src=hidden.png>'.repeat(n)}</script><img src=visible.png>`;
+  const smallScript = doubleEscaped(512), largeScript = doubleEscaped(16 * 512);
+  const scriptRatio = scanTime(largeScript) / scanTime(smallScript);
+  query(visibleImages(smallScript) && visibleImages(largeScript) && scriptRatio < 64,
+    `Repeated double-escaped script transitions scale linearly (${scriptRatio.toFixed(1)}x for 16x the input)`);
   for (const [open, context] of [['', 'HTML'], ['<svg><style>', 'SVG style'], ['<svg><foreignObject>', 'SVG foreignObject']]) {
     for (const [token, label, before, after] of [
       ['<!--', 'Unclosed comments', '<img src=visible.png>', '<img src=hidden.png>'],
