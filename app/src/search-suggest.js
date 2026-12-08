@@ -43,7 +43,9 @@ export function closestWord(word, counts, editDistance) {
   if (size < 3 || !letters.test(typed)) return null;
   const most = size <= 5 ? 1 : 2;
   let best = null, bestD = Infinity, bestN = 0;
-  for (const [k, n] of Object.entries(counts || {})) {
+  for (const [key, n] of Object.entries(counts || {})) {
+    if (!Number.isFinite(n) || n <= 0) continue;
+    const k = key.normalize().toLowerCase().normalize();
     if (k === typed || !letters.test(k)) continue;
     const length = k.match(/\p{L}/gu).length;
     if (length < 3 || Math.abs(length - size) > most) continue;

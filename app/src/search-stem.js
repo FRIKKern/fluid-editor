@@ -71,8 +71,8 @@ export function searchStem() {
   const hitsIn = (text, query, lang) => {
     const source = String(text ?? ''), needle = fold(query).replace(/["“”]/g, '').trim().replace(/\s+/g, ' '), hits = [];
     if (!source || !needle) return hits;
-    const low = fold(source);
-    const map = source.length !== low.length || source !== source.normalize() ? offsets(source) : null;
+    const nfc = source.normalize(), lower = nfc.toLowerCase(), low = lower.normalize();
+    const map = source !== nfc || lower.length !== nfc.length || lower !== low ? offsets(source) : null;
     const hitAt = (index, length, exact) => {
       const at = map ? map.starts[index] : index;
       const end = map ? map.ends[index + length - 1] : index + length;

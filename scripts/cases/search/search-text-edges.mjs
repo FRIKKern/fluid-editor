@@ -11,6 +11,7 @@ export default ({ query }) => {
   query(matches('İ İ film', 'film').join() === 'film', 'Case folding keeps the original match offset after dotted capital I');
   query(matches('Cafe\u0301 and İ', 'CAFÉ').join() === 'Cafe\u0301', 'Canonical accents match and keep the complete original spelling');
   query(matches('Cafe\u0301 and İ film', 'film').join() === 'film', 'Equal-length folded text can still shift an original match');
+  query(matches('İ film T\u0308', 'film').join() === 'film', 'Offset mapping survives lowercase expansion and recomposition that cancel out');
   query(matches('bo\u0338ked', 'bo\u0338kes').join() === 'bo\u0338ked', 'Stemming keeps a combining mark inside a word');
   query(matches('Booked yesterday', 'booking,').join() === 'Booked', 'A comma after a query word does not disable stemming');
   query(matches('Booked yesterday', '"booking",').length === 0, 'A quoted word stays literal beside punctuation');
@@ -39,6 +40,9 @@ export default ({ query }) => {
   query(suggest('SKU-10 shose', { shoes: 1 }) === 'SKU-10 shoes', 'Suggestions leave other tokens as typed');
   query(suggest('constructor', { constructer: 1 }) === 'constructer', 'Inherited properties are not indexed words');
   query(closestWord('\u0301\u0300\u0302', { 'e\u0300\u0302': 1 }, editDistance) === null, 'Combining marks alone cannot produce a suggestion');
+  query(closestWord('shose', { shoes: 0, shore: -1 }, editDistance) === null, 'Only words with positive counts are suggestion candidates');
+  query(closestWord('café', { 'cafe\u0301': 3 }, editDistance) === null, 'A decomposed spelling of the typed word is not a suggestion');
+  query(closestWord('cafés', { 'cafe\u0301': 3 }, editDistance) === 'café', 'A decomposed dictionary word yields a normalized suggestion');
   try {
     query(suggest('books', null) === null, 'An absent word index produces no suggestion');
   } catch { query(false, 'An absent word index produces no suggestion'); }
