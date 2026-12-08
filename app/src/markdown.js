@@ -160,7 +160,9 @@ function autolinkLength(source, at, limit) {
 
 function inline(s, ctx) {
   if (ctx.scanInline) return '';
+  ctx = { ...ctx, failedTitle: newFailedTitle() };
   let out = '';
+  let scope, delimiters;
   for (let i = 0; i < s.length;) {
     const c = s[i], rest = s.slice(i);
     if (c === '\\' && s[i + 1] === '\n') { out += '<br>'; i += 2; continue; }
@@ -198,9 +200,16 @@ function inline(s, ctx) {
       if (l) { const inner = inline(l.text, ctx); out += safeUrl(l.href) ? `<a href="${attr(decode(l.href))}"${l.title == null ? '' : ` title="${attr(decode(l.title))}"`}>${inner}</a>` : inner; i = l.end; continue; }
     }
     if (c === '*' || c === '_' || c === '~') {
-      const e = emphasis(s, i, ctx);
-      if (e) { out += e.html; i = e.end; continue; }
-      const run = rest.match(/^(\*+|_+|~+)/)[0]; out += run; i += run.length; continue;
+      scope ??= { start: 0, close: s.length };
+      delimiters ??= { exact: {}, candidates: {} };
+      const run = runEnd(s, i, s.length), e = emphasis(s, i, run, scope, delimiters);
+      if (e) {
+        const { start, close, end } = e, n = end - close, body = inline(s.slice(start, close), ctx);
+        const html = c === '~' ? `<del>${body}</del>`
+          : n === 3 ? `<em><strong>${body}</strong></em>` : n === 2 ? `<strong>${body}</strong>` : `<em>${body}</em>`;
+        out += s.slice(start, run) + html; i = end; continue;
+      }
+      out += s.slice(i, run); i = run; continue;
     }
     if (c === '\n') { out = out.replace(/ {2,}$/, '<br>').replace(/ $/, '') ; out += out.endsWith('<br>') ? '' : '\n'; i++; while (s[i] === ' ') i++; continue; }
     if (!WORD_IN_ADDRESS.test(s[i - 1] || ' ')) {
@@ -221,38 +230,84 @@ function inline(s, ctx) {
   }
   return out;
 }
-// A closing run for the opening run at i: skips escapes and code, and longer or shorter runs of the mark.
-function closer(s, from, mark, n) {
-  for (let i = from; i < s.length; i++) {
-    if (s[i] === '\\') { i++; continue; }
-    if (s[i] === '`') { const run = s.slice(i).match(/^`+/)[0], end = s.indexOf(run, i + run.length); if (end > 0) { i = end + run.length - 1; continue; } i += run.length - 1; continue; }
-    if (s[i] !== mark) continue;
-    const run = s.slice(i).match(mark === '*' ? /^\*+/ : mark === '_' ? /^_+/ : /^~+/)[0];
-    const ok = !/\s/.test(s[i - 1]) && (mark !== '_' || !/\w/.test(s[i + run.length] || ' '));
-    if (ok && run.length >= n && (run.length === n || !closerExact(s, i + run.length, mark, n))) return i + run.length - n;
-    i += run.length - 1;
+function runEnd(source, at, limit) {
+  const mark = source[at++];
+  while (at < limit && source[at] === mark) at++;
+  return at;
+}
+
+// Look ahead for a run of just n before a blank line, even in escapes and code.
+function exactRuns(source, mark, n) {
+  const next = new Int32Array(source.length);
+  const tokens = new RegExp(`\\n(?=\\n)|${mark === '*' ? '\\*' : mark}+`, 'g');
+  let from = 0;
+  for (const { 0: run, index } of source.matchAll(tokens)) {
+    if (run !== '\n' && run.length !== n) continue;
+    next.fill(run === '\n' ? -index - 1 : index + 1, from, index + 1);
+    from = index + 1;
   }
+  return next;
+}
+
+function closerExact(source, from, limit, mark, n, delimiters) {
+  const next = delimiters.exact[mark + n] ??= exactRuns(source, mark, n);
+  const event = next[from] ?? 0;
+  if (event > 0 && event - 1 + n <= limit) return true;
+  if (event < 0 && -event < limit) return false;
+  // An inner string can end partway through a longer run.
+  return limit - n >= from && source[limit] === mark && source[limit - n - 1] !== mark
+    && source.startsWith(mark.repeat(n), limit - n);
+}
+
+// Skip ordinary text and runs that cannot close. Nested labels can query the same stretch.
+function closerCandidates(source, mark) {
+  const next = new Int32Array(source.length + 1);
+  let candidate = next[source.length] = source.length;
+  for (let at = source.length - 1; at >= 0; at--) {
+    const c = source[at], prev = source[at - 1];
+    if (c === '\\' || c === '`' || (c === mark && prev !== mark && !/\s/.test(prev))) candidate = at;
+    next[at] = candidate;
+  }
+  return next;
+}
+
+function closer(source, from, scope, mark, n, delimiters) {
+  const limit = scope.close;
+  const candidates = delimiters.candidates[mark] ??= closerCandidates(source, mark);
+  const misses = scope.misses ??= {};
+  const failed = misses[mark + n] ??= new Set(), path = [];
+  for (let pos = from; pos < limit;) {
+    // An opening run or an escape can leave us partway through a run of the mark.
+    const at = source[pos] === mark ? pos : candidates[pos];
+    if (at >= limit) break;
+    if (failed.has(at)) break;
+    path.push(at);
+    if (source[at] === '\\') { pos = at + 2; continue; }
+    const end = runEnd(source, at, limit), length = end - at;
+    pos = end;
+    if (source[at] === '`') {
+      // Emphasis skips to the first matching backticks, including the prefix of a longer run.
+      const closes = delimiters.code ??= codeClosers(source, true);
+      const close = closes[at];
+      if (close && close + length <= limit) pos = close + length;
+      continue;
+    }
+    const ok = !/\s/.test(source[at - 1]) && (mark !== '_' || end === limit || !/\w/.test(source[end]));
+    if (ok && length >= n && (length === n || !closerExact(source, end, limit, mark, n, delimiters))) return end - n;
+  }
+  // A later opener can start inside skipped code. Memoize only positions this lookup actually visited.
+  for (const at of path) failed.add(at);
   return -1;
 }
-// Is there a run of just n further on? Then this longer run isn't the closer: *a **b** c*.
-const closerExact = (s, from, mark, n) => { for (let i = from; i < s.length; i++) { if (s[i] === '\n' && s[i + 1] === '\n') return false; if (s[i] === mark) { const run = s.slice(i).match(mark === '*' ? /^\*+/ : mark === '_' ? /^_+/ : /^~+/)[0]; if (run.length === n) return true; i += run.length - 1; } } return false; };
-function emphasis(s, i, ctx) {
-  const mark = s[i], run = s.slice(i).match(mark === '*' ? /^\*+/ : mark === '_' ? /^_+/ : /^~+/)[0], after = s[i + run.length];
-  if (!after || /\s/.test(after)) return null;
-  if (mark === '_' && /\w/.test(s[i - 1] || ' ')) return null;
-  if (mark === '~') {
-    if (run.length > 2) return null;
-    const end = closer(s, i + run.length, '~', run.length);
-    return end < 0 ? null : { html: `<del>${inline(s.slice(i + run.length, end), ctx)}</del>`, end: end + run.length };
-  }
-  for (const n of [Math.min(run.length, 3), 2, 1]) {
-    if (n > run.length) continue;
-    const end = closer(s, i + n, mark, n);
-    if (end < 0) continue;
-    const inner = s.slice(i + n, end), head = run.slice(n);
-    const body = inline(inner, ctx);
-    const html = n === 3 ? `<em><strong>${body}</strong></em>` : n === 2 ? `<strong>${body}</strong>` : `<em>${body}</em>`;
-    return { html: head + html, end: end + n };
+
+function emphasis(source, at, run, scope, delimiters) {
+  const mark = source[at], length = run - at;
+  if (run === scope.close || /\s/.test(source[run]) || (mark === '_' && at !== scope.start && /\w/.test(source[at - 1]))) return null;
+  if (mark === '~' && length > 2) return null;
+  const max = Math.min(length, 3), min = mark === '~' ? max : 1;
+  for (let n = max; n >= min; n--) {
+    const close = closer(source, at + n, scope, mark, n, delimiters);
+    if (close >= 0) return { start: at + n, close, end: close + n };
   }
   return null;
 }
@@ -269,37 +324,46 @@ function escapedInlineChar(source, at, limit) {
   return at + 1 < limit && !INLINE_LINE_END.test(source[at + 1]);
 }
 
-function inlineTitle(source, start, limit) {
+const newFailedTitle = () => ({ '"': null, "'": null, ')': null });
+
+function inlineTitle(source, start, limit, failedTitle) {
   const open = source[start];
   if (open !== '"' && open !== "'" && open !== '(') return null;
   const close = open === '(' ? ')' : open;
+  const cached = failedTitle[close];
+  if (cached && start < cached.until && (cached.exact || cached.limit === limit)) return null;
   let at = start + 1;
   while (at < limit && source[at] !== close) {
     if (source[at] === '\\') {
-      if (!escapedInlineChar(source, at, limit)) return null;
+      if (!escapedInlineChar(source, at, limit)) break;
       at += 2;
     } else at++;
   }
   const end = skipInlineSpace(source, at + 1, limit);
-  if (end < limit && source[end] === ')') return { title: source.slice(start + 1, at).replace(/\\(.)/g, '$1'), end: end + 1 };
+  if (source[at] === close && end < limit && source[end] === ')') {
+    return { title: source.slice(start + 1, at).replace(/\\(.)/g, '$1'), end: end + 1 };
+  }
+  // A later title opener after whitespace follows the same escape path to this stopping point.
+  const exact = source[at] === close ? end < limit : at + 1 < limit;
+  failedTitle[close] = { until: at, limit, exact };
   return null;
 }
 
-function inlineDestinationTail(source, at, limit) {
+function inlineDestinationTail(source, at, limit, failedTitle) {
   const next = skipInlineSpace(source, at, limit);
   if (next === limit) return null;
   if (source[next] === ')') return { title: null, end: next + 1 };
-  return next > at ? inlineTitle(source, next, limit) : null;
+  return next > at ? inlineTitle(source, next, limit, failedTitle) : null;
 }
 
-function parseInlineDestination(source, start, limit) {
+function parseInlineDestination(source, start, limit, failedTitle) {
   if (start >= limit || source[start] !== '(') return null;
   const from = skipInlineSpace(source, start + 1, limit);
   if (source[from] === '<') {
     let at = from + 1;
     while (at < limit && source[at] !== '<' && source[at] !== '>' && source[at] !== '\n') at++;
     if (at < limit && source[at] === '>') {
-      const tail = inlineDestinationTail(source, at + 1, limit);
+      const tail = inlineDestinationTail(source, at + 1, limit, failedTitle);
       if (tail) return { ...tail, href: source.slice(from + 1, at).replace(/\\(.)/g, '$1'), address: [from + 1, at] };
     }
   }
@@ -324,13 +388,13 @@ function parseInlineDestination(source, start, limit) {
     at++;
   }
   const to = open === -1 ? at : open;
-  const tail = inlineDestinationTail(source, to, limit);
+  const tail = inlineDestinationTail(source, to, limit, failedTitle);
   if (tail) {
     const raw = source.slice(from, to), wrapped = raw.startsWith('<') && raw.endsWith('>') ? 1 : 0;
     return { ...tail, href: raw.replace(/^<|>$/g, '').replace(/\\(.)/g, '$1'), address: [from + wrapped, to - wrapped] };
   }
   // With leading whitespace, the first token can also be a title for an empty destination.
-  const titleOnly = from > start + 1 && inlineTitle(source, from, limit);
+  const titleOnly = from > start + 1 && inlineTitle(source, from, limit, failedTitle);
   return titleOnly ? { ...titleOnly, href: '', address: [from - 1, from - 1] } : null;
 }
 
@@ -347,7 +411,7 @@ function labelEnd(s, i) {
 // [text](dest "title"), [text][ref], [text][] or [text], from the [ at i.
 function link(s, i, ctx, j = labelEnd(s, i), limit = s.length, canMatchLabel = true) {
   if (j < 0 || j >= limit) return null;
-  const destination = parseInlineDestination(s, j + 1, limit);
+  const destination = parseInlineDestination(s, j + 1, limit, ctx.failedTitle);
   if (destination) return { text: s.slice(i + 1, j), ...destination };
   if (!ctx.refs.size) return null;
   REFERENCE_SUFFIX.lastIndex = j + 1;
@@ -545,25 +609,29 @@ export function markdownLineKinds(lines) {
 }
 export const refKey = (label) => label.toLowerCase().replace(/\s+/g, ' ').trim();
 
-const ADDRESS_TOKEN = /\\[!-/:-@[-`{-~]|`+|!\[|[<\[\]]|(?:https?:\/\/|www\.)/gi;
+const ADDRESS_TOKEN = /\\[!-/:-@[-`{-~]|`+|\*+|_+|~+|!\[|[<\[\]]|(?:https?:\/\/|www\.)/gi;
 
 function labelEnds(source) {
   const open = [], ends = new Int32Array(source.length);
-  for (const token of source.matchAll(/\\[\s\S]|[\[\]]/g)) {
-    if (token[0] === '[') open.push(token.index);
-    if (token[0] === ']' && open.length) ends[open.pop()] = token.index;
+  for (let at = 0; at < source.length; at++) {
+    const c = source[at];
+    if (c === '\\') at++;
+    else if (c === '[') open.push(at);
+    else if (c === ']' && open.length) ends[open.pop()] = at;
   }
   return ends;
 }
 
-// Index the next matching run by length. An opener can start just after an escaped backtick.
-function codeClosers(source) {
+// Index the next matching run by length. Emphasis also accepts a prefix of a longer run.
+// An opener can start just after an escaped backtick.
+function codeClosers(source, prefix = false) {
   const closes = new Int32Array(source.length), next = new Map();
   for (let i = source.length - 1; i >= 0; i--) {
     if (source[i] !== '`') continue;
     const end = i + 1;
     for (; source[i] === '`'; i--) closes[i] = next.get(end - i) ?? 0;
-    next.set(end - i - 1, i + 1);
+    const length = end - i - 1;
+    for (let n = prefix ? 1 : length; n <= length; n++) next.set(n, i + 1);
   }
   return closes;
 }
@@ -571,19 +639,32 @@ function codeClosers(source) {
 function scanInlineDestinations(source, refs, visit) {
   if (!source.includes('[')) return;
   const tokens = new RegExp(ADDRESS_TOKEN), ends = labelEnds(source);
-  const labels = [], ctx = { refs };
+  const root = { start: 0, close: source.length }, scopes = [root], ctx = { refs };
+  const delimiters = { exact: {}, candidates: {} };
   let closes, commentEnd = 0, firstBracketEnd = -1;
-  for (let token; (token = tokens.exec(source));) {
-    const parent = labels.at(-1), limit = parent?.close ?? source.length;
-    const at = token.index;
-    if (at === limit) {
-      if (parent.target.address) visit(...parent.target.address);
-      tokens.lastIndex = parent.target.end;
-      labels.pop();
-    } else if (token[0][0] === '`') {
+  while (true) {
+    const scope = scopes.at(-1), limit = scope.close;
+    const token = tokens.exec(source);
+    if (!token || token.index >= limit) {
+      if (scope === root) break;
+      if (scope.target?.address) visit(...scope.target.address);
+      tokens.lastIndex = scope.end;
+      scopes.pop();
+      continue;
+    }
+    const at = token.index, raw = token[0], mark = raw[0];
+    if (mark === ']') continue;
+    tokens.lastIndex = Math.min(tokens.lastIndex, limit);
+    if (mark === '*' || mark === '_' || mark === '~') {
+      const inner = emphasis(source, at, tokens.lastIndex, scope, delimiters);
+      if (inner) {
+        scopes.push(inner);
+        tokens.lastIndex = inner.start;
+      }
+    } else if (mark === '`') {
       closes ??= codeClosers(source);
       const end = closes[at];
-      if (end && end < limit) tokens.lastIndex = end + token[0].length;
+      if (end && end + raw.length <= limit) tokens.lastIndex = end + raw.length;
     } else if (token[0] === '<') {
       if (source.startsWith('<!--', at)) {
         if (commentEnd < at + 4) {
@@ -603,13 +684,14 @@ function scanInlineDestinations(source, refs, visit) {
       if (!close) continue;
       // Definitions cannot contain a literal ]. Only normalize a shortcut label that can match one.
       if (refs.size && firstBracketEnd < open) firstBracketEnd = source.indexOf(']', open + 1);
+      ctx.failedTitle = scope.failedTitle ??= newFailedTitle();
       const target = link(source, open, ctx, close, limit, firstBracketEnd === close);
       if (!target) continue;
       if (image) {
         if (target.address) visit(...target.address);
         tokens.lastIndex = target.end;
-      } else labels.push({ close, target });
-    } else if (/^[hw]/i.test(token[0]) && !WORD_IN_ADDRESS.test(source[at - 1] || ' ')) {
+      } else scopes.push({ start: open + 1, close, end: target.end, target });
+    } else if (/^[hw]/i.test(raw) && (at === scope.start || !WORD_IN_ADDRESS.test(source[at - 1] || ' '))) {
       const length = autolinkLength(source, at, limit);
       if (length) tokens.lastIndex = at + length;
     }

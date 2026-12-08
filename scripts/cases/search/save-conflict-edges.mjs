@@ -926,8 +926,97 @@ export default async ({ query }) => {
     await keepDraft(key, before, before, currentTab.win, currentBaseline);
     query(!samePage.has(draftKey), 'Save conflict: Undo clears a local draft from the current revision');
 
+    for (const retryFails of [false, true]) {
+      const data = new Map([[key, before], [rev, '{"n":1}']]);
+      const ours = edit('Tab A finishes an edit'), newerEdit = edit('C'.repeat(300));
+      let open, consumeSpace = true, leaseFailures = 0;
+      const tab = bind(data, () => { throw new Error('Open theirs must not save'); }, null, (k, value) => {
+        if (consumeSpace && k === lease && value !== null && (data.has(draftKey) || retryFails)) {
+          leaseFailures++;
+          throw new DOMException('Lease cannot fit', 'QuotaExceededError');
+        }
+      }, undefined, (...args) => open(...args));
+      const firstBaseline = draftBaseline(tab.win, key);
+      open = editorOpenTheirs({ window: tab.win, key, model: JSON.parse(ours), savedJson: before, draftBaseline, fillPictures, clearDraft });
+      const second = bind(data, (write) => write(before), null);
+      query(await second.conflict.save() === true && JSON.parse(data.get(rev)).n === 2,
+        'Save lease: Tab B saves identical content at revision 2');
+      const third = bind(data, async (write) => {
+        const drafts = draftForSave(key, before, newerEdit, () => newerEdit, third.win);
+        try { return await write(newerEdit, drafts.finish, drafts); }
+        catch (error) { return error.name; }
+      }, null, (k, value) => quota(data, k, value, 145));
+      keepDraft(key, newerEdit, before, third.win);
+      const failedSave = await third.conflict.save();
+      const backups = tab.win.indexedDB.drafts, durable = backups.get(draftKey);
+      query(failedSave === 'QuotaExceededError' && !data.has(draftKey)
+        && JSON.parse(durable?.draft ?? 'null')?.rev === data.get(rev) && await reopen(data) === newerEdit,
+      'Save lease: Tab C’s quota failure leaves its revision-2 draft only in IndexedDB');
+      keepDraft(key, ours, before, tab.win, firstBaseline);
+      const oldLocal = data.get(draftKey);
+      query(JSON.parse(oldLocal)?.rev === firstBaseline.revision,
+        'Save lease: Tab A fills the empty local slot with its revision-1 draft');
+
+      let request = tab.conflict.save();
+      await turn();
+      query(leaseFailures === (retryFails ? 2 : 1) && backups.get(draftKey) === durable
+        && data.get(draftKey) === (retryFails ? oldLocal : undefined),
+      `Save lease: Tab A’s quota retry preserves Tab C’s backup when the lease ${retryFails ? 'fails' : 'fits'}`);
+      if (retryFails) {
+        query(await request === false && await reopen(data) === newerEdit,
+          'Save lease: reload skips the restored stale local draft and offers Tab C’s IndexedDB draft');
+        consumeSpace = false;
+        request = tab.conflict.save();
+        await turn();
+      }
+      tab.pickConflict('theirs');
+      query(await request === null && !tab.conflict.stale() && !data.has(draftKey)
+        && backups.get(draftKey) === durable && await reopen(data) === newerEdit,
+      'Save lease: Open theirs leaves Tab C’s revision-2 draft available');
+    }
+
+    for (const firstRev of ['{"n":1}', null]) for (const thirdTab of [false, true]) {
+      const data = new Map([[key, before]]);
+      if (firstRev !== null) data.set(rev, firstRev);
+      const ours = edit('Tab A’s old edit'), successor = edit('Tab C’s new edit');
+      let open, borrowed = false;
+      const first = bind(data, () => { throw new Error('Open theirs must not save'); }, null, undefined, undefined, (...args) => open(...args));
+      open = editorOpenTheirs({ window: first.win, key, model: JSON.parse(ours), savedJson: before, draftBaseline, fillPictures, clearDraft });
+      keepDraft(key, ours, before, first.win);
+      const firstDraft = data.get(draftKey), backups = first.win.indexedDB.drafts;
+      const second = bind(data, (write) => write(before, () => { throw new Error('Interrupted after committing the revision'); }),
+        null, (k, value) => {
+          if (k !== key || value === null) return;
+          if (data.has(draftKey)) throw new DOMException('Page cannot fit', 'QuotaExceededError');
+          borrowed = true;
+        });
+      const base = firstRev === null ? 'first revision' : 'revision 2';
+      const kept = await second.conflict.save().catch((error) => error.message);
+      const staged = backups.get(draftKey), liveRev = data.get(rev);
+      query(kept === 'Interrupted after committing the revision' && borrowed && !data.has(draftKey)
+        && JSON.parse(liveRev).n === (firstRev === null ? 1 : 2) && staged?.draft === firstDraft
+        && staged.forRevision === liveRev && await reopen(data) === ours,
+      `Save conflict: an interrupted identical Save can recover Tab A’s borrowed draft at the ${base}`);
+      let current = staged;
+      if (thirdTab) {
+        const third = bind(data, () => {});
+        keepDraft(key, successor, before, third.win);
+        current = { ...staged, draft: data.get(draftKey) };
+        data.delete(draftKey);
+        backups.set(draftKey, current);
+      }
+      const request = first.conflict.save();
+      await turn();
+      first.pickConflict('theirs');
+      query(await request === null && !first.conflict.stale() && !data.has(draftKey)
+        && backups.get(draftKey) === (thirdTab ? current : undefined)
+        && await reopen(data) === (thirdTab ? successor : undefined),
+      `Save conflict: Open theirs ${thirdTab ? 'keeps the staged live draft' : 'clears the borrowed old draft'} at the ${base}`);
+    }
+
     for (const [label, firstRev, thirdTab, sameContent, legacy] of [
       ['discarding the first tab’s edits', '{"n":1}', false, true],
+      ['discarding the first tab’s edits after the first revision', null, false, true],
       ['a third tab on identical contents', '{"n":1}', true, true],
       ['a third tab on different contents', '{"n":1}', true, false],
       ['a third tab after the first revision', null, true, true],
@@ -960,7 +1049,7 @@ export default async ({ query }) => {
       }
       const local = data.get(draftKey), currentDraft = JSON.parse(local);
       const backups = tab.win.indexedDB.drafts;
-      const staged = { draft: local, forPage: currentDraft.base };
+      const staged = { draft: local, forPage: currentDraft.base, forRevision: currentDraft.rev };
       backups.set(draftKey, staged);
 
       const openRequest = tab.conflict.save();

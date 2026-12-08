@@ -642,6 +642,33 @@ export default async ({ query }) => {
       && markdownHtml(visible.text).includes(`<img src="${newMdData}" alt="photo">`),
     'Picture store: Markdown renders the same autolink boundaries used to scan picture addresses');
 
+    for (const [sample, visible] of [
+      ['_https://example.test/![photo](SRC)_', false],
+      ['*https://example.test/![photo](SRC)*', false],
+      ['~~https://example.test/![photo](SRC)~~', false],
+      ['*https://example.test/x*![photo](SRC)', true],
+      ['_https://example.test/x_![photo](SRC)', true],
+      ['~~https://example.test/x~~![photo](SRC)', true],
+      ['foo_https://example.test/![photo](SRC)_', true],
+      ['a*https://example.test/x*![photo](SRC)', true],
+    ]) {
+      const source = (src) => sample.replace('SRC', src);
+      const model = (src) => withCode(markdownBlock(source(src)), sourceBlock('markdown', source(src)));
+      const input = model(newMdData), stored = model(visible ? mdStored : newMdData);
+      await checkPictureRoundTrip(`Markdown emphasis boundaries survive Save, reload and download in ${sample}`, input, stored);
+      const filled = await fillPictures(model(mdStored));
+      const html = markdownHtml(source(newMdData));
+      query(JSON.stringify(filled) === JSON.stringify(model(visible ? newMdData : mdStored))
+        && (visible ? html.includes(`<img src="${newMdData}" alt="photo">`)
+          : html.includes(`href="https://example.test/![photo](${newMdData})"`) && !html.includes('<img')),
+      `Picture store: Markdown rendering and fillPictures agree on image visibility in ${sample}`);
+    }
+    const noPictureRefs = withCode(markdownBlock('![x](a (bad '.repeat(8_000)),
+      sourceBlock('markdown', '_a '.repeat(8_000) + '![x](a)'));
+    const beforeMarkdownRead = requested.length;
+    query(await fillPictures(noPictureRefs) === noPictureRefs && requested.length === beforeMarkdownRead,
+      'Picture store: fillPictures leaves Markdown with no stored picture references intact and makes no IndexedDB reads');
+
     const commentHash = '414a1c5e93598635f9e07611f284f29e', commentRef = `store:${commentHash}`;
     pictures.set(commentHash, mdData);
     for (const [source, expected] of [

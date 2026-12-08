@@ -84,7 +84,7 @@ export function clearDraft(key, savedJson, win = globalThis, baseline = draftBas
   const matches = (record) => {
     const draft = readDraft(backedUpDraft(record));
     // Open theirs may discard the old revision's draft, including its backup.
-    return draft && (!revChanged || (draft.rev === rev && record?.forRevision !== guardRev))
+    return draft && (!revChanged || draft.rev === rev)
       && (matchesDraftBase(draft, base, rev) || stagedFor(record, baseline, draft));
   };
   try {
@@ -281,6 +281,10 @@ export async function writeWithDraftSpace(win, key, pageJson, guard, write, getD
           if (recovery == null) return record;
           // A page retry can be recovered before the write or against the exact revision it commits.
           if (pageJson !== null) return { draft: recovery, forPage: baseOf(pageJson), forRevision: pageRevision };
+          const liveRev = store.getItem(`${key}:rev`) ?? null;
+          const existing = readDraft(backedUpDraft(record)), incoming = readDraft(recovery);
+          // Claiming a lease for a stale tab can displace its local draft. Keep the live tab's recovery copy.
+          if (existing && existing.rev === liveRev && (!incoming || !matchesRevision(incoming, liveRev))) return record;
           return recovery === backedUpDraft(record) ? record : { draft: recovery };
         });
       } catch { throw error; }

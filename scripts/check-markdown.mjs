@@ -609,8 +609,43 @@ for (const [source, destination, title] of [
     bad++; console.error(`Markdown: ${source} scanned ${JSON.stringify(addresses)} and rendered ${html}`);
   }
 }
+for (const [source, visible] of [
+  ['_https://example.test/![photo](/before.png)_', false],
+  ['*https://example.test/![photo](/before.png)*', false],
+  ['~~https://example.test/![photo](/before.png)~~', false],
+  ['*https://example.test/x*![photo](/before.png)', true],
+  ['_https://example.test/x_![photo](/before.png)', true],
+  ['~~https://example.test/x~~![photo](/before.png)', true],
+  ['foo_https://example.test/![photo](/before.png)_', true],
+  ['a*https://example.test/x*![photo](/before.png)', true],
+  ['[*https://example.test/x*![photo](/before.png)](/page)', true],
+  ['[*https://example.test/![photo](/before.png)*](/page)', false],
+  ['*https://example.test/x**![photo](/before.png)', true],
+  ['*https://example.test/x**![photo](/before.png)z*', false],
+  ['*https://example.test/x`a*`![photo](/before.png)*', false],
+  ['*`![photo](/before.png)``*`', false],
+  [String.raw`*https://example.test/x\*![photo](/before.png)*`, false],
+]) {
+  const mapped = mapMarkdownDestinations(source, (address) => address === '/before.png' ? '/after.png' : address);
+  const html = markdownHtml(source), changed = markdownHtml(mapped);
+  n++;
+  if (html.includes('<img src="/before.png" alt="photo">') !== visible
+    || mapped !== (visible ? source.replace('/before.png', '/after.png') : source)
+    || changed !== (visible ? html.replace('<img src="/before.png"', '<img src="/after.png"') : html)) {
+    bad++; console.error(`Markdown: emphasis changed the wrong destination in ${source}: ${mapped} / ${html}`);
+  }
+}
+{
+  const source = '[a ![x](b (bad ![x](b (bad ](dest) ![y](c (ok))';
+  const mapped = mapMarkdownDestinations(source, (address) => `${address}-new`);
+  n++;
+  if (mapped !== source.replace('(dest)', '(dest-new)').replace('(c (ok))', '(c-new (ok))')
+    || !markdownHtml(mapped).includes('<img src="c-new" alt="y" title="ok">')) {
+    bad++; console.error(`Markdown: a failed title inside a label hid a later valid title: ${mapped}`);
+  }
+}
 // Malformed destinations and deeply nested labels stay literal and scan in linear time.
-for (const [label, sample, visits] of [
+for (const [label, sample, visits, limit = Infinity] of [
   ['incomplete image', (size) => '!['.repeat(size), 0],
   ['incomplete link', (size) => '['.repeat(size), 0],
   ['balanced with references', (size) => `[ref]: /x\n\n${'['.repeat(size)}x${']'.repeat(size)}`, 1],
@@ -618,6 +653,20 @@ for (const [label, sample, visits] of [
   ['title padding before an unclosed title', (size) => `![x](a${' '.repeat(size)}(bad`, 0],
   ['unclosed quoted titles', (size) => `![x](a ${'"b'.repeat(size)}`, 0],
   ['unclosed angle destination', (size) => `![x](<${'a'.repeat(size)}`, 0],
+  ['unclosed parenthesized titles', (size) => '![x](a (bad '.repeat(size), 0, 5],
+  ['parenthesized titles with only one close', (size) => '![x](a (bad '.repeat(size) + ')', 0, 5],
+  ['parenthesized titles with text after their only close', (size) => '![x](a (bad '.repeat(size) + ') x', 0, 5],
+  ['one long valid parenthesized title', (size) => '![x](a (bad '.repeat(size) + '))', 1, 5],
+  ['repeated malformed double-quoted titles', (size) => '![x](a "bad '.repeat(size), 0],
+  ['repeated malformed single-quoted titles', (size) => "![x](a 'bad ".repeat(size), 0],
+  ['unmatched stars', (size) => '*a '.repeat(size) + '![x](a)', 1, 10],
+  ['unmatched underscores', (size) => '_a '.repeat(size) + '![x](a)', 1, 10],
+  ['unmatched tildes', (size) => '~a '.repeat(size) + '![x](a)', 1, 10],
+  ['unmatched double stars before a single pair', (size) => '**a '.repeat(size) + '*b* ![x](a)', 1, 10],
+  ['unmatched stars before one final close', (size) => '*a '.repeat(size) + 'x* ![x](a)', 1, 10],
+  ['stars alternating with backticks', (size) => '*a`'.repeat(size) + '` ![x](a)', 1, 10],
+  ['unmatched stars in nested link labels',
+    (size) => '[ref]: d\n\n' + '[ *a '.repeat(size) + 'x' + '][ref]'.repeat(size), 1],
 ]) {
   const sizes = [1_000, 2_000, 4_000, 8_000];
   const samples = sizes.map(sample);
@@ -645,8 +694,8 @@ for (const [label, sample, visits] of [
   const result = `Markdown: ${label} at 1k / 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(3)).join(' / ')} ms CPU`;
   console.log(result);
   n++;
-  if (!unchanged || visited !== visits * sizes.length * batchSize * (rounds + 1) || medians[3] >= 16 * medians[0]) {
-    bad++; console.error(`${result} (8× input must cost less than 16× and stay literal)`);
+  if (!unchanged || visited !== visits * sizes.length * batchSize * (rounds + 1) || medians[3] >= 16 * medians[0] || medians[3] >= limit) {
+    bad++; console.error(`${result} (${visited} destination visits, 8× input must cost less than 16× and stay below ${limit} ms)`);
   }
 }
 if (bad) { console.error(`Markdown: ${bad} of ${n} wrong`); process.exit(1); }

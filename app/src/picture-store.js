@@ -250,6 +250,7 @@ function markupPictures(html, swap) {
 }
 
 function markdownPictures(text, swap, restoreLegacy) {
+  if (restoreLegacy && !text.includes('store:')) return text;
   const LEGACY_MARKDOWN_REF = /^store:([0-9a-f]{32})(?=\\.)/;
   return mapMarkdownDestinations(text, (address) => {
     if (restoreLegacy) {
