@@ -3,28 +3,50 @@
 // (export-pictures.js) gets its full address under the site; a web address stays as it is. Left out: data: pictures kept
 // inside the page, decorative section backgrounds (no alt text), and pictures in a section hidden at every width.
 // One picture used twice is listed once; at most 1,000 per page, as search engines read.
+import { xmlText } from './sitemap-xml.js';
 
 export const IMAGE_NS = 'http://www.google.com/schemas/sitemap-image/1.1';
 const MAX = 1000;
 // The page's own address, as export-sitemap.js's pageAddress (kept here so the two modules do not import each other).
-const addressOf = (base, name) => `${base}/${name.replace(/(^|\/)index\.html$/, '$1').split('/').map(encodeURIComponent).join('/')}`;
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const unesc = (s) => s.replace(/&(amp|lt|gt|quot|#39);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[e]);
-const attr = (tag, name) => {
-  const m = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag);
-  return m ? unesc(m[1] ?? m[2] ?? m[3]) : null;
-};
-// A section hidden on mobile and on desktop (section-view-hide.js), or marked hidden, shows nowhere.
-const HIDDEN_SECTION = /<section\b(?=[^>]*(?:\shidden(?:[\s=>])|class="(?=[^"]*section-hide--mobile)(?=[^"]*section-hide--desktop)))[^>]*>[\s\S]*?<\/section>/gi;
+const addressOf = (base, name) => `${base.replace(/\/+$/, '')}/${name.toWellFormed().replace(/(^|\/)index\.html$/, '$1').split('/').map(encodeURIComponent).join('/')}`;
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00A0' };
+const unesc = (s) => s.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (all, dec, hex, name) => {
+  if (!dec && !hex) return Object.hasOwn(ENTITIES, name.toLowerCase()) ? ENTITIES[name.toLowerCase()] : all;
+  const cp = dec ? Number(dec) : parseInt(hex, 16);
+  return cp > 0 && cp <= 0x10FFFF && !(cp >= 0xD800 && cp <= 0xDFFF) ? String.fromCodePoint(cp) : '\uFFFD';
+});
+
+const TAGS = /<!--[\s\S]*?(?:-->|$)|<(script|style|textarea|title|iframe|xmp)(?=[\s/>])(?:"[^"]*"|'[^']*'|[^"'<>])*>[\s\S]*?(?:<\/\1\s*>|$)|<(\/?)([a-z][\w:-]*)(?=[\s/>])((?:"[^"]*"|'[^']*'|[^"'<>])*)>/gi;
+const ATTR = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+function attrsOf(text) {
+  const out = new Map();
+  for (const [, name, quoted, single, bare] of text.matchAll(ATTR)) {
+    const key = name.toLowerCase();
+    if (!out.has(key)) out.set(key, unesc(quoted ?? single ?? bare ?? ''));
+  }
+  return out;
+}
 
 // The full addresses of the pictures page `name` (its exported text) shows, in page order, each once.
 export function pageImages(base, name, text) {
-  if (typeof text !== 'string') return [];
-  const page = addressOf(base, name), seen = new Set();
-  for (const [tag] of text.replace(HIDDEN_SECTION, '').matchAll(/<img\b[^>]*>/gi)) {
-    const src = (attr(tag, 'src') || '').trim();
+  if (typeof base !== 'string' || typeof name !== 'string' || !name || typeof text !== 'string') return [];
+  const page = addressOf(base, name), seen = new Set(), hidden = [];
+  for (const [, , closing, tag, raw] of text.matchAll(TAGS)) {
+    const kind = tag?.toLowerCase();
+    if (kind === 'section') {
+      if (closing) hidden.pop();
+      else {
+        // A section hidden on mobile and on desktop (section-view-hide.js), or marked hidden, shows nowhere.
+        const attrs = attrsOf(raw), classes = (attrs.get('class') || '').split(/\s+/);
+        hidden.push(hidden.at(-1) || attrs.has('hidden') || (classes.includes('section-hide--mobile') && classes.includes('section-hide--desktop')));
+      }
+      continue;
+    }
+    if (kind !== 'img' || closing || hidden.at(-1)) continue;
+    const attrs = attrsOf(raw);
+    const src = (attrs.get('src') || '').trim();
     if (!src || /^data:/i.test(src)) continue;
-    if (/(^|\s)section-background-image(\s|$)/.test(attr(tag, 'class') || '') && !(attr(tag, 'alt') || '').trim()) continue;
+    if (/(^|\s)section-background-image(\s|$)/.test(attrs.get('class') || '') && !(attrs.get('alt') || '').trim()) continue;
     let url;
     try { url = new URL(src, page); } catch { continue; }
     if (url.protocol !== 'http:' && url.protocol !== 'https:') continue;
@@ -35,4 +57,6 @@ export function pageImages(base, name, text) {
 }
 
 // The <image:image> tags for a page's picture addresses, '' for none.
-export const imageTags = (urls) => urls.map((u) => `<image:image><image:loc>${esc(u)}</image:loc></image:image>`).join('');
+export const imageTags = (urls) => Array.isArray(urls)
+  ? urls.filter((url) => typeof url === 'string' && url.trim()).map((url) => `<image:image><image:loc>${xmlText(url)}</image:loc></image:image>`).join('')
+  : '';

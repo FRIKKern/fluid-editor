@@ -11,9 +11,10 @@ export function searchStem() {
     de: ['ungen', 'ern', 'ung', 'em', 'en', 'er', 'es', 'e', 's', 'n'],
   };
   const VOWEL = /[aeiouyæøåäöü]/;
+  const fold = (s) => String(s ?? '').normalize().toLowerCase().normalize();
   const langOf = (lang) => {
     const l = String(lang || '').toLowerCase().split(/[-_]/)[0];
-    return l === 'nb' || l === 'nn' ? 'no' : l === 'en' || ENDS[l] ? l : '';
+    return l === 'nb' || l === 'nn' ? 'no' : l === 'en' || Object.hasOwn(ENDS, l) ? l : '';
   };
   // English: plurals (-s, -es, -ies), -ing and -ed (a doubled last letter undone), then a last e, so bake, baked and baking meet.
   const english = (w) => {
@@ -36,34 +37,66 @@ export function searchStem() {
     return w;
   };
   const stemOf = (word, lang) => {
-    const w = String(word).toLowerCase(), l = langOf(lang);
+    const w = fold(word), l = langOf(lang);
     if (w.length < 3 || !l) return w;
     return l === 'en' ? english(w) : strip(w, ENDS[l]);
   };
   const formsMatch = (typed, found, lang) => {
-    const t = String(typed).toLowerCase(), f = String(found).toLowerCase();
+    const t = fold(typed), f = fold(found);
     if (t.length < 3 || f.length < 3) return false;
     return t === f || (!!langOf(lang) && stemOf(t, lang) === stemOf(f, lang));
   };
   // '"book" hours' gives { exact: ['book'], loose: ['hours'] }: quoted words apart, the rest word by word, in lower case.
   const QUOTED = /["“”]([^"“”]*)["“”]/g;
   const quotedExact = (query) => ({
-    exact: [...String(query).matchAll(QUOTED)].map((m) => m[1].trim().toLowerCase()).filter(Boolean),
-    loose: String(query).replace(QUOTED, ' ').toLowerCase().split(/\s+/).filter(Boolean),
+    exact: [...fold(query).matchAll(QUOTED)].map((m) => m[1].trim()).filter(Boolean),
+    loose: fold(query).replace(QUOTED, ' ').split(/\s+/).filter(Boolean),
   });
+  let graphemes;
+  // Map folded offsets back to the original text when case or normalization changes a character's width.
+  function offsets(source) {
+    graphemes ||= new Intl.Segmenter();
+    const starts = [], ends = [];
+    for (const { segment, index } of graphemes.segment(source)) {
+      const length = fold(segment).length;
+      for (let i = 0; i < length; i++) {
+        starts.push(index + (length === segment.length ? i : 0));
+        ends.push(index + (length === segment.length ? i + 1 : segment.length));
+      }
+    }
+    return { starts, ends };
+  }
   // Where a search finds itself in one text: the typed words letter by letter (quote marks dropped), as before, exact; then
   // each whole word, not already inside an exact one, that is another form of a loose typed word. [{ at, length, exact }].
   const hitsIn = (text, query, lang) => {
-    const low = String(text).toLowerCase(), needle = String(query).replace(/["“”]/g, '').trim().replace(/\s+/g, ' ').toLowerCase(), hits = [];
-    if (needle) for (let k = low.indexOf(needle); k >= 0; k = low.indexOf(needle, k + needle.length)) hits.push({ at: k, length: needle.length, exact: true });
+    const source = String(text ?? ''), needle = fold(query).replace(/["“”]/g, '').trim().replace(/\s+/g, ' '), hits = [];
+    if (!source || !needle) return hits;
+    const low = fold(source);
+    const map = source.length !== low.length || source !== source.normalize() ? offsets(source) : null;
+    const hitAt = (index, length, exact) => {
+      const at = map ? map.starts[index] : index;
+      const end = map ? map.ends[index + length - 1] : index + length;
+      return { at, length: end - at, exact };
+    };
+    const addExact = (at, length) => {
+      const hit = hitAt(at, length, true), prev = hits.at(-1);
+      if (!prev || prev.at + prev.length <= hit.at) hits.push(hit);
+    };
+    if (needle.includes(' ')) {
+      const literal = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
+      for (const m of low.matchAll(new RegExp(literal, 'gu'))) addExact(m.index, m[0].length);
+    } else {
+      for (let k = low.indexOf(needle); k >= 0; k = low.indexOf(needle, k + needle.length)) addExact(k, needle.length);
+    }
     if (!langOf(lang)) return hits;
-    const loose = quotedExact(query).loose.filter((t) => t.length >= 3);
+    const loose = quotedExact(query).loose.map((t) => t.replace(/^[¿¡]+|[.,!?;:…。！？、，；：]+$/g, '')).filter((t) => t.length >= 3);
     if (!loose.length) return hits;
     const exact = hits.slice();
-    for (const m of low.matchAll(/[\p{L}\p{N}]+/gu)) {
-      const at = m.index, end = at + m[0].length;
+    for (const m of low.matchAll(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu)) {
+      const hit = hitAt(m.index, m[0].length, false), { at, length } = hit;
+      const end = at + length;
       if (exact.some((h) => h.at < end && at < h.at + h.length)) continue;
-      if (loose.some((t) => formsMatch(t, m[0], lang))) hits.push({ at, length: m[0].length, exact: false });
+      if (loose.some((t) => formsMatch(t, m[0], lang))) hits.push(hit);
     }
     return hits;
   };

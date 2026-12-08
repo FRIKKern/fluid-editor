@@ -12,7 +12,8 @@ const SKIP = 'script, style, textarea, select, template, noscript, [hidden], .se
 
 // How many times the words show in a page's sections, text node by text node, as find() marks them (other forms too, in
 // this page's language, search-stem.js).
-export function countOnPage(model, needle, doc = document) {
+export function countOnPage(model, needle, doc = globalThis.document) {
+  if (!Array.isArray(model?.sections) || !needle || !doc) return 0;
   const out = doc.implementation.createHTMLDocument('');
   out.body.innerHTML = renderPage(visibleSections(model));
   const walker = out.createTreeWalker(out.body, 4 /* SHOW_TEXT */);
