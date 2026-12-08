@@ -10,63 +10,125 @@ export const CSV_MAX = 1024 * 1024;
 
 export const csvDownloadText = (data) => `\uFEFF${chartCsv(data)}`;
 
-// Preserve original line endings in the unchanged runs between disjoint edits. Bound the work for a large paste.
-function unchangedReturns(before, after, source) {
-  const width = after.length + 1;
-  if (!source.includes('\r') || !after.includes('\n') || (before.length + 1) * width > 4_000_000) return after;
-  const lengths = new Uint32Array((before.length + 1) * width);
-  for (let i = before.length - 1; i >= 0; i--) {
-    for (let j = after.length - 1; j >= 0; j--) {
-      const at = i * width + j;
-      lengths[at] = before[i] === after[j] ? lengths[at + width + 1] + 1 : Math.max(lengths[at + width], lengths[at + 1]);
-    }
+// Each source character occupies one position in the textarea. CRLF on the wire has already folded to LF.
+const visibleText = (source) => source.replaceAll('\r', '\n');
+const areaText = new WeakMap();
+
+function remember(area, wire) {
+  const source = wire.replaceAll('\r\n', '\n'), visible = visibleText(source);
+  areaText.set(area, source === visible ? null : { history: [{ source, visible }], index: 0, pending: null });
+  return visible;
+}
+
+function stateOf(area) {
+  // HTML preserves the CR in defaultValue via a character reference. The textarea's value folds it to LF.
+  if (areaText.has(area)) return areaText.get(area);
+  if (!area.defaultValue?.includes('\r')) return null;
+  remember(area, area.defaultValue);
+  return areaText.get(area);
+}
+
+function replaceRange({ visible, source }, value, start, end) {
+  const newEnd = value.length - (visible.length - end);
+  if (newEnd < start || !value.startsWith(visible.slice(0, start)) || !value.endsWith(visible.slice(end))) return null;
+  return source.slice(0, start) + value.slice(start, newEnd) + source.slice(end);
+}
+
+// Programmatic changes have no browser edit range. Match exact edges and unique, unchanged line tokens in between.
+function restoreReturns({ visible, source }, value) {
+  if (source === visible) return value;
+  if (value === visible) return source;
+  let start = 0, end = visible.length, newEnd = value.length;
+  while (start < end && start < newEnd && visible[start] === value[start]) start++;
+  while (end > start && newEnd > start && visible[end - 1] === value[newEnd - 1]) { end--; newEnd--; }
+  const oldMiddle = visible.slice(start, end), newMiddle = value.slice(start, newEnd);
+  if (!source.slice(start, end).includes('\r')) return source.slice(0, start) + newMiddle + source.slice(end);
+  const offsets = new Map();
+  const lines = /[^\n]*(?:\n|$)/g;
+  for (const { 0: line, index } of oldMiddle.matchAll(lines)) {
+    const at = start + index;
+    if (line.length <= 1 || !line.endsWith('\n') || (at && visible[at - 1] !== '\n')) continue;
+    offsets.set(line, offsets.has(line) ? -1 : at);
+  }
+  const matches = new Map();
+  for (const { 0: line, index } of newMiddle.matchAll(lines)) {
+    const at = offsets.get(line);
+    if (at === undefined || at < 0 || source[at + line.length - 1] !== '\r') continue;
+    if (start + index && value[start + index - 1] !== '\n') continue;
+    matches.set(line, matches.has(line) ? -1 : index);
   }
   const parts = [];
-  let i = 0, j = 0, copied = 0;
-  while (i < before.length && j < after.length) {
-    if (before[i] === after[j]) {
-      const from = i, to = j;
-      do { i++; j++; } while (i < before.length && j < after.length && before[i] === after[j]);
-      // A matching newline by itself cannot distinguish a retained break from a newly typed one.
-      if (i - from > 1) {
-        parts.push(after.slice(copied, to), source.slice(from, i));
-        copied = j;
-      }
-    } else if (lengths[(i + 1) * width + j] >= lengths[i * width + j + 1]) i++;
-    else j++;
+  let copied = 0, oldAt = start;
+  for (const [line, index] of matches) {
+    const at = offsets.get(line);
+    if (index < 0 || at < oldAt) continue;
+    parts.push(newMiddle.slice(copied, index), source.slice(at, at + line.length));
+    copied = index + line.length;
+    oldAt = at + line.length;
   }
-  return parts.join('') + after.slice(copied);
+  return source.slice(0, start) + parts.join('') + newMiddle.slice(copied) + source.slice(end);
 }
 
-function restoreReturns(before, after, source) {
-  if (source === before) return after;
-  let start = 0, oldEnd = before.length, newEnd = after.length;
-  while (start < oldEnd && start < newEnd && before[start] === after[start]) start++;
-  while (oldEnd > start && newEnd > start && before[oldEnd - 1] === after[newEnd - 1]) { oldEnd--; newEnd--; }
-  const middle = unchangedReturns(before.slice(start, oldEnd), after.slice(start, newEnd), source.slice(start, oldEnd));
-  return source.slice(0, start) + middle + source.slice(oldEnd);
+function trackInput(area, state, event) {
+  const { history, index, pending } = state, before = history[index], value = area.value;
+  state.pending = null;
+  const type = event?.inputType;
+  if (type === 'historyUndo' || type === 'historyRedo') {
+    const step = type === 'historyUndo' ? -1 : 1;
+    for (let n = index + step; n >= 0 && n < history.length; n += step) {
+      if (history[n].visible === value) { state.index = n; return; }
+    }
+  }
+  let source = null;
+  if (pending?.type === type && pending?.before === before) {
+    let { start, end } = pending;
+    if (start === end && type?.startsWith('delete')) {
+      const removed = before.visible.length - value.length;
+      if (type.endsWith('Backward')) start -= removed;
+      if (type.endsWith('Forward')) end += removed;
+    }
+    if (start >= 0 && start <= end && end <= before.visible.length) source = replaceRange(before, value, start, end);
+  }
+  if (source === null) {
+    // A paste with no usable range provides no evidence that old carriage returns survived.
+    source = type === 'insertFromPaste' ? value : restoreReturns(before, value);
+  }
+  if (value === before.visible && source === before.source) return;
+  history.splice(index + 1, history.length, { visible: value, source });
+  // Keep recent native undo states without holding an unbounded number of large file snapshots.
+  let size = 0, keep = history.length;
+  while (keep > 0 && history.length - keep < 100 && size < 8 * CSV_MAX) {
+    const entry = history[--keep];
+    size += entry.visible.length + (entry.source === entry.visible ? 0 : entry.source.length);
+  }
+  history.splice(0, Math.min(keep, history.length - 2));
+  state.index = history.length - 1;
 }
 
-// The source and textarea have the same length after CRLF folding. Track standalone CR across edits to the same box.
-const openedText = new WeakMap();
 export const chartCsvInput = (area) => {
-  const value = area.value, opened = openedText.get(area);
-  if (!opened) return value;
-  if (value !== opened.visible) {
-    opened.source = value === opened.originalVisible ? opened.originalSource : restoreReturns(opened.visible, value, opened.source);
-    opened.visible = value;
-  }
+  const state = stateOf(area);
+  if (!state) return area.value;
+  if (area.value !== state.history[state.index].visible) trackInput(area, state);
   // Encode a logical CR followed by a logical LF so the CSV reader's CRLF folding preserves both.
-  return opened.source.replace(/\r\n/g, '\r\r\n');
+  return state.history[state.index].source.replaceAll('\r\n', '\r\r\n');
 };
 
 // read() gives the open Chart ({ title, data }, as chartOf) or null. save is saveFile; a check hands its own.
 export function bindChartCsvFile(dialogEl, read, save = saveFile) {
   let revision = 0;
   const say = (text) => { const n = dialogEl.querySelector('[data-dl-note]'); if (n) n.textContent = text; };
+  dialogEl.addEventListener('beforeinput', (e) => {
+    const area = e.target.closest?.('[data-dl-area]'), state = area && stateOf(area);
+    if (!state) return;
+    if (area.value !== state.history[state.index].visible) trackInput(area, state);
+    state.pending = { type: e.inputType, before: state.history[state.index], start: area.selectionStart, end: area.selectionEnd };
+  });
   dialogEl.addEventListener('input', (e) => {
     const area = e.target.closest?.('[data-dl-area]');
-    if (area) { revision++; chartCsvInput(area); }
+    if (!area) return;
+    revision++;
+    const state = stateOf(area);
+    if (state) trackInput(area, state, e);
   });
   dialogEl.addEventListener('click', (e) => {
     const open = e.target.closest?.('[data-dl-action="csv-open"]');
@@ -93,9 +155,7 @@ export function bindChartCsvFile(dialogEl, read, save = saveFile) {
     try { text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()); } catch {}
     if (ticket !== revision || dialogEl.hidden || area !== dialogEl.querySelector('[data-dl-area]') || area.value !== original) return;
     if (text == null || text.includes('\0')) { say(`${file.name} is not a text file; nothing changed`); return; }
-    const source = text.replace(/[\r\n]+$/, '').replace(/\r\n/g, '\n'), visible = source.replace(/\r/g, '\n');
-    openedText.set(area, { source, visible, originalSource: source, originalVisible: visible });
-    area.value = visible;
+    area.value = remember(area, text.replace(/[\r\n]+$/, ''));
     area.dispatchEvent(new Event('input', { bubbles: true }));
     say(`Opened ${file.name}; press Update to use it`);
   });

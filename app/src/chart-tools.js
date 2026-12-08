@@ -6,9 +6,9 @@
 // turning it off puts the written order back. The marks also move in the document, so the keys (chart-keys.js) step through
 // them as shown, the hover label (chart-hover.js) reads them where they are, and an open Show data table's rows (or columns,
 // flipped) follow. A zoom (chart-zoom.js) is undone first and read again from the new places. The plot's spoken name says
-// 'sorted, highest first' while sorted. render.js chartHtml draws nothing new: this reads each mark's data-series, x and
-// words as drawn. Trend (chart-trend.js) draws each shown series' straight trend line; it greys while Sort bars is on, and a
-// zoom fits it to the shown columns. A Line Chart's Ahead choice beside it (chart-ahead.js) runs each trend on past the last
+// 'sorted, highest first' while sorted. This reads the axis bounds and each mark's data-series, x and value from render.js.
+// Trend (chart-trend.js) draws each shown series' straight trend line; it greys while Sort bars is on, and a zoom fits it
+// to the shown columns. A Line Chart's Ahead choice beside it (chart-ahead.js) runs each trend on past the last
 // column as a dotted forecast. Pie Charts are left alone. Only the published page (page.html, exportPage) runs this.
 import { trendOf, trendLabel, drawTrend } from './chart-trend.js';
 import { aheadValues, nextLabels, drawAhead } from './chart-ahead.js';
@@ -22,8 +22,8 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
   const r3 = (v) => +v.toFixed(3), state = new WeakMap(), home = new WeakMap();
   const labelsOf = (svg) => [...svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]')];
   const words = (m) => m.dataset.tip ?? m.querySelector(':scope > title')?.textContent ?? '';
-  // A bar's value is the end of its words ('New York, 2024: 1,500'); a bar drawn at 0 for a negative value keeps its own.
-  const valueOf = (m) => { const v = Number(words(m).split(': ').at(-1).replace(/,/g, '')); return Number.isFinite(v) ? v : 0; };
+  // Use the original value even when the label is localized or the mark is drawn at the baseline.
+  const valueOf = (m) => +m.dataset.v;
   const shownSeries = (svg) => {
     const ks = new Set();
     for (const m of svg.querySelectorAll('.fe-chart-bar, .fe-chart-line')) if (m.style.display !== 'none') ks.add(+m.dataset.series);
@@ -49,32 +49,32 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
     const half = st.bar && cs.length > 1 ? (cs[1] - cs[0]) / 2 : 0;
     return [cs[0] - half, cs.at(-1) + half];
   };
-  // The value axis as drawn, from two marks of different values: a bar's tip (top for > 0, bottom for < 0) or baseline (0), a point's centre.
   const axis = (st) => {
-    const tips = [], zeros = [];
-    let hasNeg = false;
-    for (const m of st.svg.querySelectorAll(st.bar ? '.fe-chart-bar' : '.fe-chart-point')) {
-      if (st.bar) {
-        const v = valueOf(m), y = +m.getAttribute('y'), h = +m.getAttribute('height');
-        if (v < 0 && h > 0) { hasNeg = true; tips.push([v, y + h]); zeros.push([0, y]); }
-        else { zeros.push([0, y + h]); if (v > 0 && h > 0) tips.push([v, y]); }
-      } else tips.push([+m.dataset.v, +m.getAttribute('cy')]);
-    }
-    const at = [...tips, ...zeros];
-    const a = at[0], b = at.find((p) => p[0] !== a?.[0]);
-    if (!a) return () => 0;
-    if (!b) return () => a[1];
-    const k = (b[1] - a[1]) / (b[0] - a[0]);
-    return (v) => (st.bar && !hasNeg ? Math.min(a[1] + k * (Math.max(0, v) - a[0]), zeros[0][1]) : a[1] + k * (v - a[0]));
+    const [base, end, top, bottom] = st.svg.getAttribute('data-value-axis').split(' ').map(Number);
+    const span = end - base;
+    return (value, scale = 1) => {
+      const v = st.bar && base >= 0 ? Math.max(value, base / scale) : value;
+      const distance = v - base;
+      let fraction = distance / span;
+      if (scale !== 1 || !Number.isFinite(span) || !Number.isFinite(distance)) {
+        const unit = Math.max(2, scale), offset = v / (unit / scale) - base / unit;
+        fraction = Number.isFinite(span) ? (offset / span) * unit : offset / (end / unit - base / unit);
+      }
+      // Keep far off-plot extrapolations within the SVG renderer's float32 coordinate range.
+      const limit = 2 ** 120;
+      return Math.max(-limit, Math.min(limit, bottom + (top - bottom) * fraction));
+    };
   };
   const drawAverage = (st) => {
     for (const g of st.svg.querySelectorAll(':scope > .fe-chart-avg')) g.remove();
     if (!st.avg) return;
     const y = axis(st), [L, R] = ends(st);
+    const bits = new DataView(new ArrayBuffer(8));
     for (const k of shownSeries(st.svg)) {
       const ms = [...st.svg.querySelectorAll(`${st.bar ? '.fe-chart-bar' : '.fe-chart-point'}[data-series="${k}"]`)];
       if (!ms.length) continue;
-      const mean = ms.reduce((s, m) => s + (st.bar ? valueOf(m) : +m.dataset.v), 0) / ms.length, at = r3(y(mean));
+      const units = ms.reduce((sum, m) => sum + subnormalUnits(valueOf(m), bits), 0n);
+      const mean = roundedValue(units, BigInt(ms.length)), at = r3(y(mean));
       const colour = st.svg.querySelector(`${st.bar ? '.fe-chart-bar' : '.fe-chart-line'}[data-series="${k}"]`)?.getAttribute(st.bar ? 'fill' : 'stroke') || 'currentColor';
       const g = doc.createElementNS(NS, 'g'), path = doc.createElementNS(NS, 'path'), text = doc.createElementNS(NS, 'text');
       g.setAttribute('class', 'fe-chart-avg');

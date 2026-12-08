@@ -39,6 +39,7 @@ export const padRows = (rows) => {
 const stripHtmlNoise = (text) => String(text).replace(/<!--[\s\S]*?-->|<(style|script)\b[\s\S]*?<\/\1\s*>/gi, '');
 const TABLE_START = /<table[\s>]/i;
 const TABLE_END = /<\/table\s*>/i;
+const HTML_TAG = /<\/?[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
 const tableBounds = (text) => {
   const start = text.search(TABLE_START);
   const close = start < 0 ? null : TABLE_END.exec(text.slice(start));
@@ -52,9 +53,12 @@ export const tableKindOf = (text) => {
     const clean = stripHtmlNoise(t);
     const { start, end, close } = tableBounds(clean);
     if (close) {
-      const before = clean.slice(0, start), after = clean.slice(end + close[0].length);
-      // A delimiter adjoining a complete table indicates that the markup is one cell of a delimited record.
-      const delimited = /[,;][^<>]*$/.test(before) || /^[ \t]*"?[ \t]*[,;]/.test(after);
+      // Ignore opening wrappers before the table and closing wrappers after it. Keep sibling tag boundaries
+      // so punctuation in their text does not look like a separator beside the table.
+      const before = clean.slice(0, start).replace(HTML_TAG, (tag) => tag.startsWith('</') ? '>' : '').split(LINE_BREAK).at(-1);
+      const after = clean.slice(end + close[0].length).replace(HTML_TAG, (tag) => tag.startsWith('</') ? '' : '<').split(LINE_BREAK)[0];
+      const delimited = /[,;][^>]*$/.test(before) || /\S.*\t[^>]*$/.test(before)
+        || /^[ \t]*"?[ \t]*[,;]/.test(after) || /^ *"? *\t[ \t]*\S/.test(after);
       const table = clean.slice(start, end);
       if (!delimited && /<tr[\s>]/i.test(table) && /<t[dh][\s>]/i.test(table)) return 'html';
     }
@@ -63,7 +67,8 @@ export const tableKindOf = (text) => {
   if (!ls.length) return 'csv';
   const piped = ls.every((l) => l.includes('|'));
   if (piped && (ls.some((l) => MD_RULE.test(l) && l.includes('-')) || ls.every((l) => /^\s*\|.*\|\s*$/.test(l)))) return 'markdown';
-  if (ls.every((l) => l.includes('\t'))) return 'tab';
+  const tabs = textRecords(t, '\t').filter((r) => r.trim());
+  if (tabs.every((r) => countOut(r, '\t') > 0)) return 'tab';
   // Semicolon when every record holds a ';' and no more ',' than ';' (a decimal comma, 'A;1,5', ties).
   const rs = textRecords(t, ';').filter((r) => r.trim());
   if (rs.every((r) => countOut(r, ';') > 0 && countOut(r, ',') <= countOut(r, ';'))) return 'semicolon';

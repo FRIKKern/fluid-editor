@@ -43,7 +43,18 @@ export function drawTrend(st, h) {
   const cs = h.labelsOf(st.svg).filter((t) => t.getAttribute('display') !== 'none').map((t) => +t.getAttribute('x')).sort((a, b) => a - b);
   if (cs.length < 2) return said;
   const y = h.axis(st), [L, R] = h.ends(st), step = (cs.at(-1) - cs[0]) / (cs.length - 1);
-  const col = (x) => cs.reduce((b, c, n) => (Math.abs(c - x) < Math.abs(cs[b] - x) ? n : b), 0);
+  const col = (x) => {
+    let first = 0, last = cs.length - 1;
+    while (first < last) {
+      const mid = Math.floor((first + last) / 2);
+      if (cs[mid] < x) first = mid + 1;
+      else last = mid;
+    }
+    // If two columns are equally near, keep the earlier one, including coincident centres after zoom rounding.
+    if (first > 0 && Math.abs(cs[first - 1] - x) <= Math.abs(cs[first] - x)) first--;
+    while (first > 0 && cs[first - 1] === cs[first]) first--;
+    return first;
+  };
   const hidden = (m) => m.getAttribute('display') === 'none' || m.style.display === 'none';
   for (const k of h.shownSeries(st.svg)) {
     const ms = [...st.svg.querySelectorAll(`${st.bar ? '.fe-chart-bar' : '.fe-chart-point'}[data-series="${k}"]`)].filter((m) => !hidden(m));
@@ -56,7 +67,14 @@ export function drawTrend(st, h) {
     const shown = (st.bar ? h.words(ms[0]).split(': ').at(-1) : ms[0].dataset.w) || '', num = /\d[\d,]*(?:\.\d+)?/.exec(shown);
     const pre = num ? shown.slice(0, num.index).replace(/[-−]$/, '') : '', post = num ? shown.slice(num.index + num[0].length) : '';
     const fmt = (v) => `${pre}${(+v.toFixed(2)).toLocaleString('en-US')}${post}`, size = +Math.abs(t.slope).toFixed(2);
-    const at = (x) => r3(y(t.start + (t.slope * (x - cs[0])) / (step || 1))), y0 = at(L), y1 = at(R);
+    const at = (x) => {
+      const column = (x - cs[0]) / (step || 1), value = t.start + t.slope * column;
+      if (Number.isFinite(value)) return r3(y(value));
+      // Scale both terms before adding. Even an out-of-range value can map to an ordinary SVG coordinate.
+      const scale = 2 ** (1 + Math.ceil(Math.log2(Math.max(1, Math.abs(column)))));
+      return r3(y(t.start / scale + (t.slope / scale) * column, scale));
+    };
+    const y0 = at(L), y1 = at(R);
     const colour = st.svg.querySelector(`${st.bar ? '.fe-chart-bar' : '.fe-chart-line'}[data-series="${k}"]`)?.getAttribute(st.bar ? 'fill' : 'stroke') || 'currentColor';
     const g = doc.createElementNS(NS, 'g'), path = doc.createElementNS(NS, 'path'), text = doc.createElementNS(NS, 'text');
     g.setAttribute('class', 'fe-chart-trend');

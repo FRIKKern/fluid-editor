@@ -157,6 +157,15 @@ export default ({ is }) => {
     is(`the rendered ${hole ? 'donut' : 'pie'} emits the full path on the dominant slice`,
       dominantHtml.includes(`<path d="${full}"`) && (full.match(/A100 100/g) ?? []).length === 2);
   }
+  for (const hole of [0.3, 0.5]) {
+    const full = pieSlices([1], hole)[0].d, values = [2e-8, 1];
+    const slices = pieSlices(values, hole), disc = pieSlices(values)[1];
+    const rendered = render('Pie Chart', dataOf(values), { chartDonut: true, chartHole: hole * 100 });
+    is(`a ${hole * 100}% donut draws both circles when only the inner endpoints coincide`,
+      disc.d !== pieSlices([1])[0].d && slices[1].d === full && slices[1].share === 100
+      && (full.match(new RegExp(`A${hole * 100} ${hole * 100} 0 1 0`, 'g')) ?? []).length === 2
+      && rendered.includes(`<path d="${full}"`));
+  }
   const largePie = dataOf([max, max, -max]);
   const largePieHtml = render('Pie Chart', largePie, { chartValues: true });
   is('Pie grid, slice titles and value labels stay in agreement when the positive sum overflows',

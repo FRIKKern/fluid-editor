@@ -8,6 +8,7 @@ import { renderSection } from '../../../app/src/render.js';
 import { demoModel } from '../../../app/src/demo.js';
 import { axisRange, barAxis, barTiltsWith, lineAxis } from '../../../app/src/chart-y-range.js';
 import { fullNumber, shortNumber } from '../../../app/src/chart-numbers.js';
+import { seriesStats } from '../../../app/src/chart-stats.js';
 import { CHART_TOOLS_SCRIPT } from '../../../app/src/chart-tools.js';
 import { classifyBarAxis } from '../../lib/bar-axis-known.mjs';
 
@@ -30,7 +31,7 @@ const renderBar = (vals, flip) => renderChart({
 const tickStringsOf = (html) => [...html.matchAll(/text-anchor="end" class="fe-chart-text">([^<]*)</g)].map((m) => m[1]);
 const ticksOf = (html) => tickStringsOf(html).map(parseTick);
 
-// Minimal SVG/DOM harness to run the published tools script on rendered Bar Chart HTML.
+// Minimal SVG/DOM harness to run the published tools script on rendered chart HTML.
 function runPublishedTool(html, tool) {
   const mk = (tag, attrs = {}, text = '') => {
     const el = {
@@ -53,8 +54,13 @@ function runPublishedTool(html, tool) {
         return null;
       },
       setAttribute: (k, v) => { el.attrs[k] = String(v); if (k === 'class') el.className = String(v); },
+      add: (option) => el.append(option),
       append: (...nodes) => { for (const n of nodes) { n.parentElement = el; el.children.push(n); } },
       before: (node) => { node.parentElement = el.parentElement; el.parentElement?.children.unshift(node); },
+      after: (node) => {
+        node.parentElement = el.parentElement;
+        el.parentElement.children.splice(el.parentElement.children.indexOf(el) + 1, 0, node);
+      },
       remove: () => { if (el.parentElement) el.parentElement.children = el.parentElement.children.filter((c) => c !== el); },
       querySelector: (sel) => el.querySelectorAll(sel)[0] ?? null,
       querySelectorAll: (sel) => {
@@ -97,17 +103,19 @@ function runPublishedTool(html, tool) {
     for (const [k, v] of Object.entries(attrs)) if (k.startsWith('data-')) el.dataset[k.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = v;
     return el;
   };
-  const body = mk('body'), box = mk('div', { class: 'fe-chart' }), plot = mk('div', { class: 'fe-chart-plot', 'aria-label': 'Bar Chart' }), svg = mk('svg');
-  body.append(box); box.append(plot); plot.append(svg);
   const parseAttrs = (s) => Object.fromEntries([...s.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+  const plotSvg = /<svg ([^>]*)data-value-axis="[^"]+"[^>]*>/.exec(html)?.[0] ?? '';
+  const body = mk('body'), box = mk('div', { class: 'fe-chart' }), plot = mk('div', { class: 'fe-chart-plot', 'aria-label': 'Chart' }), svg = mk('svg', parseAttrs(plotSvg));
+  body.append(box); box.append(plot); plot.append(svg);
   for (const m of html.matchAll(/<text ([^>]*)>([^<]*)<\/text>/g)) svg.append(mk('text', parseAttrs(m[1]), m[2]));
-  for (const m of html.matchAll(/<rect ([^>]*)><title>([^<]*)<\/title><\/rect>/g)) {
-    const r = mk('rect', parseAttrs(m[1]));
-    r.append(mk('title', {}, m[2]));
-    svg.append(r);
+  for (const [, tag, attrs, title] of html.matchAll(/<(rect|circle) ([^>]*)><title>([^<]*)<\/title><\/\1>/g)) {
+    const mark = mk(tag, parseAttrs(attrs));
+    mark.append(mk('title', {}, title));
+    svg.append(mark);
   }
+  for (const [, attrs] of html.matchAll(/<path ([^>]*class="fe-chart-line"[^>]*)\/>/g)) svg.append(mk('path', parseAttrs(attrs)));
   const listeners = {};
-  const win = { MutationObserver: class { observe() {} }, matchMedia: () => ({ matches: true }), setTimeout: (f) => f(), Option: class {} };
+  const win = { MutationObserver: class { observe() {} }, matchMedia: () => ({ matches: true }), setTimeout: (f) => f(), Option: function (text, value) { return mk('option', { value }, text); } };
   const doc = {
     defaultView: win,
     body,
@@ -121,8 +129,8 @@ function runPublishedTool(html, tool) {
   for (const fn of listeners.click || []) fn({ target: button });
   const g = svg.querySelector(`:scope > .fe-chart-${tool}`);
   const d = g?.querySelector('path')?.getAttribute('d') || '';
-  const y = Number(/^M[-\d.]+ ([-\d.]+)H/.exec(d)?.[1]);
-  return { text: g?.querySelector('text')?.textContent ?? null, y, d };
+  const [y, endY] = [...d.matchAll(/[ML][-\d.]+ ([-\d.]+)(?=[HL]|$)/g)].map((m) => Number(m[1]));
+  return { text: g?.querySelector('text')?.textContent ?? null, y, endY, d };
 }
 
 export default ({ is }) => {
@@ -216,6 +224,37 @@ export default ({ is }) => {
   const trend = runPublishedTool(renderChart({ chartType: 'Bar Chart', chartData: trendData }), 'trend');
   is('the published Trend switch draws and labels the residual slope',
     trend.text === '-0.06 a column' && /^M[\d.]+ [\d.]+L[\d.]+ [\d.]+$/.test(trend.d));
+
+  const max = Number.MAX_VALUE, min = Number.MIN_VALUE;
+  const overlayData = (values) => [['Label', 'V'], ...values.map((v, i) => [`Column ${i}`, String(v)])];
+  const overlay = (tool, values, options = {}) => runPublishedTool(
+    renderChart({ chartType: 'Bar Chart', chartData: overlayData(values), ...options }), tool);
+  const extremeTrend = overlay('trend', [max, min, -max, -min]);
+  is(`published Bar Trend draws both ends across an overflowing axis span (${extremeTrend.d})`,
+    extremeTrend.d === 'M80 32.8L450.5 167.2');
+  const extremeLineTrend = overlay('trend', [max, min, -max, -min], { chartType: 'Line Chart' });
+  is(`published Line Trend draws both ends across an overflowing axis span (${extremeLineTrend.d})`,
+    extremeLineTrend.d === 'M48.5 53.3L400.5 163.7');
+  const extrapolated = overlay('trend', [0, 0, max, max]);
+  is(`published Bar Trend projects a fitted end beyond MAX_VALUE to a finite SVG position (${extrapolated.d})`,
+    extrapolated.d === 'M80 184L450.5 -34.4');
+
+  const cancelled = [max, max, -max, -max, 1, 1];
+  const avg = overlay('avg', cancelled, { chartPrefix: '$', chartSuffix: ' kr' });
+  const gridMean = seriesStats(overlayData(cancelled))[0].average;
+  is(`published Average matches the grid’s cancellation-safe mean (${j(avg)})`,
+    gridMean === 1 / 3 && avg.text === `Avg ${+gridMean.toFixed(2)}` && avg.d === 'M80 100H450.5');
+  const lineAvg = overlay('avg', cancelled, { chartType: 'Line Chart' });
+  is(`published Line Average matches the grid across opposite extreme values (${j(lineAvg)})`,
+    lineAvg.text === 'Avg 0.33' && lineAvg.d === 'M48.5 108.5H400.5');
+  const positiveAvg = overlay('avg', [max, max, max, max]);
+  is(`published Average stays at the tops of four identical maximum bars (${positiveAvg.d})`,
+    positiveAvg.d === 'M80 16H450.5' && positiveAvg.text === `Avg ${max.toLocaleString('en-US')}`);
+  const tinyAvg = overlay('avg', [min, 3 * min, 5 * min, 7 * min], {
+    chartAxisStart: '0', chartAxisEnd: String(8 * min),
+  });
+  is(`published Average projects a subnormal mean at the midpoint of a subnormal span (${tinyAvg.d})`,
+    tinyAvg.d === 'M80 100H450.5');
 
   // P3 regression: tiny nonzero ticks (1e-21) stay distinguishable instead of all formatting as '0'.
   const tinyLabels = tickStringsOf(renderChart({ chartType: 'Bar Chart', chartData: [['Label', 'V'], ['a', '1e-21'], ['b', '1e-21']] }));
