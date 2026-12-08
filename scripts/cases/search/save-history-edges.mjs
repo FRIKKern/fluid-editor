@@ -30,6 +30,7 @@ export default async ({ query }) => {
   const pictures = new Map([[hash, data], [loadHash, loadData], [downloadHash, downloadData],
     [paddedLoadHash, loadData], [paddedDownloadHash, downloadData], [cssHash, cssData]]);
   const requested = [];
+  let pictureWrites = 0;
   const db = {
     open() {
       const req = { result: { transaction(_name, mode) {
@@ -40,7 +41,7 @@ export default async ({ query }) => {
             queueMicrotask(() => read.onsuccess());
             return read;
           },
-          put(src, id) { pictures.set(id, src); },
+          put(src, id) { pictureWrites++; pictures.set(id, src); },
         }) };
         if (mode === 'readwrite') queueMicrotask(() => tx.oncomplete());
         return tx;
@@ -238,6 +239,24 @@ export default async ({ query }) => {
     query((await fillPictures(code(`store:${cssHash}`))).html === code(cssData).html
       && (await stashPictures(JSON.stringify(code(newCssData)))).json === JSON.stringify(code(`store:${cssId}`)),
     'Picture store: CSS-mode Code blocks also restore and stash CSS picture URLs');
+
+    for (const quote of ['"', "'"]) {
+      const escaped = (src) => `.x{content:${quote}a\\\r\nurl(${src})${quote}}`;
+      const fresh = `data:image/png;base64,${(quote === '"' ? 'AP' : 'AQ').repeat(100)}`;
+      const beforeWrites = pictureWrites;
+      const source = JSON.stringify({ css: escaped(fresh) }, null, 2);
+      const ref = { css: escaped(`store:${cssHash}`) };
+      query((await stashPictures(source)).json === source && (await fillPictures(JSON.parse(source))).css === escaped(fresh)
+        && (await fillPictures(ref)).css === ref.css && pictureWrites === beforeWrites,
+      `Picture store: CSS ${quote} strings with an escaped CRLF preserve literal URLs without writing pictures`);
+      const active = (src) => ({ css: escaped(fresh) + `.y{background:url(${src})}` });
+      const saved = await stashPictures(JSON.stringify(active(fresh)));
+      const id = [...pictures].find(([, value]) => value === fresh)?.[0];
+      query(!!id && pictureWrites === beforeWrites + 1 && saved.json === JSON.stringify(active(`store:${id}`))
+        && JSON.stringify(await fillPictures(JSON.parse(saved.json))) === JSON.stringify(active(fresh)),
+      `Picture store: CSS ${quote} strings with an escaped CRLF leave the following URL storable`);
+    }
+
 
     const setHash = '4'.repeat(32), setData = `data:image/png;base64,${'G'.repeat(200)}`;
     const setPage = (src, inert) => ({ ...page('Responsive picture'), siteStyles: { css:
@@ -609,6 +628,20 @@ export default async ({ query }) => {
       + `        ![Code](${inert})\r\n\r\n`
       + `Before <span title="![Literal](${inert})">after</span> ![Inline](${src})`;
     const mdRef = `store:${mdHash}`;
+    const inAutolinks = (src) => withCode(
+      markdownBlock(`See https://example.test/![photo](${mdRef}) today.`),
+      sourceBlock('markdown', `See WWW.example.test/![photo](${newMdData}) today.`),
+      markdownBlock(`[See https://example.test/x](${src}) foohttps://example.test/![photo](${src})`),
+    );
+    const mdStored = `store:${mdId}`;
+    await checkPictureRoundTrip('Markdown autolinks keep literal pictures while real destinations stash, reload and download',
+      inAutolinks(newMdData), inAutolinks(mdStored));
+    const [httpLink, wwwLink, visible] = inAutolinks(newMdData).sections[0].blocks;
+    query(markdownHtml(httpLink.text).includes(`href="https://example.test/![photo](${mdRef})"`)
+      && markdownHtml(wwwLink.html).includes(`href="http://WWW.example.test/![photo](${newMdData})"`)
+      && markdownHtml(visible.text).includes(`<img src="${newMdData}" alt="photo">`),
+    'Picture store: Markdown renders the same autolink boundaries used to scan picture addresses');
+
     const commentHash = '414a1c5e93598635f9e07611f284f29e', commentRef = `store:${commentHash}`;
     pictures.set(commentHash, mdData);
     for (const [source, expected] of [

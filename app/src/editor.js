@@ -11477,12 +11477,13 @@ async function openTheirs(raw, signal) {
   closeFloating(); closeSectionPanel();
   const before = JSON.stringify(model), label = 'Opened the page saved in another tab';
   select(null); model = theirs; ruleForget(); renderAll();
-  clearDraft(keyFor(page), savedJson, window, savedBaseline, theirsBaseline);
+  const clearing = clearDraft(keyFor(page), savedJson, window, savedBaseline, theirsBaseline);
   savedJson = JSON.stringify(model);
   savedBaseline = theirsBaseline;
   if (savedJson !== before) { pushStep(undoStack, before, label); redoStack.length = 0; }
   keepUndo(keyFor(page), () => ({ modelJson: savedJson, stack: [], redo: [] }));
   note(label); updateUi();
+  await clearing;
   return true;
 }
 saveConflict = bindSaveConflict({ win: window, key: keyFor(page), save: savePage, open: openTheirs, started: openedSave,

@@ -141,6 +141,16 @@ function rawHtml(s, ctx) {
 }
 
 const PUNCT = /[!-/:-@[-`{-~]/;
+const WORD_IN_ADDRESS = /[\w.+-]/;
+function autolinkLength(source, at, limit) {
+  const url = /^(?:https?:\/\/|www\.)[^\s<]+/i.exec(source.slice(at, limit))?.[0];
+  if (!url) return 0;
+  let end = url.length;
+  while (/[.,:;!?"'*_~]/.test(url[end - 1])) end--;
+  if (!url.includes('(')) while (url[end - 1] === ')') end--;
+  return end;
+}
+
 function inline(s, ctx) {
   if (ctx.scanInline) return '';
   let out = '';
@@ -186,13 +196,14 @@ function inline(s, ctx) {
       const run = rest.match(/^(\*+|_+|~+)/)[0]; out += run; i += run.length; continue;
     }
     if (c === '\n') { out = out.replace(/ {2,}$/, '<br>').replace(/ $/, '') ; out += out.endsWith('<br>') ? '' : '\n'; i++; while (s[i] === ' ') i++; continue; }
-    const before = s[i - 1] || ' ';
-    if (!/[\w.+-]/.test(before)) {
-      const url = rest.match(/^(?:https?:\/\/|www\.)[^\s<]+/i), mail = rest.match(/^[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);
-      if (url) { const u = url[0].replace(/[.,:;!?"'*_~]+$/, '').replace(/\)+$/, (p) => (url[0].split('(').length > 1 ? p : '')); out += `<a href="${attr(/^www/i.test(u) ? `http://${u}` : u)}">${text(u)}</a>`; i += u.length; continue; }
+    if (!WORD_IN_ADDRESS.test(s[i - 1] || ' ')) {
+      const length = autolinkLength(s, i, s.length);
+      if (length) { const u = s.slice(i, i + length); out += `<a href="${attr(/^www/i.test(u) ? `http://${u}` : u)}">${text(u)}</a>`; i += length; continue; }
+      const mail = rest.match(/^[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);
       if (mail) { out += `<a href="mailto:${attr(mail[0])}">${text(mail[0])}</a>`; i += mail[0].length; continue; }
     }
-    const next = rest.slice(1).search(/[\\`<![*_~\n]|[\w.+-]*@|https?:|www\./);
+    // Only test for email once per word, even if a failed destination leaves a long word behind.
+    const next = rest.slice(1).search(/[\\`<![*_~\n]|(?<![\w.+-])[\w.+-]*@|https?:|www\./i);
     const run = next < 0 ? rest : rest.slice(0, next + 1);
     out += text(run); i += run.length;
   }
@@ -233,8 +244,83 @@ function emphasis(s, i, ctx) {
   }
   return null;
 }
-const INLINE_DESTINATION = /\(\s*(<[^<>\n]*>|(?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*)(?:\s+("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?\s*\)/dy;
 const REFERENCE_SUFFIX = /\[([^\]]*)\]/y;
+const INLINE_SPACE = /\s/;
+const INLINE_LINE_END = /[\r\n\u2028\u2029]/;
+
+function skipInlineSpace(source, at, limit) {
+  while (at < limit && INLINE_SPACE.test(source[at])) at++;
+  return at;
+}
+
+function escapedInlineChar(source, at, limit) {
+  return at + 1 < limit && !INLINE_LINE_END.test(source[at + 1]);
+}
+
+function inlineTitle(source, start, limit) {
+  const open = source[start];
+  if (open !== '"' && open !== "'" && open !== '(') return null;
+  const close = open === '(' ? ')' : open;
+  let at = start + 1;
+  while (at < limit && source[at] !== close) {
+    if (source[at] === '\\') {
+      if (!escapedInlineChar(source, at, limit)) return null;
+      at += 2;
+    } else at++;
+  }
+  const end = skipInlineSpace(source, at + 1, limit);
+  if (end < limit && source[end] === ')') return { title: source.slice(start + 1, at).replace(/\\(.)/g, '$1'), end: end + 1 };
+  return null;
+}
+
+function inlineDestinationTail(source, at, limit) {
+  const next = skipInlineSpace(source, at, limit);
+  if (next === limit) return null;
+  if (source[next] === ')') return { title: null, end: next + 1 };
+  return next > at ? inlineTitle(source, next, limit) : null;
+}
+
+function parseInlineDestination(source, start, limit) {
+  if (start >= limit || source[start] !== '(') return null;
+  const from = skipInlineSpace(source, start + 1, limit);
+  if (source[from] === '<') {
+    let at = from + 1;
+    while (at < limit && source[at] !== '<' && source[at] !== '>' && source[at] !== '\n') at++;
+    if (at < limit && source[at] === '>') {
+      const tail = inlineDestinationTail(source, at + 1, limit);
+      if (tail) return { ...tail, href: source.slice(from + 1, at).replace(/\\(.)/g, '$1'), address: [from + 1, at] };
+    }
+  }
+
+  // A bare destination may contain separate pairs of parentheses, each one level deep.
+  let at = from, open = -1;
+  while (at < limit) {
+    const c = source[at];
+    if (INLINE_SPACE.test(c)) break;
+    if (c === '\\') {
+      if (!escapedInlineChar(source, at, limit)) break;
+      at += 2;
+      continue;
+    }
+    if (c === '(') {
+      if (open !== -1) break;
+      open = at;
+    } else if (c === ')') {
+      if (open === -1) break;
+      open = -1;
+    }
+    at++;
+  }
+  const to = open === -1 ? at : open;
+  const tail = inlineDestinationTail(source, to, limit);
+  if (tail) {
+    const raw = source.slice(from, to), wrapped = raw.startsWith('<') && raw.endsWith('>') ? 1 : 0;
+    return { ...tail, href: raw.replace(/^<|>$/g, '').replace(/\\(.)/g, '$1'), address: [from + wrapped, to - wrapped] };
+  }
+  // With leading whitespace, the first token can also be a title for an empty destination.
+  const titleOnly = from > start + 1 && inlineTitle(source, from, limit);
+  return titleOnly ? { ...titleOnly, href: '', address: [from - 1, from - 1] } : null;
+}
 
 function labelEnd(s, i) {
   let depth = 0;
@@ -249,13 +335,8 @@ function labelEnd(s, i) {
 // [text](dest "title"), [text][ref], [text][] or [text], from the [ at i.
 function link(s, i, ctx, j = labelEnd(s, i), limit = s.length, canMatchLabel = true) {
   if (j < 0 || j >= limit) return null;
-  INLINE_DESTINATION.lastIndex = j + 1;
-  const m = s[j + 1] === '(' && INLINE_DESTINATION.exec(s);
-  if (m && INLINE_DESTINATION.lastIndex <= limit) {
-    const [from, to] = m.indices[1], wrapped = m[1].startsWith('<') && m[1].endsWith('>') ? 1 : 0;
-    return { text: s.slice(i + 1, j), href: m[1].replace(/^<|>$/g, '').replace(/\\(.)/g, '$1'), title: m[2] ? m[2].slice(1, -1).replace(/\\(.)/g, '$1') : null,
-      end: INLINE_DESTINATION.lastIndex, address: [from + wrapped, to - wrapped] };
-  }
+  const destination = parseInlineDestination(s, j + 1, limit);
+  if (destination) return { text: s.slice(i + 1, j), ...destination };
   if (!ctx.refs.size) return null;
   REFERENCE_SUFFIX.lastIndex = j + 1;
   const suffix = s[j + 1] === '[' ? REFERENCE_SUFFIX.exec(s) : null;
@@ -377,7 +458,7 @@ function blocks(lines, ctx, tight = false, offset = 0) {
       para.push(l);
     }
     const setext = i < lines.length ? lines[i].match(SETEXT) : null;
-    const body = para.map((p, k) => (k ? p.replace(/^ +/, '') : p.replace(/^ {0,3}/, ''))).join('\n').replace(/\s+$/, '');
+    const body = para.map((p, k) => (k ? p.replace(/^ +/, '') : p.replace(/^ {0,3}/, ''))).join('\n').trimEnd();
     markInline(start, i);
     if (setext) { const n = setext[1][0] === '=' ? 1 : 2; out.push(`<h${n}>${inline(body, ctx)}</h${n}>\n`); i++; continue; }
     // [[contents]] alone on its line: the page's On this page list goes here (md-contents.js), [[contents 2-3]] for Heading 2 to 3.
@@ -452,7 +533,7 @@ export function markdownLineKinds(lines) {
 }
 export const refKey = (label) => label.toLowerCase().replace(/\s+/g, ' ').trim();
 
-const ADDRESS_TOKEN = /\\[!-/:-@[-`{-~]|`+|!\[|[<\[\]]/g;
+const ADDRESS_TOKEN = /\\[!-/:-@[-`{-~]|`+|!\[|[<\[\]]|(?:https?:\/\/|www\.)/gi;
 
 function labelEnds(source) {
   const open = [], ends = new Int32Array(source.length);
@@ -516,6 +597,9 @@ function scanInlineDestinations(source, refs, visit) {
         if (target.address) visit(...target.address);
         tokens.lastIndex = target.end;
       } else labels.push({ close, target });
+    } else if (/^[hw]/i.test(token[0]) && !WORD_IN_ADDRESS.test(source[at - 1] || ' ')) {
+      const length = autolinkLength(source, at, limit);
+      if (length) tokens.lastIndex = at + length;
     }
   }
 }

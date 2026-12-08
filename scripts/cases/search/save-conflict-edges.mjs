@@ -786,7 +786,7 @@ export default async ({ query }) => {
         try {
           return await write(snapshot, (reclaimed) => { saved = snapshot; return drafts.finish(reclaimed); }, drafts);
         } catch (cause) { error = cause; return false; }
-      }, withLease ? null : lockQueue(), (k, v) => quota(data, k, v, 145, !fits));
+      }, withLease ? null : lockQueue(), (k, v) => quota(data, k, v, fits ? 220 : 145, !fits));
       const db = writer.win.indexedDB, open = db.open.bind(db);
       const fail = () => inject && (persistent || faults === 0) && data.get(key) === snapshot;
       const hold = async (mode) => {
@@ -842,7 +842,7 @@ export default async ({ query }) => {
     const recoveryError = new DOMException('Test recovery open failure', 'UnknownError');
     const failDraftOpen = (request) => { request.error = recoveryError; request.onerror(); };
     const draftQuota = (k, v) => {
-      if (k === draftKey && v?.length > 120) throw new DOMException('Draft is too large', 'QuotaExceededError');
+      if (k === draftKey && v?.length > 160) throw new DOMException('Draft is too large', 'QuotaExceededError');
     };
     for (const stageFirst of [false, true]) {
       const data = new Map([[key, oldRaw], [rev, '{"n":1}']]);
@@ -926,39 +926,80 @@ export default async ({ query }) => {
     await keepDraft(key, before, before, currentTab.win, currentBaseline);
     query(!samePage.has(draftKey), 'Save conflict: Undo clears a local draft from the current revision');
 
-    for (const sameContent of [true, false]) for (const staged of [false, true]) {
-      const data = new Map([[key, oldRaw], [rev, '{"n":1}']]);
+    for (const [label, firstRev, thirdTab, sameContent, legacy] of [
+      ['discarding the first tab’s edits', '{"n":1}', false, true],
+      ['a third tab on identical contents', '{"n":1}', true, true],
+      ['a third tab on different contents', '{"n":1}', true, false],
+      ['a third tab after the first revision', null, true, true],
+      ['an older draft with no revision field', '{"n":1}', false, true, true],
+    ]) for (const withLease of [false, true]) {
+      const data = new Map([[key, before]]);
+      if (firstRev !== null) data.set(rev, firstRev);
+      const locks = withLease ? null : lockQueue();
       const ours = edit('Edit in the first tab'), theirs = sameContent ? before : edit('Newly saved content');
-      const nextRaw = sameContent ? oldRaw : theirs + ' ';
-      const unsaved = sameContent ? ours : edit('Edit in the second tab');
-      let open, clearing;
+      const unsaved = edit('Edit in the third tab');
+      let open;
       const tab = bind(data, () => { throw new Error('Open theirs must not save'); },
-        undefined, undefined, undefined, (...args) => open(...args));
-      open = editorOpenTheirs({
-        window: tab.win, key, model: JSON.parse(ours), savedJson: before, draftBaseline, fillPictures,
-        clearDraft: (...args) => { clearing = clearDraft(...args); return clearing; },
-      });
-      data.set(key, nextRaw);
-      data.set(rev, '{"n":2}');
+        locks, undefined, undefined, (...args) => open(...args));
+      const firstBaseline = draftBaseline(tab.win, key);
+      open = editorOpenTheirs({ window: tab.win, key, model: JSON.parse(ours), savedJson: before, draftBaseline, fillPictures, clearDraft });
+      keepDraft(key, ours, before, tab.win, firstBaseline);
+      const firstDraft = JSON.parse(data.get(draftKey));
+      if (legacy) {
+        const unversioned = { ...firstDraft };
+        delete unversioned.rev;
+        data.set(draftKey, JSON.stringify(unversioned));
+      }
+      const writer = bind(data, (write) => write(theirs), locks);
+      const kept = await writer.conflict.save();
+      if (thirdTab) {
+        const third = bind(data, () => {}, locks);
+        keepDraft(key, unsaved, theirs, third.win);
+        // A still-open text edit in the first tab can finish while opening the other tab’s Save.
+        keepDraft(key, ours, before, tab.win, firstBaseline);
+      }
+      const local = data.get(draftKey), currentDraft = JSON.parse(local);
       const backups = tab.win.indexedDB.drafts;
-      if (staged) {
-        keepDraft(key, unsaved, nextRaw, tab.win);
-        const { base: forPage } = JSON.parse(data.get(draftKey));
-        keepDraft(key, unsaved, edit('Base before staging'), tab.win);
-        backups.set(draftKey, { draft: data.get(draftKey), forPage });
-        data.delete(draftKey);
-      } else keepDraft(key, unsaved, theirs, tab.win);
-      const confirmed = await reopen(data, theirs);
+      const staged = { draft: local, forPage: currentDraft.base };
+      backups.set(draftKey, staged);
+
       const openRequest = tab.conflict.save();
       await turn();
       tab.pickConflict('theirs');
       const result = await openRequest;
-      await clearing;
-      const recovered = await reopen(data, theirs);
-      query(confirmed === unsaved && result === null && !tab.conflict.stale()
-        && Boolean(clearing) && (data.has(draftKey) || backups.has(draftKey)) === !sameContent
-        && recovered === (sameContent ? undefined : unsaved),
-      `Save conflict: Open theirs ${sameContent ? 'clears discarded edits after an identical save' : 'preserves a draft on newer page contents'} (${staged ? 'staged' : 'local'})`);
+      const preserve = thirdTab || legacy;
+      const intact = preserve ? data.get(draftKey) === local && backups.get(draftKey) === staged : !data.has(draftKey) && !backups.has(draftKey);
+      query(kept === true && firstDraft.rev === firstRev && JSON.parse(data.get(rev)).n === (firstRev === null ? 1 : 2)
+        && currentDraft.rev === (legacy ? undefined : thirdTab ? data.get(rev) : firstRev)
+        && result === null && !tab.conflict.stale() && intact && await reopen(data, theirs) === (thirdTab ? unsaved : legacy ? ours : undefined),
+      `Save conflict: Open theirs handles ${label} in both stores (${withLease ? 'fallback lease' : 'Web Locks'})`);
+    }
+
+    {
+      const data = new Map([[key, before], [rev, '{"n":1}']]);
+      const tab = bind(data, () => {});
+      keepDraft(key, edit('Older edit'), before, tab.win);
+      const raw = data.get(draftKey), { base: forPage } = JSON.parse(raw);
+      tab.win.indexedDB.drafts.set(draftKey, { draft: raw, forPage });
+      data.set(rev, '{"n":2}');
+      query(await reopen(data) === undefined, 'Save conflict: reopening identical content at a newer revision does not offer the old draft from either store');
+    }
+
+    {
+      const data = new Map([[key, before], [rev, '{"n":1}']]);
+      const successor = edit('Edit made after the identical-content Save');
+      const writer = bind(data, (write) => {
+        const drafts = draftForSave(key, before, before, () => before, writer.win);
+        return write(before, () => {
+          keepDraft(key, successor, before, writer.win);
+          const draft = data.get(draftKey);
+          writer.win.indexedDB.drafts.set(draftKey, draft);
+          return drafts.finish();
+        }, drafts);
+      });
+      query(await writer.conflict.save() === true && await reopen(data) === successor
+        && writer.win.indexedDB.drafts.get(draftKey) === data.get(draftKey),
+      'Save conflict: cleanup preserves both copies of a draft made after an identical-content Save');
     }
 
     const modelWithFooter = (title) => ({ title, sections: [], footer: [{ id: title, blocks: [] }] });

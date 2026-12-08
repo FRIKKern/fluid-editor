@@ -583,11 +583,30 @@ for (const [name, ok, seen] of [
   n++;
   if (got !== want) { bad++; console.error(`Markdown: explicit, collapsed and shortcut references changed unexpectedly: ${got}`); }
 }
-// Deeply nested labels must leave literal brackets in place and scan in linear time.
+for (const [source, destination, title] of [
+  ['[x](  "title with spaces")', '', 'title with spaces'],
+  ['[x](<path with spaces> "title")', 'path with spaces', 'title'],
+  ['[x](<path>suffix)', '<path>suffix', null],
+  [String.raw`[x](a(b)(c)\) 'escaped \' title')`, String.raw`a(b)(c)\)`, "escaped ' title"],
+  [String.raw`[x](a (escaped \) title))`, 'a', 'escaped ) title'],
+]) {
+  const addresses = [];
+  mapMarkdownDestinations(source, (address) => { addresses.push(address); return address; });
+  const html = markdownHtml(source), titleAttr = title === null ? '' : ` title="${title}"`;
+  n++;
+  if (addresses.length !== 1 || addresses[0] !== destination || !html.includes(`${titleAttr}>x</a>`)) {
+    bad++; console.error(`Markdown: ${source} scanned ${JSON.stringify(addresses)} and rendered ${html}`);
+  }
+}
+// Malformed destinations and deeply nested labels stay literal and scan in linear time.
 for (const [label, sample, visits] of [
   ['incomplete image', (size) => '!['.repeat(size), 0],
   ['incomplete link', (size) => '['.repeat(size), 0],
   ['balanced with references', (size) => `[ref]: /x\n\n${'['.repeat(size)}x${']'.repeat(size)}`, 1],
+  ['destination padding before an unclosed title', (size) => `![x](${' '.repeat(size)}X (bad`, 0],
+  ['title padding before an unclosed title', (size) => `![x](a${' '.repeat(size)}(bad`, 0],
+  ['unclosed quoted titles', (size) => `![x](a ${'"b'.repeat(size)}`, 0],
+  ['unclosed angle destination', (size) => `![x](<${'a'.repeat(size)}`, 0],
 ]) {
   const sizes = [1_000, 2_000, 4_000, 8_000];
   const samples = sizes.map(sample);
@@ -595,7 +614,7 @@ for (const [label, sample, visits] of [
   const swap = (address) => address === '/before.png' ? '/after.png' : address;
   n++;
   if (mapMarkdownDestinations(withImage, swap) !== `${samples.at(-1)} ![Photo](/after.png)`) {
-    bad++; console.error(`Markdown: ${label} labels hid the following image`);
+    bad++; console.error(`Markdown: ${label} hid the following image`);
   }
   let visited = 0, unchanged = true;
   const identity = (address) => { visited++; return address; };

@@ -76,13 +76,16 @@ export function draftBaseline(win, key) {
 
 export function clearDraft(key, savedJson, win = globalThis, baseline = draftBaseline(win, key), guardBaseline = baseline) {
   const base = baseOf(savedJson);
-  const page = baseline.raw == null ? null : baseOf(baseline.raw);
+  const rev = baseline.revision ?? null;
+  const guardRev = guardBaseline.revision ?? null, revChanged = rev !== guardRev;
   const slot = draftKey(key);
   const current = recoveryGuard(win, key, false, guardBaseline);
   if (!current()) return Promise.resolve();
   const matches = (record) => {
     const draft = readDraft(backedUpDraft(record));
-    return draft && (!draft.base || draft.base === base || (page !== null && record?.forPage === page));
+    // Open theirs may discard the old revision's draft, including its backup.
+    return draft && (!revChanged || (draft.rev === rev && record?.forRevision !== guardRev))
+      && (matchesDraftBase(draft, base, rev) || stagedFor(record, baseline, draft));
   };
   try {
     const store = win.localStorage;
@@ -113,18 +116,28 @@ function recoveryGuard(win, key, activeLease = false, baseline = draftBaseline(w
   } catch { return () => false; }
 }
 
-const draftJson = (model, base, at = Date.now()) => `{"at":${at},"base":${JSON.stringify(base)},"model":${model}}`;
+const draftJson = (model, base, at = Date.now(), rev) =>
+  `{"at":${at},"base":${JSON.stringify(base)}${rev === undefined ? '' : `,"rev":${JSON.stringify(rev)}`},"model":${model}}`;
 const backedUpDraft = (record) => typeof record === 'string' ? record : record?.draft;
+const matchesRevision = (draft, rev) => draft.rev === undefined || draft.rev === rev;
+const matchesDraftBase = (draft, base, rev) => matchesRevision(draft, rev) && (!draft.base || draft.base === base);
+function stagedFor(record, baseline, draft) {
+  const rev = baseline.revision ?? null;
+  return record?.forPage !== undefined && baseline.raw != null && record.forPage === baseOf(baseline.raw)
+    && (record.forRevision === rev || matchesRevision(draft, rev));
+}
 
 // Capture the draft with the page snapshot. A later draft may already be in IndexedDB when quota
 // forces the guarded write to borrow its localStorage space.
 export function draftForSave(key, before, snapshot, readModel, win = globalThis) {
   const slot = draftKey(key);
+  const beforeBaseline = draftBaseline(win, key), beforeRev = beforeBaseline.revision ?? null;
   let captured;
   try { captured = win.localStorage.getItem(slot); } catch {}
   let publish;
   const ownsSave = recoveryGuard(win, key, true);
   const finish = async (reclaimed) => {
+    const afterBaseline = draftBaseline(win, key), afterRev = afterBaseline.revision ?? null;
     const ownsRecovery = recoveryGuard(win, key, true);
     const verifyRecovery = () => {
       if (!ownsRecovery()) throw new Error('Save lost ownership of draft recovery');
@@ -133,17 +146,17 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
     let lastLocal, lastRecovery, retried = false;
     while (true) {
       verifyRecovery();
-      const current = readModel(), latest = current === snapshot ? null : draftJson(current, newBase);
+      const current = readModel(), latest = current === snapshot ? null : draftJson(current, newBase, undefined, afterRev);
       let fallback = latest, displaced;
       try {
         const store = win.localStorage, raw = store.getItem(slot), draft = readDraft(raw);
         let next = latest;
         if (raw !== captured && raw !== reclaimed && raw !== lastLocal && raw !== null) {
-          if (draft?.base && draft.base !== oldBase && (!latest || draft.base !== newBase)) next = raw;
+          if (draft && !matchesDraftBase(draft, oldBase, beforeRev) && (!latest || !matchesDraftBase(draft, newBase, afterRev))) next = raw;
           else if (!latest) {
             if (draft?.model) {
               const model = JSON.stringify(draft.model);
-              next = model === snapshot ? null : draftJson(model, newBase, Number.isFinite(draft.at) ? draft.at : null);
+              next = model === snapshot ? null : draftJson(model, newBase, Number.isFinite(draft.at) ? draft.at : null, afterRev);
             } else next = raw;
           }
         }
@@ -156,7 +169,7 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
             lastLocal = next;
             fallback = null;
           }
-        } else if (draft?.base === newBase && JSON.stringify(draft.model) === current) {
+        } else if (draft?.base === newBase && matchesRevision(draft, afterRev) && JSON.stringify(draft.model) === current) {
           lastLocal = raw;
           fallback = null;
         }
@@ -167,7 +180,9 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
         await updateBackup(win, slot, (record) => {
           if (!ownsRecovery() || readModel() !== current) return record;
           const raw = backedUpDraft(record), draft = readDraft(raw);
-          if (draft?.base && draft.base !== oldBase && raw !== lastRecovery && (!fallback || draft.base !== newBase)) return record;
+          if (draft && !matchesDraftBase(draft, oldBase, beforeRev) && raw !== lastRecovery
+            && !stagedFor(record, beforeBaseline, draft)
+            && (!fallback || !matchesDraftBase(draft, newBase, afterRev))) return record;
           updated = true;
           recovery = fallback;
           return fallback;
@@ -224,14 +239,14 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
       // A local draft written since capture can come from another tab while our snapshot stays the same.
       if (model === before || (model === snapshot && stored !== null && stored !== captured)) return stored;
       const draft = readDraft(stored), base = baseOf(before);
-      if ((draft?.base && draft.base !== base) || JSON.stringify(draft?.model) === model) return stored;
-      return draftJson(model, base);
+      if (draft && (!matchesDraftBase(draft, base, beforeRev) || JSON.stringify(draft.model) === model)) return stored;
+      return draftJson(model, base, undefined, beforeRev);
     },
   };
 }
 
 // Wait for the backup transaction to commit before a page write or lease claim can borrow local space.
-export async function writeWithDraftSpace(win, key, pageJson, guard, write, getDrafts) {
+export async function writeWithDraftSpace(win, key, pageJson, guard, write, getDrafts, pageRevision) {
   let canStage;
   // Capture the committed revision before leaving the write guard. Publishing re-enters that guard
   // after draft recovery, when the fallback lease may already have expired or changed hands.
@@ -264,8 +279,8 @@ export async function writeWithDraftSpace(win, key, pageJson, guard, write, getD
           model = drafts?.readModel();
           recovery = model === undefined ? local : drafts.forRetry(model, local);
           if (recovery == null) return record;
-          // A page retry can be recovered against either page. A lease claim leaves the saved page as it was.
-          if (pageJson !== null) return { draft: recovery, forPage: baseOf(pageJson) };
+          // A page retry can be recovered before the write or against the exact revision it commits.
+          if (pageJson !== null) return { draft: recovery, forPage: baseOf(pageJson), forRevision: pageRevision };
           return recovery === backedUpDraft(record) ? record : { draft: recovery };
         });
       } catch { throw error; }
@@ -294,9 +309,17 @@ export function borrowDraftSpace(store, key, staged, write) {
 }
 
 // Back on the saved page (undone to it), no draft is needed.
-export function keepDraft(key, modelJson, savedJson, win = globalThis, baseline) {
+export function keepDraft(key, modelJson, savedJson, win = globalThis, baseline = draftBaseline(win, key)) {
   if (modelJson === savedJson) return clearDraft(key, savedJson, win, baseline);
-  try { win.localStorage.setItem(draftKey(key), draftJson(modelJson, baseOf(savedJson))); } catch {}
+  const rev = baseline.revision ?? null;
+  try {
+    const store = win.localStorage, slot = draftKey(key);
+    if ((store.getItem(`${key}:rev`) ?? null) !== rev) {
+      const draft = readDraft(store.getItem(slot));
+      if (draft && draft.rev !== rev) return;
+    }
+    store.setItem(slot, draftJson(modelJson, baseOf(savedJson), undefined, rev));
+  } catch {}
 }
 const clock = (at) => { const d = new Date(at); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 // restore(model) puts the draft on the canvas; the bar goes either way.
@@ -304,9 +327,11 @@ export async function offerDraft(key, savedJson, restore, win = globalThis, base
   const slotKey = draftKey(key);
   const current = recoveryGuard(win, key, false, baseline);
   const base = baseOf(savedJson);
-  const recoverable = (raw, matchesPage = false) => {
-    const draft = readDraft(raw);
-    return draft?.model?.sections && (matchesPage || !draft.base || draft.base === base) && JSON.stringify(draft.model) !== savedJson ? draft : null;
+  const rev = baseline.revision ?? null;
+  const recoverable = (record) => {
+    const draft = readDraft(backedUpDraft(record));
+    return draft?.model?.sections && (matchesDraftBase(draft, base, rev) || stagedFor(record, baseline, draft))
+      && JSON.stringify(draft.model) !== savedJson ? draft : null;
   };
   let d = null;
   try {
@@ -314,8 +339,7 @@ export async function offerDraft(key, savedJson, restore, win = globalThis, base
     d = recoverable(raw);
     if (!d) {
       const recovered = await withStore(win, 'readonly', (store) => store.get(slotKey));
-      const page = baseline.raw;
-      const durable = recoverable(backedUpDraft(recovered), page != null && recovered?.forPage === baseOf(page));
+      const durable = recoverable(recovered);
       const latest = win.localStorage.getItem(slotKey);
       d = recoverable(latest) ?? durable;
       if (current() && !d && raw !== null && raw === latest && !recovered?.forPage) win.localStorage.removeItem(slotKey);

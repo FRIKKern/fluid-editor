@@ -231,8 +231,10 @@ export function bindSaveConflict({ win, key, save, open, status, back, draftForL
     };
     const kept = await save(async (raw, afterWrite, drafts) => {
       let cleanup;
+      const next = { n: Math.max(mine.rev?.n || 0, stored.rev?.n || 0) + 1, at: Date.now(), by };
+      const pageRevision = JSON.stringify(next);
       const committed = await writeWithDraftSpace(win, key, raw, guard, (backup) => {
-        const store = win.localStorage, at = Date.now();
+        const store = win.localStorage;
         // Check after picture preparation and after staging a backup, while lease changes are excluded.
         const fresh = current();
         if (!fresh) return false;
@@ -242,15 +244,14 @@ export function bindSaveConflict({ win, key, save, open, status, back, draftForL
           return accepted;
         });
         if (!accepted) return false;
-        const next = { n: Math.max(mine.rev?.n || 0, accepted.rev?.n || 0) + 1, at, by };
         let rev = accepted.rev;
-        try { store.setItem(revKey(key), JSON.stringify(next)); rev = next; } catch {}
+        try { store.setItem(revKey(key), pageRevision); rev = next; } catch {}
         // The stored page is also compared, in case quota allowed the page but not its revision record.
         mine = { raw, rev }; had = true;
         cleanup = afterWrite?.(leaseDraft);
         leaseDraft = undefined;
         return true;
-      }, () => drafts);
+      }, () => drafts, pageRevision);
       await cleanup;
       return committed;
     }, signal);
