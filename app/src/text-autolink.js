@@ -6,10 +6,19 @@
 
 // The links in a run of text, in order, none overlapping: { start, end, text, href }.
 export function autoLinks(text) {
-  const s = String(text || ''), hits = [], blocked = [];
-  const free = (a, b) => hits.every((h) => b <= h.start || a >= h.end)
-    && blocked.every(([start, end]) => b <= start || a >= end);
-  const add = (start, word, href) => { if (free(start, start + word.length)) hits.push({ start, end: start + word.length, text: word, href }); };
+  const s = String(text || ''), web = [], mail = [], phones = [];
+  const add = (list, start, word, href) => list.push({ start, end: start + word.length, text: word, href });
+  // Each scan finds disjoint intervals in text order. Keep the first list's intervals on overlaps.
+  const merge = (first, second) => {
+    const result = [];
+    let i = 0;
+    for (const hit of second) {
+      while (i < first.length && first[i].end <= hit.start) result.push(first[i++]);
+      if (i === first.length || hit.end <= first[i].start) result.push(hit);
+    }
+    while (i < first.length) result.push(first[i++]);
+    return result;
+  };
   const brackets = { ')': '(', ']': '[', '}': '{' };
   const punctuation = /[’.,;:!?…。，、；：！？]/u;
   // A right curly apostrophe can appear inside a URL or close a quote around it.
@@ -32,27 +41,35 @@ export function autoLinks(text) {
   };
   const address = /[a-z0-9][\w%+-]*(?:\.[\w%+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}/;
   const bareEmail = new RegExp('^' + address.source + '(?:$|[,;。，、；])', 'iu');
+  const hostBeforeComma = /^(?:[a-z0-9-]+\.)+[a-z0-9-]+\.?(?::\d+)?,/i;
+  const webEnd = (start, hostStart = start) => {
+    const end = urlEnd(start), token = s.slice(hostStart, end);
+    const prefix = hostBeforeComma.exec(token)?.[0];
+    // A comma between a host and a plain email separates two addresses. A comma in a path stays in the URL.
+    return prefix && bareEmail.test(token.slice(prefix.length)) ? hostStart + prefix.length - 1 : end;
+  };
   const urls = /(?<![\p{L}\p{M}\p{N}_@/.\\-]|\b(?:javascript|vbscript|data):)(?:https?:\/\/|www\.)/giu;
   for (let m; (m = urls.exec(s));) {
-    const end = urlEnd(urls.lastIndex);
+    const bare = /^www\./i.test(m[0]);
+    const end = webEnd(urls.lastIndex, bare ? m.index : urls.lastIndex);
     urls.lastIndex = end;
-    const w = s.slice(m.index, end), bare = /^www\./i.test(w), href = bare ? `https://${w}` : w;
+    const w = s.slice(m.index, end), href = bare ? `https://${w}` : w;
     if (/^https?:\/\/[^/?#]*@/i.test(href)) {
       // A plain email address can have a local part beginning with www.
-      if (!bare || !bareEmail.test(w)) blocked.push([m.index, end]);
+      if (!bare || !bareEmail.test(w)) web.push({ start: m.index, end });
       continue;
     }
     if (!/^https?:\/\/[^/\\]/i.test(href) || w.includes('\\')) continue;
     let host;
     try { host = new URL(href).hostname; } catch { continue; }
     if (!/^[a-z0-9-]+(?:\.[a-z0-9-]+)+\.?$/i.test(host) || (bare && !/^www\.[^.]+\.[a-z]/i.test(host))) continue;
-    add(m.index, w, href);
+    add(web, m.index, w, href);
   }
   // Skip the address in explicit mailto: and // tokens, then resume after the trimmed span.
   const emails = new RegExp(String.raw`\/\/|\bmailto:|(?<![\p{L}\p{M}\p{N}_.%+@/-])(${address.source})(?!\.?[\p{L}\p{M}\p{N}_-])`, 'giu');
   for (let m; (m = emails.exec(s));) {
-    if (m[1]) add(m.index, m[1], `mailto:${m[1]}`);
-    else emails.lastIndex = urlEnd(emails.lastIndex);
+    if (m[1]) add(mail, m.index, m[1], `mailto:${m[1]}`);
+    else emails.lastIndex = m[0] === '//' ? webEnd(emails.lastIndex) : urlEnd(emails.lastIndex);
   }
   for (const m of s.matchAll(/(?<![\w@./+,-])\+?\(?\d[\d (). -]{5,}\d(?![\w@])/g)) {
     const w = m[0], plus = w.startsWith('+'), digits = w.replace(/\D/g, ''), groups = w.split(/\D+/).filter(Boolean);
@@ -61,9 +78,9 @@ export function autoLinks(text) {
     if (!plus && groups.every((g) => /^(1[5-9]|20)\d\d$/.test(g))) continue; // a year, or a span of years
     if (!plus && groups.length === 3 && (/^\d{4}$/.test(groups[0]) ? +groups[1] <= 12 && +groups[2] <= 31 : /^\d{2,4}$/.test(groups[2]) && +groups[0] <= 31 && +groups[1] <= 31)) continue; // a date
     if (!plus && (/^\d+[.,]\d+$/.test(w) || /^\d{1,3}(\.\d{1,3}){3}$/.test(w))) continue; // a decimal, or a network address
-    add(m.index, w, `tel:${plus ? '+' : ''}${digits}`);
+    add(phones, m.index, w, `tel:${plus ? '+' : ''}${digits}`);
   }
-  return hits.sort((a, b) => a.start - b.start);
+  return merge(merge(web, mail), phones).filter((hit) => hit.href);
 }
 
 // Wraps each found address in the page's text blocks, and in blocks drawn again later, in an <a>.

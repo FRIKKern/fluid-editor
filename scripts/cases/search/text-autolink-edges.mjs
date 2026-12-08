@@ -12,6 +12,9 @@ export default ({ query }) => {
   ]);
   check('javascript:https://example.org or https://example.org:invalid', []);
   check('https://example.org@other.org', []);
+  check('https://example.org,b@c.co', [['https://example.org', 'https://example.org'], ['b@c.co', 'mailto:b@c.co']]);
+  check('www.example.org,b@c.co', [['www.example.org', 'https://www.example.org'], ['b@c.co', 'mailto:b@c.co']]);
+  check('https://example.org/path,b@c.co', [['https://example.org/path,b@c.co', 'https://example.org/path,b@c.co']]);
   check('Email www.example.org@other.org.', [['www.example.org@other.org', 'mailto:www.example.org@other.org']]);
   check('www.example.org@other.org,b@c.co', [
     ['www.example.org@other.org', 'mailto:www.example.org@other.org'], ['b@c.co', 'mailto:b@c.co'],
@@ -39,4 +42,28 @@ export default ({ query }) => {
   check('Read:https://example.org and visit:www.example.org/path.', [
     ['https://example.org', 'https://example.org'], ['www.example.org/path', 'https://www.example.org/path'],
   ]);
+  check('www.team@example.org https://a.co/?mail=a@b.co (https://u:p@a.co/?tel=212-555-0100) or +47 555 0100', [
+    ['www.team@example.org', 'mailto:www.team@example.org'],
+    ['https://a.co/?mail=a@b.co', 'https://a.co/?mail=a@b.co'],
+    ['+47 555 0100', 'tel:+475550100'],
+  ]);
+
+  const repeats = [2000, 4000, 8000];
+  const blocked = 'www.u:p@a.co/path ', email = 'b@c.co ';
+  autoLinks(blocked.repeat(repeats[0]) + email.repeat(repeats[0]));
+  const times = repeats.map((n) => {
+    const input = blocked.repeat(n) + email.repeat(n);
+    let fastest = Infinity, hits;
+    // Compare the fastest of several runs to reduce the effect of scheduling and garbage collection.
+    for (let sample = 0; sample < 5; sample++) {
+      const start = performance.now();
+      hits = autoLinks(input);
+      fastest = Math.min(fastest, performance.now() - start);
+    }
+    query(hits.length === n && hits.every(({ start, href }, i) =>
+      start === n * blocked.length + i * email.length && href === 'mailto:b@c.co'), `Autolink finds all ${n} standalone emails`);
+    return fastest;
+  });
+  query(times[1] <= 3 * times[0] + 1 && times[2] <= 3 * times[1] + 1,
+    `Autolink scaling at 2k / 4k / 8k: ${times.map((ms) => ms.toFixed(2)).join(' / ')} ms`);
 };

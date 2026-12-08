@@ -15,16 +15,25 @@ const csvRows = (text) => {
   const candidates = SEPARATORS.map((sep) => {
     const records = readDelimitedRecords(text, sep), [head, ...body] = records;
     const width = head?.cells.length ?? 0;
+    const widths = new Map();
+    let consistent = 0, present = 0;
+    for (const { cells } of body) {
+      if (cells.length < 2) continue;
+      const count = (widths.get(cells.length) ?? 0) + 1;
+      widths.set(cells.length, count);
+      consistent = Math.max(consistent, count);
+      present++;
+    }
     return {
       records, width,
       quoted: records.reduce((n, r) => n + (r.cells.length > 1 ? r.quoted : 0), 0),
-      aligned: body.filter((r) => r.cells.length > 1 && r.cells.length === width).length,
-      present: body.filter((r) => r.cells.length > 1).length,
+      aligned: widths.get(width) ?? 0,
+      consistent, present,
     };
   });
-  // A quoted field in a split record can identify the delimiter even when the header has just one cell.
-  const choices = candidates.filter((r) => r.width > 1 || r.quoted > 0);
-  choices.sort((a, b) => b.quoted - a.quoted || b.aligned - a.aligned || b.present - a.present || b.width - a.width);
+  // Quotes or repeated body widths can identify a delimiter when the header is one cell wide.
+  const choices = candidates.filter((r) => r.width > 1 || r.quoted > 0 || r.consistent > 1);
+  choices.sort((a, b) => b.quoted - a.quoted || b.aligned - a.aligned || b.consistent - a.consistent || b.present - a.present || b.width - a.width);
   return padRows((choices[0] ?? candidates[0]).records.map(({ cells }) => cells));
 };
 
