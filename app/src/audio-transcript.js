@@ -15,11 +15,15 @@ const clock = (t) => { t = Math.floor(t); const h = Math.floor(t / 3600), m = Ma
 const STAMP_CLOCK = String.raw`(?:\d{2,}:)?\d{2}:\d{2}`;
 const STAMP = String.raw`${STAMP_CLOCK}[.,]\d{3}`;
 const TIMING = new RegExp(String.raw`^(${STAMP})[ \t]+-->[ \t]+(${STAMP})(?:[ \t].*)?$`);
-// A full-width timestamp with some surviving digits can have damage in any field.
+// Wider damaged fields need numeric evidence, such as digits bracketing the damage.
 const CLOCK_DELIMITERS = String.raw`\s:.,<>`;
 const DAMAGED_DIGIT = `[^${CLOCK_DELIMITERS}]`;
-const DAMAGED_HOURS = String.raw`(?:${DAMAGED_DIGIT}{2}|(?=${DAMAGED_DIGIT}{2})\d*(?:[^\d${CLOCK_DELIMITERS}]\d*)?)`;
-const DAMAGED_STAMP = new RegExp(String.raw`^(?=\S*\d)(?:${DAMAGED_HOURS}:)?${DAMAGED_DIGIT}{2}:${DAMAGED_DIGIT}{2}([.,]${DAMAGED_DIGIT}{3})(?=[ \t]|$)`);
+const CLOCK_NUMBER = String.raw`[^\p{L}${CLOCK_DELIMITERS}]`;
+const WIDER_CLOCK_FIELD = String.raw`(?:\d${DAMAGED_DIGIT}*\d|${CLOCK_NUMBER}*(?:\p{L}${CLOCK_NUMBER}*)?)`;
+const damagedField = (width) => String.raw`(?:${DAMAGED_DIGIT}{${width}}|(?=${DAMAGED_DIGIT}{${width + 1}})${WIDER_CLOCK_FIELD})`;
+const DAMAGED_CLOCK = damagedField(2);
+// A short, dotted clock with a v-prefixed second field can be a version label.
+const DAMAGED_STAMP = new RegExp(String.raw`^(?=\S*\d)(?!\d+:[vV]\d+\.)(?:${DAMAGED_CLOCK}:)?${DAMAGED_CLOCK}:${DAMAGED_CLOCK}([.,]${damagedField(3)})(?=[ \t]|$)`, 'u');
 // Three clock fields or a comma fraction give stronger evidence of SRT.
 // Short clock fields can have a damaged numeric suffix. Letter-led version labels such as 12:v2.0 stay prose.
 const SHORT_CLOCK_FIELD = String.raw`(?:[ \t]*(?:[\dx?][a-z\d?]*|[a-z?]{1,2}))?`;
@@ -104,7 +108,7 @@ function maskWebvttStyle(css) {
 function hasWebvttStyle(css) {
   const masked = maskWebvttStyle(css);
   const selector = /:(?:\/\*\*\/)*:(?:\/\*\*\/)*cue(?:-region)?/gi;
-  const rule = /(?:[ \t\n\f]|\/\*\*\/)*\{[^{}]*\}/y;
+  const ruleOpen = /(?:[ \t\n\f]|\/\*\*\/)*\{/y;
   while (selector.test(masked)) {
     let at = selector.lastIndex;
     if (masked[at] === '(') {
@@ -119,8 +123,16 @@ function hasWebvttStyle(css) {
       selector.lastIndex = at;
       if (depth) continue;
     }
-    rule.lastIndex = at;
-    if (rule.test(masked)) return true;
+    ruleOpen.lastIndex = at;
+    if (!ruleOpen.test(masked)) continue;
+    let depth = 1;
+    for (at = ruleOpen.lastIndex; at < masked.length; at++) {
+      const token = masked[at];
+      if (token === '{') depth++;
+      else if (token === '}' && --depth === 0) return true;
+    }
+    // An unclosed rule consumes the rest of the block, including any nested cue selectors.
+    break;
   }
   return false;
 }

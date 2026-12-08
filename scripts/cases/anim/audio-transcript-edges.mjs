@@ -53,6 +53,18 @@ export default function audioTranscriptEdges({ is }) {
   const escapedStyle = String.raw`::c\75 e /* selector } */ { image: u\72l(img\29 /*literal); /* body { */ color: yellow; }`;
   is('WebVTT recognizes escaped cue selectors and URLs alongside CSS comments',
     transcriptLines(`WEBVTT captions\n\nSTYLE\n${escapedStyle}`).length === 0);
+  for (const rule of [
+    '::cue { --speaker: {name: test}; color: white }',
+    '::cue-region { --speaker: {name: {first: test}; label: {short: T}}; color: white }',
+    '::cue(:not(.quiet)) /* { */ {\n  --speaker: [{name: "}"}, {name: \'{\'}];\n  color: white\n}',
+    String.raw`::cue { --speaker: {left: \{; right: \7d ; /* } { */ name: test}; color: white }`,
+    String.raw`::cue { --speaker: {image: u\72l(img/*{literal); alt: url("a/*}b")}; color: white }`,
+    '/* ::cue { --speaker: { } */ ::cue { --speaker: {name: test} }',
+  ]) {
+    const source = `WEBVTT captions\n\nSTYLE\n${rule}`;
+    is(`WebVTT hides STYLE with balanced declaration blocks (${JSON.stringify(rule)})`, transcriptLines(source).length === 0);
+    is(`WebVTT renders no transcript for balanced STYLE metadata (${JSON.stringify(rule)})`, transcriptHtml({ auTranscript: source }) === '');
+  }
   const prose = 'WEBVTT is a subtitle format.\n\nNOTEBOOK\nSTYLE guide\nREGIONAL notes';
   is('Ordinary words that begin like WebVTT metadata still render as prose',
     JSON.stringify(transcriptLines(prose)) === JSON.stringify([
@@ -68,6 +80,10 @@ export default function audioTranscriptEdges({ is }) {
     ['STYLE', String.raw`::cue { image: my\75rl(img/* unfinished comment) }`],
     ['STYLE', String.raw`::cue { image: \78 url(img/* unfinished comment) }`],
     ['STYLE', String.raw`::cue { image: \75rl\28 img/* unfinished comment) }`],
+    ['STYLE', '::cue { --speaker: {name: test}; color: white'],
+    ['STYLE', '::cue { --speaker: {name: test; color: white }'],
+    ['STYLE', String.raw`::cue { --speaker: {name: "}"; /* } */ close: \}; image: u\72l(img/*}) }`],
+    ['STYLE', '::cue { --speaker: {name: test}; ::cue { color: white }'],
     ['REGION', 'Use short sentences.'], ['REGION', 'Scope: captions'], ['REGION', 'width: unknown'],
     ['NOTE', 'Use short sentences.'],
   ]) {
@@ -179,6 +195,34 @@ export default function audioTranscriptEdges({ is }) {
     is(`A damaged SRT stamp stays hidden without a sequence number (${timing})`,
       JSON.stringify(transcriptLines(aroundBlock(`${timing}\nBad`))) === JSON.stringify(adjacentCues));
   }
+  for (const [start, end, arrow] of [
+    ['00:00:01,000', '00:00:02,000', '-->'], ['00:01.000', '00:02.000', '->'],
+  ]) {
+    for (const [side, stamp] of [['start', start], ['end', end]]) {
+      for (const field of stamp.matchAll(/\d+/g)) {
+        const at = field.index + 1;
+        for (const damage of ['__', '??', '_?', '!�', 'y_', 'y_z']) {
+          const broken = stamp.slice(0, at) + damage + stamp.slice(at);
+          const timing = side === 'start' ? `${broken} ${arrow} ${end}` : `${start} ${arrow} ${broken}`;
+          is(`SRT drops repeated damage in a ${side} field of width ${field[0].length} (${timing})`,
+            JSON.stringify(transcriptLines(betweenCues(timing))) === JSON.stringify(adjacentCues));
+        }
+      }
+    }
+  }
+  for (const timing of [
+    '0__0:00:01,000 --> 0??0:00:02,000 align:start',
+    '__??:00:01,000 --> 00:00:02,000',
+    '00:??:01,___0 --> 00:00:02,000',
+    '0??0:00:01,000 ->',
+    '-> 0__0:00:02,000',
+    '12:v2,000 --> 00:04.000',
+    '00:12:v2.000 --> 00:04.000',
+    'v2:01.000 --> 00:04.000',
+  ]) {
+    is(`SRT drops damaged clocks with corroborating timing syntax (${timing})`,
+      JSON.stringify(transcriptLines(betweenCues(timing))) === JSON.stringify(adjacentCues));
+  }
   for (const timing of [
     '00:00:01,000 -> 00:00:02,000', '00:00:01,000 ---> 00:00:02,000', '00:00:01,000 -- > 00:00:02,000',
     '00:00:01,000 ->', '00:00:xx,000 -\t- > 00:00:yy,000', 'xx:00:01,000 -> 00:00:02,000', '-> 00:00:02,000',
@@ -237,6 +281,8 @@ export default function audioTranscriptEdges({ is }) {
   }
   for (const line of [
     '12:version2.0 --> continue', '12:v2.0 --> continue', '12:v2.0 --> 00:04.000', '12:v2.0 -> continue', '12:30.release -> continue',
+    '12:v2.000 --> 00:04.000', '12:V2.000 --> 00:04.000', '12:v22.000 -> 00:04.000', '12:v2.000 -> revision B',
+    '00:04.000 --> 12:v2.000', '12:v2.000 -->', '12:v2.000 --> 12:v3.000', '12:version2.000 --> 00:04.000',
     '12:30.1a -> revision B', '12:30.1abc --> revision B', '00:12:30,000 --> revision B',
   ]) {
     is(`Numbered fractional prose keeps its text and the adjacent cue keeps its timing (${line})`,
@@ -244,6 +290,11 @@ export default function audioTranscriptEdges({ is }) {
         { t: null, text: `1 ${line}` }, { t: 3, end: 4, text: 'Example' },
       ]));
   }
+  const versionParagraph = '2\n12:v2.000 --> 00:04.000';
+  is('A version label stays untimed between numbered SRT cues',
+    JSON.stringify(transcriptLines(aroundBlock(versionParagraph))) === JSON.stringify([
+      adjacentCues[0], { t: null, text: '2 12:v2.000 --> 00:04.000' }, adjacentCues[1],
+    ]));
   const sectionReference = '2\nSection:12:30.000 --> 00:04.000';
   is('A spelled-out label before two clock fields stays visible beside valid cues',
     JSON.stringify(transcriptLines(aroundBlock(sectionReference))) === JSON.stringify([
