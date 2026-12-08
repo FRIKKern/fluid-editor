@@ -22,6 +22,11 @@ export default ({ query }) => {
     <section data-note="A > B" class='section-hide--mobile section-hide--desktop'><section></section><img src="hidden.png"></section>
     <section class="x-section-hide--mobile section-hide--desktop"><img src="visible.png"></section>`;
   query(pageImages(base, 'index.html', hidden).join() === `${base}/visible.png`, 'Only real images in visible sections enter the sitemap');
+  query(pageImages(base, 'index.html', '<svg><style/></svg><img src="/visible.jpg">').join() === 'https://example.com/visible.jpg', 'A self-closing SVG style leaves the following image visible');
+  const styles = `<svg><style data-note="a > b" /></svg><img src="first.png">
+    <style data-note="/>">x { content: '<img src="css.png">'; }</style>
+    <style data-path=/theme/>x { content: '<img src="more-css.png">'; }</style><img src="last.png">`;
+  query(pageImages(base, 'index.html', styles).join() === `${base}/first.png,${base}/last.png`, 'A self-closing SVG style leaves later HTML style contents skipped');
   query(pageImages(base, name, '<img src="a&amp;#38;b.png">')[0] === `${base}/caf%C3%A9/a&#38;b.png`, 'An escaped entity is decoded once');
   query(pageImages(base, name, '<img src="a&#x110000;b.png">')[0] === `${base}/caf%C3%A9/a%EF%BF%BDb.png`, 'An out-of-range numeric reference becomes a replacement character');
   query(imageTags(['a\u0001&b]]>\uD800']) === '<image:image><image:loc>a&amp;b]]&gt;</image:loc></image:image>', 'Image XML escapes markup and omits illegal XML characters');

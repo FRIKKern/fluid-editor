@@ -53,15 +53,15 @@ export function searchStem() {
     loose: fold(query).replace(QUOTED, ' ').split(/\s+/).filter(Boolean),
   });
   let graphemes;
-  // Map folded offsets back to the original text when case or normalization changes a character's width.
+  // A folded match can touch part of a grapheme or reorder its marks. Map it back to the whole original grapheme.
   function offsets(source) {
     graphemes ||= new Intl.Segmenter();
     const starts = [], ends = [];
     for (const { segment, index } of graphemes.segment(source)) {
       const length = fold(segment).length;
       for (let i = 0; i < length; i++) {
-        starts.push(index + (length === segment.length ? i : 0));
-        ends.push(index + (length === segment.length ? i + 1 : segment.length));
+        starts.push(index);
+        ends.push(index + segment.length);
       }
     }
     return { starts, ends };
@@ -71,12 +71,13 @@ export function searchStem() {
   const hitsIn = (text, query, lang) => {
     const source = String(text ?? ''), needle = fold(query).replace(/["“”]/g, '').trim().replace(/\s+/g, ' '), hits = [];
     if (!source || !needle) return hits;
-    const nfc = source.normalize(), lower = nfc.toLowerCase(), low = lower.normalize();
-    const map = source !== nfc || lower.length !== nfc.length || lower !== low ? offsets(source) : null;
+    const low = fold(source), needsOffsets = /[^\x20-\x7e]/.test(source);
+    let map;
     const hitAt = (index, length, exact) => {
-      const at = map ? map.starts[index] : index;
-      const end = map ? map.ends[index + length - 1] : index + length;
-      return { at, length: end - at, exact };
+      if (!needsOffsets) return { at: index, length, exact };
+      map ||= offsets(source);
+      const at = map.starts[index];
+      return { at, length: map.ends[index + length - 1] - at, exact };
     };
     const addExact = (at, length) => {
       const hit = hitAt(at, length, true), prev = hits.at(-1);
@@ -92,11 +93,13 @@ export function searchStem() {
     const loose = quotedExact(query).loose.map((t) => t.replace(/^[¿¡]+|[.,!?;:…。！？、，；：]+$/g, '')).filter((t) => t.length >= 3);
     if (!loose.length) return hits;
     const exact = hits.slice();
+    let stemEnd = 0;
     for (const m of low.matchAll(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu)) {
-      const hit = hitAt(m.index, m[0].length, false), { at, length } = hit;
-      const end = at + length;
-      if (exact.some((h) => h.at < end && at < h.at + h.length)) continue;
-      if (loose.some((t) => formsMatch(t, m[0], lang))) hits.push(hit);
+      if (!loose.some((t) => formsMatch(t, m[0], lang))) continue;
+      const hit = hitAt(m.index, m[0].length, false), end = hit.at + hit.length;
+      if (hit.at < stemEnd || exact.some((h) => h.at < end && hit.at < h.at + h.length)) continue;
+      hits.push(hit);
+      stemEnd = end;
     }
     return hits;
   };

@@ -12,6 +12,7 @@ export default ({ query }) => {
   query(matches('Cafe\u0301 and İ', 'CAFÉ').join() === 'Cafe\u0301', 'Canonical accents match and keep the complete original spelling');
   query(matches('Cafe\u0301 and İ film', 'film').join() === 'film', 'Equal-length folded text can still shift an original match');
   query(matches('İ film T\u0308', 'film').join() === 'film', 'Offset mapping survives lowercase expansion and recomposition that cancel out');
+  query(matches('x \u0628\u0651\u0650 y \u0628\u0650\u0651', '\u0628\u0650', 'ar').join() === '\u0628\u0651\u0650,\u0628\u0650\u0651', 'A partial Arabic match highlights the complete grapheme in either mark order');
   query(matches('bo\u0338ked', 'bo\u0338kes').join() === 'bo\u0338ked', 'Stemming keeps a combining mark inside a word');
   query(matches('Booked yesterday', 'booking,').join() === 'Booked', 'A comma after a query word does not disable stemming');
   query(matches('Booked yesterday', '"booking",').length === 0, 'A quoted word stays literal beside punctuation');

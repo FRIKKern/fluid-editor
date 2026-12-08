@@ -16,8 +16,17 @@ const unesc = (s) => s.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (all, dec
   return cp > 0 && cp <= 0x10FFFF && !(cp >= 0xD800 && cp <= 0xDFFF) ? String.fromCodePoint(cp) : '\uFFFD';
 });
 
-const TAGS = /<!--[\s\S]*?(?:-->|$)|<(script|style|textarea|title|iframe|xmp)(?=[\s/>])(?:"[^"]*"|'[^']*'|[^"'<>])*>[\s\S]*?(?:<\/\1\s*>|$)|<(\/?)([a-z][\w:-]*)(?=[\s/>])((?:"[^"]*"|'[^']*'|[^"'<>])*)>/gi;
+const TAGS = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-z][\w:-]*)(?=[\s/>])((?:"[^"]*"|'[^']*'|[^"'<>])*)>/gi;
+const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp']);
 const ATTR = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+function selfClosing(raw) {
+  if (!raw.endsWith('/')) return false;
+  // A trailing slash can belong to an unquoted attribute value.
+  for (const attr of raw.matchAll(ATTR)) {
+    if (attr.index + attr[0].length === raw.length) return false;
+  }
+  return true;
+}
 function attrsOf(text) {
   const out = new Map();
   for (const [, name, quoted, single, bare] of text.matchAll(ATTR)) {
@@ -31,8 +40,19 @@ function attrsOf(text) {
 export function pageImages(base, name, text) {
   if (typeof base !== 'string' || typeof name !== 'string' || !name || typeof text !== 'string') return [];
   const page = addressOf(base, name), seen = new Set(), hidden = [];
-  for (const [, , closing, tag, raw] of text.matchAll(TAGS)) {
+  const tags = new RegExp(TAGS);
+  for (let match; (match = tags.exec(text));) {
+    const [, closing, tag, raw] = match;
     const kind = tag?.toLowerCase();
+    if (!closing && RAW_TEXT.has(kind)) {
+      // Foreign markup such as SVG can end the element in its opening tag.
+      if (selfClosing(raw)) continue;
+      const close = new RegExp(`</${kind}\\s*>`, 'gi');
+      close.lastIndex = tags.lastIndex;
+      if (!close.test(text)) break;
+      tags.lastIndex = close.lastIndex;
+      continue;
+    }
     if (kind === 'section') {
       if (closing) hidden.pop();
       else {
