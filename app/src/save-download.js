@@ -22,13 +22,13 @@ const ARROW = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true
 export const downloadButtonHtml = (k) => `<button type="button" class="cm-item save-download" tabindex="-1" data-download="${k}" aria-label="Download this save as a page file" title="Download" style="flex:none;width:32px;height:auto;justify-content:center;padding:0;color:#6b6b6b">${ARROW}</button>`;
 
 // The kept save selected by id under key, its pictures back, written as a page file. Resolves { text, name, missing } (missing:
-// how many pictures were left out), or null when that save is gone. store, save and fill stand in for a test.
-export async function downloadVersion(key, id, title, { store, save = saveFile, fill = fillPictures } = {}) {
+// how many pictures were left out), or null when that save is gone. The store and file writer can be supplied by a test.
+export async function downloadVersion(key, id, title, { store, save = saveFile } = {}) {
   const v = readSaves(key, store).find((x) => x.id === id);
   if (!v) return null;
   const lost = new Set();
-  const omitMissing = (value) => value.replace(/(?<![\w-])store:([0-9a-f]{32})(?![\w-])/g, (_, h) => { lost.add(h); return ''; });
-  const text = JSON.stringify(await fill(v.model), (_, value) => typeof value === 'string' ? omitMissing(value) : value);
+  const model = await fillPictures(v.model, { missing: (ref) => { lost.add(ref); return ''; } });
+  const text = JSON.stringify(model);
   const name = versionFileName(title ?? v.model.title, v.at);
   save(text, name, 'application/json');
   return { text, name, missing: lost.size };

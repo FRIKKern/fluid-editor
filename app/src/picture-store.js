@@ -1,14 +1,18 @@
 // The picture store (ours, not read on the oracle): Save keeps each picture the page holds as a data address (an Image
 // block's, a section background's, an effect's, a thumbnail's: any base64 data:image address in the model) in this
-// browser's IndexedDB, once per picture under a hash of it, and the saved page's text holds 'store:<hash>' in its place.
+// browser's IndexedDB, once per picture under a hash of it, and the saved picture address holds 'store:<hash>'.
 // A page full of pictures then saves until the much larger picture store is full, not when about a dozen fill local
 // storage. Reading a saved page puts the pictures back (fillPictures). Download Page File and the exports read the model
 // itself, so they keep the pictures inside. The developer menu's Picture storage (bindPictureStorage) removes the
 // pictures no kept text names.
 import { unusedHashes, storageWords, pictureWords, sizeWords } from './picture-storage.js';
+import { HTML_ATTR, htmlTags } from './html-tags.js';
 const DB = 'fe-pictures', STORE = 'pictures';
-const PIC = /data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]{200,}/gi;
-const REF = /store:([0-9a-f]{32})/g;
+const PIC = /^data:image\/[a-z0-9.+-]+;base64,([a-z0-9+/=]+)$/i;
+const REF = /^store:([0-9a-f]{32})$/;
+const SOURCE = /^(?:src|bgImage|bgFallback|image|imageUrl|poster|logo|icon|href|url|pics|custom)$|Src$/;
+const MARKUP = /^(?:html|siteHeader|siteFooter|pageHeader)$|Html$/;
+const ADDRESS_ATTR = /^(?:src|data-src|poster|background|href|xlink:href)$/i;
 const known = new Map(); // hash -> data address, every picture stored or read in this tab
 const hashes = new Map(); // data address -> hash, so a picture is hashed once per tab
 const stored = new Set(); // hashes this tab knows are in the store
@@ -29,7 +33,48 @@ export function hashOf(src) {
 }
 
 // The data address a picture stands for: a 'store:' reference as this tab read it (null when not yet read), else src.
-export const pictureOf = (src) => { const m = /^store:([0-9a-f]{32})$/.exec(src || ''); return m ? known.get(m[1]) ?? null : src || null; };
+export const pictureOf = (src) => { const m = REF.exec(src || ''); return m ? known.get(m[1]) ?? null : src || null; };
+
+function markupPictures(html, swap) {
+  let out = '', from = 0;
+  for (const { at, attrs, text } of htmlTags(html)) {
+    const fields = attrs.replace(HTML_ATTR, (attr, name, quote, value, bare) => {
+      const address = value ?? bare;
+      if (!address) return attr;
+      let next = address;
+      if (ADDRESS_ATTR.test(name)) next = swap(address);
+      if (name.toLowerCase() === 'style') next = address.replace(/(url\(\s*)(?:(["'])(.*?)\2|([^\s)]+))(?=\s*\))/gi,
+        (_, start, q, quoted, unquoted) => `${start}${q || ''}${swap(quoted ?? unquoted)}${q || ''}`);
+      if (name.toLowerCase() === 'srcset') next = address.replace(/(^|,\s*)(\s*)(data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+|store:[0-9a-f]+)(?=[\s,]|$)/gi,
+        (_, start, space, src) => start + space + swap(src));
+      if (next === address) return attr;
+      const delimiter = quote || (next ? '' : '"');
+      return attr.slice(0, attr.length - address.length - (quote ? 2 : 0)) + delimiter + next + delimiter;
+    });
+    if (fields === attrs) continue;
+    out += html.slice(from, at) + text.slice(0, text.length - attrs.length - 1) + fields + '>';
+    from = at + text.length;
+  }
+  return out + html.slice(from);
+}
+
+// Only address values are references. phoneCopies is an address-to-picture map, so its exact address keys are too.
+function mapPictures(model, swap) {
+  const walk = (node, key = '') => {
+    if (Array.isArray(node)) return node.map((value) => walk(value, key));
+    if (node && typeof node === 'object') {
+      if (key === 'phoneCopies') return Object.fromEntries(Object.entries(node).flatMap(([src, copy]) => {
+        const address = swap(src);
+        return address ? [[address, walk(copy)]] : [];
+      }));
+      return Object.fromEntries(Object.entries(node).map(([name, value]) => [name, walk(value, name)]));
+    }
+    if (typeof node !== 'string') return node;
+    if (SOURCE.test(key)) return swap(node);
+    return MARKUP.test(key) && node.includes('<') ? markupPictures(node, swap) : node;
+  };
+  return walk(model);
+}
 
 let opening = null;
 const open = () => (opening ??= new Promise((res, rej) => {
@@ -48,8 +93,14 @@ export const failOf = (e) => (e?.name === 'QuotaExceededError' || e?.name === 'N
 // The page's json for local storage, each picture swapped for its reference, after the pictures not yet stored are
 // written. Resolves { json } or { fail: 'full' | 'blocked' }.
 export async function stashPictures(pageJson) {
+  if (!/data:image\//i.test(pageJson)) return { json: pageJson };
   const fresh = new Map();
-  const json = pageJson.replace(PIC, (src) => { const h = hashOf(src); if (!stored.has(h)) fresh.set(h, src); return `store:${h}`; });
+  const json = JSON.stringify(mapPictures(JSON.parse(pageJson), (src) => {
+    if ((PIC.exec(src)?.[1].length ?? 0) < 200) return src;
+    const h = hashOf(src);
+    if (!stored.has(h)) fresh.set(h, src);
+    return `store:${h}`;
+  }));
   if (!fresh.size) return { json };
   for (const h of fresh.keys()) pending.add(h);
   try {
@@ -62,18 +113,33 @@ export async function stashPictures(pageJson) {
 }
 
 // A saved model with its 'store:' references swapped back for the pictures; one the store lacks stays as it is.
-export async function fillPictures(m) {
+export async function fillPictures(m, { missing = (ref) => ref } = {}) {
   if (!m || typeof m !== 'object') return m;
-  const json = JSON.stringify(m);
-  if (!json.includes('store:')) return m;
-  const want = new Set([...json.matchAll(REF)].map((x) => x[1]).filter((h) => !known.has(h)));
-  if (want.size) {
+  const refs = new Set();
+  mapPictures(m, (ref) => { const h = REF.exec(ref)?.[1]; if (h) refs.add(h); return ref; });
+  if (!refs.size) return m;
+  const want = [...refs].filter((h) => !known.has(h));
+  if (want.length) {
     try {
       const os = (await open()).transaction(STORE, 'readonly').objectStore(STORE);
-      await Promise.all([...want].map((h) => new Promise((res) => { const r = os.get(h); r.onsuccess = () => { if (typeof r.result === 'string') { known.set(h, r.result); hashes.set(r.result, h); stored.add(h); } res(); }; r.onerror = () => res(); })));
+      await Promise.all(want.map((h) => new Promise((res) => {
+        const r = os.get(h);
+        r.onsuccess = () => {
+          if (typeof r.result === 'string' && PIC.test(r.result)) {
+            known.set(h, r.result);
+            hashes.set(r.result, h);
+            stored.add(h);
+          }
+          res();
+        };
+        r.onerror = () => res();
+      })));
     } catch { /* no store: the references stay */ }
   }
-  return JSON.parse(json.replace(REF, (ref, h) => known.get(h) ?? ref));
+  return mapPictures(m, (ref) => {
+    const h = REF.exec(ref)?.[1];
+    return h ? known.get(h) ?? missing(ref) : ref;
+  });
 }
 
 // The saved page under key in local storage, its pictures back; null when there is none or it is not JSON.

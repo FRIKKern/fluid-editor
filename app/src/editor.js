@@ -210,7 +210,7 @@ import { fieldsFromText, previewHtml as pastePreviewHtml } from './form-paste-fi
 import { bindPreviewDevice } from './preview-device.js';
 import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js'; import './key-hints.js';
-import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
+import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict, readSaveState } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js'; import { styleSearch, bindStyleSearch } from './ss-search.js';
@@ -248,7 +248,8 @@ let page = new URLSearchParams(location.search).get('page') || null;
 const pageModel = page && await pageStart(page);
 if (!pageModel) page = null; // an unknown or odd name edits the demo
 const startModel = () => (page ? structuredClone(pageModel) : demoModel());
-let model = withSiteHeaderFixed(withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter((await fillPictures(load())) ?? startModel())), page))); // and the Mobile Information Bar (info-bar.js) // the footer and the Announcement Bar (announcement-bar.js) as last saved on any page (site-footer.js); its pictures from the store (picture-store.js)
+const openedSave = readSaveState(window, keyFor(page));
+let model = withSiteHeaderFixed(withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter((await fillPictures(load(openedSave.raw))) ?? startModel())), page))); // and the Mobile Information Bar (info-bar.js) // the footer and the Announcement Bar (announcement-bar.js) as last saved on any page (site-footer.js); its pictures from the store (picture-store.js)
 model = withSiteCode(model); // Code Injection's Site Header and Footer as last saved on any page (code-injection.js)
 let savedJson = JSON.stringify(model);
 let bp = 'desktop';
@@ -277,9 +278,8 @@ let doc = null;
 let win = null;
 
 // ---------- storage ----------
-function load() {
+function load(raw) {
   try {
-    const raw = localStorage.getItem(keyFor(page));
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -11428,13 +11428,16 @@ async function savePage() {
   let kept = await persist(json);
   while (kept === 'full' && dropOldestVersion(keyFor(page))) kept = await persist(json); // a full store: the oldest kept saves go first
   if (kept === 'ok') {
-    keepSiteFooter(model); // every page draws this footer from now on (site-footer.js)
-    keepSiteAnnouncement(model); // and this Announcement Bar (announcement-bar.js)
-    keepSiteHeaderFixed(model); // and the header's Fixed Position (header-fixed.js)
-    keepSitePromo(model); // and this Promotional Pop-up (promo-popup.js)
-    keepSiteInfo(model); // and this Mobile Information Bar (info-bar.js)
-    keepSiteCode(model); // and Code Injection's Site Header and Footer (code-injection.js)
+    const snapshot = JSON.parse(json);
+    keepSiteFooter(snapshot); // every page draws this footer from now on (site-footer.js)
+    keepSiteAnnouncement(snapshot); // and this Announcement Bar (announcement-bar.js)
+    keepSiteHeaderFixed(snapshot); // and the header's Fixed Position (header-fixed.js)
+    keepSitePromo(snapshot); // and this Promotional Pop-up (promo-popup.js)
+    keepSiteInfo(snapshot); // and this Mobile Information Bar (info-bar.js)
+    keepSiteCode(snapshot); // and Code Injection's Site Header and Footer (code-injection.js)
     savedJson = json;
+    const current = JSON.stringify(model);
+    if (current !== savedJson) keepDraft(keyFor(page), current, savedJson);
     keepVersion(keyFor(page), savedJson); // the save menu lists it (save-versions.js)
     note('Saved to this browser');
   } else {
@@ -11445,8 +11448,8 @@ async function savePage() {
 }
 // Open theirs (save-conflict.js): the page another tab saved, as one undo step, so Cmd+Z brings this tab's work back; it is
 // the saved page now. The steps kept for a reload go, as when another tab's Save opens on a reload (undo-keep.js).
-async function openTheirs() {
-  const stored = load();
+async function openTheirs(raw) {
+  const stored = load(raw);
   if (!stored?.sections) return false;
   const theirs = withSiteCode(withSiteHeaderFixed(withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter((await fillPictures(stored)) ?? startModel())), page))));
   if (editing) finishTextEdit();
@@ -11459,12 +11462,14 @@ async function openTheirs() {
   note(label); updateUi();
   return true;
 }
-saveConflict = bindSaveConflict({ win: window, key: keyFor(page), save: savePage, open: openTheirs, status: () => updateUi(), back: $('save') });
+saveConflict = bindSaveConflict({ win: window, key: keyFor(page), save: savePage, open: openTheirs, started: openedSave,
+  status: () => updateUi(), back: $('save'), unavailable: () => { note('Save failed: this browser could not lock page storage'); updateUi(); } });
 // Save by hand: Cancel and Open theirs keep nothing, so Autosave's mark is left as it was.
 const saveAsked = async () => { const kept = await saveConflict.save(); if (kept !== null) autoSave.saved(kept); return kept; };
 $('save').addEventListener('click', saveAsked);
 // Autosave waits while another tab's Save is unanswered: only Save asks.
-autoSave = bindAutoSave({ toggle: $('autosave'), saveButton: $('save'), save: () => saveConflict.save(), dirty: isDirty, busy: () => !!editing || !!gesture || document.body.classList.contains('is-preview') || saveConflict.stale() }); // auto-save.js
+autoSave = bindAutoSave({ toggle: $('autosave'), saveButton: $('save'), save: () => saveConflict.save({ automatic: true }), dirty: isDirty,
+  saving: saveConflict.pending, busy: () => !!editing || !!gesture || document.body.classList.contains('is-preview') || saveConflict.stale() }); // auto-save.js
 // Exit (Y3, parity/findings/EXIT.json): with unsaved changes the oracle asks "Exit Without
 // Saving?" with Save and Exit and no Cancel; Escape closes the question and keeps editing.
 // Exit discards the changes. Ours then opens the published page with the saved model.

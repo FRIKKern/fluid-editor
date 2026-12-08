@@ -1,9 +1,10 @@
 import { changesOf, dropOldestVersion, keepVersion, markSave } from '../../../app/src/save-versions.js';
 import { downloadVersion, versionFileName } from '../../../app/src/save-download.js';
 import { cleanName } from '../../../app/src/save-pins.js';
+import { stashPictures } from '../../../app/src/picture-store.js';
 
 export default async ({ query }) => {
-  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const globals = ['localStorage', 'indexedDB'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
   const at = new Date(2026, 11, 1, 14, 32).getTime(), key = 'page', sk = `${key}:saves`;
   const page = (title) => ({ title, sections: [{ id: 's', blocks: [] }] });
   const rows = () => JSON.parse(store.get(sk));
@@ -14,8 +15,23 @@ export default async ({ query }) => {
     setItem(k, v) { if (blocked) throw new Error('quota'); store.set(k, v); },
     removeItem: (k) => store.delete(k),
   };
-  const download = (id) => downloadVersion(key, id, undefined, { store: storage, save() {}, fill: async (m) => m });
+  const download = (id) => downloadVersion(key, id, undefined, { store: storage, save() {} });
+  const hash = 'a'.repeat(32), data = `data:image/png;base64,${'B'.repeat(200)}`;
+  const requested = [];
+  const db = {
+    open() {
+      const req = { result: { transaction: () => ({ objectStore: () => ({ get(id) {
+        requested.push(id);
+        const read = { result: id === hash ? data : undefined };
+        queueMicrotask(() => read.onsuccess());
+        return read;
+      } }) }) } };
+      queueMicrotask(() => req.onsuccess());
+      return req;
+    },
+  };
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
+  Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: db });
   try {
     keepVersion(key, JSON.stringify(page('First')), at);
     keepVersion(key, JSON.stringify(page('Second')), at);
@@ -37,19 +53,35 @@ export default async ({ query }) => {
     query(marked === false && dropped === false && store.get(sk) === before, 'Save history: failed writes preserve the existing list and report failure');
     blocked = false;
 
-    const picture = `store:${'a'.repeat(32)}`, prose = `Reference ${picture}a`;
-    const model = { ...page(prose), [picture]: 'untouched' };
-    model.sections[0].blocks = [{ id: 'image', src: picture }, { id: 'text', html: `<img src="${picture}">` }];
+    const picture = `store:${hash}`, missingHash = 'b'.repeat(32), missing = `store:${missingHash}`;
+    const longer = `${picture}a`, prose = `Reference ${picture}.`;
+    const model = { ...page(picture), description: prose, [picture]: 'untouched' };
+    model.sections[0].blocks = [
+      { id: 'image', src: picture }, { id: 'other', src: longer }, { id: 'missing', src: missing },
+      { id: 'text', html: `<p>${prose}</p><img src="${picture}"><img src='${longer}'><img src="${missing}">` },
+    ];
     store.set(sk, JSON.stringify([{ at, model }]));
     const result = await download(at);
     const parsed = JSON.parse(result.text);
-    query(parsed.title === prose && parsed[picture] === 'untouched' && parsed.sections[0].blocks[0].src === ''
-      && parsed.sections[0].blocks[1].html === '<img src="">' && result.missing === 1,
-    'Save download: missing pictures are counted once, with keys and longer tokens preserved');
+    const [image, other, absent, rich] = parsed.sections[0].blocks;
+    query(parsed.title === picture && parsed.description === prose && parsed[picture] === 'untouched' && other.src === longer,
+      'Save download: stored pictures leave titles, prose, object keys and longer tokens untouched');
+    query(image.src === data && absent.src === '' && rich.html === `<p>${prose}</p><img src="${data}"><img src='${longer}'><img src="">`
+      && result.missing === 1 && requested.join() === [hash, missingHash].join(),
+      'Save download: real stored pictures fill exact references and missing pictures are counted once');
+    const original = { ...page(data), [data]: 'untouched' };
+    original.sections[0].blocks = [{ src: data, html: `<img src="${data}" alt="${data}">` }];
+    const { json } = await stashPictures(JSON.stringify(original));
+    const stored = JSON.parse(json);
+    query(stored.title === data && stored[data] === 'untouched' && stored.sections[0].blocks[0].src === picture
+      && stored.sections[0].blocks[0].html === `<img src="${picture}" alt="${data}">`,
+      'Picture store: storing a picture preserves identical text in titles, object keys and alt text');
     store.set(sk, JSON.stringify([{ at, model: { sections: 'broken' } }]));
     query(await download(at) === null, 'Save download: a malformed history row cannot produce a page file');
   } finally {
-    if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor); else delete globalThis.localStorage;
+    for (const [k, descriptor] of globals) {
+      if (descriptor) Object.defineProperty(globalThis, k, descriptor); else delete globalThis[k];
+    }
   }
 
   const longName = versionFileName('東京'.repeat(200), at);

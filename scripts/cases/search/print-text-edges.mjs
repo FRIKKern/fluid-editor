@@ -1,5 +1,6 @@
 import { printHrefs } from '../../../app/src/print-clean.js';
 import { contentsEntries, contentsHtml } from '../../../app/src/print-contents.js';
+import { printSiteHtml } from '../../../app/src/print-site.js';
 
 export default ({ query }) => {
   const print = (tag) => printHrefs(`${tag}Link</a>`);
@@ -13,6 +14,11 @@ export default ({ query }) => {
     'Print links: a title cannot stand in for the print attribute');
   const comment = '<!-- <a href="https://example.test">Old link</a> -->';
   query(printHrefs(comment) === comment, 'Print links: commented-out links stay untouched');
+  const link = '<a href="https://example.test/one&#10;two">Example</a>';
+  const inert = `<script>const markup = '${link}';</script><style>.example { content: '${link}' }</style>`
+    + `<textarea>${link}</textarea><template><template></template>${link}</template>`;
+  query(printHrefs(inert + link) === inert + printHrefs(link) && printHrefs(link) !== link,
+    'Print links: scripts, styles, textareas and nested templates are untouched, and the next link is rewritten');
 
   const models = [
     { title: 'Home <&>', sections: [
@@ -32,4 +38,15 @@ export default ({ query }) => {
   const sheet = contentsHtml(entries);
   query(sheet.includes('Home &lt;&amp;&gt;') && sheet.includes('Café &lt;3') && sheet.includes('href="#print-3"'),
     'Print contents: titles and headings are escaped and entries link to their numbered pages');
+
+  const section = (anchor) => ({ id: anchor, anchor, rows: { desktop: 1, mobile: 1 }, blocks: [] });
+  const site = printSiteHtml([
+    { title: 'Home', sections: [section('print-2')], footer: [section('print-2-2')] },
+    { title: 'About', sections: [] },
+  ], '');
+  const about = /class="fe-print-contents-item"><a href="#([^"]+)">About<\/a>/.exec(site)?.[1];
+  query(about && about !== 'print-2' && about !== 'print-2-2'
+    && site.includes(`class="fe-print-page" id="${about}">\n<h1 class="fe-print-title">About</h1>`)
+    && (site.match(/ id="print-2"/g) || []).length === 1 && (site.match(/ id="print-2-2"/g) || []).length === 1,
+    'Print contents: an entry points to its page even when the original ID belongs to an authored section');
 };

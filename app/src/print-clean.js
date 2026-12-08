@@ -10,6 +10,7 @@
 // as words only. printHideCss() and printLinkCss() are two lines of site.css's print block (check-search.mjs holds
 // them equal); print emulation fires no beforeprint, so it is CSS alone.
 import { fileKindOf } from './file-links.js';
+import { htmlAttrs, htmlTags } from './html-tags.js';
 
 export const PRINT_HIDE = ['.fe-audio-dock', '.fe-audio-dock-room', '.fe-video-dock', '.fe-cookie-ui', '.fe-promo', '.fe-info-ui',
   '.fe-announcement-turn', '.fe-announcement-track > .fe-announcement-words:not(:first-child)', '.fe-chart-tools',
@@ -29,8 +30,6 @@ export function printHref(href) {
   return fileKindOf(h) ? h : '';
 }
 
-const OPEN = /<!--[\s\S]*?(?:-->|$)|<([a-z][\w:-]*)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
-const ATTR = /\s([^\s=/<>"']+)(?:\s*=\s*(?:(["'])([\s\S]*?)\2|([^\s<>"']+)))?/g;
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 export function decodePrintEntities(text) {
   return text.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (all, dec, hex, name) => {
@@ -41,20 +40,20 @@ export function decodePrintEntities(text) {
 }
 const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;');
 
-// Marks each text link (no class of its own, as the text editor writes it) and Button with data-print-href, quoted as
-// its href is, so a link written inside a page script's string keeps that string whole.
-export function printHrefs(html) {
-  return String(html ?? '').replace(OPEN, (open, name) => {
-    if (name?.toLowerCase() !== 'a') return open;
-    const attrs = new Map();
-    for (const [, raw, quote, value, bare] of open.matchAll(ATTR)) {
-      const key = raw.toLowerCase();
-      if (!attrs.has(key)) attrs.set(key, { quote, value: value ?? bare ?? '' });
-    }
+// Marks each rendered text link and Button with data-print-href, using the same quotes as its href.
+export function printHrefs(input) {
+  const html = String(input ?? '');
+  let out = '', from = 0;
+  for (const { name, text, attrs: fields, at } of htmlTags(html)) {
+    if (name !== 'a') continue;
+    const attrs = htmlAttrs(fields);
     const cls = attrs.get('class');
-    if ((cls && !decodePrintEntities(cls.value).split(/\s+/).includes('sqs-block-button-element')) || attrs.has('data-print-href')) return open;
+    if ((cls && !decodePrintEntities(cls.value).split(/\s+/).includes('sqs-block-button-element')) || attrs.has('data-print-href')) continue;
     const href = attrs.get('href');
     const to = href?.quote ? printHref(decodePrintEntities(href.value)) : '';
-    return to ? open.replace(/\s*\/?>$/, (end) => ` data-print-href=${href.quote}${attr(to)}${href.quote}${end}`) : open;
-  });
+    if (!to) continue;
+    out += html.slice(from, at) + text.replace(/\s*\/?>$/, (end) => ` data-print-href=${href.quote}${attr(to)}${href.quote}${end}`);
+    from = at + text.length;
+  }
+  return out + html.slice(from);
 }

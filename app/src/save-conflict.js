@@ -19,30 +19,36 @@ export function revisionOf(stored) {
 // True when the stored revision is one this tab has not seen: another tab saved since. None stored is never newer.
 export const isNewer = (mine, stored) => !!stored && (!mine || stored.n > mine.n || (stored.n === mine.n && (stored.at !== mine.at || stored.by !== mine.by)));
 
+export function readSaveState(win, key) {
+  try {
+    const store = win.localStorage;
+    return { raw: store.getItem(key), rev: revisionOf(store.getItem(revKey(key))) };
+  } catch { return {}; }
+}
+
+const sameSave = (a, b) => a.raw === b.raw && !isNewer(a.rev, b.rev) && !isNewer(b.rev, a.rev);
+
 const TEXT = {
   saved: ['Saved in another tab', 'This page was saved in another tab after you opened it. Saving now replaces those changes.'],
   removed: ['Removed in another tab', 'This page was removed in another tab after you opened it. Saving now keeps it again.'],
 };
 
-// save(): Save's own path, true when kept. open(): loads the stored page, false when there is none. status(): the top bar
-// draws note() again. back: the Save button. Returns save() for every Save (true or false as kept, null when not saved:
-// Cancel or Open theirs), stale() and note().
-export function bindSaveConflict({ win, key, save, open, status, back }) {
+// save(): Save's own path, true when kept. open(raw): loads the stored page, false when there is none. status(): the top bar
+// draws note() again. back: the Save button. Automatic saves leave a detected conflict for the next manual Save.
+export function bindSaveConflict({ win, key, save, open, status, back, started = readSaveState(win, key), unavailable = () => {} }) {
   const doc = win.document;
-  const read = (k) => { try { return win.localStorage.getItem(k); } catch { return undefined; } };
   const by = Math.random().toString(36).slice(2, 10);
-  let mine = revisionOf(read(revKey(key))), had = read(key) != null, state = '', busy = false;
+  let mine = started, had = mine.raw != null, state = '', busy = false;
   // A Save can run before the storage event arrives. A failed read is distinct from a missing page.
-  const look = () => {
-    const stored = read(key);
-    if (stored === undefined) return;
-    if (stored === null) state = had ? 'removed' : '';
+  const look = ({ raw, rev }) => {
+    if (raw === undefined) return;
+    if (raw === null) state = had ? 'removed' : '';
     else {
       had = true;
-      state = isNewer(mine, revisionOf(read(revKey(key)))) ? 'saved' : '';
+      state = (mine.raw !== undefined && mine.raw !== raw) || isNewer(mine.rev, rev) ? 'saved' : '';
     }
   };
-  const refresh = () => { const was = state; look(); if (state !== was) status(); };
+  const refresh = (stored = readSaveState(win, key)) => { const was = state; look(stored); if (state !== was) status(); };
   win.addEventListener('storage', (e) => {
     let local = null; try { local = win.localStorage; } catch {}
     if (e.storageArea !== local || (e.key !== null && e.key !== key && e.key !== revKey(key))) return;
@@ -78,34 +84,58 @@ export function bindSaveConflict({ win, key, save, open, status, back }) {
     buttons()[0].focus();
   });
 
-  const keep = async () => {
+  const keep = async (stored) => {
     const kept = await save();
     if (kept) {
-      const next = { n: Math.max(mine?.n || 0, revisionOf(read(revKey(key)))?.n || 0) + 1, at: Date.now(), by };
+      const next = { n: Math.max(mine.rev?.n || 0, stored.rev?.n || 0) + 1, at: Date.now(), by };
       try { win.localStorage.setItem(revKey(key), JSON.stringify(next)); } catch {}
-      mine = next; had = true; look(); status();
+      // The stored page is also compared, in case quota allowed the page but not its revision record.
+      mine = readSaveState(win, key); had = true; look(mine); status();
     }
     return kept;
   };
+  // Keep the revision check, page persistence and revision update in one origin-wide lock per page.
+  // An unanswered dialog must leave the lock available to other tabs.
+  const locked = async (run) => {
+    let acquired = false;
+    try {
+      return await win.navigator.locks.request(`fluid-editor:save:${key}`, () => { acquired = true; return run(); });
+    } catch (e) {
+      if (acquired) throw e;
+      unavailable();
+      return false;
+    }
+  };
+  look(readSaveState(win, key));
   return {
     note: () => (state ? TEXT[state][0] : ''),
     stale: () => !!state,
-    async save() {
+    pending: () => busy,
+    async save({ automatic = false } = {}) {
       if (busy) return null;
       busy = true;
       try {
-        refresh();
-        if (state) {
-          const pick = await ask(state);
+        let approved = null;
+        while (true) {
+          const result = await locked(() => {
+            const stored = readSaveState(win, key);
+            refresh(stored);
+            if (!state || (approved && sameSave(approved, stored))) return keep(stored);
+            return automatic ? null : { stored, why: state };
+          });
+          if (!result?.why) return result;
+          const pick = await ask(result.why);
           if (pick === 'cancel') return null;
           if (pick === 'theirs') {
-            const theirs = revisionOf(read(revKey(key)));
-            if ((await open()) !== false) { mine = theirs; had = true; }
-            look(); status();
-            return null;
+            return await locked(async () => {
+              const theirs = readSaveState(win, key);
+              if ((await open(theirs.raw)) !== false) { mine = theirs; had = true; }
+              refresh();
+              return null;
+            });
           }
+          approved = result.stored;
         }
-        return await keep();
       } finally { busy = false; }
     },
   };

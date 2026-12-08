@@ -1,5 +1,5 @@
 // Print Site's contents sheet (print-site.js; ours): the site's title, the date and a numbered list of the pages printed,
-// in the Pages menu's order, each a link to its part (#print-1, …) with up to three of its first headings, from its shown
+// in the Pages menu's order, each a link to its part with up to three of its first headings, from its shown
 // Text and Markdown blocks, under it, and its address when Export Site has one. Black on white in the site's fonts; it
 // breaks onto its own sheet. A site of one page gets none (printSiteHtml).
 import { pageNames } from './export-site.js';
@@ -22,12 +22,17 @@ function blockHeads(b) {
 
 // One entry per page model: { title, id, heads } and, with a site address, its address: about.html, or with Export
 // Site's Folders choice on (`folders`) about/ and the home page the site address itself, as the canonical links name them.
-export function contentsEntries(models, address = '', folders = false) {
+export function contentsEntries(models, address = '', folders = false, existingIds = []) {
   const base = siteAddress(address);
   const names = !base ? [] : folders ? folderNames(pageNames(models)) : pageNames(models);
+  const taken = new Set(existingIds);
   return models.map((m, i) => {
     const heads = (m.sections || []).filter((s) => !s.hidden).flatMap((s) => (s.blocks || []).flatMap(blockHeads)).filter(Boolean).slice(0, 3);
-    const e = { title: m.title || 'Page', id: `print-${i + 1}`, heads };
+    const root = `print-${i + 1}`;
+    let id = root;
+    for (let n = 2; taken.has(id); n++) id = `${root}-${n}`;
+    taken.add(id);
+    const e = { title: m.title || 'Page', id, heads };
     if (base) e.address = pageAddress(base, names[i].toWellFormed());
     return e;
   });
