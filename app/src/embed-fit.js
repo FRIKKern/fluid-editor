@@ -16,21 +16,42 @@ const HTML_SPECIAL = new Set(('address applet area article aside base basefont b
   'center col colgroup dd details dialog dir div dl dt embed fieldset figcaption figure footer form frame frameset h1 h2 h3 h4 h5 h6 ' +
   'head header hgroup hr html iframe img input li link listing main marquee menu meta nav noembed noframes noscript object ol p ' +
   'param plaintext pre script search section select source style summary table tbody td template textarea tfoot th thead title tr track ul wbr xmp').split(' '));
-// These end tags have their own handling in the body, table, or select insertion modes.
-const HTML_SCOPED_END = new Set(('a address applet article aside b big blockquote body br button caption center code dd ' +
-  'details dialog dir div dl dt em fieldset figcaption figure font footer form h1 h2 h3 h4 h5 h6 header hgroup html i li listing ' +
-  'main marquee menu nav nobr object ol optgroup option p pre s search section select small strike strong table tbody td ' +
-  'template tfoot th thead tr tt u ul').split(' '));
+const HTML_IN_SCOPE_END = new Set(('address applet article aside blockquote button center dd details dialog dir div dl dt ' +
+  'fieldset figcaption figure footer header hgroup listing main marquee menu nav object ol pre search section select summary ul').split(' '));
+const HTML_TABLE_END = new Set('caption table tbody td tfoot th thead tr'.split(' '));
+const HTML_FORMATTING_END = new Set('a b big code em font i nobr s small strike strong tt u'.split(' '));
+const HTML_CURRENT_END = new Set(['body', 'form', 'html', 'optgroup', 'option']);
 const SVG_HTML = new Set(['foreignobject', 'desc', 'title']);
 const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
 const BREAKOUT = new Set(('b big blockquote body br center code dd div dl dt em embed h1 h2 h3 h4 h5 h6 head hr i img li ' +
   'listing menu meta nobr ol p pre ruby s small span strong strike sub sup table tt u ul var').split(' '));
 const P_CLOSERS = new Set(('address article aside blockquote center dd details dialog dir div dl dt fieldset figcaption ' +
   'figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr li listing main menu nav ol p plaintext pre search section summary table ul xmp').split(' '));
-const HTML_BUTTON_SCOPE = new Set('applet button caption html marquee object table td template th'.split(' '));
+const HTML_SCOPE = new Set('applet caption html marquee object select table td template th'.split(' '));
+const HTML_TABLE_SCOPE = new Set(['html', 'table', 'template']);
 const HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 const lower = (s) => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
-const num = (v) => (/^\s*\d+(?:\.\d+)?(?:px)?\s*$/i.test(v || '') ? parseFloat(v) : 0);
+
+// These are all WHATWG named references that expand to characters accepted by a dimension.
+const DIMENSION_ENTITIES = new Map([
+  ['MediumSpace', '\u205f'], ['NewLine', '\n'], ['NonBreakingSpace', '\u00a0'], ['Tab', '\t'],
+  ['ThickSpace', '\u205f\u200a'], ['ThinSpace', '\u2009'], ['VeryThinSpace', '\u200a'],
+  ['emsp13', '\u2004'], ['emsp14', '\u2005'], ['emsp', '\u2003'], ['ensp', '\u2002'],
+  ['hairsp', '\u200a'], ['nbsp', '\u00a0'], ['numsp', '\u2007'], ['period', '.'],
+  ['puncsp', '\u2008'], ['thinsp', '\u2009'],
+]);
+const DIMENSION_REF = /&#(?:[xX]([\da-fA-F]+)|(\d+));?|&([A-Za-z][\dA-Za-z]*);|&nbsp(?![\dA-Za-z=])/g;
+
+function dimension(raw = '') {
+  const value = raw.replace(DIMENSION_REF, (ref, hex, dec, named) => {
+    if (named) return DIMENSION_ENTITIES.get(named) ?? ref;
+    if (ref === '&nbsp') return '\u00a0';
+    const code = hex ? parseInt(hex, 16) : Number(dec);
+    // Invalid scalars and the C1 replacement characters all fail the dimension grammar.
+    return code <= 0x10ffff ? String.fromCodePoint(code) : '\ufffd';
+  });
+  return /^\s*\d+(?:\.\d+)?(?:px)?\s*$/i.test(value) ? parseFloat(value) : 0;
+}
 
 function skipSpace(html, at) {
   while (SPACE.test(html[at])) at++;
@@ -110,7 +131,7 @@ function rawTextClose(html, name, from) {
 }
 
 function fittedAttrs(html, from, tag, attrs) {
-  const w = num(attrs.get('width')?.value), h = num(attrs.get('height')?.value), ratio = w / h;
+  const w = dimension(attrs.get('width')?.value), h = dimension(attrs.get('height')?.value), ratio = w / h;
   if (!(ratio > 0 && Number.isFinite(ratio))) return null;
   const style = attrs.get('style'), quote = style?.quote ?? '"';
   const own = style?.quote ? style.value : style?.value.replaceAll('"', '&quot;');
@@ -197,16 +218,29 @@ export function fitFrames(value) {
         popTo(foreignMatch);
         continue;
       }
-      if (name === 'form' && !lastHtml.has('template')) formOpen = false;
-      const match = lastHtml.get(name);
-      if (match === undefined) continue;
+      // With no foreign match, apply the HTML end-tag rules to the same stack.
       if (name === 'p') {
         closeParagraph();
-      } else if (HTML_SCOPED_END.has(name)) {
-        if (!parent.namespace && match >= parent.scopeStart) popTo(match);
-      } else if (match >= parent.specialDepth) {
-        popTo(match);
+        continue;
       }
+      const formInTemplate = name === 'form' && lastHtml.has('template');
+      if (name === 'form' && !formInTemplate) formOpen = false;
+      const match = HEADINGS.has(name)
+        ? Math.max(...Array.from(HEADINGS, (heading) => lastHtml.get(heading) ?? -1))
+        : lastHtml.get(name) ?? -1;
+      if (match < 0) continue;
+      let boundary = parent.specialDepth;
+      if (name === 'template') boundary = 0;
+      else if (name === 'li') boundary = parent.listScopeDepth;
+      else if (HTML_IN_SCOPE_END.has(name) || HEADINGS.has(name) || formInTemplate) boundary = parent.scopeDepth;
+      else if (HTML_TABLE_END.has(name)) boundary = parent.tableScopeDepth;
+      else if (HTML_FORMATTING_END.has(name)) boundary = parent.namespace ? parent.scopeDepth : parent.scopeStart;
+      else if (HTML_CURRENT_END.has(name)) {
+        if (!parent.namespace) boundary = parent.scopeStart;
+        // Outside a template, the form end tag removes only the form. Body and html end tags leave the stack in place.
+        else if (name === 'form' || name === 'body' || name === 'html') continue;
+      }
+      if (match >= boundary) popTo(match);
       continue;
     }
 
@@ -252,12 +286,19 @@ export function fitFrames(value) {
         : HTML_SPECIAL.has(name);
       const depth = open.length;
       const specialDepth = special ? depth : parent?.specialDepth ?? -1;
-      // Cache scope boundaries so paragraph and list-item closures need only indexed lookups.
-      const buttonScopeDepth = (namespace ? special : HTML_BUTTON_SCOPE.has(name)) ? depth : parent?.buttonScopeDepth ?? -1;
+      // Cache scope boundaries so a reprocessed end tag can search across namespaces in constant time.
+      const scopeBoundary = namespace ? special : HTML_SCOPE.has(name);
+      const scopeDepth = scopeBoundary ? depth : parent?.scopeDepth ?? -1;
+      const buttonScopeDepth = scopeBoundary || (!namespace && name === 'button') ? depth : parent?.buttonScopeDepth ?? -1;
+      const listScopeDepth = scopeBoundary || (!namespace && (name === 'ol' || name === 'ul')) ? depth : parent?.listScopeDepth ?? -1;
+      const tableScopeDepth = !namespace && HTML_TABLE_SCOPE.has(name) ? depth : parent?.tableScopeDepth ?? -1;
       const listItemBoundary = special && (namespace || (name !== 'address' && name !== 'div' && name !== 'p'))
         ? depth : parent?.listItemBoundary ?? -1;
       const names = namespace ? lastForeign : lastHtml;
-      open.push({ name, namespace, scopeStart, point, specialDepth, buttonScopeDepth, listItemBoundary, previous: names.get(name) });
+      open.push({
+        name, namespace, scopeStart, point, specialDepth, scopeDepth, buttonScopeDepth, listScopeDepth, tableScopeDepth,
+        listItemBoundary, previous: names.get(name),
+      });
       names.set(name, depth);
     }
   }

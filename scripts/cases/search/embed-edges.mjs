@@ -165,6 +165,12 @@ export default ({ query }) => {
     ['a direct foreignObject end tag', '<svg><foreignObject></foreignobject><style/></svg>', ''],
     ['an explicit HTML div end tag', '<svg><title><div><section></div></title><style/></svg>', ''],
     ['a foreign end tag falling back to HTML rules', '<svg><title><span><svg></title><style/></svg>', ''],
+    ['a div end tag reprocessed from SVG', '<div><svg></div>', ''],
+    ['a div end tag reprocessed from nested MathML', '<div><math><mrow></div>', ''],
+    ['a summary end tag reprocessed past ordinary foreign and special HTML elements', '<summary><button><svg><g></summary>', ''],
+    ['a heading end tag reprocessed from SVG', '<h1><svg></h2>', ''],
+    ['a formatting end tag reprocessed from SVG', '<b><section><svg></b>', ''],
+    ['a table cell end tag reprocessed from an SVG integration point', '<table><tr><td><svg><title></td><![CDATA[>', ']]></tr></table>'],
     ['a special non-HTML annotation-xml blocking an end tag', '<math><mtext><span><math><annotation-xml></mtext><svg><title>', '</title></svg>'],
     ['a div breakout', '<svg><g><div>', '</div>'],
     ['a font breakout', '<math><mrow><font color=red>', '</font>'],
@@ -173,12 +179,34 @@ export default ({ query }) => {
     query(fitFrames(start + smallFrame + end) === start + fittedSmallFrame + end, `iframe fitting follows ${label}`);
   }
   for (const html of [
+    `<section><svg><section></section>${smallFrame}</svg></section>`,
+    `<section><svg><title><span><svg></section>${smallFrame}</svg></span></title></svg></section>`,
+    `<b><svg><title><span><svg></b>${smallFrame}</svg></span></title></svg></b>`,
+    `<li><ul><svg></li>${smallFrame}</svg></ul></li>`,
+    `<form><svg></form>${smallFrame}</svg>`,
     `<svg><font>${smallFrame}</font></svg>`,
     `<math><mtext><mglyph>${smallFrame}</mglyph><malignmark>${smallFrame}</malignmark></mtext></math>`,
     `<math><annotation-xml encoding=application/xml>${smallFrame}</annotation-xml></math>`,
     '<iframe width=4 height=3/></iframe>',
     '<iframe title=one\u00a0width=4 height=3></iframe>',
   ]) query(fitFrames(html) === html, `iframe fitting preserves ${html}`);
+  for (const [attributes, width] of [
+    ['width="&#49;6" height="&#x39;"', 16],
+    ['width="16&#x;" height=9', 0],
+    ['width=&#49&#X36 height=&#57', 16],
+    ['width="&Tab;&ThickSpace;16&period;5&#112;&#x78;&nbsp" height="&#57;&NewLine;"', 16.5],
+    ['width=&emsp13;16&nbsp&#x20; height=9', 16],
+    ['width="&nbsp16" height=9', 0],
+    ['width="16&nbsp=1" height=9', 0],
+    ['width="16&Period;5" height=9', 0],
+    ['width="&amp;#49;6" height=9', 0],
+    ['width="16&#x80;" height=9', 0],
+    ['width="16&#x110000;" height=9', 0],
+  ]) {
+    const tag = `<iframe ${attributes}`;
+    const expected = width ? `${tag} style="aspect-ratio: ${width} / 9; height: auto;"></iframe>` : `${tag}></iframe>`;
+    query(fitFrames(`${tag}></iframe>`) === expected, `iframe fitting uses decoded dimensions in ${attributes}`);
+  }
   for (const attributes of ["title=Bob's", 'title=Bob"s', 'title=one\u00a0two']) {
     query(fitFrames(`<iframe ${attributes} width=4 height=3></iframe>`) === fittedSmallFrame.replace('<iframe ', `<iframe ${attributes} `), `iframe fitting preserves ${attributes}`);
   }
