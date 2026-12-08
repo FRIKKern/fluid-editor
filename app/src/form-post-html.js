@@ -4,11 +4,13 @@
 // so a popup copy sent again runs it again. The editor's Edit Post-Submit view shows it with no script run.
 import { heldHtml } from './raw-held.js';
 
+export const postHtmlTemplate = (html) => `<template data-fe-post-source><textarea>\n${String(html).replace(/&/g, '&amp;').replace(/<\/textarea/gi, (tag) => `&lt;${tag.slice(1)}`)}</textarea></template>`;
+
 // On the editor's canvas (hold) it is held escaped, and raw-held.js fills the template with it cleaned of script.
 // The published template holds text so even unfinished markup cannot affect the rest of the page.
 export function postHtmlSlot(html, hold = false) {
   if (!html) return '';
-  const template = hold ? heldHtml(html, true) : `<template data-fe-post-source><textarea>\n${String(html).replace(/&/g, '&amp;').replace(/<\/textarea/gi, (tag) => `&lt;${tag.slice(1)}`)}</textarea></template>`;
+  const template = hold ? heldHtml(html, true) : postHtmlTemplate(html);
   return `<div class="form-submission-html">${template}</div>`;
 }
 

@@ -1,4 +1,6 @@
 import { postHtmlSlot, POST_HTML_RUN_JS } from '../../../app/src/form-post-html.js';
+import { exportHtml } from '../../../app/src/render.js';
+import { FORM_COPY_SCRIPT } from '../../../app/src/form-copy.js';
 import { formSendAttrs, formSendHtml, sendTargetOf } from '../../../app/src/form-send-to.js';
 import { FORM_NUMBER_SCRIPT } from '../../../app/src/form-number-format.js';
 import { writeNumberBound } from '../../../app/src/form-number.js';
@@ -28,6 +30,19 @@ export default async ({ query }) => {
   new Function('w', 'document', POST_HTML_RUN_JS)({ querySelector: () => slotNode }, { createElement: () => parsed });
   same(parsed.innerHTML, source, 'post-submit HTML is parsed from its original source when sent');
 
+  const href = '/contact?topic=help&amp;via=form#hours';
+  const link = `<a href="${href}">Contact</a>`;
+  const confirmation = `</template>${link}<textarea>${link}</textarea>`;
+  const area = { area: [1, 2, 3, 8] };
+  const formPage = { title: 'Form', sections: [{ id: 'form', rows: { desktop: 8, mobile: 8 }, blocks: [
+    { id: 'test-form', type: 'form', layout: { desktop: area, mobile: area }, post: { html: confirmation } },
+  ] }] };
+  const exported = exportHtml(formPage, '', '', {}, { files: new Map([['contact', 'Contact-2.html']]) });
+  const exportedSource = /<template data-fe-post-source><textarea>\n([\s\S]*?)<\/textarea><\/template>/.exec(exported)?.[1];
+  same(exportedSource?.replace(/&lt;/g, '<').replace(/&amp;/g, '&'),
+    confirmation.replace(href, 'Contact-2.html?topic=help&amp;via=form#hours'),
+    'Export HTML rewrites confirmation links and leaves their query, fragment and textarea text intact');
+
   query(!!sendTargetOf({ sendTo: 'service', sendAddress: 'https://user@example.test/submit' })?.error, 'service addresses with credentials are refused before send');
   same(formSendAttrs({ sendTo: 'service', sendAddress: 'https://example.test/submit?a="quoted"&b=2' }),
     ' data-send="service" data-send-to="https://example.test/submit?a=%22quoted%22&amp;b=2"', 'service URLs are escaped for their attribute');
@@ -38,18 +53,50 @@ export default async ({ query }) => {
   new Function('window', 'top', 'self', 'performance', 'fetch', 'setTimeout', /<script>([\s\S]*)<\/script>/.exec(sendHtml)[1])(
     win, frame, frame, { now: () => 3000 }, (to, init) => { requests.push([to, init]); return Promise.resolve({ ok: true }); }, (done) => done(),
   );
-  const item = (label, value, hidden) => ({
-    closest: (selector) => hidden && selector.includes('followup') ? {} : null,
-    querySelector: () => ({ cloneNode: () => ({ querySelectorAll: () => [], textContent: label }) }),
-    querySelectorAll: (selector) => selector === 'input:checked' ? [] : [{ value }],
-  });
-  await new Promise((resolve, reject) => win.__feFormSend({
+  const item = (label, value) => {
+    const row = {
+      hidden: false, disabled: false,
+      closest: (selector) => row.hidden && selector.includes('.followup-question-container[hidden]')
+        || row.disabled && selector.includes('fieldset.followup-fields[disabled]') ? {} : null,
+      matches: () => false,
+      querySelector: (selector) => selector.startsWith(':scope')
+        ? { cloneNode: () => ({ querySelectorAll: () => [], textContent: label }) } : null,
+      querySelectorAll: (selector) => selector === 'input:checked' ? [] : [{ value, closest: () => null }],
+    };
+    return row;
+  };
+  const followup = item('Previous answer', 'Stale');
+  const disabled = item('Disabled answer', 'Stale too');
+  const items = [item('Name', 'Ada'), item('Active answer', 'Here'), followup, disabled];
+  const form = {
     dataset: { send: 'service', sendTo: 'https://example.test/submit?a=1&b=2' },
     querySelector: () => null,
-    querySelectorAll: () => [item('Name', 'Ada', false), item('Previous answer', 'Stale', true)],
-  }, resolve, reject));
+    querySelectorAll: () => items,
+    matches: (selector) => selector === 'form.fe-form',
+  };
+  followup.hidden = true;
+  disabled.disabled = true;
+  await new Promise((resolve, reject) => win.__feFormSend(form, resolve, reject));
   same(requests.map(([to, { method, body }]) => [to, method, [...body]]),
-    [['https://example.test/submit?a=1&b=2', 'POST', [['Name', 'Ada']]]], 'service sends only visible answers in FormData');
+    [['https://example.test/submit?a=1&b=2', 'POST', [['Name', 'Ada'], ['Active answer', 'Here']]]], 'service sends only visible answers in FormData');
+
+  let onSent, copyLine, copyBlob;
+  const post = { querySelector: () => null, append: (line) => { copyLine = line; } };
+  form.parentNode = { querySelector: () => post };
+  const copyDoc = {
+    defaultView: { Blob, URL: { createObjectURL: (blob) => { copyBlob = blob; return 'blob:copy'; } }, setTimeout() {} },
+    addEventListener: (type, fn) => { if (type === 'fe-form-sent') onSent = fn; },
+    createElement: () => ({
+      children: [], style: {}, append(child) { this.children.push(child); },
+      addEventListener(type, fn) { this[type] = fn; }, click() {}, remove() {},
+    }),
+    body: { append() {} },
+  };
+  new Function('document', FORM_COPY_SCRIPT)(copyDoc);
+  onSent({ target: form });
+  copyLine.children.find((child) => child.className === 'form-copy-download').click();
+  same((await copyBlob.text()).split('\n').slice(3, -1), ['Name: Ada', 'Active answer: Here'],
+    'the downloaded copy omits filled follow-ups after their option is hidden or disabled');
 
   const formEvents = {}, pageEvents = {};
   const numberField = { value: '1,234', min: '-10', max: '10', dataset: {}, matches: () => true, setCustomValidity() {} };
@@ -63,11 +110,26 @@ export default async ({ query }) => {
   same(numberField.value, '1.234', 'focus shows the number in plain notation');
   formEvents.focusout({ target: numberField });
   same([numberField.value, numberField.dataset.feNum], ['1,234', ''], 'blur preserves an untouched German decimal');
-  numberField.value = '-1,234';
   const submit = { target: { querySelectorAll: () => [numberField] } };
+  formEvents.focusin({ target: numberField });
+  numberField.selectionStart = 4;
+  numberField.selectionEnd = 5;
+  formEvents.beforeinput?.({ target: numberField });
+  numberField.value = '1.235';
+  formEvents.input({ target: numberField });
+  formEvents.focusout({ target: numberField });
+  same([numberField.value, numberField.dataset.feNum], ['1,235', ''], 'editing the last digit keeps the German decimal within bounds');
+  pageEvents.submit(submit);
+  same([numberField.value, numberField.dataset.feNum], ['1.235', ''], 'German decimal edits are submitted in plain notation');
+
+  numberField.value = '-1,234';
+  formEvents.input({ target: numberField });
   pageEvents.submit(submit);
   pageEvents['fe-form-sent'](submit);
   same([numberField.value, numberField.dataset.feNum], ['-1.234', ''], 'submit and its copy preserve a negative German decimal within bounds');
+  numberField.selectionStart = 0;
+  numberField.selectionEnd = numberField.value.length;
+  formEvents.beforeinput?.({ target: numberField });
   numberField.value = '-2.345';
   formEvents.input({ target: numberField });
   same(numberField.dataset.feNum, 'min', 'a freshly typed German thousands separator still applies the negative minimum');

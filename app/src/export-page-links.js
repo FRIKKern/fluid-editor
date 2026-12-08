@@ -2,6 +2,7 @@
 import { keyFor } from './model-key.js';
 import { fileName } from './page-file.js';
 import { madePages, sitePages } from './page-list.js';
+import { postHtmlTemplate } from './form-post-html.js';
 
 // Number colliding titles in page order.
 // A model's own file (Page Not Found is 404.html) is reserved before any title is named, so a page titled 404 gets
@@ -35,11 +36,11 @@ export function exportPageFiles(model, current) {
 }
 
 // Match whole tags so quoted attributes are read as a unit and markup inside raw text or comments is left alone.
-const TAG = /<!--[\s\S]*?(?:-->|$)|<(script|style|textarea|title|iframe|xmp)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>[\s\S]*?(?:<\/\1\s*>|$)|<([a-z][\w:.-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>/gi;
+const TAG = /<!--[\s\S]*?(?:-->|$)|<(script|style|textarea|title|iframe|xmp)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>[\s\S]*?(?:<\/\1\s*>|$)|<template data-fe-post-source><textarea>\n([\s\S]*?)<\/textarea><\/template>|<([a-z][\w:.-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>/gi;
 const ATTR = /(\s+[^\s=/"'<>]+)(?:(\s*=\s*)("[^"]*"|'[^']*'|[^\s"'<>]+))?/g;
 
 export function rewriteExportPageLinks(html, files) {
-  return html.replace(TAG, (tag, _raw, name, attrs) => {
+  const anchor = (tag, _raw, _postSource, name, attrs) => {
     if (name?.toLowerCase() !== 'a') return tag;
     return `<${name}${attrs.replace(ATTR, (attr, key, equals, value) => {
       if (!equals || key.trim().toLowerCase() !== 'href') return attr;
@@ -50,5 +51,10 @@ export function rewriteExportPageLinks(html, files) {
       const file = files.get(slug);
       return file ? `${key}${equals}${quote}${file}${href.slice(path.length)}${quote}` : attr;
     })}>`;
+  };
+  return html.replace(TAG, (tag, raw, postSource, name, attrs) => {
+    if (postSource === undefined) return anchor(tag, raw, postSource, name, attrs);
+    const source = postSource.replace(/&lt;|&amp;/g, (entity) => entity === '&lt;' ? '<' : '&');
+    return postHtmlTemplate(source.replace(TAG, anchor));
   });
 }

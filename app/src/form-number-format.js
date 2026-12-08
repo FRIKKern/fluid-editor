@@ -58,21 +58,39 @@ export function bindNumberFields(doc, readNumber, groupNumber) {
   win.__formNumber = true;
   const isNum = (c) => !!(c && c.matches && c.matches('input[data-fe-num]'));
   const lang = () => doc.documentElement.lang;
-  // A plain point we wrote can be a thousands separator when the visitor types it.
-  const plainValues = new WeakMap();
+  // Keep the decimal point we wrote until the visitor edits the separator itself.
+  const plainPoints = new WeakMap();
+  const pointNumber = /^[-−+]?\d*\.\d*$/;
   const check = (c) => {
-    const s = c.value.trim(), plain = plainValues.get(c);
-    const n = plain !== undefined && s === String(plain) ? plain : readNumber(s, lang());
+    const s = c.value.trim();
+    const n = readNumber(s, plainPoints.has(c) && pointNumber.test(s) ? 'en' : lang());
     const min = c.min?.trim() ? Number(c.min) : NaN, max = c.max?.trim() ? Number(c.max) : NaN;
     const bad = !s ? '' : n == null ? 'nan' : Number.isFinite(min) && n < min ? 'min' : Number.isFinite(max) && n > max ? 'max' : '';
     c.dataset.feNum = bad;
     c.setCustomValidity(bad === 'nan' ? `Enter a number, like ${groupNumber(12500, lang())}` : bad);
     return n;
   };
-  const plain = (c) => { const n = check(c); if (n != null) { plainValues.set(c, n); c.value = String(n); } };
-  const group = (c) => { const n = check(c); plainValues.delete(c); if (n != null) c.value = groupNumber(n, lang()); };
+  const plain = (c) => {
+    const n = check(c);
+    if (n == null) return;
+    c.value = String(n);
+    if (pointNumber.test(c.value)) plainPoints.set(c, { replaced: false });
+    else plainPoints.delete(c);
+  };
+  const group = (c) => { const n = check(c); plainPoints.delete(c); if (n != null) c.value = groupNumber(n, lang()); };
+  doc.addEventListener('beforeinput', (e) => {
+    const c = e.target, plainPoint = plainPoints.get(c);
+    if (!plainPoint) return;
+    const point = c.value.indexOf('.');
+    plainPoint.replaced = c.selectionStart <= point && point < c.selectionEnd;
+  }, true);
   // Capture, so the field's validity is set before form-errors.js reads it.
-  doc.addEventListener('input', (e) => { if (isNum(e.target)) { plainValues.delete(e.target); check(e.target); } }, true);
+  doc.addEventListener('input', (e) => {
+    const c = e.target;
+    if (!isNum(c)) return;
+    if (plainPoints.get(c)?.replaced || !pointNumber.test(c.value.trim())) plainPoints.delete(c);
+    check(c);
+  }, true);
   doc.addEventListener('focusin', (e) => { if (isNum(e.target)) plain(e.target); });
   doc.addEventListener('focusout', (e) => { if (isNum(e.target)) group(e.target); });
   // The form's own send and its copy (form-copy.js) read plain numbers; the fields not in use are grouped again after.
