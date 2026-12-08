@@ -12,6 +12,12 @@ export default ({ query }) => {
   query(withSearchIndex(fake, [home], ['home.html']) === fake, 'Text inside a script cannot make the export add a search index');
   const inert = [{ name: 'home.html', text: '<body><template><template></template><div class="search-block"></div></template></body>' }];
   query(withSearchIndex(inert, [home], ['home.html']) === inert, 'An inert template cannot add a search index or cross-page search markup');
+  const cdata = [{ name: 'home.html', text: '<body><template><svg data-path=x/><![CDATA[</template>]]></svg><div class="search-block"></div></template></body>' }];
+  query(withSearchIndex(cdata, [home], ['home.html']) === cdata, 'SVG CDATA cannot expose a Search Field inside a template');
+  const integration = [{ name: 'home.html', text: '<body><svg><foreignObject><template><div class="search-block"></div></template></foreignObject></svg></body>' }];
+  query(withSearchIndex(integration, [home], ['home.html']) === integration, 'An HTML template inside a foreignObject still hides its Search Field');
+  const visible = [{ name: 'home.html', text: '<body><svg/><![CDATA[ bogus ><div class="search-block"></div></body>' }];
+  query(withSearchIndex(visible, [home], ['home.html']).some((f) => f.name === INDEX_FILE), 'An HTML bogus comment after a self-closing SVG ends at the first greater-than sign');
   const files = withSearchIndex([
     { name: 'home.html', text: '<body><div CLASS=\'other search-block\'></div></body>' },
     { name, text: '<body></body>' },

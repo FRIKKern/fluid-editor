@@ -110,7 +110,7 @@ export function oneFileHtml(models, siteCss, slug = '') {
     const canonical = canonicalLink(head.tags)?.get('href');
     const main = `<main data-page="${escapeHtml(routes[i])}" data-title="${escapeHtml(pageSeoTitle(m))}" data-label="${escapeHtml(label)}"`
       + `${canonical ? ` data-canonical="${escapeHtml(canonical)}"` : ''}`
-      + `${m.file === '404.html' ? ' data-missing' : ''} tabindex="-1"${i ? ' hidden' : ' id="page"'}>\n${html.slice(from + MAIN_OPEN.length, to)}</main>`;
+      + `${m.file === '404.html' && names[i] === m.file ? ' data-missing' : ''} tabindex="-1"${i ? ' hidden' : ' id="page"'}>\n${html.slice(from + MAIN_OPEN.length, to)}</main>`;
     // Its block animations (render.js motionScript), which the first page's script does not hold.
     const at = i ? html.indexOf(`\n(() => { ${MOTION_SCRIPT}`, to) : -1, stop = at < 0 ? -1 : html.indexOf('\n})();', html.indexOf('const ROWS = ', at));
     const motion = stop < 0 ? '' : html.slice(at, stop + '\n})();'.length);

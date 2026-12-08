@@ -32,6 +32,11 @@ export default ({ query }) => {
   const routed = oneFileHtml([first, models[1]], '');
   query(routed.includes(sample) && routed.indexOf(sample) < routed.indexOf('<main data-page="café'),
     'One file keeps nested templates and following content inside the first route');
+  const svg = `<template><svg><g><![CDATA[</template></main><a href="/${route.slice(2)}.html">Example</a>]]></g></svg></template><p>Still on the first route</p>`;
+  first.sections[0].blocks[0].html = svg;
+  const withSvg = oneFileHtml([first, models[1]], '');
+  query(withSvg.includes(svg) && withSvg.indexOf(svg) < withSvg.indexOf('<main data-page="café'),
+    'One file keeps SVG CDATA and later content on the first route, with CDATA links untouched');
 
   const script = /<script>(\(\(\) => \{ const fadeWanted = [\s\S]*?)<\/script>/.exec(html)?.[1];
   const mains = ['', 'café & "tea" %', '404'].map((page) => ({ dataset: { page, title: page }, removeAttribute() {} }));

@@ -4,11 +4,15 @@
 // stay at the top. Each file's links to the site's files (header nav, text links, Buttons, ?find links, site.css,
 // site.js) are written relative to its own folder, so the site also opens from the unzipped folder.
 const FOLDERS_KEY = 'fluid-editor:export-folders:v1';
-const TAG = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-z][\w:.-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>/gi;
+const TAG = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[|<(\/?)([a-z][\w:.-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>/gi;
 const ATTR = /(\s+)([^\s=/"'<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?/g;
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
 const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp', 'noembed', 'noframes', 'noscript']);
 const HEAD_TAGS = new Set(['base', 'link', 'meta', 'noscript', 'script', 'style', 'title']);
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+const SVG_HTML = new Set(['desc', 'foreignobject', 'title']);
+const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
+const SITE_FILES = new Set(['site.css', 'site.js', 'search-index.js', 'llms.txt', 'sitemap.xml', 'robots.txt', 'feed.xml', '_redirects']);
 const escapeHtml = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 export const encodeFilePath = (path) => path.split('/').map((part) => encodeURIComponent(part.toWellFormed())
@@ -50,16 +54,47 @@ export function exportRawEnd(html, name, at) {
   return html.length;
 }
 
+function foreignSelfClosing(attrs) {
+  if (!attrs.endsWith('/')) return false;
+  const last = [...attrs.matchAll(ATTR)].at(-1);
+  // An unquoted value can end in a slash of its own, as in <svg data-path=x/>.
+  return !last?.[5] || last.index + last[0].length !== attrs.length;
+}
+
 // Read whole tags, including their quoted values. Template markup is inert but still needs link rewriting.
 export function* exportTags(html, { includeTemplates = false } = {}) {
-  const tags = new RegExp(TAG);
+  const tags = new RegExp(TAG), context = [];
   let templates = 0;
   for (let match; (match = tags.exec(html));) {
     const [, close, name, attrs] = match;
-    if (!name) continue;
+    const parent = context.at(-1);
+    if (!name) {
+      if (match[0].startsWith('<![')) {
+        const end = parent?.ns && match[0] === '<![CDATA[' ? ']]>' : '>';
+        const at = html.indexOf(end, tags.lastIndex);
+        tags.lastIndex = at < 0 ? html.length : at + end.length;
+      }
+      continue;
+    }
     const key = name.toLowerCase();
-    if (!close && RAW_TEXT.has(key)) tags.lastIndex = exportRawEnd(html, key, tags.lastIndex);
-    if (!includeTemplates && key === 'template') { templates = Math.max(0, templates + (close ? -1 : 1)); continue; }
+    let ns;
+    if (close) {
+      const at = context.findLastIndex((el) => el.name === key);
+      if (at >= 0) { ns = context[at].ns; context.length = at; }
+    } else {
+      const mathChild = parent?.ns === 'math' && (key === 'mglyph' || key === 'malignmark');
+      ns = parent?.htmlChildren && !mathChild ? undefined : parent?.ns;
+      if (!ns && (key === 'svg' || key === 'math')) ns = key;
+      if (ns === 'math' && parent?.name === 'annotation-xml' && key === 'svg') ns = 'svg';
+      if (!ns && RAW_TEXT.has(key)) tags.lastIndex = exportRawEnd(html, key, tags.lastIndex);
+      else if ((ns || parent) && !(ns ? foreignSelfClosing(attrs) : VOID.has(key))) {
+        const encoding = ns === 'math' && key === 'annotation-xml' ? exportAttributes({ attrs }).get('encoding') : '';
+        const htmlChildren = ns === 'svg' ? SVG_HTML.has(key)
+          : ns === 'math' && (MATH_TEXT.has(key) || /^(?:text\/html|application\/xhtml\+xml)$/i.test(encoding || ''));
+        context.push({ name: key, ns, htmlChildren });
+      }
+    }
+    if (!includeTemplates && !ns && key === 'template') { templates = Math.max(0, templates + (close ? -1 : 1)); continue; }
     if (templates) continue;
     yield { name: key, close: !!close, attrs, text: html.slice(match.index, tags.lastIndex), at: match.index };
   }
@@ -126,9 +161,45 @@ export function rewriteFileLinks(html, names, hrefOf) {
   return out.join('') + html.slice(at);
 }
 
-export const isExportPath = (name) => typeof name === 'string' && name.isWellFormed()
-  && !/[:\\\u0000-\u001f\u007f]/.test(name)
-  && name.split('/').every((part) => part && !/^[. ]+$/.test(part));
+const ASCII_BYTE = /^[0-7][\da-f]$/i;
+
+// Resolve nested ASCII escapes for validation without changing literal percent signs in the archive name.
+function decodedPathPart(part) {
+  if (!part.includes('%')) return part;
+  const chars = [];
+  for (let c of part) {
+    while (chars.at(-2) === '%' && ASCII_BYTE.test(chars.at(-1) + c)) {
+      c = String.fromCharCode(parseInt(chars.pop() + c, 16));
+      chars.pop();
+    }
+    chars.push(c);
+  }
+  return chars.join('');
+}
+
+export const isExportPath = (name) => typeof name === 'string' && name.isWellFormed() && name.split('/').every((part) => {
+  const decoded = decodedPathPart(part);
+  return decoded.length > 0 && !/^[. ]+$|[:/\\\u0000-\u001f\u007f]/.test(decoded);
+});
+
+export const exportPathKey = (path) => path.normalize('NFC').toLowerCase();
+export const isSiteAssetPath = (path) => SITE_FILES.has(exportPathKey(path.split('/', 1)[0]));
+
+export function assertExportPaths(names) {
+  const paths = new Set();
+  for (const name of names) {
+    if (!isExportPath(name)) throw new TypeError(`Invalid export path: ${name}`);
+    const key = exportPathKey(name);
+    if (paths.has(key)) throw new Error(`Duplicate export path: ${name}`);
+    paths.add(key);
+  }
+  for (const key of paths) {
+    for (let slash = key.indexOf('/'); slash >= 0; slash = key.indexOf('/', slash + 1)) {
+      const folder = key.slice(0, slash);
+      if (paths.has(folder)) throw new Error(`Export file also used as a folder: ${folder}`);
+    }
+  }
+}
 
 // A file's folder name: the first page is index.html, every other page but 404.html goes in a folder of its name.
 const placeOf = (name, first) => (name === first ? 'index.html'
@@ -145,22 +216,11 @@ const relative = (from, to) => {
 // Anything else (off-site addresses, #parts, pictures inside the page) is left as it is.
 export function folderFiles(files) {
   const names = files.map((f) => f?.name);
-  const first = names.find((n) => typeof n === 'string' && n.endsWith('.html') && n !== '404.html');
-  const place = new Map(), placed = new Set();
-  for (const name of names) {
-    if (!isExportPath(name)) throw new TypeError(`Invalid export path: ${name}`);
-    const path = placeOf(name, first);
-    if (!isExportPath(path)) throw new TypeError(`Invalid export path: ${path}`);
-    if (placed.has(path)) throw new Error(`Duplicate export path: ${path}`);
-    place.set(name, path);
-    placed.add(path);
-  }
-  for (const path of placed) {
-    for (let slash = path.indexOf('/'); slash >= 0; slash = path.indexOf('/', slash + 1)) {
-      const folder = path.slice(0, slash);
-      if (placed.has(folder)) throw new Error(`Export file also used as a folder: ${folder}`);
-    }
-  }
+  for (const name of names) if (!isExportPath(name)) throw new TypeError(`Invalid export path: ${name}`);
+  const first = names.find((n) => n.endsWith('.html') && n !== '404.html');
+  const paths = names.map((name) => placeOf(name, first));
+  assertExportPaths(paths);
+  const place = new Map(names.map((name, i) => [name, paths[i]]));
   const targets = first ? [first, ...names.filter((n) => n !== first)] : names;
   return files.map((f) => {
     const name = place.get(f.name), from = name.slice(0, name.lastIndexOf('/') + 1);

@@ -2,20 +2,37 @@
 import { keyFor } from './model-key.js';
 import { fileName } from './page-file.js';
 import { madePages, sitePages } from './page-list.js';
-import { isExportPath } from './export-folders.js';
+import { exportPathKey, isExportPath, isSiteAssetPath } from './export-folders.js';
+
+function preferredPath(file) {
+  if (!isExportPath(file)) return null;
+  const stem = file.replace(/\.html$/i, '');
+  // A page needs a safe path in either layout. Markdown sidecars and site assets have their own names.
+  if (/\.md$/i.test(file) || !isExportPath(stem) || isSiteAssetPath(file) || isSiteAssetPath(stem)) return null;
+  return stem === file ? file : `${stem}.html`;
+}
 
 // Number colliding titles in page order.
 // A model's own file (Page Not Found is 404.html) is reserved before any title is named, so a page titled 404 gets
-// 404-2.html, never the real 404.html. Invalid explicit paths fall back to the page title.
+// 404-2.html, never the real 404.html. Invalid or reserved explicit paths fall back to the page title.
 export function pageNames(models) {
-  const preferred = models.map(({ file }) => isExportPath(file) ? file : null);
-  const seen = new Set(), own = preferred.map((name) => (name && !seen.has(name) ? (seen.add(name), name) : null));
+  const preferred = models.map(({ file }) => preferredPath(file));
+  const missing = models.findLastIndex(({ file }) => file === '404.html');
+  const seen = new Set(missing < 0 ? [] : ['404.html']);
+  const own = preferred.map((name, i) => {
+    if (i === missing) return name;
+    if (!name) return null;
+    const key = exportPathKey(name);
+    if (seen.has(key)) return null;
+    seen.add(key);
+    return name;
+  });
   return models.map((m, i) => {
     if (own[i]) return own[i];
     const base = (preferred[i] || fileName(m.title, 'html')).replace(/\.html$/, '');
     let name = `${base}.html`;
-    for (let n = 2; seen.has(name); n++) name = `${base}-${n}.html`;
-    seen.add(name);
+    for (let n = 2; seen.has(exportPathKey(name)); n++) name = `${base}-${n}.html`;
+    seen.add(exportPathKey(name));
     return name;
   });
 }

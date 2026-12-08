@@ -9,7 +9,9 @@ import { encodeFilePath, exportHead, isExportPath } from './export-folders.js';
 
 const mdName = (name) => name.replace(/\.html$/, '.md');
 const hasCopy = (model, name) => !!model && isExportPath(name) && name.endsWith('.html');
-const inlineText = (s) => s.replace(/[\\`*_[\]<>~&#]/g, '\\$&');
+// Escape a URL's prefix as well as Markdown syntax so readers render it as prose.
+const inlineText = (s) => s.replace(/[\\`*_[\]<>~&#]/g, '\\$&')
+  .replace(/https?:\/\/|www\.|@(?=[\w-]+\.[\w-])/gi, (part) => part.replace(/[.:@]/, '\\$&'));
 const destination = (s) => s.replace(/[\\()]/g, '\\$&').replace(/&(?=(?:#\w+|[a-z][a-z\d]+);)/gi, '\\&');
 const oneLine = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 

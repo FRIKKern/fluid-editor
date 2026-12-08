@@ -1,5 +1,6 @@
 import { llmsTxt, withMarkdownCopies } from '../../../app/src/export-llms.js';
 import { pageAddress, savedTime, sitemapXml, withCanonical } from '../../../app/src/export-sitemap.js';
+import { markdownHtml } from '../../../app/src/markdown.js';
 
 export default ({ query }) => {
   const base = 'https://example.com/tea&cake';
@@ -38,6 +39,8 @@ export default ({ query }) => {
   ]);
   query(numeric.includes('/numeric-visible.html</loc>') && !numeric.includes('/decimal.html</loc>') && !numeric.includes('/hex.html</loc>'),
     'Sitemap recognizes decimal and hexadecimal robots references without semicolons');
+  const withCdata = sitemapXml(base, [{ name: 'private.html', text: '<head><template><math><mtext><![CDATA[</template></head>]]></mtext></math></template><meta name=robots content=no&#105ndex></head>' }]);
+  query(!withCdata.includes('/private.html'), 'Foreign CDATA cannot hide a real semicolon-less robots directive');
   query(!!xml && !xml.includes('outside.html') && savedTime(null, { getItem: () => '[{"at":1e20}]' }) === undefined,
     'Sitemap excludes paths outside the export and rejects an out-of-range stored save time');
   const clip = { title: 'Tea', sections: [{ blocks: [{ type: 'video', video: { src: '../clips/tea.mp4', thumb: true, thumbSrc: 'tea.jpg' } }] }] };
@@ -61,4 +64,14 @@ export default ({ query }) => {
   query(injected.startsWith('# \\<b\\>Bakery\\</b\\> \\[offer\\](/offer)\n'), 'llms.txt treats the authored site title as literal text');
   query(injected.includes('\n> \\<i\\>Home\\</i\\> \\[offer\\](/offer)\n')
     && injected.includes('- [Tea](tea.md): \\<u\\>Tea\\</u\\> \\[offer\\](/offer)'), 'llms.txt treats both descriptions as literal text');
+
+  const authored = markdownHtml(llmsTxt([
+    { title: 'Home', header: { title: 'Bakery https://www.example.net' }, description: 'See [offer](https://example.net/offer)' },
+    { title: 'Tea www.example.net', description: 'See <HTTP://example.net/tea> or www.example.net/menu, or email tea@example.net' },
+  ], ['index.html', 'tea.html'], base));
+  const links = [...authored.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]);
+  query(links.join() === `${base.replace('&', '&amp;')}/index.md,${base.replace('&', '&amp;')}/tea.md`, 'llms.txt renders only generated page links as clickable');
+  query(authored.includes('Bakery https://www.example.net') && authored.includes('[offer](https://example.net/offer)')
+    && authored.includes('Tea www.example.net') && authored.includes('&lt;HTTP://example.net/tea&gt; or www.example.net/menu, or email tea@example.net'),
+    'llms.txt preserves the visible text of authored URLs');
 };
