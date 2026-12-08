@@ -8,6 +8,12 @@ export default function audioTranscriptEdges({ is }) {
   const srt = '1\r00:00:02,500 --> 00:00:04,000\rSay <b>hello</b> & goodbye\r\r2\r00:00:01,000 --> 00:00:01,500\rEarlier cue\r\r3\r00:00:09,000 --> 00:00:08,000\rReversed cue';
   const srtLines = [{ t: 2.5, end: 4, text: 'Say hello & goodbye' }, { t: 1, end: 1.5, text: 'Earlier cue' }];
   is('SRT skips sequence numbers and reversed ranges and keeps the file order', JSON.stringify(transcriptLines(srt)) === JSON.stringify(srtLines));
+
+  const mixedSrt = '1\n00:00:01,000 -->\nMissing end\n\n2\n00:00:20,000 --> 00:00:21,000\nValid cue';
+  is('SRT skips a first cue with a missing end and keeps later cue timing', JSON.stringify(transcriptLines(mixedSrt)) === JSON.stringify([
+    { t: 20, end: 21, text: 'Valid cue' },
+  ]));
+
   is('Ordinary transcripts keep paragraphs and minute-only times', JSON.stringify(transcriptLines('Chapter 1\n\n75:05 Words\ncontinue')) === JSON.stringify([
     { t: null, text: 'Chapter 1' }, { t: 4505, text: 'Words continue' },
   ]));

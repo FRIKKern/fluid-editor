@@ -31,20 +31,21 @@ function subtitleLines(source) {
     return match ? { at: 1, match } : null;
   };
   if (webvtt) blocks.shift();
-  else if (!timing(blocks[0])) return null;
 
+  let hasTiming = webvtt;
   const out = [];
   for (const lines of blocks) {
     if (webvtt && /^(?:NOTE(?:[ \t]|$)|(?:STYLE|REGION)$)/.test(lines[0])) continue;
     const cue = timing(lines);
     if (!cue) continue;
+    hasTiming = true;
     const t = cueSeconds(cue.match[1]), end = cueSeconds(cue.match[2]);
     if (!(end > t)) continue;
     const text = lines.slice(cue.at + 1).join(' ').replace(CUE_TAG, '')
       .replace(/&(amp|lt|gt|nbsp|lrm|rlm|quot|apos);/g, (_, name) => CUE_ENTITIES[name]).trim();
     if (text) out.push({ t, end, text });
   }
-  return out;
+  return hasTiming ? out : null;
 }
 
 // Paragraphs have a start in seconds (t, null for untimed text). Subtitle cues also have an end.
