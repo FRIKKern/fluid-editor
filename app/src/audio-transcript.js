@@ -11,8 +11,11 @@ const TIME = /^(?:(\d{1,2}):)?(\d{1,3}):([0-5]\d)(?=\s|$)\s*/;
 const clock = (t) => { t = Math.floor(t); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = String(t % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
 
 const STAMP = String.raw`(?:\d{2,}:)?\d{2}:\d{2}[.,]\d{3}`;
-const TIMING = new RegExp(String.raw`^(${STAMP})[ \t]+-->[ \t]+(${STAMP})(?:[ \t].*)?$`);
-const CUE_TAG = /<\/?(?:[biucv]|ruby|rt|lang)(?:\.[\w-]+)*(?:[ \t][^>\n]*)?>|<(?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3}>/g;
+const CUE_START = String.raw`^(${STAMP})[ \t]+-->`;
+const TIMING = new RegExp(String.raw`${CUE_START}[ \t]+(${STAMP})(?:[ \t].*)?$`);
+const SRT_TIMING_START = new RegExp(CUE_START);
+// Stop at the next '<' so successive unfinished tags cannot rescan the same text.
+const CUE_TAG = /<\/?(?:[biucv]|ruby|rt|lang)(?:\.[\w-]+)*(?:[ \t][^<>\n]*)?>|<(?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3}>/g;
 const CUE_ENTITIES = { amp: '&', lt: '<', gt: '>', nbsp: '\u00a0', lrm: '\u200e', rlm: '\u200f', quot: '"', apos: "'" };
 const cueSeconds = (stamp) => {
   const parts = stamp.replace(',', '.').split(':').map(Number);
@@ -23,25 +26,25 @@ const cueSeconds = (stamp) => {
 function subtitleLines(source) {
   const webvtt = /^WEBVTT(?:[ \t].*)?(?:\n|$)/.test(source);
   const blocks = source.trim().split(/\n(?:[ \t]*\n)+/).map((b) => b.split('\n').map((line) => line.trim()));
-  const timing = (lines) => {
-    const first = TIMING.exec(lines[0]);
-    if (first) return { at: 0, match: first };
-    if (!webvtt && !/^\d+$/.test(lines[0])) return null;
-    const match = TIMING.exec(lines[1] ?? '');
-    return match ? { at: 1, match } : null;
-  };
   if (webvtt) blocks.shift();
 
   let hasTiming = webvtt;
   const out = [];
   for (const lines of blocks) {
     if (webvtt && /^(?:NOTE(?:[ \t]|$)|(?:STYLE|REGION)$)/.test(lines[0])) continue;
-    const cue = timing(lines);
-    if (!cue) continue;
+    const numbered = /^\d+$/.test(lines[0]);
+    const second = lines[1] ?? '';
+    const first = TIMING.exec(lines[0]);
+    const match = first || ((webvtt || numbered) && TIMING.exec(second));
+    if (!match) {
+      // A numbered cue can have an incomplete timing line. Any other non-cue block means a headerless transcript is plain text.
+      if (webvtt || (numbered && SRT_TIMING_START.test(second))) continue;
+      return null;
+    }
     hasTiming = true;
-    const t = cueSeconds(cue.match[1]), end = cueSeconds(cue.match[2]);
+    const t = cueSeconds(match[1]), end = cueSeconds(match[2]);
     if (!(end > t)) continue;
-    const text = lines.slice(cue.at + 1).join(' ').replace(CUE_TAG, '')
+    const text = lines.slice(first ? 1 : 2).join(' ').replace(CUE_TAG, '')
       .replace(/&(amp|lt|gt|nbsp|lrm|rlm|quot|apos);/g, (_, name) => CUE_ENTITIES[name]).trim();
     if (text) out.push({ t, end, text });
   }
