@@ -31,10 +31,23 @@ const RUBY_PART = new Set(['rb', 'rp', 'rt', 'rtc']);
 const TEMPLATE_HEAD = new Set('base basefont bgsound link meta noframes script style template title'.split(' '));
 const FORMATTING = new Set('a b big code em font i nobr s small strike strong tt u'.split(' '));
 const FORMATTING_MARKER = new Set('applet caption marquee object td template th'.split(' '));
+const EMPTY_FORMATTING_KEYS = 64;
 const WITHOUT_RECONSTRUCTION = new Set([...CLOSES_P, ...TABLE_PART, ...TEMPLATE_HEAD, ...RUBY_PART, 'body', 'frameset', 'head',
   'html', 'iframe', 'noembed', 'noscript', 'param', 'source', 'textarea', 'track'].filter((name) => name !== 'xmp'));
 
 const formattingKey = (name, attributes) => JSON.stringify([name, [...attributes].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)]);
+
+function previousInRange(range, entry, field = 'previous') {
+  const history = entry.history;
+  let low = 0, high = history?.length ?? 0;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (history[mid].revision <= range.revision) low = mid + 1;
+    else high = mid;
+  }
+  const previous = low < (history?.length ?? 0) ? history[low][field] : entry[field];
+  return previous?.order > range.after ? previous : null;
+}
 
 // One list per marker. A reconstruction can reopen its detached suffix as a single stack entry:
 // the nodes in that suffix are all HTML formatting elements and introduce no scope boundaries.
@@ -43,71 +56,86 @@ class FormattingList {
     this.previous = previous;
     this.byName = new Map();
     this.byKey = new Map();
+    this.emptyKeys = new Set();
     this.lastFrame = null;
     this.ranges = [];
     this.last = null;
-    this.clock = 0;
+    this.order = 0;
+    this.revision = 0;
     this.active = true;
-    this.recordsDirty = false;
   }
 
   append(name, key) {
     const matches = this.byKey.get(key);
     if (matches?.length === 3) this.remove(matches[0]);
-    const sameName = this.byName.get(name);
-    const entry = { name, key, list: this, previous: this.last, next: null, sameName, nextName: null, frame: null };
-    this.record(entry);
+    const sameName = this.byName.get(name) ?? null;
+    const entry = { name, key, list: this, previous: this.last, next: null, sameName, nextName: null,
+      frame: null, reconstructed: null, order: ++this.order, history: null, removed: false };
     if (sameName) sameName.nextName = entry;
     if (this.last) this.last.next = entry;
     this.last = entry;
     this.byName.set(name, entry);
-    if (matches) matches.push(entry);
-    else this.byKey.set(key, [entry]);
+    if (matches) {
+      if (!matches.length) this.emptyKeys.delete(key);
+      matches.push(entry);
+    } else this.byKey.set(key, [entry]);
     return entry;
   }
 
-  record(entry) {
-    entry.record = { entry, previous: entry.previous?.record, sameName: entry.sameName?.record,
-      order: ++this.clock, removed: Infinity };
+  setLinks(entry, previous, sameName) {
+    if (entry.previous === previous && entry.sameName === sameName) return;
+    // An open range retains its original wrappers, including any evicted by Noah's Ark.
+    if (this.ranges.length) {
+      (entry.history ??= []).push({ revision: ++this.revision, previous: entry.previous, sameName: entry.sameName });
+    }
+    entry.previous = previous;
+    entry.sameName = sameName;
   }
 
   unlink(entry) {
     if (entry.previous) entry.previous.next = entry.next;
-    if (entry.next) entry.next.previous = entry.previous;
+    if (entry.next) this.setLinks(entry.next, entry.previous, entry.next.sameName);
     else this.last = entry.previous;
   }
 
   remove(entry) {
-    if (entry.record.removed !== Infinity) return;
-    entry.record.removed = ++this.clock;
+    if (entry.removed) return;
+    entry.removed = true;
     this.unlink(entry);
     if (entry.sameName) entry.sameName.nextName = entry.nextName;
-    if (entry.nextName) entry.nextName.sameName = entry.sameName;
-    else if (entry.sameName) this.byName.set(entry.name, entry.sameName);
-    else this.byName.delete(entry.name);
+    if (entry.nextName) this.setLinks(entry.nextName, entry.nextName.previous, entry.sameName);
+    else this.byName.set(entry.name, entry.sameName);
     const matches = this.byKey.get(entry.key);
     matches.splice(matches.indexOf(entry), 1);
-    if (!matches.length) this.byKey.delete(entry.key);
+    if (!matches.length) {
+      // Reusing a recent bucket avoids delete/reinsert churn in the large attribute map.
+      this.emptyKeys.add(entry.key);
+      if (this.emptyKeys.size > EMPTY_FORMATTING_KEYS) {
+        const oldest = this.emptyKeys.values().next().value;
+        this.emptyKeys.delete(oldest);
+        this.byKey.delete(oldest);
+      }
+    }
   }
 
   moveAfter(entry, after) {
     if (entry.previous === after) return;
-    // The subject is the newest entry with its name and moves forward past open wrappers.
-    // Existing range records remain snapshots. Refresh their ordering only when reconstructing again.
+    // The subject moves past the retained open wrappers. Those slots are explicit
+    // frames, so rotating their order leaves every open range's bounds intact.
+    let order = entry.order;
+    for (let crossed = entry.next; ; crossed = crossed.next) {
+      const nextOrder = crossed.order;
+      crossed.order = order;
+      order = nextOrder;
+      if (crossed === after) break;
+    }
+    entry.order = order;
     this.unlink(entry);
-    entry.previous = after;
+    this.setLinks(entry, after, entry.sameName);
     entry.next = after.next;
-    if (after.next) after.next.previous = entry;
+    if (after.next) this.setLinks(after.next, entry, after.next.sameName);
     else this.last = entry;
     after.next = entry;
-    this.recordsDirty = true;
-  }
-
-  refreshRecords() {
-    const entries = [];
-    for (let item = this.last; item; item = item.previous) entries.push(item);
-    for (const item of entries.reverse()) this.record(item);
-    this.recordsDirty = false;
   }
 
   attachFrame(frame, previous = this.lastFrame) {
@@ -127,9 +155,14 @@ class FormattingList {
 
   openFrame(entry) {
     if (entry.frame) return entry.frame;
+    if (entry.removed) return null;
     if (entry.reconstructed?.open) return entry.reconstructed;
-    const order = entry.record.order;
-    if (!(order <= this.ranges.at(-1)?.range.last.order)) return null;
+    const order = entry.order, newest = this.ranges.at(-1);
+    if (!(order <= newest?.range.last.order)) return null;
+    if (order > newest.range.after) {
+      entry.reconstructed = newest;
+      return newest;
+    }
     let low = 0, high = this.ranges.length;
     while (low < high) {
       const mid = (low + high) >>> 1;
@@ -137,7 +170,7 @@ class FormattingList {
       else high = mid;
     }
     const frame = this.ranges[low];
-    if (frame?.range && order > frame.range.after && entry.record.removed > frame.range.version) {
+    if (frame?.range && order > frame.range.after) {
       entry.reconstructed = frame;
       return frame;
     }
@@ -149,14 +182,14 @@ class FormattingList {
     for (let frame = this.lastFrame; frame; frame = frame.previousFormat) {
       if (frame.range) {
         const range = frame.range;
-        while (range.live?.order > range.after && range.live.removed !== Infinity) range.live = range.live.previous;
-        if (range.live?.order > range.after) after = range.live.order;
-      } else if (frame.formatting.record.removed === Infinity) after = frame.formatting.record.order;
+        while (range.live?.removed) range.live = previousInRange(range, range.live);
+        if (range.live) after = range.live.order;
+      } else if (!frame.formatting.removed) after = frame.formatting.order;
       if (after) break;
     }
     const names = new Map();
-    for (const [name, { record }] of this.byName) if (record.order > after) names.set(name, record);
-    return { list: this, last: this.last.record, live: this.last.record, after, version: this.clock, names };
+    for (const [name, entry] of this.byName) if (entry?.order > after) names.set(name, entry);
+    return { list: this, last: this.last, live: this.last, after, revision: this.revision, names };
   }
 }
 
@@ -233,24 +266,20 @@ export function fillTokens(html, ctx) {
   // the furthest block within an edited interval leaves its descendants' caches valid.
   const contexts = [], htmlNames = new Map(), foreignNames = new Map();
   const slot = (frame) => frame?.index ?? -1;
-  const openIndex = (name) => htmlNames.get(name)?.frame.index;
-  const unlinkName = ({ name, names, previous, next }) => {
-    if (previous) previous.next = next;
-    if (next) next.previous = previous;
+  const namedFrame = (link) => link?.frame ?? link;
+  const openIndex = (name) => namedFrame(htmlNames.get(name))?.index;
+  const unlinkName = ({ name, previousName: previous, nextName: next }, names) => {
+    if (previous) previous.nextName = next;
+    if (next) next.previousName = previous;
     else if (previous) names.set(name, previous);
     else names.delete(name);
   };
-  const linkName = (link, previous, next) => {
-    link.previous = previous;
-    link.next = next;
-    if (previous) previous.next = link;
-    if (next) next.previous = link;
-    else link.names.set(link.name, link);
-  };
-  const indexName = (name, frame, names) => {
-    const link = { name, frame, names, previous: null, next: null };
-    linkName(link, names.get(name), null);
-    return link;
+  const linkName = (link, previous, next, names) => {
+    link.previousName = previous;
+    link.nextName = next;
+    if (previous) previous.nextName = link;
+    if (next) next.previousName = link;
+    else names.set(link.name, link);
   };
   let templates = 0, formOpen = false;
   let activeFormatting = new FormattingList();
@@ -261,6 +290,7 @@ export function fillTokens(html, ctx) {
   const forgetFrame = (frame) => {
     frame.open = false;
     const { templateMode, formatting, range, nameLinks } = frame;
+    const names = frame.namespace ? foreignNames : htmlNames;
     if (templateMode) templates--;
     if (formatting) {
       formatting.frame = null;
@@ -269,8 +299,8 @@ export function fillTokens(html, ctx) {
     if (range) {
       range.list.detachFrame(frame);
       range.list.ranges.pop();
-    }
-    for (const link of nameLinks) unlinkName(link);
+      for (const link of nameLinks) unlinkName(link, names);
+    } else unlinkName(frame, names);
   };
   const pop = () => {
     const frame = contexts.at(-1), parent = frame.below;
@@ -315,7 +345,15 @@ export function fillTokens(html, ctx) {
     frame.tablePart = tableRoot || (!namespace && TABLE_PART.has(name)) ? frame : parent?.tablePart;
     frame.verbatim = parent?.verbatim || (namespace && (name === 'script' || name === 'style'));
     const names = namespace ? foreignNames : htmlNames;
-    frame.nameLinks = range ? Array.from(range.names.keys(), (tag) => indexName(tag, frame, names)) : [indexName(name, frame, names)];
+    // A single element doubles as its name link. A range may represent several names.
+    if (range) {
+      frame.nameLinks = [];
+      for (const tag of range.names.keys()) {
+        const link = { name: tag, frame };
+        linkName(link, names.get(tag), null, names);
+        frame.nameLinks.push(link);
+      }
+    } else linkName(frame, names.get(name), null, names);
     if (parent) parent.above = frame;
     contexts.push(frame);
     if (formatting) {
@@ -329,12 +367,8 @@ export function fillTokens(html, ctx) {
   };
   const reconstructFormatting = () => {
     if (!activeFormatting.last || activeFormatting.openFrame(activeFormatting.last)) return;
-    if (activeFormatting.recordsDirty) {
-      if (activeFormatting.ranges.length) expandRanges(activeFormatting.ranges[0].index);
-      activeFormatting.refreshRecords();
-    }
     const range = activeFormatting.detachedSuffix();
-    if (range) push(range.last.entry.name, null, null, null, range);
+    push(range.last.name, null, null, null, range);
   };
   const restoreFrame = ({ name, namespace, integration, formatting, range, templateMode }) => {
     push(name, namespace, integration, formatting, range, templateMode);
@@ -348,58 +382,53 @@ export function fillTokens(html, ctx) {
         restoreFrame(frame);
         continue;
       }
-      const { last, version, after } = frame.range;
       const entries = [];
-      for (let record = last; record?.order > after; record = record.previous) {
-        if (record.removed > version) entries.push(record.entry);
-      }
+      for (let entry = frame.range.last; entry; entry = previousInRange(frame.range, entry)) entries.push(entry);
       for (const entry of entries.reverse()) push(entry.name, null, null, entry);
     }
     return contexts[start];
   };
-  const popFormattingThrough = (frame, record) => {
+  const popFormattingThrough = (frame, entry) => {
     popThrough(frame.index);
     if (!frame.range) return;
     const { range } = frame;
-    let last = record.previous;
-    while (last?.order > range.after && last.removed <= range.version) last = last.previous;
-    if (!(last?.order > range.after)) return;
+    const last = previousInRange(range, entry);
+    if (!last) return;
     const names = new Map();
     for (const [name, newest] of range.names) {
       let match = newest;
-      while (match?.order > range.after && (match.order > last.order || match.removed <= range.version)) match = match.sameName;
-      if (match?.order > range.after) names.set(name, match);
+      while (match && match.order > last.order) match = previousInRange(range, match, 'sameName');
+      if (match) names.set(name, match);
     }
-    push(last.entry.name, null, null, null, { ...range, last, live: last, names });
+    push(last.name, null, null, null, { ...range, last, live: last, names });
   };
   const adoptFormatting = (subject, block) => {
-    const kept = [];
+    let kept;
     let distance = 0;
     for (let frame = block.below; frame !== subject; frame = frame.below) {
       contexts[frame.index] = null;
       distance++;
       const entry = frame.formatting;
-      if (entry?.list === activeFormatting && entry.record.removed === Infinity) {
+      if (entry?.list === activeFormatting && !entry.removed) {
         if (distance <= 3) {
-          kept.push(frame);
+          (kept ??= []).push(frame);
           continue;
         }
         activeFormatting.remove(entry);
       }
       forgetFrame(frame);
     }
-    if (kept.length) {
+    if (kept) {
       const bookmark = kept[0];
       activeFormatting.detachFrame(subject);
       activeFormatting.attachFrame(subject, bookmark);
       activeFormatting.moveAfter(subject.formatting, bookmark.formatting);
     }
-    const [nameLink] = subject.nameLinks;
-    let previous = nameLink;
-    while (previous.next && previous.next.frame.index < block.index) previous = previous.next;
-    if (previous !== nameLink) {
-      unlinkName(nameLink);
-      linkName(nameLink, previous, previous.next);
+    let previous = subject;
+    while (previous.nextName && namedFrame(previous.nextName).index < block.index) previous = previous.nextName;
+    if (previous !== subject) {
+      unlinkName(subject, htmlNames);
+      linkName(subject, previous, previous.nextName, htmlNames);
     }
 
     // Pack the retained wrappers, block and replacement into the right end of the edited
@@ -407,26 +436,40 @@ export function fillTokens(html, ctx) {
     let below = subject.below;
     const above = block.above;
     contexts[subject.index] = null;
-    const { scope, buttonScope, listScope, special, listBoundary, heading, tableRoot, tablePart, verbatim } = block;
-    Object.assign(subject, { scope, buttonScope, listScope, special, listBoundary, heading, tableRoot, tablePart, verbatim });
+    subject.scope = block.scope;
+    subject.buttonScope = block.buttonScope;
+    subject.listScope = block.listScope;
+    subject.special = block.special;
+    subject.listBoundary = block.listBoundary;
+    subject.heading = block.heading;
+    subject.tableRoot = block.tableRoot;
+    subject.tablePart = block.tablePart;
+    subject.verbatim = block.verbatim;
     subject.formatting.adopted = true;
-    let index = block.index - kept.length - 1;
-    kept.reverse();
-    kept.push(block, subject);
-    for (const frame of kept) {
+    let index = block.index - (kept?.length ?? 0) - 1;
+    for (let i = (kept?.length ?? 0) - 1; i >= 0; i--) {
+      const frame = kept[i];
       frame.below = below;
       if (below) below.above = frame;
       frame.index = index;
       contexts[index++] = frame;
       below = frame;
     }
+    block.below = below;
+    if (below) below.above = block;
+    block.index = index;
+    contexts[index++] = block;
+    block.above = subject;
+    subject.below = block;
+    subject.index = index;
+    contexts[index] = subject;
     subject.above = above;
     if (above) above.below = subject;
   };
   const closeFormatting = (name) => {
     const top = contexts.at(-1);
-    const current = top?.formatting ?? top?.range?.last.entry;
-    if (current?.name === name && (!current.list.active || current.record.removed !== Infinity)) {
+    const current = top?.formatting ?? top?.range?.last;
+    if (current?.name === name && (!current.list.active || current.removed)) {
       popFormattingThrough(top, top.range?.last);
       return;
     }
@@ -449,7 +492,7 @@ export function fillTokens(html, ctx) {
       }
       if (frame.index <= slot(parent.scope)) return;
       if (slot(parent.special) < frame.index) {
-        popFormattingThrough(frame, entry.record);
+        popFormattingThrough(frame, entry);
         activeFormatting.remove(entry);
         return;
       }
@@ -580,7 +623,7 @@ export function fillTokens(html, ctx) {
       if (name === 'code' || name === 'pre') inCode = Math.max(0, inCode + (closing ? -1 : 1));
       if (closing) {
         const index = openIndex(name);
-        const foreignIndex = foreignNames.get(name)?.frame.index;
+        const foreignIndex = namedFrame(foreignNames.get(name))?.index;
         if (parent?.namespace && foreignIndex >= slot(parent.boundary)) {
           popThrough(foreignIndex);
         } else if (parent) {

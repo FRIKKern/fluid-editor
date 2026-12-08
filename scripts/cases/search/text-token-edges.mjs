@@ -224,9 +224,18 @@ export default ({ query }) => {
   check('7 < 8 {page} {{days until 2026-12-09}} {days until 2026-12-09}',
     '7 < 8 About {days until 2026-12-09} <span data-token="until" data-at="2026-12-09">tomorrow</span>');
 
-  const sizes = [1000, 2000, 4000, 8000];
+  const reconstructedPrefix = '<svg><desc><p><i x=early><em></p>x<a><b><div></a></div><p><u></p>x</u></b></em>';
+  checkScope(reconstructedPrefix, false);
+  check(`${reconstructedPrefix}</i>${cdataToken}${cdataToken}`, `${reconstructedPrefix}</i>${cdataToken}${cdataToken}`);
+  const distinct = (n, tag, attr, tail = '') => Array.from({ length: n }, (_, i) => `<${tag} ${attr}=${i}>${tail}`).join('');
+  const anchorsWithClosedItalic = (n) => Array.from({ length: n }, (_, i) => `<a x=${i}><i y=${i}></i>`).join('') + '</a>';
+  checkScope(`<svg><desc>${anchorsWithClosedItalic(80)}`, true);
+
+  const sizes = [1000, 2000, 4000, 8000, 16000];
+  // The tokenizer runs on the main thread. Process CPU also counts concurrent V8 work.
+  const cpuUsage = process.threadCpuUsage ?? process.cpuUsage;
   const repeatedClose = (tag, block) => (n) => `<${tag}>${block.repeat(n)}${`</${tag}>`.repeat(n)}`;
-  const distinctBold = (n, tail) => Array.from({ length: n }, (_, i) => `<b id=b${i}>${tail}`).join('');
+  const distinctBold = (n, tail) => distinct(n, 'b', 'id', tail);
   for (const [label, htmlAt] of [
     ['Repeated </a>', repeatedClose('a', '<div>')],
     ['Repeated </b>', repeatedClose('b', '<span><section>')],
@@ -236,26 +245,32 @@ export default ({ query }) => {
     ['Alternating </a> and </b>', (n) => '<a><b>' + '<div>'.repeat(n) + '</a></b>'.repeat(n)],
     ['Repeated </b> after removing intervening spans', (n) =>
       distinctBold(n, '') + '<a>' + '<span>'.repeat(n) + '<div></a>' + '</b>'.repeat(n)],
+    ['Repeated <a> after distinct italic entries', (n) => distinct(n, 'i', 'x') + '<a>'.repeat(n)],
+    ['Adoption and reconstruction after distinct italic entries', (n) =>
+      distinct(n, 'i', 'x') + '<a><b><div></a></div><p><u></p>x'.repeat(n)],
+    ['Distinct anchors with closed italic children', anchorsWithClosedItalic],
+    ['Distinct open anchors below reconstructed italic entries', (n) =>
+      distinct(n, 'a', 'x', '<div>'.repeat(8)) + '<p>' + distinct(n, 'i', 'y') + '</p>x'],
   ]) {
-    fillTokens(htmlAt(256), ctx);
     const medians = [];
+    const budget = (n) => 2.5 * n / sizes[0] * medians[0] + 8;
     for (const n of sizes) {
       const html = htmlAt(n);
-      fillTokens(html, ctx);
+      for (let warmup = 0; warmup < 3; warmup++) fillTokens(html, ctx);
       let result;
       const samples = Array.from({ length: 7 }, () => {
-        const start = process.cpuUsage();
+        const start = cpuUsage();
         result = fillTokens(html, ctx);
-        const { user, system } = process.cpuUsage(start);
+        const { user, system } = cpuUsage(start);
         return (user + system) / 1000;
       });
       query(result === html, `${label} preserves markup at depth ${n}`);
       const median = samples.sort((a, b) => a - b)[3];
       medians.push(median);
-      if (median > 250) break;
+      if (median > 250 && median > budget(n)) break;
     }
-    // Judge across the full 8x input range to tolerate GC fluctuations at one depth.
-    query(medians.length === sizes.length && medians.at(-1) <= 20 * medians[0] + 4,
-      `${label} CPU scaling at 1k / 2k / 4k / 8k: ${medians.map((ms) => ms.toFixed(2)).join(' / ')} ms`);
+    // Use the full range to tolerate isolated GC pauses while still catching quadratic growth.
+    query(medians.length === sizes.length && medians.at(-1) <= budget(sizes.at(-1)),
+      `${label} CPU scaling at 1k / 2k / 4k / 8k / 16k: ${medians.map((ms) => ms.toFixed(2)).join(' / ')} ms`);
   }
 };
