@@ -79,7 +79,14 @@ export function bindTableFilter(doc, cellText = visibleCellText, visibilityOf = 
     none.append(doc.createElement('tr'));
     none.rows[0].append(cell);
     const filtered = new Set();
+    const releaseAuthoredRows = (records) => {
+      for (const { target } of records) filtered.delete(target);
+    };
+    const authoredChanges = new win.MutationObserver(releaseAuthoredRows);
     const apply = () => {
+      // An authored write takes ownership, even when it sets the same hidden value.
+      releaseAuthoredRows(authoredChanges.takeRecords());
+      authoredChanges.disconnect();
       // Sample authored visibility after lifting the hidden attribute set by the previous filter pass.
       for (const r of filtered) r.hidden = false;
       filtered.clear();
@@ -94,7 +101,10 @@ export function bindTableFilter(doc, cellText = visibleCellText, visibilityOf = 
           if (!want.every((w) => text.includes(w))) filtered.add(r);
         }
       }
-      for (const r of filtered) r.hidden = true;
+      for (const r of filtered) {
+        r.hidden = true;
+        authoredChanges.observe(r, { attributeFilter: ['hidden'] });
+      }
       const shown = rows.length - filtered.size;
       clear.hidden = !want.length;
       const status = want.length ? `Showing ${shown} of ${rows.length} rows` : '';

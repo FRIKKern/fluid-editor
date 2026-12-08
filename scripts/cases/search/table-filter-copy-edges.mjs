@@ -11,7 +11,8 @@ class Element {
     this.events = {};
     this.className = '';
     this.style = {};
-    this.hidden = false;
+    this.attributes = new Map();
+    this.observers = new Map();
     this.value = '';
     this.colSpan = this.rowSpan = 1;
   }
@@ -30,7 +31,31 @@ class Element {
   after(child) { child.parentElement = this.parentElement; this.parentElement.children.splice(this.parentElement.children.indexOf(this) + 1, 0, child); }
   replaceWith(child) { this.before(child); this.remove(); }
   remove() { if (this.parentElement) this.parentElement.children.splice(this.parentElement.children.indexOf(this), 1); this.parentElement = null; }
-  setAttribute() {}
+  get hidden() {
+    const value = this.getAttribute('hidden');
+    return value === 'until-found' ? value : value !== null;
+  }
+  set hidden(value) {
+    if (value) this.setAttribute('hidden', '');
+    else this.removeAttribute('hidden');
+  }
+  getAttribute(name) { return this.attributes.get(name) ?? null; }
+  setAttribute(name, value) {
+    this.attributes.set(name, String(value));
+    this.attributeChanged(name);
+  }
+  removeAttribute(name) {
+    if (this.attributes.delete(name)) this.attributeChanged(name);
+  }
+  attributeChanged(name) {
+    for (let node = this; node; node = node.parentElement) {
+      for (const [observer, options] of node.observers) {
+        if ((node === this || options.subtree) && options.attributeFilter?.includes(name)) {
+          observer.records.push({ type: 'attributes', target: this, attributeName: name });
+        }
+      }
+    }
+  }
   addEventListener(event, fn) { this.events[event] = fn; }
 }
 
@@ -63,25 +88,37 @@ const page = (root, table = root) => {
     defaultView: {
       navigator: {},
       MutationObserver: class {
-        constructor(callback) { this.callback = callback; }
-        observe(target, options) { this.target = target; this.options = options; observers.push(this); }
-        takeRecords() { return []; }
+        records = [];
+        targets = new Set();
+        constructor(callback) { this.callback = callback; observers.push(this); }
+        observe(target, options) { target.observers.set(this, options); this.targets.add(target); }
+        disconnect() {
+          for (const target of this.targets) target.observers.delete(this);
+          this.targets.clear();
+          this.records = [];
+        }
+        takeRecords() { return this.records.splice(0); }
       },
       addEventListener() {}, setTimeout() {}, clearTimeout() {},
       getComputedStyle,
     },
   };
   doc.documentElement = node('html', doc.head, doc.body);
-  const change = (target, attributeName, update) => {
-    update(target);
-    for (const observer of observers) {
-      if (!observer.options.attributes || !observer.options.attributeFilter.includes(attributeName)) continue;
-      let node = target;
-      while (node && node !== observer.target && observer.options.subtree) node = node.parentElement;
-      if (node === observer.target) observer.callback([{ type: 'attributes', target, attributeName }]);
+  const flush = () => {
+    for (let i = 0; observers.some((observer) => observer.records.length); i++) {
+      if (i === 20) throw new Error('Table observers did not settle');
+      for (const observer of observers) {
+        const records = observer.takeRecords();
+        if (records.length) observer.callback(records);
+      }
     }
   };
-  return { doc, clipboard, change };
+  const change = (target, attributeName, update) => {
+    update(target);
+    if (attributeName !== 'hidden') target.attributeChanged(attributeName);
+    flush();
+  };
+  return { doc, clipboard, change, flush };
 };
 
 export default ({ query }) => {
@@ -119,6 +156,61 @@ export default ({ query }) => {
   query(matched, 'Table filter matches words in a later body and ignores hidden rows and cells');
   query(emptyResult, 'Table filter shows one empty result after the last body');
   query(restored, 'Clearing the table filter restores its rows and leaves authored hidden rows hidden');
+
+  const cityPage = (length) => {
+    const rows = Array.from({ length }, (_, i) => row(`City ${i}`));
+    const table = node('table', node('tbody', ...rows));
+    const { doc, flush } = page(table);
+    new Function('document', TABLE_FILTER_SCRIPT)(doc);
+    const box = doc.body.children.find((el) => el.className === 'table-filter');
+    const count = doc.body.children.find((el) => el.className === 'table-filter-count');
+    const filter = (value) => {
+      box.children[1].value = value;
+      box.children[1].events.input();
+      flush();
+    };
+    return { rows, box, count, filter, flush };
+  };
+  const eight = cityPage(8);
+  eight.filter('City 0');
+  eight.rows[1].setAttribute('hidden', 'until-found');
+  eight.flush();
+  query(eight.rows[1].getAttribute('hidden') === 'until-found' && eight.box.hidden && !eight.rows[2].hidden,
+    'Authoring hidden on a filtered row preserves until-found and rechecks the eight-row threshold');
+  eight.filter('');
+  query(eight.rows[1].getAttribute('hidden') === 'until-found', 'Clearing the filter keeps the authored until-found value');
+  eight.rows[1].removeAttribute('hidden');
+  eight.flush();
+  query(!eight.rows[1].hidden && !eight.box.hidden, 'Removing authored hidden reveals the row and the filter');
+
+  const nine = cityPage(9);
+  const edited = nine.rows[1];
+  for (const value of ['', 'hidden', 'until-found']) {
+    nine.filter('City 0');
+    edited.setAttribute('hidden', value);
+    if (value !== '') nine.flush();
+    nine.filter('City 1');
+    query(edited.getAttribute('hidden') === value && nine.count.textContent === 'Showing 0 of 8 rows',
+      `The filter retains authored hidden=${JSON.stringify(value)} and excludes that row from matching`);
+    nine.filter('');
+    query(edited.getAttribute('hidden') === value && nine.rows.slice(2).every((r) => !r.hidden),
+      `Clearing the filter preserves hidden=${JSON.stringify(value)} and reveals filter-owned rows`);
+    edited.removeAttribute('hidden');
+    nine.flush();
+  }
+  nine.filter('City 0');
+  edited.setAttribute('hidden', 'until-found');
+  nine.flush();
+  edited.removeAttribute('hidden');
+  nine.flush();
+  query(edited.hidden && nine.count.textContent === 'Showing 1 of 9 rows',
+    'Removing authored hidden during a filter lets a nonmatching row be hidden by the filter again');
+  edited.setAttribute('hidden', 'hidden');
+  edited.removeAttribute('hidden');
+  nine.flush();
+  query(edited.hidden, 'An authored set and remove in one observer batch reapplies an active filter');
+  nine.filter('City 1');
+  query(!edited.hidden && nine.rows[0].hidden, 'Changing the filter reveals a newly matching row');
 
   const towns = ['Rome', 'Oslo', 'Bergen', 'Paris', 'Tromsø', 'Madrid', 'Dublin', 'Prague'];
   const cssHiddenGroup = undisplayed(node('tbody', row('Secret')));

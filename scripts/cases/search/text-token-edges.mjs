@@ -98,6 +98,55 @@ export default ({ query }) => {
     `<form><svg><foreignObject><p>x<form>y</form>${pageInHtml}`);
   check(`<form><svg><foreignObject><template><p>x<form>y</form></template>${pageCdata}`,
     `<form><svg><foreignObject><template><p>x<form>y</form></template>${pageCdata}`);
+  const cdataToken = '<![CDATA[>{page}]]>';
+  const htmlToken = '<![CDATA[>ABOUT]]>';
+  const checkScope = (prefix, foreign, suffix = '') => {
+    const actual = fillTokens(prefix + cdataToken + suffix, { page: 'ABOUT' });
+    query(actual === prefix + (foreign ? cdataToken : htmlToken) + suffix, `Text token namespace in ${actual}`);
+  };
+  for (const [tags, foreign] of [
+    ['<form><p></form>', true], ['<form></form>', true], ['<form><p><b></form>', false],
+    ['<form><p><b></form></b></p>', true], ['<form><div><p></form></div>', true],
+    ['<form><b></form></b>', true], ['<p><a></p><a></a>', true],
+    ['<select><b><input>', false], ['<select><b><i><input></i></b>', true], ['<select><b><i></b><input>', false],
+    ['<select><b></b><input>', true], ['<select><object><b></object><input>', true],
+    ['<select><b><input type="hidd&#101;n">', false],
+    ['<select><b><select>', true], ['<select><b><select><input>', false],
+    ['<select><textarea>{page}</textarea><select>', true],
+    ['<select><textarea>{page}</textarea><input>', true],
+  ]) {
+    checkScope(`<svg><foreignObject>${tags}`, foreign, '</foreignObject></svg>');
+  }
+  checkScope('<svg><foreignObject><select><b><input></foreignObject>', false, `</b>${cdataToken}</foreignObject></svg>`);
+  for (const tag of ['td', 'th', 'tr', 'tbody', 'thead', 'tfoot', 'caption']) {
+    checkScope(`<svg><foreignObject><template><${tag}><svg><desc></${tag}>`, false);
+  }
+  checkScope('<svg><foreignObject><template><colgroup><col></colgroup><td><svg><desc></td>', false);
+  checkScope('<svg><foreignObject><template><col><div><svg>', false);
+  checkScope('<svg><foreignObject><template><td></td><th><svg><desc></th>', false);
+  checkScope('<svg><foreignObject><template><tr></tr><th><svg><desc></tr>', false);
+  checkScope('<svg><foreignObject><template><div><td><svg><desc></td>', true);
+  checkScope('<svg><foreignObject><template><template><td></td></template><td><svg><desc></td>', false);
+  checkScope('<svg><foreignObject><template><td><b><select></td><th><select><input></th></template><input>', true);
+
+  const tableSelect = '<svg><foreignObject><table><select>';
+  checkScope(tableSelect + '<input type="hidd&#101;n"><svg><desc></select>', true);
+  // The non-integration point lets </select> reach an open select through foreign content.
+  for (const type of ['hidd&#101;n', 'H&#x49;DD&#69;N', 'hidd&#101n', 'hidden']) {
+    for (const input of [`<input type="${type}">`, `<input type=${type} type="text">`]) {
+      checkScope(tableSelect + input + '<svg><g></select>', false);
+    }
+  }
+  for (const type of ['hidden&Tab;', 'hidden&#10;', 'hidd&amp;#101;n', 'hidd&#xD800;n', 'hidd&#x6en']) {
+    checkScope(tableSelect + `<input type="${type}"><svg><g></select>`, true);
+  }
+  checkScope(tableSelect + '<input type="text" TYPE="hidd&#101;n"><svg><g></select>', true);
+  for (const [encoding, foreign] of [
+    ['text&sol;html', false], ['application&#x2f;xhtml&plus;xml', false], ['text&solhtml', true],
+    ['text&amp;sol;html', true], ['text/html&Tab;', true],
+  ]) {
+    checkScope(`<math><annotation-xml encoding="${encoding}"><section>`, foreign);
+  }
   const svgScript = '<svg><script><![CDATA[> </script> {year}]]></script></svg>';
   check(`${svgScript}{page}`, `${svgScript}About`);
   check('<svg><text><![cdata[Price > {page}]]></text></svg>', '<svg><text><![cdata[Price > About]]></text></svg>');
