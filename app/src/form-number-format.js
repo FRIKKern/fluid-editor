@@ -4,38 +4,50 @@
 // the field the plain digits return. A value that is no number, or outside the field's Minimum and Maximum
 // (form-number.js), holds the send with its line (form-errors.js). What is sent and copied is the plain number with a
 // point ('12500.5'). Ours, inferred: not read on the oracle. The page runs it from its source text (FORM_LIMIT_SCRIPT),
-// so each function keeps what it uses inside itself.
+// with the same separator rules for reading and writing.
+
+function numberSeparators(lang) {
+  const base = String(lang || '').toLowerCase().split(/[-_]/)[0];
+  if (/^(de|es|it|nl|pt|da)$/.test(base)) return '.,';
+  if (/^(fr|nb|no|nn|sv|fi|pl)$/.test(base)) return ' ,';
+  return ',.';
+}
 
 // The number in text, or null when it is none.
 export function readNumber(text, lang) {
-  const base = String(lang || '').toLowerCase().split(/[-_]/)[0];
-  const S = { de: '.,', es: '.,', it: '.,', nl: '.,', pt: '.,', da: '.,', fr: ' ,', nb: ' ,', no: ' ,', nn: ' ,', sv: ' ,', fi: ' ,', pl: ' ,' }[base] || ',.';
-  const s = String(text == null ? '' : text).replace(/[\s   '’]/g, '');
-  const m = s.match(/^([-−+]?)(?:\p{Sc}|[A-Za-z]{1,3}\.?)?([-−+]?)([\d.,]+)\p{Sc}?$/u);
-  if (!m || (m[1] && m[2])) return null;
-  const num = m[3], c = num.lastIndexOf(','), p = num.lastIndexOf('.');
+  const s = String(text ?? '').trim();
+  // Very small and large values use this notation when written back into the field.
+  if (/^[-−+]?\d+(?:\.\d+)?e[+-]?\d+$/i.test(s)) {
+    const n = Number(s.replace('−', '-'));
+    return Number.isFinite(n) ? n : null;
+  }
+  const [head, sign, prefix, innerSign] = s.match(/^([-−+]?)\s*(?:(\p{Sc}|[A-Za-z]{1,3}\.?)\s*)?([-−+]?)/u);
+  const tail = s.slice(head.length).trimStart();
+  const suffix = tail.match(/\p{Sc}$/u)?.[0];
+  if ((sign && innerSign) || (prefix && suffix)) return null;
+  const digits = suffix ? tail.slice(0, -suffix.length).trimEnd() : tail;
+  const num = digits.replace(/[\u00a0\u202f\u2009]/g, ' ').replace(/’/g, "'"), c = num.lastIndexOf(','), p = num.lastIndexOf('.');
   let dec = '';
   if (c >= 0 && p >= 0) dec = c > p ? ',' : '.';
   else if (c >= 0 || p >= 0) {
     const ch = c >= 0 ? ',' : '.';
     // One sign is the decimal one, unless it is the language's group sign with three digits after it.
-    if (num.indexOf(ch) === num.lastIndexOf(ch) && (ch === S[1] || !/^\d{1,3}[.,]\d{3}$/.test(num))) dec = ch;
+    if (num.indexOf(ch) === num.lastIndexOf(ch) && (ch === numberSeparators(lang)[1] || !/^\d{1,3}[.,]\d{3}$/.test(num))) dec = ch;
   }
   const at = dec ? num.lastIndexOf(dec) : num.length, i = num.slice(0, at), f = num.slice(at + 1);
-  if (!/^\d*$/.test(f) || !(i === '' ? f : /^(\d+|\d{1,3}([.,]\d{3})+)$/.test(i))) return null;
-  if (new Set(i.replace(/\d/g, '')).size > 1) return null;
-  const n = Number(`${i.replace(/[.,]/g, '') || '0'}.${f || '0'}`);
-  return /[-−]/.test(m[1] + m[2]) ? -n : n;
+  if (!/^\d*$/.test(f) || !(i === '' ? f : /^(\d+|\d{1,3}([., '])\d{3}(\2\d{3})*)$/.test(i))) return null;
+  const n = Number(`${i.replace(/[., ']/g, '') || '0'}.${f || '0'}`);
+  if (!Number.isFinite(n)) return null;
+  return /[-−]/.test(sign + innerSign) ? -n : n;
 }
 
 // The number grouped as the language writes it.
 export function groupNumber(n, lang) {
-  const base = String(lang || '').toLowerCase().split(/[-_]/)[0];
-  const S = { de: '.,', es: '.,', it: '.,', nl: '.,', pt: '.,', da: '.,', fr: ' ,', nb: ' ,', no: ' ,', nn: ' ,', sv: ' ,', fi: ' ,', pl: ' ,' }[base] || ',.';
+  const [separator, decimal] = numberSeparators(lang);
   const s = String(Math.abs(n));
   if (!/^\d+(\.\d+)?$/.test(s)) return String(n);
   const [int, frac] = s.split('.');
-  return `${n < 0 ? '-' : ''}${int.replace(/\B(?=(\d{3})+$)/g, S[0])}${frac ? S[1] + frac : ''}`;
+  return `${n < 0 ? '-' : ''}${int.replace(/\B(?=(\d{3})+$)/g, separator)}${frac ? decimal + frac : ''}`;
 }
 
 // The page's Number and Currency fields (input[data-fe-num]). Each change sets the field's validity, read by
@@ -46,17 +58,21 @@ export function bindNumberFields(doc, readNumber, groupNumber) {
   win.__formNumber = true;
   const isNum = (c) => !!(c && c.matches && c.matches('input[data-fe-num]'));
   const lang = () => doc.documentElement.lang;
+  // A plain point we wrote can be a thousands separator when the visitor types it.
+  const plainValues = new WeakMap();
   const check = (c) => {
-    const s = c.value.trim(), n = s ? readNumber(s, lang()) : null;
-    const bad = !s ? '' : n == null ? 'nan' : c.min !== '' && n < Number(c.min) ? 'min' : c.max !== '' && n > Number(c.max) ? 'max' : '';
+    const s = c.value.trim(), plain = plainValues.get(c);
+    const n = plain !== undefined && s === String(plain) ? plain : readNumber(s, lang());
+    const min = c.min?.trim() ? Number(c.min) : NaN, max = c.max?.trim() ? Number(c.max) : NaN;
+    const bad = !s ? '' : n == null ? 'nan' : Number.isFinite(min) && n < min ? 'min' : Number.isFinite(max) && n > max ? 'max' : '';
     c.dataset.feNum = bad;
     c.setCustomValidity(bad === 'nan' ? `Enter a number, like ${groupNumber(12500, lang())}` : bad);
     return n;
   };
-  const plain = (c) => { const n = check(c); if (n != null) c.value = String(n); };
-  const group = (c) => { const n = check(c); if (n != null) c.value = groupNumber(n, lang()); };
+  const plain = (c) => { const n = check(c); if (n != null) { plainValues.set(c, n); c.value = String(n); } };
+  const group = (c) => { const n = check(c); plainValues.delete(c); if (n != null) c.value = groupNumber(n, lang()); };
   // Capture, so the field's validity is set before form-errors.js reads it.
-  doc.addEventListener('input', (e) => { if (isNum(e.target)) check(e.target); }, true);
+  doc.addEventListener('input', (e) => { if (isNum(e.target)) { plainValues.delete(e.target); check(e.target); } }, true);
   doc.addEventListener('focusin', (e) => { if (isNum(e.target)) plain(e.target); });
   doc.addEventListener('focusout', (e) => { if (isNum(e.target)) group(e.target); });
   // The form's own send and its copy (form-copy.js) read plain numbers; the fields not in use are grouped again after.
@@ -70,4 +86,4 @@ export function bindNumberFields(doc, readNumber, groupNumber) {
   win.addEventListener('submit', send, true);
   win.addEventListener('fe-form-sent', send, true);
 }
-export const FORM_NUMBER_SCRIPT = `(${bindNumberFields})(document, ${readNumber}, ${groupNumber});`;
+export const FORM_NUMBER_SCRIPT = `(() => { const numberSeparators = ${numberSeparators}; (${bindNumberFields})(document, ${readNumber}, ${groupNumber}); })();`;

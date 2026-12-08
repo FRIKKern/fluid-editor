@@ -35,14 +35,14 @@ export function bindFormErrors(doc, wordsFor) {
   new win.MutationObserver(mark).observe(doc.documentElement, { childList: true, subtree: true });
   let n = 0;
   // A Form's field is its .form-item; a Newsletter's is each .field (First Name, Last Name, Email Address).
-  const itemOf = (c) => (c.form.classList.contains('newsletter-form') ? c.closest('.field') : c.closest('.form-item')) || c.parentNode;
+  const itemOf = (c) => (c.form?.classList.contains('newsletter-form') ? c.closest('.field') : c.closest('.form-item')) || c.parentNode;
   const nameOf = (item, c) => {
     const t = item.querySelector(':scope > label.title, :scope > legend');
     let s = '';
     if (t) { const k = t.cloneNode(true); k.querySelectorAll('.req').forEach((x) => x.remove()); s = k.textContent.trim(); }
     return s || c.getAttribute('aria-label') || words().field;
   };
-  const controls = (item) => [...item.querySelectorAll('input, select, textarea')].filter((c) => c.willValidate && itemOf(c) === item);
+  const controls = (item) => [...item.querySelectorAll('input, select, textarea')].filter((c) => c.form && c.willValidate && itemOf(c) === item);
   const wordOf = (item) => {
     const bad = controls(item).filter((c) => !c.validity.valid);
     if (!bad.length) return null;
@@ -67,7 +67,8 @@ export function bindFormErrors(doc, wordsFor) {
   };
   const clear = (item) => {
     item.querySelector(':scope > .form-error')?.remove();
-    for (const c of item.querySelectorAll('[aria-invalid]')) {
+    for (const c of item.querySelectorAll('[data-fe-described]')) {
+      if (itemOf(c) !== item) continue;
       c.removeAttribute('aria-invalid');
       const db = c.dataset.feDescribed;
       if (db) c.setAttribute('aria-describedby', db); else c.removeAttribute('aria-describedby');
