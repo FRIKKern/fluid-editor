@@ -202,6 +202,21 @@ export default async ({ is }) => {
     update()[1]?.[0] === 'North\r\nLake' && update()[2]?.[0] === 'West\r\r\n\nEnd');
 
   const T = tag('table', tag('tr', tag('td', 'North')));
+  const northRow = [['North']];
+  for (const html of [
+    '<div data-template="<table>\t</table>">Caption</div>' + T,
+    '<div data-x="<table><tr><td>Fake</td></tr></table>">Caption</div>' + T,
+    '<table data-x="</table>"><tr><td>North</td></tr></table>',
+    '<table data-x="<tr><td>Fake"><tr><td>North</td></tr></table>',
+    '<table><tr><td data-note="</table>">North</td></tr></table>',
+    '<table><tr data-note="<td>Fake</td>"><td>North</td></tr></table>',
+    '<div data-c="<!--">Caption</div>' + T + '<!-- tail -->',
+    "<div data-script='<script>'>Caption</div>" + T + '</script>',
+  ]) {
+    is('HTML ignores markup inside an attribute in ' + JSON.stringify(html),
+      tableKindOf(html) === 'html' && JSON.stringify(parseCsv(html)) === JSON.stringify(northRow)
+      && JSON.stringify(readHtmlTable(html)) === JSON.stringify(northRow));
+  }
   const literalMarkup = [header, ['North' + T.slice(0, T.indexOf('>') + 1), '2'], [T, '2']];
   await open(new File([`\uFEFF${chartCsv(literalMarkup)}`], 'sales.csv'));
   is('Open .csv and Update round-trip literal table markup',
@@ -295,6 +310,16 @@ export default async ({ is }) => {
   for (const text of [siblings, tag('div', siblings), tag('div', tag('p', 'Caption') + '\t42\t' + T)]) {
     is('tab-separated siblings or caption text stay HTML in ' + JSON.stringify(text),
       tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === '[["North"]]');
+  }
+  for (const inline of ['<br/>', '<br>', '<img src="a" title="a\tb">', '<svg/>']) {
+    const row = [inline, tag('i', 'Subtitle'), T];
+    const text = row.join('\t');
+    is('TSV keeps all three cells when the first is ' + JSON.stringify(inline),
+      tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify([row]));
+  }
+  for (const text of ['<hr>\t' + caption + '\t' + T, '<hr/>\t' + T]) {
+    is('a horizontal rule before the table stays HTML in ' + JSON.stringify(text),
+      tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === JSON.stringify(northRow));
   }
   for (const [tabs, tableMarkup] of [['\t', multilineTable], ['\t\t', multilineTable], ['\t', T]]) {
     const text = tag('div', tag('p', 'Caption') + tabs + tableMarkup);
@@ -458,6 +483,29 @@ export default async ({ is }) => {
   is('a tie between comma and tab records keeps a ragged TSV',
     tableKindOf(tiedTsv) === 'tab' && JSON.stringify(parseCsv(tiedTsv)) === '[["A","B,1"],["C","D,2"],["E","F"],["G,3",""]]');
 
+  for (const [sep, kind] of [[',', 'csv'], [';', 'semicolon'], ['\t', 'tab']]) {
+    const pipeLines = ['|East | West|', '|--- | ---|', '|South | West|'];
+    const quoted = pipeLines.join('\r\n');
+    for (const ending of ['\n', '\r\n']) {
+      const text = [
+        ['|Label|', 'Value', '|Unit|'].join(sep),
+        ['|North|', '"' + quoted + '"', '|m|'].join(sep),
+      ].join(ending);
+      const rows = [['|Label|', 'Value', '|Unit|'], ['|North|', pipeLines.join(ending === '\r\n' ? '\n' : '\r\n'), '|m|']];
+      is(`${kind} keeps pipes and a quoted Markdown rule in one cell with records ending ${JSON.stringify(ending)}`,
+        tableKindOf(text) === kind && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
+    }
+    for (const prefix of ['', '  ', 'Region | ']) {
+      const value = '6' + sep + ' 7';
+      const text = prefix + '"Item | Size\n--- | ---\nBracket" | ' + value;
+      const rows = prefix.trim()
+        ? [['Region', '"Item', 'Size'], ['Bracket"', value, '']]
+        : [['"Item', 'Size'], ['Bracket"', value]];
+      is('Markdown keeps the quotes in ' + JSON.stringify(text),
+        tableKindOf(text) === 'markdown' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
+    }
+  }
+
   // The chart worker times out if detection rescans these long rows and captions.
   for (const [text, kind, label] of [
     [tag('b', 'x,'.repeat(80_000)) + '\t' + table + '\nOther\t4', 'tab', 'commas inside an HTML sibling'],
@@ -465,9 +513,30 @@ export default async ({ is }) => {
     [tag('b', 'x'.repeat(80_000) + '\t') + ' ' + table, 'html', 'a tab inside an HTML sibling'],
     [table + ' '.repeat(80_000) + 'x', 'html', 'spaces before a caption'],
     ['<!--'.repeat(20_000) + '<script>'.repeat(10_000) + table, 'html', 'unclosed comments and scripts'],
+    ['<a b="'.repeat(20_000) + T, 'html', 'an unclosed-quote prefix'],
     ['a | b\n|---' + ' '.repeat(80_000) + '|invalid', 'csv', 'a malformed Markdown rule'],
   ]) {
     is('import detects ' + kind + ' for long input with ' + label, tableKindOf(text) === kind);
+  }
+  for (const [label, fixture, count] of [
+    ['unclosed quotes', (n) => '<a b="'.repeat(n) + T + '<!-- tail -->', 20_000],
+    ['attribute tabs', (n) => '<div title="' + 'x\t'.repeat(n) + '">Caption</div>' + T + '<!-- tail -->', 80_000],
+  ]) {
+    const measure = (n) => {
+      const text = fixture(n);
+      let best = Infinity, valid = true;
+      for (let i = 0; i < 3; i++) {
+        const start = performance.now();
+        const kind = tableKindOf(text), rows = readHtmlTable(text);
+        best = Math.min(best, performance.now() - start);
+        valid &&= kind === 'html' && JSON.stringify(rows) === JSON.stringify(northRow);
+      }
+      return { best, valid };
+    };
+    const small = measure(count), large = measure(count * 4);
+    // A loose bound leaves room for timer noise and GC while checking that quadrupling input does not square the work.
+    is(`HTML scanning scales with ${label} (${small.best.toFixed(1)} to ${large.best.toFixed(1)} ms at 4× size)`,
+      small.valid && large.valid && large.best < 8 * small.best + 10);
   }
   const unclosed = '<td '.repeat(20_000);
   is('an unfinished cell tag leaves the previous HTML cell intact',

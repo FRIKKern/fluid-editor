@@ -9,12 +9,19 @@ const isMarkdownRule = (line) => /^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?$/.test(
 const UNESCAPED_PIPE = /(?:^|[^\\])(?:\\\\)*\|/;
 const END_PIPE = /(?:^|[^\\])(?:\\\\)*\|\s*$/;
 const isBorderedMarkdownRow = (line) => /^\s*\|/.test(line) && END_PIPE.test(line.trim().slice(1));
+const isSingleLineBorderedRow = (line) => !LINE_BREAK.test(line) && isBorderedMarkdownRow(line);
 // Detection and reading use the same rule for quotes at the start of a cell.
 const scanText = (t, sep, recordEnd, count = sep) => {
-  let quoted = false, cellStart = true, crlf = false, separators = 0, lastSeparator = -1;
+  let quoted = false, cellStart = true, afterQuote = false, invalidQuote = false;
+  let crlf = false, separators = 0, lastSeparator = -1;
   for (let i = 0; i < t.length; i++) {
     const c = t[i];
-    if (quoted) { if (c === '"') { if (t[i + 1] === '"') i++; else quoted = false; } }
+    if (quoted) {
+      if (c === '"') {
+        if (t[i + 1] === '"') i++;
+        else { quoted = false; afterQuote = true; }
+      }
+    }
     else if (c === '"' && cellStart) { quoted = true; cellStart = false; }
     else if (c === '\n' || c === '\r') {
       const end = i;
@@ -23,15 +30,22 @@ const scanText = (t, sep, recordEnd, count = sep) => {
         i++;
       }
       recordEnd?.(end, i + 1);
+      afterQuote = false;
       cellStart = true;
     }
     else {
       if (c === count) { separators++; lastSeparator = i; }
-      if (c === sep) cellStart = true;
-      else if (c !== ' ' && c !== '\t') cellStart = false;
+      if (c === sep) {
+        afterQuote = false;
+        cellStart = true;
+      } else if (c !== ' ' && (sep === '\t' || c !== '\t')) {
+        if (afterQuote) invalidQuote = true;
+        afterQuote = false;
+        cellStart = false;
+      }
     }
   }
-  return { quoted, crlf, separators, lastSeparator };
+  return { quoted, invalidQuote, crlf, separators, lastSeparator };
 };
 
 // Outside quotes, CRLF, CR and LF each end one record. A CRLF record ending also folds quoted CRLF to LF.
@@ -126,17 +140,17 @@ const hasMarkdownTable = (text) => {
   return ![',', '\t', ';'].some((sep) => {
     const records = [];
     let start = 0;
-    const { quoted } = scanText(text, sep, (end, next) => {
+    const { quoted, invalidQuote } = scanText(text, sep, (end, next) => {
       records.push(text.slice(start, end));
       start = next;
     });
-    if (quoted) return false;
+    if (quoted || invalidQuote) return false;
     records.push(text.slice(start));
     const nonEmpty = records.filter((r) => r.trim());
     const hasUnquotedPipe = (r) => countOut(r, '|', sep) > 0;
     if (nonEmpty.every((r) => !hasUnquotedPipe(r))) return true;
     return text.includes(sep) && nonEmpty.every((r) => countOut(r, sep) > 0)
-      && !(nonEmpty.every(hasUnquotedPipe) && (nonEmpty.some(isMarkdownRule) || nonEmpty.every(isBorderedMarkdownRow)));
+      && !(nonEmpty.every(hasUnquotedPipe) && (nonEmpty.some(isMarkdownRule) || nonEmpty.every(isSingleLineBorderedRow)));
   });
 };
 
@@ -147,34 +161,92 @@ export const padRows = (rows) => {
   return rows.map((r) => (r.length < width ? [...r, ...Array(width - r.length).fill('')] : r));
 };
 
+const ASCII_LETTER = /[a-z]/i;
+const matchHtmlTag = (text, start, dead) => {
+  if (text[start] !== '<') return -1;
+  const first = start + (text[start + 1] === '/' ? 2 : 1);
+  if (first >= text.length || !ASCII_LETTER.test(text[first])) return -1;
+  for (let i = first + 1; i < text.length; i++) {
+    const c = text[i];
+    if (c === '>') return i + 1;
+    if (c === '<') break;
+    if (c === '"' || c === "'") {
+      i = text.indexOf(c, i + 1);
+      // After a failed tag, a retry can reach the same quote and its already-scanned tail.
+      if (i < 0 || dead.has(i)) break;
+      dead.add(i);
+    }
+  }
+  return -1;
+};
+const forEachHtmlTag = (text, visit) => {
+  const lastGt = text.lastIndexOf('>'), dead = new Set();
+  for (let at = text.indexOf('<'); at >= 0 && at < lastGt;) {
+    const end = matchHtmlTag(text, at, dead);
+    if (end >= 0 && visit(text.slice(at, end), at, end) === false) return;
+    at = text.indexOf('<', end < 0 ? at + 1 : end);
+  }
+};
+const replaceHtmlTags = (text, fn) => {
+  const parts = [];
+  let copied = 0;
+  forEachHtmlTag(text, (tag, start, end) => {
+    parts.push(text.slice(copied, start), fn(tag, start, end));
+    copied = end;
+  });
+  parts.push(text.slice(copied));
+  return parts.join('');
+};
+// The row and cell readers need the tag boundary, but angle brackets inside attributes are just text.
+const maskAttributeBrackets = (text) => replaceHtmlTags(text,
+  (tag) => '<' + tag.slice(1, -1).replace(/[<>]/g, ' ') + '>');
+
+const RAW_TAG = /^<(style|script)(?=[\s/>])/i;
+const RAW_END = /<\/(?:style|script)\s*>/i;
 const stripHtmlNoise = (text) => {
   const source = String(text);
-  if (!source.includes('-->') && !/<\/(?:style|script)\s*>/i.test(source)) return source;
-  const opens = /<!--|<(style|script)\b/gi;
+  if (!source.includes('-->') && !RAW_END.test(source)) return source;
   const closes = { comment: /-->/g, style: /<\/style\s*>/gi, script: /<\/script\s*>/gi };
-  let clean = '', copied = 0;
-  for (let open; (open = opens.exec(source));) {
-    const kind = open[1]?.toLowerCase() ?? 'comment', close = closes[kind];
-    if (!close) continue;
-    close.lastIndex = opens.lastIndex;
-    if (!close.exec(source)) {
-      // There is no closer of this kind in the rest of the text.
-      closes[kind] = null;
-      continue;
+  const lastGt = source.lastIndexOf('>'), dead = new Set(), parts = [];
+  let copied = 0;
+  for (let at = source.indexOf('<'); at >= 0 && at < lastGt;) {
+    const comment = source.startsWith('<!--', at);
+    const end = comment ? at + 4 : matchHtmlTag(source, at, dead);
+    const kind = comment ? 'comment' : end >= 0 && RAW_TAG.exec(source.slice(at, end))?.[1].toLowerCase();
+    const close = closes[kind];
+    let next = end < 0 || comment ? at + 1 : end;
+    if (close) {
+      close.lastIndex = end;
+      if (close.exec(source)) {
+        parts.push(source.slice(copied, at));
+        copied = next = close.lastIndex;
+      } else {
+        // Later openers of this kind cannot have a closer either.
+        closes[kind] = null;
+      }
     }
-    clean += source.slice(copied, open.index);
-    copied = opens.lastIndex = close.lastIndex;
+    at = source.indexOf('<', next);
   }
-  return clean + source.slice(copied);
+  parts.push(source.slice(copied));
+  return parts.join('');
 };
-const TABLE_START = /<table[\s>]/i;
-const TABLE_END = /<\/table\s*>/i;
-const HTML_TAG = /<\/?[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
+const TABLE_START = /^<table[\s>]/i;
+const TABLE_END = /^<\/table\s*>$/i;
 const tableBounds = (text) => {
-  const start = text.search(TABLE_START);
-  const close = start < 0 ? null : TABLE_END.exec(text.slice(start));
-  return { start, end: close ? start + close.index : text.length, close };
+  let start = -1, innerStart = -1, end = text.length, close = null;
+  forEachHtmlTag(text, (tag, at, next) => {
+    if (start < 0 && TABLE_START.test(tag)) {
+      start = at;
+      innerStart = next;
+    } else if (start >= 0 && TABLE_END.test(tag)) {
+      end = at;
+      close = [tag];
+      return false;
+    }
+  });
+  return { start, innerStart, end, close };
 };
+const VOID_TAG = /^<(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?=[\s/>])/i;
 const BLOCK_END = /<\/(?:div|p|h[1-6]|section|article|header|footer|aside|main|nav|figure|figcaption|blockquote|ul|ol|li|dl|dt|dd|pre|hr)\s*>$/i;
 // Count tab-terminated cells. At least one must end in text or inline markup.
 const hasTwoTabCells = (text) => {
@@ -194,7 +266,7 @@ export const tableKindOf = (text) => {
   const t = String(text ?? '');
   if (t.trimStart().startsWith('<')) {
     const clean = stripHtmlNoise(t);
-    const { start, end, close } = tableBounds(clean);
+    const { start, innerStart, end, close } = tableBounds(clean);
     if (close) {
       // Ignore opening wrappers before the table and closing wrappers after it. Keep sibling tag boundaries
       // so punctuation in their text does not look like a separator beside the table.
@@ -202,25 +274,24 @@ export const tableKindOf = (text) => {
       const wrapper = /^\s*<\/([a-z][a-z0-9-]*)\s*>/i.exec(suffix)?.[1].toLowerCase();
       let firstTab = prefix.indexOf('\t');
       const openWrappers = [];
-      const prefixTagged = prefix.replace(HTML_TAG, (tag, at) => {
+      const prefixTagged = replaceHtmlTags(prefix, (tag, at, endOfTag) => {
         // Keep the first real tab's offset in the same coordinates as the wrappers.
-        const endOfTag = at + tag.length;
         if (firstTab >= at && firstTab < endOfTag) firstTab = prefix.indexOf('\t', endOfTag);
+        const name = /^<\/?([a-z][a-z0-9-]*)(?=[\s/>])/i.exec(tag)?.[1].toLowerCase();
         const closing = tag.startsWith('</');
-        if (wrapper && firstTab >= 0) {
-          const name = /^<\/?([a-z][a-z0-9-]*)(?=[\s/>])/i.exec(tag)?.[1].toLowerCase();
-          if (name === wrapper) {
-            if (closing) openWrappers.pop();
-            else if (!tag.endsWith('/>')) openWrappers.push(at);
-          }
+        const selfClosing = !closing && (tag.endsWith('/>') || VOID_TAG.test(tag));
+        if (wrapper && firstTab >= 0 && name === wrapper) {
+          if (closing) openWrappers.pop();
+          else if (!selfClosing) openWrappers.push(at);
         }
-        return closing ? tag.replace(/\s+/g, '') : '';
+        return closing ? tag.replace(/\s+/g, '') : selfClosing && name ? '</' + name + '>' : '';
       });
       const beforeTagged = prefixTagged.split(LINE_BREAK).at(-1);
-      const after = suffix.replace(HTML_TAG, (tag) => tag.startsWith('</') ? '' : '<').split(LINE_BREAK)[0].replace(/^ +/, '');
+      const after = replaceHtmlTags(suffix, (tag) => tag.startsWith('</') ? '' : '<').split(LINE_BREAK)[0].replace(/^ +/, '');
       const gt = beforeTagged.lastIndexOf('>'), beforeTail = beforeTagged.slice(gt + 1);
       const lastTab = beforeTail.lastIndexOf('\t');
-      const prefixWithTagMarkers = prefix.replace(HTML_TAG, '<>');
+      const tagMarker = () => '<>';
+      const prefixWithTagMarkers = replaceHtmlTags(prefix, tagMarker);
       const quoted = prefixWithTagMarkers.includes('"') && [',', ';', '\t'].some((sep) => scanText(prefixWithTagMarkers, sep).quoted);
       // Tabs beside the table can be indentation or a caption. Require multiple TSV records, or explicit extra cells.
       const leadingTab = /^[ \r\n]*\t[ \t]*$/.test(prefix);
@@ -231,9 +302,9 @@ export const tableKindOf = (text) => {
       const trailingSingleTsv = /^\t *"/.test(after) || (after.includes('\t') && countOut(after, '\t') > 1);
       const singleTsv = trailingSingleTsv || beforeCells || (!wrappedHtml && (leadingTab || beforeTab) && trailingTab);
       const tabular = (leadingTab || beforeTab || trailingTab)
-        && hasTabRecords(prefixWithTagMarkers + 'X' + suffix.replace(HTML_TAG, '<>'), singleTsv ? 1 : 2);
+        && hasTabRecords(prefixWithTagMarkers + 'X' + replaceHtmlTags(suffix, tagMarker), singleTsv ? 1 : 2);
       const delimited = /[,;]/.test(beforeTail) || /^[ \t]*(?:"[ \t]*)?[,;]/.test(after) || quoted || tabular;
-      const table = clean.slice(start, end);
+      const table = maskAttributeBrackets(clean.slice(innerStart, end));
       if (!delimited && /<tr[\s>]/i.test(table) && /<t[dh][\s>]/i.test(table)) {
         const beside = UNESCAPED_PIPE.test(beforeTail)
           || UNESCAPED_PIPE.test(after.includes('<') ? after.slice(0, after.indexOf('<')) : after);
@@ -279,8 +350,8 @@ const words = (html) => html
 // The first table's rows: each tr a row, its th and td the cells, nested markup reduced to its words, a colspan cell
 // repeated that many times. Comments, styles and scripts (as a spreadsheet's clipboard carries) are left out.
 export const readHtmlTable = (html) => {
-  const clean = stripHtmlNoise(html), { start, end } = tableBounds(clean);
-  const table = start < 0 ? clean : clean.slice(start, end);
+  const clean = stripHtmlNoise(html), { innerStart, end } = tableBounds(clean);
+  const table = maskAttributeBrackets(innerStart < 0 ? clean : clean.slice(innerStart, end));
   const rows = [], tail = table.lastIndexOf('>') + 1;
   // Find row openers where a '>' can close them, and keep any final plain text in its row.
   const rowHtml = table.slice(0, tail).split(/<tr\b[^>]*>/i).slice(1);
@@ -302,28 +373,36 @@ export const readHtmlTable = (html) => {
 const cellRe = (sep) => {
   const s = sep === '\t' ? '\\t' : sep.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&');
   const padding = sep === '\t' ? '[ ]*' : '[ \\t]*';
-  return new RegExp(`${padding}(?:"((?:[^"]|"")*)"${padding}|([^${s}]*))(${s}|$)`, 'y');
+  return new RegExp(`${padding}(?:"((?:[^"]|"")*)"${padding}|([^${s}]*))(${s}|$)`, 'dy');
 };
-export const readDelimitedRecords = (text, sep) => {
+export const readDelimitedRecords = (text, sep, keepHtmlTabs = false) => {
   const re = cellRe(sep);
-  return textRecords(text, sep).filter((l) => l.trim()).map((l) => {
+  return textRecords(text, sep).filter((record) => record.trim()).map((record) => {
+    // A tab inside HTML markup stays in the TSV cell. Keep offsets so the original text can be read back.
+    const input = keepHtmlTabs && record.includes('\t')
+      ? replaceHtmlTags(record, (tag) => tag.replaceAll('\t', ' '))
+      : record;
     const cells = [];
     let m, quoted = 0;
     re.lastIndex = 0;
     do {
-      m = re.exec(l);
-      if (m[1] !== undefined) { quoted++; cells.push(m[1].replaceAll('""', '"')); }
-      else cells.push(m[2].trim());
+      m = re.exec(input);
+      const [start, end] = m.indices[1] ?? m.indices[2];
+      const cell = record.slice(start, end);
+      if (m[1] !== undefined) { quoted++; cells.push(cell.replaceAll('""', '"')); }
+      else cells.push(cell.trim());
     } while (m[3] === sep);
     return { cells, quoted };
   });
 };
-export const readDelimited = (text, sep) => padRows(readDelimitedRecords(text, sep).map(({ cells }) => cells));
+export const readDelimited = (text, sep, keepHtmlTabs) => padRows(
+  readDelimitedRecords(text, sep, keepHtmlTabs).map(({ cells }) => cells),
+);
 
 // Rows for a text of any kind but plain CSV, or null for plain CSV (read by dialogs.js parseCsv).
 export const readTableText = (text, kind = tableKindOf(text)) => (
   kind === 'html' ? readHtmlTable(text)
     : kind === 'markdown' ? readMarkdownTable(text)
-      : kind === 'tab' ? readDelimited(text, '\t')
+      : kind === 'tab' ? readDelimited(text, '\t', true)
         : kind === 'semicolon' ? readDelimited(text, ';')
           : null);
