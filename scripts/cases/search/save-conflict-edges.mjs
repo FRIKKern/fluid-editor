@@ -1327,13 +1327,59 @@ export default async ({ query }) => {
       }
     }
 
-    {
+    for (const locks of [null, lockQueue()]) for (const wrapped of [false, true]) {
+      const base = modelWithFooter('Saved page'), raw = JSON.stringify(base), thirdRevision = '{"n":3}';
+      const data = new Map([[key, raw], [rev, thirdRevision]]);
+      const seedDrafts = bind(data, () => {}, locks);
+      const backups = seedDrafts.win.indexedDB.drafts, liveEdit = edit('Tab C edits the raw revision 3');
+      keepDraft(key, liveEdit, raw, seedDrafts.win);
+      const rawDraft = data.get(draftKey), backup = wrapped ? { draft: rawDraft } : rawDraft;
+      backups.set(draftKey, backup);
+      data.delete(draftKey);
+      keepDraft(key, edit('Stale revision 2 edit'), raw, seedDrafts.win, { raw, revision: '{"n":2}' });
+      const stale = data.get(draftKey);
+      keepSiteFooter(modelWithFooter('Hydrated footer'), seedDrafts.localStorage);
+      const hydrated = withSiteFooter(JSON.parse(raw), seedDrafts.localStorage), hydratedJson = JSON.stringify(hydrated);
+      const oversized = { ...hydrated, title: 'E'.repeat(300) }, oversizedJson = JSON.stringify(oversized);
+      const scenario = (locks ? 'Web Locks' : 'fallback lease') + (wrapped ? ', draft object' : ', draft string');
+      const attempts = [], notes = [];
+      const options = { locks, note: (message) => notes.push(message), beforeMutation: (k, value, guarded) => {
+        if (k === key) attempts.push([data.has(draftKey), guarded]);
+        if (k === key || (k === draftKey && value?.length > 300)) {
+          throw new DOMException('Page or draft cannot fit', 'QuotaExceededError');
+        }
+      } };
+      const failedWrite = async (tab) => {
+        attempts.length = 0;
+        notes.length = 0;
+        globalThis.localStorage = tab.localStorage;
+        return await tab.conflict.save() === false && notes.at(-1)?.includes('storage is full')
+          && JSON.stringify(attempts) === JSON.stringify([[true, !locks], [false, !locks]])
+          && data.get(key) === raw && data.get(rev) === thirdRevision && !data.has(lease);
+      };
+      const tab = saveTab(data, hydrated, hydratedJson, options);
+      query(hydratedJson !== raw && JSON.parse(rawDraft).rev === thirdRevision && JSON.parse(stale).rev === '{"n":2}'
+        && await failedWrite(tab) && backups.get(draftKey) === backup && await reopen(data, raw) === liveEdit,
+      'Save quota: an unchanged hydrated Save preserves the unstaged raw draft for Restore (' + scenario + ')');
+
+      const tabE = saveTab(data, oversized, hydratedJson, options);
+      keepDraft(key, oversizedJson, hydratedJson, tabE.win);
+      const localIsStale = data.get(draftKey) === stale;
+      const failed = await failedWrite(tabE), replacement = backups.get(draftKey);
+      const draft = JSON.parse(replacement?.draft ?? 'null');
+      query(localIsStale && failed && !data.has(draftKey) && replacement !== backup
+        && draft?.rev === thirdRevision && draft.base !== JSON.parse(rawDraft).base
+        && await reopen(data, hydratedJson) === oversizedJson,
+      'Save quota: an oversized edit on the hydrated page replaces the raw backup and restores (' + scenario + ')');
+    }
+
+    for (const [locks, target] of [[null, lease], [null, key], [lockQueue(), key]]) {
       const data = new Map(), initial = edit('Initial model'), liveEdit = edit('Draft of the initial model');
       const attempts = [];
-      const tab = saveTab(data, JSON.parse(initial), initial, { beforeMutation: (k, value, guarded) => {
-        if (k !== lease || value === null) return;
+      const tab = saveTab(data, JSON.parse(initial), initial, { locks, beforeMutation: (k, value, guarded) => {
+        if (k !== target || value === null) return;
         attempts.push([data.has(draftKey), guarded]);
-        throw new DOMException('Lease cannot fit', 'QuotaExceededError');
+        throw new DOMException('Save cannot fit', 'QuotaExceededError');
       } });
       keepDraft(key, liveEdit, initial, tab.win);
       const { rev: liveRev, ...live } = JSON.parse(data.get(draftKey));
@@ -1344,10 +1390,11 @@ export default async ({ query }) => {
       data.set(draftKey, JSON.stringify(stale));
       globalThis.localStorage = tab.localStorage;
       query(draftBaseline(tab.win, key).raw === null && liveRev === null && staleRev === null && stale.base !== live.base
-        && await tab.conflict.save() === false && JSON.stringify(attempts) === '[[true,true],[false,true]]'
+        && await tab.conflict.save() === false && JSON.stringify(attempts) === JSON.stringify([[true, !locks], [false, !locks]])
         && !data.has(key) && !data.has(rev) && !data.has(lease) && backups.get(draftKey) === backup
         && await reopen(data, initial) === liveEdit,
-      'Save quota: a bare lease retry on an empty page preserves the legacy draft with the initial model’s base');
+      'Save quota: an empty page keeps the legacy draft of its initial model ('
+        + (target === lease ? 'lease claim' : locks ? 'Web Locks page write' : 'fallback lease page write') + ')');
     }
 
     for (const outcome of ['successor saves', 'lease expires', 'revision advances', 'recovery fails while still owned']) {

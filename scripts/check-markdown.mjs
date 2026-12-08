@@ -11,6 +11,7 @@ import { linkKind, linkValue } from '../app/src/link-kinds.js';
 import { eventHref, parseEvent, icsText, googleCalendarUrl } from '../app/src/calendar-link.js';
 import { tidyTable, addTableRow } from '../app/src/md-table.js';
 import { mdShiftHeadings } from '../app/src/md-heading-shift.js';
+import { headingsOf } from '../app/src/md-outline-move.js';
 import { mdRenumber } from '../app/src/md-renumber.js';
 import { htmlToMarkdown, mdPasteRich } from '../app/src/md-html-paste.js';
 import { expandAbbr, abbrEdit } from '../app/src/code-abbr.js';
@@ -612,6 +613,52 @@ for (const [name, ok, seen] of [
   if (mapped !== indented.replace(data, '/after.png')
     || markdownHtml(mapped) !== '<pre><code>&lt;!-- example\n</code></pre><p><img src="/after.png" alt="Live"></p>') {
     bad++; console.error('Markdown: an indented comment opener hid the following live reference');
+  }
+  for (const [label, block] of [
+    ['list item comment', `- <!-- example\n\n  ${ref}\n  -->`],
+    ['nested list comment', `  - - <!-- example\n\n      ${ref}\n      -->`],
+    ['quoted comment', `> <!--\n>\n> ${ref}\n> -->`],
+    ['list item raw HTML', `- <pre>\n\n  ${ref}\n  </pre>`],
+    ['list item fence', `123456789. ${fence}\n\n           ${ref}\n           ${fence}`],
+  ]) {
+    const source = block + '\n\n![Live][ref]';
+    n++;
+    if (mapMarkdownDestinations(source, () => '/after.png') !== source
+      || !markdownHtml(source).endsWith('<p>![Live][ref]</p>')) {
+      bad++; console.error(`Markdown: ${label} exposed a definition inside the literal block`);
+    }
+  }
+  for (const [label, block] of [
+    ['unclosed list comment', '- <!-- example'],
+    ['unclosed list fence', `- ${fence}\n  example`],
+    ['inline custom element', 'Para\n<pre-widget>inline</pre-widget>'],
+    ['standalone custom element', 'Para\n<pre-widget>'],
+  ]) {
+    const source = block + '\n\n[ref]: /img.png\n\n![Live][ref]';
+    n++;
+    if (!markdownHtml(source).endsWith('<p><img src="/img.png" alt="Live"></p>')
+      || mapMarkdownDestinations(source, () => '/after.png') !== source.replace('/img.png', '/after.png')) {
+      bad++; console.error(`Markdown: ${label} hid a following live definition`);
+    }
+  }
+}
+for (const [open, close] of [['<!--', '-->'], ['<pre>', '</pre>']]) {
+  const literal = [open, '```', '- [ ] hidden in a fence', '```', '- [ ] hidden', '## Hidden',
+    '1. Hidden first', '1. Hidden second', '[hidden](#hidden-missing)', close + ' [end](#end-missing)'].join('\n');
+  const source = literal + '\n\n- [ ] visible\n\n## Visible\n\n1. First\n1. Second\n\n[visible](#visible-missing)';
+  const expectedHeading = { line: source.slice(0, source.indexOf('## Visible')).split('\n').length - 1, level: 2, text: 'Visible' };
+  for (const [name, got, want] of [
+    ['task toggle', mdTaskToggle(source, 0), source.replace('- [ ] visible', '- [x] visible')],
+    ['outline', headingsOf(source), [expectedHeading]],
+    ['heading shift', mdShiftHeadings(source, 0, source.length, 1).value, source.replace('## Visible', '### Visible')],
+    ['renumbering', mdRenumber(source, 0, source.length).value, source.replace('1. Second', '2. Second')],
+    ['broken anchor scan', mdBrokenAnchors(source).map(({ target }) => target), ['visible-missing']],
+    ['link editor', mdLinkIn(source, source.indexOf('[hidden]'), source.indexOf('[hidden]')), null],
+  ]) {
+    n++;
+    if (JSON.stringify(got) !== JSON.stringify(want)) {
+      bad++; console.error(`Markdown: ${name} handled ${open} content as active Markdown: ${JSON.stringify(got)}`);
+    }
   }
 }
 {

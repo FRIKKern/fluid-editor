@@ -287,19 +287,18 @@ export async function writeWithDraftSpace(win, key, pageJson, guard, write, getD
           recovery = model === undefined ? local : drafts.forRetry(model, local);
           if (recovery == null) return record;
           const liveBaseline = draftBaseline(win, key), liveRev = liveBaseline.revision ?? null;
-          const liveBase = drafts?.savedBaseFor(liveBaseline) ?? (liveBaseline.raw == null ? null : baseOf(liveBaseline.raw));
+          const rawBase = liveBaseline.raw == null ? null : baseOf(liveBaseline.raw);
+          const savedBase = drafts?.savedBaseFor(liveBaseline) ?? rawBase;
           const existing = readDraft(backedUpDraft(record)), incoming = readDraft(recovery);
-          const matchesLive = (draft) => liveBase === null
-            ? matchesRevision(draft, liveRev)
-            : matchesDraftBase(draft, liveBase, liveRev);
-          // A quota retry can displace a stale local draft before anything commits. Keep a live recovery copy intact.
+          // Protect any backup recoverable on the hydrated baseline, raw page, or staged target.
           const liveBackup = existing && (
-            matchesLive(existing)
+            (savedBase === null ? matchesRevision(existing, liveRev) : matchesDraftBase(existing, savedBase, liveRev))
+            || (rawBase !== null && matchesDraftBase(existing, rawBase, liveRev))
             || (record?.forRevision === liveRev && stagedFor(record, liveBaseline, existing))
           );
           const incomingLive = Boolean(incoming && (
-            liveBase !== null
-              ? matchesDraftBase(incoming, liveBase, liveRev)
+            savedBase !== null
+              ? matchesDraftBase(incoming, savedBase, liveRev)
               : matchesRevision(incoming, liveRev) && (!incoming.base || !existing?.base || incoming.base === existing.base)
           ));
           if (liveBackup && !incomingLive) return record;

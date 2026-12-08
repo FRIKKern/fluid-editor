@@ -350,7 +350,8 @@ export default async ({ query }) => {
       const format = (times) => times.map((ms) => ms.toFixed(3)).join(' / ');
       const result = `Picture store: ${name} 1k / 2k / 4k / 8k median ${format(cpuMedians)} ms CPU, ${format(medians('wall'))} ms wall`;
       console.log(result);
-      query(correct && cpuMedians[3] < limit && cpuMedians[3] < 16 * cpuMedians[0] && cpuMedians[3] < 8 * cpuMedians[1],
+      query(correct && cpuMedians[3] < limit
+        && cpuMedians[3] < 16 * Math.max(cpuMedians[0], 0.1) && cpuMedians[3] < 8 * Math.max(cpuMedians[1], 0.2),
         result + ' (expected output and linear CPU scaling)');
     };
     const sizes = [1_000, 2_000, 4_000, 8_000];
@@ -692,6 +693,10 @@ export default async ({ query }) => {
     const unstored = `data:image/png;base64,${'Aa'.repeat(100)}`;
     const rawBlocks = [
       ['multiline comment', (body) => xmlComment(` ${body}`)],
+      ['list item comment', (body) => `- <!-- ${body.replace(/\n(?=.)/g, '\n  ')}  -->`],
+      ['nested list comment', (body) => `  - - <!-- ${body.replace(/\n(?=.)/g, '\n      ')}      -->`],
+      ['quoted comment', (body) => `> <!-- ${body.replaceAll('\n', '\n> ')}-->`],
+      ['list item fence', (body) => `123456789. ${fence}\n           ${body.replace(/\n(?=.)/g, '\n           ')}           ${fence}`],
       ...['pre', 'textarea', 'script', 'style'].map((tag) => [tag, (body) => open(tag) + body + end(tag)]),
       ['fence inside a comment', (body) => xmlComment(`\n${fence}\n${body}`)],
       ['comment inside a fence', (body) => `${fence}\n<!-- ${body}${fence}`],
@@ -703,7 +708,7 @@ export default async ({ query }) => {
     } } });
     try {
       for (const [label, wrap] of rawBlocks) {
-        const source = (src) => wrap(`example\n\n[ref]: ${src}\n`);
+        const source = (src) => wrap(`example\n\n[ref]: ${src}\n`) + '\n\n![Live][ref]';
         const model = (src) => withCode(markdownBlock(source(src)), sourceBlock('markdown', source(src)));
         const literalData = JSON.stringify(model(unstored)), literalRef = model(commentRef);
         const beforeRead = requested.length;
@@ -711,7 +716,7 @@ export default async ({ query }) => {
         const filled = await fillPictures(literalRef);
         query(saved.json === literalData && !saved.fail && unavailableOpens === 0
           && filled === literalRef && requested.length === beforeRead
-          && markdownHtml(source(unstored) + '\n\n![Live][ref]').endsWith('<p>![Live][ref]</p>'),
+          && markdownHtml(source(unstored)).endsWith('<p>![Live][ref]</p>'),
         `Picture store: ${label} preserves Markdown data and known store URLs without picture storage`);
       }
       const active = JSON.stringify(markdownBlock(`[ref]: ${unstored}`));

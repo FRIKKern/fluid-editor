@@ -475,6 +475,12 @@ const SETEXT = /^ {0,3}(=+|-+) *$/;
 const DELIM = /^ *\|? *:?-+:? *(?:\| *:?-+:? *)*\|? *$/;
 const REF = /^ {0,3}\[([^\]]+)\]:[ ]*(<[^<>]*>|\S+)(?:[ ]+("[^"]*"|'[^']*'|\([^)]*\)))?[ ]*$/;
 const HTML_START = /^ {0,3}<(?:!--|\/?([a-z][a-z\d-]*)(?=[\s/>]|$))/i;
+const RAW_HTML_BLOCK = /^ {0,3}<(script|style|pre|textarea)(?=[\s/>]|$)/i;
+const HTML_COMMENT = /^ {0,3}<!--/;
+const listIndent = (item) => {
+  const pad = item[3].length;
+  return item[1].length + item[2].length + (pad > 4 || !pad ? 1 : pad);
+};
 const htmlBlock = (line) => {
   const m = line.match(HTML_START);
   if (!m) return false;
@@ -546,7 +552,7 @@ function blocks(lines, ctx, tight = false, offset = 0) {
     if (bare) { markInline(i, i + 1); out.push(tight ? inline(line.replace(/^ {0,3}/, ''), ctx) : `<p>${inline(line.replace(/^ {0,3}/, ''), ctx)}</p>\n`); i++; continue; }
     if (item) { const l = list(lines, i, ctx, offset); out.push(l.html); i = l.next; continue; }
     if (htmlBlock(line)) {
-      const script = line.match(/^ {0,3}<(script|style|pre|textarea)\b/i), comment = /^ {0,3}<!--/.test(line), body = [];
+      const script = line.match(RAW_HTML_BLOCK), comment = HTML_COMMENT.test(line), body = [];
       // A comment alone on a line comes out as text, with the mark raw HTML gets after its name (CAP-T10MD9.json).
       if (/^ {0,3}<!--.*-->\s*$/.test(line)) { out.push(`<p>${code(line.trim().replace(/^<!/, '<! data-preserve-html-node="true"'))}</p>\n`); i++; continue; }
       if (script || comment) {
@@ -596,8 +602,7 @@ function list(lines, start, ctx, offset) {
   while (i < lines.length) {
     const m = lines[i].match(ITEM);
     if (!same(m) || HR.test(lines[i])) break;
-    const at = i, pad = m[3].length > 4 || !m[3].length ? 1 : m[3].length;
-    const indent = m[1].length + m[2].length + pad, body = [lines[i].slice(indent)];
+    const at = i, indent = listIndent(m), body = [lines[i].slice(indent)];
     for (i++; i < lines.length; i++) {
       const l = lines[i];
       if (!l.trim()) {
@@ -635,31 +640,50 @@ function list(lines, start, ctx, offset) {
   return { html: `<${tagName}${ordered && n !== 1 ? ` start="${n}"` : ''}>\n${html}</${tagName}>\n`, next: i };
 }
 
-// What the reader takes each line for: 'code' on or inside a fence, a definition { label, href, title }, or null.
+// What the reader takes each line for: 'code' on or inside a fence or multiline raw HTML block,
+// a definition { label, href, title }, or null.
 // A fence ends only on a run of its mark at least as long as the opener, as blocks() reads it. A definition can't
 // interrupt a paragraph: under one it is text (CAP-T10MD9.json).
 export function markdownLineKinds(lines) {
   const kinds = [];
-  let fence = null, htmlEnd = null, above;
+  let fence = null, htmlEnd = null, blockIndent = 0, above;
   for (const raw of lines) {
-    if (htmlEnd) {
-      if (htmlEnd.test(raw)) htmlEnd = null;
-      kinds.push(null);
-      above = raw;
-      continue;
-    }
-    const f = raw.match(FENCE), r = !fence && !f && raw.match(REF);
-    if (fence) { if (f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2]) fence = null; kinds.push('code'); }
-    else if (f) { fence = f[1]; kinds.push('code'); }
-    else if (r && !/^ {4}/.test(raw) && (!above?.trim() || HEADING.test(above) || HR.test(above))) { kinds.push({ label: r[1], href: r[2].replace(/^<|>$/g, ''), title: r[3] ? r[3].slice(1, -1) : null }); continue; }
-    else {
-      const script = raw.match(/^ {0,3}<(script|style|pre|textarea)\b/i), comment = /^ {0,3}<!--/.test(raw);
-      if (script || comment) {
-        const end = script ? new RegExp(`</${script[1]}\\s*>`, 'i') : /-->/;
-        if (!end.test(raw)) htmlEnd = end;
+    if (fence || htmlEnd) {
+      if (blockIndent > 0 && raw.trim() && /^ */.exec(raw)[0].length < blockIndent) {
+        fence = null; htmlEnd = null; blockIndent = 0;
+      } else {
+        const inner = blockIndent ? raw.slice(blockIndent) : raw;
+        const close = fence && inner.match(FENCE);
+        if (htmlEnd?.test(inner) || (close && close[1][0] === fence[0] && close[1].length >= fence.length && !close[2])) {
+          fence = null; htmlEnd = null; blockIndent = 0;
+        }
+        kinds.push('code');
+        above = raw;
+        continue;
       }
-      kinds.push(null);
     }
+    let f = raw.match(FENCE), inner = raw, indent = 0;
+    if (!f) {
+      const r = raw.match(REF);
+      if (r && !/^ {4}/.test(raw) && (!above?.trim() || HEADING.test(above) || HR.test(above))) {
+        kinds.push({ label: r[1], href: r[2].replace(/^<|>$/g, ''), title: r[3] ? r[3].slice(1, -1) : null });
+        continue;
+      }
+      for (let item; (item = inner.match(ITEM)) && !HR.test(inner);) {
+        const width = listIndent(item);
+        indent += width;
+        inner = inner.slice(width);
+      }
+      if (indent) f = inner.match(FENCE);
+    }
+    if (f) fence = f[1];
+    else {
+      const script = inner.match(RAW_HTML_BLOCK);
+      const end = script ? new RegExp(`</${script[1]}\\s*>`, 'i') : HTML_COMMENT.test(inner) ? /-->/ : null;
+      if (end && !end.test(inner)) htmlEnd = end;
+    }
+    if (fence || htmlEnd) blockIndent = indent;
+    kinds.push(fence || htmlEnd ? 'code' : null);
     above = raw;
   }
   return kinds;
