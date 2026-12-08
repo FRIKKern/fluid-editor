@@ -73,6 +73,27 @@ export default ({ query }) => {
   }
   check(`<svg><foreignObject><p><svg><desc><hr>${pageCdata}</desc></svg>${pageCdata}`,
     `<svg><foreignObject><p><svg><desc><hr>${pageCdata}</desc></svg>${pageInHtml}`);
+  check('<svg><foreignObject><select><select><![CDATA[>{site}]]></foreignObject></svg>',
+    '<svg><foreignObject><select><select><![CDATA[>{site}]]></foreignObject></svg>');
+  for (const [tags, foreign] of [
+    ['<select><option><select>', true], ['<select><div><input>', true], ['<select><input type="hidden">', true],
+    ['<select><textarea>{page}</textarea>', false], ['<select><textarea>{page}</textarea></select>', true],
+    ['<select><keygen>', false], ['<select><div></select>', true], ['<select><object><input></object>', false],
+    ['<select><object></select></object>', false], ['<select><template><input></template>', false],
+    ['<select><template><select></select></template>', false],
+    ['<select><svg><desc><input></desc></svg>', false], ['<select><svg><g></select>', true],
+    ['<table><table></table>', true], ['<table><caption><table></table>', false],
+    ['<table><tr><td><table></table>', false], ['<table><tr><td><table></td></table></table>', true],
+    ['<table><td><select><td></td></table>', true], ['<table><td><select></tbody></table>', true],
+    ['<table><tbody><tr><td><select></thead>', false], ['<table><select><input type="HIDDEN">', false],
+    ['<table><tr><td><svg><desc><tr></table>', true], ['<table><colgroup><div></table>', true],
+    ['<colgroup>', true], ['<td>', true], ['<thead>', true],
+    ['<object><div></object>', true], ['<form><div></form>', false], ['<form><div></form></div>', true],
+    ['<h1><span></h2>', true], ['<ol><li><ol></li></ol>', false], ['<a><a></a>', true], ['<nobr><nobr></nobr>', true],
+  ]) {
+    const prefix = `<svg><foreignObject>${tags}`;
+    check(`${prefix}${pageCdata}{page}`, `${prefix}${foreign ? pageCdata : pageInHtml}About`);
+  }
   check(`<form><svg><foreignObject><p>x<form>y</form>${pageCdata}`,
     `<form><svg><foreignObject><p>x<form>y</form>${pageInHtml}`);
   check(`<form><svg><foreignObject><template><p>x<form>y</form></template>${pageCdata}`,

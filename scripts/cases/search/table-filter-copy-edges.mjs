@@ -12,6 +12,7 @@ class Element {
     this.className = '';
     this.style = {};
     this.hidden = false;
+    this.value = '';
     this.colSpan = this.rowSpan = 1;
   }
   get childNodes() { return [...(this.text ? [{ nodeType: 3, data: this.text }] : []), ...this.children]; }
@@ -48,8 +49,9 @@ const nestedCell = () => node('td', node('table', node('tbody', row('Public', td
 
 const page = (root, table = root) => {
   const clipboard = {};
+  const observers = [];
   const getComputedStyle = (el) => ({
-    display: el.hidden && el.tagName === 'TR' ? 'none' : 'table-cell',
+    display: el.hidden || el.className === 'closed' ? 'none' : 'table-cell',
     visibility: el.style?.visibility ?? (el.parentElement ? getComputedStyle(el.parentElement).visibility : 'visible'),
     ...el.style,
   });
@@ -59,11 +61,27 @@ const page = (root, table = root) => {
     removeEventListener() { this.onCopy = null; },
     execCommand() { this.onCopy({ clipboardData: { setData: (type, data) => { clipboard[type] = data; } }, preventDefault() {} }); },
     defaultView: {
-      navigator: {}, MutationObserver: class { observe() {} }, setTimeout() {}, clearTimeout() {},
+      navigator: {},
+      MutationObserver: class {
+        constructor(callback) { this.callback = callback; }
+        observe(target, options) { this.target = target; this.options = options; observers.push(this); }
+        takeRecords() { return []; }
+      },
+      addEventListener() {}, setTimeout() {}, clearTimeout() {},
       getComputedStyle,
     },
   };
-  return { doc, clipboard };
+  doc.documentElement = node('html', doc.head, doc.body);
+  const change = (target, attributeName, update) => {
+    update(target);
+    for (const observer of observers) {
+      if (!observer.options.attributes || !observer.options.attributeFilter.includes(attributeName)) continue;
+      let node = target;
+      while (node && node !== observer.target && observer.options.subtree) node = node.parentElement;
+      if (node === observer.target) observer.callback([{ type: 'attributes', target, attributeName }]);
+    }
+  };
+  return { doc, clipboard, change };
 };
 
 export default ({ query }) => {
@@ -231,6 +249,75 @@ export default ({ query }) => {
     new Function('document', TABLE_COPY_SCRIPT)(doc);
     query(wrapper.children.length === 1 && wrapper.children[0] === table, `No Copy or Filter controls with ${state}`);
   }
+
+  const copyButton = (wrapper) => wrapper.children.find((el) => el.className === 'table-copy')
+    ?.children.find((el) => el.className === 'table-copy-button');
+  const filterBox = (wrapper) => wrapper.children.find((el) => el.className === 'table-filter');
+  const available = (control) => !!control && !control.hidden;
+  const twoCells = node('table', node('tbody', row('Oslo', '5')));
+  const hiddenWrapper = undisplayed(node('div', twoCells));
+  const revealCopy = page(hiddenWrapper, twoCells);
+  new Function('document', TABLE_COPY_SCRIPT)(revealCopy.doc);
+  query(!copyButton(hiddenWrapper), 'Copy is absent before the two-cell table is revealed');
+  revealCopy.change(hiddenWrapper, 'style', (el) => styled(el, { display: 'block' }));
+  const revealedButton = copyButton(hiddenWrapper);
+  revealedButton?.events.click();
+  query(available(revealedButton) && revealCopy.clipboard['text/plain'] === 'Oslo\t5',
+    'Copy is available after setting the wrapper display to block without a child mutation');
+
+  const invisibleBody = concealed(node('tbody', row('Oslo', '5')), 'hidden');
+  const visibleTable = node('table', invisibleBody);
+  const visibleWrapper = node('div', visibleTable);
+  const revealBody = page(visibleWrapper, visibleTable);
+  new Function('document', TABLE_COPY_SCRIPT)(revealBody.doc);
+  query(!copyButton(visibleWrapper), 'A visible table with only a visibility-hidden tbody has no Copy button');
+  revealBody.change(invisibleBody.rows[0].cells[1], 'style', (el) => concealed(el, 'visible'));
+  const bodyButton = copyButton(visibleWrapper);
+  bodyButton?.events.click();
+  query(available(bodyButton) && revealBody.clipboard['text/plain'] === '\t5',
+    'An explicitly visible cell in a visibility-hidden tbody enables Copy');
+  revealBody.change(invisibleBody.rows[0].cells[1], 'style', (el) => concealed(el, 'hidden'));
+  revealBody.clipboard['text/plain'] = 'before';
+  bodyButton?.events.click();
+  query(!available(bodyButton) && revealBody.clipboard['text/plain'] === 'before',
+    'Copy becomes unavailable and leaves the clipboard alone when the last visible cell is hidden');
+
+  const filterBody = node('tbody', ...towns.map((town) => row(town, 'Cafe')));
+  const filterTable = node('table', filterBody);
+  const filterWrapper = undisplayed(node('div', filterTable));
+  const revealFilter = page(filterWrapper, filterTable);
+  new Function('document', TABLE_FILTER_SCRIPT)(revealFilter.doc);
+  new Function('document', TABLE_COPY_SCRIPT)(revealFilter.doc);
+  const bothAvailable = () => available(filterBox(filterWrapper)) && available(copyButton(filterWrapper));
+  query(!filterBox(filterWrapper), 'Filter is absent before the eight-row table is revealed');
+  revealFilter.change(filterWrapper, 'style', (el) => styled(el, { display: 'block' }));
+  query(bothAvailable(), 'A style-only wrapper reveal enables Filter and Copy');
+  revealFilter.change(filterWrapper, 'style', (el) => { delete el.style.display; });
+  for (const [attribute, hide, show] of [
+    ['hidden', (el) => { el.hidden = true; }, (el) => { el.hidden = false; }],
+    ['class', (el) => { el.className = 'closed'; }, (el) => { el.className = ''; }],
+  ]) {
+    revealFilter.change(filterWrapper, attribute, hide);
+    query(!available(filterBox(filterWrapper)) && !available(copyButton(filterWrapper)), `The wrapper's ${attribute} hides Filter and Copy`);
+    revealFilter.change(filterWrapper, attribute, show);
+    query(bothAvailable(), `Removing the wrapper's ${attribute} restores Filter and Copy`);
+  }
+  revealFilter.change(filterBody, 'style', (el) => concealed(el, 'hidden'));
+  query(!available(filterBox(filterWrapper)) && !available(copyButton(filterWrapper)),
+    'Hiding the tbody by visibility makes Filter and Copy unavailable');
+  for (const r of filterBody.rows) revealFilter.change(r.cells[0], 'style', (el) => concealed(el, 'visible'));
+  revealFilter.change(filterWrapper, 'style', (el) => concealed(el, 'hidden'));
+  query(bothAvailable() && revealFilter.doc.defaultView.getComputedStyle(filterBox(filterWrapper)).visibility === 'visible' &&
+    revealFilter.doc.defaultView.getComputedStyle(copyButton(filterWrapper)).visibility === 'visible',
+  'Visible cells keep Filter and Copy reachable after the wrapper becomes visibility-hidden');
+  const revealedFilter = filterBox(filterWrapper)?.children[1];
+  if (revealedFilter) { revealedFilter.value = 'Missing'; revealedFilter.events.input(); }
+  revealFilter.change(filterWrapper, 'class', (el) => { el.className = 'open'; });
+  query(available(filterBox(filterWrapper)) && !available(copyButton(filterWrapper)),
+    'An active filter with no matches stays available to clear while Copy is hidden');
+  revealedFilter?.events.keydown({ key: 'Escape', preventDefault() {} });
+  revealFilter.change(filterWrapper, 'class', (el) => { el.className = ''; });
+  query(bothAvailable(), 'Clearing the filter restores Copy when rows become visible');
 
   const merged = td('Merged', { colSpan: 2, rowSpan: 0 });
   const note = td('Say "hi"\tthereagain < & >', { innerText: 'Say "hi"\tthere\nagain < & >' });

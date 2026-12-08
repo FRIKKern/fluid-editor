@@ -28,3 +28,26 @@ export function visibleCellText(cell, win, visibility) {
   walk(cell, visibility === 'visible');
   return text;
 }
+
+export function rowHasVisibleCells(row, win, cellText, visibilityOf) {
+  const rowState = visibilityOf(row, win);
+  return rowState !== null && rowState !== 'collapse' && [...row.cells].some((cell) => {
+    const visibility = visibilityOf(cell, win);
+    return visibility === 'visible' || (visibility === 'hidden' && cellText(cell, win, visibility) !== null);
+  });
+}
+
+export function watchTables(doc, selector, refresh) {
+  const win = doc.defaultView;
+  const upgrade = () => {
+    for (const table of doc.querySelectorAll(selector)) refresh(table);
+    // Filter reapplies its own hidden attributes while reading the authored visibility.
+    observer.takeRecords();
+  };
+  const observer = new win.MutationObserver(upgrade);
+  observer.observe(doc.documentElement, {
+    subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'style', 'class'],
+  });
+  win.addEventListener('resize', upgrade);
+  upgrade();
+}

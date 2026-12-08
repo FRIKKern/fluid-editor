@@ -6,16 +6,38 @@
 // shown (a sorted Markdown table copies as sorted), a table with no header row copies its first row as data, and a
 // merged cell keeps its columns with empty cells. A table of one cell gets no button. The button sits outside a wide
 // table's sideways scroller (page-a11y.js), so it stays at the visible corner. The editor canvas and Preview show none.
-import { visibleCellText, tableVisibility } from './table-cell-text.js';
+import { visibleCellText, tableVisibility, rowHasVisibleCells, watchTables } from './table-cell-text.js';
 
-export function bindTableCopy(doc, cellText = visibleCellText, visibilityOf = tableVisibility) {
+export function bindTableCopy(doc, cellText = visibleCellText, visibilityOf = tableVisibility,
+  hasVisibleCells = rowHasVisibleCells, watch = watchTables) {
   const win = doc.defaultView;
   if (win.__tableCopy) return;
   win.__tableCopy = true;
   const SEL = '.sqs-block-html table, .sqs-block-markdown table, .sqs-block-code .sqs-code-container table';
   const style = doc.createElement('style');
-  style.textContent = '.table-copy{position:relative}.table-copy-button{position:absolute;top:4px;right:4px;z-index:1;padding:2px 8px;border:1px solid rgba(0,0,0,.2);border-radius:4px;background:rgba(255,255,255,.9);color:#000;font:12px/1.4 system-ui,sans-serif;cursor:pointer;opacity:0}.table-copy:hover>.table-copy-button,.table-copy:focus-within>.table-copy-button{opacity:1}.table-copy-button:focus-visible{outline:2px solid currentColor;outline-offset:2px}';
+  style.textContent = '.table-copy{position:relative}.table-copy-button{position:absolute;top:4px;right:4px;z-index:1;padding:2px 8px;border:1px solid rgba(0,0,0,.2);border-radius:4px;background:rgba(255,255,255,.9);color:#000;font:12px/1.4 system-ui,sans-serif;cursor:pointer;opacity:0}.table-copy-button[hidden]{display:none!important}.table-copy:hover>.table-copy-button,.table-copy:focus-within>.table-copy-button{opacity:1}.table-copy-button:focus-visible{outline:2px solid currentColor;outline-offset:2px}';
   doc.head.append(style);
+  const visibleGroup = (group) => {
+    const state = visibilityOf(group, win);
+    return state !== null && state !== 'collapse' && !group.classList.contains('table-filter-none');
+  };
+  const canCopy = (table) => {
+    const state = visibilityOf(table, win, true);
+    if (state === null || state === 'collapse') return false;
+    let group, showGroup, placeholder, cells = 0, visible = false;
+    for (const row of table.rows) {
+      if (group !== row.parentElement) {
+        group = row.parentElement;
+        placeholder = group.classList.contains('table-filter-none');
+        showGroup = !visible && !placeholder && visibleGroup(group);
+      }
+      if (placeholder) continue;
+      cells += row.cells.length;
+      visible ||= showGroup && hasVisibleCells(row, win, cellText, visibilityOf);
+      if (visible && cells >= 2) return true;
+    }
+    return false;
+  };
   const signedNumber = /^[+-](?:\d+(?:[.,]\d+)*|[.,]\d+)(?:e[+-]?\d+)?$/i;
   const signedGroups = /^[+-]\d+(?:[ \u00a0\u202f]+\d+)+(?:[.,]\d+)?$/;
   const words = (cell, visibility) => {
@@ -30,15 +52,13 @@ export function bindTableCopy(doc, cellText = visibleCellText, visibilityOf = ta
   };
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   // Rows without layout boxes are skipped. Collapsed or invisible rows still take part in rowspan placement.
-  const read = (table, tableState = visibilityOf(table, win, true)) => {
-    if (tableState === null || tableState === 'collapse') return [];
+  const read = (table) => {
     const rows = [];
     let group, showGroup, spans = [], nextRowIndex = 0;
     for (const r of table.rows) {
       if (r.parentElement !== group) {
         group = r.parentElement;
-        const visibility = visibilityOf(group, win);
-        showGroup = visibility !== null && visibility !== 'collapse' && !group.classList.contains('table-filter-none');
+        showGroup = visibleGroup(group);
         spans = [];
         nextRowIndex = 0;
       }
@@ -99,11 +119,15 @@ export function bindTableCopy(doc, cellText = visibleCellText, visibilityOf = ta
     if (set) return Promise.resolve();
     return clip?.writeText ? clip.writeText(text) : Promise.reject(new Error('copy refused'));
   };
-  const bind = (table) => {
-    if (table.dataset.tableCopy) return;
-    if ([...table.rows].reduce((n, r) => n + r.cells.length, 0) < 2) return;
-    const visibility = visibilityOf(table, win, true);
-    if (visibility === null || visibility === 'collapse' || (visibility === 'hidden' && !read(table, visibility).length)) return;
+  const buttons = new WeakMap();
+  const refresh = (table) => {
+    const available = canCopy(table);
+    const existing = buttons.get(table);
+    if (existing) {
+      if (existing.hidden !== !available) existing.hidden = !available;
+      return;
+    }
+    if (!available) return;
     table.dataset.tableCopy = '1';
     // A wide table's scroller (page-a11y.js) goes inside the wrapper with it; one wrapped later lands inside too.
     const box = table.parentElement.classList.contains('fe-table-scroll') ? table.parentElement : table;
@@ -116,9 +140,10 @@ export function bindTableCopy(doc, cellText = visibleCellText, visibilityOf = ta
     btn.className = 'table-copy-button';
     btn.textContent = 'Copy';
     btn.setAttribute('aria-label', 'Copy table');
-    if (visibilityOf(wrap, win) !== 'visible') btn.style.visibility = 'visible';
+    btn.style.visibility = 'visible';
     let timer = 0;
     btn.addEventListener('click', () => {
+      if (!canCopy(table)) return;
       const rows = read(table);
       put(tsv(rows), html(rows)).then(() => {
         btn.textContent = 'Copied';
@@ -127,10 +152,8 @@ export function bindTableCopy(doc, cellText = visibleCellText, visibilityOf = ta
       }, () => {});
     });
     wrap.append(btn);
+    buttons.set(table, btn);
   };
-  const upgrade = () => { for (const t of doc.querySelectorAll(SEL)) bind(t); };
-  upgrade();
-  // A redraw of the page (page.html draws a newer Save in place) brings new blocks.
-  new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
+  watch(doc, SEL, refresh);
 }
-export const TABLE_COPY_SCRIPT = `(${bindTableCopy})(document, ${visibleCellText}, ${tableVisibility});`;
+export const TABLE_COPY_SCRIPT = `(${bindTableCopy})(document, ${visibleCellText}, ${tableVisibility}, ${rowHasVisibleCells}, ${watchTables});`;
