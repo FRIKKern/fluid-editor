@@ -57,7 +57,11 @@ function leaseDb() {
           } }) };
         },
       } };
-      queueMicrotask(() => request.onsuccess());
+      queueMicrotask(() => {
+        const finish = () => request.onsuccess();
+        if (database === 'fe-draft-recovery' && databaseMock.finishDraftOpen) databaseMock.finishDraftOpen(request, finish);
+        else finish();
+      });
       return request;
     },
   };
@@ -785,6 +789,115 @@ export default async ({ query }) => {
         && (persistent ? error?.cause === storageError && current === earlier : !error)
         && await reopen(data, snapshot) === (persistent ? undefined : racing ? latest : earlier),
       `Save quota: recovery converges on the live edit or reports storage failure (${scenario})`);
+    }
+
+    const recoveryError = new DOMException('Test recovery open failure', 'UnknownError');
+    const failDraftOpen = (request) => { request.error = recoveryError; request.onerror(); };
+    const draftQuota = (k, v) => {
+      if (k === draftKey && v?.length > 120) throw new DOMException('Draft is too large', 'QuotaExceededError');
+    };
+    for (const stageFirst of [false, true]) {
+      const data = new Map([[key, oldRaw], [rev, '{"n":1}']]);
+      const firstPage = edit('First saved page'), nextPage = edit('Successor page');
+      const firstEdit = edit('First oversized edit'.repeat(8)), nextEdit = edit('Successor oversized edit'.repeat(8));
+      const nextBase = stageFirst ? before : firstPage;
+      const scenario = stageFirst ? 'during quota staging' : 'after the first page commits';
+      const firstRecovery = Promise.withResolvers();
+      let firstModel = firstPage, nextModel = nextPage, nextError, faults = 0, quotaRetries = 0;
+      const requireDraftSpace = (k, v) => {
+        draftQuota(k, v);
+        if (k === key && data.has(draftKey)) {
+          quotaRetries++;
+          throw new DOMException('Page needs the draft space', 'QuotaExceededError');
+        }
+      };
+      const firstTab = bind(data, (write) => {
+        const drafts = draftForSave(key, before, firstPage, () => firstModel, firstTab.win);
+        firstModel = firstEdit;
+        keepDraft(key, firstModel, before, firstTab.win);
+        return write(firstPage, drafts.finish, drafts).catch((error) => error);
+      }, null, stageFirst ? requireDraftSpace : draftQuota);
+      const db = firstTab.win.indexedDB;
+      db.finishDraftOpen = (_request, finish) => firstRecovery.resolve(finish);
+      if (stageFirst) keepDraft(key, firstPage, before, firstTab.win);
+      const firstSave = firstTab.conflict.save({ automatic: true });
+      const resumeFirst = await firstRecovery.promise;
+      query(data.get(key) === (stageFirst ? oldRaw : firstPage) && firstTab.conflict.pending()
+        && quotaRetries === Number(stageFirst), `Save lease: the first recovery open pauses ${scenario}`);
+      now = JSON.parse(data.get(lease)).until + 1;
+
+      db.finishDraftOpen = (request, finish) => {
+        if (data.get(key) === nextPage && faults < 2) { faults++; failDraftOpen(request); }
+        else finish();
+      };
+      const nextTab = bind(data, async (write) => {
+        const drafts = draftForSave(key, nextBase, nextPage, () => nextModel, nextTab.win);
+        nextModel = nextEdit;
+        keepDraft(key, nextModel, nextBase, nextTab.win);
+        try { return await write(nextPage, drafts.finish, drafts); }
+        catch (error) { nextError = error; return false; }
+      }, null, requireDraftSpace);
+      keepDraft(key, nextPage, nextBase, nextTab.win);
+      const nextResult = await nextTab.conflict.save();
+      const staged = db.drafts.get(draftKey);
+      query(nextResult === false && nextError?.cause === recoveryError && faults === 2 && quotaRetries === 1 + Number(stageFirst)
+        && !data.has(lease) && data.get(key) === nextPage && staged?.forPage && await reopen(data, nextPage) === nextEdit,
+      `Save lease: the successor’s staged draft survives two failed recovery opens (${scenario})`);
+
+      resumeFirst();
+      const firstResult = await firstSave, reopened = await reopen(data, nextPage);
+      query((stageFirst ? firstResult === null : firstResult instanceof Error)
+        && db.drafts.get(draftKey) === staged && reopened === nextEdit,
+      `Save lease: the expired owner leaves the successor’s staged draft intact (${scenario})`);
+    }
+
+    for (const withLease of [false, true]) for (const timing of ['before recovery writes', 'before recovery commits', 'persistent failure']) {
+      const data = new Map([[key, oldRaw], [rev, '{"n":1}']]);
+      const snapshot = edit('Saved page'), oversized = edit('Undone oversized edit'.repeat(8));
+      const paused = Promise.withResolvers(), resume = Promise.withResolvers();
+      const scenario = `${withLease ? 'fallback lease' : 'Web Locks'}, ${timing}`;
+      const persistent = timing === 'persistent failure';
+      let current = snapshot, saved = before, held = false, faults = 0, wroteAfterUndo = false, error;
+      const writer = bind(data, async (write) => {
+        const drafts = draftForSave(key, before, snapshot, () => current, writer.win);
+        current = oversized;
+        keepDraft(key, current, saved);
+        try {
+          return await write(snapshot, (reclaimed) => { saved = snapshot; return drafts.finish(reclaimed); }, drafts);
+        } catch (cause) { error = cause; return false; }
+      }, withLease ? null : lockQueue(), draftQuota);
+      const db = writer.win.indexedDB;
+      const hold = async (mode) => {
+        if (mode !== 'readwrite' || held) return;
+        held = true;
+        paused.resolve();
+        await resume.promise;
+      };
+      if (timing === 'before recovery writes') {
+        db.beforeDraftTransaction = hold;
+        db.afterDraftOperations = (mode) => {
+          if (mode === 'readwrite' && db.drafts.has(draftKey)) wroteAfterUndo = true;
+        };
+      } else db.afterDraftOperations = hold;
+      globalThis.localStorage = writer.localStorage;
+      const saving = writer.conflict.save();
+      await paused.promise;
+      query(data.get(key) === snapshot && !data.has(draftKey)
+        && db.drafts.has(draftKey) === (timing !== 'before recovery writes'),
+      `Save quota: an oversized edit is waiting on recovery storage after the page commits (${scenario})`);
+
+      db.finishDraftOpen = (request, finish) => {
+        if (faults < (persistent ? 3 : 2)) { faults++; failDraftOpen(request); }
+        else finish();
+      };
+      current = snapshot;
+      keepDraft(key, current, saved, writer.win);
+      resume.resolve();
+      const result = await saving;
+      query(result === !persistent && faults === (persistent ? 3 : 2)
+        && !wroteAfterUndo && (persistent ? error?.cause === recoveryError : !error)
+        && !data.has(lease) && await reopen(data, snapshot) === (persistent ? oversized : undefined),
+      `Save quota: Undo during recovery either clears the draft or surfaces the cleanup failure (${scenario})`);
     }
 
     const noBackup = new Map([[key, oldRaw], [draftKey, draft]]);

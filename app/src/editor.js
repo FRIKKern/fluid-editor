@@ -11442,7 +11442,7 @@ async function savePage(write, signal) {
     keepSiteInfo(snapshot); // and this Mobile Information Bar (info-bar.js)
     keepSiteCode(snapshot); // and Code Injection's Site Header and Footer (code-injection.js)
     keepVersion(key, json); // the save menu lists it (save-versions.js)
-    note(kept === 'ok' ? 'Saved to this browser' : 'Page saved. Edits made during Save could not be backed up.');
+    note(kept === 'ok' ? 'Saved to this browser' : 'Page saved. Draft recovery could not be updated.');
   } else if (kept !== 'changed') {
     note(kept === 'full' ? "This browser's storage is full: Download Page File in the developer menu keeps this page" : 'Save failed: storage is blocked');
   }

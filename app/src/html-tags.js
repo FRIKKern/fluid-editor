@@ -96,7 +96,7 @@ function integrationPoint(foreign, name, attrs) {
 }
 
 function formattingSignature(name, attrs) {
-  if (!attrs.trim()) return name;
+  if (!/[^\t\n\f\r ]/.test(attrs)) return name;
   const fields = [...htmlAttrs(attrs)].map(([key, { value }]) => [key, decodeHtmlAttribute(value)]);
   fields.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
   return fields.length ? JSON.stringify([name, fields]) : name;
@@ -202,6 +202,7 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
       const run = scope.run;
       if (preserveScope) {
         format.inactiveScope = scope;
+        (run.inactive ??= new Set()).add(format);
         run.inactiveStart = Math.min(run.inactiveStart, format.order);
       }
       if (run.first === format && run.last === format) {
@@ -318,15 +319,31 @@ export function* htmlTags(html, { markup = false, styleText = false } = {}) {
     return index >= (specialScopes.at(-1) ?? -1) ? index : -1;
   };
   const trimInnerRun = (scope, after, keep) => {
-    const { first, last } = scope.run;
-    if (!first) { remove(scope.index); return keep; }
+    const { run } = scope, { first, last } = run;
+    // An evicted element is still on the stack. Adoption removes it and counts it in the three-node limit.
+    const nearestInactive = [];
+    run.inactiveStart = Infinity;
+    for (const format of run.inactive ?? []) {
+      if (format.order <= after) {
+        run.inactiveStart = Math.min(run.inactiveStart, format.order);
+        continue;
+      }
+      run.inactive.delete(format);
+      format.inactiveScope = null;
+      if (format.order > run.end || !keep) continue;
+      nearestInactive.push(format.order);
+      nearestInactive.sort((a, b) => a - b);
+      if (nearestInactive.length > keep) nearestInactive.shift();
+    }
+    if (!first && run.end < run.inactiveStart) remove(scope.index);
     for (let format = last; format && format.order >= first.order && format.order > after;) {
       const before = format.before;
+      while (keep && nearestInactive.at(-1) > format.order) { nearestInactive.pop(); keep--; }
       if (keep) keep--;
       else forgetFormatting(format, false, scope);
       format = before;
     }
-    return keep;
+    return Math.max(0, keep - nearestInactive.length);
   };
   const trimRun = (scope, order, before) => {
     const { run } = scope;

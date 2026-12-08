@@ -255,6 +255,27 @@ export default ({ query }) => {
   query(printHrefs(distinct(link)) === distinct(printLink),
     'Print links: distinct formatting attributes preserve all four entries when reconstructed');
 
+  const start = (name, attrs = '') => `<${name}${attrs}>`, end = (name) => `</${name}>`;
+  const bold = start('b', ' x=1');
+  const adoption = start('p') + start('i') + start('u').repeat(2) + bold + end('p')
+    + bold + start('p') + bold.repeat(2) + end('i') + end('p') + end('u');
+  const distinctWhitespace = (char) => start('p') + start('b', ` ${char}`) + start('b').repeat(3)
+    + end('p') + 'x' + end('b').repeat(3);
+  for (const [open, close] of [
+    ...integrationPoints,
+    ...['mi', 'mo', 'mn', 'ms', 'mtext'].map((name) => [`<math>${start(name)}`, `${end(name)}</math>`]),
+  ]) {
+    const wrap = (body, literal, following) => open + body + htmlCdata(literal) + following + close;
+    query(printHrefs(wrap(adoption, link, link)) === wrap(adoption, link, printLink),
+      `Print links: adoption in ${open} counts an evicted element among the three intervening nodes`);
+    for (const char of ['\u00a0', '\u2003', '\u000b', ' \t\n\f\r']) {
+      const body = distinctWhitespace(char);
+      const ascii = char === ' \t\n\f\r';
+      query(printHrefs(wrap(body, link, link)) === wrap(body, ascii ? link : printLink, printLink),
+        `Print links: Noah's Ark in ${open} distinguishes attributes made of ${JSON.stringify(char)}`);
+    }
+  }
+
   const nested = [2_000, 4_000, 8_000].map((n) =>
     '<body><div><span><form>' + '<svg>'.repeat(n) + `<path></path><desc><body><form></body></div></span>${cdata}</desc>`.repeat(n)
     + '</svg>'.repeat(n) + '</form></span></div></body>');

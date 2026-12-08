@@ -66,12 +66,32 @@ function baseOf(savedJson) {
 }
 export function clearDraft(key, win = globalThis) {
   const slot = draftKey(key);
+  const current = recoveryGuard(win, key);
   try { win.localStorage.removeItem(slot); } catch {}
-  return backup(win, 'readwrite', (store) => store.delete(slot)).catch(() => {});
+  return updateBackup(win, slot, (record) => current() ? undefined : record).catch(() => {});
 }
 
 function readDraft(raw) {
   try { return JSON.parse(raw ?? 'null'); } catch { return null; }
+}
+
+// Check again inside the recovery transaction. Opening the database can outlast the Save lease,
+// and another writer can commit a new revision even when its page contents are identical.
+function recoveryGuard(win, key, activeLease = false) {
+  try {
+    const store = win.localStorage, rev = `${key}:rev`;
+    const fallback = !win.navigator?.locks?.request;
+    const leaseKey = `fluid-editor:save:${key}`;
+    const readLease = () => fallback ? readDraft(store.getItem(leaseKey)) : null;
+    const raw = store.getItem(key), revision = store.getItem(rev), owner = readLease()?.by;
+    return () => {
+      try {
+        const lease = readLease();
+        return store.getItem(key) === raw && store.getItem(rev) === revision && lease?.by === owner
+          && (!activeLease || !fallback || (typeof owner === 'string' && lease.until > Date.now()));
+      } catch { return false; }
+    };
+  } catch { return () => false; }
 }
 
 const draftJson = (model, base, at = Date.now()) => `{"at":${at},"base":${JSON.stringify(base)},"model":${model}}`;
@@ -84,9 +104,14 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
   let captured;
   try { captured = win.localStorage.getItem(slot); } catch {}
   const finish = async (reclaimed) => {
+    const ownsRecovery = recoveryGuard(win, key, true);
+    const verifyRecovery = () => {
+      if (!ownsRecovery()) throw new Error('Save lost ownership of draft recovery');
+    };
     const oldBase = baseOf(before), newBase = baseOf(snapshot);
     let lastLocal, lastRecovery, retried = false;
     while (true) {
+      verifyRecovery();
       const current = readModel(), latest = current === snapshot ? null : draftJson(current, newBase);
       let fallback = latest, displaced;
       try {
@@ -117,22 +142,25 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
       } catch { /* a newer draft may still exceed the localStorage quota */ }
 
       try {
-        let recovery = lastRecovery;
+        let recovery = lastRecovery, updated = false;
         await updateBackup(win, slot, (record) => {
+          if (!ownsRecovery() || readModel() !== current) return record;
           const raw = backedUpDraft(record), draft = readDraft(raw);
           if (draft?.base && draft.base !== oldBase && raw !== lastRecovery && (!fallback || draft.base !== newBase)) return record;
+          updated = true;
           recovery = fallback;
           return fallback;
         });
+        verifyRecovery();
         lastRecovery = recovery;
         // An older local draft would hide the new durable copy. Delete it only if it is still the one we displaced.
         try {
-          if (fallback && displaced != null && win.localStorage.getItem(slot) === displaced) win.localStorage.removeItem(slot);
+          if (updated && fallback && displaced != null && win.localStorage.getItem(slot) === displaced) win.localStorage.removeItem(slot);
         } catch {}
       } catch (error) {
+        verifyRecovery();
         if (readModel() === current) {
-          if (!fallback) return;
-          if (retried) throw new Error('Could not keep edits made during Save', { cause: error });
+          if (retried) throw new Error('Could not update draft recovery after Save', { cause: error });
           retried = true;
           continue;
         }
@@ -155,9 +183,18 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
 
 // Wait for the backup transaction to commit before a page write or lease claim can borrow local space.
 export async function writeWithDraftSpace(win, key, pageJson, guard, write, getDrafts) {
-  try { return await guard(() => write()); }
+  let canStage;
+  try {
+    return await guard(() => {
+      try { return write(); }
+      catch (error) {
+        if (failOf(error) === 'full') canStage = recoveryGuard(win, key, pageJson !== null);
+        throw error;
+      }
+    });
+  }
   catch (error) {
-    if (failOf(error) !== 'full') throw error;
+    if (!canStage) throw error;
     const slot = draftKey(key), store = win.localStorage;
     const drafts = getDrafts?.();
     if (!drafts && store.getItem(slot) === null) throw error;
@@ -166,6 +203,7 @@ export async function writeWithDraftSpace(win, key, pageJson, guard, write, getD
       let local, model, recovery;
       try {
         await updateBackup(win, slot, (record) => {
+          if (!canStage()) return record;
           local = store.getItem(slot);
           model = drafts?.readModel();
           recovery = model === undefined ? local : drafts.forRetry(model, local);
@@ -176,6 +214,7 @@ export async function writeWithDraftSpace(win, key, pageJson, guard, write, getD
         });
       } catch { throw error; }
       const result = await guard(() => {
+        if (!canStage()) return write();
         if (store.getItem(slot) !== local || drafts?.readModel() !== model) return restage;
         return write(local === null ? undefined : { local, recovery });
       });
@@ -199,9 +238,9 @@ export function borrowDraftSpace(store, key, staged, write) {
 }
 
 // Back on the saved page (undone to it), no draft is needed.
-export function keepDraft(key, modelJson, savedJson) {
-  if (modelJson === savedJson) { clearDraft(key); return; }
-  try { localStorage.setItem(draftKey(key), draftJson(modelJson, baseOf(savedJson))); } catch {}
+export function keepDraft(key, modelJson, savedJson, win = globalThis) {
+  if (modelJson === savedJson) { clearDraft(key, win); return; }
+  try { win.localStorage.setItem(draftKey(key), draftJson(modelJson, baseOf(savedJson))); } catch {}
 }
 const clock = (at) => { const d = new Date(at); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 // restore(model) puts the draft on the canvas; the bar goes either way.
