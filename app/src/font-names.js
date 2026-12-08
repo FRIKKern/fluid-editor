@@ -4,7 +4,7 @@ export const OTHER_FONTS = ["ABeeZee","Abel","Aboreto","Abril Fatface","Abyssini
 
 // The catalog and saved picks hold either a name or a CSS fallback list. Quoted and escaped commas belong to the name.
 const GENERIC = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-serif', 'ui-sans-serif', 'ui-monospace', 'ui-rounded', 'math', 'emoji', 'fangsong']);
-const SPACE = /\s/;
+const CSS_SPACE = /[ \t\r\n\f]/;
 const CSS_ESCAPE = /\\(?:([0-9a-f]{1,6})(?:\r\n|[ \t\r\n\f])?|(\r\n|[\r\n\f])|([\s\S]))/iy;
 const unescapeCss = ([raw, hex, newline, char], inQuote) => {
   if (newline) return inQuote ? '' : raw;
@@ -21,7 +21,7 @@ function fontFamilies(value) {
   let at = 0;
   while (at < value.length) {
     const first = value[at];
-    if (first === ',' || SPACE.test(first)) { at++; continue; }
+    if (first === ',' || CSS_SPACE.test(first)) { at++; continue; }
     const quote = first === '"' || first === "'" ? value[at++] : '';
     let inQuote = !!quote, quoted = false;
     let start = at, end = at;
@@ -29,13 +29,19 @@ function fontFamilies(value) {
     while (at < value.length) {
       const char = value[at];
       if (!inQuote && char === ',') break;
-      if (inQuote && char === quote) {
-        const close = at++;
-        while (at < value.length && SPACE.test(value[at])) at++;
-        if (at === value.length || value[at] === ',') { quoted = true; break; }
-        // Keep the quotes as name characters if text follows the closing quote.
+      const closingQuote = inQuote && char === quote;
+      if (closingQuote || (!inQuote && CSS_SPACE.test(char))) {
+        if (closingQuote) at++;
+        const spaceStart = at;
+        while (at < value.length && CSS_SPACE.test(value[at])) at++;
+        if (at === value.length || value[at] === ',') { quoted = closingQuote; break; }
+        // A closing quote stays part of the name when more text follows.
         inQuote = false;
-        end = close + 1;
+        if (at > spaceStart) {
+          chunks.push(value.slice(start, spaceStart), ' ');
+          start = at;
+        }
+        end = at;
         continue;
       }
       if (char === '\\') {
@@ -47,9 +53,7 @@ function fontFamilies(value) {
           continue;
         }
       }
-      // Trim only unescaped whitespace outside quotes.
-      at++;
-      if (inQuote || !SPACE.test(char)) end = at;
+      end = ++at;
     }
     const name = (quoted ? '' : quote) + chunks.join('') + value.slice(start, end);
     if (name) parts.push({ name, generic: !quoted && GENERIC.has(name.toLowerCase()) });

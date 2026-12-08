@@ -27,6 +27,18 @@ export default ({ query }) => {
   const trailingSlash = fontFamily(String.raw`Type\\, serif`);
   query(trailingSlash.name === 'Type\\' && trailingSlash.css === String.raw`"Type\\", serif`,
     'a comma after an escaped backslash still separates the stack');
+  query(fontFamily('Gill\tSans, serif').css === '"Gill Sans", serif'
+    && fontFamily(' \fGill  \r\n\t Sans \t, serif\r\n').css === '"Gill Sans", serif',
+    'unquoted family names collapse internal CSS whitespace and trim it at the edges');
+  query(fontFamily('"foo"\t bar, serif').css === String.raw`"\"foo\" bar", serif`,
+    'unquoted text after a closing quote uses the same whitespace separator');
+  query(fontFamily('"Gill\tSans", serif').css === String.raw`"Gill\9 Sans", serif`,
+    'quoted family names preserve tabs');
+  query(fontFamily(String.raw`Gill\9 Sans, serif`).css === String.raw`"Gill\9 Sans", serif`
+    && fontFamily(String.raw`Gill\20 Sans, serif`).css === '"Gill Sans", serif'
+    && fontFamily('Gill\\20 \tSans, serif').css === '"Gill  Sans", serif'
+    && fontFamily('Times\\20 ').css === '"Times ", sans-serif',
+    'escaped whitespace keeps its value inside unquoted names and at their edges');
   query(fontFamilyCss(String.raw`\41 rial, sans-serif`) === '"Arial", sans-serif'
     && fontFamilyCss('\\41\r\nrial, sans-serif') === '"Arial", sans-serif'
     && fontFamilyCss(String.raw`\41  rial, sans-serif`) === '"A rial", sans-serif',
@@ -48,8 +60,8 @@ export default ({ query }) => {
     for (let i = 0; i < 4; i++) fontFamilyCss(longName);
     return performance.now() - start;
   });
-  query(fontFamilyCss(longName) === `"${longName}", sans-serif` && Math.min(...elapsed) < 32,
-    'long internal whitespace survives and parses in under 8 ms per family');
+  query(fontFamilyCss(longName) === '"Book Display", sans-serif' && Math.min(...elapsed) < 32,
+    'long internal whitespace collapses and parses in under 8 ms per family');
   const commaHead = siteStylesHead(styles(String.raw`Type\, Book`));
   query(commaHead.includes('font-family: "Type, Book", sans-serif;') && commaHead.includes('family=Type%2C+Book:'),
     'the page uses and requests a single family whose name contains an escaped comma');
