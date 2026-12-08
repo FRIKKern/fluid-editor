@@ -5,18 +5,20 @@
 // Custom thumbnail as a site address, else YouTube's still), its file or player address, and its length in seconds when
 // known. The sitemap requires a thumbnail, so a video with none is left out; Export Site keeps a data: picture inside
 // the page (no file of its own), so such a thumbnail is none, as for pictures (sitemap-images.js).
-import { videoItem } from './video-schema.js';
-import { pageDescription } from './render.js';
+import { videoBlocks, videoItem } from './video-schema.js';
+import { xmlText } from './sitemap-xml.js';
 
 export const VIDEO_NS = 'http://www.google.com/schemas/sitemap-video/1.1';
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
 const text = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 
 // A file or picture as a full address under the site; a data: one, or one that is no address, is null.
 function siteUrl(base, src) {
-  const s = String(src ?? '').trim();
+  const s = typeof src === 'string' ? src.trim() : '';
   if (!s || /^data:/i.test(s)) return null;
-  try { const u = new URL(s, `${base}/`); return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null; } catch { return null; }
+  try {
+    const u = /^[a-z][a-z\d+.-]*:/i.test(s) ? new URL(s) : new URL(s, base);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null;
+  } catch { return null; }
 }
 
 // 'PT1M5S' is 65; the sitemap takes 1 to 28,800 seconds.
@@ -40,21 +42,27 @@ function addressed(base, b) {
 // A page hidden from search, a section hidden (or hidden on mobile and desktop) and a video with no thumbnail add none.
 export function pageVideos(base, model) {
   if (!model || model.noindex || model.hideFromSearch) return [];
-  const shown = (model.sections || []).filter((s) => !s.hidden && !(s.hideMobile && s.hideDesktop));
-  const blocks = [];
-  const walk = (list) => { for (const b of list || []) { if (b && typeof b === 'object') { blocks.push(b); walk(b.children); } } };
-  shown.forEach((s) => walk(s.blocks));
+  const directory = typeof base === 'string' && base.trim() ? `${base.trim().replace(/\/+$/, '')}/` : undefined;
   const out = [];
-  for (const b of blocks) {
-    if (b.type !== 'video' && b.type !== 'embed') continue;
-    const v = videoItem(addressed(base, b), model, out.length + 1);
+  for (const b of videoBlocks(model)) {
+    const v = videoItem(addressed(directory, b), model, out.length + 1);
     if (!v?.thumbnailUrl) continue;
     const title = text(b.title) || text(model.title) || v.name;
-    out.push({ title, description: text(b.description) || pageDescription(model) || title, thumb: v.thumbnailUrl,
-      ...(v.contentUrl ? { content: v.contentUrl } : { player: v.embedUrl }), ...(seconds(v.duration) ? { duration: seconds(v.duration) } : {}) });
+    const duration = seconds(v.duration);
+    out.push({ title, description: v.description || title, thumb: v.thumbnailUrl,
+      ...(v.contentUrl ? { content: v.contentUrl } : { player: v.embedUrl }), ...(duration ? { duration } : {}) });
   }
   return out;
 }
 
 // The <video:video> tags for a page's videos, '' for none.
-export const videoTags = (items) => items.map((v) => `<video:video><video:thumbnail_loc>${esc(v.thumb)}</video:thumbnail_loc><video:title>${esc(v.title)}</video:title><video:description>${esc(v.description)}</video:description>${v.content ? `<video:content_loc>${esc(v.content)}</video:content_loc>` : ''}${v.player ? `<video:player_loc>${esc(v.player)}</video:player_loc>` : ''}${v.duration ? `<video:duration>${v.duration}</video:duration>` : ''}</video:video>`).join('');
+export function videoTags(items) {
+  if (!Array.isArray(items)) return '';
+  return items.filter((v) => v?.thumb && v.title && v.description && (v.content || v.player)).map((v) => {
+    const duration = Number.isInteger(v.duration) && v.duration >= 1 && v.duration <= 28800 ? v.duration : null;
+    return `<video:video><video:thumbnail_loc>${xmlText(v.thumb)}</video:thumbnail_loc><video:title>${xmlText(v.title)}</video:title><video:description>${xmlText(v.description)}</video:description>`
+      + (v.content ? `<video:content_loc>${xmlText(v.content)}</video:content_loc>` : '')
+      + (v.player ? `<video:player_loc>${xmlText(v.player)}</video:player_loc>` : '')
+      + (duration ? `<video:duration>${duration}</video:duration>` : '') + '</video:video>';
+  }).join('');
+}
