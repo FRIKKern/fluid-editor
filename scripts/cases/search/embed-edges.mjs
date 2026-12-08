@@ -6,6 +6,7 @@ import { fitFrames } from '../../../app/src/embed-fit.js';
 import { stillOf } from '../../../app/src/embed-still.js';
 import { morePlayer } from '../../../app/src/embed-more.js';
 import { VIDEO_LINK_SCRIPT } from '../../../app/src/video-link.js';
+import { medianRunTimes } from '../../lib/case-timing.mjs';
 
 function clickVideoLink(href) {
   let click, opened = false, prevented = false;
@@ -420,16 +421,6 @@ export default ({ query }) => {
   }
   const unfinishedQuote = '<script></script x="><iframe width=4 height=3></iframe>';
   query(fitFrames(unfinishedQuote) === unfinishedQuote, 'an unfinished quoted raw-text close stays literal');
-  const scanTime = (html) => {
-    // Compare batches of scans so the scaling check is less sensitive to timer noise.
-    const rounds = 20, samples = [];
-    for (let batch = 0; batch < 3; batch++) {
-      const started = performance.now();
-      for (let i = 0; i < rounds; i++) fitFrames(html);
-      samples.push((performance.now() - started) / rounds);
-    }
-    return Math.min(...samples);
-  };
   for (const [label, prefix, token, suffix] of [
     ['unfinished raw-text closes', '<script>', '</script ', ''],
     ['repeated double-escaped script markers', '<script>', '<!--<script></script>', `-->${smallFrame}</script>`],
@@ -443,25 +434,37 @@ export default ({ query }) => {
     ['implicit row and cell ends', '<table>', '<tr><td><p><svg><foreignObject>', '</table>'],
   ]) {
     const sizes = [18, 36, 72];
-    const elapsed = sizes.map((kib) => {
+    const inputs = sizes.map((kib) => {
       const size = kib * 1024;
       const html = `${prefix}${token.repeat(Math.floor(size / token.length)).padEnd(size)}${suffix}`;
       query(fitFrames(html) === html, `iframe fitting leaves ${label} literal at ${kib} KiB`);
-      return scanTime(html);
+      return html;
     });
+    const elapsed = medianRunTimes(fitFrames, inputs, 5);
     const timings = sizes.map((kib, i) => `${kib} KiB ${elapsed[i].toFixed(3)} ms`).join(', ');
     query(elapsed[2] < 100 && elapsed[2] < 6 * elapsed[0] + 0.1, `linear scan for ${label} (${timings})`);
   }
   const adoptionSizes = [1000, 2000, 4000, 8000];
-  const adoptionTimes = adoptionSizes.map((blocks) => {
+  const adoptionInputs = adoptionSizes.map((blocks) => {
     const html = '<b>' + '<div>'.repeat(blocks) + '</b>'.repeat(blocks / 8 + 1);
     const probe = html + '<svg></b>' + smallFrame;
     query(fitFrames(probe) === probe, `repeated adoption closes formatting across ${blocks} blocks`);
-    return scanTime(html);
+    return html;
   });
+  const adoptionTimes = medianRunTimes(fitFrames, adoptionInputs, 5);
   const adoptionTimings = adoptionSizes.map((blocks, i) => `${blocks} blocks ${adoptionTimes[i].toFixed(3)} ms`).join(', ');
   query(adoptionTimes[3] < 100 && adoptionTimes[3] < 12 * adoptionTimes[0] + 0.1,
     `linear scan for repeated adoptions (${adoptionTimings})`);
+  const partialSlices = (size, tail) => {
+    const members = (name) => Array.from({ length: size }, (_, i) => `<${name} x=${i}>`).join('');
+    return '<p><i x=first>' + members('b') + members('i') + '</p>' + `<div>x</b>${tail}</div>`.repeat(size);
+  };
+  for (const [label, tail] of [['reconstruction', ''], ['formatting eviction', '<i>']]) {
+    const inputs = [1000, 8000].map((size) => partialSlices(size, tail));
+    const [small, large] = medianRunTimes(fitFrames, inputs, 5);
+    query(inputs.every((html) => fitFrames(html) === html) && large < 16 * small,
+      `repeated partial closes with ${label} scale linearly (${(large / small).toFixed(2)}x CPU for 8x the input)`);
+  }
   query(fitFrames(`${frame} style=color:red></iframe>`) === `${frame} style="${fit} color:red"></iframe>`, 'iframe fitting retains an unquoted style as the effective style');
   query(fitFrames(`${frame} style=--name:Bob"s></iframe>`) === `${frame} style="${fit} --name:Bob&quot;s"></iframe>`, 'iframe fitting preserves a literal double quote in an unquoted style');
   query(fitFrames(`${frame} src=https://example.org/?a=b></iframe>`) === `${frame} src=https://example.org/?a=b style="${fit}"></iframe>`, 'iframe fitting preserves an unquoted query string');

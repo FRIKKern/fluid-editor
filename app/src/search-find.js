@@ -190,6 +190,7 @@ export function bindSearchFind(doc, stem) {
     // own and shows the first; it says how many it marked.
     mark: (query) => {
       clear();
+      if (typeof query !== 'string' || !query.trim()) return 0;
       state = { query: query.toLowerCase(), marks: find(query), at: -1, steps: null };
       if (state.marks.length) show(0);
       return state.marks.length;

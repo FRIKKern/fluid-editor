@@ -8,13 +8,14 @@ import { seeAs } from './palette-cvd.js';
 import { ALL_LOCKED, allLocked, locksHtml } from './palette-locks.js';
 import { paletteCopyHtml } from './palette-copy.js';
 import { HARMONIES, harmonyPalette, wheelHtml } from './palette-harmony.js';
+import { paletteRgb } from './palette-colors.js';
 
 const svg = (d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const CHEV_DOWN = '<path d="M6 9l6 6 6-6"/>';
 export const SWATCHES = [['Light', 'white'], ['Light accent', 'lightAccent'], ['Accent', 'accent'], ['Dark accent', 'darkAccent'], ['Dark', 'black']];
 // Lighter and darker colors a From Color row makes: the accent's hue turned, fixed saturation and lightness.
 export const FROM_COLOR = [['Monochrome', 0], ['Complementary', 180], ['Analogous I', 45], ['Analogous II', -45]];
-const turned = (accent, d) => { const h = (parseFloat(accent) + d + 360) % 360; return { lightAccent: `${h},40%,94%`, darkAccent: `${h},40%,15%` }; };
+const turned = (accent, d) => { const h = (((parseFloat(accent) + d) % 360) + 360) % 360; return { lightAccent: `${h},40%,94%`, darkAccent: `${h},40%,15%` }; };
 export const fromColor = (accent, i) => turned(accent, FROM_COLOR[i][1]);
 // Swap Light and Dark (ours): the light and dark ends of the palette trade places; Accent stays. Its button sits
 // under the tab body, so the swatches, map and tabs keep the oracle's places (CAP rows in marks-check).
@@ -39,12 +40,12 @@ export function shufflePalette(v, rand, keepAccent = false) {
 // path is hex codes joined by dashes) sets the palette. Sorted by lightness, the lightest is Light and the darkest Dark;
 // of five, the most saturated of the middle three is Accent (the middle one on a tie), the lighter of the other two
 // Light accent, the darker Dark accent. Two to four fill Light, Dark, then Accent and Light accent. Else null.
-const COLOR_IN_TEXT = /rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})[^)]*\)|#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])|(?<![0-9a-z#])([0-9a-f]{6})(?![0-9a-z])|(?<![0-9a-z#])([a-z]{3,20})(?![0-9a-z])/gi;
+const COLOR_IN_TEXT = /(?<![0-9a-z#])(?:rgb|hsl)a?\([^)]*\)|#[\da-f]{3,8}(?![0-9a-z])|(?<![0-9a-z#])([\da-f]{6}|[a-z]{3,20})(?![0-9a-z])/gi;
 export function paletteFromText(text) {
   const found = [];
-  for (const m of String(text).matchAll(COLOR_IN_TEXT)) {
-    const rgb = m[1] ? [m[1], m[2], m[3]].map(Number) : m[6] ? namedColor(m[6]) : hexToRgb(`#${m[4] || m[5]}`);
-    if (rgb && rgb.every((x) => x <= 255)) found.push(rgb);
+  for (const [token, bare] of String(text).matchAll(COLOR_IN_TEXT)) {
+    const rgb = bare ? hexToRgb(`#${bare}`) || namedColor(bare) : paletteRgb(token);
+    if (rgb) found.push(rgb);
   }
   if (found.length < 2 || found.length > 5) return null;
   const c = found.map((rgb) => { const [, s, l] = rgbToHslParts(rgb); return { hsl: rgbToHsl(rgb), s, l }; }).sort((a, b) => b.l - a.l);
@@ -79,8 +80,7 @@ export const canPickColor = () => typeof globalThis.EyeDropper === 'function';
 export async function pickScreenColor() {
   try {
     const { sRGBHex } = await new globalThis.EyeDropper().open();
-    const n = /^rgba?\(([^)]+)\)$/i.exec(String(sRGBHex).trim())?.[1].split(',').slice(0, 3).map((x) => Math.round(parseFloat(x)));
-    return hexToRgb(sRGBHex) || (n?.length === 3 && n.every((x) => x >= 0 && x <= 255) ? n : null);
+    return typeof sRGBHex === 'string' ? paletteRgb(sRGBHex.trim()) : null;
   } catch { return null; }
 }
 const EYE = '<path d="M14.5 6.5l3 3M4 20l1.5-.5L16 9l-1-1L4.5 18.5zM15 5l1.8-1.8a1.6 1.6 0 0 1 2.3 0l.7.7a1.6 1.6 0 0 1 0 2.3L18 8"/>';

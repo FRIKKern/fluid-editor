@@ -9,12 +9,13 @@ import { FORM_NUMBER_SCRIPT } from './form-number-format.js';
 export const LIMIT_KEY = 'limit';
 const LIMIT_KINDS = ['text', 'textarea'];
 const MAX = 5000;
+const readLimit = (s) => { const n = Number(s); return /^\d+$/.test(s) && n >= 1 && n <= MAX ? n : 0; };
 
 // The field's limit as a number, or 0 when it has none or its kind takes none.
-export const limitOf = (f) => (LIMIT_KINDS.includes(f.kind || 'text') && f.limit ? Number(f.limit) : 0);
-export const limitAttr = (f) => (limitOf(f) ? ` maxlength="${limitOf(f)}"` : '');
+export const limitOf = (f) => (LIMIT_KINDS.includes(f.kind || 'text') ? readLimit(String(f.limit ?? '').trim()) : 0);
+export const limitAttr = (f) => { const n = limitOf(f); return n ? ` maxlength="${n}"` : ''; };
 // Under the control: the visible count, then the status line a screen reader hears.
-export const limitCountHtml = (f) => (limitOf(f) ? `<p class="form-count" aria-hidden="true" data-limit="${limitOf(f)}">0 / ${limitOf(f)}</p><span class="form-count-say fe-sr" role="status"></span>` : '');
+export const limitCountHtml = (f) => { const n = limitOf(f); return n ? `<p class="form-count" aria-hidden="true" data-limit="${n}">0 / ${n}</p><span class="form-count-say fe-sr" role="status"></span>` : ''; };
 // The view's row, under Placeholder, drawn with the view's own typed-box row.
 export const limitRowHtml = (f, line) => (LIMIT_KINDS.includes(f.kind || 'text') ? line('Character Limit', LIMIT_KEY, 'No limit', f.limit) : '');
 
@@ -23,8 +24,9 @@ export const limitRowHtml = (f, line) => (LIMIT_KINDS.includes(f.kind || 'text')
 export function writeLimit(f, v) {
   const s = String(v ?? '').trim();
   if (!s) { delete f.limit; return true; }
-  if (!/^\d+$/.test(s) || Number(s) < 1 || Number(s) > MAX) return false;
-  f.limit = String(Number(s));
+  const n = readLimit(s);
+  if (!n) return false;
+  f.limit = String(n);
   return true;
 }
 
@@ -39,7 +41,10 @@ export function bindFormLimit(doc) {
     const item = c.closest('.form-item'), n = item && item.querySelector(':scope > .form-count');
     if (!n) return;
     const max = Number(n.dataset.limit);
-    if (c.value.length > max) c.value = c.value.slice(0, max);
+    if (c.value.length > max) {
+      const split = /[\uD800-\uDBFF][\uDC00-\uDFFF]/.test(c.value.slice(max - 1, max + 1));
+      c.value = c.value.slice(0, split ? max - 1 : max);
+    }
     const left = max - c.value.length, say = n.nextElementSibling;
     n.textContent = `${c.value.length} / ${max}`;
     if (!say) return;

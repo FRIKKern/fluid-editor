@@ -172,7 +172,7 @@ function formattingKey(name, attrs) {
     const decoded = value.replace(ATTRIBUTE_REF, (ref, hex, dec, named, at) => {
       if (named) {
         if (!named.endsWith(';') && value[at + ref.length] === '=') return ref;
-        return HTML_NAMED_REFERENCES.get(named) ?? ref;
+        return Object.hasOwn(HTML_NAMED_REFERENCES, named) ? HTML_NAMED_REFERENCES[named] : ref;
       }
       const code = hex ? parseInt(hex, 16) : Number(dec);
       if (!code || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return '\ufffd';
@@ -322,6 +322,7 @@ export function fitFrames(value) {
   };
   const unlinkFormatting = (entry) => {
     const { previous, next, list } = entry;
+    entry.record.retiredAt = ++revision;
     if (previous) previous.next = next;
     if (next) {
       next.previous = previous;
@@ -418,6 +419,25 @@ export function fitFrames(value) {
     }
     return found;
   };
+  const trimSliceSlot = (slot, last) => {
+    const { record: start, slice: { revision: snapshot } } = slot;
+    let record = start, firstSkipped;
+    // An existing record's same-name chain can only lose members. Reuse the skipped
+    // suffix from an earlier snapshot and walk past any members it has since lost.
+    while (record?.rank > last.rank) {
+      const cached = record.trimmed;
+      if (cached && cached.revision <= snapshot && cached.firstSkipped.rank > last.rank) {
+        firstSkipped = cached.firstSkipped;
+        record = cached.record;
+        while (record?.retiredAt <= snapshot) record = linksAt(record, snapshot).previousName;
+      } else {
+        firstSkipped = record;
+        record = linksAt(record, snapshot).previousName;
+      }
+    }
+    start.trimmed = { revision: snapshot, firstSkipped, record };
+    return record;
+  };
   const popSliceThrough = (slice, target) => {
     popAbove(slice.element);
     const last = linksAt(target, slice.revision).previous;
@@ -430,8 +450,7 @@ export function fitFrames(value) {
     for (let i = slice.slots.length - 1; i >= 0; i--) {
       const slot = slice.slots[i];
       if (slot.record.rank <= last.rank) continue;
-      let record = slot.record;
-      while (record?.rank > last.rank) record = linksAt(record, slice.revision).previousName;
+      const record = trimSliceSlot(slot, last);
       if (!record || record.rank <= boundary) {
         unlinkOpen(slot);
         unlinkName(lastHtml, slot);

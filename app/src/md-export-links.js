@@ -4,11 +4,18 @@
 // other link stays [label](href). The label comes in as Markdown already (escaped by the caller).
 import { eventDate, parseEvent, googleCalendarUrl } from './calendar-link.js';
 import { parseCopy } from './link-copy.js';
+import { safeUrl } from './markdown.js';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const esc = (t) => String(t ?? '').replace(/([\\`*_[\]])/g, '\\$1');
-const url = (u) => String(u).replace(/ /g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29');
+// Keep URL separators and existing escapes. Protect literal entities from the Markdown reader.
+export function markdownDestination(href) {
+  return String(href).replace(/[\s\x00-\x1f\x7f<>"'()\\`|]/g, (ch) => {
+    const n = ch.charCodeAt(0);
+    return n <= 127 ? `%${n.toString(16).padStart(2, '0').toUpperCase()}` : encodeURIComponent(ch);
+  }).replace(/&(?=(?:#[\da-z]+|[a-z][a-z\d]*);)/gi, '&amp;');
+}
 const BR = '\\\n'; // a hard line break, so the lines stay lines in one paragraph
 const p2 = (n) => String(n).padStart(2, '0');
 const day = (t) => `${DAYS[t.getUTCDay()]} ${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]} ${t.getUTCFullYear()}`;
@@ -38,7 +45,7 @@ export function eventMarkdown(e, label = '') {
     when,
     e.location && esc(String(e.location).trim()),
     e.details && String(e.details).trim().split(/\r?\n/).map(esc).join(BR),
-    google && `[Add to Google Calendar](${url(google)})`,
+    google && `[Add to Google Calendar](${markdownDestination(google)})`,
   ].filter(Boolean).join(BR);
 }
 
@@ -49,30 +56,30 @@ const code = (t) => {
 };
 
 // One link as Markdown.
-export function linkMarkdown(label, href) {
-  const h = String(href || '');
-  if (/^event:/i.test(h)) return eventMarkdown(parseEvent(h), label);
+export function linkMarkdown(label = '', href) {
+  const h = String(href || '').trim();
+  if (/^event:/i.test(h)) return eventMarkdown(parseEvent(h), label.trim());
   if (/^copy:/i.test(h)) {
     const { text } = parseCopy(h);
     if (!text) return label;
-    return label ? `${label.replace(/:\s*$/, '')}: ${code(text)}` : code(text);
+    return label.trim() ? `${label.trim().replace(/:$/, '')}: ${code(text)}` : code(text);
   }
-  return h ? `[${label}](${url(h)})` : label;
+  return h && safeUrl(h) ? `[${label}](${markdownDestination(h)})` : label;
 }
 
 // One link as Markdown on one line, for a table cell: an event as its label in bold, its title and when in brackets; a Copy
 // text link as linkMarkdown writes it, its text on one line. pipe escapes | in the words added here (the label comes escaped).
 export function linkInline(label, href, pipe = false) {
-  const h = String(href || ''), p = (t) => (pipe ? String(t).replace(/\|/g, '\\|') : String(t));
+  const h = String(href || '').trim(), p = (t) => (pipe ? String(t).replace(/\|/g, '\\|') : String(t));
   if (/^event:/i.test(h)) {
-    const e = parseEvent(h), title = String(e.title || '').trim(), head = label || p(esc(title)), when = eventWhen(e);
-    const words = [head && `**${head}**${title && label && title !== label ? `: ${p(esc(title))}` : ''}`, when && (head ? `(${when})` : when)];
+    const name = label.trim(), e = parseEvent(h), title = String(e.title || '').trim(), head = name || p(esc(title)), when = eventWhen(e);
+    const words = [head && `**${head}**${title && name && title !== name ? `: ${p(esc(title))}` : ''}`, when && (head ? `(${when})` : when)];
     return words.filter(Boolean).join(' ');
   }
   if (/^copy:/i.test(h)) {
     const text = String(parseCopy(h).text || '').replace(/\s+/g, ' ').trim();
     if (!text) return label;
-    return label ? `${label.replace(/:\s*$/, '')}: ${p(code(text))}` : p(code(text));
+    return label.trim() ? `${label.trim().replace(/:$/, '')}: ${p(code(text))}` : p(code(text));
   }
   return linkMarkdown(label, href);
 }

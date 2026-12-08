@@ -43,8 +43,8 @@ export function bindFormSteps(doc) {
       let cur = { head: null, items: [] };
       const end = () => { if (cur.items.length) groups.push(cur); else if (cur.head) cur.head.hidden = true; };
       for (const el of [...f.children]) {
-        if (el === send(f)) continue;
-        if (el.classList.contains('form-break')) { end(); cur = { head: el, items: [] }; } else cur.items.push(el);
+        if (el.classList.contains('form-break')) { end(); cur = { head: el, items: [] }; }
+        else if (el.classList.contains('form-item') || el.classList.contains('form-followed')) cur.items.push(el);
       }
       end();
       if (groups[0]?.head) groups[0].head.hidden = true;
