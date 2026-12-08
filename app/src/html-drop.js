@@ -8,14 +8,14 @@ import { cleanPaste } from './paste.js';
 export const isHtmlFile = (f) => !!f && (/\.html?$/i.test(f.name || '') || f.type === 'text/html');
 
 const DROP = /^(?:noscript|template|head|frameset|object|form|select|button|svg|math|canvas|audio|video)$/;
-const RAW = /^(?:script|style|title|textarea|iframe)$/;
+const RAW = /^(?:script|style|title|textarea|iframe|xmp|noembed|noframes)$/;
 const VOID = /^(?:embed|frame|input|link|meta|base)$/;
 const HEAD = /^(?:html|head|base|basefont|bgsound|link|meta|title|noscript|noframes|style|script|template)$/;
 const FOREIGN = /^(?:svg|math)$/;
 const TAG_START = /<!--|<(\/?)([a-z][\w:-]*)(?=[\t\n\f\r />])/gi;
 const SPACE = /[\t\n\f\r ]/;
 const ATTR_END = /[\t\n\f\r =/<>]/;
-const VALUE_END = /[\t\n\f\r <>]/;
+const VALUE_END = /[\t\n\f\r >]/;
 
 function skipSpaces(source, at) {
   while (SPACE.test(source[at])) at++;
@@ -86,7 +86,7 @@ function nextTag(source, starts) {
 
 function withoutDroppedOnce(source) {
   const tags = new RegExp(TAG_START), dropped = [], parts = [];
-  let at = 0;
+  let at = 0, foreignDepth = 0;
   for (let tag = nextTag(source, tags); tag; tag = nextTag(source, tags)) {
     const { index, end, name, close, selfClosing, html } = tag;
     // A saved page may omit </head> before the body or its first element.
@@ -95,7 +95,7 @@ function withoutDroppedOnce(source) {
     at = end;
     if (!name) continue;
     if (RAW.test(name)) {
-      const foreignEnd = selfClosing && (name === 'script' || name === 'style') && dropped.some((n) => FOREIGN.test(n));
+      const foreignEnd = selfClosing && foreignDepth > 0;
       if (!close && !foreignEnd) {
         const closing = new RegExp(`<(\\/)(${name})(?=[\\t\\n\\f\\r />])`, 'gi');
         closing.lastIndex = at;
@@ -104,8 +104,17 @@ function withoutDroppedOnce(source) {
     } else if (DROP.test(name)) {
       if (close) {
         const i = dropped.lastIndexOf(name);
-        if (i >= 0) dropped.length = i;
-      } else if (!(selfClosing && FOREIGN.test(name))) dropped.push(name);
+        if (i >= 0) {
+          while (dropped.length > i) {
+            if (FOREIGN.test(dropped.pop())) foreignDepth--;
+          }
+        }
+      } else {
+        const foreign = FOREIGN.test(name);
+        if (selfClosing && foreign) continue;
+        dropped.push(name);
+        if (foreign) foreignDepth++;
+      }
     } else if (!dropped.length && !VOID.test(name)) {
       parts.push(html);
     }
@@ -121,7 +130,7 @@ function withoutDropped(source) {
     if (clean === source) return clean;
     source = clean;
   }
-  return '';
+  return withoutDroppedOnce(source) === source ? source : '';
 }
 
 function regions(source, name) {
