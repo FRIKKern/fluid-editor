@@ -19,6 +19,7 @@ const unesc = (s) => s.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (all, dec
 const TAGS = /<!--|<!\[CDATA\[|<!|<(\/?)([a-z][\w:-]*)(?=[\s/>])((?:"[^"]*"|'[^']*'|[^"'<>])*)>/gi;
 const CDATA_OPEN = '<![CDATA[';
 const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp']);
+const HTML_VOID = new Set('area base basefont bgsound br col embed frame hr img input keygen link meta param source track wbr'.split(' '));
 const FOREIGN_ROOTS = new Set(['svg', 'math']);
 const FOREIGN_BREAKOUT = new Set([
   'b', 'big', 'blockquote', 'body', 'br', 'center', 'code', 'dd', 'div', 'dl', 'dt', 'em', 'embed', 'h1', 'h2', 'h3',
@@ -27,7 +28,7 @@ const FOREIGN_BREAKOUT = new Set([
 ]);
 const SVG_HTML = new Set(['desc', 'foreignobject', 'title']);
 const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
-const NAMESPACE_SCOPES = new Set([...FOREIGN_ROOTS, ...SVG_HTML, ...MATH_TEXT, 'annotation-xml']);
+const MATH_TEXT_FOREIGN = new Set(['mglyph', 'malignmark']);
 const ATTR = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
 function selfClosing(raw) {
   if (!raw.endsWith('/')) return false;
@@ -103,21 +104,31 @@ function afterRawText(text, start, kind) {
 export function pageImages(base, name, text) {
   if (typeof base !== 'string' || typeof name !== 'string' || !name || typeof text !== 'string') return [];
   const page = addressOf(base, name), seen = new Set(), hidden = [];
-  const tags = new RegExp(TAGS), scopes = [], openCounts = new Map();
+  const tags = new RegExp(TAGS), scopes = [], openAt = new Map();
+  let integrationDepth = 0;
   const popScope = () => {
-    const { kind } = scopes.pop();
-    const count = openCounts.get(kind) - 1;
-    if (count) openCounts.set(kind, count);
-    else openCounts.delete(kind);
+    const { kind, previous, outerIntegrationDepth } = scopes.pop();
+    if (previous === undefined) openAt.delete(kind);
+    else openAt.set(kind, previous);
+    integrationDepth = outerIntegrationDepth;
   };
   for (let match; (match = tags.exec(text));) {
     const [, closing, tag, raw] = match;
     const kind = tag?.toLowerCase();
-    const parent = scopes.at(-1);
-    const namespace = parent?.namespace;
+    let parent = scopes.at(-1);
+    let namespace = parent?.childrenNamespace;
     if (match[0][1] === '!') {
       tags.lastIndex = afterDeclaration(text, tags.lastIndex, match[0], namespace);
       continue;
+    }
+    if (!closing && MATH_TEXT_FOREIGN.has(kind) && parent?.elementNamespace === 'math' && MATH_TEXT.has(parent.kind)) {
+      namespace = 'math';
+    }
+    if (namespace && exitsForeign(kind, raw, closing)) {
+      // Reprocess the tag in the nearest HTML context or integration point.
+      while (scopes.at(-1)?.childrenNamespace) popScope();
+      parent = scopes.at(-1);
+      namespace = parent?.childrenNamespace;
     }
     if (!namespace && !closing && RAW_TEXT.has(kind)) {
       // HTML raw-text elements stay open through their end tag even with a trailing slash.
@@ -131,27 +142,30 @@ export function pageImages(base, name, text) {
         const attrs = attrsOf(raw), classes = (attrs.get('class') || '').split(/\s+/);
         hidden.push(hidden.at(-1) || attrs.has('hidden') || (classes.includes('section-hide--mobile') && classes.includes('section-hide--desktop')));
       }
-      continue;
     }
-    if (namespace && exitsForeign(kind, raw, closing)) {
-      // Pop foreign scopes up to the nearest HTML context or integration point.
-      while (scopes.at(-1)?.namespace) popScope();
-    } else if (closing && openCounts.has(kind)) {
-      // Only walk the stack when we can remove a matching scope.
-      while (scopes.at(-1).kind !== kind) popScope();
-      popScope();
-      continue;
-    } else if (!closing && (namespace || FOREIGN_ROOTS.has(kind) || (scopes.length && NAMESPACE_SCOPES.has(kind)))) {
-      // Keep every foreign parent so only a direct SVG child of a MathML annotation switches namespaces.
-      const annotationSvg = kind === 'svg' && namespace === 'math' && parent.kind === 'annotation-xml';
-      const elementNamespace = annotationSvg ? 'svg' : namespace || (FOREIGN_ROOTS.has(kind) ? kind : null);
-      if (!elementNamespace || !selfClosing(raw)) {
-        scopes.push({ kind, namespace: childNamespace(kind, raw, elementNamespace) });
-        openCounts.set(kind, (openCounts.get(kind) ?? 0) + 1);
+    if (closing) {
+      // A close can match the integration point itself, or an element opened inside it.
+      // Check the nearest match in constant time and walk only when removing scopes.
+      const opening = openAt.get(kind);
+      if (opening !== undefined && opening >= integrationDepth) {
+        while (scopes.length > opening) popScope();
       }
       continue;
     }
-    if (kind !== 'img' || closing || hidden.at(-1)) continue;
+    // Track HTML children inside integration points so direct-child rules use the actual parent.
+    const annotationSvg = kind === 'svg' && namespace === 'math' && parent.kind === 'annotation-xml';
+    const elementNamespace = annotationSvg ? 'svg' : namespace || (FOREIGN_ROOTS.has(kind) ? kind : null);
+    if (elementNamespace ? !selfClosing(raw) : parent && !HTML_VOID.has(kind)) {
+      const childrenNamespace = childNamespace(kind, raw, elementNamespace);
+      const depth = scopes.length;
+      scopes.push({
+        kind, elementNamespace, childrenNamespace,
+        previous: openAt.get(kind), outerIntegrationDepth: integrationDepth,
+      });
+      openAt.set(kind, depth);
+      if (elementNamespace && !childrenNamespace) integrationDepth = depth;
+    }
+    if (kind !== 'img' || hidden.at(-1)) continue;
     const attrs = attrsOf(raw);
     const src = (attrs.get('src') || '').trim();
     if (!src || /^data:/i.test(src)) continue;

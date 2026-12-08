@@ -36,6 +36,20 @@ export default ({ query }) => {
   query(visibleImages('<svg/><math><style/><script/></math><script/>"<img src=script.png>"</script><img src=visible.png>'), 'A trailing slash closes MathML styles and scripts and leaves an HTML script open');
   query(visibleImages('<svg><foreignObject><style/>x{content:"<img src=css.png>"}</style></foreignObject></svg><img src=visible.png>'), 'A style inside SVG foreignObject follows HTML rules');
   query(visibleImages('<math><annotation-xml encoding="text/html"><style/>"<img src=css.png>"</style></annotation-xml></math><img src=visible.png>'), 'A style inside an HTML MathML annotation follows HTML rules');
+  const linkThenStyle = '<a></a><style><img src=x></style>';
+  for (const point of ['foreignObject', 'title', 'desc']) {
+    query(pageImages(base, 'index.html', `<svg><a><${point}>${linkThenStyle}</${point}></a></svg>`).length === 0, `An HTML link end tag in SVG ${point} leaves its enclosing SVG link open`);
+    const unmatchedLink = `<svg><a><${point}><span></a><style><img src=x></style></span></${point}><style><img src=visible.png></style></a></svg>`;
+    query(visibleImages(unmatchedLink), `An unmatched HTML link end tag leaves SVG ${point} open until its own end tag`);
+  }
+  query(pageImages(base, 'index.html', `<math><a><annotation-xml encoding="text/html">${linkThenStyle}</annotation-xml></a></math>`).length === 0, 'An HTML link end tag in an HTML MathML annotation leaves its enclosing MathML link open');
+  for (const point of ['mi', 'mo', 'mn', 'ms', 'mtext']) {
+    for (const tag of ['mglyph', 'malignmark']) {
+      const html = `<math><${point}><${tag}><style><img src=x></style></${tag}></${point}></math>`;
+      query(pageImages(base, 'index.html', html).join() === `${base}/x`, `A direct ${tag} child of MathML ${point} keeps its style in MathML`);
+    }
+  }
+  query(visibleImages('<math><mtext><span><mglyph><style><img src=x></style></mglyph></span><br><malignmark><style><img src=visible.png></style></malignmark></mtext></math>'), 'MathML exceptions apply to direct children and an HTML void tag leaves the integration point current');
   const annotationSvg = '<svg><title><style><img src=x></style></title></svg>';
   query(pageImages(base, 'index.html', `<math><annotation-xml>${annotationSvg}</annotation-xml></math>`).length === 0, 'An SVG child of a MathML annotation uses HTML raw text inside its title');
   query(visibleImages(`<math><annotation-xml><mrow></mrow>${annotationSvg}<style><img src=visible.png></style></annotation-xml></math>`), 'Closing a MathML wrapper lets the next SVG switch namespaces, and closing that SVG restores MathML');
@@ -87,11 +101,14 @@ export default ({ query }) => {
     for (let i = 0; i < runs; i++) pageImages(base, 'index.html', html);
     return performance.now() - start;
   }));
-  const unmatched = (n) => `<svg><style>${'<svg>'.repeat(n)}${'</math>'.repeat(n)}</style></svg>`;
-  const smallForeign = unmatched(1_041), largeForeign = unmatched(16 * 1_041);
-  const smallTime = scanTime(smallForeign, 1), largeTime = scanTime(largeForeign, 1);
-  const foreignRatio = largeTime / smallTime;
-  query(foreignRatio < 25, `Unmatched MathML end tags in SVG scale linearly (${smallTime.toFixed(3)} ms to ${largeTime.toFixed(3)} ms, ${foreignRatio.toFixed(2)}x for 16x the repeated tags)`);
+  for (const [root, endTag, context] of [['svg', 'math', 'MathML end tags in SVG'], ['math', 'svg', 'SVG end tags in MathML']]) {
+    const unmatched = (n) => `<${root}><style>${`<${root}>`.repeat(n)}${`</${endTag}>`.repeat(n)}</style></${root}>`;
+    const small = unmatched(1_041), large = unmatched(16 * 1_041);
+    const correct = [small, large].every((html) => pageImages(base, 'index.html', html).length === 0);
+    const smallTime = scanTime(small, 1), largeTime = scanTime(large, 1);
+    const ratio = largeTime / smallTime;
+    query(correct && ratio < 25, `Unmatched ${context} scale linearly (${smallTime.toFixed(3)} ms to ${largeTime.toFixed(3)} ms, ${ratio.toFixed(2)}x for 16x the repeated tags)`);
+  }
   for (const [open, context] of [['', 'HTML'], ['<svg><style>', 'SVG style'], ['<svg><foreignObject>', 'SVG foreignObject']]) {
     for (const [token, label, before, after] of [
       ['<!--', 'Unclosed comments', '<img src=visible.png>', '<img src=hidden.png>'],
