@@ -13,6 +13,7 @@ const lockQueue = () => {
 
 export default async ({ query }) => {
   const key = 'page', rev = revKey(key);
+  let unavailable = 0;
   const bind = (store, save, locks = lockQueue()) => {
     const listeners = new Map();
     const fields = new Map(['#conflict-title', '#conflict-body', '[data-pick="theirs"]'].map((s) => [s, {}]));
@@ -28,12 +29,19 @@ export default async ({ query }) => {
     const localStorage = {
       getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k),
     };
-    const win = { document: doc, localStorage, navigator: { locks }, addEventListener: (name, cb) => listeners.set(name, cb) };
-    const conflict = bindSaveConflict({ win, key, save, status() {} });
+    const win = { document: doc, localStorage, navigator: locks ? { locks } : {}, addEventListener: (name, cb) => listeners.set(name, cb) };
+    const conflict = bindSaveConflict({ win, key, save, status() {}, unavailable: () => unavailable++ });
     const escape = () => listeners.get('keydown')?.({ key: 'Escape', preventDefault() {}, stopImmediatePropagation() {} });
     const storage = (key) => listeners.get('storage')({ key, storageArea: localStorage });
     return { store, conflict, escape, fields, storage };
   };
+
+  const unlocked = new Map([[key, '{"title":"Before"}'], [rev, '{"n":1}']]);
+  const next = '{"title":"Saved without locks"}';
+  const noLocks = bind(unlocked, () => { unlocked.set(key, next); return true; }, null);
+  query(await noLocks.conflict.save() === true && unlocked.get(key) === next && JSON.parse(unlocked.get(rev)).n === 2
+    && !noLocks.conflict.note() && !noLocks.conflict.pending() && unavailable === 0,
+    'Save conflict: browsers without Web Locks can save and advance the revision');
 
   let calls = 0;
   const pending = Promise.withResolvers();

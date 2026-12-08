@@ -7,10 +7,11 @@ import { pageAddress, siteAddress } from './export-sitemap.js';
 import { folderNames } from './export-folders.js';
 import { markdownHtml } from './markdown.js';
 import { decodePrintEntities } from './print-clean.js';
+import { HTML_COMMENT } from './html-tags.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const MARKUP = /<!--[\s\S]*?(?:-->|$)|<(?:[^<>"']|"[^"]*"|'[^']*')*>/g;
-const HEADINGS = /<!--[\s\S]*?(?:-->|$)|<(script|style|textarea|template)(?=[\s>])(?:[^<>"']|"[^"]*"|'[^']*')*>[\s\S]*?(?:<\/\1\s*>|$)|<h([1-6])(?=[\s>])(?:[^<>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/h\2\s*>|<[a-z][\w:-]*(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
+const MARKUP = new RegExp(String.raw`${HTML_COMMENT.source}|<(?:[^<>"']|"[^"]*"|'[^']*')*>`, 'g');
+const HEADINGS = new RegExp(String.raw`${HTML_COMMENT.source}|<(script|style|textarea|template)(?=[\s>])(?:[^<>"']|"[^"]*"|'[^']*')*>[\s\S]*?(?:<\/\1\s*>|$)|<h([1-6])(?=[\s>])(?:[^<>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/h\2\s*>|<[a-z][\w:-]*(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>`, 'gi');
 const plain = (html) => decodePrintEntities(html.replace(MARKUP, (tag) => (/^<br[\s/>]/i.test(tag) ? ' ' : ''))).replace(/\s+/g, ' ').trim();
 
 // A block's headings in order, as written by its Text or rendered Markdown.

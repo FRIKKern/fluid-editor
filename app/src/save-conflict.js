@@ -94,12 +94,14 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
     }
     return kept;
   };
-  // Keep the revision check, page persistence and revision update in one origin-wide lock per page.
+  // Use an origin-wide lock per page when Web Locks are available. The revision check also works without one.
   // An unanswered dialog must leave the lock available to other tabs.
   const locked = async (run) => {
     let acquired = false;
+    const attempt = () => { acquired = true; return run(); };
     try {
-      return await win.navigator.locks.request(`fluid-editor:save:${key}`, () => { acquired = true; return run(); });
+      const locks = win.navigator?.locks;
+      return await (locks?.request ? locks.request(`fluid-editor:save:${key}`, attempt) : attempt());
     } catch (e) {
       if (acquired) throw e;
       unavailable();

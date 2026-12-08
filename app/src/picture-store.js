@@ -9,7 +9,7 @@ import { unusedHashes, storageWords, pictureWords, sizeWords } from './picture-s
 import { FOREIGN_COMMENT_OR_CDATA, HTML_ATTR, htmlTags } from './html-tags.js';
 const DB = 'fe-pictures', STORE = 'pictures';
 const PIC = /^data:image\/[a-z0-9.+-]+;base64,([a-z0-9+/=]+)$/i;
-const REF = /^store:([0-9a-f]{32})$/;
+const REF = /^[\t\n\f\r ]*store:([0-9a-f]{32})[\t\n\f\r ]*$/;
 const SOURCE = /^(?:src|bgImage|bgFallback|image|imageUrl|poster|logo|icon|href|url|pics|custom)$|Src$/;
 const MARKUP = /^(?:html|siteHeader|siteFooter|pageHeader)$|Html$/;
 const ADDRESS_ATTR = /^(?:src|data-src|poster|background|href|xlink:href)$/i;
@@ -161,8 +161,9 @@ export async function stashPictures(pageJson) {
   return { json };
 }
 
-// A saved model with its 'store:' references swapped back for the pictures; one the store lacks stays as it is.
-export async function fillPictures(m, { missing = (ref) => ref } = {}) {
+// A saved model with its 'store:' references swapped back for the pictures. Missing pictures keep the original
+// reference unless a callback supplies a replacement. The callback receives the canonical reference for each hash.
+export async function fillPictures(m, { missing } = {}) {
   if (!m || typeof m !== 'object') return m;
   const refs = new Set();
   mapPictures(m, (ref) => { const h = REF.exec(ref)?.[1]; if (h) refs.add(h); return ref; });
@@ -187,7 +188,7 @@ export async function fillPictures(m, { missing = (ref) => ref } = {}) {
   }
   return mapPictures(m, (ref) => {
     const h = REF.exec(ref)?.[1];
-    return h ? known.get(h) ?? missing(ref) : ref;
+    return h ? known.get(h) ?? (missing ? missing(`store:${h}`) : ref) : ref;
   });
 }
 

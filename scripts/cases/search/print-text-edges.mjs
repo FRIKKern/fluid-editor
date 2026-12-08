@@ -19,6 +19,18 @@ export default ({ query }) => {
   for (const raw of earlyCommentEnds) {
     query(printHrefs(raw + link) === raw + printHrefs(link), `Print links: ${raw} leaves the following link readable`);
   }
+  const printLink = printHrefs(link);
+  for (const bogus of [`<?x ${link}`, `<!x "${link}`]) {
+    query(printHrefs(bogus + link) === bogus + printLink,
+      `Print links: ${bogus.slice(0, 2)} hides the first link and ends at the first greater-than sign`);
+  }
+  for (const raw of [`<style></style data-q='> ${link}'>`, `<textarea></TEXTAREA data-q="> ${link.replaceAll('"', "'")}">`]) {
+    query(printHrefs(raw + link) === raw + printLink,
+      `Print links: ${raw.slice(0, raw.indexOf('>') + 1)} closing-tag attributes can contain markup`);
+  }
+  const unquoted = "<style></style data-q=text'>";
+  query(printHrefs(unquoted + link) === unquoted + printLink,
+    'Print links: a quote in an unquoted raw-text closing attribute does not hide the following link');
   const inert = `<script>const markup = '${link}';</script><style>.example { content: '${link}' }</style>`
     + `<textarea>${link}</textarea><template><template></template>${link}</template>`;
   query(printHrefs(inert + link) === inert + printHrefs(link) && printHrefs(link) !== link,
@@ -33,6 +45,26 @@ export default ({ query }) => {
   const embeddedHtml = `<svg><foreignObject><style/>${link}</style></foreignObject></svg>`;
   query(printHrefs(embeddedHtml + link) === embeddedHtml + printHrefs(link),
     'Print links: an HTML style inside foreignObject still needs its closing tag');
+  const closedAncestor = '<svg><foreignObject><svg><desc><svg></foreignObject><style/></svg>';
+  query(printHrefs(closedAncestor + htmlRaw + link) === closedAncestor + htmlRaw + printLink,
+    'Print links: closing a foreign ancestor unwinds nested scopes and restores HTML parsing after SVG');
+
+  const nested = [2_000, 4_000, 8_000].map((n) => '<svg>'.repeat(n) + '<path></path>'.repeat(n) + '</svg>'.repeat(n));
+  for (const html of nested) printHrefs(html);
+  const samples = nested.map(() => []);
+  let unchanged = true;
+  for (let round = 0; round < 5; round++) {
+    for (const [i, html] of nested.entries()) {
+      const start = performance.now();
+      const result = printHrefs(html);
+      samples[i].push(performance.now() - start);
+      unchanged &&= result === html;
+    }
+  }
+  const medians = samples.map((times) => times.sort((a, b) => a - b)[2]);
+  const timings = `Print links: nested SVG 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(2)).join(' / ')} ms`;
+  console.log(timings);
+  query(unchanged && medians[2] < 8 * medians[0], `${timings} (4× input must cost less than 8×)`);
 
   const models = [
     { title: 'Home <&>', sections: [

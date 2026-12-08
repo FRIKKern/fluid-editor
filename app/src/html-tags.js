@@ -1,13 +1,22 @@
-const COMMENT = /<!--(?:>|->|[\s\S]*?(?:--!?>|$))/;
-const TAG = new RegExp(String.raw`${COMMENT.source}|<!\[CDATA\[|<(\/?)([a-z][\w:.-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>`, 'gi');
-export const FOREIGN_COMMENT_OR_CDATA = new RegExp(String.raw`${COMMENT.source}|<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)`, 'gi');
+export const HTML_COMMENT = /<!--(?:>|->|[\s\S]*?(?:--!?>|$))/;
+const BOGUS_COMMENT = /(?:<\?|<!)[^>]*(?:>|$)/;
+const TAG = new RegExp(String.raw`${HTML_COMMENT.source}|<!\[CDATA\[|${BOGUS_COMMENT.source}|<(\/?)([a-zA-Z][\w:.-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>`, 'g');
+export const FOREIGN_COMMENT_OR_CDATA = new RegExp(String.raw`${HTML_COMMENT.source}|<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)|${BOGUS_COMMENT.source}`, 'gi');
 const RAW = new Map('script style textarea title iframe xmp noembed noframes noscript'.split(' ').map((name) => {
-  const close = `</${name}(?=[\\s/>])[^>]*>`;
+  const close = String.raw`</${name}(?=[\t\n\f\r />])`;
   return [name, { html: new RegExp(close, 'gi'), foreign: new RegExp(`(${FOREIGN_COMMENT_OR_CDATA.source})|${close}`, 'gi') }];
 }));
 const FOREIGN_ROOT = new Set(['svg', 'math']);
 const SVG_HTML = new Set(['foreignobject', 'desc']);
 const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
+
+// After a raw-text end tag name, only quotes that start an attribute value can hide the final >.
+const END_TAG_ATTR = /[\t\n\f\r /]+|[^\t\n\f\r />][^\t\n\f\r />=]*(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*(?:"|$)|'[^']*(?:'|$)|[^\t\n\f\r >"'][^\t\n\f\r >]*))?/y;
+function afterEndTag(html, at) {
+  END_TAG_ATTR.lastIndex = at;
+  while (END_TAG_ATTR.test(html)) at = END_TAG_ATTR.lastIndex;
+  return html[at] === '>' ? at + 1 : html.length;
+}
 
 function selfCloses(attrs) {
   if (!attrs.endsWith('/')) return false;
@@ -28,6 +37,8 @@ function hasHtmlChildren(foreign, name, attrs) {
 export function* htmlTags(html) {
   const tags = new RegExp(TAG);
   const scopes = [];
+  // Each name points to its nearest open scope. Popping a scope restores the previous index for that name.
+  const openScopes = new Map();
   let templates = 0;
   for (let tag; (tag = tags.exec(html));) {
     const foreign = scopes.at(-1)?.foreign;
@@ -40,15 +51,20 @@ export function* htmlTags(html) {
     const name = tag[2].toLowerCase();
     if (tag[1]) {
       if (name === 'template' && templates) templates--;
-      const scope = scopes.findLastIndex((entry) => entry.name === name);
-      if (scope >= 0) scopes.length = scope;
+      const scope = openScopes.get(name);
+      if (scope === undefined) continue;
+      while (scopes.length > scope) {
+        const entry = scopes.pop();
+        if (entry.previous === undefined) openScopes.delete(entry.name);
+        else openScopes.set(entry.name, entry.previous);
+      }
       continue;
     }
     const attrs = tag[3], root = FOREIGN_ROOT.has(name);
     const selfClosing = (foreign || root) && selfCloses(attrs);
-    if (!selfClosing) {
-      if (root) scopes.push({ name, foreign: name });
-      else if (hasHtmlChildren(foreign, name, attrs)) scopes.push({ name, foreign: null });
+    if (!selfClosing && (root || hasHtmlChildren(foreign, name, attrs))) {
+      scopes.push({ name, foreign: root ? name : null, previous: openScopes.get(name) });
+      openScopes.set(name, scopes.length - 1);
     }
 
     let styleBody = '';
@@ -58,7 +74,7 @@ export function* htmlTags(html) {
       end.lastIndex = start;
       let close;
       do { close = end.exec(html); } while (close?.[1]);
-      tags.lastIndex = close ? end.lastIndex : html.length;
+      tags.lastIndex = close ? afterEndTag(html, end.lastIndex) : html.length;
       if (name === 'style') styleBody = html.slice(start, close?.index ?? html.length);
     }
     if (!templates) yield { name, text: tag[0], attrs, at: tag.index, styleBody, foreign: Boolean(foreign) };

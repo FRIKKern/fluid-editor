@@ -1,7 +1,7 @@
 import { changesOf, dropOldestVersion, keepVersion, markSave } from '../../../app/src/save-versions.js';
 import { downloadVersion, versionFileName } from '../../../app/src/save-download.js';
 import { cleanName } from '../../../app/src/save-pins.js';
-import { fillPictures, readSavedPage, stashPictures } from '../../../app/src/picture-store.js';
+import { fillPictures, pictureOf, readSavedPage, stashPictures } from '../../../app/src/picture-store.js';
 
 export default async ({ query }) => {
   const globals = ['localStorage', 'indexedDB'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
@@ -18,8 +18,10 @@ export default async ({ query }) => {
   const download = (id) => downloadVersion(key, id, undefined, { store: storage, save() {} });
   const hash = 'a'.repeat(32), data = `data:image/png;base64,${'B'.repeat(200)}`;
   const loadHash = 'c'.repeat(32), downloadHash = 'd'.repeat(32);
+  const paddedLoadHash = '1'.repeat(32), paddedDownloadHash = '2'.repeat(32);
   const loadData = `data:image/png;base64,${'C'.repeat(200)}`, downloadData = `data:image/png;base64,${'D'.repeat(200)}`;
-  const pictures = new Map([[hash, data], [loadHash, loadData], [downloadHash, downloadData]]);
+  const pictures = new Map([[hash, data], [loadHash, loadData], [downloadHash, downloadData],
+    [paddedLoadHash, loadData], [paddedDownloadHash, downloadData]]);
   const requested = [];
   const db = {
     open() {
@@ -73,6 +75,22 @@ export default async ({ query }) => {
       && result.missing === 1 && requested.join() === [hash, missingHash].join(),
       'Save download: real stored pictures fill exact references and missing pictures are counted once');
 
+    const paddedPage = (src, paddedMissing, bareMissing) => ({ ...page('Padded pictures'), sections: [{ blocks: [{ type: 'text',
+      html: `<img src="${src}"><img src='${paddedMissing}'><img src="${bareMissing}"><img src="\u00a0${picture}">`,
+    }] }] });
+    const paddedMissing = ` \t${missing}\n`;
+    const paddedLoad = ` store:${paddedLoadHash} `;
+    store.set(key, JSON.stringify(paddedPage(paddedLoad, paddedMissing, missing)));
+    query(JSON.stringify(await readSavedPage(key)) === JSON.stringify(paddedPage(loadData, paddedMissing, missing))
+      && pictureOf(paddedLoad) === loadData && requested.includes(paddedLoadHash),
+      'Saved page load: padded picture addresses resolve and missing picture addresses keep their original spelling');
+    const paddedDownload = `\t\n\f\r store:${paddedDownloadHash} \t\n\f\r`;
+    store.set(sk, JSON.stringify([{ at, model: paddedPage(paddedDownload, paddedMissing, missing) }]));
+    const paddedFile = await download(at);
+    query(paddedFile?.text === JSON.stringify(paddedPage(downloadData, '', ''))
+      && paddedFile.missing === 1 && requested.includes(paddedDownloadHash),
+      'Save download: HTML whitespace around picture addresses is accepted and padded and bare misses count once');
+
     const literal = `store:${'e'.repeat(32)}`;
     const header = (src, fallback) => `<script>const css = '<style>.hero { background: url(${literal}) }</style>';</script>
 <style media="screen">
@@ -99,6 +117,13 @@ export default async ({ query }) => {
     query(stored.title === data && stored[data] === 'untouched' && stored.sections[0].blocks[0].src === picture
       && stored.sections[0].blocks[0].html === `<img src="${picture}" alt="${data}">`,
       'Picture store: storing a picture preserves identical text in titles, object keys and alt text');
+
+    const img = `<img src="${data}">`;
+    for (const inert of [`<?x ${img}`, `<!x ${img}`, `<style></style data-q='> ${img}'>`]) {
+      const saved = await stashPictures(JSON.stringify({ html: inert + img }));
+      query(saved.json === JSON.stringify({ html: `${inert}<img src="${picture}">` }),
+        `Picture store: ${inert.slice(0, inert.indexOf(img))} hides the first image and leaves the next image eligible`);
+    }
 
     const comment = `<!-- background:url(${literal}); mask:url(${data}) -->`;
     const svg = (css) => `<svg><style>${css}</style></svg>`;
