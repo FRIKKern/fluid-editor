@@ -119,6 +119,11 @@ const forId = (id) => (id ? ` for="${id}"` : '');
 export const otherFieldIds = (html) => html.replace(/ (id|for|aria-labelledby|aria-describedby)="fe-field-/g, ' $1="fe-field-v');
 const caption = (t, cls = '', id = '') => `<label class="caption"${forId(id)}><span class="caption-row${cls}">${req(t)}</span></label>`;
 
+// The displayed http:// prefix lets visitors enter a domain with or without a scheme.
+const WEB_LABEL = String.raw`[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}\-]*[\p{L}\p{M}\p{N}])?`;
+const WEB_HOST = String.raw`${WEB_LABEL}(?:\.${WEB_LABEL})*\.?`;
+const WEBSITE_PATTERN = String.raw`(?:[Hh][Tt][Tt][Pp][Ss]?:\/\/(?:${WEB_HOST}|\[[\dA-Fa-f]*:[\dA-Fa-f:.]*\])|${WEB_LABEL}\.${WEB_HOST})(?::\d+)?(?:[\/?#]\S*)?`;
+
 // Follow-up questions (FORMFIELDS.json, followUp). Kept per option in f.follow, next to f.options.
 export const followOf = (f, i) => f.follow?.[i] || [];
 export function addFollow(f, i, tile) {
@@ -208,7 +213,7 @@ function oneFieldHtml(f, ctl, zone = DEFAULT_ZONE_LINE) {
     case 'phone': { const cid = nid(); return `<fieldset class="form-item form-phone"${db}><legend id="${id}-legend">${req(f.label)}</legend>${desc(f, 'p', id)}<div class="phone-parts">${f.countryCode ? `<div class="field field-country">${caption('Country', '', cid)}${ctl(`<span class="form-select-box"><select id="${cid}">${countryOptions(PHONE_COUNTRIES, true)}</select>${CHEVRON}</span>`)}</div><div class="field">${caption('Number', '', id)}${ctl(`<span class="form-affix"><span class="form-input-prefix">+47</span><input type="text" inputmode="tel" id="${id}"${ac(1)}${rq}></span>`)}</div>` : `<div class="field">${ctl(`<input type="text" inputmode="tel" id="${id}" aria-labelledby="${id}-legend"${ac(0)}${rq}>`)}</div>`}</div></fieldset>`; }
     case 'address': { const [a1, a2, pc, ct] = [nid(), nid(), nid(), nid()]; return `<fieldset class="form-item form-address"${db}>${legend}<div class="field">${caption('Country', ' caption-row--lead', id)}${ctl(`<span class="form-select-box"><select id="${id}"${ac(0)}>${countryOptions()}</select>${CHEVRON}</span>`)}</div><div class="field">${caption(`Address Line 1${REQ}`, '', a1)}<input type="text" id="${a1}"${ac(1)}${rq}></div><div class="field">${caption('Address Line 2', '', a2)}<input type="text" id="${a2}"${ac(2)}></div><div class="address-row"><div class="field">${caption(`Postal Code${REQ}`, '', pc)}<input type="text" id="${pc}"${ac(3)}${rq}></div><div class="field">${caption(`City / Town${REQ}`, '', ct)}<input type="text" id="${ct}"${ac(4)}${rq}></div></div></fieldset>`; }
     case 'line': return `<div class="form-item form-line${f.underline ? ' underline' : ''}"><div class="title">${req(f.label)}</div>${desc(f, 'div')}</div>`;
-    case 'website': return `<div class="form-item">${title}${affix('http://', true)}</div>`;
+    case 'website': return `<div class="form-item">${title}${affix('http://', true, ` inputmode="url" pattern="${e(WEBSITE_PATTERN)}"`)}</div>`;
     case 'currency': return `<div class="form-item">${title}${affix(f.symbol ?? '$', false, ' inputmode="decimal" data-fe-num')}</div>`;
     case 'x': return `<div class="form-item">${title}${affix('@')}</div>`;
     case 'date': return `<div class="form-item">${title}${pick('date', dateAttrs(f))}</div>`;

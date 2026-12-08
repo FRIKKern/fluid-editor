@@ -1,7 +1,9 @@
 import { postHtmlSlot, POST_HTML_RUN_JS } from '../../../app/src/form-post-html.js';
 import { exportHtml } from '../../../app/src/render.js';
+import { rewriteExportPageLinks } from '../../../app/src/export-page-links.js';
 import { folderFiles } from '../../../app/src/export-folders.js';
 import { siteFiles } from '../../../app/src/export-site.js';
+import { formFieldHtml } from '../../../app/src/form-fields.js';
 import { FORM_COPY_SCRIPT } from '../../../app/src/form-copy.js';
 import { formSendAttrs, formSendHtml, sendTargetOf } from '../../../app/src/form-send-to.js';
 import { FORM_NUMBER_SCRIPT } from '../../../app/src/form-number-format.js';
@@ -36,7 +38,9 @@ export default async ({ query }) => {
   const link = `<a href="${href}">Contact</a>`;
   const singleLink = "<a href = './contact#hours'>Hours</a>";
   const bareLink = '<a HREF=/contact?from=form#hours>Contact hours</a>';
-  const confirmation = `</template>${link}${singleLink}${bareLink}<textarea>${link}</textarea>`;
+  const slashClose = '<textarea>Note</textarea/><a href="/contact">Contact</a>';
+  const quotedClose = `<textarea></textareax>${link}</TeXtArEa data-note='> ${link}'><a href=/contact#after>After</a>`;
+  const confirmation = `</template>${link}${singleLink}${bareLink}<textarea>${link}</textarea>${slashClose}${quotedClose}`;
   const area = { area: [1, 2, 3, 8] };
   const formPage = { title: 'Form', sections: [{ id: 'form', rows: { desktop: 8, mobile: 8 }, blocks: [
     { id: 'test-form', type: 'form', layout: { desktop: area, mobile: area }, post: { html: confirmation } },
@@ -44,10 +48,12 @@ export default async ({ query }) => {
   const confirmationSource = (html) => /<template data-fe-post-source><textarea>\n([\s\S]*?)<\/textarea><\/template>/
     .exec(html)?.[1].replace(/&lt;/g, '<').replace(/&amp;/g, '&');
   const linkedConfirmation = (path) => confirmation.replace(href, `${path}?topic=help&amp;via=form#hours`)
-    .replace('./contact#hours', `${path}#hours`).replace('/contact?from=form#hours', `${path}?from=form#hours`);
-  const exported = exportHtml(formPage, '', '', {}, { files: new Map([['contact', 'Contact-2.html']]) });
+    .replace('./contact#hours', `${path}#hours`).replace('/contact?from=form#hours', `${path}?from=form#hours`)
+    .replace('href="/contact"', `href="${path}"`).replace('href=/contact#after', `href=${path}#after`);
+  const files = new Map([['contact', 'Contact-2.html']]);
+  const exported = exportHtml(formPage, '', '', {}, { files });
   same(confirmationSource(exported), linkedConfirmation('Contact-2.html'),
-    'Export HTML rewrites confirmation links and leaves their query, fragment and textarea text intact');
+    'Export HTML rewrites confirmation links after slash and attributed textarea closing tags');
   const pages = [{ title: 'Home', sections: [] }, formPage, { title: 'Contact', sections: [] }];
   const folders = folderFiles(siteFiles(pages, '', ['home', 'form', 'contact']));
   same(confirmationSource(folders.find((f) => f.name === 'form/index.html')?.text), linkedConfirmation('../contact/'),
@@ -55,6 +61,28 @@ export default async ({ query }) => {
   const converted = folderFiles([{ name: 'Home.html' }, { name: 'Form.html', text: exported }, { name: 'Contact-2.html' }]);
   same(confirmationSource(converted.find((f) => f.name === 'Form/index.html')?.text), linkedConfirmation('../Contact-2/'),
     'Folders export rewrites confirmation links that already use flat filenames');
+
+  const padded = `<div${' '.repeat(8000)}>${bareLink}</div>`;
+  query(rewriteExportPageLinks(padded, files) === padded.replace('/contact', 'Contact-2.html'),
+    'export preserves long tag whitespace and rewrites the following link');
+  const scanTimes = Array.from({ length: 5 }, () => {
+    const start = performance.now();
+    for (let i = 0; i < 10; i++) rewriteExportPageLinks(padded, files);
+    return (performance.now() - start) / 10;
+  }).sort((a, b) => a - b);
+  query(scanTimes[2] < 2, `export scans 8000 trailing spaces in under 2 ms (median ${scanTimes[2].toFixed(3)} ms)`);
+
+  const website = formFieldHtml({ kind: 'website', label: 'Website(required)' }, (html) => html);
+  const websiteInput = /<input\b[^>]*>/.exec(website)?.[0] || '';
+  query(/ autocomplete="url" required>/.test(websiteInput), 'the required Website keeps its autocomplete purpose and required constraint');
+  const urlPattern = / pattern="([^"]+)"/.exec(websiteInput)?.[1];
+  const urlConstraint = urlPattern && new RegExp(`^(?:${urlPattern})$`, 'v');
+  for (const value of ['two words', 'example', 'https://', 'https://two words', 'ftp://example.com']) {
+    query(!!urlConstraint && !urlConstraint.test(value), `Website rejects ${JSON.stringify(value)}`);
+  }
+  for (const value of ['http://example.com', 'HTTPS://www.example.test:8080/path?q=1#part', 'www.example.test', 'example.test/path', 'https://[::1]']) {
+    query(urlConstraint?.test(value), `Website accepts ${JSON.stringify(value)}`);
+  }
 
   query(!!sendTargetOf({ sendTo: 'service', sendAddress: 'https://user@example.test/submit' })?.error, 'service addresses with credentials are refused before send');
   same(formSendAttrs({ sendTo: 'service', sendAddress: 'https://example.test/submit?a="quoted"&b=2' }),

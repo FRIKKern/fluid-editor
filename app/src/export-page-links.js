@@ -35,30 +35,102 @@ export function exportPageFiles(model, current) {
   return new Map([...pages.keys()].map((slug, i) => [slug, names[i]]));
 }
 
-// Match whole tags so quoted attributes are read as a unit and markup inside raw text or comments is left alone.
-const TAG = /<!--[\s\S]*?(?:-->|$)|<(script|style|textarea|title|iframe|xmp)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>([\s\S]*?(?:<\/\1\s*>|$))|<template data-fe-post-source><textarea>\n([\s\S]*?)<\/textarea><\/template>|<([a-z][\w:.-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>/gi;
-const ATTR = /(\s+[^\s=/"'<>]+)(?:(\s*=\s*)("[^"]*"|'[^']*'|[^\s"'<>]+))?/g;
+const TAG_START = /<(\/?)([a-z][^\t\n\f\r />]*)/iy;
+const SPACE = /[\t\n\f\r ]*/y;
+const ATTR_NAME = /=?[^\t\n\f\r /=>]*/y;
+const BARE_VALUE = /[^\t\n\f\r >]*/y;
+const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp']);
+const POST_TEMPLATE = '<template data-fe-post-source>';
+const POST_START = `${POST_TEMPLATE}<textarea>\n`;
+const POST_END = '</textarea></template>';
+
+function skipSpace(html, at) {
+  SPACE.lastIndex = at;
+  SPACE.test(html);
+  return SPACE.lastIndex;
+}
+
+// Consume each name, whitespace run and value once. Link ranges exclude their quotes.
+function tagEnd(html, at, links) {
+  while (at < html.length) {
+    at = skipSpace(html, at);
+    if (html[at] === '>') return at + 1;
+    if (html[at] === '/') { at++; continue; }
+    if (at === html.length) break;
+    ATTR_NAME.lastIndex = at;
+    const [name] = ATTR_NAME.exec(html);
+    at = skipSpace(html, ATTR_NAME.lastIndex);
+    if (html[at] !== '=') continue;
+
+    let from = skipSpace(html, at + 1), to;
+    const quote = html[from];
+    if (quote === '"' || quote === "'") {
+      to = html.indexOf(quote, ++from);
+      if (to < 0) return -1;
+      at = to + 1;
+    } else {
+      BARE_VALUE.lastIndex = from;
+      BARE_VALUE.test(html);
+      at = to = BARE_VALUE.lastIndex;
+    }
+    if (links) {
+      const attribute = name.toLowerCase();
+      if (attribute === 'href' || attribute === 'src') links.push({ attribute, from, to });
+    }
+  }
+  return -1;
+}
+
+function rewriteLinks(html, linkTo, decodePostSource) {
+  const parts = [], links = [];
+  let at = 0, copied = 0;
+  const replace = (from, to, text) => {
+    parts.push(html.slice(copied, from), text);
+    copied = to;
+  };
+  while (at >= 0) {
+    const open = html.indexOf('<', at);
+    if (open < 0) break;
+    if (html.startsWith('<!--', open)) {
+      const end = html.indexOf('-->', open + 4);
+      if (end < 0) break;
+      at = end + 3;
+      continue;
+    }
+
+    const postSource = decodePostSource && html.startsWith(POST_START, open);
+    TAG_START.lastIndex = open + (postSource ? POST_TEMPLATE.length : 0);
+    const tag = TAG_START.exec(html);
+    if (!tag) { at = open + 1; continue; }
+    const [, closing, name] = tag;
+    const element = name.toLowerCase();
+    links.length = 0;
+    at = tagEnd(html, TAG_START.lastIndex, closing ? undefined : links);
+    if (at < 0) break;
+    for (const { attribute, from, to } of links) {
+      const next = linkTo(html.slice(from, to).trim(), attribute, element);
+      if (next != null) replace(from, to, next);
+    }
+
+    if (closing || !RAW_TEXT.has(element)) continue;
+    const endTag = new RegExp(`</${element}(?=[\\t\\n\\f\\r />])`, 'gi');
+    endTag.lastIndex = at;
+    const end = endTag.exec(html);
+    if (!end) break;
+    if (postSource && html.startsWith(POST_END, end.index)) {
+      const source = html.slice(at + 1, end.index).replace(/&lt;|&amp;/g, (entity) => entity === '&lt;' ? '<' : '&');
+      at = end.index + POST_END.length;
+      replace(open, at, postHtmlTemplate(rewriteLinks(source, linkTo, false)));
+    } else {
+      at = tagEnd(html, endTag.lastIndex);
+    }
+  }
+  return parts.length ? parts.join('') + html.slice(copied) : html;
+}
 
 // Rewrite link attributes in the page and in the separately encoded post-submit source.
 export function rewriteExportLinkAttributes(html, linkTo) {
-  const rewrite = (tag, raw, rawAttrs, body, _postSource, name, attrs) => {
-    const element = raw ?? name;
-    if (!element) return tag;
-    const mapped = (rawAttrs ?? attrs).replace(ATTR, (attr, key, equals, value) => {
-      const attribute = key.trim().toLowerCase();
-      if (!equals || (attribute !== 'href' && attribute !== 'src')) return attr;
-      const quote = /^["']/.test(value) ? value[0] : '';
-      const href = (quote ? value.slice(1, -1) : value).trim();
-      const next = linkTo(href, attribute, element.toLowerCase());
-      return next == null ? attr : `${key}${equals}${quote}${next}${quote}`;
-    });
-    return `<${element}${mapped}>${body ?? ''}`;
-  };
-  return html.replace(TAG, (tag, raw, rawAttrs, body, postSource, name, attrs) => {
-    if (postSource === undefined) return rewrite(tag, raw, rawAttrs, body, postSource, name, attrs);
-    const source = postSource.replace(/&lt;|&amp;/g, (entity) => entity === '&lt;' ? '<' : '&');
-    return postHtmlTemplate(source.replace(TAG, rewrite));
-  });
+  return rewriteLinks(html, linkTo, true);
 }
 
 export function rewriteExportPageLinks(html, files) {
