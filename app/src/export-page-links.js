@@ -36,25 +36,37 @@ export function exportPageFiles(model, current) {
 }
 
 // Match whole tags so quoted attributes are read as a unit and markup inside raw text or comments is left alone.
-const TAG = /<!--[\s\S]*?(?:-->|$)|<(script|style|textarea|title|iframe|xmp)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>[\s\S]*?(?:<\/\1\s*>|$)|<template data-fe-post-source><textarea>\n([\s\S]*?)<\/textarea><\/template>|<([a-z][\w:.-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>/gi;
+const TAG = /<!--[\s\S]*?(?:-->|$)|<(script|style|textarea|title|iframe|xmp)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>([\s\S]*?(?:<\/\1\s*>|$))|<template data-fe-post-source><textarea>\n([\s\S]*?)<\/textarea><\/template>|<([a-z][\w:.-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>/gi;
 const ATTR = /(\s+[^\s=/"'<>]+)(?:(\s*=\s*)("[^"]*"|'[^']*'|[^\s"'<>]+))?/g;
 
-export function rewriteExportPageLinks(html, files) {
-  const anchor = (tag, _raw, _postSource, name, attrs) => {
-    if (name?.toLowerCase() !== 'a') return tag;
-    return `<${name}${attrs.replace(ATTR, (attr, key, equals, value) => {
-      if (!equals || key.trim().toLowerCase() !== 'href') return attr;
+// Rewrite link attributes in the page and in the separately encoded post-submit source.
+export function rewriteExportLinkAttributes(html, linkTo) {
+  const rewrite = (tag, raw, rawAttrs, body, _postSource, name, attrs) => {
+    const element = raw ?? name;
+    if (!element) return tag;
+    const mapped = (rawAttrs ?? attrs).replace(ATTR, (attr, key, equals, value) => {
+      const attribute = key.trim().toLowerCase();
+      if (!equals || (attribute !== 'href' && attribute !== 'src')) return attr;
       const quote = /^["']/.test(value) ? value[0] : '';
       const href = (quote ? value.slice(1, -1) : value).trim();
-      const [path] = href.split(/[?#]/, 1);
-      const slug = path === '/' ? '' : /^(?:\.?\/)?([a-z0-9-]+)\/?$/i.exec(path)?.[1].toLowerCase();
-      const file = files.get(slug);
-      return file ? `${key}${equals}${quote}${file}${href.slice(path.length)}${quote}` : attr;
-    })}>`;
+      const next = linkTo(href, attribute, element.toLowerCase());
+      return next == null ? attr : `${key}${equals}${quote}${next}${quote}`;
+    });
+    return `<${element}${mapped}>${body ?? ''}`;
   };
-  return html.replace(TAG, (tag, raw, postSource, name, attrs) => {
-    if (postSource === undefined) return anchor(tag, raw, postSource, name, attrs);
+  return html.replace(TAG, (tag, raw, rawAttrs, body, postSource, name, attrs) => {
+    if (postSource === undefined) return rewrite(tag, raw, rawAttrs, body, postSource, name, attrs);
     const source = postSource.replace(/&lt;|&amp;/g, (entity) => entity === '&lt;' ? '<' : '&');
-    return postHtmlTemplate(source.replace(TAG, anchor));
+    return postHtmlTemplate(source.replace(TAG, rewrite));
+  });
+}
+
+export function rewriteExportPageLinks(html, files) {
+  return rewriteExportLinkAttributes(html, (href, attribute, element) => {
+    if (element !== 'a' || attribute !== 'href') return null;
+    const [path] = href.split(/[?#]/, 1);
+    const slug = path === '/' ? '' : /^(?:\.?\/)?([a-z0-9-]+)\/?$/i.exec(path)?.[1].toLowerCase();
+    const file = files.get(slug);
+    return file ? `${file}${href.slice(path.length)}` : null;
   });
 }

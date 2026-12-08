@@ -4,6 +4,7 @@
 // stay at the top. Each file's links to the site's files (header nav, text links, Buttons, ?find links, site.css,
 // site.js) are written relative to its own folder, so the site also opens from the unzipped folder.
 import { fileOf } from './export-preview.js';
+import { rewriteExportLinkAttributes } from './export-page-links.js';
 
 const FOLDERS_KEY = 'fluid-editor:export-folders:v1';
 
@@ -26,11 +27,11 @@ export function folderFiles(files) {
   return files.map((f) => {
     const name = place[f.name], from = name.slice(0, name.lastIndexOf('/') + 1);
     if (typeof f.text !== 'string' || !f.name.endsWith('.html')) return { ...f, name };
-    const text = f.text.replace(/(\s(?:href|src)=")([^"]*)"/g, (all, pre, href) => {
+    const text = rewriteExportLinkAttributes(f.text, (href) => {
       const to = fileOf(href, names);
-      if (!to) return all;
+      if (!to) return null;
       const cut = href.search(/[?#]/);
-      return `${pre}${relative(from, place[to.name])}${cut < 0 ? '' : href.slice(cut)}"`;
+      return `${relative(from, place[to.name])}${cut < 0 ? '' : href.slice(cut)}`;
     });
     return { ...f, name, text };
   });

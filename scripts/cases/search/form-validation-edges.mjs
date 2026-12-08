@@ -1,5 +1,7 @@
 import { postHtmlSlot, POST_HTML_RUN_JS } from '../../../app/src/form-post-html.js';
 import { exportHtml } from '../../../app/src/render.js';
+import { folderFiles } from '../../../app/src/export-folders.js';
+import { siteFiles } from '../../../app/src/export-site.js';
 import { FORM_COPY_SCRIPT } from '../../../app/src/form-copy.js';
 import { formSendAttrs, formSendHtml, sendTargetOf } from '../../../app/src/form-send-to.js';
 import { FORM_NUMBER_SCRIPT } from '../../../app/src/form-number-format.js';
@@ -32,16 +34,27 @@ export default async ({ query }) => {
 
   const href = '/contact?topic=help&amp;via=form#hours';
   const link = `<a href="${href}">Contact</a>`;
-  const confirmation = `</template>${link}<textarea>${link}</textarea>`;
+  const singleLink = "<a href = './contact#hours'>Hours</a>";
+  const bareLink = '<a HREF=/contact?from=form#hours>Contact hours</a>';
+  const confirmation = `</template>${link}${singleLink}${bareLink}<textarea>${link}</textarea>`;
   const area = { area: [1, 2, 3, 8] };
   const formPage = { title: 'Form', sections: [{ id: 'form', rows: { desktop: 8, mobile: 8 }, blocks: [
     { id: 'test-form', type: 'form', layout: { desktop: area, mobile: area }, post: { html: confirmation } },
   ] }] };
+  const confirmationSource = (html) => /<template data-fe-post-source><textarea>\n([\s\S]*?)<\/textarea><\/template>/
+    .exec(html)?.[1].replace(/&lt;/g, '<').replace(/&amp;/g, '&');
+  const linkedConfirmation = (path) => confirmation.replace(href, `${path}?topic=help&amp;via=form#hours`)
+    .replace('./contact#hours', `${path}#hours`).replace('/contact?from=form#hours', `${path}?from=form#hours`);
   const exported = exportHtml(formPage, '', '', {}, { files: new Map([['contact', 'Contact-2.html']]) });
-  const exportedSource = /<template data-fe-post-source><textarea>\n([\s\S]*?)<\/textarea><\/template>/.exec(exported)?.[1];
-  same(exportedSource?.replace(/&lt;/g, '<').replace(/&amp;/g, '&'),
-    confirmation.replace(href, 'Contact-2.html?topic=help&amp;via=form#hours'),
+  same(confirmationSource(exported), linkedConfirmation('Contact-2.html'),
     'Export HTML rewrites confirmation links and leaves their query, fragment and textarea text intact');
+  const pages = [{ title: 'Home', sections: [] }, formPage, { title: 'Contact', sections: [] }];
+  const folders = folderFiles(siteFiles(pages, '', ['home', 'form', 'contact']));
+  same(confirmationSource(folders.find((f) => f.name === 'form/index.html')?.text), linkedConfirmation('../contact/'),
+    'Folders site export rewrites quoted and unquoted confirmation links without changing textarea text');
+  const converted = folderFiles([{ name: 'Home.html' }, { name: 'Form.html', text: exported }, { name: 'Contact-2.html' }]);
+  same(confirmationSource(converted.find((f) => f.name === 'Form/index.html')?.text), linkedConfirmation('../Contact-2/'),
+    'Folders export rewrites confirmation links that already use flat filenames');
 
   query(!!sendTargetOf({ sendTo: 'service', sendAddress: 'https://user@example.test/submit' })?.error, 'service addresses with credentials are refused before send');
   same(formSendAttrs({ sendTo: 'service', sendAddress: 'https://example.test/submit?a="quoted"&b=2' }),
@@ -133,6 +146,29 @@ export default async ({ query }) => {
   numberField.value = '-2.345';
   formEvents.input({ target: numberField });
   same(numberField.dataset.feNum, 'min', 'a freshly typed German thousands separator still applies the negative minimum');
+
+  formEvents.focusout({ target: numberField });
+  numberField.value = '1,234';
+  formEvents.focusin({ target: numberField });
+  const editNumber = (value, inputType) => {
+    const event = { target: numberField, inputType };
+    formEvents.beforeinput?.(event);
+    numberField.value = value;
+    formEvents.input(event);
+  };
+  numberField.selectionStart = 0;
+  numberField.selectionEnd = numberField.value.length;
+  editNumber('2.345', 'insertFromPaste');
+  same(numberField.dataset.feNum, 'max', 'a full replacement with a German thousands separator exceeds the maximum');
+  editNumber('1.234', 'historyUndo');
+  same(numberField.dataset.feNum, '', 'Undo restores the German decimal within bounds');
+  pageEvents.submit(submit);
+  same(numberField.value, '1.234', 'Undo restores the German decimal sent on submit');
+  editNumber('2.345', 'historyRedo');
+  same(numberField.dataset.feNum, 'max', 'Redo restores the German thousands value after submit normalized the decimal');
+  editNumber('1.234', 'historyUndo');
+  pageEvents['fe-form-sent'](submit);
+  same([numberField.value, numberField.dataset.feNum], ['1.234', ''], 'Undo also restores the decimal for the submitted copy');
   const numericBound = { min: '-5' };
   same([writeNumberBound(numericBound, 'min', `-${'9'.repeat(310)}`), numericBound.min], [false, '-5'], 'an overflowing number bound is refused');
 

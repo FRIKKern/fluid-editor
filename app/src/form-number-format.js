@@ -58,12 +58,14 @@ export function bindNumberFields(doc, readNumber, groupNumber) {
   win.__formNumber = true;
   const isNum = (c) => !!(c && c.matches && c.matches('input[data-fe-num]'));
   const lang = () => doc.documentElement.lang;
-  // Keep the decimal point we wrote until the visitor edits the separator itself.
-  const plainPoints = new WeakMap();
+  // Keep the meaning of the point we wrote with each edit, so native Undo and Redo can restore it.
+  const edits = new WeakMap();
   const pointNumber = /^[-−+]?\d*\.\d*$/;
   const check = (c) => {
     const s = c.value.trim();
-    const n = readNumber(s, plainPoints.has(c) && pointNumber.test(s) ? 'en' : lang());
+    const edit = edits.get(c);
+    const current = edit?.history[edit.at];
+    const n = readNumber(s, current?.point && current.value === c.value ? 'en' : lang());
     const min = c.min?.trim() ? Number(c.min) : NaN, max = c.max?.trim() ? Number(c.max) : NaN;
     const bad = !s ? '' : n == null ? 'nan' : Number.isFinite(min) && n < min ? 'min' : Number.isFinite(max) && n > max ? 'max' : '';
     c.dataset.feNum = bad;
@@ -73,22 +75,43 @@ export function bindNumberFields(doc, readNumber, groupNumber) {
   const plain = (c) => {
     const n = check(c);
     if (n == null) return;
-    c.value = String(n);
-    if (pointNumber.test(c.value)) plainPoints.set(c, { replaced: false });
-    else plainPoints.delete(c);
+    const value = String(n);
+    const edit = edits.get(c);
+    if (value === c.value && edit?.history[edit.at].value === value) return;
+    if (value !== c.value) c.value = value;
+    if (numberSeparators(lang())[0] === '.' && pointNumber.test(value)) {
+      edits.set(c, { history: [{ value, point: true }], at: 0, replaced: false });
+    } else edits.delete(c);
   };
-  const group = (c) => { const n = check(c); plainPoints.delete(c); if (n != null) c.value = groupNumber(n, lang()); };
+  const group = (c) => { const n = check(c); edits.delete(c); if (n != null) c.value = groupNumber(n, lang()); };
   doc.addEventListener('beforeinput', (e) => {
-    const c = e.target, plainPoint = plainPoints.get(c);
-    if (!plainPoint) return;
+    const c = e.target, edit = edits.get(c);
+    if (!edit) return;
     const point = c.value.indexOf('.');
-    plainPoint.replaced = c.selectionStart <= point && point < c.selectionEnd;
+    edit.replaced = c.selectionStart <= point && point < c.selectionEnd;
   }, true);
   // Capture, so the field's validity is set before form-errors.js reads it.
   doc.addEventListener('input', (e) => {
     const c = e.target;
     if (!isNum(c)) return;
-    if (plainPoints.get(c)?.replaced || !pointNumber.test(c.value.trim())) plainPoints.delete(c);
+    const edit = edits.get(c);
+    if (edit) {
+      const { history, at, replaced } = edit;
+      const value = c.value;
+      if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') {
+        // The browser can undo several inputs together. Find the value it actually restored.
+        const step = e.inputType === 'historyUndo' ? -1 : 1;
+        let i = at + step;
+        while (i >= 0 && i < history.length && history[i].value !== value) i += step;
+        if (i >= 0 && i < history.length) edit.at = i;
+        else edits.delete(c);
+      } else {
+        const point = history[at].point && !replaced && pointNumber.test(value.trim());
+        history.splice(at + 1, history.length, { value, point });
+        edit.at = at + 1;
+      }
+      edit.replaced = false;
+    }
     check(c);
   }, true);
   doc.addEventListener('focusin', (e) => { if (isNum(e.target)) plain(e.target); });
