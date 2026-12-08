@@ -39,7 +39,7 @@ const node = (tag, ...children) => {
 };
 const td = (text, props) => Object.assign(new Element('td', text), props);
 const row = (...values) => node('tr', ...values.map((v) => typeof v === 'string' ? td(v) : v));
-const styled = (el, style) => Object.assign(el, { style });
+const styled = (el, style) => Object.assign(el, { style: { ...el.style, ...style } });
 const undisplayed = (el) => styled(el, { display: 'none' });
 const concealed = (el, visibility) => styled(el, { visibility });
 const nestedCell = () => node('td', node('table', node('tbody', row('Public', td('Private', { hidden: true }),
@@ -154,6 +154,37 @@ export default ({ query }) => {
       `Table filter counts CSS-visible rows across row groups when searching for ${value}`);
   }
 
+  const visibleCell = (label) => concealed(td(label), 'visible');
+  const overrideCells = () => concealed(row(td('Secret sibling'), visibleCell('Reykjavík'),
+    node('td', new Element('span', 'Secret ancestor'), concealed(new Element('span', 'Akureyri'), 'visible'))), 'hidden');
+  const blockedRows = () => [
+    concealed(row(visibleCell('Secret collapsed row')), 'collapse'),
+    undisplayed(row(visibleCell('Secret undisplayed row'))),
+    Object.assign(row(visibleCell('Secret hidden row')), { hidden: true }),
+    concealed(row(undisplayed(visibleCell('Secret undisplayed cell'))), 'hidden'),
+    concealed(row(Object.assign(visibleCell('Secret hidden cell'), { hidden: true })), 'hidden'),
+    concealed(row(concealed(node('td', concealed(new Element('span', 'Secret collapsed cell'), 'visible')), 'collapse')), 'hidden'),
+  ];
+  const cellOverrideRow = overrideCells();
+  const withCellOverride = node('table', node('tbody', ...towns.map((town) => row(town)), cellOverrideRow, ...blockedRows()));
+  const cellOverrideDoc = page(withCellOverride).doc;
+  new Function('document', TABLE_FILTER_SCRIPT)(cellOverrideDoc);
+  const cellOverrideInput = cellOverrideDoc.body.children.find((el) => el.className === 'table-filter')?.children[1];
+  const cellOverrideCount = cellOverrideDoc.body.children.find((el) => el.className === 'table-filter-count');
+  for (const [value, hits] of [['Reykjavik', 1], ['Akureyri', 1], ['Secret', 0]]) {
+    if (cellOverrideInput) {
+      cellOverrideInput.value = value;
+      cellOverrideInput.events.input();
+    }
+    query(cellOverrideCount?.textContent === `Showing ${hits} of 9 rows` && cellOverrideRow.hidden === !hits,
+      `Table filter respects cell and descendant visibility overrides when searching for ${value}`);
+  }
+  const atThreshold = node('table', node('tbody', ...towns.slice(1).map((town) => row(town)), overrideCells()));
+  const thresholdDoc = page(atThreshold).doc;
+  new Function('document', TABLE_FILTER_SCRIPT)(thresholdDoc);
+  query(thresholdDoc.body.children.some((el) => el.className === 'table-filter'),
+    'A row with a visible cell override counts toward the filter threshold');
+
   const shortTable = node('table', node('tbody', ...towns.slice(1).map((town) => row(town)), concealed(row('Secret'), 'collapse')));
   const shortDoc = page(shortTable).doc;
   new Function('document', TABLE_FILTER_SCRIPT)(shortDoc);
@@ -189,6 +220,12 @@ export default ({ query }) => {
     'Table copy includes a visible row in a visibility-hidden body in plain text');
   query(overridden['text/html'] === '<table><tr><td>Oslo</td></tr><tr><td>Reykjavík</td></tr></table>',
     'Table copy includes a visible row in a visibility-hidden body in HTML');
+
+  const cellOverrides = copyTable(node('tbody', row('Oslo'), overrideCells(), ...blockedRows()));
+  query(cellOverrides['text/plain'] === 'Oslo\t\t\n\tReykjavík\tAkureyri',
+    'Table copy includes only visible cell and descendant overrides in plain text');
+  query(cellOverrides['text/html'] === '<table><tr><td>Oslo</td><td></td><td></td></tr><tr><td></td><td>Reykjavík</td><td>Akureyri</td></tr></table>',
+    'Table copy preserves the hidden sibling column and includes visible overrides in HTML');
 
   for (const [what, hide] of [
     ['display:none', undisplayed],

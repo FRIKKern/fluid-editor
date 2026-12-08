@@ -14,18 +14,39 @@ const TOKEN = new RegExp(`\\{\\{(${NAMES.join('|')})\\}\\}|\\{(${NAMES.join('|')
 const HTML = /<!--|<!|<\?|<(\/?)([a-z][^\t\n\f\r />]*)|<\/|([^<]+)/gi;
 const RAW_TEXT = new Set(['style', 'textarea', 'title', 'iframe', 'noembed', 'noframes', 'noscript', 'xmp', 'plaintext']);
 const SVG_HTML = new Set(['desc', 'foreignobject', 'title']);
+const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
+const HTML_NO_CHILDREN = new Set('area base br col embed hr img image input keygen link meta param source track wbr body head html'.split(' '));
+const FOREIGN_BREAKOUT = new Set('b big blockquote body br center code dd div dl dt em embed h1 h2 h3 h4 h5 h6 head hr i img li listing menu meta nobr ol p pre ruby s small span strong strike sub sup table tt u ul var'.split(' '));
+
+// The only named references in the two ASCII encoding labels are the slash and plus.
+const htmlEncoding = (value = '') => /^(?:text\/html|application\/xhtml\+xml)$/i.test(value.replace(
+  /&(?:sol;|plus;|#(?:[xX]([0-9a-fA-F]+)|([0-9]+));?)/g, (ref, hex, decimal) => {
+    if (ref === '&sol;') return '/';
+    if (ref === '&plus;') return '+';
+    const code = hex ? parseInt(hex, 16) : Number(decimal);
+    return code < 128 ? String.fromCharCode(code) : ref;
+  },
+));
 
 // A quote opens a quoted value only immediately after the attribute's equals sign and optional whitespace.
-const tagEnd = (source, start) => {
-  const attr = /[\t\n\f\r /]*(?:(>)|[^\t\n\f\r />][^\t\n\f\r /=>]*(?:[\t\n\f\r ]*(=)[\t\n\f\r ]*)?)/y;
+const tagEnd = (source, start, attributes) => {
+  const attr = /[\t\n\f\r /]*(?:(>)|([^\t\n\f\r />][^\t\n\f\r /=>]*)(?:[\t\n\f\r ]*(=)[\t\n\f\r ]*)?)/y;
   const value = /"[^"]*"|'[^']*'|[^"'\t\n\f\r >][^\t\n\f\r >]*/y;
   attr.lastIndex = start;
   for (let hit; (hit = attr.exec(source)); ) {
     if (hit[1]) return { end: attr.lastIndex, selfClosing: hit[0].endsWith('/>') };
-    if (hit[2] && source[attr.lastIndex] !== '>') {
+    let data = '';
+    if (hit[3] && source[attr.lastIndex] !== '>') {
       value.lastIndex = attr.lastIndex;
-      if (!value.test(source)) break;
+      const match = value.exec(source);
+      if (!match) break;
+      data = match[0];
+      if (attributes && (data[0] === '"' || data[0] === "'")) data = data.slice(1, -1);
       attr.lastIndex = value.lastIndex;
+    }
+    if (attributes) {
+      const name = hit[2].toLowerCase();
+      if (!attributes.has(name)) attributes.set(name, data);
     }
   }
   return { end: source.length, selfClosing: false };
@@ -74,7 +95,14 @@ export const tokenCtx = (model, year = new Date().getFullYear()) => ({ year, sit
 // whose value is empty stays as typed.
 export function fillTokens(html, ctx) {
   const source = String(html ?? ''), parts = new RegExp(HTML);
-  const svgContexts = [];
+  // Track open elements inside SVG and MathML to keep the tokenizer's current namespace.
+  // Index closing tags by name so a stray closing tag never rescans the stack.
+  const contexts = [], openNames = new Map();
+  const pop = () => {
+    const { name, previous } = contexts.pop();
+    if (previous === undefined) openNames.delete(name);
+    else openNames.set(name, previous);
+  };
   let inCode = 0, end = 0, out = '';
   for (let hit; (hit = parts.exec(source)); ) {
     const [part, closing, tag, text] = hit;
@@ -82,17 +110,38 @@ export function fillTokens(html, ctx) {
     end = parts.lastIndex;
     if (tag) {
       const name = tag.toLowerCase();
-      const { end: afterTag, selfClosing } = tagEnd(source, end);
+      const attributes = !closing && (name === 'annotation-xml' || name === 'font') ? new Map() : null;
+      const { end: afterTag, selfClosing } = tagEnd(source, end, attributes);
       end = afterTag;
-      const parent = svgContexts.at(-1);
-      const svg = parent === 'svg' || name === 'svg';
-      // SVG title, desc and foreignObject allow HTML children. The self-closing flag is honored in SVG.
-      if (closing && name === parent) svgContexts.pop();
-      if (!closing && svg && !selfClosing && (name === 'svg' || SVG_HTML.has(name))) svgContexts.push(name);
+      let parent = contexts.at(-1);
+      const breakout = closing ? name === 'br' || name === 'p' : FOREIGN_BREAKOUT.has(name) ||
+        (name === 'font' && (attributes.has('color') || attributes.has('face') || attributes.has('size')));
+      if (breakout) {
+        while (parent?.namespace && !parent.integration) {
+          pop();
+          parent = contexts.at(-1);
+        }
+      }
       if (name === 'code' || name === 'pre') inCode = Math.max(0, inCode + (closing ? -1 : 1));
-      if (!closing && !(svg && selfClosing)) {
-        if (name === 'script') end = scriptEnd(source, end);
-        else if (RAW_TEXT.has(name) && !(svg && name === 'title')) end = rawTextEnd(source, end, name);
+      if (closing) {
+        const index = openNames.get(name);
+        if (parent && index >= parent.boundary) while (contexts.length > index) pop();
+      } else {
+        const htmlChild = parent?.integration === 'html' ||
+          (parent?.integration === 'math' && name !== 'mglyph' && name !== 'malignmark') ||
+          (parent?.namespace === 'math' && parent.name === 'annotation-xml' && name === 'svg');
+        const namespace = (!htmlChild && parent?.namespace) || (name === 'svg' || name === 'math' ? name : null);
+        if (!namespace && name === 'script') end = scriptEnd(source, end);
+        else if (!namespace && RAW_TEXT.has(name)) end = rawTextEnd(source, end, name);
+        else if (namespace ? !selfClosing : parent && !HTML_NO_CHILDREN.has(name)) {
+          const htmlIntegration = (namespace === 'svg' && SVG_HTML.has(name)) ||
+            (namespace === 'math' && name === 'annotation-xml' && htmlEncoding(attributes.get('encoding')));
+          const integration = htmlIntegration ? 'html' : namespace === 'math' && MATH_TEXT.has(name) ? 'math' : null;
+          const boundary = parent && !!parent.namespace === !!namespace ? parent.boundary : contexts.length;
+          const verbatim = parent?.verbatim || (namespace && (name === 'script' || name === 'style'));
+          contexts.push({ name, namespace, integration, boundary, verbatim, previous: openNames.get(name) });
+          openNames.set(name, contexts.length - 1);
+        }
       }
       parts.lastIndex = end;
       out += source.slice(hit.index, end);
@@ -100,12 +149,15 @@ export function fillTokens(html, ctx) {
       if (part === '<!--') {
         end = commentEnd(source, end);
       } else {
-        const at = source.indexOf('>', end);
-        end = at < 0 ? source.length : at + 1;
+        // Integration points are foreign elements themselves, even when their child tags are HTML.
+        const cdata = part === '<!' && contexts.at(-1)?.namespace && source.startsWith('[CDATA[', end);
+        const close = cdata ? ']]>' : '>';
+        const at = source.indexOf(close, cdata ? end + 7 : end);
+        end = at < 0 ? source.length : at + close.length;
       }
       parts.lastIndex = end;
       out += source.slice(hit.index, end);
-    } else if (inCode || !text.includes('{')) {
+    } else if (inCode || contexts.at(-1)?.verbatim || !text.includes('{')) {
       out += text;
     } else {
       out += fillUntil(text, ctx?.now).replace(TOKEN, (t, lit, name) => {

@@ -6,9 +6,9 @@
 // filters in its sorted order and a filtered one sorts its shown rows. The words typed are not kept. Tables under eight
 // rows get no box. The editor canvas and Preview keep plain tables: only page.html and the exported page run this, as
 // part of MD_TABLE_SORT_SCRIPT.
-import { visibleCellText, visibleTableElement } from './table-cell-text.js';
+import { visibleCellText, tableVisibility } from './table-cell-text.js';
 
-export function bindTableFilter(doc, cellText = visibleCellText, isVisible = visibleTableElement) {
+export function bindTableFilter(doc, cellText = visibleCellText, visibilityOf = tableVisibility) {
   const win = doc.defaultView;
   if (win.__tableFilter) return;
   win.__tableFilter = true;
@@ -19,12 +19,23 @@ export function bindTableFilter(doc, cellText = visibleCellText, isVisible = vis
   doc.head.append(style);
   // Letters NFD keeps whole (ø, æ, ß ...) fold by hand, so 'tromso' finds Tromsø.
   const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase().replace(/[øœæßđłþ]/g, (c) => ({ ø: 'o', œ: 'oe', æ: 'ae', ß: 'ss', đ: 'd', ł: 'l', þ: 'th' })[c]);
-  const visible = (el) => isVisible(el, win);
+  const textInCell = (cell) => cellText(cell, win, visibilityOf(cell, win));
+  const visibleRow = (row) => {
+    const visibility = visibilityOf(row, win);
+    return visibility === 'visible' || (visibility === 'hidden' && [...row.cells].some((cell) => textInCell(cell) !== null));
+  };
   let n = 0;
   const bind = (table) => {
     if (table.dataset.tableFilter) return;
-    const visibleBodies = () => [...table.tBodies].filter((body) => !body.classList.contains('table-filter-none') && isVisible(body, win, true));
-    const visibleRows = (bodies) => bodies.flatMap((body) => [...body.rows].filter(visible));
+    const visibleBodies = () => {
+      const tableState = visibilityOf(table, win, true);
+      if (tableState === null || tableState === 'collapse') return [];
+      return [...table.tBodies].filter((body) => {
+        const visibility = visibilityOf(body, win);
+        return visibility !== null && visibility !== 'collapse' && !body.classList.contains('table-filter-none');
+      });
+    };
+    const visibleRows = (bodies) => bodies.flatMap((body) => [...body.rows].filter(visibleRow));
     if (visibleRows(visibleBodies()).length < MIN_ROWS) return;
     table.dataset.tableFilter = '1';
     const id = `table-filter-${++n}`;
@@ -70,7 +81,7 @@ export function bindTableFilter(doc, cellText = visibleCellText, isVisible = vis
       const rows = visibleRows(bodies);
       let shown = 0;
       for (const r of rows) {
-        const text = [...r.cells].filter(visible).map((c) => fold(cellText(c, win))).join('\n');
+        const text = fold([...r.cells].map(textInCell).join('\n'));
         const hit = want.every((w) => text.includes(w));
         if (hit) shown++;
         else filtered.add(r);
@@ -94,4 +105,4 @@ export function bindTableFilter(doc, cellText = visibleCellText, isVisible = vis
   // A redraw of the page (page.html draws a newer Save in place) brings new blocks.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }
-export const TABLE_FILTER_SCRIPT = `(${bindTableFilter})(document, ${visibleCellText}, ${visibleTableElement});`;
+export const TABLE_FILTER_SCRIPT = `(${bindTableFilter})(document, ${visibleCellText}, ${tableVisibility});`;

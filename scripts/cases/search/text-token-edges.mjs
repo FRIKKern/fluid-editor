@@ -27,6 +27,30 @@ export default ({ query }) => {
     '<svg><foreignObject><title/>{page}</title>About</foreignObject></svg>About');
   check('<svg/><title/>{page}</title>{page}', '<svg/><title/>{page}</title>About');
   check('<svg id=chart/><title>{page}</title></svg>{page}', '<svg id=chart/><title>About</title></svg>About');
+  const cdata = '<![CDATA[Price > {year} <code>{page}</code> {{site}} ]]]>';
+  const bogus = '<![CDATA[Price > <span data-token="year">2026</span> <code>{page}</code> {site} ]]]>';
+  check(`<svg><text>${cdata}</text></svg>{page}`, `<svg><text>${cdata}</text></svg>About`);
+  check('<svg><text><![CDATA[Price > {year}]]', '<svg><text><![CDATA[Price > {year}]]');
+  check(`<p>${cdata}</p>{page}`, `<p>${bogus}</p>About`);
+  for (const tag of ['title', 'desc', 'foreignObject']) {
+    check(`<svg><${tag}>${cdata}<div>${cdata}</div>${cdata}</${tag}></svg>`,
+      `<svg><${tag}>${cdata}<div>${bogus}</div>${cdata}</${tag}></svg>`);
+  }
+  check(`<math><mtext>${cdata}<span>${cdata}</span><mglyph>${cdata}</mglyph></mtext></math>`,
+    `<math><mtext>${cdata}<span>${bogus}</span><mglyph>${cdata}</mglyph></mtext></math>`);
+  check(`<math><annotation-xml encoding='text/html'>${cdata}<div>${cdata}</div></annotation-xml></math>`,
+    `<math><annotation-xml encoding='text/html'>${cdata}<div>${bogus}</div></annotation-xml></math>`);
+  check(`<math><annotation-xml encoding='Application&sol;XHTML&#43;XML'><div>${cdata}</div></annotation-xml></math>`,
+    `<math><annotation-xml encoding='Application&sol;XHTML&#43;XML'><div>${bogus}</div></annotation-xml></math>`);
+  check(`<svg><g><p>${cdata}</p>`, `<svg><g><p>${bogus}</p>`);
+  check(`<svg><g><font face='serif'>${cdata}</font>`, `<svg><g><font face='serif'>${bogus}</font>`);
+  check(`<svg><desc><g><svg><text>${cdata}</text></svg>${cdata}</g>${cdata}</desc></svg>`,
+    `<svg><desc><g><svg><text>${cdata}</text></svg>${bogus}</g>${cdata}</desc></svg>`);
+  check(`<svg><foreignObject><br>${cdata}</foreignObject></svg>`, `<svg><foreignObject><br>${cdata}</foreignObject></svg>`);
+  const svgScript = '<svg><script><![CDATA[> </script> {year}]]></script></svg>';
+  check(`${svgScript}{page}`, `${svgScript}About`);
+  check('<svg><text><![cdata[Price > {page}]]></text></svg>', '<svg><text><![cdata[Price > About]]></text></svg>');
+  check('<svg><text><!malformed > {page}</text></svg>', '<svg><text><!malformed > About</text></svg>');
   check('<code-sample>{page}</code-sample> {year}', '<code-sample>About</code-sample> <span data-token="year">2026</span>');
   check('<style>.label { content: "{site}" }</style><textarea>{page} <code></textarea> {page}',
     '<style>.label { content: "{site}" }</style><textarea>{page} <code></textarea> About');

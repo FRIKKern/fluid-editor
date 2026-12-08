@@ -6,9 +6,9 @@
 // shown (a sorted Markdown table copies as sorted), a table with no header row copies its first row as data, and a
 // merged cell keeps its columns with empty cells. A table of one cell gets no button. The button sits outside a wide
 // table's sideways scroller (page-a11y.js), so it stays at the visible corner. The editor canvas and Preview show none.
-import { visibleCellText, visibleTableElement } from './table-cell-text.js';
+import { visibleCellText, tableVisibility } from './table-cell-text.js';
 
-export function bindTableCopy(doc, cellText = visibleCellText, isVisible = visibleTableElement) {
+export function bindTableCopy(doc, cellText = visibleCellText, visibilityOf = tableVisibility) {
   const win = doc.defaultView;
   if (win.__tableCopy) return;
   win.__tableCopy = true;
@@ -18,9 +18,11 @@ export function bindTableCopy(doc, cellText = visibleCellText, isVisible = visib
   doc.head.append(style);
   const signedNumber = /^[+-](?:\d+(?:[.,]\d+)*|[.,]\d+)(?:e[+-]?\d+)?$/i;
   const signedGroups = /^[+-]\d+(?:[ \u00a0\u202f]+\d+)+(?:[.,]\d+)?$/;
-  const words = (cell) => {
-    const rendered = cell.getClientRects().length > 0;
-    const text = ((rendered ? cell.innerText : null) ?? cellText(cell, win)).replace(/\r\n?/g, '\n');
+  const words = (cell, visibility) => {
+    const rendered = visibility === 'visible' && cell.getClientRects().length > 0;
+    const visibleText = (rendered ? cell.innerText : null) ?? cellText(cell, win, visibility);
+    if (visibleText === null) return null;
+    const text = visibleText.replace(/\r\n?/g, '\n');
     // Both clipboard formats can land in a spreadsheet. Prefix formula-like text before quoting or escaping it.
     const value = text.trim();
     const formula = /^\s*[=@\t\n]/u.test(text) || (/^[+-]/.test(value) && !signedNumber.test(value) && !signedGroups.test(value));
@@ -29,30 +31,35 @@ export function bindTableCopy(doc, cellText = visibleCellText, isVisible = visib
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   // Rows without layout boxes are skipped. Collapsed or invisible rows still take part in rowspan placement.
   const read = (table) => {
+    const tableState = visibilityOf(table, win, true);
+    if (tableState === null || tableState === 'collapse') return [];
     const rows = [];
-    let group, groupVisible, spans = [], nextRowIndex = 0;
+    let group, showGroup, spans = [], nextRowIndex = 0;
     for (const r of table.rows) {
       if (r.parentElement !== group) {
         group = r.parentElement;
-        groupVisible = !group.classList.contains('table-filter-none') && isVisible(group, win, true);
+        const visibility = visibilityOf(group, win);
+        showGroup = visibility !== null && visibility !== 'collapse' && !group.classList.contains('table-filter-none');
         spans = [];
         nextRowIndex = 0;
       }
-      if (!groupVisible || r.hidden || win.getComputedStyle(r).display === 'none') continue;
-      const visible = isVisible(r, win);
+      if (!showGroup) continue;
+      const rowVisibility = visibilityOf(r, win);
+      if (rowVisibility === null) continue;
+      let visible = rowVisibility === 'visible';
       const index = nextRowIndex++;
       const slots = [];
       spans.forEach((c, col) => { if (c.end > index) slots[col] = c; });
       let col = 0;
       for (const cell of r.cells) {
-        if (cell.hidden) continue;
-        const { display, visibility } = win.getComputedStyle(cell);
-        if (display === 'none') continue;
+        const visibility = visibilityOf(cell, win);
+        if (visibility === null) continue;
         while (slots[col]) col++;
         const span = cell.colSpan;
         const end = cell.rowSpan === 0 ? Infinity : index + cell.rowSpan;
-        const text = visible && visibility === 'visible' ? words(cell) : '';
-        const c = { text, head: cell.tagName === 'TH', span, end, height: 0 };
+        const text = rowVisibility === 'collapse' || visibility === 'collapse' ? null : words(cell, visibility);
+        visible ||= text !== null;
+        const c = { text: text ?? '', head: cell.tagName === 'TH', span, end, height: 0 };
         for (let k = 0; k < span; k++) slots[col++] = c;
       }
       spans = slots;
@@ -124,4 +131,4 @@ export function bindTableCopy(doc, cellText = visibleCellText, isVisible = visib
   // A redraw of the page (page.html draws a newer Save in place) brings new blocks.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }
-export const TABLE_COPY_SCRIPT = `(${bindTableCopy})(document, ${visibleCellText}, ${visibleTableElement});`;
+export const TABLE_COPY_SCRIPT = `(${bindTableCopy})(document, ${visibleCellText}, ${tableVisibility});`;
