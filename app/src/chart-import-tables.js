@@ -8,6 +8,7 @@ const lines = (text) => String(text).split(LINE_BREAK).filter((l) => l.trim());
 const isMarkdownRule = (line) => /^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?$/.test(line.trim());
 const UNESCAPED_PIPE = /(?:^|[^\\])(?:\\\\)*\|/;
 const END_PIPE = /(?:^|[^\\])(?:\\\\)*\|\s*$/;
+const isBorderedMarkdownRow = (line) => /^\s*\|/.test(line) && END_PIPE.test(line.trim().slice(1));
 // Detection and reading use the same rule for quotes at the start of a cell.
 const scanText = (t, sep, recordEnd, count = sep) => {
   let quoted = false, cellStart = true, crlf = false, separators = 0, lastSeparator = -1;
@@ -119,12 +120,10 @@ const hasMarkdownTable = (text) => {
   if (!text.includes('|')) return false;
   const ls = lines(text);
   const markdown = ls.every((l) => UNESCAPED_PIPE.test(l))
-    && (ls.some(isMarkdownRule)
-      || ls.every((l) => /^\s*\|/.test(l) && END_PIPE.test(l.trim().slice(1))));
+    && (ls.some(isMarkdownRule) || ls.every(isBorderedMarkdownRow));
   if (!markdown || !text.includes('"')) return markdown;
   // Pipes in quoted delimited cells can look like a Markdown table across physical lines.
   return ![',', '\t', ';'].some((sep) => {
-    if (sep !== ',' && !text.includes(sep)) return false;
     const records = [];
     let start = 0;
     const { quoted } = scanText(text, sep, (end, next) => {
@@ -134,10 +133,10 @@ const hasMarkdownTable = (text) => {
     if (quoted) return false;
     records.push(text.slice(start));
     const nonEmpty = records.filter((r) => r.trim());
-    const noUnquotedPipe = (r) => countOut(r, '|', sep) === 0;
-    return nonEmpty.length < ls.length
-      ? nonEmpty.some(noUnquotedPipe)
-      : nonEmpty.length > 0 && nonEmpty.every(noUnquotedPipe);
+    const hasUnquotedPipe = (r) => countOut(r, '|', sep) > 0;
+    if (nonEmpty.every((r) => !hasUnquotedPipe(r))) return true;
+    return text.includes(sep) && nonEmpty.every((r) => countOut(r, sep) > 0)
+      && !(nonEmpty.every(hasUnquotedPipe) && (nonEmpty.some(isMarkdownRule) || nonEmpty.every(isBorderedMarkdownRow)));
   });
 };
 
@@ -201,9 +200,12 @@ export const tableKindOf = (text) => {
       // so punctuation in their text does not look like a separator beside the table.
       const prefix = clean.slice(0, start), suffix = clean.slice(end + close[0].length);
       const wrapper = /^\s*<\/([a-z][a-z0-9-]*)\s*>/i.exec(suffix)?.[1].toLowerCase();
-      const firstTab = prefix.indexOf('\t');
+      let firstTab = prefix.indexOf('\t');
       const openWrappers = [];
-      const before = prefix.replace(HTML_TAG, (tag, at) => {
+      const prefixTagged = prefix.replace(HTML_TAG, (tag, at) => {
+        // Keep the first real tab's offset in the same coordinates as the wrappers.
+        const endOfTag = at + tag.length;
+        if (firstTab >= at && firstTab < endOfTag) firstTab = prefix.indexOf('\t', endOfTag);
         const closing = tag.startsWith('</');
         if (wrapper && firstTab >= 0) {
           const name = /^<\/?([a-z][a-z0-9-]*)(?=[\s/>])/i.exec(tag)?.[1].toLowerCase();
@@ -212,23 +214,24 @@ export const tableKindOf = (text) => {
             else if (!tag.endsWith('/>')) openWrappers.push(at);
           }
         }
-        return closing ? '>' : '';
-      }).split(LINE_BREAK).at(-1);
+        return closing ? tag.replace(/\s+/g, '') : '';
+      });
+      const beforeTagged = prefixTagged.split(LINE_BREAK).at(-1);
       const after = suffix.replace(HTML_TAG, (tag) => tag.startsWith('</') ? '' : '<').split(LINE_BREAK)[0].replace(/^ +/, '');
-      const gt = before.lastIndexOf('>'), beforeTail = before.slice(gt + 1);
+      const gt = beforeTagged.lastIndexOf('>'), beforeTail = beforeTagged.slice(gt + 1);
       const lastTab = beforeTail.lastIndexOf('\t');
-      const quoting = prefix.replace(HTML_TAG, '<>');
-      const quoted = quoting.includes('"') && [',', ';', '\t'].some((sep) => scanText(quoting, sep).quoted);
+      const prefixWithTagMarkers = prefix.replace(HTML_TAG, '<>');
+      const quoted = prefixWithTagMarkers.includes('"') && [',', ';', '\t'].some((sep) => scanText(prefixWithTagMarkers, sep).quoted);
       // Tabs beside the table can be indentation or a caption. Require multiple TSV records, or explicit extra cells.
       const leadingTab = /^[ \r\n]*\t[ \t]*$/.test(prefix);
       const beforeTab = lastTab >= 0 && (gt >= 0 || /\S/.test(beforeTail.slice(0, lastTab)));
       const trailingTab = /^(?:" *)?\t/.test(after);
       const wrappedHtml = openWrappers.length > 0 && openWrappers[0] < firstTab;
-      const beforeRaw = prefix.split(LINE_BREAK).at(-1);
-      const beforeCells = !wrappedHtml && beforeTab && hasTwoTabCells(beforeRaw);
+      const beforeCells = !wrappedHtml && beforeTab && hasTwoTabCells(beforeTagged);
       const trailingSingleTsv = /^\t *"/.test(after) || (after.includes('\t') && countOut(after, '\t') > 1);
       const singleTsv = trailingSingleTsv || beforeCells || (!wrappedHtml && (leadingTab || beforeTab) && trailingTab);
-      const tabular = (leadingTab || beforeTab || trailingTab) && hasTabRecords(prefix + 'X' + suffix, singleTsv ? 1 : 2);
+      const tabular = (leadingTab || beforeTab || trailingTab)
+        && hasTabRecords(prefixWithTagMarkers + 'X' + suffix.replace(HTML_TAG, '<>'), singleTsv ? 1 : 2);
       const delimited = /[,;]/.test(beforeTail) || /^[ \t]*(?:"[ \t]*)?[,;]/.test(after) || quoted || tabular;
       const table = clean.slice(start, end);
       if (!delimited && /<tr[\s>]/i.test(table) && /<t[dh][\s>]/i.test(table)) {

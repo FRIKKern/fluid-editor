@@ -121,6 +121,12 @@ export default async ({ is }) => {
     is('a Markdown rule inside a quoted cell preserves ' + JSON.stringify(text) + ' as ' + kind,
       tableKindOf(text) === kind && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
   }
+  const quotedPipeRows = [['Label | name', 'Value'], ['North | coast', 'East | West\n--- | ---\nSouth | West']];
+  for (const [sep, kind] of [[',', 'csv'], ['\t', 'tab'], [';', 'semicolon']]) {
+    const text = `Label | name${sep}Value\nNorth | coast${sep}"${quotedPipeRows[1][1]}"`;
+    is('unquoted pipes in the first column preserve ' + kind + ' with a quoted multiline cell',
+      tableKindOf(text) === kind && JSON.stringify(parseCsv(text)) === JSON.stringify(quotedPipeRows));
+  }
   for (const text of [
     'Label | Value\n--- | ---\n"A, B" | 5',
     '"A | B" | Value\n--- | ---\n"C | D" | 5',
@@ -130,6 +136,16 @@ export default async ({ is }) => {
   ]) {
     is('quotes in Markdown cells preserve Markdown detection in ' + JSON.stringify(text),
       tableKindOf(text) === 'markdown');
+  }
+  for (const [text, rows] of [
+    ['Item | Size\n--- | ---\n"Bracket | 6\nMonitor | 24"', [['Item', 'Size'], ['"Bracket', '6'], ['Monitor', '24"']]],
+    ['Item, note | Size\n--- | ---\n"Bracket, a | 6\nMonitor | 24"', [['Item, note', 'Size'], ['"Bracket, a', '6'], ['Monitor', '24"']]],
+    ['| A,1 | B |\n| C,2 | D |', [['A,1', 'B'], ['C,2', 'D']]],
+    ['| "A", 1 | B |\n| "C", 2 | D |', [['"A", 1', 'B'], ['"C", 2', 'D']]],
+    ['"Label", x | Value\n--- | ---\n"North", y | 5', [['"Label", x', 'Value'], ['"North", y', '5']]],
+  ]) {
+    is('Markdown keeps quoted and comma-containing cells in ' + JSON.stringify(text),
+      tableKindOf(text) === 'markdown' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
   }
 
   const lineEnds = 'Label,Value\r\n"North\rEast",4\r"South\r\nWest",5\n"North\r\r\nWest",6\r\n';
@@ -263,6 +279,18 @@ export default async ({ is }) => {
     tableKindOf(captioned) === 'html' && JSON.stringify(parseCsv(captioned)) === '[["North"]]');
   const multilineTable = '<table>\n\t<tr><td>North</td></tr>\n</table>';
   const caption = tag('p', 'Caption'), subtitle = tag('p', 'Subtitle');
+  const captionWithTab = tag('p title="a\tb"', 'Caption');
+  for (const text of [
+    captionWithTab + '\t' + T,
+    captionWithTab + '\n' + tag('p', 'Note') + '\t' + T,
+    tag('p title="a\tb"', 'X') + tag('div', [tag('p', 'A'), tag('p', 'B'), T].join('\t')),
+    T + '\tCaption\n' + tag('p title="a\tb"', 'Note'),
+  ]) {
+    is('a tab inside an HTML attribute leaves the fragment as HTML in ' + JSON.stringify(text),
+      tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === '[["North"]]');
+  }
+  is('inline HTML cells preserve real TSV tabs alongside a tab inside an attribute',
+    tableKindOf([tag('b title="a\tb"', 'Label'), tag('i', 'Subtitle'), T].join('\t')) === 'tab');
   const siblings = [caption, subtitle, T].join('\t');
   for (const text of [siblings, tag('div', siblings), tag('div', tag('p', 'Caption') + '\t42\t' + T)]) {
     is('tab-separated siblings or caption text stay HTML in ' + JSON.stringify(text),
