@@ -13,7 +13,7 @@ const clock = (t) => { t = Math.floor(t); const h = Math.floor(t / 3600), m = Ma
 const STAMP = String.raw`(?:\d{2,}:)?\d{2}:\d{2}[.,]\d{3}`;
 const CUE_START = String.raw`^(${STAMP})[ \t]+-->`;
 const TIMING = new RegExp(String.raw`${CUE_START}[ \t]+(${STAMP})(?:[ \t].*)?$`);
-const SRT_TIMING_START = new RegExp(CUE_START);
+const SRT_TIMING_LINE = new RegExp(String.raw`${CUE_START}|(?:^|[ \t])-->(?:[ \t]|$)`);
 // Stop at the next '<' so successive unfinished tags cannot rescan the same text.
 const CUE_TAG = /<\/?(?:[biucv]|ruby|rt|lang)(?:\.[\w-]+)*(?:[ \t][^<>\n]*)?>|<(?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3}>/g;
 const CUE_ENTITIES = { amp: '&', lt: '<', gt: '>', nbsp: '\u00a0', lrm: '\u200e', rlm: '\u200f', quot: '"', apos: "'" };
@@ -37,8 +37,8 @@ function subtitleLines(source) {
     const first = TIMING.exec(lines[0]);
     const match = first || ((webvtt || numbered) && TIMING.exec(second));
     if (!match) {
-      // A numbered cue can have an incomplete timing line. Any other non-cue block means a headerless transcript is plain text.
-      if (webvtt || (numbered && SRT_TIMING_START.test(second))) continue;
+      // A numbered cue can have a malformed timing line. Any other non-cue block means a headerless transcript is plain text.
+      if (webvtt || (numbered && SRT_TIMING_LINE.test(second))) continue;
       return null;
     }
     hasTiming = true;

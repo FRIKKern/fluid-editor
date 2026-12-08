@@ -16,12 +16,19 @@ export default function audioTranscriptEdges({ is }) {
   is('SRT skips a first cue with a missing end and keeps later cue timing', JSON.stringify(transcriptLines(mixedSrt)) === JSON.stringify([
     { t: 20, end: 21, text: 'Valid cue' },
   ]));
+  const missingStart = '1\n--> 00:00:02,000\nA\n\n2\n00:00:03,000 --> 00:00:04,000\nB';
+  is('SRT skips a first cue with a missing start and keeps later cue timing', JSON.stringify(transcriptLines(missingStart)) === JSON.stringify([
+    { t: 3, end: 4, text: 'B' },
+  ]));
 
   is('Ordinary transcripts keep paragraphs and minute-only times', JSON.stringify(transcriptLines('Chapter 1\n\n75:05 Words\ncontinue')) === JSON.stringify([
     { t: null, text: 'Chapter 1' }, { t: 4505, text: 'Words continue' },
   ]));
   is('An incidental cue timing line leaves all plain transcript paragraphs intact', JSON.stringify(transcriptLines('Intro\n\n00:01.000 --> 00:02.000\nExample\n\nClosing')) === JSON.stringify([
     { t: null, text: 'Intro' }, { t: null, text: '00:01.000 --> 00:02.000 Example' }, { t: null, text: 'Closing' },
+  ]));
+  is('A numbered prose paragraph stays intact before an incidental cue timing line', JSON.stringify(transcriptLines('1\nJust a numbered paragraph\n\n00:01.000 --> 00:02.000\nExample')) === JSON.stringify([
+    { t: null, text: '1 Just a numbered paragraph' }, { t: null, text: '00:01.000 --> 00:02.000 Example' },
   ]));
   is('An opening numbered cue still leaves a later prose block intact', JSON.stringify(transcriptLines('1\n00:00:01,000 --> 00:00:02,000\nExample\n\n2\nClosing')) === JSON.stringify([
     { t: null, text: '1 00:00:01,000 --> 00:00:02,000 Example' }, { t: null, text: '2 Closing' },
