@@ -31,6 +31,8 @@ const unesc = (s) => s.replace(/&(?:#(?:(\d+)|[xX]([\da-fA-F]+));?|([A-Za-z][A-Z
 
 const ASCII_ALPHA = /[A-Za-z]/;
 const ASCII_SPACE = /[\t\n\f\r ]/;
+const NON_SPACE = /[^\t\n\f\r ]/;
+const HTML_DOCTYPE = /^<!doctype[\t\n\f\r ]+html(?:[\t\n\f\r ]+system[\t\n\f\r ]+(?:"about:legacy-compat"|'about:legacy-compat'))?[\t\n\f\r ]*>$/i;
 const asciiLower = (s) => s.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
 const CDATA_OPEN = '<![CDATA[';
 const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp', 'noembed', 'noframes', 'noscript']);
@@ -64,10 +66,19 @@ const HTML_SCOPED_END = new Set([...BLOCK_END, 'applet', 'button', 'dd', 'dt', '
 const TABLE_INTERIOR = ['caption', 'colgroup', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr'];
 const TABLE_START = new Set([...TABLE_INTERIOR, 'col']);
 const TABLE_END = new Set([...TABLE_INTERIOR, 'table']);
+const TABLE_MODES = new Map([
+  ['table', 'table'], ['caption', 'caption'], ['colgroup', 'column group'],
+  ['tbody', 'table body'], ['thead', 'table body'], ['tfoot', 'table body'],
+  ['tr', 'row'], ['td', 'cell'], ['th', 'cell'], ['template', 'template'],
+]);
+const TEMPLATE_HEAD_START = new Set(['base', 'basefont', 'bgsound', 'link', 'meta', 'noframes', 'script', 'style', 'template', 'title']);
 const IMPLIED_END = new Set(['dd', 'dt', 'li', 'optgroup', 'option', 'p', 'rb', 'rp', 'rt', 'rtc']);
 const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+const LIST_ITEM_START = new Set(['li', 'dd', 'dt']);
+const LIST_ITEM_EXCEPTIONS = new Set(['address', 'div', 'p']);
+const RUBY_TEXT = new Set(['rb', 'rp', 'rt', 'rtc']);
 const CLOSE_PARAGRAPH = new Set([...BLOCK_END, ...HEADINGS, 'dd', 'dt', 'form', 'hr', 'li', 'p', 'xmp']);
-const ATTRIBUTE_TAGS = new Set(['annotation-xml', 'font', 'img', 'section']);
+const ATTRIBUTE_TAGS = new Set(['annotation-xml', 'font', 'img', 'input', 'section']);
 
 function scanTagTail(text, at, attrs) {
   while (at < text.length) {
@@ -188,7 +199,31 @@ export function pageImages(base, name, text) {
   if (typeof base !== 'string' || typeof name !== 'string' || !name || typeof text !== 'string') return [];
   const page = addressOf(base, name), seen = new Set();
   const scopes = [], htmlOpen = new Map(), foreignOpen = new Map();
-  let form;
+  let form, initial = true, standardsMode = false;
+  const pushScope = (kind, elementNamespace = null, attrs = null) => {
+    const parent = scopes.at(-1), depth = scopes.length;
+    const open = elementNamespace ? foreignOpen : htmlOpen;
+    const special = SPECIAL[elementNamespace ?? 'html'].has(kind);
+    const boundsScope = elementNamespace ? special : HTML_SCOPE_BOUNDARY.has(kind);
+    const tableMode = elementNamespace ? undefined : TABLE_MODES.get(kind);
+    let hidden = parent?.hidden ?? false;
+    if (!elementNamespace && kind === 'section' && !hidden) {
+      const classes = (attrs.get('class') || '').split(ASCII_SPACE);
+      hidden = attrs.has('hidden') || (classes.includes('section-hide--mobile') && classes.includes('section-hide--desktop'));
+    }
+    const entry = {
+      kind, elementNamespace, childrenNamespace: childNamespace(kind, attrs, elementNamespace), hidden, previous: open.get(kind),
+      htmlDepth: elementNamespace ? parent?.htmlDepth ?? -1 : depth,
+      specialDepth: special ? depth : parent?.specialDepth ?? -1,
+      listItemDepth: special && (elementNamespace || !LIST_ITEM_EXCEPTIONS.has(kind)) ? depth : parent?.listItemDepth ?? -1,
+      scopeDepth: boundsScope ? depth : parent?.scopeDepth ?? -1,
+      tableDepth: tableMode ? depth : parent?.tableDepth ?? -1,
+      tableMode,
+    };
+    scopes.push(entry);
+    open.set(kind, depth);
+    return entry;
+  };
   const popScope = () => {
     const { kind, previous, elementNamespace } = scopes.pop();
     const open = elementNamespace ? foreignOpen : htmlOpen;
@@ -199,6 +234,13 @@ export function pageImages(base, name, text) {
   const popThrough = (opening) => {
     while (scopes.length > opening) popScope();
   };
+  const popImplied = (except) => {
+    while (
+      scopes.at(-1)?.elementNamespace === null &&
+      scopes.at(-1).kind !== except &&
+      IMPLIED_END.has(scopes.at(-1).kind)
+    ) popScope();
+  };
   const liveDepth = (depth, field) => {
     // A form can leave the middle of the stack. Shortcut references to removed forms as they are encountered.
     const entry = scopes[depth];
@@ -207,15 +249,75 @@ export function pageImages(base, name, text) {
     entry[field] = depth;
     return depth;
   };
+  const tableMode = () => scopes[scopes.at(-1)?.tableDepth]?.tableMode;
+  const usesInTableRules = (mode) => mode === 'table' || mode === 'table body' || mode === 'row';
+  // Clearing a table context also pops any fostered elements still on the stack above it.
+  const prepareTableStart = (kind) => {
+    const cell = kind === 'td' || kind === 'th';
+    for (;;) {
+      const depth = scopes.at(-1)?.tableDepth;
+      const context = scopes[depth];
+      let mode = context?.tableMode;
+      if (mode === 'template') {
+        if (TEMPLATE_HEAD_START.has(kind)) return true;
+        if (kind === 'col') mode = 'column group';
+        else if (cell) mode = 'row';
+        else if (kind === 'tr') mode = 'table body';
+        else mode = TABLE_START.has(kind) ? 'table' : 'body';
+        context.tableMode = mode;
+      }
+      const inTemplate = context?.kind === 'template';
+      if (mode === 'column group') {
+        if (kind === 'col' || kind === 'html' || kind === 'template') return true;
+        if (inTemplate) return false;
+        popThrough(depth);
+      } else if (kind === 'table' && usesInTableRules(mode)) {
+        const table = htmlOpen.get('table') ?? -1;
+        if (table <= (htmlOpen.get('template') ?? -1)) return false;
+        popThrough(table);
+      } else if (!TABLE_START.has(kind)) {
+        return true;
+      } else if (mode === 'cell' || mode === 'caption') {
+        popThrough(depth);
+      } else if (mode === 'row' && cell) {
+        popThrough(depth + 1);
+        return true;
+      } else if (mode === 'table body' && (cell || kind === 'tr')) {
+        popThrough(depth + 1);
+        if (!cell) return true;
+        pushScope('tr');
+      } else if (mode === 'table') {
+        popThrough(depth + 1);
+        if (cell || kind === 'tr') pushScope('tbody');
+        else {
+          if (kind === 'col') pushScope('colgroup');
+          return true;
+        }
+      } else if ((mode === 'row' || mode === 'table body') && !inTemplate) {
+        popThrough(depth);
+      } else {
+        return false;
+      }
+    }
+  };
   for (let at = 0; at < text.length;) {
     const open = text.indexOf('<', at);
     if (open === -1) break;
+    if (initial && NON_SPACE.test(text.slice(at === 0 && text[0] === '\uFEFF' ? 1 : at, open))) initial = false;
+    // Non-whitespace character tokens close a real colgroup before the next tag.
+    if (scopes.at(-1)?.kind === 'colgroup' && tableMode() === 'column group' &&
+      NON_SPACE.test(unesc(text.slice(at, open)))) popScope();
     at = open + 1;
     const next = text[at];
     let parent = scopes.at(-1);
     if (next === '!') {
       const opener = text.startsWith('<!--', open) ? '<!--' : text.startsWith(CDATA_OPEN, open) ? CDATA_OPEN : '<!';
       at = afterDeclaration(text, open + opener.length, opener, parent?.elementNamespace);
+      if (initial && /^<!doctype/i.test(text.slice(open, open + 9))) {
+        // Exported pages declare the HTML doctype. A bare snippet uses quirks-mode table handling.
+        standardsMode = HTML_DOCTYPE.test(text.slice(open, at));
+        initial = false;
+      }
       continue;
     }
     let namespace = parent?.childrenNamespace;
@@ -223,8 +325,13 @@ export function pageImages(base, name, text) {
     if (closing) at++;
     if (!ASCII_ALPHA.test(text[at] ?? '')) {
       if (closing || next === '?') at = afterTerminator(text, at, '>');
+      else {
+        initial = false;
+        if (parent?.kind === 'colgroup' && tableMode() === 'column group') popScope();
+      }
       continue;
     }
+    initial = false;
     const nameStart = at++;
     while (at < text.length && !ASCII_SPACE.test(text[at]) && text[at] !== '/' && text[at] !== '>') at++;
     const kind = asciiLower(text.slice(nameStart, at));
@@ -248,12 +355,18 @@ export function pageImages(base, name, text) {
         popThrough(foreign);
         continue;
       }
+      if (tableMode() === 'column group' && kind !== 'template') {
+        if (kind === 'col' || parent?.kind !== 'colgroup') continue;
+        popScope();
+        if (kind === 'colgroup') continue;
+        parent = scopes.at(-1);
+      }
       const opening = htmlEndOpening(kind, htmlOpen, parent?.scopeDepth ?? -1, liveDepth(parent?.specialDepth ?? -1, 'specialDepth'));
       if (kind === 'form' && !htmlOpen.has('template')) {
         const pointedForm = form;
         form = undefined;
         if (pointedForm && scopes[opening] === pointedForm) {
-          while (scopes.at(-1)?.elementNamespace === null && IMPLIED_END.has(scopes.at(-1).kind)) popScope();
+          popImplied();
           if (scopes.at(-1) === pointedForm) popScope();
           else {
             // Outside a template, a form end tag removes the form without closing its children.
@@ -261,6 +374,7 @@ export function pageImages(base, name, text) {
             pointedForm.removed = true;
             pointedForm.htmlDepth = liveDepth(below?.htmlDepth ?? -1, 'htmlDepth');
             pointedForm.specialDepth = liveDepth(below?.specialDepth ?? -1, 'specialDepth');
+            pointedForm.listItemDepth = liveDepth(below?.listItemDepth ?? -1, 'listItemDepth');
             if (pointedForm.previous === undefined) htmlOpen.delete(kind);
             else htmlOpen.set(kind, pointedForm.previous);
           }
@@ -269,9 +383,17 @@ export function pageImages(base, name, text) {
       continue;
     }
     if (!namespace) {
+      if (!prepareTableStart(kind)) continue;
+      parent = scopes.at(-1);
       if (kind === 'html' || kind === 'body') continue;
-      // Table interior tags in body content cannot introduce scope boundaries outside a table.
-      if (TABLE_START.has(kind) && (htmlOpen.get('table') ?? -1) <= (htmlOpen.get('template') ?? -1)) continue;
+      if (usesInTableRules(tableMode())) {
+        // A table-mode form sets the pointer but does not remain on the stack.
+        if (kind === 'form') {
+          if (!form && !htmlOpen.has('template')) form = {};
+          continue;
+        }
+        if (kind === 'input' && asciiLower(attrs.get('type') ?? '') === 'hidden') continue;
+      }
       if (kind === 'select' || kind === 'input') {
         const select = htmlEndOpening('select', htmlOpen, parent?.scopeDepth ?? -1);
         if (select >= 0) {
@@ -281,13 +403,33 @@ export function pageImages(base, name, text) {
         }
       }
       if (kind === 'form' && form && !htmlOpen.has('template')) continue;
-      if (CLOSE_PARAGRAPH.has(kind)) {
-        const paragraph = htmlEndOpening('p', htmlOpen, parent?.scopeDepth ?? -1);
-        if (paragraph >= 0) {
-          popThrough(paragraph);
-          parent = scopes.at(-1);
-        }
+      if (LIST_ITEM_START.has(kind)) {
+        // Start tags use the nearest special boundary, with three HTML exceptions.
+        // The explicit li end tag uses list-item scope instead.
+        const item = kind === 'li' ? htmlOpen.get('li') ?? -1 : Math.max(htmlOpen.get('dd') ?? -1, htmlOpen.get('dt') ?? -1);
+        if (item >= 0 && item >= liveDepth(parent?.listItemDepth ?? -1, 'listItemDepth')) popThrough(item);
+      } else if (kind === 'button') {
+        const button = htmlEndOpening(kind, htmlOpen, parent?.scopeDepth ?? -1);
+        if (button >= 0) popThrough(button);
       }
+      if (CLOSE_PARAGRAPH.has(kind) || (kind === 'table' && standardsMode)) {
+        parent = scopes.at(-1);
+        const paragraph = htmlEndOpening('p', htmlOpen, parent?.scopeDepth ?? -1);
+        if (paragraph >= 0) popThrough(paragraph);
+      }
+      parent = scopes.at(-1);
+      if (HEADINGS.includes(kind) && parent?.elementNamespace === null && HEADINGS.includes(parent.kind)) popScope();
+      if (kind === 'option' || kind === 'optgroup' || kind === 'hr') {
+        if (htmlEndOpening('select', htmlOpen, parent?.scopeDepth ?? -1) >= 0) {
+          popImplied(kind === 'option' ? 'optgroup' : undefined);
+        } else if (kind !== 'hr' && parent?.elementNamespace === null && parent.kind === 'option') {
+          popScope();
+        }
+      } else if (RUBY_TEXT.has(kind)) {
+        const ruby = htmlOpen.get('ruby');
+        if (ruby !== undefined && ruby >= (parent?.scopeDepth ?? -1)) popImplied(kind === 'rp' || kind === 'rt' ? 'rtc' : undefined);
+      }
+      parent = scopes.at(-1);
       if (kind === 'plaintext') break;
       if (RAW_TEXT.has(kind)) {
         // HTML raw-text elements stay open through their end tag even with a trailing slash.
@@ -299,24 +441,8 @@ export function pageImages(base, name, text) {
     const annotationSvg = kind === 'svg' && namespace === 'math' && parent.kind === 'annotation-xml';
     const elementNamespace = annotationSvg ? 'svg' : namespace || (FOREIGN_ROOTS.has(kind) ? kind : null);
     if (elementNamespace ? !tag.selfClosing : !HTML_VOID.has(kind)) {
-      const childrenNamespace = childNamespace(kind, attrs, elementNamespace);
-      const depth = scopes.length;
-      const open = elementNamespace ? foreignOpen : htmlOpen;
-      const special = SPECIAL[elementNamespace ?? 'html'].has(kind);
-      const boundsScope = elementNamespace ? special : HTML_SCOPE_BOUNDARY.has(kind);
-      let hidden = parent?.hidden ?? false;
-      if (!elementNamespace && kind === 'section' && !hidden) {
-        const classes = (attrs.get('class') || '').split(ASCII_SPACE);
-        hidden = attrs.has('hidden') || (classes.includes('section-hide--mobile') && classes.includes('section-hide--desktop'));
-      }
-      scopes.push({
-        kind, elementNamespace, childrenNamespace, hidden, previous: open.get(kind),
-        htmlDepth: elementNamespace ? parent?.htmlDepth ?? -1 : depth,
-        specialDepth: special ? depth : parent?.specialDepth ?? -1,
-        scopeDepth: boundsScope ? depth : parent?.scopeDepth ?? -1,
-      });
-      open.set(kind, depth);
-      if (!elementNamespace && kind === 'form' && !htmlOpen.has('template')) form = scopes.at(-1);
+      const entry = pushScope(kind, elementNamespace, attrs);
+      if (!elementNamespace && kind === 'form' && !htmlOpen.has('template')) form = entry;
     }
     if (kind !== 'img' || parent?.hidden || htmlOpen.has('template')) continue;
     // Strip the same leading controls and spaces as URL parsing, keeping NBSP in the address.
