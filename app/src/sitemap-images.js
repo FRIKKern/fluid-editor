@@ -175,7 +175,16 @@ const LIST_ITEM_START = new Set(['li', 'dd', 'dt']);
 const LIST_ITEM_EXCEPTIONS = new Set(['address', 'div', 'p']);
 const RUBY_TEXT = new Set(['rb', 'rp', 'rt', 'rtc']);
 const CLOSE_PARAGRAPH = new Set([...BLOCK_END, ...HEADINGS, 'dd', 'dt', 'form', 'hr', 'li', 'p', 'xmp']);
-const ATTRIBUTE_TAGS = new Set(['annotation-xml', 'font', 'image', 'img', 'input', 'section']);
+const FORMATTING = new Set('a b big code em font i nobr s small strike strong tt u'.split(' '));
+const FORMATTING_MARKERS = new Set(['applet', 'caption', 'marquee', 'object', 'td', 'template', 'th']);
+// In-body start tags reconstruct by default. Explicit insertion rules can skip that step.
+const NO_RECONSTRUCTION = new Set([
+  ...CLOSE_PARAGRAPH, ...TABLE_START, ...TEMPLATE_HEAD_START, ...RUBY_TEXT, ...RAW_TEXT,
+  'frame', 'head', 'param', 'source', 'table', 'track',
+].filter(kind => kind !== 'xmp'));
+const ATTRIBUTE_TAGS = new Set([...FORMATTING, 'annotation-xml', 'image', 'img', 'input', 'section']);
+
+const formattingList = () => ({ last: null, matches: new Map(), kinds: new Map() });
 
 function scanTagTail(text, at, attrs) {
   while (at < text.length) {
@@ -210,8 +219,11 @@ function scanTagTail(text, at, attrs) {
       }
     }
     if (attrs) {
-      const name = asciiLower(text.slice(nameStart, nameEnd));
-      if (!attrs.has(name)) attrs.set(name, unesc(text.slice(valueStart, valueEnd)));
+      const name = asciiLower(text.slice(nameStart, nameEnd)).replaceAll('\x00', '\uFFFD');
+      if (!attrs.has(name)) {
+        const value = text.slice(valueStart, valueEnd).replace(/\r\n?/g, '\n').replaceAll('\x00', '\uFFFD');
+        attrs.set(name, unesc(value));
+      }
     }
   }
 }
@@ -296,16 +308,30 @@ export function pageImages(base, name, text) {
   if (typeof base !== 'string' || typeof name !== 'string' || !name || typeof text !== 'string') return [];
   const page = addressOf(base, name), rootSite = { order: [], hidden: false };
   const scopes = [], htmlOpen = new Map(), foreignOpen = new Map();
+  let formatting = formattingList();
   let form, initial = true, documentMode = 'quirks', bodyStarted = false, framesetOk = true;
   const startBody = () => {
     if (bodyStarted || htmlOpen.has('template')) return;
     bodyStarted = framesetOk = true;
   };
-  const pushScope = (kind, elementNamespace = null, attrs = null, site = scopes.at(-1)?.site ?? rootSite) => {
+  const attachScope = (entry) => {
+    const { kind, elementNamespace } = entry;
     const parent = scopes.at(-1), depth = scopes.length;
     const open = elementNamespace ? foreignOpen : htmlOpen;
     const special = SPECIAL[elementNamespace ?? 'html'].has(kind);
     const boundsScope = elementNamespace ? special : HTML_SCOPE_BOUNDARY.has(kind);
+    entry.depth = depth;
+    entry.previous = open.get(kind);
+    entry.htmlDepth = elementNamespace ? parent?.htmlDepth ?? -1 : depth;
+    entry.specialDepth = special ? depth : parent?.specialDepth ?? -1;
+    entry.listItemDepth = special && (elementNamespace || !LIST_ITEM_EXCEPTIONS.has(kind)) ? depth : parent?.listItemDepth ?? -1;
+    entry.scopeDepth = boundsScope ? depth : parent?.scopeDepth ?? -1;
+    entry.tableDepth = entry.tableMode ? depth : parent?.tableDepth ?? -1;
+    scopes.push(entry);
+    open.set(kind, depth);
+    if (entry.activeFormat) entry.activeFormat.scope = entry;
+  };
+  const pushScope = (kind, elementNamespace = null, attrs = null, site = scopes.at(-1)?.site ?? rootSite) => {
     const tableMode = elementNamespace ? undefined : TABLE_MODES.get(kind);
     let fosterSite;
     if (tableMode === 'template') site = { order: null, hidden: site.hidden }; // Template contents are inert.
@@ -322,25 +348,23 @@ export function pageImages(base, name, text) {
         site = { order: site.order, hidden: true };
       }
     }
-    const entry = {
-      kind, elementNamespace, childrenNamespace: childNamespace(kind, attrs, elementNamespace), site, previous: open.get(kind),
-      htmlDepth: elementNamespace ? parent?.htmlDepth ?? -1 : depth,
-      specialDepth: special ? depth : parent?.specialDepth ?? -1,
-      listItemDepth: special && (elementNamespace || !LIST_ITEM_EXCEPTIONS.has(kind)) ? depth : parent?.listItemDepth ?? -1,
-      scopeDepth: boundsScope ? depth : parent?.scopeDepth ?? -1,
-      tableDepth: tableMode ? depth : parent?.tableDepth ?? -1,
-      tableMode,
-    };
+    const entry = { kind, elementNamespace, childrenNamespace: childNamespace(kind, attrs, elementNamespace), site, tableMode };
     if (fosterSite) entry.fosterSite = fosterSite;
-    scopes.push(entry);
-    open.set(kind, depth);
+    if (!elementNamespace && FORMATTING_MARKERS.has(kind)) {
+      entry.previousFormatting = formatting;
+      formatting = formattingList();
+    }
+    attachScope(entry);
     return entry;
   };
   const popScope = () => {
-    const { kind, previous, elementNamespace } = scopes.pop();
+    const { kind, previous, elementNamespace, activeFormat, previousFormatting } = scopes.pop();
     const open = elementNamespace ? foreignOpen : htmlOpen;
-    if (previous === undefined) open.delete(kind);
-    else open.set(kind, previous);
+    const prior = liveDepth(previous, 'previous');
+    if (prior === undefined) open.delete(kind);
+    else open.set(kind, prior);
+    if (activeFormat) activeFormat.scope = null;
+    if (previousFormatting) formatting = previousFormatting;
     while (scopes.at(-1)?.removed) scopes.pop();
   };
   const popThrough = (opening) => {
@@ -354,12 +378,27 @@ export function pageImages(base, name, text) {
     ) popScope();
   };
   const liveDepth = (depth, field) => {
-    // A form can leave the middle of the stack. Shortcut references to removed forms as they are encountered.
+    // A form or an anchor can leave the middle of the stack. Shortcut references to removed entries.
     const entry = scopes[depth];
     if (!entry?.removed) return depth;
     while (scopes[depth]?.removed) depth = scopes[depth][field];
     entry[field] = depth;
     return depth;
+  };
+  const removeHtmlScope = (entry) => {
+    if (scopes.at(-1) === entry) {
+      popScope();
+      return;
+    }
+    const below = scopes[entry.depth - 1];
+    entry.removed = true;
+    entry.htmlDepth = liveDepth(below?.htmlDepth ?? -1, 'htmlDepth');
+    entry.specialDepth = liveDepth(below?.specialDepth ?? -1, 'specialDepth');
+    entry.listItemDepth = liveDepth(below?.listItemDepth ?? -1, 'listItemDepth');
+    if (htmlOpen.get(entry.kind) !== entry.depth) return;
+    const prior = liveDepth(entry.previous, 'previous');
+    if (prior === undefined) htmlOpen.delete(entry.kind);
+    else htmlOpen.set(entry.kind, prior);
   };
   const tableMode = () => scopes[scopes.at(-1)?.tableDepth]?.tableMode;
   const usesInTableRules = (mode) => mode === 'table' || mode === 'table body' || mode === 'row';
@@ -369,6 +408,125 @@ export function pageImages(base, name, text) {
     if (template > table) return scopes[template].site;
     const tableScope = scopes[table];
     return tableScope?.fosterSite ?? tableScope?.site ?? rootSite;
+  };
+  const unlinkFormatting = (entry) => {
+    const { previous, next } = entry;
+    if (next) next.previous = previous;
+    else formatting.last = previous;
+    if (previous) previous.next = next;
+  };
+  const linkFormatting = (entry, previous, next = null) => {
+    entry.previous = previous;
+    entry.next = next;
+    if (previous) previous.next = entry;
+    if (next) next.previous = entry;
+    else formatting.last = entry;
+  };
+  const removeFormatting = (entry) => {
+    const { key, kind, scope } = entry;
+    unlinkFormatting(entry);
+    const matches = formatting.matches.get(key);
+    matches.splice(matches.indexOf(entry), 1);
+    if (!matches.length) formatting.matches.delete(key);
+    const count = formatting.kinds.get(kind) - 1;
+    if (count) formatting.kinds.set(kind, count);
+    else formatting.kinds.delete(kind);
+    if (scope) scope.activeFormat = null;
+    entry.removed = true;
+  };
+  const rememberFormatting = (kind, attrs, scope) => {
+    const key = kind + JSON.stringify([...attrs.keys()].sort().map(name => [name, attrs.get(name)]));
+    // Noah's Ark evicts the oldest matching token within the current marker's list.
+    const matches = formatting.matches.get(key) ?? [];
+    if (matches.length === 3) removeFormatting(matches[0]);
+    const entry = { kind, key, scope, previous: null, next: null, removed: false };
+    linkFormatting(entry, formatting.last);
+    scope.activeFormat = entry;
+    formatting.matches.set(key, matches);
+    matches.push(entry);
+    formatting.kinds.set(kind, (formatting.kinds.get(kind) ?? 0) + 1);
+  };
+  const lastFormatting = (kind) => {
+    if (!formatting.kinds.has(kind)) return null;
+    let entry = formatting.last;
+    while (entry.kind !== kind) entry = entry.previous;
+    return entry;
+  };
+  const reconstructFormatting = (foster) => {
+    let entry = formatting.last;
+    if (!entry || entry.scope) return;
+    while (entry.previous && !entry.previous.scope) entry = entry.previous;
+    for (; entry; entry = entry.next) {
+      const parent = scopes.at(-1);
+      const site = foster ? fosterInsertionSite(parent) : parent?.site ?? rootSite;
+      entry.scope = pushScope(entry.kind, null, null, site);
+      entry.scope.activeFormat = entry;
+    }
+  };
+  const moveFormattingAfter = (entry, bookmark) => {
+    unlinkFormatting(entry);
+    linkFormatting(entry, bookmark, bookmark.next);
+    const matches = formatting.matches.get(entry.key);
+    if (matches.length === 1) return;
+    matches.splice(matches.indexOf(entry), 1);
+    let previous = bookmark;
+    while (previous && previous.key !== entry.key) previous = previous.previous;
+    matches.splice(previous ? matches.indexOf(previous) + 1 : 0, 0, entry);
+  };
+  const adoptFormatting = (active, blockDepth) => {
+    const { depth } = active.scope;
+    const inner = [];
+    for (let i = blockDepth - 1, count = 0; i > depth; i--) {
+      if (scopes[i].removed) continue;
+      count++;
+      const entry = scopes[i].activeFormat;
+      if (!entry) continue;
+      if (count > 3) removeFormatting(entry);
+      else inner.push(scopes[i]);
+    }
+    if (inner.length) moveFormattingAfter(active, inner[0].activeFormat);
+    // Formatting wrappers share their parent's image run. Rebuild the open stack around the block
+    // without reinserting any image runs that are already in that tree position.
+    const suffix = scopes.slice(blockDepth).filter(entry => !entry.removed);
+    popThrough(depth);
+    for (const entry of inner.reverse()) attachScope(entry);
+    const [block, ...children] = suffix;
+    attachScope(block);
+    active.scope = pushScope(active.kind);
+    active.scope.activeFormat = active;
+    for (const entry of children) attachScope(entry);
+  };
+  const closeFormatting = (kind) => {
+    const parent = scopes.at(-1);
+    if (parent?.elementNamespace === null && parent.kind === kind && !parent.activeFormat) {
+      popScope();
+      return;
+    }
+    for (let iteration = 0; iteration < 8; iteration++) {
+      const current = scopes.at(-1);
+      const boundary = current?.scopeDepth ?? -1;
+      const special = liveDepth(current?.specialDepth ?? -1, 'specialDepth');
+      const active = lastFormatting(kind);
+      if (!active) {
+        const depth = htmlEndOpening(kind, htmlOpen, boundary, special);
+        if (depth >= 0) popThrough(depth);
+        return;
+      }
+      if (!active.scope) {
+        removeFormatting(active);
+        return;
+      }
+      const { depth } = active.scope;
+      if (depth < boundary) return;
+      if (special < depth) {
+        popThrough(depth);
+        removeFormatting(active);
+        return;
+      }
+      let blockDepth = depth + 1;
+      while (scopes[blockDepth].removed || scopes[blockDepth].specialDepth !== blockDepth) blockDepth++;
+      adoptFormatting(active, blockDepth);
+    }
   };
   // Clearing a table context also pops any fostered elements still on the stack above it.
   const prepareTableStart = (kind) => {
@@ -419,6 +577,15 @@ export function pageImages(base, name, text) {
       }
     }
   };
+  const reconstructForText = (characters) => {
+    const parent = scopes.at(-1);
+    if (parent?.childrenNamespace || !formatting.last || formatting.last.scope) return;
+    const foster = usesInTableRules(tableMode());
+    // Table modes insert whitespace directly when the current node is a table or row container.
+    if (foster && parent?.elementNamespace === null && FOSTER_TARGETS.has(parent.kind) &&
+      !FRAMESET_TEXT.test(unesc(characters))) return;
+    if (/[^\x00]/.test(characters)) reconstructFormatting(foster);
+  };
   for (let at = text[0] === '\uFEFF' ? 1 : 0; at < text.length;) {
     const open = text.indexOf('<', at);
     if (open === -1) break;
@@ -433,6 +600,9 @@ export function pageImages(base, name, text) {
     // Non-whitespace character tokens close a real colgroup before the next tag.
     if (scopes.at(-1)?.kind === 'colgroup' && tableMode() === 'column group' &&
       NON_SPACE.test(unesc(text.slice(at, open)))) popScope();
+    if (open > at && formatting.last && !formatting.last.scope && tableMode() !== 'column group') {
+      reconstructForText(text.slice(at, open));
+    }
     at = open + 1;
     const next = text[at];
     let parent = scopes.at(-1);
@@ -450,7 +620,7 @@ export function pageImages(base, name, text) {
       continue;
     }
     let namespace = parent?.childrenNamespace;
-    const closing = next === '/';
+    let closing = next === '/';
     if (closing) at++;
     if (!ASCII_ALPHA.test(text[at] ?? '')) {
       if (closing || next === '?') at = afterTerminator(text, at, '>');
@@ -459,6 +629,7 @@ export function pageImages(base, name, text) {
         startBody();
         framesetOk = false;
         if (parent?.kind === 'colgroup' && tableMode() === 'column group') popScope();
+        reconstructForText('<');
       }
       continue;
     }
@@ -473,12 +644,14 @@ export function pageImages(base, name, text) {
     if (!closing && MATH_TEXT_FOREIGN.has(kind) && parent?.elementNamespace === 'math' && MATH_TEXT.has(parent.kind)) {
       namespace = 'math';
     }
+    if (!closing && kind === 'svg' && parent?.elementNamespace === 'math' && parent.kind === 'annotation-xml') namespace = null;
     if ((closing ? parent?.elementNamespace : namespace) && exitsForeign(kind, attrs, closing)) {
       // Reprocess the tag in the nearest HTML context or integration point.
       while (scopes.at(-1)?.childrenNamespace) popScope();
       parent = scopes.at(-1);
       namespace = parent?.childrenNamespace;
     }
+    if (closing && kind === 'br') closing = false;
     if (closing) {
       // Foreign end tags look for a foreign match up to the nearest HTML element, then fall back to HTML rules.
       const foreign = parent?.elementNamespace ? foreignOpen.get(kind) ?? -1 : -1;
@@ -486,15 +659,16 @@ export function pageImages(base, name, text) {
         popThrough(foreign);
         continue;
       }
-      if (kind === 'br' || kind === 'body' || kind === 'html') {
-        startBody();
-        if (kind === 'br') framesetOk = false;
-      }
+      if (kind === 'body' || kind === 'html') startBody();
       if (tableMode() === 'column group' && kind !== 'template') {
         if (kind === 'col' || parent?.kind !== 'colgroup') continue;
         popScope();
         if (kind === 'colgroup') continue;
         parent = scopes.at(-1);
+      }
+      if (FORMATTING.has(kind)) {
+        closeFormatting(kind);
+        continue;
       }
       const opening = htmlEndOpening(kind, htmlOpen, parent?.scopeDepth ?? -1, liveDepth(parent?.specialDepth ?? -1, 'specialDepth'));
       if (kind === 'form' && !htmlOpen.has('template')) {
@@ -502,17 +676,8 @@ export function pageImages(base, name, text) {
         form = undefined;
         if (pointedForm && scopes[opening] === pointedForm) {
           popImplied();
-          if (scopes.at(-1) === pointedForm) popScope();
-          else {
-            // Outside a template, a form end tag removes the form without closing its children.
-            const below = scopes[opening - 1];
-            pointedForm.removed = true;
-            pointedForm.htmlDepth = liveDepth(below?.htmlDepth ?? -1, 'htmlDepth');
-            pointedForm.specialDepth = liveDepth(below?.specialDepth ?? -1, 'specialDepth');
-            pointedForm.listItemDepth = liveDepth(below?.listItemDepth ?? -1, 'listItemDepth');
-            if (pointedForm.previous === undefined) htmlOpen.delete(kind);
-            else htmlOpen.set(kind, pointedForm.previous);
-          }
+          // Outside a template, a form end tag removes the form without closing its children.
+          removeHtmlScope(pointedForm);
         }
       } else if (opening >= 0) popThrough(opening);
       continue;
@@ -531,7 +696,7 @@ export function pageImages(base, name, text) {
       if (framesetOk && (PREVENT_FRAMESET.has(kind) || (kind === 'input' && asciiLower(attrs.get('type') ?? '') !== 'hidden'))) {
         framesetOk = false;
       }
-      if (kind === 'html' || kind === 'body') continue;
+      if (kind === 'html' || kind === 'body' || (kind === 'head' && (bodyStarted || htmlOpen.has('template')))) continue;
       if (usesInTableRules(tableMode())) {
         // A table-mode form sets the pointer but does not remain on the stack.
         if (kind === 'form') {
@@ -576,21 +741,37 @@ export function pageImages(base, name, text) {
         const ruby = htmlOpen.get('ruby');
         if (ruby !== undefined && ruby >= (parent?.scopeDepth ?? -1)) popImplied(kind === 'rp' || kind === 'rt' ? 'rtc' : undefined);
       }
-      parent = scopes.at(-1);
       if (kind === 'plaintext') break;
+      if (kind === 'a') {
+        const anchor = lastFormatting(kind);
+        if (anchor) {
+          const original = anchor.scope;
+          closeFormatting(kind);
+          if (!anchor.removed && anchor.scope === original) {
+            removeFormatting(anchor);
+            if (original) removeHtmlScope(original);
+          }
+        }
+      }
+      if (!NO_RECONSTRUCTION.has(kind)) reconstructFormatting(foster);
+      if (kind === 'nobr' && htmlOpen.has(kind) && htmlOpen.get(kind) >= (scopes.at(-1)?.scopeDepth ?? -1)) {
+        closeFormatting(kind);
+        reconstructFormatting(foster);
+      }
       if (RAW_TEXT.has(kind)) {
         // HTML raw-text elements stay open through their end tag even with a trailing slash.
         at = afterRawText(text, at, kind);
         continue;
       }
+      parent = scopes.at(-1);
     }
     // Track HTML children inside integration points so direct-child rules use the actual parent.
-    const annotationSvg = kind === 'svg' && namespace === 'math' && parent.kind === 'annotation-xml';
-    const elementNamespace = annotationSvg ? 'svg' : namespace || (FOREIGN_ROOTS.has(kind) ? kind : null);
+    const elementNamespace = namespace || (FOREIGN_ROOTS.has(kind) ? kind : null);
     const site = foster ? fosterInsertionSite(parent) : parent?.site ?? rootSite;
     if (elementNamespace ? !tag.selfClosing : !HTML_VOID.has(kind)) {
       const entry = pushScope(kind, elementNamespace, attrs, site);
       if (!elementNamespace && kind === 'form' && !htmlOpen.has('template')) form = entry;
+      if (!elementNamespace && FORMATTING.has(kind)) rememberFormatting(kind, attrs, entry);
     }
     if (kind !== 'img' || site.hidden || !site.order) continue;
     // Strip the same leading controls and spaces as URL parsing, keeping NBSP in the address.
