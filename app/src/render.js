@@ -274,6 +274,7 @@ export function sectionCss(s) {
 export function embedVideo(url) {
   let u;
   try { u = new URL(String(url || '').trim()); } catch { return null; }
+  if (!/^https?:$/.test(u.protocol)) return null;
   const host = u.hostname.replace(/^(www\.|m\.)/, ''), path = u.pathname.split('/').filter(Boolean);
   const yt = (id) => (/^[\w-]{6,}$/.test(id || '') ? `https://www.youtube-nocookie.com/embed/${id}` : null);
   if (host === 'youtu.be') return yt(path[0]);

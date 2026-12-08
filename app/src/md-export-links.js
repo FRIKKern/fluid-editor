@@ -32,8 +32,7 @@ export function eventWhen(e) {
 export function eventMarkdown(e, label = '') {
   const title = String(e.title || '').trim(), head = label || esc(title);
   const when = eventWhen(e);
-  let google = '';
-  try { google = when && googleCalendarUrl(e); } catch { google = ''; } // a date Google cannot take (eventSpan throws) gets no link
+  const google = when && googleCalendarUrl(e);
   return [
     head && `**${head}**${title && label && title !== label ? `: ${esc(title)}` : ''}`,
     when,

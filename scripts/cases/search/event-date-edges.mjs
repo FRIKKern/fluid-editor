@@ -1,7 +1,7 @@
-import { eventBodyHtml, eventFormHref, eventHref, eventSpan, eventSummary, googleCalendarUrl, icsText, parseEvent } from '../../../app/src/calendar-link.js';
+import { eventBodyHtml, eventFormHref, eventHref, eventSpan, eventSummary, googleCalendarUrl, icsText, outlookCalendarUrl, parseEvent } from '../../../app/src/calendar-link.js';
 
-const throws = (fn) => {
-  try { fn(); return false; } catch (err) { return err instanceof RangeError; }
+const result = (fn) => {
+  try { return fn(); } catch { return undefined; }
 };
 
 export default ({ query }) => {
@@ -9,7 +9,17 @@ export default ({ query }) => {
     ['2026-02-29', true], ['2026-03-12junk', true], ['9999-12-31', true],
     ['2026-02-29T19:00:00Z', false], ['2026-03-12T24:00:00Z', false],
     ['2026-03-12T19:00', false], ['2026-03-12', false],
-  ]) query(throws(() => eventSpan({ start, allDay })), `calendar rejects start ${start} (all day ${allDay})`);
+  ]) query(result(() => eventSpan({ start, allDay })) === null, `calendar rejects start ${start} without throwing (all day ${allDay})`);
+
+  const lastDay = { allDay: true, start: '9999-12-30' };
+  query(eventSpan(lastDay).end === '99991231', 'the latest supported all-day start has a four-digit exclusive end');
+  query(result(() => eventSpan({ ...lastDay, end: '9999-12-31' }))?.end === '99991231', 'a stored all-day end beyond the limit falls back to the start day');
+  for (const generate of [icsText, googleCalendarUrl, outlookCalendarUrl]) {
+    query(result(() => generate({ ...lastDay, start: '9999-12-31' })) === null, `${generate.name} skips an out-of-range stored all-day start`);
+    query(result(() => generate({ start: '9999-12-31T23:30:00Z' })) === null, `${generate.name} skips a timed event whose default end overflows`);
+  }
+  const late = { start: '9999-12-31T23:30:00Z', end: '9999-12-31T23:45:00Z' };
+  query(eventSpan(late).end === '99991231T234500Z', 'a late timed event with a valid explicit end stays supported');
 
   const day = { allDay: true, start: '2028-02-29', end: '2028-02-27' };
   query(eventSpan(day).end === '20280301', 'an all-day end before the start lasts through the start day');
@@ -20,7 +30,7 @@ export default ({ query }) => {
     try { dates = new URL(googleCalendarUrl({ start: '2026-03-12T19:00:00+02:00', end })).searchParams.get('dates'); } catch {}
     query(dates === '20260312T170000Z/20260312T180000Z', `invalid end ${end} falls back to one hour after the UTC start`);
   }
-  query(throws(() => icsText(timed, Date.UTC(10000, 0, 1))), 'the ICS timestamp must fit a four-digit year');
+  query(result(() => icsText(timed, Date.UTC(10000, 0, 1))) === null, 'ICS skips a timestamp outside the four-digit years without throwing');
   query(!icsText(timed, 0, 'https:///').includes('\r\nURL:'), 'ICS leaves out a URL with no host');
   query(parseEvent('event:Fair?start&allDay=0&allday=0&location=Town#details').start === undefined, 'a bare query key does not populate a calendar field');
   query(!parseEvent('event:Fair?allday=0').allDay, 'an explicit false all-day flag stays false');
@@ -48,8 +58,25 @@ export default ({ query }) => {
     query(!parseEvent(eventFormHref(root)).start, 'the calendar form rejects a local time in a daylight-saving gap');
     fields['[data-f="start"]'].value = '2026-03-08T01:30';
     query(parseEvent(eventFormHref(root)).start === '2026-03-08T06:30:00Z', 'the calendar form converts a valid local time to UTC');
+    process.env.TZ = 'UTC';
+    fields['[data-f="start"]'].value = late.start.slice(0, 16);
+    query(!parseEvent(eventFormHref(root)).start && !fields['.lk-ev-note'].hidden, 'the form explains a timed start whose default end would overflow');
+    fields['[data-f="end"]'].value = late.end.slice(0, 16);
+    query(parseEvent(eventFormHref(root)).start === late.start && fields['.lk-ev-note'].hidden, 'a valid explicit end restores the late timed start');
   } finally {
     if (tz === undefined) delete process.env.TZ;
     else process.env.TZ = tz;
   }
+
+  const start = fields['[data-f="start"]'], end = fields['[data-f="end"]'], note = fields['.lk-ev-note'];
+  fields['[data-f="allday"]'].checked = true;
+  start.value = '9999-12-31';
+  start.type = end.type = 'date';
+  query(!parseEvent(eventFormHref(root)).start && note.hidden === false && !!note.textContent, 'the form explains and omits an all-day start beyond the limit');
+  start.value = '9999-12-30';
+  end.value = '9999-12-31';
+  const event = parseEvent(eventFormHref(root));
+  query(event.start === start.value && !event.end && note.hidden === false && !!note.textContent, 'the form keeps a valid start and explains and omits an all-day end beyond the limit');
+  end.value = start.value;
+  query(parseEvent(eventFormHref(root)).end === end.value && note.hidden, 'the form accepts the latest supported all-day end and clears the warning');
 };

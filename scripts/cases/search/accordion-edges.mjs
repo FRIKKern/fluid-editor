@@ -15,7 +15,7 @@ export default ({ query }) => {
     classList: { add() {}, remove() {} },
   };
   const doc = {
-    defaultView: { top: {}, __feTop: true },
+    defaultView: { top: {}, __feTop: true, location: { href: 'about:srcdoc#button-faq-1' } },
     body: { append() {} }, head: { append() {} }, addEventListener() {},
     querySelectorAll: () => [row],
     createElement: () => ({
@@ -24,6 +24,9 @@ export default ({ query }) => {
       setAttribute(k, v) { this[k] = v; },
     }),
   };
+  bindItemLinks(doc, itemLink);
+  query(appended.length === 0, 'the Export Preview srcdoc frame has no accordion copy button');
+  doc.defaultView.location.href = page;
   bindItemLinks(doc, itemLink);
   query(appended[0]?.['aria-label'] === `Copy link to ${title}`, 'a sealed published accordion gets a copy button with the literal title as its label');
   doc.defaultView.top = doc.defaultView;
@@ -42,7 +45,7 @@ export default ({ query }) => {
     get previousElementSibling() { return siblings.at(-1); },
     before: (btn) => siblings.push(btn),
   };
-  const win = { MutationObserver: class { observe() {} } };
+  const win = { location: { href: page }, MutationObserver: class { observe() {} } };
   const accordion = {
     defaultView: win, body: {}, documentElement: {},
     querySelectorAll: (s) => s === 'ul.accordion-items-container' ? [list] : [],

@@ -3,7 +3,7 @@
 // #button-<block>-<n> on the clipboard; ACCORDION_SCRIPT (render.js) opens that item from such an address and
 // accordion-more.js unfolds its list. A polite line says Link copied for 2 s; where the clipboard is shut the address waits,
 // selected, in a small box to copy by hand. The button sits beside the title's button, so a press never toggles the item.
-// The editor canvas and Preview get none; print leaves it out. accordion-all.js runs bindItemLinks from its scan,
+// The editor canvas, Preview and Export Preview get none; print leaves it out. accordion-all.js runs bindItemLinks from its scan,
 // and ACCORDION_ALL_SCRIPT carries both as text, so they import nothing.
 
 // The address that opens one item: the page's own, with its #part swapped for the title button's id.
@@ -16,6 +16,7 @@ export function itemLink(href, button) {
 export function bindItemLinks(doc, itemLink) {
   const win = doc.defaultView;
   if ((win.top !== win && win.__feTop !== true) || !doc.body) return;
+  if (/^about:srcdoc(?:[?#]|$)/.test(win.location.href)) return;
   if (!win.__itemLinks) {
     win.__itemLinks = true;
     const style = doc.createElement('style');

@@ -38,7 +38,7 @@ function eventDate(value, kind) {
   if (!m) return null;
   const day = new Date(`${m[1]}T00:00:00Z`);
   if (!Number.isFinite(+day) || day.toISOString().slice(0, 10) !== m[1]) return null;
-  if (kind === 'date') return s === m[1] ? day : null;
+  if (kind === 'date') return s === m[1] && s <= '9999-12-30' ? day : null; // DTEND is the following day.
   if (!m[2] || Boolean(m[4]) !== (kind === 'timed')) return null;
   const t = new Date(s);
   if (!(t.getUTCFullYear() >= 0 && t.getUTCFullYear() <= 9999)) return null;
@@ -47,23 +47,20 @@ function eventDate(value, kind) {
 }
 function eventStamp(value, allDay = false) {
   const t = new Date(value), year = t.getUTCFullYear();
-  if (!(year >= 0 && year <= 9999)) throw new RangeError('an event time must fall in the years 0000-9999');
+  if (!(year >= 0 && year <= 9999)) return null;
   const iso = t.toISOString();
   return (allDay ? iso.slice(0, 10) : iso.replace(/\.\d{3}Z$/, 'Z')).replace(/[-:]/g, '');
 }
 // Start and end as calendars write them: 20260312T190000Z, or for a whole day 20260312 and the day after the last (DTEND is exclusive).
-// A timed event with no end lasts an hour; an end before the start is the start. Only a real date or time comes out: a start
-// that is not one throws (the press then saves nothing), and an end that is not one counts as none.
+// A timed event with no valid end lasts an hour. An end before the start is the start. A missing or invalid start or a
+// computed end outside the four-digit years gives null.
 export function eventSpan(e) {
-  const kind = e.allDay ? 'date' : 'timed', from = eventDate(e.start, kind), to = eventDate(e.end, kind);
-  if (!from) throw new RangeError('an event needs a valid start date or time');
-  if (e.allDay) {
-    const after = new Date(Math.max(+from, +(to ?? from)));
-    after.setUTCDate(after.getUTCDate() + 1);
-    return { allDay: true, start: eventStamp(from, true), end: eventStamp(after, true) };
-  }
-  const end = to ? Math.max(+from, +to) : +from + 3600000;
-  return { allDay: false, start: eventStamp(from), end: eventStamp(end) };
+  const allDay = !!e.allDay, kind = allDay ? 'date' : 'timed';
+  const from = eventDate(e.start, kind), to = eventDate(e.end, kind);
+  if (!from) return null;
+  const last = Math.max(+from, +(to ?? from)), extra = allDay ? 86400000 : to ? 0 : 3600000;
+  const end = eventStamp(last + extra, allDay);
+  return end ? { allDay, start: eventStamp(from, allDay), end } : null;
 }
 // The event file (RFC 5545): CRLF lines folded at 75 octets, a UID that stays the same for the same event and page, and the
 // page's address when it is a web address. Whatever the link's text, the file holds only the event's own properties: in a TEXT
@@ -72,7 +69,8 @@ export function eventSpan(e) {
 // address of printable ASCII (other letters percent-encoded, controls dropped) or left out. The page script carries it with
 // eventFields and eventSpan.
 export function icsText(e, now = Date.now(), url = '') {
-  const f = eventFields(e), s = eventSpan(f);
+  const f = eventFields(e), s = eventSpan(f), stamp = eventStamp(now);
+  if (!s || !stamp) return null;
   const esc = (v) => String(v)
     .replace(/[\uD800-\uDFFF]/gu, '\uFFFD')
     .replace(/\r\n|[\r\n\u0085\u2028\u2029]/g, '\n')
@@ -90,7 +88,7 @@ export function icsText(e, now = Date.now(), url = '') {
   for (const c of [f.title, f.start, f.end, f.location, url].join('|')) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
   const when = (k, v) => (s.allDay ? `${k};VALUE=DATE:${v}` : `${k}:${v}`);
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Fluid Editor//Event link//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
-    `UID:${s.start}-${h.toString(16)}@fluid-editor`, `DTSTAMP:${eventStamp(now)}`, when('DTSTART', s.start), when('DTEND', s.end),
+    `UID:${s.start}-${h.toString(16)}@fluid-editor`, `DTSTAMP:${stamp}`, when('DTSTART', s.start), when('DTEND', s.end),
     `SUMMARY:${esc(f.title)}`, f.location && `LOCATION:${esc(f.location)}`, f.details && `DESCRIPTION:${esc(f.details)}`, u && `URL:${u}`,
     'END:VEVENT', 'END:VCALENDAR'].filter(Boolean);
   // A fold never splits a character or an escape (\n, \;, \, or \\), so even a reader that unfolds badly keeps them whole.
@@ -107,13 +105,17 @@ export function icsText(e, now = Date.now(), url = '') {
   return `${lines.map(fold).join('\r\n')}\r\n`;
 }
 export function googleCalendarUrl(ev) {
-  const e = eventFields(ev), s = eventSpan(e), q = new URLSearchParams({ action: 'TEMPLATE', text: e.title, dates: `${s.start}/${s.end}` });
+  const e = eventFields(ev), s = eventSpan(e);
+  if (!s) return null;
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: e.title, dates: `${s.start}/${s.end}` });
   if (e.details) q.set('details', e.details);
   if (e.location) q.set('location', e.location);
   return `https://calendar.google.com/calendar/render?${q}`;
 }
 export function outlookCalendarUrl(ev) {
-  const e = eventFields(ev), s = eventSpan(e), iso = (v) => v.replace(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)Z)?$/, (m, y, mo, d, hh, mi, ss) => `${y}-${mo}-${d}${hh ? `T${hh}:${mi}:${ss}Z` : ''}`);
+  const e = eventFields(ev), s = eventSpan(e);
+  if (!s) return null;
+  const iso = (v) => v.replace(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)Z)?$/, (m, y, mo, d, hh, mi, ss) => `${y}-${mo}-${d}${hh ? `T${hh}:${mi}:${ss}Z` : ''}`);
   const q = new URLSearchParams({ path: '/calendar/action/compose', rru: 'addevent', subject: e.title, startdt: iso(s.start), enddt: iso(s.end) });
   if (s.allDay) q.set('allday', 'true');
   if (e.details) q.set('body', e.details);
@@ -160,8 +162,8 @@ export function eventBodyHtml(href) {
     + `${field('location', 'Location', e.location || '')}`
     + `<div class="lk-g" data-g="details"><div class="lk-flabel">Details</div><div class="lk-row lk-area"><textarea data-f="details" aria-label="Details">${esc(e.details || '')}</textarea></div></div></div>`;
 }
-// The form's link, on every key. All day turns Starts and Ends into date fields and back; an end before the start is named under
-// Ends and left out of the link until it is put right.
+// The form's link, on every key. All day turns Starts and Ends into date fields and back. Invalid dates and an end
+// before the start are explained under Ends and left out of the link.
 export function eventFormHref(root) {
   const f = (k) => root.querySelector(`[data-f="${k}"]`), allDay = f('allday').checked;
   for (const k of ['start', 'end']) {
@@ -172,11 +174,24 @@ export function eventFormHref(root) {
     const t = eventDate(v, allDay ? 'date' : 'local');
     return t ? (allDay ? v : t.toISOString().replace(/\.\d{3}Z$/, 'Z')) : '';
   };
-  const ev = { title: f('title').value.trim(), start: at(f('start').value), end: at(f('end').value), allDay, location: f('location').value.trim(), details: f('details').value };
-  const bad = !!(ev.start && ev.end && ev.end < ev.start), note = root.querySelector('.lk-ev-note');
-  note.hidden = !bad;
-  note.textContent = bad ? 'The end is before the start' : '';
-  return eventHref(bad ? { ...ev, end: '' } : ev);
+  const start = f('start').value, end = f('end').value;
+  const ev = { title: f('title').value.trim(), start: at(start), end: at(end), allDay, location: f('location').value.trim(), details: f('details').value };
+  const invalid = start && !ev.start ? 'start' : end && !ev.end ? 'end' : '';
+  const reversed = ev.start && ev.end && ev.end < ev.start;
+  if (reversed) ev.end = '';
+  let message = '';
+  if (ev.start && !eventSpan(ev)) {
+    ev.start = '';
+    message = 'Choose an end time or an earlier start';
+  } else if (invalid) {
+    message = allDay ? `Choose a ${invalid} date on or before December 30, 9999` : `Enter a valid ${invalid} date and time`;
+  } else if (reversed) {
+    message = 'The end is before the start';
+  }
+  const note = root.querySelector('.lk-ev-note');
+  note.hidden = !message;
+  note.textContent = message;
+  return eventHref(ev);
 }
 
 // The page script (page.html, exportPage, Preview, through code-copy.js). A press on an Event link saves <title>.ics and opens a small
@@ -193,8 +208,8 @@ export function bindEventLinks(doc) {
     const a = e.target.closest?.('a[href^="event:" i]');
     if (!a) return;
     e.preventDefault();
-    let ev, text;
-    try { ev = parseEvent(a.getAttribute('href')); text = icsText(ev, Date.now(), win.location.href.split('#')[0]); } catch { return; }
+    const ev = parseEvent(a.getAttribute('href')), text = icsText(ev, Date.now(), win.location.href.split('#')[0]);
+    if (!text) return;
     const url = win.URL.createObjectURL(new win.Blob([text], { type: 'text/calendar;charset=utf-8' })), save = doc.createElement('a');
     save.href = url;
     save.download = eventFileName(ev.title);

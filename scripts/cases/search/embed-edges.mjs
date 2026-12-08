@@ -1,13 +1,21 @@
 import { embedPlayer } from '../../../app/src/embed-players.js';
+import { embedVideo } from '../../../app/src/render.js';
+import { bgVideoLink } from '../../../app/src/section-bg-video-link.js';
 import { postName } from '../../../app/src/embed-posts.js';
 import { fitFrames } from '../../../app/src/embed-fit.js';
 import { stillOf } from '../../../app/src/embed-still.js';
 import { morePlayer } from '../../../app/src/embed-more.js';
 
 export default ({ query }) => {
+  for (const parse of [embedVideo, embedPlayer, bgVideoLink]) {
+    for (const url of ['ftp://www.youtube.com/watch?v=abc123xyz09', 'file://vimeo.com/123']) {
+      query(parse(url) === null, `${parse.name} rejects a non-web video URL: ${url}`);
+    }
+    for (const protocol of ['http', 'https']) {
+      query(!!parse(`${protocol}://www.youtube.com/watch?v=abc123xyz09`), `${parse.name} accepts ${protocol} YouTube links`);
+    }
+  }
   for (const url of [
-    'ftp://www.youtube.com/watch?v=abc123xyz09',
-    'file://vimeo.com/123',
     'https://maps.google.example.com/maps/embed?pb=abc',
     'https://www.google.com:8443/maps/embed?pb=abc',
     'https://www.google.com/maps/place/%ZZ',
