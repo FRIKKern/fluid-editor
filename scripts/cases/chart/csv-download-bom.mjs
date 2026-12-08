@@ -18,7 +18,7 @@ export default async ({ is }) => {
   is(`csv download bom: Download .csv saves one file, cities.csv as text/csv (${JSON.stringify(saved.map((s) => [s.name, s.type]))})`, saved.length === 1 && saved[0].name === 'cities.csv' && saved[0].type === 'text/csv');
   is(`csv download bom: the saved text is a byte order mark then chartCsv(data) (${JSON.stringify(text?.slice(0, 12))})`, text === `﻿${chartCsv(data)}`);
   is(`csv download bom: the mark is there once, at the start (${text?.split('﻿').length - 1})`, text?.indexOf('﻿') === 0 && text.lastIndexOf('﻿') === 0);
-  input.files = [{ name: 'cities.csv', size: new Blob([text ?? '']).size, text: async () => text }];
+  input.files = [new File([text ?? ''], 'cities.csv')];
   await on.change({ target: { closest: (sel) => (sel === '[data-dl-file="csv-open"]' ? input : null) } });
   is(`csv download bom: Open .csv of the downloaded text puts back exactly chartCsv(data) (${JSON.stringify(area.value.slice(0, 12))})`, area.value === chartCsv(data));
   is(`csv download bom: Open .csv says the file opened (${JSON.stringify(note.textContent)})`, note.textContent === 'Opened cities.csv; press Update to use it');

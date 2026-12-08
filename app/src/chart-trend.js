@@ -9,13 +9,20 @@
 // column 0. null with fewer than two filled values.
 export function trendOf(values) {
   const ps = [];
-  values.forEach((v, x) => { if (v !== null && v !== undefined && v !== '' && Number.isFinite(+v)) ps.push([x, +v]); });
+  let max = 0;
+  values.forEach((v, x) => {
+    if (v == null || (typeof v === 'string' && !v.trim()) || !Number.isFinite(+v)) return;
+    ps.push([x, +v]);
+    max = Math.max(max, Math.abs(v));
+  });
   if (ps.length < 2) return null;
-  const mx = ps.reduce((s, p) => s + p[0], 0) / ps.length, my = ps.reduce((s, p) => s + p[1], 0) / ps.length;
+  // Keep the mean and covariance away from the limits of floating-point arithmetic.
+  const scale = max > 1e150 || (max > 0 && max < 1e-150) ? max : 1;
+  const mx = ps.reduce((s, p) => s + p[0], 0) / ps.length, my = ps.reduce((s, p) => s + p[1] / scale, 0) / ps.length;
   let sxy = 0, sxx = 0;
-  for (const [x, v] of ps) { sxy += (x - mx) * (v - my); sxx += (x - mx) * (x - mx); }
-  const slope = sxx ? sxy / sxx : 0;
-  return { slope, start: my - slope * mx };
+  for (const [x, v] of ps) { sxy += (x - mx) * (v / scale - my); sxx += (x - mx) * (x - mx); }
+  const rise = sxy / sxx, slope = rise * scale, start = (my - rise * mx) * scale;
+  return Number.isFinite(slope) && Number.isFinite(start) ? { slope, start } : null;
 }
 // '+12 a column', '-2.5 a column'; fmt writes the size of the rise.
 export function trendLabel(slope, fmt) {

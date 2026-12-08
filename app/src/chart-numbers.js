@@ -12,6 +12,8 @@ export const fullNumber = (v, lang = 'en') => {
     : new Intl.NumberFormat(lang, { maximumFractionDigits: 20 }).format(v);
 };
 export const shortNumber = (v, lang = 'en') => {
+  // Compact notation still emits long digit strings when the locale runs out of magnitude suffixes.
+  if (Math.abs(v) >= 1e18 && Number.isFinite(Number(v))) return new Intl.NumberFormat(lang, { notation: 'scientific', maximumFractionDigits: 2 }).format(v);
   const n = +Number(v).toPrecision(12), a = Math.abs(n);
   if (a > 0 && a < 1e-6) return new Intl.NumberFormat(lang, { notation: 'scientific', maximumFractionDigits: 11 }).format(n);
   return a < 1000
