@@ -125,7 +125,7 @@ import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js'
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
 import { formColor } from './form-colors.js';
 import { customFontFaces, fontFileName, fontFileRefusal, fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
-import { ALL_FONT_PACKS, fontLink, siteStylesHead, siteFontFamily, removeCustomFont, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim, siteAnimStyle } from './site-anim.js'; import { bindAnimMarks } from './anim-badges.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { styleChanges, changesHtml } from './ss-changes.js'; import { putBackStyle, putBackAll } from './ss-put-back.js'; import { blendPreview } from './blend-preview.js';
+import { ALL_FONT_PACKS, fontLink, siteStylesHead, siteFontFamily, fontPickerStyles, removeCustomFont, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim, siteAnimStyle } from './site-anim.js'; import { bindAnimMarks } from './anim-badges.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { styleChanges, changesHtml } from './ss-changes.js'; import { putBackStyle, putBackAll } from './ss-put-back.js'; import { blendPreview } from './blend-preview.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, swapEnds } from './site-palette.js';
 import { harmonyPalette } from './palette-harmony.js';
@@ -9896,7 +9896,7 @@ function prepareFontRows(host) {
 function fontRowsNow() {
   const host = fontList.querySelector('.ss-fl-scroll'), top = host.scrollTop;
   fontPop.watch?.disconnect();
-  host.innerHTML = fontRowsHtml(model.siteStyles, fontPop.key, fontPop.query);
+  host.innerHTML = fontRowsHtml(fontPickerStyles(model.siteStyles, fontPop.key), fontPop.key, fontPop.query);
   host.scrollTop = top;
   prepareFontRows(host);
 }
@@ -9919,7 +9919,7 @@ document.addEventListener('pointerdown', (e) => { if (ssTierFont && !e.target.cl
 function openFontList(btn) {
   fontPop = { key: btn.dataset.ssFontrow, query: '' };
   btn.setAttribute('aria-expanded', 'true');
-  fontList.innerHTML = fontListHtml(model.siteStyles, fontPop.key);
+  fontList.innerHTML = fontListHtml(fontPickerStyles(model.siteStyles, fontPop.key), fontPop.key);
   fontList.style.top = `${fontListTop(btn.getBoundingClientRect().bottom, innerHeight)}px`;
   fontList.hidden = false;
   prepareFontRows(fontList.querySelector('.ss-fl-scroll'));

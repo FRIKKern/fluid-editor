@@ -2,7 +2,7 @@ import { recentFonts, fontFileName, fontRowsHtml, watchFontRows } from '../../..
 import { fontFamily } from '../../../app/src/font-names.js';
 import { findFontPacks } from '../../../app/src/font-pack-list.js';
 import { pairsFor } from '../../../app/src/font-pairs.js';
-import { fontFamilyCss, pickedFonts, removeCustomFont, siteFontFamily, siteStylesHead } from '../../../app/src/site-style-packs.js';
+import { fontFamilyCss, fontPickerStyles, pickedFonts, removeCustomFont, siteFontFamily, siteStylesHead } from '../../../app/src/site-style-packs.js';
 import { siteStylesHtml } from '../../../app/src/site-styles.js';
 import { typeSheetHtml } from '../../../app/src/ss-type-sheet.js';
 import { demoModel } from '../../../app/src/demo.js';
@@ -95,16 +95,38 @@ export default ({ query }) => {
   }
   const generics = ['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-serif', 'ui-sans-serif', 'ui-monospace', 'ui-rounded', 'emoji', 'math', 'fangsong'];
   query(generics.every((keyword) => [keyword, keyword.toUpperCase()].every((name) => {
-    const site = uploaded(`${name}.woff2`, name);
-    return fontFamilyCss(name, site) === keyword && fontFamilyCss(site.type.h.family, site) === `"${name}", sans-serif`;
-  })), 'bare CSS generics keep their meaning even when an upload has the same spelling and case');
+    const site = uploaded(`${name}.woff2`, keyword);
+    return fontFamilyCss(keyword, site) === keyword && fontFamilyCss(site.type.h.family, site) === `"${name}", sans-serif`;
+  })), 'bare lowercase CSS generics keep their meaning alongside uploads with the same name');
+  query(generics.every((keyword) => {
+    const name = keyword.toUpperCase();
+    return fontFamilyCss(name, uploaded(`${name}.woff2`, keyword)) === `"${name}", sans-serif`
+      && fontFamilyCss(name, uploaded(`${keyword}.woff2`, keyword)) === keyword;
+  }), 'a bare non-lowercase generic resolves to an upload only when the name matches exactly');
 
   const paragraphRule = 'body, .header-nav-item, .header-action { font-family: serif; }';
+  const decodePick = (html, attr) => new RegExp(`${attr}="([^"]+)"`).exec(html)?.[1].replaceAll('&quot;', '"');
+  const legacySerif = upload({ type: { h: { family: 'Serif', weight: 600 }, p: { family: 'serif' }, misc: { family: '"Serif"' } } }, 'Serif.woff2');
+  const legacyHead = siteStylesHead(legacySerif);
+  query(legacyHead.includes('h1, h2, h3, h4, .header-title { font-family: "Serif", sans-serif; }') && legacyHead.includes(paragraphRule),
+    'legacy bare Serif uses the uploaded headings face and leaves the lowercase paragraph generic');
+  query(same(pickedFonts(legacySerif), ['serif']) && !legacyHead.includes('fonts.googleapis.com'),
+    'neither spelling of the uploaded Serif triggers a Google Fonts link');
+  const legacyRows = fontRowsHtml(fontPickerStyles(legacySerif, 'h'), 'h', 'Serif');
+  const quotedRows = fontRowsHtml(fontPickerStyles(legacySerif, 'misc'), 'misc', 'Serif');
+  const legacyCustomRow = 'data-ss-font="&quot;Serif&quot;" data-ss-custom';
+  query(activeFontRow(legacyRows, legacyCustomRow) && activeFontRow(quotedRows, legacyCustomRow)
+    && legacySerif.type.h.family === 'Serif',
+    'both saved spellings activate the same Custom row and opening it leaves the saved family intact');
+  const legacyRemove = decodePick(legacyRows, 'data-ss-font-remove');
+  query(legacyRemove === '"Serif"' && same(removeCustomFont(legacySerif, legacyRemove), {
+    type: { h: { weight: 600 }, p: { family: 'serif' }, misc: {} }, fonts: [],
+  }), 'removing Serif.woff2 clears both uploaded picks and preserves the lowercase generic and heading weight');
+
   const headingRule = 'h1, h2, h3, h4, .header-title { font-family: "serif", sans-serif; }';
   const beforeSerif = { type: { h: { weight: 600 }, p: { family: 'serif' } } };
   const withSerif = upload(beforeSerif, 'serif.woff2');
   const beforePick = fontRowsHtml(withSerif, 'h', 'serif');
-  const decodePick = (html, attr) => new RegExp(`${attr}="([^"]+)"`).exec(html)?.[1].replaceAll('&quot;', '"');
   const customPick = decodePick(beforePick, 'data-ss-font');
   const genericRow = 'data-ss-font="serif"';
   const customRow = 'data-ss-font="&quot;serif&quot;" data-ss-custom';

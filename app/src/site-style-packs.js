@@ -131,8 +131,19 @@ const customFonts = (styles) => (Array.isArray(styles?.fonts) ? styles.fonts : [
   .filter((f) => typeof f?.name === 'string' && f.name && !/[",\\<>]/.test(f.name) && typeof f.src === 'string' && /^data:[^"<>\\)\s]*$/.test(f.src));
 // The picker quotes uploaded generic names so the bare value still means the CSS generic.
 const customFontPick = (name) => fontFamily(name).css === name.toLowerCase() ? family(name) : name;
-const customFontForPick = (styles, pick) => customFonts(styles).find(({ name }) => customFontPick(name) === pick);
+// Older pages saved the exact upload name. A bare lowercase generic remains a system font.
+const matchesCustomFont = (name, pick) => (name === pick && name !== name.toLowerCase()) || customFontPick(name) === pick;
+const customFontForPick = (styles, pick) => customFonts(styles).find(({ name }) => matchesCustomFont(name, pick));
 export const customFontNames = (styles) => customFonts(styles).map(({ name }) => customFontPick(name));
+// Render the active row using its current picker value without changing the saved family.
+export function fontPickerStyles(styles, key) {
+  const row = styles?.type?.[key];
+  const own = customFontForPick(styles, row?.family);
+  if (!own) return styles;
+  const pick = customFontPick(own.name);
+  if (pick === row.family) return styles;
+  return { ...styles, type: { ...styles.type, [key]: { ...row, family: pick } } };
+}
 export const siteFontFamily = (f, styles) => {
   const own = customFontForPick(styles, f);
   return own ? fontFamily(own.name, true) : fontFamily(f);
@@ -140,14 +151,18 @@ export const siteFontFamily = (f, styles) => {
 export const fontFamilyCss = (f, styles) => siteFontFamily(f, styles).css;
 export const customFontCss = (styles) => customFonts(styles)
   .map((f) => `@font-face { font-family: "${f.name}"; src: url("${f.src}"); font-display: swap; }\n`).join('');
-export const pickedFonts = (styles) => { const own = customFontNames(styles); return [...new Set(Object.values(styles?.type || {}).map((t) => t?.family).filter((f) => isFontName(f) && !own.includes(f)))]; };
+export const pickedFonts = (styles) => {
+  const own = customFonts(styles);
+  const picks = Object.values(styles?.type || {}).map((t) => t?.family);
+  return [...new Set(picks.filter((f) => isFontName(f) && !own.some(({ name }) => matchesCustomFont(name, f))))];
+};
 export function removeCustomFont(styles, pick) {
   const own = customFontForPick(styles, pick);
   if (!own) return styles;
   const fonts = styles.fonts.filter((f) => f?.name !== own.name);
   if (!styles.type) return { ...styles, fonts };
   const type = Object.fromEntries(Object.entries(styles.type).map(([key, row]) => {
-    if (row?.family !== pick) return [key, row];
+    if (!matchesCustomFont(own.name, row?.family)) return [key, row];
     const { family, ...rest } = row;
     return [key, rest];
   }));
