@@ -17,16 +17,18 @@ const STAMP = String.raw`${STAMP_CLOCK}[.,]\d{3}`;
 const TIMING = new RegExp(String.raw`^(${STAMP})[ \t]+-->[ \t]+(${STAMP})(?:[ \t].*)?$`);
 // Three clock fields or a comma fraction give stronger evidence of SRT.
 // Short clock fields can have a damaged numeric suffix. Letter-led version labels such as 12:v2.0 stay prose.
-const SHORT_CLOCK_FIELD = String.raw`(?:[ \t]*(?:\d[a-z\d]*|[a-z]{1,2}))?`;
-const SRT_FIELD = String.raw`(?:[ \t]*[a-z\d]+)?`;
-const SRT_HOURS = String.raw`(?:[a-z]{0,2}\d[a-z\d]*|[a-z]{1,2})`;
+const SHORT_CLOCK_FIELD = String.raw`(?:[ \t]*(?:[\dx?][a-z\d?]*|[a-z?]{1,2}))?`;
+const SRT_FIELD = String.raw`(?:[ \t]*[a-z\d?]+)?`;
+const SRT_HOURS = String.raw`(?:[a-z?]{0,2}\d[a-z\d?]*|[a-z?]{1,2})`;
 const LONG_CLOCK = String.raw`${SRT_HOURS}[ \t]*:${SRT_FIELD}[ \t]*:${SRT_FIELD}`;
-const SHORT_CLOCK = String.raw`\d+[ \t]*:${SHORT_CLOCK_FIELD}`;
+const SHORT_CLOCK = String.raw`[\dx?]+[ \t]*:${SHORT_CLOCK_FIELD}`;
 const SRT_CLOCK = new RegExp(String.raw`^(?:${LONG_CLOCK}|${SHORT_CLOCK})([ \t]*[.,]${SRT_FIELD})?(?=[ \t]|$)`, 'i');
 const SRT_COMMA_STAMP = new RegExp(String.raw`^${STAMP_CLOCK},\d{3}$`);
 // Try each run of spaces and dashes once, even when its closing angle bracket is missing.
 const SRT_ARROW = /(?<![- \t])[ \t]*-[- \t]*>/;
-const CSS_ESCAPE = String.raw`\\(?:[\s\S]|$)`;
+// A hex escape consumes its digits and optional whitespace once, including inside strings and URLs.
+const CSS_HEX = String.raw`(?:[a-f\d]{6}|[a-f\d]{1,5}(?![a-f\d]))`;
+const CSS_ESCAPE = String.raw`\\(?:${CSS_HEX}(?:[ \t\n\f]|(?![ \t\n\f]))|[^a-f\d]|$)`;
 const CSS_STRING = String.raw`(["'])(?:(?!\1)[^\\\n\f]|${CSS_ESCAPE})*(?:\1|(?=[\n\f]|$))`;
 const CSS_URL = String.raw`(?<![-\w\u0080-\uFFFF])url\((?![ \t\n\f]*["'])(?:[^()\\]|${CSS_ESCAPE})*\)`;
 const CSS_STYLE_TOKEN = new RegExp(String.raw`/\*[\s\S]*?(?:\*/|$)|${CSS_STRING}|${CSS_URL}|${CSS_ESCAPE}`, 'gi');
@@ -47,17 +49,25 @@ function numberedArrowKind(line) {
   // A pair of whole-second clocks can appear in prose. Look for a fractional field.
   if (startIsClock && endIsClock && (startClock[1] || endClock[1])) return 'malformed';
   // An intact SRT comma stamp and separator can carry a single corrupt end field.
-  if (arrow[0].trimStart() === '-->' && SRT_COMMA_STAMP.test(start) && /^[a-z\d]+$/i.test(end)) return 'malformed';
+  if (arrow[0].trimStart() === '-->' && SRT_COMMA_STAMP.test(start) && /^[a-z\d?]+$/i.test(end)) return 'malformed';
   // Keep numbered fractional prose alongside cues, including version labels.
   if (startClock?.[1] || (/^\d+[ \t]*:/.test(start) && /[.,]/.test(start))) return 'prose';
-  return null;
+  return 'ambiguous';
 }
 
 function hasWebvttStyle(css) {
   // Comments end at the first */ or EOF. Keep their token boundaries while masking CSS literals.
-  const masked = css.replace(CSS_STYLE_TOKEN, (token) => token.startsWith('/*') ? '/**/' : '_');
-  const selector = /:(?:\/\*\*\/)*:(?:\/\*\*\/)*cue(?:-region)?/g;
-  const rule = /(?:\s|\/\*\*\/)*\{[^{}]*\}/y;
+  const masked = css.replace(CSS_STYLE_TOKEN, (token) => {
+    if (token.startsWith('/*')) return '/**/';
+    if (token[0] !== '\\') return '_';
+    const hex = Number.parseInt(token.slice(1), 16);
+    if (hex >= 128) return '_';
+    const char = Number.isNaN(hex) ? token[1] : String.fromCharCode(hex);
+    // Only name characters can help identify the pseudo-element. Escaped punctuation stays opaque.
+    return char && /^[a-z-]$/i.test(char) ? char : '_';
+  });
+  const selector = /:(?:\/\*\*\/)*:(?:\/\*\*\/)*cue(?:-region)?/gi;
+  const rule = /(?:[ \t\n\f]|\/\*\*\/)*\{[^{}]*\}/y;
   while (selector.test(masked)) {
     let at = selector.lastIndex;
     if (masked[at] === '(') {
@@ -78,10 +88,10 @@ function hasWebvttStyle(css) {
   return false;
 }
 
-function hasWebvttMetadata([heading, ...body]) {
+function hasWebvttMetadata([heading, ...body], block) {
   // A bare NOTE can be a prose heading. An inline note can confirm a header with trailing text.
   if (/^NOTE[ \t]/.test(heading)) return true;
-  if (heading === 'STYLE') return hasWebvttStyle(body.join('\n'));
+  if (heading === 'STYLE') return body.length > 0 && hasWebvttStyle(block.slice(block.indexOf('\n') + 1));
   return heading === 'REGION' && body.some((line) => line.split(/[ \t]+/).some((setting) => WEBVTT_REGION_SETTING.test(setting)));
 }
 
@@ -112,13 +122,15 @@ const cueSeconds = (stamp) => {
 
 function subtitleLines(source) {
   const webvtt = /^WEBVTT(?:[ \t\n]|$)/.test(source);
-  const blocks = source.trim().split(/\n(?:[ \t]*\n)+/).map((b) => b.split('\n').map((line) => line.trim()));
+  const blocks = source.trim().split(/\n(?:[ \t]*\n)+/);
   if (webvtt) blocks.shift();
 
   // A header with trailing text can also be prose. Cue or metadata blocks confirm the format.
   let hasSubtitleSyntax = /^WEBVTT[ \t]*(?:\n|$)/.test(source);
+  let hasNumberedCue = false, hasAmbiguousArrow = false;
   const out = [];
-  for (const lines of blocks) {
+  for (const block of blocks) {
+    const lines = block.split('\n').map((line) => line.trim());
     const numbered = /^\d+$/.test(lines[0]);
     const second = lines[1] ?? '';
     const first = TIMING.exec(lines[0]);
@@ -127,22 +139,26 @@ function subtitleLines(source) {
     const match = first || (hasIdentifier && TIMING.exec(second));
     if (!match) {
       if (webvtt) {
-        hasSubtitleSyntax ||= hasWebvttMetadata(lines);
+        hasSubtitleSyntax ||= hasWebvttMetadata(lines, block);
         continue;
       }
       const kind = numbered && numberedArrowKind(second);
-      if (kind === 'prose') out.push(...paragraphLines(lines));
-      else if (kind !== 'malformed') return null;
+      if (!kind) return null;
+      if (kind === 'malformed') continue;
+      hasAmbiguousArrow ||= kind === 'ambiguous';
+      out.push(...paragraphLines(lines));
       continue;
     }
     hasSubtitleSyntax = true;
+    hasNumberedCue ||= numbered && !first;
     const t = cueSeconds(match[1]), end = cueSeconds(match[2]);
     if (!(end > t)) continue;
     // Decode each run of text separately so references cannot span stripped tags.
     const text = cueTextRuns(lines.slice(first ? 1 : 2).join(' ')).map(decodeHtmlReferences).join('').trim();
     if (text) out.push({ t, end, text });
   }
-  return hasSubtitleSyntax ? out : null;
+  // A numbered cue distinguishes SRT with arrow prose from prose with a lone cue-like example.
+  return hasSubtitleSyntax && (!hasAmbiguousArrow || hasNumberedCue) ? out : null;
 }
 
 function paragraphLines(lines) {
