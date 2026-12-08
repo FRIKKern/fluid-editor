@@ -988,6 +988,28 @@ export default async ({ query }) => {
     };
     const original = modelWithFooter('Original'), originalJson = JSON.stringify(original), historyKey = `${key}:saves`;
     const protectedKeys = [key, rev, FOOTER_KEY, historyKey];
+    for (const locks of [lockQueue(), null]) {
+      const data = new Map([[key, originalJson], [rev, '{"n":1}']]);
+      const modelB = modelWithFooter('Save B'), jsonB = JSON.stringify(modelB);
+      const saveB = saveTab(data, modelB, originalJson, { locks });
+      globalThis.localStorage = saveB.localStorage;
+      const savedB = await saveB.conflict.save();
+      const stateB = JSON.stringify([...data]);
+      let calls = 0, guarded, retryResult;
+      const saveA = bind(data, async () => {
+        const drafts = draftForSave(key, jsonB, originalJson, () => originalJson, saveA.win);
+        retryResult = await afterTurn(drafts.guardQuotaRetry(() => {
+          calls++;
+          guarded = saveA.win.indexedDB.active;
+          throw new Error('Quota retry callback failed');
+        }).catch(() => 'rejected'));
+        return false;
+      }, locks);
+      query(await saveA.conflict.save() === false && savedB === true && data.get(key) === jsonB
+        && retryResult === null && calls === 1 && guarded === !locks && JSON.stringify([...data]) === stateB,
+      `Save picture quota: a thrown retry callback resolves to null and preserves Save B (${locks ? 'Web Locks' : 'IndexedDB lease'})`);
+    }
+
     const firstPicture = picturePage('First', 'Q'), nextPicture = picturePage('Successor', 'R');
     const pictureHash = (model) => hashOf(model.sections[0].blocks[0].src);
     for (const outcome of ['successor', 'successor after ownership check', 'revision after ownership check',

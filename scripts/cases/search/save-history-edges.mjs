@@ -204,6 +204,44 @@ export default async ({ query }) => {
       && JSON.stringify(await readSavedPage(key)) === JSON.stringify(setPage(newSetData, newSetData)),
     'Picture store: quoted image-set options stash and round-trip alongside url() options');
 
+    const escapedUrls = (src, inert) => ({ css: String.raw`
+      .hero { background: url("fallback\") url(${inert})"), URL( '${src}' ),
+        image-set(url( "${src}" ) 1x, '${src}' 2x); mask: url('fallback\') url(${inert})') }` });
+    const escapedSave = await stashPictures(JSON.stringify(escapedUrls(newSetData, newCssData)));
+    query(escapedSave.json === JSON.stringify(escapedUrls(`store:${setId}`, newCssData))
+      && (await fillPictures(JSON.parse(escapedSave.json))).css === escapedUrls(newSetData, newCssData).css,
+    'Picture store: escaped quotes keep embedded URL text literal while quoted URLs and image-set options round-trip');
+
+    const checkScaling = async (name, cases, scan, batch = 1, limit = Infinity) => {
+      let unchanged = true;
+      const cpu = async (input) => {
+        const start = process.cpuUsage();
+        for (let i = 0; i < batch; i++) unchanged = (await scan(input)) === input && unchanged;
+        const { user, system } = process.cpuUsage(start);
+        return (user + system) / (batch * 1_000);
+      };
+      for (const input of cases) { await cpu(input); await cpu(input); }
+      const samples = cases.map(() => []);
+      for (let round = 0; round < 7; round++) {
+        for (const [i, input] of cases.entries()) samples[i].push(await cpu(input));
+      }
+      const medians = samples.map((times) => times.sort((a, b) => a - b)[3]);
+      const result = `Picture store: ${name} 1k / 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(3)).join(' / ')} ms CPU`;
+      console.log(result);
+      query(unchanged && medians[3] < limit && medians[3] < 16 * medians[0] && medians[3] < 8 * medians[1],
+        `${result} (unfinished CSS must stay literal and scale linearly)`);
+    };
+    for (const token of ['url(', 'url("', 'url(  ']) {
+      for (const comment of ['', '/* base64 */']) {
+        const label = JSON.stringify(token) + (comment ? ' with base64 comment' : '');
+        const cases = [1_000, 2_000, 4_000, 8_000].map((n) => ({ css: token.repeat(n) + comment }));
+        // Restoring a picture-free model still scans its CSS, bypassing Save's JSON precheck.
+        await checkScaling(`scan ${label}`, cases, fillPictures);
+        await checkScaling(`stash ${label}`, cases.map((model) => JSON.stringify(model)),
+          async (json) => (await stashPictures(json)).json, comment ? 1 : 32, comment ? Infinity : 1);
+      }
+    }
+
     const quotedCss = (src) => open('i', ` style="background:image-set(&quot;${src}&quot; 1x, &#39;${src}&#39; 2x);`
       + `content:&quot;url(${literal})&quot;"`) + end('i');
     const quotedHash = '6'.repeat(32), quotedData = `data:image/png;base64,${'K'.repeat(200)}`;
@@ -213,7 +251,7 @@ export default async ({ query }) => {
     query((await readSavedPage(key)).html === quotedCss(quotedData) && requested.slice(beforeQuotedRead).join() === quotedHash,
       'Saved page load: HTML-encoded CSS quotes delimit image-set URLs and keep CSS string literals intact');
     const quotedBody = 'L'.repeat(200), quotedNew = `data:image/png;base64,${quotedBody}`;
-    const encodedData = `data&#58;image&#47;png&#59;base64,${quotedBody}`;
+    const encodedData = `data&#58;image&#47;png&#59;b&#97;se64,${quotedBody}`;
     const quotedStored = JSON.parse((await stashPictures(JSON.stringify({ html: quotedCss(encodedData) }))).json);
     const quotedId = [...pictures].find(([, src]) => src === quotedNew)?.[0];
     query(!!quotedId && quotedStored.html === quotedCss(`store:${quotedId}`) && (await fillPictures(quotedStored)).html === quotedCss(quotedNew),
@@ -317,7 +355,7 @@ export default async ({ query }) => {
     for (const [prefix, letter] of [
       [String.raw`data:image\/png;base64,`, 'Y'],
       [String.raw`data\:image/png;base64,`, 'Z'],
-      [String.raw`d\ata\:image\/png\;base64,`, 'y'],
+      [String.raw`d\ata\:image\/png\;b\ase64,`, 'y'],
     ]) {
       const payload = letter.repeat(200), dataUrl = `data:image/png;base64,${payload}`;
       const stashed = await stashPictures(JSON.stringify(markdownImages(prefix + payload)));

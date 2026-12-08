@@ -193,7 +193,9 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
   return {
     finish, readModel, ownsSave,
     async guardQuotaRetry(run) {
-      const retry = () => ownsSave() ? run() : null;
+      const retry = () => {
+        try { return ownsSave() ? run() : null; } catch { return null; }
+      };
       if (win.navigator?.locks?.request) return retry();
       // Use the same readwrite lock as Save's fallback lease, even when picture
       // preparation failed before the page write could supply its guard.

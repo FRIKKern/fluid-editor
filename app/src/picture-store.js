@@ -17,9 +17,9 @@ const MARKUP = /^(?:html|siteHeader|siteFooter|pageHeader)$|Html$/;
 const ADDRESS_ATTR = /^(?:src|data-src|poster|background|href|xlink:href)$/i;
 const CSS_COMMENT = /\/\*[\s\S]*?(?:\*\/|$)/;
 const CSS_STRING = /"(?:[^"\\\r\n\f]|\\[\s\S])*"?|'(?:[^'\\\r\n\f]|\\[\s\S])*'?/;
-const CSS_URL = /url\(\s*(?:(?<quote>["'])(?<quoted>.*?)\k<quote>|(?<bare>[^\s)]+))\s*\)/;
+const CSS_URL_ARG = /\s*(?:"(?<dq>(?:[^"\\\r\n\f]|\\[\s\S])*)"|'(?<sq>(?:[^'\\\r\n\f]|\\[\s\S])*)'|(?<bare>[^\s()"']+))\s*\)/dy;
 const CSS_NAME = /(?:[-\w\u0080-\uffff]|\\[^\r\n\f])+/;
-const CSS_TOKEN = new RegExp(`${CSS_COMMENT.source}|${CSS_URL.source}|(?<string>${CSS_STRING.source})|(?<name>${CSS_NAME.source})\\(|${CSS_NAME.source}|\\S`, 'dgi');
+const CSS_TOKEN = new RegExp(`${CSS_COMMENT.source}|(?<string>${CSS_STRING.source})|(?<name>${CSS_NAME.source})\\(|${CSS_NAME.source}|\\S`, 'dgi');
 const known = new Map(); // hash -> data address, every picture stored or read in this tab
 const hashes = new Map(); // data address -> hash, so a picture is hashed once per tab
 const stored = new Set(); // hashes this tab knows are in the store
@@ -67,14 +67,30 @@ function xmlStyleText(css) {
 }
 
 function* cssAddresses(css) {
+  const lastClose = css.lastIndexOf(')');
   const functions = [];
-  let option = false;
-  for (const { 0: token, groups, indices } of css.matchAll(CSS_TOKEN)) {
+  let option = false, match;
+  CSS_TOKEN.lastIndex = 0;
+  while ((match = CSS_TOKEN.exec(css))) {
+    const { 0: token, groups, indices } = match;
     if (token.startsWith('/*')) continue;
-    const url = indices.groups.quoted ?? indices.groups.bare;
-    if (url) yield url;
-    else if (option && functions.at(-1) && groups.string?.length > 1 && token.at(-1) === token[0]) {
+    if (groups.name && /^url$/i.test(groups.name) && CSS_TOKEN.lastIndex <= lastClose) {
+      CSS_URL_ARG.lastIndex = CSS_TOKEN.lastIndex;
+      const arg = CSS_URL_ARG.exec(css);
+      if (arg) {
+        // Replacing an address can scan more CSS before this generator resumes.
+        const next = CSS_URL_ARG.lastIndex;
+        const { dq, sq, bare } = arg.indices.groups;
+        yield dq ?? sq ?? bare;
+        CSS_TOKEN.lastIndex = next;
+        option = false;
+        continue;
+      }
+    }
+    if (option && functions.at(-1) && groups.string?.length > 1 && token.at(-1) === token[0]) {
+      const next = CSS_TOKEN.lastIndex;
       yield [indices[0][0] + 1, indices[0][1] - 1];
+      CSS_TOKEN.lastIndex = next;
     }
     if (groups.name || token === '(') functions.push(/^(?:-webkit-)?image-set$/i.test(groups.name ?? ''));
     else if (token === ')') functions.pop();
@@ -215,7 +231,7 @@ export const failOf = (e) => (e?.name === 'QuotaExceededError' || e?.name === 'N
 // The page's json for local storage, each picture swapped for its reference, after the pictures not yet stored are
 // written. Resolves { json } or { fail: 'full' | 'blocked' | 'changed' }.
 export async function stashPictures(pageJson, ownsSave) {
-  if (pageJson.length < 220) return { json: pageJson };
+  if (pageJson.length < 220 || !/data:image\/|base64|\\\\|&(?:#|[a-z]+;)|<!--/i.test(pageJson)) return { json: pageJson };
   const fresh = new Map();
   let changed = false;
   const model = mapPictures(JSON.parse(pageJson), (src) => {
