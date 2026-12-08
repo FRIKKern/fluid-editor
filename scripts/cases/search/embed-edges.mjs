@@ -197,7 +197,7 @@ export default ({ query }) => {
     ['an iframe in a customizable select', '<select><div><option>', true],
     ['a select start in iframe raw text', '<div><select><iframe><select><svg></div>', false],
     ['a foreign input below a select that blocks the div end', '<div><select><svg></div><input>', false],
-    ['a textarea reprocessed after closing a select', `<select><textarea>${smallFrame}</textarea>`, true],
+    ['a textarea consuming its contents in an open select', `<select><textarea>${smallFrame}</textarea>`, true],
     ['a select scoped to a template', '<select><template><select><option></select></template>', true],
     ['a foreign select name', '<svg><select><select>', false],
     ['a select inside an SVG integration point', '<svg><foreignObject><select><select>', true],
@@ -227,10 +227,14 @@ export default ({ query }) => {
     'a real iframe inside a select is fitted');
   const selectRawText = '<select><iframe><select>' + smallFrame + '</select>';
   query(fitFrames(selectRawText) === selectRawText, 'an iframe inside a select keeps nested iframe-looking text literal');
-  const textarea = '<svg><foreignObject><select><div><textarea>';
-  const textareaEnd = '</textarea></foreignObject><g>' + smallFrame;
-  query(fitFrames(textarea + smallFrame + textareaEnd) === textarea + smallFrame + textareaEnd,
-    'a textarea closes an in-scope select before consuming its raw contents');
+  const textarea = '<svg><foreignObject><select><textarea>';
+  const textareaEnd = '</textarea></foreignObject>';
+  query(fitFrames(textarea + textareaEnd + smallFrame) === textarea + textareaEnd + fittedSmallFrame,
+    'a textarea leaves the select open, shielding the HTML iframe from SVG');
+  query(fitFrames(textarea + smallFrame + textareaEnd + smallFrame) === textarea + smallFrame + textareaEnd + fittedSmallFrame,
+    'a textarea in a select consumes iframe-looking text as RCDATA');
+  const closedSelect = textarea + '</textarea></select></foreignObject>' + smallFrame;
+  query(fitFrames(closedSelect) === closedSelect, 'an explicit select end lets the foreignObject end expose the SVG iframe');
   for (const [label, prefix, fit] of [
     ['a select start closes through an HTML div', '<svg><foreignObject><select><div><select></foreignObject><g>', false],
     ['input closes through an HTML div', '<svg><foreignObject><select><div><input></foreignObject><g>', false],
@@ -247,6 +251,10 @@ export default ({ query }) => {
     ['a horizontal rule closes an option and optgroup in a select', '<select><optgroup><option><hr><svg></optgroup>', false],
     ['a special child blocks an option end tag', '<select><option><div><option></option><svg></option>', false],
     ['an in-scope button start closes the first button', '<svg><foreignObject><button><div><button></button></foreignObject><g>', false],
+    ['a replacement button reconstructs active formatting', '<button><nobr><button><svg></nobr>', true],
+    ['a replacement button reconstructs formatting popped by a paragraph end', '<button><p><nobr></p><button><svg></nobr>', true],
+    ['a replacement button leaves formatting from a closed object cleared', '<button><object><nobr></object><button><svg></nobr>', false],
+    ['an SVG start reconstructs formatting popped by adoption', '<b><i></b><svg></i>', true],
     ['a select blocks a button end', '<svg><foreignObject><button><select></button></select></foreignObject><g>', true],
     ['an object blocks a button start from closing an outer button', '<svg><foreignObject><button><object><button></button></object></foreignObject><g>', true],
     ['a heading end closes an in-scope heading of a different level', '<math><mtext><h2><div></h6></mtext><mrow>', false],
@@ -257,8 +265,10 @@ export default ({ query }) => {
     ['a select scopes a paragraph close', '<svg><foreignObject><p><select><div></div></select></foreignObject><g>', true],
     ['a nested anchor closes the previous anchor', '<svg><foreignObject><a><a></a></foreignObject><g>', false],
     ['a nested anchor removes an out-of-scope anchor without popping the integration point', '<math><mtext><a><svg><foreignObject><a></a></mtext><mrow>', false],
+    ['a replacement anchor reconstructs formatting before its SVG child', '<i><a><i><a><svg></i>', true],
     ['an object separates its anchors from outer formatting', '<svg><foreignObject><a><object><a></a></object></foreignObject><g>', true],
     ['a nested nobr closes the previous nobr', '<math><mtext><nobr><nobr></nobr></mtext><mrow>', false],
+    ['a replacement nobr reconstructs formatting before its SVG child', '<i><nobr><i><nobr><svg></i>', true],
     ['a misnested formatting end preserves its special block', '<svg><foreignObject><b><div></b></foreignObject><g>', true],
     ['a select scopes an implied ruby end', '<ruby><select><option><rt><svg></option>', true],
     ['an rt preserves its rtc container', '<ruby><rtc><rp><rt><svg></rtc>', true],
@@ -272,6 +282,12 @@ export default ({ query }) => {
   const buttonCdata = '<svg><foreignObject><button><button></button><![CDATA[>';
   query(fitFrames(buttonCdata + smallFrame + ']]>' + smallFrame) === buttonCdata + smallFrame + ']]>' + fittedSmallFrame,
     'closing the replacement button exposes CDATA at the foreign integration point');
+  const eightBlocks = '<b>' + '<div>'.repeat(8);
+  query(fitFrames(eightBlocks + '</b><svg></b>' + smallFrame) === eightBlocks + '</b><svg></b>' + fittedSmallFrame,
+    'the eighth adoption leaves a formatting element for a later end tag');
+  query(fitFrames(eightBlocks + '<svg></b>' + smallFrame + '</b>' + smallFrame) ===
+    eightBlocks + '<svg></b>' + smallFrame + '</b>' + fittedSmallFrame,
+    'eight adoptions keep the stack above the last block for the next token');
   const selectCdata = '<math><mtext><select><span><![CDATA[>';
   query(fitFrames(selectCdata + smallFrame + ']]>' + smallFrame) === selectCdata + fittedSmallFrame + ']]>' + fittedSmallFrame,
     'an HTML child of a select at a MathML integration point treats a CDATA opener as a bogus comment');
@@ -355,6 +371,16 @@ export default ({ query }) => {
   }
   const unfinishedQuote = '<script></script x="><iframe width=4 height=3></iframe>';
   query(fitFrames(unfinishedQuote) === unfinishedQuote, 'an unfinished quoted raw-text close stays literal');
+  const scanTime = (html) => {
+    // Compare batches of scans so the scaling check is less sensitive to timer noise.
+    const rounds = 20, samples = [];
+    for (let batch = 0; batch < 3; batch++) {
+      const started = performance.now();
+      for (let i = 0; i < rounds; i++) fitFrames(html);
+      samples.push((performance.now() - started) / rounds);
+    }
+    return Math.min(...samples);
+  };
   for (const [label, prefix, token, suffix] of [
     ['unfinished raw-text closes', '<script>', '</script ', ''],
     ['repeated double-escaped script markers', '<script>', '<!--<script></script>', `-->${smallFrame}</script>`],
@@ -372,18 +398,21 @@ export default ({ query }) => {
       const size = kib * 1024;
       const html = `${prefix}${token.repeat(Math.floor(size / token.length)).padEnd(size)}${suffix}`;
       query(fitFrames(html) === html, `iframe fitting leaves ${label} literal at ${kib} KiB`);
-      // Compare batches of scans so the scaling check is less sensitive to timer noise.
-      const rounds = 20, samples = [];
-      for (let batch = 0; batch < 3; batch++) {
-        const started = performance.now();
-        for (let i = 0; i < rounds; i++) fitFrames(html);
-        samples.push((performance.now() - started) / rounds);
-      }
-      return Math.min(...samples);
+      return scanTime(html);
     });
     const timings = sizes.map((kib, i) => `${kib} KiB ${elapsed[i].toFixed(3)} ms`).join(', ');
     query(elapsed[2] < 100 && elapsed[2] < 6 * elapsed[0] + 0.1, `linear scan for ${label} (${timings})`);
   }
+  const adoptionSizes = [1000, 2000, 4000, 8000];
+  const adoptionTimes = adoptionSizes.map((blocks) => {
+    const html = '<b>' + '<div>'.repeat(blocks) + '</b>'.repeat(blocks / 8 + 1);
+    const probe = html + '<svg></b>' + smallFrame;
+    query(fitFrames(probe) === probe, `repeated adoption closes formatting across ${blocks} blocks`);
+    return scanTime(html);
+  });
+  const adoptionTimings = adoptionSizes.map((blocks, i) => `${blocks} blocks ${adoptionTimes[i].toFixed(3)} ms`).join(', ');
+  query(adoptionTimes[3] < 100 && adoptionTimes[3] < 12 * adoptionTimes[0] + 0.1,
+    `linear scan for repeated adoptions (${adoptionTimings})`);
   query(fitFrames(`${frame} style=color:red></iframe>`) === `${frame} style="${fit} color:red"></iframe>`, 'iframe fitting retains an unquoted style as the effective style');
   query(fitFrames(`${frame} style=--name:Bob"s></iframe>`) === `${frame} style="${fit} --name:Bob&quot;s"></iframe>`, 'iframe fitting preserves a literal double quote in an unquoted style');
   query(fitFrames(`${frame} src=https://example.org/?a=b></iframe>`) === `${frame} src=https://example.org/?a=b style="${fit}"></iframe>`, 'iframe fitting preserves an unquoted query string');
