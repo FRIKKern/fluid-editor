@@ -12,7 +12,7 @@ const isTsv = (f) => /\.tsv$/i.test(f.name || '') || f.type === 'text/tab-separa
 
 const SEPARATORS = [',', '\t', ';'];
 const csvRows = (text) => {
-  const candidates = SEPARATORS.map((sep) => {
+  const [comma, ...alternates] = SEPARATORS.map((sep) => {
     const records = readDelimitedRecords(text, sep), [head, ...body] = records;
     const width = head?.cells.length ?? 0;
     const widths = new Map();
@@ -31,10 +31,14 @@ const csvRows = (text) => {
       consistent, present,
     };
   });
-  // Quotes or repeated body widths can identify a delimiter when the header is one cell wide.
-  const choices = candidates.filter((r) => r.width > 1 || r.quoted > 0 || r.consistent > 1);
+  // On a lone row, try an alternate only if the comma leaves it whole. With multiple rows, require a split in both
+  // the header and body or a split row with a quoted cell.
+  const choices = [comma, ...alternates.filter(({ records, width, present, quoted }) => {
+    if (records.length === 1) return width > 1 && comma.width === 1;
+    return (width > 1 && present > 0) || quoted > 0;
+  })];
   choices.sort((a, b) => b.quoted - a.quoted || b.aligned - a.aligned || b.consistent - a.consistent || b.present - a.present || b.width - a.width);
-  return padRows((choices[0] ?? candidates[0]).records.map(({ cells }) => cells));
+  return padRows(choices[0].records.map(({ cells }) => cells));
 };
 
 // The file's rows, every row as wide as the widest. A .tsv reads as Chart Import reads tab text: a cell in double quotes

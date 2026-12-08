@@ -32,6 +32,7 @@ export default ({ is }) => {
     [['Name', 'Tea;Coffee;Juice'], ['Ada, Jr.', '1;2;3']],
   ));
   for (const [body, rows] of [
+    ['Alice,5', [['Alice', '5']]],
     ['Alice,5\nBob,6', [['Alice', '5'], ['Bob', '6']]],
     ['"A, Jr.",5', [['A, Jr.', '5']]],
   ]) {
@@ -43,9 +44,9 @@ export default ({ is }) => {
     is(`CSV drop reads the comma-separated body ${JSON.stringify(body)} and keeps the semicolon in the header`,
       same(tableRows(csv, input), expected) && fill?.kind === 'Chart' && same(block.chartData, expected));
   }
-  is('CSV drop keeps a semicolon header when one unquoted body cell contains a comma', same(
-    tableRows(csv, 'Label;Notes\nComments, FYI'),
-    [['Label', 'Notes'], ['Comments, FYI', '']],
+  is('CSV drop keeps semicolons in single-column notes', same(
+    tableRows(csv, 'Note\nOpen; pending\nClosed; archived'),
+    [['Note'], ['Open; pending'], ['Closed; archived']],
   ));
   is('CSV drop keeps a comma in a one-cell header when a quoted label is followed by a semicolon', same(
     tableRows(csv, 'Memo, status\n"Oslo";3,25'),
