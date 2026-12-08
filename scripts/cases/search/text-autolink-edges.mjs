@@ -15,6 +15,9 @@ export default ({ query }) => {
   check('https://example.org,b@c.co', [['https://example.org', 'https://example.org'], ['b@c.co', 'mailto:b@c.co']]);
   check('https://a.co;help@example.org', [['https://a.co', 'https://a.co'], ['help@example.org', 'mailto:help@example.org']]);
   check('www.example.org,b@c.co', [['www.example.org', 'https://www.example.org'], ['b@c.co', 'mailto:b@c.co']]);
+  check('(https://a.co:123,a@b.co).', [['https://a.co:123', 'https://a.co:123'], ['a@b.co', 'mailto:a@b.co']]);
+  check('https://a.co,a@b.co/path', []);
+  check('https://a.co,a@b.co。next', [['https://a.co', 'https://a.co'], ['a@b.co', 'mailto:a@b.co']]);
   check('https://example.org/path,b@c.co', [['https://example.org/path,b@c.co', 'https://example.org/path,b@c.co']]);
   check('https://a.co/path;help@example.org', [['https://a.co/path;help@example.org', 'https://a.co/path;help@example.org']]);
   check('Email www.example.org@other.org.', [['www.example.org@other.org', 'mailto:www.example.org@other.org']]);
@@ -68,4 +71,29 @@ export default ({ query }) => {
   });
   query(times[1] <= 3 * times[0] + 1 && times[2] <= 3 * times[1] + 1,
     `Autolink scaling at 2k / 4k / 8k: ${times.map((ms) => ms.toFixed(2)).join(' / ')} ms`);
+
+  for (const [kind, pair, emailAt] of [
+    ['compact', 'https://one.example,x@two.example;', 20],
+    ['spaced', 'https://one.example, x@two.example; ', 21],
+  ]) {
+    autoLinks(pair.repeat(100));
+    const times = [];
+    for (const n of [1000, 2000, 4000, 8000]) {
+      const input = pair.repeat(n);
+      const start = performance.now(), hits = autoLinks(input);
+      let fastest = performance.now() - start;
+      query(hits.length === n * 2 && hits.every(({ start, href }, i) => i % 2
+        ? start === ((i - 1) / 2) * pair.length + emailAt && href === 'mailto:x@two.example'
+        : start === (i / 2) * pair.length && href === 'https://one.example'), `${kind} autolinks keep all ${n} URL/email pairs in order`);
+      for (let sample = 0; sample < 4 && fastest < 250; sample++) {
+        const start = performance.now();
+        autoLinks(input);
+        fastest = Math.min(fastest, performance.now() - start);
+      }
+      times.push(fastest);
+      if (fastest > 250 || (times.length > 1 && fastest > 3 * times.at(-2) + 1)) break;
+    }
+    query(times.length === 4 && times[3] <= 250 && times[3] <= 3 * times[2] + 1,
+      `${kind} autolink scaling at 1k / 2k / 4k / 8k: ${times.map((ms) => ms.toFixed(2)).join(' / ')} ms`);
+  }
 };

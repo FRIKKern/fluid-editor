@@ -30,8 +30,7 @@ export function bindTableCopy(doc, cellText = visibleCellText, visibilityOf = ta
   };
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   // Rows without layout boxes are skipped. Collapsed or invisible rows still take part in rowspan placement.
-  const read = (table) => {
-    const tableState = visibilityOf(table, win, true);
+  const read = (table, tableState = visibilityOf(table, win, true)) => {
     if (tableState === null || tableState === 'collapse') return [];
     const rows = [];
     let group, showGroup, spans = [], nextRowIndex = 0;
@@ -103,6 +102,8 @@ export function bindTableCopy(doc, cellText = visibleCellText, visibilityOf = ta
   const bind = (table) => {
     if (table.dataset.tableCopy) return;
     if ([...table.rows].reduce((n, r) => n + r.cells.length, 0) < 2) return;
+    const visibility = visibilityOf(table, win, true);
+    if (visibility === null || visibility === 'collapse' || (visibility === 'hidden' && !read(table, visibility).length)) return;
     table.dataset.tableCopy = '1';
     // A wide table's scroller (page-a11y.js) goes inside the wrapper with it; one wrapped later lands inside too.
     const box = table.parentElement.classList.contains('fe-table-scroll') ? table.parentElement : table;
@@ -115,6 +116,7 @@ export function bindTableCopy(doc, cellText = visibleCellText, visibilityOf = ta
     btn.className = 'table-copy-button';
     btn.textContent = 'Copy';
     btn.setAttribute('aria-label', 'Copy table');
+    if (visibilityOf(wrap, win) !== 'visible') btn.style.visibility = 'visible';
     let timer = 0;
     btn.addEventListener('click', () => {
       const rows = read(table);

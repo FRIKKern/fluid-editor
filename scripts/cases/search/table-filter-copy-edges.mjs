@@ -10,6 +10,7 @@ class Element {
     this.dataset = {};
     this.events = {};
     this.className = '';
+    this.style = {};
     this.hidden = false;
     this.colSpan = this.rowSpan = 1;
   }
@@ -45,7 +46,7 @@ const concealed = (el, visibility) => styled(el, { visibility });
 const nestedCell = () => node('td', node('table', node('tbody', row('Public', td('Private', { hidden: true }),
   td('Undisplayed', { style: { display: 'none' } }), td('Invisible', { style: { visibility: 'hidden' } })))));
 
-const page = (table) => {
+const page = (root, table = root) => {
   const clipboard = {};
   const getComputedStyle = (el) => ({
     display: el.hidden && el.tagName === 'TR' ? 'none' : 'table-cell',
@@ -53,7 +54,7 @@ const page = (table) => {
     ...el.style,
   });
   const doc = {
-    head: node('head'), body: node('body', table), createElement: (tag) => new Element(tag), querySelectorAll: () => [table],
+    head: node('head'), body: node('body', root), createElement: (tag) => new Element(tag), querySelectorAll: () => [table],
     addEventListener(_event, fn) { this.onCopy = fn; },
     removeEventListener() { this.onCopy = null; },
     execCommand() { this.onCopy({ clipboardData: { setData: (type, data) => { clipboard[type] = data; } }, preventDefault() {} }); },
@@ -189,6 +190,47 @@ export default ({ query }) => {
   const shortDoc = page(shortTable).doc;
   new Function('document', TABLE_FILTER_SCRIPT)(shortDoc);
   query(!shortDoc.body.children.some((el) => el.className === 'table-filter'), 'A CSS-collapsed row does not count toward the filter threshold');
+
+  for (const scroll of [false, true]) {
+    const publicTable = node('table', node('tbody', ...towns.map(visibleRow)), node('tfoot', row('Secret')));
+    const anchor = scroll ? Object.assign(node('div', publicTable), { className: 'fe-table-scroll' }) : publicTable;
+    const wrapper = concealed(node('div', anchor), 'hidden');
+    const { doc, clipboard } = page(wrapper, publicTable);
+    new Function('document', TABLE_FILTER_SCRIPT)(doc);
+    new Function('document', TABLE_COPY_SCRIPT)(doc);
+    const filter = wrapper.children.find((el) => el.className === 'table-filter')?.children[1];
+    const copy = wrapper.children.find((el) => el.className === 'table-copy')?.children.find((el) => el.tagName === 'BUTTON');
+    const { getComputedStyle } = doc.defaultView;
+    const target = scroll ? 'scrolled table' : 'table';
+    query(!!copy && copy.type === 'button' && getComputedStyle(copy).visibility === 'visible' &&
+      !!filter && filter.type === 'search' && getComputedStyle(filter).visibility === 'visible',
+    `Copy and Filter are visible on a ${target} with visible rows inside a visibility-hidden wrapper`);
+    if (filter) { filter.value = 'Oslo'; filter.events.input(); }
+    if (copy) copy.events.click();
+    const count = wrapper.children.find((el) => el.className === 'table-filter-count');
+    query(count?.textContent === 'Showing 1 of 8 rows' && getComputedStyle(count).visibility === 'visible' &&
+      getComputedStyle(publicTable).visibility === 'hidden' && clipboard['text/plain'] === 'Oslo',
+    `Filter reports the visible rows and Copy omits hidden content on a ${target} inside a visibility-hidden wrapper`);
+    if (filter) { filter.value = 'Absent'; filter.events.input(); }
+    const none = publicTable.tBodies.at(-1);
+    query(none.className === 'table-filter-none' && getComputedStyle(none.rows[0]).visibility === 'visible',
+      `The empty state is visible on a ${target} inside a visibility-hidden wrapper`);
+  }
+  for (const [state, hide] of [
+    ['display:none on the table', (table) => node('div', undisplayed(table))],
+    ['display:none on the wrapper', (table) => undisplayed(node('div', table))],
+    ['hidden on the table', (table) => node('div', Object.assign(table, { hidden: true }))],
+    ['hidden on the wrapper', (table) => Object.assign(node('div', table), { hidden: true })],
+    ['visibility:hidden throughout', (table) => concealed(node('div', table), 'hidden')],
+  ]) {
+    const rows = state === 'visibility:hidden throughout' ? towns.map((town) => row(town)) : towns.map(visibleRow);
+    const table = node('table', node('tbody', ...rows));
+    const wrapper = hide(table);
+    const { doc } = page(wrapper, table);
+    new Function('document', TABLE_FILTER_SCRIPT)(doc);
+    new Function('document', TABLE_COPY_SCRIPT)(doc);
+    query(wrapper.children.length === 1 && wrapper.children[0] === table, `No Copy or Filter controls with ${state}`);
+  }
 
   const merged = td('Merged', { colSpan: 2, rowSpan: 0 });
   const note = td('Say "hi"\tthereagain < & >', { innerText: 'Say "hi"\tthere\nagain < & >' });

@@ -47,6 +47,36 @@ export default ({ query }) => {
   check(`<svg><desc><g><svg><text>${cdata}</text></svg>${cdata}</g>${cdata}</desc></svg>`,
     `<svg><desc><g><svg><text>${cdata}</text></svg>${bogus}</g>${cdata}</desc></svg>`);
   check(`<svg><foreignObject><br>${cdata}</foreignObject></svg>`, `<svg><foreignObject><br>${cdata}</foreignObject></svg>`);
+  const pageCdata = '<![CDATA[> {page}]]>', pageInHtml = '<![CDATA[> About]]>';
+  const paragraphClosers = 'address article aside blockquote center dd details dialog dir div dl dt fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup li listing main menu nav ol p pre search section summary table ul xmp'.split(' ');
+  const integrationPoints = [
+    ...['desc', 'foreignObject', 'title'].map((tag) => `<svg><${tag}>`),
+    ...['mi', 'mo', 'mn', 'ms', 'mtext'].map((tag) => `<math><${tag}>`),
+    '<math><annotation-xml encoding="text/html">', '<math><annotation-xml encoding="application/xhtml+xml">',
+  ];
+  check(`<svg><foreignObject><p>x<hr>${pageCdata}`, `<svg><foreignObject><p>x<hr>${pageCdata}`);
+  for (const point of integrationPoints) {
+    for (const close of ['<hr>', '<hr/>', ...paragraphClosers.map((tag) => `<${tag}>y</${tag}>`)]) {
+      const prefix = `${point}<p><span>x${close}`;
+      check(`${prefix}${pageCdata}{page}`, `${prefix}${pageCdata}About`);
+    }
+    for (const [tags, foreign] of [
+      ['<p><br>', false], ['<p><button><hr></button>', false], ['<p><object><hr></object>', false],
+      ['<p><option>y</option>', false], ['<p><optgroup>y</optgroup>', false],
+      ['<option>x<option>y</option>', true], ['<option>x<optgroup>y</optgroup>', true],
+      ['<h1><p><h2>y</h2>', true], ['<li><div><p><li>y</li>', true], ['<dt><p><dd>y</dd>', true],
+      ['<button><p><button>y</button>', true],
+      ['<li><ul><p><li>y</li></ul>', false], ['<p><ruby><rb>x<rtc>y<rt>z</ruby>', false],
+    ]) {
+      check(`${point}${tags}${pageCdata}{page}`, `${point}${tags}${foreign ? pageCdata : pageInHtml}About`);
+    }
+  }
+  check(`<svg><foreignObject><p><svg><desc><hr>${pageCdata}</desc></svg>${pageCdata}`,
+    `<svg><foreignObject><p><svg><desc><hr>${pageCdata}</desc></svg>${pageInHtml}`);
+  check(`<form><svg><foreignObject><p>x<form>y</form>${pageCdata}`,
+    `<form><svg><foreignObject><p>x<form>y</form>${pageInHtml}`);
+  check(`<form><svg><foreignObject><template><p>x<form>y</form></template>${pageCdata}`,
+    `<form><svg><foreignObject><template><p>x<form>y</form></template>${pageCdata}`);
   const svgScript = '<svg><script><![CDATA[> </script> {year}]]></script></svg>';
   check(`${svgScript}{page}`, `${svgScript}About`);
   check('<svg><text><![cdata[Price > {page}]]></text></svg>', '<svg><text><![cdata[Price > About]]></text></svg>');

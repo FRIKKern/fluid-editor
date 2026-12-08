@@ -41,12 +41,29 @@ export function autoLinks(text) {
   };
   const address = /[a-z0-9][\w%+-]*(?:\.[\w%+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}/;
   const bareEmail = new RegExp('^' + address.source + '(?:$|[,;。，、；])', 'iu');
-  const hostBeforeSep = /^(?:[a-z0-9-]+\.)+[a-z0-9-]+\.?(?::\d+)?[,;]/i;
+  const hostBeforeSep = /(?:[a-z0-9-]+\.)+[a-z0-9-]+\.?(?::\d+)?[,;]/iy;
+  const emailAfterHost = new RegExp(address.source, 'iuy');
+  const emailSep = /[,;。，、；]/u;
+  const endsEmail = (start) => {
+    if (emailSep.test(s[start] ?? '')) return true;
+    // At this point only trailing punctuation and unmatched closing brackets can be trimmed.
+    for (let i = start; i < s.length; i++) {
+      const c = s[i];
+      if (urlBreak.test(c) || (brackets[c] && punctuation.test(s[i + 1] ?? ''))) return true;
+      if (!brackets[c] && !punctuation.test(c)) return false;
+    }
+    return true;
+  };
   const webEnd = (start, hostStart = start) => {
-    const end = urlEnd(start), token = s.slice(hostStart, end);
-    const prefix = hostBeforeSep.exec(token)?.[0];
     // Commas and semicolons between a host and a plain email separate the addresses. Inside a path they stay in the URL.
-    return prefix && bareEmail.test(token.slice(prefix.length)) ? hostStart + prefix.length - 1 : end;
+    // Find the split before scanning the rest of the URL so the next address starts a fresh scan.
+    hostBeforeSep.lastIndex = hostStart;
+    if (hostBeforeSep.test(s)) {
+      const emailStart = hostBeforeSep.lastIndex;
+      emailAfterHost.lastIndex = emailStart;
+      if (emailAfterHost.test(s) && endsEmail(emailAfterHost.lastIndex)) return emailStart - 1;
+    }
+    return urlEnd(start);
   };
   const urls = /(?<![\p{L}\p{M}\p{N}_@/.\\-]|\b(?:javascript|vbscript|data):)(?:https?:\/\/|www\.)/giu;
   for (let m; (m = urls.exec(s));) {
@@ -74,7 +91,8 @@ export function autoLinks(text) {
   for (const m of s.matchAll(/(?<![\w@./+,-])\+?\(?\d[\d (). -]{5,}\d(?![\w@])/g)) {
     const w = m[0], plus = w.startsWith('+'), digits = w.replace(/\D/g, ''), groups = w.split(/\D+/).filter(Boolean);
     if (digits.length < 7 || digits.length > 15 || (!plus && !/[ (). -]/.test(w))) continue;
-    if (/(?:[$€£¥]|(?<![a-z])(?:kr|nok|sek|dkk|usd|eur|gbp)\.?)\s?$/i.test(s.slice(0, m.index)) || /^\s?(kr|nok|sek|dkk|usd|eur|gbp|%|€|\$)/i.test(s.slice(m.index + w.length))) continue; // a price
+    // Keep one character before the longest currency prefix for the letter boundary.
+    if (/(?:[$€£¥]|(?<![a-z])(?:kr|nok|sek|dkk|usd|eur|gbp)\.?)\s?$/i.test(s.slice(Math.max(0, m.index - 6), m.index)) || /^\s?(kr|nok|sek|dkk|usd|eur|gbp|%|€|\$)/i.test(s.slice(m.index + w.length, m.index + w.length + 4))) continue; // a price
     if (!plus && groups.every((g) => /^(1[5-9]|20)\d\d$/.test(g))) continue; // a year, or a span of years
     if (!plus && groups.length === 3 && (/^\d{4}$/.test(groups[0]) ? +groups[1] <= 12 && +groups[2] <= 31 : /^\d{2,4}$/.test(groups[2]) && +groups[0] <= 31 && +groups[1] <= 31)) continue; // a date
     if (!plus && (/^\d+[.,]\d+$/.test(w) || /^\d{1,3}(\.\d{1,3}){3}$/.test(w))) continue; // a decimal, or a network address

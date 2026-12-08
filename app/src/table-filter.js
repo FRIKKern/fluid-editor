@@ -40,8 +40,10 @@ export function bindTableFilter(doc, cellText = visibleCellText, visibilityOf = 
     table.dataset.tableFilter = '1';
     const id = `table-filter-${++n}`;
     const anchor = table.parentElement.classList.contains('fe-table-scroll') ? table.parentElement : table;
+    const revealControls = visibilityOf(anchor.parentElement, win) !== 'visible';
     const box = doc.createElement('div');
     box.className = 'table-filter';
+    if (revealControls) box.style.visibility = 'visible';
     const label = doc.createElement('label');
     label.htmlFor = id;
     label.textContent = 'Filter rows';
@@ -61,11 +63,13 @@ export function bindTableFilter(doc, cellText = visibleCellText, visibilityOf = 
     const count = doc.createElement('p');
     count.className = 'table-filter-count';
     count.setAttribute('aria-live', 'polite');
+    if (revealControls) count.style.visibility = 'visible';
     const next = anchor.nextElementSibling;
     (next && next.classList.contains('md-sort-status') ? next : anchor).after(count);
     // The stand-in row lives in its own tbody, there only while nothing matches, so the sort never moves it.
     const none = doc.createElement('tbody');
     none.className = 'table-filter-none';
+    if (visibilityOf(table, win) === 'hidden') none.style.visibility = 'visible';
     const cell = doc.createElement('td');
     cell.colSpan = Math.max(1, ...[...table.rows].map((r) => [...r.cells].reduce((k, c) => k + (c.colSpan || 1), 0)));
     cell.textContent = 'No rows match';
