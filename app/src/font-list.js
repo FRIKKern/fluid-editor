@@ -1,7 +1,7 @@
 // The font list under a Font row (U12, parity/findings/CAP-U12FONTLIST.json). Boxes, heads, names and order are read; nothing in it was picked, since
 // Site Styles is read only. Inferred: a press stores the name and the list stays open, as Shape's does; Search filters by the words; In Use holds what the
 // rows use. The oracle draws each name as a picture of its own font; ours draws it as text in that font, loaded when its row comes into view.
-import { FONT_GROUPS, OTHER_FONTS, fontFamily, fontName } from './font-names.js';
+import { FONT_GROUPS, OTHER_FONTS, fontFamily, fontName, isFontName } from './font-names.js';
 import { pairsHtml } from './font-pairs.js';
 import { loadPairSample } from './font-pair-preview.js';
 import { customFontCss, customFontNames, pickedFonts, resolveSiteStyles } from './site-style-packs.js';
@@ -15,7 +15,6 @@ const CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" strok
 const LIST_HEIGHT = 550;
 export const fontListTop = (rowBottom, windowHeight) => Math.max(8, Math.min(rowBottom, windowHeight - LIST_HEIGHT - 38));
 
-const isFontName = (f) => typeof f === 'string' && f.trim() !== '';
 export function fontInRow(styles, key) {
   const pack = resolveSiteStyles(styles).font;
   const family = styles?.type?.[key]?.family;
