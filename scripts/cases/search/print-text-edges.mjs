@@ -35,6 +35,16 @@ export default ({ query }) => {
     + `<textarea>${link}</textarea><template><template></template>${link}</template>`;
   query(printHrefs(inert + link) === inert + printHrefs(link) && printHrefs(link) !== link,
     'Print links: scripts, styles, textareas and nested templates are untouched, and the next link is rewritten');
+  const escapedLink = "<a href='https://example.test'>";
+  for (const [script, state] of [
+    [`<script>const a = "<!--<script></script>${escapedLink}";</script>`, 'an inner closing tag returns double-escaped data to escaped data'],
+    [`<script><!--<SCRIPT/</sCrIpT\t<script>${escapedLink}--> </script>`, 'mixed-case names and slash or space delimiters switch escape states'],
+    ['<script><!--><script></script>', 'an immediate comment end returns to script data'],
+    ['<script><!--<script>--><script></script>', 'a comment end in double-escaped data returns to script data'],
+    ['<script><!--<scriptx></script>', 'a longer name never enters double-escaped data'],
+  ]) {
+    query(printHrefs(script + link) === script + printLink, `Print links: ${state}`);
+  }
   const htmlRaw = `<style/>${link}</style><script/>${link}</script>`;
   query(printHrefs(htmlRaw + link) === htmlRaw + printHrefs(link),
     'Print links: slash syntax leaves HTML style and script bodies open until their closing tags');

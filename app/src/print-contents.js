@@ -7,18 +7,31 @@ import { pageAddress, siteAddress } from './export-sitemap.js';
 import { folderNames } from './export-folders.js';
 import { markdownHtml } from './markdown.js';
 import { decodePrintEntities } from './print-clean.js';
-import { HTML_COMMENT } from './html-tags.js';
+import { htmlTags } from './html-tags.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const MARKUP = new RegExp(String.raw`${HTML_COMMENT.source}|<(?:[^<>"']|"[^"]*"|'[^']*')*>`, 'g');
-const HEADINGS = new RegExp(String.raw`${HTML_COMMENT.source}|<(script|style|textarea|template)(?=[\s>])(?:[^<>"']|"[^"]*"|'[^']*')*>[\s\S]*?(?:<\/\1\s*>|$)|<h([1-6])(?=[\s>])(?:[^<>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/h\2\s*>|<[a-z][\w:-]*(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>`, 'gi');
-const plain = (html) => decodePrintEntities(html.replace(MARKUP, (tag) => (/^<br[\s/>]/i.test(tag) ? ' ' : ''))).replace(/\s+/g, ' ').trim();
+const HEADING = /^h[1-6]$/;
 
 // A block's headings in order, as written by its Text or rendered Markdown.
 function blockHeads(b) {
   if (b?.type === 'stack') return (b.children || []).flatMap(blockHeads);
   const html = b?.type === 'text' ? String(b.html || '') : b?.type === 'markdown' ? markdownHtml(b.text || '') : '';
-  return [...html.matchAll(HEADINGS)].flatMap((m) => m[2] ? [plain(m[3])] : []);
+  const heads = [];
+  let heading, parts, from;
+  for (const { name, at, end, closing } of htmlTags(html, { markup: true })) {
+    if (name && !closing && HEADING.test(name)) {
+      heading = name;
+      parts = [];
+    } else if (heading) {
+      parts.push(html.slice(from, at));
+      if (closing && name === heading) {
+        heads.push(decodePrintEntities(parts.join('')).replace(/\s+/g, ' ').trim());
+        heading = null;
+      } else if (!closing && name === 'br') parts.push(' ');
+    }
+    from = end;
+  }
+  return heads;
 }
 
 // One entry per page model: { title, id, heads } and, with a site address, its address: about.html, or with Export

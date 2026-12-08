@@ -1,4 +1,4 @@
-export const HTML_COMMENT = /<!--(?:>|->|[\s\S]*?(?:--!?>|$))/;
+const HTML_COMMENT = /<!--(?:>|->|[\s\S]*?(?:--!?>|$))/;
 const BOGUS_COMMENT = /(?:<\?|<!)[^>]*(?:>|$)/;
 const TAG = new RegExp(String.raw`${HTML_COMMENT.source}|<!\[CDATA\[|${BOGUS_COMMENT.source}|<(\/?)([a-zA-Z][\w:.-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>`, 'g');
 export const FOREIGN_COMMENT_OR_CDATA = new RegExp(String.raw`${HTML_COMMENT.source}|<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)|${BOGUS_COMMENT.source}`, 'gi');
@@ -9,6 +9,39 @@ const RAW = new Map('script style textarea title iframe xmp noembed noframes nos
 const FOREIGN_ROOT = new Set(['svg', 'math']);
 const SVG_HTML = new Set(['foreignobject', 'desc']);
 const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
+
+// Leave the dashes of <!-- unread so that <!--> can immediately return to script data.
+const SCRIPT_MARKER = /<!(?=--)|<\/?script(?=[\t\n\f\r />])|-->/gi;
+function scriptClose(html, start) {
+  SCRIPT_MARKER.lastIndex = start;
+  let state = 'data';
+  for (let marker; (marker = SCRIPT_MARKER.exec(html));) {
+    switch (marker[0][1]) {
+      case '!':
+        if (state === 'data') state = 'escaped';
+        break;
+      case '-':
+        state = 'data';
+        break;
+      case '/':
+        if (state !== 'double-escaped') return marker;
+        state = 'escaped';
+        break;
+      default:
+        if (state === 'escaped') state = 'double-escaped';
+    }
+  }
+  return null;
+}
+
+function rawClose(html, name, start, foreign) {
+  if (name === 'script' && !foreign) return scriptClose(html, start);
+  const end = RAW.get(name)[foreign ? 'foreign' : 'html'];
+  end.lastIndex = start;
+  let close;
+  do { close = end.exec(html); } while (close?.[1]);
+  return close;
+}
 
 // After a raw-text end tag name, only quotes that start an attribute value can hide the final >.
 const END_TAG_ATTR = /[\t\n\f\r /]+|[^\t\n\f\r />][^\t\n\f\r />=]*(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*(?:"|$)|'[^']*(?:'|$)|[^\t\n\f\r >"'][^\t\n\f\r >]*))?/y;
@@ -32,25 +65,32 @@ function hasHtmlChildren(foreign, name, attrs) {
     && /^(?:text\/html|application\/xhtml\+xml)$/i.test(htmlAttrs(attrs).get('encoding')?.value));
 }
 
-// Opening tags with offsets and attributes, plus the raw text of style elements for picture restoration.
-// Comments, CDATA, raw bodies and template contents are never scanned for opening tags.
-export function* htmlTags(html) {
+// Opening tags and their attributes, plus the raw text of style elements for picture restoration.
+// With markup, also report closing tags and skipped spans so callers can read the text between tokens.
+export function* htmlTags(html, { markup = false } = {}) {
   const tags = new RegExp(TAG);
   const scopes = [];
   // Each name points to its nearest open scope. Popping a scope restores the previous index for that name.
   const openScopes = new Map();
-  let templates = 0;
+  let templates = 0, templateStart;
   for (let tag; (tag = tags.exec(html));) {
     const foreign = scopes.at(-1)?.foreign;
-    if (tag[0] === '<![CDATA[') {
-      const end = html.indexOf(foreign ? ']]>' : '>', tags.lastIndex);
-      tags.lastIndex = end < 0 ? html.length : end + (foreign ? 3 : 1);
+    const at = tag.index;
+    if (!tag[2]) {
+      if (tag[0] === '<![CDATA[') {
+        const end = html.indexOf(foreign ? ']]>' : '>', tags.lastIndex);
+        tags.lastIndex = end < 0 ? html.length : end + (foreign ? 3 : 1);
+      }
+      if (markup && !templates) yield { at, end: tags.lastIndex };
       continue;
     }
-    if (!tag[2]) continue;
     const name = tag[2].toLowerCase();
     if (tag[1]) {
-      if (name === 'template' && templates) templates--;
+      if (name === 'template' && templates) {
+        if (!--templates && markup) yield { at: templateStart, end: tags.lastIndex };
+      } else if (markup && !templates) {
+        yield { name, at, end: tags.lastIndex, closing: true };
+      }
       const scope = openScopes.get(name);
       if (scope === undefined) continue;
       while (scopes.length > scope) {
@@ -68,19 +108,21 @@ export function* htmlTags(html) {
     }
 
     let styleBody = '';
-    const end = RAW.get(name)?.[foreign ? 'foreign' : 'html'];
-    if (end && !selfClosing) {
+    if (RAW.has(name) && !selfClosing) {
       const start = tags.lastIndex;
-      end.lastIndex = start;
-      let close;
-      do { close = end.exec(html); } while (close?.[1]);
-      tags.lastIndex = close ? afterEndTag(html, end.lastIndex) : html.length;
+      const close = rawClose(html, name, start, foreign);
+      tags.lastIndex = close ? afterEndTag(html, close.index + close[0].length) : html.length;
       if (name === 'style') styleBody = html.slice(start, close?.index ?? html.length);
     }
-    if (!templates) yield { name, text: tag[0], attrs, at: tag.index, styleBody, foreign: Boolean(foreign) };
-    if (name === 'template' && !selfClosing) templates++;
-    if (name === 'plaintext' && !foreign) return;
+    const opensTemplate = name === 'template' && !selfClosing;
+    if (!templates) {
+      if (markup && opensTemplate) templateStart = at;
+      else yield { name, text: tag[0], attrs, at, end: tags.lastIndex, styleBody, foreign: Boolean(foreign) };
+    }
+    if (opensTemplate) templates++;
+    if (name === 'plaintext' && !foreign) break;
   }
+  if (markup && templates) yield { at: templateStart, end: html.length };
 }
 
 export const HTML_ATTR = /\s([^\s=/<>"']+)(?:\s*=\s*(?:(["'])([\s\S]*?)\2|([^\s<>"']+)))?/g;

@@ -119,10 +119,11 @@ export default async ({ query }) => {
       'Picture store: storing a picture preserves identical text in titles, object keys and alt text');
 
     const img = `<img src="${data}">`;
-    for (const inert of [`<?x ${img}`, `<!x ${img}`, `<style></style data-q='> ${img}'>`]) {
+    for (const inert of [`<?x ${img}`, `<!x ${img}`, `<style></style data-q='> ${img}'>`,
+      `<script>const a = "<!--<script></script><img src='${data}'>";</script>`]) {
       const saved = await stashPictures(JSON.stringify({ html: inert + img }));
       query(saved.json === JSON.stringify({ html: `${inert}<img src="${picture}">` }),
-        `Picture store: ${inert.slice(0, inert.indexOf(img))} hides the first image and leaves the next image eligible`);
+        `Picture store: ${inert.slice(0, inert.indexOf('<img'))} hides the first image and leaves the next image eligible`);
     }
 
     const comment = `<!-- background:url(${literal}); mask:url(${data}) -->`;
