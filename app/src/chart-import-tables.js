@@ -82,18 +82,24 @@ export const readHtmlTable = (html) => {
 // Records of cells split at sep (';' or '\t'); a cell in double quotes may hold sep or a line break, its quotes doubled.
 const cellRe = (sep) => {
   const s = sep === '\t' ? '\\t' : sep.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&');
-  return new RegExp(`[ ]*(?:"((?:[^"]|"")*)"[ ]*|([^${s}]*))(${s}|$)`, 'y');
+  const padding = sep === '\t' ? '[ ]*' : '[ \\t]*';
+  return new RegExp(`${padding}(?:"((?:[^"]|"")*)"${padding}|([^${s}]*))(${s}|$)`, 'y');
 };
-export const readDelimited = (text, sep) => {
+export const readDelimitedRecords = (text, sep) => {
   const re = cellRe(sep);
-  return padRows(textRecords(text, sep).filter((l) => l.trim()).map((l) => {
+  return textRecords(text, sep).filter((l) => l.trim()).map((l) => {
     const cells = [];
-    let m;
+    let m, quoted = 0;
     re.lastIndex = 0;
-    do { m = re.exec(l); cells.push(m[1] !== undefined ? m[1].replaceAll('""', '"') : m[2].trim()); } while (m[3] === sep);
-    return cells;
-  }));
+    do {
+      m = re.exec(l);
+      if (m[1] !== undefined) { quoted++; cells.push(m[1].replaceAll('""', '"')); }
+      else cells.push(m[2].trim());
+    } while (m[3] === sep);
+    return { cells, quoted };
+  });
 };
+export const readDelimited = (text, sep) => padRows(readDelimitedRecords(text, sep).map(({ cells }) => cells));
 
 // Rows for a text of any kind but plain CSV, or null for plain CSV (read by dialogs.js parseCsv).
 export const readTableText = (text, kind = tableKindOf(text)) => (

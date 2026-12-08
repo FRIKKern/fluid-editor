@@ -24,6 +24,10 @@ const ALIAS = { nb: 'no', nn: 'no' };
 // The set for a language tag ('de', 'de-CH', 'nb'): the full tag first (Switzerland writes « » where Germany writes „ “),
 // then its language; English for none or one without its own.
 export function quotesFor(lang) {
-  const tag = String(lang || '').toLowerCase().replace(/_/g, '-'), base = tag.split('-')[0];
-  return QUOTE_SETS[tag] ?? QUOTE_SETS[ALIAS[base] ?? base] ?? EN;
+  const tag = String(lang || '').trim().toLowerCase().replaceAll('_', '-'), base = tag.split('-')[0];
+  const region = /^[a-z]{2,3}(?:-[a-z]{4})?-([a-z]{2})(?:-|$)/.exec(tag)?.[1];
+  const regional = region ? `${base}-${region}` : tag;
+  const language = Object.hasOwn(ALIAS, base) ? ALIAS[base] : base;
+  if (Object.hasOwn(QUOTE_SETS, regional)) return QUOTE_SETS[regional];
+  return Object.hasOwn(QUOTE_SETS, language) ? QUOTE_SETS[language] : EN;
 }
