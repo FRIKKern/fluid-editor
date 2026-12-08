@@ -8,19 +8,28 @@ import { morePlayer } from './embed-more.js';
 import { postPlayer } from './embed-posts.js';
 
 const ok = (id) => /^[\w-]+$/.test(id || '');
+// Regional Maps hosts listed at google.com/supported_domains.
+const mapsRegions = new Set((
+  'com ad ae com.af com.ag al am co.ao com.ar as at com.au az ba com.bd be bf bg com.bh bi bj com.bn com.bo com.br bs bt co.bw by com.bz ca cd cf cg ch ci co.ck cl cm cn com.co co.cr com.cu cv com.cy cz de dj dk dm com.do dz '
+  + 'com.ec ee com.eg es com.et fi com.fj fm fr ga ge gg com.gh com.gi gl gm gr com.gt gy com.hk hn hr ht hu co.id ie co.il im co.in iq is it je com.jm jo co.jp co.ke com.kh ki kg co.kr com.kw kz la com.lb li lk co.ls lt lu lv com.ly '
+  + 'co.ma md me mg mk ml com.mm mn com.mt mu mv mw com.mx com.my co.mz com.na com.ng com.ni ne nl no com.np nr nu co.nz com.om com.pa com.pe com.pg com.ph com.pk pl pn com.pr ps pt com.py com.qa ro ru rw com.sa com.sb sc se com.sg '
+  + 'sh si sk com.sl sn so sm sr st com.sv td tg co.th com.tj tl tm tn to com.tr tt com.tw co.tz com.ua co.ug co.uk com.uy co.uz com.vc co.ve co.vi com.vn vu ws rs co.za co.zm co.zw cat'
+).split(' '));
 
 export function embedPlayer(url) {
-  const video = embedVideo(url);
-  if (video) return { src: video, kind: 'video', height: null };
   let u;
   try { u = new URL(String(url || '').trim()); } catch { return null; }
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+  if ((u.protocol !== 'https:' && u.protocol !== 'http:') || u.username || u.password || u.port) return null;
   const host = u.hostname.replace(/^(www\.|m\.)/, ''), path = u.pathname.split('/').filter(Boolean);
   const q = (k) => u.searchParams.get(k);
-  // A YouTube playlist (list=) and a Vimeo showcase.
-  if ((host === 'youtube.com' || host === 'youtube-nocookie.com') && path[0] === 'playlist' && ok(q('list'))) {
-    return { src: `https://www.youtube-nocookie.com/embed/videoseries?list=${q('list')}`, kind: 'playlist', height: null };
+  // Recognize a direct playlist embed before parsing individual videos.
+  const playlist = path[0] === 'playlist' || (path[0] === 'embed' && path[1] === 'videoseries');
+  if ((host === 'youtube.com' || host === 'youtube-nocookie.com') && playlist) {
+    const list = q('list');
+    return ok(list) ? { src: `https://www.youtube-nocookie.com/embed/videoseries?list=${list}`, kind: 'playlist', height: null } : null;
   }
+  const video = embedVideo(u.href);
+  if (video) return { src: video, kind: 'video', height: null };
   if (host === 'vimeo.com' && path[0] === 'showcase' && /^\d+$/.test(path[1] || '')) {
     return { src: `https://vimeo.com/showcase/${path[1]}/embed`, kind: 'playlist', height: null };
   }
@@ -39,9 +48,13 @@ export function embedPlayer(url) {
     return { src: `https://www.loom.com/embed/${path[1]}`, kind: 'loom', height: null };
   }
   // Google Maps: an embed link stays as it is; a place or search link plays as its query.
-  if ((host === 'google.com' || /^maps\.google\./.test(u.hostname)) && (path[0] === 'maps' || host !== 'google.com')) {
-    if (path[1] === 'embed') return { src: u.href, kind: 'map', height: null };
-    const place = path[1] === 'place' || path[1] === 'search' ? decodeURIComponent(path[2] || '').replace(/\+/g, ' ') : q('q');
+  const region = /^maps\.google\.(.+)$/.exec(u.hostname)?.[1];
+  if ((host === 'google.com' && path[0] === 'maps') || mapsRegions.has(region)) {
+    if (path[0] === 'maps' && path[1] === 'embed') return { src: u.href, kind: 'map', height: null };
+    let place = q('q');
+    if (path[0] === 'maps' && ['place', 'search'].includes(path[1]) && path[2]) {
+      try { place = decodeURIComponent(path[2].replace(/\+/g, ' ')); } catch { return null; }
+    }
     if (place) return { src: `https://maps.google.com/maps?q=${encodeURIComponent(place)}&output=embed`, kind: 'map', height: null };
     return null;
   }

@@ -2,7 +2,7 @@
 // Markdown file, so it is written as words a reader can use. An event is its label in bold, its day and time in UTC, its place
 // and details, then an Add to Google Calendar link; a Copy text link is its label and the text to copy in inline code. Every
 // other link stays [label](href). The label comes in as Markdown already (escaped by the caller).
-import { parseEvent, googleCalendarUrl } from './calendar-link.js';
+import { eventDate, parseEvent, googleCalendarUrl } from './calendar-link.js';
 import { parseCopy } from './link-copy.js';
 import { safeUrl } from './markdown.js';
 
@@ -20,14 +20,14 @@ const BR = '\\\n'; // a hard line break, so the lines stay lines in one paragrap
 const p2 = (n) => String(n).padStart(2, '0');
 const day = (t) => `${DAYS[t.getUTCDay()]} ${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]} ${t.getUTCFullYear()}`;
 const time = (t) => `${p2(t.getUTCHours())}:${p2(t.getUTCMinutes())}`;
-const dateOf = (v, allDay) => { const t = new Date(allDay ? `${String(v).slice(0, 10)}T00:00:00Z` : v); return Number.isNaN(t.getTime()) ? null : t; };
 
 // The event's day and time: 'Thursday 12 March 2026, 19:00-21:00 UTC'; a whole day 'Thursday 12 March 2026' (to its last day
 // when it runs longer); '' when it has no start one can read.
 export function eventWhen(e) {
-  const from = e.start ? dateOf(e.start, e.allDay) : null;
+  const kind = e.allDay ? 'date' : 'timed';
+  const from = eventDate(e.start, kind);
   if (!from) return '';
-  const to = e.end ? dateOf(e.end, e.allDay) : null;
+  const to = eventDate(e.end, kind);
   const later = to && to > from ? to : null;
   if (e.allDay) return later && day(later) !== day(from) ? `${day(from)} - ${day(later)}` : day(from);
   if (!later) return `${day(from)}, ${time(from)} UTC`;
@@ -39,8 +39,7 @@ export function eventWhen(e) {
 export function eventMarkdown(e, label = '') {
   const title = String(e.title || '').trim(), head = label || esc(title);
   const when = eventWhen(e);
-  let google = '';
-  try { google = when && googleCalendarUrl(e); } catch { google = ''; } // a date Google cannot take (eventSpan throws) gets no link
+  const google = when && googleCalendarUrl(e);
   return [
     head && `**${head}**${title && label && title !== label ? `: ${esc(title)}` : ''}`,
     when,
