@@ -64,6 +64,7 @@ const HTML_SCOPED_END = new Set(('address applet article aside blockquote button
   + 'fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup li listing main marquee menu nav object '
   + 'ol p pre search section select summary ul').split(' '));
 const HTML_IMPLIED_END = new Set('dd dt li optgroup option p rb rp rt rtc'.split(' '));
+const HTML_FORMATTING = new Set('a b big code em font i nobr s small strike strong tt u'.split(' '));
 const P_CLOSING_START = new Set(('address article aside blockquote dd details dialog dir div dl dt fieldset figcaption '
   + 'figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr li listing main menu nav ol p plaintext pre search section '
   + 'summary table ul xmp').split(' '));
@@ -211,6 +212,38 @@ class OpenScopes {
     while (this.top && this.top.depth >= depth) this.pop();
   }
 
+  adoptFormatting(element, depth) {
+    if (depth < Math.max(this.depthOf(SCOPE_BOUNDARY), this.depthOf(FOREIGN_BOUNDARY))) return;
+
+    // Only the open stack matters for recognizing subsequent link tokens. Each adoption pass moves
+    // the replacement formatting element to the slot immediately after the first following special element.
+    this.remove(depth);
+    let after = depth + 1;
+    for (let pass = 0; pass < 8; pass++) {
+      if (this.depthOf(SPECIAL_BOUNDARY) < after) {
+        this.popThrough(after);
+        return;
+      }
+
+      let block = after;
+      while (!this.stack[block] || this.stack[block].namespace || !HTML_SPECIAL.has(this.stack[block].element)) block++;
+      let inner = 0;
+      for (let i = block - 1; i >= after; i--) {
+        const node = this.stack[i];
+        if (node && (++inner > 3 || node.namespace || !HTML_FORMATTING.has(node.element))) this.remove(i);
+      }
+      after = block + 1;
+    }
+
+    // At the iteration limit the last replacement is still open, below the remaining descendants.
+    const descendants = this.stack.slice(after);
+    this.popThrough(after);
+    this.push(element, null);
+    for (const node of descendants) {
+      if (node) this.push(node.element, node.namespace, node.htmlChildren);
+    }
+  }
+
   close(element, breakout) {
     // Foreign names match across integration points up to the last HTML node.
     if (!breakout) {
@@ -220,6 +253,10 @@ class OpenScopes {
 
     const depth = this.depthOf(HEADING.test(element) ? HTML_HEADING : element);
     if (depth < 0) return;
+    if (HTML_FORMATTING.has(element)) {
+      this.adoptFormatting(element, depth);
+      return;
+    }
     if (element !== 'template') {
       let boundary = HTML_TABLE_END.has(element) ? this.depthOf(TABLE_BOUNDARY)
         : Math.max(this.depthOf(FOREIGN_BOUNDARY), this.depthOf(HTML_SCOPED_END.has(element) ? SCOPE_BOUNDARY : SPECIAL_BOUNDARY));
@@ -247,7 +284,8 @@ function rewriteLinks(html, linkTo, decodePostSource) {
     const open = html.indexOf('<', at);
     if (open < 0) break;
     let parent = scopes.top;
-    if (parent?.namespace && !parent.htmlChildren && html.startsWith('<![CDATA[', open)) {
+    // CDATA uses the adjusted current node's namespace, including at foreign integration points.
+    if (parent?.namespace && html.startsWith('<![CDATA[', open)) {
       const end = html.indexOf(']]>', open + 9);
       if (end < 0) break;
       at = end + 3;
@@ -316,6 +354,7 @@ function rewriteLinks(html, linkTo, decodePostSource) {
     }
     // Block starts close an open paragraph in button scope, including inside HTML integration points.
     if (P_CLOSING_START.has(element)) scopes.close('p', true);
+    if (HEADING.test(element) && scopes.top && !scopes.top.namespace && HEADING.test(scopes.top.element)) scopes.pop();
     if (element === 'script') {
       at = scriptEnd(html, at);
       continue;

@@ -1,4 +1,5 @@
 import { rewriteExportPageLinks } from '../../../app/src/export-page-links.js';
+import { medianRunTimes } from '../../lib/case-timing.mjs';
 
 const contactLink = '<a href="/contact">Contact</a>';
 const contactFiles = new Map([['contact', 'Contact.html']]);
@@ -16,9 +17,14 @@ export const htmlFixtures = [
     '<svg><foreignObject>{link}<plaintext>{inert}</plaintext>{inert}</foreignObject></svg>', false],
   ['foreignObject HTML end tags', '<svg><foreignObject><div></svg></div></foreignObject><style/>{link}</svg>'],
   ['foreignObject script data', '<svg><foreignObject><script><!--<script></script>{inert}</script></foreignObject></svg>'],
-  ['foreignObject CDATA', '<svg><foreignObject><![CDATA[{inert}]]></foreignObject></svg>'],
-  ...['foreignObject', 'desc', 'title'].map((tag) => [`bogus CDATA comment in SVG ${tag}`,
-    `<svg><${tag}><![CDATA[> {link}]]></${tag}></svg>`]),
+  ...[
+    ['svg', 'foreignObject', ''], ['svg', 'desc', ''], ['svg', 'title', ''],
+    ['math', 'mtext', ''], ['math', 'annotation-xml', ' encoding="text/html"'],
+  ].map(([root, tag, attr]) => [`CDATA in ${root} ${tag}`,
+    `<${root}><${tag}${attr}><![CDATA[> {inert}</${tag}></${root}><style>]]></${tag}><style>{link}</style></${root}>`]),
+  ['unterminated CDATA in SVG title', '<svg><title><![CDATA[> {inert}</title></svg>{inert}', false],
+  ['bogus CDATA comment in HTML child of SVG foreignObject',
+    '<svg><foreignObject><span><![CDATA[> {link}]]></span></foreignObject></svg>'],
   ...['foreignObject', 'desc', 'title'].map((tag) => [`${tag} end tag under an HTML child`,
     `<svg><${tag}><span></${tag}><style>{inert}</style></span></${tag}><style>{link}</style></svg>`]),
   ['foreign end tag crosses a foreign integration point', '<svg><g><title></g><style>{link}</style></svg>'],
@@ -26,6 +32,20 @@ export const htmlFixtures = [
     '<svg><foreignObject><x-wrap><div></x-wrap></foreignObject><style>{inert}</style></div></x-wrap></foreignObject></svg>'],
   ['generic HTML end tag can close across non-special foreign elements',
     '<svg><foreignObject><x-wrap><svg><g></x-wrap></foreignObject><style>{link}</style></svg>'],
+  ['foreign anchor end tag returns to SVG after closing the integration point',
+    '<svg><foreignObject><a><div><svg></a></div></foreignObject><style>{link}</style></svg>'],
+  ['foreign anchor end tag adopts across an HTML block',
+    '<svg><foreignObject><a><div><svg></a><style>{inert}</style></div></foreignObject><style>{link}</style></svg>'],
+  ['foreign anchor end tag adopts across multiple HTML blocks',
+    '<svg><foreignObject><a><section><span><div><svg></a><style>{inert}</style></div></section>'
+    + '</foreignObject><style>{link}</style></svg>'],
+  ['anchor adoption preserves intervening active formatting',
+    '<svg><foreignObject><a><b><span><div><svg></a></div></foreignObject><style>{inert}</style>'
+    + '</b></foreignObject><style>{link}</style></svg>'],
+  ['foreign anchor match wins before HTML adoption',
+    '<svg><foreignObject><a><div><svg><a></a><style>{link}</style></svg></div></a></foreignObject><style>{link}</style></svg>'],
+  ['foreign integration point bounds HTML anchor adoption',
+    '<svg><foreignObject><a><div><svg><title></a></title><style>{link}</style></svg></div></a></foreignObject></svg>'],
   ['scoped HTML end tag closes across a special element in scope',
     '<svg><foreignObject><div><section></div></foreignObject><style>{link}</style></svg>'],
   ['table end tag closes implied table children in scope',
@@ -45,7 +65,6 @@ export const htmlFixtures = [
   ...['desc', 'title'].map((tag) => [`SVG ${tag} integration`, `<svg><${tag}><style>{inert}</style></${tag}></svg>`]),
   ...['mi', 'mo', 'mn', 'ms', 'mtext'].map((tag) =>
     [`MathML ${tag} integration`, `<math><${tag}><style/>{inert}</style></${tag}></math>`]),
-  ['bogus CDATA comment in MathML mtext', '<math><mtext><![CDATA[> {link}]]></mtext></math>'],
   ['CDATA in MathML mglyph', '<math><mtext><mglyph><![CDATA[> {inert}]]></mglyph></mtext></math>'],
   ['MathML integration point end tag under an HTML child',
     '<math><mi><span></mi><style>{inert}</style></span></mi><style>{link}</style></math>'],
@@ -55,14 +74,17 @@ export const htmlFixtures = [
   ...['TEXT/HTML', 'application/xhtml+xml', 'text&#47;html', 'TEXT&#X2f;HTML', 'text&sol;html', 'application/xhtml&plus;xml',
     'tex&#116&#0000047;html'].map((encoding) => [`MathML annotation-xml with ${encoding}`,
     `<math><annotation-xml encoding="${encoding}"><style>{inert}</style></annotation-xml></math>`]),
-  ['bogus CDATA comment in HTML-encoded MathML annotation-xml',
-    '<math><annotation-xml encoding=text&#47;html><![CDATA[> {link}]]></annotation-xml></math>'],
   ...['application/xml', 'text&SOL;html', 'text&solhtml', 'text&amp;#47;html', 'text&#x110000;html'].map((encoding) =>
     [`non-HTML MathML encoding ${encoding}`, `<math><annotation-xml encoding="${encoding}"><style>{link}</style></annotation-xml></math>`]),
   ['only the first encoding attribute counts',
     '<math><annotation-xml encoding="application/xml" ENCODING="text&sol;html"><style>{link}</style></annotation-xml></math>'],
   ['implied paragraph end in MathML annotation-xml',
     '<math><annotation-xml encoding="text&sol;html"><p><p></p></annotation-xml><style>{link}</style></math>', false],
+  ['a heading start closes the current HTML heading in MathML annotation-xml',
+    '<math><annotation-xml encoding="text/html"><h1><h2></h2></annotation-xml><style>{link}</style></math>'],
+  ['a heading start leaves a heading open under an intervening HTML node',
+    '<math><annotation-xml encoding="text/html"><h1><div><h2></h2></div></annotation-xml><style>{inert}</style>'
+    + '</h1></annotation-xml><style>{link}</style></math>'],
   ['block start closes a paragraph in SVG foreignObject',
     '<svg><foreignObject><p><div></div></foreignObject><style>{link}</style></svg>'],
   ['raw text start closes a paragraph in SVG foreignObject',
@@ -134,15 +156,7 @@ export default ({ query, report = () => {} }) => {
     for (const html of inputs) {
       same(rewrite(html), html.replace('/contact', 'Contact.html'), `flat export preserves the SVG link after ${name} end tags`);
     }
-    const trials = inputs.map(() => []);
-    for (let trial = 0; trial < 7; trial++) {
-      for (const [i, html] of inputs.entries()) {
-        const start = performance.now();
-        for (let repeat = 0; repeat < 8; repeat++) rewrite(html);
-        trials[i].push((performance.now() - start) / 8);
-      }
-    }
-    const medians = trials.map((times) => times.sort((a, b) => a - b)[3]);
+    const medians = medianRunTimes(rewrite, inputs, 8);
     const timings = depths.map((depth, i) => `${depth} tags in ${medians[i].toFixed(3)} ms`).join(', ');
     report(`${name}: ${timings}`);
     query(medians[3] < medians[0] * 16, `export scales linearly through ${name} end tags (${timings})`);
