@@ -37,6 +37,7 @@ const SRT_CLOCK = new RegExp(String.raw`^(?:${LONG_CLOCK}|${SHORT_CLOCK})([ \t]*
 const SRT_VERSION_LABEL = /^\d+[ \t]*:[ \t]*\p{L}[\p{L}\p{M}\d-]*[ \t]*\./u;
 const srtClock = (stamp) => SRT_VERSION_LABEL.test(stamp) ? null : DAMAGED_STAMP.exec(stamp) || SRT_CLOCK.exec(stamp);
 const SRT_COMMA_STAMP = new RegExp(String.raw`^${STAMP_CLOCK},\d{3}$`);
+const SRT_INDEX = /^\d+$/;
 // Try each run of spaces and dashes once, even when its closing angle bracket is missing.
 const SRT_ARROW = /(?<![- \t])[ \t]*-[- \t]*>/;
 // A hex escape consumes its digits and optional whitespace once, including inside strings and URLs.
@@ -111,12 +112,13 @@ function maskWebvttStyle(css) {
 
 const CSS_BLOCK_END = { '{': '}', '(': ')', '[': ']' };
 const CSS_IDENT = String.raw`(?:--|-?[_a-z\u0080-\uFFFF])[-\w\u0080-\uFFFF]*`;
-const CSS_TOKEN_SPACE = String.raw`(?:[ \t\n\f]|\/\*\*\/)`;
+const CSS_COMMENT = String.raw`(?:\/\*\*\/)`;
+const CSS_TOKEN_SPACE = String.raw`(?:[ \t\n\f]|${CSS_COMMENT})`;
 const CSS_TRIVIA = `${CSS_TOKEN_SPACE}*`;
 const CSS_GAP = `${CSS_TOKEN_SPACE}+`;
 const CSS_PROPERTY = new RegExp(String.raw`(${CSS_IDENT})${CSS_TRIVIA}:`, 'iy');
 const CSS_AT_RULE = new RegExp(String.raw`@(${CSS_IDENT})`, 'iy');
-const CSS_LAYER_NAME = String.raw`${CSS_IDENT}(?:\.${CSS_IDENT})*`;
+const CSS_LAYER_NAME = String.raw`${CSS_IDENT}(?:${CSS_COMMENT}*\.${CSS_COMMENT}*${CSS_IDENT})*`;
 const CSS_LAYER_STATEMENT = new RegExp(String.raw`^${CSS_LAYER_NAME}(?:${CSS_TRIVIA},${CSS_TRIVIA}${CSS_LAYER_NAME})*${CSS_TRIVIA}$`, 'i');
 // Strings and URL contents are masked before these statements are examined.
 const CSS_STATEMENT_SOURCE = String.raw`(?:"|url\(${CSS_TRIVIA}"${CSS_TRIVIA}\))`;
@@ -129,7 +131,7 @@ const CSS_IMPORT_TAIL = new RegExp(String.raw`^(?:layer(?:\(\) ?| |$))?(?:suppor
 const CSS_TYPE = String.raw`(?:${CSS_IDENT}|\*)`;
 const CSS_TYPE_SELECTOR = new RegExp(String.raw`(?:(?:${CSS_TYPE})?\|)?${CSS_TYPE}`, 'iy');
 const CSS_SELECTOR_SUFFIX = new RegExp(String.raw`[.#]${CSS_IDENT}|:(?:\/\*\*\/)*(?:(:)(?:\/\*\*\/)*)?(${CSS_IDENT})`, 'iy');
-// A bare descendant chain beside a cue selector needs familiar element names throughout.
+// A bare descendant chain needs familiar element names throughout.
 const HTML_TYPES = new Set((
   'a abbr acronym address area article aside audio b base bdi bdo big blockquote body br button canvas caption center cite code ' +
   'col colgroup data datalist dd del details dfn dialog div dl dt em embed fieldset figcaption figure font footer form frame ' +
@@ -244,9 +246,11 @@ function readCssCompound(css, start, nested) {
   }
   if (!hasSuffix && at === start) return null;
   const bareType = type && !hasSuffix && type !== '*' && !type.includes('|') ? type : '';
-  const capitalized = bareType !== bareType.toLowerCase();
+  const lowerType = bareType.toLowerCase();
+  const capitalized = bareType !== lowerType;
+  const htmlType = HTML_TYPES.has(lowerType) && (!capitalized || bareType === bareType.toUpperCase());
   const explicitSyntax = !bareType || CSS_CUSTOM_ELEMENT.test(bareType);
-  return { end: at, cue, bareCue, bareType, capitalized, explicitSyntax };
+  return { end: at, cue, bareCue, bareType, capitalized, htmlType, explicitSyntax };
 }
 
 const cssCombinatorWidth = (css, at) => css.startsWith('||', at) ? 2 : '>+~'.includes(css[at]) ? 1 : 0;
@@ -264,25 +268,28 @@ function cssRulePrelude(css, start, end, nested = false) {
     if (!compound) return null;
     let cue = compound.cue, bareCue = !leading && compound.bareCue;
     let explicitSyntax = Boolean(leading) || compound.explicitSyntax;
-    let bareTypeCount = Number(Boolean(compound.bareType));
-    let allHtmlTypes = !compound.bareType || HTML_TYPES.has(compound.bareType);
+    let compoundCount = 1, allHtmlTypes = compound.htmlType;
     while (true) {
       at = skipCssTrivia(css, compound.end);
       if (at === end || css[at] === ',') break;
       const explicit = cssCombinatorWidth(css, at);
-      if (!explicit && (at === compound.end || compound.capitalized)) return null;
+      if (!explicit && (at === compound.end || (compound.capitalized && !compound.htmlType))) return null;
       at = skipCssTrivia(css, at + explicit);
       compound = readCssCompound(css, at, nested);
-      if (!compound || (!explicit && compound.capitalized)) return null;
+      if (!compound || (!explicit && compound.capitalized && !compound.htmlType)) return null;
       cue ||= compound.cue;
       bareCue = false;
       explicitSyntax ||= Boolean(explicit) || compound.explicitSyntax;
-      bareTypeCount += Number(Boolean(compound.bareType));
-      allHtmlTypes &&= !compound.bareType || HTML_TYPES.has(compound.bareType);
+      compoundCount++;
+      allHtmlTypes &&= compound.htmlType;
     }
-    if (!explicitSyntax && compound.capitalized && !HTML_TYPES.has(compound.bareType.toLowerCase())) return null;
-    // A separate rule can corroborate an ambiguous selector with its own body.
-    needsBody ||= !explicitSyntax && (compound.capitalized || (bareTypeCount > 1 && !allHtmlTypes));
+    if (!explicitSyntax && compoundCount > 1 && !allHtmlTypes) return null;
+    if (!explicitSyntax && compoundCount === 1 && compound.capitalized) {
+      const { bareType } = compound;
+      if (bareType !== bareType.toUpperCase() && !HTML_TYPES.has(bareType.toLowerCase())) return null;
+      // A lone capitalized word needs its own CSS body.
+      needsBody = true;
+    }
     listHasCue ||= cue;
     listHasOther ||= !cue;
     bareCueList &&= bareCue;
@@ -413,7 +420,7 @@ function subtitleLines(source) {
   const out = [];
   for (const block of blocks) {
     const lines = block.split('\n').map((line) => line.trim());
-    const numbered = /^\d+$/.test(lines[0]);
+    const numbered = SRT_INDEX.test(lines[0]);
     const second = lines[1] ?? '';
     const first = TIMING.exec(lines[0]);
     // A timing line on line two makes STYLE, REGION, or NOTE a cue identifier.
@@ -425,8 +432,8 @@ function subtitleLines(source) {
         continue;
       }
       // An isolated run of numbers needs surrounding prose to distinguish it from cue indices.
-      if (numbered && lines.every((line) => /^\d+$/.test(line))) {
-        out.push({ numericBlock: lines });
+      if (lines.every((line) => !line || SRT_INDEX.test(line))) {
+        if (lines.some(Boolean)) out.push({ numericBlock: lines });
         continue;
       }
       const timingAt = numbered ? 1 : 0;
