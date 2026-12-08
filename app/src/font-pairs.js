@@ -3,15 +3,21 @@
 // Fonts card's and the three tabs', in that order, each name once; fonts In Use and custom fonts are left out.
 import { ALL_FONT_PACKS, FONT_PACKS, customFontNames } from './site-style-packs.js';
 import { fontInRow, inUse } from './font-list.js';
+import { fontFamily, fontName } from './font-names.js';
 import { pairSample, pairSampleHtml } from './font-pair-preview.js';
 
+const primary = (font) => fontName(font).toLowerCase();
 export function pairsFor(styles, key) {
   const mine = key === 'h' ? 'h' : 'p', other = mine === 'h' ? 'p' : 'h', with_ = fontInRow(styles, other);
-  const skip = new Set([...inUse(styles), ...customFontNames(styles)]);
-  const fonts = [...FONT_PACKS, ...Object.values(ALL_FONT_PACKS).flat()].filter((f) => f[other] === with_).map((f) => f[mine]);
-  return { with: with_, fonts: [...new Set(fonts)].filter((f) => f && !skip.has(f)) };
+  const skip = new Set([...inUse(styles), ...customFontNames(styles)].map(primary)), match = primary(with_);
+  const fonts = [...FONT_PACKS, ...Object.values(ALL_FONT_PACKS).flat()].filter((f) => primary(f[other]) === match).map((f) => f[mine]);
+  return { with: with_, fonts: [...new Set(fonts)].filter((f) => f && !skip.has(primary(f))) };
 }
 
 // The group's head and rows, drawn by the list's own group(); empty when no pack holds the other row's font.
 // Each row shows the pair as it would read (font-pair-preview.js).
-export const pairsHtml = (styles, key, group, now) => { const { with: w, fonts } = pairsFor(styles, key); return group(`Pairs with ${w.replace(/&/g, '&amp;').replace(/</g, '&lt;')}`, fonts, now, (f) => pairSampleHtml(pairSample(key, f, w))); };
+export function pairsHtml(styles, key, group, now) {
+  const { with: family, fonts } = pairsFor(styles, key), { name, css, local } = fontFamily(family);
+  const head = name.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  return group(`Pairs with ${head}`, fonts, now, (f) => pairSampleHtml(pairSample(key, f, local ? css : name)));
+}

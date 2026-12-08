@@ -92,10 +92,11 @@ export const FONT_PACK_TABS = {
 
 // The All Font Packs search box (ours): the packs of every tab whose heading or paragraph font name holds each typed word,
 // in tab order, as [tab, id]. An empty box finds none, so the tabs show.
+const searchText = (text) => text.toLowerCase().replace(/[·\u2010\u2011-]/g, ' ');
 export function findFontPacks(query, tabs = FONT_PACK_TABS) {
-  const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const words = searchText(String(query || '')).split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   return Object.entries(tabs).flatMap(([tab, rows]) => rows
-    .filter(([, h, , , , , p, , , names]) => { const text = `${h} ${p} ${names}`.toLowerCase(); return words.every((w) => text.includes(w)); })
+    .filter(([, h, , , , , p, , , names]) => { const text = searchText(`${h} ${p} ${names}`); return words.every((w) => text.includes(w)); })
     .map((r) => [tab, r[0]]));
 }

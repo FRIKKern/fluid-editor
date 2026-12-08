@@ -25,9 +25,12 @@ slategray 708090 slategrey 708090 snow fffafa springgreen 00ff7f steelblue 4682b
 tomato ff6347 turquoise 40e0d0 violet ee82ee wheat f5deb3 white ffffff whitesmoke f5f5f5 yellow ffff00 yellowgreen 9acd32`.split(/\s+/);
 // name → '#RRGGBB'
 export const CSS_COLOR_NAMES = Object.freeze(Object.fromEntries(Array.from({ length: LIST.length / 2 }, (_, i) => [LIST[2 * i], `#${LIST[2 * i + 1].toUpperCase()}`])));
-const key = (text) => String(text).toLowerCase().replace(/\s+/g, '');
 // '#RRGGBB' of a colour name, else null.
-export const namedHex = (text) => (Object.hasOwn(CSS_COLOR_NAMES, key(text)) ? CSS_COLOR_NAMES[key(text)] : null);
+export function namedHex(text) {
+  if (typeof text !== 'string') return null;
+  const key = text.toLowerCase().replace(/\s+/g, '');
+  return Object.hasOwn(CSS_COLOR_NAMES, key) ? CSS_COLOR_NAMES[key] : null;
+}
 // [r, g, b] of a colour name, else null.
 export const namedColor = (text) => { const hex = namedHex(text); return hex && hexToRgb(hex); };
 // What a Hex box takes: # and three or six digits, or a colour name. Else null.
