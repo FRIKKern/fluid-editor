@@ -83,6 +83,12 @@ export default ({ query }) => {
   const fit = 'aspect-ratio: 560 / 315; height: auto;';
   const script = '<sCrIpT>const tag = "<iframe width=1 height=1>";</scripture></ScRiPt >';
   query(fitFrames(`${script}${frame}></iframe>`) === `${script}${frame} style="${fit}"></iframe>`, 'iframe fitting resumes after the matching raw-text close');
+  const escapedScript = '<script>const a="<!--<script></script><iframe width=4 height=3></iframe>";</script>';
+  query(fitFrames(escapedScript) === escapedScript, 'iframe fitting leaves the script string intact after a double-escaped close');
+  for (const escape of ['<!-->', '<!--->', '<!--<script>-->', '<!--<ScRiPt ></sCrIpT/>-->']) {
+    const raw = `<script>${escape}<script></script>`;
+    query(fitFrames(`${raw}${frame}></iframe>`) === `${raw}${frame} style="${fit}"></iframe>`, `${escape} returns to script data before the outer close`);
+  }
   for (const name of ['style', 'script']) {
     for (const quote of ['"', "'"]) {
       const raw = `<${name}></${name} x=${quote}><iframe width=4 height=3></iframe>${quote}>`;
@@ -92,11 +98,27 @@ export default ({ query }) => {
   }
   const unfinishedQuote = '<script></script x="><iframe width=4 height=3></iframe>';
   query(fitFrames(unfinishedQuote) === unfinishedQuote, 'an unfinished quoted raw-text close stays literal');
-  const unfinished = `<script>${'</script '.repeat(8192)}`;
-  const started = performance.now();
-  const fitted = fitFrames(unfinished);
-  const elapsed = performance.now() - started;
-  query(fitted === unfinished && elapsed < 100, `unfinished raw-text closes stay literal and scan in under 100 ms (${elapsed.toFixed(2)} ms)`);
+  for (const [label, token, suffix] of [
+    ['unfinished raw-text closes', '</script ', ''],
+    ['repeated double-escaped script markers', '<!--<script></script>', '--><iframe width=4 height=3></iframe></script>'],
+  ]) {
+    const sizes = [18, 36, 72];
+    const elapsed = sizes.map((kib) => {
+      const size = kib * 1024;
+      const html = `<script>${token.repeat(Math.floor(size / token.length)).padEnd(size)}${suffix}`;
+      query(fitFrames(html) === html, `iframe fitting leaves ${label} literal at ${kib} KiB`);
+      // Compare batches of scans so the scaling check is less sensitive to timer noise.
+      const rounds = 20, samples = [];
+      for (let batch = 0; batch < 3; batch++) {
+        const started = performance.now();
+        for (let i = 0; i < rounds; i++) fitFrames(html);
+        samples.push((performance.now() - started) / rounds);
+      }
+      return Math.min(...samples);
+    });
+    const timings = sizes.map((kib, i) => `${kib} KiB ${elapsed[i].toFixed(3)} ms`).join(', ');
+    query(elapsed[2] < 100 && elapsed[2] < 6 * elapsed[0] + 0.1, `linear scan for ${label} (${timings})`);
+  }
   query(fitFrames(`${frame} style=color:red></iframe>`) === `${frame} style="${fit} color:red"></iframe>`, 'iframe fitting retains an unquoted style as the effective style');
   query(fitFrames(`${frame} src=https://example.org/?a=b></iframe>`) === `${frame} src=https://example.org/?a=b style="${fit}"></iframe>`, 'iframe fitting preserves an unquoted query string');
   query(fitFrames(`${frame} style="--value:$&"></iframe>`) === `${frame} style="${fit} --value:$&"></iframe>`, 'iframe fitting preserves literal replacement characters in CSS');

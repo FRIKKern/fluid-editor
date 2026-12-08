@@ -5,6 +5,9 @@
 const TAG = /<!--|<(iframe|script|style|textarea|title|xmp|noembed|noframes|noscript)(?=[\t\n\f\r />])|<\/?[a-z]/gi;
 const TAG_END = /[>"']/g;
 const COMMENT_END = /--!?>/g;
+const SCRIPT_DATA = /<!--|<\/script(?=[\t\n\f\r />])/gi;
+const SCRIPT_ESCAPED = /-->|<\/?script(?=[\t\n\f\r />])/gi;
+const SCRIPT_DOUBLE_ESCAPED = /-->|<\/script(?=[\t\n\f\r />])/gi;
 const ATTR = /[\t\n\f\r ]+([^\t\n\f\r =/"'<>`]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*("[^"]*"|'[^']*'|[^\t\n\f\r "'<>]+))?/gy;
 const valueOf = (attr) => (attr?.[2] || '').replace(/^(["'])([\s\S]*)\1$/, '$2');
 const num = (v) => (/^\s*\d+(?:\.\d+)?(?:px)?\s*$/i.test(v || '') ? parseFloat(v) : 0);
@@ -19,6 +22,37 @@ function tagEnd(html, from) {
     TAG_END.lastIndex = quoteEnd + 1;
   }
   return -1;
+}
+
+function scriptClose(html, from) {
+  // Each state searches only for the next transition or the outer close.
+  let state = SCRIPT_DATA;
+  for (;;) {
+    state.lastIndex = from;
+    if (!state.test(html)) return -1;
+    from = state.lastIndex;
+    const last = html[from - 1];
+    if (last === '-') {
+      state = SCRIPT_ESCAPED;
+      // The dashes in <!-- also count toward -->, as in <!-->.
+      from -= 2;
+    } else if (last === '>') {
+      state = SCRIPT_DATA;
+    } else if (state === SCRIPT_DOUBLE_ESCAPED) {
+      state = SCRIPT_ESCAPED;
+    } else if (state === SCRIPT_ESCAPED && html[from - '<script'.length] === '<') {
+      state = SCRIPT_DOUBLE_ESCAPED;
+    } else {
+      return from;
+    }
+  }
+}
+
+function rawTextClose(html, name, from) {
+  if (name === 'script') return scriptClose(html, from);
+  const close = new RegExp(`</${name}(?=[\\t\\n\\f\\r />])`, 'gi');
+  close.lastIndex = from;
+  return close.test(html) ? close.lastIndex : -1;
 }
 
 function fittedAttrs(attrs) {
@@ -62,10 +96,9 @@ export function fitFrames(value) {
     TAG.lastIndex = end + 1;
     if (name) {
       // Find one matching close prefix, then scan for its end once, including when the rest is unfinished.
-      const close = new RegExp(`</${name}(?=[\\t\\n\\f\\r />])`, 'gi');
-      close.lastIndex = TAG.lastIndex;
-      if (!close.test(html)) break;
-      const closeEnd = tagEnd(html, close.lastIndex);
+      const closeFrom = rawTextClose(html, name, TAG.lastIndex);
+      if (closeFrom === -1) break;
+      const closeEnd = tagEnd(html, closeFrom);
       if (closeEnd === -1) break;
       TAG.lastIndex = closeEnd + 1;
     }
