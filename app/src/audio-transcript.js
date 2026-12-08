@@ -117,8 +117,8 @@ const CSS_AT_RULE = new RegExp(String.raw`@${CSS_IDENT}`, 'iy');
 const CSS_TYPE = String.raw`(?:${CSS_IDENT}|\*)`;
 const CSS_TYPE_SELECTOR = new RegExp(String.raw`(?:(?:${CSS_TYPE})?\|)?${CSS_TYPE}`, 'iy');
 const CSS_SELECTOR_SUFFIX = new RegExp(String.raw`[.#]${CSS_IDENT}|:(?:\/\*\*\/)*(?:(:)(?:\/\*\*\/)*)?(${CSS_IDENT})`, 'iy');
-// Bare words can be prose. HTML tags and custom elements are evidence of a type selector
-// when there is no qualifier or explicit combinator to distinguish it.
+// Whitespace-separated bare words can be prose. Familiar element names or a CSS
+// qualifier can corroborate a lowercase descendant selector.
 const HTML_TYPES = new Set((
   'a abbr acronym address area article aside audio b base bdi bdo big blockquote body br button canvas caption center cite code ' +
   'col colgroup data datalist dd del details dfn dialog div dl dt em embed fieldset figcaption figure font footer form frame ' +
@@ -127,7 +127,7 @@ const HTML_TYPES = new Set((
   'q rp rt ruby s samp script search section select slot small source span strike strong style sub summary sup svg table tbody ' +
   'td template textarea tfoot th thead time title tr track tt u ul var video wbr xmp'
 ).split(' '));
-const CSS_CUSTOM_ELEMENT = /^[a-z][-\w\u0080-\uFFFF]*-/i;
+const CSS_CUSTOM_ELEMENT = /^[a-z][-\w\u0080-\uFFFF]*-/;
 const CSS_SPACE = /[ \t\n\f]/;
 
 function skipCssTrivia(css, at) {
@@ -178,7 +178,7 @@ function readCssCompound(css, start, nested) {
   CSS_TYPE_SELECTOR.lastIndex = start;
   const type = CSS_TYPE_SELECTOR.exec(css)?.[0];
   let at = start + (type?.length ?? Number(nested && css[start] === '&'));
-  let hasSuffix = false, cue = false;
+  let hasSuffix = false, cue = false, bareCue = false;
   while (at < css.length) {
     if (css.startsWith('/**/', at)) {
       at += 4;
@@ -188,8 +188,10 @@ function readCssCompound(css, start, nested) {
     CSS_SELECTOR_SUFFIX.lastIndex = at;
     const suffix = CSS_SELECTOR_SUFFIX.exec(css);
     if (!suffix && token !== '[') break;
+    const cueSuffix = Boolean(suffix?.[1] && /^cue(?:-region)?$/i.test(suffix[2]));
+    bareCue = at === start && cueSuffix;
+    cue ||= cueSuffix;
     if (suffix) {
-      cue ||= Boolean(suffix[1] && /^cue(?:-region)?$/i.test(suffix[2]));
       at = CSS_SELECTOR_SUFFIX.lastIndex;
     }
     if (token === '[' || (token === ':' && css[at] === '(')) {
@@ -200,41 +202,52 @@ function readCssCompound(css, start, nested) {
     hasSuffix = true;
   }
   if (!hasSuffix && at === start) return null;
-  const bareWord = type && !hasSuffix && type !== '*' && !type.includes('|');
-  const proseLike = bareWord && !HTML_TYPES.has(type.toLowerCase()) && !CSS_CUSTOM_ELEMENT.test(type);
-  return { end: at, cue, proseLike };
+  const bareType = type && !hasSuffix && type !== '*' && !type.includes('|') ? type : '';
+  const capitalized = bareType !== bareType.toLowerCase();
+  const cssEvidence = !bareCue && (!bareType || HTML_TYPES.has(bareType) || CSS_CUSTOM_ELEMENT.test(bareType));
+  return { end: at, cue, bareCue, bareType, capitalized, cssEvidence };
 }
+
+const cssCombinatorWidth = (css, at) => css.startsWith('||', at) ? 2 : '>+~'.includes(css[at]) ? 1 : 0;
 
 function cssRulePrelude(css, start, end, nested = false) {
   if (start === end) return null;
   CSS_AT_RULE.lastIndex = start;
   if (CSS_AT_RULE.test(css)) return 'at-rule';
-  let listHasCue = false, listHasOther = false, hasSelector = false;
+  let listHasCue = false, listHasOther = false, bareCueList = true;
   let at = start;
   while (at < end) {
+    const leading = nested ? cssCombinatorWidth(css, at) : 0;
+    if (leading) at = skipCssTrivia(css, at + leading);
     let compound = readCssCompound(css, at, nested);
     if (!compound) return null;
-    let cue = compound.cue, proseLike = compound.proseLike;
+    let cue = compound.cue, bareCue = !leading && compound.bareCue;
+    let cssEvidence = Boolean(leading) || compound.cssEvidence;
+    let bareTypeCount = Number(Boolean(compound.bareType));
     while (true) {
       at = skipCssTrivia(css, compound.end);
       if (at === end || css[at] === ',') break;
-      const explicit = css.startsWith('||', at) ? 2 : '>+~'.includes(css[at]) ? 1 : 0;
-      if (!explicit && (at === compound.end || compound.proseLike)) return null;
+      const explicit = cssCombinatorWidth(css, at);
+      if (!explicit && (at === compound.end || compound.capitalized)) return null;
       at = skipCssTrivia(css, at + explicit);
       compound = readCssCompound(css, at, nested);
-      if (!compound || (!explicit && compound.proseLike)) return null;
+      if (!compound || (!explicit && compound.capitalized)) return null;
       cue ||= compound.cue;
-      proseLike = false;
+      bareCue = false;
+      cssEvidence ||= Boolean(explicit) || compound.cssEvidence;
+      bareTypeCount += Number(Boolean(compound.bareType));
     }
+    if (!cssEvidence && (compound.capitalized || bareTypeCount > 1)) return null;
     listHasCue ||= cue;
     listHasOther ||= !cue;
-    hasSelector ||= !proseLike;
+    bareCueList &&= bareCue;
     if (at === end) break;
     at = skipCssTrivia(css, at + 1);
     if (at === end) return null;
   }
-  if (listHasCue) return listHasOther ? 'mixed-cue' : 'cue';
-  return hasSelector ? 'selector' : null;
+  if (!listHasCue) return 'selector';
+  if (bareCueList) return 'bare-cue';
+  return listHasOther ? 'mixed-cue' : 'cue';
 }
 
 function readCssBlock(css, open) {
@@ -244,7 +257,7 @@ function readCssBlock(css, open) {
     at = skipCssTrivia(css, at);
     if (css[at] === '}') {
       const validBody = empty || hasDeclaration || hasRule;
-      if (!stack.length) return { end: at + 1, hasDeclarationBlock: empty || hasDeclaration, validBody };
+      if (!stack.length) return { end: at + 1, closed: true, empty, hasDeclaration, hasRule };
       ({ hasDeclaration, hasRule } = stack.pop());
       hasRule ||= validBody;
       empty = false;
@@ -269,11 +282,15 @@ function readCssBlock(css, open) {
       } else at = skipCssGroup(css, end);
     } else {
       hasDeclaration ||= Boolean(property);
+      if (css[end] === ';') {
+        CSS_AT_RULE.lastIndex = at;
+        hasRule ||= CSS_AT_RULE.test(css);
+      }
       at = css[end] === ';' ? end + 1 : end;
     }
   }
-  const rootHasDeclaration = stack.length ? stack[0].hasDeclaration : hasDeclaration;
-  return { end: css.length, hasDeclarationBlock: rootHasDeclaration, validBody: false };
+  const root = stack[0] ?? { hasDeclaration, hasRule };
+  return { end: css.length, closed: false, empty: !stack.length && empty, ...root };
 }
 
 function hasWebvttStyle(css) {
@@ -283,13 +300,16 @@ function hasWebvttStyle(css) {
     const { end, hasInlineCode } = readCssStatement(masked, at, 'style');
     const prelude = boundary && !hasInlineCode && cssRulePrelude(masked, at, end);
     if (masked[end] === '{') {
-      // A cue-only selector list is enough even when the rule body is truncated.
-      if (prelude === 'cue') return true;
       if (prelude) {
         const block = readCssBlock(masked, end);
+        const { closed, empty, hasDeclaration, hasRule } = block;
+        const hasCssBody = hasDeclaration || hasRule;
+        boundary = closed && (empty || hasCssBody);
+        // A standalone cue selector can confirm STYLE even if the source ends at the opening brace.
+        if (prelude === 'bare-cue' && (empty || hasCssBody)) return true;
+        if (prelude === 'cue' && (boundary || hasCssBody)) return true;
         // A mixed list needs direct declarations to distinguish it from prose with placeholders.
-        if (prelude === 'mixed-cue' && block.hasDeclarationBlock) return true;
-        boundary = block.validBody;
+        if (prelude === 'mixed-cue' && (hasDeclaration || (closed && empty))) return true;
         at = block.end;
       } else {
         boundary = false;
@@ -358,6 +378,8 @@ function subtitleLines(source) {
         hasSubtitleSyntax ||= hasWebvttMetadata(lines, block);
         continue;
       }
+      // A sequence number without a cue cannot turn subtitle data into mixed prose.
+      if (numbered && lines.length === 1) continue;
       const timingAt = numbered ? 1 : 0;
       const kind = srtArrowKind(lines[timingAt] ?? '');
       if (kind === 'malformed') {

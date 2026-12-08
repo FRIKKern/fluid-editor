@@ -77,9 +77,21 @@ export default function audioTranscriptEdges({ is }) {
     'section ~ span[data-track="a,b"]::before, ::cue-region { color: white }',
     'main article[data-track="a>b"] > span:not(.quiet, .muted), ::cue { color: white }',
     'caption-list caption-item, ::cue { color: white }',
+    'widget { color: red }\n::cue { color: white }',
+    'widget, ::cue { color: white }',
+    'main widget, ::cue { color: white }',
+    'main widget ::cue { color: white }',
+    'widget main, ::cue-region { color: white }',
+    'main élément, ::cue { color: white }',
+    'widget > item, ::cue { color: white }',
     '@media screen { .example { color: red } }\n::cue { color: white }',
     '@supports (display: grid) { section > span { color: red } } ::cue { color: white }',
     '@layer captions { @container (width > 10px) { section { a:hover { color: red } } } } ::cue-region { color: white }',
+    '@layer outer { @layer captions, credits; }\n::cue { color: white }',
+    '@layer outer { @layer inner { @layer captions, credits; } } ::cue-region { color: white }',
+    'section { > span { color: red } }\n::cue { color: white }',
+    'section { + widget { color: red } } ::cue { color: white }',
+    'section { ~ widget, > item { color: red } } ::cue { color: white }',
     '@container captions (width > 10px) { section { & > span { --value: {name: red} } } } ::cue { color: white }',
     'section { @media screen { & span { --marker: ` } } } ::cue { color: white }',
     ':/**/:cue(.speaker), /* separator */ ::cue-region { color: white }',
@@ -111,6 +123,27 @@ export default function audioTranscriptEdges({ is }) {
     const source = `WEBVTT captions\n\nSTYLE\n${css}`;
     is(`An unclosed cue rule confirms WebVTT STYLE (${JSON.stringify(css)})`, transcriptLines(source).length === 0);
     is(`An unclosed WebVTT cue rule renders no transcript (${JSON.stringify(css)})`, transcriptHtml({ auTranscript: source }) === '');
+  }
+  for (const body of [
+    'Select Time ::cue { for later.',
+    'Select Time {name: value} ::cue { for the example.',
+    'Select Time, ::cue { color: white }',
+    'Select time, ::cue { color: white }',
+    'select Time, ::cue { color: white }',
+    'select time {name: value} ::cue { for the example.',
+    'select time ::cue { for later.',
+    'select time ::cue {',
+    'widget, ::cue { for the example.',
+    'widget { color: red } ::cue { for the example.',
+    '::cue { for the example.',
+    'section { > { color: red } } ::cue {',
+    '@layer outer { @; } ::cue {',
+  ]) {
+    const source = `WEBVTT captions\n\nSTYLE\n${body}`;
+    is(`A cue-like fragment in STYLE prose stays visible (${body})`,
+      JSON.stringify(transcriptLines(source)) === JSON.stringify([
+        { t: null, text: 'WEBVTT captions' }, { t: null, text: `STYLE ${body}` },
+      ]) && transcriptHtml({ auTranscript: source }).includes(`>STYLE ${body.replaceAll('>', '&gt;')}</p>`));
   }
   const withUnclosedStyle = 'WEBVTT captions\n\nSTYLE\n::cue { ::cue { color: red }\n\n00:01.000 --> 00:02.000\nCaption';
   is('A caption after unclosed WebVTT STYLE retains its cue timing',
@@ -300,6 +333,29 @@ export default function audioTranscriptEdges({ is }) {
   }
   const validDotted = '00:01.000 --> 00:02.000\nExample';
   const reversedDotted = '00:02.000 --> 00:01.000\nReversed example';
+  const goodCaption = '1\n00:00:01,000 --> 00:00:02,000\nGood caption';
+  const goodLine = { t: 1, end: 2, text: 'Good caption' };
+  const reversedDottedCaption = '00:05.000 --> 00:03.000\nReversed dotted caption';
+  const reversedSrtCaption = '2\n00:00:05,000 --> 00:00:03,000\nReversed SRT caption';
+  for (const blocks of [
+    [goodCaption, reversedDottedCaption, reversedSrtCaption, '3'],
+    [goodCaption, reversedDottedCaption, ' 3 ', reversedSrtCaption],
+    [goodCaption, reversedDottedCaption, '3'],
+    [goodCaption, '3'],
+  ]) {
+    const source = blocks.join('\n\n');
+    const html = transcriptHtml({ auTranscript: source });
+    is(`A bare SRT index leaves only the valid timed caption (${JSON.stringify(blocks)})`,
+      JSON.stringify(transcriptLines(source)) === JSON.stringify([goodLine]) &&
+      html.includes('data-t="1" data-end="2"') && !html.includes('Reversed') && !html.includes('>3</p>'));
+  }
+  const mixedWithIndex = [opening.text, goodCaption, reversedDottedCaption, reversedSrtCaption, closing.text, '3'].join('\n\n');
+  is('Real prose keeps a dotted example visible even when an SRT index dangles',
+    JSON.stringify(transcriptLines(mixedWithIndex)) === JSON.stringify([
+      opening, goodLine, { t: null, text: reversedDottedCaption.replace('\n', ' ') }, closing,
+    ]));
+  is('A bare number remains a plain paragraph in a transcript without subtitle syntax',
+    JSON.stringify(transcriptLines(`${opening.text}\n\n3`)) === JSON.stringify([opening, { t: null, text: '3' }]));
   for (const invalid of [reversedDotted, '00:01.000 --> 00:01.000\nZero-length example', '00:01.000 --> 00:65.000\nOut-of-range example']) {
     const source = [opening.text, validDotted, invalid, closing.text].join('\n\n');
     is(`An invalid unnumbered dotted timing example stays in surrounding prose (${invalid})`,
