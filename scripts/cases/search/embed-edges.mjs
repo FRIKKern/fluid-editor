@@ -190,6 +190,50 @@ export default ({ query }) => {
     '<iframe width=4 height=3/></iframe>',
     '<iframe title=one\u00a0width=4 height=3></iframe>',
   ]) query(fitFrames(html) === html, `iframe fitting preserves ${html}`);
+
+  for (const [label, prefix, fit] of [
+    ['a second select start tag', '<div><select><select><svg></div>', true],
+    ['a second select below optgroup and option', '<div><select><optgroup><option><select><svg></div>', true],
+    ['an iframe start ignored in select mode', `<select>${smallFrame}</select>`, true],
+    ['a select start after an ignored iframe start', '<div><select><iframe><select><svg></div>', true],
+    ['an input that closes a select', '<div><select><svg></div><input>', true],
+    ['a textarea reprocessed after closing a select', `<select><textarea>${smallFrame}</textarea>`, true],
+    ['a select scoped to a template', '<select><template><select><option></select></template>', false],
+    ['a foreign select name', '<svg><select><select>', false],
+    ['a select inside an SVG integration point', '<svg><foreignObject><select><select>', true],
+    ['a stray table cell in a select outside a table', '<div><select><td></div>', false],
+    ['a new cell that closes a select in a table', '<table><tr><td><select><td>', true],
+    ['a row end that closes a select in a table', '<table><tr><td><select></tr>', true],
+    ['a cell end outside the select’s table scope', '<table><tr><td><select></th>', false],
+    ['a new row that replaces the previous cell', '<table><tr><td><select><tr><svg></td>', false],
+    ['a column that leaves a select open', '<table><tr><td><select><col>', false],
+    ['a template that separates a select from an outer table', '<table><select><template><select><tr>', false],
+    ['a table row inside a template', '<template><tr><td><select><td>', true],
+    ['a leading template column that ignores a select', '<template><col><select><select>', false],
+    ['a stray table cell after a template enters body mode', '<template><div><td><svg></div>', true],
+    ['a form end that leaves a div open', '<svg><foreignObject><form><div></form></foreignObject><g>', true],
+    ['a form end that pops through a div inside a template', '<template><svg><foreignObject><form><div></form></foreignObject><g>', false],
+    ['a form end that first implies a paragraph end', '<svg><foreignObject><form><p></form></foreignObject><g>', false],
+    ['a form end that restores the surrounding foreign scope', '<svg><foreignObject><form><svg></form></foreignObject></svg>', true],
+    ['a form end that restores the surrounding HTML scope', '<svg><foreignObject><widget><form><span></form></widget></foreignObject><g>', false],
+    ['a second form end after an out-of-scope form end', '<svg><foreignObject><form><object></form></object></form></foreignObject><g>', true],
+    ['a new form after an out-of-scope form end', '<svg><foreignObject><form><object></form></object><form><p></form></foreignObject><g>', true],
+    ['a template form end that leaves the outer form pointer in place', '<svg><foreignObject><form><template></form></template><p><form></foreignObject><g>', true],
+    ['a form pointer set without an open form in table mode', '<table><svg><foreignObject><form></foreignObject><g>', false],
+  ]) {
+    query(fitFrames(prefix + smallFrame) === prefix + (fit ? fittedSmallFrame : smallFrame), `iframe fitting follows ${label}`);
+  }
+  for (const name of ['caption', 'col', 'colgroup', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr']) {
+    const prefix = `<div><${name}><svg></div>`;
+    query(fitFrames(prefix + smallFrame) === prefix + fittedSmallFrame, `a stray ${name} tag leaves the HTML scope open`);
+  }
+  const formCdata = '<svg><foreignObject><form><div></form><![CDATA[>';
+  const cdataEnd = `]]>${fittedSmallFrame}`;
+  query(fitFrames(formCdata + smallFrame + ']]>' + smallFrame) === formCdata + fittedSmallFrame + cdataEnd,
+    'an HTML div retained after a form end treats a CDATA opener as a bogus comment');
+  query(fitFrames('<template>' + formCdata + smallFrame + ']]>' + smallFrame) === '<template>' + formCdata + smallFrame + cdataEnd,
+    'a template form end exposes the SVG integration point’s CDATA');
+
   for (const [attributes, width] of [
     ['width="&#49;6" height="&#x39;"', 16],
     ['width="16&#x;" height=9', 0],
@@ -239,6 +283,8 @@ export default ({ query }) => {
     ['foreign names in HTML end tags', '<svg><title>', '<span></title>', '</title></svg>'],
     ['HTML end tags blocked by a special element', '<svg><title><x-outer><div>', '<span></x-outer></missing>', '</div></x-outer></title></svg>'],
     ['paragraph closers blocked by button scope', '<svg><title><p><button>', '<span><div></div>', '</button></title></svg>'],
+    ['a form end beneath many open descendants', '<form>', '<div>', '</form>'],
+    ['repeated form ends leaving descendants open', '', '<form><div></form>', ''],
   ]) {
     const sizes = [18, 36, 72];
     const elapsed = sizes.map((kib) => {
