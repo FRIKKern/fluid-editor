@@ -625,6 +625,11 @@ for (const [source, visible] of [
   ['*https://example.test/x`a*`![photo](/before.png)*', false],
   ['*`![photo](/before.png)``*`', false],
   [String.raw`*https://example.test/x\*![photo](/before.png)*`, false],
+  ['<https://example.test/x>![photo](/before.png)', true],
+  ['<https://example.test/![photo](/before.png)>', false],
+  ['<foo![photo](/before.png)>', true],
+  ['[[ *a `x` ](d)](e) *https://example.test/x*![photo](/before.png)', true],
+  ['[[ *a `x` ](d)](e) *https://example.test/![photo](/before.png)*', false],
 ]) {
   const mapped = mapMarkdownDestinations(source, (address) => address === '/before.png' ? '/after.png' : address);
   const html = markdownHtml(source), changed = markdownHtml(mapped);
@@ -632,16 +637,34 @@ for (const [source, visible] of [
   if (html.includes('<img src="/before.png" alt="photo">') !== visible
     || mapped !== (visible ? source.replace('/before.png', '/after.png') : source)
     || changed !== (visible ? html.replace('<img src="/before.png"', '<img src="/after.png"') : html)) {
-    bad++; console.error(`Markdown: emphasis changed the wrong destination in ${source}: ${mapped} / ${html}`);
+    bad++; console.error(`Markdown: inline boundaries changed the wrong destination in ${source}: ${mapped} / ${html}`);
   }
 }
-{
-  const source = '[a ![x](b (bad ![x](b (bad ](dest) ![y](c (ok))';
+for (const source of [
+  '[a ![x](b (bad ](dest) ![y](c (ok))',
+  '[a ![x](b (bad ![x](b (bad ](dest) ![y](c (ok))',
+  '[[a ![x](b (bad ](d)](dest) ![y](c (ok))',
+]) {
   const mapped = mapMarkdownDestinations(source, (address) => `${address}-new`);
   n++;
-  if (mapped !== source.replace('(dest)', '(dest-new)').replace('(c (ok))', '(c-new (ok))')
+  if (mapped !== source.replace('(d)', '(d-new)').replace('(dest)', '(dest-new)').replace('(c (ok))', '(c-new (ok))')
     || !markdownHtml(mapped).includes('<img src="c-new" alt="y" title="ok">')) {
     bad++; console.error(`Markdown: a failed title inside a label hid a later valid title: ${mapped}`);
+  }
+}
+for (const [source, expected] of [
+  ['[_a _](d)', '<a href="d">_a _</a>'],
+  ['[_a_b](d)', '<a href="d">_a_b</a>'],
+  ['[*a **b** c*](d)', '<a href="d"><em>a <strong>b</strong> c</em></a>'],
+  ['[[*a **b**](d) c*](e)', '<a href="e"><a href="d"><em>a *<em></em>b*</em></a> c*</a>'],
+  ['[![x](y "ok") z](d "unclosed', '[<img src="y" alt="x" title="ok"> z](d "unclosed'],
+]) {
+  const mapped = mapMarkdownDestinations(source, (address) => `${address}-new`);
+  const changed = expected.replace(/(href|src)="([a-z])"/g, '$1="$2-new"');
+  n++;
+  if (markdownHtml(source).trim() !== `<p>${expected}</p>`
+    || markdownHtml(mapped).trim() !== `<p>${changed}</p>`) {
+    bad++; console.error(`Markdown: nested inline scopes disagree for ${source}: ${mapped}`);
   }
 }
 // Malformed destinations and deeply nested labels stay literal and scan in linear time.
@@ -667,6 +690,13 @@ for (const [label, sample, visits, limit = Infinity] of [
   ['stars alternating with backticks', (size) => '*a`'.repeat(size) + '` ![x](a)', 1, 10],
   ['unmatched stars in nested link labels',
     (size) => '[ref]: d\n\n' + '[ *a '.repeat(size) + 'x' + '][ref]'.repeat(size), 1],
+  ['unmatched stars and escapes in nested link labels',
+    (size) => String.raw`[ *a \+ `.repeat(size) + 'x' + '](d)'.repeat(size), null, 20],
+  ['unclosed parenthesized titles in nested link labels',
+    (size) => '[ ![x](a (bad '.repeat(size) + 'x' + '](d)'.repeat(size), null, 20],
+  ['unmatched stars and code spans in nested link labels',
+    (size) => '[ *a `x` '.repeat(size) + 'x' + '](d)'.repeat(size), null, 20],
+  ['repeated malformed tags', (size) => '<a '.repeat(size) + '![x](a)', 1, 10],
 ]) {
   const sizes = [1_000, 2_000, 4_000, 8_000];
   const samples = sizes.map(sample);
@@ -694,7 +724,9 @@ for (const [label, sample, visits, limit = Infinity] of [
   const result = `Markdown: ${label} at 1k / 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(3)).join(' / ')} ms CPU`;
   console.log(result);
   n++;
-  if (!unchanged || visited !== visits * sizes.length * batchSize * (rounds + 1) || medians[3] >= 16 * medians[0] || medians[3] >= limit) {
+  const visitsPerRound = visits === null ? sizes.reduce((total, size) => total + size, 0) : visits * sizes.length;
+  const expectedVisits = visitsPerRound * batchSize * (rounds + 1);
+  if (!unchanged || visited !== expectedVisits || medians[3] >= 16 * medians[0] || medians[3] >= limit) {
     bad++; console.error(`${result} (${visited} destination visits, 8× input must cost less than 16× and stay below ${limit} ms)`);
   }
 }

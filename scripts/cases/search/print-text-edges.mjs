@@ -388,6 +388,14 @@ export default ({ query }) => {
   const sheet = contentsHtml(entries);
   query(sheet.includes('Home &lt;&amp;&gt;') && sheet.includes('Café &lt;3') && sheet.includes('href="#print-3"'),
     'Print contents: titles and headings are escaped and entries link to their numbered pages');
+  for (const [html, expected] of [
+    ['<h1>Intro</h2>', ['Intro']],
+    ['<h1>Intro<h2>Next</h2>', ['Intro', 'Next']],
+    ['<h3>Title</h1>', ['Title']],
+  ]) {
+    const [entry] = contentsEntries([{ sections: [{ blocks: [{ type: 'text', html }] }] }]);
+    query(JSON.stringify(entry.heads) === JSON.stringify(expected), `Print contents: HTML heading boundaries in ${html}`);
+  }
 
   const section = (anchor) => ({ id: anchor, anchor, rows: { desktop: 1, mobile: 1 }, blocks: [] });
   const site = printSiteHtml([

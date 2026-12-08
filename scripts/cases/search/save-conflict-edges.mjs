@@ -975,6 +975,69 @@ export default async ({ query }) => {
       'Save lease: Open theirs leaves Tab C’s revision-2 draft available');
     }
 
+    {
+      const data = new Map([[key, before], [rev, '{"n":1}']]);
+      const staleEdit = edit('Tab A finishes an edit'), liveEdit = edit('Tab C edits revision 2');
+      let open, leaseFailures = 0, pageFailures = 0;
+      const tabA = bind(data, () => { throw new Error('Open theirs must not save'); }, null, (k, value) => {
+        if (k === lease && value !== null && data.has(draftKey)) {
+          leaseFailures++;
+          throw new DOMException('Lease needs the stale draft space', 'QuotaExceededError');
+        }
+      }, undefined, (...args) => open(...args));
+      const firstBaseline = draftBaseline(tabA.win, key);
+      open = editorOpenTheirs({ window: tabA.win, key, model: JSON.parse(staleEdit), savedJson: before, draftBaseline, fillPictures, clearDraft });
+      const tabB = bind(data, (write) => write(before), null);
+      query(await tabB.conflict.save() === true && JSON.parse(data.get(rev)).n === 2,
+        'Save lease: Tab B saves identical content while Tab A stays on revision 1');
+
+      const tabC = bind(data, () => {}, null);
+      const secondRevision = data.get(rev);
+      keepDraft(key, liveEdit, before, tabC.win);
+      const liveLocal = data.get(draftKey);
+      const committed = Promise.withResolvers(), resumeCleanup = Promise.withResolvers();
+      const tabD = bind(data, (write) => {
+        const drafts = draftForSave(key, before, before, () => before, tabD.win);
+        return write(before, async (reclaimed) => {
+          committed.resolve();
+          await resumeCleanup.promise;
+          return drafts.finish(reclaimed);
+        }, drafts).catch((error) => error);
+      }, null, (k) => {
+        if (k === key && data.has(draftKey)) {
+          pageFailures++;
+          throw new DOMException('Save needs the live draft space', 'QuotaExceededError');
+        }
+      });
+      const fourthSave = tabD.conflict.save();
+      await Promise.race([committed.promise, fourthSave]);
+      const thirdRevision = data.get(rev);
+      const backups = tabA.win.indexedDB.drafts, staged = backups.get(draftKey);
+      query(JSON.parse(liveLocal)?.rev === secondRevision && JSON.parse(thirdRevision).n === 3
+        && pageFailures === 1 && data.get(key) === before && !data.has(draftKey)
+        && staged?.draft === liveLocal && staged.forPage && staged.forRevision === thirdRevision
+        && tabD.conflict.pending() && await reopen(data) === liveEdit,
+      'Save lease: Tab D stages Tab C’s revision-2 draft for the identical revision 3 before cleanup');
+
+      now = JSON.parse(data.get(lease)).until + 1;
+      keepDraft(key, staleEdit, before, tabA.win, firstBaseline);
+      query(JSON.parse(data.get(draftKey))?.rev === firstBaseline.revision,
+        'Save lease: Tab A fills the local slot with its revision-1 edit while Tab D is paused');
+      const request = tabA.conflict.save();
+      await turn();
+      query(leaseFailures === 1 && tabA.conflict.note() === 'Saved in another tab'
+        && !data.has(draftKey) && backups.get(draftKey) === staged,
+      'Save lease: Tab A’s quota claim preserves the draft staged for revision 3');
+      tabA.pickConflict('theirs');
+      query(await request === null && !tabA.conflict.stale() && !data.has(lease)
+        && backups.get(draftKey) === staged && await reopen(data) === liveEdit,
+      'Save lease: Open theirs preserves Tab C’s staged draft and reload on revision 3 offers its edit');
+
+      resumeCleanup.resolve();
+      query(await fourthSave instanceof Error && backups.get(draftKey) === staged,
+        'Save lease: Tab D’s expired cleanup leaves the staged draft intact');
+    }
+
     for (const firstRev of ['{"n":1}', null]) for (const thirdTab of [false, true]) {
       const data = new Map([[key, before]]);
       if (firstRev !== null) data.set(rev, firstRev);

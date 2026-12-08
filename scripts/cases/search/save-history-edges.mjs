@@ -643,6 +643,22 @@ export default async ({ query }) => {
     'Picture store: Markdown renders the same autolink boundaries used to scan picture addresses');
 
     for (const [sample, visible] of [
+      ['<https://example.test/x>![photo](SRC)', true],
+      ['<https://example.test/![photo](SRC)>', false],
+      ['<foo![photo](SRC)>', true],
+    ]) {
+      const source = (src) => sample.replace('SRC', src);
+      const model = (src) => withCode(markdownBlock(source(src)), sourceBlock('markdown', source(src)));
+      await checkPictureRoundTrip(`Markdown angle spans survive Save, reload and download in ${sample}`,
+        model(newMdData), model(visible ? mdStored : newMdData));
+      const filled = await fillPictures(model(mdStored));
+      const html = markdownHtml(source(newMdData));
+      query(JSON.stringify(filled) === JSON.stringify(model(visible ? newMdData : mdStored))
+        && html.includes(`<img src="${newMdData}" alt="photo">`) === visible,
+      `Picture store: Markdown rendering and fillPictures agree on image visibility in ${sample}`);
+    }
+
+    for (const [sample, visible] of [
       ['_https://example.test/![photo](SRC)_', false],
       ['*https://example.test/![photo](SRC)*', false],
       ['~~https://example.test/![photo](SRC)~~', false],

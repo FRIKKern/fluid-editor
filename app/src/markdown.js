@@ -92,6 +92,8 @@ export function unwrapUnsafeLinks(html) {
   });
 }
 const TAG = /^<(\/?)([a-z][a-z\d-]*)((?:\s+[^\s=/"'<>`]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>/i;
+const TAG_AT = new RegExp(TAG.source.slice(1), 'iy');
+const LIKE_TAG = /<([a-z][^\s<>]*)>/iy;
 function tag(m, taken, box = false) {
   const name = m[2].toLowerCase();
   if (!KEPT_TAGS.has(name)) return '';
@@ -179,7 +181,8 @@ function inline(s, ctx) {
         out += tag(t, ctx.takenIds); i += t[0].length; continue;
       }
       // Anything else that looks like a tag: the oracle's reader marks it as one and then shows it as text.
-      const like = rest.match(/^<([a-z][^\s<>]*)>/i);
+      LIKE_TAG.lastIndex = i;
+      const like = LIKE_TAG.exec(s);
       if (like) { out += `&lt;${inline(like[1], ctx)} data-preserve-html-node="true"&gt;`; i += like[0].length; continue; }
       const comment = rest.match(/^<!--[\s\S]*?-->/);
       if (comment) { i += comment[0].length; continue; }
@@ -188,20 +191,21 @@ function inline(s, ctx) {
     if (c === '!' && s[i + 1] === '[') {
       const l = link(s, i + 1, ctx);
       if (l) {
+        const label = s.slice(i + 2, l.close);
         if (safeUrl(l.href) || INLINE_IMAGE_DATA.test(l.href)) {
-          out += `<img src="${attr(decode(l.href))}" alt="${attr(decode(l.text))}"${l.title == null ? '' : ` title="${attr(decode(l.title))}"`}>`;
-        } else out += text(l.text);
+          out += `<img src="${attr(decode(l.href))}" alt="${attr(decode(label))}"${l.title == null ? '' : ` title="${attr(decode(l.title))}"`}>`;
+        } else out += text(label);
         i = l.end;
         continue;
       }
     }
     if (c === '[') {
       const l = link(s, i, ctx);
-      if (l) { const inner = inline(l.text, ctx); out += safeUrl(l.href) ? `<a href="${attr(decode(l.href))}"${l.title == null ? '' : ` title="${attr(decode(l.title))}"`}>${inner}</a>` : inner; i = l.end; continue; }
+      if (l) { const inner = inline(s.slice(i + 1, l.close), ctx); out += safeUrl(l.href) ? `<a href="${attr(decode(l.href))}"${l.title == null ? '' : ` title="${attr(decode(l.title))}"`}>${inner}</a>` : inner; i = l.end; continue; }
     }
     if (c === '*' || c === '_' || c === '~') {
       scope ??= { start: 0, close: s.length };
-      delimiters ??= { exact: {}, candidates: {} };
+      delimiters ??= { exact: {}, candidates: {}, skip: {} };
       const run = runEnd(s, i, s.length), e = emphasis(s, i, run, scope, delimiters);
       if (e) {
         const { start, close, end } = e, n = end - close, body = inline(s.slice(start, close), ctx);
@@ -249,14 +253,14 @@ function exactRuns(source, mark, n) {
   return next;
 }
 
-function closerExact(source, from, limit, mark, n, delimiters) {
+function closerExactEnd(source, from, limit, mark, n, delimiters) {
   const next = delimiters.exact[mark + n] ??= exactRuns(source, mark, n);
   const event = next[from] ?? 0;
-  if (event > 0 && event - 1 + n <= limit) return true;
-  if (event < 0 && -event < limit) return false;
-  // An inner string can end partway through a longer run.
+  if (event > 0 && event - 1 + n <= limit) return event - 1 + n;
+  if (event < 0 && -event < limit) return 0;
+  // An inner string can end partway through a longer run. That exact match depends on the limit.
   return limit - n >= from && source[limit] === mark && source[limit - n - 1] !== mark
-    && source.startsWith(mark.repeat(n), limit - n);
+    && source.startsWith(mark.repeat(n), limit - n) ? -limit : 0;
 }
 
 // Skip ordinary text and runs that cannot close. Nested labels can query the same stretch.
@@ -271,32 +275,66 @@ function closerCandidates(source, mark) {
   return next;
 }
 
+// Record only positions we visited. A later opener can start inside skipped code.
+function rememberCloserSkips(skip, path, to) {
+  let minLimit = 0;
+  for (let i = path.length - 2; i >= 0; i -= 2) {
+    const at = path[i], old = skip.get(at);
+    minLimit = Math.max(minLimit, path[i + 1]);
+    if (!old || to > old.to || (to === old.to && minLimit < old.minLimit)) skip.set(at, { to, minLimit });
+  }
+  path.length = 0;
+}
+
 function closer(source, from, scope, mark, n, delimiters) {
   const limit = scope.close;
   const candidates = delimiters.candidates[mark] ??= closerCandidates(source, mark);
-  const misses = scope.misses ??= {};
-  const failed = misses[mark + n] ??= new Set(), path = [];
-  for (let pos = from; pos < limit;) {
+  const skip = delimiters.skip[mark + n] ??= new Map(), path = [];
+  let pos = from;
+  while (pos < limit) {
     // An opening run or an escape can leave us partway through a run of the mark.
     const at = source[pos] === mark ? pos : candidates[pos];
-    if (at >= limit) break;
-    if (failed.has(at)) break;
-    path.push(at);
-    if (source[at] === '\\') { pos = at + 2; continue; }
-    const end = runEnd(source, at, limit), length = end - at;
+    if (at >= limit) { pos = at; break; }
+    const cached = skip.get(at);
+    if (cached && limit >= cached.minLimit) {
+      if (cached.to >= limit && !path.length) return -1;
+      path.push(at, cached.minLimit);
+      pos = cached.to;
+      continue;
+    }
+    const c = source[at];
+    if (c === '\\') { path.push(at, 0); pos = at + 2; continue; }
+    const end = runEnd(source, at, limit), length = end - at, clipped = end === limit && source[end] === c;
     pos = end;
-    if (source[at] === '`') {
+    if (c === '`') {
       // Emphasis skips to the first matching backticks, including the prefix of a longer run.
       const closes = delimiters.code ??= codeClosers(source, true);
       const close = closes[at];
-      if (close && close + length <= limit) pos = close + length;
+      if (close && close + length <= limit) {
+        pos = close + length;
+        path.push(at, pos);
+      } else if (clipped || close) rememberCloserSkips(skip, path, at);
+      else path.push(at, 0);
       continue;
     }
-    const ok = !/\s/.test(source[at - 1]) && (mark !== '_' || end === limit || !/\w/.test(source[end]));
-    if (ok && length >= n && (length === n || !closerExact(source, end, limit, mark, n, delimiters))) return end - n;
+    let minLimit = 0, exactEnd = 0;
+    if (length >= n && !/\s/.test(source[at - 1])) {
+      // An underscore followed by a word character can still close exactly at a scope boundary.
+      if (mark === '_' && end < limit && /\w/.test(source[end])) minLimit = end + 1;
+      else {
+        if (length > n) exactEnd = closerExactEnd(source, end, limit, mark, n, delimiters);
+        if (!exactEnd) {
+          rememberCloserSkips(skip, path, at);
+          return end - n;
+        }
+        minLimit = exactEnd;
+      }
+    }
+    // A larger scope can change a clipped run or remove an exact match at the old boundary.
+    if (clipped || exactEnd < 0) rememberCloserSkips(skip, path, at);
+    else path.push(at, minLimit);
   }
-  // A later opener can start inside skipped code. Memoize only positions this lookup actually visited.
-  for (const at of path) failed.add(at);
+  rememberCloserSkips(skip, path, pos);
   return -1;
 }
 
@@ -331,7 +369,7 @@ function inlineTitle(source, start, limit, failedTitle) {
   if (open !== '"' && open !== "'" && open !== '(') return null;
   const close = open === '(' ? ')' : open;
   const cached = failedTitle[close];
-  if (cached && start < cached.until && (cached.exact || cached.limit === limit)) return null;
+  if (cached && start >= cached.from && start < cached.until && (cached.exact || limit <= cached.limit)) return null;
   let at = start + 1;
   while (at < limit && source[at] !== close) {
     if (source[at] === '\\') {
@@ -343,9 +381,12 @@ function inlineTitle(source, start, limit, failedTitle) {
   if (source[at] === close && end < limit && source[end] === ')') {
     return { title: source.slice(start + 1, at).replace(/\\(.)/g, '$1'), end: end + 1 };
   }
-  // A later title opener after whitespace follows the same escape path to this stopping point.
+  // A later title opener after whitespace follows the same escape path. A nested label can also
+  // ask about a title before the one we just tried after its outer label.
   const exact = source[at] === close ? end < limit : at + 1 < limit;
-  failedTitle[close] = { until: at, limit, exact };
+  if (!cached || at > cached.until || (at === cached.until && (exact || limit >= cached.limit))) {
+    failedTitle[close] = { from: start, until: at, limit, exact };
+  }
   return null;
 }
 
@@ -412,14 +453,17 @@ function labelEnd(s, i) {
 function link(s, i, ctx, j = labelEnd(s, i), limit = s.length, canMatchLabel = true) {
   if (j < 0 || j >= limit) return null;
   const destination = parseInlineDestination(s, j + 1, limit, ctx.failedTitle);
-  if (destination) return { text: s.slice(i + 1, j), ...destination };
+  if (destination) {
+    destination.close = j;
+    return destination;
+  }
   if (!ctx.refs.size) return null;
   REFERENCE_SUFFIX.lastIndex = j + 1;
   const suffix = s[j + 1] === '[' ? REFERENCE_SUFFIX.exec(s) : null;
   const ref = REFERENCE_SUFFIX.lastIndex <= limit ? suffix : null;
   if (!ref?.[1] && !canMatchLabel) return null;
   const def = ctx.refs.get(refKey(ref?.[1] || s.slice(i + 1, j)));
-  return def ? { text: s.slice(i + 1, j), href: def.href, title: def.title, end: j + 1 + (ref?.[0].length ?? 0) } : null;
+  return def ? { close: j, href: def.href, title: def.title, end: j + 1 + (ref?.[0].length ?? 0) } : null;
 }
 
 const HR = /^ {0,3}([-*_])(?: *\1){2,} *$/;
@@ -639,8 +683,8 @@ function codeClosers(source, prefix = false) {
 function scanInlineDestinations(source, refs, visit) {
   if (!source.includes('[')) return;
   const tokens = new RegExp(ADDRESS_TOKEN), ends = labelEnds(source);
-  const root = { start: 0, close: source.length }, scopes = [root], ctx = { refs };
-  const delimiters = { exact: {}, candidates: {} };
+  const root = { start: 0, close: source.length }, scopes = [root], ctx = { refs, failedTitle: newFailedTitle() };
+  const delimiters = { exact: {}, candidates: {}, skip: {} };
   let closes, commentEnd = 0, firstBracketEnd = -1;
   while (true) {
     const scope = scopes.at(-1), limit = scope.close;
@@ -674,17 +718,25 @@ function scanInlineDestinations(source, refs, visit) {
         if (commentEnd + 3 <= limit) tokens.lastIndex = commentEnd + 3;
         continue;
       }
-      const tag = TAG.exec(source.slice(at, limit));
-      if (tag) {
-        tokens.lastIndex = at + tag[0].length;
+      TAG_AT.lastIndex = at;
+      const tag = TAG_AT.exec(source);
+      if (tag && TAG_AT.lastIndex <= limit) {
+        tokens.lastIndex = TAG_AT.lastIndex;
         if (!tag[1] && DROPPED_WITH_CONTENT.test(tag[2])) tokens.lastIndex += pastDropped(source.slice(tokens.lastIndex, limit), tag[2]);
+        continue;
+      }
+      LIKE_TAG.lastIndex = at;
+      const like = LIKE_TAG.exec(source);
+      if (like && LIKE_TAG.lastIndex <= limit) {
+        const start = at + 1;
+        scopes.push({ start, close: start + like[1].length, end: LIKE_TAG.lastIndex });
+        tokens.lastIndex = start;
       }
     } else if (token[0] === '![' || token[0] === '[') {
       const image = token[0] === '![', open = tokens.lastIndex - 1, close = ends[open];
       if (!close) continue;
       // Definitions cannot contain a literal ]. Only normalize a shortcut label that can match one.
       if (refs.size && firstBracketEnd < open) firstBracketEnd = source.indexOf(']', open + 1);
-      ctx.failedTitle = scope.failedTitle ??= newFailedTitle();
       const target = link(source, open, ctx, close, limit, firstBracketEnd === close);
       if (!target) continue;
       if (image) {

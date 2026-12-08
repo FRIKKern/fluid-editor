@@ -17,18 +17,13 @@ function blockHeads(b) {
   if (b?.type === 'stack') return (b.children || []).flatMap(blockHeads);
   const html = b?.type === 'text' ? String(b.html || '') : b?.type === 'markdown' ? markdownHtml(b.text || '') : '';
   const heads = [];
-  let heading, parts, from;
+  let parts, from;
   for (const { name, at, end, closing } of htmlTags(html, { markup: true })) {
-    if (name && !closing && HEADING.test(name)) {
-      heading = name;
-      parts = [];
-    } else if (heading) {
-      parts.push(html.slice(from, at));
-      if (closing && name === heading) {
-        heads.push(decodePrintEntities(parts.join('')).replace(/\s+/g, ' ').trim());
-        heading = null;
-      } else if (!closing && name === 'br') parts.push(' ');
-    }
+    if (parts) parts.push(html.slice(from, at));
+    if (HEADING.test(name)) {
+      if (parts) heads.push(decodePrintEntities(parts.join('')).replace(/\s+/g, ' ').trim());
+      parts = closing ? null : [];
+    } else if (parts && !closing && name === 'br') parts.push(' ');
     from = end;
   }
   return heads;
