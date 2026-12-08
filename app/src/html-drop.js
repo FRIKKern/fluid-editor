@@ -17,20 +17,32 @@ const SPACE = /[\t\n\f\r ]/;
 const ATTR_END = /[\t\n\f\r =/<>]/;
 const RAW_CLOSE_ATTR_END = /[\t\n\f\r =/>]/;
 const VALUE_END = /[\t\n\f\r >]/;
+const AT_ATTRIBUTE = 1, IN_KEY = 2, IN_VALUE = 4;
 
 function skipSpaces(source, at) {
   while (SPACE.test(source[at])) at++;
   return at;
 }
 
-function readTag(source, match, at) {
+function alreadyScanned(states, at, state) {
+  if (!states) return false;
+  if (states[at] & state) return true;
+  states[at] |= state;
+  return false;
+}
+
+function readTag(source, match, at, scan) {
   const [prefix, slash, tagName] = match;
   const name = tagName.toLowerCase(), close = !!slash;
   // A stray '<' in a raw-text end tag's attribute name still belongs to that tag.
   const rawClose = close && RAW.test(name);
   const attrEnd = rawClose ? RAW_CLOSE_ATTR_END : ATTR_END;
+  // A successful tag advances the matcher past all its marked positions. Reaching a mark again
+  // means this parser state already ran to EOF, even if the current tag started inside a prior value.
+  const states = rawClose && scan && (scan.rawCloseStates ??= new Uint8Array(source.length));
   let html = prefix, removed = false;
   while (at < source.length) {
+    if (alreadyScanned(states, at, AT_ATTRIBUTE)) return null;
     const start = at;
     at = skipSpaces(source, at);
     const char = source[at];
@@ -48,8 +60,12 @@ function readTag(source, match, at) {
     }
 
     const keyStart = at++;
-    while (at < source.length && !attrEnd.test(source[at])) at++;
-    const key = source.slice(keyStart, at);
+    while (at < source.length) {
+      if (alreadyScanned(states, at, IN_KEY)) return null;
+      if (attrEnd.test(source[at])) break;
+      at++;
+    }
+    const keyEnd = at;
     const equals = skipSpaces(source, at);
     let openQuote = -1;
     if (source[equals] === '=') {
@@ -60,10 +76,15 @@ function readTag(source, match, at) {
       if (endQuote >= 0) at = endQuote + 1;
       else {
         if (quoted) openQuote = at;
-        while (at < source.length && !VALUE_END.test(source[at])) at++;
+        while (at < source.length) {
+          if (alreadyScanned(states, at, IN_VALUE)) return null;
+          if (VALUE_END.test(source[at])) break;
+          at++;
+        }
       }
     }
-    removed = /^on[a-z]/i.test(key);
+    if (rawClose) continue; // Raw closing tags are discarded, so their attributes never need to be rendered.
+    removed = /^on[a-z]/i.test(source.slice(keyStart, keyEnd));
     if (!removed) {
       // Keep an unmatched quote as a literal character so the next parse sees the same tag end.
       html += separator + (openQuote < 0 ? source.slice(start, at)
@@ -73,7 +94,8 @@ function readTag(source, match, at) {
   return null;
 }
 
-function nextTag(source, starts, foreign = false, inRawText = false) {
+function nextTag(source, scan, foreign = false, inRawText = false) {
+  const { starts } = scan;
   for (let match = starts.exec(source); match; match = starts.exec(source)) {
     if (match[0] === '<!--') {
       const close = source.indexOf('-->', starts.lastIndex);
@@ -87,7 +109,7 @@ function nextTag(source, starts, foreign = false, inRawText = false) {
       }
       continue;
     }
-    const tag = readTag(source, match, starts.lastIndex);
+    const tag = readTag(source, match, starts.lastIndex, inRawText ? null : scan);
     if (tag) {
       starts.lastIndex = tag.end;
       return tag;
@@ -99,7 +121,7 @@ function nextTag(source, starts, foreign = false, inRawText = false) {
 }
 
 function withoutDroppedOnce(source) {
-  const tags = new RegExp(TAG_START), dropped = [], openDepths = Object.create(null), parts = [];
+  const tags = { starts: new RegExp(TAG_START) }, dropped = [], openDepths = Object.create(null), parts = [];
   let at = 0, foreignDepth = 0;
   const closeDropped = (name) => {
     const depth = openDepths[name];
@@ -123,7 +145,7 @@ function withoutDroppedOnce(source) {
       if (!close && !foreignEnd) {
         const closing = new RegExp(`<!\\[CDATA\\[|<(\\/)(${name})(?=[\\t\\n\\f\\r />])`, 'gi');
         closing.lastIndex = at;
-        at = tags.lastIndex = nextTag(source, closing, foreignDepth > 0, true)?.end ?? source.length;
+        at = tags.starts.lastIndex = nextTag(source, { starts: closing }, foreignDepth > 0, true)?.end ?? source.length;
       }
     } else if (DROP.test(name)) {
       if (close) {
@@ -155,7 +177,7 @@ function withoutDropped(source) {
 }
 
 function regions(source, name) {
-  const tags = new RegExp(TAG_START), parts = [];
+  const tags = { starts: new RegExp(TAG_START) }, parts = [];
   let start = 0, depth = 0;
   for (let tag = nextTag(source, tags); tag; tag = nextTag(source, tags)) {
     if (tag.name !== name) continue;

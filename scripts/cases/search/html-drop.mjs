@@ -51,6 +51,25 @@ export default ({ query }) => {
     query(small.html === '' && large.html === '' && small.work > 0 && large.work <= 2 * small.work + fragment.length,
       `htmlFileBody: doubling unterminated raw closing tags ${description} leaves empty HTML with linear regex work (${small.work} to ${large.work})`);
   }
+  for (const [unmatched, suffix = ''] of [
+    ...['style', 'script', 'textarea', 'title'].map((tag) => [`</${tag} a<b`]),
+    ['</style/a=<b'],
+    ['</style a="> <b"'],
+    [fragment, " x='>'"],
+  ]) {
+    const samples = [100, 200, 400].map((count) => {
+      const source = unmatched.repeat(count) + suffix;
+      const { html, work } = regexWork(source);
+      return { preserved: html === source, work };
+    });
+    const [small, medium, large] = samples.map(({ work }) => work);
+    // Compare the added work for 100 and 200 more fragments so the fixed scan cost cancels out.
+    query(samples.every(({ preserved }) => preserved) && small > 0 && medium > small
+      && large - medium <= 2 * (medium - small) + unmatched.length,
+      `htmlFileBody: unmatched ${JSON.stringify(unmatched)} with suffix ${JSON.stringify(suffix)} stays intact with linear regex work (${small}, ${medium}, ${large})`);
+  }
+  const laterRawClose = htmlFileBody(null, '</style a="</style><main><p>Story</p></main>"');
+  query(laterRawClose === '<p>Story</p>', 'htmlFileBody: real tags after a failed raw closing candidate still parse');
   const malformedOpen = htmlFileBody(null, '<main><iframe a=1<2>Dropped text</iframe><p a=1<2 onclick="">Story</p></main>');
   query(malformedOpen === '<p a=1<2>Story</p>', 'htmlFileBody: a less-than sign in an unquoted value does not hide the tag or its event attributes');
   const openRawQuote = htmlFileBody(null, '<main><iframe title="unfinished>Dropped text</iframe><p>Story</p></main>');
