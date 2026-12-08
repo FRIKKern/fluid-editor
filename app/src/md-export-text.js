@@ -3,22 +3,18 @@
 // An Add to calendar or Copy text link in a cell is written as words on one line (md-export-links.js, which imports nothing
 // from here, so no module loop can form).
 import { linkInline } from './md-export-links.js';
+import { decodeHtmlText, HTML_PARTS, htmlAttribute } from './html-attributes.js';
 
-const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-const decode = (s) => s.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] !== '#' ? ENT[e.toLowerCase()] ?? m
-  : String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1)))));
 const esc = (t) => String(t ?? '').replace(/([\\`*_[\]|<~])/g, '\\$1'); // < (a tag) and ~ (strikethrough) as text too
 const html = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const url = (u) => String(u).replace(/ /g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29');
-const attr = (tag, name) => { const m = new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag); return m ? decode(m[2] ?? m[3] ?? m[4]) : null; };
 
 // One cell's HTML on one line: bold, italic, strike, code and links kept, a line break as <br>, | escaped.
 function cellMarkdown(inner) {
   let s = '';
   const links = [];
-  for (const [, tag, text] of String(inner).matchAll(/(<[^>]*>)|([^<]+)/g)) {
-    if (text != null) { s += esc(decode(text).replace(/\s+/g, ' ')); continue; }
-    const m = /^<(\/?)([a-z0-9]+)/i.exec(tag);
+  for (const [, tag, text] of String(inner).matchAll(HTML_PARTS)) {
+    if (text != null) { s += esc(decodeHtmlText(text).replace(/\s+/g, ' ')); continue; }
+    const m = /^<(\/?)([a-z][\w:.-]*)/i.exec(tag);
     if (!m) continue;
     const close = !!m[1], name = m[2].toLowerCase();
     if (name === 'br') s += '<br>';
@@ -28,8 +24,11 @@ function cellMarkdown(inner) {
     else if (name === 'code') s += '`';
     else if ((name === 'p' || name === 'div' || name === 'li') && close) s += '<br>';
     else if (name === 'a') {
-      if (!close) { const href = attr(tag, 'href'), words = /^(event|copy):/i.test(href || ''); links.push({ href, at: s.length, words }); if (href && !words) s += '['; }
-      else { const l = links.pop(); if (l?.words && s.length >= l.at) s = s.slice(0, l.at) + linkInline(s.slice(l.at).trim(), l.href, true); else if (l?.href) s += `](${url(l.href)})`; }
+      if (!close) links.push({ href: htmlAttribute(tag, 'href'), at: s.length });
+      else {
+        const l = links.pop();
+        if (l?.href) s = s.slice(0, l.at) + linkInline(s.slice(l.at), l.href, true);
+      }
     }
   }
   return s.replace(/(\s*<br>\s*)+$/, '').replace(/^(\s*<br>\s*)+/, '').trim();
@@ -37,7 +36,7 @@ function cellMarkdown(inner) {
 
 const ALIGN = { left: ':---', center: ':---:', right: '---:' };
 const alignOf = (tag) => {
-  const a = (attr(tag, 'align') || /text-align\s*:\s*(left|center|right)/i.exec(attr(tag, 'style') || '')?.[1] || '').toLowerCase();
+  const a = (htmlAttribute(tag, 'align') || /text-align\s*:\s*(left|center|right)/i.exec(htmlAttribute(tag, 'style') || '')?.[1] || '').toLowerCase();
   return ALIGN[a] || '---';
 };
 
@@ -49,7 +48,7 @@ export function tableMarkdown(tableHtml) {
   const rows = [];
   for (const [, tr] of t.matchAll(/<tr\b[^>]*>([\s\S]*?)(?=<\/tr>|<tr\b|<\/table>)/gi)) {
     const cells = [...tr.matchAll(/(<t[hd]\b[^>]*>)([\s\S]*?)(?=<\/t[hd]>|<t[hd]\b|$)/gi)];
-    if (cells.some(([, tag]) => Number(attr(tag, 'colspan') || 1) > 1 || Number(attr(tag, 'rowspan') || 1) > 1)) return null;
+    if (cells.some(([, tag]) => Number(htmlAttribute(tag, 'colspan') || 1) > 1 || Number(htmlAttribute(tag, 'rowspan') || 1) > 1)) return null;
     if (cells.length) rows.push(cells.map(([, tag, inner]) => ({ md: cellMarkdown(inner), align: alignOf(tag) })));
   }
   if (!rows.length) return null;

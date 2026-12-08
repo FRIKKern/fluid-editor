@@ -18,9 +18,13 @@ export default ({ query }) => {
     // Signs and currency.
     ['-$5', 'en', -5], ['$-5', 'en', -5], ['$1,200', 'en', 1200], ['12,50 €', 'de', 12.5], ['EUR 12,50', 'de', 12.5],
     ['NOK 1 200', 'nb', 1200], ['−5', 'fr', -5], ['+5', 'en', 5], ['1.200', 'de-DE', 1200],
+    ['1\u202f234,50', 'fr', 1234.5], ["1’234.50", 'en', 1234.5], ['1.234e-7', 'de', 1.234e-7], ['1e+21', 'de', 1e21],
     // Refused.
     ['-$-5', 'en', null], ['+-5', 'en', null], ['1,2,3', 'en', null], ['', 'en', null], ['abc', 'de', null],
     ['12a', 'en', null], ['1..2', 'en', null], ['1.234,567.8', 'en', null], ['5-', 'nb', null],
+    ['1 2', 'fr', null], ['1\n234', 'en', null], ['1,2 3', 'de', null], ['1 234.567,89', 'de', null],
+    ['$5€', 'en', null], ['NaN', 'en', null], ['Infinity', 'en', null], ['9'.repeat(310), 'en', null], ['1e309', 'en', null],
+    ['USD' + ' '.repeat(250) + 'x', 'en', null],
   ];
   for (const [text, lang, want] of reads) {
     const got = readNumber(text, lang);
@@ -29,6 +33,7 @@ export default ({ query }) => {
   const groups = [
     [-1234.5, 'en', '-1,234.5'], [1234567.25, 'nb', '1 234 567,25'], [1234.5, 'de', '1.234,5'], [12500, 'fr', '12 500'],
     [-0.5, 'de', '-0,5'], [999, 'en', '999'], [NaN, 'en', 'NaN'], [1e21, 'de', '1e+21'],
+    [1234.5, 'constructor', '1,234.5'],
   ];
   for (const [n, lang, want] of groups) {
     const got = groupNumber(n, lang);

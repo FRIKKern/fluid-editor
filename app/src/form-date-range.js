@@ -2,14 +2,16 @@
 // 'today', { days: n } (n days from today) or a fixed 'YYYY-MM-DD'. The published input carries them as data-earliest,
 // data-latest and data-weekdays; the page works them out on the visitor's day when it opens (FORM_DATE_SCRIPT), so
 // 'Today' is never a stored date. form-errors.js words a date outside them under the field: 'Pick a date on or after
-// 3 Dec 2026', 'Pick a date on or before …', 'Pick a weekday'. dateLimits and dateError are written into the page as
-// text, so each keeps what it needs inside itself.
+// 3 Dec 2026', 'Pick a date on or before …', 'Pick a weekday'. The date rules are written into the page as text.
 // No imports: form-errors.js reads FORM_DATE_SCRIPT at load, and render.js imports form-errors.js.
 const e = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export const DATE_BOUNDS = ['earliest', 'latest'];
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const isDay = (s) => { if (!ISO.test(s)) return false; const [y, m, d] = s.split('-').map(Number), t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCMonth() === m - 1 && t.getUTCDate() === d; };
+function isoDate(s) {
+  if (typeof s !== 'string' || !/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const d = new Date(`${s}T00:00:00Z`);
+  return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === s ? d : null;
+}
 
 // A bound as its box shows it: 'Today', 'in 2 days', '2026-12-03', or '' for none.
 export const dateBoundText = (b) => (b === 'today' ? 'Today' : b && typeof b === 'object' ? `in ${b.days} day${b.days === 1 ? '' : 's'}` : b || '');
@@ -24,9 +26,14 @@ export function dateRowsHtml(f, line) {
 // The first and last day a visitor may pick on the day today ('YYYY-MM-DD'): { min, max }, each only when set.
 export function dateLimits(f, today) {
   const at = (b) => {
-    if (b === 'today') return today;
-    if (b && typeof b === 'object') { const d = new Date(`${today}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + Number(b.days || 0)); return d.toISOString().slice(0, 10); }
-    return /^\d{4}-\d{2}-\d{2}$/.test(b || '') ? b : null;
+    if (b === 'today') return isoDate(today) ? today : null;
+    if (b && typeof b === 'object') {
+      const d = isoDate(today), days = Number(b.days);
+      if (!d || !Number.isInteger(days) || days < 0 || days > 9999) return null;
+      d.setUTCDate(d.getUTCDate() + days);
+      return d.getUTCFullYear() <= 9999 ? d.toISOString().slice(0, 10) : null;
+    }
+    return isoDate(b) ? b : null;
   };
   const out = {}, min = at(f.earliest), max = at(f.latest);
   if (min) out.min = min;
@@ -36,11 +43,12 @@ export function dateLimits(f, today) {
 
 // What is wrong with a picked day: 'early', 'late', 'weekday' (a Saturday or Sunday with No weekends on), or null.
 export function dateError(value, f, today) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return null;
+  const day = isoDate(value);
+  if (!day) return null;
   const { min, max } = dateLimits(f, today);
   if (min && value < min) return 'early';
   if (max && value > max) return 'late';
-  const wd = new Date(`${value}T00:00:00Z`).getUTCDay();
+  const wd = day.getUTCDay();
   return f.weekdays && (wd === 0 || wd === 6) ? 'weekday' : null;
 }
 
@@ -50,10 +58,10 @@ export function writeDateBound(f, key, v, today = localDay(new Date())) {
   const s = String(v ?? '').trim().toLowerCase();
   if (!s) { delete f[key]; return true; }
   const n = s.match(/^(?:in\s+)?\+?(\d{1,4})(?:\s+days?)?$/);
-  const b = s === 'today' || (n && Number(n[1]) === 0) ? 'today' : n ? { days: Number(n[1]) } : isDay(s) ? s : null;
+  const b = s === 'today' || (n && Number(n[1]) === 0) ? 'today' : n ? { days: Number(n[1]) } : isoDate(s) ? s : null;
   if (!b) return false;
   const { min, max } = dateLimits({ ...f, [key]: b }, today);
-  if (min && max && max < min) return false;
+  if (!(key === 'earliest' ? min : max) || (min && max && max < min)) return false;
   f[key] = b;
   return true;
 }
@@ -87,4 +95,4 @@ export function bindDateRange(doc, dateLimits, dateError) {
   for (const k of ['focusin', 'input', 'change']) win.addEventListener(k, one, true);
   win.addEventListener('submit', all, true);
 }
-export const FORM_DATE_SCRIPT = `(() => { const dateLimits = ${dateLimits}; const dateError = ${dateError}; (${bindDateRange})(document, dateLimits, dateError); })();`;
+export const FORM_DATE_SCRIPT = `(() => { const isoDate = ${isoDate}; const dateLimits = ${dateLimits}; const dateError = ${dateError}; (${bindDateRange})(document, dateLimits, dateError); })();`;

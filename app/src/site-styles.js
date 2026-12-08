@@ -8,8 +8,9 @@
 // button. Works: Base Size and Reset in Fonts and Buttons, Headings, Paragraphs, Animations, Spacing and
 // the packs we hold in each list panel (parity/findings/CAP-SITESTYLEROWS.json), Edit Palette and Edit
 // Color Theme's rows (CAP-THEMEROWS.json), each button type's rows (CAP-BUTTONROWS.json), the Forms rows, Form Spacing and pack picks (CAP-FORMROWS.json), Forms' sub panels (CAP-FORMSUBS.json, form-panels.js). Reads with no pick: Font Packs' tabs, Image Blocks, Customize and a type's Font popover (CAP-U12FADED.json).
-import { PALETTES, FONT_PACKS, ALL_FONT_PACKS, BUTTON_PACKS, FORM_PACKS, THEMES, VARS, TYPE_DEFAULTS, SPACE_DEFAULTS, BASE_VARS, resolveSiteStyles, fontLink, baseSize, fontName, fontFamilyCss } from './site-style-packs.js';
+import { PALETTES, FONT_PACKS, ALL_FONT_PACKS, BUTTON_PACKS, FORM_PACKS, THEMES, VARS, TYPE_DEFAULTS, SPACE_DEFAULTS, BASE_VARS, resolveSiteStyles, fontLink, baseSize, siteFontFamily } from './site-style-packs.js';
 import { findFontPacks } from './font-pack-list.js';
+import { escapeHtml } from './render.js';
 import { scaleRowHtml } from './type-scale.js';
 import { wrapRowHtml } from './type-wrap.js';
 import { fontInRow } from './font-list.js';
@@ -78,7 +79,7 @@ function tierHtml(styles, font, slide, opts) {
   const warn = lacks ? `<p class="ss-tier-warn ss-tier-warn-${tier}">This page doesn't have a ${tier} button.</p>` : '';
   const act = tier === 'primary' ? (differs ? '<button type="button" class="ss-reset ss-tier-act" data-ss-reset="apply">Apply to all button types</button>' : '') : (!sameTier(v, first) ? '<button type="button" class="ss-reset ss-tier-act" data-ss-reset="match">Match with primary button</button>' : '');
   return `<div class="ss-tabs ss-tier-tabs" role="tablist">${tabs}</div><div class="ss-preview ss-tier-preview"><span class="ss-btn" style="${tierSample(v)}">Button</span></div>
-    <button type="button" class="ss-sel-row ss-tier-font" data-ss-tierfont aria-expanded="${!!opts.tierFont}"><span>Font</span><span class="ss-sel"><span>${fontName(fontInRow(styles, tier))}, ${styles?.type?.[tier]?.weight ?? (font?.pw || 500)}, ${styles?.type?.[tier]?.size ?? 1}rem</span>${svg(CHEV_DOWN)}</span></button>${opts.tierFont ? tierFontPop(styles, tier, opts, slide) : ''}
+    <button type="button" class="ss-sel-row ss-tier-font" data-ss-tierfont aria-expanded="${!!opts.tierFont}"><span>Font</span><span class="ss-sel"><span>${escapeHtml(siteFontFamily(fontInRow(styles, tier), styles).name)}, ${styles?.type?.[tier]?.weight ?? (font?.pw || 500)}, ${styles?.type?.[tier]?.size ?? 1}rem</span>${svg(CHEV_DOWN)}</span></button>${opts.tierFont ? tierFontPop(styles, tier, opts, slide) : ''}
     <div class="ss-sel-row ss-tier-shape"><span>Shape</span><button type="button" class="ss-sel" data-ss-select="tier-shape" aria-label="Shape" aria-expanded="${open}"><span>${v.shape}</span>${svg(CHEV_DOWN)}</button>${pop}</div>
     ${slide(set('outline'), 'Outline', v.outline, 0, 10, 1, 'px')}
     <div class="ss-pad-row"><span>Padding</span><span class="ss-pad-set" role="radiogroup" aria-label="Padding">${pad('S', 'Small', 'S')}${pad('M', 'Medium', 'M')}${pad('L', 'Large', 'L')}${pad('custom', 'Custom', '<b>...</b>')}</span></div>
@@ -187,7 +188,10 @@ const typeBox = (key, unit) => {
   const n = key.split('.')[2], w = n === 'ls' ? (unit === 'rem' ? 51 : 44) : n === 'lh' ? 51 : 58;
   return ` style="width:${w}px"`;
 };
-const fontRow = (styles, key, chev, opts) => { const f = fontInRow(styles, key), n = fontName(f); return `<button type="button" class="ss-font" data-ss-fontrow="${key}" aria-label="Font ${n}" aria-expanded="${opts.fontRow === key}" style="font-family:${fontFamilyCss(f).replace(/"/g, '&quot;')}"><span>${n}</span>${chev}</button>`; };
+const fontRow = (styles, key, chev, opts) => {
+  const { name, css } = siteFontFamily(fontInRow(styles, key), styles), label = escapeHtml(name);
+  return `<button type="button" class="ss-font" data-ss-fontrow="${key}" aria-label="Font ${label}" aria-expanded="${opts.fontRow === key}" style="font-family:${escapeHtml(css)}"><span>${label}</span>${chev}</button>`;
+};
 
 export function siteStylesHtml(styles, view = null, rows = [], opts = {}) {
   const { vars, font, button } = resolveSiteStyles(styles);

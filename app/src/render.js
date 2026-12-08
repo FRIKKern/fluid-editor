@@ -45,6 +45,7 @@ import { mapNameAttrs, mapPinHtml } from './map-place.js';
 import { htmlLangAttrs, pageLang, seoHeadHtml } from './page-seo.js';
 import { zoneLine } from './form-timezone.js';
 import { pageSeoTitle } from './page-seo-title.js';
+import { decodeHtmlEntities } from './html-entities.js';
 import { pageSchemaHtml } from './page-schema.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
 import { LIGHTBOX_GALLERY_SCRIPT } from './lightbox-gallery.js';
@@ -1422,14 +1423,15 @@ export function pageDescription(model) {
     for (const s of (model.sections || []).filter((x) => !x.hidden)) for (const b of [...(s.blocks || [])].sort(descOrder)) {
       const p = !text && b.type === 'text' && shownAt(b) && /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(fillTokens(b.html || '', tokenCtx(model))); // text-tokens.js
       if (!p) continue;
-      text = p[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+      text = decodeHtmlEntities(p[1].replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
     }
     text = guardEmailText(text);
   }
   const chars = [...text];
-  if (chars.length < 160) return text;
+  if (chars.length <= 160) return text;
   const cut = chars.slice(0, 160).join(''), sp = cut.lastIndexOf(' ');
-  return (sp > 0 ? cut.slice(0, sp) : chars.slice(0, 159).join('')).replace(/[\s,;:]+$/, '');
+  const whole = chars[160] === ' ' ? cut : sp > 0 ? cut.slice(0, sp) : chars.slice(0, 159).join('');
+  return whole.replace(/[\s,;:]+$/, '');
 }
 // The head tags that carry it, with the title as og:title; an empty page gets no description tags. Beside them the tab
 // icon and link-preview picture (page-icon.js); `base`, page.html's own address, makes a site-path picture absolute.

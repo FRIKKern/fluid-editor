@@ -3,26 +3,36 @@
 // the text colour's lightness the least amount that reaches 4.5, keeping its hue and saturation.
 import { contrast } from './color-math.js';
 import { SEE_AS, seeAs, hardPairs } from './palette-cvd.js';
+import { formatPaletteHsl, paletteHslParts } from './palette-colors.js';
 
 const FIVE = [['Light', 'white'], ['Light accent', 'lightAccent'], ['Accent', 'accent'], ['Dark accent', 'darkAccent'], ['Dark', 'black']];
 export const markOf = (r) => (r >= 7 ? 'AAA' : r >= 4.5 ? 'AA' : r >= 3 ? 'Large' : 'Fail');
 // Shown to one decimal, never more than it reads: 4.47 shows 4.4, not 4.5.
 const shown = (r) => (Math.floor(r * 10) / 10).toFixed(1);
+const paletteContrast = (a, b) => {
+  const text = paletteHslParts(a), back = paletteHslParts(b);
+  return text && back ? contrast(formatPaletteHsl(text), formatPaletteHsl(back)) : NaN;
+};
 
 // Every pair: rows of text colours, each a row of backgrounds. v maps a role to its 'h,s%,l%'.
 export const pairGrid = (v) => FIVE.map(([textName, text]) => FIVE.map(([backName, back]) => {
-  const ratio = contrast(v[text], v[back]);
+  const ratio = paletteContrast(v[text], v[back]);
   return { text, back, textName, backName, ratio, mark: markOf(ratio) };
 }));
 
 // The text colour moved by the least lightness, in tenths, that reads 4.5 on back; the text itself when it already does,
 // null when nothing does.
 export function fixFor(text, back, line = 4.5) {
-  if (contrast(text, back) >= line) return text;
-  const [h, s, l] = String(text).split(',').map(parseFloat);
-  const at = (x) => `${h},${s}%,${Number(x.toFixed(1))}%`;
-  for (let d = 0.1; d <= 100; d += 0.1) {
-    for (const x of [l - d, l + d]) if (x >= 0 && x <= 100 && contrast(at(x), back) >= line) return at(x);
+  const fg = paletteHslParts(text), bg = paletteHslParts(back);
+  if (!fg || !bg || !Number.isFinite(line) || line > 21) return null;
+  const against = formatPaletteHsl(bg);
+  if (contrast(formatPaletteHsl(fg), against) >= line) return text;
+  const [h, s, l] = fg, start = l * 10;
+  let low = Math.floor(start), high = low + 1;
+  while (low >= 0 || high <= 1000) {
+    const tenth = low >= 0 && (high > 1000 || start - low <= high - start) ? low-- : high++;
+    const next = formatPaletteHsl([h, s, tenth / 10]);
+    if (contrast(next, against) >= line) return next;
   }
   return null;
 }
@@ -42,7 +52,7 @@ export function contrastHtml(real, pair, see = 'typical') {
   const c = grid.flat().find((x) => `${x.text}|${x.back}` === pair);
   let note = '';
   if (c) {
-    const fix = c.text !== c.back && contrast(real[c.text], real[c.back]) < 4.5 && fixFor(real[c.text], real[c.back]);
+    const fix = c.text !== c.back && paletteContrast(real[c.text], real[c.back]) < 4.5 && fixFor(real[c.text], real[c.back]);
     note = `<div class="ss-pc-note">${c.textName} on ${c.backName} reads ${shown(c.ratio)}, ${c.mark}${isHard(c.text, c.back) ? ', and is hard to tell apart' : ''}.${fix ? ` <button type="button" class="ss-pc-fix" data-pal-fix="${c.text}|${c.back}">Fix</button>` : ''}</div>`;
   }
   const hardNote = hard.length ? `<p class="ss-pc-hard">Hard to tell apart: ${hard.map(([, , n]) => n).join(', ')}</p>` : '';
