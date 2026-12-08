@@ -12,7 +12,7 @@ const tidy = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const TOKEN = new RegExp(`\\{\\{(${NAMES.join('|')})\\}\\}|\\{(${NAMES.join('|')})\\}`, 'g');
 // Find tag names and text. Scan attributes separately so each tag is consumed in one pass.
 const HTML = /<!--|<!|<(\/?)([a-z][^\t\n\f\r />]*)|([^<]+)/gi;
-const RAW_TEXT = new Set(['style', 'textarea', 'title']);
+const RAW_TEXT = new Set(['style', 'textarea', 'title', 'iframe', 'noembed', 'noframes', 'noscript', 'xmp', 'plaintext']);
 
 // A quote opens a quoted value only immediately after the attribute's equals sign and optional whitespace.
 const tagEnd = (source, start) => {
@@ -51,9 +51,19 @@ const scriptEnd = (source, start) => {
 };
 
 const rawTextEnd = (source, start, name) => {
+  if (name === 'plaintext') return source.length;
   const close = new RegExp(`</${name}(?=[\\t\\n\\f\\r />])`, 'gi');
   close.lastIndex = start;
   return close.test(source) ? tagEnd(source, close.lastIndex) : source.length;
+};
+
+const commentEnd = (source, start) => {
+  // These short endings are recognized only immediately after the opening delimiter.
+  if (source[start] === '>') return start + 1;
+  if (source.startsWith('->', start)) return start + 2;
+  const close = /--!?>/g;
+  close.lastIndex = start;
+  return close.test(source) ? close.lastIndex : source.length;
 };
 
 // The values a page's tokens take: this year, the header's title and the page's SEO Title or Title.
@@ -77,9 +87,13 @@ export function fillTokens(html, ctx) {
       parts.lastIndex = end;
       out += source.slice(hit.index, end);
     } else if (!text) {
-      const close = part === '<!--' ? '-->' : '>';
-      const at = source.indexOf(close, end);
-      end = parts.lastIndex = at < 0 ? source.length : at + close.length;
+      if (part === '<!--') {
+        end = commentEnd(source, end);
+      } else {
+        const at = source.indexOf('>', end);
+        end = at < 0 ? source.length : at + 1;
+      }
+      parts.lastIndex = end;
       out += source.slice(hit.index, end);
     } else if (inCode || !text.includes('{')) {
       out += text;

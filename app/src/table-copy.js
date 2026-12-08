@@ -27,19 +27,20 @@ export function bindTableCopy(doc, cellText = visibleCellText, isVisible = visib
     return formula ? "'" + text : text;
   };
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  // Read all rows for the column positions, even when a filter hides the start of a spanning cell.
+  // Rows without layout boxes are skipped. Collapsed or invisible rows still take part in rowspan placement.
   const read = (table) => {
     const rows = [];
-    let group, groupVisible, spans = [];
+    let group, groupVisible, spans = [], nextRowIndex = 0;
     for (const r of table.rows) {
       if (r.parentElement !== group) {
         group = r.parentElement;
         groupVisible = !group.classList.contains('table-filter-none') && isVisible(group, win);
         spans = [];
+        nextRowIndex = 0;
       }
-      if (!groupVisible) continue;
+      if (!groupVisible || r.hidden || win.getComputedStyle(r).display === 'none') continue;
       const visible = isVisible(r, win);
-      const index = r.sectionRowIndex;
+      const index = nextRowIndex++;
       const slots = [];
       spans.forEach((c, col) => { if (c.end > index) slots[col] = c; });
       let col = 0;

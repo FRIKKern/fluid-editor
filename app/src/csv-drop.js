@@ -33,21 +33,20 @@ const csvRows = (text) => {
         cell.includes(',') && readNumber(cell, true) !== null)),
     };
   });
-  // Quotes can identify the delimiter even on a lone row. When commas split every row, a ragged comma file can look
-  // regular with semicolons. Prefer commas unless semicolons also keep comma-formatted numbers intact.
+  // Quotes can identify the delimiter even on a lone row. A ragged comma file can look regular with semicolons.
+  // Prefer commas unless semicolons preserve decimal commas or consistently split more data records.
   const commaSplitsTable = comma.width > 1 && comma.present > 0;
-  const commaSplitsEveryRow = commaSplitsTable && comma.present === comma.records.length - 1;
   const choices = [comma, ...alternates.filter(({ sep, records, width, present, quoted, aligned, decimalCommas }) => {
     if (quoted > 0) return true;
     if (records.length === 1) return width > 1 && comma.width === 1;
     if (sep === ';' && commaSplitsTable) {
-      if (commaSplitsEveryRow) return decimalCommas && aligned > 1 && aligned >= comma.aligned;
-      return aligned > 1 && aligned > comma.aligned;
+      return (decimalCommas && aligned > 0 && aligned >= comma.aligned)
+        || (present > comma.present && aligned > 1 && aligned > comma.aligned);
     }
     return width > 1 && present > 0;
   })];
   choices.sort((a, b) => b.quoted - a.quoted || b.aligned - a.aligned
-    || (commaSplitsEveryRow ? Number(b.decimalCommas) - Number(a.decimalCommas) : 0)
+    || (commaSplitsTable ? Number(b.decimalCommas) - Number(a.decimalCommas) : 0)
     || b.consistent - a.consistent || b.present - a.present || b.width - a.width);
   return padRows(choices[0].records.map(({ cells }) => cells));
 };

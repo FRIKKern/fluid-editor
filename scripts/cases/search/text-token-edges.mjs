@@ -10,6 +10,10 @@ export default ({ query }) => {
     '<p title="1 > 0 {year}" data-note=\'{page} > x\'>&lt;A &amp; B&gt; {year}</p>');
   check('<!-- <code> > {year} --> <pre><code>{page}</code>{site}</pre> {page}',
     '<!-- <code> > {year} --> <pre><code>{page}</code>{site}</pre> About');
+  check('<!-->{page}', '<!-->About');
+  check('<!--->{page}', '<!--->About');
+  check('<!--x--!>{page}', '<!--x--!>About');
+  check('<!--x-><code>{page}', '<!--x-><code>{page}');
   check('<code-sample>{page}</code-sample> {year}', '<code-sample>About</code-sample> <span data-token="year">2026</span>');
   check('<style>.label { content: "{site}" }</style><textarea>{page} <code></textarea> {page}',
     '<style>.label { content: "{site}" }</style><textarea>{page} <code></textarea> About');
@@ -23,10 +27,13 @@ export default ({ query }) => {
   check(`${mixed} <p>{year}</p>`, `${mixed} <p><span data-token="year">2026</span></p>`);
   const inert = '<script type=text/plain data-note=x">{page}</script>';
   check(`${inert}<p>{page}</p>`, `${inert}<p>About</p>`);
-  for (const tag of ['style', 'textarea', 'title']) {
+  check('<iframe><code>{page}</iframe>{page}', '<iframe><code>{page}</iframe>About');
+  for (const tag of ['style', 'textarea', 'title', 'iframe', 'noembed', 'noframes', 'noscript', 'xmp']) {
     const raw = `<${tag} data-note=x' alt="> {year}">{page} <code></${tag} data-note=x" another='> {site}'>`;
     check(`${raw} {page}`, `${raw} About`);
   }
+  const plaintext = '<plaintext><code>{page}</code></plaintext>{page}';
+  check(plaintext, plaintext);
   check(`<p data-note=x"{site} another='> {year}'>{page}</p>`, `<p data-note=x"{site} another='> {year}'>About</p>`);
   check('7 < 8 {page} {{days until 2026-12-09}} {days until 2026-12-09}',
     '7 < 8 About {days until 2026-12-09} <span data-token="until" data-at="2026-12-09">tomorrow</span>');

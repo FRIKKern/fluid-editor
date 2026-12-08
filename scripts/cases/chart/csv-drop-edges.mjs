@@ -35,6 +35,10 @@ export default ({ is }) => {
     tableRows(csv, 'Name,Note;Type\nAda,yes;no,extra\nBob,no;yes,extra'),
     [['Name', 'Note;Type', ''], ['Ada', 'yes;no', 'extra'], ['Bob', 'no;yes', 'extra']],
   ));
+  is('CSV drop keeps ragged comma columns when a trailing record has one cell', same(
+    tableRows(csv, 'A,B;C\nx,y;z,w\nr,s;t,u\ntail'),
+    [['A', 'B;C', ''], ['x', 'y;z', 'w'], ['r', 's;t', 'u'], ['tail', '', '']],
+  ));
   is('CSV drop reads semicolon rows with decimal commas', same(
     tableRows(csv, 'City;Value\nOslo;3,25\nBergen;4,50'),
     [['City', 'Value'], ['Oslo', '3,25'], ['Bergen', '4,50']],
@@ -42,6 +46,10 @@ export default ({ is }) => {
   is('CSV drop reads semicolons and decimal commas when commas also split every record', same(
     tableRows(csv, 'City;Value, EUR\nOslo;3,25\nBergen;4,50'),
     [['City', 'Value, EUR'], ['Oslo', '3,25'], ['Bergen', '4,50']],
+  ));
+  is('CSV drop keeps a decimal comma in the only data record', same(
+    tableRows(csv, 'City;Value, EUR\nOslo;3,25'),
+    [['City', 'Value, EUR'], ['Oslo', '3,25']],
   ));
   is('CSV drop reads semicolons when some body rows have no comma', same(
     tableRows(csv, 'Name;Team;Note, optional\nAda;Ops;yes, often\nBob;Dev;no'),

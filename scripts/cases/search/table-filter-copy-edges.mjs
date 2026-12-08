@@ -20,7 +20,6 @@ class Element {
   get tBodies() { return this.children.filter((el) => el.tagName === 'TBODY'); }
   get rows() { return this.tagName === 'TABLE' ? this.children.flatMap((el) => el.rows) : this.children; }
   get cells() { return this.children; }
-  get sectionRowIndex() { return this.parentElement.rows.indexOf(this); }
   get nextElementSibling() { return this.parentElement.children[this.parentElement.children.indexOf(this) + 1]; }
   get isConnected() { return this.tagName === 'BODY' || !!this.parentElement?.isConnected; }
   getClientRects() { return [{}]; }
@@ -136,7 +135,7 @@ export default ({ query }) => {
   const merged = td('Merged', { colSpan: 2, rowSpan: 0 });
   const note = td('Say "hi"\tthereagain < & >', { innerText: 'Say "hi"\tthere\nagain < & >' });
   const records = node('tbody', row(merged, note, '5'), Object.assign(row('Hidden', '6'), { hidden: true }), row('Last'));
-  const later = node('tbody', Object.assign(row(td('Private', { rowSpan: 2 }), '99'), { hidden: true }), row('After'));
+  const later = node('tbody', concealed(row(td('Private', { rowSpan: 2 }), '99'), 'collapse'), row('After'));
   const empty = Object.assign(node('tbody', row('No rows match')), { className: 'table-filter-none' });
   const copyTable = (...groups) => {
     const { doc, clipboard } = page(node('table', ...groups));
@@ -157,6 +156,20 @@ export default ({ query }) => {
   query(visible['text/plain'] === 'Oslo\t5', 'Table copy omits CSS-hidden rows and row groups from plain text');
   query(visible['text/html'] === '<table><tr><td>Oslo</td><td>5</td></tr></table>',
     'Table copy omits CSS-hidden rows and row groups from HTML');
+
+  for (const [what, hide] of [
+    ['display:none', undisplayed],
+    ['hidden', (el) => Object.assign(el, { hidden: true })],
+  ]) {
+    const hiddenSpan = copyTable(node('tbody', hide(row(td('Hidden', { rowSpan: 2 }))), row('A', 'B')));
+    query(hiddenSpan['text/plain'] === 'A\tB' &&
+      hiddenSpan['text/html'] === '<table><tr><td>A</td><td>B</td></tr></table>',
+      `A ${what} row does not reserve rowspan columns in either clipboard format`);
+  }
+  const spanning = copyTable(node('tbody', row(td('Merged', { rowSpan: 2 }), 'A'), undisplayed(row('Hidden')), row('B')));
+  query(spanning['text/plain'] === 'Merged\tA\n\tB' &&
+    spanning['text/html'] === '<table><tr><td rowspan="2">Merged</td><td>A</td></tr><tr><td>B</td></tr></table>',
+    'Table copy counts rendered rows when a visible rowspan crosses a display-none row');
 
   const collapsed = copyTable(node('tbody', row('Oslo')), concealed(node('tbody', row('Bergen')), 'collapse'));
   query(collapsed['text/plain'] === 'Oslo' && collapsed['text/html'] === '<table><tr><td>Oslo</td></tr></table>',
