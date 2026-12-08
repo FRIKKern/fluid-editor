@@ -129,13 +129,30 @@ export const fontListLink = (f) => {
 // An entry whose name or src could end its CSS string or the style element (a hand-made model file) is left out.
 const customFonts = (styles) => (Array.isArray(styles?.fonts) ? styles.fonts : [])
   .filter((f) => typeof f?.name === 'string' && f.name && !/[",\\<>]/.test(f.name) && typeof f.src === 'string' && /^data:[^"<>\\)\s]*$/.test(f.src));
-export const customFontNames = (styles) => customFonts(styles).map((f) => f.name);
-// A saved upload pick holds the exact filename. Other values still use CSS stack syntax.
-export const siteFontFamily = (f, styles) => fontFamily(f, customFonts(styles).some(({ name }) => name === f));
+// The picker quotes uploaded generic names so the bare value still means the CSS generic.
+const customFontPick = (name) => fontFamily(name).css === name.toLowerCase() ? family(name) : name;
+const customFontForPick = (styles, pick) => customFonts(styles).find(({ name }) => customFontPick(name) === pick);
+export const customFontNames = (styles) => customFonts(styles).map(({ name }) => customFontPick(name));
+export const siteFontFamily = (f, styles) => {
+  const own = customFontForPick(styles, f);
+  return own ? fontFamily(own.name, true) : fontFamily(f);
+};
 export const fontFamilyCss = (f, styles) => siteFontFamily(f, styles).css;
 export const customFontCss = (styles) => customFonts(styles)
   .map((f) => `@font-face { font-family: "${f.name}"; src: url("${f.src}"); font-display: swap; }\n`).join('');
 export const pickedFonts = (styles) => { const own = customFontNames(styles); return [...new Set(Object.values(styles?.type || {}).map((t) => t?.family).filter((f) => isFontName(f) && !own.includes(f)))]; };
+export function removeCustomFont(styles, pick) {
+  const own = customFontForPick(styles, pick);
+  if (!own) return styles;
+  const fonts = styles.fonts.filter((f) => f?.name !== own.name);
+  if (!styles.type) return { ...styles, fonts };
+  const type = Object.fromEntries(Object.entries(styles.type).map(([key, row]) => {
+    if (row?.family !== pick) return [key, row];
+    const { family, ...rest } = row;
+    return [key, rest];
+  }));
+  return { ...styles, fonts, type };
+}
 
 // Headings, Paragraphs and Spacing rows (parity/findings/CAP-SITESTYLEROWS.json): each is one of the
 // page's own values. Line Height in em, Letter Spacing in rem for headings and em for paragraphs, sizes as the value in the size formula.

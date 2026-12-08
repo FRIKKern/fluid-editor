@@ -2,7 +2,7 @@ import { recentFonts, fontFileName, fontRowsHtml, watchFontRows } from '../../..
 import { fontFamily } from '../../../app/src/font-names.js';
 import { findFontPacks } from '../../../app/src/font-pack-list.js';
 import { pairsFor } from '../../../app/src/font-pairs.js';
-import { fontFamilyCss, siteStylesHead } from '../../../app/src/site-style-packs.js';
+import { fontFamilyCss, pickedFonts, removeCustomFont, siteFontFamily, siteStylesHead } from '../../../app/src/site-style-packs.js';
 import { siteStylesHtml } from '../../../app/src/site-styles.js';
 import { typeSheetHtml } from '../../../app/src/ss-type-sheet.js';
 import { demoModel } from '../../../app/src/demo.js';
@@ -76,21 +76,63 @@ export default ({ query }) => {
   const own = fontRowsHtml({ fonts: [{ name: custom, src: 'data:font/woff2;base64,AAAA' }] }, 'h', 'specimen');
   query(own.includes('data-ss-font="Type &amp;quot; Specimen"') && own.includes('data-ss-font-remove="Type &amp;quot; Specimen"'),
     'picking and removing a custom font use the same literal name');
-  const uploaded = (file, fallback) => {
-    const name = fontFileName(file);
-    return { fonts: [{ name, src: 'data:font/woff2;base64,AAAA' }], type: { h: { family: name }, p: { family: fallback } } };
-  };
+  const upload = (site, file) => ({ ...site, fonts: [{ name: fontFileName(file), src: 'data:font/woff2;base64,AAAA' }] });
+  const uploaded = (file, fallback) => upload({ type: { h: { family: `"${fontFileName(file)}"` }, p: { family: fallback } } }, file);
+  const activeFontRow = (html, attrs) => [...html.matchAll(/<button[^>]+>/g)]
+    .some(([tag]) => tag.includes(attrs) && tag.includes('aria-pressed="true"'));
   for (const [file, fallback, expected] of [['Serif.woff2', 'serif', 'serif'], ['Monospace.woff2', 'Georgia, serif', '"Georgia", serif'], ['Cursive.woff2', 'system-ui', 'system-ui']]) {
-    const site = uploaded(file, fallback), name = site.type.h.family, head = siteStylesHead(site);
+    const site = uploaded(file, fallback), name = site.fonts[0].name, head = siteStylesHead(site);
     query(head.includes(`@font-face { font-family: "${name}";`)
       && head.includes(`h1, h2, h3, h4, .header-title { font-family: "${name}", sans-serif; }`)
       && head.includes(`body, .header-nav-item, .header-action { font-family: ${expected}; }`)
       && !head.includes(`family=${name}`),
       `an uploaded ${file} is used for headings and the paragraph fallback stays generic`);
     const sample = `style="font-family:&quot;${name}&quot;, sans-serif"`;
-    query(fontRowsHtml(site, 'h', name).includes(sample) && siteStylesHtml(site, 'Headings').includes(sample),
-      `the custom ${name} picker row and selected sample use the uploaded face`);
+    query(activeFontRow(fontRowsHtml(site, 'h', name), `data-ss-font="&quot;${name}&quot;" data-ss-custom`)
+      && siteFontFamily(site.type.h.family, site).css === `"${name}", sans-serif`
+      && siteStylesHtml(site, 'Headings').includes(sample),
+      `the custom ${name} picker row is active and its selected sample uses the uploaded face`);
   }
+  const generics = ['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-serif', 'ui-sans-serif', 'ui-monospace', 'ui-rounded', 'emoji', 'math', 'fangsong'];
+  query(generics.every((keyword) => [keyword, keyword.toUpperCase()].every((name) => {
+    const site = uploaded(`${name}.woff2`, name);
+    return fontFamilyCss(name, site) === keyword && fontFamilyCss(site.type.h.family, site) === `"${name}", sans-serif`;
+  })), 'bare CSS generics keep their meaning even when an upload has the same spelling and case');
+
+  const paragraphRule = 'body, .header-nav-item, .header-action { font-family: serif; }';
+  const headingRule = 'h1, h2, h3, h4, .header-title { font-family: "serif", sans-serif; }';
+  const beforeSerif = { type: { h: { weight: 600 }, p: { family: 'serif' } } };
+  const withSerif = upload(beforeSerif, 'serif.woff2');
+  const beforePick = fontRowsHtml(withSerif, 'h', 'serif');
+  const decodePick = (html, attr) => new RegExp(`${attr}="([^"]+)"`).exec(html)?.[1].replaceAll('&quot;', '"');
+  const customPick = decodePick(beforePick, 'data-ss-font');
+  const genericRow = 'data-ss-font="serif"';
+  const customRow = 'data-ss-font="&quot;serif&quot;" data-ss-custom';
+  query(customPick === '"serif"' && !activeFontRow(beforePick, customRow),
+    'uploading serif.woff2 adds a distinct unselected Custom row');
+  query([beforeSerif, withSerif].every((site) => siteStylesHead(site).includes(paragraphRule)),
+    'uploading serif.woff2 preserves the already-selected generic Paragraphs CSS');
+  const serifHeadings = { ...withSerif, type: { ...withSerif.type, h: { ...withSerif.type.h, family: customPick } } };
+  const serifHead = siteStylesHead(serifHeadings);
+  query(serifHead.includes(headingRule) && serifHead.includes(paragraphRule),
+    'choosing the uploaded serif for Headings keeps the Paragraphs generic CSS');
+  query(same(pickedFonts(serifHeadings), ['serif']) && !serifHead.includes('family=serif:'),
+    'the quoted upload is absent from pickedFonts and the generic needs no Google Fonts link');
+  const headingRows = fontRowsHtml(serifHeadings, 'h'), paragraphRows = fontRowsHtml(serifHeadings, 'p');
+  query(activeFontRow(headingRows, customRow) && !activeFontRow(headingRows, genericRow),
+    'Headings marks the uploaded serif active');
+  query(activeFontRow(paragraphRows, genericRow) && !activeFontRow(paragraphRows, customRow),
+    'Paragraphs keeps the bare serif active while the uploaded row stays off');
+  const removePick = decodePick(paragraphRows, 'data-ss-font-remove');
+  const removedSerif = removeCustomFont(serifHeadings, removePick);
+  const removedHead = siteStylesHead(removedSerif);
+  query(removePick === customPick && same(removedSerif, { ...beforeSerif, fonts: [] }),
+    'removing serif.woff2 clears the uploaded Headings pick and preserves Paragraphs and the heading weight');
+  query(removedHead.includes(paragraphRule) && !removedHead.includes(headingRule)
+    && !removedHead.includes('@font-face { font-family: "serif"')
+    && activeFontRow(fontRowsHtml(removedSerif, 'p'), genericRow),
+    'after removing serif.woff2 the generic Paragraphs selection stays active and its CSS stays bare');
+
   const monoSheet = typeSheetHtml(uploaded('monospace.woff2', 'system-ui'));
   query(monoSheet.includes('font-family:&quot;monospace&quot;, sans-serif;') && monoSheet.includes('font-family:monospace;'),
     'the type sheet uses the uploaded heading face and keeps the built-in monospace specimen generic');
