@@ -100,6 +100,7 @@ export default ({ query }) => {
     `<form><svg><foreignObject><template><p>x<form>y</form></template>${pageCdata}`);
   const cdataToken = '<![CDATA[>{page}]]>';
   const htmlToken = '<![CDATA[>ABOUT]]>';
+  const filledCdata = '<![CDATA[>About]]>';
   const checkScope = (prefix, foreign, suffix = '') => {
     const actual = fillTokens(prefix + cdataToken + suffix, { page: 'ABOUT' });
     query(actual === prefix + (foreign ? cdataToken : htmlToken) + suffix, `Text token namespace in ${actual}`);
@@ -129,6 +130,19 @@ export default ({ query }) => {
   ]) checkScope(`<svg><desc>${tags}`, foreign);
   check('<svg><desc><p><b></p><![CDATA[>{page}]]><![CDATA[>{page}]]>',
     '<svg><desc><p><b></p><![CDATA[>{page}]]><![CDATA[>About]]>');
+  for (const tag of ['rb', 'rtc', 'rp', 'rt']) {
+    const prefix = `<svg><foreignObject><p><b></p><${tag}></${tag}>`;
+    // The ruby start tag leaves <b> detached. Only the characters in the first CDATA reconstruct it.
+    check(`${prefix}${cdataToken}${cdataToken}`, `${prefix}${cdataToken}${filledCdata}`);
+  }
+  for (const tag of ['a', 'b']) {
+    // One end tag can move the subject past eight blocks. It takes another end tag to remove it.
+    for (const ends of [1, 2]) {
+      const prefix = `<svg><desc><${tag}>${'<div>'.repeat(8)}${`</${tag}>`.repeat(ends)}${'</div>'.repeat(8)}`;
+      check(`${prefix}${cdataToken}${cdataToken}`, `${prefix}${cdataToken}${ends === 1 ? filledCdata : cdataToken}`);
+    }
+  }
+  checkScope('<svg><desc><span><a><span><div><span></a></span></div></span>', true);
   checkScope('<svg><foreignObject><select><b><input></foreignObject>', false, `</b>${cdataToken}</foreignObject></svg>`);
   for (const tag of ['td', 'th', 'tr', 'tbody', 'thead', 'tfoot', 'caption']) {
     checkScope(`<svg><foreignObject><template><${tag}><svg><desc></${tag}>`, false);
@@ -140,6 +154,11 @@ export default ({ query }) => {
   checkScope('<svg><foreignObject><template><div><td><svg><desc></td>', true);
   checkScope('<svg><foreignObject><template><template><td></td></template><td><svg><desc></td>', false);
   checkScope('<svg><foreignObject><template><td><b><select></td><th><select><input></th></template><input>', true);
+  for (const group of ['', '<table>', '<tbody>', '<thead>', '<tfoot>']) {
+    checkScope(`<svg><desc><template>${group}<tr><svg></table>`, false);
+  }
+  checkScope('<svg><desc><template><td><svg></table>', true);
+  checkScope('<svg><desc><table><template><tr><svg></table></template>', false);
 
   const tableSelect = '<svg><foreignObject><table><select>';
   checkScope(tableSelect + '<input type="hidd&#101;n"><svg><desc></select>', true);
@@ -186,4 +205,28 @@ export default ({ query }) => {
   check(`<p data-note=x"{site} another='> {year}'>{page}</p>`, `<p data-note=x"{site} another='> {year}'>About</p>`);
   check('7 < 8 {page} {{days until 2026-12-09}} {days until 2026-12-09}',
     '7 < 8 About {days until 2026-12-09} <span data-token="until" data-at="2026-12-09">tomorrow</span>');
+
+  const sizes = [1000, 2000, 4000, 8000];
+  for (const [tag, block] of [['a', '<div>'], ['b', '<span><section>']]) {
+    fillTokens(`<${tag}>${block.repeat(256)}${`</${tag}>`.repeat(256)}`, ctx);
+    const medians = [];
+    let scales = true;
+    for (const n of sizes) {
+      const html = `<${tag}>${block.repeat(n)}${`</${tag}>`.repeat(n)}`;
+      let result;
+      const samples = Array.from({ length: 7 }, () => {
+        const start = process.cpuUsage();
+        result = fillTokens(html, ctx);
+        const { user, system } = process.cpuUsage(start);
+        return (user + system) / 1000;
+      });
+      query(result === html, `Repeated </${tag}> preserves markup at depth ${n}`);
+      const median = samples.sort((a, b) => a - b)[3];
+      scales = median <= 3.5 * (medians.at(-1) ?? Infinity) + 2;
+      medians.push(median);
+      if (!scales || median > 250) break;
+    }
+    query(medians.length === sizes.length && scales && medians.at(-1) <= 18 * medians[0] + 4,
+      `Repeated </${tag}> CPU scaling at 1k / 2k / 4k / 8k: ${medians.map((ms) => ms.toFixed(2)).join(' / ')} ms`);
+  }
 };
