@@ -190,6 +190,7 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
   };
   return {
     finish, readModel,
+    ownsSave: recoveryGuard(win, key, true),
     guardCommit(guard) {
       const current = recoveryGuard(win, key, true);
       publish = (run) => guard(() => current() && run());

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { bindSaveConflict, revKey } from '../../../app/src/save-conflict.js';
 import { bindAutoSave } from '../../../app/src/auto-save.js';
 import { clearDraft, draftBaseline, draftForSave, keepDraft, offerDraft } from '../../../app/src/draft-keep.js';
-import { failOf, stashPictures } from '../../../app/src/picture-store.js';
+import { failOf, hashOf, stashPictures } from '../../../app/src/picture-store.js';
 import { FOOTER_KEY, keepSiteFooter, withSiteFooter } from '../../../app/src/site-footer.js';
 import { dropOldestVersion, keepVersion } from '../../../app/src/save-versions.js';
 
@@ -187,7 +187,7 @@ export default async ({ query }) => {
   query(createdThenRemoved.conflict.note() === 'Removed in another tab',
     'Save conflict: a saved copy first seen in another tab can then be recognized as removed');
 
-  const globals = ['document', 'window', 'localStorage', 'setTimeout', 'clearTimeout'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
+  const globals = ['document', 'window', 'localStorage', 'indexedDB', 'setTimeout', 'clearTimeout'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
   const timers = new Map();
   const realNow = Date.now;
   let now = realNow();
@@ -901,25 +901,29 @@ export default async ({ query }) => {
     query(!samePage.has(draftKey), 'Save conflict: Undo clears a local draft from the current revision');
 
     const modelWithFooter = (title) => ({ title, sections: [], footer: [{ id: title, blocks: [] }] });
+    const saveTab = (data, model, savedJson, { locks = null, beforeMutation, stash = stashPictures, note = () => {} } = {}) => {
+      let save;
+      const tab = bind(data, (...args) => save(...args), locks, beforeMutation);
+      save = editorSave({
+        window: tab.win, key, model, savedJson, draftBaseline, draftForSave, stashPictures: stash, failOf,
+        dropOldestVersion, keepSiteFooter, keepVersion, note,
+        updateUi() {}, keepSiteSetting: (name) => (snapshot) => tab.localStorage.setItem(name, snapshot.title),
+      });
+      return tab;
+    };
     for (const outcome of ['successor saves', 'lease expires', 'revision advances', 'recovery fails while still owned']) {
       const original = modelWithFooter('Original'), firstModel = modelWithFooter('First'), nextModel = modelWithFooter('Successor');
       const originalJson = JSON.stringify(original), firstJson = JSON.stringify(firstModel);
       const data = new Map([[key, originalJson], [rev, '{"n":1}']]);
       const notes = [];
       let guardedSettings = true;
-      const saveTab = (model, savedJson) => {
-        let save;
-        const tab = bind(data, (...args) => save(...args), null, (k) => {
-          if (k === FOOTER_KEY || k === `${key}:saves`) guardedSettings &&= tab.win.indexedDB.active;
-        });
-        save = editorSave({
-          window: tab.win, key, model, savedJson, draftBaseline, draftForSave, stashPictures, failOf,
-          dropOldestVersion, keepSiteFooter, keepVersion, note: (text) => notes.push(text),
-          updateUi() {}, keepSiteSetting: (name) => (snapshot) => tab.localStorage.setItem(name, snapshot.title),
-        });
-        return tab;
+      const options = {
+        beforeMutation: (k, _v, guarded) => {
+          if (k === FOOTER_KEY || k === `${key}:saves`) guardedSettings &&= guarded;
+        },
+        note: (text) => notes.push(text),
       };
-      const firstTab = saveTab(firstModel, originalJson);
+      const firstTab = saveTab(data, firstModel, originalJson, options);
       globalThis.localStorage = firstTab.localStorage;
       keepSiteFooter(original);
       keepVersion(key, originalJson);
@@ -937,7 +941,7 @@ export default async ({ query }) => {
       let saved = firstModel, published = original;
       if (outcome === 'successor saves' || outcome === 'lease expires') now = JSON.parse(data.get(lease)).until + 1;
       if (outcome === 'successor saves') {
-        const successor = saveTab(nextModel, firstJson);
+        const successor = saveTab(data, nextModel, firstJson, options);
         globalThis.localStorage = successor.localStorage;
         query(await successor.conflict.save() === true && !data.has(lease),
           'Save lease: a successor can save its footer while the first Save waits on recovery');
@@ -963,6 +967,82 @@ export default async ({ query }) => {
         && settings.every((title) => title === published.title)
         && (faults ? faults === 2 && notes.at(-1) === 'Page saved. Draft recovery could not be updated.' : true),
       `Save lease: settings and history publish only from the current committed revision with an active lease (${outcome})`);
+    }
+
+    const picturePage = (title, letter) => {
+      const model = modelWithFooter(title);
+      model.sections.push({ id: 'images', blocks: [{ type: 'image', src: `data:image/png;base64,${letter.repeat(200)}` }] });
+      return model;
+    };
+    const original = modelWithFooter('Original'), originalJson = JSON.stringify(original), historyKey = `${key}:saves`;
+    const protectedKeys = [key, rev, FOOTER_KEY, historyKey];
+    const firstPicture = picturePage('First', 'Q'), nextPicture = picturePage('Successor', 'R');
+    const pictureHash = (model) => hashOf(model.sections[0].blocks[0].src);
+    for (const outcome of ['successor', 'expiry', 'revision', 'still owned']) {
+      // Each editor has its own picture-store connection and shares the same durable pictures.
+      const { stashPictures: stash } = await import(`../../../app/src/picture-store.js?quota=${outcome}`);
+      const data = new Map([[key, originalJson], [rev, '{"n":1}']]), pictures = new Map();
+      const paused = Promise.withResolvers(), notes = [];
+      const quotaError = new DOMException('Picture storage is full', 'QuotaExceededError');
+      let opens = 0, writes = 0;
+      const failOpen = (req) => { req.error = quotaError; req.onerror(); };
+      Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: {
+        open() {
+          const req = { result: { transaction() {
+            const tx = { objectStore: () => ({ put(src, hash) { writes++; pictures.set(hash, src); } }) };
+            queueMicrotask(() => tx.oncomplete());
+            return tx;
+          } } };
+          if (++opens === 1) paused.resolve(req);
+          else {
+            const full = outcome === 'revision' || (outcome === 'successor' && opens > 2);
+            queueMicrotask(() => full ? failOpen(req) : req.onsuccess());
+          }
+          return req;
+        },
+      } });
+      const tab = saveTab(data, firstPicture, originalJson, {
+        locks: outcome === 'revision' ? lockQueue() : null, stash, note: (msg) => notes.push(msg),
+      });
+      globalThis.localStorage = tab.localStorage;
+      keepSiteFooter(original);
+      keepVersion(key, originalJson);
+      const saving = tab.conflict.save({ automatic: true });
+      const req = await paused.promise;
+      query(tab.conflict.pending() && data.get(key) === originalJson && writes === 0,
+        `Save picture quota: preparation pauses before any page or picture write (${outcome})`);
+      if (outcome === 'successor' || outcome === 'expiry') now = JSON.parse(data.get(lease)).until + 1;
+      if (outcome === 'successor') {
+        const { stashPictures: nextStash } = await import('../../../app/src/picture-store.js?quota-successor');
+        const successor = saveTab(data, nextPicture, originalJson, { stash: nextStash });
+        globalThis.localStorage = successor.localStorage;
+        const history = () => JSON.parse(data.get(historyKey)).map(({ model }) => model.title).join();
+        query(await successor.conflict.save() === true && pictures.has(pictureHash(nextPicture))
+          && withSiteFooter(JSON.parse(data.get(key))).footer[0].id === nextPicture.title
+          && history() === [nextPicture.title, original.title].join(),
+        'Save picture quota: a successor saves its picture and footer before the expired editor resumes');
+        globalThis.localStorage = tab.localStorage;
+      }
+      if (outcome === 'revision') data.set(rev, '{"n":2,"by":"other-writer"}');
+      const beforeRetry = protectedKeys.map((k) => data.get(k));
+      const previousPictures = JSON.stringify([...pictures]);
+      const previousOpens = opens;
+      // All attempts by the expired editor fail on quota in the reported successor race.
+      if (outcome === 'expiry') req.onsuccess();
+      else failOpen(req);
+      const result = await saving;
+      if (outcome === 'still owned') {
+        const history = JSON.parse(data.get(historyKey)).map(({ model }) => model.title);
+        query(result === true && opens === 2 && writes === 1 && pictures.has(pictureHash(firstPicture))
+          && JSON.parse(data.get(key)).sections[0].blocks[0].src === `store:${pictureHash(firstPicture)}`
+          && history.join() === firstPicture.title,
+        'Save picture quota: the active owner can still drop the oldest save and retry successfully');
+      } else {
+        query(result !== true && opens === previousOpens && JSON.stringify([...pictures]) === previousPictures
+          && protectedKeys.every((k, i) => data.get(k) === beforeRetry[i])
+          && !notes.length && !data.has(lease),
+        `Save picture quota: lost ownership leaves the saved revision, footer, history and pictures intact (${outcome})`);
+      }
     }
 
     for (const withLease of [false, true]) for (const timing of ['before recovery writes', 'before recovery commits', 'persistent failure']) {

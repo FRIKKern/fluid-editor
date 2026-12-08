@@ -164,7 +164,9 @@ function mapPictures(model, swap) {
         return address ? [[address, walk(copy)]] : [];
       }));
       return Object.fromEntries(Object.entries(node).map(([name, value]) => {
-        if (name === 'text' && node.type === 'markdown' && typeof value === 'string') return [name, mapMarkdownDestinations(value, swap)];
+        const markdown = (node.type === 'markdown' && name === 'text')
+          || (node.type === 'code' && node.codeMode === 'markdown' && name === 'html');
+        if (markdown && typeof value === 'string') return [name, mapMarkdownDestinations(value, swap)];
         return [name, walk(value, name === 'html' && node.codeMode === 'css' ? 'css' : name)];
       }));
     }
@@ -191,8 +193,8 @@ export const failOf = (e) => (e?.name === 'QuotaExceededError' || e?.name === 'N
   || (e?.name === 'AbortError' && /quota/i.test(e?.message || '')) ? 'full' : 'blocked');
 
 // The page's json for local storage, each picture swapped for its reference, after the pictures not yet stored are
-// written. Resolves { json } or { fail: 'full' | 'blocked' }.
-export async function stashPictures(pageJson) {
+// written. Resolves { json } or { fail: 'full' | 'blocked' | 'changed' }.
+export async function stashPictures(pageJson, ownsSave) {
   if (!/data:image\//i.test(pageJson)) return { json: pageJson };
   const fresh = new Map();
   const json = JSON.stringify(mapPictures(JSON.parse(pageJson), (src) => {
@@ -204,7 +206,9 @@ export async function stashPictures(pageJson) {
   if (!fresh.size) return { json };
   for (const h of fresh.keys()) pending.add(h);
   try {
-    const tx = (await open()).transaction(STORE, 'readwrite'), os = tx.objectStore(STORE);
+    const db = await open();
+    if (ownsSave && !ownsSave()) return { fail: 'changed' };
+    const tx = db.transaction(STORE, 'readwrite'), os = tx.objectStore(STORE);
     for (const [h, src] of fresh) os.put(src, h);
     await done(tx);
   } catch (e) { return { fail: failOf(e) }; } finally { for (const h of fresh.keys()) pending.delete(h); }

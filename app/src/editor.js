@@ -288,8 +288,8 @@ function load(raw) {
 }
 // The page as json, its pictures kept in the picture store and 'store:' references in its text (picture-store.js).
 // 'ok', 'changed' if another writer intervened, or 'full' or 'blocked' as the browser said.
-async function persist(json, write, afterWrite, drafts) {
-  const out = await stashPictures(json);
+async function persist(json, write, afterWrite, drafts, ownsSave) {
+  const out = await stashPictures(json, ownsSave);
   if (out.fail) return out.fail;
   try {
     return (await write(out.json, afterWrite, drafts)) ? 'ok' : 'changed';
@@ -11425,6 +11425,7 @@ async function savePage(write, signal) {
   if (editing) finishTextEdit(); // The words still in the edit go in, as with Exit
   const json = JSON.stringify(model), key = keyFor(page);
   const drafts = draftForSave(key, savedJson, json, () => JSON.stringify(model), window);
+  const ownsSave = () => !signal?.aborted && drafts.ownsSave();
   let pageKept = false;
   const afterWrite = (reclaimed) => {
     savedJson = json;
@@ -11432,8 +11433,13 @@ async function savePage(write, signal) {
     pageKept = true;
     return drafts.finish(reclaimed);
   };
-  let kept = await persist(json, write, afterWrite, drafts);
-  while (!signal?.aborted && kept === 'full' && dropOldestVersion(key)) kept = await persist(json, write, afterWrite, drafts);
+  let kept = await persist(json, write, afterWrite, drafts, ownsSave);
+  while (kept === 'full') {
+    // Picture storage can report quota without reaching the guarded page write.
+    if (!ownsSave()) { updateUi(); return false; }
+    if (!dropOldestVersion(key)) break;
+    kept = await persist(json, write, afterWrite, drafts, ownsSave);
+  }
   if (signal?.aborted) return false;
   if (pageKept) {
     // Another Save can take over while draft recovery is waiting on IndexedDB.

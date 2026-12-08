@@ -3,6 +3,7 @@ import { downloadVersion, versionFileName } from '../../../app/src/save-download
 import { cleanName } from '../../../app/src/save-pins.js';
 import { fillPictures, pictureOf, readSavedPage, stashPictures } from '../../../app/src/picture-store.js';
 import { markdownHtml } from '../../../app/src/markdown.js';
+import { renderBlock } from '../../../app/src/render.js';
 
 export default async ({ query }) => {
   const globals = ['localStorage', 'indexedDB'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
@@ -237,6 +238,39 @@ export default async ({ query }) => {
     query(!!mdId && savedMd.json === JSON.stringify(mdPage(`store:${mdId}`, newMdData))
       && JSON.stringify(await readSavedPage(key)) === JSON.stringify(mdPage(newMdData, newMdData)),
     'Picture store: Markdown destinations stash and round-trip with examples and non-Markdown text intact');
+
+    const codeMarkdown = (src, inert, showSource = false) => ({
+      id: showSource ? 'markdown-source' : 'markdown-code', type: 'code', codeMode: 'markdown', showSource, html: markdown(src, inert),
+    });
+    const mixedMarkdown = (src, inert) => ({ ...page('Markdown in two block types'), sections: [{ blocks: [
+      { type: 'markdown', text: markdown(src, inert) }, codeMarkdown(src, inert), codeMarkdown(src, inert, true),
+      { type: 'code', codeMode: 'html', html: `![HTML mode](${inert})` },
+    ] }] });
+    const oldCodeHash = 'abc'.repeat(10) + 'de', oldCodeRef = `store:${oldCodeHash}`;
+    const oldCodeData = `data:image/png;base64,${'S'.repeat(200)}`;
+    const legacyCode = (src) => ({ ...page('Legacy Code'), sections: [{ blocks: [
+      codeMarkdown(src, literal), codeMarkdown(src, literal, true),
+    ] }] });
+    pictures.set(oldCodeHash, oldCodeData);
+    store.set(key, JSON.stringify(legacyCode(oldCodeRef)));
+    const oldCodePage = await readSavedPage(key);
+    const drawnCode = renderBlock(oldCodePage.sections[0].blocks[0], oldCodePage);
+    const shownSource = renderBlock(oldCodePage.sections[0].blocks[1], oldCodePage);
+    query(JSON.stringify(oldCodePage) === JSON.stringify(legacyCode(oldCodeData))
+      && requested.filter((id) => id === oldCodeHash).length === 1
+      && ['Hero', 'Poster'].every((alt) => drawnCode.includes(`<img src="${oldCodeData}" alt="${alt}">`))
+      && shownSource.includes('class="source-code"') && shownSource.includes(`![Hero](${oldCodeData})`),
+    'Saved page load: legacy Markdown Code images render and are restored in source view');
+
+    const newCodeData = `data:image/png;base64,${'T'.repeat(200)}`;
+    const newCodePage = mixedMarkdown(newCodeData, literal), beforeCodeSave = pictures.size;
+    const savedCode = await stashPictures(JSON.stringify(newCodePage));
+    const codeHash = [...pictures].find(([, src]) => src === newCodeData)?.[0];
+    store.set(key, savedCode.json);
+    query(!!codeHash && pictures.size === beforeCodeSave + 1 && !savedCode.json.includes(newCodeData)
+      && savedCode.json === JSON.stringify(mixedMarkdown(`store:${codeHash}`, literal))
+      && JSON.stringify(await readSavedPage(key)) === JSON.stringify(newCodePage),
+    'Picture store: both Markdown block types stash one shared image and round-trip without altering examples');
 
     const mdWithContainers = (src, inert) => `- item\r\n    ![Hero](${src})\r\n\r\n`
       + `  - nested\r\n      ![Nested](${src})\r\n\r\n`

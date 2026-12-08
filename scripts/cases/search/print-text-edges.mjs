@@ -256,6 +256,24 @@ export default ({ query }) => {
     'Print links: distinct formatting attributes preserve all four entries when reconstructed');
 
   const start = (name, attrs = '') => `<${name}${attrs}>`, end = (name) => `</${name}>`;
+  const wrappers = [
+    ...['desc', 'title', 'foreignObject'].map((name) => ['svg', name, '']),
+    ...['text/html', 'application/xhtml+xml'].map((encoding) => ['math', 'annotation-xml', ` encoding="${encoding}"`]),
+    ...['mi', 'mo', 'mn', 'ms', 'mtext'].map((name) => ['math', name, '']),
+  ];
+  for (const [root, name, attrs] of wrappers) {
+    const prefix = start(root) + start(name, attrs) + start('p') + start('b') + end('p');
+    const suffix = start(root === 'svg' ? 'text' : 'mrow') + cdata + end(root === 'svg' ? 'text' : 'mrow') + end(root);
+    for (const content of [start('span') + end('span'), start('span'), 'Reconstructed from text']) {
+      const body = prefix + content + end(name) + suffix;
+      query(printHrefs(body + link) === body + printLink,
+        `Print links: closing ${name}${attrs} after ${content} keeps the following foreign CDATA literal`);
+    }
+    const blocked = prefix + start('span') + end('span') + start('div') + end(name);
+    const afterBlock = end('div') + end(name) + suffix;
+    query(printHrefs(blocked + htmlCdata(link) + afterBlock) === blocked + htmlCdata(printLink) + afterBlock,
+      `Print links: a special HTML block above ${name}${attrs} prevents closing the integration point`);
+  }
   const bold = start('b', ' x=1');
   const adoption = start('p') + start('i') + start('u').repeat(2) + bold + end('p')
     + bold + start('p') + bold.repeat(2) + end('i') + end('p') + end('u');
@@ -263,10 +281,8 @@ export default ({ query }) => {
     + bold + start('p').repeat(2) + bold + end('p') + bold + end('i') + end('p') + end('u');
   const distinctWhitespace = (char) => start('p') + start('b', ` ${char}`) + start('b').repeat(3)
     + end('p') + 'x' + end('b').repeat(3);
-  for (const [open, close] of [
-    ...integrationPoints,
-    ...['mi', 'mo', 'mn', 'ms', 'mtext'].map((name) => [`<math>${start(name)}`, `${end(name)}</math>`]),
-  ]) {
+  for (const [root, name, attrs] of wrappers) {
+    const open = start(root) + start(name, attrs), close = end(name) + end(root);
     const wrap = (body, literal, following) => open + body + htmlCdata(literal) + following + close;
     query(printHrefs(wrap(adoption, link, link)) === wrap(adoption, link, printLink),
       `Print links: adoption in ${open} counts an evicted element among the three intervening nodes`);
