@@ -23,7 +23,7 @@ export function bindTableFilter(doc, cellText = visibleCellText, isVisible = vis
   let n = 0;
   const bind = (table) => {
     if (table.dataset.tableFilter) return;
-    const visibleBodies = () => [...table.tBodies].filter((body) => !body.classList.contains('table-filter-none') && visible(body));
+    const visibleBodies = () => [...table.tBodies].filter((body) => !body.classList.contains('table-filter-none') && isVisible(body, win, true));
     const visibleRows = (bodies) => bodies.flatMap((body) => [...body.rows].filter(visible));
     if (visibleRows(visibleBodies()).length < MIN_ROWS) return;
     table.dataset.tableFilter = '1';

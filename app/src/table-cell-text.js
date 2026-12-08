@@ -1,7 +1,8 @@
-export function visibleTableElement(el, win) {
+export function visibleTableElement(el, win, isRowGroup = false) {
   if (el.hidden) return false;
   const { display, visibility } = win.getComputedStyle(el);
-  return display !== 'none' && visibility === 'visible';
+  // A row can override inherited visibility:hidden. Collapsed groups remove their rows from view.
+  return display !== 'none' && visibility !== 'collapse' && (isRowGroup || visibility === 'visible');
 }
 
 // Works on filtered-out rows too, where innerText can return text from hidden descendants.

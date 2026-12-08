@@ -51,6 +51,22 @@ export default ({ is }) => {
     tableRows(csv, 'City;Value, EUR\nOslo;3,25'),
     [['City', 'Value, EUR'], ['Oslo', '3,25']],
   ));
+  for (const [value, number] of [['3,25', '3.25'], ['1,234', '1234']]) {
+    const input = `Oslo;${value}`, block = {};
+    const { fill } = tableFill(csv, input);
+    fill?.(block);
+    is(`CSV drop charts a single unquoted semicolon row with ${value}`,
+      same(tableRows(csv, input), [['Oslo', value]]) && fill?.kind === 'Chart' &&
+      same(block.chartData, [['', 'Series 1'], ['Oslo', number]]));
+  }
+  const ragged = 'A,B;C\nx,y;1,234';
+  is('CSV drop keeps ragged comma fields when semicolons leave a thousands separator intact',
+    same(tableRows(csv, ragged), [['A', 'B;C', ''], ['x', 'y;1', '234']]) &&
+    tableFill(csv, ragged).fill?.kind === 'Markdown');
+  is('CSV drop keeps a thousands separator when semicolons match the comma column count', same(
+    tableRows(csv, 'City;Value, EUR\nOslo;1,234'),
+    [['City', 'Value, EUR'], ['Oslo', '1,234']],
+  ));
   is('CSV drop reads semicolons when some body rows have no comma', same(
     tableRows(csv, 'Name;Team;Note, optional\nAda;Ops;yes, often\nBob;Dev;no'),
     [['Name', 'Team', 'Note, optional'], ['Ada', 'Ops', 'yes, often'], ['Bob', 'Dev', 'no']],

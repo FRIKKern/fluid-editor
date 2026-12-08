@@ -34,7 +34,7 @@ export function bindTableCopy(doc, cellText = visibleCellText, isVisible = visib
     for (const r of table.rows) {
       if (r.parentElement !== group) {
         group = r.parentElement;
-        groupVisible = !group.classList.contains('table-filter-none') && isVisible(group, win);
+        groupVisible = !group.classList.contains('table-filter-none') && isVisible(group, win, true);
         spans = [];
         nextRowIndex = 0;
       }

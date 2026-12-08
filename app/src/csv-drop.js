@@ -12,8 +12,10 @@ const isTsv = (f) => /\.tsv$/i.test(f.name || '') || f.type === 'text/tab-separa
 
 const SEPARATORS = [',', '\t', ';'];
 const csvRows = (text) => {
+  const commaRecords = readDelimitedRecords(text, ',');
   const [comma, ...alternates] = SEPARATORS.map((sep) => {
-    const records = readDelimitedRecords(text, sep), [head, ...body] = records;
+    const records = sep === ',' ? commaRecords : readDelimitedRecords(text, sep);
+    const [head, ...body] = records;
     const width = head?.cells.length ?? 0;
     const widths = new Map();
     let consistent = 0, present = 0;
@@ -24,29 +26,35 @@ const csvRows = (text) => {
       consistent = Math.max(consistent, count);
       present++;
     }
+    // A grouping comma alone is weak evidence when the comma reader finds extra fields in that record.
+    const commaNumbers = sep === ';' && records.some(({ cells }, i) => {
+      if (i === 0 && body.length) return false;
+      const atLeastAsWide = records.length === commaRecords.length && cells.length >= commaRecords[i].cells.length;
+      return cells.slice(1).some((cell) => cell.includes(',') && readNumber(cell, true) !== null &&
+        (atLeastAsWide || decimalCommaOf([cell])));
+    });
     return {
       sep, records, width,
       quoted: records.reduce((n, r) => n + (r.cells.length > 1 ? r.quoted : 0), 0),
       aligned: widths.get(width) ?? 0,
-      consistent, present,
-      decimalCommas: sep === ';' && body.some(({ cells }) => cells.some((cell) =>
-        cell.includes(',') && readNumber(cell, true) !== null)),
+      consistent, present, commaNumbers,
     };
   });
   // Quotes can identify the delimiter even on a lone row. A ragged comma file can look regular with semicolons.
-  // Prefer commas unless semicolons preserve decimal commas or consistently split more data records.
+  // Prefer commas unless semicolons preserve comma-formatted values or consistently split more data records.
   const commaSplitsTable = comma.width > 1 && comma.present > 0;
-  const choices = [comma, ...alternates.filter(({ sep, records, width, present, quoted, aligned, decimalCommas }) => {
+  const preferCommaNumbers = commaSplitsTable || (commaRecords.length === 1 && comma.width > 1);
+  const choices = [comma, ...alternates.filter(({ sep, records, width, present, quoted, aligned, commaNumbers }) => {
     if (quoted > 0) return true;
-    if (records.length === 1) return width > 1 && comma.width === 1;
+    if (records.length === 1) return width > 1 && (comma.width === 1 || (commaNumbers && width >= comma.width));
     if (sep === ';' && commaSplitsTable) {
-      return (decimalCommas && aligned > 0 && aligned >= comma.aligned)
+      return (commaNumbers && aligned > 0 && aligned >= comma.aligned)
         || (present > comma.present && aligned > 1 && aligned > comma.aligned);
     }
     return width > 1 && present > 0;
   })];
   choices.sort((a, b) => b.quoted - a.quoted || b.aligned - a.aligned
-    || (commaSplitsTable ? Number(b.decimalCommas) - Number(a.decimalCommas) : 0)
+    || (preferCommaNumbers ? Number(b.commaNumbers) - Number(a.commaNumbers) : 0)
     || b.consistent - a.consistent || b.present - a.present || b.width - a.width);
   return padRows(choices[0].records.map(({ cells }) => cells));
 };

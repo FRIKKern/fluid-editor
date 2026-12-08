@@ -47,6 +47,11 @@ const nestedCell = () => node('td', node('table', node('tbody', row('Public', td
 
 const page = (table) => {
   const clipboard = {};
+  const getComputedStyle = (el) => ({
+    display: el.hidden && el.tagName === 'TR' ? 'none' : 'table-cell',
+    visibility: el.style?.visibility ?? (el.parentElement ? getComputedStyle(el.parentElement).visibility : 'visible'),
+    ...el.style,
+  });
   const doc = {
     head: node('head'), body: node('body', table), createElement: (tag) => new Element(tag), querySelectorAll: () => [table],
     addEventListener(_event, fn) { this.onCopy = fn; },
@@ -54,7 +59,7 @@ const page = (table) => {
     execCommand() { this.onCopy({ clipboardData: { setData: (type, data) => { clipboard[type] = data; } }, preventDefault() {} }); },
     defaultView: {
       navigator: {}, MutationObserver: class { observe() {} }, setTimeout() {}, clearTimeout() {},
-      getComputedStyle: (el) => ({ display: el.hidden && el.tagName === 'TR' ? 'none' : 'table-cell', visibility: 'visible', ...el.style }),
+      getComputedStyle,
     },
   };
   return { doc, clipboard };
@@ -127,6 +132,28 @@ export default ({ query }) => {
   query(cssCount?.textContent === '' && publicRows.rows.every((r) => !r.hidden),
     'Clearing the table filter restores filtered rows without changing CSS-hidden rows');
 
+  const visibleRow = (label) => concealed(row(label), 'visible');
+  const restoredGroup = () => concealed(node('tbody', row('Secret'), visibleRow('Reykjavík')), 'hidden');
+  const excludedGroups = () => [
+    undisplayed(node('tbody', visibleRow('Secret'))),
+    Object.assign(node('tbody', visibleRow('Secret')), { hidden: true }),
+    concealed(node('tbody', visibleRow('Secret')), 'collapse'),
+  ];
+  const overrideGroup = restoredGroup();
+  const overrideTable = node('table', node('tbody', ...towns.map((town) => row(town))), overrideGroup, ...excludedGroups());
+  const overrideDoc = page(overrideTable).doc;
+  new Function('document', TABLE_FILTER_SCRIPT)(overrideDoc);
+  const overrideInput = overrideDoc.body.children.find((el) => el.className === 'table-filter')?.children[1];
+  const overrideCount = overrideDoc.body.children.find((el) => el.className === 'table-filter-count');
+  for (const [value, hits] of [['Reykjavik', 1], ['Secret', 0]]) {
+    if (overrideInput) {
+      overrideInput.value = value;
+      overrideInput.events.input();
+    }
+    query(overrideCount?.textContent === `Showing ${hits} of 9 rows` && overrideGroup.rows[1].hidden === !hits,
+      `Table filter counts CSS-visible rows across row groups when searching for ${value}`);
+  }
+
   const shortTable = node('table', node('tbody', ...towns.slice(1).map((town) => row(town)), concealed(row('Secret'), 'collapse')));
   const shortDoc = page(shortTable).doc;
   new Function('document', TABLE_FILTER_SCRIPT)(shortDoc);
@@ -156,6 +183,12 @@ export default ({ query }) => {
   query(visible['text/plain'] === 'Oslo\t5', 'Table copy omits CSS-hidden rows and row groups from plain text');
   query(visible['text/html'] === '<table><tr><td>Oslo</td><td>5</td></tr></table>',
     'Table copy omits CSS-hidden rows and row groups from HTML');
+
+  const overridden = copyTable(node('tbody', row('Oslo')), restoredGroup(), ...excludedGroups());
+  query(overridden['text/plain'] === 'Oslo\nReykjavík',
+    'Table copy includes a visible row in a visibility-hidden body in plain text');
+  query(overridden['text/html'] === '<table><tr><td>Oslo</td></tr><tr><td>Reykjavík</td></tr></table>',
+    'Table copy includes a visible row in a visibility-hidden body in HTML');
 
   for (const [what, hide] of [
     ['display:none', undisplayed],
