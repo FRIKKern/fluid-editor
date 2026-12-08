@@ -101,7 +101,10 @@ export function bindQuoteLink(doc, fragmentOf) {
   let start = '', end = '';
   try { [start, end = ''] = m[1].split(',').map((s) => decodeURIComponent(s).trim()); } catch { return; }
   if (!start) return;
-  const norm = (s) => Array.from(s.replace(/\s+/g, ' '), (c) => c.toLowerCase()).join('');
+  // Both lowercase sigmas share a fold. Folding one code point at a time keeps the original node offsets available.
+  const fold = (c) => c === 'ς' ? 'σ' : c.toLowerCase();
+  const norm = (s) => Array.from(s.replace(/\s+/g, ' '), fold).join('');
+  const startText = norm(start), endText = norm(end);
   const root = doc.querySelector('main') || doc.body;
   for (const block of root.querySelectorAll('.fe-block')) {
     // The block's text with each whitespace run as one space; at[k] is the text node and offset of character k.
@@ -116,31 +119,31 @@ export function bindQuoteLink(doc, fragmentOf) {
         offset += c.length;
         if (ws && space) continue;
         space = ws;
-        const folded = ws ? ' ' : c.toLowerCase(), part = [n, from, offset];
+        const folded = ws ? ' ' : fold(c), part = [n, from, offset];
         text += folded;
         for (let i = 0; i < folded.length; i++) at.push(part);
       }
     }
-    const s = text.indexOf(norm(start));
+    const s = text.indexOf(startText);
     if (s < 0) continue;
-    let e = s + norm(start).length;
-    if (end) { const k = text.indexOf(norm(end), e); if (k < 0) continue; e = k + norm(end).length; }
+    let e = s + startText.length;
+    if (endText) { const k = text.indexOf(endText, e); if (k < 0) continue; e = k + endText.length; }
     // Wrap each text node's part of [s, e) in a mark, last first so earlier offsets stay true.
     const parts = [];
     for (let k = s; k < e; k++) {
       const [n, from, to] = at[k], last = parts[parts.length - 1];
       if (last && last.n === n) last.to = to; else parts.push({ n, from, to });
     }
-    const marks = [];
+    let firstMark;
     for (const { n, from, to } of parts.reverse()) {
       const r = doc.createRange();
       r.setStart(n, from); r.setEnd(n, to);
       const mark = doc.createElement('mark');
       mark.className = 'fe-find';
       r.surroundContents(mark);
-      marks.unshift(mark);
+      firstMark = mark;
     }
-    marks[0]?.scrollIntoView({ block: 'center' });
+    firstMark?.scrollIntoView({ block: 'center' });
     return;
   }
 }

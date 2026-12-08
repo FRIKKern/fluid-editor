@@ -37,6 +37,9 @@ export default function quoteLinkEdges({ query }) {
   query(attempt(() => new URL(linkedinShare(oddUrl)).searchParams.get('url')) === `${base}&label=�`, 'A split surrogate in a LinkedIn share URL is replaced');
   query(attempt(() => fallbackMark('İ tea', 'tea')) === 'tea', 'The highlight fallback keeps character offsets after a case-fold expansion');
   query(attempt(() => fallbackMark('Before 𐐀 after', '𐐨')) === '𐐀', 'The highlight fallback matches supplementary letters case-insensitively');
+  query(attempt(() => fallbackMark('Before ος after', 'ΟΣ')) === 'ος', 'The highlight fallback matches uppercase Greek to text with a final sigma');
+  query(attempt(() => fallbackMark('Before οσ after', 'ος')) === 'οσ', 'The highlight fallback matches a final sigma in the fragment to a regular sigma');
+  query(attempt(() => fallbackMark('İ  Straße  ος after', 'STRAẞE ΟΣ')) === 'Straße  ος', 'The highlight fallback preserves sharp S and sigma offsets after expanded casing and collapsed spaces');
 
   const copy = { dataset: {} }, row = { dataset: { quote: ' ' }, querySelector: (q) => q === '.fe-quote-share-copy' ? copy : null };
   const doc = { defaultView: { location: { href: page } }, querySelectorAll: () => [row], addEventListener() {} };
