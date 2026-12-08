@@ -29,7 +29,7 @@ export function pieSlices(vs, hole = 0) {
     if (!(v > 0)) return null;
     const share = shares[i];
     if (lone) return { d: `M229.5 14.5A100 100 0 1 1 229.5 214.5A100 100 0 1 1 229.5 14.5Z${r > 0 ? `M229.5 ${114.5 - r}A${r} ${r} 0 1 0 229.5 ${114.5 + r}A${r} ${r} 0 1 0 229.5 ${114.5 - r}Z` : ''}`, share };
-    const a1 = a + (2 * Math.PI * weights[i]) / sum, big = a1 - a > Math.PI ? 1 : 0;
+    const a1 = a + 2 * Math.PI * (weights[i] / sum), big = a1 - a > Math.PI ? 1 : 0;
     const d = r > 0 ? `M${p(a)}A100 100 0 ${big} 1 ${p(a1)}L${p(a1, r)}A${r} ${r} 0 ${big} 0 ${p(a, r)}Z` : `M229.5 114.5L${p(a)}A100 100 0 ${big} 1 ${p(a1)}Z`;
     a = a1;
     return { d, share };

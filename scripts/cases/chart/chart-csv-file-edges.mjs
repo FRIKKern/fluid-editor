@@ -1,4 +1,4 @@
-import { bindChartCsvFile } from '../../../app/src/chart-csv-file.js';
+import { bindChartCsvFile, chartCsvInput } from '../../../app/src/chart-csv-file.js';
 import { CHART_TABLE_SCRIPT } from '../../../app/src/chart-table.js';
 import { chartCsv, parseCsv } from '../../../app/src/dialogs.js';
 
@@ -33,7 +33,13 @@ export default async ({ is }) => {
     && new TextDecoder('utf-8', { ignoreBOM: true }).decode(await publishedBlob.arrayBuffer()) === csv);
 
   const note = { textContent: '' }, input = { files: [] };
-  const makeArea = () => ({ value: '', events: 0, dispatchEvent() { this.events++; } });
+  const makeArea = () => ({
+    text: '', events: 0,
+    get value() { return this.text; },
+    set value(value) { this.text = value.replace(/\r\n?/g, '\n'); },
+    closest(selector) { return selector === '[data-dl-area]' ? this : null; },
+    dispatchEvent(event) { this.events++; on[event.type]?.({ target: this }); },
+  });
   let area = makeArea(), downloaded;
   const on = {};
   const dialog = {
@@ -70,6 +76,26 @@ export default async ({ is }) => {
   is('Download .csv then Open .csv round-trips every label and value',
     area.value === csv && JSON.stringify(parseCsv(area.value)) === JSON.stringify(data));
 
+  for (const [name, variants] of [
+    ['quoted carriage returns', ['North\rEast', 'North\r\nEast']],
+    ['literal table markup', ['North<table>', '<table><tr><td>North</td></tr></table>']],
+  ]) {
+    const original = [header, ...variants.map((label) => [label, '2'])];
+    await open(new File([`\uFEFF${chartCsv(original)}`], 'sales.csv'));
+    is(`Open .csv and Update round-trip ${name}`,
+      JSON.stringify(parseCsv(chartCsvInput(area))) === JSON.stringify(original));
+  }
+  const html = '<html><body><table><tr><th>Label</th><th>Value</th></tr><tr><td>North</td><td>2</td></tr></table></body></html>';
+  is('Update still reads a real HTML table from a clipboard document',
+    JSON.stringify(parseCsv(html)) === JSON.stringify([header, ['North', '2']]));
+  const markupCells = [['<table><tr><td>North</td></tr></table>', '<value>']];
+  is('Update preserves a row starting with a table-shaped CSV cell',
+    JSON.stringify(parseCsv(chartCsv(markupCells))) === JSON.stringify(markupCells));
+  await open(new File(['Label,Value\n"North\rEast",2'], 'edits.csv'));
+  area.value = 'Label,Value\nWest,4';
+  is('Update reads the edited textarea after opening a file with carriage returns',
+    JSON.stringify(parseCsv(chartCsvInput(area))) === JSON.stringify([header, ['West', '4']]));
+
   const hold = (file) => {
     let release;
     const ready = new Promise((resolve) => { release = resolve; });
@@ -103,4 +129,14 @@ export default async ({ is }) => {
   slow.release();
   await slow.pending;
   is('an open file cannot overwrite edits made while it was being read', area.value === 'Edited while reading' && !area.events);
+
+  const beforeUndo = area.value;
+  const undone = hold(new File(['Old,Value'], 'old.csv'));
+  area.value = 'A new edit';
+  on.input({ target: area, inputType: 'insertText' });
+  area.value = beforeUndo;
+  on.input({ target: area, inputType: 'historyUndo' });
+  undone.release();
+  await undone.pending;
+  is('an open file cannot overwrite an edit undone to the original text', area.value === beforeUndo && !area.events);
 };

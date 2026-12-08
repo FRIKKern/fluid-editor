@@ -3,24 +3,30 @@
 // semicolon-separated CSV. Each reader gives rows of cell strings, the first row the header, padded to one width.
 // No imports, so dialogs.js can import it without a loop.
 
-const lines = (text) => String(text).split(/\r?\n/).filter((l) => l.trim());
+const LINE_BREAK = /\r\n?|\n/;
+const lines = (text) => String(text).split(LINE_BREAK).filter((l) => l.trim());
 const MD_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 const count = (l, c) => l.split(c).length - 1;
 
 // The text's records, cells split at sep: a line break inside a quoted cell (a quote opening the cell) stays in that
 // cell. A quote left open at the end reads line by line.
 export const textRecords = (text, sep) => {
-  const t = String(text).replace(/\r\n/g, '\n'), out = [];
+  const t = String(text), out = [];
   let start = 0, quoted = false, cellStart = true;
   for (let i = 0; i < t.length; i++) {
     const c = t[i];
     if (quoted) { if (c === '"') { if (t[i + 1] === '"') i++; else quoted = false; } }
     else if (c === '"' && cellStart) { quoted = true; cellStart = false; }
-    else if (c === '\n') { out.push(t.slice(start, i)); start = i + 1; cellStart = true; }
+    else if (c === '\n' || c === '\r') {
+      out.push(t.slice(start, i));
+      if (c === '\r' && t[i + 1] === '\n') i++;
+      start = i + 1;
+      cellStart = true;
+    }
     else if (c === sep) cellStart = true;
     else if (c !== ' ' && c !== '\t') cellStart = false;
   }
-  return quoted ? t.split('\n') : [...out, t.slice(start)];
+  return quoted ? t.split(LINE_BREAK) : [...out, t.slice(start)];
 };
 // A record's separators outside its quoted cells.
 const countOut = (r, c) => count(r.replace(/"(?:[^"]|"")*"/g, ''), c);
@@ -34,7 +40,14 @@ export const padRows = (rows) => {
 // 'html', 'markdown', 'tab', 'semicolon' or 'csv' (the plain comma reader, as before).
 export const tableKindOf = (text) => {
   const t = String(text ?? '');
-  if (/<table[\s>]/i.test(t)) return 'html';
+  const trimmed = t.trim();
+  if (trimmed.startsWith('<') && trimmed.endsWith('>')) {
+    const start = trimmed.search(/<table[\s>]/i), end = /<\/table\s*>/i.exec(trimmed);
+    if (start >= 0 && end && start < end.index) {
+      const table = trimmed.slice(start, end.index), tail = trimmed.slice(end.index + end[0].length).trimStart();
+      if ((!tail || tail.startsWith('<')) && /<tr[\s>]/i.test(table) && /<t[dh][\s>]/i.test(table)) return 'html';
+    }
+  }
   const ls = lines(t);
   if (!ls.length) return 'csv';
   const piped = ls.every((l) => l.includes('|'));
@@ -87,7 +100,8 @@ const cellRe = (sep) => {
 };
 export const readDelimitedRecords = (text, sep) => {
   const re = cellRe(sep);
-  return textRecords(text, sep).filter((l) => l.trim()).map((l) => {
+  // Keep the table readers' existing CRLF normalization. The Chart's plain CSV reader uses textRecords directly.
+  return textRecords(String(text).replace(/\r\n/g, '\n'), sep).filter((l) => l.trim()).map((l) => {
     const cells = [];
     let m, quoted = 0;
     re.lastIndex = 0;

@@ -20,3 +20,13 @@ export const shortNumber = (v, lang = 'en') => {
     ? new Intl.NumberFormat(lang, { maximumFractionDigits: 20 }).format(n)
     : new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 2, useGrouping: true }).format(v);
 };
+
+// Keep compact labels where they distinguish the ticks, and add significant digits when values are close together.
+export const tickLabels = (ticks, lang = 'en') => {
+  let labels = ticks.map((tick) => shortNumber(tick, lang));
+  for (let digits = 4; digits <= 17 && new Set(labels).size < ticks.length; digits++) {
+    const fmt = new Intl.NumberFormat(lang, { notation: 'scientific', maximumSignificantDigits: digits });
+    labels = ticks.map((tick) => fmt.format(tick));
+  }
+  return labels;
+};

@@ -16,12 +16,13 @@ export function trendOf(values) {
     max = Math.max(max, Math.abs(v));
   });
   if (ps.length < 2) return null;
-  // Keep the mean and covariance away from the limits of floating-point arithmetic.
-  const scale = max > 1e150 || (max > 0 && max < 1e-150) ? max : 1;
-  const mx = ps.reduce((s, p) => s + p[0], 0) / ps.length, my = ps.reduce((s, p) => s + p[1] / scale, 0) / ps.length;
+  // A power of two rescales nearby values without rounding away bits. Center on the first value before taking the mean.
+  const scale = max > 1e150 || (max > 0 && max < 1e-150) ? 2 ** Math.min(1023, Math.floor(Math.log2(max))) : 1;
+  const origin = ps[0][1] / scale, delta = (v) => v / scale - origin;
+  const mx = ps.reduce((s, p) => s + p[0], 0) / ps.length, my = ps.reduce((s, p) => s + delta(p[1]), 0) / ps.length;
   let sxy = 0, sxx = 0;
-  for (const [x, v] of ps) { sxy += (x - mx) * (v / scale - my); sxx += (x - mx) * (x - mx); }
-  const rise = sxy / sxx, slope = rise * scale, start = (my - rise * mx) * scale;
+  for (const [x, v] of ps) { sxy += (x - mx) * (delta(v) - my); sxx += (x - mx) * (x - mx); }
+  const rise = sxy / sxx, slope = rise * scale, start = (origin + (my - rise * mx)) * scale;
   return Number.isFinite(slope) && Number.isFinite(start) ? { slope, start } : null;
 }
 // '+12 a column', '-2.5 a column'; fmt writes the size of the rise.

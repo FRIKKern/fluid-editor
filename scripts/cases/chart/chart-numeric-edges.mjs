@@ -4,6 +4,7 @@ import { pieGridShares, seriesStats, statNumber } from '../../../app/src/chart-s
 import { changeOf, medianOf } from '../../../app/src/chart-stats-more.js';
 import { transposeChart } from '../../../app/src/chart-transpose.js';
 import { trendOf } from '../../../app/src/chart-trend.js';
+import { pieSlices } from '../../../app/src/pie-slices.js';
 import { unitOf } from '../../../app/src/chart-units.js';
 import { axisRange, barAxis } from '../../../app/src/chart-y-range.js';
 import { bindChartGridStats } from '../../../app/src/chart-grid.js';
@@ -48,6 +49,9 @@ export default ({ is }) => {
   const largeTrend = trendOf([-1e308, null, 1e308]);
   is('trend fitting preserves a finite slope across a large gap', largeTrend?.slope === 1e308 && largeTrend.start === -1e308);
   is('trend fitting retains subnormal changes', trendOf([min, 2 * min])?.slope === min);
+  const a = 1e200, b = 1.0000000000000001e200, clustered = trendOf([a, a, b, b]);
+  is('trend fitting preserves the slope between adjacent large floating-point values',
+    clustered?.slope === (2 * (b - a)) / 5 && clustered.start === a);
   is('trend fitting ignores whitespace-only cells', trendOf([5, '  ']) === null);
   is('trend fitting declines a slope beyond the finite number range', trendOf([-max, max]) === null);
 
@@ -73,6 +77,17 @@ export default ({ is }) => {
   const offsetLine = render('Line Chart', dataOf([8e307, max]));
   is('the highest tick stays finite when adding the step to a large nonzero start would round to infinity',
     !/NaN|Infinity/.test(offsetLine));
+  const axisLabels = (html) => [...html.matchAll(/text-anchor="end" class="fe-chart-text">([^<]*)</g)].map(([, label]) => label);
+  const nearbyLabels = axisLabels(render('Line Chart', dataOf([1e18, 1.001e18])));
+  is('six nearby large axis ticks have distinct labels', nearbyLabels.length === 6 && new Set(nearbyLabels).size === 6);
+  const adjacent = 1 + Number.EPSILON;
+  const adjacentLabels = axisLabels(render('Line Chart', dataOf([1, adjacent]), {
+    chartAxisStart: '1', chartAxisEnd: String(adjacent),
+  }));
+  is('the bounds of a one-ULP range retain their distinct labels', adjacentLabels.length === 2 && adjacentLabels[0] !== adjacentLabels[1]);
+  const asymmetric = render('Line Chart', dataOf([-max, 1e308]));
+  is('an asymmetric extreme line axis extends to the highest point',
+    axisLabels(asymmetric).at(-1) === '1E308' && asymmetric.includes('d="M48.5 13.5V204.5" class="fe-chart-rule fe-chart-axis"'));
 
   const shared = dataOf([6, 4, -6, 0]);
   const cells = shared.flatMap((row, r) => row.map((value, k) => ({
@@ -90,6 +105,8 @@ export default ({ is }) => {
   is('the signed total stays available in the grid statistics', seriesStats(shared)[0].total === 4);
   is('Pie grid tooltips use the same largest-remainder rounding as the slices',
     pieGridShares(dataOf([1, 1, 1, -1])).join(',') === '34%,33%,33%,');
+  is('two equal subnormal Pie values draw exactly the same two semicircles as normal values',
+    JSON.stringify(pieSlices([min, min])) === JSON.stringify(pieSlices([1, 1])));
   const largePie = dataOf([max, max, -max]);
   const largePieHtml = render('Pie Chart', largePie, { chartValues: true });
   is('Pie grid, slice titles and value labels stay in agreement when the positive sum overflows',
