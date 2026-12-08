@@ -3,8 +3,9 @@ import { CHART_TABLE_SCRIPT } from '../../../app/src/chart-table.js';
 import { chartCsv, parseCsv } from '../../../app/src/dialogs.js';
 
 export default async ({ is }) => {
+  const guard = "'\u2060\u2063\u2060";
   const original = [['=Label', 'Value'], ['  @name', '-1.25e-3'], ['Mar, "Q1"', '+note'], ['\tName', '-text']];
-  const safe = [["'\u2063=Label", 'Value'], ["'\u2063  @name", '-1.25e-3'], ['Mar, "Q1"', "'\u2063+note"], ["'\u2063\tName", "'\u2063-text"]];
+  const safe = [[`${guard}=Label`, 'Value'], [`${guard}  @name`, '-1.25e-3'], ['Mar, "Q1"', `${guard}+note`], [`${guard}\tName`, `${guard}-text`]];
   const exported = csvDownloadText(original);
   is('CSV downloads preserve quoting and signed numbers while exporting formula-like cells as text',
     exported.startsWith('\uFEFF') && JSON.stringify(parseCsv(exported.slice(1))) === JSON.stringify(safe));
@@ -50,7 +51,7 @@ export default async ({ is }) => {
   await open(new File([Uint8Array.of(0xc3, 0x28)], 'invalid.csv'));
   is('changing to an invalid UTF-8 file preserves the valid text', expectValid !== '' && area.value === expectValid && note.textContent.startsWith('invalid.csv is not a text file'));
 
-  const labels = [['Label', 'Value'], ['@North', '-3'], ["'@North", '+2'], ['@Mar, "Q1"\nQ2', '4'], ["'\u2063@North", '5']];
+  const labels = [['Label', 'Value'], ['@North', '-3'], ["'@North", '+2'], ['@Mar, "Q1"\nQ2', '4'], ["'\u2063@North", '5'], [`${guard}@North`, '6']];
   const labelsCsv = chartCsv(labels);
   await open(new File([csvDownloadText(labels)], 'labels.csv'));
   is('opening a chart download removes only its guards before Update, preserving literal apostrophes and CSV quoting',
@@ -60,10 +61,14 @@ export default async ({ is }) => {
   is('an ordinary UTF-8 CSV with a BOM keeps its literal apostrophes', area.value === external);
   const reexported = csvDownloadText(parseCsv(area.value));
   is('formula-like labels from external CSVs are protected when downloaded again',
-    reexported.split('\n').at(-1) === "'\u2063=May,4");
-  const otherDialect = "Label,Value\n\"'\u2063@North\",2";
+    reexported.split('\n').at(-1) === `${guard}=May,4`);
+  const otherDialect = `Label,Value\n"${guard}@North",2`;
   await open(new File([`\uFEFF${otherDialect}`], 'other-dialect.csv'));
   is('a guard-like string in a differently serialized CSV stays literal', area.value === otherDialect);
+  const literalGuard = "Label,Value\n'\u2063=North,2";
+  await open(new File([`\uFEFF${literalGuard}`], 'literal-guard.csv'));
+  is('an external BOM CSV preserves the literal apostrophe and invisible separator through Update',
+    area.value === literalGuard && parseCsv(area.value)[1]?.[0] === "'\u2063=North");
 
   const hold = (file) => {
     let release;

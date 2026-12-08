@@ -10,9 +10,10 @@ import { fileName, saveFile } from './page-file.js';
 export const CSV_MAX = 1024 * 1024;
 const UTF8_BOM = '\uFEFF';
 
-// The apostrophe keeps formulas inert in spreadsheets. The invisible separator distinguishes a guard from a user apostrophe.
-// Escape an existing guard prefix with another one, so even a cell containing the marker can round-trip.
-const CSV_GUARD = "'\u2063";
+// The apostrophe keeps formulas inert in spreadsheets. Two word joiners around the invisible separator identify
+// the chart's guard. A literal apostrophe followed by just the separator remains ordinary CSV content.
+// Escape this full prefix with a second copy so a literal guard can round-trip as well.
+const CSV_GUARD = "'\u2060\u2063\u2060";
 const needsCsvGuard = (text) => {
   const signedNumber = /^[+-](?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
   return text.startsWith(CSV_GUARD) || /^[\t\r\n]/.test(text)
@@ -39,7 +40,7 @@ const decodeCsvGuards = (text) => {
     const value = cell.slice(CSV_GUARD.length);
     return needsCsvGuard(value) ? value : cell;
   }));
-  // Decode the exact CSV representation we write. Ordinary file contents remain literal, including their apostrophes.
+  // Require the chart's exact serialization as well as the guard prefix before decoding.
   return csvDownloadText(rows) === UTF8_BOM + csv ? chartCsv(rows) : csv;
 };
 

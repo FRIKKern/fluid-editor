@@ -32,6 +32,14 @@ export default ({ is }) => {
   is('the median of identical subnormal values keeps the value', medianOf([min, min, min, min]) === min && medianOf([min, min]) === min && medianOf([0, min * 2]) === min && medianOf([max, max]) === max);
   const cancelled = stats([1e308, 1e308, -1e308]);
   is('cancellation recovers an in-range total after an intermediate overflow', cancelled.total === 1e308 && cancelled.average === 1e308 / 3);
+  const residual = stats([1e308, 1e308, 1, -1e308, -1e308]);
+  is(`extreme cancellation preserves the small residual (total ${residual.total}, average ${residual.average})`,
+    residual.total === 1 && residual.average === 0.2);
+  const halfway = stats([1, 2 ** -53, 0]);
+  is('the total rounds ties to even and the average rounds from the exact sum',
+    halfway.total === 1 && halfway.average === 0.33333333333333337);
+  const tiny = stats([max, max, 3 * min, -max, -max]);
+  is('extreme cancellation keeps subnormal totals and rounds their averages', tiny.total === 3 * min && tiny.average === min);
   is('an out-of-range total is displayed as unavailable', statNumber(huge.total) === '–');
   is('percentage change across opposite large values is finite', changeOf([-1e308, 1e308])?.pct === 200);
   is('an unrepresentable percentage change is unavailable', changeOf([min, max]) === null);
