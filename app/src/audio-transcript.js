@@ -249,8 +249,9 @@ function readCssCompound(css, start, nested) {
   const lowerType = bareType.toLowerCase();
   const capitalized = bareType !== lowerType;
   const htmlType = HTML_TYPES.has(lowerType) && (!capitalized || bareType === bareType.toUpperCase());
-  const explicitSyntax = !bareType || CSS_CUSTOM_ELEMENT.test(bareType);
-  return { end: at, cue, bareCue, bareType, capitalized, htmlType, explicitSyntax };
+  const bracketedWord = css[start] === '[' && /^\[\w+\]$/.test(css.slice(start, at));
+  const explicitSyntax = (!bareType && !bracketedWord) || CSS_CUSTOM_ELEMENT.test(bareType);
+  return { end: at, cue, bareCue, bareType, capitalized, htmlType, explicitSyntax, bracketedWord };
 }
 
 const cssCombinatorWidth = (css, at) => css.startsWith('||', at) ? 2 : '>+~'.includes(css[at]) ? 1 : 0;
@@ -262,27 +263,29 @@ function cssRulePrelude(css, start, end, nested = false) {
   let listHasCue = false, listHasOther = false, bareCueList = true, needsBody = false;
   let at = start;
   while (at < end) {
-    const leading = nested ? cssCombinatorWidth(css, at) : 0;
-    if (leading) at = skipCssTrivia(css, at + leading);
-    let compound = readCssCompound(css, at, nested);
-    if (!compound) return null;
-    let cue = compound.cue, bareCue = !leading && compound.bareCue;
-    let explicitSyntax = Boolean(leading) || compound.explicitSyntax;
-    let compoundCount = 1, allHtmlTypes = compound.htmlType;
+    let combinator = nested ? cssCombinatorWidth(css, at) : 0;
+    let compound, compoundCount = 0, allHtmlTypes = true;
+    let cue = false, bareCue = false, explicitSyntax = false;
+    let hasBracketedWord = false, hasCapitalizedBareType = false, hasUnfamiliarLowercaseType = false;
     while (true) {
-      at = skipCssTrivia(css, compound.end);
-      if (at === end || css[at] === ',') break;
-      const explicit = cssCombinatorWidth(css, at);
-      if (!explicit && (at === compound.end || (compound.capitalized && !compound.htmlType))) return null;
-      at = skipCssTrivia(css, at + explicit);
+      if (combinator) at = skipCssTrivia(css, at + combinator);
       compound = readCssCompound(css, at, nested);
-      if (!compound || (!explicit && compound.capitalized && !compound.htmlType)) return null;
+      if (!compound) return null;
       cue ||= compound.cue;
-      bareCue = false;
-      explicitSyntax ||= Boolean(explicit) || compound.explicitSyntax;
+      bareCue = !compoundCount && !combinator && compound.bareCue;
+      explicitSyntax ||= Boolean(combinator) || compound.explicitSyntax;
+      hasBracketedWord ||= compound.bracketedWord;
+      hasCapitalizedBareType ||= compound.capitalized && !compound.htmlType;
+      hasUnfamiliarLowercaseType ||= Boolean(compound.bareType) && !compound.capitalized && !compound.htmlType;
       compoundCount++;
       allHtmlTypes &&= compound.htmlType;
+      at = skipCssTrivia(css, compound.end);
+      if (at === end || css[at] === ',') break;
+      combinator = cssCombinatorWidth(css, at);
+      if (!combinator && at === compound.end) return null;
     }
+    // A bracketed word can be a prose placeholder among unfamiliar types.
+    explicitSyntax ||= hasBracketedWord && !(hasCapitalizedBareType && hasUnfamiliarLowercaseType);
     if (!explicitSyntax && compoundCount > 1 && !allHtmlTypes) return null;
     if (!explicitSyntax && compoundCount === 1 && compound.capitalized) {
       const { bareType } = compound;
@@ -410,7 +413,7 @@ const cueSeconds = (stamp) => {
 
 function subtitleLines(source) {
   const webvtt = /^WEBVTT(?:[ \t\n]|$)/.test(source);
-  const blocks = source.trim().split(/\n(?:[ \t]*\n)+/);
+  const blocks = source.trim().split(/\n(?:[^\S\n]*\n)+/);
   if (webvtt) blocks.shift();
 
   // A header with trailing text can also be prose. Cue or metadata blocks confirm the format.

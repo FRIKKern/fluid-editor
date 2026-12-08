@@ -83,6 +83,11 @@ export default function audioTranscriptEdges({ is }) {
     'widget { color: red }\n::cue { color: white }',
     'WIDGET { color: red }\n::cue { color: white }',
     'section span { color: red }\n::cue { color: white }',
+    'Section span:hover { color: red }\n::cue { color: white }',
+    'Section > span { color: red }\n::cue { color: white }',
+    'Section span.active { color: red }\n::cue { color: white }',
+    'Section [name] span { color: red }\n::cue { color: white }',
+    'section Widget span.active { color: red }\n::cue { color: white }',
     'SECTION span { color: red }\n::cue { color: white }',
     'SECTION SPAN { color: red }\n::cue { color: white }',
     'widget > item { color: red }\n::cue { color: white }',
@@ -137,6 +142,7 @@ export default function audioTranscriptEdges({ is }) {
     is(`An unclosed WebVTT cue rule renders no transcript (${JSON.stringify(css)})`, transcriptHtml({ auTranscript: source }) === '');
   }
   for (const body of [
+    'Select Time {name: value}',
     'Select Time ::cue { for later.',
     'Select Time {name: value} ::cue {',
     'Select Time {name: value} ::cue { for the example.',
@@ -390,6 +396,14 @@ export default function audioTranscriptEdges({ is }) {
       JSON.stringify(transcriptLines(source)) === JSON.stringify([goodLine]) &&
       html.includes('data-t="1" data-end="2"') && !html.includes('Reversed') &&
       !['3', '4', '3 4'].some((index) => html.includes(`>${index}</p>`)));
+  }
+  for (const separator of [' ', '\u00a0', ' \u00a0\t']) {
+    const source = [
+      goodCaption, reversedDottedCaption, reversedSrtCaption,
+      `3\n${separator}\n4\n00:00:06,000 --> 00:00:07,000\nNext caption`,
+    ].join('\n\n');
+    is(`A whitespace-only separator keeps the next SRT caption timed (${JSON.stringify(separator)})`,
+      JSON.stringify(transcriptLines(source)) === JSON.stringify([goodLine, { t: 6, end: 7, text: 'Next caption' }]));
   }
   const mixedWithIndex = [opening.text, goodCaption, reversedDottedCaption, reversedSrtCaption, closing.text, '3'].join('\n\n');
   is('Mixed prose keeps numeric paragraphs and dotted timing examples in order',
