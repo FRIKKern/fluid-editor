@@ -64,7 +64,12 @@ const HTML_SCOPED_END = new Set(('address applet article aside blockquote button
   + 'fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup li listing main marquee menu nav object '
   + 'ol p pre search section select summary ul').split(' '));
 const HTML_IMPLIED_END = new Set('dd dt li optgroup option p rb rp rt rtc'.split(' '));
+const P_CLOSING_START = new Set(('address article aside blockquote dd details dialog dir div dl dt fieldset figcaption '
+  + 'figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr li listing main menu nav ol p plaintext pre search section '
+  + 'summary table ul xmp').split(' '));
 const HEADING = /^h[1-6]$/;
+const HTML_NODE = Symbol(), SCOPE_BOUNDARY = Symbol(), TABLE_BOUNDARY = Symbol(), SPECIAL_BOUNDARY = Symbol();
+const FOREIGN_BOUNDARY = Symbol(), HTML_HEADING = Symbol();
 const POST_TEMPLATE = '<template data-fe-post-source>';
 const POST_START = `${POST_TEMPLATE}<textarea>\n`;
 const POST_END = '</textarea></template>';
@@ -155,39 +160,84 @@ function htmlChildren(namespace, element, encoding) {
     || (element === 'annotation-xml' && htmlEncoding(encoding)));
 }
 
-function closeScope(scopes, element, breakout) {
-  // Foreign end tags can match across integration points until they reach an HTML node.
-  for (let i = scopes.length - 1; !breakout && scopes[i]?.namespace; i--) {
-    if (scopes[i].element === element) { scopes.length = i; return; }
+class OpenScopes {
+  stack = [];
+  latest = new Map();
+
+  get top() { return this.stack.at(-1); }
+
+  depthOf(key) { return this.latest.get(key)?.depth ?? -1; }
+
+  push(element, namespace, integrationPoint = false) {
+    const depth = this.stack.length, keys = [];
+    if (namespace) {
+      keys.push(`foreign:${element}`);
+      if (namespace === 'svg' ? SVG_HTML.has(element) : MATH_TEXT.has(element) || element === 'annotation-xml') {
+        keys.push(FOREIGN_BOUNDARY);
+      }
+    } else {
+      keys.push(element, HTML_NODE);
+      if (HTML_SCOPE.has(element)) keys.push(SCOPE_BOUNDARY);
+      if (HTML_TABLE_SCOPE.has(element)) keys.push(TABLE_BOUNDARY);
+      if (HTML_SPECIAL.has(element)) keys.push(SPECIAL_BOUNDARY);
+      if (HEADING.test(element)) keys.push(HTML_HEADING);
+    }
+    // Index each tag and scope boundary by its most recent open depth.
+    const links = keys.map((key) => {
+      const previous = this.latest.get(key);
+      const link = { key, depth, previous, next: null };
+      if (previous) previous.next = link;
+      this.latest.set(key, link);
+      return link;
+    });
+    this.stack.push({ depth, element, namespace, htmlChildren: integrationPoint, links });
   }
 
-  // HTML end tags match HTML nodes. Generic ones stop at a special element.
-  const boundary = element === 'template' ? null : HTML_TABLE_END.has(element) ? HTML_TABLE_SCOPE
-    : HTML_SCOPED_END.has(element) ? HTML_SCOPE : HTML_SPECIAL;
-  const foreignBoundary = boundary === HTML_SCOPE || boundary === HTML_SPECIAL;
-  const heading = HEADING.test(element);
-  for (let i = scopes.length - 1; i >= 0; i--) {
-    const { namespace, element: open } = scopes[i];
-    if (namespace) {
-      if (foreignBoundary && (namespace === 'svg' ? SVG_HTML.has(open) : MATH_TEXT.has(open) || open === 'annotation-xml')) return;
+  remove(depth) {
+    for (const { key, previous, next } of this.stack[depth].links) {
+      if (previous) previous.next = next;
+      if (next) next.previous = previous;
+      else if (previous) this.latest.set(key, previous);
+      else this.latest.delete(key);
+    }
+    // An HTML form can leave the stack with its children still open. Keep their depths.
+    this.stack[depth] = null;
+    while (this.stack.length && !this.top) this.stack.pop();
+  }
+
+  pop() { this.remove(this.top.depth); }
+
+  popThrough(depth) {
+    while (this.top && this.top.depth >= depth) this.pop();
+  }
+
+  close(element, breakout) {
+    // Foreign names match across integration points up to the last HTML node.
+    if (!breakout) {
+      const foreign = this.depthOf(`foreign:${element}`);
+      if (foreign > this.depthOf(HTML_NODE)) { this.popThrough(foreign); return; }
+    }
+
+    const depth = this.depthOf(HEADING.test(element) ? HTML_HEADING : element);
+    if (depth < 0) return;
+    if (element !== 'template') {
+      let boundary = HTML_TABLE_END.has(element) ? this.depthOf(TABLE_BOUNDARY)
+        : Math.max(this.depthOf(FOREIGN_BOUNDARY), this.depthOf(HTML_SCOPED_END.has(element) ? SCOPE_BOUNDARY : SPECIAL_BOUNDARY));
+      if (element === 'p') boundary = Math.max(boundary, this.depthOf('button'));
+      if (element === 'li') boundary = Math.max(boundary, this.depthOf('ol'), this.depthOf('ul'));
+      if (depth < boundary) return;
+    }
+    if (element === 'form' && this.depthOf('template') < 0) {
+      while (this.top.depth > depth && !this.top.namespace && HTML_IMPLIED_END.has(this.top.element)) this.pop();
+      this.remove(depth);
     } else {
-      if (open === element || (heading && HEADING.test(open))) {
-        if (element === 'form' && !scopes.some((scope) => !scope.namespace && scope.element === 'template')) {
-          while (scopes.length > i + 1 && !scopes.at(-1).namespace && HTML_IMPLIED_END.has(scopes.at(-1).element)) scopes.pop();
-          scopes.splice(i, 1);
-        } else {
-          scopes.length = i;
-        }
-        return;
-      }
-      if (boundary?.has(open) || (element === 'p' && open === 'button')
-        || (element === 'li' && (open === 'ol' || open === 'ul'))) return;
+      this.popThrough(depth);
     }
   }
 }
 
 function rewriteLinks(html, linkTo, decodePostSource) {
-  const parts = [], scopes = [], attributes = { links: [] };
+  const parts = [], scopes = new OpenScopes(), attributes = { links: [] };
   let at = 0, copied = 0;
   const replace = (from, to, text) => {
     parts.push(html.slice(copied, from), text);
@@ -196,7 +246,7 @@ function rewriteLinks(html, linkTo, decodePostSource) {
   while (at >= 0) {
     const open = html.indexOf('<', at);
     if (open < 0) break;
-    let parent = scopes.at(-1);
+    let parent = scopes.top;
     if (parent?.namespace && !parent.htmlChildren && html.startsWith('<![CDATA[', open)) {
       const end = html.indexOf(']]>', open + 9);
       if (end < 0) break;
@@ -243,11 +293,11 @@ function rewriteLinks(html, linkTo, decodePostSource) {
     if (breakout) {
       while (parent?.namespace && !parent.htmlChildren) {
         scopes.pop();
-        parent = scopes.at(-1);
+        parent = scopes.top;
       }
     }
     if (closing) {
-      if (scopes.length) closeScope(scopes, element, breakout);
+      if (scopes.top) scopes.close(element, breakout);
       continue;
     }
     for (const { attribute, from, to } of attributes.links) {
@@ -261,16 +311,18 @@ function rewriteLinks(html, linkTo, decodePostSource) {
     const asHtml = !foreign || (parent.htmlChildren && !mathForeignChild) || annotationSvg;
     const namespace = asHtml ? (FOREIGN_ROOT.has(element) ? element : null) : foreign;
     if (namespace) {
-      if (!attributes.selfClosing) scopes.push({ element, namespace, htmlChildren: htmlChildren(namespace, element, attributes.encoding) });
+      if (!attributes.selfClosing) scopes.push(element, namespace, htmlChildren(namespace, element, attributes.encoding));
       continue;
     }
+    // Block starts close an open paragraph in button scope, including inside HTML integration points.
+    if (P_CLOSING_START.has(element)) scopes.close('p', true);
     if (element === 'script') {
       at = scriptEnd(html, at);
       continue;
     }
     if (element === 'plaintext') break;
     if (!RAW_TEXT.has(element)) {
-      if (scopes.length && !VOID_HTML.has(element)) scopes.push({ element, namespace });
+      if (scopes.top && !VOID_HTML.has(element)) scopes.push(element, namespace);
       continue;
     }
     const endTag = new RegExp(`</${element}(?=[\\t\\n\\f\\r />])`, 'gi');

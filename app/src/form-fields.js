@@ -13,6 +13,7 @@ import { breakHtml, breakViewHtml } from './form-steps.js';
 import { sortOrder, sortOptions, sortRowsHtml } from './form-option-sort.js';
 import { DEFAULT_ZONE_LINE } from './form-timezone.js';
 import { halfClass, widthRowHtml, writeWidth } from './form-width.js';
+import { WEBSITE_PATTERN } from './form-website.js';
 import { RATING_KEY, STAR_ICON, newRating, ratingHtml, ratingRowsHtml, writeStars } from './form-rating.js';
 
 const REQ = '(required)';
@@ -119,46 +120,6 @@ const forId = (id) => (id ? ` for="${id}"` : '');
 export const otherFieldIds = (html) => html.replace(/ (id|for|aria-labelledby|aria-describedby)="fe-field-/g, ' $1="fe-field-v');
 const caption = (t, cls = '', id = '') => `<label class="caption"${forId(id)}><span class="caption-row${cls}">${req(t)}</span></label>`;
 
-// The displayed http:// prefix lets visitors enter a domain with or without a scheme.
-// IDNA maps alternative dots and compatibility digits before HTTP(S) checks the last label for IPv4.
-const WEB_IGNORABLE = String.raw`\p{Default_Ignorable_Code_Point}`;
-const WEB_OUTLINED = String.raw`\u{1CCF0}-\u{1CCF9}`;
-const WEB_HAS_OUTLINED = URL.canParse?.('https://a.𜳰.com') === true;
-const WEB_DISALLOWED_NUMBERS = String.raw`[\u2488-\u249B\u{1F100}${WEB_HAS_OUTLINED ? '' : WEB_OUTLINED}]`;
-const WEB_LABEL_CHARS = String.raw`\p{L}\p{M}\p{N}\-`;
-// IDNA's middle dot rule requires an l on both sides after mapping.
-const WEB_L = '[LlˡᴸₗℒℓⅬⅼＬｌ𝐋𝐥𝐿𝑙𝑳𝒍𝓁𝓛𝓵𝔏𝔩𝕃𝕝𝕷𝖑𝖫𝗅𝗟𝗹𝘓𝘭𝙇𝙡𝙻𝚕]';
-const WEB_MIDDLE_DOT = String.raw`(?<=${WEB_L}${WEB_IGNORABLE}*)\u00B7(?=${WEB_IGNORABLE}*${WEB_L})`;
-const WEB_LABEL = String.raw`(?![${WEB_LABEL_CHARS}\u00B7]*${WEB_DISALLOWED_NUMBERS})[\p{L}\p{N}](?:(?:[${WEB_LABEL_CHARS}]|${WEB_MIDDLE_DOT})*[\p{L}\p{M}\p{N}])?`;
-const WEB_DOT = String.raw`[.\u3002\uFF0E\uFF61]`;
-// Only digits that map to ASCII enter the IPv4 check. Other scripts keep their own digits.
-const WEB_DIGITS = `0-9¹²³⁰⁴-⁹₀-₉①-⑳⓪㉑-㉟㊱-㊿０-９𝟎-𝟿🯰-🯹${WEB_HAS_OUTLINED ? WEB_OUTLINED : ''}`;
-const WEB_DECIMAL = String.raw`[${WEB_DIGITS}][${WEB_DIGITS}${WEB_IGNORABLE}]*`;
-// The hex form also recognizes zero, x, and hex letters that IDNA folds to ASCII.
-const WEB_ZERO = '0⁰₀⓪０𝟎𝟘𝟢𝟬𝟶🯰' + (WEB_HAS_OUTLINED ? '𜳰' : '');
-const WEB_X = 'XxˣₓⅩⅹＸｘ𝐗𝐱𝑋𝑥𝑿𝒙𝒳𝓍𝓧𝔁𝔛𝔵𝕏𝕩𝖃𝖝𝖷𝗑𝗫𝘅𝘟𝘹𝙓𝙭𝚇𝚡';
-const WEB_HEX_LETTERS = 'A-Fa-fªᴬᴮᴰᴱᵃᵇ-ᵉᶜᶠₐₑℂℬℭℯ-ℱⅅ-ⅇⅭⅮⅽⅾꟲꟳﬀＡ-Ｆａ-ｆ'
-  + '𝐀-𝐅𝐚-𝐟𝐴-𝐹𝑎-𝑓𝑨-𝑭𝒂-𝒇𝒜𝒞𝒟𝒶-𝒹𝒻𝓐-𝓕𝓪-𝓯𝔄𝔅𝔇-𝔉𝔞-𝔣𝔸𝔹𝔻-𝔽𝕒-𝕗'
-  + '𝕬-𝕱𝖆-𝖋𝖠-𝖥𝖺-𝖿𝗔-𝗙𝗮-𝗳𝘈-𝘍𝘢-𝘧𝘼-𝙁𝙖-𝙛𝙰-𝙵𝚊-𝚏';
-const WEB_HEX = String.raw`[${WEB_ZERO}]${WEB_IGNORABLE}*[${WEB_X}][${WEB_DIGITS}${WEB_HEX_LETTERS}${WEB_IGNORABLE}]*`;
-const WEB_DOMAIN = String.raw`(?:${WEB_LABEL}${WEB_DOT})*(?!${WEB_IGNORABLE}*(?:${WEB_DECIMAL}|${WEB_HEX})${WEB_DOT}?(?:[:\/?#]|$))${WEB_LABEL}${WEB_DOT}?`;
-const WEB_OCTET = String.raw`(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)`;
-const ipv4Pattern = (dot) => `(?:${WEB_OCTET}${dot}){3}${WEB_OCTET}`;
-const WEB_IPV4 = ipv4Pattern(String.raw`\.`);
-const WEB_HEXTET = String.raw`[\dA-Fa-f]{1,4}`;
-// A double colon takes at least one of eight groups, and a dotted IPv4 tail takes two.
-const WEB_COMPRESSED_IPV6 = Array.from({ length: 8 }, (_, before) => {
-  const prefix = before ? `(?:${WEB_HEXTET}:){${before}}:` : '::';
-  const remaining = 7 - before;
-  const tails = [''];
-  if (remaining >= 1) tails.push(`${WEB_HEXTET}(?::${WEB_HEXTET}){0,${remaining - 1}}`);
-  if (remaining >= 2) tails.push(`(?:${WEB_HEXTET}:){0,${remaining - 2}}${WEB_IPV4}`);
-  return `${prefix}(?:${tails.join('|')})`;
-});
-const WEB_IPV6 = [`(?:${WEB_HEXTET}:){6}(?:${WEB_HEXTET}:${WEB_HEXTET}|${WEB_IPV4})`, ...WEB_COMPRESSED_IPV6].join('|');
-const WEB_PORT = String.raw`0*(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])`;
-const WEBSITE_PATTERN = String.raw`(?:[Hh][Tt][Tt][Pp][Ss]?:\/\/|(?=${WEB_LABEL}${WEB_DOT}))(?:${ipv4Pattern(WEB_DOT)}${WEB_DOT}?|${WEB_DOMAIN}|\[(?:${WEB_IPV6})\])(?::${WEB_PORT})?(?:[\/?#]\S*)?`;
-
 // Follow-up questions (FORMFIELDS.json, followUp). Kept per option in f.follow, next to f.options.
 export const followOf = (f, i) => f.follow?.[i] || [];
 export function addFollow(f, i, tile) {
@@ -248,7 +209,7 @@ function oneFieldHtml(f, ctl, zone = DEFAULT_ZONE_LINE) {
     case 'phone': { const cid = nid(); return `<fieldset class="form-item form-phone"${db}><legend id="${id}-legend">${req(f.label)}</legend>${desc(f, 'p', id)}<div class="phone-parts">${f.countryCode ? `<div class="field field-country">${caption('Country', '', cid)}${ctl(`<span class="form-select-box"><select id="${cid}">${countryOptions(PHONE_COUNTRIES, true)}</select>${CHEVRON}</span>`)}</div><div class="field">${caption('Number', '', id)}${ctl(`<span class="form-affix"><span class="form-input-prefix">+47</span><input type="text" inputmode="tel" id="${id}"${ac(1)}${rq}></span>`)}</div>` : `<div class="field">${ctl(`<input type="text" inputmode="tel" id="${id}" aria-labelledby="${id}-legend"${ac(0)}${rq}>`)}</div>`}</div></fieldset>`; }
     case 'address': { const [a1, a2, pc, ct] = [nid(), nid(), nid(), nid()]; return `<fieldset class="form-item form-address"${db}>${legend}<div class="field">${caption('Country', ' caption-row--lead', id)}${ctl(`<span class="form-select-box"><select id="${id}"${ac(0)}>${countryOptions()}</select>${CHEVRON}</span>`)}</div><div class="field">${caption(`Address Line 1${REQ}`, '', a1)}<input type="text" id="${a1}"${ac(1)}${rq}></div><div class="field">${caption('Address Line 2', '', a2)}<input type="text" id="${a2}"${ac(2)}></div><div class="address-row"><div class="field">${caption(`Postal Code${REQ}`, '', pc)}<input type="text" id="${pc}"${ac(3)}${rq}></div><div class="field">${caption(`City / Town${REQ}`, '', ct)}<input type="text" id="${ct}"${ac(4)}${rq}></div></div></fieldset>`; }
     case 'line': return `<div class="form-item form-line${f.underline ? ' underline' : ''}"><div class="title">${req(f.label)}</div>${desc(f, 'div')}</div>`;
-    case 'website': return `<div class="form-item">${title}${affix('http://', true, ` inputmode="url" pattern="${e(WEBSITE_PATTERN)}"`)}</div>`;
+    case 'website': return `<div class="form-item">${title}${affix('http://', true, ` inputmode="url" data-fe-website pattern="${e(WEBSITE_PATTERN)}"`)}</div>`;
     case 'currency': return `<div class="form-item">${title}${affix(f.symbol ?? '$', false, ' inputmode="decimal" data-fe-num')}</div>`;
     case 'x': return `<div class="form-item">${title}${affix('@')}</div>`;
     case 'date': return `<div class="form-item">${title}${pick('date', dateAttrs(f))}</div>`;
