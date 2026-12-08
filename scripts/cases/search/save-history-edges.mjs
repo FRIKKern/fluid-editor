@@ -11,6 +11,8 @@ export default async ({ query }) => {
   const at = new Date(2026, 11, 1, 14, 32).getTime(), key = 'page', sk = `${key}:saves`;
   const page = (title) => ({ title, sections: [{ id: 's', blocks: [] }] });
   const open = (tag, attrs = '') => `<${tag}${attrs}>`, end = (tag) => `</${tag}>`;
+  const cdata = (body) => open('![CDATA[' + body + ']]');
+  const xmlComment = (body) => open('!--' + body + '--');
   const rows = () => JSON.parse(store.get(sk));
   const store = new Map();
   let blocked = false;
@@ -139,7 +141,7 @@ export default async ({ query }) => {
     }
 
     const comment = `<!-- background:url(${literal}); mask:url(${data}) -->`;
-    const svg = (css) => `<svg><style>${css}</style></svg>`;
+    const svg = (css) => open('svg') + open('style') + css + end('style') + end('svg');
     const commentOnly = { ...page('Commented picture'), html: svg(comment) };
     const requestedBefore = requested.length;
     let missingComments = 0;
@@ -166,6 +168,46 @@ export default async ({ query }) => {
       'Picture store: SVG CDATA, active SVG and HTML CSS, and the trailing image restore with XML and CSS comments intact');
     query((await stashPictures(JSON.stringify(inlineStyle))).json === JSON.stringify(savedStyle),
       'Picture store: active SVG and HTML CSS pictures stash without shifting the following markup');
+
+    const svgPage = (css) => ({ ...page('SVG style pictures'), html: svg(css) });
+    const urlPrefix = '.hero{background:url("', urlSuffix = '")}';
+    const plainUrl = (src) => urlPrefix + src + urlSuffix;
+    const splitCdata = (a, b, c) => urlPrefix + a + cdata(b) + c + urlSuffix;
+    const splitComment = (a, b, c) => urlPrefix + a + xmlComment(' ignored ') + b + c + urlSuffix;
+    const splitStyles = [
+      ['text across CDATA', splitCdata, plainUrl],
+      ['text across a comment', splitComment, plainUrl],
+      ['text across a processing instruction', (a, b, c) => urlPrefix + a + open('?fe ignored?') + b + c + urlSuffix, plainUrl],
+      ['CDATA into text', (a, b, c) => cdata(urlPrefix + a) + b + c + urlSuffix, (src) => cdata(urlPrefix) + src + urlSuffix],
+      ['text into CDATA', (a, b, c) => urlPrefix + a + cdata(b + c + urlSuffix), (src) => urlPrefix + src + cdata(urlSuffix)],
+      ['two CDATA runs', (a, b, c) => cdata(urlPrefix + a) + cdata(b + c + urlSuffix), (src) => cdata(plainUrl(src))],
+    ];
+    const splitDataParts = ['data:im', 'age/svg+xml;b', 'ase64,' + 'M'.repeat(200)];
+    const splitData = splitDataParts.join('');
+    const splitRef = (id) => ['sto', 're:', id];
+    const splitLegacyHash = 'f'.repeat(32), splitLegacyData = 'data:image/svg+xml;base64,' + 'N'.repeat(200);
+    const tail = '.tail{color:red}';
+    pictures.set(splitLegacyHash, splitLegacyData);
+    for (const [label, split, compact] of splitStyles) {
+      // Expected XML keeps the surrounding CSS in its original text or CDATA context.
+      const saved = await stashPictures(JSON.stringify(svgPage(split(...splitDataParts) + tail)));
+      const id = [...pictures].find(([, src]) => src === splitData)?.[0];
+      store.set(key, saved.json);
+      query(!!id && saved.json === JSON.stringify(svgPage(compact('store:' + id) + tail))
+        && JSON.stringify(await readSavedPage(key)) === JSON.stringify(svgPage(compact(splitData) + tail)),
+      'Picture store: SVG style ' + label + ' stashes and reloads with well-formed XML');
+
+      const absent = split(...splitRef(missingHash));
+      const legacy = svgPage(split(...splitRef(splitLegacyHash)) + absent + tail);
+      store.set(key, JSON.stringify(legacy));
+      query(JSON.stringify(await readSavedPage(key)) === JSON.stringify(svgPage(compact(splitLegacyData) + absent + tail))
+        && requested.includes(splitLegacyHash),
+      'Saved page load: SVG style ' + label + ' restores a split store reference and preserves a missing one');
+      store.set(sk, JSON.stringify([{ at, model: legacy }]));
+      const file = await download(at);
+      query(file?.missing === 1 && file.text === JSON.stringify(svgPage(compact(splitLegacyData) + compact('') + tail)),
+      'Save download: SVG style ' + label + ' clears the missing split URL and leaves well-formed XML');
+    }
 
     const custom = (src, inert) => `.hero{background:url(${src}),url('${src}'),url("${src}")}
 /* background:url(${inert}) */ .label::before{content:"url(${inert})"}`;
@@ -212,33 +254,46 @@ export default async ({ query }) => {
       && (await fillPictures(JSON.parse(escapedSave.json))).css === escapedUrls(newSetData, newCssData).css,
     'Picture store: escaped quotes keep embedded URL text literal while quoted URLs and image-set options round-trip');
 
-    const checkScaling = async (name, cases, scan, batch = 1, limit = Infinity) => {
-      let unchanged = true;
-      const cpu = async (input) => {
+    const checkScaling = async (name, cases, scan, { batch = 1, limit = Infinity, expected = cases } = {}) => {
+      let correct = true;
+      const cpu = async (input, output) => {
         const start = process.cpuUsage();
-        for (let i = 0; i < batch; i++) unchanged = (await scan(input)) === input && unchanged;
+        for (let i = 0; i < batch; i++) correct = (await scan(input)) === output && correct;
         const { user, system } = process.cpuUsage(start);
         return (user + system) / (batch * 1_000);
       };
-      for (const input of cases) { await cpu(input); await cpu(input); }
+      for (const [i, input] of cases.entries()) { await cpu(input, expected[i]); await cpu(input, expected[i]); }
       const samples = cases.map(() => []);
       for (let round = 0; round < 7; round++) {
-        for (const [i, input] of cases.entries()) samples[i].push(await cpu(input));
+        for (const [i, input] of cases.entries()) samples[i].push(await cpu(input, expected[i]));
       }
       const medians = samples.map((times) => times.sort((a, b) => a - b)[3]);
       const result = `Picture store: ${name} 1k / 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(3)).join(' / ')} ms CPU`;
       console.log(result);
-      query(unchanged && medians[3] < limit && medians[3] < 16 * medians[0] && medians[3] < 8 * medians[1],
-        `${result} (unfinished CSS must stay literal and scale linearly)`);
+      query(correct && medians[3] < limit && medians[3] < 16 * medians[0] && medians[3] < 8 * medians[1],
+        result + ' (expected output and linear CPU scaling)');
     };
+    const sizes = [1_000, 2_000, 4_000, 8_000];
+    const stashJson = async (json) => (await stashPictures(json)).json;
+    for (const entity of ['', '&amp; ']) {
+      const paragraph = (text) => open('p', ' class="note"') + text + end('p') + '\n';
+      const inputs = sizes.map((n) => JSON.stringify({ html: paragraph('Example text').repeat(n - 1)
+        + paragraph('Example ' + entity + 'text') }));
+      await checkScaling('stash image-free paragraphs' + (entity ? ' with &amp;' : ''), inputs, stashJson, { batch: 32, limit: 1 });
+    }
+    const splitId = [...pictures].find(([, src]) => src === splitData)?.[0];
+    for (const [label, split] of [['CDATA', splitCdata], ['comment', splitComment]]) {
+      const inputs = sizes.map((n) => JSON.stringify(svgPage(split(...splitDataParts).repeat(n))));
+      const expected = sizes.map((n) => JSON.stringify(svgPage(plainUrl('store:' + splitId).repeat(n))));
+      await checkScaling('stash SVG style URLs split across ' + label, inputs, stashJson, { expected });
+    }
     for (const token of ['url(', 'url("', 'url(  ']) {
       for (const comment of ['', '/* base64 */']) {
         const label = JSON.stringify(token) + (comment ? ' with base64 comment' : '');
-        const cases = [1_000, 2_000, 4_000, 8_000].map((n) => ({ css: token.repeat(n) + comment }));
+        const cases = sizes.map((n) => ({ css: token.repeat(n) + comment }));
         // Restoring a picture-free model still scans its CSS, bypassing Save's JSON precheck.
         await checkScaling(`scan ${label}`, cases, fillPictures);
-        await checkScaling(`stash ${label}`, cases.map((model) => JSON.stringify(model)),
-          async (json) => (await stashPictures(json)).json, comment ? 1 : 32, comment ? Infinity : 1);
+        await checkScaling(`stash ${label}`, cases.map((model) => JSON.stringify(model)), stashJson, { batch: 32, limit: 1 });
       }
     }
 

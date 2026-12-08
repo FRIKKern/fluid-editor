@@ -46,18 +46,18 @@ export const pictureOf = (src) => { const m = REF.exec(src || ''); return m ? kn
 function xmlStyleText(css) {
   const parts = [], runs = [];
   let length = 0, from = 0;
-  const append = (at, end) => {
+  const append = (at, end, cdata = false) => {
     if (at === end) return;
     const offset = at - length;
     parts.push(css.slice(at, end));
     length += end - at;
-    runs.push({ end: length, offset });
+    runs.push({ end: length, offset, cdata });
   };
   for (const { 0: markup, 1: cdata, index } of css.matchAll(FOREIGN_COMMENT_OR_CDATA)) {
     append(from, index);
     if (cdata) {
       const start = index + '<![CDATA['.length;
-      append(start, start + cdata.length);
+      append(start, start + cdata.length, true);
     }
     from = index + markup.length;
   }
@@ -103,10 +103,10 @@ function rewriteCssPictures(css, text, swap, sourceRange = (at, end) => [at, end
   for (const [start, stop] of cssAddresses(text)) {
     const range = sourceRange(start, stop);
     if (!range) continue;
-    const [at, end] = range, address = text.slice(start, stop);
+    const [at, end, before = '', after = ''] = range, address = text.slice(start, stop);
     const next = swap(address);
     if (next === address) continue;
-    out += css.slice(from, at) + next;
+    out += css.slice(from, at) + before + next + after;
     from = end;
   }
   return out + css.slice(from);
@@ -118,9 +118,17 @@ function cssPictures(css, swap, foreign = false) {
   let run = 0;
   return rewriteCssPictures(css, text, swap, (at, end) => {
     if (!runs.length) return [at, end];
-    while (at >= runs[run].end) run++;
-    // Keep the original XML markup when an address itself straddles two text runs.
-    if (end <= runs[run].end) return [at + runs[run].offset, end + runs[run].offset];
+    let startRun = run;
+    while (at >= runs[startRun].end) startRun++;
+    let endRun = startRun;
+    while (end > runs[endRun].end) endRun++;
+    run = endRun;
+    const first = runs[startRun], last = runs[endRun];
+    if (startRun === endRun) return [at + first.offset, end + first.offset];
+    // Repair CDATA boundaries removed with the address so the surrounding CSS keeps its original context.
+    const before = first.cdata && !last.cdata ? ']]' + '>' : '';
+    const after = !first.cdata && last.cdata ? '\x3c![CDATA[' : '';
+    return [at + first.offset, end + last.offset, before, after];
   });
 }
 
@@ -228,10 +236,17 @@ const done = (tx) => new Promise((res, rej) => { tx.oncomplete = () => res(); tx
 export const failOf = (e) => (e?.name === 'QuotaExceededError' || e?.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e?.code === 22 || e?.code === 1014
   || (e?.name === 'AbortError' && /quota/i.test(e?.message || '')) ? 'full' : 'blocked');
 
+// A doubled backslash in JSON can encode an escaped Markdown destination.
+const hasCandidatePicture = (pageJson) => pageJson.length >= 220 && (
+  /data:image\/|\\\\/i.test(pageJson)
+  || (/style[\t\n\f\r ]*=/i.test(pageJson) && /&(?:#|[a-z]+;)/i.test(pageJson))
+  || (/\x3cstyle\b/i.test(pageJson) && /\x3c!|\x3c\?/i.test(pageJson))
+);
+
 // The page's json for local storage, each picture swapped for its reference, after the pictures not yet stored are
 // written. Resolves { json } or { fail: 'full' | 'blocked' | 'changed' }.
 export async function stashPictures(pageJson, ownsSave) {
-  if (pageJson.length < 220 || !/data:image\/|base64|\\\\|&(?:#|[a-z]+;)|<!--/i.test(pageJson)) return { json: pageJson };
+  if (!hasCandidatePicture(pageJson)) return { json: pageJson };
   const fresh = new Map();
   let changed = false;
   const model = mapPictures(JSON.parse(pageJson), (src) => {
