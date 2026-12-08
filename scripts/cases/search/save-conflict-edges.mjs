@@ -598,6 +598,43 @@ export default async ({ query }) => {
       && !replaced.has(draftKey) && await reopen(replaced, newerPage) === newerDraft,
     'Save quota: a stale editor whose claim fails leaves the new saved page and its recovery copy intact');
 
+    for (const withLease of [false, true]) for (const editDuringSave of [false, true]) {
+      const data = new Map([[key, oldRaw], [rev, '{"n":1}'], [otherPage, 'x'.repeat(98)]]);
+      const stale = edit('Fourth oversized edit'.repeat(8));
+      const fitting = edit('f'.repeat(63));
+      const newest = edit('Typed during Save'.repeat(9));
+      const paused = Promise.withResolvers(), resume = Promise.withResolvers();
+      const scenario = `${withLease ? 'fallback lease' : 'Web Locks'}, ${editDuringSave ? 'new edit during Save' : 'no new edit'}`;
+      let current = stale;
+      const writer = bind(data, async (write) => {
+        const snapshot = current;
+        const drafts = draftForSave(key, before, snapshot, () => current, writer.win);
+        if (snapshot === fitting && editDuringSave) { paused.resolve(); await resume.promise; }
+        try { return await write(snapshot, drafts.finish, drafts); }
+        catch (error) { return error.name; }
+      }, withLease ? null : lockQueue(), (k, v) => quota(data, k, v, 145, true),
+      () => draftForSave(key, before, current, () => current, writer.win));
+      globalThis.localStorage = writer.localStorage;
+      keepDraft(key, stale, before);
+      query(await writer.conflict.save() === (withLease ? false : 'QuotaExceededError') && !data.has(draftKey)
+        && await reopen(data) === stale, `Save quota: the failing Save keeps its oversized edit only in IndexedDB (${scenario})`);
+
+      data.delete(otherPage);
+      current = fitting;
+      keepDraft(key, current, before);
+      const saving = writer.conflict.save();
+      if (editDuringSave) {
+        await paused.promise;
+        current = newest;
+        keepDraft(key, current, before);
+        resume.resolve();
+      }
+      query(fitting.length === 89 && await saving === true && data.get(key) === fitting && !data.has(lease)
+        && writer.win.indexedDB.drafts.has(draftKey) === editDuringSave
+        && await reopen(data, fitting) === (editDuringSave ? newest : undefined),
+      `Save quota: committing a different snapshot retires the stale backup and only offers a newer edit (${scenario})`);
+    }
+
     for (const withLease of [false, true]) for (const edit of ['one edit', 'two edits', 'edit during staging']) {
       const data = new Map([[key, oldRaw]]);
       const before = oldRaw.trimEnd(), empty = JSON.stringify({ title: '', sections: [] });

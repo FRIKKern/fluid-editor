@@ -2,6 +2,7 @@ import { printHrefs } from '../../../app/src/print-clean.js';
 import { contentsEntries, contentsHtml } from '../../../app/src/print-contents.js';
 import { printSiteHtml } from '../../../app/src/print-site.js';
 import { decodeHtmlAttribute } from '../../../app/src/html-attribute-entities.js';
+import { htmlTags } from '../../../app/src/html-tags.js';
 
 export default ({ query }) => {
   const print = (tag) => printHrefs(`${tag}Link</a>`);
@@ -183,6 +184,50 @@ export default ({ query }) => {
     const raw = `${open}<title>${link}</title>${close}`;
     query(printHrefs(raw + link) === raw + printLink,
       `Print links: ${open} keeps the HTML scope and leaves the title text untouched`);
+  }
+
+  const htmlCdata = (a) => `<![CDATA[>${a}]]>`;
+  for (const [open, close] of [
+    ...['desc', 'title', 'foreignObject'].map((name) => [`<svg><${name}>`, `</${name}></svg>`]),
+    ...['text/html', 'application/xhtml+xml'].map((encoding) => [
+      `<math><annotation-xml encoding="${encoding}">`, '</annotation-xml></math>',
+    ]),
+  ]) {
+    for (const [table, end] of [
+      ['<table>', '</table>'], ['<table><tbody>', '</tbody></table>'], ['<table><tr>', '</tr></table>'],
+    ]) {
+      const formInTable = (a) => `${table}${open}<form>${cdata}${a}${close}${end}${a}`;
+      query(printHrefs(formInTable(link)) === formInTable(printLink),
+        `Print links: ${table}${open}<form> keeps the adjusted current node foreign`);
+    }
+    for (const [table, end] of [['<table><tr><td>', '</td></tr></table>'], ['<table><caption>', '</caption></table>']]) {
+      const realForm = (a) => `${table}${open}<form>${htmlCdata(a)}</form>${cdata}${close}${end}${a}`;
+      query(printHrefs(realForm(link)) === realForm(printLink),
+        `Print links: ${table}${open}<form> opens a real HTML form`);
+    }
+    const inertTemplate = `<template><table>${open}<form><![CDATA[></template>${link}]]>${close}</table>${link}</template>`;
+    query(printHrefs(inertTemplate + link) === inertTemplate + printLink,
+      `Print links: a literal template close in ${open} cannot end the template containing the table`);
+    const tokens = [...htmlTags(inertTemplate + '<h2>Outside</h2>', { markup: true })];
+    query(tokens[0]?.end === inertTemplate.length && tokens[1]?.name === 'h2' && tokens[2]?.closing === true && tokens.length === 3,
+      `Print contents: ${open} CDATA leaves the whole table template inert`);
+    const pointer = (a) => `<table>${open}<form>${cdata}${close}</table>${open}<form>${cdata}</form><form>${htmlCdata(a)}</form>${cdata}${close}`;
+    query(printHrefs(pointer(link)) === pointer(printLink),
+      `Print links: the popped table form still prevents another form in ${open} until its pointer clears`);
+    const tableRow = (a) => `<table>${open}<tr><td>${htmlCdata(a)}</td></tr>${htmlCdata(a)}${close}</table>`;
+    query(printHrefs(tableRow(link)) === tableRow(printLink),
+      `Print links: starting a new row in ${open} clears the foreign nodes back to table context`);
+    for (const [before, after] of [
+      ['<b><div></b>', '</div>'], ['<strong><div><span></strong>', '</div>'],
+      ['<em><span><div></em>', '</div>'], ['<u><div><section></u>', '</section></div>'],
+    ]) {
+      const survivingBlock = (a) => `${open}${before}${htmlCdata(a)}${after}${cdata}${a}${close}`;
+      query(printHrefs(survivingBlock(link)) === survivingBlock(printLink),
+        `Print links: ${before} in ${open} leaves its block open and annotates the real link`);
+    }
+    const reconstruct = (a) => `${open}<b><i></b>${cdata}${htmlCdata(a)}</i>${cdata}${a}${close}`;
+    query(printHrefs(reconstruct(link)) === reconstruct(printLink),
+      `Print links: CDATA character tokens in ${open} can reconstruct a formatting element after its ancestor closes`);
   }
 
   const nested = [2_000, 4_000, 8_000].map((n) =>

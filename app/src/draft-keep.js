@@ -104,8 +104,10 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
       }
     } catch { /* localStorage can still be full after a successful retry */ }
     return updateBackup(win, slot, (record) => {
-      const raw = backedUpDraft(record), next = raw == null ? fallback : rebase(raw) ?? fallback;
-      return next === raw ? record : next;
+      const draft = readDraft(backedUpDraft(record));
+      if (draft?.base && draft.base !== oldBase) return record;
+      // On success, only carry forward a newer draft that could not fit locally during this Save.
+      return fallback;
     }).catch(() => {});
   };
   return {
