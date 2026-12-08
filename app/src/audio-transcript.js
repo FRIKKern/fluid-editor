@@ -4,6 +4,8 @@
 // the time is a button that seeks the player there and plays. The line being heard is marked as the sound plays. The words
 // are on the page (closed, hidden), so the Search Field finds them (search-find.js opens the transcript) and print shows
 // it open (site.css). An empty box draws nothing.
+import { decodeHtmlReferences } from './html-character-references.js';
+
 export const TRANSCRIPT_MAX = 50000;
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -11,14 +13,39 @@ const TIME = /^(?:(\d{1,2}):)?(\d{1,3}):([0-5]\d)(?=\s|$)\s*/;
 const clock = (t) => { t = Math.floor(t); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = String(t % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
 
 const STAMP = String.raw`(?:\d{2,}:)?\d{2}:\d{2}[.,]\d{3}`;
-const CUE_START = String.raw`^(${STAMP})[ \t]+-->`;
-const TIMING = new RegExp(String.raw`${CUE_START}[ \t]+(${STAMP})(?:[ \t].*)?$`);
-// A malformed cue needs a fractional start or a fractional end after at most one start token.
-const SRT_PARTIAL_STAMP = String.raw`(?:\d{2,}:)?\d{2}:\d{2}[.,]\d+`;
-const SRT_TIMING_LINE = new RegExp(String.raw`^(?:${SRT_PARTIAL_STAMP}[ \t]*-->|\S*[ \t]*-->[ \t]*${SRT_PARTIAL_STAMP}(?:[ \t]|$))`);
-// Dots delimit classes. Stop at the next '<' so unfinished tags cannot rescan the same text.
-const CUE_TAG = /<\/?(?:[biucv]|ruby|rt|lang)(?:\.[^\t\n\f\r .&<>]+)*(?:[ \t][^<>\n]*)?>|<(?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3}>/g;
-const CUE_ENTITIES = { amp: '&', lt: '<', gt: '>', nbsp: '\u00a0', lrm: '\u200e', rlm: '\u200f', quot: '"', apos: "'" };
+const TIMING = new RegExp(String.raw`^(${STAMP})[ \t]+-->[ \t]+(${STAMP})(?:[ \t].*)?$`);
+const CLOCK_TOKEN = /^(?=\S*\d)(?:[^\s:]+:){1,2}[^\s:]+$/;
+
+// A numbered block looks like SRT when its start is empty or clock-shaped and at least one clock is fractional.
+function malformedSrtTiming(line) {
+  const arrow = line.indexOf('-->');
+  if (arrow < 0) return false;
+  const start = line.slice(0, arrow).trimEnd();
+  if (start && !CLOCK_TOKEN.test(start)) return false;
+  if (/[.,]/.test(start)) return true;
+  const [end] = line.slice(arrow + 3).trimStart().split(/\s/, 1);
+  return /[.,]/.test(end) && CLOCK_TOKEN.test(end);
+}
+
+function cueTextRuns(text) {
+  const tag = /<(?:\/?(?:[biucv]|ruby|rt|lang)(?:\.[^\t\n\f\r .&<>]+)*(?:[ \t\f]|>)|(?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3}>)/g;
+  const parts = [];
+  let start = 0;
+  for (let match; (match = tag.exec(text));) {
+    let end = tag.lastIndex;
+    if (text[end - 1] !== '>') {
+      // An annotation can contain '<'. Consume through the first '>' or keep the unclosed tail as text.
+      const close = text.indexOf('>', end);
+      if (close < 0) break;
+      end = close + 1;
+    }
+    parts.push(text.slice(start, match.index));
+    start = tag.lastIndex = end;
+  }
+  parts.push(text.slice(start));
+  return parts;
+}
+
 const cueSeconds = (stamp) => {
   const parts = stamp.replace(',', '.').split(':').map(Number);
   const seconds = parts.pop(), minutes = parts.pop(), t = (parts[0] ?? 0) * 3600 + minutes * 60 + seconds;
@@ -40,14 +67,14 @@ function subtitleLines(source) {
     const match = first || ((webvtt || numbered) && TIMING.exec(second));
     if (!match) {
       // A numbered cue can have a malformed timing line. Any other non-cue block means a headerless transcript is plain text.
-      if (webvtt || (numbered && SRT_TIMING_LINE.test(second))) continue;
+      if (webvtt || (numbered && malformedSrtTiming(second))) continue;
       return null;
     }
     hasTiming = true;
     const t = cueSeconds(match[1]), end = cueSeconds(match[2]);
     if (!(end > t)) continue;
-    const text = lines.slice(first ? 1 : 2).join(' ').replace(CUE_TAG, '')
-      .replace(/&(amp|lt|gt|nbsp|lrm|rlm|quot|apos);/g, (_, name) => CUE_ENTITIES[name]).trim();
+    // Decode each run of text separately so references cannot span stripped tags.
+    const text = cueTextRuns(lines.slice(first ? 1 : 2).join(' ')).map(decodeHtmlReferences).join('').trim();
     if (text) out.push({ t, end, text });
   }
   return hasTiming ? out : null;

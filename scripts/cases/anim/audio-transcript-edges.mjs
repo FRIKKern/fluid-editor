@@ -11,6 +11,20 @@ export default function audioTranscriptEdges({ is }) {
   is('WebVTT strips cue tags with non-ASCII class names', JSON.stringify(transcriptLines(classedVtt)) === JSON.stringify([
     { t: 1, end: 2, text: 'Bonjour こんにちは' },
   ]));
+  const cue = (text) => `WEBVTT\n\n00:01.000 --> 00:03.000\n${text}`;
+  const cueText = (text) => transcriptLines(cue(text))[0]?.text;
+  is('WebVTT strips voice and language annotations containing a less-than sign and inline timestamps',
+    cueText('<v A < B>Hello</v> <lang.dialogue en<us><00:01.500>world</lang>') === 'Hello world');
+  is('WebVTT decodes decimal, hexadecimal, and named character references',
+    cueText('&copy; &#60; &#x1F642; &mdash; &NotEqualTilde; &CounterClockwiseContourIntegral;') === '© < 🙂 — ≂̸ ∳');
+  is('WebVTT maps C1 numeric references and replaces invalid Unicode code points',
+    cueText('&#128; &#X9F; &#x81; &#0; &#xD800; &#1114112;') === '€ Ÿ \u0081 � � �');
+  is('WebVTT uses the longest matching named reference and keeps unknown references literal',
+    cueText('&notin; &notit; &UnknownName; &#x; &#65') === '∉ ¬it; &UnknownName; &#x; A');
+  is('WebVTT keeps entity-escaped tags as literal text',
+    cueText('&lt;v&gt; &#60;b&#62; &amp;lt;') === '<v> <b> &lt;');
+  is('WebVTT keeps character references from spanning stripped tags',
+    cueText('&co<b>py;</b> &#x41<i>B;</i>') === '&copy; AB;');
 
   const srt = '1\r00:00:02,500 --> 00:00:04,000\rSay <b>hello</b> & goodbye\r\r2\r00:00:01,000 --> 00:00:01,500\rEarlier cue\r\r3\r00:00:09,000 --> 00:00:08,000\rReversed cue';
   const srtLines = [{ t: 2.5, end: 4, text: 'Say hello & goodbye' }, { t: 1, end: 1.5, text: 'Earlier cue' }];
@@ -27,7 +41,9 @@ export default function audioTranscriptEdges({ is }) {
   for (const timing of [
     '00:00:01,00 --> 00:00:02,00', '00:00:01,000 --> bad', '00:00:01,000 -->bad',
     '00:01:02 --> 00:01:05,000', '00:00:01 -->00:00:02,000', '00:00:01 -->00:00:02,00',
-    '99:99:99,999 --> 00:00:02,000', '00:00:xx,000 --> 00:00:02,000', 'invalid-->00:02.000',
+    '99:99:99,999 --> 00:00:02,000', '00:00:xx,000 --> 00:00:02,000',
+    '00:00:xx,000 --> 00:00:yy,000', '00:00:xx,000 --> 00:00:yy',
+    '00:00:01 --> 00:00:yy,000',
   ]) {
     const source = `1\n${timing}\nBad\n\n2\n00:00:03,000 --> 00:00:04,000\nGood`;
     is(`SRT keeps later cue timing after a malformed cue (${timing})`, JSON.stringify(transcriptLines(source)) === JSON.stringify([
@@ -59,6 +75,12 @@ export default function audioTranscriptEdges({ is }) {
   is('A prose phrase followed by an arrow and timestamp stays intact in a numbered paragraph', JSON.stringify(transcriptLines('1\nSkip ahead --> 00:02.000\n\n00:03.000 --> 00:04.000\nExample')) === JSON.stringify([
     { t: null, text: '1 Skip ahead --> 00:02.000' }, { t: null, text: '00:03.000 --> 00:04.000 Example' },
   ]));
+  for (const line of ['Next --> 00:02.000', 'invalid-->00:02.000', 'Note:later --> 00:02.000']) {
+    is(`A prose token before an arrow and a fractional clock stays intact (${line})`,
+      JSON.stringify(transcriptLines(`1\n${line}\n\n00:03.000 --> 00:04.000\nExample`)) === JSON.stringify([
+        { t: null, text: `1 ${line}` }, { t: null, text: '00:03.000 --> 00:04.000 Example' },
+      ]));
+  }
   is('An opening numbered cue still leaves a later prose block intact', JSON.stringify(transcriptLines('1\n00:00:01,000 --> 00:00:02,000\nExample\n\n2\nClosing')) === JSON.stringify([
     { t: null, text: '1 00:00:01,000 --> 00:00:02,000 Example' }, { t: null, text: '2 Closing' },
   ]));
@@ -67,9 +89,25 @@ export default function audioTranscriptEdges({ is }) {
   is('Transcript HTML keeps exact cue starts and escapes text and the region id', html.includes('data-t="1.25" aria-label="Play from 0:01"') && html.includes('A &amp; B &lt;hello&gt;') && html.includes('id="talk&quot;&amp;"'));
   const markup = 'WEBVTT\n\n00:01.000 --> 00:03.000\n<em>literal</em> &amp;lt;';
   is('Unsupported cue tags remain safely escaped and entities decode once', transcriptHtml({ auTranscript: markup }).includes('&lt;em&gt;literal&lt;/em&gt; &amp;lt;'));
-  const unfinished = '<v Pat '.repeat(6000);
-  const longCue = `WEBVTT\n\n00:01.000 --> 00:03.000\n${unfinished}`;
-  is('Repeated unterminated cue tags stay literal and leave later valid tags intact', transcriptLines(`${longCue}<b>Words</b>`)[0]?.text === `${unfinished}Words`);
+  const unfinished = '<v '.repeat(15000).trimEnd();
+  const longCue = cue(unfinished);
+  const afterUnfinished = transcriptLines(`${longCue}\n\n00:04.000 --> 00:05.000\n<b>Words</b>`);
+  is('Repeated unterminated cue tags stay literal and leave the next cue intact',
+    afterUnfinished[0]?.text === unfinished && afterUnfinished[1]?.text === 'Words');
+  const shortCue = cue('<v '.repeat(1875).trimEnd());
+  function scanTime(source) {
+    transcriptLines(source);
+    const samples = [];
+    for (let sample = 0; sample < 5; sample++) {
+      const start = performance.now();
+      for (let run = 0; run < 3; run++) transcriptLines(source);
+      samples.push(performance.now() - start);
+    }
+    return samples.sort((a, b) => a - b)[2];
+  }
+  // Eight times the input gives 64 times the work when every prefix scans the same suffix.
+  const shortTime = scanTime(shortCue);
+  is('Unterminated voice annotations scale linearly', scanTime(longCue) <= 24 * shortTime + 5);
   is('Markdown export gets plain cue text and a whole-second clock label', transcriptMarkdown({ auTranscript: vtt }, (s) => `[${s}]`) === '0:01 [A & B <hello>]\n\n0:03 [Next line]');
 
   let rows;
