@@ -3,16 +3,11 @@
 // Styles, scripts, comments, classes and empty wrappers go; every address passes the page reader's safeUrl.
 import { safeUrl } from './markdown.js';
 import { linkDest } from './markdown-edit.js';
+import { decodeHtmlEntities } from './html-entities.js';
 
 const VOID = /^(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/;
 const DROP = /^(?:script|style|head|title|meta|link|template|noscript|iframe|object|svg|button|select|textarea)$/;
 const RICH = /^(?:h[1-6]|b|strong|i|em|a|ul|ol|blockquote|pre|code|table|img|s|del|strike|hr)$/;
-const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
-const decode = (s) => s.replace(/&(#\d{1,7}|#x[\da-f]{1,6}|[a-z]+);/gi, (m, e) => {
-  if (e[0] !== '#') return NAMED[e.toLowerCase()] ?? m;
-  const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-  return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '';
-});
 // A node is a string (text) or { tag, at: { href, src, alt, start, style }, kids }.
 const KEEP_AT = ['href', 'src', 'alt', 'start', 'style'];
 function fromDom(n) {
@@ -33,7 +28,11 @@ function plainTree(html) {
       if (k > 0) stack.length = k;
     } else if (m[2]) {
       const tag = m[2].toLowerCase(), at = {};
-      for (const [, key, raw] of m[3].matchAll(ATTR)) if (KEEP_AT.includes(key.toLowerCase())) at[key.toLowerCase()] = decode((raw || '').replace(/^["']|["']$/g, ''));
+      for (const [, key, raw = ''] of m[3].matchAll(ATTR)) {
+        const name = key.toLowerCase();
+        if (!KEEP_AT.includes(name) || Object.hasOwn(at, name)) continue;
+        at[name] = decodeHtmlEntities(/^["']/.test(raw) ? raw.slice(1, -1) : raw);
+      }
       if (tag === 'li' && top.tag === 'li') stack.pop();
       const node = { tag, at, kids: [] };
       stack.at(-1).kids.push(node);
@@ -41,7 +40,7 @@ function plainTree(html) {
       // What a dropped tag holds goes with it: the reader carries on at its end tag.
       if (DROP.test(tag)) { const end = html.toLowerCase().indexOf(`</${tag}`, re.lastIndex); re.lastIndex = end < 0 ? html.length : end; }
       else stack.push(node);
-    } else if (m[0][0] !== '<' || m[0] === '<') top.kids.push(decode(m[0]));
+    } else if (m[0][0] !== '<' || m[0] === '<') top.kids.push(decodeHtmlEntities(m[0]));
   }
   return root;
 }
@@ -54,17 +53,21 @@ const ticks = (s, min) => '`'.repeat(Math.max(min, ...(s.match(/`+/g) || []).map
 const wrap = (mark, s) => { const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s); return m[2] ? `${m[1]}${mark}${m[2]}${mark}${m[3]}` : s; };
 const weight = (n) => /font-weight\s*:\s*(?:bold|[6-9]00)/i.test(n.at.style || '');
 const slant = (n) => /font-style\s*:\s*italic/i.test(n.at.style || '');
+// These values came from HTML already. Quoting Markdown's syntax also keeps literal entities through its reader.
+const mdDest = (s) => linkDest(s.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`));
+const mdAlt = (s) => s.replace(/[&\\[\]]/g, (c) => `&#${c.charCodeAt(0)};`);
 // \n in inline output is a line break the paragraph writes as a backslash break.
 function inline(n) {
-  if (typeof n === 'string') return n.replace(/[\t\n\r ]+/g, ' ').replace(/\u00a0/g, ' ').replace(/[\\`*_[\]<]/g, '\\$&');
+  if (typeof n === 'string') return n.replace(/[\t\n\r ]+/g, ' ').replace(/\u00a0/g, ' ')
+    .replace(/[\\`*_[\]<~]|&(?=(?:#\d{1,7}|#x[\da-f]{1,6}|[a-z][a-z\d]{1,31});)/gi, '\\$&');
   const t = n.tag, inner = () => n.kids.map(inline).join('');
   if (DROP.test(t)) return '';
   if (t === 'br') return '\n';
-  if (t === 'img') return n.at.src && safeUrl(n.at.src) ? `![${(n.at.alt || '').replace(/[\\[\]]/g, '\\$&')}](${linkDest(n.at.src)})` : '';
+  if (t === 'img') return n.at.src && safeUrl(n.at.src) ? `![${mdAlt(n.at.alt || '')}](${mdDest(n.at.src)})` : '';
   if (t === 'code' || t === 'kbd' || t === 'samp' || t === 'tt') { const s = textOf(n).replace(/\s+/g, ' '); if (!s.trim()) return s; const f = ticks(s, 1), pad = /^`|`$/.test(s) ? ' ' : ''; return `${f}${pad}${s}${pad}${f}`; }
   if (t === 'a') {
     const s = inner(), href = n.at.href?.trim(), m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s);
-    return href && m[2] && !href.startsWith('#') && safeUrl(href) ? `${m[1]}[${m[2]}](${linkDest(href)})${m[3]}` : s;
+    return href && m[2] && !href.startsWith('#') && safeUrl(href) ? `${m[1]}[${m[2]}](${mdDest(href)})${m[3]}` : s;
   }
   if ((t === 'b' || t === 'strong') && !/font-weight\s*:\s*(?:normal|[1-4]00)/i.test(n.at.style || '')) return wrap('**', inner());
   if (t === 'i' || t === 'em') return wrap('_', inner());

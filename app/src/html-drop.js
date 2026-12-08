@@ -7,22 +7,62 @@ import { cleanPaste } from './paste.js';
 
 export const isHtmlFile = (f) => !!f && (/\.html?$/i.test(f.name || '') || f.type === 'text/html');
 
-const DROP = 'script|style|noscript|template|title|head|iframe|frame|frameset|object|embed|form|select|textarea|button|svg|math|canvas|audio|video';
-const span = (s, tag) => {
-  const open = s.search(new RegExp(`<${tag}\\b[^>]*>`, 'i'));
-  const close = s.toLowerCase().lastIndexOf(`</${tag}`);
-  if (open < 0) return null;
-  const start = s.indexOf('>', open) + 1;
-  return s.slice(start, close > start ? close : s.length);
-};
+const DROP = /^(?:noscript|template|head|frameset|object|form|select|button|svg|math|canvas|audio|video)$/;
+const RAW = /^(?:script|style|title|textarea|iframe)$/;
+const VOID = /^(?:embed|frame|input|link|meta|base)$/;
+const HEAD = /^(?:html|head|base|basefont|bgsound|link|meta|title|noscript|noframes|style|script|template)$/;
+const TAG = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-z][\w:-]*)(?=[\t\n\f\r />])((?:"[^"]*"|'[^']*'|[^"'<>])*)>/gi;
+const ATTR = /[\t\n\f\r ]*([^\t\n\f\r =/>]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'|[^\t\n\f\r >]+))?/g;
+
+function withoutDropped(source) {
+  const tags = new RegExp(TAG), dropped = [], parts = [];
+  let at = 0;
+  for (let m = tags.exec(source); m; m = tags.exec(source)) {
+    const [tag, close, name, attrs] = m;
+    const lower = name?.toLowerCase();
+    // A saved page may omit </head> before the body or its first element.
+    if (lower && !close && dropped.length === 1 && dropped[0] === 'head' && !HEAD.test(lower)) dropped.pop();
+    if (!dropped.length) parts.push(source.slice(at, m.index));
+    at = tags.lastIndex;
+    if (!name) continue;
+    if (RAW.test(lower)) {
+      if (!close) {
+        const end = new RegExp(`</${lower}(?=[\\t\\n\\f\\r />])[^>]*>`, 'gi');
+        end.lastIndex = at;
+        at = tags.lastIndex = end.test(source) ? end.lastIndex : source.length;
+      }
+    } else if (DROP.test(lower)) {
+      if (close) {
+        const i = dropped.lastIndexOf(lower);
+        if (i >= 0) dropped.length = i;
+      } else if (!(/^(?:svg|math)$/.test(lower) && tag.endsWith('/>'))) dropped.push(lower);
+    } else if (!dropped.length && !VOID.test(lower)) {
+      parts.push(close ? tag : `<${name}${attrs.replace(ATTR, (attr, key) => /^on[a-z]/i.test(key) ? '' : attr)}>`);
+    }
+  }
+  if (!dropped.length) parts.push(source.slice(at));
+  return parts.join('');
+}
+
+function regions(source, name) {
+  const parts = [];
+  let start = 0, depth = 0;
+  for (const m of source.matchAll(TAG)) {
+    if (m[2]?.toLowerCase() !== name) continue;
+    if (!m[1]) {
+      if (depth++ === 0) start = m.index + m[0].length;
+    } else if (depth && --depth === 0) parts.push(source.slice(start, m.index));
+  }
+  if (depth) parts.push(source.slice(start));
+  return parts;
+}
 
 // The file's article as html with the unsafe parts cut out; with a document, the Text block's html (cleaned as a paste).
 export function htmlFileBody(doc, text) {
-  let s = String(text || '').replace(/<!--[\s\S]*?(?:-->|$)/g, '');
-  for (let k = 0; k < 3; k++) s = s.replace(new RegExp(`<(${DROP})\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>`, 'gi'), ''); // nested ones peel in turns
-  s = s.replace(new RegExp(`<\\/?(?:${DROP}|input|link|meta|base)\\b[^>]*>`, 'gi'), ''); // unclosed ones and strays
-  s = span(s, 'main') ?? span(s, 'article') ?? span(s, 'body') ?? s;
-  s = s.replace(/<[a-z][^>]*>/gi, (tag) => tag.replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')).trim();
+  const source = withoutDropped(String(text || ''));
+  const main = regions(source, 'main')[0];
+  const articles = main === undefined ? regions(source, 'article') : [];
+  const s = (main ?? (articles.length ? articles.join('\n') : regions(source, 'body')[0]) ?? source).trim();
   if (!doc) return s;
   return s ? cleanPaste(doc, s, '').filter((n) => n.textContent.trim()).map((n) => n.outerHTML).join('') : '';
 }
