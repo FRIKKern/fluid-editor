@@ -3,6 +3,8 @@
 // clear it. The next visit whose draft differs from what Save kept offers it back in a bar under the top bar: Restore puts
 // it on the canvas as one undo step, Discard deletes it. Storage that is full or blocked keeps no draft and says nothing.
 // A draft made on top of a Save that has since been replaced (another tab, an import) is dropped without a word.
+import { failOf } from './picture-store.js';
+
 const draftKey = (key) => `${key}:draft`;
 // A short fingerprint of the saved model the draft was made on top of; cached, as Save changes it far less than each step.
 let hashed = null, hash = '';
@@ -15,6 +17,23 @@ function baseOf(savedJson) {
   return hash;
 }
 export function clearDraft(key) { try { localStorage.removeItem(draftKey(key)); } catch {} }
+
+// Called inside the page's save guard. Only a quota error borrows draft space, and only for a synchronous retry.
+export function writeWithDraftSpace(store, key, write) {
+  try { return write(); }
+  catch (error) {
+    if (failOf(error) !== 'full') throw error;
+    const slot = draftKey(key), draft = store.getItem(slot);
+    if (draft === null) throw error;
+    store.removeItem(slot);
+    let kept;
+    try { kept = write(); return kept; }
+    finally {
+      if (!kept && store.getItem(slot) === null) store.setItem(slot, draft);
+    }
+  }
+}
+
 // Back on the saved page (undone to it), no draft is needed.
 export function keepDraft(key, modelJson, savedJson) {
   if (modelJson === savedJson) { clearDraft(key); return; }

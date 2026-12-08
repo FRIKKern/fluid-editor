@@ -142,7 +142,7 @@ function rawHtml(s, ctx) {
 
 const PUNCT = /[!-/:-@[-`{-~]/;
 function inline(s, ctx) {
-  if (ctx.inlineRanges) return '';
+  if (ctx.scanInline) return '';
   let out = '';
   for (let i = 0; i < s.length;) {
     const c = s[i], rest = s.slice(i);
@@ -266,15 +266,15 @@ const htmlBlock = (line) => {
   if (!m[1] || BLOCK_TAG.test(m[1])) return true;
   return TAG.test(line.trim()) && line.trim().match(TAG)[0].length === line.trim().length; // a tag alone on its line
 };
-const splitRow = (line) => {
-  const parts = [];
-  let cur = '';
+const splitRow = (line, scanCell) => {
   const s = line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '');
-  for (let i = 0; i < s.length; i++) {
-    if (s[i] === '\\' && s[i + 1] === '|') { cur += '|'; i++; } else if (s[i] === '|') { parts.push(cur.trim()); cur = ''; } else cur += s[i];
-  }
-  parts.push(cur.trim());
-  return parts;
+  let column = line.length - line.trimStart().length;
+  if (line[column] === '|') column++;
+  return s.split(/(?<!\\)\|/).map((cell) => {
+    scanCell?.(column, column + cell.length);
+    column += cell.length + 1;
+    return cell.replaceAll('\\|', '|').trim();
+  });
 };
 export const isTable = (lines, i) => lines[i].includes('|') && i + 1 < lines.length && DELIM.test(lines[i + 1]) && lines[i + 1].includes('-') && splitRow(lines[i]).length === splitRow(lines[i + 1]).length;
 export const startsBlock = (line) => HEADING.test(line) || FENCE.test(line) || HR.test(line) || QUOTE.test(line) || htmlBlock(line);
@@ -282,7 +282,13 @@ export const startsBlock = (line) => HEADING.test(line) || FENCE.test(line) || H
 // Every block ends in a new line, as the oracle's Code block keeps them. Tight is a list item's: no <p>.
 function blocks(lines, ctx, tight = false, offset = 0) {
   const out = [];
-  const markInline = (from, to) => ctx.inlineRanges?.set(offset + from, offset + to);
+  const markInline = (from, to) => ctx.scanInline?.(offset + from, lines.slice(from, to));
+  const cells = (at, limit = Infinity) => {
+    let n = 0;
+    return splitRow(lines[at], ctx.scanInline && ((from, to) => {
+      if (n++ < limit) ctx.scanInline(offset + at, [lines[at]], from, to);
+    }));
+  };
   for (let i = 0; i < lines.length;) {
     const start = i;
     const line = lines[i];
@@ -329,18 +335,16 @@ function blocks(lines, ctx, tight = false, offset = 0) {
         const end = script ? new RegExp(`</${script[1]}\\s*>`, 'i') : /-->/;
         for (; i < lines.length; i++) { body.push(lines[i]); if (end.test(lines[i])) { i++; break; } }
       } else while (i < lines.length && lines[i].trim()) body.push(lines[i++]);
-      const html = ctx.inlineRanges ? '' : rawHtml(body.join('\n'), ctx);
+      const html = ctx.scanInline ? '' : rawHtml(body.join('\n'), ctx);
       if (html) out.push(`${html}\n`);
       continue;
     }
     if (isTable(lines, i)) {
-      markInline(i, i + 1);
-      const heads = splitRow(lines[i]), aligns = splitRow(lines[i + 1]).map((c) => (/^:-+:$/.test(c) ? 'center' : /^-+:$/.test(c) ? 'right' : /^:-+$/.test(c) ? 'left' : null));
+      const heads = cells(i), aligns = splitRow(lines[i + 1]).map((c) => (/^:-+:$/.test(c) ? 'center' : /^-+:$/.test(c) ? 'right' : /^:-+$/.test(c) ? 'left' : null));
       const cell = (t, v, k) => `<${t}${aligns[k] ? ` align="${aligns[k]}"` : ''}>${inline(v, ctx)}</${t}>\n`;
       let body = '';
       for (i += 2; i < lines.length && lines[i].trim() && !startsBlock(lines[i]); i++) {
-        markInline(i, i + 1);
-        const row = splitRow(lines[i]);
+        const row = cells(i, heads.length);
         body += `<tr>\n${heads.map((_, k) => cell('td', row[k] ?? '', k)).join('')}</tr>\n`;
       }
       out.push(`<table>\n<thead>\n<tr>\n${heads.map((v, k) => cell('th', v, k)).join('')}</tr>\n</thead>\n${body ? `<tbody>${body}</tbody>` : ''}</table>\n`);
@@ -433,9 +437,9 @@ export const refKey = (label) => label.toLowerCase().replace(/\s+/g, ' ').trim()
 
 const ADDRESS_TOKEN = /<!--[\s\S]*?(?:-->|$)|(?<!`)(?<ticks>`+)(?!`)[\s\S]*?(?<!`)\k<ticks>(?!`)|\\[^\r\n]|[<\[\]]/g;
 
-function mapInlineDestinations(source, swap) {
+function scanInlineDestinations(source, visit) {
   const tokens = new RegExp(ADDRESS_TOKEN);
-  let depth = 0, out = '', from = 0;
+  let depth = 0;
   for (let token; (token = tokens.exec(source));) {
     if (token[0] === '<') {
       const tag = TAG.exec(source.slice(token.index));
@@ -452,39 +456,67 @@ function mapInlineDestinations(source, swap) {
     const link = INLINE_DESTINATION.exec(source.slice(after));
     if (!link) continue;
     const [start, stop] = link.indices[1], wrapped = link[1].startsWith('<') && link[1].endsWith('>') ? 1 : 0;
-    const at = after + start + wrapped, end = after + stop - wrapped;
-    out += source.slice(from, at) + swap(source.slice(at, end));
-    from = end;
+    visit(after + start + wrapped, after + stop - wrapped);
     tokens.lastIndex = after + link[0].length;
   }
-  return out + source.slice(from);
+}
+
+// The block parser expands each tab to four spaces. Translate its columns back into the source.
+function rawColumn(line, column) {
+  if (!line.includes('\t')) return column;
+  let width = 0, at = 0;
+  while (width < column) width += line[at++] === '\t' ? 4 : 1;
+  return at;
 }
 
 // Change the addresses in Markdown source without changing its formatting, titles or code examples.
 export function mapMarkdownDestinations(text, swap) {
   if (!text.includes('[')) return text;
-  const parts = text.split(/(\r\n?|\n)/), lines = parts.filter((_, i) => i % 2 === 0);
-  const normalized = lines.map((line) => line.replace(/\t/g, '    ')), kinds = markdownLineKinds(normalized);
-  const inlineRanges = new Map();
-  // Match code spans only within the renderer's own blocks, including paragraphs inside lists and quotes.
-  blocks(normalized.filter((_, i) => kinds[i]?.href === undefined), { inlineRanges });
-  let out = '', source = '', blockLine = 0, inlineEnd = 0;
-  for (const [i, line] of lines.entries()) {
-    const ending = parts[2 * i + 1] ?? '', href = kinds[i]?.href;
-    if (href === undefined) {
-      inlineEnd = inlineRanges.get(blockLine) ?? inlineEnd;
-      if (blockLine++ < inlineEnd) {
-        source += line + ending;
-        if (blockLine === inlineEnd) { out += mapInlineDestinations(source, swap); source = ''; }
-        continue;
-      }
-    }
-    const at = href && /^ {0,3}\[[^\]]+\]:[ \t]*<?/.exec(line)?.[0].length;
-    out += href && at !== undefined && line.startsWith(href, at)
-      ? line.slice(0, at) + swap(href) + line.slice(at + href.length) + ending
-      : line + ending;
+  const parts = text.split(/(\r\n?|\n)/);
+  let start = 0;
+  const rows = parts.filter((_, i) => i % 2 === 0).map((raw, i) => {
+    const row = { raw, normalized: raw.replaceAll('\t', '    '), start };
+    start += raw.length + (parts[2 * i + 1]?.length ?? 0);
+    return row;
+  });
+  const kinds = markdownLineKinds(rows.map((row) => row.normalized));
+  const edits = [];
+  const visit = (at, end) => {
+    const address = text.slice(at, end), next = swap(address);
+    if (next !== address) edits.push({ at, end, next });
+  };
+  const body = rows.filter(({ raw, start }, i) => {
+    const href = kinds[i]?.href;
+    if (href === undefined) return true;
+    const at = /^ {0,3}\[[^\]]+\]:[ \t]*<?/.exec(raw)?.[0].length;
+    if (at !== undefined && raw.startsWith(href, at)) visit(start + at, start + at + href.length);
+    return false;
+  });
+  const scanInline = (first, lines, from = 0, to) => {
+    let length = 0;
+    const spans = lines.map((line, i) => {
+      const { raw, normalized, start } = body[first + i];
+      // Lists and quotes remove prefixes. Lazy continuations and task labels can trim trailing spaces.
+      const column = normalized.trimEnd().length - line.trimEnd().length;
+      const left = rawColumn(raw, column + from);
+      const part = raw.slice(left, to === undefined ? raw.length : rawColumn(raw, column + to));
+      const span = { part, at: length, offset: start + left - length };
+      length += part.length + 1;
+      return span;
+    });
+    let n = 0;
+    scanInlineDestinations(spans.map(({ part }) => part).join('\n'), (at, end) => {
+      while (spans[n + 1]?.at <= at) n++;
+      visit(at + spans[n].offset, end + spans[n].offset);
+    });
+  };
+  blocks(body.map((row) => row.normalized), { scanInline });
+  let out = '', from = 0;
+  for (const { at, end, next } of edits.sort((a, b) => a.at - b.at)) {
+    out += text.slice(from, at) + next;
+    from = end;
   }
-  return out;
+  return out + text.slice(from);
 }
 
 // The blocks, each ending in a new line. Options: scriptNote is written where a script was, onScript is told of one,

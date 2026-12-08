@@ -10,7 +10,8 @@
 // as words only. printHideCss() and printLinkCss() are two lines of site.css's print block (check-search.mjs holds
 // them equal); print emulation fires no beforeprint, so it is CSS alone.
 import { fileKindOf } from './file-links.js';
-import { htmlAttrs, htmlTags } from './html-tags.js';
+import { htmlAttrs, htmlTags, selfCloses } from './html-tags.js';
+import { decodeHtmlAttribute } from './html-attribute-entities.js';
 
 export const PRINT_HIDE = ['.fe-audio-dock', '.fe-audio-dock-room', '.fe-video-dock', '.fe-cookie-ui', '.fe-promo', '.fe-info-ui',
   '.fe-announcement-turn', '.fe-announcement-track > .fe-announcement-words:not(:first-child)', '.fe-chart-tools',
@@ -40,7 +41,7 @@ export function decodePrintEntities(text) {
 }
 const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;');
 
-// Marks each rendered text link and Button with data-print-href, using the same quotes as its href.
+// Marks each rendered text link and Button with data-print-href, reusing the href's quotes when present.
 export function printHrefs(input) {
   const html = String(input ?? '');
   let out = '', from = 0;
@@ -48,11 +49,12 @@ export function printHrefs(input) {
     if (name !== 'a') continue;
     const attrs = htmlAttrs(fields);
     const cls = attrs.get('class');
-    if ((cls && !decodePrintEntities(cls.value).split(/\s+/).includes('sqs-block-button-element')) || attrs.has('data-print-href')) continue;
+    if ((cls && !decodeHtmlAttribute(cls.value).split(/[\t\n\f\r ]+/).includes('sqs-block-button-element')) || attrs.has('data-print-href')) continue;
     const href = attrs.get('href');
-    const to = href?.quote ? printHref(decodePrintEntities(href.value)) : '';
+    const to = href ? printHref(decodeHtmlAttribute(href.value)) : '';
     if (!to) continue;
-    out += html.slice(from, at) + text.replace(/\s*\/?>$/, (end) => ` data-print-href=${href.quote}${attr(to)}${href.quote}${end}`);
+    const quote = href.quote ?? '"', end = selfCloses(fields) ? -2 : -1;
+    out += html.slice(from, at) + text.slice(0, end) + ` data-print-href=${quote}${attr(to)}${quote}` + text.slice(end);
     from = at + text.length;
   }
   return out + html.slice(from);

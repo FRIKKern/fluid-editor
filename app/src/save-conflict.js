@@ -1,3 +1,5 @@
+import { writeWithDraftSpace } from './draft-keep.js';
+
 // Revision conflicts (Y3, ours: two tabs on one page are not read on the oracle). Each Save of a page writes a revision
 // beside it, under the page's key with ':rev': { n, at, by }, n one on from the newest stored or this tab's own, at the
 // time, by a mark of the tab that saved. A tab keeps the revision it opened from or last saved. When another tab saves the
@@ -30,6 +32,7 @@ const sameSave = (a, b) => a.raw === b.raw && !isNewer(a.rev, b.rev) && !isNewer
 
 const LEASE_MS = 15_000, POLL_MS = 50, OPEN_TIMEOUT_MS = 1_000;
 const LEASE_DB = 'fe-save-leases', LEASE_STORE = 'locks';
+class SaveLeaseClosed extends Error {}
 
 function openLeaseDb(win) {
   return new Promise((resolve, reject) => {
@@ -52,7 +55,6 @@ function openLeaseDb(win) {
       const db = req.result;
       if (failed) { db.close(); return; }
       win.clearTimeout(timer);
-      db.onversionchange = () => db.close();
       resolve(db);
     };
   });
@@ -71,23 +73,26 @@ function underLeaseGuard(db, key, run) {
   });
 }
 
-function waitForLease(win, store, key) {
+function waitForLease(win, store, key, signal) {
   let wake, timer;
   const changed = (e) => { if (e.storageArea === store && (e.key === key || e.key === null)) wake(); };
   return new Promise((resolve) => {
     wake = resolve;
     win.addEventListener('storage', changed);
+    signal.addEventListener('abort', wake, { once: true });
     timer = win.setTimeout(resolve, POLL_MS);
   }).finally(() => {
     win.clearTimeout(timer);
     win.removeEventListener('storage', changed);
+    signal.removeEventListener('abort', wake);
   });
 }
 
 async function withSaveLease(win, key, by, run) {
   const store = win.localStorage;
   const db = await openLeaseDb(win);
-  const guard = (task) => underLeaseGuard(db, key, task);
+  const connection = new AbortController(), { signal } = connection;
+  const guard = (task) => !signal.aborted && underLeaseGuard(db, key, () => !signal.aborted && task());
   const read = () => {
     const raw = store.getItem(key);
     let lease;
@@ -98,6 +103,15 @@ async function withSaveLease(win, key, by, run) {
   const owns = () => {
     const lease = read();
     return lease?.by === by && lease.until > Date.now();
+  };
+  const release = () => underLeaseGuard(db, key, () => { if (read()?.by === by) store.removeItem(key); });
+  const invalidate = () => connection.abort(new SaveLeaseClosed('Save lease storage closed'));
+  db.onclose = invalidate;
+  db.onversionchange = () => {
+    invalidate();
+    // Queue release before closing. IndexedDB waits for the transaction to finish, even if Save already returned.
+    release().catch(() => {});
+    db.close();
   };
   let timer, stopped = false;
   const renew = async () => {
@@ -110,24 +124,33 @@ async function withSaveLease(win, key, by, run) {
       if (renewed && !stopped) timer = win.setTimeout(renew, LEASE_MS / 3);
     } catch { return; }
   };
-  try {
-    while (true) {
+  const acquire = async () => {
+    while (!signal.aborted) {
       const acquired = await guard(() => {
         const lease = read();
         if (lease && lease.until > Date.now()) return false;
         claim();
         return true;
       });
-      if (acquired) break;
-      await waitForLease(win, store, key);
+      if (signal.aborted) return false;
+      if (acquired) {
+        timer = win.setTimeout(renew, LEASE_MS / 3);
+        return run(owns, guard, signal);
+      }
+      await waitForLease(win, store, key, signal);
     }
-    timer = win.setTimeout(renew, LEASE_MS / 3);
-    return await run(owns, guard);
+    return false;
+  };
+  const lost = new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+  try {
+    return await Promise.race([lost, acquire()]);
   } finally {
     stopped = true;
     win.clearTimeout(timer);
-    try { await guard(() => { if (read()?.by === by) store.removeItem(key); }); } catch {}
-    db.close();
+    if (!signal.aborted) {
+      try { await Promise.race([lost, release()]); } catch {}
+      if (!signal.aborted) db.close();
+    }
   }
 }
 
@@ -138,6 +161,7 @@ const TEXT = {
 
 // save(write): prepares the page, then calls write(raw, afterWrite) to commit it. The optional callback runs after
 // the page is stored, while the write is still guarded. open(raw): loads the stored page, false when there is none.
+// Save and open receive the fallback connection's abort signal so delayed preparation can stop when it closes.
 // status(): redraws the top bar note.
 // Automatic saves leave a detected conflict for the next manual Save.
 export function bindSaveConflict({ win, key, save, open, status, back, started = readSaveState(win, key), unavailable = () => {} }) {
@@ -191,7 +215,7 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
     buttons()[0].focus();
   });
 
-  const keep = async (stored, owns, guard, automatic) => {
+  const keep = async (stored, owns, guard, automatic, signal) => {
     let interrupted = false;
     const current = () => {
       const fresh = readSaveState(win, key);
@@ -203,9 +227,12 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
       const store = win.localStorage;
       const at = Date.now();
       // Check after picture preparation, while lease changes are excluded.
-      const fresh = current();
+      const fresh = writeWithDraftSpace(store, key, () => {
+        const accepted = current();
+        if (accepted) store.setItem(key, raw);
+        return accepted;
+      });
       if (!fresh) return false;
-      store.setItem(key, raw);
       const next = { n: Math.max(mine.rev?.n || 0, fresh.rev?.n || 0) + 1, at, by };
       let rev = fresh.rev;
       try { store.setItem(revKey(key), JSON.stringify(next)); rev = next; } catch {}
@@ -213,7 +240,8 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
       mine = { raw, rev }; had = true;
       afterWrite?.();
       return true;
-    }));
+    }), signal);
+    if (signal?.aborted) return false;
     const latest = readSaveState(win, key);
     refresh(latest);
     if (interrupted) {
@@ -226,12 +254,12 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
   // Both lock paths release the page before asking a question.
   const locked = async (run) => {
     let acquired = false;
-    const attempt = (owns = () => true, guard = (task) => task()) => { acquired = true; return run(owns, guard); };
+    const attempt = (owns = () => true, guard = (task) => task(), signal) => { acquired = true; return run(owns, guard, signal); };
     try {
       const locks = win.navigator?.locks;
       return await (locks?.request ? locks.request(lockName, () => attempt()) : withSaveLease(win, lockName, by, attempt));
     } catch (e) {
-      if (acquired) throw e;
+      if (acquired && !(e instanceof SaveLeaseClosed)) throw e;
       unavailable();
       return false;
     }
@@ -247,19 +275,21 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
       try {
         let approved = null;
         while (true) {
-          const result = await locked((owns, guard) => {
+          const result = await locked((owns, guard, signal) => {
             const stored = readSaveState(win, key);
             refresh(stored);
-            if (!state || (approved && sameSave(approved, stored))) return keep(stored, owns, guard, automatic);
+            if (!state || (approved && sameSave(approved, stored))) return keep(stored, owns, guard, automatic, signal);
             return automatic ? null : { stored, why: state };
           });
           if (!result?.why) return result;
           const pick = await ask(result.why);
           if (pick === 'cancel') return null;
           if (pick === 'theirs') {
-            return await locked(async () => {
+            return await locked(async (_owns, _guard, signal) => {
               const theirs = readSaveState(win, key);
-              if ((await open(theirs.raw)) !== false) { mine = theirs; had = true; }
+              const opened = await open(theirs.raw, signal);
+              if (signal?.aborted) return false;
+              if (opened !== false) { mine = theirs; had = true; }
               refresh();
               return null;
             });

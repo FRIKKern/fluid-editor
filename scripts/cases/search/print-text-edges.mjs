@@ -13,6 +13,16 @@ export default ({ query }) => {
     'Print links: only the exact Button class qualifies');
   query(print('<a href="https://example.test" title="See data-print-href=note">').includes('data-print-href="example.test"'),
     'Print links: a title cannot stand in for the print attribute');
+  for (const [tag, label] of [
+    ['<a title="Menu"href="https&#58//example.test/menu.pdf">', 'example.test/menu.pdf'],
+    ['<a href="https&colon;&sol;&sol;example.test/menu?x=&#x80&amp;y=2">', 'example.test/menu?x=€&amp;y=2'],
+    ['<a class="other&Tab;sqs-block-button-element" href="https://example.test/?amp=&amp=x&copy/">', 'example.test/?amp=&amp;amp=x©'],
+    ['<a href=https&#x3a//example.test/menu/>', 'example.test/menu'],
+  ]) {
+    const marked = print(tag);
+    query(marked === tag.slice(0, -1) + ` data-print-href="${label}">Link</a>`,
+      `Print links: ${tag} labels the decoded href and preserves the source attribute`);
+  }
   const comment = '<!-- <a href="https://example.test">Old link</a> -->';
   query(printHrefs(comment) === comment, 'Print links: commented-out links stay untouched');
   const link = '<a href="https://example.test/one&#10;two">Example</a>';
@@ -114,6 +124,21 @@ export default ({ query }) => {
     { title: 'Home', sections: [{ ...section('intro'), blocks: [{ ...code, html }] }] },
     { title: 'About', sections: [] },
   ], '');
+  const wrongDestination = '<span id="print-2">Wrong destination</span>';
+  for (const html of [
+    `<svg><title>${wrongDestination}</title></svg>`,
+    `<svg><foreignObject>${wrongDestination}</foreignObject></svg>`,
+    `<svg><desc>${wrongDestination}</desc></svg>`,
+    '<svg><style><g id="print-2"></g></style></svg>',
+    `<math><annotation-xml encoding="text&sol;html"><style><span id="print-2-2"></span></style>${wrongDestination}</annotation-xml></math>`,
+  ]) {
+    const printed = printedWith(html);
+    query(printed.includes(html) && printed.includes('href="#print-2-2">About</a>')
+      && printed.includes('class="fe-print-page" id="print-2-2">'),
+    `Print Site: ${html} reserves the authored fragment seen by the HTML parser`);
+  }
+  query(printedWith(`<title>${wrongDestination}</title>`).includes('href="#print-2">About</a>'),
+    'Print Site: HTML title text leaves the generated fragment available');
   for (const html of ['<p id="print-&#50">Wrong destination</p>',
     '<a name="&#x70rint-2">Wrong destination</a>', '<p id=print-&#x32>Wrong destination</p>',
     '<i data-x="y"id="pri&#110;t-2">Wrong destination</i>',

@@ -11420,11 +11420,12 @@ bindTidy({ frame, off: () => !!editing || !!gesture || document.body.classList.c
 function isDirty() { return JSON.stringify(model) !== savedJson || !!(editing && !editing.atMark && editing.ce.innerHTML !== B(editing.sid, editing.bid).html); } guardLeave(window, isDirty); // leave-guard.js
 // Save's path, for the button and for Autosave: true when the page is kept.
 // The page as it was when Save was pressed is what is kept, though the pictures are written first.
-async function savePage(write) {
+async function savePage(write, signal) {
   if (editing) finishTextEdit(); // The words still in the edit go in, as with Exit
   const json = JSON.stringify(model);
   let kept = await persist(json, write);
-  while (kept === 'full' && dropOldestVersion(keyFor(page))) kept = await persist(json, write); // a full store: the oldest kept saves go first
+  while (!signal?.aborted && kept === 'full' && dropOldestVersion(keyFor(page))) kept = await persist(json, write);
+  if (signal?.aborted) return false;
   if (kept === 'ok') {
     const snapshot = JSON.parse(json);
     keepSiteFooter(snapshot); // every page draws this footer from now on (site-footer.js)
@@ -11446,10 +11447,11 @@ async function savePage(write) {
 }
 // Open theirs (save-conflict.js): the page another tab saved, as one undo step, so Cmd+Z brings this tab's work back; it is
 // the saved page now. The steps kept for a reload go, as when another tab's Save opens on a reload (undo-keep.js).
-async function openTheirs(raw) {
+async function openTheirs(raw, signal) {
   const stored = load(raw);
   if (!stored?.sections) return false;
   const theirs = withSiteCode(withSiteHeaderFixed(withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter((await fillPictures(stored)) ?? startModel())), page))));
+  if (signal?.aborted) return false;
   if (editing) finishTextEdit();
   closeFloating(); closeSectionPanel();
   const before = JSON.stringify(model), label = 'Opened the page saved in another tab';

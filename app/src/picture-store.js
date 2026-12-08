@@ -133,7 +133,7 @@ function styleAttributePictures(css, swap) {
 
 function markupPictures(html, swap) {
   let out = '', from = 0;
-  for (const { at, attrs, text, styleBody, foreign } of htmlTags(html)) {
+  for (const { at, attrs, text, styleBody, foreign } of htmlTags(html, { styleText: true })) {
     const fields = attrs.replace(HTML_ATTR, (attr, name, quote, value, bare) => {
       const address = value ?? bare;
       if (!address) return attr;

@@ -190,7 +190,7 @@ export default async ({ query }) => {
       'Save lease: connections arriving after blocked or timed-out opens are closed');
 
     const versionPage = seed(), versionHold = Promise.withResolvers();
-    const pendingVersion = bind(versionPage, async () => { await versionHold.promise; return false; }, null);
+    const pendingVersion = bind(versionPage, async (write) => { await versionHold.promise; return write(next); }, null);
     const versionDb = databases.get(versionPage), open = versionDb.open.bind(versionDb);
     let connection;
     versionDb.open = () => {
@@ -201,10 +201,17 @@ export default async ({ query }) => {
     };
     const versionSave = pendingVersion.conflict.save();
     await turn();
+    const beforeVersion = unavailable;
     connection.onversionchange?.();
-    query(closed === 3, 'Save lease: a version change closes an open connection during Save');
+    query(await afterTurn(versionSave) === false && closed === 3 && !pendingVersion.conflict.pending()
+      && unavailable === beforeVersion + 1 && timers.size === 0 && !versionPage.has(lease),
+    'Save lease: a version change fails Save and releases its lease while picture preparation is still pending');
     versionHold.resolve();
     await versionSave;
+    await turn();
+    query(versionPage.get(key) === '{"title":"Before"}' && versionPage.get(rev) === '{"n":1}'
+      && unavailable === beforeVersion + 1,
+    'Save lease: preparation resumed after a version change cannot write the page or report a second failure');
 
     const page = seed(), preparing = Promise.withResolvers();
     const firstRaw = '{"title":"First fallback tab"}', secondRaw = '{"title":"Second fallback tab"}';
@@ -296,6 +303,41 @@ export default async ({ query }) => {
     query(await fullWriter.conflict.save() === false && fullPage.get(draftKey) === recovery
       && fullPage.get(key) === '{"title":"Before"}' && fullPage.get(rev) === '{"n":1}',
     'Save lease: a failed storage write keeps the recovery draft and the previous saved revision');
+
+    const quotaPage = () => seed().set(draftKey, JSON.stringify({ model: 'x'.repeat(58) }));
+    const withinQuota = JSON.stringify({ title: 'x'.repeat(65) });
+    const quota = (data, k, value) => {
+      if (k === lease || value === null) return;
+      const otherBytes = [...data].reduce((bytes, [name, raw]) => (name === k || name === lease) ? bytes : bytes + raw.length, 0);
+      if (otherBytes + value.length > 100) throw new DOMException('100 bytes', 'QuotaExceededError');
+    };
+    for (const outcome of ['commit', 'quota', 'ownership']) {
+      const data = quotaPage(), oldRaw = data.get(key), draft = data.get(draftKey);
+      const committed = outcome === 'commit', lostOwner = outcome === 'ownership';
+      const candidate = outcome === 'quota' ? withinQuota.padEnd(101) : withinQuota;
+      const attempts = [];
+      let reclaimed = false;
+      const writer = bind(data, async (write) => {
+        try { return await write(candidate, () => clearDraft(key)); }
+        catch (error) { return error.name; }
+      }, committed ? lockQueue() : null, (k, value, guarded) => {
+        if (k === key) attempts.push(data.has(draftKey));
+        if (k === draftKey && value === null && data.has(draftKey)) {
+          reclaimed = committed || guarded;
+          if (outcome === 'ownership') now += 16_000;
+        }
+        quota(data, k, value);
+      });
+      globalThis.localStorage = writer.localStorage;
+      const result = await writer.conflict.save();
+      query(draft.length === 70 && withinQuota.length === 77 && reclaimed
+        && attempts.join() === (lostOwner ? 'true' : 'true,false')
+        && result === (committed ? true : lostOwner ? false : 'QuotaExceededError')
+        && data.get(key) === (committed ? candidate : oldRaw)
+        && (committed ? !data.has(draftKey) : data.get(draftKey) === draft)
+        && !data.has(`${key}:saves`),
+      `Save quota: reclaiming a 70-byte draft under a 100-byte limit handles ${outcome}`);
+    }
 
     const atCommit = seed();
     const contender = bind(atCommit, (write) => write(secondRaw), null);

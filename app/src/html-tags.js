@@ -1,3 +1,5 @@
+import { decodeHtmlAttribute } from './html-attribute-entities.js';
+
 const HTML_COMMENT = /<!--(?:>|->|[\s\S]*?(?:--!?>|$))/;
 const BOGUS_COMMENT = /(?:<\?|<!)[^>]*(?:>|$)/;
 const TAG_START = new RegExp(String.raw`${HTML_COMMENT.source}|<!\[CDATA\[|${BOGUS_COMMENT.source}|<(\/?)([a-zA-Z][^\t\n\f\r />]*)`, 'g');
@@ -7,7 +9,7 @@ const RAW = new Map('script style textarea title iframe xmp noembed noframes nos
   return [name, { html: new RegExp(close, 'gi'), foreign: new RegExp(`(${FOREIGN_COMMENT_OR_CDATA.source})|${close}`, 'gi') }];
 }));
 const FOREIGN_ROOT = new Set(['svg', 'math']);
-const SVG_HTML = new Set(['foreignobject', 'desc']);
+const SVG_HTML = new Set(['foreignobject', 'desc', 'title']);
 const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
 
 // Leave the dashes of <!-- unread so that <!--> can immediately return to script data.
@@ -53,7 +55,7 @@ function afterTag(html, at) {
   return html[at] === '>' ? at + 1 : -1;
 }
 
-function selfCloses(attrs) {
+export function selfCloses(attrs) {
   if (!attrs.endsWith('/')) return false;
   // The slash can belong to an unquoted attribute value.
   const last = [...attrs.matchAll(HTML_ATTR)].at(-1);
@@ -64,12 +66,12 @@ function hasHtmlChildren(foreign, name, attrs) {
   if (foreign === 'svg') return SVG_HTML.has(name);
   if (foreign !== 'math') return false;
   return MATH_TEXT.has(name) || (name === 'annotation-xml'
-    && /^(?:text\/html|application\/xhtml\+xml)$/i.test(htmlAttrs(attrs).get('encoding')?.value));
+    && /^(?:text\/html|application\/xhtml\+xml)$/i.test(decodeHtmlAttribute(htmlAttrs(attrs).get('encoding')?.value ?? '')));
 }
 
-// Opening tags and their attributes, plus the raw text of style elements for picture restoration.
+// Opening tags and their attributes. With styleText, also read SVG and MathML style bodies as CSS for picture restoration.
 // With markup, also report closing tags and skipped spans so callers can read the text between tokens.
-export function* htmlTags(html, { markup = false } = {}) {
+export function* htmlTags(html, { markup = false, styleText = false } = {}) {
   const tags = new RegExp(TAG_START);
   const scopes = [];
   // Each name points to its nearest open scope. Popping a scope restores the previous index for that name.
@@ -114,7 +116,7 @@ export function* htmlTags(html, { markup = false } = {}) {
     }
 
     let styleBody = '';
-    if (RAW.has(name) && !selfClosing) {
+    if (RAW.has(name) && !selfClosing && (!foreign || (styleText && name === 'style'))) {
       const start = tags.lastIndex;
       const close = rawClose(html, name, start, foreign);
       const end = close ? afterTag(html, close.index + close[0].length) : -1;

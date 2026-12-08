@@ -274,6 +274,24 @@ export default async ({ query }) => {
     query(restoredCode.text === multilineCode.text.replace(`![Hero](${mdRef})`, `![Hero](${mdData})`),
       'Picture store: a multiline code span inside one paragraph keeps its literal image example');
 
+    const legacyHash = '8'.repeat(32), legacyData = `data:image/png;base64,${'N'.repeat(200)}`;
+    const legacy = (quoted, cell, example) => '> ![Quoted](\r\n>\t<' + quoted + '> "Title")\r\n\r\n'
+      + '| First | Second | Third |\n| --- | --- | --- |\n'
+      + '`Open | ![One \\| Two](' + cell + ') | Close`\n'
+      + '| ' + '`![Literal](' + example + ')` | Text | Text |';
+    const legacyPage = (src, example) => ({ ...page('Legacy Markdown'), sections: [{ blocks: [markdownBlock(legacy(src, src, example))] }] });
+    const legacyRef = `store:${legacyHash}`;
+    pictures.set(legacyHash, legacyData);
+    store.set(key, JSON.stringify(legacyPage(legacyRef, legacyRef)));
+    const restoredLegacy = await readSavedPage(key);
+    const drawnLegacy = markdownHtml(restoredLegacy.sections[0].blocks[0].text);
+    query(JSON.stringify(restoredLegacy) === JSON.stringify(legacyPage(legacyData, legacyRef)) && requested.includes(legacyHash)
+      && drawnLegacy.includes(`<img src="${legacyData}" alt="Quoted" title="Title">`)
+      && drawnLegacy.includes(`<img src="${legacyData}" alt="One | Two">`),
+    'Picture store: legacy images render in quoted continuations and table cells while inline code stays literal');
+    query((await stashPictures(JSON.stringify(legacyPage(newMdData, newMdData)))).json === JSON.stringify(legacyPage(`store:${mdId}`, newMdData)),
+      'Picture store: saving quoted continuations and table destinations preserves the original Markdown');
+
     store.set(sk, JSON.stringify([{ at, model: { sections: 'broken' } }]));
     query(await download(at) === null, 'Save download: a malformed history row cannot produce a page file');
   } finally {
