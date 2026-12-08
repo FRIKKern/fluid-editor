@@ -12,8 +12,6 @@ import { mapMarkdownDestinations } from './markdown.js';
 const DB = 'fe-pictures', STORE = 'pictures';
 const PIC = /^data:image\/[a-z0-9.+-]+;base64,([a-z0-9+/=]+)$/i;
 const REF = /^[\t\n\f\r ]*store:([0-9a-f]{32})[\t\n\f\r ]*$/;
-const LEGACY_CODE_REF = /store:[0-9a-f]{32}(?![0-9a-z])/g;
-const LEGACY_MARKDOWN_REF = /^store:[0-9a-f]{32}(?=\\.)/;
 const SOURCE = /^(?:src|bgImage|bgFallback|image|imageUrl|poster|logo|icon|href|url|pics|custom)$|Src$/;
 const MARKUP = /^(?:html|siteHeader|siteFooter|pageHeader)$|Html$/;
 const ADDRESS_ATTR = /^(?:src|data-src|poster|background|href|xlink:href)$/i;
@@ -157,10 +155,12 @@ function markupPictures(html, swap) {
 }
 
 function markdownPictures(text, swap, restoreLegacy) {
+  const LEGACY_MARKDOWN_REF = /^store:([0-9a-f]{32})(?=\\.)/;
   return mapMarkdownDestinations(text, (address) => {
     if (restoreLegacy) {
       // Older saves stored the base64 prefix and left the escape and the following bytes in the source.
-      return LEGACY_MARKDOWN_REF.test(address) ? address.replace(LEGACY_MARKDOWN_REF, restoreLegacy) : swap(address);
+      const legacy = LEGACY_MARKDOWN_REF.exec(address);
+      return legacy ? restoreLegacy(legacy[1], address, address.slice(legacy[0].length)) : swap(address);
     }
     const decoded = address.replace(/\\(.)/g, '$1');
     const next = swap(decoded);
@@ -168,8 +168,7 @@ function markdownPictures(text, swap, restoreLegacy) {
   });
 }
 
-// An exact address is a reference, including address keys in phoneCopies. Older saves
-// also put references in Code source without distinguishing it from rendered content.
+// Visit structured picture addresses, including address keys in phoneCopies.
 function mapPictures(model, swap, restoreLegacy) {
   const walk = (node, key = '') => {
     if (Array.isArray(node)) return node.map((value) => walk(value, key));
@@ -186,7 +185,7 @@ function mapPictures(model, swap, restoreLegacy) {
           const next = markdown ? markdownPictures(value, swap, restoreLegacy)
             : mode === 'css' ? cssPictures(value, swap)
               : mode === 'html' ? walk(value, name) : value;
-          return [name, code && restoreLegacy ? next.replace(LEGACY_CODE_REF, restoreLegacy) : next];
+          return [name, next];
         }
         return [name, walk(value, name === 'html' && node.codeMode === 'css' ? 'css' : name)];
       }));
@@ -216,14 +215,18 @@ export const failOf = (e) => (e?.name === 'QuotaExceededError' || e?.name === 'N
 // The page's json for local storage, each picture swapped for its reference, after the pictures not yet stored are
 // written. Resolves { json } or { fail: 'full' | 'blocked' | 'changed' }.
 export async function stashPictures(pageJson, ownsSave) {
-  if (!/data:image\//i.test(pageJson)) return { json: pageJson };
+  if (pageJson.length < 220) return { json: pageJson };
   const fresh = new Map();
-  const json = JSON.stringify(mapPictures(JSON.parse(pageJson), (src) => {
+  let changed = false;
+  const model = mapPictures(JSON.parse(pageJson), (src) => {
     if ((PIC.exec(src)?.[1].length ?? 0) < 200) return src;
     const h = hashOf(src);
     if (!stored.has(h)) fresh.set(h, src);
+    changed = true;
     return `store:${h}`;
-  }));
+  });
+  if (!changed) return { json: pageJson };
+  const json = JSON.stringify(model);
   if (!fresh.size) return { json };
   for (const h of fresh.keys()) pending.add(h);
   try {
@@ -243,7 +246,7 @@ export async function fillPictures(m, { missing } = {}) {
   if (!m || typeof m !== 'object') return m;
   const refs = new Set();
   const collect = (ref) => { const h = REF.exec(ref)?.[1]; if (h) refs.add(h); return ref; };
-  mapPictures(m, collect, collect);
+  mapPictures(m, collect, (h, address) => { refs.add(h); return address; });
   if (!refs.size) return m;
   const want = [...refs].filter((h) => !known.has(h));
   if (want.length) {
@@ -266,7 +269,10 @@ export async function fillPictures(m, { missing } = {}) {
   return mapPictures(m, (ref) => {
     const h = REF.exec(ref)?.[1];
     return h ? known.get(h) ?? (missing ? missing(`store:${h}`) : ref) : ref;
-  }, (ref) => known.get(ref.slice('store:'.length)) ?? ref);
+  }, (h, address, suffix) => {
+    if (known.has(h)) return known.get(h) + suffix;
+    return missing ? missing(`store:${h}`) : address;
+  });
 }
 
 // The saved page under key in local storage, its pictures back; null when there is none or it is not JSON.

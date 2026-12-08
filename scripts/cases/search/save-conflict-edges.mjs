@@ -72,9 +72,16 @@ function leaseDb() {
           const tx = { objectStore: () => ({ get() {
             const read = {};
             queue.request(name, () => {
+              const abort = databaseMock.abortLeaseRead;
+              databaseMock.abortLeaseRead = null;
               active = mode === 'readwrite';
-              try { read.onsuccess(); } finally { active = false; }
-              tx.oncomplete?.();
+              try {
+                if (abort !== 'before') read.onsuccess();
+              } finally { active = false; }
+              if (abort) {
+                tx.error = new DOMException('Test lease transaction abort', 'AbortError');
+                tx.onabort();
+              } else tx.oncomplete?.();
             });
             return read;
           } }) };
@@ -904,11 +911,13 @@ export default async ({ query }) => {
     query(!samePage.has(draftKey), 'Save conflict: Undo clears a local draft from the current revision');
 
     const modelWithFooter = (title) => ({ title, sections: [], footer: [{ id: title, blocks: [] }] });
-    const saveTab = (data, model, savedJson, { locks = null, beforeMutation, stash = stashPictures, note = () => {} } = {}) => {
+    const saveTab = (data, model, savedJson, {
+      locks = null, beforeMutation, stash = stashPictures, note = () => {}, prepareDrafts = draftForSave,
+    } = {}) => {
       let save;
       const tab = bind(data, (...args) => save(...args), locks, beforeMutation);
       save = editorSave({
-        window: tab.win, key, model, savedJson, draftBaseline, draftForSave, stashPictures: stash, failOf,
+        window: tab.win, key, model, savedJson, draftBaseline, draftForSave: prepareDrafts, stashPictures: stash, failOf,
         dropOldestVersion, keepSiteFooter, keepVersion, note,
         updateUi() {}, keepSiteSetting: (name) => (snapshot) => tab.localStorage.setItem(name, snapshot.title),
       });
@@ -982,13 +991,14 @@ export default async ({ query }) => {
     const firstPicture = picturePage('First', 'Q'), nextPicture = picturePage('Successor', 'R');
     const pictureHash = (model) => hashOf(model.sections[0].blocks[0].src);
     for (const outcome of ['successor', 'successor after ownership check', 'revision after ownership check',
-      'expiry', 'revision', 'still owned', 'no history']) {
+      'expiry', 'revision', 'still owned', 'abort before read', 'abort after read', 'no history']) {
       // Each editor has its own picture-store connection and shares the same durable pictures.
       const { stashPictures: stash } = await import(`../../../app/src/picture-store.js?quota=${outcome}`);
       const data = new Map([[key, originalJson], [rev, '{"n":1}']]), pictures = new Map();
       const paused = Promise.withResolvers(), notes = [];
       const quotaError = new DOMException('Picture storage is full', 'QuotaExceededError');
       let opens = 0, writes = 0, removedInGuard = false, successorOpening = false;
+      let retryResult;
       const failOpen = (req) => { req.error = quotaError; req.onerror(); };
       Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: {
         open() {
@@ -1007,6 +1017,12 @@ export default async ({ query }) => {
       } });
       const tab = saveTab(data, firstPicture, originalJson, {
         locks: outcome === 'revision' ? lockQueue() : null, stash, note: (msg) => notes.push(msg),
+        prepareDrafts(...args) {
+          const drafts = draftForSave(...args);
+          const guard = drafts.guardQuotaRetry;
+          drafts.guardQuotaRetry = async (run) => (retryResult = await guard(run));
+          return drafts;
+        },
         beforeMutation(k, value, guarded) {
           if (k === historyKey && value === null) removedInGuard = guarded;
         },
@@ -1048,18 +1064,23 @@ export default async ({ query }) => {
       const beforeRetry = protectedKeys.map((k) => data.get(k));
       const previousPictures = JSON.stringify([...pictures]);
       const previousOpens = opens;
+      if (outcome.startsWith('abort')) tab.win.indexedDB.abortLeaseRead = outcome.split(' ')[1];
       if (resumeGuard) resumeGuard();
       else if (outcome === 'expiry') req.onsuccess();
       else if (!outcome.endsWith('after ownership check')) failOpen(req);
       const result = await saving;
-      if (outcome === 'still owned') {
-        const history = JSON.parse(data.get(historyKey)).map(({ model }) => model.title);
-        query(result === true && removedInGuard && opens === 2 && writes === 1 && pictures.has(pictureHash(firstPicture))
+      if (outcome === 'still owned' || outcome === 'abort after read') {
+        const history = JSON.parse(data.get(historyKey) ?? '[]').map(({ model }) => model.title);
+        query(retryResult === true && result === true && removedInGuard && opens === 2 && writes === 1 && pictures.has(pictureHash(firstPicture))
           && JSON.parse(data.get(key)).sections[0].blocks[0].src === `store:${pictureHash(firstPicture)}`
           && history.join() === firstPicture.title,
-        'Save picture quota: the active owner removes the sole history row while guarded and retries successfully');
+        `Save picture quota: the active owner removes the sole history row while guarded and retries successfully (${outcome})`);
+      } else if (outcome === 'abort before read') {
+        query(retryResult === null && result === false && !removedInGuard && opens === 1 && writes === 0
+          && protectedKeys.every((k, i) => data.get(k) === beforeRetry[i]) && !notes.length && !data.has(lease),
+        'Save picture quota: an abort before the lease read stops Save with history intact');
       } else if (outcome === 'no history') {
-        query(result === false && opens === 1 && writes === 0 && data.get(key) === originalJson
+        query(retryResult === false && result === false && opens === 1 && writes === 0 && data.get(key) === originalJson
           && !data.has(historyKey) && !data.has(lease) && notes.length === 1 && notes[0].includes('storage is full'),
         'Save picture quota: a current owner with no history stops retrying and reports full storage');
       } else {

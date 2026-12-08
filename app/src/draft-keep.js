@@ -197,14 +197,20 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis)
       if (win.navigator?.locks?.request) return retry();
       // Use the same readwrite lock as Save's fallback lease, even when picture
       // preparation failed before the page write could supply its guard.
-      let result = null;
+      let ran = false, result = null;
       try {
         await withStore(win, 'readwrite', (store) => {
           const request = store.get(leaseKey(key));
-          request.onsuccess = () => { result = retry(); };
+          request.onsuccess = () => {
+            result = retry();
+            ran = true;
+          };
           return request;
         }, 'fe-save-leases', 'locks');
-      } catch { return null; }
+      } catch {
+        // An abort cannot roll back the synchronous localStorage change.
+        return ran ? result : null;
+      }
       return result;
     },
     guardCommit(guard) {

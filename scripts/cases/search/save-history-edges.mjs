@@ -10,6 +10,7 @@ export default async ({ query }) => {
   const globals = ['localStorage', 'indexedDB'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
   const at = new Date(2026, 11, 1, 14, 32).getTime(), key = 'page', sk = `${key}:saves`;
   const page = (title) => ({ title, sections: [{ id: 's', blocks: [] }] });
+  const open = (tag, attrs = '') => `<${tag}${attrs}>`, end = (tag) => `</${tag}>`;
   const rows = () => JSON.parse(store.get(sk));
   const store = new Map();
   let blocked = false;
@@ -203,19 +204,20 @@ export default async ({ query }) => {
       && JSON.stringify(await readSavedPage(key)) === JSON.stringify(setPage(newSetData, newSetData)),
     'Picture store: quoted image-set options stash and round-trip alongside url() options');
 
-    const quotedCss = (src) => `<i style="background:image-set(&quot;${src}&quot; 1x, &#39;${src}&#39; 2x);`
-      + `content:&quot;url(${literal})&quot;"></i>`;
+    const quotedCss = (src) => open('i', ` style="background:image-set(&quot;${src}&quot; 1x, &#39;${src}&#39; 2x);`
+      + `content:&quot;url(${literal})&quot;"`) + end('i');
     const quotedHash = '6'.repeat(32), quotedData = `data:image/png;base64,${'K'.repeat(200)}`;
     pictures.set(quotedHash, quotedData);
     store.set(key, JSON.stringify({ ...page('Quoted CSS'), html: quotedCss(`store:${quotedHash}`) }));
     const beforeQuotedRead = requested.length;
     query((await readSavedPage(key)).html === quotedCss(quotedData) && requested.slice(beforeQuotedRead).join() === quotedHash,
       'Saved page load: HTML-encoded CSS quotes delimit image-set URLs and keep CSS string literals intact');
-    const quotedNew = `data:image/png;base64,${'L'.repeat(200)}`;
-    const quotedStored = JSON.parse((await stashPictures(JSON.stringify({ html: quotedCss(quotedNew) }))).json);
+    const quotedBody = 'L'.repeat(200), quotedNew = `data:image/png;base64,${quotedBody}`;
+    const encodedData = `data&#58;image&#47;png&#59;base64,${quotedBody}`;
+    const quotedStored = JSON.parse((await stashPictures(JSON.stringify({ html: quotedCss(encodedData) }))).json);
     const quotedId = [...pictures].find(([, src]) => src === quotedNew)?.[0];
     query(!!quotedId && quotedStored.html === quotedCss(`store:${quotedId}`) && (await fillPictures(quotedStored)).html === quotedCss(quotedNew),
-      'Picture store: CSS options in an HTML style attribute round-trip with the original entity spellings');
+      'Picture store: HTML-encoded data URLs in CSS options round-trip with the original quote entities');
 
     const mdHash = '5'.repeat(32), mdData = `data:image/png;base64,${'I'.repeat(200)}`;
     const markdown = (src, inert) => `![Hero](${src}) and [Open [portrait]](<${src}> "Portrait")\r\n\r\n`
@@ -273,9 +275,9 @@ export default async ({ query }) => {
       && JSON.stringify(await readSavedPage(key)) === JSON.stringify(newCodePage),
     'Picture store: both Markdown block types stash one shared image and round-trip without altering examples');
 
-    const open = (tag, attrs = '') => `<${tag}${attrs}>`, end = (tag) => `</${tag}>`;
     const withCode = (...blocks) => ({ ...page('Code pictures'), sections: [{ blocks }] });
     const sourceBlock = (codeMode, html, showSource = false) => ({ id: 'code', type: 'code', codeMode, html, showSource });
+    const markdownBlock = (text) => ({ type: 'markdown', text });
     const images = (src) => `![Photo](${src})\n\n![Wrapped](<${src}> "Title")`;
     const withMarkdownCode = (src, example) => {
       const source = images(src) + `\n\n\`![Example](${example})\``;
@@ -288,17 +290,43 @@ export default async ({ query }) => {
     const completePng = pngPrefix + '=', escapedPng = pngPrefix + String.raw`\=`;
     const legacyPaddingHash = '1fe594ac4dbf85586b4f2c13fb67ec07', legacyPaddingRef = `store:${legacyPaddingHash}`;
     pictures.set(legacyPaddingHash, pngPrefix);
-    const paddedLegacy = withMarkdownCode(legacyPaddingRef + String.raw`\=`, escapedPng);
+    const legacyAddress = legacyPaddingRef + String.raw`\=`;
+    const paddedLegacy = withMarkdownCode(legacyAddress, legacyAddress);
     store.set(key, JSON.stringify(paddedLegacy));
     const beforePaddingRead = requested.length, loadedPadding = await readSavedPage(key);
     const [paddedImage, paddedSource] = loadedPadding.sections[0].blocks;
     const drawnPadding = renderBlock(paddedImage, loadedPadding);
-    query(JSON.stringify(loadedPadding) === JSON.stringify(withMarkdownCode(escapedPng, escapedPng))
+    query(JSON.stringify(loadedPadding) === JSON.stringify(withMarkdownCode(escapedPng, legacyAddress))
       && requested.slice(beforePaddingRead).join() === legacyPaddingHash
       && drawnPadding.includes(open('img', ` src="${completePng}" alt="Photo"`))
       && drawnPadding.includes(open('img', ` src="${completePng}" alt="Wrapped" title="Title"`))
       && renderBlock(paddedSource, loadedPadding).includes(open('pre', ' class="source-code"') + escapeHtml(paddedSource.html) + end('pre')),
-    'Picture store: a legacy Markdown Code reference followed by escaped padding restores from IndexedDB and renders both image destinations');
+    'Picture store: legacy Markdown Code destinations restore escaped padding and leave the inline example literal');
+
+    const markdownImages = (src) => withCode(markdownBlock(images(src)), sourceBlock('markdown', images(src)));
+    const missingLegacy = `store:${missingHash}` + String.raw`\=`;
+    const missingLegacyPage = markdownImages(missingLegacy), missingLegacyJson = JSON.stringify(missingLegacyPage);
+    store.set(key, missingLegacyJson);
+    store.set(sk, JSON.stringify([{ at, model: missingLegacyPage }]));
+    const missingLegacyFile = await download(at);
+    query(missingLegacyFile.missing === 1 && !missingLegacyFile.text.includes('store:')
+      && missingLegacyFile.text === JSON.stringify(markdownImages(''))
+      && JSON.stringify(await readSavedPage(key)) === missingLegacyJson,
+    'Save download: missing legacy Markdown destinations are cleared and counted once, while reload preserves them');
+
+    for (const [prefix, letter] of [
+      [String.raw`data:image\/png;base64,`, 'Y'],
+      [String.raw`data\:image/png;base64,`, 'Z'],
+      [String.raw`d\ata\:image\/png\;base64,`, 'y'],
+    ]) {
+      const payload = letter.repeat(200), dataUrl = `data:image/png;base64,${payload}`;
+      const stashed = await stashPictures(JSON.stringify(markdownImages(prefix + payload)));
+      const id = [...pictures].find(([, src]) => src === dataUrl)?.[0];
+      store.set(key, stashed.json);
+      query(!!id && stashed.json === JSON.stringify(markdownImages(`store:${id}`))
+        && JSON.stringify(await readSavedPage(key)) === JSON.stringify(markdownImages(dataUrl)),
+      `Picture store: ${prefix} stashes and round-trips in Markdown and Markdown Code`);
+    }
 
     const beforePaddingSave = pictures.size;
     const paddingSave = await stashPictures(JSON.stringify(withMarkdownCode(escapedPng, literal)));
@@ -311,34 +339,42 @@ export default async ({ query }) => {
       && renderBlock(freshPaddedBlock, freshPadding).includes(open('img', ` src="${completePng}" alt="Photo"`)),
     'Picture store: fresh Markdown Code saves store a complete image once and reopen both destination forms with their titles and examples');
 
-    const scriptHash = '72'.repeat(16), scriptMiss = '73'.repeat(16), unused = '74'.repeat(16);
+    const scriptHash = '72'.repeat(16), unused = '74'.repeat(16);
     const scriptRef = `store:${scriptHash}`, scriptData = `data:image/png;base64,${'W'.repeat(200)}`;
-    const script = (src) => `const photo = "${src}";\nconst snippet = '${open('img', ` src="${src}"`)}';`;
-    const scriptWithMissing = (src) => script(src) + `\nconst missing = "store:${scriptMiss}", longer = "${scriptRef}a";`;
-    pictures.set(scriptHash, scriptData);
-    const scriptJson = JSON.stringify(withCode(sourceBlock('javascript', scriptWithMissing(scriptRef)), sourceBlock('plain', scriptRef)));
-    store.set(key, scriptJson);
-    const beforeScriptRead = requested.length, loadedScript = await readSavedPage(key);
-    const [javascript, plain] = loadedScript.sections[0].blocks;
-    const drawnScript = renderBlock(javascript, loadedScript);
-    query(javascript.html === scriptWithMissing(scriptData) && plain.html === scriptData
-      && drawnScript.includes(open('pre', ' class="source-code"') + escapeHtml(scriptWithMissing(scriptData)) + end('pre'))
-      && requested.slice(beforeScriptRead).sort().join() === [scriptHash, scriptMiss].join()
-      && unusedHashes([scriptHash, legacyPaddingHash, unused], [scriptJson, JSON.stringify(paddedLegacy)]).join() === unused,
-    'Picture store: JavaScript and Plain Text restore known legacy references, keep missing and longer tokens, and retain legacy pictures in cleanup');
-
     const freshScriptData = `data:image/png;base64,${'X'.repeat(200)}`;
-    const freshScript = JSON.stringify(withCode(sourceBlock('javascript', script(freshScriptData))));
-    const beforeScriptSave = pictures.size;
-    query((await stashPictures(freshScript)).json === freshScript && pictures.size === beforeScriptSave,
-      'Picture store: fresh JavaScript saves preserve both the data URL and a markup string containing it');
+    const refs = [scriptRef, `${scriptRef}A`, `${scriptRef}_`];
+    const examples = refs.map((ref) => `![Example](${ref})`).join(' ');
+    const snippet = open('img', ` src="${freshScriptData}"`);
+    const htmlExample = open('span', ` title="${refs.join(' ')}"`) + refs.join(' ') + end('span')
+      + open(`!-- ${refs.join(' ')} --`);
+    const literalCode = withCode(
+      sourceBlock('javascript', `const ids = ${JSON.stringify(refs)};\nconst snippet = '${snippet}';`),
+      sourceBlock('plain', refs.concat(snippet).join('\n')),
+      sourceBlock('html', htmlExample),
+      sourceBlock(undefined, htmlExample),
+      sourceBlock('css', `/* ${refs.join(' ')} */ .label::before{content:"${refs.join(' ')}"}`),
+      sourceBlock('markdown', `\`${examples}\`\n\n\`\`\`md\n${examples}\n\`\`\``),
+    );
+    pictures.set(scriptHash, scriptData);
+    const loadedPicture = await fillPictures({ src: scriptRef });
+    const sourceJson = JSON.stringify(literalCode, null, 2);
+    const beforeSourceRead = requested.length, beforeSourceSave = pictures.size;
+    const savedSource = await stashPictures(sourceJson);
+    store.set(key, savedSource.json);
+    store.set(sk, JSON.stringify([{ at, model: literalCode }]));
+    const sourceFile = await download(at);
+    query(loadedPicture.src === scriptData && savedSource.json === sourceJson && pictures.size === beforeSourceSave
+      && JSON.stringify(await readSavedPage(key)) === JSON.stringify(literalCode)
+      && sourceFile.text === JSON.stringify(literalCode) && sourceFile.missing === 0 && requested.length === beforeSourceRead,
+    'Picture store: all Code modes preserve literal store tokens on Save, reload and download even when the picture is known');
+    query(unusedHashes([scriptHash, legacyPaddingHash, unused], [sourceJson, JSON.stringify(paddedLegacy)]).join() === unused,
+      'Picture storage cleanup keeps hashes still present in Code examples and legacy Markdown destinations');
 
     const mdWithContainers = (src, inert) => `- item\r\n    ![Hero](${src})\r\n\r\n`
       + `  - nested\r\n      ![Nested](${src})\r\n\r\n`
       + `    \`\`\`md\r\n    ![Example](${inert})\r\n    \`\`\`\r\n\r\n`
       + `        ![Code](${inert})\r\n\r\n`
       + `Before <span title="![Literal](${inert})">after</span> ![Inline](${src})`;
-    const markdownBlock = (text) => ({ type: 'markdown', text });
     const mdRef = `store:${mdHash}`;
     const commentHash = '414a1c5e93598635f9e07611f284f29e', commentRef = `store:${commentHash}`;
     pictures.set(commentHash, mdData);
