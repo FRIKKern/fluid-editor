@@ -15,11 +15,11 @@ const clock = (t) => { t = Math.floor(t); const h = Math.floor(t / 3600), m = Ma
 const STAMP_CLOCK = String.raw`(?:\d{2,}:)?\d{2}:\d{2}`;
 const STAMP = String.raw`${STAMP_CLOCK}[.,]\d{3}`;
 const TIMING = new RegExp(String.raw`^(${STAMP})[ \t]+-->[ \t]+(${STAMP})(?:[ \t].*)?$`);
-// Wider damaged fields need numeric evidence, such as digits bracketing the damage.
+// Wider fields can start with a digit or contain short letter runs mixed into the damage.
 const CLOCK_DELIMITERS = String.raw`\s:.,<>`;
 const DAMAGED_DIGIT = `[^${CLOCK_DELIMITERS}]`;
 const CLOCK_NUMBER = String.raw`[^\p{L}${CLOCK_DELIMITERS}]`;
-const WIDER_CLOCK_FIELD = String.raw`(?:\d${DAMAGED_DIGIT}*\d|${CLOCK_NUMBER}*(?:\p{L}${CLOCK_NUMBER}*)?)`;
+const WIDER_CLOCK_FIELD = String.raw`(?:\d${DAMAGED_DIGIT}*|(?:${CLOCK_NUMBER}|\p{L}{1,2}(?!\p{L}))+)`;
 const damagedField = (width) => String.raw`(?:${DAMAGED_DIGIT}{${width}}|(?=${DAMAGED_DIGIT}{${width + 1}})${WIDER_CLOCK_FIELD})`;
 const DAMAGED_CLOCK = damagedField(2);
 // A short, dotted clock with a v-prefixed second field can be a version label.
@@ -124,15 +124,8 @@ function hasWebvttStyle(css) {
       if (depth) continue;
     }
     ruleOpen.lastIndex = at;
-    if (!ruleOpen.test(masked)) continue;
-    let depth = 1;
-    for (at = ruleOpen.lastIndex; at < masked.length; at++) {
-      const token = masked[at];
-      if (token === '{') depth++;
-      else if (token === '}' && --depth === 0) return true;
-    }
-    // An unclosed rule consumes the rest of the block, including any nested cue selectors.
-    break;
+    // The cue rule opener identifies STYLE metadata even when the body is truncated.
+    if (ruleOpen.test(masked)) return true;
   }
   return false;
 }
@@ -194,7 +187,10 @@ function subtitleLines(source) {
       }
       const timingAt = numbered ? 1 : 0;
       const kind = srtArrowKind(lines[timingAt] ?? '');
-      if (kind === 'malformed') continue;
+      if (kind === 'malformed') {
+        hasSubtitleSyntax = true;
+        continue;
+      }
       // Outside the timing position, an arrow is prose even if its line looks like a cue.
       if (!kind && !lines.slice(timingAt + 1).some((line) => SRT_ARROW.test(line))) return null;
       hasAmbiguousArrow ||= !numbered || kind !== 'prose';
