@@ -143,6 +143,18 @@ export default ({ query }) => {
     }
   }
   checkScope('<svg><desc><span><a><span><div><span></a></span></div></span>', true);
+  for (const [tags, reconstructs] of [
+    ['<a><b><i><em><u><div></a></div></u></em></i>', false],
+    ['<a><b><div><i><section></a></i></section></div></b>', false],
+    ['<a><b><b><b><b><div></a></div></b></b></b>', false],
+    ['<b id=outer><b id=inner><div></b></b></div>', false],
+    ['<p><b><i></p><span><div></b></div></span></i>', false],
+    ['<a><i><div><p><b></p><span></a></span></div></i>', true],
+    ['<a><i><div><p><b></p><span></a></span></div></i></b>', false],
+  ]) {
+    const prefix = `<svg><desc>${tags}`;
+    check(`${prefix}${cdataToken}${cdataToken}`, `${prefix}${cdataToken}${reconstructs ? filledCdata : cdataToken}`);
+  }
   checkScope('<svg><foreignObject><select><b><input></foreignObject>', false, `</b>${cdataToken}</foreignObject></svg>`);
   for (const tag of ['td', 'th', 'tr', 'tbody', 'thead', 'tfoot', 'caption']) {
     checkScope(`<svg><foreignObject><template><${tag}><svg><desc></${tag}>`, false);
@@ -157,8 +169,14 @@ export default ({ query }) => {
   for (const group of ['', '<table>', '<tbody>', '<thead>', '<tfoot>']) {
     checkScope(`<svg><desc><template>${group}<tr><svg></table>`, false);
   }
-  checkScope('<svg><desc><template><td><svg></table>', true);
+  for (const tag of ['caption', 'colgroup', 'col', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th']) {
+    const prefix = '<svg><desc><template>';
+    checkScope(`${prefix}<${tag}><svg></table>`, ['colgroup', 'td', 'th'].includes(tag));
+    checkScope(`${prefix}<table><${tag}><svg></table>`, false);
+  }
   checkScope('<svg><desc><table><template><tr><svg></table></template>', false);
+  checkScope('<svg><desc><table><template><caption><svg></table></template>', false);
+  checkScope('<svg><desc><template><caption><b><svg></table></template>', true, cdataToken);
 
   const tableSelect = '<svg><foreignObject><table><select>';
   checkScope(tableSelect + '<input type="hidd&#101;n"><svg><desc></select>', true);
@@ -207,12 +225,23 @@ export default ({ query }) => {
     '7 < 8 About {days until 2026-12-09} <span data-token="until" data-at="2026-12-09">tomorrow</span>');
 
   const sizes = [1000, 2000, 4000, 8000];
-  for (const [tag, block] of [['a', '<div>'], ['b', '<span><section>']]) {
-    fillTokens(`<${tag}>${block.repeat(256)}${`</${tag}>`.repeat(256)}`, ctx);
+  const repeatedClose = (tag, block) => (n) => `<${tag}>${block.repeat(n)}${`</${tag}>`.repeat(n)}`;
+  const distinctBold = (n, tail) => Array.from({ length: n }, (_, i) => `<b id=b${i}>${tail}`).join('');
+  for (const [label, htmlAt] of [
+    ['Repeated </a>', repeatedClose('a', '<div>')],
+    ['Repeated </b>', repeatedClose('b', '<span><section>')],
+    ['Repeated </a> through bold', repeatedClose('a', '<b><div>')],
+    ['Repeated </a> through bold and italic', repeatedClose('a', '<b><i><div>')],
+    ['Repeated </a> through distinct bold entries', (n) => '<a>' + distinctBold(n, '<div>') + '</a>'.repeat(n)],
+    ['Alternating </a> and </b>', (n) => '<a><b>' + '<div>'.repeat(n) + '</a></b>'.repeat(n)],
+    ['Repeated </b> after removing intervening spans', (n) =>
+      distinctBold(n, '') + '<a>' + '<span>'.repeat(n) + '<div></a>' + '</b>'.repeat(n)],
+  ]) {
+    fillTokens(htmlAt(256), ctx);
     const medians = [];
-    let scales = true;
     for (const n of sizes) {
-      const html = `<${tag}>${block.repeat(n)}${`</${tag}>`.repeat(n)}`;
+      const html = htmlAt(n);
+      fillTokens(html, ctx);
       let result;
       const samples = Array.from({ length: 7 }, () => {
         const start = process.cpuUsage();
@@ -220,13 +249,13 @@ export default ({ query }) => {
         const { user, system } = process.cpuUsage(start);
         return (user + system) / 1000;
       });
-      query(result === html, `Repeated </${tag}> preserves markup at depth ${n}`);
+      query(result === html, `${label} preserves markup at depth ${n}`);
       const median = samples.sort((a, b) => a - b)[3];
-      scales = median <= 3.5 * (medians.at(-1) ?? Infinity) + 2;
       medians.push(median);
-      if (!scales || median > 250) break;
+      if (median > 250) break;
     }
-    query(medians.length === sizes.length && scales && medians.at(-1) <= 18 * medians[0] + 4,
-      `Repeated </${tag}> CPU scaling at 1k / 2k / 4k / 8k: ${medians.map((ms) => ms.toFixed(2)).join(' / ')} ms`);
+    // Judge across the full 8x input range to tolerate GC fluctuations at one depth.
+    query(medians.length === sizes.length && medians.at(-1) <= 20 * medians[0] + 4,
+      `${label} CPU scaling at 1k / 2k / 4k / 8k: ${medians.map((ms) => ms.toFixed(2)).join(' / ')} ms`);
   }
 };

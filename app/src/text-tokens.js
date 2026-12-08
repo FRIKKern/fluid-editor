@@ -43,11 +43,12 @@ class FormattingList {
     this.previous = previous;
     this.byName = new Map();
     this.byKey = new Map();
-    this.frames = [];
+    this.lastFrame = null;
     this.ranges = [];
     this.last = null;
     this.clock = 0;
     this.active = true;
+    this.recordsDirty = false;
   }
 
   append(name, key) {
@@ -66,7 +67,7 @@ class FormattingList {
   }
 
   record(entry) {
-    entry.record = { entry, previous: entry.previous?.record, sameName: this.byName.get(entry.name)?.record,
+    entry.record = { entry, previous: entry.previous?.record, sameName: entry.sameName?.record,
       order: ++this.clock, removed: Infinity };
   }
 
@@ -89,28 +90,39 @@ class FormattingList {
     if (!matches.length) this.byKey.delete(entry.key);
   }
 
-  // Adoption can change the order of the list. The affected open ranges are expanded before this.
   moveAfter(entry, after) {
+    if (entry.previous === after) return;
+    // The subject is the newest entry with its name and moves forward past open wrappers.
+    // Existing range records remain snapshots. Refresh their ordering only when reconstructing again.
     this.unlink(entry);
     entry.previous = after;
     entry.next = after.next;
     if (after.next) after.next.previous = entry;
     else this.last = entry;
     after.next = entry;
+    this.recordsDirty = true;
+  }
+
+  refreshRecords() {
     const entries = [];
     for (let item = this.last; item; item = item.previous) entries.push(item);
-    this.byName.clear();
-    this.byKey.clear();
-    for (const item of entries.reverse()) {
-      this.record(item);
-      item.sameName = this.byName.get(item.name);
-      if (item.sameName) item.sameName.nextName = item;
-      item.nextName = null;
-      this.byName.set(item.name, item);
-      const matches = this.byKey.get(item.key);
-      if (matches) matches.push(item);
-      else this.byKey.set(item.key, [item]);
-    }
+    for (const item of entries.reverse()) this.record(item);
+    this.recordsDirty = false;
+  }
+
+  attachFrame(frame, previous = this.lastFrame) {
+    const next = previous?.nextFormat ?? null;
+    frame.previousFormat = previous;
+    frame.nextFormat = next;
+    if (previous) previous.nextFormat = frame;
+    if (next) next.previousFormat = frame;
+    else this.lastFrame = frame;
+  }
+
+  detachFrame({ previousFormat: previous, nextFormat: next }) {
+    if (previous) previous.nextFormat = next;
+    if (next) next.previousFormat = previous;
+    else this.lastFrame = previous;
   }
 
   openFrame(entry) {
@@ -133,10 +145,8 @@ class FormattingList {
   }
 
   detachedSuffix() {
-    if (!this.last || this.openFrame(this.last)) return null;
     let after = 0;
-    for (let i = this.frames.length - 1; i >= 0; i--) {
-      const frame = this.frames[i];
+    for (let frame = this.lastFrame; frame; frame = frame.previousFormat) {
       if (frame.range) {
         const range = frame.range;
         while (range.live?.order > range.after && range.live.removed !== Infinity) range.live = range.live.previous;
@@ -219,50 +229,54 @@ export const tokenCtx = (model, year = new Date().getFullYear()) => ({ year, sit
 export function fillTokens(html, ctx) {
   const source = String(html ?? ''), parts = new RegExp(HTML);
   // Track open elements to keep the tokenizer's current namespace across implied closes.
-  // Leave a slot after each frame so adoption can move a formatting frame past a block
-  // without changing the indices cached by its descendants.
+  // Links skip the holes left by adoption. Cached boundaries refer to frames, so moving
+  // the furthest block within an edited interval leaves its descendants' caches valid.
   const contexts = [], htmlNames = new Map(), foreignNames = new Map();
-  const namedFrame = (names, name) => {
-    let frame = names.get(name);
-    if (frame?.open === false) {
-      do { frame = frame.previous; } while (frame?.open === false);
-      if (frame) names.set(name, frame);
-      else names.delete(name);
-    }
-    return frame;
+  const slot = (frame) => frame?.index ?? -1;
+  const openIndex = (name) => htmlNames.get(name)?.frame.index;
+  const unlinkName = ({ name, names, previous, next }) => {
+    if (previous) previous.next = next;
+    if (next) next.previous = previous;
+    else if (previous) names.set(name, previous);
+    else names.delete(name);
   };
-  const openIndex = (name) => namedFrame(htmlNames, name)?.index;
-  const nextSlot = () => contexts.length ? contexts.length + 1 : 0;
+  const linkName = (link, previous, next) => {
+    link.previous = previous;
+    link.next = next;
+    if (previous) previous.next = link;
+    if (next) next.previous = link;
+    else link.names.set(link.name, link);
+  };
+  const indexName = (name, frame, names) => {
+    const link = { name, frame, names, previous: null, next: null };
+    linkName(link, names.get(name), null);
+    return link;
+  };
   let templates = 0, formOpen = false;
   let activeFormatting = new FormattingList();
   const clearFormatting = () => {
     activeFormatting.active = false;
     activeFormatting = activeFormatting.previous ?? new FormattingList();
   };
-  const pop = () => {
-    const frame = contexts.pop();
-    while (contexts.length && !contexts.at(-1)) contexts.pop();
+  const forgetFrame = (frame) => {
     frame.open = false;
-    const { name, namespace, previous, formatting, range } = frame;
-    if (!namespace && name === 'template') templates--;
+    const { templateMode, formatting, range, nameLinks } = frame;
+    if (templateMode) templates--;
     if (formatting) {
       formatting.frame = null;
-      formatting.list.frames.pop();
+      formatting.list.detachFrame(frame);
     }
     if (range) {
-      range.list.frames.pop();
+      range.list.detachFrame(frame);
       range.list.ranges.pop();
     }
-    const names = namespace ? foreignNames : htmlNames;
-    if (range) {
-      for (const [tag, prior] of previous) {
-        if (prior === undefined) names.delete(tag);
-        else names.set(tag, prior);
-      }
-    } else {
-      if (previous === undefined) names.delete(name);
-      else names.set(name, previous);
-    }
+    for (const link of nameLinks) unlinkName(link);
+  };
+  const pop = () => {
+    const frame = contexts.at(-1), parent = frame.below;
+    forgetFrame(frame);
+    if (parent) parent.above = null;
+    contexts.length = slot(parent) + 1;
   };
   const popThrough = (index) => { while (contexts.length > index) pop(); };
   const popTableThrough = (index) => {
@@ -274,47 +288,51 @@ export function fillTokens(html, ctx) {
   };
   const closeParagraph = () => {
     const parent = contexts.at(-1), index = openIndex('p');
-    if (parent && index >= parent.buttonScope) popThrough(index);
+    if (parent && index > slot(parent.buttonScope)) popThrough(index);
   };
   const generateImpliedEnds = (except) => {
     for (let current; (current = contexts.at(-1)) && !current.namespace &&
       current.name !== except && IMPLIED_END.has(current.name); ) pop();
   };
   const push = (name, namespace = null, integration = null, formatting = null, range = null, savedMode = null) => {
-    const parent = contexts.at(-1), index = nextSlot();
-    const boundary = namespace && parent?.namespace ? parent.boundary : index;
+    const parent = contexts.at(-1), index = contexts.length;
     const scopeMarker = namespace === 'svg' ? SVG_HTML.has(name) : namespace === 'math'
       ? MATH_TEXT.has(name) || name === 'annotation-xml' : HTML_SCOPE.has(name);
-    const scope = scopeMarker ? index + 1 : parent?.scope ?? 0;
-    const special = scopeMarker || (!namespace && HTML_SPECIAL.has(name)) ? index : parent?.special ?? -1;
-    const buttonScope = !namespace && name === 'button' ? index + 1 : Math.max(scope, parent?.buttonScope ?? 0);
-    const listScope = !namespace && (name === 'ol' || name === 'ul') ? index + 1 : Math.max(scope, parent?.listScope ?? 0);
-    const stopsList = special === index && (namespace || (name !== 'address' && name !== 'div' && name !== 'p'));
-    const listBoundary = stopsList ? index : parent?.listBoundary ?? 0;
-    const heading = !namespace && HEADING.test(name) ? index : parent?.heading ?? -1;
-    const tableRoot = !namespace && (name === 'table' || name === 'template') ? index : parent?.tableRoot ?? -1;
-    const tablePart = tableRoot === index || (!namespace && TABLE_PART.has(name)) ? index : parent?.tablePart ?? -1;
-    const verbatim = parent?.verbatim || (namespace && (name === 'script' || name === 'style'));
     const templateMode = !namespace && name === 'template' ? savedMode ?? 'template' : null;
     if (templateMode) templates++;
+    const frame = { index, name, namespace, integration, templateMode, formatting, range, open: true, above: null, below: parent };
+    const special = scopeMarker || (!namespace && HTML_SPECIAL.has(name));
+    const stopsList = special && (namespace || (name !== 'address' && name !== 'div' && name !== 'p'));
+    const tableRoot = !namespace && (name === 'table' || name === 'template');
+    frame.boundary = namespace && parent?.namespace ? parent.boundary : frame;
+    frame.scope = scopeMarker ? frame : parent?.scope;
+    frame.special = special ? frame : parent?.special;
+    frame.buttonScope = scopeMarker || (!namespace && name === 'button') ? frame : parent?.buttonScope;
+    frame.listScope = scopeMarker || (!namespace && (name === 'ol' || name === 'ul')) ? frame : parent?.listScope;
+    frame.listBoundary = stopsList ? frame : parent?.listBoundary;
+    frame.heading = !namespace && HEADING.test(name) ? frame : parent?.heading;
+    frame.tableRoot = tableRoot ? frame : parent?.tableRoot;
+    frame.tablePart = tableRoot || (!namespace && TABLE_PART.has(name)) ? frame : parent?.tablePart;
+    frame.verbatim = parent?.verbatim || (namespace && (name === 'script' || name === 'style'));
     const names = namespace ? foreignNames : htmlNames;
-    const previous = range ? [...range.names.keys()].map((tag) => [tag, namedFrame(names, tag)]) : namedFrame(names, name);
-    const frame = { index, name, namespace, integration, boundary, scope, buttonScope, listScope, special, listBoundary,
-      heading, tableRoot, tablePart, templateMode, verbatim, formatting, range, previous, open: true };
-    if (range) for (const tag of range.names.keys()) names.set(tag, frame);
-    else names.set(name, frame);
-    if (parent) contexts.push(null);
+    frame.nameLinks = range ? Array.from(range.names.keys(), (tag) => indexName(tag, frame, names)) : [indexName(name, frame, names)];
+    if (parent) parent.above = frame;
     contexts.push(frame);
     if (formatting) {
       formatting.frame = frame;
-      formatting.list.frames.push(frame);
+      formatting.list.attachFrame(frame);
     }
     if (range) {
-      range.list.frames.push(frame);
+      range.list.attachFrame(frame);
       range.list.ranges.push(frame);
     }
   };
   const reconstructFormatting = () => {
+    if (!activeFormatting.last || activeFormatting.openFrame(activeFormatting.last)) return;
+    if (activeFormatting.recordsDirty) {
+      if (activeFormatting.ranges.length) expandRanges(activeFormatting.ranges[0].index);
+      activeFormatting.refreshRecords();
+    }
     const range = activeFormatting.detachedSuffix();
     if (range) push(range.last.entry.name, null, null, null, range);
   };
@@ -324,7 +342,7 @@ export function fillTokens(html, ctx) {
   const expandRanges = (first) => {
     const suffix = contexts.slice(first).filter(Boolean);
     popThrough(first);
-    const start = nextSlot();
+    const start = contexts.length;
     for (const frame of suffix) {
       if (!frame.range) {
         restoreFrame(frame);
@@ -337,7 +355,7 @@ export function fillTokens(html, ctx) {
       }
       for (const entry of entries.reverse()) push(entry.name, null, null, entry);
     }
-    return start;
+    return contexts[start];
   };
   const popFormattingThrough = (frame, record) => {
     popThrough(frame.index);
@@ -354,19 +372,56 @@ export function fillTokens(html, ctx) {
     }
     push(last.entry.name, null, null, null, { ...range, last, live: last, names });
   };
-  const moveFormattingPastBlock = (frame, block) => {
-    // The intervening HTML frames have no cached scope boundaries or formatting entries.
-    // Name lookups discard their closed frames lazily. The subject crosses no same-name frame.
-    for (let i = frame.index + 1; i < block.index; i++) {
-      if (contexts[i]) contexts[i].open = false;
-      contexts[i] = null;
+  const adoptFormatting = (subject, block) => {
+    const kept = [];
+    let distance = 0;
+    for (let frame = block.below; frame !== subject; frame = frame.below) {
+      contexts[frame.index] = null;
+      distance++;
+      const entry = frame.formatting;
+      if (entry?.list === activeFormatting && entry.record.removed === Infinity) {
+        if (distance <= 3) {
+          kept.push(frame);
+          continue;
+        }
+        activeFormatting.remove(entry);
+      }
+      forgetFrame(frame);
     }
-    contexts[frame.index] = null;
-    const { boundary, scope, buttonScope, listScope, special, listBoundary, heading, tableRoot, tablePart, verbatim } = block;
-    Object.assign(frame, { index: block.index + 1, boundary, scope, buttonScope, listScope, special, listBoundary,
-      heading, tableRoot, tablePart, verbatim });
-    contexts[frame.index] = frame;
-    frame.formatting.adopted = true;
+    if (kept.length) {
+      const bookmark = kept[0];
+      activeFormatting.detachFrame(subject);
+      activeFormatting.attachFrame(subject, bookmark);
+      activeFormatting.moveAfter(subject.formatting, bookmark.formatting);
+    }
+    const [nameLink] = subject.nameLinks;
+    let previous = nameLink;
+    while (previous.next && previous.next.frame.index < block.index) previous = previous.next;
+    if (previous !== nameLink) {
+      unlinkName(nameLink);
+      linkName(nameLink, previous, previous.next);
+    }
+
+    // Pack the retained wrappers, block and replacement into the right end of the edited
+    // interval. The open stack above the furthest block stays in place.
+    let below = subject.below;
+    const above = block.above;
+    contexts[subject.index] = null;
+    const { scope, buttonScope, listScope, special, listBoundary, heading, tableRoot, tablePart, verbatim } = block;
+    Object.assign(subject, { scope, buttonScope, listScope, special, listBoundary, heading, tableRoot, tablePart, verbatim });
+    subject.formatting.adopted = true;
+    let index = block.index - kept.length - 1;
+    kept.reverse();
+    kept.push(block, subject);
+    for (const frame of kept) {
+      frame.below = below;
+      if (below) below.above = frame;
+      frame.index = index;
+      contexts[index++] = frame;
+      below = frame;
+    }
+    subject.above = above;
+    if (above) above.below = subject;
   };
   const closeFormatting = (name) => {
     const top = contexts.at(-1);
@@ -376,13 +431,12 @@ export function fillTokens(html, ctx) {
       return;
     }
     // Adoption changes the tree, but only these stack and list changes affect token rewriting.
-    let replacement, bookmark;
     for (let iteration = 0; iteration < 8; iteration++) {
       const entry = activeFormatting.byName.get(name);
       const parent = contexts.at(-1);
       if (!entry) {
         const index = openIndex(name);
-        if (index >= (parent?.special ?? -1)) {
+        if (index >= slot(parent?.special)) {
           const target = contexts[index];
           popFormattingThrough(target, target.range?.names.get(name));
         }
@@ -393,52 +447,20 @@ export function fillTokens(html, ctx) {
         activeFormatting.remove(entry);
         return;
       }
-      if (frame.index < parent.scope) return;
-      if (parent.special < frame.index) {
+      if (frame.index <= slot(parent.scope)) return;
+      if (slot(parent.special) < frame.index) {
         popFormattingThrough(frame, entry.record);
         activeFormatting.remove(entry);
         return;
       }
       if (frame.range) expandRanges(frame.index);
-      const index = entry.frame.index;
       // The first special element above the subject is the furthest block.
-      let block = index + 1, plain = true;
-      for (; contexts[block]?.special !== block; block++) {
-        const candidate = contexts[block];
-        if (!candidate) continue;
-        if (candidate.range) block = expandRanges(block);
-        if (candidate.namespace || candidate.formatting || candidate.range) plain = false;
+      let block = entry.frame.above;
+      while (block.special !== block) {
+        if (block.range) block = expandRanges(block.index);
+        block = block.above;
       }
-      if (plain && !contexts[block].namespace && !contexts[block + 1]) {
-        moveFormattingPastBlock(entry.frame, contexts[block]);
-        continue;
-      }
-      const kept = [];
-      for (let i = block - 1, distance = 0; i > index; i--) {
-        const candidate = contexts[i];
-        if (!candidate) continue;
-        distance++;
-        const other = candidate.formatting;
-        if (other?.list !== activeFormatting || other.record.removed !== Infinity) continue;
-        if (distance <= 3) kept.push(candidate);
-        else activeFormatting.remove(other);
-      }
-      const suffix = contexts.slice(block).filter(Boolean);
-      popThrough(index);
-      for (let i = kept.length - 1; i >= 0; i--) restoreFrame(kept[i]);
-      restoreFrame(suffix[0]);
-      push(name, null, null, entry);
-      entry.adopted = true;
-      for (let i = 1; i < suffix.length; i++) restoreFrame(suffix[i]);
-      if (kept.length) {
-        replacement = entry;
-        bookmark = kept[0].formatting;
-      }
-    }
-    // Earlier iterations keep operating on the same entry. Only a surviving replacement needs its bookmark.
-    if (bookmark) {
-      if (activeFormatting.ranges.length) expandRanges(activeFormatting.ranges[0].index);
-      activeFormatting.moveAfter(replacement, bookmark);
+      adoptFormatting(entry.frame, block);
     }
   };
   const closeColumns = (name) => {
@@ -447,7 +469,7 @@ export function fillTokens(html, ctx) {
         name !== 'col' && name !== 'template' && name !== 'html') pop();
   };
   const tableMode = () => {
-    const part = contexts[contexts.at(-1)?.tablePart];
+    const part = contexts.at(-1)?.tablePart;
     return part?.templateMode ?? part?.name;
   };
   const inTable = () => {
@@ -455,14 +477,19 @@ export function fillTokens(html, ctx) {
     return mode === 'table' || mode === 'tr' || TABLE_GROUP.has(mode);
   };
   const closeTable = () => {
-    const root = contexts.at(-1)?.tableRoot;
+    const root = slot(contexts.at(-1)?.tableRoot);
     const table = openIndex('table');
     if (table >= root) {
       popTableThrough(table);
       return;
     }
-    // In a template, in-row and in-table-body can run without an open table.
-    // Each closes its own element in table scope before reprocessing the end tag.
+    // Caption, row and row group modes close their own elements in table scope
+    // before reprocessing </table>. Cell mode requires a table in scope first.
+    if (tableMode() === 'caption') {
+      const caption = openIndex('caption');
+      if (caption > root) popTableThrough(caption);
+      return;
+    }
     if (tableMode() === 'tr') {
       const row = openIndex('tr');
       if (!(row > root)) return;
@@ -476,8 +503,8 @@ export function fillTokens(html, ctx) {
   };
   const prepareTableStart = (name) => {
     closeColumns(name);
-    const root = contexts.at(-1)?.tableRoot ?? -1;
-    const template = contexts[root];
+    const template = contexts.at(-1)?.tableRoot;
+    const root = slot(template);
     if (template?.templateMode === 'template' && !TEMPLATE_HEAD.has(name)) {
       // A template can supply the table context without inserting that table, row group or row.
       if (TABLE_CELL.has(name)) template.templateMode = 'tr';
@@ -553,8 +580,8 @@ export function fillTokens(html, ctx) {
       if (name === 'code' || name === 'pre') inCode = Math.max(0, inCode + (closing ? -1 : 1));
       if (closing) {
         const index = openIndex(name);
-        const foreignIndex = foreignNames.get(name)?.index;
-        if (parent?.namespace && foreignIndex >= parent.boundary) {
+        const foreignIndex = foreignNames.get(name)?.frame.index;
+        if (parent?.namespace && foreignIndex >= slot(parent.boundary)) {
           popThrough(foreignIndex);
         } else if (parent) {
           if (name !== 'colgroup') closeColumns(name);
@@ -568,11 +595,11 @@ export function fillTokens(html, ctx) {
           }
           else if (name === 'table') closeTable();
           else if (TABLE_PART.has(name)) {
-            if (index >= parent?.tableRoot) popTableThrough(index);
+            if (index >= slot(parent?.tableRoot)) popTableThrough(index);
           } else if (name === 'form' && !templates) {
             const wasOpen = formOpen;
             formOpen = false;
-            if (wasOpen && index >= parent?.scope) {
+            if (wasOpen && index > slot(parent?.scope)) {
               generateImpliedEnds();
               // Remove the form itself from the stack and keep its still-open descendants.
               const descendants = contexts.slice(index + 1);
@@ -580,9 +607,9 @@ export function fillTokens(html, ctx) {
               for (const frame of descendants) if (frame) restoreFrame(frame);
             }
           } else {
-            const target = HEADING.test(name) ? parent?.heading : index;
-            const scope = name === 'li' ? parent?.listScope : SCOPED_END.has(name) || name === 'form' || HEADING.test(name)
-              ? parent?.scope - 1 : parent?.special;
+            const target = HEADING.test(name) ? slot(parent?.heading) : index;
+            const scope = name === 'li' ? slot(parent?.listScope) + 1 : SCOPED_END.has(name) || name === 'form' || HEADING.test(name)
+              ? slot(parent?.scope) : slot(parent?.special);
             if (target >= 0 && target >= scope) {
               popThrough(target);
               if (FORMATTING_MARKER.has(name)) clearFormatting();
@@ -605,12 +632,12 @@ export function fillTokens(html, ctx) {
           if (insert && !namespace) {
             if (name === 'li' || name === 'dd' || name === 'dt') {
               const item = name === 'li' ? openIndex('li') : Math.max(openIndex('dd') ?? -1, openIndex('dt') ?? -1);
-              if (item >= parent?.listBoundary) popThrough(item);
+              if (item >= 0 && item >= slot(parent?.listBoundary)) popThrough(item);
             }
             if (CLOSES_P.has(name)) closeParagraph();
             parent = contexts.at(-1);
             const select = openIndex('select');
-            const inSelect = select >= parent?.scope - 1;
+            const inSelect = select >= slot(parent?.scope);
             const hiddenInTable = name === 'input' && inTable() && attributes?.get('type')?.toLowerCase() === 'hidden';
             if (name === 'option' || name === 'optgroup') {
               if (inSelect) generateImpliedEnds(name === 'option' ? 'optgroup' : undefined);
@@ -620,11 +647,11 @@ export function fillTokens(html, ctx) {
             } else if (inSelect && (name === 'select' || (name === 'input' && !hiddenInTable))) {
               popThrough(select);
               insert = name !== 'select';
-            } else if (name === 'button' && openIndex(name) >= parent?.scope) {
+            } else if (name === 'button' && openIndex(name) > slot(parent?.scope)) {
               popThrough(openIndex(name));
             } else if (HEADING.test(name) && parent && !parent.namespace && HEADING.test(parent.name)) {
               pop();
-            } else if (RUBY_PART.has(name) && openIndex('ruby') >= parent?.scope) {
+            } else if (RUBY_PART.has(name) && openIndex('ruby') > slot(parent?.scope)) {
               generateImpliedEnds(name === 'rt' || name === 'rp' ? 'rtc' : undefined);
             }
             if (name === 'a') {
@@ -648,7 +675,7 @@ export function fillTokens(html, ctx) {
             if (insert && !hiddenInTable && !WITHOUT_RECONSTRUCTION.has(name)) {
               reconstructFormatting();
             }
-            if (name === 'nobr' && openIndex(name) >= contexts.at(-1)?.scope) {
+            if (name === 'nobr' && openIndex(name) > slot(contexts.at(-1)?.scope)) {
               closeFormatting(name);
               reconstructFormatting();
             }
