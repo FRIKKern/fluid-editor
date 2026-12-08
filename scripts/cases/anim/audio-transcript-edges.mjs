@@ -20,7 +20,7 @@ export default function audioTranscriptEdges({ is }) {
   is('SRT skips a first cue with a missing start and keeps later cue timing', JSON.stringify(transcriptLines(missingStart)) === JSON.stringify([
     { t: 3, end: 4, text: 'B' },
   ]));
-  for (const timing of ['00:00:01,00 --> 00:00:02,00', '00:00:01,000 --> bad', '99:99:99,999 --> 00:00:02,000']) {
+  for (const timing of ['00:00:01,00 --> 00:00:02,00', '00:00:01,000 --> bad', '00:00:01,000 -->bad', '99:99:99,999 --> 00:00:02,000']) {
     const source = `1\n${timing}\nA\n\n2\n00:00:03,000 --> 00:00:04,000\nB`;
     is(`SRT keeps later cue timing after a malformed cue (${timing})`, JSON.stringify(transcriptLines(source)) === JSON.stringify([
       { t: 3, end: 4, text: 'B' },
@@ -38,6 +38,9 @@ export default function audioTranscriptEdges({ is }) {
   ]));
   is('A literal arrow in numbered prose stays intact before an incidental cue timing line', JSON.stringify(transcriptLines('1\nA --> B\n\n00:01.000 --> 00:02.000\nExample')) === JSON.stringify([
     { t: null, text: '1 A --> B' }, { t: null, text: '00:01.000 --> 00:02.000 Example' },
+  ]));
+  is('A two-part clock followed by an arrow stays in the plain transcript', JSON.stringify(transcriptLines('1\n12:30 --> Pick up lunch\n\n00:01.000 --> 00:02.000\nExample')) === JSON.stringify([
+    { t: null, text: '1' }, { t: 750, text: '--> Pick up lunch' }, { t: null, text: '00:01.000 --> 00:02.000 Example' },
   ]));
   is('A prose word followed by an arrow and timestamp stays intact in a numbered paragraph', JSON.stringify(transcriptLines('1\nSkip --> 00:02.000\n\n00:03.000 --> 00:04.000\nExample')) === JSON.stringify([
     { t: null, text: '1 Skip --> 00:02.000' }, { t: null, text: '00:03.000 --> 00:04.000 Example' },
