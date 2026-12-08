@@ -13,8 +13,10 @@ export default ({ query }) => {
   check('javascript:https://example.org or https://example.org:invalid', []);
   check('https://example.org@other.org', []);
   check('https://example.org,b@c.co', [['https://example.org', 'https://example.org'], ['b@c.co', 'mailto:b@c.co']]);
+  check('https://a.co;help@example.org', [['https://a.co', 'https://a.co'], ['help@example.org', 'mailto:help@example.org']]);
   check('www.example.org,b@c.co', [['www.example.org', 'https://www.example.org'], ['b@c.co', 'mailto:b@c.co']]);
   check('https://example.org/path,b@c.co', [['https://example.org/path,b@c.co', 'https://example.org/path,b@c.co']]);
+  check('https://a.co/path;help@example.org', [['https://a.co/path;help@example.org', 'https://a.co/path;help@example.org']]);
   check('Email www.example.org@other.org.', [['www.example.org@other.org', 'mailto:www.example.org@other.org']]);
   check('www.example.org@other.org,b@c.co', [
     ['www.example.org@other.org', 'mailto:www.example.org@other.org'], ['b@c.co', 'mailto:b@c.co'],

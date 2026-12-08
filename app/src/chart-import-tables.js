@@ -82,7 +82,8 @@ export const readHtmlTable = (html) => {
 // Records of cells split at sep (';' or '\t'); a cell in double quotes may hold sep or a line break, its quotes doubled.
 const cellRe = (sep) => {
   const s = sep === '\t' ? '\\t' : sep.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&');
-  return new RegExp(`[ ]*(?:"((?:[^"]|"")*)"[ ]*|([^${s}]*))(${s}|$)`, 'y');
+  const padding = sep === '\t' ? '[ ]*' : '[ \\t]*';
+  return new RegExp(`${padding}(?:"((?:[^"]|"")*)"${padding}|([^${s}]*))(${s}|$)`, 'y');
 };
 export const readDelimitedRecords = (text, sep) => {
   const re = cellRe(sep);

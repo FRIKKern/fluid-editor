@@ -41,11 +41,11 @@ export function autoLinks(text) {
   };
   const address = /[a-z0-9][\w%+-]*(?:\.[\w%+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}/;
   const bareEmail = new RegExp('^' + address.source + '(?:$|[,;。，、；])', 'iu');
-  const hostBeforeComma = /^(?:[a-z0-9-]+\.)+[a-z0-9-]+\.?(?::\d+)?,/i;
+  const hostBeforeSep = /^(?:[a-z0-9-]+\.)+[a-z0-9-]+\.?(?::\d+)?[,;]/i;
   const webEnd = (start, hostStart = start) => {
     const end = urlEnd(start), token = s.slice(hostStart, end);
-    const prefix = hostBeforeComma.exec(token)?.[0];
-    // A comma between a host and a plain email separates two addresses. A comma in a path stays in the URL.
+    const prefix = hostBeforeSep.exec(token)?.[0];
+    // Commas and semicolons between a host and a plain email separate the addresses. Inside a path they stay in the URL.
     return prefix && bareEmail.test(token.slice(prefix.length)) ? hostStart + prefix.length - 1 : end;
   };
   const urls = /(?<![\p{L}\p{M}\p{N}_@/.\\-]|\b(?:javascript|vbscript|data):)(?:https?:\/\/|www\.)/giu;

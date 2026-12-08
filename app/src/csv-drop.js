@@ -25,17 +25,20 @@ const csvRows = (text) => {
       present++;
     }
     return {
-      records, width,
+      sep, records, width,
       quoted: records.reduce((n, r) => n + (r.cells.length > 1 ? r.quoted : 0), 0),
       aligned: widths.get(width) ?? 0,
       consistent, present,
     };
   });
-  // On a lone row, try an alternate only if the comma leaves it whole. With multiple rows, require a split in both
-  // the header and body or a split row with a quoted cell.
-  const choices = [comma, ...alternates.filter(({ records, width, present, quoted }) => {
+  // Quotes in a split record can identify the delimiter even on a lone row. When commas split both header and body,
+  // unquoted semicolons need to match the header width across more body rows than commas do, with at least two matches.
+  const commaSplitsTable = comma.width > 1 && comma.present > 0;
+  const choices = [comma, ...alternates.filter(({ sep, records, width, present, quoted, aligned }) => {
+    if (quoted > 0) return true;
     if (records.length === 1) return width > 1 && comma.width === 1;
-    return (width > 1 && present > 0) || quoted > 0;
+    if (sep === ';' && commaSplitsTable) return aligned > 1 && aligned > comma.aligned;
+    return width > 1 && present > 0;
   })];
   choices.sort((a, b) => b.quoted - a.quoted || b.aligned - a.aligned || b.consistent - a.consistent || b.present - a.present || b.width - a.width);
   return padRows(choices[0].records.map(({ cells }) => cells));

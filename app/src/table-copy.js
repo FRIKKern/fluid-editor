@@ -34,7 +34,9 @@ export function bindTableCopy(doc, cellText = visibleCellText) {
     for (const r of table.rows) {
       if (r.parentElement !== group) { group = r.parentElement; spans = []; }
       if (group.classList.contains('table-filter-none')) continue;
-      const visible = !group.hidden && !r.hidden, index = r.sectionRowIndex;
+      const visible = !group.hidden && !r.hidden
+        && win.getComputedStyle(group).display !== 'none' && win.getComputedStyle(r).display !== 'none';
+      const index = r.sectionRowIndex;
       const slots = [];
       spans.forEach((c, col) => { if (c.end > index) slots[col] = c; });
       let col = 0;

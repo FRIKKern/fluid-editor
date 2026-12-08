@@ -27,6 +27,14 @@ export default ({ is }) => {
     tableRows(csv, 'City;Quarter;Total\nOslo;3,25\nBergen;4,5;8'),
     [['City', 'Quarter', 'Total'], ['Oslo', '3,25', ''], ['Bergen', '4,5', '8']],
   ));
+  is('CSV drop keeps semicolons inside cells in a ragged comma file', same(
+    tableRows(csv, 'Name,Note;Type\nAda,yes;no,extra'),
+    [['Name', 'Note;Type', ''], ['Ada', 'yes;no', 'extra']],
+  ));
+  is('CSV drop uses semicolons when they match the header width across the body', same(
+    tableRows(csv, 'City;Quarter;Net, gross\nOslo;Q1;3,25\nBergen;Q2;4'),
+    [['City', 'Quarter', 'Net, gross'], ['Oslo', 'Q1', '3,25'], ['Bergen', 'Q2', '4']],
+  ));
   is('CSV drop uses the comma after a quoted label even when semicolons also align', same(
     tableRows(csv, 'Name,Tea;Coffee;Juice\n"Ada, Jr.",1;2;3'),
     [['Name', 'Tea;Coffee;Juice'], ['Ada, Jr.', '1;2;3']],
@@ -60,6 +68,14 @@ export default ({ is }) => {
     tableRows(csv, 'City;Quarter;Net, gross\n"Oslo";3,25'),
     [['City', 'Quarter', 'Net, gross'], ['Oslo', '3,25', '']],
   ));
+  for (const [what, input, expected] of [
+    ['charts a single quoted semicolon record with a decimal comma', '"Oslo";3,25', [['', 'Series 1'], ['Oslo', '3.25']]],
+    ['accepts a tab after a quoted cell before a comma', 'Name,Value\n"Alice"\t,5', [['Name', 'Value'], ['Alice', '5']]],
+  ]) {
+    const { fill } = tableFill(csv, input), block = {};
+    fill?.(block);
+    is(`CSV drop ${what}`, fill?.kind === 'Chart' && same(block.chartData, expected));
+  }
 
   const { fill } = tableFill(csv, 'Name,Note\nA,$1,\nB,=2+3,\nC,"*stock* <b>item</b> A\\|B &amp;"');
   const block = {};

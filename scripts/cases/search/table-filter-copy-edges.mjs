@@ -99,21 +99,29 @@ export default ({ query }) => {
   const records = node('tbody', row(merged, note, '5'), Object.assign(row('Hidden', '6'), { hidden: true }), row('Last'));
   const later = node('tbody', Object.assign(row(td('Private', { rowSpan: 2 }), '99'), { hidden: true }), row('After'));
   const empty = Object.assign(node('tbody', row('No rows match')), { className: 'table-filter-none' });
-  const sheet = node('table', records, later, empty);
-  const copy = page(sheet);
-  new Function('document', TABLE_COPY_SCRIPT)(copy.doc);
-  copy.doc.body.children[0].children.find((el) => el.tagName === 'BUTTON')?.events.click();
-  query(copy.clipboard['text/plain'] === 'Merged\t\t"Say ""hi""\tthere\nagain < & >"\t5\n\t\tLast\t\n\tAfter\t\t', `Table copy quotes cells and keeps visible columns aligned: ${JSON.stringify(copy.clipboard['text/plain'])}`);
-  query(copy.clipboard['text/html'] === '<table><tr><td colspan="2" rowspan="2">Merged</td><td>Say "hi"\tthere<br>again &lt; &amp; &gt;</td><td>5</td></tr><tr><td>Last</td><td></td></tr><tr><td></td><td>After</td><td></td><td></td></tr></table>', `Table copy keeps visible merges and escapes HTML: ${copy.clipboard['text/html']}`);
-
-  const copyTable = (...rows) => {
-    const { doc, clipboard } = page(node('table', node('tbody', ...rows)));
+  const copyTable = (...groups) => {
+    const { doc, clipboard } = page(node('table', ...groups));
     new Function('document', TABLE_COPY_SCRIPT)(doc);
     doc.body.children[0].children.find((el) => el.tagName === 'BUTTON')?.events.click();
     return clipboard;
   };
-  const cells = copyTable(row('Rome', td('Private', { hidden: true, colSpan: 2, rowSpan: 2 }), 'Cafe'),
-    row(td('Private', { style: { display: 'none' } }), 'Oslo', td('Private', { style: { visibility: 'hidden' } })));
+  const copied = copyTable(records, later, empty);
+  query(copied['text/plain'] === 'Merged\t\t"Say ""hi""\tthere\nagain < & >"\t5\n\t\tLast\t\n\tAfter\t\t', `Table copy quotes cells and keeps visible columns aligned: ${JSON.stringify(copied['text/plain'])}`);
+  query(copied['text/html'] === '<table><tr><td colspan="2" rowspan="2">Merged</td><td>Say "hi"\tthere<br>again &lt; &amp; &gt;</td><td>5</td></tr><tr><td>Last</td><td></td></tr><tr><td></td><td>After</td><td></td><td></td></tr></table>', `Table copy keeps visible merges and escapes HTML: ${copied['text/html']}`);
+
+  const undisplayed = (el) => Object.assign(el, { style: { display: 'none' } });
+  const visible = copyTable(
+    undisplayed(node('thead', row('Hidden header'))),
+    node('tbody', row('Oslo', '5'), undisplayed(row('Hidden row', '6'))),
+    undisplayed(node('tbody', row('Hidden body'))),
+    undisplayed(node('tfoot', row('Hidden footer'))),
+  );
+  query(visible['text/plain'] === 'Oslo\t5', 'Table copy omits CSS-hidden rows and row groups from plain text');
+  query(visible['text/html'] === '<table><tr><td>Oslo</td><td>5</td></tr></table>',
+    'Table copy omits CSS-hidden rows and row groups from HTML');
+
+  const cells = copyTable(node('tbody', row('Rome', td('Private', { hidden: true, colSpan: 2, rowSpan: 2 }), 'Cafe'),
+    row(td('Private', { style: { display: 'none' } }), 'Oslo', td('Private', { style: { visibility: 'hidden' } }))));
   query(cells['text/plain'] === 'Rome\tCafe\nOslo\t' &&
     cells['text/html'] === '<table><tr><td>Rome</td><td>Cafe</td></tr><tr><td>Oslo</td><td></td></tr></table>',
   'Table copy omits hidden cells and preserves the column position of invisible cells');
@@ -121,16 +129,16 @@ export default ({ query }) => {
   const unrendered = nestedCell();
   unrendered.getClientRects = () => [];
   unrendered.innerText = unrendered.textContent;
-  const nested = copyTable(row('Paris', unrendered));
+  const nested = copyTable(node('tbody', row('Paris', unrendered)));
   query(nested['text/plain'] === 'Paris\tPublic' && nested['text/html'] === '<table><tr><td>Paris</td><td>Public</td></tr></table>',
     'Table copy includes only visible nested text in both clipboard formats');
 
-  const signed = copyTable(row('-12.50', '+47 555 0100', '-1\u202f234,50', '+2.5e-3', '+2-1', ' \t-12.50'));
+  const signed = copyTable(node('tbody', row('-12.50', '+47 555 0100', '-1\u202f234,50', '+2.5e-3', '+2-1', ' \t-12.50')));
   query(signed['text/plain'] === "-12.50\t+47 555 0100\t-1\u202f234,50\t+2.5e-3\t'+2-1\t\"' \t-12.50\"" &&
     signed['text/html'] === "<table><tr><td>-12.50</td><td>+47 555 0100</td><td>-1\u202f234,50</td><td>+2.5e-3</td><td>'+2-1</td><td>' \t-12.50</td></tr></table>",
   'Table copy preserves signed numbers and phones while guarding arithmetic and leading tabs');
 
-  const formulas = copyTable(row('=1+1', '+2+2', '-3+3', '@SUM(4)', '\titem', '\ritem', '  =5+5', 'Ordinary "text"'));
+  const formulas = copyTable(node('tbody', row('=1+1', '+2+2', '-3+3', '@SUM(4)', '\titem', '\ritem', '  =5+5', 'Ordinary "text"')));
   const plain = ["'=1+1", "'+2+2", "'-3+3", "'@SUM(4)", `"'\titem"`, `"'\nitem"`, "'  =5+5", '"Ordinary ""text"""'].join('\t');
   const html = `<table><tr><td>'=1+1</td><td>'+2+2</td><td>'-3+3</td><td>'@SUM(4)</td><td>'\titem</td><td>'<br>item</td><td>'  =5+5</td><td>Ordinary "text"</td></tr></table>`;
   query(formulas['text/plain'] === plain && formulas['text/html'] === html,
