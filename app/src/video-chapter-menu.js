@@ -6,6 +6,7 @@
 // only the chapters inside its part, counted from its Start at. Ours, as video sites list chapters: not read on the
 // oracle. The page, Preview and Export HTML run it inside VIDEO_CHAPTERS_SCRIPT, so it names nothing outside itself
 // but the functions it is handed.
+import { videoTrimBounds } from './video-trim-bounds.js';
 
 // The chapters inside a part from start to end (no end: to the clip's end), each counted from start.
 export const chaptersIn = (chapters, start, end) => {
@@ -20,9 +21,9 @@ export const chapterAt = (chapters, t) => {
   return at;
 };
 
-export function bindChapterMenu(doc, chaptersIn, chapterAt) {
+export function bindChapterMenu(doc, chaptersIn, chapterAt, bounds = videoTrimBounds) {
   const playerOf = (t) => t?.closest?.('.native-video-player');
-  const startOf = (v) => Number(v?.dataset.trimStart) || 0;
+  const startOf = (v) => bounds(v)[0];
   const fmt = (x) => { x = Math.floor(x); const h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, s = String(x % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
   // A player's chapters, in order, from its block's Description; fewer than two is none.
   const listOf = (p) => {

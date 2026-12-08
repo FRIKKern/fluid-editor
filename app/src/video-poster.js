@@ -6,6 +6,7 @@
 // site that refuses canvas reading keeps its first frame. A seek by the visitor (a Seek bar, a time link) wins.
 // Ours, as video hosts pick a poster: not read on the oracle. The page, Preview and Export HTML run VIDEO_POSTER_SCRIPT
 // (through VIDEO_VIEW_SCRIPT and PREVIEW_SCRIPTS), so bindVideoPoster is handed its helpers and names nothing outside.
+import { videoTrimBounds } from './video-trim-bounds.js';
 
 export const POSTER_TIMES = [1, 2, 4, 8];
 
@@ -27,7 +28,7 @@ export function nextTry(times, start, end, length) {
   return times.map((t) => a + t).filter((t) => t < stop);
 }
 
-export function bindVideoPoster(doc, blank = frameLooksBlank, next = nextTry, times = POSTER_TIMES) {
+export function bindVideoPoster(doc, blank = frameLooksBlank, next = nextTry, times = POSTER_TIMES, bounds = videoTrimBounds) {
   const win = doc.defaultView;
   if (!win || win.navigator?.connection?.saveData) return;
   // back: the time Play starts from, while a found frame shows. aim: where our own seek goes.
@@ -53,7 +54,7 @@ export function bindVideoPoster(doc, blank = frameLooksBlank, next = nextTry, ti
     if (!v || tried.has(v) || !waits(v) || !v.paused || v.seeking || v.readyState < 2 || v.played?.length) return;
     tried.add(v);
     try { if (!looksBlank(v)) return; } catch { return; }
-    const first = v.currentTime, left = next(times, v.dataset.trimStart, v.dataset.trimEnd, v.duration);
+    const [from, end] = bounds(v), first = v.currentTime, left = next(times, from, end, v.duration);
     back.set(v, first);
     const step = () => {
       if (!back.has(v)) return; // played, or sought by the visitor
@@ -77,4 +78,4 @@ export function bindVideoPoster(doc, blank = frameLooksBlank, next = nextTry, ti
   new win.MutationObserver((recs) => { if (!recs.length || recs.some((r) => [...r.addedNodes].some((n) => n.nodeType === 1 && (n.matches('video') || n.querySelector('video'))))) scan(); }).observe(doc.documentElement, { childList: true, subtree: true });
 }
 
-export const VIDEO_POSTER_SCRIPT = `(${bindVideoPoster})(document, ${frameLooksBlank}, ${nextTry}, ${JSON.stringify(POSTER_TIMES)});`;
+export const VIDEO_POSTER_SCRIPT = `(${bindVideoPoster})(document, ${frameLooksBlank}, ${nextTry}, ${JSON.stringify(POSTER_TIMES)}, ${videoTrimBounds});`;

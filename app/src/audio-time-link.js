@@ -7,17 +7,11 @@
 // Ours: not read on the oracle. AUDIO_SCRIPT runs AUDIO_TIME_LINK_SCRIPT, so bindAudioTimeLinks names nothing outside
 // itself; its helpers come in as text.
 import { timeLink } from './video-time-link.js';
-import { hashTime } from './video-chapters.js';
+import { hashTime, timeAt } from './video-chapters.js';
 
 // An address's hash as { id, t } for one of the Audio blocks ids ('block-a1'; the hash may drop 'block-'); null when it
 // names none of them or has no time. read: the t= reader (hashTime), handed in so the page names nothing else.
-export const timeAt = (hash, ids, read) => {
-  let h = '';
-  try { h = decodeURIComponent(String(hash || '').replace(/^#/, '')); } catch { return null; }
-  const [raw, ...rest] = h.split('&'), q = rest.find((p) => p.startsWith('t=')), t = q ? read(q.slice(2)) : null;
-  const id = raw && (raw.startsWith('block-') ? raw : `block-${raw}`);
-  return id && t != null && ids.includes(id) ? { id, t } : null;
-};
+export { timeAt };
 export const audioTimeAt = (hash, ids) => timeAt(hash, ids, hashTime);
 
 export function bindAudioTimeLinks(doc, timeLink, hashTime, timeAt) {

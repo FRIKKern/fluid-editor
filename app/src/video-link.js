@@ -7,6 +7,7 @@
 // a modifier key or a middle press keep the browser's own behaviour. It runs as VIDEO_LINK_SCRIPT, part of
 // LIGHTBOX_SCRIPT, so it names nothing outside itself.
 import { embedVideo } from './render.js';
+import { hashTime } from './video-chapters.js';
 
 export function bindVideoLinks(d, embed) {
   const w = d.defaultView;
@@ -14,10 +15,9 @@ export function bindVideoLinks(d, embed) {
   const box = () => d.querySelector('.fe-video-link');
   // 't=42', 't=1m30s', 't=1h2m3s' or 'start=42', in the query or (Vimeo) the hash: whole seconds, or 0.
   const startOf = (u) => {
-    const raw = u.searchParams.get('t') || u.searchParams.get('start') || (/[#&]t=([^&]+)/.exec(u.hash) || [])[1] || '';
-    if (/^\d+s?$/.test(raw)) return parseInt(raw, 10);
-    const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(raw);
-    return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0;
+    const hash = new URLSearchParams(u.hash.slice(1));
+    return Math.floor(hashTime(u.searchParams.get('t')) ?? hashTime(u.searchParams.get('start'))
+      ?? hashTime(hash.get('t')) ?? hashTime(hash.get('start')) ?? 0);
   };
   const lock = () => {
     const r = d.documentElement;
@@ -44,8 +44,10 @@ export function bindVideoLinks(d, embed) {
   };
   const open = (a, player, u) => {
     const short = /^\/shorts\//.test(u.pathname), at = startOf(u);
-    const autoplay = `${player}${player.includes('?') ? '&' : '?'}autoplay=1`;
-    const src = player.startsWith('https://player.vimeo.com/') ? `${autoplay}${at ? `#t=${at}s` : ''}` : `${autoplay}${at ? `&start=${at}` : ''}`;
+    const src = new URL(player);
+    src.searchParams.set('autoplay', '1');
+    if (at && src.hostname === 'player.vimeo.com') src.hash = `t=${at}s`;
+    else if (at) src.searchParams.set('start', at);
     const size = short ? 'height:min(88vh,calc(92vw * 16 / 9));aspect-ratio:9/16' : 'width:min(92vw,calc(88vh * 16 / 9));aspect-ratio:16/9';
     const b = d.createElement('div');
     b.className = 'fe-video-link';
@@ -53,7 +55,7 @@ export function bindVideoLinks(d, embed) {
     b.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.92)';
     b.innerHTML = `<div class="fe-video-link-frame" style="${size};max-width:92vw;max-height:88vh;background:#000"><iframe title="Video" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen style="display:block;width:100%;height:100%;border:0"></iframe></div>`
       + '<button type="button" class="fe-video-link-close" aria-label="Close" style="position:absolute;top:12px;right:12px;width:44px;height:44px;padding:10px;border:0;background:none;color:#fff;cursor:pointer"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
-    b.querySelector('iframe').src = src;
+    b.querySelector('iframe').src = src.href;
     from = a;
     d.body.append(b);
     lock();
@@ -86,4 +88,7 @@ export function bindVideoLinks(d, embed) {
   });
 }
 
-export const VIDEO_LINK_SCRIPT = `(${bindVideoLinks})(document, ${embedVideo});`;
+export const VIDEO_LINK_SCRIPT = `{
+  const hashTime = ${hashTime};
+  (${bindVideoLinks})(document, ${embedVideo});
+}`;

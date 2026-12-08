@@ -13,11 +13,11 @@ export const VIDEO_KEY_ROWS = [
   ['0 to 9', 'Jump to that tenth of the video'], ['Home and End', 'Go to the start or the end'], ['Up and Down', 'Volume up or down'],
   ['< and >', 'Slower or faster'], ['F', 'Full screen'], ['M', 'Mute or unmute'],
 ];
-export function videoKey(e, p, foc, document) {
+export function videoKey(e, p, foc, document, bounds) {
   const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
   const v = p.querySelector('video'), range = foc.matches('input[type="range"]'), btn = foc.closest('button');
   // A trimmed video's keys stay in its part (video-trim.js): Home is Start at, End is End at, 0 to 9 tenths of the part.
-  const a = Number(v.dataset.trimStart) || 0, z = Number(v.dataset.trimEnd), b = Math.min(z > a ? z : Infinity, v.duration);
+  const [a, b] = bounds(v);
   const len = () => (Number.isFinite(b) ? b - a : null);
   const to = (t) => { v.currentTime = Math.max(a, Math.min(len() === null ? Infinity : a + len(), t)); };
   const play = () => { if (v.paused) v.play(); else v.pause(); };

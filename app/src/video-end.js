@@ -8,6 +8,7 @@
 // nothing outside itself.
 import { safeUrl } from './markdown.js';
 import { linkValue } from './link-kinds.js';
+import { videoTrimBounds } from './video-trim-bounds.js';
 
 export const END_KINDS = [['none', 'None'], ['replay', 'Replay'], ['button', 'Replay and button']];
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -61,7 +62,7 @@ export function bindEndRows(panel, video, set) {
 }
 
 // The player hook. A video's end: 'ended', or a pause at its End at (video-trim.js pauses it there).
-export function bindEndScreens(document) {
+export function bindEndScreens(document, bounds = videoTrimBounds) {
   const css = document.createElement('style');
   css.textContent = `.fe-vend{position:absolute;inset:0;z-index:5;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;background:rgba(0,0,0,.6)}
 .fe-vend button,.fe-vend a{font:600 15px/1.2 system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.7);border-radius:4px;padding:10px 18px;cursor:pointer;text-decoration:none}
@@ -70,7 +71,10 @@ export function bindEndScreens(document) {
   document.head.append(css);
   const layer = new WeakMap();
   const ours = (v) => v?.tagName === 'VIDEO' && !!v.dataset?.endScreen && !v.loop;
-  const atEnd = (v) => { const b = Number(v.dataset.trimEnd); return v.ended || (b > 0 && v.currentTime >= b - 0.1); };
+  const atEnd = (v) => {
+    const end = Number(v.dataset.trimEnd), [from] = bounds(v);
+    return v.ended || (end > from && end <= v.duration && v.currentTime >= end - 0.1);
+  };
   const hide = (v) => { layer.get(v)?.remove(); layer.delete(v); };
   const show = (v) => {
     if (layer.get(v)?.isConnected || !v.parentNode) return;
@@ -78,7 +82,7 @@ export function bindEndScreens(document) {
     box.className = 'fe-vend';
     const replay = document.createElement('button');
     replay.type = 'button'; replay.textContent = 'Replay';
-    replay.addEventListener('click', (e) => { e.stopPropagation(); hide(v); v.currentTime = Number(v.dataset.trimStart) || 0; v.play()?.catch?.(() => {}); });
+    replay.addEventListener('click', (e) => { e.stopPropagation(); hide(v); v.currentTime = bounds(v)[0]; v.play()?.catch?.(() => {}); });
     box.append(replay);
     // The corner player has room for Replay alone.
     const docked = !v.parentNode.closest?.('.native-video-player');
@@ -96,4 +100,4 @@ export function bindEndScreens(document) {
   document.addEventListener('play', (e) => { if (e.target?.tagName === 'VIDEO') hide(e.target); }, true);
   document.addEventListener('seeking', (e) => { const v = e.target; if (v?.tagName === 'VIDEO' && !atEnd(v)) hide(v); }, true);
 }
-export const VIDEO_END_SCRIPT = `(${bindEndScreens})(document);`;
+export const VIDEO_END_SCRIPT = `(${bindEndScreens})(document, ${videoTrimBounds});`;

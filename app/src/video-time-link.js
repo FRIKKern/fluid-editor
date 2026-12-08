@@ -7,22 +7,24 @@
 // The page, Preview and Export HTML run it as VIDEO_TIME_LINK_SCRIPT, appended to VIDEO_SEEK_SCRIPT, so it names
 // nothing outside itself but the functions it is handed. The Loop row under Copy link comes with it (video-loop-menu.js).
 import { formatTime } from './video-trim.js';
+import { videoTrimBounds } from './video-trim-bounds.js';
 import { VIDEO_LOOP_SCRIPT } from './video-loop-menu.js';
 
 // The page's address, its own hash dropped, at block id and secs into the video (start: the trimmed part's start).
 export const timeLink = (href, id, secs, start) => {
-  const at = Math.floor((Number(secs) || 0) - (Number(start) || 0));
-  return `${String(href).split('#')[0]}#${id}${at > 0 ? `&t=${at}` : ''}`;
+  const from = Number(start);
+  const at = Math.floor(Number(secs) - (Number.isFinite(from) ? Math.max(0, from) : 0));
+  return `${String(href).split('#')[0]}#${encodeURIComponent(String(id).toWellFormed())}${Number.isSafeInteger(at) && at > 0 ? `&t=${at}` : ''}`;
 };
 
 // The Settings menu's row; no time yet reads Copy link.
 export const copyRowHtml = (time) => `<button type="button" role="menuitem" class="vp-row" data-vp-link="at">${time ? `Copy link at ${time}` : 'Copy link'}</button>`;
 
-export function bindVideoTimeLinks(document, fmt, timeLink, copyRowHtml) {
+export function bindVideoTimeLinks(document, fmt, timeLink, copyRowHtml, bounds = videoTrimBounds) {
   const win = document.defaultView, HOLD = 600;
   const playerOf = (t) => t?.closest?.('.native-video-player');
   const blockOf = (p) => p?.closest('.sqs-block-video');
-  const startOf = (v) => Number(v?.dataset.trimStart) || 0;
+  const startOf = (v) => v ? bounds(v)[0] : 0;
   const nowOf = (v) => Math.floor(Math.max(0, (v?.currentTime || 0) - startOf(v)));
   const label = (v) => (nowOf(v) > 0 ? fmt(nowOf(v)) : '');
   const link = (p, at) => { const v = p.querySelector('video'); return timeLink(win.location.href, blockOf(p)?.id || '', at ? v?.currentTime : 0, at ? startOf(v) : 0); };
@@ -109,4 +111,4 @@ export function bindVideoTimeLinks(document, fmt, timeLink, copyRowHtml) {
   }, true);
   win.addEventListener('scroll', close, { passive: true });
 }
-export const VIDEO_TIME_LINK_SCRIPT = `(${bindVideoTimeLinks})(document, ${formatTime}, ${timeLink}, ${copyRowHtml});\n${VIDEO_LOOP_SCRIPT}`;
+export const VIDEO_TIME_LINK_SCRIPT = `(${bindVideoTimeLinks})(document, ${formatTime}, ${timeLink}, ${copyRowHtml}, ${videoTrimBounds});\n${VIDEO_LOOP_SCRIPT}`;

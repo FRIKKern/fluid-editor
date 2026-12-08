@@ -5,6 +5,7 @@
 // changes. A length not known (a stream) shows the time played alone. Ours, inferred: not read on the oracle. The page
 // and Export HTML run it in VIDEO_RESUME_SCRIPT, so it names nothing outside itself; Preview and the canvas keep the
 // plain time.
+import { videoTrimBounds } from './video-trim-bounds.js';
 
 // The time shown for t of a length, written as fmt writes times: '1:23 / 4:00', or with left '-2:37'.
 export function timeShown(t, duration, left, fmt) {
@@ -12,7 +13,7 @@ export function timeShown(t, duration, left, fmt) {
   return left && duration > 0 ? `-${fmt(Math.max(0, Math.floor(duration) - Math.floor(t)))}` : `${fmt(t)} / ${fmt(duration)}`;
 }
 
-export function bindTimeLeft(doc, shown, fmt) {
+export function bindTimeLeft(doc, shown, fmt, bounds = videoTrimBounds) {
   const win = doc.defaultView;
   // The editor's canvas (its Preview too) is the frame named site-frame.
   if (!win || win.__timeLeft || (win.frameElement && win.frameElement.id === 'site-frame')) return;
@@ -20,8 +21,6 @@ export function bindTimeLeft(doc, shown, fmt) {
   const KEY = 'fluid-editor:video-time-left'; // audio-dock.js reads the same key
   let left = false;
   try { left = win.localStorage.getItem(KEY) === '1'; } catch { /* storage shut */ }
-  // A trimmed video's part (video-trim.js): its start and length.
-  const partOf = (v) => { const a = Number(v.dataset.trimStart) || 0, z = Number(v.dataset.trimEnd); return [a, Math.min(z > a ? z : Infinity, v.duration) - a]; };
   // A time in words, for a screen reader: '2 minutes 37 seconds'.
   const say = (x) => {
     x = Math.max(0, Math.floor(x));
@@ -51,7 +50,8 @@ export function bindTimeLeft(doc, shown, fmt) {
       b.textContent = left ? `-${len}` : `${fmt(0)} / ${len}`;
       what = left ? `${len} left` : `${fmt(0)} of ${len}`;
     } else {
-      const [from, len] = partOf(v), now = Math.max(0, Math.min(Number.isFinite(len) ? len : Infinity, v.currentTime - from));
+      const [from, end] = bounds(v), len = end - from;
+      const now = Math.max(0, Math.min(Number.isFinite(len) ? len : Infinity, v.currentTime - from));
       b.textContent = shown(now, len, left, fmt);
       what = !Number.isFinite(len) ? `${say(now)} played` : left && len > 0 ? `${say(Math.floor(len) - Math.floor(now))} left` : `${say(now)} of ${say(len)}`;
     }
