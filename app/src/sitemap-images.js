@@ -18,6 +18,10 @@ const unesc = (s) => s.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (all, dec
 
 const TAGS = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-z][\w:-]*)(?=[\s/>])((?:"[^"]*"|'[^']*'|[^"'<>])*)>/gi;
 const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp']);
+const FOREIGN_ROOTS = new Set(['svg', 'math']);
+const SVG_HTML = new Set(['desc', 'foreignobject']);
+const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
+const NAMESPACE_SCOPES = new Set([...FOREIGN_ROOTS, ...SVG_HTML, ...MATH_TEXT, 'annotation-xml']);
 const ATTR = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
 function selfClosing(raw) {
   if (!raw.endsWith('/')) return false;
@@ -36,21 +40,41 @@ function attrsOf(text) {
   return out;
 }
 
+function childNamespace(kind, raw, namespace) {
+  if (namespace === 'svg' && SVG_HTML.has(kind)) return null;
+  if (namespace === 'math') {
+    if (MATH_TEXT.has(kind)) return null;
+    if (kind === 'annotation-xml' && /^(?:text\/html|application\/xhtml\+xml)$/i.test(attrsOf(raw).get('encoding'))) return null;
+  }
+  return namespace;
+}
+
 // The full addresses of the pictures page `name` (its exported text) shows, in page order, each once.
 export function pageImages(base, name, text) {
   if (typeof base !== 'string' || typeof name !== 'string' || !name || typeof text !== 'string') return [];
   const page = addressOf(base, name), seen = new Set(), hidden = [];
-  const tags = new RegExp(TAGS);
+  const tags = new RegExp(TAGS), scopes = [];
   for (let match; (match = tags.exec(text));) {
     const [, closing, tag, raw] = match;
     const kind = tag?.toLowerCase();
+    const namespace = scopes.at(-1)?.namespace;
     if (!closing && RAW_TEXT.has(kind)) {
-      // Foreign markup such as SVG can end the element in its opening tag.
-      if (selfClosing(raw)) continue;
+      // HTML raw-text elements stay open through their end tag even with a trailing slash.
+      if (namespace && selfClosing(raw)) continue;
       const close = new RegExp(`</${kind}\\s*>`, 'gi');
       close.lastIndex = tags.lastIndex;
       if (!close.test(text)) break;
       tags.lastIndex = close.lastIndex;
+      continue;
+    }
+    if (NAMESPACE_SCOPES.has(kind) && (scopes.length || FOREIGN_ROOTS.has(kind))) {
+      if (closing) {
+        const start = scopes.findLastIndex((scope) => scope.kind === kind);
+        if (start !== -1) scopes.length = start;
+      } else {
+        const elementNamespace = namespace || (FOREIGN_ROOTS.has(kind) ? kind : null);
+        if (!elementNamespace || !selfClosing(raw)) scopes.push({ kind, namespace: childNamespace(kind, raw, elementNamespace) });
+      }
       continue;
     }
     if (kind === 'section') {

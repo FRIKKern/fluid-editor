@@ -22,7 +22,13 @@ export default ({ query }) => {
     <section data-note="A > B" class='section-hide--mobile section-hide--desktop'><section></section><img src="hidden.png"></section>
     <section class="x-section-hide--mobile section-hide--desktop"><img src="visible.png"></section>`;
   query(pageImages(base, 'index.html', hidden).join() === `${base}/visible.png`, 'Only real images in visible sections enter the sitemap');
-  query(pageImages(base, 'index.html', '<svg><style/></svg><img src="/visible.jpg">').join() === 'https://example.com/visible.jpg', 'A self-closing SVG style leaves the following image visible');
+  query(pageImages(base, 'index.html', '<svg><style/></svg><img src="/visible.jpg">').join() === 'https://example.com/visible.jpg', 'An image after a self-closing SVG style resolves from the site origin');
+  const visibleImages = (html) => pageImages(base, 'index.html', html).join() === `${base}/visible.png`;
+  query(visibleImages('<style/>x{content:"<img src=css.png>"}</style><img src=visible.png>'), 'An HTML style with a trailing slash still hides its contents');
+  query(visibleImages('<svg><style/></svg><img src=visible.png>'), 'A self-closing SVG style leaves the following image visible');
+  query(visibleImages('<svg/><math><style/><script/></math><script/>"<img src=script.png>"</script><img src=visible.png>'), 'A trailing slash closes MathML styles and scripts and leaves an HTML script open');
+  query(visibleImages('<svg><foreignObject><style/>x{content:"<img src=css.png>"}</style></foreignObject></svg><img src=visible.png>'), 'A style inside SVG foreignObject follows HTML rules');
+  query(visibleImages('<math><annotation-xml encoding="text/html"><style/>"<img src=css.png>"</style></annotation-xml></math><img src=visible.png>'), 'A style inside an HTML MathML annotation follows HTML rules');
   const styles = `<svg><style data-note="a > b" /></svg><img src="first.png">
     <style data-note="/>">x { content: '<img src="css.png">'; }</style>
     <style data-path=/theme/>x { content: '<img src="more-css.png">'; }</style><img src="last.png">`;
