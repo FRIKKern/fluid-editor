@@ -10,7 +10,7 @@ export default function audioTranscriptEdges({ is }) {
   const metadataAndCues = [
     '\uFEFFWEBVTT\tCaptions', 'STYLE\r\n::cue { color: yellow; }', 'REGION\r\nid:captions width:80%', 'NOTE\r\nA comment',
     'STYLE\r\n00:00.000 --> 00:01.000\r\nStyled cue', 'REGION\r\n00:01.000 --> 00:02.000 region:captions\r\nRegion cue',
-    'NOTE\r\n00:02.000 --> 00:03.000\r\nNote cue',
+    'NOTE\r\n00:02.000 --> 00:02.000\r\nZero', 'NOTE\r\n00:02.000 --> 00:03.000\r\nNote cue',
   ].join('\r\n\r\n');
   is('WebVTT accepts a BOM and tab in the header and distinguishes metadata from cue identifiers',
     JSON.stringify(transcriptLines(metadataAndCues)) === JSON.stringify([
@@ -19,6 +19,23 @@ export default function audioTranscriptEdges({ is }) {
   is('WebVTT prose without cues falls back to ordinary transcript paragraphs',
     JSON.stringify(transcriptLines('WEBVTT is a subtitle format.\n\nThis is the rest of my transcript.')) === JSON.stringify([
       { t: null, text: 'WEBVTT is a subtitle format.' }, { t: null, text: 'This is the rest of my transcript.' },
+    ]));
+  for (const source of [
+    'WEBVTT',
+    'WEBVTT\n\nNOTE\nDo not display',
+    'WEBVTT\n\nNOTE\nDo not display\n\n00:01.000 --> 00:01.000',
+    '\uFEFFWEBVTT\tCaptions\r\n\r\nSTYLE\r\n::cue { color: yellow; }',
+    'WEBVTT Captions\n\nREGION\nid:captions',
+    'WEBVTT Captions\n\nNOTE metadata',
+    'WEBVTT Captions\n\nNOTE\n00:02.000 --> 00:02.000\nZero\n\n00:03.000 --> 00:02.000\nReversed',
+  ]) {
+    is(`WebVTT without displayable cues produces no transcript (${JSON.stringify(source)})`,
+      transcriptLines(source).length === 0 && transcriptHtml({ auTranscript: source }) === '');
+  }
+  const prose = 'WEBVTT is a subtitle format.\n\nNOTEBOOK\nSTYLE guide\nREGIONAL notes';
+  is('Ordinary words that begin like WebVTT metadata still render as prose',
+    JSON.stringify(transcriptLines(prose)) === JSON.stringify([
+      { t: null, text: 'WEBVTT is a subtitle format.' }, { t: null, text: 'NOTEBOOK STYLE guide REGIONAL notes' },
     ]));
   for (const header of ['WEBVTTish', 'WEBVTT\u00a0captions', 'WEBVTT\fcaptions']) {
     is(`Only a WebVTT signature starts a cue file (${JSON.stringify(header)})`,
@@ -74,6 +91,8 @@ export default function audioTranscriptEdges({ is }) {
   for (const timing of [
     '00:00: 02,000 --> 00:00:03,000', '00:00:02 --> 00:00:\t03,000',
     '00:00:,000 --> 00:00:03,000', '00:xx:02,000 --> 00:00:03,000', '00:00:02 --> 00:xx:,000',
+    '00:00:bad,000 --> 00:00:03,000', '00:00:02 --> 00:00:bad,000', '00:00:02,bad --> 00:00:03,000',
+    '00:00:02,000 --> 00:00:02,000',
   ]) {
     is(`SRT keeps both adjacent cue timings after a malformed clock (${timing})`,
       JSON.stringify(transcriptLines(betweenCues(timing))) === JSON.stringify(adjacentCues));
@@ -109,10 +128,12 @@ export default function audioTranscriptEdges({ is }) {
         { t: null, text: `1 ${line}` }, { t: null, text: '00:03.000 --> 00:04.000 Example' },
       ]));
   }
-  is('Numbered prose with a numeric prefix keeps its text and the adjacent cue keeps its timing',
-    JSON.stringify(transcriptLines('1\n12:version2.0 --> continue\n\n00:03.000 --> 00:04.000\nExample')) === JSON.stringify([
-      { t: null, text: '1 12:version2.0 --> continue' }, { t: 3, end: 4, text: 'Example' },
-    ]));
+  for (const line of ['12:version2.0 --> continue', '12:v2.0 --> continue', '12:v2.0 --> 00:04.000']) {
+    is(`Numbered version prose keeps its text and the adjacent cue keeps its timing (${line})`,
+      JSON.stringify(transcriptLines(`1\n${line}\n\n00:03.000 --> 00:04.000\nExample`)) === JSON.stringify([
+        { t: null, text: `1 ${line}` }, { t: 3, end: 4, text: 'Example' },
+      ]));
+  }
   is('An opening numbered cue still leaves a later prose block intact', JSON.stringify(transcriptLines('1\n00:00:01,000 --> 00:00:02,000\nExample\n\n2\nClosing')) === JSON.stringify([
     { t: null, text: '1 00:00:01,000 --> 00:00:02,000 Example' }, { t: null, text: '2 Closing' },
   ]));

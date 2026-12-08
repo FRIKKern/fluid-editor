@@ -14,12 +14,15 @@ const clock = (t) => { t = Math.floor(t); const h = Math.floor(t / 3600), m = Ma
 
 const STAMP = String.raw`(?:\d{2,}:)?\d{2}:\d{2}[.,]\d{3}`;
 const TIMING = new RegExp(String.raw`^(${STAMP})[ \t]+-->[ \t]+(${STAMP})(?:[ \t].*)?$`);
-// Broken clocks can have missing fields or short placeholders such as xx.
-const CLOCK_FIELD = String.raw`(?:\d+|[a-z\d]{1,2})`;
-const CLOCK_FIELDS = String.raw`\d+[ \t]*:(?:(?:[ \t]*${CLOCK_FIELD})?[ \t]*:)?(?:[ \t]*${CLOCK_FIELD})?`;
-const CLOCK_FRACTION = String.raw`[ \t]*[.,](?:[ \t]*${CLOCK_FIELD})?`;
+// Three clock fields or a comma fraction give stronger evidence of SRT.
+// In a two-field clock, mixed letters and digits can be a version label such as 12:v2.0.
+const SHORT_CLOCK_FIELD = String.raw`(?:[ \t]*(?:\d+|[a-z]{1,2}))?`;
+const SRT_FIELD = String.raw`(?:[ \t]*[a-z\d]+)?`;
+const CLOCK_FIELDS = String.raw`\d+[ \t]*:(?:${SRT_FIELD}[ \t]*:${SRT_FIELD}|${SHORT_CLOCK_FIELD})`;
+const CLOCK_FRACTION = String.raw`[ \t]*(?:,${SRT_FIELD}|\.${SHORT_CLOCK_FIELD})`;
 const SRT_START_CLOCK = new RegExp(`^${CLOCK_FIELDS}(${CLOCK_FRACTION})?$`, 'i');
 const SRT_END_CLOCK = new RegExp(String.raw`^${CLOCK_FIELDS}${CLOCK_FRACTION}(?=\s|$)`, 'i');
+const WEBVTT_METADATA = /^(?:NOTE(?:[ \t]|$)|(?:STYLE|REGION)$)/;
 
 function numberedArrowKind(line) {
   const arrow = line.indexOf('-->');
@@ -63,7 +66,8 @@ function subtitleLines(source) {
   const blocks = source.trim().split(/\n(?:[ \t]*\n)+/).map((b) => b.split('\n').map((line) => line.trim()));
   if (webvtt) blocks.shift();
 
-  let hasTiming = false;
+  // A header with trailing text can also be prose. Cue or metadata blocks confirm the format.
+  let hasSubtitleSyntax = /^WEBVTT[ \t]*(?:\n|$)/.test(source);
   const out = [];
   for (const lines of blocks) {
     const numbered = /^\d+$/.test(lines[0]);
@@ -73,20 +77,23 @@ function subtitleLines(source) {
     const hasIdentifier = numbered || (webvtt && !lines[0].includes('-->'));
     const match = first || (hasIdentifier && TIMING.exec(second));
     if (!match) {
-      if (webvtt) continue;
+      if (webvtt) {
+        hasSubtitleSyntax ||= WEBVTT_METADATA.test(lines[0]);
+        continue;
+      }
       const kind = numbered && numberedArrowKind(second);
       if (kind === 'prose') out.push(...paragraphLines(lines));
       else if (kind !== 'malformed') return null;
       continue;
     }
+    hasSubtitleSyntax = true;
     const t = cueSeconds(match[1]), end = cueSeconds(match[2]);
-    hasTiming ||= !webvtt || end > t;
     if (!(end > t)) continue;
     // Decode each run of text separately so references cannot span stripped tags.
     const text = cueTextRuns(lines.slice(first ? 1 : 2).join(' ')).map(decodeHtmlReferences).join('').trim();
     if (text) out.push({ t, end, text });
   }
-  return hasTiming ? out : null;
+  return hasSubtitleSyntax ? out : null;
 }
 
 function paragraphLines(lines) {
