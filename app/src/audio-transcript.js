@@ -18,22 +18,34 @@ const TIMING = new RegExp(String.raw`^(${STAMP})[ \t]+-->[ \t]+(${STAMP})(?:[ \t
 // In a two-field clock, mixed letters and digits can be a version label such as 12:v2.0.
 const SHORT_CLOCK_FIELD = String.raw`(?:[ \t]*(?:\d+|[a-z]{1,2}))?`;
 const SRT_FIELD = String.raw`(?:[ \t]*[a-z\d]+)?`;
-const CLOCK_FIELDS = String.raw`\d+[ \t]*:(?:${SRT_FIELD}[ \t]*:${SRT_FIELD}|${SHORT_CLOCK_FIELD})`;
+const SRT_HOURS = String.raw`(?:\d+|[a-z\d]{1,2})`;
+const CLOCK_FIELDS = String.raw`(?:${SRT_HOURS}[ \t]*:${SRT_FIELD}[ \t]*:${SRT_FIELD}|\d+[ \t]*:${SHORT_CLOCK_FIELD})`;
 const CLOCK_FRACTION = String.raw`[ \t]*(?:,${SRT_FIELD}|\.${SHORT_CLOCK_FIELD})`;
 const SRT_START_CLOCK = new RegExp(`^${CLOCK_FIELDS}(${CLOCK_FRACTION})?$`, 'i');
 const SRT_END_CLOCK = new RegExp(String.raw`^${CLOCK_FIELDS}${CLOCK_FRACTION}(?=\s|$)`, 'i');
-const WEBVTT_METADATA = /^(?:NOTE(?:[ \t]|$)|(?:STYLE|REGION)$)/;
+// Try each run of spaces and dashes once, even when its closing angle bracket is missing.
+const SRT_ARROW = /(?<![- \t])[ \t]*-[- \t]*>/;
+const WEBVTT_STYLE = /::cue(?:-region)?(?:\([^(){}]*\))?\s*\{[^{}]*\}/;
+const PERCENT = String.raw`\d+(?:\.\d+)?%`;
+const WEBVTT_REGION_SETTING = new RegExp(String.raw`^(?:id:\S+|width:${PERCENT}|lines:\d+|(?:region|viewport)anchor:${PERCENT},${PERCENT}|scroll:up)$`);
 
 function numberedArrowKind(line) {
-  const arrow = line.indexOf('-->');
-  if (arrow < 0) return null;
-  const start = line.slice(0, arrow).trimEnd();
+  const arrow = SRT_ARROW.exec(line);
+  if (!arrow) return null;
+  const start = line.slice(0, arrow.index).trimEnd();
   const startClock = SRT_START_CLOCK.exec(start);
   if (start && !startClock) {
     // Keep prose that resembles a fractional timing line, such as a numbered version label.
     return /^\d+[ \t]*:/.test(start) && /[.,]/.test(start) ? 'prose' : null;
   }
-  return startClock?.[1] || SRT_END_CLOCK.test(line.slice(arrow + 3).trimStart()) ? 'malformed' : null;
+  return startClock?.[1] || SRT_END_CLOCK.test(line.slice(arrow.index + arrow[0].length).trimStart()) ? 'malformed' : null;
+}
+
+function hasWebvttMetadata([heading, ...body]) {
+  // A bare NOTE can be a prose heading. An inline note can confirm a header with trailing text.
+  if (/^NOTE[ \t]/.test(heading)) return true;
+  if (heading === 'STYLE') return WEBVTT_STYLE.test(body.join('\n'));
+  return heading === 'REGION' && body.some((line) => line.split(/[ \t]+/).some((setting) => WEBVTT_REGION_SETTING.test(setting)));
 }
 
 function cueTextRuns(text) {
@@ -78,7 +90,7 @@ function subtitleLines(source) {
     const match = first || (hasIdentifier && TIMING.exec(second));
     if (!match) {
       if (webvtt) {
-        hasSubtitleSyntax ||= WEBVTT_METADATA.test(lines[0]);
+        hasSubtitleSyntax ||= hasWebvttMetadata(lines);
         continue;
       }
       const kind = numbered && numberedArrowKind(second);
@@ -112,8 +124,9 @@ function paragraphLines(lines) {
 
 // Paragraphs have a start in seconds (t, null for untimed text). Subtitle cues also have an end.
 export function transcriptLines(text) {
-  const source = String(text ?? '').slice(0, TRANSCRIPT_MAX).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-  return subtitleLines(source) ?? paragraphLines(source.split('\n'));
+  const source = String(text ?? '').slice(0, TRANSCRIPT_MAX);
+  const subtitles = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  return subtitleLines(subtitles) ?? paragraphLines(source.split(/\r?\n/));
 }
 
 // The button and the closed text, after the player (audio-block.js audioHtml). id, when given, ties the button to the text.

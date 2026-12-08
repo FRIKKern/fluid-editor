@@ -37,6 +37,27 @@ export default function audioTranscriptEdges({ is }) {
     JSON.stringify(transcriptLines(prose)) === JSON.stringify([
       { t: null, text: 'WEBVTT is a subtitle format.' }, { t: null, text: 'NOTEBOOK STYLE guide REGIONAL notes' },
     ]));
+  const proseHeader = 'WEBVTT is a subtitle format.';
+  for (const [heading, body] of [
+    ['STYLE', 'Use short sentences.'], ['STYLE', 'Keep {placeholders} as written.'],
+    ['REGION', 'Use short sentences.'], ['REGION', 'Scope: captions'], ['REGION', 'width: unknown'],
+    ['NOTE', 'Use short sentences.'],
+  ]) {
+    const source = `${proseHeader}\n\n${heading}\n${body}`;
+    is(`A ${heading} prose heading after a WebVTT prose header stays visible (${body})`,
+      JSON.stringify(transcriptLines(source)) === JSON.stringify([
+        { t: null, text: proseHeader }, { t: null, text: `${heading} ${body}` },
+      ]));
+  }
+  const crProse = 'WEBVTT is a format.\r\rSecond paragraph.';
+  is('Carriage returns without newlines stay in plain transcript paragraphs',
+    JSON.stringify(transcriptLines(`${crProse}\r\n\r\n0:03 Timed prose\rcontinued`)) === JSON.stringify([
+      { t: null, text: crProse }, { t: 3, text: 'Timed prose\rcontinued' },
+    ]));
+  is('WebVTT still accepts carriage returns as line breaks',
+    JSON.stringify(transcriptLines('WEBVTT\r\r00:00.000 --> 00:01.000\rCaption')) === JSON.stringify([
+      { t: 0, end: 1, text: 'Caption' },
+    ]));
   for (const header of ['WEBVTTish', 'WEBVTT\u00a0captions', 'WEBVTT\fcaptions']) {
     is(`Only a WebVTT signature starts a cue file (${JSON.stringify(header)})`,
       JSON.stringify(transcriptLines(`${header}\n\n00:00.000 --> 00:01.000\nCaption`)) === JSON.stringify([
@@ -89,6 +110,13 @@ export default function audioTranscriptEdges({ is }) {
   const betweenCues = (timing) => `1\n00:00:00,000 --> 00:00:01,000\nFirst\n\n2\n${timing}\nBad\n\n3\n00:00:03,000 --> 00:00:04,000\nLast`;
   const adjacentCues = [{ t: 0, end: 1, text: 'First' }, { t: 3, end: 4, text: 'Last' }];
   for (const timing of [
+    '00:00:01,000 -> 00:00:02,000', '00:00:01,000 ---> 00:00:02,000', '00:00:01,000 -- > 00:00:02,000',
+    '00:00:01,000 ->', '00:00:xx,000 -\t- > 00:00:yy,000', 'xx:00:01,000 -> 00:00:02,000', '-> 00:00:02,000',
+  ]) {
+    is(`SRT keeps adjacent timed cues after a broken separator (${timing})`,
+      JSON.stringify(transcriptLines(betweenCues(timing))) === JSON.stringify(adjacentCues));
+  }
+  for (const timing of [
     '00:00: 02,000 --> 00:00:03,000', '00:00:02 --> 00:00:\t03,000',
     '00:00:,000 --> 00:00:03,000', '00:xx:02,000 --> 00:00:03,000', '00:00:02 --> 00:xx:,000',
     '00:00:bad,000 --> 00:00:03,000', '00:00:02 --> 00:00:bad,000', '00:00:02,bad --> 00:00:03,000',
@@ -128,7 +156,7 @@ export default function audioTranscriptEdges({ is }) {
         { t: null, text: `1 ${line}` }, { t: null, text: '00:03.000 --> 00:04.000 Example' },
       ]));
   }
-  for (const line of ['12:version2.0 --> continue', '12:v2.0 --> continue', '12:v2.0 --> 00:04.000']) {
+  for (const line of ['12:version2.0 --> continue', '12:v2.0 --> continue', '12:v2.0 --> 00:04.000', '12:v2.0 -> continue']) {
     is(`Numbered version prose keeps its text and the adjacent cue keeps its timing (${line})`,
       JSON.stringify(transcriptLines(`1\n${line}\n\n00:03.000 --> 00:04.000\nExample`)) === JSON.stringify([
         { t: null, text: `1 ${line}` }, { t: 3, end: 4, text: 'Example' },
@@ -167,6 +195,18 @@ export default function audioTranscriptEdges({ is }) {
     const source = longClock(size);
     is(`SRT skips a malformed clock with ${size} spaces`, JSON.stringify(transcriptLines(source)) === JSON.stringify(adjacentCues));
     is(`Malformed clock recovery scales linearly at ${size} spaces`, scanTime(source) <= 3 * (size / 1000) * clockTime + 2);
+  }
+  for (const suffix of ['> 00:00:02,000', 'unfinished']) {
+    const longSeparator = (size) => betweenCues(`00:00:01,000 ${'- '.repeat(size)}${suffix}`);
+    const separatorTime = scanTime(longSeparator(1000));
+    for (const size of [1000, 2000, 4000, 8000]) {
+      const source = longSeparator(size);
+      is(`SRT requires a closing angle bracket after ${size} separator dashes (${suffix})`,
+        suffix === 'unfinished' ? transcriptLines(source)[0]?.t === null
+          : JSON.stringify(transcriptLines(source)) === JSON.stringify(adjacentCues));
+      is(`Malformed separator scanning scales linearly at ${size} dashes before ${suffix}`,
+        scanTime(source) <= 3 * (size / 1000) * separatorTime + 2);
+    }
   }
   is('Markdown export gets plain cue text and a whole-second clock label', transcriptMarkdown({ auTranscript: vtt }, (s) => `[${s}]`) === '0:01 [A & B <hello>]\n\n0:03 [Next line]');
 
