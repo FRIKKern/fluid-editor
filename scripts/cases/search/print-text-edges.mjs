@@ -115,12 +115,16 @@ export default ({ query }) => {
     { title: 'About', sections: [] },
   ], '');
   for (const html of ['<p id="print-&#50">Wrong destination</p>',
-    '<a name="&#x70rint-2">Wrong destination</a>', '<p id=print-&#x32>Wrong destination</p>']) {
+    '<a name="&#x70rint-2">Wrong destination</a>', '<p id=print-&#x32>Wrong destination</p>',
+    '<i data-x="y"id="pri&#110;t-2">Wrong destination</i>',
+    "<a data-x='a>b'NAME=print-&#50>Wrong destination</a>"]) {
     const printed = printedWith(html);
     query(printed.includes(html) && printed.includes('href="#print-2-2">About</a>')
       && printed.includes('class="fe-print-page" id="print-2-2">'),
       `Print Site: ${html} reserves the same fragment as its decoded ID or anchor name`);
   }
+  query(printedWith('<i data-x=y"id=print-2>Literal quote</i>').includes('href="#print-2">About</a>'),
+    'Print Site: quotes inside an unquoted value do not start a new attribute');
   query(printedWith('<p id="print-&amp;#50">Literal entity</p>').includes('href="#print-2">About</a>'),
     'Print Site: entity output is not decoded a second time when reserving fragments');
   query(decodeHtmlAttribute('&NewLine;&fjlig;&#128&#x91;&QUOT &quot= &QuOt; &notit;') === '\nfj€‘" &quot= &QuOt; &notit;',

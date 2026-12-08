@@ -255,6 +255,25 @@ export default async ({ query }) => {
     query(JSON.parse(stashContainers.json).text === mdWithContainers(`store:${mdId}`, newMdData),
       'Picture store: Markdown list images stash while code and raw HTML attributes retain their original text');
 
+    for (const [label, text] of [
+      ['ATX headings', '# `Open\n![Hero](SRC)\n# Close`'],
+      ['paragraphs with a blank line', '`Open\r\n \t\r\n![Hero](SRC)\r\nClose`'],
+      ['a paragraph and a heading inside a quote', '> `Open\n> # Close` ![Hero](SRC)'],
+      ['separate list items', '- `Open\n- Close` ![Hero](SRC)'],
+      ['a setext heading and paragraph', '`Open\n===\n![Hero](SRC)\nClose`'],
+    ]) {
+      const model = (src) => markdownBlock(text.replace('SRC', src));
+      const restored = await fillPictures(model(mdRef));
+      const stored = await stashPictures(JSON.stringify(model(newMdData)));
+      query(restored.text === model(mdData).text && markdownHtml(restored.text).includes(`<img src="${mdData}" alt="Hero">`)
+        && stored.json === JSON.stringify(model(`store:${mdId}`)),
+      `Picture store: unmatched backticks across ${label} leave the Markdown image visible and storable`);
+    }
+    const sameParagraph = (src) => markdownBlock(`\`Open\n![Code](${src})\nClose\` ![Hero](${src})`);
+    const multilineCode = sameParagraph(mdRef), restoredCode = await fillPictures(multilineCode);
+    query(restoredCode.text === multilineCode.text.replace(`![Hero](${mdRef})`, `![Hero](${mdData})`),
+      'Picture store: a multiline code span inside one paragraph keeps its literal image example');
+
     store.set(sk, JSON.stringify([{ at, model: { sections: 'broken' } }]));
     query(await download(at) === null, 'Save download: a malformed history row cannot produce a page file');
   } finally {

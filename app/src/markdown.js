@@ -142,7 +142,7 @@ function rawHtml(s, ctx) {
 
 const PUNCT = /[!-/:-@[-`{-~]/;
 function inline(s, ctx) {
-  if (ctx.literalLines) return '';
+  if (ctx.inlineRanges) return '';
   let out = '';
   for (let i = 0; i < s.length;) {
     const c = s[i], rest = s.slice(i);
@@ -282,9 +282,7 @@ export const startsBlock = (line) => HEADING.test(line) || FENCE.test(line) || H
 // Every block ends in a new line, as the oracle's Code block keeps them. Tight is a list item's: no <p>.
 function blocks(lines, ctx, tight = false, offset = 0) {
   const out = [];
-  const markLiteral = (from, to) => {
-    if (ctx.literalLines) for (let i = from; i < to; i++) ctx.literalLines.add(offset + i);
-  };
+  const markInline = (from, to) => ctx.inlineRanges?.set(offset + from, offset + to);
   for (let i = 0; i < lines.length;) {
     const start = i;
     const line = lines[i];
@@ -292,7 +290,6 @@ function blocks(lines, ctx, tight = false, offset = 0) {
     if (/^ {4}/.test(line)) {
       const body = [];
       while (i < lines.length && (/^ {4}/.test(lines[i]) || !lines[i].trim())) body.push(lines[i++].slice(4));
-      markLiteral(start, i);
       while (body.length && !body.at(-1).trim()) body.pop();
       out.push(`<pre><code>${code(body.join('\n'))}\n</code></pre>\n`);
       continue;
@@ -302,14 +299,13 @@ function blocks(lines, ctx, tight = false, offset = 0) {
       const close = new RegExp(`^ {0,3}${fence[1][0]}{${fence[1].length},} *$`), body = [];
       for (i++; i < lines.length && !close.test(lines[i]); i++) body.push(lines[i]);
       if (i < lines.length) i++;
-      markLiteral(start, i);
       // A file name after the language (```js app.js) names the published Download's file (code-download.js).
       const file = /^[\w-][\w.-]*\.[A-Za-z0-9]+$/.exec(fence[3].trim().split(/\s+/)[0])?.[0];
       out.push(`<pre><code${fence[2] ? ` class="language-${attr(fence[2])}"` : ''}${file ? ` data-file="${attr(file)}"` : ''}>${body.length ? `${code(body.join('\n'))}\n` : ''}</code></pre>\n`);
       continue;
     }
     const h = HR.test(line) ? null : line.match(HEADING);
-    if (h) { out.push(`<h${h[1].length}>${inline(h[2] || '', ctx)}</h${h[1].length}>\n`); i++; continue; }
+    if (h) { markInline(i, i + 1); out.push(`<h${h[1].length}>${inline(h[2] || '', ctx)}</h${h[1].length}>\n`); i++; continue; }
     if (HR.test(line)) { out.push('<hr>\n'); i++; continue; }
     if (QUOTE.test(line)) {
       const body = [];
@@ -323,26 +319,27 @@ function blocks(lines, ctx, tight = false, offset = 0) {
     // A bullet mark and a space with nothing after it, alone between blank lines, is text: "* " is <p>* </p>
     // (CAP-93MDEMBED.json). Other empty items are not read.
     const bare = item && /^[-+*]$/.test(item[2]) && item[3] && !line.slice(item[0].length).trim() && !(lines[i + 1] ?? '').trim() && !(lines[i - 1] ?? '').trim();
-    if (bare) { out.push(tight ? inline(line.replace(/^ {0,3}/, ''), ctx) : `<p>${inline(line.replace(/^ {0,3}/, ''), ctx)}</p>\n`); i++; continue; }
+    if (bare) { markInline(i, i + 1); out.push(tight ? inline(line.replace(/^ {0,3}/, ''), ctx) : `<p>${inline(line.replace(/^ {0,3}/, ''), ctx)}</p>\n`); i++; continue; }
     if (item) { const l = list(lines, i, ctx, offset); out.push(l.html); i = l.next; continue; }
     if (htmlBlock(line)) {
       const script = line.match(/^ {0,3}<(script|style|pre|textarea)\b/i), comment = /^ {0,3}<!--/.test(line), body = [];
       // A comment alone on a line comes out as text, with the mark raw HTML gets after its name (CAP-T10MD9.json).
-      if (/^ {0,3}<!--.*-->\s*$/.test(line)) { markLiteral(i, i + 1); out.push(`<p>${code(line.trim().replace(/^<!/, '<! data-preserve-html-node="true"'))}</p>\n`); i++; continue; }
+      if (/^ {0,3}<!--.*-->\s*$/.test(line)) { out.push(`<p>${code(line.trim().replace(/^<!/, '<! data-preserve-html-node="true"'))}</p>\n`); i++; continue; }
       if (script || comment) {
         const end = script ? new RegExp(`</${script[1]}\\s*>`, 'i') : /-->/;
         for (; i < lines.length; i++) { body.push(lines[i]); if (end.test(lines[i])) { i++; break; } }
       } else while (i < lines.length && lines[i].trim()) body.push(lines[i++]);
-      markLiteral(start, i);
-      const html = ctx.literalLines ? '' : rawHtml(body.join('\n'), ctx);
+      const html = ctx.inlineRanges ? '' : rawHtml(body.join('\n'), ctx);
       if (html) out.push(`${html}\n`);
       continue;
     }
     if (isTable(lines, i)) {
+      markInline(i, i + 1);
       const heads = splitRow(lines[i]), aligns = splitRow(lines[i + 1]).map((c) => (/^:-+:$/.test(c) ? 'center' : /^-+:$/.test(c) ? 'right' : /^:-+$/.test(c) ? 'left' : null));
       const cell = (t, v, k) => `<${t}${aligns[k] ? ` align="${aligns[k]}"` : ''}>${inline(v, ctx)}</${t}>\n`;
       let body = '';
       for (i += 2; i < lines.length && lines[i].trim() && !startsBlock(lines[i]); i++) {
+        markInline(i, i + 1);
         const row = splitRow(lines[i]);
         body += `<tr>\n${heads.map((_, k) => cell('td', row[k] ?? '', k)).join('')}</tr>\n`;
       }
@@ -360,6 +357,7 @@ function blocks(lines, ctx, tight = false, offset = 0) {
     }
     const setext = i < lines.length ? lines[i].match(SETEXT) : null;
     const body = para.map((p, k) => (k ? p.replace(/^ +/, '') : p.replace(/^ {0,3}/, ''))).join('\n').replace(/\s+$/, '');
+    markInline(start, i);
     if (setext) { const n = setext[1][0] === '=' ? 1 : 2; out.push(`<h${n}>${inline(body, ctx)}</h${n}>\n`); i++; continue; }
     // [[contents]] alone on its line: the page's On this page list goes here (md-contents.js), [[contents 2-3]] for Heading 2 to 3.
     const toc = !tight && para.length === 1 && body.trim().match(/^\[\[contents(?: +([1-6](?:-[1-6])?))?\]\]$/);
@@ -433,13 +431,12 @@ export function markdownLineKinds(lines) {
 }
 export const refKey = (label) => label.toLowerCase().replace(/\s+/g, ' ').trim();
 
-const ADDRESS_TOKEN = /<!--[\s\S]*?(?:-->|$)|(?<!`)(?<ticks>`+)(?!`)(?:(?!\r?\n[\t ]*\r?\n)[\s\S])*?(?<!`)\k<ticks>(?!`)|\\[^\r\n]|\r?\n[\t ]*\r?\n|[<\[\]]/g;
+const ADDRESS_TOKEN = /<!--[\s\S]*?(?:-->|$)|(?<!`)(?<ticks>`+)(?!`)[\s\S]*?(?<!`)\k<ticks>(?!`)|\\[^\r\n]|[<\[\]]/g;
 
 function mapInlineDestinations(source, swap) {
   const tokens = new RegExp(ADDRESS_TOKEN);
   let depth = 0, out = '', from = 0;
   for (let token; (token = tokens.exec(source));) {
-    if (token[0].startsWith('\n') || token[0].startsWith('\r')) depth = 0;
     if (token[0] === '<') {
       const tag = TAG.exec(source.slice(token.index));
       if (tag) {
@@ -468,24 +465,26 @@ export function mapMarkdownDestinations(text, swap) {
   if (!text.includes('[')) return text;
   const parts = text.split(/(\r\n?|\n)/), lines = parts.filter((_, i) => i % 2 === 0);
   const normalized = lines.map((line) => line.replace(/\t/g, '    ')), kinds = markdownLineKinds(normalized);
-  const literalLines = new Set();
-  // Follow the renderer's lists, quotes and paragraph continuations before classifying indented lines.
-  blocks(normalized.filter((_, i) => !kinds[i]?.href), { literalLines });
-  let out = '', source = '', blockLine = 0;
+  const inlineRanges = new Map();
+  // Match code spans only within the renderer's own blocks, including paragraphs inside lists and quotes.
+  blocks(normalized.filter((_, i) => kinds[i]?.href === undefined), { inlineRanges });
+  let out = '', source = '', blockLine = 0, inlineEnd = 0;
   for (const [i, line] of lines.entries()) {
     const ending = parts[2 * i + 1] ?? '', href = kinds[i]?.href;
-    if (href === undefined && !literalLines.has(blockLine++)) {
-      source += line + ending;
-      continue;
+    if (href === undefined) {
+      inlineEnd = inlineRanges.get(blockLine) ?? inlineEnd;
+      if (blockLine++ < inlineEnd) {
+        source += line + ending;
+        if (blockLine === inlineEnd) { out += mapInlineDestinations(source, swap); source = ''; }
+        continue;
+      }
     }
-    out += mapInlineDestinations(source, swap);
-    source = '';
     const at = href && /^ {0,3}\[[^\]]+\]:[ \t]*<?/.exec(line)?.[0].length;
     out += href && at !== undefined && line.startsWith(href, at)
       ? line.slice(0, at) + swap(href) + line.slice(at + href.length) + ending
       : line + ending;
   }
-  return out + mapInlineDestinations(source, swap);
+  return out;
 }
 
 // The blocks, each ending in a new line. Options: scriptNote is written where a script was, onScript is told of one,

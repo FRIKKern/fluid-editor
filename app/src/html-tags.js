@@ -1,6 +1,6 @@
 const HTML_COMMENT = /<!--(?:>|->|[\s\S]*?(?:--!?>|$))/;
 const BOGUS_COMMENT = /(?:<\?|<!)[^>]*(?:>|$)/;
-const TAG = new RegExp(String.raw`${HTML_COMMENT.source}|<!\[CDATA\[|${BOGUS_COMMENT.source}|<(\/?)([a-zA-Z][\w:.-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>`, 'g');
+const TAG_START = new RegExp(String.raw`${HTML_COMMENT.source}|<!\[CDATA\[|${BOGUS_COMMENT.source}|<(\/?)([a-zA-Z][^\t\n\f\r />]*)`, 'g');
 export const FOREIGN_COMMENT_OR_CDATA = new RegExp(String.raw`${HTML_COMMENT.source}|<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)|${BOGUS_COMMENT.source}`, 'gi');
 const RAW = new Map('script style textarea title iframe xmp noembed noframes noscript'.split(' ').map((name) => {
   const close = String.raw`</${name}(?=[\t\n\f\r />])`;
@@ -43,12 +43,14 @@ function rawClose(html, name, start, foreign) {
   return close;
 }
 
-// After a raw-text end tag name, only quotes that start an attribute value can hide the final >.
-const END_TAG_ATTR = /[\t\n\f\r /]+|[^\t\n\f\r />][^\t\n\f\r />=]*(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*(?:"|$)|'[^']*(?:'|$)|[^\t\n\f\r >"'][^\t\n\f\r >]*))?/y;
-function afterEndTag(html, at) {
-  END_TAG_ATTR.lastIndex = at;
-  while (END_TAG_ATTR.test(html)) at = END_TAG_ATTR.lastIndex;
-  return html[at] === '>' ? at + 1 : html.length;
+// After a quoted value, the next attribute can start immediately. Quotes in an unquoted value
+// are ordinary characters, and an unclosed quoted value consumes the rest of the input.
+export const HTML_ATTR = /([^\t\n\f\r />][^\t\n\f\r />=]*)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:(["'])(.*?)\2|([^\t\n\f\r >"'][^\t\n\f\r >]*)|(?=>|$)|"[^"]*$|'[^']*$))?/gs;
+const TAG_FIELD = new RegExp(String.raw`[\t\n\f\r /]+|${HTML_ATTR.source}`, 'sy');
+function afterTag(html, at) {
+  TAG_FIELD.lastIndex = at;
+  while (TAG_FIELD.test(html)) at = TAG_FIELD.lastIndex;
+  return html[at] === '>' ? at + 1 : -1;
 }
 
 function selfCloses(attrs) {
@@ -68,7 +70,7 @@ function hasHtmlChildren(foreign, name, attrs) {
 // Opening tags and their attributes, plus the raw text of style elements for picture restoration.
 // With markup, also report closing tags and skipped spans so callers can read the text between tokens.
 export function* htmlTags(html, { markup = false } = {}) {
-  const tags = new RegExp(TAG);
+  const tags = new RegExp(TAG_START);
   const scopes = [];
   // Each name points to its nearest open scope. Popping a scope restores the previous index for that name.
   const openScopes = new Map();
@@ -84,6 +86,10 @@ export function* htmlTags(html, { markup = false } = {}) {
       if (markup && !templates) yield { at, end: tags.lastIndex };
       continue;
     }
+    const fieldsStart = tags.lastIndex;
+    const tagEnd = afterTag(html, fieldsStart);
+    if (tagEnd < 0) break;
+    tags.lastIndex = tagEnd;
     const name = tag[2].toLowerCase();
     if (tag[1]) {
       if (name === 'template' && templates) {
@@ -100,7 +106,7 @@ export function* htmlTags(html, { markup = false } = {}) {
       }
       continue;
     }
-    const attrs = tag[3], root = FOREIGN_ROOT.has(name);
+    const attrs = html.slice(fieldsStart, tagEnd - 1), root = FOREIGN_ROOT.has(name);
     const selfClosing = (foreign || root) && selfCloses(attrs);
     if (!selfClosing && (root || hasHtmlChildren(foreign, name, attrs))) {
       scopes.push({ name, foreign: root ? name : null, previous: openScopes.get(name) });
@@ -111,21 +117,20 @@ export function* htmlTags(html, { markup = false } = {}) {
     if (RAW.has(name) && !selfClosing) {
       const start = tags.lastIndex;
       const close = rawClose(html, name, start, foreign);
-      tags.lastIndex = close ? afterEndTag(html, close.index + close[0].length) : html.length;
+      const end = close ? afterTag(html, close.index + close[0].length) : -1;
+      tags.lastIndex = end < 0 ? html.length : end;
       if (name === 'style') styleBody = html.slice(start, close?.index ?? html.length);
     }
     const opensTemplate = name === 'template' && !selfClosing;
     if (!templates) {
       if (markup && opensTemplate) templateStart = at;
-      else yield { name, text: tag[0], attrs, at, end: tags.lastIndex, styleBody, foreign: Boolean(foreign) };
+      else yield { name, text: html.slice(at, tagEnd), attrs, at, end: tags.lastIndex, styleBody, foreign: Boolean(foreign) };
     }
     if (opensTemplate) templates++;
     if (name === 'plaintext' && !foreign) break;
   }
   if (markup && templates) yield { at: templateStart, end: html.length };
 }
-
-export const HTML_ATTR = /\s([^\s=/<>"']+)(?:\s*=\s*(?:(["'])([\s\S]*?)\2|([^\s<>"']+)))?/g;
 
 export function htmlAttrs(text) {
   const out = new Map();

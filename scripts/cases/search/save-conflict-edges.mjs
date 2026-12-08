@@ -1,5 +1,6 @@
 import { bindSaveConflict, revKey } from '../../../app/src/save-conflict.js';
 import { bindAutoSave } from '../../../app/src/auto-save.js';
+import { clearDraft } from '../../../app/src/draft-keep.js';
 
 const turn = () => new Promise(setImmediate);
 const lockQueue = () => {
@@ -72,7 +73,7 @@ export default async ({ query }) => {
     const send = (name, event) => { for (const cb of listeners.get(name)) cb(event); };
     const escape = () => send('keydown', { key: 'Escape', preventDefault() {}, stopImmediatePropagation() {} });
     const storage = (key) => send('storage', { key, storageArea: localStorage });
-    return { store, conflict, escape, fields, storage, storageListeners: () => listeners.get('storage').size };
+    return { store, conflict, escape, fields, storage, localStorage, storageListeners: () => listeners.get('storage').size };
   };
 
   const unlocked = new Map([[key, '{"title":"Before"}'], [rev, '{"n":1}']]);
@@ -131,7 +132,7 @@ export default async ({ query }) => {
   query(createdThenRemoved.conflict.note() === 'Removed in another tab',
     'Save conflict: a saved copy first seen in another tab can then be recognized as removed');
 
-  const globals = ['document', 'window', 'setTimeout', 'clearTimeout'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
+  const globals = ['document', 'window', 'localStorage', 'setTimeout', 'clearTimeout'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
   const timers = new Map();
   const realNow = Date.now;
   let now = realNow();
@@ -160,6 +161,51 @@ export default async ({ query }) => {
 
     const lease = `fluid-editor:save:${key}`;
     const seed = () => new Map([[key, '{"title":"Before"}'], [rev, '{"n":1}']]);
+    const opening = seed(), requests = [];
+    const openFallback = bind(opening, (write) => write(next), null);
+    const beforeOpen = unavailable;
+    databases.get(opening).open = () => {
+      const request = {};
+      requests.push(request);
+      return request;
+    };
+    const blockedOpen = openFallback.conflict.save();
+    requests[0].onblocked?.();
+    const afterTurn = (save) => Promise.race([save, turn().then(() => 'pending')]);
+    query(await afterTurn(blockedOpen) === false && !openFallback.conflict.pending()
+      && unavailable === beforeOpen + 1 && timers.size === 0,
+    'Save lease: an open request that emits blocked fails immediately and releases the Save button');
+
+    const timedOpen = openFallback.conflict.save();
+    tick(); // A connection or queued delete can stall open without emitting blocked.
+    query(await afterTurn(timedOpen) === false && !openFallback.conflict.pending()
+      && unavailable === beforeOpen + 2 && opening.get(key) === '{"title":"Before"}' && opening.get(rev) === '{"n":1}',
+    'Save lease: a silent open times out, reports unavailable and keeps the saved page');
+    let closed = 0;
+    for (const req of requests) {
+      req.result = { close() { closed++; } };
+      req.onsuccess();
+    }
+    query(closed === 2 && timers.size === 0,
+      'Save lease: connections arriving after blocked or timed-out opens are closed');
+
+    const versionPage = seed(), versionHold = Promise.withResolvers();
+    const pendingVersion = bind(versionPage, async () => { await versionHold.promise; return false; }, null);
+    const versionDb = databases.get(versionPage), open = versionDb.open.bind(versionDb);
+    let connection;
+    versionDb.open = () => {
+      const req = open();
+      connection = req.result;
+      connection.close = () => { closed++; };
+      return req;
+    };
+    const versionSave = pendingVersion.conflict.save();
+    await turn();
+    connection.onversionchange?.();
+    query(closed === 3, 'Save lease: a version change closes an open connection during Save');
+    versionHold.resolve();
+    await versionSave;
+
     const page = seed(), preparing = Promise.withResolvers();
     const firstRaw = '{"title":"First fallback tab"}', secondRaw = '{"title":"Second fallback tab"}';
     const owner = bind(page, async (write) => { await preparing.promise; return write(firstRaw); }, null);
@@ -219,14 +265,37 @@ export default async ({ query }) => {
     query(await nextSave === true && !expired.has(lease) && timers.size === 0 && successor.storageListeners() === 1,
       'Save lease: the successor cleans up its lease on completion');
 
-    const duringWrite = seed();
-    const lateWriter = bind(duringWrite, (write) => write(firstRaw, () => {
-      duringWrite.set(key, secondRaw);
-      duringWrite.set(rev, '{"n":2}');
-    }), null);
-    query(await lateWriter.conflict.save({ automatic: true }) === null && lateWriter.conflict.stale()
-      && duringWrite.get(key) === secondRaw && JSON.parse(duringWrite.get(rev)).n === 2 && timers.size === 0,
-    'Save lease: the final write check catches a change made during draft cleanup');
+    const draftKey = `${key}:draft`, recovery = '{"model":{"title":"Unsaved draft"}}';
+    const draftPage = () => seed().set(draftKey, recovery);
+    const duringCleanup = draftPage();
+    let cleanupAfterCommit;
+    const draftWriter = bind(duringCleanup, (write) => write(firstRaw, () => clearDraft(key)), null, (k, value, guarded) => {
+      if (k !== draftKey || value !== null) return;
+      cleanupAfterCommit = guarded && duringCleanup.get(key) === firstRaw && JSON.parse(duringCleanup.get(rev)).n === 2;
+      now += 16_000;
+    });
+    globalThis.localStorage = draftWriter.localStorage;
+    query(await draftWriter.conflict.save() === true && cleanupAfterCommit && !duringCleanup.has(draftKey),
+      'Save lease: draft removal starts after the page and revision commit, even if the lease expires during cleanup');
+
+    const beforeCommit = draftPage();
+    const expiredWriter = bind(beforeCommit, (write) => {
+      now += 16_000;
+      return write(firstRaw, () => clearDraft(key));
+    }, null);
+    globalThis.localStorage = expiredWriter.localStorage;
+    query(await expiredWriter.conflict.save() === false && beforeCommit.get(draftKey) === recovery
+      && beforeCommit.get(key) === '{"title":"Before"}' && beforeCommit.get(rev) === '{"n":1}',
+    'Save lease: an expired owner keeps the recovery draft and the previous saved revision');
+
+    const fullPage = draftPage();
+    const fullWriter = bind(fullPage, async (write) => {
+      try { return await write(firstRaw, () => clearDraft(key)); } catch { return false; }
+    }, null, (k) => { if (k === key) throw new Error('Quota exceeded'); });
+    globalThis.localStorage = fullWriter.localStorage;
+    query(await fullWriter.conflict.save() === false && fullPage.get(draftKey) === recovery
+      && fullPage.get(key) === '{"title":"Before"}' && fullPage.get(rev) === '{"n":1}',
+    'Save lease: a failed storage write keeps the recovery draft and the previous saved revision');
 
     const atCommit = seed();
     const contender = bind(atCommit, (write) => write(secondRaw), null);

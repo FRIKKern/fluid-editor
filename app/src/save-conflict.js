@@ -28,15 +28,33 @@ export function readSaveState(win, key) {
 
 const sameSave = (a, b) => a.raw === b.raw && !isNewer(a.rev, b.rev) && !isNewer(b.rev, a.rev);
 
-const LEASE_MS = 15_000, POLL_MS = 50;
+const LEASE_MS = 15_000, POLL_MS = 50, OPEN_TIMEOUT_MS = 1_000;
 const LEASE_DB = 'fe-save-leases', LEASE_STORE = 'locks';
 
 function openLeaseDb(win) {
   return new Promise((resolve, reject) => {
     const req = win.indexedDB.open(LEASE_DB, 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(LEASE_STORE);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    let failed = false;
+    const fail = (error) => {
+      failed = true;
+      win.clearTimeout(timer);
+      reject(error);
+    };
+    // An open queued behind a delete or upgrade may never receive its own blocked event.
+    const timer = win.setTimeout(() => fail(new Error('Timed out opening save lease storage')), OPEN_TIMEOUT_MS);
+    req.onblocked = () => fail(new Error('Save lease storage is blocked'));
+    req.onerror = () => fail(req.error);
+    req.onupgradeneeded = () => {
+      if (failed) req.transaction.abort();
+      else req.result.createObjectStore(LEASE_STORE);
+    };
+    req.onsuccess = () => {
+      const db = req.result;
+      if (failed) { db.close(); return; }
+      win.clearTimeout(timer);
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
   });
 }
 
@@ -118,8 +136,9 @@ const TEXT = {
   removed: ['Removed in another tab', 'This page was removed in another tab after you opened it. Saving now keeps it again.'],
 };
 
-// save(write): prepares the page, then calls write(raw, beforeWrite) to commit it. The optional callback runs between
-// two conflict checks. open(raw): loads the stored page, false when there is none. status(): redraws the top bar note.
+// save(write): prepares the page, then calls write(raw, afterWrite) to commit it. The optional callback runs after
+// the page is stored, while the write is still guarded. open(raw): loads the stored page, false when there is none.
+// status(): redraws the top bar note.
 // Automatic saves leave a detected conflict for the next manual Save.
 export function bindSaveConflict({ win, key, save, open, status, back, started = readSaveState(win, key), unavailable = () => {} }) {
   const doc = win.document;
@@ -180,14 +199,10 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
       interrupted = true;
       return null;
     };
-    const kept = await save((raw, beforeWrite) => guard(() => {
-      if (beforeWrite) {
-        if (!current()) return false;
-        beforeWrite();
-      }
+    const kept = await save((raw, afterWrite) => guard(() => {
       const store = win.localStorage;
       const at = Date.now();
-      // Check again after picture preparation and draft cleanup, while lease changes are excluded.
+      // Check after picture preparation, while lease changes are excluded.
       const fresh = current();
       if (!fresh) return false;
       store.setItem(key, raw);
@@ -196,6 +211,7 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
       try { store.setItem(revKey(key), JSON.stringify(next)); rev = next; } catch {}
       // The stored page is also compared, in case quota allowed the page but not its revision record.
       mine = { raw, rev }; had = true;
+      afterWrite?.();
       return true;
     }));
     const latest = readSaveState(win, key);
