@@ -43,11 +43,11 @@ const SRT_ARROW = /(?<![- \t])[ \t]*-[- \t]*>/;
 const CSS_HEX = String.raw`(?:[a-f\d]{6}|[a-f\d]{1,5}(?![a-f\d]))`;
 const CSS_NAME_ESCAPE = String.raw`\\(?:${CSS_HEX}(?:[ \t\n\f]|(?![ \t\n\f]))|[^a-f\d\n\f]|$)`;
 const CSS_NAME = String.raw`(?:[-\w\u0080-\uFFFF]|${CSS_NAME_ESCAPE})+`;
-const CSS_STRING = String.raw`(["'])(?:(?!\1)[^\\\n\f]|${CSS_NAME_ESCAPE}|\\[\n\f])*(?:\1|(?=[\n\f]|$))`;
+const CSS_STRING = String.raw`(["'])(?:(?!\1)[^\\\n\f]|${CSS_NAME_ESCAPE}|\\[\n\f])*(?:(\1)|(?=[\n\f]|$))`;
 const CSS_STYLE_TOKEN = new RegExp(String.raw`/\*[\s\S]*?(?:\*/|$)|${CSS_STRING}|[#@]?${CSS_NAME}`, 'gi');
 const CSS_NAME_ESCAPES = new RegExp(CSS_NAME_ESCAPE, 'gi');
 const CSS_QUOTED_URL = /[ \t\n\f]*["']/y;
-const CSS_URL_BODY = new RegExp(String.raw`(?:[^)\\]|${CSS_NAME_ESCAPE}|\\(?=[\n\f]))*\)?`, 'iy');
+const CSS_URL_BODY = new RegExp(String.raw`(?:[^)\\]|${CSS_NAME_ESCAPE}|\\(?=[\n\f]))*(\))?`, 'iy');
 const PERCENT = String.raw`\d+(?:\.\d+)?%`;
 const WEBVTT_REGION_SETTING = new RegExp(String.raw`^(?:id:\S+|width:${PERCENT}|lines:\d+|(?:region|viewport)anchor:${PERCENT},${PERCENT}|scroll:up)$`);
 
@@ -86,7 +86,7 @@ function maskWebvttStyle(css) {
     const [token] = match;
     let masked;
     if (token.startsWith('/*')) masked = '/**/';
-    else if (token[0] === '"' || token[0] === "'") masked = '"';
+    else if (token[0] === '"' || token[0] === "'") masked = match[2] ? '"' : '""';
     else {
       masked = token.replace(CSS_NAME_ESCAPES, cssNameEscape);
       const open = CSS_STYLE_TOKEN.lastIndex;
@@ -95,9 +95,9 @@ function maskWebvttStyle(css) {
         if (!CSS_QUOTED_URL.test(css)) {
           // An unquoted URL consumes through its unescaped closing parenthesis or EOF, including /*.
           CSS_URL_BODY.lastIndex = open + 1;
-          CSS_URL_BODY.exec(css);
+          const url = CSS_URL_BODY.exec(css);
           CSS_STYLE_TOKEN.lastIndex = CSS_URL_BODY.lastIndex;
-          masked = '"';
+          masked = url[1] ? 'url(")' : '""';
         }
       }
     }
@@ -111,14 +111,25 @@ function maskWebvttStyle(css) {
 
 const CSS_BLOCK_END = { '{': '}', '(': ')', '[': ']' };
 const CSS_IDENT = String.raw`(?:--|-?[_a-z\u0080-\uFFFF])[-\w\u0080-\uFFFF]*`;
-const CSS_TRIVIA = String.raw`(?:[ \t\n\f]|\/\*\*\/)*`;
+const CSS_TOKEN_SPACE = String.raw`(?:[ \t\n\f]|\/\*\*\/)`;
+const CSS_TRIVIA = `${CSS_TOKEN_SPACE}*`;
+const CSS_GAP = `${CSS_TOKEN_SPACE}+`;
 const CSS_PROPERTY = new RegExp(String.raw`(${CSS_IDENT})${CSS_TRIVIA}:`, 'iy');
-const CSS_AT_RULE = new RegExp(String.raw`@${CSS_IDENT}`, 'iy');
+const CSS_AT_RULE = new RegExp(String.raw`@(${CSS_IDENT})`, 'iy');
+const CSS_LAYER_NAME = String.raw`${CSS_IDENT}(?:\.${CSS_IDENT})*`;
+const CSS_LAYER_STATEMENT = new RegExp(String.raw`^${CSS_LAYER_NAME}(?:${CSS_TRIVIA},${CSS_TRIVIA}${CSS_LAYER_NAME})*${CSS_TRIVIA}$`, 'i');
+// Strings and URL contents are masked before these statements are examined.
+const CSS_STATEMENT_SOURCE = String.raw`(?:"|url\(${CSS_TRIVIA}"${CSS_TRIVIA}\))`;
+const CSS_NAMESPACE_STATEMENT = new RegExp(String.raw`^(?:${CSS_IDENT}${CSS_GAP})?${CSS_STATEMENT_SOURCE}${CSS_TRIVIA}$`, 'i');
+const CSS_CHARSET_STATEMENT = new RegExp(`^"${CSS_TRIVIA}$`);
+const CSS_IMPORT_SOURCE = new RegExp(String.raw`^${CSS_STATEMENT_SOURCE}`, 'i');
+const CSS_MEDIA_CONDITION = String.raw`\(\)(?: ?(?:and|or) ?\(\))*`;
+const CSS_MEDIA_QUERY = String.raw`(?:(?:(?:not|only) )?${CSS_IDENT}(?: and ?${CSS_MEDIA_CONDITION})?|(?:not ?)?${CSS_MEDIA_CONDITION})`;
+const CSS_IMPORT_TAIL = new RegExp(String.raw`^(?:layer(?:\(\) ?| |$))?(?:supports\(\) ?)?(?:${CSS_MEDIA_QUERY}(?: ?, ?${CSS_MEDIA_QUERY})*)?$`, 'i');
 const CSS_TYPE = String.raw`(?:${CSS_IDENT}|\*)`;
 const CSS_TYPE_SELECTOR = new RegExp(String.raw`(?:(?:${CSS_TYPE})?\|)?${CSS_TYPE}`, 'iy');
 const CSS_SELECTOR_SUFFIX = new RegExp(String.raw`[.#]${CSS_IDENT}|:(?:\/\*\*\/)*(?:(:)(?:\/\*\*\/)*)?(${CSS_IDENT})`, 'iy');
-// Whitespace-separated bare words can be prose. Familiar element names or a CSS
-// qualifier can corroborate a lowercase descendant selector.
+// A bare descendant chain beside a cue selector needs familiar element names throughout.
 const HTML_TYPES = new Set((
   'a abbr acronym address area article aside audio b base bdi bdo big blockquote body br button canvas caption center cite code ' +
   'col colgroup data datalist dd del details dfn dialog div dl dt em embed fieldset figcaption figure font footer form frame ' +
@@ -174,6 +185,36 @@ function readCssStatement(css, start, context = 'rule') {
   return { end: at, hasInlineCode };
 }
 
+function hasCssImportTail(css, start) {
+  // Parenthesized functions and media conditions were balanced by readCssStatement.
+  const parts = [];
+  let at = start;
+  for (let open; (open = css.indexOf('(', at)) !== -1;) {
+    parts.push(css.slice(at, open), '()');
+    at = skipCssGroup(css, open);
+  }
+  parts.push(css.slice(at));
+  return CSS_IMPORT_TAIL.test(parts.join('').replace(/(?:[ \t\n\f]|\/\*\*\/)+/g, ' ').trim());
+}
+
+function isCssStatementAtRule(css, start, end) {
+  CSS_AT_RULE.lastIndex = start;
+  const name = CSS_AT_RULE.exec(css)?.[1].toLowerCase();
+  if (!name) return false;
+  const afterName = CSS_AT_RULE.lastIndex;
+  const at = skipCssTrivia(css, afterName);
+  if (at === afterName && css[at] !== '"') return false;
+  const prelude = css.slice(at, end);
+  if (name === 'layer') return CSS_LAYER_STATEMENT.test(prelude);
+  if (name === 'charset') return CSS_CHARSET_STATEMENT.test(prelude);
+  if (name === 'namespace') return CSS_NAMESPACE_STATEMENT.test(prelude);
+  if (name === 'import') {
+    const source = CSS_IMPORT_SOURCE.exec(prelude)?.[0];
+    return Boolean(source && hasCssImportTail(prelude, source.length));
+  }
+  return false;
+}
+
 function readCssCompound(css, start, nested) {
   CSS_TYPE_SELECTOR.lastIndex = start;
   const type = CSS_TYPE_SELECTOR.exec(css)?.[0];
@@ -204,8 +245,8 @@ function readCssCompound(css, start, nested) {
   if (!hasSuffix && at === start) return null;
   const bareType = type && !hasSuffix && type !== '*' && !type.includes('|') ? type : '';
   const capitalized = bareType !== bareType.toLowerCase();
-  const cssEvidence = !bareCue && (!bareType || HTML_TYPES.has(bareType) || CSS_CUSTOM_ELEMENT.test(bareType));
-  return { end: at, cue, bareCue, bareType, capitalized, cssEvidence };
+  const explicitSyntax = !bareType || CSS_CUSTOM_ELEMENT.test(bareType);
+  return { end: at, cue, bareCue, bareType, capitalized, explicitSyntax };
 }
 
 const cssCombinatorWidth = (css, at) => css.startsWith('||', at) ? 2 : '>+~'.includes(css[at]) ? 1 : 0;
@@ -213,8 +254,8 @@ const cssCombinatorWidth = (css, at) => css.startsWith('||', at) ? 2 : '>+~'.inc
 function cssRulePrelude(css, start, end, nested = false) {
   if (start === end) return null;
   CSS_AT_RULE.lastIndex = start;
-  if (CSS_AT_RULE.test(css)) return 'at-rule';
-  let listHasCue = false, listHasOther = false, bareCueList = true;
+  if (CSS_AT_RULE.test(css) && css[CSS_AT_RULE.lastIndex] !== ':') return 'at-rule';
+  let listHasCue = false, listHasOther = false, bareCueList = true, needsBody = false;
   let at = start;
   while (at < end) {
     const leading = nested ? cssCombinatorWidth(css, at) : 0;
@@ -222,8 +263,9 @@ function cssRulePrelude(css, start, end, nested = false) {
     let compound = readCssCompound(css, at, nested);
     if (!compound) return null;
     let cue = compound.cue, bareCue = !leading && compound.bareCue;
-    let cssEvidence = Boolean(leading) || compound.cssEvidence;
+    let explicitSyntax = Boolean(leading) || compound.explicitSyntax;
     let bareTypeCount = Number(Boolean(compound.bareType));
+    let allHtmlTypes = !compound.bareType || HTML_TYPES.has(compound.bareType);
     while (true) {
       at = skipCssTrivia(css, compound.end);
       if (at === end || css[at] === ',') break;
@@ -234,10 +276,13 @@ function cssRulePrelude(css, start, end, nested = false) {
       if (!compound || (!explicit && compound.capitalized)) return null;
       cue ||= compound.cue;
       bareCue = false;
-      cssEvidence ||= Boolean(explicit) || compound.cssEvidence;
+      explicitSyntax ||= Boolean(explicit) || compound.explicitSyntax;
       bareTypeCount += Number(Boolean(compound.bareType));
+      allHtmlTypes &&= !compound.bareType || HTML_TYPES.has(compound.bareType);
     }
-    if (!cssEvidence && (compound.capitalized || bareTypeCount > 1)) return null;
+    if (!explicitSyntax && compound.capitalized && !HTML_TYPES.has(compound.bareType.toLowerCase())) return null;
+    // A separate rule can corroborate an ambiguous selector with its own body.
+    needsBody ||= !explicitSyntax && (compound.capitalized || (bareTypeCount > 1 && !allHtmlTypes));
     listHasCue ||= cue;
     listHasOther ||= !cue;
     bareCueList &&= bareCue;
@@ -245,7 +290,8 @@ function cssRulePrelude(css, start, end, nested = false) {
     at = skipCssTrivia(css, at + 1);
     if (at === end) return null;
   }
-  if (!listHasCue) return 'selector';
+  if (!listHasCue) return needsBody ? 'selector-needs-body' : 'selector';
+  if (needsBody) return null;
   if (bareCueList) return 'bare-cue';
   return listHasOther ? 'mixed-cue' : 'cue';
 }
@@ -256,10 +302,10 @@ function readCssBlock(css, open) {
   for (let at = open + 1; at < css.length;) {
     at = skipCssTrivia(css, at);
     if (css[at] === '}') {
-      const validBody = empty || hasDeclaration || hasRule;
       if (!stack.length) return { end: at + 1, closed: true, empty, hasDeclaration, hasRule };
-      ({ hasDeclaration, hasRule } = stack.pop());
-      hasRule ||= validBody;
+      const parent = stack.pop();
+      hasRule = parent.hasRule || hasDeclaration || hasRule || (empty && parent.prelude !== 'selector-needs-body');
+      hasDeclaration = parent.hasDeclaration;
       empty = false;
       at++;
       continue;
@@ -274,18 +320,18 @@ function readCssBlock(css, open) {
         // Braces in a custom property are part of the value.
         hasDeclaration = true;
         at = readCssStatement(css, end, 'value').end;
-      } else if (cssRulePrelude(css, at, end, true)) {
-        stack.push({ hasDeclaration, hasRule });
-        empty = true;
-        hasDeclaration = hasRule = false;
-        at = end + 1;
-      } else at = skipCssGroup(css, end);
+      } else {
+        const prelude = cssRulePrelude(css, at, end, true);
+        if (prelude) {
+          stack.push({ hasDeclaration, hasRule, prelude });
+          empty = true;
+          hasDeclaration = hasRule = false;
+          at = end + 1;
+        } else at = skipCssGroup(css, end);
+      }
     } else {
       hasDeclaration ||= Boolean(property);
-      if (css[end] === ';') {
-        CSS_AT_RULE.lastIndex = at;
-        hasRule ||= CSS_AT_RULE.test(css);
-      }
+      if (css[end] === ';') hasRule ||= isCssStatementAtRule(css, at, end);
       at = css[end] === ';' ? end + 1 : end;
     }
   }
@@ -298,13 +344,13 @@ function hasWebvttStyle(css) {
   let boundary = true;
   for (let at = skipCssTrivia(masked, 0); at < masked.length; at = skipCssTrivia(masked, at)) {
     const { end, hasInlineCode } = readCssStatement(masked, at, 'style');
-    const prelude = boundary && !hasInlineCode && cssRulePrelude(masked, at, end);
     if (masked[end] === '{') {
+      const prelude = boundary && !hasInlineCode && cssRulePrelude(masked, at, end);
       if (prelude) {
         const block = readCssBlock(masked, end);
         const { closed, empty, hasDeclaration, hasRule } = block;
         const hasCssBody = hasDeclaration || hasRule;
-        boundary = closed && (empty || hasCssBody);
+        boundary = closed && (hasCssBody || (empty && prelude !== 'selector-needs-body'));
         // A standalone cue selector can confirm STYLE even if the source ends at the opening brace.
         if (prelude === 'bare-cue' && (empty || hasCssBody)) return true;
         if (prelude === 'cue' && (boundary || hasCssBody)) return true;
@@ -316,7 +362,7 @@ function hasWebvttStyle(css) {
         at = skipCssGroup(masked, end);
       }
     } else {
-      boundary = masked[end] === ';' && (at === end ? boundary : prelude === 'at-rule');
+      boundary &&= masked[end] === ';' && (at === end || (!hasInlineCode && isCssStatementAtRule(masked, at, end)));
       at = end + 1;
     }
   }
@@ -378,8 +424,11 @@ function subtitleLines(source) {
         hasSubtitleSyntax ||= hasWebvttMetadata(lines, block);
         continue;
       }
-      // A sequence number without a cue cannot turn subtitle data into mixed prose.
-      if (numbered && lines.length === 1) continue;
+      // An isolated run of numbers needs surrounding prose to distinguish it from cue indices.
+      if (numbered && lines.every((line) => /^\d+$/.test(line))) {
+        out.push({ numericBlock: lines });
+        continue;
+      }
       const timingAt = numbered ? 1 : 0;
       const kind = srtArrowKind(lines[timingAt] ?? '');
       if (kind === 'malformed') {
@@ -407,10 +456,13 @@ function subtitleLines(source) {
     const text = cueTextRuns(lines.slice(first ? 1 : 2).join(' ')).map(decodeHtmlReferences).join('').trim();
     if (text) out.push({ t, end, text });
   }
-  if (hasMalformedCue && hasProse) return out.flatMap((entry) => entry.dottedExample ? paragraphLines(entry.dottedExample) : [entry]);
   // A numbered cue or multiple timed cues distinguish SRT from prose with a lone cue-like example.
   if (hasMalformedCue || (!hasPlainProse && hasSubtitleSyntax && (!hasAmbiguousArrow || hasNumberedCue || timedCueCount > 1))) {
-    return out.filter((entry) => !entry.dottedExample);
+    return out.flatMap((entry) => {
+      const deferred = entry.dottedExample ?? entry.numericBlock;
+      if (!deferred) return [entry];
+      return hasProse ? paragraphLines(deferred) : [];
+    });
   }
   return null;
 }
