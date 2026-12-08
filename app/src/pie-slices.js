@@ -6,11 +6,13 @@
 // slices read 34, 33 and 33 (ties go to the earlier row). The grid, slice titles and value labels share this calculation.
 export function pieParts(vs) {
   const total = vs.reduce((a, v) => a + (v > 0 ? v : 0), 0);
-  // Normalize large values before a sum or percentage numerator can overflow.
-  const scale = total > Number.MAX_VALUE / 100 ? vs.reduce((peak, v) => Math.max(peak, v), 0) : 1;
+  // Normalize extreme totals for angles. Subnormal values can still use the original weights for percentage rounding.
+  const large = total > Number.MAX_VALUE / 100;
+  const scale = large || (total > 0 && total < 2 ** -1022) ? vs.reduce((peak, v) => Math.max(peak, v), 0) : 1;
   const weights = scale === 1 ? vs : vs.map((v) => (v > 0 ? v / scale : 0));
   const sum = scale === 1 ? total : weights.reduce((a, v) => a + v, 0);
-  const raw = weights.map((v) => (v > 0 ? (100 * v) / sum : 0)), shares = raw.map((x) => Math.floor(x));
+  const shareWeights = large ? weights : vs, shareTotal = large ? sum : total;
+  const raw = shareWeights.map((v) => (v > 0 ? (100 * v) / shareTotal : 0)), shares = raw.map((x) => Math.floor(x));
   let left = 100 - shares.reduce((t, x) => t + x, 0);
   const slices = vs.map((v, i) => i).filter((i) => vs[i] > 0);
   slices.sort((i, j) => raw[j] - shares[j] - (raw[i] - shares[i])).forEach((i) => {

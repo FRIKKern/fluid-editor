@@ -32,7 +32,7 @@ import { posterHtml } from './image-layout-poster.js'; // the Poster layout's Ti
 import { tintOnload, tintStyle, withTint } from './image-tint.js';
 import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
 import { fullNumber, tickLabels } from './chart-numbers.js';
-import { withUnit, unitHtml } from './chart-units.js';
+import { withUnit, unitHtml, unitAttributes } from './chart-units.js';
 import { valueMarks } from './chart-values.js';
 import { axisTitleBox, axisTitlesOf, axisTitlesSaid, axisTitlesSvg } from './chart-axis-titles.js';
 import { axisRange, axisTicks, barAxis, hasAxisRange } from './chart-y-range.js';
@@ -517,7 +517,7 @@ function chartHtml(b, lang = 'en') {
   const axt = axisTitlesOf(c), head = cells(c.data[0], true), yHead = axt.y && width > 1 ? `<tr><td></td><th scope="colgroup" colspan="${width - 1}">${escapeHtml(axt.y)}</th></tr>` : '';
   if (axt.x) head[0] = escapeHtml(axt.x);
   const data = liveView ? '' : `<template class="fe-chart-data" data-rows="${escapeHtml(JSON.stringify(c.data))}"><table class="fe-chart-table" id="chart-data-${escapeHtml(b.id)}">${c.title ? `<caption>${escapeHtml(c.title)}</caption>` : ''}<thead>${yHead}<tr>${head.map((t) => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${c.data.slice(1).map((r) => `<tr>${cells(r).map((t, k) => (k ? `<td>${t}</td>` : `<th scope="row">${t}</th>`)).join('')}</tr>`).join('')}</tbody></table></template>`;
-  return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot" role="img" tabindex="0" aria-label="${escapeHtml(name)}"${pie ? ` data-kind="${escapeHtml(kind)}"` : ''}>${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true"${pie ? ` class="fe-chart-pie"${c.hole ? ` data-hole="${c.hole}"` : ''}` : ''}${line ? ` data-span="${T} ${B}"` : ''}${pie ? '' : ` data-value-axis="${base} ${end} ${T} ${B}"`}>${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}${data}`;
+  return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot" role="img" tabindex="0" aria-label="${escapeHtml(name)}"${pie ? ` data-kind="${escapeHtml(kind)}"` : ''}>${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true"${pie ? ` class="fe-chart-pie"${c.hole ? ` data-hole="${c.hole}"` : ''}` : ''}${line ? ` data-span="${T} ${B}"` : ''}${pie ? '' : ` data-value-axis="${base} ${end} ${T} ${B}"${unitAttributes(c)}`}>${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}${data}`;
 }
 export const QUOTE_TEXT = { quote: 'Whatever it is, the way you tell your story online can make all the difference.', source: 'Quote Source' };
 export const quoteOf = (b) => ({ quote: b.quote ?? QUOTE_TEXT.quote, source: b.source ?? QUOTE_TEXT.source });

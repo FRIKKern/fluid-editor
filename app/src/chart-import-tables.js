@@ -41,13 +41,19 @@ export const textRecords = (text, sep) => {
 };
 // A record's separators outside its quoted cells.
 const countOut = (r, c, sep = c) => scanText(r, sep, undefined, c).separators;
-const hasTabRecords = (text) => {
+const hasTabRecords = (text, minimum = 1) => {
   if (!text.includes('\t')) return false;
   const records = textRecords(text, '\t').filter((r) => r.trim());
-  if (!records.length || !records.every((r) => countOut(r, '\t') > 0)) return false;
+  if (records.length < minimum || !records.every((r) => countOut(r, '\t') > 0)) return false;
   // A different delimiter can introduce a quoted cell containing the only tabs.
   return !text.includes('"') || ![',', ';'].some((sep) => text.includes(sep)
     && textRecords(text, sep).filter((r) => r.trim()).every((r) => countOut(r, sep) > 0 && countOut(r, '\t', sep) === 0));
+};
+const hasMarkdownTable = (text) => {
+  if (!text.includes('|')) return false;
+  const ls = lines(text);
+  return ls.every((l) => l.includes('|'))
+    && (ls.some((l) => MD_RULE.test(l) && l.includes('-')) || ls.every((l) => /^\s*\|.*\|\s*$/.test(l)));
 };
 
 // Rows of different lengths get empty cells at the end, so every row is as wide as the widest.
@@ -81,20 +87,20 @@ export const tableKindOf = (text) => {
       const after = suffix.replace(HTML_TAG, (tag) => tag.startsWith('</') ? '' : '<').split(LINE_BREAK)[0];
       const quoting = prefix.replace(HTML_TAG, '<>');
       const quoted = quoting.includes('"') && [',', ';', '\t'].some((sep) => scanText(quoting, sep).quoted);
-      // A leading tab can be an empty first cell. A tab after an HTML table can introduce a plain-text caption.
+      // Tabs beside the table can be indentation or a caption. Require multiple TSV records, or explicit extra cells.
       const leadingTab = /^[ \r\n]*\t[ \t]*$/.test(prefix);
-      const trailingTab = /^ *"? *\t[ \t]*\S/.test(after)
-        && (LINE_BREAK.test(suffix.trim()) || /^ *\t *"/.test(after) || countOut(after, '\t') > 1) && hasTabRecords(t);
+      const trailingTab = /^ *"? *\t/.test(after);
+      const singleTsv = (leadingTab && trailingTab) || /^ *\t *"/.test(after) || countOut(after, '\t') > 1;
+      const tabular = (leadingTab || trailingTab) && hasTabRecords(t, singleTsv ? 1 : 2);
       const delimited = /[,;][^>]*$/.test(before) || /\S.*\t[^>]*$/.test(before)
-        || /^[ \t]*"?[ \t]*[,;]/.test(after) || quoted || leadingTab || trailingTab;
+        || /^[ \t]*"?[ \t]*[,;]/.test(after) || quoted || tabular;
       const table = clean.slice(start, end);
-      if (!delimited && /<tr[\s>]/i.test(table) && /<t[dh][\s>]/i.test(table)) return 'html';
+      if (!delimited && /<tr[\s>]/i.test(table) && /<t[dh][\s>]/i.test(table)) {
+        return /^\s*\|/.test(after) && hasMarkdownTable(t) ? 'markdown' : 'html';
+      }
     }
   }
-  if (t.includes('|')) {
-    const ls = lines(t), piped = ls.every((l) => l.includes('|'));
-    if (piped && (ls.some((l) => MD_RULE.test(l) && l.includes('-')) || ls.every((l) => /^\s*\|.*\|\s*$/.test(l)))) return 'markdown';
-  }
+  if (hasMarkdownTable(t)) return 'markdown';
   if (hasTabRecords(t)) return 'tab';
   if (!t.includes(';')) return 'csv';
   // Semicolon when every record holds a ';' and no more ',' than ';' (a decimal comma, 'A;1,5', ties).

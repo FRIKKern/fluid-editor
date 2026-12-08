@@ -32,7 +32,7 @@ const tickStringsOf = (html) => [...html.matchAll(/text-anchor="end" class="fe-c
 const ticksOf = (html) => tickStringsOf(html).map(parseTick);
 
 // Minimal SVG/DOM harness to run the published tools script on rendered chart HTML.
-function runPublishedTool(html, tool, arrange) {
+function runPublishedTool(html, tool, arrange, { ahead, table } = {}) {
   const mk = (tag, attrs = {}, text = '') => {
     const el = {
       tagName: tag,
@@ -55,13 +55,30 @@ function runPublishedTool(html, tool, arrange) {
       },
       setAttribute: (k, v) => { el.attrs[k] = String(v); if (k === 'class') el.className = String(v); },
       add: (option) => el.append(option),
-      append: (...nodes) => { for (const n of nodes) { n.parentElement = el; el.children.push(n); } },
-      before: (node) => { node.parentElement = el.parentElement; el.parentElement?.children.unshift(node); },
+      append: (...nodes) => {
+        for (const n of nodes) { n.remove(); n.parentElement = el; el.children.push(n); }
+      },
+      before: (node) => {
+        node.parentElement = el.parentElement;
+        el.parentElement.children.splice(el.parentElement.children.indexOf(el), 0, node);
+      },
       after: (node) => {
         node.parentElement = el.parentElement;
         el.parentElement.children.splice(el.parentElement.children.indexOf(el) + 1, 0, node);
       },
-      remove: () => { if (el.parentElement) el.parentElement.children = el.parentElement.children.filter((c) => c !== el); },
+      replaceWith: (node) => {
+        node.remove();
+        node.parentElement = el.parentElement;
+        el.parentElement.children[el.parentElement.children.indexOf(el)] = node;
+        el.parentElement = null;
+      },
+      remove: () => {
+        if (!el.parentElement) return;
+        const siblings = el.parentElement.children;
+        siblings.splice(siblings.indexOf(el), 1);
+        el.parentElement = null;
+      },
+      dispatchEvent() {},
       querySelector: (sel) => el.querySelectorAll(sel)[0] ?? null,
       querySelectorAll: (sel) => {
         const parts = sel.split(',').map((s) => s.trim());
@@ -115,23 +132,70 @@ function runPublishedTool(html, tool, arrange) {
   }
   for (const [, attrs] of html.matchAll(/<path ([^>]*class="fe-chart-line"[^>]*)\/>/g)) svg.append(mk('path', parseAttrs(attrs)));
   arrange?.(svg);
+  let tableOrder, appendedOneByOne = true;
+  if (table) {
+    const names = svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]').map((n) => n.textContent);
+    const tableEl = mk('table', { class: 'fe-chart-table' }), tbody = mk('tbody'), thead = mk('thead');
+    const singleAppend = (el) => {
+      const append = el.append;
+      el.append = (...nodes) => {
+        appendedOneByOne &&= nodes.length === 1;
+        append(...nodes);
+      };
+    };
+    const addRow = (parent, values) => {
+      const row = mk('tr');
+      for (const value of values) row.append(mk('td', {}, value));
+      row.cells = row.children;
+      singleAppend(row);
+      parent.append(row);
+      return row;
+    };
+    const head = addRow(thead, table === 'columns' ? ['Label', ...names] : ['Label', 'Value']);
+    if (table === 'columns') addRow(tbody, ['V', '10', '40', '20', '30']);
+    else names.forEach((name, i) => addRow(tbody, [name, String(i)]));
+    singleAppend(tbody);
+    tbody.rows = tbody.children;
+    thead.rows = thead.children;
+    tableEl.tBodies = [tbody];
+    tableEl.tHead = thead;
+    tableEl.rows = [head, ...tbody.rows];
+    tableEl.append(thead, tbody);
+    body.append(tableEl);
+    tableOrder = () => table === 'columns'
+      ? tableEl.rows.map((row) => row.cells.map((cell) => cell.textContent))
+      : tbody.rows.map((row) => row.cells[0].textContent);
+  }
   const listeners = {};
-  const win = { MutationObserver: class { observe() {} }, matchMedia: () => ({ matches: true }), setTimeout: (f) => f(), Option: function (text, value) { return mk('option', { value }, text); } };
+  const win = { MutationObserver: class { observe() {} }, CustomEvent: class {}, matchMedia: () => ({ matches: true }), setTimeout: (f) => f(), Option: function (text, value) { return mk('option', { value }, text); } };
   const doc = {
     defaultView: win,
     body,
     querySelectorAll: (s) => body.querySelectorAll(s),
     createElement: (t) => mk(t),
+    createComment: () => mk('#comment'),
     createElementNS: (_, t) => mk(t),
     addEventListener: (ev, fn) => { (listeners[ev] ??= []).push(fn); },
   };
   new Function('document', CHART_TOOLS_SCRIPT)(doc);
   const button = body.querySelectorAll('button').find((b) => b.dataset.chartTool === tool);
-  for (const fn of listeners.click || []) fn({ target: button });
+  const click = () => { for (const fn of listeners.click) fn({ target: button }); };
+  click();
+  if (tableOrder) {
+    const sorted = tableOrder();
+    click();
+    return { sorted, restored: tableOrder(), appendedOneByOne };
+  }
+  if (ahead) {
+    const pick = body.querySelector('[data-chart-ahead]');
+    pick.value = String(ahead);
+    for (const fn of listeners.change) fn({ target: pick });
+  }
   const g = svg.querySelector(`:scope > .fe-chart-${tool}`);
   const d = g?.querySelector('path')?.getAttribute('d') || '';
   const [y, endY] = [...d.matchAll(/[ML][-\d.]+ ([-\d.]+)(?=[HL]|$)/g)].map((m) => Number(m[1]));
-  return { text: g?.querySelector('text')?.textContent ?? null, y, endY, d };
+  const forecast = svg.querySelector('[data-ahead]')?.querySelector('text')?.textContent;
+  return { text: g?.querySelector('text')?.textContent ?? null, y, endY, d, forecast, spoken: plot.getAttribute('aria-label') };
 }
 
 export default ({ is }) => {
@@ -230,6 +294,31 @@ export default ({ is }) => {
   const overlayData = (values) => [['Label', 'V'], ...values.map((v, i) => [`Column ${i}`, String(v)])];
   const overlay = (tool, values, options = {}) => runPublishedTool(
     renderChart({ chartType: 'Bar Chart', chartData: overlayData(values), ...options }), tool);
+  for (const [first, prefix, suffix] of [
+    ['1e-7', '', ''], ['2.5E+3', '', ''], ['1e-7', '$', ''], ['1e-7', '', '%'],
+    ['1e-7', '', ' kg'], ['1e-7', '', ' ms'], ['1e-7', '', 'e'], ['1e-7', '', 'E-7'],
+  ]) {
+    const values = first === '2.5E+3' ? [first, 2510, 2520, 2530] : [first, 10, 20, 30];
+    const html = renderChart({ chartType: 'Line Chart', chartData: overlayData(values), chartPrefix: prefix, chartSuffix: suffix });
+    const got = runPublishedTool(html, 'trend', undefined, { ahead: 1 });
+    const rise = `${prefix}10${suffix}`, expected = `${prefix}${first === '2.5E+3' ? '2,540' : '40'}${suffix}`;
+    is(`published Line Trend and Ahead keep units ${j([prefix, suffix])} with a first value of ${first}`,
+      got.text === `+${rise} a column` && got.forecast === `~${expected}`
+      && got.spoken === `Chart, trend up ${rise} a column, about ${expected} one column on`);
+  }
+  const withUnits = overlay('trend', [1e-7, 10, 20, 30], { chartPrefix: '$', chartSuffix: ' ms' });
+  is('published Bar Trend keeps the configured units with a scientific first value', withUnits.text === '+$10 ms a column');
+
+  const sortHtml = renderChart({ chartType: 'Bar Chart', chartData: overlayData([10, 40, 20, 30]) });
+  const rows = runPublishedTool(sortHtml, 'sort', undefined, { table: 'rows' });
+  is('Sort bars moves individual Show data rows and restores their original order',
+    rows.appendedOneByOne && j(rows.sorted) === j(['Column 1', 'Column 3', 'Column 2', 'Column 0'])
+    && j(rows.restored) === j(['Column 0', 'Column 1', 'Column 2', 'Column 3']));
+  const columns = runPublishedTool(sortHtml, 'sort', undefined, { table: 'columns' });
+  is('Sort bars moves individual Show data cells and restores their original columns',
+    columns.appendedOneByOne && j(columns.sorted) === j([['Label', 'Column 1', 'Column 3', 'Column 2', 'Column 0'], ['V', '40', '30', '20', '10']])
+    && j(columns.restored) === j([['Label', 'Column 0', 'Column 1', 'Column 2', 'Column 3'], ['V', '10', '40', '20', '30']]));
+
   const extremeTrend = overlay('trend', [max, min, -max, -min]);
   is(`published Bar Trend draws both ends across an overflowing axis span (${extremeTrend.d})`,
     extremeTrend.d === 'M80 32.8L450.5 167.2');

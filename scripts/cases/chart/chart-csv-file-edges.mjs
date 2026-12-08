@@ -154,6 +154,17 @@ export default async ({ is }) => {
   await open(new File([tabWithTable.map((row) => row.join('\t')).join('\n')], 'table-cell.tsv'));
   is('a leading tab represents an empty TSV field beside a table-shaped cell',
     tableKindOf(chartCsvInput(area)) === 'tab' && JSON.stringify(update()) === JSON.stringify(tabWithTable));
+  const tabWithEmptyCell = [[T, ''], ['North', '4'], ['Other', '5']];
+  const trailingTab = tabWithEmptyCell.map((row) => row.join('\t')).join('\n');
+  is('a trailing tab represents an empty TSV field after a table-shaped cell',
+    tableKindOf(trailingTab) === 'tab' && JSON.stringify(parseCsv(trailingTab)) === JSON.stringify(tabWithEmptyCell));
+  const markdownWithTable = T + ' | Value\n---|---\nNorth|4\nOther|5';
+  is('a Markdown header can start with an HTML table as literal cell text',
+    tableKindOf(markdownWithTable) === 'markdown'
+    && JSON.stringify(parseCsv(markdownWithTable)) === JSON.stringify([[T, 'Value'], ['North', '4'], ['Other', '5']]));
+  const indented = '\t' + T + '\nCopied from Reports';
+  is('a tab-indented HTML table with a plain caption stays HTML',
+    tableKindOf(indented) === 'html' && JSON.stringify(parseCsv(indented)) === '[["North"]]');
   const captioned = T + '\tCopied from Reports';
   is('a tab between a genuine HTML table and its caption stays HTML',
     tableKindOf(captioned) === 'html' && JSON.stringify(parseCsv(captioned)) === '[["North"]]');
@@ -219,6 +230,22 @@ export default async ({ is }) => {
   area.value = duplicates.slice(0, firstRow) + duplicates.slice(secondRow);
   is('a programmatic deletion leaves the surviving duplicate row’s LF',
     JSON.stringify(update()) === JSON.stringify([header, ['North\nEast', '4'], ['Other', '5']]));
+
+  await open(new File([duplicateText], 'duplicates.csv'));
+  area.value = duplicates.replace('Label,Value', 'Place,Count').replace('Other,5', 'Other,7');
+  is('one assignment changing both sides of duplicate records preserves each original break',
+    JSON.stringify(update()) === JSON.stringify([['Place', 'Count'], ['North\rEast', '4'], ['North\nEast', '4'], ['Other', '7']]));
+
+  await open(new File([duplicateText], 'duplicates.csv'));
+  const row = duplicates.slice(firstRow, secondRow);
+  area.value = duplicates.slice(0, firstRow) + row + duplicates.slice(firstRow);
+  is('a programmatic insertion into a run of duplicates leaves all three breaks as LF',
+    JSON.stringify(update()) === JSON.stringify([header, ...Array.from({ length: 3 }, () => ['North\nEast', '4']), ['Other', '5']]));
+
+  await open(new File([duplicateText], 'duplicates.csv'));
+  area.value = 'Place,Count\n' + row + 'West,6\n' + row + 'Other,7';
+  is('equal-count duplicate records keep their original breaks by occurrence when their offsets move',
+    JSON.stringify(update()) === JSON.stringify([['Place', 'Count'], ['North\rEast', '4'], ['West', '6'], ['North\nEast', '4'], ['Other', '7']]));
 
   await open(new File([duplicateText], 'duplicates.csv'));
   const breakAt = area.value.indexOf('North') + 'North'.length;

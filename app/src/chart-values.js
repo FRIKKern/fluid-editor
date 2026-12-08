@@ -15,7 +15,8 @@ export function pieValues(vs, hole = 0) {
   let a = -Math.PI / 2;
   return vs.map((v, i) => {
     if (!(v > 0)) return null;
-    const a1 = a + (2 * Math.PI * weights[i]) / sum, m = (a + a1) / 2, thin = (a1 - a) * r < 30, share = shares[i];
+    const fraction = weights[i] / sum;
+    const a1 = a + 2 * Math.PI * fraction, m = (a + a1) / 2, thin = (a1 - a) * r < 30, share = shares[i];
     a = a1;
     if (thin) return null;
     return lone && !(hole > 0) ? { x: 229.5, y: 114.5, share } : { x: +(229.5 + r * Math.cos(m)).toFixed(2), y: +(114.5 + r * Math.sin(m)).toFixed(2), share };

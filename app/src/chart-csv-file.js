@@ -41,8 +41,8 @@ function indexRecords(records) {
   let offset = 0;
   for (const record of records) {
     const entry = index.get(record);
-    if (entry) entry.count++;
-    else index.set(record, { offset, count: 1 });
+    if (entry) entry.offsets.push(offset);
+    else index.set(record, { offsets: [offset], next: 0 });
     offset += record.length + 1;
   }
   return index;
@@ -62,9 +62,12 @@ function restoreReturns({ visible, source }, value) {
   return records.map((record) => {
     const from = offset, to = from + record.length, old = oldRecords.get(record);
     offset = to + 1;
-    if (old?.count === 1 && newRecords.get(record).count === 1) return source.slice(old.offset, old.offset + record.length);
-    // A duplicate left after deletion may be the LF copy, even if it lines up with the old CR in an edge.
-    if (old && old.count !== newRecords.get(record).count) return record;
+    if (old) {
+      // Match equal counts by occurrence. A changed count makes the original breaks ambiguous, including at an edit edge.
+      if (old.offsets.length !== newRecords.get(record).offsets.length) return record;
+      const at = old.offsets[old.next++];
+      return source.slice(at, at + record.length);
+    }
     const prefix = Math.max(0, Math.min(to, start) - from), suffix = Math.min(record.length, Math.max(0, to - newEnd));
     return source.slice(from, from + prefix) + record.slice(prefix, record.length - suffix)
       + source.slice(to - suffix + end - newEnd, to + end - newEnd);

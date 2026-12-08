@@ -50,7 +50,7 @@ export function trendLabel(slope, fmt) {
   return `${slope > 0 ? '+' : slope < 0 ? '-' : ''}${fmt(Math.abs(slope))} a column`;
 }
 // Draws (or takes away) the plot's trend lines and returns their words for its spoken name. h holds chart-tools.js's
-// readers: doc, NS, r3, axis, ends, shownSeries, valueOf, words, centre, centresOf, trendOf, trendLabel.
+// readers: doc, NS, r3, axis, ends, shownSeries, valueOf, withUnit, centre, centresOf, trendOf, trendLabel.
 export function drawTrend(st, h) {
   const { doc, NS, r3 } = h, said = [];
   st.fits = []; // each line's fit, for its forecast (chart-ahead.js)
@@ -59,6 +59,8 @@ export function drawTrend(st, h) {
   const cs = h.centresOf(st.svg);
   if (cs.length < 2) return said;
   const y = h.axis(st), [L, R] = h.ends(st, cs), step = (cs.at(-1) - cs[0]) / (cs.length - 1);
+  const units = { prefix: st.svg.getAttribute('data-unit-prefix'), suffix: st.svg.getAttribute('data-unit-suffix') };
+  const fmt = (v) => h.withUnit((+v.toFixed(2)).toLocaleString('en-US'), units);
   // Keep the first index of each centre, including centres that coincide after zoom rounding.
   const columns = [];
   for (let i = 0; i < cs.length; i++) if (i === 0 || cs[i] !== cs[i - 1]) columns.push(i);
@@ -92,10 +94,7 @@ export function drawTrend(st, h) {
     if (!hasValue) continue;
     const t = h.trendOf(vs);
     if (!t) continue;
-    // The values' prefix and suffix, read off the first mark's own value ('$1,500 kr' gives '$' and ' kr').
-    const shown = (st.bar ? h.words(ms[0]).split(': ').at(-1) : ms[0].dataset.w) || '', num = /\d[\d,]*(?:\.\d+)?/.exec(shown);
-    const pre = num ? shown.slice(0, num.index).replace(/[-−]$/, '') : '', post = num ? shown.slice(num.index + num[0].length) : '';
-    const fmt = (v) => `${pre}${(+v.toFixed(2)).toLocaleString('en-US')}${post}`, size = +Math.abs(t.slope).toFixed(2);
+    const size = +Math.abs(t.slope).toFixed(2);
     const at = (x) => r3(t.at((x - cs[0]) / (step || 1), y));
     const y0 = at(L), y1 = at(R);
     const colour = st.svg.querySelector(`${st.bar ? '.fe-chart-bar' : '.fe-chart-line'}[data-series="${k}"]`)?.getAttribute(st.bar ? 'fill' : 'stroke') || 'currentColor';

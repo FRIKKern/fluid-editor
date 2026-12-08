@@ -13,6 +13,7 @@
 import { trendOf, trendLabel, drawTrend } from './chart-trend.js';
 import { aheadValues, nextLabels, drawAhead } from './chart-ahead.js';
 import { subnormalUnits, roundedValue } from './chart-float.js';
+import { withUnit } from './chart-units.js';
 
 export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead, labelsAhead, drawAheads) {
   const win = doc.defaultView;
@@ -26,7 +27,6 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
     if (cs.some((x, i) => i > 0 && x < cs[i - 1])) cs.sort((a, b) => a - b);
     return cs;
   };
-  const words = (m) => m.dataset.tip ?? m.querySelector(':scope > title')?.textContent ?? '';
   // Use the original value even when the label is localized or the mark is drawn at the baseline.
   const valueOf = (m) => +m.dataset.v;
   const shownSeries = (svg) => {
@@ -91,7 +91,7 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
       st.svg.append(g);
     }
   };
-  const h = { doc, NS, r3, axis, ends, shownSeries, valueOf, words, centre, centresOf, labelsOf, trendOf: fitTrend, trendLabel: trendText, aheadValues: valuesAhead, nextLabels: labelsAhead };
+  const h = { doc, NS, r3, axis, ends, shownSeries, valueOf, withUnit, centre, centresOf, labelsOf, trendOf: fitTrend, trendLabel: trendText, aheadValues: valuesAhead, nextLabels: labelsAhead };
   // The plot's spoken name: 'sorted, highest first' while sorted, and each trend line's words.
   const speak = (plot, st) => {
     const extra = (st.sorted ? ', sorted, highest first' : '') + st.said.map((w) => `, ${w}`).join('');
@@ -143,8 +143,11 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
       const names = labels.map((t) => t.textContent), rows = [...(table.tBodies[0]?.rows ?? [])];
       const head = [...(table.tHead?.rows[0]?.cells ?? [])].slice(1).map((c) => c.textContent);
       const pick = (list) => order.map((g) => list[was.get(g)]);
-      if (rows.length === names.length && rows.every((r, n) => r.cells[0]?.textContent === names[n])) table.tBodies[0].append(...pick(rows));
-      else if (head.length === names.length && head.every((t, n) => t === names[n])) for (const r of table.rows) { const cells = [...r.cells]; r.append(...pick(cells.slice(1))); }
+      if (rows.length === names.length && rows.every((r, n) => r.cells[0]?.textContent === names[n])) {
+        for (const row of pick(rows)) table.tBodies[0].append(row);
+      } else if (head.length === names.length && head.every((t, n) => t === names[n])) {
+        for (const row of table.rows) for (const cell of pick([...row.cells].slice(1))) row.append(cell);
+      }
     }
     st.order = order;
     speak(plot, st);
@@ -217,6 +220,6 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
   // A redraw of the page (page.html draws a newer Save in place) brings new charts.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }
-export const CHART_TOOLS_SCRIPT = `((subnormalUnits, roundedValue) => {
+export const CHART_TOOLS_SCRIPT = `((subnormalUnits, roundedValue, withUnit) => {
   (${bindChartTools})(document, ${trendOf}, ${trendLabel}, ${drawTrend}, ${aheadValues}, ${nextLabels}, ${drawAhead});
-})(${subnormalUnits}, ${roundedValue});`;
+})(${subnormalUnits}, ${roundedValue}, ${withUnit});`;

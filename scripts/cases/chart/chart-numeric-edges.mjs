@@ -5,7 +5,7 @@ import { changeOf, medianOf } from '../../../app/src/chart-stats-more.js';
 import { transposeChart } from '../../../app/src/chart-transpose.js';
 import { trendOf } from '../../../app/src/chart-trend.js';
 import { aheadValues } from '../../../app/src/chart-ahead.js';
-import { valueMarks } from '../../../app/src/chart-values.js';
+import { pieValues, valueMarks } from '../../../app/src/chart-values.js';
 import { pasteCells } from '../../../app/src/dialogs.js';
 import { pieSlices } from '../../../app/src/pie-slices.js';
 import { unitOf } from '../../../app/src/chart-units.js';
@@ -155,6 +155,18 @@ export default ({ is }) => {
     pieGridShares(dataOf([1, 1, 1, -1])).join(',') === '34%,33%,33%,');
   is('two equal subnormal Pie values draw exactly the same two semicircles as normal values',
     JSON.stringify(pieSlices([min, min])) === JSON.stringify(pieSlices([1, 1])));
+  const semicircleLabels = [{ x: 304.5, y: 114.5, share: 50 }, { x: 154.5, y: 114.5, share: 50 }];
+  is('two equal subnormal donut slices label the exact middles of their semicircles',
+    JSON.stringify(pieValues([min, min], 0.5)) === JSON.stringify(semicircleLabels));
+  is('unequal subnormal donut slices place their labels as far around the circle as their normal equivalents',
+    JSON.stringify(pieValues([min, 2 * min, 3 * min], 0.5)) === JSON.stringify(pieValues([1, 2, 3], 0.5)));
+  is('scaling subnormal geometry keeps the earliest row’s extra percentage when remainders tie',
+    pieSlices([min, min, 10 * min], 0.5).map((slice) => slice.share).join() === '9,8,83');
+  const tinyDonut = render('Pie Chart', dataOf([min, min]), { chartDonut: true, chartHole: 50, chartValues: true });
+  const labelPositions = [...tinyDonut.matchAll(/x="([^"]+)" y="([^"]+)"[^>]*data-slice="\d+">(\d+)%/g)]
+    .map(([, x, y, share]) => ({ x: +x, y: +y, share: +share }));
+  is('rendering two equal subnormal donut slices emits the centered 50% labels',
+    JSON.stringify(labelPositions) === JSON.stringify(semicircleLabels));
   for (const hole of [0, 0.5]) {
     const full = pieSlices([1], hole)[0].d;
     for (const [values, dominant] of [[[min, 1], 1], [[1, min], 0], [[1e-10, 1], 1]]) {
