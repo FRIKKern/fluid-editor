@@ -108,6 +108,30 @@ export default async ({ is }) => {
       && JSON.stringify(update()) === JSON.stringify(rows));
   }
 
+  const markdownField = 'North | East\n--- | ---\nSouth | West';
+  const markdownRows = [['Label | name', 'Value'], [markdownField, '5']];
+  const oneMarkdownCell = [['A | B\n--- | ---\nC | D']];
+  for (const [kind, text, rows] of [
+    ['csv', chartCsv(markdownRows), markdownRows],
+    ['csv', chartCsv(oneMarkdownCell), oneMarkdownCell],
+    ['csv', 'Label | name,Value\n"' + markdownField + '",5', markdownRows],
+    ['tab', '"Label | name"\tValue\n"' + markdownField + '"\t5', markdownRows],
+    ['semicolon', '"Label | name";Value\n"' + markdownField + '";5', markdownRows],
+  ]) {
+    is('a Markdown rule inside a quoted cell preserves ' + JSON.stringify(text) + ' as ' + kind,
+      tableKindOf(text) === kind && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
+  }
+  for (const text of [
+    'Label | Value\n--- | ---\n"A, B" | 5',
+    '"A | B" | Value\n--- | ---\n"C | D" | 5',
+    '| "A | B" | 5 |\n| --- | --- |',
+    '| 5" screen | 4 |\n| --- | --- |',
+    '"Hello | World\n--- | ---',
+  ]) {
+    is('quotes in Markdown cells preserve Markdown detection in ' + JSON.stringify(text),
+      tableKindOf(text) === 'markdown');
+  }
+
   const lineEnds = 'Label,Value\r\n"North\rEast",4\r"South\r\nWest",5\n"North\r\r\nWest",6\r\n';
   const lineRows = [header, ['North\rEast', '4'], ['South\nWest', '5'], ['North\r\nWest', '6']];
   await open(new File([lineEnds], 'line-ends.csv'));
@@ -238,7 +262,8 @@ export default async ({ is }) => {
   is('a tab between a genuine HTML table and its caption stays HTML',
     tableKindOf(captioned) === 'html' && JSON.stringify(parseCsv(captioned)) === '[["North"]]');
   const multilineTable = '<table>\n\t<tr><td>North</td></tr>\n</table>';
-  const siblings = tag('p', 'Caption') + '\t' + tag('p', 'Subtitle') + '\t' + T;
+  const caption = tag('p', 'Caption'), subtitle = tag('p', 'Subtitle');
+  const siblings = [caption, subtitle, T].join('\t');
   for (const text of [siblings, tag('div', siblings), tag('div', tag('p', 'Caption') + '\t42\t' + T)]) {
     is('tab-separated siblings or caption text stay HTML in ' + JSON.stringify(text),
       tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === '[["North"]]');
@@ -259,11 +284,22 @@ export default async ({ is }) => {
     [['Label', T, '3']],
     [[tag('b', 'Label'), T], ['North', '4']],
     [[tag('b', 'Label'), '42', T]],
+    [[tag('b', 'Label'), tag('i', 'Subtitle'), T]],
     [['Label', '42', T]],
     [[tag('b', 'Label'), tag('i', 'Sub'), T], ['North', '4', '5']],
   ]) {
     const text = rows.map((row) => row.join('\t')).join('\n');
     is('tabs delimit fields before a table-shaped cell in ' + JSON.stringify(text),
+      tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
+  }
+  const wrappedSiblings = tag('div', siblings);
+  for (const [tail, cells] of [
+    ['42\t7', ['42', '7']],
+    ['"Value\tNote"', ['Value\tNote']],
+  ]) {
+    const text = wrappedSiblings + '\t' + tail;
+    const rows = [['<div>' + caption, subtitle, T + '</div>', ...cells]];
+    is('explicit TSV fields after a wrapped table preserve all cells in ' + JSON.stringify(text),
       tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
   }
   const tableWithTsvCell = T + '\t"Value\tNote"';

@@ -118,9 +118,27 @@ const hasTabRecords = (text, minimum = 1) => {
 const hasMarkdownTable = (text) => {
   if (!text.includes('|')) return false;
   const ls = lines(text);
-  return ls.every((l) => UNESCAPED_PIPE.test(l))
+  const markdown = ls.every((l) => UNESCAPED_PIPE.test(l))
     && (ls.some(isMarkdownRule)
       || ls.every((l) => /^\s*\|/.test(l) && END_PIPE.test(l.trim().slice(1))));
+  if (!markdown || !text.includes('"')) return markdown;
+  // Pipes in quoted delimited cells can look like a Markdown table across physical lines.
+  return ![',', '\t', ';'].some((sep) => {
+    if (sep !== ',' && !text.includes(sep)) return false;
+    const records = [];
+    let start = 0;
+    const { quoted } = scanText(text, sep, (end, next) => {
+      records.push(text.slice(start, end));
+      start = next;
+    });
+    if (quoted) return false;
+    records.push(text.slice(start));
+    const nonEmpty = records.filter((r) => r.trim());
+    const noUnquotedPipe = (r) => countOut(r, '|', sep) === 0;
+    return nonEmpty.length < ls.length
+      ? nonEmpty.some(noUnquotedPipe)
+      : nonEmpty.length > 0 && nonEmpty.every(noUnquotedPipe);
+  });
 };
 
 // Rows of different lengths get empty cells at the end, so every row is as wide as the widest.
@@ -158,15 +176,16 @@ const tableBounds = (text) => {
   const close = start < 0 ? null : TABLE_END.exec(text.slice(start));
   return { start, end: close ? start + close.index : text.length, close };
 };
-// Count tab-terminated cells. At least one must end in plain text.
+const BLOCK_END = /<\/(?:div|p|h[1-6]|section|article|header|footer|aside|main|nav|figure|figcaption|blockquote|ul|ol|li|dl|dt|dd|pre|hr)\s*>$/i;
+// Count tab-terminated cells. At least one must end in text or inline markup.
 const hasTwoTabCells = (text) => {
-  let cells = 0, plain = false;
+  let cells = 0, hasNonBlockCell = false;
   for (let start = 0, tab; (tab = text.indexOf('\t', start)) >= 0; start = tab + 1) {
     const cell = text.slice(start, tab).trim();
     if (!cell) continue;
     cells++;
-    plain ||= !cell.endsWith('>');
-    if (cells >= 2 && plain) return true;
+    hasNonBlockCell ||= !BLOCK_END.test(cell);
+    if (cells >= 2 && hasNonBlockCell) return true;
   }
   return false;
 };
@@ -204,10 +223,11 @@ export const tableKindOf = (text) => {
       const leadingTab = /^[ \r\n]*\t[ \t]*$/.test(prefix);
       const beforeTab = lastTab >= 0 && (gt >= 0 || /\S/.test(beforeTail.slice(0, lastTab)));
       const trailingTab = /^(?:" *)?\t/.test(after);
-      const beforeCells = beforeTab && hasTwoTabCells(before);
       const wrappedHtml = openWrappers.length > 0 && openWrappers[0] < firstTab;
-      const singleTsv = !wrappedHtml && (((leadingTab || beforeTab) && trailingTab) || beforeCells || /^\t *"/.test(after)
-        || (after.includes('\t') && countOut(after, '\t') > 1));
+      const beforeRaw = prefix.split(LINE_BREAK).at(-1);
+      const beforeCells = !wrappedHtml && beforeTab && hasTwoTabCells(beforeRaw);
+      const trailingSingleTsv = /^\t *"/.test(after) || (after.includes('\t') && countOut(after, '\t') > 1);
+      const singleTsv = trailingSingleTsv || beforeCells || (!wrappedHtml && (leadingTab || beforeTab) && trailingTab);
       const tabular = (leadingTab || beforeTab || trailingTab) && hasTabRecords(prefix + 'X' + suffix, singleTsv ? 1 : 2);
       const delimited = /[,;]/.test(beforeTail) || /^[ \t]*(?:"[ \t]*)?[,;]/.test(after) || quoted || tabular;
       const table = clean.slice(start, end);
