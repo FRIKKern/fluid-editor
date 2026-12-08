@@ -17,13 +17,13 @@ const csvRows = (text) => {
     const width = head?.cells.length ?? 0;
     return {
       records, width,
-      quoted: records.reduce((n, r) => n + r.quoted, 0),
-      aligned: body.filter((r) => r.cells.length === width).length,
+      quoted: records.reduce((n, r) => n + (r.cells.length > 1 ? r.quoted : 0), 0),
+      aligned: body.filter((r) => r.cells.length > 1 && r.cells.length === width).length,
       present: body.filter((r) => r.cells.length > 1).length,
     };
   });
-  // A quoted field must end at a column or record boundary. After quotes, prefer a repeated header width.
-  const choices = candidates.filter((r) => r.width > 1);
+  // A quoted field in a split record can identify the delimiter even when the header has just one cell.
+  const choices = candidates.filter((r) => r.width > 1 || r.quoted > 0);
   choices.sort((a, b) => b.quoted - a.quoted || b.aligned - a.aligned || b.present - a.present || b.width - a.width);
   return padRows((choices[0] ?? candidates[0]).records.map(({ cells }) => cells));
 };

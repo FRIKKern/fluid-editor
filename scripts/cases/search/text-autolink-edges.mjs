@@ -15,6 +15,11 @@ export default ({ query }) => {
   check('Email www.example.org@other.org.', [['www.example.org@other.org', 'mailto:www.example.org@other.org']]);
   check('caféhttps://example.org and éname@example.org and a@example.orgé', []);
   check('Use help+news@sub.example.org.', [['help+news@sub.example.org', 'mailto:help+news@sub.example.org']]);
+  check('Email:help@example.org', [['help@example.org', 'mailto:help@example.org']]);
+  check('Contact:a@b.com', [['a@b.com', 'mailto:a@b.com']]);
+  check('https://user:pass@example.org', []);
+  check('mailto:help@example.org', []);
+  check('//user:pass@example.org or mailto:help@example.org?subject=Contact:a@b.com', []);
   check('See ‘https://example.org/O’Connor?q=don’t’.', [
     ['https://example.org/O’Connor?q=don’t', 'https://example.org/O’Connor?q=don’t'],
   ]);

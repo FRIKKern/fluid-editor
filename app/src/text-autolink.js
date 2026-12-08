@@ -30,7 +30,10 @@ export function autoLinks(text) {
     if (!/^[a-z0-9-]+(?:\.[a-z0-9-]+)+\.?$/i.test(host) || (bare && !/^www\.[^.]+\.[a-z]/i.test(host))) continue;
     add(m.index, w, href);
   }
-  for (const m of s.matchAll(/(?<![\p{L}\p{M}\p{N}_.%+@/:-])[a-z0-9][\w%+-]*(?:\.[\w%+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?!\.?[\p{L}\p{M}\p{N}_-])/giu)) add(m.index, m[0], `mailto:${m[0]}`);
+  // Skip URL tokens here too, including credentials in URLs rejected above.
+  for (const m of s.matchAll(/(?:\/\/|\bmailto:)[^\s<>"'`‘“”«»‹›]+|(?<![\p{L}\p{M}\p{N}_.%+@/-])([a-z0-9][\w%+-]*(?:\.[\w%+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?!\.?[\p{L}\p{M}\p{N}_-]))/giu)) {
+    if (m[1]) add(m.index, m[1], `mailto:${m[1]}`);
+  }
   for (const m of s.matchAll(/(?<![\w@./+,-])\+?\(?\d[\d (). -]{5,}\d(?![\w@])/g)) {
     const w = m[0], plus = w.startsWith('+'), digits = w.replace(/\D/g, ''), groups = w.split(/\D+/).filter(Boolean);
     if (digits.length < 7 || digits.length > 15 || (!plus && !/[ (). -]/.test(w))) continue;

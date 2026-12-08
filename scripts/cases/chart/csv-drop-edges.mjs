@@ -31,6 +31,18 @@ export default ({ is }) => {
     tableRows(csv, 'Name,Tea;Coffee;Juice\n"Ada, Jr.",1;2;3'),
     [['Name', 'Tea;Coffee;Juice'], ['Ada, Jr.', '1;2;3']],
   ));
+  is('CSV drop keeps a semicolon in a one-cell header when a quoted label is followed by a comma', same(
+    tableRows(csv, 'Memo; status\n"A, Jr.",5'),
+    [['Memo; status', ''], ['A, Jr.', '5']],
+  ));
+  is('CSV drop keeps a comma in a one-cell header when a quoted label is followed by a semicolon', same(
+    tableRows(csv, 'Memo, status\n"Oslo";3,25'),
+    [['Memo, status', ''], ['Oslo', '3,25']],
+  ));
+  is('CSV drop detects consistent tab-separated columns', same(
+    tableRows(csv, 'Name\tNote\nAda\tBlack, green; white\nGrace\tBlack'),
+    [['Name', 'Note'], ['Ada', 'Black, green; white'], ['Grace', 'Black']],
+  ));
   is('CSV drop uses the semicolon after a quoted label in a ragged semicolon file', same(
     tableRows(csv, 'City;Quarter;Net, gross\n"Oslo";3,25'),
     [['City', 'Quarter', 'Net, gross'], ['Oslo', '3,25', '']],
