@@ -233,7 +233,7 @@ function emphasis(s, i, ctx) {
   }
   return null;
 }
-const INLINE_DESTINATION = /^\(\s*(<[^<>\n]*>|(?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*)(?:\s+("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?\s*\)/d;
+const INLINE_DESTINATION = /\(\s*(<[^<>\n]*>|(?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*)(?:\s+("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^)\\]|\\.)*\)))?\s*\)/dy;
 
 function labelEnd(s, i) {
   let depth = 0;
@@ -246,19 +246,24 @@ function labelEnd(s, i) {
 }
 
 // [text](dest "title"), [text][ref], [text][] or [text], from the [ at i.
-function link(s, i, ctx) {
-  const j = labelEnd(s, i);
-  if (j < 0) return null;
-  const label = s.slice(i + 1, j), rest = s.slice(j + 1);
-  const m = INLINE_DESTINATION.exec(rest);
-  if (m) return { text: label, href: m[1].replace(/^<|>$/g, '').replace(/\\(.)/g, '$1'), title: m[2] ? m[2].slice(1, -1).replace(/\\(.)/g, '$1') : null, end: j + 1 + m[0].length };
+function link(s, i, ctx, j = labelEnd(s, i), limit = s.length) {
+  if (j < 0 || j >= limit) return null;
+  INLINE_DESTINATION.lastIndex = j + 1;
+  const m = s[j + 1] === '(' && INLINE_DESTINATION.exec(s);
+  if (m && INLINE_DESTINATION.lastIndex <= limit) {
+    const [from, to] = m.indices[1], wrapped = m[1].startsWith('<') && m[1].endsWith('>') ? 1 : 0;
+    return { text: s.slice(i + 1, j), href: m[1].replace(/^<|>$/g, '').replace(/\\(.)/g, '$1'), title: m[2] ? m[2].slice(1, -1).replace(/\\(.)/g, '$1') : null,
+      end: INLINE_DESTINATION.lastIndex, address: [from + wrapped, to - wrapped] };
+  }
+  if (!ctx.refs.size) return null;
+  const label = s.slice(i + 1, j), rest = s.slice(j + 1, limit);
   const r = rest.match(/^\[([^\]]*)\]/), key = (r && r[1] ? r[1] : label).toLowerCase().replace(/\s+/g, ' ').trim(), def = ctx.refs.get(key);
   return def ? { text: label, href: def.href, title: def.title, end: j + 1 + (r ? r[0].length : 0) } : null;
 }
 
 const HR = /^ {0,3}([-*_])(?: *\1){2,} *$/;
 const FENCE = /^ {0,3}(`{3,}|~{3,})[ ]*([^\s`]*)([^`]*)$/;
-const HEADING = /^ {0,3}(#{1,6})(?:[ ]+(.*?))??(?:[ ]+#+)?[ ]*$/;
+const HEADING = /^ {0,3}(#{1,6})(?:[ ]+(.*?))??(?:[ ]+#+)?[ ]*$/d;
 const QUOTE = /^ {0,3}>/;
 const ITEM = /^( {0,3})([-+*]|\d{1,9}[.)])( +|$)/;
 const SETEXT = /^ {0,3}(=+|-+) *$/;
@@ -316,7 +321,10 @@ function blocks(lines, ctx, tight = false, offset = 0) {
       continue;
     }
     const h = HR.test(line) ? null : line.match(HEADING);
-    if (h) { markInline(i, i + 1); out.push(`<h${h[1].length}>${inline(h[2] || '', ctx)}</h${h[1].length}>\n`); i++; continue; }
+    if (h) {
+      if (h.indices[2]) ctx.scanInline?.(offset + i, [line], ...h.indices[2]);
+      out.push(`<h${h[1].length}>${inline(h[2] || '', ctx)}</h${h[1].length}>\n`); i++; continue;
+    }
     if (HR.test(line)) { out.push('<hr>\n'); i++; continue; }
     if (QUOTE.test(line)) {
       const body = [];
@@ -440,38 +448,66 @@ export function markdownLineKinds(lines) {
 }
 export const refKey = (label) => label.toLowerCase().replace(/\s+/g, ' ').trim();
 
-const ADDRESS_TOKEN = /<!--[\s\S]*?(?:-->|$)|(?<!`)(?<ticks>`+)(?!`)[\s\S]*?(?<!`)\k<ticks>(?!`)|\\[^\r\n]|!\[|[<\[\]]/g;
+const ADDRESS_TOKEN = /\\[!-/:-@[-`{-~]|`+|!\[|[<\[\]]/g;
 
-function scanInlineDestinations(source, visit) {
-  const tokens = new RegExp(ADDRESS_TOKEN);
-  let depth = 0;
+function labelEnds(source) {
+  const open = [], ends = new Int32Array(source.length);
+  for (const token of source.matchAll(/\\[\s\S]|[\[\]]/g)) {
+    if (token[0] === '[') open.push(token.index);
+    if (token[0] === ']' && open.length) ends[open.pop()] = token.index;
+  }
+  return ends;
+}
+
+// Index the next matching run by length. An opener can start just after an escaped backtick.
+function codeClosers(source) {
+  const closes = new Int32Array(source.length), next = new Map();
+  for (let i = source.length - 1; i >= 0; i--) {
+    if (source[i] !== '`') continue;
+    const end = i + 1;
+    for (; source[i] === '`'; i--) closes[i] = next.get(end - i) ?? 0;
+    next.set(end - i - 1, i + 1);
+  }
+  return closes;
+}
+
+function scanInlineDestinations(source, refs, visit) {
+  if (!source.includes('[')) return;
+  const tokens = new RegExp(ADDRESS_TOKEN), ends = labelEnds(source);
+  const labels = [], ctx = { refs };
+  let closes;
   for (let token; (token = tokens.exec(source));) {
-    if (token[0] === '<') {
-      const tag = TAG.exec(source.slice(token.index));
+    const parent = labels.at(-1), limit = parent?.close ?? source.length;
+    const at = token.index;
+    if (at === limit) {
+      if (parent.target.address) visit(...parent.target.address);
+      tokens.lastIndex = parent.target.end;
+      labels.pop();
+    } else if (token[0][0] === '`') {
+      closes ??= codeClosers(source);
+      const end = closes[at];
+      if (end && end < limit) tokens.lastIndex = end + token[0].length;
+    } else if (token[0] === '<') {
+      if (source.startsWith('<!--', at)) {
+        const end = source.indexOf('-->', at + 4);
+        tokens.lastIndex = end < 0 ? limit : Math.min(limit, end + 3);
+        continue;
+      }
+      const tag = TAG.exec(source.slice(at, limit));
       if (tag) {
-        tokens.lastIndex = token.index + tag[0].length;
-        if (!tag[1] && DROPPED_WITH_CONTENT.test(tag[2])) tokens.lastIndex += pastDropped(source.slice(tokens.lastIndex), tag[2]);
+        tokens.lastIndex = at + tag[0].length;
+        if (!tag[1] && DROPPED_WITH_CONTENT.test(tag[2])) tokens.lastIndex += pastDropped(source.slice(tokens.lastIndex, limit), tag[2]);
       }
+    } else if (token[0] === '![' || token[0] === '[') {
+      const image = token[0] === '![', open = tokens.lastIndex - 1, close = ends[open];
+      if (!close) continue;
+      const target = link(source, open, ctx, close, limit);
+      if (!target) continue;
+      if (image) {
+        if (target.address) visit(...target.address);
+        tokens.lastIndex = target.end;
+      } else labels.push({ close, target });
     }
-    let after = tokens.lastIndex, link;
-    if (token[0] === '![') {
-      // The renderer reads an image label as text, including backticks that could match outside it.
-      const end = labelEnd(source, token.index + 1);
-      if (end >= 0 && source[end + 1] === '(') {
-        after = end + 1;
-        link = INLINE_DESTINATION.exec(source.slice(after));
-      }
-      if (!link) { depth++; continue; }
-    } else {
-      if (token[0] === '[') depth++;
-      if (token[0] !== ']' || !depth) continue;
-      depth--;
-      if (source[after] === '(') link = INLINE_DESTINATION.exec(source.slice(after));
-      if (!link) continue;
-    }
-    const [start, stop] = link.indices[1], wrapped = link[1].startsWith('<') && link[1].endsWith('>') ? 1 : 0;
-    visit(after + start + wrapped, after + stop - wrapped);
-    tokens.lastIndex = after + link[0].length;
   }
 }
 
@@ -494,14 +530,17 @@ export function mapMarkdownDestinations(text, swap) {
     return row;
   });
   const kinds = markdownLineKinds(rows.map((row) => row.normalized));
+  const refs = new Map();
   const edits = [];
   const visit = (at, end) => {
     const address = text.slice(at, end), next = swap(address);
     if (next !== address) edits.push({ at, end, next });
   };
   const body = rows.filter(({ raw, start }, i) => {
-    const href = kinds[i]?.href;
+    const def = kinds[i], href = def?.href;
     if (href === undefined) return true;
+    const key = refKey(def.label);
+    if (!refs.has(key)) refs.set(key, def);
     const at = /^ {0,3}\[[^\]]+\]:[ \t]*<?/.exec(raw)?.[0].length;
     if (at !== undefined && raw.startsWith(href, at)) visit(start + at, start + at + href.length);
     return false;
@@ -519,7 +558,7 @@ export function mapMarkdownDestinations(text, swap) {
       return span;
     });
     let n = 0;
-    scanInlineDestinations(spans.map(({ part }) => part).join('\n'), (at, end) => {
+    scanInlineDestinations(spans.map(({ part }) => part).join('\n'), refs, (at, end) => {
       while (spans[n + 1]?.at <= at) n++;
       visit(at + spans[n].offset, end + spans[n].offset);
     });

@@ -225,7 +225,7 @@ export function bindSaveConflict({ win, key, save, open, status, back, started =
     };
     const kept = await save(async (raw, afterWrite) => {
       let cleanup;
-      const committed = await writeWithDraftSpace(win, key, (backup) => guard(() => {
+      const committed = await writeWithDraftSpace(win, key, raw, (backup) => guard(() => {
         const store = win.localStorage, at = Date.now();
         // Check after picture preparation and after staging a backup, while lease changes are excluded.
         const fresh = current();

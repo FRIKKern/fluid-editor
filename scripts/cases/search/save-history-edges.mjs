@@ -292,14 +292,31 @@ export default async ({ query }) => {
     query((await stashPictures(JSON.stringify(legacyPage(newMdData, newMdData)))).json === JSON.stringify(legacyPage(`store:${mdId}`, newMdData)),
       'Picture store: saving quoted continuations and table destinations preserves the original Markdown');
 
+    const linkLabel = '[``before ![Foo `literal](SRC)](/about) ``';
     for (const source of ['![Foo `literal](SRC) `', '![Foo `literal](SRC "a ` title")',
       '# ![Foo `literal](SRC) `', '> ![Foo `literal](SRC) `', '| Image |\n| --- |\n| ![Foo `literal](SRC) ` |',
-      '[![Foo `literal](SRC)](/about) `']) {
+      '[![Foo `literal](SRC)](/about) `', linkLabel, `## ${linkLabel}`, `| Image |\n| --- |\n| ${linkLabel} |`,
+      `> A quote\r\n${linkLabel}`, '[``before ![Foo `literal](SRC)](/about "a `` title")',
+      '[``before ![Foo `literal](SRC)][about] ``\n\n[about]: /about']) {
       const model = (src) => markdownBlock(source.replace('SRC', src));
       const restored = await fillPictures(model(legacyRef));
       query(restored.text === model(legacyData).text && markdownHtml(restored.text).includes(`<img src="${legacyData}" alt="Foo \`literal"`)
         && (await stashPictures(JSON.stringify(model(newMdData)))).json === JSON.stringify(model(`store:${mdId}`)),
       `Picture store: the image destination survives a literal backtick in ${source}`);
+    }
+    for (const source of [
+      '[``![Example](CODE)`` ![Hero](SRC)](/about "literal ` in the title")',
+      '## [``![Example](CODE)`` ![Hero](SRC)](/about)',
+      '| Images |\n| --- |\n| [``![Example](CODE)`` ![Hero](SRC)](/about) |',
+      '> [``![Example](CODE)\ncontinued`` ![Hero](SRC)](/about)',
+      '\\``![Example](CODE)` ![Hero](SRC)',
+    ]) {
+      const model = (src) => markdownBlock(source.replace('CODE', legacyRef).replace('SRC', src));
+      const restored = await fillPictures(model(legacyRef));
+      const html = markdownHtml(restored.text);
+      query(restored.text === model(legacyData).text && html.includes(`<code>![Example](${legacyRef})`)
+        && html.includes(`<img src="${legacyData}" alt="Hero">`),
+      `Picture store: a code span stays literal beside a real image in ${source}`);
     }
 
     store.set(sk, JSON.stringify([{ at, model: { sections: 'broken' } }]));

@@ -210,7 +210,7 @@ import { fieldsFromText, previewHtml as pastePreviewHtml } from './form-paste-fi
 import { bindPreviewDevice } from './preview-device.js';
 import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js'; import './key-hints.js';
-import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict, readSaveState } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
+import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, draftForSave, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict, readSaveState } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js'; import { styleSearch, bindStyleSearch } from './ss-search.js';
@@ -287,12 +287,11 @@ function load(raw) {
 }
 // The page as json, its pictures kept in the picture store and 'store:' references in its text (picture-store.js).
 // 'ok', 'changed' if another writer intervened, or 'full' or 'blocked' as the browser said.
-async function persist(json, write) {
-  const key = keyFor(page);
+async function persist(json, write, afterWrite) {
   const out = await stashPictures(json);
   if (out.fail) return out.fail;
   try {
-    return (await write(out.json, () => clearDraft(key))) ? 'ok' : 'changed';
+    return (await write(out.json, afterWrite)) ? 'ok' : 'changed';
   } catch (e) {
     return failOf(e);
   }
@@ -11423,9 +11422,14 @@ function isDirty() { return JSON.stringify(model) !== savedJson || !!(editing &&
 // The page as it was when Save was pressed is what is kept, though the pictures are written first.
 async function savePage(write, signal) {
   if (editing) finishTextEdit(); // The words still in the edit go in, as with Exit
-  const json = JSON.stringify(model);
-  let kept = await persist(json, write);
-  while (!signal?.aborted && kept === 'full' && dropOldestVersion(keyFor(page))) kept = await persist(json, write);
+  const json = JSON.stringify(model), key = keyFor(page);
+  const finishDraft = draftForSave(key, savedJson, json);
+  const afterWrite = () => {
+    savedJson = json;
+    return finishDraft(JSON.stringify(model));
+  };
+  let kept = await persist(json, write, afterWrite);
+  while (!signal?.aborted && kept === 'full' && dropOldestVersion(key)) kept = await persist(json, write, afterWrite);
   if (signal?.aborted) return false;
   if (kept === 'ok') {
     const snapshot = JSON.parse(json);
@@ -11435,10 +11439,7 @@ async function savePage(write, signal) {
     keepSitePromo(snapshot); // and this Promotional Pop-up (promo-popup.js)
     keepSiteInfo(snapshot); // and this Mobile Information Bar (info-bar.js)
     keepSiteCode(snapshot); // and Code Injection's Site Header and Footer (code-injection.js)
-    savedJson = json;
-    const current = JSON.stringify(model);
-    if (current !== savedJson) keepDraft(keyFor(page), current, savedJson);
-    keepVersion(keyFor(page), savedJson); // the save menu lists it (save-versions.js)
+    keepVersion(key, json); // the save menu lists it (save-versions.js)
     note('Saved to this browser');
   } else if (kept !== 'changed') {
     note(kept === 'full' ? "This browser's storage is full: Download Page File in the developer menu keeps this page" : 'Save failed: storage is blocked');
@@ -11958,7 +11959,7 @@ function boot() {
   { const q = takeFind(page); if (q) requestAnimationFrame(() => requestAnimationFrame(() => findBar.open(q))); } // opened from Find's All pages (find-pages.js)
   { const at = new URLSearchParams(location.search).get('section'); if (at && S(at)) requestAnimationFrame(() => requestAnimationFrame(() => sectionEl(at)?.scrollIntoView({ block: 'start', behavior: 'instant' }))); } // ?section=id, from a published page's Edit button (page-edit-link.js)
   { const r = takeShow(page); if (r) requestAnimationFrame(() => requestAnimationFrame(() => showProblem(r))); } // Show from Export's check on another page (export-check.js)
-  offerDraft(keyFor(page), savedJson, (m) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); select(null); model = m; ruleForget(); renderAll(); pushStep(undoStack, before, 'Restored unsaved changes'); redoStack.length = 0; keepSteps(); note('Restored unsaved changes'); updateUi(); });
+  offerDraft(keyFor(page), savedJson, (m) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); select(null); model = m; ruleForget(); renderAll(); pushStep(undoStack, before, 'Restored unsaved changes'); redoStack.length = 0; keepSteps(); note('Restored unsaved changes'); updateUi(); }, window, openedSave.raw);
   // Expose state for automated checks (cmux / Playwright).
   // Replay mode (?replay) always hides the inspector so the canvas width matches the oracle frame.
   if (new URLSearchParams(location.search).has('replay')) document.body.classList.add('is-replay');

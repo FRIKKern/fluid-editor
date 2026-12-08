@@ -5,7 +5,7 @@
 // unsafe inputs' script and data hrefs through the link editor, social links, published buttons and stored text links.
 // Runs in npm run check.
 import { readFileSync } from 'node:fs';
-import { markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
+import { mapMarkdownDestinations, markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
 import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle, mdEnter, mdBackspace, mdLines } from '../app/src/markdown-edit.js';
 import { linkKind, linkValue } from '../app/src/link-kinds.js';
 import { eventHref, parseEvent, icsText, googleCalendarUrl } from '../app/src/calendar-link.js';
@@ -574,6 +574,36 @@ for (const [name, ok, seen] of [
   ]) {
     n++;
     if (got !== want) { bad++; console.error(`${name}: ${JSON.stringify(got)}`); }
+  }
+}
+// A run of incomplete labels leaves every opener literal and must not repeatedly scan the same suffix.
+for (const label of ['![', '[']) {
+  const sizes = [1_000, 2_000, 4_000, 8_000];
+  const samples = sizes.map((size) => label.repeat(size));
+  const withImage = `${samples.at(-1)} ![Photo](/before.png)`;
+  const swap = (address) => address === '/before.png' ? '/after.png' : address;
+  n++;
+  if (mapMarkdownDestinations(withImage, swap) !== `${samples.at(-1)} ![Photo](/after.png)`) {
+    bad++; console.error(`Markdown: incomplete ${label} labels hid the following image`);
+  }
+  let visited = 0, unchanged = true;
+  const identity = (address) => { visited++; return address; };
+  const batch = (source) => {
+    const start = performance.now();
+    for (let i = 0; i < 12; i++) unchanged = (mapMarkdownDestinations(source, identity) === source) && unchanged;
+    return (performance.now() - start) / 12;
+  };
+  samples.forEach(batch);
+  const timings = samples.map(() => []);
+  for (let round = 0; round < 7; round++) {
+    for (const [i, source] of samples.entries()) timings[i].push(batch(source));
+  }
+  const medians = timings.map((samples) => samples.sort((a, b) => a - b)[3]);
+  const result = `Markdown: incomplete ${label} at 1k / 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(3)).join(' / ')} ms`;
+  console.log(result);
+  n++;
+  if (!unchanged || visited || medians[3] >= 16 * medians[0]) {
+    bad++; console.error(`${result} (8× input must cost less than 16× and stay literal)`);
   }
 }
 if (bad) { console.error(`Markdown: ${bad} of ${n} wrong`); process.exit(1); }
