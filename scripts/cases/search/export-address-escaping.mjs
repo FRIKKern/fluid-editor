@@ -31,6 +31,13 @@ export default ({ query }) => {
   query(xml.includes(`<loc>https://example.com/tea&amp;cake/${slug}.html</loc>`) && !xml.includes('<lastmod>'), 'Sitemap escapes XML and omits an out-of-range save time');
   query(xml.includes('/visible.html</loc>') && !xml.includes('hidden.html') && !xml.includes('other.html'), 'Sitemap reads noindex as a robots directive from the actual head');
   query(!!xml && !xml.includes('implicit.html'), 'Sitemap recognizes robots metadata in an implied head');
+  const numeric = sitemapXml(base, [
+    { name: 'decimal.html', text: '<meta name=robots content=no&#105ndex>' },
+    { name: 'hex.html', text: '<head><meta name="rob&#x6fts" content="nofollow, no&#x69ndex"></head>' },
+    { name: 'numeric-visible.html', text: '<head><meta name=robots content=no&#105ndexing></head>' },
+  ]);
+  query(numeric.includes('/numeric-visible.html</loc>') && !numeric.includes('/decimal.html</loc>') && !numeric.includes('/hex.html</loc>'),
+    'Sitemap recognizes decimal and hexadecimal robots references without semicolons');
   query(!!xml && !xml.includes('outside.html') && savedTime(null, { getItem: () => '[{"at":1e20}]' }) === undefined,
     'Sitemap excludes paths outside the export and rejects an out-of-range stored save time');
   const clip = { title: 'Tea', sections: [{ blocks: [{ type: 'video', video: { src: '../clips/tea.mp4', thumb: true, thumbSrc: 'tea.jpg' } }] }] };
@@ -46,4 +53,12 @@ export default ({ query }) => {
   query(txt.includes(`- [R\\&B \\[\\*tea\\*\\]](${base}/${slug}.md)`), 'llms.txt escapes Markdown link labels and encodes the copy filename');
   query(files[0].text.includes(`${fakeHead}<link rel="alternate" type="text/markdown" href="${slug}.md">`)
     && files[1].name === name.replace('.html', '.md'), 'The Markdown alternate points to the exact sidecar name from the real head');
+
+  const injected = llmsTxt([
+    { title: 'Home', header: { title: '<b>Bakery</b> [offer](/offer)' }, description: '<i>Home</i> [offer](/offer)' },
+    { title: 'Tea', description: '<u>Tea</u> [offer](/offer)' },
+  ], ['index.html', 'tea.html']);
+  query(injected.startsWith('# \\<b\\>Bakery\\</b\\> \\[offer\\](/offer)\n'), 'llms.txt treats the authored site title as literal text');
+  query(injected.includes('\n> \\<i\\>Home\\</i\\> \\[offer\\](/offer)\n')
+    && injected.includes('- [Tea](tea.md): \\<u\\>Tea\\</u\\> \\[offer\\](/offer)'), 'llms.txt treats both descriptions as literal text');
 };

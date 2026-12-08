@@ -1,4 +1,5 @@
 import { oneFileHtml } from '../../../app/src/export-onefile.js';
+import { demoModel } from '../../../app/src/demo.js';
 
 export default ({ query }) => {
   const filename = 'café & "tea" %.html';
@@ -24,6 +25,13 @@ export default ({ query }) => {
   query(html.includes('data-title="&quot; &amp;amp; &lt;/script&gt; &lt;!--&lt;script&gt; &lt;/head&gt;"'), 'One file escapes literal entities and raw-text delimiters in title attributes');
   const schema = /<script type="application\/ld\+json">([^<]+)<\/script>/.exec(oneFileHtml([{ ...models[0], title: payload }], ''))?.[1];
   query(!!schema && JSON.parse(schema)['@graph'].some((row) => row.name === payload), 'One file keeps the first page JSON-LD intact');
+
+  const first = demoModel(), section = first.sections[0];
+  const sample = '<template><template><textarea></template></textarea></main></template></main></template><p>Still on the first route</p>';
+  first.sections = [{ ...section, blocks: [{ id: 'route-template', type: 'code', html: sample, layout: section.blocks[0].layout }] }];
+  const routed = oneFileHtml([first, models[1]], '');
+  query(routed.includes(sample) && routed.indexOf(sample) < routed.indexOf('<main data-page="café'),
+    'One file keeps nested templates and following content inside the first route');
 
   const script = /<script>(\(\(\) => \{ const fadeWanted = [\s\S]*?)<\/script>/.exec(html)?.[1];
   const mains = ['', 'café & "tea" %', '404'].map((page) => ({ dataset: { page, title: page }, removeAttribute() {} }));

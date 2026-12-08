@@ -1,4 +1,5 @@
 import { folderFiles, folderNames } from '../../../app/src/export-folders.js';
+import { siteFiles, zipFiles } from '../../../app/src/export-site.js';
 
 export default ({ query }) => {
   const name = 'café & "tea" #1%.html';
@@ -17,5 +18,34 @@ export default ({ query }) => {
     let rejected = false;
     try { folderNames(input); } catch { rejected = true; }
     query(rejected, `Folder export rejects invalid or conflicting names ${JSON.stringify(input)}`);
+  }
+
+  const models = [{ title: 'Home', sections: [] }, { title: 'Tea Room', file: '../tea.html', sections: [] }];
+  const flat = siteFiles(models, '');
+  for (const folders of [false, true]) {
+    const mode = folders ? 'Folders' : 'Flat';
+    const expected = folders ? 'tea-room/index.html' : 'tea-room.html';
+    let safe = false;
+    try {
+      const entries = folders ? folderFiles(flat) : flat;
+      const archive = zipFiles(entries), headers = new DataView(archive.buffer);
+      const end = archive.length - 22, count = headers.getUint16(end + 10, true);
+      let offset = headers.getUint32(end + 16, true);
+      const decoder = new TextDecoder();
+      const names = [];
+      for (let i = 0; i < count; i++) {
+        const length = headers.getUint16(offset + 28, true);
+        const start = offset + 46;
+        names.push(decoder.decode(archive.subarray(start, start + length)));
+        offset = start + length;
+      }
+      safe = names.includes(expected) && !names.includes(models[1].file);
+    } catch {}
+    query(safe, `${mode} ZIP uses the title for an unsafe explicit page filename`);
+  }
+  for (const name of ['../tea.html', 'tea/../index.html', '/tea.html', 'tea\\index.html', 'C:tea.html', 'tea/.. /index.html', 'tea\u0000.html']) {
+    let rejected = false;
+    try { zipFiles([{ name, text: '' }]); } catch (error) { rejected = error instanceof TypeError; }
+    query(rejected, `ZIP rejects an invalid final entry name ${JSON.stringify(name)}`);
   }
 };

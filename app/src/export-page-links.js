@@ -2,15 +2,17 @@
 import { keyFor } from './model-key.js';
 import { fileName } from './page-file.js';
 import { madePages, sitePages } from './page-list.js';
+import { isExportPath } from './export-folders.js';
 
 // Number colliding titles in page order.
 // A model's own file (Page Not Found is 404.html) is reserved before any title is named, so a page titled 404 gets
-// 404-2.html, never the real 404.html.
+// 404-2.html, never the real 404.html. Invalid explicit paths fall back to the page title.
 export function pageNames(models) {
-  const seen = new Set(), own = models.map((m) => (m.file && !seen.has(m.file) ? (seen.add(m.file), m.file) : null));
+  const preferred = models.map(({ file }) => isExportPath(file) ? file : null);
+  const seen = new Set(), own = preferred.map((name) => (name && !seen.has(name) ? (seen.add(name), name) : null));
   return models.map((m, i) => {
     if (own[i]) return own[i];
-    const base = (m.file || fileName(m.title, 'html')).replace(/\.html$/, '');
+    const base = (preferred[i] || fileName(m.title, 'html')).replace(/\.html$/, '');
     let name = `${base}.html`;
     for (let n = 2; seen.has(name); n++) name = `${base}-${n}.html`;
     seen.add(name);

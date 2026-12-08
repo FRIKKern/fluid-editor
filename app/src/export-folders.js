@@ -7,7 +7,7 @@ const FOLDERS_KEY = 'fluid-editor:export-folders:v1';
 const TAG = /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-z][\w:.-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>/gi;
 const ATTR = /(\s+)([^\s=/"'<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?/g;
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
-const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp', 'noscript']);
+const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'xmp', 'noembed', 'noframes', 'noscript']);
 const HEAD_TAGS = new Set(['base', 'link', 'meta', 'noscript', 'script', 'style', 'title']);
 const escapeHtml = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -15,7 +15,7 @@ export const encodeFilePath = (path) => path.split('/').map((part) => encodeURIC
   .replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)).join('/');
 
 export function decodeExportText(text) {
-  return text.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (all, dec, hex, name) => {
+  return text.replace(/&(?:#(?:(\d+)|x([\da-f]+));?|([a-z]+);)/gi, (all, dec, hex, name) => {
     if (name) {
       const key = name.toLowerCase();
       return Object.hasOwn(ENTITIES, key) ? ENTITIES[key] : all;
@@ -50,14 +50,17 @@ export function exportRawEnd(html, name, at) {
   return html.length;
 }
 
-// Read whole tags, including their quoted values, without treating comments or raw text as markup.
-export function* exportTags(html) {
+// Read whole tags, including their quoted values. Template markup is inert but still needs link rewriting.
+export function* exportTags(html, { includeTemplates = false } = {}) {
   const tags = new RegExp(TAG);
+  let templates = 0;
   for (let match; (match = tags.exec(html));) {
     const [, close, name, attrs] = match;
     if (!name) continue;
     const key = name.toLowerCase();
     if (!close && RAW_TEXT.has(key)) tags.lastIndex = exportRawEnd(html, key, tags.lastIndex);
+    if (!includeTemplates && key === 'template') { templates = Math.max(0, templates + (close ? -1 : 1)); continue; }
+    if (templates) continue;
     yield { name: key, close: !!close, attrs, text: html.slice(match.index, tags.lastIndex), at: match.index };
   }
 }
@@ -82,11 +85,10 @@ export function changeExportAttributes(tag, change) {
 }
 
 export function exportHead(html) {
-  let explicit = false, templates = 0;
+  let explicit = false;
   const tags = [];
   for (const tag of exportTags(html)) {
-    if (tag.name === 'template') { templates = Math.max(0, templates + (tag.close ? -1 : 1)); continue; }
-    if (templates || tag.name === 'html') continue;
+    if (tag.name === 'html') continue;
     if (tag.name === 'body') break;
     if (tag.name === 'head') {
       if (tag.close) return { end: tag.at, tags };
@@ -105,7 +107,7 @@ export function rewriteFileLinks(html, names, hrefOf) {
   const find = (map, path) => map.get(path) ?? map.get(`${path}.html`);
   const out = [];
   let at = 0;
-  for (const tag of exportTags(html)) {
+  for (const tag of exportTags(html, { includeTemplates: true })) {
     if (tag.close) continue;
     const text = changeExportAttributes(tag, (key, href) => {
       if (key !== 'href' && key !== 'src') return undefined;
@@ -125,8 +127,8 @@ export function rewriteFileLinks(html, names, hrefOf) {
 }
 
 export const isExportPath = (name) => typeof name === 'string' && name.isWellFormed()
-  && !/^[a-z]:|[\\\u0000-\u001f\u007f]/i.test(name)
-  && name.split('/').every((part) => part && part !== '.' && part !== '..');
+  && !/[:\\\u0000-\u001f\u007f]/.test(name)
+  && name.split('/').every((part) => part && !/^[. ]+$/.test(part));
 
 // A file's folder name: the first page is index.html, every other page but 404.html goes in a folder of its name.
 const placeOf = (name, first) => (name === first ? 'index.html'

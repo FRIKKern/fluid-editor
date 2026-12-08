@@ -22,7 +22,7 @@ import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js';
 import { fillPictures } from './picture-store.js';
 import { shareAssets } from './export-shared.js';
 import { askSiteAddress, withSitemap } from './export-sitemap.js';
-import { folderFiles, bindFolders } from './export-folders.js';
+import { folderFiles, bindFolders, isExportPath } from './export-folders.js';
 import { bindOneFile } from './export-onefile.js';
 import { withRedirects } from './url-mappings.js';
 import { withFeed } from './site-feed.js';
@@ -72,7 +72,10 @@ export function zipFiles(files, when = new Date()) {
   const date = ((Math.max(1980, when.getFullYear()) - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate();
   let offset = 0;
   for (const f of files) {
-    const name = enc.encode(f.name), data = typeof f.text === 'string' ? enc.encode(f.text) : f.text, crc = crc32(data);
+    // Every archive entry must be relative to its extraction root in either layout.
+    const path = f.name;
+    if (!isExportPath(path)) throw new TypeError('Invalid ZIP entry path');
+    const name = enc.encode(path), data = typeof f.text === 'string' ? enc.encode(f.text) : f.text, crc = crc32(data);
     const head = (sig, extra) => {
       const b = new Uint8Array(extra + name.length), v = new DataView(b.buffer);
       v.setUint32(0, sig, true);

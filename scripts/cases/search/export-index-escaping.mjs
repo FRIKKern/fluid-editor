@@ -10,6 +10,8 @@ export default ({ query }) => {
   const home = { title: 'Home', sections: [] }, tea = { title: 'Tea & "cake"', sections: [] };
   const fake = [{ name: 'home.html', text: '<script>const markup = `<div class="search-block">`;</script>' }];
   query(withSearchIndex(fake, [home], ['home.html']) === fake, 'Text inside a script cannot make the export add a search index');
+  const inert = [{ name: 'home.html', text: '<body><template><template></template><div class="search-block"></div></template></body>' }];
+  query(withSearchIndex(inert, [home], ['home.html']) === inert, 'An inert template cannot add a search index or cross-page search markup');
   const files = withSearchIndex([
     { name: 'home.html', text: '<body><div CLASS=\'other search-block\'></div></body>' },
     { name, text: '<body></body>' },

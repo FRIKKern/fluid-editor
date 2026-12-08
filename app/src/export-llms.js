@@ -9,7 +9,7 @@ import { encodeFilePath, exportHead, isExportPath } from './export-folders.js';
 
 const mdName = (name) => name.replace(/\.html$/, '.md');
 const hasCopy = (model, name) => !!model && isExportPath(name) && name.endsWith('.html');
-const linkText = (s) => s.replace(/[\\`*_[\]<>~&]/g, '\\$&');
+const inlineText = (s) => s.replace(/[\\`*_[\]<>~&#]/g, '\\$&');
 const destination = (s) => s.replace(/[\\()]/g, '\\$&').replace(/&(?=(?:#\w+|[a-z][a-z\d]+);)/gi, '\\&');
 const oneLine = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 
@@ -26,9 +26,9 @@ export function llmsTxt(models, names, base = '') {
     const name = names[i];
     if (!hasCopy(m, name) || m.noindex || m.hideFromSearch || /(^|\/)404\.html$/.test(name)) return [];
     const path = encodeFilePath(mdName(name)), href = base ? `${base}/${path}` : path, d = oneLine(pageDescription(m));
-    return [`- [${linkText(oneLine(m.title) || 'Page')}](${destination(href)})${d ? `: ${d}` : ''}`];
+    return [`- [${inlineText(oneLine(m.title) || 'Page')}](${destination(href)})${d ? `: ${inlineText(d)}` : ''}`];
   });
-  return `# ${site}\n${about ? `\n> ${about}\n` : ''}\n## Pages\n\n${rows.join('\n')}${rows.length ? '\n' : ''}`;
+  return `# ${inlineText(site)}\n${about ? `\n> ${inlineText(about)}\n` : ''}\n## Pages\n\n${rows.join('\n')}${rows.length ? '\n' : ''}`;
 }
 
 // The page's head names its Markdown copy, by its file name in the same folder.
