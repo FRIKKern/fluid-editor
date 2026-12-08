@@ -184,7 +184,37 @@ const NO_RECONSTRUCTION = new Set([
 ].filter(kind => kind !== 'xmp'));
 const ATTRIBUTE_TAGS = new Set([...FORMATTING, 'annotation-xml', 'image', 'img', 'input', 'section']);
 
-const formattingList = () => ({ last: null, matches: new Map(), kinds: new Map() });
+const formattingList = (previous = null) => ({
+  previous, first: null, last: null, lastOpen: null, matches: new Map(), kinds: new Map(), slices: [], revision: 0,
+});
+
+function setFormattingLinks(entry, previous, previousKind) {
+  if (entry.previous === previous && entry.previousKind === previousKind) return;
+  // A reconstructed stack slice sees the links as they were when it opened. In particular, an
+  // entry evicted by Noah's Ark still occupies its original place on the open stack.
+  (entry.history ??= []).push({ revision: ++entry.list.revision, previous: entry.previous, previousKind: entry.previousKind });
+  entry.previous = previous;
+  entry.previousKind = previousKind;
+}
+
+function formattingLinkAt(entry, field, revision) {
+  const history = entry.history;
+  let low = 0, high = history?.length ?? 0;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (history[mid].revision <= revision) low = mid + 1;
+    else high = mid;
+  }
+  return low < (history?.length ?? 0) ? history[low][field] : entry[field];
+}
+
+function liveFormatting(entry) {
+  if (!entry?.removed) return entry;
+  let live = entry.livePrevious;
+  while (live?.removed) live = live.livePrevious;
+  entry.livePrevious = live;
+  return live;
+}
 
 function scanTagTail(text, at, attrs) {
   while (at < text.length) {
@@ -309,6 +339,7 @@ export function pageImages(base, name, text) {
   const page = addressOf(base, name), rootSite = { order: [], hidden: false };
   const scopes = [], htmlOpen = new Map(), foreignOpen = new Map();
   let formatting = formattingList();
+  let formattingOrder = 0;
   let form, initial = true, documentMode = 'quirks', bodyStarted = false, framesetOk = true;
   const startBody = () => {
     if (bodyStarted || htmlOpen.has('template')) return;
@@ -321,15 +352,30 @@ export function pageImages(base, name, text) {
     const special = SPECIAL[elementNamespace ?? 'html'].has(kind);
     const boundsScope = elementNamespace ? special : HTML_SCOPE_BOUNDARY.has(kind);
     entry.depth = depth;
-    entry.previous = open.get(kind);
+    const { slice } = entry;
+    entry.previous = slice ? new Map() : open.get(kind);
     entry.htmlDepth = elementNamespace ? parent?.htmlDepth ?? -1 : depth;
     entry.specialDepth = special ? depth : parent?.specialDepth ?? -1;
     entry.listItemDepth = special && (elementNamespace || !LIST_ITEM_EXCEPTIONS.has(kind)) ? depth : parent?.listItemDepth ?? -1;
     entry.scopeDepth = boundsScope ? depth : parent?.scopeDepth ?? -1;
+    if (boundsScope) entry.formattingLimit = formatting.lastOpen?.order ?? -1;
     entry.tableDepth = entry.tableMode ? depth : parent?.tableDepth ?? -1;
     scopes.push(entry);
-    open.set(kind, depth);
-    if (entry.activeFormat) entry.activeFormat.scope = entry;
+    if (slice) {
+      slice.before = slice.list.lastOpen;
+      for (const name of slice.kinds.keys()) {
+        entry.previous.set(name, open.get(name));
+        open.set(name, depth);
+      }
+      slice.list.slices.push(entry);
+      slice.list.lastOpen = liveFormatting(slice.last);
+    } else {
+      open.set(kind, depth);
+      if (entry.activeFormat) {
+        entry.activeFormat.scope = entry;
+        entry.activeFormat.list.lastOpen = entry.activeFormat;
+      }
+    }
   };
   const pushScope = (kind, elementNamespace = null, attrs = null, site = scopes.at(-1)?.site ?? rootSite) => {
     const tableMode = elementNamespace ? undefined : TABLE_MODES.get(kind);
@@ -350,25 +396,34 @@ export function pageImages(base, name, text) {
     }
     const entry = { kind, elementNamespace, childrenNamespace: childNamespace(kind, attrs, elementNamespace), site, tableMode };
     if (fosterSite) entry.fosterSite = fosterSite;
-    if (!elementNamespace && FORMATTING_MARKERS.has(kind)) {
-      entry.previousFormatting = formatting;
-      formatting = formattingList();
-    }
     attachScope(entry);
+    if (!elementNamespace && FORMATTING_MARKERS.has(kind)) formatting = formattingList(formatting);
     return entry;
   };
-  const popScope = () => {
-    const { kind, previous, elementNamespace, activeFormat, previousFormatting } = scopes.pop();
-    const open = elementNamespace ? foreignOpen : htmlOpen;
+  const restoreOpening = (open, kind, previous) => {
     const prior = liveDepth(previous, 'previous');
     if (prior === undefined) open.delete(kind);
     else open.set(kind, prior);
-    if (activeFormat) activeFormat.scope = null;
-    if (previousFormatting) formatting = previousFormatting;
+  };
+  const popScope = (clearMarker = true) => {
+    const { kind, previous, elementNamespace, activeFormat, slice } = scopes.pop();
+    const open = elementNamespace ? foreignOpen : htmlOpen;
+    if (slice) {
+      for (const [name, depth] of previous) restoreOpening(open, name, depth);
+      slice.list.slices.pop();
+      slice.list.lastOpen = liveFormatting(slice.before);
+    } else {
+      restoreOpening(open, kind, previous);
+      if (activeFormat) {
+        activeFormat.scope = null;
+        activeFormat.list.lastOpen = liveFormatting(activeFormat.previous);
+      }
+      if (clearMarker && !elementNamespace && FORMATTING_MARKERS.has(kind)) formatting = formatting.previous;
+    }
     while (scopes.at(-1)?.removed) scopes.pop();
   };
-  const popThrough = (opening) => {
-    while (scopes.length > opening) popScope();
+  const popThrough = (opening, clearMarkers = true) => {
+    while (scopes.length > opening) popScope(clearMarkers);
   };
   const popImplied = (except) => {
     while (
@@ -396,9 +451,7 @@ export function pageImages(base, name, text) {
     entry.specialDepth = liveDepth(below?.specialDepth ?? -1, 'specialDepth');
     entry.listItemDepth = liveDepth(below?.listItemDepth ?? -1, 'listItemDepth');
     if (htmlOpen.get(entry.kind) !== entry.depth) return;
-    const prior = liveDepth(entry.previous, 'previous');
-    if (prior === undefined) htmlOpen.delete(entry.kind);
-    else htmlOpen.set(entry.kind, prior);
+    restoreOpening(htmlOpen, entry.kind, entry.previous);
   };
   const tableMode = () => scopes[scopes.at(-1)?.tableDepth]?.tableMode;
   const usesInTableRules = (mode) => mode === 'table' || mode === 'table body' || mode === 'row';
@@ -410,123 +463,209 @@ export function pageImages(base, name, text) {
     return tableScope?.fosterSite ?? tableScope?.site ?? rootSite;
   };
   const unlinkFormatting = (entry) => {
-    const { previous, next } = entry;
-    if (next) next.previous = previous;
-    else formatting.last = previous;
+    const { list, previous, next } = entry;
+    if (next) setFormattingLinks(next, previous, next.previousKind);
+    else list.last = previous;
     if (previous) previous.next = next;
+    else list.first = next;
   };
   const linkFormatting = (entry, previous, next = null) => {
-    entry.previous = previous;
+    setFormattingLinks(entry, previous, entry.previousKind);
     entry.next = next;
     if (previous) previous.next = entry;
-    if (next) next.previous = entry;
-    else formatting.last = entry;
+    else entry.list.first = entry;
+    if (next) setFormattingLinks(next, entry, next.previousKind);
+    else entry.list.last = entry;
+  };
+  const unlinkFormattingKind = (entry) => {
+    const { kind, list, previousKind, nextKind } = entry;
+    if (previousKind) previousKind.nextKind = nextKind;
+    if (nextKind) setFormattingLinks(nextKind, nextKind.previous, previousKind);
+    else if (previousKind) list.kinds.set(kind, previousKind);
+    else list.kinds.delete(kind);
   };
   const removeFormatting = (entry) => {
-    const { key, kind, scope } = entry;
+    const { key, list, scope } = entry;
     unlinkFormatting(entry);
-    const matches = formatting.matches.get(key);
+    unlinkFormattingKind(entry);
+    const matches = list.matches.get(key);
     matches.splice(matches.indexOf(entry), 1);
-    if (!matches.length) formatting.matches.delete(key);
-    const count = formatting.kinds.get(kind) - 1;
-    if (count) formatting.kinds.set(kind, count);
-    else formatting.kinds.delete(kind);
+    if (!matches.length) list.matches.delete(key);
     if (scope) scope.activeFormat = null;
+    entry.scope = null;
     entry.removed = true;
+    entry.livePrevious = entry.previous;
+    if (list.lastOpen === entry) list.lastOpen = liveFormatting(entry.previous);
   };
   const rememberFormatting = (kind, attrs, scope) => {
     const key = kind + JSON.stringify([...attrs.keys()].sort().map(name => [name, attrs.get(name)]));
     // Noah's Ark evicts the oldest matching token within the current marker's list.
     const matches = formatting.matches.get(key) ?? [];
     if (matches.length === 3) removeFormatting(matches[0]);
-    const entry = { kind, key, scope, previous: null, next: null, removed: false };
-    linkFormatting(entry, formatting.last);
+    const previous = formatting.last, previousKind = formatting.kinds.get(kind);
+    const entry = { kind, key, scope, list: formatting, order: formattingOrder++, previous, previousKind, next: null, nextKind: null };
+    linkFormatting(entry, previous);
     scope.activeFormat = entry;
+    formatting.lastOpen = entry;
     formatting.matches.set(key, matches);
     matches.push(entry);
-    formatting.kinds.set(kind, (formatting.kinds.get(kind) ?? 0) + 1);
+    if (previousKind) previousKind.nextKind = entry;
+    formatting.kinds.set(kind, entry);
   };
-  const lastFormatting = (kind) => {
-    if (!formatting.kinds.has(kind)) return null;
-    let entry = formatting.last;
-    while (entry.kind !== kind) entry = entry.previous;
-    return entry;
-  };
+  const hasDetachedFormatting = () => formatting.last !== formatting.lastOpen;
   const reconstructFormatting = (foster) => {
-    let entry = formatting.last;
-    if (!entry || entry.scope) return;
-    while (entry.previous && !entry.previous.scope) entry = entry.previous;
-    for (; entry; entry = entry.next) {
-      const parent = scopes.at(-1);
-      const site = foster ? fosterInsertionSite(parent) : parent?.site ?? rootSite;
-      entry.scope = pushScope(entry.kind, null, null, site);
-      entry.scope.activeFormat = entry;
+    if (!hasDetachedFormatting()) return;
+    // Open entries are a prefix of this marker's list. The detached suffix is one stack
+    // slice of non-special HTML nodes, with the same insertion site for all its wrappers.
+    const { first, last, lastOpen, revision } = formatting;
+    const start = lastOpen ? lastOpen.next : first;
+    const kinds = new Map();
+    for (const [kind, entry] of formatting.kinds) {
+      if (entry.order >= start.order) kinds.set(kind, entry);
     }
+    const parent = scopes.at(-1);
+    const site = foster ? fosterInsertionSite(parent) : parent?.site ?? rootSite;
+    const slice = { startOrder: start.order, last, kinds, list: formatting, revision };
+    attachScope({ kind: last.kind, elementNamespace: null, childrenNamespace: null, site, slice });
+  };
+  const isOpenFormatting = (entry) => entry.order <= (entry.list.lastOpen?.order ?? -1);
+  const sliceScope = (entry) => {
+    const { slices } = entry.list;
+    let low = 0, high = slices.length;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (slices[mid].slice.last.order < entry.order) low = mid + 1;
+      else high = mid;
+    }
+    return slices[low];
+  };
+  const previousInSlice = (slice, entry, field = 'previous') => {
+    const previous = formattingLinkAt(entry, field, slice.revision);
+    return previous?.order >= slice.startOrder ? previous : null;
+  };
+  const attachFormattingPrefix = (scope, entry) => {
+    const { slice } = scope;
+    const last = previousInSlice(slice, entry);
+    if (!last) return;
+    const kinds = new Map(slice.kinds);
+    for (const [kind, tail] of kinds) {
+      let previous = tail;
+      while (previous && previous.order >= entry.order) previous = previousInSlice(slice, previous, 'previousKind');
+      if (previous) kinds.set(kind, previous);
+      else kinds.delete(kind);
+    }
+    attachScope({ ...scope, kind: last.kind, slice: { ...slice, last, kinds } });
+  };
+  const cutFormatting = (scope, entry) => {
+    popThrough(scope.depth);
+    if (scope.slice) attachFormattingPrefix(scope, entry);
   };
   const moveFormattingAfter = (entry, bookmark) => {
+    // The adoption agency moves the entry forward across the inner nodes that stayed active.
+    let order = entry.order, previousKind = entry.previousKind;
+    for (let next = entry.next; next; next = next.next) {
+      [next.order, order] = [order, next.order];
+      if (next.kind === entry.kind) previousKind = next;
+      if (next === bookmark) break;
+    }
+    entry.order = order;
+    if (previousKind !== entry.previousKind) {
+      unlinkFormattingKind(entry);
+      const nextKind = previousKind.nextKind;
+      setFormattingLinks(entry, entry.previous, previousKind);
+      entry.nextKind = nextKind;
+      previousKind.nextKind = entry;
+      if (nextKind) setFormattingLinks(nextKind, nextKind.previous, entry);
+      else entry.list.kinds.set(entry.kind, entry);
+    }
     unlinkFormatting(entry);
     linkFormatting(entry, bookmark, bookmark.next);
-    const matches = formatting.matches.get(entry.key);
-    if (matches.length === 1) return;
-    matches.splice(matches.indexOf(entry), 1);
-    let previous = bookmark;
-    while (previous && previous.key !== entry.key) previous = previous.previous;
-    matches.splice(previous ? matches.indexOf(previous) + 1 : 0, 0, entry);
+    entry.list.matches.get(entry.key).sort((a, b) => a.order - b.order);
   };
-  const adoptFormatting = (active, blockDepth) => {
-    const { depth } = active.scope;
+  const formattingScope = (entry, site) => ({
+    kind: entry.kind, elementNamespace: null, childrenNamespace: null, site, activeFormat: entry.removed ? null : entry,
+  });
+  const adoptFormatting = (active, scope, blockDepth) => {
     const inner = [];
-    for (let i = blockDepth - 1, count = 0; i > depth; i--) {
-      if (scopes[i].removed) continue;
-      count++;
-      const entry = scopes[i].activeFormat;
-      if (!entry) continue;
-      if (count > 3) removeFormatting(entry);
-      else inner.push(scopes[i]);
+    let count = 0;
+    for (let i = blockDepth - 1; i >= scope.depth; i--) {
+      const node = scopes[i];
+      if (node.removed) continue;
+      if (node.slice) {
+        for (let entry = node.slice.last; entry && entry !== active; entry = previousInSlice(node.slice, entry)) {
+          if (++count > 3) {
+            if (!entry.removed) removeFormatting(entry);
+          } else if (!entry.removed) inner.push(formattingScope(entry, node.site));
+        }
+      } else if (i > scope.depth) {
+        count++;
+        if (node.activeFormat) {
+          if (count > 3) removeFormatting(node.activeFormat);
+          else inner.push(node);
+        }
+      }
     }
-    if (inner.length) moveFormattingAfter(active, inner[0].activeFormat);
     // Formatting wrappers share their parent's image run. Rebuild the open stack around the block
     // without reinserting any image runs that are already in that tree position.
     const suffix = scopes.slice(blockDepth).filter(entry => !entry.removed);
-    popThrough(depth);
+    cutFormatting(scope, active);
+    if (inner.length) moveFormattingAfter(active, inner[0].activeFormat);
     for (const entry of inner.reverse()) attachScope(entry);
     const [block, ...children] = suffix;
     attachScope(block);
-    active.scope = pushScope(active.kind);
-    active.scope.activeFormat = active;
+    attachScope(formattingScope(active, block.site));
     for (const entry of children) attachScope(entry);
   };
   const closeFormatting = (kind) => {
     const parent = scopes.at(-1);
     if (parent?.elementNamespace === null && parent.kind === kind && !parent.activeFormat) {
-      popScope();
-      return;
+      if (!parent.slice || parent.slice.last.removed) {
+        cutFormatting(parent, parent.slice?.last);
+        return;
+      }
     }
     for (let iteration = 0; iteration < 8; iteration++) {
       const current = scopes.at(-1);
       const boundary = current?.scopeDepth ?? -1;
-      const special = liveDepth(current?.specialDepth ?? -1, 'specialDepth');
-      const active = lastFormatting(kind);
+      const active = formatting.kinds.get(kind);
       if (!active) {
+        const special = liveDepth(current?.specialDepth ?? -1, 'specialDepth');
         const depth = htmlEndOpening(kind, htmlOpen, boundary, special);
-        if (depth >= 0) popThrough(depth);
+        if (depth >= 0) cutFormatting(scopes[depth], scopes[depth].slice?.kinds.get(kind));
         return;
       }
-      if (!active.scope) {
+      if (!isOpenFormatting(active)) {
         removeFormatting(active);
         return;
       }
-      const { depth } = active.scope;
+      // Reject virtual nodes below the boundary by list order before looking up their slice.
+      if (!active.scope && active.order <= (scopes[boundary]?.formattingLimit ?? -1)) return;
+      const scope = active.scope ?? sliceScope(active);
+      const { depth } = scope;
       if (depth < boundary) return;
+      const special = liveDepth(current?.specialDepth ?? -1, 'specialDepth');
       if (special < depth) {
-        popThrough(depth);
+        cutFormatting(scope, active);
         removeFormatting(active);
         return;
       }
       let blockDepth = depth + 1;
       while (scopes[blockDepth].removed || scopes[blockDepth].specialDepth !== blockDepth) blockDepth++;
-      adoptFormatting(active, blockDepth);
+      adoptFormatting(active, scope, blockDepth);
     }
+  };
+  const removeVirtualAnchor = (scope, anchor) => {
+    // An out-of-scope predecessor can leave the middle of the stack. Keep both sides
+    // of its slice and the scopes above it in their original order.
+    const { slice, depth } = scope;
+    const suffix = scopes.slice(depth + 1).filter(entry => !entry.removed);
+    popThrough(depth, false);
+    attachFormattingPrefix(scope, anchor);
+    if (anchor !== slice.last) {
+      const kinds = new Map([...slice.kinds].filter(([, entry]) => entry.order > anchor.order));
+      attachScope({ ...scope, slice: { ...slice, startOrder: anchor.order + 1, kinds } });
+    }
+    for (const node of suffix) attachScope(node);
   };
   // Clearing a table context also pops any fostered elements still on the stack above it.
   const prepareTableStart = (kind) => {
@@ -577,32 +716,40 @@ export function pageImages(base, name, text) {
       }
     }
   };
-  const reconstructForText = (characters) => {
+  const reconstructForText = (characters, cdata = false) => {
     const parent = scopes.at(-1);
-    if (parent?.childrenNamespace || !formatting.last || formatting.last.scope) return;
+    if (parent?.childrenNamespace || !hasDetachedFormatting()) return;
     const foster = usesInTableRules(tableMode());
     // Table modes insert whitespace directly when the current node is a table or row container.
     if (foster && parent?.elementNamespace === null && FOSTER_TARGETS.has(parent.kind) &&
-      !FRAMESET_TEXT.test(unesc(characters))) return;
+      !FRAMESET_TEXT.test(cdata ? characters : unesc(characters))) return;
     if (/[^\x00]/.test(characters)) reconstructFormatting(foster);
+  };
+  const processCharacters = (characters, cdata = false) => {
+    const parent = scopes.at(-1);
+    if (cdata && parent?.childrenNamespace) {
+      if (framesetOk && FRAMESET_TEXT.test(characters)) framesetOk = false;
+      return;
+    }
+    const inColumnGroup = tableMode() === 'column group';
+    if (framesetOk || !bodyStarted || inColumnGroup) {
+      const decoded = cdata ? characters : unesc(characters);
+      if (NON_SPACE.test(decoded)) {
+        if (framesetOk || !bodyStarted) {
+          initial = false;
+          startBody();
+          if (FRAMESET_TEXT.test(decoded)) framesetOk = false;
+        }
+        // Non-whitespace closes a real colgroup before the next token.
+        if (inColumnGroup && parent?.kind === 'colgroup') popScope();
+      }
+    }
+    if (tableMode() !== 'column group') reconstructForText(characters, cdata);
   };
   for (let at = text[0] === '\uFEFF' ? 1 : 0; at < text.length;) {
     const open = text.indexOf('<', at);
     if (open === -1) break;
-    if ((framesetOk || !bodyStarted) && open > at) {
-      const characters = unesc(text.slice(at, open));
-      if (NON_SPACE.test(characters)) {
-        initial = false;
-        startBody();
-        if (FRAMESET_TEXT.test(characters)) framesetOk = false;
-      }
-    }
-    // Non-whitespace character tokens close a real colgroup before the next tag.
-    if (scopes.at(-1)?.kind === 'colgroup' && tableMode() === 'column group' &&
-      NON_SPACE.test(unesc(text.slice(at, open)))) popScope();
-    if (open > at && formatting.last && !formatting.last.scope && tableMode() !== 'column group') {
-      reconstructForText(text.slice(at, open));
-    }
+    if (open > at) processCharacters(text.slice(at, open));
     at = open + 1;
     const next = text[at];
     let parent = scopes.at(-1);
@@ -615,8 +762,10 @@ export function pageImages(base, name, text) {
         documentMode = doctypeMode(text.slice(start + 7, terminated ? at - 1 : at), terminated);
         initial = false;
       }
-      if (framesetOk && opener === CDATA_OPEN && parent?.elementNamespace &&
-        FRAMESET_TEXT.test(text.slice(start, text.endsWith(']]>', at) ? at - 3 : at))) framesetOk = false;
+      if (opener === CDATA_OPEN && parent?.elementNamespace) {
+        const end = text.endsWith(']]>', at) ? at - 3 : at;
+        if (end > start) processCharacters(text.slice(start, end), true);
+      }
       continue;
     }
     let namespace = parent?.childrenNamespace;
@@ -671,7 +820,11 @@ export function pageImages(base, name, text) {
         continue;
       }
       const opening = htmlEndOpening(kind, htmlOpen, parent?.scopeDepth ?? -1, liveDepth(parent?.specialDepth ?? -1, 'specialDepth'));
-      if (kind === 'form' && !htmlOpen.has('template')) {
+      if (kind === 'template' && opening >= 0) {
+        // The template close pops the stack first, then clears exactly the newest marker.
+        popThrough(opening, false);
+        formatting = formatting.previous;
+      } else if (kind === 'form' && !htmlOpen.has('template')) {
         const pointedForm = form;
         form = undefined;
         if (pointedForm && scopes[opening] === pointedForm) {
@@ -743,13 +896,14 @@ export function pageImages(base, name, text) {
       }
       if (kind === 'plaintext') break;
       if (kind === 'a') {
-        const anchor = lastFormatting(kind);
+        const anchor = formatting.kinds.get(kind);
         if (anchor) {
-          const original = anchor.scope;
+          const original = anchor.scope ?? (isOpenFormatting(anchor) ? sliceScope(anchor) : null);
           closeFormatting(kind);
-          if (!anchor.removed && anchor.scope === original) {
+          if (!anchor.removed && (anchor.scope ?? (isOpenFormatting(anchor) ? sliceScope(anchor) : null)) === original) {
             removeFormatting(anchor);
-            if (original) removeHtmlScope(original);
+            if (original?.slice) removeVirtualAnchor(original, anchor);
+            else if (original) removeHtmlScope(original);
           }
         }
       }
