@@ -50,6 +50,13 @@ export default function audioTranscriptEdges({ is }) {
       { t: 3, end: 4, text: 'Good' },
     ]));
   }
+  for (const timing of ['00:00: 02,000 --> 00:00:03,000', '00:00:02 --> 00:00:\t03,000']) {
+    const source = `1\n00:00:00,000 --> 00:00:01,000\nFirst\n\n2\n${timing}\nBad\n\n3\n00:00:03,000 --> 00:00:04,000\nLast`;
+    is(`SRT keeps both adjacent cue timings when a timestamp has internal whitespace (${timing})`,
+      JSON.stringify(transcriptLines(source)) === JSON.stringify([
+        { t: 0, end: 1, text: 'First' }, { t: 3, end: 4, text: 'Last' },
+      ]));
+  }
 
   is('Ordinary transcripts keep paragraphs and minute-only times', JSON.stringify(transcriptLines('Chapter 1\n\n75:05 Words\ncontinue')) === JSON.stringify([
     { t: null, text: 'Chapter 1' }, { t: 4505, text: 'Words continue' },
@@ -75,8 +82,8 @@ export default function audioTranscriptEdges({ is }) {
   is('A prose phrase followed by an arrow and timestamp stays intact in a numbered paragraph', JSON.stringify(transcriptLines('1\nSkip ahead --> 00:02.000\n\n00:03.000 --> 00:04.000\nExample')) === JSON.stringify([
     { t: null, text: '1 Skip ahead --> 00:02.000' }, { t: null, text: '00:03.000 --> 00:04.000 Example' },
   ]));
-  for (const line of ['Next --> 00:02.000', 'invalid-->00:02.000', 'Note:later --> 00:02.000']) {
-    is(`A prose token before an arrow and a fractional clock stays intact (${line})`,
+  for (const line of ['Next --> 00:02.000', 'invalid-->00:02.000', 'Note:later --> 00:02.000', 'Note:version2.0 --> continue']) {
+    is(`A prose token before an arrow stays intact (${line})`,
       JSON.stringify(transcriptLines(`1\n${line}\n\n00:03.000 --> 00:04.000\nExample`)) === JSON.stringify([
         { t: null, text: `1 ${line}` }, { t: null, text: '00:03.000 --> 00:04.000 Example' },
       ]));

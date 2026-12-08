@@ -14,17 +14,19 @@ const clock = (t) => { t = Math.floor(t); const h = Math.floor(t / 3600), m = Ma
 
 const STAMP = String.raw`(?:\d{2,}:)?\d{2}:\d{2}[.,]\d{3}`;
 const TIMING = new RegExp(String.raw`^(${STAMP})[ \t]+-->[ \t]+(${STAMP})(?:[ \t].*)?$`);
-const CLOCK_TOKEN = /^(?=\S*\d)(?:[^\s:]+:){1,2}[^\s:]+$/;
+const CLOCK_FIELDS = String.raw`\d+[ \t]*:[ \t]*(?:\d+[ \t]*:[ \t]*)?[a-z\d]+`;
+const CLOCK_FRACTION = String.raw`[ \t]*[.,](?:[ \t]*[a-z\d]+)?`;
+const SRT_START_CLOCK = new RegExp(`^${CLOCK_FIELDS}(${CLOCK_FRACTION})?$`, 'i');
+const SRT_END_CLOCK = new RegExp(String.raw`^${CLOCK_FIELDS}${CLOCK_FRACTION}(?=\s|$)`, 'i');
 
 // A numbered block looks like SRT when its start is empty or clock-shaped and at least one clock is fractional.
 function malformedSrtTiming(line) {
   const arrow = line.indexOf('-->');
   if (arrow < 0) return false;
   const start = line.slice(0, arrow).trimEnd();
-  if (start && !CLOCK_TOKEN.test(start)) return false;
-  if (/[.,]/.test(start)) return true;
-  const [end] = line.slice(arrow + 3).trimStart().split(/\s/, 1);
-  return /[.,]/.test(end) && CLOCK_TOKEN.test(end);
+  const startClock = SRT_START_CLOCK.exec(start);
+  if (start && !startClock) return false;
+  return Boolean(startClock?.[1]) || SRT_END_CLOCK.test(line.slice(arrow + 3).trimStart());
 }
 
 function cueTextRuns(text) {
