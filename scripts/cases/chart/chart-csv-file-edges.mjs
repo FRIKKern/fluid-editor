@@ -121,6 +121,13 @@ export default async ({ is }) => {
     is('a Markdown rule inside a quoted cell preserves ' + JSON.stringify(text) + ' as ' + kind,
       tableKindOf(text) === kind && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
   }
+  const alphaField = 'Alpha | West\n--- | ---\nLast';
+  const alphaRows = [['Label', 'Value | Unit'], [alphaField, '2 | m']];
+  for (const field of ['"' + alphaField + '"\u00a0', '\u00a0"' + alphaField + '"']) {
+    const text = 'Label,Value | Unit\n' + field + ',2 | m';
+    is('CSV allows a nonbreaking space beside a quoted multiline cell in ' + JSON.stringify(text),
+      tableKindOf(text) === 'csv' && JSON.stringify(parseCsv(text)) === JSON.stringify(alphaRows));
+  }
   const quotedPipeRows = [['Label | name', 'Value'], ['North | coast', 'East | West\n--- | ---\nSouth | West']];
   for (const [sep, kind] of [[',', 'csv'], ['\t', 'tab'], [';', 'semicolon']]) {
     const text = `Label | name${sep}Value\nNorth | coast${sep}"${quotedPipeRows[1][1]}"`;
@@ -133,6 +140,7 @@ export default async ({ is }) => {
     '| "A | B" | 5 |\n| --- | --- |',
     '| 5" screen | 4 |\n| --- | --- |',
     '"Hello | World\n--- | ---',
+    '"Item | Size\n--- | ---\nBracket" | 6, 7',
   ]) {
     is('quotes in Markdown cells preserve Markdown detection in ' + JSON.stringify(text),
       tableKindOf(text) === 'markdown');
@@ -216,6 +224,20 @@ export default async ({ is }) => {
     is('HTML ignores markup inside an attribute in ' + JSON.stringify(html),
       tableKindOf(html) === 'html' && JSON.stringify(parseCsv(html)) === JSON.stringify(northRow)
       && JSON.stringify(readHtmlTable(html)) === JSON.stringify(northRow));
+  }
+  for (const [attrs, span] of [
+    ['title="colspan<=3"', 1],
+    ['title="colspan=3"', 1],
+    ['data-colspan="3"', 1],
+    ['colspan="3"', 3],
+    ["colspan='3'", 3],
+    ['colspan=3', 3],
+    ['title="colspan<=3" colspan="2"', 2],
+  ]) {
+    const html = '<table><tr><td ' + attrs + '>North</td><td>2</td></tr></table>';
+    const rows = [[...Array(span).fill('North'), '2']];
+    is('HTML expands cells according to the colspan attribute in ' + attrs,
+      tableKindOf(html) === 'html' && JSON.stringify(parseCsv(html)) === JSON.stringify(rows));
   }
   const literalMarkup = [header, ['North' + T.slice(0, T.indexOf('>') + 1), '2'], [T, '2']];
   await open(new File([`\uFEFF${chartCsv(literalMarkup)}`], 'sales.csv'));
@@ -311,10 +333,37 @@ export default async ({ is }) => {
     is('tab-separated siblings or caption text stay HTML in ' + JSON.stringify(text),
       tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === '[["North"]]');
   }
-  for (const inline of ['<br/>', '<br>', '<img src="a" title="a\tb">', '<svg/>']) {
-    const row = [inline, tag('i', 'Subtitle'), T];
+  const inlineSubtitle = tag('i', 'Subtitle');
+  for (const inline of ['<br/>', '<br>', '<img src="a" alt="Logo">', '<svg/>']) {
+    const row = [inline, inlineSubtitle, T];
     const text = row.join('\t');
     is('TSV keeps all three cells when the first is ' + JSON.stringify(inline),
+      tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify([row]));
+  }
+  const tabbedImage = '<img src="a" title="a\tb">';
+  is('an unquoted image attribute containing a tab keeps the markup row as TSV',
+    tableKindOf([tabbedImage, inlineSubtitle, T].join('\t')) === 'tab');
+  const quotedImage = '"' + tabbedImage.replaceAll('"', '""') + '"';
+  const imageTsv = [quotedImage, inlineSubtitle, T].join('\t');
+  is('TSV preserves a tab in an RFC-4180 quoted image cell',
+    tableKindOf(imageTsv) === 'tab' && JSON.stringify(parseCsv(imageTsv)) === JSON.stringify([[tabbedImage, inlineSubtitle, T]]));
+  const inlineTableRow = ['<br>', inlineSubtitle, T].join('\t');
+  const notes = tag('p', 'Notes');
+  for (const text of [
+    tag('div', inlineTableRow + notes),
+    tag('section', tag('div', inlineTableRow + notes)),
+    tag('div', '<p>Caption\t' + T + notes),
+  ]) {
+    is('a wrapper around a table and trailing sibling stays HTML in ' + JSON.stringify(text),
+      tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === JSON.stringify(northRow));
+  }
+  for (const row of [
+    ['<div><br>', inlineSubtitle, T],
+    ['<div><br>', inlineSubtitle, T + tag('div', 'Notes')],
+    ['<br>', '<div>' + inlineSubtitle, T + '</div>'],
+  ]) {
+    const text = row.join('\t');
+    is('TSV keeps three cells without a wrapper enclosing the first tab and the table in ' + JSON.stringify(text),
       tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify([row]));
   }
   for (const text of ['<hr>\t' + caption + '\t' + T, '<hr/>\t' + T]) {
@@ -385,6 +434,13 @@ export default async ({ is }) => {
     tableKindOf(quotedTsv) === 'tab' && JSON.stringify(parseCsv(quotedTsv)) === JSON.stringify(quotedRows));
   await open(new File([quotedTsv], 'quoted.tsv'));
   is('Open and Update keep quoted standalone CR and CRLF in TSV rows', JSON.stringify(update()) === JSON.stringify(quotedRows));
+  for (const [text, rows] of [
+    ['Label\tValue\n<Under\t5>', [header, ['<Under', '5>']]],
+    ['Label\tValue\n<img title="a\t">\t"X\nY"', [[...header, ''], ['<img title="a', '">', 'X\nY']]],
+  ]) {
+    is('TSV splits real tabs in unquoted markup and preserves quoted line breaks in ' + JSON.stringify(text),
+      tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
+  }
 
   for (const label of ['Label', T]) {
     for (const rows of [[[label, 'Value'], ['East', '4'], ['Other']], [[label, 'Value'], ['Other'], ['East', '4']]]) {
