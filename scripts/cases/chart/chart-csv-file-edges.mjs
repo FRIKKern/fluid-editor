@@ -229,6 +229,9 @@ export default async ({ is }) => {
     ['title="colspan<=3"', 1],
     ['title="colspan=3"', 1],
     ['data-colspan="3"', 1],
+    ['data_colspan colspan="3"', 3],
+    ['data.colspan colspan="3"', 3],
+    ['colspan colspan="3"', 3],
     ['colspan="3"', 3],
     ["colspan='3'", 3],
     ['colspan=3', 3],
@@ -407,6 +410,21 @@ export default async ({ is }) => {
   const tableWithTsvCell = T + '\t"Value\tNote"';
   is('an explicitly quoted TSV field after a table-shaped cell stays TSV',
     tableKindOf(tableWithTsvCell) === 'tab' && JSON.stringify(parseCsv(tableWithTsvCell)) === JSON.stringify([[T, 'Value\tNote']]));
+  for (const text of [
+    tag('div', T + '\t\t'),
+    tag('div', T + '\t\t' + notes),
+    tag('div', T + '\t\t\n'),
+    tag('div', T + '\t\t') + tag('p title="a\tb"', 'Notes'),
+    tag('div', T + '\t\t') + tag('p title="a\t\nb"', 'Notes'),
+  ]) {
+    is('tabs after the table inside a wrapper stay HTML in ' + JSON.stringify(text),
+      tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === JSON.stringify(northRow));
+  }
+  for (const row of [[tag('div', T), 'B', 'C'], ['<div>' + T, '</div>', 'B', 'C'], [T, '', '']]) {
+    const text = row.join('\t');
+    is('tabs outside the table and its wrappers delimit TSV in ' + JSON.stringify(text),
+      tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify([row]));
+  }
   const markupCells = [[T, tag('value', '')]];
   is('Update preserves a row starting with a table-shaped CSV cell',
     JSON.stringify(parseCsv(chartCsv(markupCells))) === JSON.stringify(markupCells));
@@ -535,6 +553,13 @@ export default async ({ is }) => {
       text === '"A\tB",Value\n"C\tD",5' + (rows.length === 3 ? '\nE,6' : '')
       && tableKindOf(text) === 'csv' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
   }
+  for (const [text, rows] of [
+    ['Label,Value\n"A,B"\u00a0,1', [header, ['A,B', '1']]],
+    ['\u00a0"A\tB",Value\n\u00a0"C\tD",1', [['A\tB', 'Value'], ['C\tD', '1']]],
+  ]) {
+    is('nonbreaking space pads comma CSV quotes in ' + JSON.stringify(text),
+      tableKindOf(text) === 'csv' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
+  }
   const tiedTsv = 'A\tB,1\nC\tD,2\nE\tF\nG,3';
   is('a tie between comma and tab records keeps a ragged TSV',
     tableKindOf(tiedTsv) === 'tab' && JSON.stringify(parseCsv(tiedTsv)) === '[["A","B,1"],["C","D,2"],["E","F"],["G,3",""]]');
@@ -574,9 +599,10 @@ export default async ({ is }) => {
   ]) {
     is('import detects ' + kind + ' for long input with ' + label, tableKindOf(text) === kind);
   }
-  for (const [label, fixture, count] of [
+  for (const [label, fixture, count, slack = 10, limit = Infinity] of [
     ['unclosed quotes', (n) => '<a b="'.repeat(n) + T + '<!-- tail -->', 20_000],
     ['attribute tabs', (n) => '<div title="' + 'x\t'.repeat(n) + '">Caption</div>' + T + '<!-- tail -->', 80_000],
+    ['unmatched wrapper closers', (n) => '<div>'.repeat(n) + '</img>'.repeat(n) + inlineTableRow + '</div>'.repeat(n), 8_000, 20, 500],
   ]) {
     const measure = (n) => {
       const text = fixture(n);
@@ -592,7 +618,7 @@ export default async ({ is }) => {
     const small = measure(count), large = measure(count * 4);
     // A loose bound leaves room for timer noise and GC while checking that quadrupling input does not square the work.
     is(`HTML scanning scales with ${label} (${small.best.toFixed(1)} to ${large.best.toFixed(1)} ms at 4× size)`,
-      small.valid && large.valid && large.best < 8 * small.best + 10);
+      small.valid && large.valid && large.best < 8 * small.best + slack && large.best < limit);
   }
   const unclosed = '<td '.repeat(20_000);
   is('an unfinished cell tag leaves the previous HTML cell intact',

@@ -11,6 +11,7 @@ const END_PIPE = /(?:^|[^\\])(?:\\\\)*\|\s*$/;
 const isBorderedMarkdownRow = (line) => /^\s*\|/.test(line) && END_PIPE.test(line.trim().slice(1));
 const isSingleLineBorderedRow = (line) => !LINE_BREAK.test(line) && isBorderedMarkdownRow(line);
 // Detection and reading use the same rule for quotes at the start of a cell.
+const isPadding = (c, sep) => sep === ',' ? /\s/.test(c) : c === ' ' || (sep !== '\t' && c === '\t');
 const scanText = (t, sep, recordEnd, count = sep) => {
   let quoted = false, cellStart = true, afterQuote = false, invalidQuote = false;
   let crlf = false, separators = 0, lastSeparator = -1, quoteStart = -1;
@@ -38,11 +39,10 @@ const scanText = (t, sep, recordEnd, count = sep) => {
       cellStart = true;
     }
     else {
-      const isPadding = sep === ',' ? /\s/.test(c) : c === ' ' || (sep !== '\t' && c === '\t');
       if (c === sep) {
         afterQuote = false;
         cellStart = true;
-      } else if (!isPadding) {
+      } else if (!isPadding(c, sep)) {
         cellStart = false;
         if (afterQuote) {
           afterQuote = false;
@@ -99,7 +99,7 @@ const hasTabSeparator = (record, sep) => {
     } else if (c === '\t') {
       if (afterQuote) quoteTab = true;
       else return true;
-    } else if (c !== ' ') {
+    } else if (!isPadding(c, sep)) {
       if (quoteTab) return true;
       cellStart = false;
       afterQuote = false;
@@ -265,6 +265,42 @@ const htmlTagInfo = (tag) => {
   const selfClosing = !closing && (tag.endsWith('/>') || VOID_TAG.test(tag));
   return { name, closing, selfClosing };
 };
+const pushTag = (stack, counts, item, name) => {
+  stack.push(item);
+  counts.set(name, (counts.get(name) ?? 0) + 1);
+};
+const popTag = (stack, counts, name) => {
+  // Unmatched closing tags leave the stack alone. Each opener is popped at most once.
+  if (!counts.get(name)) return null;
+  while (stack.length) {
+    const top = stack.pop();
+    const topName = typeof top === 'string' ? top : top.name;
+    const left = counts.get(topName) - 1;
+    if (left) counts.set(topName, left);
+    else counts.delete(topName);
+    if (topName === name) return top;
+  }
+  return null;
+};
+const lastFirstLineTextTab = (text) => {
+  const lineEnd = text.search(LINE_BREAK);
+  const line = lineEnd < 0 ? text : text.slice(0, lineEnd);
+  let lastTab = line.lastIndexOf('\t');
+  if (lastTab < 0) return -1;
+  let textStart = 0, lastTextTab = -1;
+  // Scan whole tags so an attribute can cross the line break.
+  forEachHtmlTag(text, (_tag, at, end) => {
+    if (at > lastTab) return false;
+    const tab = line.slice(textStart, at).lastIndexOf('\t');
+    if (tab >= 0) lastTextTab = textStart + tab;
+    if (lastTab < end) {
+      lastTab = lastTextTab;
+      return false;
+    }
+    textStart = end;
+  });
+  return lastTab;
+};
 const BLOCK_END = /<\/(?:div|p|h[1-6]|section|article|header|footer|aside|main|nav|figure|figcaption|blockquote|ul|ol|li|dl|dt|dd|pre|hr)\s*>$/i;
 // Count tab-terminated cells. At least one must end in text or inline markup.
 const hasTwoTabCells = (text) => {
@@ -290,41 +326,34 @@ export const tableKindOf = (text) => {
       // so punctuation in their text does not look like a separator beside the table.
       const prefix = clean.slice(0, start), suffix = clean.slice(end + close[0].length);
       let firstTab = prefix.indexOf('\t');
-      const openTags = [];
+      const openTags = [], openCounts = new Map();
       const prefixTagged = replaceHtmlTags(prefix, (tag, at, endOfTag) => {
         // Keep the first real tab's offset in the same coordinates as the wrappers.
         if (firstTab >= at && firstTab < endOfTag) firstTab = prefix.indexOf('\t', endOfTag);
         const { name, closing, selfClosing } = htmlTagInfo(tag);
         if (name && !selfClosing) {
-          if (closing) {
-            const idx = openTags.findLastIndex((open) => open.name === name);
-            if (idx >= 0) openTags.length = idx;
-          } else openTags.push({ name, at });
+          if (closing) popTag(openTags, openCounts, name);
+          else pushTag(openTags, openCounts, { name, at }, name);
         }
         return closing ? tag.replace(/\s+/g, '') : selfClosing && name ? '</' + name + '>' : '';
       });
-      let wrappedHtml = false;
-      if (openTags.length > 0 && firstTab >= 0) {
-        const suffixOpen = [];
-        forEachHtmlTag(suffix, (tag) => {
+      let wrappedPrefix = false, wrappedSuffix = false;
+      const lastSuffixLineTab = openTags.length ? lastFirstLineTextTab(suffix) : -1;
+      if (openTags.length > 0 && (firstTab >= 0 || lastSuffixLineTab >= 0)) {
+        const suffixOpen = [], suffixCounts = new Map();
+        forEachHtmlTag(suffix, (tag, at) => {
           const { name, closing, selfClosing } = htmlTagInfo(tag);
           if (!name || selfClosing) return;
           if (!closing) {
-            suffixOpen.push(name);
+            pushTag(suffixOpen, suffixCounts, name, name);
             return;
           }
-          const sibling = suffixOpen.lastIndexOf(name);
-          if (sibling >= 0) {
-            suffixOpen.length = sibling;
-            return;
-          }
-          const idx = openTags.findLastIndex((open) => open.name === name);
-          if (idx < 0) return;
-          if (openTags[idx].at < firstTab) {
-            wrappedHtml = true;
-            return false;
-          }
-          openTags.length = idx;
+          if (popTag(suffixOpen, suffixCounts, name) !== null) return;
+          const open = popTag(openTags, openCounts, name);
+          if (!open) return;
+          if (firstTab >= 0 && open.at < firstTab) wrappedPrefix = true;
+          if (lastSuffixLineTab >= 0 && at > lastSuffixLineTab) wrappedSuffix = true;
+          if ((firstTab < 0 || wrappedPrefix) && (lastSuffixLineTab < 0 || wrappedSuffix)) return false;
         });
       }
       const beforeTagged = prefixTagged.split(LINE_BREAK).at(-1);
@@ -338,9 +367,9 @@ export const tableKindOf = (text) => {
       const leadingTab = /^[ \r\n]*\t[ \t]*$/.test(prefix);
       const beforeTab = lastTab >= 0 && (gt >= 0 || /\S/.test(beforeTail.slice(0, lastTab)));
       const trailingTab = /^(?:" *)?\t/.test(after);
-      const beforeCells = !wrappedHtml && beforeTab && hasTwoTabCells(beforeTagged);
-      const trailingSingleTsv = /^\t *"/.test(after) || (after.includes('\t') && countOut(after, '\t') > 1);
-      const singleTsv = trailingSingleTsv || beforeCells || (!wrappedHtml && (leadingTab || beforeTab) && trailingTab);
+      const beforeCells = !wrappedPrefix && beforeTab && hasTwoTabCells(beforeTagged);
+      const trailingSingleTsv = !wrappedSuffix && (/^\t *"/.test(after) || (after.includes('\t') && countOut(after, '\t') > 1));
+      const singleTsv = trailingSingleTsv || beforeCells || (!wrappedPrefix && !wrappedSuffix && (leadingTab || beforeTab) && trailingTab);
       const tabular = (leadingTab || beforeTab || trailingTab)
         && hasTabRecords(prefixWithTagMarkers + 'X' + replaceHtmlTags(suffix, tagMarker), singleTsv ? 1 : 2);
       const delimited = /[,;]/.test(beforeTail) || /^[ \t]*(?:"[ \t]*)?[,;]/.test(after) || quoted || tabular;
@@ -388,9 +417,10 @@ const words = (html) => html
   .trim();
 
 const colspanOf = (attrs) => {
-  for (const [, name, q1, q2, bare] of attrs.matchAll(/([a-z][a-z0-9:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/gi)) {
+  for (const [, name, q1, q2, bare] of attrs.matchAll(/([^\s"'/>=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) {
     if (name.toLowerCase() === 'colspan') {
-      return Math.min(100, Math.max(1, Number(/^\s*(\d+)/.exec(q1 ?? q2 ?? bare ?? '')?.[1]) || 1));
+      const value = q1 ?? q2 ?? bare;
+      if (value !== undefined) return Math.min(100, Math.max(1, Number(/^\s*(\d+)/.exec(value)?.[1]) || 1));
     }
   }
   return 1;
@@ -418,10 +448,10 @@ export const readHtmlTable = (html) => {
   return padRows(rows);
 };
 
-// Records of cells split at sep (';' or '\t'); a cell in double quotes may hold sep or a line break, its quotes doubled.
+// Records split at sep. A double-quoted cell may hold sep or a line break, with its quotes doubled.
 const cellRe = (sep) => {
   const s = sep === '\t' ? '\\t' : sep.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&');
-  const padding = sep === '\t' ? '[ ]*' : '[ \\t]*';
+  const padding = sep === ',' ? '[^\\S\\r\\n]*' : sep === '\t' ? '[ ]*' : '[ \\t]*';
   return new RegExp(`${padding}(?:"((?:[^"]|"")*)"${padding}|([^${s}]*))(${s}|$)`, 'y');
 };
 export const readDelimitedRecords = (text, sep) => {

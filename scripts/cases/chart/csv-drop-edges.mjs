@@ -19,6 +19,14 @@ export default ({ is }) => {
     tableRows(csv, '"First\tcolumn",Second\nA,"<table>one;two;three</table>"'),
     [['First\tcolumn', 'Second'], ['A', '<table>one;two;three</table>']],
   ));
+  is('CSV drop accepts a nonbreaking space after a quoted comma cell', same(
+    tableRows(csv, 'Label,Value\n"A,B"\u00a0,1'),
+    [['Label', 'Value'], ['A,B', '1']],
+  ));
+  is('CSV drop accepts nonbreaking spaces before quoted cells containing tabs', same(
+    tableRows(csv, '\u00a0"A\tB",Value\n\u00a0"C\tD",1'),
+    [['A\tB', 'Value'], ['C\tD', '1']],
+  ));
   is('CSV drop uses consistent comma columns even with more semicolons in the header', same(
     tableRows(csv, 'Name,Tea;Coffee;Juice\nAda,1\nGrace,2'),
     [['Name', 'Tea;Coffee;Juice'], ['Ada', '1'], ['Grace', '2']],
