@@ -120,7 +120,6 @@ export const fontLink = (f, w) => `<link rel="stylesheet" data-fe-site-styles hr
 // service has, since asking for one it lacks fails, and 6 names have no 400. 16 of the 1494 aren't served (Adelle Sans, new on the trial of 2026-11-18, is one): their row and value work, and the page falls back.
 export { fontName };
 export const isFontStack = (f) => fontFamily(f).local;
-export const fontFamilyCss = (f) => fontFamily(f).css;
 const ALL_WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900].flatMap((w) => [w, `${w}i`]).join(',');
 export const fontListLink = (f) => {
   const query = new URLSearchParams({ family: fontName(f) });
@@ -131,6 +130,9 @@ export const fontListLink = (f) => {
 const customFonts = (styles) => (Array.isArray(styles?.fonts) ? styles.fonts : [])
   .filter((f) => typeof f?.name === 'string' && f.name && !/[",\\<>]/.test(f.name) && typeof f.src === 'string' && /^data:[^"<>\\)\s]*$/.test(f.src));
 export const customFontNames = (styles) => customFonts(styles).map((f) => f.name);
+// A saved upload pick holds the exact filename. Other values still use CSS stack syntax.
+export const siteFontFamily = (f, styles) => fontFamily(f, customFonts(styles).some(({ name }) => name === f));
+export const fontFamilyCss = (f, styles) => siteFontFamily(f, styles).css;
 export const customFontCss = (styles) => customFonts(styles)
   .map((f) => `@font-face { font-family: "${f.name}"; src: url("${f.src}"); font-display: swap; }\n`).join('');
 export const pickedFonts = (styles) => { const own = customFontNames(styles); return [...new Set(Object.values(styles?.type || {}).map((t) => t?.family).filter((f) => isFontName(f) && !own.includes(f)))]; };
@@ -145,9 +147,9 @@ const TT = { Uppercase: 'uppercase', Lowercase: 'lowercase', Capitalize: 'capita
 // Miscellaneous ('tags and prices'): a Menu's prices, a Product's price, an Archive's dates and counts. Only the rows set are written.
 // Size 1 is each part's read size (site.css: 16px, 17.68px, and the archive list's 16px and group name's 22.4px as 1em), its lines 1.4 of it.
 const MISC_PARTS = [['.menu-item-price-bottom', '16px'], ['.product-price', '17.68px'], ['.archive-item-date-after', '1em'], ['.archive-group-count', '1em']];
-function miscCss(m) {
+function miscCss(m, styles) {
   if (!m) return '';
-  const rule = [isFontName(m.family) ? `font-family: ${fontFamilyCss(m.family)};` : '', m.weight ? `font-weight: ${m.weight};` : '', m.style ? `font-style: ${m.style.toLowerCase()};` : '',
+  const rule = [isFontName(m.family) ? `font-family: ${fontFamilyCss(m.family, styles)};` : '', m.weight ? `font-weight: ${m.weight};` : '', m.style ? `font-style: ${m.style.toLowerCase()};` : '',
     m.ls != null ? `letter-spacing: ${m.ls}em;` : '', m.tt ? `text-transform: ${TT[m.tt]};` : '', m.lh != null ? `line-height: ${m.lh}em;` : m.size != null ? 'line-height: 1.4;' : ''].join(' ').trim();
   let out = rule ? `${MISC_PARTS.map(([sel]) => sel).join(', ')} { ${rule} }\n` : '';
   if (m.size != null) for (const [sel, px] of MISC_PARTS) out += `${sel} { font-size: calc(var(--meta-size-value, 1) * ${px}); }\n`;
@@ -160,7 +162,7 @@ function typeCss(styles) {
     if (h.lh != null) vars += ` --heading-font-line-height: ${h.lh}em;`;
     if (h.ls != null) vars += ` --heading-font-letter-spacing: ${h.ls}rem;`;
     for (const n of [1, 2, 3, 4]) if (h[`s${n}`] != null) vars += ` --heading-${n}-size-value: ${h[`s${n}`]};`;
-    if (isFontName(h.family)) out += `h1, h2, h3, h4, .header-title { font-family: ${fontFamilyCss(h.family)}; }\n`;
+    if (isFontName(h.family)) out += `h1, h2, h3, h4, .header-title { font-family: ${fontFamilyCss(h.family, styles)}; }\n`;
     const rule = [h.weight ? `font-weight: ${h.weight};` : '', h.style ? `font-style: ${h.style.toLowerCase()};` : '', h.tt ? `text-transform: ${TT[h.tt]};` : ''].join(' ').trim();
     if (rule) out += `h1, h2, h3, h4, .header-title { ${rule} }\n`;
     if (h.lh != null || h.ls != null) out += `.header-title { ${h.lh != null ? `line-height: ${h.lh}em;` : ''} ${h.ls != null ? `letter-spacing: ${h.ls}rem;` : ''} }\n`;
@@ -171,7 +173,7 @@ function typeCss(styles) {
     if (p.s1 != null) vars += ` --large-text-size-value: ${p.s1};`;
     if (p.s2 != null) vars += ` --normal-text-size-value: ${p.s2};`;
     if (p.s3 != null) vars += ` --small-text-size-value: ${p.s3};`;
-    if (isFontName(p.family)) out += `body, .header-nav-item, .header-action { font-family: ${fontFamilyCss(p.family)}; }\n`;
+    if (isFontName(p.family)) out += `body, .header-nav-item, .header-action { font-family: ${fontFamilyCss(p.family, styles)}; }\n`;
     const rule = [p.weight ? `font-weight: ${p.weight};` : '', p.style ? `font-style: ${p.style.toLowerCase()};` : '', p.tt ? `text-transform: ${TT[p.tt]};` : ''].join(' ').trim();
     if (rule) out += `body { ${rule} }\n`;
     // The header links follow Paragraphs on the oracle: the same line height, letter spacing and size.
@@ -183,11 +185,11 @@ function typeCss(styles) {
   for (const k of ['primary', 'secondary', 'tertiary']) {
     const t = styles?.type?.[k];
     if (!t) continue;
-    const rule = [isFontName(t.family) ? `font-family: ${fontFamilyCss(t.family)};` : '', t.weight ? `font-weight: ${t.weight};` : '', t.style ? `font-style: ${t.style.toLowerCase()};` : '', t.ls != null ? `letter-spacing: ${t.ls}em;` : '', t.tt ? `text-transform: ${TT[t.tt]};` : '', t.size != null ? `font-size: calc((${t.size} - 1) * 1.2vw + 1rem);` : ''].join(' ').trim();
+    const rule = [isFontName(t.family) ? `font-family: ${fontFamilyCss(t.family, styles)};` : '', t.weight ? `font-weight: ${t.weight};` : '', t.style ? `font-style: ${t.style.toLowerCase()};` : '', t.ls != null ? `letter-spacing: ${t.ls}em;` : '', t.tt ? `text-transform: ${TT[t.tt]};` : '', t.size != null ? `font-size: calc((${t.size} - 1) * 1.2vw + 1rem);` : ''].join(' ').trim();
     if (rule) out += `${tierSelector(k)} { ${rule} }\n`;
   }
   const m = styles?.type?.misc;
-  out += miscCss(m);
+  out += miscCss(m, styles);
   if (m?.lh != null) vars += ` --meta-font-line-height: ${m.lh}em;`;
   if (m?.ls != null) vars += ` --meta-font-letter-spacing: ${m.ls}em;`;
   if (m?.size != null) vars += ` --meta-size-value: ${m.size};`;

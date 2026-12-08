@@ -19,17 +19,17 @@ const HEADER_BUTTON = { style: 'Normal', weight: 500, lh: 1.2, ls: 0.02, tt: 'No
 
 // A row's Style as declarations: that style's family, weight, style, case, line height and letter spacing. font: the font pack or theme's fonts, if any.
 export function assignFontDecl(styles, font, i, style) {
-  const type = styles?.type || {}, fam = (f, pack) => (f ? fontFamilyCss(f) : pack ? `"${pack}", sans-serif` : 'Poppins, sans-serif');
+  const type = styles?.type || {}, fam = (f, pack) => (f ? fontFamilyCss(f, styles) : pack ? `"${pack}", sans-serif` : 'Poppins, sans-serif');
   const p = fam(type.p?.family, font?.p);
   let t, family, lh, ls;
   if (style === 'Heading') {
     t = { ...TYPE_DEFAULTS.h, ...(font?.hw && { weight: font.hw }), ...type.h }; family = fam(type.h?.family, font?.h);
     lh = 'var(--heading-font-line-height)'; ls = 'var(--heading-font-letter-spacing)';
   } else if (style === 'Miscellaneous') {
-    t = { ...TYPE_DEFAULTS.misc, ...type.misc }; family = type.misc?.family ? fontFamilyCss(type.misc.family) : p;
+    t = { ...TYPE_DEFAULTS.misc, ...type.misc }; family = type.misc?.family ? fontFamilyCss(type.misc.family, styles) : p;
     lh = 'var(--meta-font-line-height, 1em)'; ls = 'var(--meta-font-letter-spacing, .01em)';
   } else if (style === 'Custom') {
-    t = { ...HEADER_BUTTON, ...type[`assign${i}`] }; family = t.family ? fontFamilyCss(t.family) : p;
+    t = { ...HEADER_BUTTON, ...type[`assign${i}`] }; family = t.family ? fontFamilyCss(t.family, styles) : p;
     lh = `${t.lh}em`; ls = `${t.ls}em`;
   } else {
     t = { ...TYPE_DEFAULTS.p, ...(font?.pw && { weight: font.pw }), ...type.p }; family = p;

@@ -9,12 +9,12 @@ import { fontInRow } from './font-list.js';
 import { staggerRowHtml } from './site-anim-stagger.js';
 
 const RADIO = 'input[data-ss-set="anim.style"]';
-const q = (s) => s.replace(/"/g, '&quot;');
+const q = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 // The card, for the view's html.
 export function animSampleHtml(styles) {
   const v = Object.fromEntries(VARS.map((k, i) => [k, `hsl(${(resolveSiteStyles(styles).vars || BASE_VARS)[i]})`]));
-  const h = q(fontFamilyCss(fontInRow(styles, 'h'))), p = q(fontFamilyCss(fontInRow(styles, 'p')));
+  const h = q(fontFamilyCss(fontInRow(styles, 'h'), styles)), p = q(fontFamilyCss(fontInRow(styles, 'p'), styles));
   const none = !String(styles?.anim?.style || '') || styles.anim.style === 'None';
   return `${staggerRowHtml(styles)}<div class="ss-group ss-group-sample">Sample</div><div class="ss-anim-frame" style="background:${v.lightAccent}"><div class="ss-anim-card" style="color:${v.black}">`
     + `<div class="ss-anim-h" style="font-family:${h}">Heading</div><div class="ss-anim-p" style="font-family:${p}">Blocks come in like this</div><div class="ss-anim-p" style="font-family:${p}">as visitors scroll to them.</div></div></div>`

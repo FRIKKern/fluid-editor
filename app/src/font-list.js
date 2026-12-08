@@ -38,7 +38,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g
 const customRow = (f, now) => `<div class="ss-fl-custom">${row(f, now, true)}<button type="button" class="ss-fl-rm" data-ss-font-remove="${esc(f)}" aria-label="Remove ${esc(f)}">Remove</button></div>`;
 
 const row = (f, now, own, extra = '') => {
-  const { name, css, local } = fontFamily(f), label = esc(name);
+  const { name, css, local } = fontFamily(f, own), label = esc(name);
   return `<button type="button" class="ss-fl-row${f === now ? ' is-on' : ''}${extra ? ' ss-fl-paired' : ''}" data-ss-font="${esc(f)}"${own ? ' data-ss-custom' : ''} aria-label="${label}" aria-pressed="${f === now}" tabindex="-1"${local ? ` style="font-family:${esc(css)}"` : ''}><span>${label}</span>${f === now ? CHECK : ''}${extra}</button>`;
 };
 // extra(f), when given, draws under a row's name (the Pairs with sample, font-pair-preview.js).
@@ -61,7 +61,7 @@ export const recentFonts = {
 export function fontRowsHtml(styles, key, query = '') {
   const now = fontInRow(styles, key), q = query.trim().toLowerCase(), hit = (f) => !q || fontName(f).toLowerCase().includes(q);
   const own = customFontNames(styles), used = inUse(styles), recent = recentFonts.list().filter((f) => !used.includes(f) && !own.includes(f));
-  const mine = own.filter(hit), custom = mine.length ? `<h3 class="ss-fl-h">Custom</h3>${mine.map((f) => customRow(f, now)).join('')}` : '';
+  const mine = own.filter((f) => f.toLowerCase().includes(q)), custom = mine.length ? `<h3 class="ss-fl-h">Custom</h3>${mine.map((f) => customRow(f, now)).join('')}` : '';
   const use = custom + (q ? '' : `${group('In Use', used, now)}<p class="ss-fl-note">Fewer fonts, faster site. <span data-unbuilt>Learn More</span></p>${group('Recently Used', recent, now)}${pairsHtml(styles, key, group, now)}`);
   return use + FONT_GROUPS.map(([h, names]) => group(h, names.filter(hit), now)).join('') + group('Other', OTHER_FONTS.filter(hit), now);
 }
@@ -103,10 +103,11 @@ export function watchFontRows(host) {
       seen.unobserve(target);
       const f = target.dataset.ssFont, pair = target.querySelector('.ss-fl-pair');
       if (pair) for (const g of loadPairSample(pair)) asked.add(g);
+      if (target.hasAttribute('data-ss-custom')) continue;
       const { name, css, local } = fontFamily(f);
       if (local) continue;
       target.style.fontFamily = css;
-      if (asked.has(f) || target.hasAttribute('data-ss-custom')) continue;
+      if (asked.has(f)) continue;
       asked.add(f);
       const params = new URLSearchParams({ family: name, text: name, display: 'swap' });
       document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="https://fonts.googleapis.com/css?${esc(params.toString())}">`);

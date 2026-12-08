@@ -1,9 +1,10 @@
-import { recentFonts, fontRowsHtml, watchFontRows } from '../../../app/src/font-list.js';
+import { recentFonts, fontFileName, fontRowsHtml, watchFontRows } from '../../../app/src/font-list.js';
 import { fontFamily } from '../../../app/src/font-names.js';
 import { findFontPacks } from '../../../app/src/font-pack-list.js';
 import { pairsFor } from '../../../app/src/font-pairs.js';
-import { siteStylesHead } from '../../../app/src/site-style-packs.js';
+import { fontFamilyCss, siteStylesHead } from '../../../app/src/site-style-packs.js';
 import { siteStylesHtml } from '../../../app/src/site-styles.js';
+import { typeSheetHtml } from '../../../app/src/ss-type-sheet.js';
 import { demoModel } from '../../../app/src/demo.js';
 import { exportHtml } from '../../../app/src/render.js';
 
@@ -26,6 +27,29 @@ export default ({ query }) => {
   const trailingSlash = fontFamily(String.raw`Type\\, serif`);
   query(trailingSlash.name === 'Type\\' && trailingSlash.css === String.raw`"Type\\", serif`,
     'a comma after an escaped backslash still separates the stack');
+  query(fontFamilyCss(String.raw`\41 rial, sans-serif`) === '"Arial", sans-serif'
+    && fontFamilyCss('\\41\r\nrial, sans-serif') === '"Arial", sans-serif'
+    && fontFamilyCss(String.raw`\41  rial, sans-serif`) === '"A rial", sans-serif',
+    'unquoted hexadecimal escapes consume at most one CSS whitespace character');
+  query(fontFamilyCss(String.raw`\73 erif`) === 'serif'
+    && fontFamilyCss(String.raw`"\73 erif"`) === '"serif", sans-serif'
+    && fontFamilyCss(String.raw`Type\ , serif`) === '"Type ", serif',
+    'escaped generics and escaped trailing spaces keep their CSS meaning');
+  query(fontFamilyCss(String.raw`Type\2c Book, serif`) === '"Type,Book", serif'
+    && fontFamilyCss(String.raw`\000041rial, sans-serif`) === '"Arial", sans-serif'
+    && fontFamilyCss(String.raw`\0\D800\110000, cursive`) === '"\ufffd\ufffd\ufffd", cursive',
+    'hex escapes preserve literal commas, end after six digits, and replace invalid code points');
+  query(fontFamilyCss(String.raw`Type\22 ;\a \3c /style>, system-ui`) === String.raw`"Type\";\a \3c /style>", system-ui`,
+    'decoded quotes, control characters and style end tags are escaped in the generated CSS');
+  const longName = 'Book' + ' '.repeat(8000) + 'Display';
+  // Use the quickest batch so unrelated scheduler delays do not fail the scaling check.
+  const elapsed = [0, 1, 2].map(() => {
+    const start = performance.now();
+    for (let i = 0; i < 4; i++) fontFamilyCss(longName);
+    return performance.now() - start;
+  });
+  query(fontFamilyCss(longName) === `"${longName}", sans-serif` && Math.min(...elapsed) < 32,
+    'long internal whitespace survives and parses in under 8 ms per family');
   const commaHead = siteStylesHead(styles(String.raw`Type\, Book`));
   query(commaHead.includes('font-family: "Type, Book", sans-serif;') && commaHead.includes('family=Type%2C+Book:'),
     'the page uses and requests a single family whose name contains an escaped comma');
@@ -52,6 +76,29 @@ export default ({ query }) => {
   const own = fontRowsHtml({ fonts: [{ name: custom, src: 'data:font/woff2;base64,AAAA' }] }, 'h', 'specimen');
   query(own.includes('data-ss-font="Type &amp;quot; Specimen"') && own.includes('data-ss-font-remove="Type &amp;quot; Specimen"'),
     'picking and removing a custom font use the same literal name');
+  const uploaded = (file, fallback) => {
+    const name = fontFileName(file);
+    return { fonts: [{ name, src: 'data:font/woff2;base64,AAAA' }], type: { h: { family: name }, p: { family: fallback } } };
+  };
+  for (const [file, fallback, expected] of [['Serif.woff2', 'serif', 'serif'], ['Monospace.woff2', 'Georgia, serif', '"Georgia", serif'], ['Cursive.woff2', 'system-ui', 'system-ui']]) {
+    const site = uploaded(file, fallback), name = site.type.h.family, head = siteStylesHead(site);
+    query(head.includes(`@font-face { font-family: "${name}";`)
+      && head.includes(`h1, h2, h3, h4, .header-title { font-family: "${name}", sans-serif; }`)
+      && head.includes(`body, .header-nav-item, .header-action { font-family: ${expected}; }`)
+      && !head.includes(`family=${name}`),
+      `an uploaded ${file} is used for headings and the paragraph fallback stays generic`);
+    const sample = `style="font-family:&quot;${name}&quot;, sans-serif"`;
+    query(fontRowsHtml(site, 'h', name).includes(sample) && siteStylesHtml(site, 'Headings').includes(sample),
+      `the custom ${name} picker row and selected sample use the uploaded face`);
+  }
+  const monoSheet = typeSheetHtml(uploaded('monospace.woff2', 'system-ui'));
+  query(monoSheet.includes('font-family:&quot;monospace&quot;, sans-serif;') && monoSheet.includes('font-family:monospace;'),
+    'the type sheet uses the uploaded heading face and keeps the built-in monospace specimen generic');
+  const serifSite = uploaded('serif.woff2', 'Georgia, serif');
+  const serifPage = exportHtml({ ...model, siteStyles: serifSite }, '');
+  query(serifPage.includes('h1, h2, h3, h4, .header-title { font-family: "serif", sans-serif; }')
+    && serifPage.includes('body, .header-nav-item, .header-action { font-family: "Georgia", serif; }'),
+    'export keeps the uploaded lowercase name distinct from the generic inside a stack');
 
   const keys = ['localStorage', 'document', 'IntersectionObserver'];
   const saved = keys.map((key) => Object.getOwnPropertyDescriptor(globalThis, key));
@@ -69,7 +116,7 @@ export default ({ query }) => {
 
     const links = [];
     const row = (name) => ({ dataset: { ssFont: name }, style: {}, querySelector: () => null, hasAttribute: () => false });
-    const specimen = row('Type & Specimen'), backslash = row('Letter\\Press');
+    const specimen = row('Type & Specimen'), backslash = row(String.raw`Letter\\Press`);
     set('document', { head: { insertAdjacentHTML: (_, html) => links.push(html) } });
     set('IntersectionObserver', class {
       constructor(onEntry) { this.onEntry = onEntry; }
