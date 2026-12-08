@@ -6,7 +6,7 @@
 // caption, link and file name (alt-context.js) without writing until Enter. Decorative marks the picture as decoration as
 // the Image panel's Decoration does (alt text of a single space, alt-hint.js) and greys the box. The order a list opened
 // with stays while it is open, so a row just filled does not jump away. Escape closes and gives the focus back.
-import { needsAlt } from './alt-hint.js';
+import { isDecor, needsAlt } from './alt-hint.js';
 import { altFromName, altSuggestions, isCameraName } from './alt-context.js';
 import { sectionName } from './section-outline.js';
 
@@ -16,7 +16,7 @@ const ordered = (s) => [...(s.blocks || [])].sort((a, b) => {
   const p = a.layout?.desktop?.area || [0, 0], q = b.layout?.desktop?.area || [0, 0];
   return p[0] - q[0] || p[1] - q[1];
 }).flatMap((b) => [b, ...(b.children || [])]);
-export const isDecor = (b) => !!b.decorative || b.alt === ' ';
+export { isDecor };
 // Words for a picture's alt box: its own title, caption or link first, else its file name's words (not a camera name).
 export const altSuggest = (b) => {
   const file = b.filename || (/^(?:data|blob):/.test(b.src || '') ? '' : String(b.src || '').split(/[?#]/)[0]), name = altFromName(file);
@@ -32,7 +32,7 @@ export function altRows(model, words) {
       if (b.type !== 'image' || !b.src || b.empty) continue;
       where ??= sectionName(s, words);
       const decorative = isDecor(b);
-      out.push({ sid: s.id, bid: b.id, where, src: b.src, alt: decorative ? '' : String(b.alt || ''), decorative, missing: needsAlt(b), suggest: altSuggest(b) });
+      out.push({ sid: s.id, bid: b.id, where, src: b.src, alt: !decorative && typeof b.alt === 'string' ? b.alt : '', decorative, missing: needsAlt(b), suggest: altSuggest(b) });
     }
   }
   return [...out.filter((r) => r.missing), ...out.filter((r) => !r.missing)];

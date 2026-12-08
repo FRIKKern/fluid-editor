@@ -64,7 +64,7 @@ function text(s) {
 }
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", colon: ':', tab: '\t', newline: '\n', lpar: '(', rpar: ')' };
 const decode = (s) => String(s).replace(/&(#\d{1,7}|#x[\da-f]{1,6}|[a-z][a-z\d]{1,31});?/gi, (m, e) => {
-  if (e[0] !== '#') return NAMED[e.toLowerCase()] ?? m;
+  if (e[0] !== '#') return Object.hasOwn(NAMED, e.toLowerCase()) ? NAMED[e.toLowerCase()] : m;
   const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
   return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '';
 });
@@ -139,6 +139,7 @@ function rawHtml(s, ctx) {
 }
 
 const PUNCT = /[!-/:-@[-`{-~]/;
+const URL_PART = /\\[!-/:-@[-`{-~]|./gu;
 function inline(s, ctx) {
   let out = '';
   for (let i = 0; i < s.length;) {
@@ -179,8 +180,17 @@ function inline(s, ctx) {
     if (c === '\n') { out = out.replace(/ {2,}$/, '<br>').replace(/ $/, '') ; out += out.endsWith('<br>') ? '' : '\n'; i++; while (s[i] === ' ') i++; continue; }
     const before = s[i - 1] || ' ';
     if (!/[\w.+-]/.test(before)) {
-      const url = rest.match(/^(?:https?:\/\/|www\.)[^\s<]+/i), mail = rest.match(/^[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);
-      if (url) { const u = url[0].replace(/[.,:;!?"'*_~]+$/, '').replace(/\)+$/, (p) => (url[0].split('(').length > 1 ? p : '')); out += `<a href="${attr(/^www/i.test(u) ? `http://${u}` : u)}">${text(u)}</a>`; i += u.length; continue; }
+      const url = rest.match(/^(?:https?:\/\/|www\.)(?:\\[^\s<]|[^\s<\\]|\\(?!<))+/i), mail = rest.match(/^[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);
+      if (url) {
+        // Trim punctuation around the URL, keeping escaped punctuation in the destination.
+        const parts = url[0].match(URL_PART);
+        while (/^[.,:;!?"'*_~]$/.test(parts.at(-1))) parts.pop();
+        if (!url[0].includes('(')) while (parts.at(-1) === ')') parts.pop();
+        const raw = parts.join(''), u = parts.map((part) => part.length === 2 && part[0] === '\\' ? part[1] : part).join('');
+        out += `<a href="${attr(/^www/i.test(u) ? `http://${u}` : u)}">${raw === u ? text(u) : code(u)}</a>`;
+        i += raw.length;
+        continue;
+      }
       if (mail) { out += `<a href="mailto:${attr(mail[0])}">${text(mail[0])}</a>`; i += mail[0].length; continue; }
     }
     const next = rest.slice(1).search(/[\\`<![*_~\n]|[\w.+-]*@|https?:|www\./);

@@ -18,13 +18,14 @@ export function bindSearchPreview(doc) {
     open.input.removeAttribute('aria-activedescendant');
     open = null;
   };
-  // The nearest heading before the match in its section, else the section's place on the page.
+  // The heading with or nearest before the match in its section, else the section's place on the page.
   const placeOf = (node) => {
     const sec = node.parentElement.closest('section');
     if (!sec) return '';
     let h = null;
     for (const c of sec.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
-      if (c.contains(node) || !(c.compareDocumentPosition(node) & win.Node.DOCUMENT_POSITION_FOLLOWING)) break;
+      if (c.contains(node)) { h = c; break; }
+      if (!(c.compareDocumentPosition(node) & win.Node.DOCUMENT_POSITION_FOLLOWING)) break;
       h = c;
     }
     const words = h && h.textContent.replace(/\s+/g, ' ').trim();
@@ -38,6 +39,8 @@ export function bindSearchPreview(doc) {
     let from = Math.max(0, hit.at - AROUND), to = Math.min(text.length, end + AROUND);
     if (from > 0) { const sp = text.indexOf(' ', from); if (sp >= 0 && sp < hit.at) from = sp + 1; }
     if (to < text.length) { const sp = text.lastIndexOf(' ', to); if (sp >= end) to = sp; }
+    if (from < hit.at && /[\uDC00-\uDFFF]/.test(text[from])) from++;
+    if (to > end && /[\uD800-\uDBFF]/.test(text[to - 1])) to--;
     const o = doc.createElement('li'), line = doc.createElement('span'), b = doc.createElement('b'), place = doc.createElement('span');
     o.id = `${open.list.id}-${k}`;
     o.className = 'search-option';

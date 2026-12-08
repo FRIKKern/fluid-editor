@@ -45,6 +45,7 @@ import { mapNameAttrs, mapPinHtml } from './map-place.js';
 import { htmlLangAttrs, pageLang, seoHeadHtml } from './page-seo.js';
 import { zoneLine } from './form-timezone.js';
 import { pageSeoTitle } from './page-seo-title.js';
+import { decodeHtmlEntities } from './html-entities.js';
 import { pageSchemaHtml } from './page-schema.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
 import { LIGHTBOX_GALLERY_SCRIPT } from './lightbox-gallery.js';
@@ -279,7 +280,16 @@ export function embedVideo(url) {
   const host = u.hostname.replace(/^(www\.|m\.)/, ''), path = u.pathname.split('/').filter(Boolean);
   const yt = (id) => (/^[\w-]{6,}$/.test(id || '') ? `https://www.youtube-nocookie.com/embed/${id}` : null);
   if (host === 'youtu.be') return yt(path[0]);
-  if (host === 'youtube.com' || host === 'youtube-nocookie.com') return path[0] === 'watch' || !path.length ? yt(u.searchParams.get('v')) : ['embed', 'shorts', 'live', 'v'].includes(path[0]) ? yt(path[1]) : null;
+  if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    const [route, id] = path;
+    if (route === 'embed' && (id === 'videoseries' || id === 'live_stream')) {
+      const key = id === 'videoseries' ? 'list' : 'channel';
+      const value = u.searchParams.get(key);
+      return /^[\w-]+$/.test(value || '') ? `${yt(id)}?${key}=${value}` : null;
+    }
+    if (route === 'watch' || !route) return yt(u.searchParams.get('v'));
+    return ['embed', 'shorts', 'live', 'v'].includes(route) ? yt(id) : null;
+  }
   if ((host === 'vimeo.com' && path[0] !== 'showcase') || host === 'player.vimeo.com') { const id = path.find((x) => /^\d+$/.test(x)); return id ? `https://player.vimeo.com/video/${id}` : null; }
   return null;
 }
@@ -295,7 +305,7 @@ function withoutScripts(html) {
   const out = String(html).replace(/<script\b[^>]*>[\s\S]*?(?:<\/script\s*>|$)/gi, () => { found = true; return SCRIPT_NOTE; });
   return found ? SCRIPT_STATUS + out : out;
 }
-// The ids the page's sections (and footer sections) take as anchors: raw HTML in Markdown may not take one too.
+// IDs reserved by the page's sections and footer sections.
 const sectionAnchors = (model) => new Set([...(model?.sections || []), ...(model?.footer || [])].map((s) => s.anchor).filter(Boolean));
 // What a code block shows (parity/findings/CODEEMBED.json): HTML as it is, Markdown read
 // (app/src/markdown.js), and with Display Source Code the text in <pre class="source-code">, which
@@ -321,14 +331,17 @@ export const ACCORDION_STYLES = { h1: 'Heading 1', h2: 'Heading 2', h3: 'Heading
 const ACCORDION_TAG = { h1: ['h1', ''], h2: ['h2', ''], h3: ['h3', ''], h4: ['h4', ''], p1: ['p', ' sqsrte-large'], p2: ['p', ''], p3: ['p', ' sqsrte-small'] };
 export const ACCORDION_WIDTH = { S: 40, M: 70, L: 100 };
 const px4 = (v) => v.map((n) => `${n}px`).join(' ');
-function accordionHtml(b) {
+function accordionHtml(b, anchors) {
   const flag = (v) => (v ? 'true' : 'false');
   const on = b.dividers !== false;
   const [tag, titleCls] = ACCORDION_TAG[b.titleStyle || 'h4'];
   const descCls = ACCORDION_TAG[b.descStyle || 'p2'][1];
   const icon = b.icon === 'arrow' ? '<div class="arrow-container"><div class="arrow"></div></div>' : '<div class="plus"><div class="plus__horizontal-line"></div><div class="plus__vertical-line"></div></div>';
   const items = (b.items || []).map((it, n) => {
-    const id = `${b.id}-${n + 1}`;
+    let id = `${b.id}-${n + 1}`;
+    // Adjusted IDs end in a non-number, keeping the other items' numbered IDs available.
+    while (anchors.has(`button-${id}`) || anchors.has(`dropdown-${id}`)) id += '-item';
+    id = escapeHtml(id);
     const top = n === 0 ? '<div data-sqsp-accordion-block-divider="" class="accordion-divider accordion-divider--top" aria-hidden="true"></div>' : '';
     const open = n === 0 && b.expandFirst;
     return `<li class="accordion-item"${open ? ' data-is-open="true"' : ''}>${top}<${tag} class="accordion-item__title-wrapper${titleCls}" data-sqsp-accordion-block-item-title=""><button id="button-${id}" class="accordion-item__click-target" aria-expanded="${flag(open)}" aria-controls="dropdown-${id}"><span class="accordion-item__title">${escapeHtml(it.title)}</span><div class="accordion-icon-container" aria-hidden="true">${icon}</div></button></${tag}><div class="accordion-item__dropdown" id="dropdown-${id}" role="region" aria-labelledby="button-${id}"><div class="accordion-item__description${descCls}" data-sqsp-accordion-block-item-description="">${escapeHtml(it.description ?? '')}</div></div><div data-sqsp-accordion-block-divider="" class="accordion-divider" aria-hidden="true"></div></li>`;
@@ -718,7 +731,7 @@ function blockInner(b, model) {
     }
     case 'accordion':
       // A Background on marks the block, so its dividers and icon take the theme's "on Background" rows (theme-rows.js).
-      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-accordion accordion-block${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${accordionHtml(b)}</div></div>`;
+      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-accordion accordion-block${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${accordionHtml(b, sectionAnchors(model))}</div></div>`;
     case 'form': {
       // Form block (T9), sized to the oracle Contact form (parity/findings/T9.json).
       const e = escapeHtml;
@@ -1412,14 +1425,15 @@ export function pageDescription(model) {
     for (const s of (model.sections || []).filter((x) => !x.hidden)) for (const b of [...(s.blocks || [])].sort(descOrder)) {
       const p = !text && b.type === 'text' && shownAt(b) && /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(fillTokens(b.html || '', tokenCtx(model))); // text-tokens.js
       if (!p) continue;
-      text = p[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+      text = decodeHtmlEntities(p[1].replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
     }
     text = guardEmailText(text);
   }
   const chars = [...text];
-  if (chars.length < 160) return text;
+  if (chars.length <= 160) return text;
   const cut = chars.slice(0, 160).join(''), sp = cut.lastIndexOf(' ');
-  return (sp > 0 ? cut.slice(0, sp) : chars.slice(0, 159).join('')).replace(/[\s,;:]+$/, '');
+  const whole = chars[160] === ' ' ? cut : sp > 0 ? cut.slice(0, sp) : chars.slice(0, 159).join('');
+  return whole.replace(/[\s,;:]+$/, '');
 }
 // The head tags that carry it, with the title as og:title; an empty page gets no description tags. Beside them the tab
 // icon and link-preview picture (page-icon.js); `base`, page.html's own address, makes a site-path picture absolute.

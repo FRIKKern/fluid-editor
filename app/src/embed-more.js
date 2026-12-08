@@ -30,14 +30,14 @@ export const MORE_PLAYERS = [
     match: (u, host, path) => (host === 'figma.com' && ['file', 'design', 'proto'].includes(path[0]) && ok(path[1])
       ? `https://www.figma.com/embed?embed_host=share&url=${encodeURIComponent(u.href)}` : null) },
   { kind: 'miro', title: 'Miro board', height: null,
-    match: (u, host, path) => (host === 'miro.com' && path[0] === 'app' && ['board', 'live-embed'].includes(path[1]) && /^[\w=-]+$/.test(path[2] || '')
+    match: (u, host, path) => (host === 'miro.com' && path[0] === 'app' && ['board', 'live-embed'].includes(path[1]) && /^[\w-]+=*$/.test(path[2] || '')
       ? `https://miro.com/app/live-embed/${path[2]}/` : null) },
 ];
 
 export function morePlayer(url) {
   let u;
   try { u = new URL(String(url || '').trim()); } catch { return null; }
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+  if ((u.protocol !== 'https:' && u.protocol !== 'http:') || u.username || u.password || u.port) return null;
   const host = u.hostname.replace(/^www\./, ''), path = u.pathname.split('/').filter(Boolean);
   for (const p of MORE_PLAYERS) {
     const src = p.match(u, host, path);

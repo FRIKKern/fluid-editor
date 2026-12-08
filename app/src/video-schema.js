@@ -9,13 +9,19 @@ import { parseTime } from './video-trim.js';
 import { savedTime } from './export-sitemap.js';
 import { pageDescription } from './render.js';
 
-const address = (u) => (/^https?:\/\/[^\s]+$/i.test(String(u || '').trim()) ? String(u).trim() : null);
+function address(value) {
+  if (typeof value !== 'string' || !/^https?:\/\//i.test(value.trim())) return null;
+  try { return new URL(value).href; } catch { return null; }
+}
+
 const text = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+const records = (list) => Array.isArray(list) ? list.filter((entry) => entry && typeof entry === 'object') : [];
 
 // 65 is 'PT1M5S', 3725 'PT1H2M5S'; nothing for no length.
 export function isoDuration(secs) {
+  if (typeof secs !== 'number' && typeof secs !== 'string') return null;
   const x = Math.floor(Number(secs));
-  if (!(x > 0)) return null;
+  if (!Number.isSafeInteger(x) || x <= 0) return null;
   const h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, s = x % 60;
   return `PT${h ? `${h}H` : ''}${m ? `${m}M` : ''}${s ? `${s}S` : ''}`;
 }
@@ -29,11 +35,11 @@ function clipSeconds(v) {
 // Block b's VideoObject, the page's video number n, or null.
 export function videoItem(b, model, n, at) {
   let url, thumb, duration = null;
-  if (b.type === 'video' && !b.html && b.video?.src) {
+  if (b?.type === 'video' && !b.html && b.video?.src) {
     url = { contentUrl: address(b.video.src) };
     thumb = b.video.thumb && address(b.video.thumbSrc);
     duration = isoDuration(clipSeconds(b.video));
-  } else if (b.type === 'embed' && b.embedAs !== 'code') {
+  } else if (b?.type === 'embed' && b.embedAs !== 'code' && address(b.embedUrl)) {
     const p = embedPlayer(b.embedUrl);
     if (p?.kind !== 'video') return null;
     url = { embedUrl: p.src };
@@ -41,22 +47,36 @@ export function videoItem(b, model, n, at) {
     thumb = (b.embedThumb && address(b.embedThumbSrc)) || (yt ? `https://img.youtube.com/vi/${yt}/hqdefault.jpg` : null);
   } else return null;
   if (!url.contentUrl && !url.embedUrl) return null;
-  const description = text(b.description) || pageDescription(model || {});
+  const description = text(b.description) || pageDescription({
+    ...model, sections: records(model?.sections).map((section) => ({ ...section, blocks: records(section.blocks) })),
+  });
   if (!thumb && !description) return null;
   const name = text(b.title) || `${text(model?.title) || 'Page'} video ${n}`;
-  const uploadDate = Number.isFinite(at) ? new Date(at).toISOString() : null;
+  const saved = new Date(Number.isFinite(at) ? at : NaN);
+  const uploadDate = Number.isFinite(saved.getTime()) ? saved.toISOString() : null;
   return { '@type': 'VideoObject', name, ...(description && { description }), ...(thumb && { thumbnailUrl: thumb }), ...url, ...(duration && { duration }), ...(uploadDate && { uploadDate }) };
 }
 
 // The open page's name (?page=about), whose Save time is read; none is the demo.
 const openPage = () => { try { return new URLSearchParams(globalThis.location?.search || '').get('page') || ''; } catch { return ''; } };
 
+function* walk(list) {
+  for (const b of records(list)) {
+    if (b.type === 'video' || b.type === 'embed') yield b;
+    yield* walk(b.children);
+  }
+}
+
+export function* videoBlocks(model) {
+  for (const s of records(model?.sections)) {
+    if (!s.hidden && !(s.hideMobile && s.hideDesktop)) yield* walk(s.blocks);
+  }
+}
+
 // The page's VideoObjects, in page order, a Stack's children included; a section hidden (or hidden on mobile and
 // desktop) adds none, as in the video sitemap (sitemap-videos.js).
 export function videoSchema(model, at = savedTime(openPage())) {
-  const flat = (list) => (list || []).filter((b) => b && typeof b === 'object').flatMap((b) => [b, ...flat(b.children)]);
-  const blocks = flat((model?.sections || []).filter((s) => !s.hidden && !(s.hideMobile && s.hideDesktop)).flatMap((s) => s.blocks || []));
   const out = [];
-  for (const b of blocks) { const v = videoItem(b, model, out.length + 1, at); if (v) out.push(v); }
+  for (const b of videoBlocks(model)) { const v = videoItem(b, model, out.length + 1, at); if (v) out.push(v); }
   return out;
 }

@@ -21,9 +21,11 @@ export function wordsFor(lang) {
   };
   // Norwegian in any of its tags reads Bokmål.
   const ALIAS = { no: 'nb', nn: 'nb' };
-  const base = String(lang || '').toLowerCase().split(/[-_]/)[0];
-  const t = T[ALIAS[base] || base] || T.en;
-  const fill = (s, n, v) => s.replace('{n}', () => n).replace('{v}', () => v);
+  const locale = String(lang || '').trim().replaceAll('_', '-');
+  const base = locale.toLowerCase().split('-')[0];
+  const key = Object.hasOwn(ALIAS, base) ? ALIAS[base] : base;
+  const known = Object.hasOwn(T, key), t = known ? T[key] : T.en;
+  const fill = (s, n, v) => s.replace(/\{([nv])\}/g, (_, k) => k === 'n' ? n : v);
   return {
     required: (n) => fill(t[0], n), email: (n) => fill(t[1], n), min: (n, v) => fill(t[2], n, v), max: (n, v) => fill(t[3], n, v),
     step: (n, v) => fill(t[4], n, v), invalid: (n) => fill(t[5], n), field: t[6], req: t[7], sending: t[8], thanks: t[9],
@@ -31,6 +33,6 @@ export function wordsFor(lang) {
     mean: t[10].split('{v}'),
     after: (v) => fill(t[11], '', v), before: (v) => fill(t[12], '', v), weekday: t[13],
     // A day as '3 Dec 2026', in the page's language; English reads day first.
-    day: (iso) => { try { return new Date(`${iso}T00:00:00Z`).toLocaleDateString(base === 'en' || !T[ALIAS[base] || base] ? 'en-GB' : lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); } catch { return iso; } },
+    day: (iso) => { try { return new Date(`${iso}T00:00:00Z`).toLocaleDateString(!known || key === 'en' ? 'en-GB' : locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); } catch { return iso; } },
   };
 }
