@@ -423,8 +423,18 @@ function chartHtml(b, lang = 'en') {
   // (34 of 34 seen in CAP-T12YSCALE and CAP-T12BARAXIS, 13 of 16 fresh in CAP-T12BARAXIS2 with all 8 tilts right; flipped keeps
   // the value axis upright on plot height 183). Axis Start and Axis End override either chart's axis when typed.
   const [base, end, by] = pie ? [0, 1, 1] : line || hasAxisRange(c) ? axisRange(fit, c.yStart, c.yEnd) : barAxis(fit, c.flip, goal?.value), floor = Math.max(0, base);
-  const y = (v) => B - ((B - T) * (v - base)) / (end - base), band = (R - L) / Math.max(1, groups.length), px = (n) => (groups.length > 1 ? L + ((R - L) * n) / (groups.length - 1) : (L + R) / 2);
-  const ticks = pie ? [] : Array.from({ length: Math.min(100, Math.floor((end - base) / by + 1e-6)) + 1 }, (_, n) => +(base + n * by).toPrecision(12));
+  // Halve extreme bounds to keep their differences finite. Divide first when converting a large distance to pixels.
+  const scale = Math.max(Math.abs(base), Math.abs(end)) > Number.MAX_VALUE / 2 ? 2 : 1;
+  const start = base / scale, stop = end / scale, span = stop - start, step = by / scale;
+  const offset = (v, height) => {
+    const distance = v / scale - start, pixels = height * distance;
+    return Number.isFinite(pixels) ? pixels / span : height * (distance / span);
+  };
+  const y = (v) => B - offset(v, B - T), band = (R - L) / Math.max(1, groups.length), px = (n) => (groups.length > 1 ? L + ((R - L) * n) / (groups.length - 1) : (L + R) / 2);
+  const ticks = pie ? [] : Array.from({ length: Math.min(100, Math.floor(span / step + 1e-6)) + 1 }, (_, n) => {
+    const tick = Math.min(stop, start + n * step) * scale, rounded = +tick.toPrecision(12);
+    return Number.isFinite(rounded) ? rounded : tick;
+  });
   // A Bar Chart's lines (CAP-T12CHARTCELLS3.json headplus shot, CAP-T12CHARTCELLS.json P1 shot, by pixel): a faint grid at each
   // value and each band's edge, from 3 above the top value down to the baseline; the axis, the baseline and 5px ticks past them
   // twice as dark. The right edge's line is under the dialog in both shots (inferred).
@@ -435,7 +445,7 @@ function chartHtml(b, lang = 'en') {
   // rounded place: 124 and 247 to the axis's right; the axis and the edges' ticks run 4 past the baseline's pixel. The bars keep y.
   // A Line Chart keeps its SVG lines, at its own places (CAP-T12LINECHART.json).
   const isBar = !line, cx = (v) => (isBar ? Math.round(v) + 0.5 : v), ex = (v) => (isBar ? Math.round(v) : v);
-  const yl = (t) => (isBar ? B + 0.5 - Math.floor(((B - T - 1) * (t - base)) / (end - base)) : y(t)), past = isBar ? 5 : 4;
+  const yl = (t) => (isBar ? B + 0.5 - Math.floor(offset(t, B - T - 1)) : y(t)), past = isBar ? 5 : 4;
   const up = pie ? T : isBar ? yl(ticks.at(-1)) - 3.5 : y(ticks.at(-1)) - 3;
   // A place in the picture's units as a length: the picture is 459 wide, and its 229 high units sit 0.25 down its 229.5 (2:1).
   const u = (v, d = 0) => `calc(${+(v + d).toFixed(3)} * 100cqw / 459)`, box = (k, l, t, w, h) => `<i class="fe-chart-rule fe-chart-${k}" style="left:${l};top:${t};width:${w};height:${h}"></i>`;

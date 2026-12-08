@@ -1,4 +1,4 @@
-import { chartCsv, csvCell } from './dialogs.js';
+import { CSV_DOWNLOAD_SOURCE } from './chart-csv-file.js';
 import { fileName } from './page-file.js';
 
 // A published chart's numbers as a table (ours, inferred: not read on the oracle). render.js chartHtml writes the chart's rows
@@ -6,8 +6,8 @@ import { fileName } from './page-file.js';
 // exportPage). This puts a Show data button there and the table under it, folded away: a press opens it and the button reads
 // Hide data (aria-expanded true, aria-controls the table); a second press folds it. The editor canvas and Preview have no
 // template, so they keep the chart alone. Self-contained, as it runs on the page as source.
-// Over the open table three buttons (ours): Download CSV saves the rows as typed (the template's data-rows) as
-// <title or chart>.csv by the Chart panel's Import / Export rule (toCsv is chartCsv, passed in as source); Copy table puts
+// Over the open table three buttons (ours): Download CSV saves the template's data-rows as
+// <title or chart>.csv with the Chart panel's spreadsheet guards (toCsv is passed in as source); Copy table puts
 // them on the clipboard tab-separated, so they paste as cells, and reads Copied for two seconds; Save as picture draws the
 // chart's SVG at twice its size on white and saves a .png. A polite status line under them says what each did.
 export function bindChartTables(doc, toCsv, nameOf) {
@@ -121,4 +121,4 @@ export function bindChartTables(doc, toCsv, nameOf) {
   // A redraw of the page (page.html draws a newer Save in place) brings new charts.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }
-export const CHART_TABLE_SCRIPT = `(${bindChartTables})(document, ((csvCell) => ${chartCsv})(${csvCell}), ${fileName});`;
+export const CHART_TABLE_SCRIPT = `(${bindChartTables})(document, ${CSV_DOWNLOAD_SOURCE}, ${fileName});`;

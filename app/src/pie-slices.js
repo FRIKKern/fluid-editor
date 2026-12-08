@@ -3,21 +3,33 @@
 // the sum. Only values above 0 are slices (null for the rest): a negative one would sweep backwards. A lone slice is the
 // whole disc, drawn as two half arcs, since an arc that ends where it starts draws nothing. Each slice's share is a whole
 // per cent of the sum ('27' for 150 of 550), rounded by largest remainder so the shown shares add up to 100: three equal
-// slices read 34, 33 and 33 (ties go to the earlier row), not 33 each. render.js chartHtml draws with it, and the published page's legend
-// (chart-legend.js) redraws with it when a slice is hidden or shown, so it is self-contained: the page runs it as source.
+// slices read 34, 33 and 33 (ties go to the earlier row). The grid, slice titles and value labels share this calculation.
+export function pieParts(vs) {
+  const total = vs.reduce((a, v) => a + (v > 0 ? v : 0), 0);
+  // Normalize large values before a sum or percentage numerator can overflow.
+  const scale = total > Number.MAX_VALUE / 100 ? vs.reduce((peak, v) => Math.max(peak, v), 0) : 1;
+  const weights = scale === 1 ? vs : vs.map((v) => (v > 0 ? v / scale : 0));
+  const sum = scale === 1 ? total : weights.reduce((a, v) => a + v, 0);
+  const raw = weights.map((v) => (v > 0 ? (100 * v) / sum : 0)), shares = raw.map((x) => Math.floor(x));
+  let left = 100 - shares.reduce((t, x) => t + x, 0);
+  const slices = vs.map((v, i) => i).filter((i) => vs[i] > 0);
+  slices.sort((i, j) => raw[j] - shares[j] - (raw[i] - shares[i])).forEach((i) => {
+    if (left > 0) { shares[i]++; left--; }
+  });
+  return { weights, sum, shares, lone: slices.length === 1 };
+}
+
 // A donut (hole, the inner radius as a part of the disc's, above 0) draws each slice as a band: the outer arc, a line in,
 // the inner arc back. A lone slice is then the whole ring: the outer circle and the inner one drawn the other way round.
 export function pieSlices(vs, hole = 0) {
-  const sum = vs.reduce((a, v) => a + (v > 0 ? v : 0), 0), lone = vs.filter((v) => v > 0).length === 1, r = +(100 * hole).toFixed(3);
+  const { weights, sum, shares, lone } = pieParts(vs), r = +(100 * hole).toFixed(3);
   const p = (t, k = 100) => `${229.5 + k * Math.cos(t)} ${114.5 + k * Math.sin(t)}`;
-  const raw = vs.map((v) => (v > 0 ? (100 * v) / sum : 0)), shares = raw.map((x) => Math.floor(x));
-  let left = 100 - shares.reduce((t, x) => t + x, 0), a = -Math.PI / 2;
-  vs.map((v, i) => i).filter((i) => vs[i] > 0).sort((i, j) => raw[j] - shares[j] - (raw[i] - shares[i])).forEach((i) => { if (left > 0) { shares[i]++; left--; } });
+  let a = -Math.PI / 2;
   return vs.map((v, i) => {
     if (!(v > 0)) return null;
     const share = shares[i];
     if (lone) return { d: `M229.5 14.5A100 100 0 1 1 229.5 214.5A100 100 0 1 1 229.5 14.5Z${r > 0 ? `M229.5 ${114.5 - r}A${r} ${r} 0 1 0 229.5 ${114.5 + r}A${r} ${r} 0 1 0 229.5 ${114.5 - r}Z` : ''}`, share };
-    const a1 = a + (2 * Math.PI * v) / sum, big = a1 - a > Math.PI ? 1 : 0;
+    const a1 = a + (2 * Math.PI * weights[i]) / sum, big = a1 - a > Math.PI ? 1 : 0;
     const d = r > 0 ? `M${p(a)}A100 100 0 ${big} 1 ${p(a1)}L${p(a1, r)}A${r} ${r} 0 ${big} 0 ${p(a, r)}Z` : `M229.5 114.5L${p(a)}A100 100 0 ${big} 1 ${p(a1)}Z`;
     a = a1;
     return { d, share };

@@ -84,16 +84,17 @@ const cellRe = (sep) => {
   const s = sep === '\t' ? '\\t' : sep.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&');
   return new RegExp(`[ ]*(?:"((?:[^"]|"")*)"[ ]*|([^${s}]*))(${s}|$)`, 'y');
 };
-export const readDelimited = (text, sep) => {
+export const delimitedRows = (records, sep) => {
   const re = cellRe(sep);
-  return padRows(textRecords(text, sep).filter((l) => l.trim()).map((l) => {
+  return records.map((l) => {
     const cells = [];
     let m;
     re.lastIndex = 0;
     do { m = re.exec(l); cells.push(m[1] !== undefined ? m[1].replaceAll('""', '"') : m[2].trim()); } while (m[3] === sep);
     return cells;
-  }));
+  });
 };
+export const readDelimited = (text, sep) => padRows(delimitedRows(textRecords(text, sep).filter((l) => l.trim()), sep));
 
 // Rows for a text of any kind but plain CSV, or null for plain CSV (read by dialogs.js parseCsv).
 export const readTableText = (text, kind = tableKindOf(text)) => (

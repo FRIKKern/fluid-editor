@@ -1,6 +1,6 @@
 import { shortNumber } from './chart-numbers.js';
 import { unitHtml } from './chart-units.js';
-import { pieSlices } from './pie-slices.js';
+import { pieParts, pieSlices } from './pie-slices.js';
 // A donut's middle (ours, as dashboard donuts read; not on the oracle). A Pie Chart with a hole writes the sum of its rows
 // above 0 in the hole's centre, 229.5 114.5 (pie-slices.js), as the value axis writes numbers (shortNumber: 550, 2K) with the
 // Value prefix and suffix, in the chart's text colour, and under it a small Total, or the chart's Y Axis Title when set. A
@@ -36,4 +36,6 @@ export function bindPieCenter(doc, short, words, pie) {
     if (title) title.style.display = on ? 'none' : '';
   });
 }
-export const PIE_CENTER_SCRIPT = `(${bindPieCenter})(document, ${shortNumber}, ${centerWords}, ${pieSlices});`;
+export const PIE_CENTER_SCRIPT = `((pieParts) => {
+  (${bindPieCenter})(document, ${shortNumber}, ${centerWords}, ${pieSlices});
+})(${pieParts});`;

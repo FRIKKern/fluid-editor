@@ -3,6 +3,7 @@
 // an empty cell is left out unnamed. Nothing here is stored: the chart is drawn from the data as before.
 import { fullNumber, shortNumber } from './chart-numbers.js';
 import { medianOf, changeOf, moreStatsHtml } from './chart-stats-more.js';
+import { pieParts } from './pie-slices.js';
 
 const valueOf = (cell) => { const t = String(cell ?? '').trim(); return t === '' ? undefined : Number.isFinite(Number(t)) ? Number(t) : NaN; };
 
@@ -35,8 +36,9 @@ export const statsHtml = (stats, top = 0) => `<div class="dl-stats" role="group"
   return `<div class="dl-stat" style="left:${165 + 110 * k}px">${line('Total', s.total)}${line('Average', s.average)}${line('Lowest', s.low)}${line('Highest', s.high)}${moreStatsHtml({ median: statNumber(s.median), change: s.change })}${s.bad ? `<span class="dl-stat-bad">${s.bad} not a number</span>` : ''}</div>`;
 }).join('')}</div>`;
 
-// A Pie Chart's share of each value in its single series, as its hover title ('27%'); '' when there is no share to give.
-export const shareOf = (cell, total) => {
-  const v = valueOf(cell);
-  return !Number.isFinite(total) || total <= 0 || !(v > 0 && v <= total) ? '' : `${Math.round((v / total) * 100)}%`;
+// Only the first series' positive values draw slices. Use their shares for the hover titles.
+export const pieGridShares = (data) => {
+  const values = data.slice(1).map((row) => valueOf(row?.[1]) || 0);
+  const { shares } = pieParts(values);
+  return values.map((v, i) => (v > 0 ? `${shares[i]}%` : ''));
 };

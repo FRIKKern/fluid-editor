@@ -2,18 +2,46 @@
 // as if typed, so Update (with its Are You Sure?) makes it the data; a file over 1 MB or not text is refused with a note
 // under the box, the box left as it was. Download .csv saves the chart's data, as the box writes it, to <title or chart>.csv,
 // after a UTF-8 byte order mark: without one, Excel reads a .csv in the old local code page and Zürich shows as ZÃ¼rich.
-// Open .csv drops that mark again. Download prefixes formula-like text with an apostrophe for spreadsheets.
-import { chartCsv } from './dialogs.js';
+// Open .csv drops that mark and decodes the download's cell guards.
+import { chartCsv, csvCell } from './dialogs.js';
+import { delimitedRows, textRecords } from './chart-import-tables.js';
 import { fileName, saveFile } from './page-file.js';
 
 export const CSV_MAX = 1024 * 1024;
+const UTF8_BOM = '\uFEFF';
 
-const signedNumber = /^[+-](?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
-const spreadsheetCell = (cell) => {
-  const text = String(cell ?? ''), trimmed = text.trimStart();
-  return /^[\t\r\n]/.test(text) || (/^[=+\-@＝＋－＠]/.test(trimmed) && !signedNumber.test(trimmed.trimEnd())) ? `'${text}` : text;
+// The apostrophe keeps formulas inert in spreadsheets. The invisible separator distinguishes a guard from a user apostrophe.
+// Escape an existing guard prefix with another one, so even a cell containing the marker can round-trip.
+const CSV_GUARD = "'\u2063";
+const needsCsvGuard = (text) => {
+  const signedNumber = /^[+-](?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+  return text.startsWith(CSV_GUARD) || /^[\t\r\n]/.test(text)
+    || (/^[=+\-@＝＋－＠]/.test(text.trimStart()) && !signedNumber.test(text.trim()));
 };
-export const csvDownloadText = (data) => `\uFEFF${chartCsv(data.map((row) => row.map(spreadsheetCell)))}`;
+export const csvDownloadText = (data) => UTF8_BOM + chartCsv(data.map((row) => row.map((cell) => {
+  const text = String(cell ?? '');
+  return needsCsvGuard(text) ? CSV_GUARD + text : text;
+})));
+
+// The published page embeds this serializer as source and uses the same guard as the editor.
+export const CSV_DOWNLOAD_SOURCE = `(() => {
+  const UTF8_BOM = ${JSON.stringify(UTF8_BOM)}, CSV_GUARD = ${JSON.stringify(CSV_GUARD)}, needsCsvGuard = ${needsCsvGuard};
+  const csvCell = ${csvCell}, chartCsv = ${chartCsv};
+  return ${csvDownloadText};
+})()`;
+
+const decodeCsvGuards = (text) => {
+  const hasBom = text.startsWith(UTF8_BOM);
+  const csv = (hasBom ? text.slice(1) : text).replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+  if (!hasBom || !csv.includes(CSV_GUARD)) return csv;
+  const rows = delimitedRows(textRecords(csv, ','), ',').map((row) => row.map((cell) => {
+    if (!cell.startsWith(CSV_GUARD)) return cell;
+    const value = cell.slice(CSV_GUARD.length);
+    return needsCsvGuard(value) ? value : cell;
+  }));
+  // Decode the exact CSV representation we write. Ordinary file contents remain literal, including their apostrophes.
+  return csvDownloadText(rows) === UTF8_BOM + csv ? chartCsv(rows) : csv;
+};
 
 // read() gives the open Chart ({ title, data }, as chartOf) or null. save is saveFile; a check hands its own.
 export function bindChartCsvFile(dialogEl, read, save = saveFile) {
@@ -41,10 +69,10 @@ export function bindChartCsvFile(dialogEl, read, save = saveFile) {
     if (!area) return;
     const original = area.value;
     let text;
-    try { text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()); } catch {}
+    try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await file.arrayBuffer()); } catch {}
     if (ticket !== latest || area !== dialogEl.querySelector('[data-dl-area]') || area.value !== original) return;
     if (text == null || text.includes('\0')) { say(`${file.name} is not a text file; nothing changed`); return; }
-    area.value = text.replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+    area.value = decodeCsvGuards(text);
     area.dispatchEvent(new Event('input', { bubbles: true }));
     say(`Opened ${file.name}; press Update to use it`);
   });

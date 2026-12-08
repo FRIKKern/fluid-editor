@@ -1,11 +1,19 @@
 import { cleanData, readNumber } from '../../../app/src/chart-cell-numbers.js';
 import { shortNumber } from '../../../app/src/chart-numbers.js';
-import { seriesStats, shareOf, statNumber } from '../../../app/src/chart-stats.js';
+import { pieGridShares, seriesStats, statNumber } from '../../../app/src/chart-stats.js';
 import { changeOf, medianOf } from '../../../app/src/chart-stats-more.js';
 import { transposeChart } from '../../../app/src/chart-transpose.js';
 import { trendOf } from '../../../app/src/chart-trend.js';
 import { unitOf } from '../../../app/src/chart-units.js';
 import { axisRange, barAxis } from '../../../app/src/chart-y-range.js';
+import { bindChartGridStats } from '../../../app/src/chart-grid.js';
+import { demoModel } from '../../../app/src/demo.js';
+import { renderSection } from '../../../app/src/render.js';
+
+const section = demoModel().sections[0], layout = section.blocks[0].layout;
+const render = (chartType, chartData, options = {}) => renderSection({
+  ...section, blocks: [{ id: 'c', type: 'shape', standin: 'chart', label: 'Chart', layout, chartType, chartData, ...options }],
+}, { sections: [] });
 
 export default ({ is }) => {
   const max = Number.MAX_VALUE, min = Number.MIN_VALUE;
@@ -27,7 +35,7 @@ export default ({ is }) => {
   is('an out-of-range total is displayed as unavailable', statNumber(huge.total) === '–');
   is('percentage change across opposite large values is finite', changeOf([-1e308, 1e308])?.pct === 200);
   is('an unrepresentable percentage change is unavailable', changeOf([min, max]) === null);
-  is('a pie hover share needs a finite positive total and value', shareOf('5', Infinity) === '' && shareOf('-3', 5) === '' && shareOf('5', -3) === '');
+  is('a Pie hover share needs a finite positive value', pieGridShares(dataOf([Infinity, -3, 0, 5, ''])).join(',') === ',,,100%,');
 
   const largeTrend = trendOf([-1e308, null, 1e308]);
   is('trend fitting preserves a finite slope across a large gap', largeTrend?.slope === 1e308 && largeTrend.start === -1e308);
@@ -40,6 +48,46 @@ export default ({ is }) => {
   is('an auto start can expand inward from an extreme negative end', finiteAxis(negativeFlat) && negativeFlat[0] === -max);
   is('rounded auto limits still cover fractional values', axisRange([3.0000000000001], 0, '')[1] >= 3.0000000000001 && axisRange([-3.0000000000001], '', 0)[0] <= -3.0000000000001);
   is('explicit and bar axes keep finite steps when their spans overflow', finiteAxis(axisRange([-max, max], -max, max)) && finiteAxis(barAxis([-max, max])));
+
+  const extremes = dataOf([-max, 0, max]);
+  const bar = render('Bar Chart', extremes), line = render('Line Chart', extremes);
+  const bars = [...bar.matchAll(/<rect [^>]*y="([^"]*)" [^>]*height="([^"]*)" [^>]*class="fe-chart-bar"/g)]
+    .map(([, y, height]) => [Number(y), Number(height)]);
+  const points = [...line.matchAll(/<circle [^>]*cy="([^"]*)" [^>]*class="fe-chart-point"/g)].map(([, y]) => Number(y));
+  is('Bar SVG draws extreme finite marks on each side of the zero line with finite grid coordinates',
+    JSON.stringify(bars) === JSON.stringify([[100, 84], [100, 0], [16, 84]]) && !/NaN|Infinity/.test(bar));
+  is('Line SVG places the extreme endpoints and zero at the two bounds and center with finite grid coordinates',
+    JSON.stringify(points) === JSON.stringify([200.5, 108.5, 16.5]) && !/NaN|Infinity/.test(line));
+  for (const type of ['Bar Chart', 'Line Chart']) {
+    const html = render(type, dataOf([0, max]), { chartAxisStart: '0', chartAxisEnd: String(max) });
+    is(`${type} SVG also stays finite when only the pixel multiplication would overflow`, !/NaN|Infinity/.test(html));
+  }
+  const offsetLine = render('Line Chart', dataOf([8e307, max]));
+  is('the highest tick stays finite when adding the step to a large nonzero start would round to infinity',
+    !/NaN|Infinity/.test(offsetLine));
+
+  const shared = dataOf([6, 4, -6, 0]);
+  const cells = shared.flatMap((row, r) => row.map((value, k) => ({
+    value, dataset: { dlCell: `${r},${k}` }, removeAttribute() { delete this.title; },
+  })));
+  const grid = { dataset: {}, style: {}, querySelector: () => null, querySelectorAll: () => cells, insertAdjacentHTML() {} };
+  globalThis.MutationObserver = class { observe() {} };
+  try {
+    bindChartGridStats({ querySelector: () => grid, addEventListener() {} }, () => true);
+  } finally { delete globalThis.MutationObserver; }
+  const gridShares = cells.filter((cell) => /^[1-9]\d*,1$/.test(cell.dataset.dlCell)).map((cell) => cell.title ?? '');
+  const chartShares = [...render('Pie Chart', shared).matchAll(/<title>[^<]*\((\d+%)\)<\/title>/g)].map(([, share]) => share);
+  is('Pie grid tooltips match the chart’s 60% and 40% and omit zero and negative values',
+    chartShares.join(',') === '60%,40%' && gridShares.join(',') === '60%,40%,,');
+  is('the signed total stays available in the grid statistics', seriesStats(shared)[0].total === 4);
+  is('Pie grid tooltips use the same largest-remainder rounding as the slices',
+    pieGridShares(dataOf([1, 1, 1, -1])).join(',') === '34%,33%,33%,');
+  const largePie = dataOf([max, max, -max]);
+  const largePieHtml = render('Pie Chart', largePie, { chartValues: true });
+  is('Pie grid, slice titles and value labels stay in agreement when the positive sum overflows',
+    pieGridShares(largePie).join(',') === '50%,50%,'
+    && [...largePieHtml.matchAll(/<title>[^<]*\((\d+%)\)<\/title>/g)].map(([, share]) => share).join(',') === '50%,50%'
+    && (largePieHtml.match(/data-slice="\d+">50%<\/text>/g) || []).length === 2 && !/NaN|Infinity/.test(largePieHtml));
 
   const rows = Array.from({ length: 150_000 }, () => ['A', '1']);
   rows.push(['Z', '-3', 'extra']);
