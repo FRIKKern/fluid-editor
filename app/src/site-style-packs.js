@@ -125,15 +125,27 @@ export const fontListLink = (f) => {
   const query = new URLSearchParams({ family: fontName(f) });
   return `<link rel="stylesheet" data-fe-site-styles href="https://fonts.googleapis.com/css?${query}:${ALL_WEIGHTS}&amp;display=swap">`;
 };
-// Custom fonts (ours): siteStyles.fonts holds { name, src }, the file as a data URL. The page draws one from an @font-face rule, so it asks the font service for nothing.
+// Custom fonts store a name and a data URL for the page's @font-face rule.
 // An entry whose name or src could end its CSS string or the style element (a hand-made model file) is left out.
 const customFonts = (styles) => (Array.isArray(styles?.fonts) ? styles.fonts : [])
   .filter((f) => typeof f?.name === 'string' && f.name && !/[",\\<>]/.test(f.name) && typeof f.src === 'string' && /^data:[^"<>\\)\s]*$/.test(f.src));
 // The picker quotes uploaded generic names so the bare value still means the CSS generic.
 const customFontPick = (name) => fontFamily(name).css === name.toLowerCase() ? family(name) : name;
-// Older pages saved the exact upload name. A bare lowercase generic remains a system font.
-const matchesCustomFont = (name, pick) => (name === pick && name !== name.toLowerCase()) || customFontPick(name) === pick;
-const customFontForPick = (styles, pick) => customFonts(styles).find(({ name }) => matchesCustomFont(name, pick));
+// Only new uploads that collide with generics require a quoted pick. Older pages saved the exact upload name.
+const matchesCustomFont = (font, pick) => (!font.quoted && font.name === pick) || customFontPick(font.name) === pick;
+const customFontForPick = (styles, pick) => customFonts(styles).find((font) => matchesCustomFont(font, pick));
+export function addCustomFont(styles, name, src) {
+  const fonts = Array.isArray(styles?.fonts) ? styles.fonts : [];
+  const pick = customFontPick(name);
+  const font = pick === name ? { name, src } : { name, src, quoted: true };
+  const next = { ...styles, fonts: [...fonts.filter((f) => f?.name !== name), font] };
+  // Keep bare picks attached to their legacy face if its file is replaced.
+  if (font.quoted && styles?.type && customFontForPick(styles, name)) {
+    next.type = Object.fromEntries(Object.entries(styles.type).map(([key, row]) =>
+      [key, row?.family === name ? { ...row, family: pick } : row]));
+  }
+  return next;
+}
 export const customFontNames = (styles) => customFonts(styles).map(({ name }) => customFontPick(name));
 // Render the active row using its current picker value without changing the saved family.
 export function fontPickerStyles(styles, key) {
@@ -154,7 +166,7 @@ export const customFontCss = (styles) => customFonts(styles)
 export const pickedFonts = (styles) => {
   const own = customFonts(styles);
   const picks = Object.values(styles?.type || {}).map((t) => t?.family);
-  return [...new Set(picks.filter((f) => isFontName(f) && !own.some(({ name }) => matchesCustomFont(name, f))))];
+  return [...new Set(picks.filter((f) => isFontName(f) && !own.some((font) => matchesCustomFont(font, f))))];
 };
 export function removeCustomFont(styles, pick) {
   const own = customFontForPick(styles, pick);
@@ -162,7 +174,7 @@ export function removeCustomFont(styles, pick) {
   const fonts = styles.fonts.filter((f) => f?.name !== own.name);
   if (!styles.type) return { ...styles, fonts };
   const type = Object.fromEntries(Object.entries(styles.type).map(([key, row]) => {
-    if (!matchesCustomFont(own.name, row?.family)) return [key, row];
+    if (!matchesCustomFont(own, row?.family)) return [key, row];
     const { family, ...rest } = row;
     return [key, rest];
   }));

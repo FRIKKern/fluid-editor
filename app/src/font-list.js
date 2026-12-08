@@ -4,7 +4,7 @@
 import { FONT_GROUPS, OTHER_FONTS, fontFamily, fontName, isFontName } from './font-names.js';
 import { pairsHtml } from './font-pairs.js';
 import { loadPairSample } from './font-pair-preview.js';
-import { customFontCss, customFontNames, pickedFonts, resolveSiteStyles } from './site-style-packs.js';
+import { customFontCss, customFontNames, fontPickerStyles, pickedFonts, resolveSiteStyles } from './site-style-packs.js';
 
 const GLOBE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.6 6 3.6 9s-.6 6-3.6 9c-3-3-3.6-6-3.6-9S9 6 12 3z"/></svg>';
 const UPLOAD = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 4h14M12 21V8M6.5 13.5L12 8l5.5 5.5"/></svg>';
@@ -20,9 +20,13 @@ export function fontInRow(styles, key) {
   const family = styles?.type?.[key]?.family;
   return isFontName(family) ? family : (key === 'h' ? pack?.h : pack?.p) || 'Poppins';
 }
-export const inUse = (styles) => { const own = customFontNames(styles); return [...new Set([...pickedFonts(styles), ...['h', 'p'].map((k) => fontInRow(styles, k))])].filter((f) => isFontName(f) && !own.includes(f)); };
+export function inUse(styles) {
+  const own = customFontNames(styles);
+  const rows = ['h', 'p'].map((key) => fontInRow(fontPickerStyles(styles, key), key));
+  return [...new Set([...pickedFonts(styles), ...rows])].filter((f) => isFontName(f) && !own.includes(f));
+}
 
-// Custom fonts (ours, not read on the oracle): a file picked from Upload becomes { name, src } in siteStyles.fonts, its name taken
+// Custom fonts (ours, not read on the oracle): a file picked from Upload is stored in siteStyles.fonts, its name taken
 // from the file's. 2 MB at most, of the four kinds a page can draw; anything else is refused with a note and adds nothing.
 export const FONT_FILE_MAX = 2 * 1024 * 1024;
 export const FONT_FILE_KINDS = ['woff2', 'woff', 'ttf', 'otf'];

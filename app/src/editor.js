@@ -125,7 +125,7 @@ import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js'
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
 import { formColor } from './form-colors.js';
 import { customFontFaces, fontFileName, fontFileRefusal, fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
-import { ALL_FONT_PACKS, fontLink, siteStylesHead, siteFontFamily, fontPickerStyles, removeCustomFont, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim, siteAnimStyle } from './site-anim.js'; import { bindAnimMarks } from './anim-badges.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { styleChanges, changesHtml } from './ss-changes.js'; import { putBackStyle, putBackAll } from './ss-put-back.js'; import { blendPreview } from './blend-preview.js';
+import { ALL_FONT_PACKS, fontLink, siteStylesHead, siteFontFamily, fontPickerStyles, addCustomFont, removeCustomFont, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim, siteAnimStyle } from './site-anim.js'; import { bindAnimMarks } from './anim-badges.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { styleChanges, changesHtml } from './ss-changes.js'; import { putBackStyle, putBackAll } from './ss-put-back.js'; import { blendPreview } from './blend-preview.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, swapEnds } from './site-palette.js';
 import { harmonyPalette } from './palette-harmony.js';
@@ -9937,7 +9937,7 @@ fontList.addEventListener('change', (e) => {
   const name = fontFileName(file.name), read = new FileReader();
   read.onload = () => {
     if (!fontPop) return;
-    setSiteStyleKeys(`upload font ${name}`, (st) => ({ ...st, fonts: [...(st.fonts || []).filter((f) => f?.name !== name), { name, src: String(read.result) }] }));
+    setSiteStyleKeys(`upload font ${name}`, (st) => addCustomFont(st, name, String(read.result)));
     fontRowsNow();
   };
   read.onerror = () => fontRefuse(`${file.name} could not be read`);

@@ -1,8 +1,8 @@
-import { recentFonts, fontFileName, fontRowsHtml, watchFontRows } from '../../../app/src/font-list.js';
+import { recentFonts, fontFileName, fontRowsHtml, inUse, watchFontRows } from '../../../app/src/font-list.js';
 import { fontFamily } from '../../../app/src/font-names.js';
 import { findFontPacks } from '../../../app/src/font-pack-list.js';
 import { pairsFor } from '../../../app/src/font-pairs.js';
-import { fontFamilyCss, fontPickerStyles, pickedFonts, removeCustomFont, siteFontFamily, siteStylesHead } from '../../../app/src/site-style-packs.js';
+import { addCustomFont, customFontNames, fontFamilyCss, fontPickerStyles, pickedFonts, removeCustomFont, siteFontFamily, siteStylesHead } from '../../../app/src/site-style-packs.js';
 import { siteStylesHtml } from '../../../app/src/site-styles.js';
 import { typeSheetHtml } from '../../../app/src/ss-type-sheet.js';
 import { demoModel } from '../../../app/src/demo.js';
@@ -107,7 +107,10 @@ export default ({ query }) => {
   const own = fontRowsHtml({ fonts: [{ name: custom, src: 'data:font/woff2;base64,AAAA' }] }, 'h', 'specimen');
   query(own.includes('data-ss-font="Type &amp;quot; Specimen"') && own.includes('data-ss-font-remove="Type &amp;quot; Specimen"'),
     'picking and removing a custom font use the same literal name');
-  const upload = (site, file) => ({ ...site, fonts: [{ name: fontFileName(file), src: 'data:font/woff2;base64,AAAA' }] });
+  const src = 'data:font/woff2;base64,AAAA';
+  const upload = (site, file) => addCustomFont(site, fontFileName(file), src);
+  query(same(upload({}, 'Specimen.woff2').fonts, [{ name: 'Specimen', src }]),
+    'an upload with a regular family name keeps the plain font entry');
   const uploaded = (file, fallback) => upload({ type: { h: { family: `"${fontFileName(file)}"` }, p: { family: fallback } } }, file);
   const activeFontRow = (html, attrs) => [...html.matchAll(/<button[^>]+>/g)]
     .some(([tag]) => tag.includes(attrs) && tag.includes('aria-pressed="true"'));
@@ -125,19 +128,38 @@ export default ({ query }) => {
       `the custom ${name} picker row is active and its selected sample uses the uploaded face`);
   }
   const generics = ['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-serif', 'ui-sans-serif', 'ui-monospace', 'ui-rounded', 'emoji', 'math', 'fangsong'];
+  for (const name of generics) {
+    const site = { fonts: [{ name, src }], type: { h: { family: name } } };
+    const pick = `"${name}"`, head = siteStylesHead(site);
+    query(head.includes(`h1, h2, h3, h4, .header-title { font-family: ${pick}, sans-serif; }`)
+      && !head.includes('fonts.googleapis.com'), `legacy ${name} uses the uploaded face without a Google Fonts request`);
+    const picker = fontPickerStyles(site, 'h');
+    query(picker.type.h.family === pick && site.type.h.family === name && same(customFontNames(site), [pick])
+      && activeFontRow(fontRowsHtml(picker, 'h', name), `data-ss-font="&quot;${name}&quot;" data-ss-custom`)
+      && siteStylesHtml(site, 'Headings').includes(`style="font-family:&quot;${name}&quot;, sans-serif"`),
+      `legacy ${name} activates the Custom row and uses the uploaded face in the editor`);
+    query(same(pickedFonts(site), []) && same(inUse(site), ['Poppins']), `legacy ${name} is excluded from pickedFonts and In Use`);
+    query([name, pick].every((family) => same(removeCustomFont(site, family), { fonts: [], type: { h: {} } })),
+      `removing legacy ${name} by either spelling clears its heading pick`);
+  }
   query(generics.every((keyword) => [keyword, keyword.toUpperCase()].every((name) => {
     const site = uploaded(`${name}.woff2`, keyword);
     return fontFamilyCss(keyword, site) === keyword && fontFamilyCss(site.type.h.family, site) === `"${name}", sans-serif`;
   })), 'bare lowercase CSS generics keep their meaning alongside uploads with the same name');
   query(generics.every((keyword) => {
     const name = keyword.toUpperCase();
-    return fontFamilyCss(name, uploaded(`${name}.woff2`, keyword)) === `"${name}", sans-serif`
-      && fontFamilyCss(name, uploaded(`${keyword}.woff2`, keyword)) === keyword;
-  }), 'a bare non-lowercase generic resolves to an upload only when the name matches exactly');
+    const legacy = { fonts: [{ name, src }] };
+    return fontFamilyCss(name, legacy) === `"${name}", sans-serif`
+      && fontFamilyCss(keyword, legacy) === keyword
+      && fontFamilyCss(name, upload({}, `${name}.woff2`)) === keyword;
+  }), 'the exact bare mixed-case name selects a legacy face, and new uploads require a quoted pick');
 
   const paragraphRule = 'body, .header-nav-item, .header-action { font-family: serif; }';
   const decodePick = (html, attr) => new RegExp(`${attr}="([^"]+)"`).exec(html)?.[1].replaceAll('&quot;', '"');
-  const legacySerif = upload({ type: { h: { family: 'Serif', weight: 600 }, p: { family: 'serif' }, misc: { family: '"Serif"' } } }, 'Serif.woff2');
+  const legacySerif = {
+    type: { h: { family: 'Serif', weight: 600 }, p: { family: 'serif' }, misc: { family: '"Serif"' } },
+    fonts: [{ name: 'Serif', src }],
+  };
   const legacyHead = siteStylesHead(legacySerif);
   query(legacyHead.includes('h1, h2, h3, h4, .header-title { font-family: "Serif", sans-serif; }') && legacyHead.includes(paragraphRule),
     'legacy bare Serif uses the uploaded headings face and leaves the lowercase paragraph generic');
@@ -153,6 +175,11 @@ export default ({ query }) => {
   query(legacyRemove === '"Serif"' && same(removeCustomFont(legacySerif, legacyRemove), {
     type: { h: { weight: 600 }, p: { family: 'serif' }, misc: {} }, fonts: [],
   }), 'removing Serif.woff2 clears both uploaded picks and preserves the lowercase generic and heading weight');
+  const replacement = addCustomFont(legacySerif, 'Serif', 'data:font/woff2;base64,BBBB');
+  query(same(replacement.fonts, [{ name: 'Serif', src: 'data:font/woff2;base64,BBBB', quoted: true }])
+    && same(replacement.type, { ...legacySerif.type, h: { family: '"Serif"', weight: 600 } })
+    && legacySerif.type.h.family === 'Serif',
+    'replacing a legacy font file preserves the heading selection and the generic paragraph');
 
   const headingRule = 'h1, h2, h3, h4, .header-title { font-family: "serif", sans-serif; }';
   const beforeSerif = { type: { h: { weight: 600 }, p: { family: 'serif' } } };
@@ -161,9 +188,11 @@ export default ({ query }) => {
   const customPick = decodePick(beforePick, 'data-ss-font');
   const genericRow = 'data-ss-font="serif"';
   const customRow = 'data-ss-font="&quot;serif&quot;" data-ss-custom';
-  query(customPick === '"serif"' && !activeFontRow(beforePick, customRow),
+  query(same(withSerif.fonts, [{ name: 'serif', src, quoted: true }])
+    && customPick === '"serif"' && !activeFontRow(beforePick, customRow),
     'uploading serif.woff2 adds a distinct unselected Custom row');
-  query([beforeSerif, withSerif].every((site) => siteStylesHead(site).includes(paragraphRule)),
+  query([beforeSerif, withSerif].every((site) => siteStylesHead(site).includes(paragraphRule))
+    && fontPickerStyles(withSerif, 'p') === withSerif && inUse(withSerif).includes('serif'),
     'uploading serif.woff2 preserves the already-selected generic Paragraphs CSS');
   const serifHeadings = { ...withSerif, type: { ...withSerif.type, h: { ...withSerif.type.h, family: customPick } } };
   const serifHead = siteStylesHead(serifHeadings);
