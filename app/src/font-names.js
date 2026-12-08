@@ -4,6 +4,8 @@ export const OTHER_FONTS = ["ABeeZee","Abel","Aboreto","Abril Fatface","Abyssini
 
 // The catalog and saved picks hold either a name or a CSS fallback list. Quoted and escaped commas belong to the name.
 const GENERIC = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-serif', 'ui-sans-serif', 'ui-monospace', 'ui-rounded', 'math', 'emoji', 'fangsong']);
+const CUSTOM_IDENT = /^[a-z][a-z0-9-]*$/i;
+const RESERVED = /^(?:inherit|initial|unset|revert|revert-layer|default|none|normal|auto)$/i;
 const CSS_SPACE = /[ \t\r\n\f]/;
 const CSS_ESCAPE = /\\(?:([0-9a-f]{1,6})(?:\r\n|[ \t\r\n\f])?|(\r\n|[\r\n\f])|([\s\S]))/iy;
 const unescapeCss = ([raw, hex, newline, char], inQuote) => {
@@ -23,7 +25,7 @@ function fontFamilies(value) {
     const first = value[at];
     if (first === ',' || CSS_SPACE.test(first)) { at++; continue; }
     const quote = first === '"' || first === "'" ? value[at++] : '';
-    let inQuote = !!quote, quoted = false;
+    let inQuote = !!quote, quoted = false, escaped = false;
     let start = at, end = at;
     const chunks = [];
     while (at < value.length) {
@@ -48,6 +50,7 @@ function fontFamilies(value) {
         CSS_ESCAPE.lastIndex = at;
         const escape = CSS_ESCAPE.exec(value);
         if (escape) {
+          escaped = true;
           chunks.push(value.slice(start, at), unescapeCss(escape, inQuote));
           start = end = at = CSS_ESCAPE.lastIndex;
           continue;
@@ -56,7 +59,7 @@ function fontFamilies(value) {
       end = ++at;
     }
     const name = (quoted ? '' : quote) + chunks.join('') + value.slice(start, end);
-    if (name) parts.push({ name, generic: !quoted && GENERIC.has(name.toLowerCase()) });
+    if (name) parts.push({ name, quoted, escaped, generic: !quoted && GENERIC.has(name.toLowerCase()) });
   }
   return parts;
 }
@@ -67,7 +70,11 @@ export function fontFamily(value, uploaded = false) {
   if (uploaded) return { name: value, css: quoteCss(value) + ', sans-serif', local: true };
   const parts = fontFamilies(value), name = parts[0]?.name ?? '';
   const local = parts.length !== 1 || parts[0].generic;
-  const css = parts.map(({ name, generic }) => generic ? name.toLowerCase() : quoteCss(name));
+  const css = parts.map(({ name, quoted, escaped, generic }) => {
+    if (generic) return name.toLowerCase();
+    if (parts.length > 1 && !quoted && !escaped && CUSTOM_IDENT.test(name) && !RESERVED.test(name)) return name;
+    return quoteCss(name);
+  });
   if (!local || !css.length) css.push('sans-serif');
   return { name, css: css.join(', '), local };
 }

@@ -12,6 +12,25 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 export default ({ query }) => {
   const styles = (family) => ({ type: { h: { family } } });
+  const secondaryHead = siteStylesHead({ type: { secondary: { family: 'Georgia, serif' } } });
+  query(/sqs-button-element--secondary[^{]*\{[^}]*font-family: Georgia/.test(secondaryHead),
+    'the secondary button rule matches the marks check for Georgia');
+  query(fontFamily('Georgia, serif').css === 'Georgia, serif'
+    && fontFamily('Arial, Helvetica, sans-serif').css === 'Arial, Helvetica, sans-serif'
+    && fontFamily('Type-2').css === '"Type-2", sans-serif',
+    'safe single-word family names stay unquoted in fallback stacks while single font picks stay quoted');
+  query(fontFamily('"Georgia", serif').css === '"Georgia", serif'
+    && fontFamily("'Serif'").css === '"Serif", sans-serif'
+    && fontFamily('Serif').css === 'serif'
+    && fontFamily('Georgia', true).css === '"Georgia", sans-serif',
+    'explicit quotes and uploaded names stay quoted while bare generics keep their CSS meaning');
+  const reserved = ['inherit', 'initial', 'unset', 'revert', 'revert-layer', 'default', 'none', 'normal', 'auto'];
+  query(reserved.every((keyword) => [keyword, keyword.toUpperCase()].every((name) =>
+    fontFamily(`${name}, serif`).css === `"${name}", serif`)),
+    'CSS-wide and reserved keywords stay quoted in any case');
+  query(fontFamily('2Type, serif').css === '"2Type", serif'
+    && fontFamily('Type_Name, serif').css === '"Type_Name", serif',
+    'names with leading digits or special characters stay quoted');
   const stack = fontRowsHtml(styles('"Type, Book", system-ui'), 'h');
   query(stack.includes('aria-label="Type, Book"') && stack.includes('style="font-family:&quot;Type, Book&quot;, system-ui"'),
     'a quoted comma belongs to the first family, and the system fallback stays generic');
@@ -92,11 +111,11 @@ export default ({ query }) => {
   const uploaded = (file, fallback) => upload({ type: { h: { family: `"${fontFileName(file)}"` }, p: { family: fallback } } }, file);
   const activeFontRow = (html, attrs) => [...html.matchAll(/<button[^>]+>/g)]
     .some(([tag]) => tag.includes(attrs) && tag.includes('aria-pressed="true"'));
-  for (const [file, fallback, expected] of [['Serif.woff2', 'serif', 'serif'], ['Monospace.woff2', 'Georgia, serif', '"Georgia", serif'], ['Cursive.woff2', 'system-ui', 'system-ui']]) {
+  for (const [file, fallback] of [['Serif.woff2', 'serif'], ['Monospace.woff2', 'Georgia, serif'], ['Cursive.woff2', 'system-ui']]) {
     const site = uploaded(file, fallback), name = site.fonts[0].name, head = siteStylesHead(site);
     query(head.includes(`@font-face { font-family: "${name}";`)
       && head.includes(`h1, h2, h3, h4, .header-title { font-family: "${name}", sans-serif; }`)
-      && head.includes(`body, .header-nav-item, .header-action { font-family: ${expected}; }`)
+      && head.includes(`body, .header-nav-item, .header-action { font-family: ${fallback}; }`)
       && !head.includes(`family=${name}`),
       `an uploaded ${file} is used for headings and the paragraph fallback stays generic`);
     const sample = `style="font-family:&quot;${name}&quot;, sans-serif"`;
@@ -173,7 +192,7 @@ export default ({ query }) => {
   const serifSite = uploaded('serif.woff2', 'Georgia, serif');
   const serifPage = exportHtml({ ...model, siteStyles: serifSite }, '');
   query(serifPage.includes('h1, h2, h3, h4, .header-title { font-family: "serif", sans-serif; }')
-    && serifPage.includes('body, .header-nav-item, .header-action { font-family: "Georgia", serif; }'),
+    && serifPage.includes('body, .header-nav-item, .header-action { font-family: Georgia, serif; }'),
     'export keeps the uploaded lowercase name distinct from the generic inside a stack');
 
   const keys = ['localStorage', 'document', 'IntersectionObserver'];
@@ -213,7 +232,7 @@ export default ({ query }) => {
   const paired = pairsFor(styles('"Helvetica Neue", Arial, sans-serif'), 'p');
   query(paired.fonts.includes('Arial'), 'font packs pair with the primary font of a selected system stack');
   const pairRows = fontRowsHtml(styles('"Helvetica Neue", Arial, sans-serif'), 'p');
-  query(pairRows.includes('>Pairs with Helvetica Neue<') && pairRows.includes('data-pair-h="&quot;Helvetica Neue&quot;, &quot;Arial&quot;, sans-serif"'),
+  query(pairRows.includes('>Pairs with Helvetica Neue<') && pairRows.includes('data-pair-h="&quot;Helvetica Neue&quot;, Arial, sans-serif"'),
     'the pairing label shows the primary family and its sample keeps the fallback chain');
   const alreadyUsed = { type: { h: { family: 'Helvetica Neue' }, p: { family: 'Arial, Helvetica, sans-serif' } } };
   query(!pairsFor(alreadyUsed, 'p').fonts.includes('Arial'), 'a font already selected in a stack is omitted from pair suggestions');
