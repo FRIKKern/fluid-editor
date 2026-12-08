@@ -640,13 +640,26 @@ function list(lines, start, ctx, offset) {
 // interrupt a paragraph: under one it is text (CAP-T10MD9.json).
 export function markdownLineKinds(lines) {
   const kinds = [];
-  let fence = null, above;
+  let fence = null, htmlEnd = null, above;
   for (const raw of lines) {
+    if (htmlEnd) {
+      if (htmlEnd.test(raw)) htmlEnd = null;
+      kinds.push(null);
+      above = raw;
+      continue;
+    }
     const f = raw.match(FENCE), r = !fence && !f && raw.match(REF);
     if (fence) { if (f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2]) fence = null; kinds.push('code'); }
     else if (f) { fence = f[1]; kinds.push('code'); }
     else if (r && !/^ {4}/.test(raw) && (!above?.trim() || HEADING.test(above) || HR.test(above))) { kinds.push({ label: r[1], href: r[2].replace(/^<|>$/g, ''), title: r[3] ? r[3].slice(1, -1) : null }); continue; }
-    else kinds.push(null);
+    else {
+      const script = raw.match(/^ {0,3}<(script|style|pre|textarea)\b/i), comment = /^ {0,3}<!--/.test(raw);
+      if (script || comment) {
+        const end = script ? new RegExp(`</${script[1]}\\s*>`, 'i') : /-->/;
+        if (!end.test(raw)) htmlEnd = end;
+      }
+      kinds.push(null);
+    }
     above = raw;
   }
   return kinds;

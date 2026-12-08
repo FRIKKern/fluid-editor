@@ -584,6 +584,37 @@ for (const [name, ok, seen] of [
   if (got !== want) { bad++; console.error(`Markdown: explicit, collapsed and shortcut references changed unexpectedly: ${got}`); }
 }
 {
+  const data = `data:image/png;base64,${'A'.repeat(200)}`;
+  const ref = `[ref]: ${data}`, body = `example\n\n${ref}\n`;
+  const open = (tag) => `<${tag}>`, close = (tag) => `</${tag} >`;
+  const fence = '```';
+  const live = '\n\n![Live][live]\n\n[live]: /before.png';
+  for (const [label, source, html] of [
+    ['multiline comment', `<!-- ${body}-->`, ''],
+    ['single-line comment', `<!-- ${ref} -->`, `<p>&lt;! data-preserve-html-node="true"-- ${ref} --&gt;</p>`],
+    ['pre', open('PRE') + body + close('pre'), `<pre data-preserve-html-node="true">${body}</pre>`],
+    ['textarea', open('textarea') + body + close('textarea'), body],
+    ['script', open('script') + body + close('script'), ''],
+    ['style', open('style') + body + close('style'), ''],
+    ['fence inside a comment', `<!-- example\n${fence}\n\n${ref}\n-->`, ''],
+    ['comment inside a fence', `${fence}\n<!-- ${body}${fence}`, `<pre><code>&lt;!-- ${body}</code></pre>`],
+  ]) {
+    const mapped = mapMarkdownDestinations(source + live, () => '/after.png');
+    n++;
+    if (markdownHtml(source) !== html || mapped !== source + live.replace('/before.png', '/after.png')
+      || markdownHtml(mapped) !== `${html}<p><img src="/after.png" alt="Live"></p>`) {
+      bad++; console.error(`Markdown: ${label} changed a literal or hid the following live reference`);
+    }
+  }
+  const indented = `    <!-- example\n\n${ref}\n\n![Live][ref]`;
+  const mapped = mapMarkdownDestinations(indented, () => '/after.png');
+  n++;
+  if (mapped !== indented.replace(data, '/after.png')
+    || markdownHtml(mapped) !== '<pre><code>&lt;!-- example\n</code></pre><p><img src="/after.png" alt="Live"></p>') {
+    bad++; console.error('Markdown: an indented comment opener hid the following live reference');
+  }
+}
+{
   const source = String.raw`See https://example.test/![Literal](/x)\!. ![Photo](/before.png)`;
   const want = source.replace('/before.png', '/after.png');
   const got = mapMarkdownDestinations(source, (address) => address === '/before.png' ? '/after.png' : '');

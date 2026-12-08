@@ -237,10 +237,9 @@ export function draftForSave(key, before, snapshot, readModel, win = globalThis,
       publish = (run) => guard(() => current() && run());
     },
     publish: (run) => publish?.(run),
-    matchesSavedBase(draft, live) {
-      // The editor's saved model may have been hydrated from the raw page.
-      return modelBaseline.raw === live.raw && modelBaseline.revision === live.revision
-        && matchesDraftBase(draft, baseOf(before), draftRev);
+    savedBaseFor(live) {
+      // When this tab matches the stored baseline, its hydrated saved model is what offerDraft checks on reopen.
+      return modelBaseline.raw === live.raw && modelBaseline.revision === live.revision ? baseOf(before) : undefined;
     },
     forRetry(model, stored) {
       const draft = readDraft(stored), base = baseOf(before);
@@ -288,14 +287,22 @@ export async function writeWithDraftSpace(win, key, pageJson, guard, write, getD
           recovery = model === undefined ? local : drafts.forRetry(model, local);
           if (recovery == null) return record;
           const liveBaseline = draftBaseline(win, key), liveRev = liveBaseline.revision ?? null;
-          const liveBase = liveBaseline.raw == null ? null : baseOf(liveBaseline.raw);
+          const liveBase = drafts?.savedBaseFor(liveBaseline) ?? (liveBaseline.raw == null ? null : baseOf(liveBaseline.raw));
           const existing = readDraft(backedUpDraft(record)), incoming = readDraft(recovery);
-          const matchesLive = (draft) => liveBase === null ? matchesRevision(draft, liveRev)
-            : matchesDraftBase(draft, liveBase, liveRev) || drafts?.matchesSavedBase(draft, liveBaseline);
+          const matchesLive = (draft) => liveBase === null
+            ? matchesRevision(draft, liveRev)
+            : matchesDraftBase(draft, liveBase, liveRev);
           // A quota retry can displace a stale local draft before anything commits. Keep a live recovery copy intact.
-          const liveBackup = existing && (existing.rev === liveRev || (existing.rev === undefined && matchesLive(existing))
-            || (record?.forRevision === liveRev && stagedFor(record, liveBaseline, existing)));
-          if (liveBackup && (!incoming || !matchesLive(incoming))) return record;
+          const liveBackup = existing && (
+            matchesLive(existing)
+            || (record?.forRevision === liveRev && stagedFor(record, liveBaseline, existing))
+          );
+          const incomingLive = Boolean(incoming && (
+            liveBase !== null
+              ? matchesDraftBase(incoming, liveBase, liveRev)
+              : matchesRevision(incoming, liveRev) && (!incoming.base || !existing?.base || incoming.base === existing.base)
+          ));
+          if (liveBackup && !incomingLive) return record;
           // A page retry can be recovered before the write or against the exact revision it commits.
           if (pageJson !== null) return { draft: recovery, forPage: baseOf(pageJson), forRevision: pageRevision };
           return recovery === backedUpDraft(record) ? record : { draft: recovery };

@@ -1260,6 +1260,96 @@ export default async ({ query }) => {
       `Save quota: a legacy backup without a revision survives stale recovery (${raw === null ? 'no saved page' : 'unversioned saved page'})`);
     }
 
+    for (const locks of [null, lockQueue()]) {
+      const scenario = locks ? 'Web Locks' : 'fallback lease';
+      const base = modelWithFooter('Original footer'), raw = JSON.stringify(base);
+      const data = new Map([[key, raw], [rev, '{"n":1}']]);
+      const tabB = bind(data, (write) => write(raw), locks);
+      query(await tabB.conflict.save() === true && JSON.parse(data.get(rev)).n === 2,
+        `Save quota: Tab B saves the page at revision 2 (${scenario})`);
+
+      const liveEdit = { ...base, title: 'Tab C edits revision 2' }, liveJson = JSON.stringify(liveEdit);
+      let pageFull = true;
+      const attempts = [], notes = [];
+      const beforeMutation = (k, _value, guarded) => {
+        if (k !== key) return;
+        attempts.push([data.has(draftKey), guarded]);
+        if (pageFull) throw new DOMException('Page cannot fit', 'QuotaExceededError');
+      };
+      const tabC = saveTab(data, liveEdit, raw, { locks, beforeMutation });
+      keepDraft(key, liveJson, raw, tabC.win);
+      const liveLocal = data.get(draftKey), secondRevision = data.get(rev);
+      const backups = tabC.win.indexedDB.drafts;
+      const interrupted = new Error('Tab D closed after the page write');
+      const tabD = bind(data, (write) => {
+        const drafts = draftForSave(key, raw, raw, () => raw, tabD.win);
+        return write(raw, () => { throw interrupted; }, drafts).catch((error) => error);
+      }, locks, (k) => {
+        if (k === key && data.has(draftKey)) throw new DOMException('Save needs the draft space', 'QuotaExceededError');
+      });
+      const resultD = await tabD.conflict.save();
+      const thirdRevision = data.get(rev), staged = backups.get(draftKey);
+      query(resultD === interrupted && JSON.parse(thirdRevision).n === 3 && data.get(key) === raw
+        && !data.has(draftKey) && staged?.draft === liveLocal && staged?.forPage === JSON.parse(liveLocal).base
+        && JSON.parse(liveLocal).rev === secondRevision && staged?.forRevision === thirdRevision,
+      `Save quota: Tab D stages Tab C’s revision-2 draft before closing at revision 3 (${scenario})`);
+
+      const rawEdit = JSON.stringify({ ...base, title: 'Local draft based on the raw page' });
+      keepDraft(key, rawEdit, raw, tabD.win);
+      const local = JSON.parse(data.get(draftKey));
+      keepSiteFooter(modelWithFooter('New site-wide footer'), tabB.localStorage);
+      const hydrated = withSiteFooter(JSON.parse(data.get(key)), tabB.localStorage);
+      const hydratedJson = JSON.stringify(hydrated);
+      const tabE = saveTab(data, hydrated, hydratedJson, { locks, beforeMutation, note: (message) => notes.push(message) });
+      globalThis.localStorage = tabE.localStorage;
+      query(hydratedJson !== raw && local.rev === thirdRevision && local.base === staged?.forPage
+        && await tabE.conflict.save() === false && notes.at(-1)?.includes('storage is full')
+        && JSON.stringify(attempts) === JSON.stringify([[true, !locks], [false, !locks]])
+        && data.get(key) === raw && data.get(rev) === thirdRevision && backups.get(draftKey) === staged
+        && await reopen(data, hydratedJson) === liveJson,
+      `Save quota: Tab E’s failed Save on the hydrated page preserves Tab C’s staged draft for Restore (${scenario})`);
+
+      if (locks) {
+        globalThis.localStorage = tabC.localStorage;
+        const saveMine = async () => {
+          const saving = tabC.conflict.save();
+          await turn();
+          query(tabC.conflict.note() === 'Saved in another tab', 'Save quota: Tab C must approve Save mine');
+          tabC.saveMine();
+          return saving;
+        };
+        query(await saveMine() === false && backups.get(draftKey) === staged && await reopen(data, hydratedJson) === liveJson,
+          'Save quota: a failed Save mine keeps the staged edit recoverable with Web Locks');
+        pageFull = false;
+        query(await saveMine() === true && data.get(key) === liveJson && JSON.parse(data.get(rev)).n === 4
+          && !data.has(draftKey) && !backups.has(draftKey) && await reopen(data, liveJson) === undefined,
+        'Save quota: retrying Save mine with Web Locks commits the recovered edit and retires its draft');
+      }
+    }
+
+    {
+      const data = new Map(), initial = edit('Initial model'), liveEdit = edit('Draft of the initial model');
+      const attempts = [];
+      const tab = saveTab(data, JSON.parse(initial), initial, { beforeMutation: (k, value, guarded) => {
+        if (k !== lease || value === null) return;
+        attempts.push([data.has(draftKey), guarded]);
+        throw new DOMException('Lease cannot fit', 'QuotaExceededError');
+      } });
+      keepDraft(key, liveEdit, initial, tab.win);
+      const { rev: liveRev, ...live } = JSON.parse(data.get(draftKey));
+      const backups = tab.win.indexedDB.drafts, backup = JSON.stringify(live);
+      backups.set(draftKey, backup);
+      keepDraft(key, edit('Draft from a different starting page'), before, tab.win);
+      const { rev: staleRev, ...stale } = JSON.parse(data.get(draftKey));
+      data.set(draftKey, JSON.stringify(stale));
+      globalThis.localStorage = tab.localStorage;
+      query(draftBaseline(tab.win, key).raw === null && liveRev === null && staleRev === null && stale.base !== live.base
+        && await tab.conflict.save() === false && JSON.stringify(attempts) === '[[true,true],[false,true]]'
+        && !data.has(key) && !data.has(rev) && !data.has(lease) && backups.get(draftKey) === backup
+        && await reopen(data, initial) === liveEdit,
+      'Save quota: a bare lease retry on an empty page preserves the legacy draft with the initial model’s base');
+    }
+
     for (const outcome of ['successor saves', 'lease expires', 'revision advances', 'recovery fails while still owned']) {
       const original = modelWithFooter('Original'), firstModel = modelWithFooter('First'), nextModel = modelWithFooter('Successor');
       const originalJson = JSON.stringify(original), firstJson = JSON.stringify(firstModel);

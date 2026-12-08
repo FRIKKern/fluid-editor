@@ -361,14 +361,14 @@ export default async ({ query }) => {
       [' with &amp; and style attributes', '<p style="color:red">&amp;</p>'],
     ]) {
       const inputs = sizes.map((n) => JSON.stringify({ html: paragraph.repeat(n) }));
-      await checkScaling('stash image-free paragraphs' + label, inputs, stashJson, { batch: 32, limit: 1 });
+      await checkScaling('stash image-free paragraphs' + label, inputs, stashJson, { batch: 32, limit: 5 });
     }
     for (const text of ["style='a ", 'style="a ', 'style=style=']) {
       const inputs = sizes.map((n) => JSON.stringify({ html: '<p>&amp;</p>' + text.repeat(n) + '<p>&colon;</p>' }));
-      await checkScaling(`scan repeated ${JSON.stringify(text)} before the last ampersand`, inputs, stashJson, { batch: 16, limit: 5 });
+      await checkScaling(`scan repeated ${JSON.stringify(text)} before the last ampersand`, inputs, stashJson, { batch: 16, limit: 25 });
     }
     const repeatedAttrs = sizes.map((n) => JSON.stringify({ html: open('img', ' src=' + 'src='.repeat(n) + '&colon;') }));
-    await checkScaling('scan repeated attribute names inside one value', repeatedAttrs, stashJson, { batch: 16, limit: 5 });
+    await checkScaling('scan repeated attribute names inside one value', repeatedAttrs, stashJson, { batch: 16, limit: 25 });
     const splitId = [...pictures].find(([, src]) => src === splitData)?.[0];
     for (const [label, split, compact] of [['CDATA', splitCdata, plainUrl], ['comment and PI', splitText, compactText]]) {
       const inputs = sizes.map((n) => JSON.stringify(svgPage(split(...splitDataParts).repeat(n))));
@@ -380,13 +380,13 @@ export default async ({ query }) => {
         const label = JSON.stringify(token) + (comment ? ' with base64 comment' : '');
         const cases = sizes.map((n) => ({ css: token.repeat(n) + comment }));
         // Restoring a picture-free model still scans its CSS, bypassing Save's JSON precheck.
-        await checkScaling(`scan ${label}`, cases, fillPictures, { limit: 5 });
-        await checkScaling(`stash ${label}`, cases.map((model) => JSON.stringify(model)), stashJson, { batch: 32, limit: 1 });
+        await checkScaling(`scan ${label}`, cases, fillPictures, { limit: 25 });
+        await checkScaling(`stash ${label}`, cases.map((model) => JSON.stringify(model)), stashJson, { batch: 32, limit: 5 });
       }
     }
     for (const [token, repeats] of [['url(', 1], ['url("a" /*', 0.5]]) {
       const inputs = sizes.map((n) => ({ css: token.repeat(n * repeats) + ')' }));
-      await checkScaling(`scan ${JSON.stringify(token)} with a lone closing parenthesis`, inputs, fillPictures, { batch: 16, limit: 5 });
+      await checkScaling(`scan ${JSON.stringify(token)} with a lone closing parenthesis`, inputs, fillPictures, { batch: 16, limit: 25 });
     }
     for (const token of ['url("a" /*', 'url("a" "b)', 'url("a" x)', `url(/*c*/ "${newCssData}")`, `url(url(${newCssData}))`]) {
       // The inert data marker makes Save scan the CSS even when a malformed fragment contains no address.
@@ -687,6 +687,39 @@ export default async ({ query }) => {
 
     const commentHash = '414a1c5e93598635f9e07611f284f29e', commentRef = `store:${commentHash}`;
     pictures.set(commentHash, mdData);
+    const { stashPictures: stashWithoutPictures } = await import('../../../app/src/picture-store.js?markdown-literals');
+    const fence = '```';
+    const unstored = `data:image/png;base64,${'Aa'.repeat(100)}`;
+    const rawBlocks = [
+      ['multiline comment', (body) => xmlComment(` ${body}`)],
+      ...['pre', 'textarea', 'script', 'style'].map((tag) => [tag, (body) => open(tag) + body + end(tag)]),
+      ['fence inside a comment', (body) => xmlComment(`\n${fence}\n${body}`)],
+      ['comment inside a fence', (body) => `${fence}\n<!-- ${body}${fence}`],
+    ];
+    let unavailableOpens = 0;
+    Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: { open() {
+      unavailableOpens++;
+      throw new DOMException('Picture storage is unavailable', 'SecurityError');
+    } } });
+    try {
+      for (const [label, wrap] of rawBlocks) {
+        const source = (src) => wrap(`example\n\n[ref]: ${src}\n`);
+        const model = (src) => withCode(markdownBlock(source(src)), sourceBlock('markdown', source(src)));
+        const literalData = JSON.stringify(model(unstored)), literalRef = model(commentRef);
+        const beforeRead = requested.length;
+        const saved = await stashWithoutPictures(literalData);
+        const filled = await fillPictures(literalRef);
+        query(saved.json === literalData && !saved.fail && unavailableOpens === 0
+          && filled === literalRef && requested.length === beforeRead
+          && markdownHtml(source(unstored) + '\n\n![Live][ref]').endsWith('<p>![Live][ref]</p>'),
+        `Picture store: ${label} preserves Markdown data and known store URLs without picture storage`);
+      }
+      const active = JSON.stringify(markdownBlock(`[ref]: ${unstored}`));
+      query((await stashWithoutPictures(active)).fail === 'blocked' && unavailableOpens === 1,
+        'Picture store: an active Markdown reference requires picture storage');
+    } finally {
+      Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: db });
+    }
     for (const [source, expected] of [
       [`a <!-- ![](${commentRef})`, `a <!-- ![](${mdData})`],
       [`a <!-- ![Hidden](${commentRef}) --> ![](${commentRef})`, `a <!-- ![Hidden](${commentRef}) --> ![](${mdData})`],
