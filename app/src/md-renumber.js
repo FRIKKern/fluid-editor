@@ -6,12 +6,13 @@ import { markdownLineKinds } from './markdown.js';
 const ITEM = /^( *)(?:(\d{1,9})([.)])|[*+-])(?: +|$)/;
 const BLOCK_START = /^ *(?:#{1,6}(?: |$)|>|```|~~~)/;
 export function mdRenumber(v, s, e) {
-  const lines = v.split('\n'), flat = lines.map((l) => l.replace(/\t/g, '    ')), kinds = markdownLineKinds(flat);
+  const lines = v.split('\n'), flat = lines.map((l) => l.replace(/\t/g, '    '));
+  const literalItems = new Set(), kinds = markdownLineKinds(flat, literalItems);
   const lists = [], open = [], around = new Set();
   const lineOf = (at) => v.slice(0, at).split('\n').length - 1, first = lineOf(s), last = lineOf(Math.max(s, e));
   let blankAbove = false;
   flat.forEach((l, i) => {
-    const ind = /^ */.exec(l)[0].length, m = kinds[i] !== 'code' && ITEM.exec(l);
+    const ind = /^ */.exec(l)[0].length, m = (kinds[i] !== 'code' || literalItems.has(i)) && ITEM.exec(l);
     if (!l.trim()) blankAbove = true;
     else if (m) {
       while (open.length && ind < open.at(-1).indent) open.pop();

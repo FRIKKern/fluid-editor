@@ -631,6 +631,8 @@ for (const [name, ok, seen] of [
   for (const [label, block] of [
     ['unclosed list comment', '- <!-- example'],
     ['unclosed list fence', `- ${fence}\n  example`],
+    ['unclosed list continuation pre', '- item\n  <pre>'],
+    ['unclosed nested list continuation pre', '- item\n  - child\n    <pre>'],
     ['inline custom element', 'Para\n<pre-widget>inline</pre-widget>'],
     ['standalone custom element', 'Para\n<pre-widget>'],
   ]) {
@@ -640,6 +642,59 @@ for (const [name, ok, seen] of [
       || mapMarkdownDestinations(source, () => '/after.png') !== source.replace('/img.png', '/after.png')) {
       bad++; console.error(`Markdown: ${label} hid a following live definition`);
     }
+  }
+}
+{
+  const source = '- item\n  <!-- unclosed\n- [ ] next item\n\n## Live\n\n1. First\n1. Second\n\n[here](#missing)';
+  const heading = { line: 4, level: 2, text: 'Live' }, linkAt = source.indexOf('[here]');
+  for (const [label, got, want] of [
+    ['checkbox count', (markdownHtml(source).match(/type="checkbox"/g) ?? []).length, 1],
+    ['click rendered checkbox', mdTaskToggle(source, 0), source.replace('- [ ] next item', '- [x] next item')],
+    ['read heading', headingsOf(source), [heading]],
+    ['shift heading', mdShiftHeadings(source, 0, source.length, 1).value, source.replace('## Live', '### Live')],
+    ['renumber list', mdRenumber(source, 0, source.length).value, source.replace('1. Second', '2. Second')],
+    ['read anchor', mdBrokenAnchors(source).map(({ target }) => target), ['missing']],
+    ['edit link', mdLinkIn(source, linkAt, linkAt)?.href, '#missing'],
+  ]) {
+    n++;
+    if (JSON.stringify(got) !== JSON.stringify(want)) {
+      bad++; console.error(`R37 Markdown: a list continuation comment prevented ${label}: ${JSON.stringify(got)}`);
+    }
+  }
+}
+for (const [label, source] of [
+  ['closed nested comment', '- item\n  - child\n    <!--\n    - [ ] hidden\n    -->\n- [ ] live'],
+  ['unclosed nested comment', '- item\n  - child\n    <!--\n    - [ ] hidden\n  - [ ] live'],
+  ['closed nested fence', '- item\n  - child\n    ~~~\n    - [ ] hidden\n    ~~~\n- [ ] live'],
+  ['tab-indented comment', '- item\n\t<!--\n\t- [ ] hidden\n- [ ] live'],
+]) {
+  n++;
+  if ((markdownHtml(source).match(/type="checkbox"/g) ?? []).length !== 1
+    || mdTaskToggle(source, 0) !== source.replace('[ ] live', '[x] live')) {
+    bad++; console.error(`R37 Markdown: ${label} mapped a rendered checkbox to the wrong line`);
+  }
+}
+{
+  const source = '- item\n  <!--\n[literal](#inside)\n- [ ] live';
+  n++;
+  if (mdLinkIn(source, source.indexOf('[literal]'), source.indexOf('[literal]')) !== null
+    || mapMarkdownDestinations(source, () => '#changed') !== source
+    || mdTaskToggle(source, 0) !== source.replace('[ ] live', '[x] live')) {
+    bad++; console.error('R37 Markdown: a lazy list continuation escaped the literal before the item ended');
+  }
+}
+for (const literal of ['<!-- unclosed', '~~~\n   1. hidden']) {
+  const source = `3. First\n3. ${literal}\n3. Last`;
+  n++;
+  if (mdRenumber(source, 0, source.length).value !== `3. First\n4. ${literal}\n5. Last`) {
+    bad++; console.error(`R37 Markdown: renumbering skipped a list item that opens ${literal}`);
+  }
+}
+{
+  const source = '- '.repeat(8_000) + '<!-- unclosed\n\n## Live';
+  n++;
+  if (headingsOf(source)[0]?.text !== 'Live') {
+    bad++; console.error('R37 Markdown: repeated list markers hid a following heading');
   }
 }
 for (const [open, close] of [['<!--', '-->'], ['<pre>', '</pre>']]) {

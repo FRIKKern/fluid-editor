@@ -304,7 +304,7 @@ export function mdRemoveLink(v, link) {
 // Item k of the drawing is item k of the source, as the Preview's press-to-source mapping reads it.
 const TASK = /^((?:\s*>)*\s*(?:[-+*]|\d{1,9}[.)]) +)\[([ xX])\] /;
 export function mdTaskToggle(text, k) {
-  const lines = String(text).split('\n'), kinds = markdownLineKinds(lines.map((l) => l.replace(/\r$/, '')));
+  const lines = String(text).split('\n'), kinds = markdownLineKinds(lines.map((l) => l.replace(/\r$/, '').replaceAll('\t', '    ')));
   let seen = -1;
   for (let n = 0; n < lines.length; n++) {
     const m = kinds[n] !== 'code' && TASK.exec(lines[n]);

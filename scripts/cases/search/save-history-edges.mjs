@@ -746,6 +746,20 @@ export default async ({ query }) => {
     query(JSON.parse(stashContainers.json).text === mdWithContainers(`store:${mdId}`, newMdData),
       'Picture store: Markdown list images stash while code and raw HTML attributes retain their original text');
 
+    for (const [label, prefix] of [
+      ['pre continuation', '- item\r\n  <pre>\r\n  ![Literal](LITERAL)'],
+      ['nested unclosed comment', '- item\r\n  - child\r\n    <!-- ![Literal](LITERAL)'],
+      ['nested closed comment', '- item\r\n  - child\r\n    <!-- ![Literal](LITERAL)\r\n    -->'],
+    ]) {
+      const model = (src, literal) => markdownBlock(prefix.replace('LITERAL', literal) + `\r\n\r\n[ref]: ${src}\r\n\r\n![Live][ref]`);
+      const restored = await fillPictures(model(mdRef, commentRef));
+      const stashed = await stashPictures(JSON.stringify(model(newMdData, unstored)));
+      query(restored.text === model(mdData, commentRef).text
+        && markdownHtml(restored.text).endsWith(`<p><img src="${mdData}" alt="Live"></p>`)
+        && stashed.json === JSON.stringify(model(`store:${mdId}`, unstored)),
+      `R37 Picture store: ${label} preserves literal addresses and maps the following reference`);
+    }
+
     for (const [label, text] of [
       ['ATX headings', '# `Open\n![Hero](SRC)\n# Close`'],
       ['paragraphs with a blank line', '`Open\r\n \t\r\n![Hero](SRC)\r\nClose`'],

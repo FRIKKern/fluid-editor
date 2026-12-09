@@ -450,8 +450,8 @@ export default async ({ query }) => {
 
     const before = oldRaw.trimEnd();
     const edit = (title) => JSON.stringify({ title, sections: [] });
-    const reopen = async (data, saved = before) => {
-      const reader = bind(data, () => {});
+    const reopen = async (data, saved = before, locks = lockQueue()) => {
+      const reader = bind(data, () => {}, locks);
       reader.win.document = { createElement, getElementById: () => ({ after() {} }) };
       let restored;
       (await offerDraft(key, saved, (model) => { restored = JSON.stringify(model); }, reader.win))?.children[1].click();
@@ -1163,10 +1163,10 @@ export default async ({ query }) => {
 
     const modelWithFooter = (title) => ({ title, sections: [], footer: [{ id: title, blocks: [] }] });
     const saveTab = (data, model, savedJson, {
-      locks = null, beforeMutation, stash = stashPictures, note = () => {}, prepareDrafts = draftForSave,
+      locks = null, beforeMutation, stash = stashPictures, note = () => {}, prepareDrafts = draftForSave, draftForLease,
     } = {}) => {
       let save;
-      const tab = bind(data, (...args) => save(...args), locks, beforeMutation);
+      const tab = bind(data, (...args) => save(...args), locks, beforeMutation, draftForLease);
       save = editorSave({
         window: tab.win, key, model, savedJson, draftBaseline, draftForSave: prepareDrafts, stashPictures: stash, failOf,
         dropOldestVersion, keepSiteFooter, keepVersion, note,
@@ -1174,6 +1174,104 @@ export default async ({ query }) => {
       });
       return tab;
     };
+
+    for (const locks of [null, lockQueue()]) for (const wrapped of [false, true]) {
+      const raw = JSON.stringify(modelWithFooter('Page footer')), revision = '{"n":3}';
+      const data = new Map([[key, raw], [rev, revision]]);
+      const seed = bind(data, () => {}, locks);
+      const backups = seed.win.indexedDB.drafts;
+      const older = edit('Older raw draft'), newer = edit('Newer raw draft');
+      keepDraft(key, older, raw, seed.win);
+      const olderDraft = data.get(draftKey);
+      backups.set(draftKey, wrapped ? { draft: olderDraft } : olderDraft);
+      now++;
+      keepDraft(key, newer, raw, seed.win);
+      const newerDraft = data.get(draftKey);
+      keepSiteFooter(modelWithFooter('Site footer'), seed.localStorage);
+      const hydrated = withSiteFooter(JSON.parse(raw), seed.localStorage), hydratedJson = JSON.stringify(hydrated);
+      let leaseFailures = 0, pageAttempts = 0;
+      const writer = saveTab(data, hydrated, hydratedJson, {
+        locks, draftForLease: () => draftForSave(key, hydratedJson, hydratedJson, () => hydratedJson, writer.win),
+        beforeMutation(k, value) {
+          if (value === null) return;
+          if (k === key) pageAttempts++;
+          if (k === lease && data.has(draftKey)) leaseFailures++;
+          else if (k !== key) return;
+          throw new DOMException('Storage is full', 'QuotaExceededError');
+        },
+      });
+      globalThis.localStorage = writer.localStorage;
+      const saved = await writer.conflict.save();
+      const durable = backups.get(draftKey);
+      query(saved === false && leaseFailures === Number(!locks) && pageAttempts === 2
+        && data.get(key) === raw && data.get(rev) === revision && !data.has(lease)
+        && JSON.parse(newerDraft).at > JSON.parse(olderDraft).at && (locks || !data.has(draftKey))
+        && (typeof durable === 'string' ? durable : durable?.draft) === newerDraft
+        && await reopen(data, raw, locks) === newer,
+      'R37: a failed hydrated Save keeps the newer raw draft (' + (locks ? 'Web Locks' : 'fallback lease')
+        + (wrapped ? ', draft object)' : ', draft string)'));
+    }
+
+    for (const wrapped of [false, true]) {
+      const raw = JSON.stringify(modelWithFooter('Page footer'));
+      const data = new Map([[key, raw], [rev, '{"n":2}']]);
+      let leaseFailures = 0;
+      const tab = bind(data, () => { throw new Error('Cancel must not save'); }, null, (k, value) => {
+        if (k === lease && value !== null && data.has(draftKey)) {
+          leaseFailures++;
+          throw new DOMException('Lease needs draft space', 'QuotaExceededError');
+        }
+      }, () => { throw new Error('A stale tab must not prepare its draft'); });
+      keepDraft(key, edit('Stale revision 2 edit'), raw, tab.win);
+      const staleDraft = data.get(draftKey), liveRevision = '{"n":3}';
+      data.set(rev, liveRevision);
+      data.delete(draftKey);
+      keepSiteFooter(modelWithFooter('Site footer'), tab.localStorage);
+      const hydrated = JSON.stringify(withSiteFooter(JSON.parse(raw), tab.localStorage));
+      const liveEdit = edit('Hydrated revision 3 edit');
+      keepDraft(key, liveEdit, hydrated, tab.win);
+      const rawDraft = data.get(draftKey), backup = wrapped ? { draft: rawDraft } : rawDraft;
+      const backups = tab.win.indexedDB.drafts;
+      backups.set(draftKey, backup);
+      data.set(draftKey, staleDraft);
+
+      const request = tab.conflict.save();
+      await turn();
+      const asked = tab.fields.get('#conflict-title').textContent === 'Saved in another tab';
+      tab.pickConflict('cancel');
+      query(await request === null && asked && leaseFailures === 1 && !data.has(lease)
+        && data.get(rev) === liveRevision && data.get(key) === raw && backups.get(draftKey) === backup
+        && await reopen(data, hydrated, null) === liveEdit,
+      'R37: cancelling a stale Save keeps the hydrated revision-3 backup (' + (wrapped ? 'draft object)' : 'draft string)'));
+    }
+
+    for (const locks of [null, lockQueue()]) for (const wrapped of [false, true]) {
+      const raw = JSON.stringify(modelWithFooter('Page footer')), revision = '{"n":3}';
+      const data = new Map([[key, raw], [rev, revision]]);
+      const tab = bind(data, () => {}, locks);
+      const backups = tab.win.indexedDB.drafts, liveEdit = edit('Unsaved draft on original footer');
+      keepDraft(key, liveEdit, raw, tab.win);
+      const rawDraft = data.get(draftKey), backup = wrapped ? { draft: rawDraft } : rawDraft;
+      backups.set(draftKey, backup);
+      data.delete(draftKey);
+      keepSiteFooter(modelWithFooter('Changed site footer'), tab.localStorage);
+      const hydrated = JSON.stringify(withSiteFooter(JSON.parse(raw), tab.localStorage));
+      const scenario = (locks ? 'Web Locks' : 'fallback lease') + (wrapped ? ', draft object' : ', draft string');
+      const whileChanged = await reopen(data, hydrated, locks);
+      await clearDraft(key, hydrated, tab.win);
+      const afterClear = backups.get(draftKey);
+      keepSiteFooter(JSON.parse(raw), tab.localStorage);
+      query(hydrated !== raw && whileChanged === undefined && afterClear === backup
+        && await reopen(data, JSON.stringify(withSiteFooter(JSON.parse(raw), tab.localStorage)), locks) === liveEdit,
+      'R37: reopening and clearing on a different footer leaves the original draft recoverable (' + scenario + ')');
+      await clearDraft(key, raw, tab.win);
+      query(!backups.has(draftKey), 'R37: clearing on the original footer removes its draft (' + scenario + ')');
+
+      backups.set(draftKey, backup);
+      data.set(rev, '{"n":4}');
+      query(await reopen(data, raw, locks) === undefined && !backups.has(draftKey),
+        'R37: a superseding revision retires an unstaged backup (' + scenario + ')');
+    }
 
     for (const scenario of ['oversized edit', 'oversized edit with stale draft after capture', 'identical-content Save', 'Save mine']) {
       const data = new Map([[key, before], [rev, '{"n":1}']]);

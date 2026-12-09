@@ -288,19 +288,21 @@ export async function writeWithDraftSpace(win, key, pageJson, guard, write, getD
           if (recovery == null) return record;
           const liveBaseline = draftBaseline(win, key), liveRev = liveBaseline.revision ?? null;
           const rawBase = liveBaseline.raw == null ? null : baseOf(liveBaseline.raw);
-          const savedBase = drafts?.savedBaseFor(liveBaseline) ?? rawBase;
+          const savedBase = drafts?.savedBaseFor(liveBaseline);
           const existing = readDraft(backedUpDraft(record)), incoming = readDraft(recovery);
-          // Protect any backup recoverable on the hydrated baseline, raw page, or staged target.
+          // Without a current editor baseline, the stored page cannot tell us what settings were hydrated.
           const liveBackup = existing && (
-            (savedBase === null ? matchesRevision(existing, liveRev) : matchesDraftBase(existing, savedBase, liveRev))
+            (savedBase === undefined ? matchesRevision(existing, liveRev) : matchesDraftBase(existing, savedBase, liveRev))
             || (rawBase !== null && matchesDraftBase(existing, rawBase, liveRev))
             || (record?.forRevision === liveRev && stagedFor(record, liveBaseline, existing))
           );
-          const incomingLive = Boolean(incoming && (
-            savedBase !== null
-              ? matchesDraftBase(incoming, savedBase, liveRev)
-              : matchesRevision(incoming, liveRev) && (!incoming.base || !existing?.base || incoming.base === existing.base)
-          ));
+          // Even an unchanged hydrated tab can borrow a newer local draft based on the raw page.
+          const sameBase = existing && matchesRevision(existing, liveRev)
+            && (!incoming?.base || !existing.base || incoming.base === existing.base);
+          const incomingLive = incoming && matchesRevision(incoming, liveRev) && (
+            (savedBase !== undefined && matchesDraftBase(incoming, savedBase, liveRev))
+            || (sameBase && (savedBase === undefined || (rawBase !== null && matchesDraftBase(incoming, rawBase, liveRev))))
+          );
           if (liveBackup && !incomingLive) return record;
           // A page retry can be recovered before the write or against the exact revision it commits.
           if (pageJson !== null) return { draft: recovery, forPage: baseOf(pageJson), forRevision: pageRevision };
@@ -366,9 +368,13 @@ export async function offerDraft(key, savedJson, restore, win = globalThis, base
       const latest = win.localStorage.getItem(slotKey);
       d = recoverable(latest) ?? durable;
       if (current() && !d && raw !== null && raw === latest && !recovered?.forPage) win.localStorage.removeItem(slotKey);
-      // A staged copy may belong to a save that is still in flight.
-      if (typeof recovered === 'string' && !durable) {
-        await updateBackup(win, slotKey, (latest) => current() && latest === recovered ? undefined : latest);
+      // A different hydrated baseline can hide a same-revision backup. A staged copy can still be in flight.
+      if (recovered && recovered.forPage === undefined && !durable) {
+        const rawBackup = backedUpDraft(recovered), draft = readDraft(rawBackup);
+        if (!draft?.model?.sections || !matchesRevision(draft, rev) || matchesDraftBase(draft, base, rev)) {
+          await updateBackup(win, slotKey, (latest) => current() && latest?.forPage === undefined
+            && backedUpDraft(latest) === rawBackup ? undefined : latest);
+        }
       }
     }
   } catch {}

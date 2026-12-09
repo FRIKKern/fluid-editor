@@ -471,12 +471,18 @@ const FENCE = /^ {0,3}(`{3,}|~{3,})[ ]*([^\s`]*)([^`]*)$/;
 const HEADING = /^ {0,3}(#{1,6})(?:[ ]+(.*?))??(?:[ ]+#+)?[ ]*$/d;
 const QUOTE = /^ {0,3}>/;
 const ITEM = /^( {0,3})([-+*]|\d{1,9}[.)])( +|$)/;
+const ITEM_AT = new RegExp(ITEM.source.slice(1), 'y');
 const SETEXT = /^ {0,3}(=+|-+) *$/;
 const DELIM = /^ *\|? *:?-+:? *(?:\| *:?-+:? *)*\|? *$/;
 const REF = /^ {0,3}\[([^\]]+)\]:[ ]*(<[^<>]*>|\S+)(?:[ ]+("[^"]*"|'[^']*'|\([^)]*\)))?[ ]*$/;
 const HTML_START = /^ {0,3}<(?:!--|\/?([a-z][a-z\d-]*)(?=[\s/>]|$))/i;
 const RAW_HTML_BLOCK = /^ {0,3}<(script|style|pre|textarea)(?=[\s/>]|$)/i;
 const HTML_COMMENT = /^ {0,3}<!--/;
+const fenceEnd = (mark) => new RegExp(`^ {0,3}${mark[0]}{${mark.length},} *$`);
+function rawBlockEnd(line) {
+  const html = line.match(RAW_HTML_BLOCK);
+  return html ? new RegExp(`</${html[1]}\\s*>`, 'i') : HTML_COMMENT.test(line) ? /-->/ : null;
+}
 const listIndent = (item) => {
   const pad = item[3].length;
   return item[1].length + item[2].length + (pad > 4 || !pad ? 1 : pad);
@@ -499,6 +505,12 @@ const splitRow = (line, scanCell) => {
 };
 export const isTable = (lines, i) => lines[i].includes('|') && i + 1 < lines.length && DELIM.test(lines[i + 1]) && lines[i + 1].includes('-') && splitRow(lines[i]).length === splitRow(lines[i + 1]).length;
 export const startsBlock = (line) => HEADING.test(line) || FENCE.test(line) || HR.test(line) || QUOTE.test(line) || htmlBlock(line);
+
+function lazyListLine(line, hasPreviousText) {
+  if (!hasPreviousText) return null;
+  if (QUOTE.test(line)) return line; // a quote straight under an item is the item's (CAP-T10MD9.json)
+  return ITEM.test(line) || startsBlock(line) ? null : line.trim();
+}
 
 // Every block ends in a new line, as the oracle's Code block keeps them. Tight is a list item's: no <p>.
 function blocks(lines, ctx, tight = false, offset = 0) {
@@ -523,7 +535,7 @@ function blocks(lines, ctx, tight = false, offset = 0) {
     }
     const fence = line.match(FENCE);
     if (fence) {
-      const close = new RegExp(`^ {0,3}${fence[1][0]}{${fence[1].length},} *$`), body = [];
+      const close = fenceEnd(fence[1]), body = [];
       for (i++; i < lines.length && !close.test(lines[i]); i++) body.push(lines[i]);
       if (i < lines.length) i++;
       // A file name after the language (```js app.js) names the published Download's file (code-download.js).
@@ -552,11 +564,10 @@ function blocks(lines, ctx, tight = false, offset = 0) {
     if (bare) { markInline(i, i + 1); out.push(tight ? inline(line.replace(/^ {0,3}/, ''), ctx) : `<p>${inline(line.replace(/^ {0,3}/, ''), ctx)}</p>\n`); i++; continue; }
     if (item) { const l = list(lines, i, ctx, offset); out.push(l.html); i = l.next; continue; }
     if (htmlBlock(line)) {
-      const script = line.match(RAW_HTML_BLOCK), comment = HTML_COMMENT.test(line), body = [];
+      const end = rawBlockEnd(line), body = [];
       // A comment alone on a line comes out as text, with the mark raw HTML gets after its name (CAP-T10MD9.json).
       if (/^ {0,3}<!--.*-->\s*$/.test(line)) { out.push(`<p>${code(line.trim().replace(/^<!/, '<! data-preserve-html-node="true"'))}</p>\n`); i++; continue; }
-      if (script || comment) {
-        const end = script ? new RegExp(`</${script[1]}\\s*>`, 'i') : /-->/;
+      if (end) {
         for (; i < lines.length; i++) { body.push(lines[i]); if (end.test(lines[i])) { i++; break; } }
       } else while (i < lines.length && lines[i].trim()) body.push(lines[i++]);
       const html = ctx.scanInline ? '' : rawHtml(body.join('\n'), ctx);
@@ -612,10 +623,9 @@ function list(lines, start, ctx, offset) {
         break;
       }
       if (l.match(/^ */)[0].length >= indent) { body.push(l.slice(indent)); continue; }
-      if (QUOTE.test(l) && body.at(-1).trim()) { body.push(l); continue; } // a quote straight under an item is the item's (CAP-T10MD9.json)
-      if (ITEM.test(l) || startsBlock(l)) break;
-      if (!body.at(-1).trim()) break;
-      body.push(l.trim());
+      const lazy = lazyListLine(l, body.at(-1).trim());
+      if (lazy === null) break;
+      body.push(lazy);
     }
     const next = i;
     let k = next;
@@ -640,50 +650,76 @@ function list(lines, start, ctx, offset) {
   return { html: `<${tagName}${ordered && n !== 1 ? ` start="${n}"` : ''}>\n${html}</${tagName}>\n`, next: i };
 }
 
-// What the reader takes each line for: 'code' on or inside a fence or multiline raw HTML block,
-// a definition { label, href, title }, or null.
-// A fence ends only on a run of its mark at least as long as the opener, as blocks() reads it. A definition can't
-// interrupt a paragraph: under one it is text (CAP-T10MD9.json).
-export function markdownLineKinds(lines) {
-  const kinds = [];
-  let fence = null, htmlEnd = null, blockIndent = 0, above;
-  for (const raw of lines) {
-    if (fence || htmlEnd) {
-      if (blockIndent > 0 && raw.trim() && /^ */.exec(raw)[0].length < blockIndent) {
-        fence = null; htmlEnd = null; blockIndent = 0;
-      } else {
-        const inner = blockIndent ? raw.slice(blockIndent) : raw;
-        const close = fence && inner.match(FENCE);
-        if (htmlEnd?.test(inner) || (close && close[1][0] === fence[0] && close[1].length >= fence.length && !close[2])) {
-          fence = null; htmlEnd = null; blockIndent = 0;
-        }
-        kinds.push('code');
-        above = raw;
-        continue;
-      }
-    }
-    let f = raw.match(FENCE), inner = raw, indent = 0;
-    if (!f) {
-      const r = raw.match(REF);
-      if (r && !/^ {4}/.test(raw) && (!above?.trim() || HEADING.test(above) || HR.test(above))) {
-        kinds.push({ label: r[1], href: r[2].replace(/^<|>$/g, ''), title: r[3] ? r[3].slice(1, -1) : null });
-        continue;
-      }
-      for (let item; (item = inner.match(ITEM)) && !HR.test(inner);) {
-        const width = listIndent(item);
-        indent += width;
-        inner = inner.slice(width);
-      }
-      if (indent) f = inner.match(FENCE);
-    }
-    if (f) fence = f[1];
+// A thematic break can only start in the final run of its marker and spaces. Find that run once
+// so nested markers followed by other text do not repeatedly test the rest of the line.
+function ruleSuffix(line) {
+  let i = line.length - 1;
+  while (line[i] === ' ') i--;
+  const mark = line[i];
+  if (mark !== '-' && mark !== '*' && mark !== '_') return Infinity;
+  while (line[i] === mark || line[i] === ' ') i--;
+  return i + 1;
+}
+
+// A fence or multiline raw HTML block is 'code', a definition is { label, href, title }, and other lines are null.
+// A list marker that opens a literal still belongs to the numbered list.
+export function markdownLineKinds(lines, literalItems) {
+  const kinds = [], indents = [];
+  let close = null, literalDepth = 0, afterBlanks = 0, above;
+  for (const [i, raw] of lines.entries()) {
+    const blank = !raw.trim(), leading = /^ */.exec(raw)[0].length;
+    let depth = 0;
+    if (blank && i < afterBlanks) depth = indents.length;
     else {
-      const script = inner.match(RAW_HTML_BLOCK);
-      const end = script ? new RegExp(`</${script[1]}\\s*>`, 'i') : HTML_COMMENT.test(inner) ? /-->/ : null;
-      if (end && !end.test(inner)) htmlEnd = end;
+      let available = leading;
+      if (blank && indents.length) {
+        afterBlanks = i + 1;
+        while (afterBlanks < lines.length && !lines[afterBlanks].trim()) afterBlanks++;
+        available = /^ */.exec(lines[afterBlanks] ?? '')[0].length;
+      }
+      while (depth < indents.length && indents[depth] <= available) depth++;
     }
-    if (fence || htmlEnd) blockIndent = indent;
-    kinds.push(fence || htmlEnd ? 'code' : null);
+    let at = indents[depth - 1] ?? 0;
+    if (!blank && depth < indents.length) {
+      const lazy = lazyListLine(raw.slice(at), above?.trim());
+      if (lazy !== null) {
+        if (QUOTE.test(lazy)) depth = indents.length;
+        else {
+          at = leading;
+          depth = lazyListLine(lazy, true) === null ? depth + 1 : indents.length;
+        }
+      }
+    }
+    indents.length = depth;
+    if (depth < literalDepth) close = null;
+    if (close) {
+      if (close.test(raw.slice(at))) close = null;
+      kinds.push('code');
+      above = raw;
+      continue;
+    }
+    // A definition can't interrupt a paragraph (CAP-T10MD9.json).
+    const ref = raw.match(REF);
+    if (ref && (!above?.trim() || HEADING.test(above) || HR.test(above))) {
+      kinds.push({ label: ref[1], href: ref[2].replace(/^<|>$/g, ''), title: ref[3] ? ref[3].slice(1, -1) : null });
+      continue;
+    }
+    let ruleFrom;
+    ITEM_AT.lastIndex = at;
+    for (let item; (item = ITEM_AT.exec(raw)); ITEM_AT.lastIndex = at) {
+      ruleFrom ??= ruleSuffix(raw);
+      if (at >= ruleFrom && HR.test(raw.slice(at))) break;
+      at += listIndent(item);
+      indents.push(at);
+    }
+    const inner = raw.slice(at), fence = inner.match(FENCE);
+    const htmlEnd = fence ? null : rawBlockEnd(inner);
+    close = fence ? fenceEnd(fence[1]) : htmlEnd && !htmlEnd.test(inner) ? htmlEnd : null;
+    if (close) {
+      literalDepth = indents.length;
+      if (literalDepth > depth) literalItems?.add(i);
+    }
+    kinds.push(close ? 'code' : null);
     above = raw;
   }
   return kinds;
