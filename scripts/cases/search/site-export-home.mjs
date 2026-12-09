@@ -2,6 +2,7 @@ import { fileOf, linkFiles } from '../../../app/src/export-preview.js';
 import { siteBundle } from '../../../app/src/export-site.js';
 import { withMarkdownCopies } from '../../../app/src/export-llms.js';
 import { withSitemap } from '../../../app/src/export-sitemap.js';
+import { missingModel } from '../../../app/src/page-missing.js';
 
 export default ({ query }) => {
   const header = { title: 'Garden & Gate', nav: [
@@ -13,6 +14,7 @@ export default ({ query }) => {
     { title: 'About', file: 'hours/café & tea.html', header },
     { title: 'Renamed Home', description: 'Home page description', header },
     { title: 'Index', file: 'index.html', header },
+    missingModel('', { files: ({ name }) => `/${name ?? 'demo'}` }),
   ].map((model) => ({ sections: [], ...model }));
   const slugs = ['demo', 'about', 'home', 'index'];
   const base = 'https://example.com/garden';
@@ -29,6 +31,9 @@ export default ({ query }) => {
     query(home.includes(`href="${aboutHref}?x=1&amp;y=2#hours"`), `${layout} resolves renamed routes and escapes the linked filename and query`);
     query(lookup(about).includes(`href="${homeHref}"`) && lookup(about).includes(`href="${folders ? '../../' : '../'}site.css"`),
       `${layout} links back to the home page and shared CSS from a nested page`);
+    const missing = lookup('404.html');
+    query(missing.includes(`href="${aboutHref}">About</a>`) && missing.includes(`href="${folders ? './' : 'index.html'}">Home</a>`),
+      `${layout} 404 suggestions and its page list open the exported route even after a filename changes`);
     const site = withSitemap(withMarkdownCopies(files, models, base), base);
     const llms = site.find(({ name }) => name === 'llms.txt')?.text;
     query(llms?.startsWith('# Garden \\& Gate\n\n> Home page description\n') && llms.includes('[Renamed Home](https://example.com/garden/index.md)'),
