@@ -323,11 +323,18 @@ const hasTwoTabCells = (text) => {
   return false;
 };
 
-// Tabs at the start of other lines can indent prose. Keep them on the table line, where they can mark empty cells.
-const htmlTabEvidence = (before, after) => {
+// A single-line table and a populated TSV cell can form a header for rows with empty leading cells.
+// Strip indentation elsewhere so prose and HTML tags do not supply extra TSV records.
+const htmlTabEvidence = (before, after, singleLineTable) => {
   const tableLineStart = Math.max(before.lastIndexOf('\r'), before.lastIndexOf('\n')) + 1;
+  let tabbedTail = false;
+  if (singleLineTable && !before.trim() && /^ *\t/.test(after)) {
+    const [tableTail, ...following] = textRecords(after, '\t');
+    tabbedTail = following.length > 0 && tableTail.trim() !== '' && !tableTail.includes('<>')
+      && following.every((record) => !record.trim() || (!record.includes('<>') && countOut(record, '\t') > 0));
+  }
   return (before + 'X' + after).replace(/(?<![^\r\n])[ \t]+/g, (indent, at) =>
-    at === tableLineStart ? indent : '');
+    at === tableLineStart || (tabbedTail && at > before.length) ? indent : '');
 };
 
 // 'html', 'markdown', 'tab', 'semicolon' or 'csv' (the plain comma reader, as before).
@@ -341,7 +348,8 @@ export const tableKindOf = (text) => {
     if (close) {
       // Ignore opening wrappers before the table and closing wrappers after it. Keep sibling tag boundaries
       // so punctuation in their text does not look like a separator beside the table.
-      const prefix = clean.slice(0, start), suffix = clean.slice(end + close[0].length);
+      const tableEnd = end + close[0].length;
+      const prefix = clean.slice(0, start), suffix = clean.slice(tableEnd);
       let firstTab = prefix.indexOf('\t');
       const openTags = [], openCounts = new Map();
       const prefixTagged = replaceHtmlTags(prefix, (tag, at, endOfTag) => {
@@ -399,8 +407,10 @@ export const tableKindOf = (text) => {
       const exteriorCell = exteriorTailTab && wrapperEnd <= suffixLineEnd && lastTab >= 0;
       const singleTsv = trailingSingleTsv || beforeCells || exteriorCell
         || (!wrappedPrefix && !wrappedSuffix && (leadingTab || beforeTab) && trailingTab);
+      // Removing HTML noise can hide line breaks that the TSV reader would still see.
       const tabular = !wrappedAll && (leadingTab || beforeTab || trailingTab || exteriorTab)
-        && hasTabRecords(htmlTabEvidence(prefixWithTagMarkers, replaceHtmlTags(suffix, tagMarker)), singleTsv ? 1 : 2);
+        && hasTabRecords(htmlTabEvidence(prefixWithTagMarkers, replaceHtmlTags(suffix, tagMarker),
+          t === clean && !LINE_BREAK.test(clean.slice(start, tableEnd))), singleTsv ? 1 : 2);
       const delimited = /[,;]/.test(beforeTail) || /^[ \t]*(?:"[ \t]*)?[,;]/.test(after) || quoted || tabular;
       const table = maskAttributeBrackets(clean.slice(innerStart, end));
       if (!delimited && /<tr[\s>]/i.test(table) && /<t[dh][\s>]/i.test(table)) {
