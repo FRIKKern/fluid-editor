@@ -4,7 +4,7 @@
 // stay at the top. Each file's links to the site's files (header nav, text links, Buttons, ?find links, site.css,
 // site.js) are written relative to its own folder, so the site also opens from the unzipped folder.
 import { rewriteExportLinkAttributes } from './export-page-links.js';
-import { assertExportPaths, encodeFilePath, isExportPath } from './export-paths.js';
+import { assertExportPaths, encodeFilePath } from './export-paths.js';
 
 export { assertExportPaths, encodeFilePath, exportPathKey, isExportPath, isSiteAssetPath } from './export-paths.js';
 
@@ -137,7 +137,7 @@ export function exportHead(html) {
   return { end: null, tags };
 }
 
-export function rewriteFileLinks(html, names, hrefOf) {
+export function rewriteFileLinks(html, names, hrefOf, { home = names[0], routes } = {}) {
   const byName = new Map(names.map((name) => [name, name]));
   const byPath = new Map(names.map((name) => [encodeFilePath(name), name]));
   const find = (map, path) => map.get(path) ?? map.get(`${path}.html`);
@@ -146,39 +146,41 @@ export function rewriteFileLinks(html, names, hrefOf) {
     const cut = href.search(/[?#]/), suffix = cut < 0 ? '' : href.slice(cut);
     const path = (cut < 0 ? href : href.slice(0, cut)).replace(/^\.?\//, '').replace(/\/$/, '');
     const encoded = path.replace(/%[\da-f]{2}/gi, (p) => p.toUpperCase());
-    const name = path ? find(byPath, encoded) ?? find(byName, path) : href.startsWith('/') ? names[0] : undefined;
+    if (!path) return href.startsWith('/') && home !== undefined ? hrefOf(home, suffix, key, tag) : undefined;
+    const route = routes?.get(path.toLowerCase());
+    const file = find(byPath, encoded) ?? find(byName, path);
+    const target = href.startsWith('/') ? route ?? file : file ?? route;
+    const name = target ?? routes?.get(path.replace(/\.html$/i, '').toLowerCase());
     return name === undefined ? undefined : hrefOf(name, suffix, key, tag);
   }, { normalize: true });
 }
 
-// A file's folder name: the first page is index.html, every other page but 404.html goes in a folder of its name.
-const placeOf = (name, first) => (name === first ? 'index.html'
+// Folders keeps the home, 404 and shared assets at the root.
+const folderPath = (name, home) => (name === home ? 'index.html'
   : name.endsWith('.html') && name !== '404.html' ? `${name.replace(/\.html$/, '')}/index.html` : name);
 
-// How a file in folder `from` ('' or 'about/') names `to`: a folder's index.html by its folder ('../contact/', './').
-const relative = (from, to) => {
-  const up = from ? '../'.repeat(from.split('/').length - 1) : '';
-  const target = to === 'index.html' ? '' : to.replace(/(^|\/)index\.html$/, '$1');
-  return `${up}${encodeFilePath(target)}` || './';
-};
-
-// Export Site's files [{ name, text }] (pages first) laid out as folders, each link to another of them made relative.
-// Anything else (off-site addresses, #parts, pictures inside the page) is left as it is.
-export function folderFiles(files) {
+// Rewrite links after names and layout are known. Relative paths climb only back to the archive root.
+export function layoutFiles(files, { folders = false, routes } = {}) {
   const names = files.map((f) => f?.name);
-  for (const name of names) if (!isExportPath(name)) throw new TypeError(`Invalid export path: ${name}`);
-  const first = names.find((n) => n.endsWith('.html') && n !== '404.html');
-  const paths = names.map((name) => placeOf(name, first));
-  assertExportPaths(paths);
+  assertExportPaths(names);
+  const home = names.includes('index.html') ? 'index.html' : names.find((n) => n.endsWith('.html') && n !== '404.html');
+  const paths = folders ? names.map((name) => folderPath(name, home)) : names;
+  if (folders) assertExportPaths(paths);
   const place = new Map(names.map((name, i) => [name, paths[i]]));
-  const targets = first ? [first, ...names.filter((n) => n !== first)] : names;
   return files.map((f) => {
-    const name = place.get(f.name), from = name.slice(0, name.lastIndexOf('/') + 1);
+    const name = place.get(f.name);
     if (typeof f.text !== 'string' || !f.name.endsWith('.html')) return { ...f, name };
-    const text = rewriteFileLinks(f.text, targets, (to, suffix) => relative(from, place.get(to)) + suffix);
+    const up = '../'.repeat(name.split('/').length - 1);
+    const text = rewriteFileLinks(f.text, names, (to, suffix) => {
+      const path = place.get(to);
+      const target = folders ? path.replace(/(^|\/)index\.html$/, '$1') : path;
+      return (up + encodeFilePath(target) || './') + suffix;
+    }, { home, routes });
     return { ...f, name, text };
   });
 }
+
+export const folderFiles = (files) => layoutFiles(files, { folders: true });
 
 // Whether the Folders box is ticked in this browser (Print Site's addresses follow it, print-site.js).
 export const keptFolders = () => { try { return localStorage.getItem(FOLDERS_KEY) === '1'; } catch { return false; } };

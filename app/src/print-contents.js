@@ -31,9 +31,8 @@ function blockHeads(b) {
 
 // One entry per page model: { title, id, heads } and, with a site address, its address: about.html, or with Export
 // Site's Folders choice on (`folders`) about/ and the home page the site address itself, as the canonical links name them.
-export function contentsEntries(models, address = '', folders = false, existingIds = []) {
+export function contentsEntries(models, address = '', folders = false, existingIds = [], names = folders ? folderNames(pageNames(models)) : pageNames(models)) {
   const base = siteAddress(address);
-  const names = !base ? [] : folders ? folderNames(pageNames(models)) : pageNames(models);
   const taken = new Set(existingIds);
   return models.map((m, i) => {
     const heads = (m.sections || []).filter((s) => !s.hidden).flatMap((s) => (s.blocks || []).flatMap(blockHeads)).filter(Boolean).slice(0, 3);

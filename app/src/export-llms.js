@@ -21,7 +21,7 @@ export const markdownCopies = (models, names) =>
 
 // llms.txt: '# Site title', the home page's description as a quote, then '## Pages', a line per shown page.
 export function llmsTxt(models, names, base = '') {
-  const home = models[0] || {};
+  const home = models[names.indexOf('index.html')] || models[0] || {};
   const site = oneLine(home.header?.title || home.title || 'Site');
   const about = oneLine(pageDescription(home));
   const rows = models.flatMap((m, i) => {
