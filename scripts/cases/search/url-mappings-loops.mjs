@@ -11,6 +11,13 @@ export default ({ query }) => {
     `parseUrlMappings: '/old' and '/old.html' both take old.html, got ${JSON.stringify(twice)}`);
   const away = parseUrlMappings('/old -> https://ex.com/old');
   query(away.errors.length === 0 && away.mappings[0]?.to === 'https://ex.com/old', `parseUrlMappings: a new address on another site is kept, got ${JSON.stringify(away)}`);
+  const caseClash = parseUrlMappings('/TEA -> /new\n/old -> /new\n/OLD.HTML -> /next', ['tea/index.html']);
+  query(caseClash.errors.length === 2 && caseClash.mappings.map((m) => m.from).join() === '/old',
+    'URL Mappings catches case-insensitive collisions with pages and other redirects');
+  const redirects = withRedirects([{ name: 'Tea.html', text: '' }], [
+    { from: '/TEA.HTML', to: '/new' }, { from: '/%252e%252e/escape', to: '/new' }, { from: '/llms.txt/', to: '/new' },
+  ]);
+  query(redirects.map((f) => f.name).join() === 'Tea.html,_redirects', 'URL Mappings leaves unsafe and conflicting redirect files out of the ZIP');
 
   const chains = parseUrlMappings('/entry -> /a\n/a -> /b?x=1#part\n/b -> /c/index.html\n/c/ -> /a.html\n\n/old -> /new?x=1&x=2#part 302');
   query(chains.errors.map((e) => e.split(':')[0]).join(', ') === 'Line 1, Line 2, Line 3, Line 4'

@@ -3,6 +3,8 @@
 // in this browser. A good list makes the zip also hold _redirects (one 'from to code' line each, read by common static
 // hosts) and, for hosts that read none, a small page per old path (old-about.html) that moves on by meta refresh, names
 // the new address as canonical, links to it and is marked noindex, so withSitemap leaves it out of sitemap.xml.
+import { encodeFilePath, exportPathKey, isExportPath, isSiteAssetPath } from './export-paths.js';
+
 const MAPPINGS_KEY = 'fluid-editor:url-mappings:v1';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const BASE = 'https://example.invalid';
@@ -10,24 +12,26 @@ const LOCAL_PATH = /^\/(?!\/)/;
 const FORMAT = "write it as '/old-path -> /new-path 301'";
 
 // A path or page file as the address it is served at: '/about/', '/about.html' and 'about/index.html' are all 'about'.
-const served = (p) => p.replace(/^\/+/, '').replace(/\/+$/, '').replace(/\.html$/, '').replace(/(^|\/)index$/, '') || 'index';
+const served = (p) => p.replace(/^\/+/, '').replace(/\/+$/, '').replace(/\.html$/i, '').replace(/(^|\/)index$/i, '') || 'index';
 
 // An old path's file in the zip: '/old-about' is old-about.html, '/old/' old/index.html.
 function fileFor(from) {
-  if (!LOCAL_PATH.test(from) || /[?#\\\s\x00-\x1f\x7f]|(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(from)) return null;
-  const p = from.slice(1);
-  return !p || p.endsWith('/') ? `${p}index.html` : p.endsWith('.html') ? p : `${p}.html`;
+  if (!LOCAL_PATH.test(from) || /[?#\\\s]/.test(from)) return null;
+  const path = from.slice(1);
+  if (path && !isExportPath(path.replace(/\/$/, ''))) return null;
+  const name = !path || path.endsWith('/') ? `${path}index.html` : `${path.replace(/\.html$/i, '')}.html`;
+  return isExportPath(name) && !isSiteAssetPath(name) ? name : null;
 }
 
 function redirectLoops(rows) {
   const byPath = new Map(rows.map((r) => [r.path, r]));
-  const byFile = new Map(rows.map((r) => [fileFor(r.path), r]));
+  const byFile = new Map(rows.map((r) => [exportPathKey(fileFor(r.path) ?? r.path), r]));
   const byServed = new Map(rows.map((r) => [served(r.path), r]));
   const next = new Map();
   for (const r of rows) {
     if (!r.target) continue;
     const key = served(r.target);
-    next.set(r, key === served(r.path) ? r : byPath.get(r.target) ?? byFile.get(fileFor(r.target)) ?? byServed.get(key));
+    next.set(r, key === served(r.path) ? r : byPath.get(r.target) ?? byFile.get(exportPathKey(fileFor(r.target) ?? r.target)) ?? byServed.get(key));
   }
   const loops = new Map();
   for (const row of rows) {
@@ -48,7 +52,8 @@ function redirectLoops(rows) {
 // Follow local redirects without their queries or fragments to find loops. Keep the full address in the export.
 // Blank lines are skipped.
 export function parseUrlMappings(text, pageNames = []) {
-  const pages = new Set(pageNames.map((name) => served(new URL(`/${name}`, BASE).pathname))), rows = [], errors = new Map(), seen = new Map();
+  const pages = new Set(pageNames.flatMap((name) => [name, encodeFilePath(name)].map((path) => exportPathKey(served(path)))));
+  const rows = [], errors = new Map(), seen = new Map();
   String(text || '').split('\n').forEach((raw, i) => {
     const line = raw.trim(), n = i + 1;
     if (!line) return;
@@ -57,11 +62,13 @@ export function parseUrlMappings(text, pageNames = []) {
     if (at < 0) return say(FORMAT);
     const from = line.slice(0, at).trim(), [to = '', code = '301', ...more] = line.slice(at + 2).trim().split(/\s+/);
     if (!from.startsWith('/') || /\s/.test(from)) return say('the old path starts with /');
-    if (!fileFor(from)) return say(FORMAT);
+    const name = fileFor(from);
+    if (!name) return say(FORMAT);
     if (more.length || !/^(?:\/|https?:\/\/)/i.test(to) || /[\x00-\x1f\x7f\\]/.test(to) || !URL.canParse(to, BASE)) return say('the new address starts with / or https://');
     if (code !== '301' && code !== '302') return say('use 301 or 302');
-    const path = new URL(from, BASE).pathname, file = fileFor(path), was = seen.get(file);
-    if (pages.has(served(path))) return say(`${from} is an exported page's own address`);
+    const path = new URL(from, BASE).pathname;
+    if (pages.has(exportPathKey(served(from))) || pages.has(exportPathKey(served(path)))) return say(`${from} is an exported page's own address`);
+    const file = exportPathKey(fileFor(path) ?? name), was = seen.get(file);
     if (was) return say(was.from === from ? `${from} is already mapped on line ${was.n}` : `${from} is the same file as line ${was.n}`);
     seen.set(file, { from, n });
     const target = LOCAL_PATH.test(to) ? new URL(to, BASE).pathname : null;
@@ -89,8 +96,13 @@ export function redirectPage(to) {
 // The exported files with the mappings: _redirects, then one page per old path. No mappings, the files as given.
 export function withRedirects(files, list) {
   if (!list?.length) return files;
-  const taken = new Set(files.map((f) => f.name));
-  const pages = list.map((m) => ({ name: fileFor(m.from), text: redirectPage(m.to) })).filter((f) => f.name && !taken.has(f.name) && taken.add(f.name));
+  const taken = new Set(files.map((f) => exportPathKey(f.name)));
+  const pages = list.flatMap(({ from, to }) => {
+    const name = fileFor(from);
+    if (!name || taken.has(exportPathKey(name))) return [];
+    taken.add(exportPathKey(name));
+    return [{ name, text: redirectPage(to) }];
+  });
   return [...files, { name: '_redirects', text: redirectsFile(list) }, ...pages];
 }
 

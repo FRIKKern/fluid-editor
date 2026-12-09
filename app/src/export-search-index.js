@@ -9,29 +9,14 @@ import { renderPage, escapeHtml } from './render.js';
 import { visibleSections } from './section-hide.js';
 import { bindSearchPages } from './search-pages.js';
 import { searchStem } from './search-stem.js';
+import { decodeExportText, encodeFilePath, exportAttributes, exportRawEnd, exportTags, isExportPath } from './export-folders.js';
 
 export const INDEX_FILE = 'search-index.js';
 const SKIP_TAGS = new Set(['script', 'style', 'textarea', 'select', 'template', 'noscript']);
 const RAW_TAGS = new Set(['script', 'style', 'textarea', 'noscript']);
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 const TAG = /<(\/?)([a-zA-Z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/y;
-const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-const decode = (s) => s.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (all, dec, hex, name) => {
-  if (dec || hex) { try { return String.fromCodePoint(dec ? Number(dec) : parseInt(hex, 16)); } catch { return all; } }
-  return NAMED[name.toLowerCase()] ?? all;
-});
-
-// A tag's attributes by lower-case name (the first of a name wins, as in a browser), so a word inside a quoted value,
-// title="Show hidden gems" or data-x="class=search-block", is never read as an attribute of its own.
-const ATTR = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
-function attrsOf(text) {
-  const out = new Map();
-  for (const m of text.matchAll(ATTR)) {
-    const key = m[1].toLowerCase();
-    if (!out.has(key)) out.set(key, m[2] ?? m[3] ?? m[4] ?? '');
-  }
-  return out;
-}
+const classHasSearch = (attrs) => attrs.get('class')?.split(/[\t\n\f\r ]+/).includes('search-block');
 
 // The text nodes of html a visitor can read, as search-pages.js countOnPage walks them: scripts, styles, form lists,
 // [hidden] parts and Search Fields left out. Plain string work, so it runs where Export Site runs and in Node.
@@ -41,7 +26,7 @@ export function pageWords(html) {
   const skipping = () => stack.some((t) => t.skip);
   while (i < html.length) {
     const lt = html.indexOf('<', i), text = html.slice(i, lt < 0 ? html.length : lt);
-    if (text.trim() && !skipping()) out.push(decode(text));
+    if (text.trim() && !skipping()) out.push(decodeExportText(text));
     if (lt < 0) break;
     if (html.startsWith('<!--', lt)) { const end = html.indexOf('-->', lt + 4); i = end < 0 ? html.length : end + 3; continue; }
     TAG.lastIndex = lt;
@@ -50,16 +35,19 @@ export function pageWords(html) {
     i = TAG.lastIndex;
     const name = m[2].toLowerCase(), attrs = m[3];
     if (m[1]) { const at = stack.map((t) => t.name).lastIndexOf(name); if (at >= 0) stack.length = at; continue; }
-    if (RAW_TAGS.has(name)) { const end = html.toLowerCase().indexOf(`</${name}`, i); i = end < 0 ? html.length : html.indexOf('>', end) + 1 || html.length; continue; }
-    if (VOID_TAGS.has(name) || /\/\s*$/.test(attrs)) continue;
-    const named = attrsOf(attrs);
-    const skip = SKIP_TAGS.has(name) || named.has('hidden') || (named.get('class') || '').split(/\s+/).includes('search-block');
-    stack.push({ name, skip });
+    if (RAW_TAGS.has(name)) { i = exportRawEnd(html, name, i); continue; }
+    const foreign = name === 'svg' || name === 'math' || stack.at(-1)?.foreign;
+    if (VOID_TAGS.has(name) || (foreign && /\/\s*$/.test(attrs))) continue;
+    // A tag's attributes by lower-case name (the first of a name wins, as in a browser), so a word inside a quoted value,
+    // title="Show hidden gems" or data-x="class=search-block", is never read as an attribute of its own.
+    const named = exportAttributes({ attrs });
+    const skip = SKIP_TAGS.has(name) || named.has('hidden') || classHasSearch(named);
+    stack.push({ name, skip, foreign });
   }
   return out;
 }
 
-const listed = (m, name) => !!m && !m.hideFromSearch && !m.noindex && name !== '404.html';
+const listed = (m, name) => !!m && isExportPath(name) && name.endsWith('.html') && !m.hideFromSearch && !m.noindex && !/(^|\/)404\.html$/.test(name);
 
 // { pages: { 'about.html': { label, words: [text, ...] } } } for every page a search may list (names[i] is models[i]'s file).
 export function siteSearchIndex(models, names) {
@@ -84,21 +72,25 @@ const hrefOf = (name, q) => { const h = links.find((a) => a.dataset.page === nam
 // Runs in every exported page of a site with an index: opened from an 'Also on' link (?find=words), the page marks them.
 export const FIND_MARK_SCRIPT = "(() => { let w = ''; try { w = (new URLSearchParams(location.search).get('find') || '').trim(); } catch {} if (w) window.__searchFind?.mark(w); })();";
 
-const hasSearchField = (html) => /\sclass="search-block[\s"]/.test(html);
+function hasSearchField(html) {
+  if (typeof html !== 'string') return false;
+  for (const tag of exportTags(html)) if (!tag.close && classHasSearch(exportAttributes(tag))) return true;
+  return false;
+}
 
 // Export Site's pages [{ name, text }] (shared files already split out) with the index: search-index.js after them, each
 // page with a Search Field loading it with its links to the other listed pages, every page marking ?find=. As given when
 // no page has a Search Field.
 export function withSearchIndex(files, models, names) {
-  const html = files.filter((f) => names.includes(f.name));
-  if (!html.some((f) => hasSearchField(f.text))) return files;
+  const searchPages = new Set(files.filter((f) => names.includes(f.name) && hasSearchField(f.text)));
+  if (!searchPages.size) return files;
   const index = siteSearchIndex(models, names), listedNames = Object.keys(index.pages);
   const before = (text, add) => { const at = text.lastIndexOf('</body>'); return at < 0 ? text + add : text.slice(0, at) + add + text.slice(at); };
   const out = files.map((f) => {
-    if (!names.includes(f.name)) return f;
+    if (!names.includes(f.name) || typeof f.text !== 'string') return f;
     let add = `<script>${FIND_MARK_SCRIPT}</script>\n`;
-    if (hasSearchField(f.text)) {
-      const links = listedNames.filter((n) => n !== f.name).map((n) => `<a href="${escapeHtml(n)}" data-page="${escapeHtml(n)}">${escapeHtml(index.pages[n].label)}</a>`).join('');
+    if (searchPages.has(f)) {
+      const links = listedNames.filter((n) => n !== f.name).map((n) => `<a href="${escapeHtml(encodeFilePath(n))}" data-page="${escapeHtml(n)}">${escapeHtml(index.pages[n].label)}</a>`).join('');
       add = `<template class="search-index-pages">${links}</template>\n<script src="${INDEX_FILE}"></script>\n${add}`;
     }
     return { ...f, text: before(f.text, add) };

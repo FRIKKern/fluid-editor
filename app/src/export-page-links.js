@@ -4,18 +4,37 @@ import { fileName } from './page-file.js';
 import { madePages, sitePages } from './page-list.js';
 import { postHtmlTemplate } from './form-post-html.js';
 import { ExportHtmlTree, FORMATTING, RAW_TEXT } from './export-html-tree.js';
+import { exportPathKey, isExportPath, isSiteAssetPath } from './export-paths.js';
+
+function preferredPath(file) {
+  if (!isExportPath(file)) return null;
+  const stem = file.replace(/\.html$/i, '');
+  // A page needs a safe path in either layout. Markdown sidecars and site assets have their own names.
+  if (/\.md$/i.test(file) || !isExportPath(stem) || isSiteAssetPath(file) || isSiteAssetPath(stem)) return null;
+  return stem === file ? file : `${stem}.html`;
+}
 
 // Number colliding titles in page order.
 // A model's own file (Page Not Found is 404.html) is reserved before any title is named, so a page titled 404 gets
-// 404-2.html, never the real 404.html.
+// 404-2.html, never the real 404.html. Invalid or reserved explicit paths fall back to the page title.
 export function pageNames(models) {
-  const seen = new Set(), own = models.map((m) => (m.file && !seen.has(m.file) ? (seen.add(m.file), m.file) : null));
+  const preferred = models.map(({ file }) => preferredPath(file));
+  const missing = models.findLastIndex(({ file }) => file === '404.html');
+  const seen = new Set(missing < 0 ? [] : ['404.html']);
+  const own = preferred.map((name, i) => {
+    if (i === missing) return name;
+    if (!name) return null;
+    const key = exportPathKey(name);
+    if (seen.has(key)) return null;
+    seen.add(key);
+    return name;
+  });
   return models.map((m, i) => {
     if (own[i]) return own[i];
-    const base = (m.file || fileName(m.title, 'html')).replace(/\.html$/, '');
+    const base = (preferred[i] || fileName(m.title, 'html')).replace(/\.html$/, '');
     let name = `${base}.html`;
-    for (let n = 2; seen.has(name); n++) name = `${base}-${n}.html`;
-    seen.add(name);
+    for (let n = 2; seen.has(exportPathKey(name)); n++) name = `${base}-${n}.html`;
+    seen.add(exportPathKey(name));
     return name;
   });
 }
@@ -111,7 +130,7 @@ function tagEnd(html, at, attributes) {
       BARE_VALUE.test(html);
       at = to = BARE_VALUE.lastIndex;
     }
-    if (attribute === 'href' || attribute === 'src') attributes.links.push({ attribute, from, to });
+    if (attribute === 'href' || attribute === 'src') attributes.links.push({ attribute, from, to, quoted: quote === '"' || quote === "'" });
     if (attributes && (attribute === 'encoding' || attribute === 'type' || attributes.formatting)) {
       recordAttribute(attributes, attribute, html.slice(from, to));
     }
@@ -142,7 +161,7 @@ function scriptEnd(html, at) {
   }
 }
 
-function rewriteLinks(html, linkTo, decodePostSource) {
+function rewriteLinks(html, linkTo, normalize, inPostSource = false) {
   const parts = [], tree = new ExportHtmlTree(), attributes = { links: [] };
   let at = 0, copied = 0;
   const replace = (from, to, text) => {
@@ -174,7 +193,7 @@ function rewriteLinks(html, linkTo, decodePostSource) {
       continue;
     }
 
-    const postSource = decodePostSource && (!parent?.namespace || parent.htmlChildren) && html.startsWith(POST_START, open);
+    const postSource = !inPostSource && (!parent?.namespace || parent.htmlChildren) && html.startsWith(POST_START, open);
     TAG_START.lastIndex = open + (postSource ? POST_TEMPLATE.length : 0);
     const tag = TAG_START.exec(html);
     if (!tag) {
@@ -211,9 +230,22 @@ function rewriteLinks(html, linkTo, decodePostSource) {
     }
     const mode = postSource ? 'textarea' : tree.start(element, attributes);
     if (mode === 'ignored') continue;
-    for (const { attribute, from, to } of attributes.links) {
-      const next = linkTo(html.slice(from, to).trim(), attribute, element);
-      if (next != null) replace(from, to, next);
+    for (const { attribute, from, to, quoted } of attributes.links) {
+      const value = html.slice(from, to);
+      const next = linkTo((normalize ? attributeValue(value) : value).trim(), attribute, element);
+      if (next == null) continue;
+      if (normalize) {
+        const escaped = next.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+        // Keep the form's confirmation source formatted as authored.
+        if (inPostSource) {
+          const safe = quoted ? escaped : escaped.replace(/[\t\n\f\r ]/g, (c) => '&#' + c.charCodeAt(0) + ';');
+          replace(from, to, safe);
+        } else {
+          replace(quoted ? from - 1 : from, quoted ? to + 1 : to, '"' + escaped + '"');
+        }
+      } else {
+        replace(from, to, next);
+      }
     }
     if (mode === 'script') {
       at = scriptEnd(html, at);
@@ -228,7 +260,7 @@ function rewriteLinks(html, linkTo, decodePostSource) {
     if (postSource && html.startsWith(POST_END, end.index)) {
       const source = html.slice(at + 1, end.index).replace(/&lt;|&amp;/g, (entity) => entity === '&lt;' ? '<' : '&');
       at = end.index + POST_END.length;
-      replace(open, at, postHtmlTemplate(rewriteLinks(source, linkTo, false)));
+      replace(open, at, postHtmlTemplate(rewriteLinks(source, linkTo, normalize, true)));
     } else {
       at = tagEnd(html, endTag.lastIndex);
     }
@@ -237,8 +269,9 @@ function rewriteLinks(html, linkTo, decodePostSource) {
 }
 
 // Rewrite link attributes in the page and in the separately encoded post-submit source.
-export function rewriteExportLinkAttributes(html, linkTo) {
-  return rewriteLinks(html, linkTo, true);
+// With normalize, the callback receives decoded values and returns text to be escaped as an attribute.
+export function rewriteExportLinkAttributes(html, linkTo, { normalize = false } = {}) {
+  return rewriteLinks(html, linkTo, normalize);
 }
 
 export function rewriteExportPageLinks(html, files) {

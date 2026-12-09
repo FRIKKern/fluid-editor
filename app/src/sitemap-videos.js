@@ -56,11 +56,11 @@ export function pageVideos(base, model) {
 }
 
 // The <video:video> tags for a page's videos, '' for none.
-export function videoTags(items) {
+export function videoTags(items, replacement) {
   if (!Array.isArray(items)) return '';
   return items.filter((v) => v?.thumb && v.title && v.description && (v.content || v.player)).map((v) => {
     const duration = Number.isInteger(v.duration) && v.duration >= 1 && v.duration <= 28800 ? v.duration : null;
-    return `<video:video><video:thumbnail_loc>${xmlText(v.thumb)}</video:thumbnail_loc><video:title>${xmlText(v.title)}</video:title><video:description>${xmlText(v.description)}</video:description>`
+    return `<video:video><video:thumbnail_loc>${xmlText(v.thumb)}</video:thumbnail_loc><video:title>${xmlText(v.title, replacement)}</video:title><video:description>${xmlText(v.description, replacement)}</video:description>`
       + (v.content ? `<video:content_loc>${xmlText(v.content)}</video:content_loc>` : '')
       + (v.player ? `<video:player_loc>${xmlText(v.player)}</video:player_loc>` : '')
       + (duration ? `<video:duration>${duration}</video:duration>` : '') + '</video:video>';

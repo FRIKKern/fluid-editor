@@ -22,7 +22,7 @@ import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js';
 import { fillPictures } from './picture-store.js';
 import { shareAssets } from './export-shared.js';
 import { askSiteAddress, withSitemap } from './export-sitemap.js';
-import { folderFiles, bindFolders } from './export-folders.js';
+import { assertExportPaths, folderFiles, bindFolders } from './export-folders.js';
 import { bindOneFile } from './export-onefile.js';
 import { withRedirects } from './url-mappings.js';
 import { withFeed } from './site-feed.js';
@@ -67,6 +67,7 @@ export function crc32(bytes) {
 
 // A stored zip of files [{ name, text }] (UTF-8 names and contents) as bytes.
 export function zipFiles(files, when = new Date()) {
+  assertExportPaths(files.map((f) => f?.name));
   const enc = new TextEncoder(), parts = [], central = [];
   const time = (when.getHours() << 11) | (when.getMinutes() << 5) | (when.getSeconds() >> 1);
   const date = ((Math.max(1980, when.getFullYear()) - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate();
