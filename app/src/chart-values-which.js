@@ -8,11 +8,18 @@ export const valuePickOf = (name, type) => {
   const k = VALUE_PICKS.find(([n]) => n === name)?.[1] ?? 'all';
   return type === 'Pie Chart' && k !== 'highest' ? 'all' : k;
 };
-// The indexes of one series' values that get a label, in order. Ties all get theirs; no values, no labels.
-export function pickedMarks(values, which = 'all') {
-  const all = values.map((_, i) => i);
-  if (which === 'last') return all.slice(-1);
-  if (which !== 'extremes' && which !== 'highest') return all;
-  const hi = Math.max(...values), lo = Math.min(...values);
-  return all.filter((i) => values[i] === hi || (which === 'extremes' && values[i] === lo));
+// The indexes that get a label, in order, and the distinct low value to place below its mark. Ties all get a label.
+export function markSelection(values, which) {
+  const indices = values.map((_, i) => i);
+  if (which === 'last') return { indices: indices.slice(-1) };
+  if (which !== 'extremes' && which !== 'highest') return { indices };
+  let hi = -Infinity, lo = Infinity;
+  for (const v of values) { hi = Math.max(hi, v); lo = Math.min(lo, v); }
+  const extremes = which === 'extremes';
+  return {
+    indices: indices.filter((i) => values[i] === hi || (extremes && values[i] === lo)),
+    low: extremes && lo !== hi ? lo : undefined,
+  };
 }
+
+export const pickedMarks = (values, which) => markSelection(values, which).indices;

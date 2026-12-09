@@ -31,11 +31,11 @@ import { compareHtml } from './image-compare.js';
 import { posterHtml } from './image-layout-poster.js'; // the Poster layout's Title, Subtitle and Button
 import { tintOnload, tintStyle, withTint } from './image-tint.js';
 import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
-import { fullNumber, shortNumber } from './chart-numbers.js';
-import { withUnit, unitHtml } from './chart-units.js';
+import { fullNumber, tickLabels } from './chart-numbers.js';
+import { withUnit, unitHtml, unitAttributes } from './chart-units.js';
 import { valueMarks } from './chart-values.js';
 import { axisTitleBox, axisTitlesOf, axisTitlesSaid, axisTitlesSvg } from './chart-axis-titles.js';
-import { axisRange, barAxis, hasAxisRange } from './chart-y-range.js';
+import { axisRange, axisTicks, barAxis, hasAxisRange } from './chart-y-range.js';
 import { goalOf, axisWithGoal, goalLineSvg, goalDescription, darkestOf } from './chart-goal.js';
 import { seriesColor } from './chart-colors.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
@@ -437,9 +437,16 @@ function chartHtml(b, lang = 'en') {
   // Value axis (chart-y-range.js): Line uses the frozen CAP-T12YSCALE-REFIT2 rule; Bar uses the frozen CAP-T12BARAXIS2 refit
   // (34 of 34 seen in CAP-T12YSCALE and CAP-T12BARAXIS, 13 of 16 fresh in CAP-T12BARAXIS2 with all 8 tilts right; flipped keeps
   // the value axis upright on plot height 183). Axis Start and Axis End override either chart's axis when typed.
-  const [base, end, by] = pie ? [0, 1, 1] : line || hasAxisRange(c) ? axisRange(fit, c.yStart, c.yEnd) : barAxis(fit, c.flip, goal?.value), floor = Math.max(0, base);
-  const y = (v) => B - ((B - T) * (v - base)) / (end - base), band = (R - L) / Math.max(1, groups.length), px = (n) => (groups.length > 1 ? L + ((R - L) * n) / (groups.length - 1) : (L + R) / 2);
-  const ticks = pie ? [] : Array.from({ length: Math.min(100, Math.floor((end - base) / by + 1e-6)) + 1 }, (_, n) => +(base + n * by).toPrecision(12));
+  const [base, end, by] = pie ? [0, 1, 1] : line || hasAxisRange(c) ? axisRange(fit, c.yStart, c.yEnd) : barAxis(fit, c.flip, goal?.value), floor = Math.max(base, Math.min(0, end));
+  // Halve extreme bounds to keep their differences finite. Divide first when converting a large distance to pixels.
+  const scale = Math.max(Math.abs(base), Math.abs(end)) > Number.MAX_VALUE / 2 ? 2 : 1;
+  const start = base / scale, span = end / scale - start;
+  const offset = (v, height) => {
+    const distance = v / scale - start, pixels = height * distance;
+    return Number.isFinite(pixels) ? pixels / span : height * (distance / span);
+  };
+  const y = (v) => B - offset(v, B - T), band = (R - L) / Math.max(1, groups.length), px = (n) => (groups.length > 1 ? L + ((R - L) * n) / (groups.length - 1) : (L + R) / 2);
+  const ticks = pie ? [] : axisTicks([base, end, by]), labels = tickLabels(ticks, lang);
   // A Bar Chart's lines (CAP-T12CHARTCELLS3.json headplus shot, CAP-T12CHARTCELLS.json P1 shot, by pixel): a faint grid at each
   // value and each band's edge, from 3 above the top value down to the baseline; the axis, the baseline and 5px ticks past them
   // twice as dark. The right edge's line is under the dialog in both shots (inferred).
@@ -450,8 +457,9 @@ function chartHtml(b, lang = 'en') {
   // rounded place: 124 and 247 to the axis's right; the axis and the edges' ticks run 4 past the baseline's pixel. The bars keep y.
   // A Line Chart keeps its SVG lines, at its own places (CAP-T12LINECHART.json).
   const isBar = !line, cx = (v) => (isBar ? Math.round(v) + 0.5 : v), ex = (v) => (isBar ? Math.round(v) : v);
-  const yl = (t) => (isBar ? B + 0.5 - Math.floor(((B - T - 1) * (t - base)) / (end - base)) : y(t)), past = isBar ? 5 : 4;
-  const up = pie ? T : isBar ? yl(ticks.at(-1)) - 3.5 : y(ticks.at(-1)) - 3;
+  const yl = (t) => (isBar ? B + 0.5 - Math.floor(offset(t, B - T - 1)) : y(t)), past = isBar ? 5 : 4;
+  // Auto Bar ticks can end just below the highest bar. Extend the rules to span the marks there too.
+  const up = pie ? T : isBar ? yl(fit.reduce((peak, v) => Math.max(peak, v), end)) - 3.5 : T - 3;
   // A place in the picture's units as a length: the picture is 459 wide, and its 229 high units sit 0.25 down its 229.5 (2:1).
   const u = (v, d = 0) => `calc(${+(v + d).toFixed(3)} * 100cqw / 459)`, box = (k, l, t, w, h) => `<i class="fe-chart-rule fe-chart-${k}" style="left:${l};top:${t};width:${w};height:${h}"></i>`;
   const hl = (x0, x1, yc, k) => (isBar ? box(k, u(x0), u(yc - 0.5, 0.25), u(x1 - x0), '1px') : `<path d="M${x0} ${yc}H${x1}" class="fe-chart-rule fe-chart-${k}"/>`);
@@ -461,7 +469,7 @@ function chartHtml(b, lang = 'en') {
   const lines = c.type === 'Pie Chart' ? '' : hl(ex(L - 5), ex(R), yl(base), 'axis') + vl(cx(L), up, B + past, 'axis')
       + ticks.filter((t) => t > base).map((t) => hl(ex(L), ex(R), yl(t), 'grid') + hl(ex(L - 5), ex(L), yl(t), 'axis')).join('')
       + edges.map((x) => vl(cx(x), up, B, 'grid') + vl(cx(x), B, B + past, 'axis')).join('');
-  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${unitHtml(shortNumber(t, lang), c)}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('') + axisTitlesSvg(c, [L, R, T, B], B + (line ? 19 : 24), escapeHtml);
+  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t, i) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${unitHtml(labels[i], c)}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('') + axisTitlesSvg(c, [L, R, T, B], B + (line ? 19 : 24), escapeHtml);
   // A series picked its own colour from its swatch in Chart Data (chart-colors.js); the rest take the palette's in order.
   const colour = (k) => seriesColor(c, k, pal);
   // Each bar, point and slice carries a <title>: its row's label, its series' name when there are more than one, and its value
@@ -473,10 +481,10 @@ function chartHtml(b, lang = 'en') {
   // A 0 is drawn as a 1px line on the baseline in its colour (CAP-T12CHARTCELLS3.json headplus shot: 54 wide, the second swatch),
   // along the baseline's middle (B + 0.5, as the baseline's box).
   // Two series' bars stand 2.5 apart in the band (the same shot, by pixel; one read).
-  // Bars stand on 0 (or on the axis's start when Axis Start is above 0); negative values hang down from 0 when the axis starts
-  // below 0, and a value under a positive Axis Start is drawn at floor as a 0 (inferred), never as a negative height.
+  // Bars stand on 0 or the nearest axis bound. Negative values hang down from that baseline, and a value under a positive
+  // Axis Start is drawn at floor as a 0 (inferred), never as a negative height.
   const barAt = (n, k) => { const w = (band * 0.89 - 2.5 * (per - 1)) / per; return [L + band * n + band * 0.055 + k * (w + 2.5), w]; };
-  const bar = (n, k, raw) => { const [x, w] = barAt(n, k), neg = raw < floor && base < 0, v = neg ? raw : Math.max(floor, raw), y0 = y(floor), y1 = y(v), topY = neg ? y0 : y1, h = Math.abs(y0 - y1); return `<rect x="${x}" y="${topY}" width="${w}" height="${h}" fill="${colour(k)}" class="fe-chart-bar" data-series="${k}">${tip(n, k)}</rect>${h > 0 ? '' : `<path d="M${x} ${y0 + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero" data-series="${k}"/>`}`; };
+  const bar = (n, k, raw) => { const [x, w] = barAt(n, k), neg = raw < floor && base < 0, v = neg ? raw : Math.max(floor, raw), y0 = y(floor), y1 = y(v), topY = neg ? y0 : y1, h = Math.abs(y0 - y1); return `<rect x="${x}" y="${topY}" width="${w}" height="${h}" fill="${colour(k)}" class="fe-chart-bar" data-series="${k}" data-v="${raw}">${tip(n, k)}</rect>${h > 0 ? '' : `<path d="M${x} ${y0 + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero" data-series="${k}"/>`}`; };
   if (c.type === 'Bar Chart') marks = groups.map(([, vs], n) => vs.map((v, k) => bar(n, k, v)).join('')).join('');
   // The line is a smooth curve through every point: at a point between two others it runs along the chord from the one before to
   // the one after, its handles a fifth of that chord long; at the ends it leaves straight (curve type inferred: fitted on the
@@ -522,8 +530,8 @@ function chartHtml(b, lang = 'en') {
   // in a row over the series' names. Without titles the head is as typed.
   const axt = axisTitlesOf(c), head = cells(c.data[0], true), yHead = axt.y && width > 1 ? `<tr><td></td><th scope="colgroup" colspan="${width - 1}">${escapeHtml(axt.y)}</th></tr>` : '';
   if (axt.x) head[0] = escapeHtml(axt.x);
-  const data = liveView ? '' : `<template class="fe-chart-data" data-rows="${escapeHtml(JSON.stringify(c.data))}"><table class="fe-chart-table" id="chart-data-${escapeHtml(b.id)}">${c.title ? `<caption>${escapeHtml(c.title)}</caption>` : ''}<thead>${yHead}<tr>${head.map((t) => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${c.data.slice(1).map((r) => `<tr>${cells(r).map((t, k) => (k ? `<td>${t}</td>` : `<th scope="row">${t}</th>`)).join('')}</tr>`).join('')}</tbody></table></template>`;
-  return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot" role="img" tabindex="0" aria-label="${escapeHtml(name)}"${pie ? ` data-kind="${escapeHtml(kind)}"` : ''}>${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true"${pie ? ` class="fe-chart-pie"${c.hole ? ` data-hole="${c.hole}"` : ''}` : ''}${line ? ` data-span="${T} ${B}"` : ''}>${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}${data}`;
+  const data = liveView ? '' : `<template class="fe-chart-data" data-rows="${escapeHtml(JSON.stringify(c.data))}"><table class="fe-chart-table" id="chart-data-${escapeHtml(b.id)}"${c.flip ? ' data-flip="1"' : ''}>${c.title ? `<caption>${escapeHtml(c.title)}</caption>` : ''}<thead>${yHead}<tr>${head.map((t) => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${c.data.slice(1).map((r) => `<tr>${cells(r).map((t, k) => (k ? `<td>${t}</td>` : `<th scope="row">${t}</th>`)).join('')}</tr>`).join('')}</tbody></table></template>`;
+  return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot" role="img" tabindex="0" aria-label="${escapeHtml(name)}"${pie ? ` data-kind="${escapeHtml(kind)}"` : ''}>${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true"${pie ? ` class="fe-chart-pie"${c.hole ? ` data-hole="${c.hole}"` : ''}` : ''}${line ? ` data-span="${T} ${B}"` : ''}${pie ? '' : ` data-value-axis="${base} ${end} ${T} ${B}"${unitAttributes(c)}`}>${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}${data}`;
 }
 export const QUOTE_TEXT = { quote: 'Whatever it is, the way you tell your story online can make all the difference.', source: 'Quote Source' };
 export const quoteOf = (b) => ({ quote: b.quote ?? QUOTE_TEXT.quote, source: b.source ?? QUOTE_TEXT.source });

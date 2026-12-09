@@ -7,24 +7,25 @@ const AT_START = new RegExp(`^[${SIGNS}]`), AT_END = new RegExp(`[${SIGNS}]$`);
 const MINUS = /^[-−]\s*/;
 const DOT = [/^\d{1,3}([, ])\d{3}(?:\1\d{3})*(?:\.\d+)?$/, /^\d*\.?\d+$/];
 const COMMA = [/^\d{1,3}([. ])\d{3}(?:\1\d{3})*(?:,\d+)?$/, /^\d*,?\d+$/];
-const bodyOf = (t, comma) => (comma ? COMMA : DOT).some((re) => re.test(t)) ? Number(comma ? t.replace(/[. ]/g, '').replace(',', '.') : t.replace(/[, ]/g, '')) : null;
+const bodyOf = (t, comma) => (comma ? COMMA : DOT).some((re) => re.test(t)) ? (comma ? t.replace(/[. ]/g, '').replace(',', '.') : t.replace(/[, ]/g, '')) : null;
 
 // The number a cell's text stands for, or null. decimalComma: the series writes decimals with a comma ('1.200,50').
 export function readNumber(text, decimalComma = false) {
-  let t = String(text ?? '').replace(/[\s  ]+/g, ' ').trim(), neg = false, scale = 1;
+  let t = String(text ?? '').replace(/[\s  ]+/g, ' ').trim(), neg = false, exponent = 0;
   const paren = /^\((.*)\)$/.exec(t);
   if (paren) { neg = true; t = paren[1].trim(); }
-  if (MINUS.test(t)) { neg = !neg; t = t.replace(MINUS, ''); }
+  if (MINUS.test(t)) { if (neg) return null; neg = true; t = t.replace(MINUS, ''); }
   const pre = AT_START.exec(t)?.[0];
   if (pre) t = t.slice(pre.length).trim();
-  if (pre && MINUS.test(t)) { neg = !neg; t = t.replace(MINUS, ''); } // $-12
+  if (pre && MINUS.test(t)) { if (neg) return null; neg = true; t = t.replace(MINUS, ''); } // $-12
   if (t.endsWith('%')) t = t.slice(0, -1).trim();
   else if (!pre && AT_END.test(t)) t = t.slice(0, -1).trim();
-  if (/\d\s?[kK]$/.test(t)) { scale = 1e3; t = t.slice(0, -1).trim(); } else if (/\d\s?M$/.test(t)) { scale = 1e6; t = t.slice(0, -1).trim(); }
+  if (/\d\s?[kK]$/.test(t)) { exponent = 3; t = t.slice(0, -1).trim(); } else if (/\d\s?M$/.test(t)) { exponent = 6; t = t.slice(0, -1).trim(); }
   if (!t) return null;
-  const n = bodyOf(t, decimalComma) ?? bodyOf(t, !decimalComma);
-  if (n === null || !Number.isFinite(n)) return null;
-  const v = Number((n * scale).toPrecision(12));
+  const body = bodyOf(t, decimalComma) ?? bodyOf(t, !decimalComma);
+  if (body === null) return null;
+  const v = Number(`${body}e${exponent}`);
+  if (!Number.isFinite(v)) return null;
   return neg && v ? -v : v;
 }
 
@@ -38,8 +39,8 @@ export function unitOf(text) {
   return post ? { suffix: post } : null;
 }
 
-// A series writes decimals with a comma when one of its values reads '1.200,5' or '3,25' (one comma, one or two digits after).
-export const decimalCommaOf = (values) => values.some((v) => { const t = String(v ?? '').trim(); return /\d\.\d{3},\d/.test(t) || /^[^.,]*\d,\d{1,2}(?!\d)[^.,\d]*$/.test(t); });
+// A series writes decimals with a comma when a value has a grouped integer part ('1.200,5', '1 200,125') or reads '3,25'.
+export const decimalCommaOf = (values) => values.some((v) => { const t = String(v ?? '').trim(); return /\d[.\s]\d{3},\d/.test(t) || /^[^.,]*\d,\d{1,2}(?!\d)[^.,\d]*$/.test(t); });
 
 // A value cell's text as stored: a plain number stays as typed (in a comma series one holding a dot is read again), one
 // written another way becomes its plain number, one that is no number keeps its text.
