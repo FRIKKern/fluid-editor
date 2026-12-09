@@ -323,6 +323,13 @@ const hasTwoTabCells = (text) => {
   return false;
 };
 
+// Tabs at the start of other lines can indent prose. Keep them on the table line, where they can mark empty cells.
+const htmlTabEvidence = (before, after) => {
+  const tableLineStart = Math.max(before.lastIndexOf('\r'), before.lastIndexOf('\n')) + 1;
+  return (before + 'X' + after).replace(/(?<![^\r\n])[ \t]+/g, (indent, at) =>
+    at === tableLineStart ? indent : '');
+};
+
 // 'html', 'markdown', 'tab', 'semicolon' or 'csv' (the plain comma reader, as before).
 export const tableKindOf = (text) => {
   const t = String(text ?? '');
@@ -380,9 +387,7 @@ export const tableKindOf = (text) => {
       const exterior = wrapperEnd < 0 ? '' : replaceHtmlTags(suffix.slice(wrapperEnd), tagMarker);
       const [exteriorTail, ...exteriorLines] = exterior.split(LINE_BREAK);
       const exteriorTailTab = exteriorTail.includes('\t');
-      // Leading tabs on a fresh line before a sibling tag are HTML indentation.
-      const exteriorTab = exteriorTailTab || exteriorLines.some((line) =>
-        line.trim() && line.replace(/^[ \t]+(?=<>)/, '').includes('\t'));
+      const exteriorTab = exteriorTailTab || exteriorLines.some((line) => line.trimStart().includes('\t'));
       const wrappedAll = wrapperEnd >= 0 && (wrappedPrefix || firstTab < 0) && !exteriorTab;
       const quoted = prefixWithTagMarkers.includes('"') && [',', ';', '\t'].some((sep) => scanText(prefixWithTagMarkers, sep).quoted);
       // Tabs beside the table can be indentation or a caption. Require multiple TSV records, or explicit extra cells.
@@ -395,7 +400,7 @@ export const tableKindOf = (text) => {
       const singleTsv = trailingSingleTsv || beforeCells || exteriorCell
         || (!wrappedPrefix && !wrappedSuffix && (leadingTab || beforeTab) && trailingTab);
       const tabular = !wrappedAll && (leadingTab || beforeTab || trailingTab || exteriorTab)
-        && hasTabRecords(prefixWithTagMarkers + 'X' + replaceHtmlTags(suffix, tagMarker), singleTsv ? 1 : 2);
+        && hasTabRecords(htmlTabEvidence(prefixWithTagMarkers, replaceHtmlTags(suffix, tagMarker)), singleTsv ? 1 : 2);
       const delimited = /[,;]/.test(beforeTail) || /^[ \t]*(?:"[ \t]*)?[,;]/.test(after) || quoted || tabular;
       const table = maskAttributeBrackets(clean.slice(innerStart, end));
       if (!delimited && /<tr[\s>]/i.test(table) && /<t[dh][\s>]/i.test(table)) {

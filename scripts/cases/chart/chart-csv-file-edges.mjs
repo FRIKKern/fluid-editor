@@ -387,6 +387,14 @@ export default async ({ is }) => {
     is('tabs indenting rows and cells inside a table leave the fragment as HTML',
       tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === '[["North"]]');
   }
+  for (const [name, text] of [
+    ['prose inside a paragraph before the table', '<p>\n\tQuarterly results\n</p>\t' + multilineTable],
+    ['a paragraph after the table', '\t' + caption + '\n\t' + multilineTable + '\t\n\t' + notes],
+    ['plain prose after a wrapped table', tag('div', T + '\t\t\n\t') + '\n\tCopied from Reports'],
+  ]) {
+    is('HTML import ignores tab indentation in ' + name,
+      tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === JSON.stringify(northRow));
+  }
   for (const rows of [
     [['Label', T, '3']],
     [[tag('b', 'Label'), T], ['North', '4']],
