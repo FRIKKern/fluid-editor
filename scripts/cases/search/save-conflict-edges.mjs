@@ -1245,32 +1245,35 @@ export default async ({ query }) => {
       'R37: cancelling a stale Save keeps the hydrated revision-3 backup (' + (wrapped ? 'draft object)' : 'draft string)'));
     }
 
-    for (const locks of [null, lockQueue()]) for (const wrapped of [false, true]) {
+    for (const locks of [null, lockQueue()]) for (const storage of ['localStorage', 'draft string', 'draft object']) {
       const raw = JSON.stringify(modelWithFooter('Page footer')), revision = '{"n":3}';
       const data = new Map([[key, raw], [rev, revision]]);
       const tab = bind(data, () => {}, locks);
-      const backups = tab.win.indexedDB.drafts, liveEdit = edit('Unsaved draft on original footer');
+      const drafts = storage === 'localStorage' ? data : tab.win.indexedDB.drafts;
+      const liveEdit = edit('Unsaved draft on original footer');
       keepDraft(key, liveEdit, raw, tab.win);
-      const rawDraft = data.get(draftKey), backup = wrapped ? { draft: rawDraft } : rawDraft;
-      backups.set(draftKey, backup);
-      data.delete(draftKey);
+      const rawDraft = data.get(draftKey), record = storage === 'draft object' ? { draft: rawDraft } : rawDraft;
+      if (drafts !== data) {
+        drafts.set(draftKey, record);
+        data.delete(draftKey);
+      }
       keepSiteFooter(modelWithFooter('Changed site footer'), tab.localStorage);
       const hydrated = JSON.stringify(withSiteFooter(JSON.parse(raw), tab.localStorage));
-      const scenario = (locks ? 'Web Locks' : 'fallback lease') + (wrapped ? ', draft object' : ', draft string');
+      const scenario = (locks ? 'Web Locks' : 'fallback lease') + ', ' + storage;
       const whileChanged = await reopen(data, hydrated, locks);
       await clearDraft(key, hydrated, tab.win);
-      const afterClear = backups.get(draftKey);
+      const afterClear = drafts.get(draftKey);
       keepSiteFooter(JSON.parse(raw), tab.localStorage);
-      query(hydrated !== raw && whileChanged === undefined && afterClear === backup
+      query(hydrated !== raw && whileChanged === undefined && afterClear === record
         && await reopen(data, JSON.stringify(withSiteFooter(JSON.parse(raw), tab.localStorage)), locks) === liveEdit,
       'R37: reopening and clearing on a different footer leaves the original draft recoverable (' + scenario + ')');
       await clearDraft(key, raw, tab.win);
-      query(!backups.has(draftKey), 'R37: clearing on the original footer removes its draft (' + scenario + ')');
+      query(!drafts.has(draftKey), 'R37: clearing on the original footer removes its draft (' + scenario + ')');
 
-      backups.set(draftKey, backup);
+      drafts.set(draftKey, record);
       data.set(rev, '{"n":4}');
-      query(await reopen(data, raw, locks) === undefined && !backups.has(draftKey),
-        'R37: a superseding revision retires an unstaged backup (' + scenario + ')');
+      query(await reopen(data, raw, locks) === undefined && !drafts.has(draftKey),
+        'R37: a superseding revision retires the draft (' + scenario + ')');
     }
 
     for (const scenario of ['oversized edit', 'oversized edit with stale draft after capture', 'identical-content Save', 'Save mine']) {
