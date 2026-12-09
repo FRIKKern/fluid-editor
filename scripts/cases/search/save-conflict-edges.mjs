@@ -1276,6 +1276,52 @@ export default async ({ query }) => {
         'R37: a superseding revision retires the draft (' + scenario + ')');
     }
 
+    for (const [locks, quotaKey, pageFull] of [
+      [lockQueue(), key, false], [null, key, false], [null, lease, false], [lockQueue(), key, true], [null, key, true],
+    ]) for (const legacy of [false, true]) {
+      const base = modelWithFooter('Original footer'), raw = JSON.stringify(base), revision = '{"n":3}';
+      const data = new Map([[key, raw], [rev, revision]]);
+      const tab = bind(data, () => {}, locks);
+      const liveEdit = JSON.stringify({ ...base, title: 'Unsaved draft on original footer' });
+      keepDraft(key, liveEdit, raw, tab.win);
+      if (legacy) {
+        const draft = JSON.parse(data.get(draftKey));
+        delete draft.rev;
+        data.set(draftKey, JSON.stringify(draft));
+      }
+      const originalDraft = data.get(draftKey), changed = modelWithFooter('Changed footer');
+      keepSiteFooter(changed, tab.localStorage);
+      const hydrated = withSiteFooter(base, tab.localStorage), hydratedJson = JSON.stringify(hydrated);
+      const mode = locks ? 'Web Locks' : quotaKey === lease ? 'lease retry' : 'page retry under lease';
+      const scenario = mode + (legacy ? ', legacy draft' : ', revisioned draft');
+      const initiallyHidden = await reopen(data, hydratedJson, locks) === undefined && data.get(draftKey) === originalDraft;
+      let quotaFailures = 0;
+      const writer = saveTab(data, hydrated, hydratedJson, {
+        locks, draftForLease: () => draftForSave(key, hydratedJson, hydratedJson, () => hydratedJson, writer.win),
+        beforeMutation(k, value) {
+          if (k !== quotaKey || value === null || (!pageFull && !data.has(draftKey))) return;
+          quotaFailures++;
+          throw new DOMException('Storage is full', 'QuotaExceededError');
+        },
+      });
+      globalThis.localStorage = writer.localStorage;
+      const saved = await writer.conflict.save();
+      const savedPage = JSON.parse(data.get(key));
+      const changedFooterDraft = await reopen(data, JSON.stringify(withSiteFooter(savedPage, tab.localStorage)), locks);
+      keepSiteFooter(base, tab.localStorage);
+      const originalFooterDraft = await reopen(data, JSON.stringify(withSiteFooter(savedPage, tab.localStorage)), locks);
+      if (pageFull) {
+        query(initiallyHidden && saved === false && quotaFailures === 2 && data.get(key) === raw && data.get(rev) === revision
+          && changedFooterDraft === undefined && originalFooterDraft === liveEdit,
+        'P3c: a failed quota retry keeps the hidden draft recoverable on its original footer (' + scenario + ')');
+      } else {
+        query(initiallyHidden && saved === true && quotaFailures === 1 && data.get(key) === hydratedJson
+          && JSON.parse(data.get(rev)).n === 4 && changedFooterDraft === undefined && originalFooterDraft === undefined
+          && !data.has(draftKey) && !writer.win.indexedDB.drafts.has(draftKey),
+        'P3c: a successful quota retry retires the hidden draft at the new revision (' + scenario + ')');
+      }
+    }
+
     for (const scenario of ['oversized edit', 'oversized edit with stale draft after capture', 'identical-content Save', 'Save mine']) {
       const data = new Map([[key, before], [rev, '{"n":1}']]);
       const staleEdit = edit('Tab A finishes an edit');
