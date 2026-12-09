@@ -4,7 +4,7 @@
 // block holding the table, pipes lined up.
 // A file with no rows or over 200 is refused with a note. Ours, not read on the oracle.
 import { readNumber, decimalCommaOf } from './chart-cell-numbers.js';
-import { padRows, readDelimited, readDelimitedRecords } from './chart-import-tables.js';
+import { hasRecoverableCsvHeader, padRows, readDelimited, readDelimitedRecords } from './chart-import-tables.js';
 
 export const MAX_ROWS = 200;
 export const isTableFile = (f) => !!f && (/\.(?:csv|tsv)$/i.test(f.name || '') || ['text/csv', 'text/tab-separated-values'].includes(f.type));
@@ -13,6 +13,7 @@ const isTsv = (f) => /\.tsv$/i.test(f.name || '') || f.type === 'text/tab-separa
 const SEPARATORS = [',', '\t', ';'];
 const csvRows = (text) => {
   const commaRecords = readDelimitedRecords(text, ',');
+  const firstLine = text.includes('\t') && text.includes('"') ? text.split('\n').find((line) => line.trim()) ?? '' : '';
   const [comma, ...alternates] = SEPARATORS.map((sep) => {
     const records = sep === ',' ? commaRecords : readDelimitedRecords(text, sep);
     const [head, ...body] = records;
@@ -36,6 +37,7 @@ const csvRows = (text) => {
     return {
       sep, records, width,
       quoted: records.reduce((n, r) => n + (r.cells.length > 1 ? r.quoted : 0), 0),
+      recoverable: sep !== '\t' && records.length === 1 && hasRecoverableCsvHeader(firstLine, sep),
       aligned: widths.get(width) ?? 0,
       consistent, present, commaNumbers,
     };
@@ -53,7 +55,7 @@ const csvRows = (text) => {
     }
     return width > 1 && present > 0;
   })];
-  choices.sort((a, b) => b.quoted - a.quoted || b.aligned - a.aligned
+  choices.sort((a, b) => b.quoted - a.quoted || Number(b.recoverable) - Number(a.recoverable) || b.aligned - a.aligned
     || (preferCommaNumbers ? Number(b.commaNumbers) - Number(a.commaNumbers) : 0)
     || b.consistent - a.consistent || b.present - a.present || b.width - a.width);
   return padRows(choices[0].records.map(({ cells }) => cells));

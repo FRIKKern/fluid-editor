@@ -1,6 +1,7 @@
 import { bindChartCsvFile, chartCsvInput, CSV_MAX } from '../../../app/src/chart-csv-file.js';
 import { readHtmlTable, tableKindOf } from '../../../app/src/chart-import-tables.js';
 import { CHART_TABLE_SCRIPT } from '../../../app/src/chart-table.js';
+import { tableRows } from '../../../app/src/csv-drop.js';
 import { chartCsv, dialogHtml, parseCsv } from '../../../app/src/dialogs.js';
 
 const tag = (name, body) => '<' + name + '>' + body + '</' + name.split(' ')[0] + '>';
@@ -433,6 +434,44 @@ export default async ({ is }) => {
   const wrappedTsv = tag('div', T) + '\t2\nOther\t4';
   is('tabs outside a table wrapper delimit multiple TSV rows',
     tableKindOf(wrappedTsv) === 'tab' && JSON.stringify(parseCsv(wrappedTsv)) === JSON.stringify([[tag('div', T), '2'], ['Other', '4']]));
+
+  const twoCellTable = tag('table', tag('tr', tag('td', 'North') + tag('td', '2')));
+  const indentedWrappers = '<article><div>' + twoCellTable + '\t\t\n\t</div></article>';
+  for (const text of [
+    'Quarterly results\n' + twoCellTable,
+    ' \t' + tag('article', tag('div', inlineSubtitle + '\t' + twoCellTable + '\t\t\n\t')),
+    'Quarterly results\n \t' + tag('article', tag('div', inlineSubtitle + '\t' + twoCellTable + '\t\t\n\t')),
+    indentedWrappers + '\n\t' + notes,
+    indentedWrappers + '\n\t' + tag('p title="a\n\tb"', 'Notes'),
+  ]) {
+    is('a caption or HTML indentation leaves both table cells intact in ' + JSON.stringify(text),
+      tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === '[["North","2"]]');
+  }
+  for (const rows of [
+    [['', '<div>' + inlineSubtitle, twoCellTable + '</div>', '3']],
+    [['<div>' + inlineSubtitle, twoCellTable + '</div>', '3']],
+    [[caption, '<div>' + inlineSubtitle, twoCellTable + '</div>', '3']],
+    [[caption], ['', '<div>' + inlineSubtitle, twoCellTable + '</div>', '3']],
+    [['', '<div>' + inlineSubtitle, twoCellTable + '</div>' + notes, '3']],
+    [['<article><div>' + twoCellTable, '', ''], ['', '</div></article>'], ['', notes, '3']],
+    [['<article><div>' + twoCellTable, '', ''], ['', '</div></article>'], ['City', '3']],
+  ]) {
+    const text = rows.map((row) => row.join('\t')).join('\n');
+    const width = Math.max(...rows.map((row) => row.length));
+    const padded = rows.map((row) => [...row, ...Array(width - row.length).fill('')]);
+    is('tabs beside wrappers preserve the TSV cells in ' + JSON.stringify(text),
+      tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify(padded)
+      && JSON.stringify(tableRows({ name: 'chart.tsv' }, text)) === JSON.stringify(padded));
+  }
+  const quotedHtml = 'Title,Markup\n"Quarterly results\n' + twoCellTable + '",3';
+  is('a caption and table in a quoted multiline CSV cell stay together',
+    tableKindOf(quotedHtml) === 'csv' && JSON.stringify(parseCsv(quotedHtml))
+    === JSON.stringify([['Title', 'Markup'], ['Quarterly results\n' + twoCellTable, '3']]));
+  const plainMarkdownHeader = 'Quarterly results | ' + twoCellTable + '\n--- | ---\nWest | 7';
+  is('a plain-text Markdown header keeps a table-shaped cell as Markdown',
+    tableKindOf(plainMarkdownHeader) === 'markdown' && JSON.stringify(parseCsv(plainMarkdownHeader))
+    === JSON.stringify([['Quarterly results', twoCellTable], ['West', '7']]));
+
   const markupCells = [[T, tag('value', '')]];
   is('Update preserves a row starting with a table-shaped CSV cell',
     JSON.stringify(parseCsv(chartCsv(markupCells))) === JSON.stringify(markupCells));
@@ -572,10 +611,24 @@ export default async ({ is }) => {
     ['X,\u00a0"A\t1', ['X,\u00a0"A', '1']],
     ['X, "A\t1', ['X, "A', '1']],
     ['X, "A\t1" tail', ['X, "A', '1" tail']],
+    ['"First","A\t1', ['"First","A', '1']],
   ]) {
     const text = 'Region, Region code\tCount\n' + row;
     is('malformed comma CSV quotes leave the TSV separator visible in ' + JSON.stringify(row),
       tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify([['Region, Region code', 'Count'], cells]));
+  }
+  for (const [text, kind, rows] of [
+    ['"First","A\t1', 'csv', [['First', '"A\t1']]],
+    ['"First";"A\t1', 'semicolon', [['First', '"A\t1']]],
+    ['\u00a0"Fi""rst"\u00a0,\u00a0"A\t1', 'csv', [['Fi"rst', '"A\t1']]],
+    ['"Fi""rst"\t,"A\t1', 'csv', [['Fi"rst', '"A\t1']]],
+    ['"Fi""rst"\t;"A\t1', 'semicolon', [['Fi"rst', '"A\t1']]],
+    ['\u00a0"Fi""rst"\u00a0,\u00a0"A\t1"\u00a0,Last', 'csv', [['Fi"rst', 'A\t1', 'Last']]],
+    ['"Fi""rst"\t;"A\t1"\t;Last', 'semicolon', [['Fi"rst', 'A\t1', 'Last']]],
+  ]) {
+    is('a closed quoted field establishes the delimiter on Import and .csv drop in ' + JSON.stringify(text),
+      tableKindOf(text) === kind && JSON.stringify(parseCsv(text)) === JSON.stringify(rows)
+      && JSON.stringify(tableRows({ name: 'chart.csv' }, text)) === JSON.stringify(rows));
   }
   const tiedTsv = 'A\tB,1\nC\tD,2\nE\tF\nG,3';
   is('a tie between comma and tab records keeps a ragged TSV',

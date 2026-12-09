@@ -78,10 +78,11 @@ export const textRecords = (text, sep) => {
 // A record's separators outside its quoted cells.
 const countOut = (r, c, sep = c) => scanText(r, sep, undefined, c).separators;
 // An unquoted tab is padding only between a closing quote and the next delimiter or record end.
-const hasTabSeparator = (record, sep) => {
-  if (!record.includes('\t')) return false;
-  if (!record.includes('"')) return true;
+const tabSeparatorOf = (record, sep) => {
+  if (!record.includes('\t')) return '';
+  if (!record.includes('"')) return 'tab';
   let quoted = false, cellStart = true, afterQuote = false, quoteTab = false, quotedTab = false;
+  let closedSeparator = false;
   for (let i = 0; i < record.length; i++) {
     const c = record[i];
     if (quoted) {
@@ -92,6 +93,7 @@ const hasTabSeparator = (record, sep) => {
         quotedTab = true;
       }
     } else if (c === sep) {
+      closedSeparator ||= afterQuote;
       cellStart = true;
       afterQuote = false;
       quoteTab = false;
@@ -101,16 +103,19 @@ const hasTabSeparator = (record, sep) => {
       cellStart = false;
     } else if (c === '\t') {
       if (afterQuote) quoteTab = true;
-      else return true;
+      else return 'tab';
     } else if (!isPadding(c, sep)) {
-      if (quoteTab || (afterQuote && quotedTab)) return true;
+      if (quoteTab || (afterQuote && quotedTab)) return 'tab';
       cellStart = false;
       afterQuote = false;
       quotedTab = false;
     }
   }
-  return quoted && quotedTab;
+  if (!quoted || !quotedTab) return '';
+  return closedSeparator ? 'recoverable' : 'tab';
 };
+// A separator after a closed header cell can identify CSV even when the next quote is left open.
+export const hasRecoverableCsvHeader = (header, sep) => tabSeparatorOf(header, sep) === 'recoverable';
 // Every record needs a semicolon and no more commas than semicolons (a decimal comma, 'A;1,5', ties).
 const isSemicolonRecords = (rs) => rs.every((r) => {
   const semicolons = countOut(r, ';'), commas = countOut(r, ',', ';');
@@ -124,24 +129,25 @@ const hasTabRecords = (text, minimum = 1) => {
   return ![',', ';'].some((sep) => {
     if (!text.includes(sep)) return false;
     const sepRecords = textRecords(text, sep).filter((r) => r.trim());
-    if (!sepRecords.length) return false;
-    const realTab = (r) => hasTabSeparator(r, sep);
-    const tabCount = sepRecords.filter(realTab).length;
+    const [header] = sepRecords;
+    if (!header) return false;
+    const headerTab = tabSeparatorOf(header, sep) === 'tab';
+    // A TSV header keeps tabs exposed by malformed quotes in later records.
+    const tabCount = sepRecords.filter((r, i) => i === 0 ? headerTab : tabSeparatorOf(r, sep)).length;
     // When every record has a real unquoted tab, keep TSV.
     if (tabCount === sepRecords.length) return false;
     if (sep === ';' && !isSemicolonRecords(sepRecords)) return false;
     const sepCount = sepRecords.filter((r) => countOut(r, sep) > 0).length;
     if (!sepCount) return false;
-    const header = sepRecords[0];
     const headerHasSep = countOut(header, sep) > 0;
     if (tabCount === 0) return sepCount >= tabbed.length || headerHasSep;
     // A tabbed header without sep keeps TSV even when ragged rows contain sep.
     if (!headerHasSep) return false;
-    if (!realTab(header)) return sepCount >= tabCount;
+    if (!headerTab) return sepCount >= tabCount;
     // A comma before whitespace can be punctuation in the first cell of a ragged TSV.
     const proseCommaTsv = sep === ',' && tabCount >= 2 && sepRecords.every((r) => {
       const { lastSeparator: at } = scanText(r, ',');
-      return at < 0 || ([' ', '\t'].includes(r[at + 1]) && !realTab(r.slice(0, at)));
+      return at < 0 || ([' ', '\t'].includes(r[at + 1]) && !tabSeparatorOf(r.slice(0, at), sep));
     });
     return sepCount > tabCount && !proseCommaTsv;
   });
@@ -286,7 +292,7 @@ const popTag = (stack, counts, name) => {
   }
   return null;
 };
-const lastTextTab = (text, limit = text.length) => {
+const lastTextTab = (text, limit) => {
   let lastTab = text.lastIndexOf('\t', limit - 1);
   if (lastTab < 0 || lastTab >= limit) return -1;
   let textStart = 0, lastTextTab = -1;
@@ -320,7 +326,9 @@ const hasTwoTabCells = (text) => {
 // 'html', 'markdown', 'tab', 'semicolon' or 'csv' (the plain comma reader, as before).
 export const tableKindOf = (text) => {
   const t = String(text ?? '');
-  if (t.trimStart().startsWith('<')) {
+  const head = t.trimStart();
+  // A plain caption can occupy its own line above an HTML fragment.
+  if (head.startsWith('<') || /^[^<",;|\t\r\n]+[\r\n][\r\n \t]*</.test(head)) {
     const clean = stripHtmlNoise(t);
     const { start, innerStart, end, close } = tableBounds(clean);
     if (close) {
@@ -339,14 +347,15 @@ export const tableKindOf = (text) => {
         }
         return closing ? tag.replace(/\s+/g, '') : selfClosing && name ? '</' + name + '>' : '';
       });
-      let wrappedPrefix = false, wrappedSuffix = false, wrappedAll = false;
-      const lastSuffixTab = openTags.length ? lastTextTab(suffix) : -1;
-      if (openTags.length > 0 && (firstTab >= 0 || lastSuffixTab >= 0)) {
-        const suffixLineEnd = suffix.search(LINE_BREAK);
-        const lastSuffixLineTab = suffixLineEnd < 0 ? lastSuffixTab : lastTextTab(suffix, suffixLineEnd);
-        const firstPrefixContent = prefix.search(/\S/);
+      let wrappedPrefix = false, wrappedSuffix = false, wrapperEnd = -1;
+      const suffixBreak = suffix.search(LINE_BREAK);
+      const suffixLineEnd = suffixBreak < 0 ? suffix.length : suffixBreak;
+      if (openTags.length > 0 && (firstTab >= 0 || suffix.includes('\t'))) {
+        const lastSuffixLineTab = lastTextTab(suffix, suffixLineEnd);
+        const tabLineStart = Math.max(prefix.lastIndexOf('\n', firstTab), prefix.lastIndexOf('\r', firstTab)) + 1;
+        const tabLineContent = tabLineStart + prefix.slice(tabLineStart).search(/\S/);
         const suffixOpen = [], suffixCounts = new Map();
-        forEachHtmlTag(suffix, (tag, at) => {
+        forEachHtmlTag(suffix, (tag, at, endOfTag) => {
           const { name, closing, selfClosing } = htmlTagInfo(tag);
           if (!name || selfClosing) return;
           if (!closing) {
@@ -356,13 +365,10 @@ export const tableKindOf = (text) => {
           if (popTag(suffixOpen, suffixCounts, name) !== null) return;
           const open = popTag(openTags, openCounts, name);
           if (!open) return;
-          const opensBeforeTabs = firstTab < 0 || open.at < firstTab || open.at === firstPrefixContent;
-          if (firstTab >= 0 && opensBeforeTabs) wrappedPrefix = true;
+          if (firstTab >= 0 && (open.at < firstTab || open.at === tabLineContent)) wrappedPrefix = true;
           if (lastSuffixLineTab >= 0 && at > lastSuffixLineTab) wrappedSuffix = true;
-          if (opensBeforeTabs && (lastSuffixTab < 0 || at > lastSuffixTab)) {
-            wrappedAll = true;
-            return false;
-          }
+          wrapperEnd = endOfTag;
+          if (!openTags.length) return false;
         });
       }
       const beforeTagged = prefixTagged.split(LINE_BREAK).at(-1);
@@ -371,6 +377,13 @@ export const tableKindOf = (text) => {
       const lastTab = beforeTail.lastIndexOf('\t');
       const tagMarker = () => '<>';
       const prefixWithTagMarkers = replaceHtmlTags(prefix, tagMarker);
+      const exterior = wrapperEnd < 0 ? '' : replaceHtmlTags(suffix.slice(wrapperEnd), tagMarker);
+      const [exteriorTail, ...exteriorLines] = exterior.split(LINE_BREAK);
+      const exteriorTailTab = exteriorTail.includes('\t');
+      // Leading tabs on a fresh line before a sibling tag are HTML indentation.
+      const exteriorTab = exteriorTailTab || exteriorLines.some((line) =>
+        line.trim() && line.replace(/^[ \t]+(?=<>)/, '').includes('\t'));
+      const wrappedAll = wrapperEnd >= 0 && (wrappedPrefix || firstTab < 0) && !exteriorTab;
       const quoted = prefixWithTagMarkers.includes('"') && [',', ';', '\t'].some((sep) => scanText(prefixWithTagMarkers, sep).quoted);
       // Tabs beside the table can be indentation or a caption. Require multiple TSV records, or explicit extra cells.
       const leadingTab = /^[ \r\n]*\t[ \t]*$/.test(prefix);
@@ -378,8 +391,10 @@ export const tableKindOf = (text) => {
       const trailingTab = /^(?:" *)?\t/.test(after);
       const beforeCells = !wrappedPrefix && beforeTab && hasTwoTabCells(beforeTagged);
       const trailingSingleTsv = !wrappedSuffix && (/^\t *"/.test(after) || (after.includes('\t') && countOut(after, '\t') > 1));
-      const singleTsv = trailingSingleTsv || beforeCells || (!wrappedPrefix && !wrappedSuffix && (leadingTab || beforeTab) && trailingTab);
-      const tabular = !wrappedAll && (leadingTab || beforeTab || trailingTab)
+      const exteriorCell = exteriorTailTab && wrapperEnd <= suffixLineEnd && lastTab >= 0;
+      const singleTsv = trailingSingleTsv || beforeCells || exteriorCell
+        || (!wrappedPrefix && !wrappedSuffix && (leadingTab || beforeTab) && trailingTab);
+      const tabular = !wrappedAll && (leadingTab || beforeTab || trailingTab || exteriorTab)
         && hasTabRecords(prefixWithTagMarkers + 'X' + replaceHtmlTags(suffix, tagMarker), singleTsv ? 1 : 2);
       const delimited = /[,;]/.test(beforeTail) || /^[ \t]*(?:"[ \t]*)?[,;]/.test(after) || quoted || tabular;
       const table = maskAttributeBrackets(clean.slice(innerStart, end));
