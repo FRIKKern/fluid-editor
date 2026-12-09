@@ -22,24 +22,32 @@
 <header class="bar" id="top-bar">
   <!-- Laid out like the oracle's top bar: Save, Exit, Undo and Redo on the left, the page in
        the middle, the device toggle, Site Styles and Preview on the right. Our own tools sit in
-       a developer menu (data-dev) the inventory ignores. -->
+       a developer menu and a View menu (data-dev) the inventory ignores. -->
   <div class="bar-left">
     <button id="save" class="tb-save" data-tip="Save Changes" data-tip-keys="⌘ S" disabled>Save</button>
     <button id="exit" class="tb-exit">Exit</button>
     <button id="undo" class="tb-icon" aria-label="Undo" disabled><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     <button id="redo" class="tb-icon" aria-label="Redo" disabled><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
-    <!-- Ours: Autosave (auto-save.js), after Redo so the oracle's controls keep their places; data-dev, so the inventory skips it. -->
-    <button id="autosave" class="tb-autosave" type="button" role="switch" aria-checked="false" data-dev><span class="tb-autosave-mark" aria-hidden="true"></span>Autosave</button>
-    <!-- Ours: Show Hidden Blocks (hidden-show.js), after Autosave for the same reason. -->
-    <button id="hidden-toggle" class="tb-icon tb-hidden-toggle" type="button" role="switch" aria-checked="false" aria-label="Show Hidden Blocks" data-tip="Show Hidden Blocks" data-tip-keys="⌘ ⇧ ." data-dev><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/></svg></button>
-    <!-- Ours: Animations (anim-badges.js), a mark on every animated block with its trigger. -->
-    <button id="anim-marks-toggle" class="tb-autosave tb-anim-marks" type="button" role="switch" aria-checked="false" aria-label="Animations" data-tip="Mark the blocks that animate" data-dev><span class="tb-autosave-mark" aria-hidden="true"></span>Animations</button>
-    <!-- Ours: Changes (changes-view.js), the blocks that differ from the last Save. -->
-    <button id="changes-toggle" class="tb-autosave tb-changes" type="button" role="switch" aria-checked="false" aria-label="Changes" data-tip="Show changes since the last Save" data-dev><span class="tb-autosave-mark" aria-hidden="true"></span>Changes</button>
-    <!-- Ours: Reading order (reading-order.js), each block's place in the published page's order. -->
-    <button id="reading-toggle" class="tb-autosave tb-reading" type="button" role="switch" aria-checked="false" aria-label="Reading order" data-tip="Number the blocks in the order screen readers read them" data-dev><span class="tb-autosave-mark" aria-hidden="true"></span>Reading order</button>
-    <!-- Ours: Notes (block-notes.js), the notes left on the page's blocks for its editors. -->
-    <button id="notes-toggle" class="tb-autosave tb-notes" type="button" aria-haspopup="dialog" aria-controls="notes-list" aria-label="Notes" data-tip="Notes for the editors" data-dev>Notes</button>
+    <!-- Ours: the View menu (view-menu.js). Our own switches sit in it, not in the bar, so none of them crosses the page
+         name in the middle at any width; the oracle's Save, Exit, Undo and Redo keep their measured places (TOPBAR.json).
+         data-dev, so the inventory skips it and everything in it. -->
+    <div class="bar-view" data-dev>
+      <button id="view-toggle" class="tb-view" type="button" aria-label="View options" aria-expanded="false" aria-controls="view-pop" data-tip="View options" data-dev><span class="tb-view-mark" aria-hidden="true"></span>View<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></button>
+      <div class="view-pop" id="view-pop" role="group" aria-label="View options" hidden>
+        <!-- Ours: Autosave (auto-save.js), first in the View menu; data-dev, so the inventory skips it. -->
+        <button id="autosave" class="tb-autosave" type="button" role="switch" aria-checked="false" data-dev><span class="tb-autosave-mark" aria-hidden="true"></span>Autosave</button>
+        <!-- Ours: Show Hidden Blocks (hidden-show.js); its words show in the menu, its name stays Show Hidden Blocks. -->
+        <button id="hidden-toggle" class="tb-icon tb-hidden-toggle" type="button" role="switch" aria-checked="false" aria-label="Show Hidden Blocks" data-tip="Show Hidden Blocks" data-tip-keys="⌘ ⇧ ." data-dev><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/></svg><span class="tb-view-label">Show hidden blocks</span></button>
+        <!-- Ours: Animations (anim-badges.js), a mark on every animated block with its trigger. -->
+        <button id="anim-marks-toggle" class="tb-autosave tb-anim-marks" type="button" role="switch" aria-checked="false" aria-label="Animations" data-tip="Mark the blocks that animate" data-dev><span class="tb-autosave-mark" aria-hidden="true"></span>Animations</button>
+        <!-- Ours: Changes (changes-view.js), the blocks that differ from the last Save. -->
+        <button id="changes-toggle" class="tb-autosave tb-changes" type="button" role="switch" aria-checked="false" aria-label="Changes" data-tip="Show changes since the last Save" data-dev><span class="tb-autosave-mark" aria-hidden="true"></span>Changes</button>
+        <!-- Ours: Reading order (reading-order.js), each block's place in the published page's order. -->
+        <button id="reading-toggle" class="tb-autosave tb-reading" type="button" role="switch" aria-checked="false" aria-label="Reading order" data-tip="Number the blocks in the order screen readers read them" data-dev><span class="tb-autosave-mark" aria-hidden="true"></span>Reading order</button>
+        <!-- Ours: Notes (block-notes.js), the notes left on the page's blocks for its editors. -->
+        <button id="notes-toggle" class="tb-autosave tb-notes" type="button" aria-haspopup="dialog" aria-controls="notes-list" aria-label="Notes" data-tip="Notes for the editors" data-dev>Notes</button>
+      </div>
+    </div>
   </div>
   <div class="bar-center">
     <button type="button" class="page-name" aria-label="Page name, press to rename">How Fluid Engine works</button>

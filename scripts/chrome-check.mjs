@@ -2337,12 +2337,13 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
     const a = fe.model.sections[0].blocks[0];
     return JSON.stringify({ s1: boxes('s1'), s2: boxes('s2'), on: document.getElementById('hidden-toggle').getAttribute('aria-checked'), hidden: !!a.layout.desktop.hidden }); })()`);
   const off = read();
-  browser(S, 'click', '#hidden-toggle'); await pause(300); const desk = read();
+  // The switch is in the View menu (view-menu.js): open it, press the switch, close it, all by real clicks.
+  browser(S, 'click', '#view-toggle'); await pause(150); browser(S, 'click', '#hidden-toggle'); await pause(300); browser(S, 'click', '#view-toggle'); await pause(100); const desk = read();
   evalJs(S, `(() => { fe.setBp('mobile'); return 1; })()`); await pause(600); const phone = read();
   evalJs(S, `(() => { fe.setBp('desktop'); return 1; })()`); await pause(600); const back = read();
   const at = evalJs(S, `(() => { const btn = document.getElementById('site-frame').contentDocument.querySelector('.fe-hidden-box[data-for="a"] .fe-hidden-display'); if (!btn) return JSON.stringify(null); btn.click(); return JSON.stringify(btn.textContent); })()`); await pause(400); const shown = read();
   evalJs(S, `(() => { fe.undo(); return 1; })()`); await pause(400); const undone = read();
-  browser(S, 'click', '#hidden-toggle'); await pause(300); const offAgain = read();
+  browser(S, 'click', '#view-toggle'); await pause(150); browser(S, 'click', '#hidden-toggle'); await pause(300); browser(S, 'click', '#view-toggle'); await pause(100); const offAgain = read();
   evalJs(S, `(() => { sessionStorage.removeItem('fe-show-hidden'); return 1; })()`);
   const steps = [
     ['off at first: no box', off.on === 'false' && !off.s1.length && !off.s2.length],
@@ -2828,7 +2829,8 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
   const focusFirst = () => evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
     const s = fe.model.sections[0], id = s.blocks[0].id; fe.select(s.id, id); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="' + id + '"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
   const start = read();
-  browser(S, 'click', '#autosave'); await pause(200);
+  // Autosave is in the View menu (view-menu.js): open it, press the switch, close it, all by real clicks.
+  browser(S, 'click', '#view-toggle'); await pause(150); browser(S, 'click', '#autosave'); await pause(200); browser(S, 'click', '#view-toggle'); await pause(100);
   await focusFirst();
   browser(S, 'press', 'ArrowRight'); await pause(50); const moved = read();
   await pause(1000); const saved = read();
@@ -2837,7 +2839,7 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
     fe.edit(s.id, b.id); await sleep(300); return JSON.stringify(b.id); })()`);
   browser(S, 'press', 'x'); await pause(1000); const typing = read();
   evalJs(S, `(() => { fe.finishEdit(); return 1; })()`); await pause(1000); const finished = read();
-  browser(S, 'click', '#autosave'); await pause(200); const off = read();
+  browser(S, 'click', '#view-toggle'); await pause(150); browser(S, 'click', '#autosave'); await pause(200); browser(S, 'click', '#view-toggle'); await pause(100); const off = read();
   await focusFirst();
   browser(S, 'press', 'ArrowRight'); await pause(1000); const unsaved = read();
   evalJs(S, `(() => { fe.select(null); localStorage.clear(); return '1'; })()`); // the next case opens a fresh editor

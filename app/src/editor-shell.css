@@ -1451,6 +1451,33 @@ body.is-preview #anim-marks-toggle { display: none; }
 .bar-left .tb-anim-play { height: 28px; margin-left: 6px; padding: 0 10px; border: 1px solid #d4d4d4; border-radius: 14px; background: transparent; color: #0e0e0e; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; } /* Play all (anim-playall.js, ours) */
 .bar-left .tb-anim-play:hover { background: #f2f2f2; }
 .bar-left .tb-anim-play[hidden], body.is-preview .tb-anim-play { display: none; }
+/* The View menu (view-menu.js, ours): a pill after Redo, and under it one popover with our switches, so none of them
+   crosses the page name. A dot on the pill while a switch is on, red after an autosave that failed. Rows: the switch
+   (its dot or icon, then its words), and in a second column what the bar put after it: Autosave's options chevron, the
+   hidden-blocks count, Play all. Fixed, kept inside the window by view-menu.js. */
+.bar-view { display: flex; align-items: center; flex: none; }
+.bar-left .tb-view { display: inline-flex; align-items: center; gap: 6px; height: 28px; margin-left: 16px; padding: 0 8px 0 10px; border: 1px solid #d4d4d4; border-radius: 14px; background: transparent; color: #0e0e0e; font: 500 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; white-space: nowrap; cursor: pointer; }
+.bar-left .tb-view:hover, .bar-left .tb-view[aria-expanded="true"] { background: #f2f2f2; }
+.bar-left .tb-view:focus-visible { outline: 2px solid #0e0e0e; outline-offset: 1px; }
+.tb-view-mark { display: none; width: 8px; height: 8px; border-radius: 50%; background: #2e9e4f; }
+.tb-view.is-on .tb-view-mark, .tb-view.is-failed .tb-view-mark { display: block; }
+.tb-view.is-failed .tb-view-mark { background: #d93025; }
+.view-pop { position: fixed; z-index: 90; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 4px; row-gap: 2px; box-sizing: border-box; min-width: 232px; max-width: calc(100vw - 16px); padding: 6px; border-radius: 4px; background: #fff; color: #0e0e0e; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18); }
+.view-pop[hidden] { display: none; }
+.bar-left .view-pop > .tb-autosave, .bar-left .view-pop > .tb-hidden-toggle { grid-column: 1; display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; height: 32px; margin: 0; padding: 0 10px 0 8px; border: 0; border-radius: 3px; background: transparent; color: #0e0e0e; font: 400 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: left; white-space: nowrap; }
+.bar-left .view-pop > .tb-autosave .tb-autosave-mark { flex: none; margin: 0 4px; }
+.bar-left .view-pop > .tb-notes { padding-left: 32px; }
+.bar-left .view-pop > .tb-hidden-toggle svg { flex: none; width: 16px; height: 16px; color: #8a8a8a; }
+.bar-left .view-pop > .tb-hidden-toggle.is-on svg { color: #0e0e0e; }
+.bar-left .view-pop > .tb-hidden-toggle.is-on { background: transparent; }
+.bar-left .view-pop > button:hover, .bar-left .view-pop > button:focus-visible { background: #f2f2f2; outline: none; }
+.bar-left .view-pop > button:focus-visible { box-shadow: inset 0 0 0 2px #0e0e0e; }
+.bar-left .view-pop > .tb-autosave-more, .bar-left .view-pop > .tb-hidden-count, .bar-left .view-pop > .tb-anim-play { grid-column: 2; align-self: center; margin: 0; }
+.bar-left .view-pop > .tb-hidden-count { position: static; height: 20px; line-height: 20px; border-radius: 10px; }
+.bar-left .view-pop > .tb-hidden-count:hover, .bar-left .view-pop > .tb-hidden-count:focus-visible { background: #454545; }
+.bar-left .view-pop > .tb-anim-play { height: 24px; }
+.tb-view-label { display: none; }
+.view-pop .tb-view-label { display: inline; }
 .bar-right { display: flex; align-items: center; justify-content: flex-end; gap: 0; grid-column: 3; }
 .bar-right .tb-seg { gap: 0; padding: 0; border: 2px solid #f2f2f2; border-radius: 3px; background: #f2f2f2; }
 .bar-right .tb-seg-btn { width: 46px; height: 32px; border-radius: 2px; color: #666; }
@@ -1511,6 +1538,20 @@ body.is-preview #preview .tb-close { display: block; }
 .so-eye:hover, .so-eye:focus-visible { background: #e2e2e2; outline: none; }
 .so-eye:focus { opacity: 1; box-shadow: inset 0 0 0 1px #0e0e0e; }
 .page-state { font: 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #6f6f6f; margin-top: 2.3px; }
+/* Nothing crosses the page name (bar-fit.js, ours): it keeps the oracle's middle and takes at most the room the groups
+   leave (--name-room), a longer one ends in an ellipsis. With too little room the bar stacks (is-stacked) instead of
+   widening the page: the groups first (the right one under the left when both do not fit), the name and state on their
+   own line under them. */
+.bar-center { max-width: var(--name-room, none); }
+.page-name, .page-state { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.bar.is-stacked { display: flex; flex-wrap: wrap; align-items: center; height: auto; }
+.bar.is-stacked::after { content: ""; order: 2; flex: 0 0 100%; height: 0; }
+.bar.is-stacked .bar-left { flex: none; min-height: 55px; margin-right: auto; }
+.bar.is-stacked .bar-right { flex: none; min-height: 44px; margin-left: auto; }
+.bar.is-stacked .bar-left .tb-exit { align-self: center; }
+.bar.is-stacked .bar-center { position: relative; left: auto; top: auto; transform: none; order: 3; flex: 0 1 auto; max-width: calc(100% - 64px); margin: 0 auto; padding: 0 0 8px; }
+.bar.is-stacked .page-list-toggle { top: -2px; }
+.bar.is-stacked .page-list { top: 40px; }
 /* Our developer menu would push the right group left: it is out of the bar until Ctrl+Shift+D. */
 .dev-menu { display: none; position: absolute; right: 4px; top: 60px; z-index: 70; margin: 0; }
 body.dev-tools .dev-menu { display: block; }

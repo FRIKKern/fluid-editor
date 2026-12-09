@@ -45,9 +45,10 @@ export function bindDelayList({ toggle, store, picked, leaveSet }) {
   const open = () => {
     list.innerHTML = delayListHtml(keptDelay(store), keptLeave(store));
     const r = more.getBoundingClientRect();
-    list.style.left = `${Math.round(r.left)}px`;
-    list.style.top = `${Math.round(r.bottom + 6)}px`;
     list.hidden = false;
+    // Kept 8px inside the window: in the View menu on a phone the chevron is near the right edge (view-menu.js).
+    list.style.left = `${Math.round(Math.max(8, Math.min(r.left, innerWidth - 8 - list.offsetWidth)))}px`;
+    list.style.top = `${Math.round(r.bottom + 6)}px`;
     more.setAttribute('aria-expanded', 'true');
     (items().find((o) => o.getAttribute('aria-checked') === 'true') || items()[0]).focus();
   };

@@ -60,9 +60,10 @@ export function bindHiddenList(button, { sections, view, name, title, show, jump
   };
   const open = () => {
     const r = count.getBoundingClientRect();
-    wrap.style.left = `${Math.round(r.left)}px`;
-    wrap.style.top = `${Math.round(r.bottom + 6)}px`;
     wrap.hidden = false;
+    // Kept 8px inside the window: in the View menu on a phone the count is near the right edge (view-menu.js).
+    wrap.style.left = `${Math.round(Math.max(8, Math.min(r.left, d.defaultView.innerWidth - 8 - wrap.offsetWidth)))}px`;
+    wrap.style.top = `${Math.round(r.bottom + 6)}px`;
     count.setAttribute('aria-expanded', 'true');
     fill(0);
   };
