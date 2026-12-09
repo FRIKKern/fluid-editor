@@ -304,8 +304,11 @@ export async function writeWithDraftSpace(win, key, pageJson, guard, write, getD
             || (sameBase && (savedBase === undefined || (rawBase !== null && matchesDraftBase(incoming, rawBase, liveRev))))
           );
           if (liveBackup && !incomingLive) return record;
-          // A page retry can be recovered before the write or against the exact revision it commits.
-          if (pageJson !== null) return { draft: recovery, forPage: baseOf(pageJson), forRevision: pageRevision };
+          // Keep a hidden draft on its old baseline in case the retry fails and that baseline returns.
+          const hidden = incoming && savedBase !== undefined && !matchesDraftBase(incoming, savedBase, liveRev);
+          if (pageJson !== null && !hidden) return { draft: recovery, forPage: baseOf(pageJson), forRevision: pageRevision };
+          // Legacy drafts need an explicit revision to retire when the page advances.
+          if (hidden && incoming.rev === undefined) return { draft: JSON.stringify({ ...incoming, rev: liveRev }) };
           return recovery === backedUpDraft(record) ? record : { draft: recovery };
         });
       } catch { throw error; }
