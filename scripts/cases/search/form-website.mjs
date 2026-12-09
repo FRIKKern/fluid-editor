@@ -1,7 +1,7 @@
 import { formFieldHtml } from '../../../app/src/form-fields.js';
 import { FORM_ERRORS_SCRIPT } from '../../../app/src/form-errors.js';
 import { websiteHostValid } from '../../../app/src/form-website.js';
-import { medianRunTimes } from '../../lib/case-timing.mjs';
+import { medianRunTimes, unitBaseline } from '../../lib/case-timing.mjs';
 
 export default ({ query, report = () => {} }) => {
   const website = formFieldHtml({ kind: 'website', label: 'Website(required)' }, (html) => html);
@@ -163,10 +163,10 @@ export default ({ query, report = () => {} }) => {
       query(urlConstraints.every((pattern) => websiteAccepts(inputs[i], pattern) === accepted),
         `Website applies the same published submit rule to ${name} at ${n}`);
     }
-    const medians = medianRunTimes(websiteHostValid, inputs, 64);
+    const { cpu: medians, baselines } = medianRunTimes(websiteHostValid, inputs);
     const timings = sizes.map((size, i) => `${size} characters in ${medians[i].toFixed(3)} ms`).join(', ');
     report(`Website (${name}): ${timings}`);
-    query(medians[3] < medians[0] * 16, `Website scales linearly for ${name} (${timings})`);
+    query(medians[3] < unitBaseline(baselines, sizes) * 16 + 0.1, `Website scales linearly for ${name} (${timings})`);
   }
 
   for (const [suffix, accepted] of [['!', false], ['.cat', true]]) {
@@ -174,10 +174,10 @@ export default ({ query, report = () => {} }) => {
     for (const pattern of urlConstraints) {
       query(inputs.every((value) => websiteAccepts(value, pattern) === accepted),
         `Website (${pattern.flags}) ${accepted ? 'accepts' : 'rejects'} the long ignorable sequence ending in ${suffix}`);
-      const medians = medianRunTimes((value) => pattern.test(value) && websiteHostValid(value), inputs, 32);
+      const { cpu: medians, baselines } = medianRunTimes((value) => pattern.test(value) && websiteHostValid(value), inputs);
       const timings = sizes.map((size, i) => `${size} characters in ${medians[i].toFixed(3)} ms`).join(', ');
       report(`Website (${pattern.flags}, ending in ${suffix}): ${timings}`);
-      query(medians[3] < medians[0] * 16, `Website (${pattern.flags}) scales linearly for ${suffix} (${timings})`);
+      query(medians[3] < unitBaseline(baselines, sizes) * 16 + 0.1, `Website (${pattern.flags}) scales linearly for ${suffix} (${timings})`);
     }
   }
 };

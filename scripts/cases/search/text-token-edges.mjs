@@ -1,4 +1,5 @@
 import { fillTokens } from '../../../app/src/text-tokens.js';
+import { medianRunTimes, unitBaseline } from '../../lib/case-timing.mjs';
 
 export default ({ query }) => {
   const ctx = { year: 2026, site: '<A & B>', page: 'About', now: new Date(2026, 11, 8).getTime() };
@@ -232,8 +233,6 @@ export default ({ query }) => {
   checkScope(`<svg><desc>${anchorsWithClosedItalic(80)}`, true);
 
   const sizes = [1000, 2000, 4000, 8000, 16000];
-  // The tokenizer runs on the main thread. Process CPU also counts concurrent V8 work.
-  const cpuUsage = process.threadCpuUsage ?? process.cpuUsage;
   const repeatedClose = (tag, block) => (n) => `<${tag}>${block.repeat(n)}${`</${tag}>`.repeat(n)}`;
   const distinctBold = (n, tail) => distinct(n, 'b', 'id', tail);
   for (const [label, htmlAt] of [
@@ -252,22 +251,17 @@ export default ({ query }) => {
     ['Distinct open anchors below reconstructed italic entries', (n) =>
       distinct(n, 'a', 'x', '<div>'.repeat(8)) + '<p>' + distinct(n, 'i', 'y') + '</p>x'],
   ]) {
-    const medians = [];
-    const budget = (n) => 2.5 * n / sizes[0] * medians[0] + 8;
+    const medians = [], baselines = [];
+    const budget = (n) => 2.5 * n / sizes[0] * unitBaseline(baselines, sizes) + 8;
     for (const n of sizes) {
       const html = htmlAt(n);
-      for (let warmup = 0; warmup < 3; warmup++) fillTokens(html, ctx);
       let result;
-      const samples = Array.from({ length: 7 }, () => {
-        const start = cpuUsage();
-        result = fillTokens(html, ctx);
-        const { user, system } = cpuUsage(start);
-        return (user + system) / 1000;
-      });
+      const { cpu: [median], baselines: [baseline] } = medianRunTimes(
+        (input) => { result = fillTokens(input, ctx); }, [html], { warmups: 3, trials: 7 });
       query(result === html, `${label} preserves markup at depth ${n}`);
-      const median = samples.sort((a, b) => a - b)[3];
       medians.push(median);
-      if (median > 250 && median > budget(n)) break;
+      baselines.push(baseline);
+      if (medians.length > 1 && median > 250 && median > budget(n)) break;
     }
     // Use the full range to tolerate isolated GC pauses while still catching quadratic growth.
     query(medians.length === sizes.length && medians.at(-1) <= budget(sizes.at(-1)),

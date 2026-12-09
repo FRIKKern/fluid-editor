@@ -1,3 +1,4 @@
+import { medianRunTimes } from '../../lib/case-timing.mjs';
 import { printHrefs } from '../../../app/src/print-clean.js';
 import { contentsEntries, contentsHtml } from '../../../app/src/print-contents.js';
 import { printSiteHtml } from '../../../app/src/print-site.js';
@@ -352,22 +353,14 @@ export default ({ query }) => {
     ['distinct bold with interleaved closes', (n) => formatting(boldStarts(n), (closedSpan + end('b')).repeat(n))],
   ]) {
     const cases = [1_000, 2_000, 4_000, 8_000].map(input);
-    let literal = true;
-    const cpu = (html) => {
-      const start = process.cpuUsage();
-      const output = printHrefs(html);
-      const { user, system } = process.cpuUsage(start);
-      literal &&= output === html;
-      return (user + system) / 1_000;
-    };
-    for (const html of cases) { cpu(html); cpu(html); }
-    const measurements = cases.map(() => []);
-    for (let round = 0; round < 7; round++) cases.forEach((html, i) => measurements[i].push(cpu(html)));
-    const medians = measurements.map((times) => times.sort((a, b) => a - b)[3]);
-    const ratio = medians.at(-1) / medians[0];
-    const result = `Print links: ${name} 1k / 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(3)).join(' / ')} ms CPU (8k/1k ${ratio.toFixed(2)}×)`;
+    const literal = cases.every((html) => printHrefs(html) === html);
+    const { cpu: medians, baselines: [small, mid] } = medianRunTimes(printHrefs, cases);
+    const large = medians[3];
+    const budget = Math.min(16 * small, 8 * mid) + 0.5;
+    const result = 'Print links: ' + name + ' 1k / 2k / 4k / 8k median '
+      + medians.map((ms) => ms.toFixed(3)).join(' / ') + ' ms CPU (8k budget ' + budget.toFixed(3) + ' ms)';
     console.log(result);
-    query(literal && ratio < 16 && medians[3] / medians[1] < 8, `${result} (8× input must cost less than 16× and CDATA must stay literal)`);
+    query(literal && large < budget, result + ' (linear growth and literal CDATA)');
   }
 
   const models = [

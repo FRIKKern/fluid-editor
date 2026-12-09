@@ -1,3 +1,4 @@
+import { medianRunTimes, unitBaseline } from '../../lib/case-timing.mjs';
 import { TRANSCRIPT_SCRIPT, transcriptHtml, transcriptLines, transcriptMarkdown } from '../../../app/src/audio-transcript.js';
 
 export default function audioTranscriptEdges({ is }) {
@@ -699,44 +700,36 @@ export default function audioTranscriptEdges({ is }) {
   is('Transcript HTML keeps exact cue starts and escapes text and the region id', html.includes('data-t="1.25" aria-label="Play from 0:01"') && html.includes('A &amp; B &lt;hello&gt;') && html.includes('id="talk&quot;&amp;"'));
   const markup = 'WEBVTT\n\n00:01.000 --> 00:03.000\n<em>literal</em> &amp;lt;';
   is('Unsupported cue tags remain safely escaped and entities decode once', transcriptHtml({ auTranscript: markup }).includes('&lt;em&gt;literal&lt;/em&gt; &amp;lt;'));
-  const unfinished = '<v '.repeat(15000).trimEnd();
+  const voiceSizes = [1875, 3750, 7500, 15000];
+  const unfinished = '<v '.repeat(voiceSizes.at(-1)).trimEnd();
   const longCue = cue(unfinished);
   const afterUnfinished = transcriptLines(`${longCue}\n\n00:04.000 --> 00:05.000\n<b>Words</b>`);
   is('Repeated unterminated cue tags stay literal and leave the next cue intact',
     afterUnfinished[0]?.text === unfinished && afterUnfinished[1]?.text === 'Words');
-  const shortCue = cue('<v '.repeat(1875).trimEnd());
-  function scanTime(source) {
-    for (let run = 0; run < 12; run++) transcriptLines(source);
-    const samples = [];
-    for (let sample = 0; sample < 5; sample++) {
-      const start = process.cpuUsage();
-      for (let run = 0; run < 24; run++) transcriptLines(source);
-      const { user, system } = process.cpuUsage(start);
-      samples.push((user + system) / 1000);
-    }
-    return samples.sort((a, b) => a - b)[2];
+  // Compare endpoints over 8× input. A suffix rescan grows by 64×.
+  const checkScaling = (label, sizes, sources) => {
+    const { cpu: times, baselines } = medianRunTimes(transcriptLines, sources);
+    const budget = 16 * unitBaseline(baselines, sizes) + 0.25;
+    is(label + ' (' + times.map((ms) => ms.toFixed(3)).join(' / ') + ' ms CPU, budget '
+      + budget.toFixed(3) + ' ms)', times.at(-1) <= budget);
+  };
+  const voiceCues = voiceSizes.map((size) => cue('<v '.repeat(size).trimEnd()));
+  checkScaling('Unterminated voice annotations scale linearly', voiceSizes, voiceCues);
+  const sizes = [1000, 2000, 4000, 8000];
+  const clocks = sizes.map((size) => betweenCues('00:' + ' '.repeat(size) + ':,000 --> 00:00:03,000'));
+  for (const [i, size] of sizes.entries()) {
+    is('SRT skips a malformed clock with ' + size + ' spaces',
+      JSON.stringify(transcriptLines(clocks[i])) === JSON.stringify(adjacentCues));
   }
-  // Eight times the input gives 64 times the work when every prefix scans the same suffix.
-  const shortTime = scanTime(shortCue);
-  is('Unterminated voice annotations scale linearly', scanTime(longCue) <= 24 * shortTime + 5);
-  const longClock = (size) => betweenCues(`00:${' '.repeat(size)}:,000 --> 00:00:03,000`);
-  const clockTime = scanTime(longClock(1000));
-  for (const size of [1000, 2000, 4000, 8000]) {
-    const source = longClock(size);
-    is(`SRT skips a malformed clock with ${size} spaces`, JSON.stringify(transcriptLines(source)) === JSON.stringify(adjacentCues));
-    is(`Malformed clock recovery scales linearly at ${size} spaces`, scanTime(source) <= 3 * (size / 1000) * clockTime + 2);
-  }
+  checkScaling('Malformed clock recovery scales linearly at 1k / 2k / 4k / 8k spaces', sizes, clocks);
   for (const suffix of ['> 00:00:02,000', 'unfinished']) {
-    const longSeparator = (size) => betweenCues(`00:00:01,000 ${'- '.repeat(size)}${suffix}`);
-    const separatorTime = scanTime(longSeparator(1000));
-    for (const size of [1000, 2000, 4000, 8000]) {
-      const source = longSeparator(size);
-      is(`SRT requires a closing angle bracket after ${size} separator dashes (${suffix})`,
-        suffix === 'unfinished' ? transcriptLines(source)[0]?.t === null
-          : JSON.stringify(transcriptLines(source)) === JSON.stringify(adjacentCues));
-      is(`Malformed separator scanning scales linearly at ${size} dashes before ${suffix}`,
-        scanTime(source) <= 3 * (size / 1000) * separatorTime + 2);
+    const separators = sizes.map((size) => betweenCues('00:00:01,000 ' + '- '.repeat(size) + suffix));
+    for (const [i, size] of sizes.entries()) {
+      const lines = transcriptLines(separators[i]);
+      is('SRT requires a closing angle bracket after ' + size + ' separator dashes (' + suffix + ')',
+        suffix === 'unfinished' ? lines[0]?.t === null : JSON.stringify(lines) === JSON.stringify(adjacentCues));
     }
+    checkScaling('Malformed separator scanning scales linearly at 1k / 2k / 4k / 8k dashes before ' + suffix, sizes, separators);
   }
   is('Markdown export gets plain cue text and a whole-second clock label', transcriptMarkdown({ auTranscript: vtt }, (s) => `[${s}]`) === '0:01 [A & B <hello>]\n\n0:03 [Next line]');
 

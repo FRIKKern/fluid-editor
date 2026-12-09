@@ -1,3 +1,4 @@
+import { medianRunTimes, unitBaseline } from '../../lib/case-timing.mjs';
 import { pageImages } from '../../../app/src/sitemap-images.js';
 
 const probe = '<svg><foreignObject><p><table></table></foreignObject><style><img src=visible></style></svg>';
@@ -101,14 +102,10 @@ export default ({ query }) => {
   });
   const deep = '<table><td><img src=cell>'.repeat(8_000) + '<img src=deep>' + '</td></tr><img src=fostered></table>'.repeat(8_000);
   query(matches(deep, ['fostered', 'cell', 'deep']), 'Deeply nested tables retain tree order through the innermost image');
-  const duration = html => Math.min(...Array.from({ length: 3 }, () => {
-    const start = process.cpuUsage();
-    for (let i = 0; i < 8; i++) scan(html);
-    const { user, system } = process.cpuUsage(start);
-    return user + system;
-  }));
-  const times = inputs.map(duration);
-  const ratio = times.at(-1) / times[0];
+  const { cpu: times, baselines } = medianRunTimes(scan, inputs);
+  const baseline = unitBaseline(baselines, sizes);
+  const ratio = times.at(-1) / baseline;
   // Leave room for timing noise while rejecting quadratic insertion into the table's preceding siblings.
-  query(ratio < 20, `Fostering 1k to 8k images scales linearly (${ratio.toFixed(2)}x for 8x the input)`);
+  query(times.at(-1) < 20 * baseline + 0.5,
+    'Fostering 1k to 8k images scales linearly (' + ratio.toFixed(2) + 'x for 8x the input)');
 };

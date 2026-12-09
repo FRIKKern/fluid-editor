@@ -1,3 +1,4 @@
+import { medianRunTimes } from '../../lib/case-timing.mjs';
 import { bindChartCsvFile, chartCsvInput, CSV_MAX } from '../../../app/src/chart-csv-file.js';
 import { readHtmlTable, tableKindOf } from '../../../app/src/chart-import-tables.js';
 import { CHART_TABLE_SCRIPT } from '../../../app/src/chart-table.js';
@@ -726,21 +727,14 @@ export default async ({ is }) => {
     ['attribute tabs', (n) => '<div title="' + 'x\t'.repeat(n) + '">Caption</div>' + T + '<!-- tail -->', 80_000],
     ['unmatched wrapper closers', (n) => '<div>'.repeat(n) + '</img>'.repeat(n) + inlineTableRow + '</div>'.repeat(n), 8_000, 20, 500],
   ]) {
-    const measure = (n) => {
-      const text = fixture(n);
-      let best = Infinity, valid = true;
-      for (let i = 0; i < 3; i++) {
-        const start = performance.now();
-        const kind = tableKindOf(text), rows = readHtmlTable(text);
-        best = Math.min(best, performance.now() - start);
-        valid &&= kind === 'html' && JSON.stringify(rows) === JSON.stringify(northRow);
-      }
-      return { best, valid };
-    };
-    const small = measure(count), large = measure(count * 4);
-    // A loose bound leaves room for timer noise and GC while checking that quadrupling input does not square the work.
-    is(`HTML scanning scales with ${label} (${small.best.toFixed(1)} to ${large.best.toFixed(1)} ms at 4× size)`,
-      small.valid && large.valid && large.best < 8 * small.best + slack && large.best < limit);
+    let valid = true;
+    const { cpu: [small, large], baselines: [baseline] } = medianRunTimes((text) => {
+      const kind = tableKindOf(text), rows = readHtmlTable(text);
+      valid &&= kind === 'html' && JSON.stringify(rows) === JSON.stringify(northRow);
+    }, [fixture(count), fixture(count * 4)]);
+    // Keep the 4× benchmark below the 16× growth of a rescan.
+    is('HTML scanning scales with ' + label + ' (' + small.toFixed(1) + ' to ' + large.toFixed(1) + ' ms CPU at 4× size)',
+      valid && large < 8 * baseline + slack && large < limit);
   }
   const unclosed = '<td '.repeat(20_000);
   is('an unfinished cell tag leaves the previous HTML cell intact',

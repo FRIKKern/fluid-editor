@@ -1,5 +1,5 @@
 import { autoLinks } from '../../../app/src/text-autolink.js';
-import { medianRunTimes } from '../../lib/case-timing.mjs';
+import { medianRunTimes, unitBaseline } from '../../lib/case-timing.mjs';
 
 export default ({ query }) => {
   const check = (input, expected) => {
@@ -54,24 +54,27 @@ export default ({ query }) => {
     ['+47 555 0100', 'tel:+475550100'],
   ]);
 
-  const repeats = [2000, 4000, 8000];
+  const mixedSizes = [2000, 4000, 8000];
   const blocked = 'www.u:p@a.co/path ', email = 'b@c.co ';
-  const mixedInputs = repeats.map((n) => {
+  const mixedInputs = mixedSizes.map((n) => {
     const input = blocked.repeat(n) + email.repeat(n);
     const hits = autoLinks(input);
     query(hits.length === n && hits.every(({ start, href }, i) =>
       start === n * blocked.length + i * email.length && href === 'mailto:b@c.co'), `Autolink finds all ${n} standalone emails`);
     return input;
   });
-  const times = medianRunTimes(autoLinks, mixedInputs, 3);
-  query(times[1] <= 3 * times[0] + 1 && times[2] <= 3 * times[1] + 1,
-    `Autolink scaling at 2k / 4k / 8k: ${times.map((ms) => ms.toFixed(2)).join(' / ')} ms CPU`);
+  const { cpu: times, baselines } = medianRunTimes(autoLinks, mixedInputs);
+  // Use the full range so one fast intermediate median cannot set the 8k budget.
+  const budget = Math.min(8 * unitBaseline(baselines, mixedSizes) + 2, 250);
+  query(times.at(-1) <= budget,
+    `Autolink scaling at 2k / 4k / 8k: ${times.map((ms) => ms.toFixed(2)).join(' / ')} ms CPU (8k budget ${budget.toFixed(2)} ms)`);
 
+  const pairSizes = [1000, 2000, 4000, 8000];
   for (const [kind, pair, emailAt] of [
     ['compact', 'https://one.example,x@two.example;', 20],
     ['spaced', 'https://one.example, x@two.example; ', 21],
   ]) {
-    const inputs = [1000, 2000, 4000, 8000].map((n) => {
+    const inputs = pairSizes.map((n) => {
       const input = pair.repeat(n);
       const hits = autoLinks(input);
       query(hits.length === n * 2 && hits.every(({ start, href }, i) => i % 2
@@ -79,8 +82,9 @@ export default ({ query }) => {
         : start === (i / 2) * pair.length && href === 'https://one.example'), `${kind} autolinks keep all ${n} URL/email pairs in order`);
       return input;
     });
-    const times = medianRunTimes(autoLinks, inputs, 3);
-    query(times.every((ms, i) => ms <= 250 && (i === 0 || ms <= 3 * times[i - 1] + 1)),
-      `${kind} autolink scaling at 1k / 2k / 4k / 8k: ${times.map((ms) => ms.toFixed(2)).join(' / ')} ms CPU`);
+    const { cpu: times, baselines } = medianRunTimes(autoLinks, inputs);
+    const budget = Math.min(16 * unitBaseline(baselines, pairSizes) + 2, 250);
+    query(times.at(-1) <= budget,
+      `${kind} autolink scaling at 1k / 2k / 4k / 8k: ${times.map((ms) => ms.toFixed(2)).join(' / ')} ms CPU (8k budget ${budget.toFixed(2)} ms)`);
   }
 };
