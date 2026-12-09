@@ -358,6 +358,11 @@ export async function offerDraft(key, savedJson, restore, win = globalThis, base
     return draft?.model?.sections && (matchesDraftBase(draft, base, rev) || stagedFor(record, baseline, draft))
       && JSON.stringify(draft.model) !== savedJson ? draft : null;
   };
+  // A different hydrated baseline can hide a same-revision draft in either store.
+  const mayRetire = (raw) => {
+    const draft = readDraft(raw);
+    return !draft?.model?.sections || !matchesRevision(draft, rev) || matchesDraftBase(draft, base, rev);
+  };
   let d = null;
   try {
     const raw = win.localStorage.getItem(slotKey);
@@ -367,11 +372,13 @@ export async function offerDraft(key, savedJson, restore, win = globalThis, base
       const durable = recoverable(recovered);
       const latest = win.localStorage.getItem(slotKey);
       d = recoverable(latest) ?? durable;
-      if (current() && !d && raw !== null && raw === latest && !recovered?.forPage) win.localStorage.removeItem(slotKey);
-      // A different hydrated baseline can hide a same-revision backup. A staged copy can still be in flight.
+      if (current() && !d && raw !== null && raw === latest && !recovered?.forPage && mayRetire(raw)) {
+        win.localStorage.removeItem(slotKey);
+      }
+      // A staged copy can still be in flight.
       if (recovered && recovered.forPage === undefined && !durable) {
-        const rawBackup = backedUpDraft(recovered), draft = readDraft(rawBackup);
-        if (!draft?.model?.sections || !matchesRevision(draft, rev) || matchesDraftBase(draft, base, rev)) {
+        const rawBackup = backedUpDraft(recovered);
+        if (mayRetire(rawBackup)) {
           await updateBackup(win, slotKey, (latest) => current() && latest?.forPage === undefined
             && backedUpDraft(latest) === rawBackup ? undefined : latest);
         }
