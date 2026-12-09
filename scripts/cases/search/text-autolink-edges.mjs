@@ -1,4 +1,5 @@
 import { autoLinks } from '../../../app/src/text-autolink.js';
+import { medianRunTimes } from '../../lib/case-timing.mjs';
 
 export default ({ query }) => {
   const check = (input, expected) => {
@@ -55,45 +56,31 @@ export default ({ query }) => {
 
   const repeats = [2000, 4000, 8000];
   const blocked = 'www.u:p@a.co/path ', email = 'b@c.co ';
-  autoLinks(blocked.repeat(repeats[0]) + email.repeat(repeats[0]));
-  const times = repeats.map((n) => {
+  const mixedInputs = repeats.map((n) => {
     const input = blocked.repeat(n) + email.repeat(n);
-    let fastest = Infinity, hits;
-    // Compare the fastest of several runs to reduce the effect of scheduling and garbage collection.
-    for (let sample = 0; sample < 5; sample++) {
-      const start = performance.now();
-      hits = autoLinks(input);
-      fastest = Math.min(fastest, performance.now() - start);
-    }
+    const hits = autoLinks(input);
     query(hits.length === n && hits.every(({ start, href }, i) =>
       start === n * blocked.length + i * email.length && href === 'mailto:b@c.co'), `Autolink finds all ${n} standalone emails`);
-    return fastest;
+    return input;
   });
+  const times = medianRunTimes(autoLinks, mixedInputs, 3);
   query(times[1] <= 3 * times[0] + 1 && times[2] <= 3 * times[1] + 1,
-    `Autolink scaling at 2k / 4k / 8k: ${times.map((ms) => ms.toFixed(2)).join(' / ')} ms`);
+    `Autolink scaling at 2k / 4k / 8k: ${times.map((ms) => ms.toFixed(2)).join(' / ')} ms CPU`);
 
   for (const [kind, pair, emailAt] of [
     ['compact', 'https://one.example,x@two.example;', 20],
     ['spaced', 'https://one.example, x@two.example; ', 21],
   ]) {
-    autoLinks(pair.repeat(100));
-    const times = [];
-    for (const n of [1000, 2000, 4000, 8000]) {
+    const inputs = [1000, 2000, 4000, 8000].map((n) => {
       const input = pair.repeat(n);
-      const start = performance.now(), hits = autoLinks(input);
-      let fastest = performance.now() - start;
+      const hits = autoLinks(input);
       query(hits.length === n * 2 && hits.every(({ start, href }, i) => i % 2
         ? start === ((i - 1) / 2) * pair.length + emailAt && href === 'mailto:x@two.example'
         : start === (i / 2) * pair.length && href === 'https://one.example'), `${kind} autolinks keep all ${n} URL/email pairs in order`);
-      for (let sample = 0; sample < 4 && fastest < 250; sample++) {
-        const start = performance.now();
-        autoLinks(input);
-        fastest = Math.min(fastest, performance.now() - start);
-      }
-      times.push(fastest);
-      if (fastest > 250 || (times.length > 1 && fastest > 3 * times.at(-2) + 1)) break;
-    }
-    query(times.length === 4 && times[3] <= 250 && times[3] <= 3 * times[2] + 1,
-      `${kind} autolink scaling at 1k / 2k / 4k / 8k: ${times.map((ms) => ms.toFixed(2)).join(' / ')} ms`);
+      return input;
+    });
+    const times = medianRunTimes(autoLinks, inputs, 3);
+    query(times.every((ms, i) => ms <= 250 && (i === 0 || ms <= 3 * times[i - 1] + 1)),
+      `${kind} autolink scaling at 1k / 2k / 4k / 8k: ${times.map((ms) => ms.toFixed(2)).join(' / ')} ms CPU`);
   }
 };

@@ -10,7 +10,7 @@ const KEY = 'fe-autosave';
 const TIP = 'Save Changes';
 const clock = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
-export function bindAutoSave({ toggle, saveButton, save, dirty, busy, store = localStorage }) {
+export function bindAutoSave({ toggle, saveButton, save, dirty, busy, saving = () => false, store = localStorage }) {
   const read = (k) => { try { return store.getItem(k); } catch { return null; } };
   let on = read(KEY) === '1', leave = keptLeave(store), timer = 0, last = null;
   const delay = () => keptDelay(store);
@@ -18,18 +18,18 @@ export function bindAutoSave({ toggle, saveButton, save, dirty, busy, store = lo
   const fail = (bad) => toggle.classList.toggle('is-failed', bad);
   const arm = (ms) => { clearTimeout(timer); timer = on ? setTimeout(fire, ms) : 0; };
   const keep = (how) => Promise.resolve(save()).then((kept) => { // Save may wait for the picture store (picture-store.js)
-    fail(!kept);
+    if (kept !== null) fail(!kept);
     if (kept) saveButton.dataset.tip = `Saved automatically ${how}at ${clock(new Date())}`;
   });
   function fire() {
     timer = 0;
     if (!on || !dirty()) return;
-    if (busy()) { arm(250); return; } // a held block, an open text or Preview: try again when it ends
+    if (busy() || saving()) { arm(250); return; }
     keep('');
   }
   let leaving = false; // one save at a time: a hidden tab and a blurred window come together
   const left = () => {
-    if (leaving || !leaveSave({ on, leave, dirty: dirty(), busy: busy() })) return;
+    if (leaving || !leaveSave({ on, leave, dirty: dirty(), busy: busy() || saving() })) return;
     leaving = true; clearTimeout(timer); timer = 0;
     keep('when you left ').finally(() => { leaving = false; });
   };

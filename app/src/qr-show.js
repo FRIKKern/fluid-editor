@@ -17,18 +17,20 @@ export function bindQrShow(doc, q) {
   // As print-qr.js's draw: the shown page's own data-canonical (Export Site's single file), else the head's canonical.
   const address = () => {
     const main = doc.querySelector('main[data-page]:not([hidden])');
-    const own = main?.getAttribute('data-canonical');
-    return own ? q.printAddress(win.location.href, own)
-      : q.printAddress(win.location.href, doc.querySelector('link[rel="canonical"]')?.getAttribute('href'), main?.dataset.page);
+    const canonical = doc.querySelector('link[rel="canonical"]')?.getAttribute('href');
+    return q.printAddress(win.location.href, canonical, main?.dataset.page, main?.getAttribute('data-canonical'));
   };
-  const put = (text) => {
-    if (win.navigator.clipboard?.writeText) return win.navigator.clipboard.writeText(text);
+  const put = async (text, host) => {
+    try {
+      if (win.navigator.clipboard?.writeText) { await win.navigator.clipboard.writeText(text); return; }
+    } catch {}
+    if (box !== host) return;
+    const focused = doc.activeElement;
     const t = doc.createElement('textarea');
     t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
-    doc.body.append(t); t.select();
-    const ok = doc.execCommand('copy');
-    t.remove();
-    return ok ? Promise.resolve() : Promise.reject(new Error('copy refused'));
+    doc.body.append(t);
+    try { t.select(); if (!doc.execCommand('copy')) throw new Error('copy refused'); }
+    finally { t.remove(); focused?.focus(); }
   };
   const close = () => {
     if (!box) return;
@@ -69,7 +71,9 @@ export function bindQrShow(doc, q) {
       const copy = el('button', 'font:inherit;padding:4px 12px;cursor:pointer', 'Copy link');
       copy.type = 'button';
       copy.addEventListener('click', () => {
-        put(href).then(() => {
+        const host = box;
+        put(href, host).then(() => {
+          if (box !== host) return;
           copy.textContent = 'Copied';
           win.clearTimeout(timer);
           timer = win.setTimeout(() => { copy.textContent = 'Copy link'; }, 2000);

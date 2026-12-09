@@ -9,34 +9,32 @@
 // A save can be named (F2 on its row) and pinned (the row's pin button): save-pins.js. Its Download button, or Shift+Enter on
 // the row, writes that save as a page file and told(text) says so: save-download.js.
 import { changedParts } from './undo-reveal.js';
-import { trimSaves, dropOrder, cleanName, saveRowHtml, renameRow } from './save-pins.js';
+import { readSaves, saveId, savesKey, trimSaves, dropOrder, cleanName, saveRowHtml, renameRow } from './save-pins.js';
 import { downloadButtonHtml, downloadVersion } from './save-download.js';
 export const SAVES_KEPT = 10;
-const savesKey = (key) => `${key}:saves`;
-function readSaves(key) {
-  try { const list = JSON.parse(localStorage.getItem(savesKey(key)) || '[]'); return Array.isArray(list) ? list.filter((v) => Number.isFinite(v?.at) && v.model?.sections) : []; } catch { return []; }
-}
-// Writes the list, dropping the oldest unpinned, then the oldest pinned, until it fits; false when nothing could be kept.
-function writeSaves(key, list) {
-  const rows = list.map(rowOf), order = dropOrder(list);
-  for (let n = 0; n < rows.length; n++) {
-    const gone = new Set(order.slice(0, n));
+// When keeping a new save, try dropping the oldest unpinned rows, then pinned rows, until the list fits.
+function writeSaves(key, list, order = []) {
+  const rows = list.map(rowOf), gone = new Set();
+  for (let n = 0; n < rows.length && n <= order.length; n++) {
     try { localStorage.setItem(savesKey(key), `[${rows.filter((r, k) => !gone.has(k)).join(',')}]`); return true; } catch {}
+    gone.add(order[n]);
   }
-  try { localStorage.removeItem(savesKey(key)); } catch {}
   return false;
 }
-const rowOf = (v) => `{"at":${v.at}${cleanName(v.name) ? `,"name":${JSON.stringify(cleanName(v.name))}` : ''}${v.pin ? ',"pin":true' : ''},"model":${typeof v.model === 'string' ? v.model : JSON.stringify(v.model)}}`;
+const rowOf = (v) => `{"at":${v.at}${typeof v.id === 'string' ? `,"id":${JSON.stringify(v.id)}` : ''}`
+  + `${cleanName(v.name) ? `,"name":${JSON.stringify(cleanName(v.name))}` : ''}${v.pin ? ',"pin":true' : ''},"model":${typeof v.model === 'string' ? v.model : JSON.stringify(v.model)}}`;
 
 // After a Save: the saved page goes on top of the list. The same page as the newest save only takes the new time (its
 // name and pin kept). Past SAVES_KEPT the oldest unpinned go (trimSaves).
 export function keepVersion(key, modelJson, at = Date.now()) {
   const list = readSaves(key), same = list[0] && JSON.stringify(list[0].model) === modelJson ? list.shift() : null;
-  writeSaves(key, trimSaves([{ at, model: modelJson, name: same?.name, pin: same?.pin }, ...list], SAVES_KEPT));
+  const id = same?.at === at ? same.id : saveId(at, list);
+  const kept = trimSaves([{ at, id, model: modelJson, name: same?.name, pin: same?.pin }, ...list], SAVES_KEPT);
+  writeSaves(key, kept, dropOrder(kept));
 }
-// Names or pins the kept save of time `at` ({ name } or { pin }); the page is not touched. False when it is gone.
-export function markSave(key, at, change) {
-  const list = readSaves(key), v = list.find((x) => x.at === at);
+// Names or pins the kept save ({ name } or { pin }); the page is not touched. False when it is gone or the write fails.
+export function markSave(key, id, change) {
+  const list = readSaves(key), v = list.find((x) => x.id === id);
   if (!v) return false;
   Object.assign(v, change);
   return writeSaves(key, list);
@@ -46,8 +44,8 @@ export function dropOldestVersion(key) {
   const list = readSaves(key);
   if (!list.length) return false;
   list.splice(dropOrder(list)[0], 1);
-  if (list.length) writeSaves(key, list); else { try { localStorage.removeItem(savesKey(key)); } catch {} }
-  return true;
+  if (list.length) return writeSaves(key, list);
+  try { localStorage.removeItem(savesKey(key)); return true; } catch { return false; }
 }
 
 const two = (n) => String(n).padStart(2, '0');
@@ -63,9 +61,18 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 // What differs between a kept save and the page now, both ways: a section or block only on one side counts too.
 export function changesOf(saved, now) {
   if (JSON.stringify(saved) === JSON.stringify(now)) return 'Same as the page';
-  const a = changedParts(saved, now), b = changedParts(now, saved);
-  const sections = new Set([...a.sids, ...b.sids]).size, blocks = new Set([...a.bids, ...b.bids]).size;
-  const parts = [sections && plural(sections, 'section'), blocks && plural(blocks, 'block')].filter(Boolean);
+  const sections = new Set(), blocks = new Set();
+  for (const [before, after] of [[saved.sections, now.sections], [saved.footer ?? [], now.footer ?? []]]) {
+    for (const [from, to] of [[before, after], [after, before]]) {
+      const { sids, bids } = changedParts({ sections: from }, { sections: to });
+      for (const id of sids) sections.add(id);
+      for (const id of bids) blocks.add(id);
+    }
+    const oldIds = new Set(before.map((s) => s.id)), newIds = new Set(after.map((s) => s.id));
+    const oldOrder = before.filter((s) => newIds.has(s.id)), newOrder = after.filter((s) => oldIds.has(s.id));
+    newOrder.forEach((s, i) => { if (s.id !== oldOrder[i]?.id) sections.add(s.id); });
+  }
+  const parts = [sections.size && plural(sections.size, 'section'), blocks.size && plural(blocks.size, 'block')].filter(Boolean);
   return parts.length ? `${parts.join(', ')} changed` : 'Page details changed';
 }
 
@@ -100,9 +107,9 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
   };
   // A name or pin changed: the list is read again and the row of that save keeps the focus; the menu stays open.
   const mark = (v, change, back = true) => {
-    if (!markSave(key, v.at, change)) return;
+    if (!markSave(key, v.id, change)) return;
     redrawing = back; shown = readSaves(key); draw();
-    if (back) rows()[Math.max(0, shown.findIndex((x) => x.at === v.at))]?.focus();
+    if (back) rows()[Math.max(0, shown.findIndex((x) => x.id === v.id))]?.focus();
     redrawing = false;
   };
   const open = () => {
@@ -117,7 +124,7 @@ export function savesMenu({ button, key, off, restore, current, preview, unprevi
   };
   // The save as a page file; the page and the menu stay as they are.
   const download = async (v) => {
-    const r = v && await downloadVersion(key, v.at, v.model.title || current?.()?.title);
+    const r = v && await downloadVersion(key, v.id, v.model.title || current?.()?.title);
     if (r) told?.(`Downloaded ${r.name}${r.missing ? `; ${r.missing} picture${r.missing === 1 ? '' : 's'} no longer in this browser left out` : ''}`);
   };
   const pick = (row) => { const v = shown[Number(row.dataset.save)]; close(false); if (v) restore(v.model, v.at); button.focus(); };

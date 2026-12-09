@@ -10,6 +10,8 @@
 // as words only. printHideCss() and printLinkCss() are two lines of site.css's print block (check-search.mjs holds
 // them equal); print emulation fires no beforeprint, so it is CSS alone.
 import { fileKindOf } from './file-links.js';
+import { htmlAttrs, htmlTags, selfCloses } from './html-tags.js';
+import { decodeHtmlAttribute } from './html-attribute-entities.js';
 
 export const PRINT_HIDE = ['.fe-audio-dock', '.fe-audio-dock-room', '.fe-video-dock', '.fe-cookie-ui', '.fe-promo', '.fe-info-ui',
   '.fe-announcement-turn', '.fe-announcement-track > .fe-announcement-words:not(:first-child)', '.fe-chart-tools',
@@ -29,19 +31,31 @@ export function printHref(href) {
   return fileKindOf(h) ? h : '';
 }
 
-const HREF = /\shref\s*=\s*(["'])([\s\S]*?)\1/i;
-const CLASS = /\sclass\s*=\s*(["'])([\s\S]*?)\1/i;
-const unescape = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;');
-
-// Marks each text link (no class of its own, as the text editor writes it) and Button with data-print-href, quoted as
-// its href is, so a link written inside a page script's string keeps that string whole.
-export function printHrefs(html) {
-  return String(html ?? '').replace(/<a\b[^>]*>/gi, (open) => {
-    const cls = CLASS.exec(open)?.[2];
-    if ((cls != null && !/\bsqs-block-button-element\b/.test(cls)) || /\sdata-print-href\s*=/i.test(open)) return open;
-    const href = HREF.exec(open);
-    const to = href ? printHref(unescape(href[2])) : '';
-    return to ? open.replace(/\s*\/?>$/, (end) => ` data-print-href=${href[1]}${attr(to)}${href[1]}${end}`) : open;
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+export function decodePrintEntities(text) {
+  return text.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (all, dec, hex, name) => {
+    if (name) return Object.hasOwn(ENTITIES, name.toLowerCase()) ? ENTITIES[name.toLowerCase()] : all;
+    const n = dec ? Number(dec) : parseInt(hex, 16);
+    return n > 0 && n <= 0x10ffff && (n < 0xd800 || n > 0xdfff) ? String.fromCodePoint(n) : '�';
   });
+}
+const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/\r/g, '&#13;');
+
+// Marks each rendered text link and Button with data-print-href, reusing the href's quotes when present.
+export function printHrefs(input) {
+  const html = String(input ?? '');
+  let out = '', from = 0;
+  for (const { name, text, attrs: fields, at } of htmlTags(html)) {
+    if (name !== 'a') continue;
+    const attrs = htmlAttrs(fields);
+    const cls = attrs.get('class');
+    if ((cls && !decodeHtmlAttribute(cls.value).split(/[\t\n\f\r ]+/).includes('sqs-block-button-element')) || attrs.has('data-print-href')) continue;
+    const href = attrs.get('href');
+    const to = href ? printHref(decodeHtmlAttribute(href.value)) : '';
+    if (!to) continue;
+    const quote = href.quote ?? '"', end = selfCloses(fields) ? -2 : -1;
+    out += html.slice(from, at) + text.slice(0, end) + ` data-print-href=${quote}${attr(to)}${quote}` + text.slice(end);
+    from = at + text.length;
+  }
+  return out + html.slice(from);
 }

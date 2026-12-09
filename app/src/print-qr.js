@@ -153,26 +153,29 @@ export function qrSvg(matrix, size) {
       c = e;
     }
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" width="${size}" height="${size}" shape-rendering="crispEdges" aria-hidden="true">`
+  const dimension = String(size).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" width="${dimension}" height="${dimension}" shape-rendering="crispEdges" aria-hidden="true">`
     + `<rect width="${n}" height="${n}" fill="#fff"/><path fill="#000" d="${d}"/></svg>`;
 }
 
 // The address a printed page's code leads to: its canonical link (http or https), else its own address with only page=
 // kept and no #part; null for a page that is not on the web (file:). route: the page Export Site's single file shows
 // (export-onefile.js, 'about' for #/about): its own address keeps #/about, and a canonical link names about.html instead.
-export function printAddress(href, canonical, route) {
+export function printAddress(href, canonical, route, own) {
   const web = (s, base) => { try { const u = new URL(s, base); return /^https?:$/.test(u.protocol) ? u : null; } catch { return null; } };
-  const c = canonical ? web(canonical) || web(canonical, href) : null;
+  const ownUrl = own ? web(own) || web(own, href) : null;
+  const c = ownUrl || (canonical ? web(canonical) || web(canonical, href) : null);
+  const name = route ? encodeURIComponent(String(route).toWellFormed()) : '';
   if (c) {
     c.hash = '';
-    if (route) c.pathname = c.pathname.replace(/[^/]*$/, `${route}.html`);
+    if (!ownUrl && name) c.pathname = c.pathname.replace(/[^/]*$/, `${name}.html`);
     return c.href;
   }
   const u = href ? web(href) : null;
   if (!u) return null;
   const page = u.searchParams.get('page');
   u.search = page ? `?page=${encodeURIComponent(page)}` : '';
-  u.hash = route ? `/${route}` : '';
+  u.hash = name ? `/${name}` : '';
   return u.href;
 }
 
@@ -191,9 +194,8 @@ export function bindPrintQr(doc, q = { qrMatrix, qrSvg, printAddress }) {
   let box = null;
   const draw = () => {
     const main = doc.querySelector('main[data-page]:not([hidden])');
-    const own = main?.getAttribute('data-canonical');
-    const href = own ? q.printAddress(win.location.href, own)
-      : q.printAddress(win.location.href, doc.querySelector('link[rel="canonical"]')?.getAttribute('href'), main?.dataset.page);
+    const canonical = doc.querySelector('link[rel="canonical"]')?.getAttribute('href');
+    const href = q.printAddress(win.location.href, canonical, main?.dataset.page, main?.getAttribute('data-canonical'));
     box?.remove();
     box = null;
     if (!href) return;
@@ -202,7 +204,7 @@ export function bindPrintQr(doc, q = { qrMatrix, qrSvg, printAddress }) {
     box.className = 'fe-print-qr';
     if (matrix) box.innerHTML = q.qrSvg(matrix, '2.5cm');
     const p = doc.createElement('p');
-    p.textContent = `Scan to open this page: ${href}`;
+    p.textContent = matrix ? `Scan to open this page: ${href}` : href;
     box.append(p);
     doc.body.append(box);
   };
