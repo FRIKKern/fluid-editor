@@ -390,10 +390,26 @@ export default async ({ is }) => {
   for (const [name, text] of [
     ['prose inside a paragraph before the table', '<p>\n\tQuarterly results\n</p>\t' + multilineTable],
     ['a paragraph after the table', '\t' + caption + '\n\t' + multilineTable + '\t\n\t' + notes],
+    ['prose inside a paragraph after an unwrapped table', T + '\t<p>\n\tQuarterly results\n\t</p>'],
     ['plain prose after a wrapped table', tag('div', T + '\t\t\n\t') + '\n\tCopied from Reports'],
   ]) {
-    is('HTML import ignores tab indentation in ' + name,
-      tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === JSON.stringify(northRow));
+    for (const [ending, html] of [['LF', text], ['CRLF', text.replaceAll('\n', '\r\n')]]) {
+      is('HTML import ignores tab indentation with ' + ending + ' in ' + name,
+        tableKindOf(html) === 'html' && JSON.stringify(parseCsv(html)) === JSON.stringify(northRow));
+    }
+  }
+  const numericTable = tag('table', tag('tr', tag('td', '1')));
+  for (const [tail, rows] of [
+    ['\tq\n\tz', [[numericTable, 'q'], ['', 'z']]],
+    ['\tq\r\n\tz', [[numericTable, 'q'], ['', 'z']]],
+    ['\tq\n\tz\n\tw', [[numericTable, 'q'], ['', 'z'], ['', 'w']]],
+    ['\tq\n \tz', [[numericTable, 'q'], ['', 'z']]],
+    ['\tq\n\t\tz', [[numericTable, 'q', ''], ['', '', 'z']]],
+    ['\tq\n\t"a\tb"', [[numericTable, 'q'], ['', 'a\tb']]],
+  ]) {
+    const text = numericTable + tail;
+    is('TSV keeps empty leading cells after a table-shaped cell in ' + JSON.stringify(text),
+      tableKindOf(text) === 'tab' && JSON.stringify(parseCsv(text)) === JSON.stringify(rows));
   }
   for (const rows of [
     [['Label', T, '3']],

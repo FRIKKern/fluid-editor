@@ -323,11 +323,17 @@ const hasTwoTabCells = (text) => {
   return false;
 };
 
-// Tabs at the start of other lines can indent prose. Keep them on the table line, where they can mark empty cells.
+// A tab on the table row followed by a run of tabbed text records can mark empty leading cells.
+// Strip indentation elsewhere so prose and HTML tags do not supply extra TSV records.
 const htmlTabEvidence = (before, after) => {
   const tableLineStart = Math.max(before.lastIndexOf('\r'), before.lastIndexOf('\n')) + 1;
-  return (before + 'X' + after).replace(/(?<![^\r\n])[ \t]+/g, (indent, at) =>
-    at === tableLineStart ? indent : '');
+  const text = before + 'X' + after;
+  const [tableRecord, ...following] = textRecords(text.slice(tableLineStart), '\t');
+  const tableTail = tableRecord.slice(before.length - tableLineStart + 1).replace(/^(?:<>)+/, '');
+  const tabbedTail = following.length > 0 && !tableTail.includes('<>') && countOut(tableRecord, '\t') > 0
+    && following.every((record) => !record.trim() || (!record.includes('<>') && countOut(record, '\t') > 0));
+  return text.replace(/(?<![^\r\n])[ \t]+/g, (indent, at) =>
+    at === tableLineStart || (tabbedTail && at > before.length) ? indent : '');
 };
 
 // 'html', 'markdown', 'tab', 'semicolon' or 'csv' (the plain comma reader, as before).
