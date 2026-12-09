@@ -1,3 +1,4 @@
+import { medianRunTimes } from '../../lib/case-timing.mjs';
 import { recentFonts, fontFileName, fontRowsHtml, inUse, watchFontRows } from '../../../app/src/font-list.js';
 import { fontFamily } from '../../../app/src/font-names.js';
 import { findFontPacks } from '../../../app/src/font-pack-list.js';
@@ -97,14 +98,9 @@ export default ({ query }) => {
   query(fontFamilyCss(String.raw`Type\22 ;\a \3c /style>, system-ui`) === String.raw`"Type\";\a \3c /style>", system-ui`,
     'decoded quotes, control characters and style end tags are escaped in the generated CSS');
   const longName = 'Book' + ' '.repeat(8000) + 'Display';
-  // Use the quickest batch so unrelated scheduler delays do not fail the scaling check.
-  const elapsed = [0, 1, 2].map(() => {
-    const start = performance.now();
-    for (let i = 0; i < 4; i++) fontFamilyCss(longName);
-    return performance.now() - start;
-  });
-  query(fontFamilyCss(longName) === '"Book Display", sans-serif' && Math.min(...elapsed) < 32,
-    'long internal whitespace collapses and parses in under 8 ms per family');
+  const [elapsed] = medianRunTimes(fontFamilyCss, [longName], 4);
+  query(fontFamilyCss(longName) === '"Book Display", sans-serif' && elapsed < 8,
+    'long internal whitespace collapses and parses in under 8 ms CPU per family');
   const commaHead = siteStylesHead(styles(String.raw`Type\, Book`));
   query(commaHead.includes('font-family: "Type, Book", sans-serif;') && commaHead.includes('family=Type%2C+Book:'),
     'the page uses and requests a single family whose name contains an escaped comma');

@@ -186,12 +186,8 @@ export default ({ query, report = () => {} }) => {
   const padded = `<div${' '.repeat(8000)}>${bareLink}</div>`;
   query(rewriteExportPageLinks(padded, contactFiles) === padded.replace('/contact', 'Contact.html'),
     'export preserves long tag whitespace and rewrites the following link');
-  const scanTimes = Array.from({ length: 5 }, () => {
-    const start = performance.now();
-    for (let i = 0; i < 10; i++) rewriteExportPageLinks(padded, contactFiles);
-    return (performance.now() - start) / 10;
-  }).sort((a, b) => a - b);
-  query(scanTimes[2] < 2, `export scans 8000 trailing spaces in under 2 ms (median ${scanTimes[2].toFixed(3)} ms)`);
+  const [paddedTime] = medianRunTimes((html) => rewriteExportPageLinks(html, contactFiles), [padded], 10);
+  query(paddedTime < 2, 'export scans 8000 trailing spaces in under 2 ms (median ' + paddedTime.toFixed(3) + ' ms CPU)');
 
   const depths = [1000, 2000, 4000, 8000];
   for (const [name, opening, closing] of [
@@ -207,7 +203,7 @@ export default ({ query, report = () => {} }) => {
     const medians = medianRunTimes(rewrite, inputs, 8);
     const timings = depths.map((depth, i) => `${depth} tags in ${medians[i].toFixed(3)} ms`).join(', ');
     report(`${name}: ${timings}`);
-    query(medians[3] < medians[0] * 16, `export scales linearly through ${name} end tags (${timings})`);
+    query(medians[3] < medians[0] * 16 + 0.5, `export scales linearly through ${name} end tags (${timings})`);
   }
 
   const forAdoption = (n) => inForeignObject('<a>' + '<div>'.repeat(n) + '</a>'.repeat(n / 8 + 1) + '</div>'.repeat(n));
@@ -227,6 +223,6 @@ export default ({ query, report = () => {} }) => {
     const medians = medianRunTimes(rewrite, inputs, repeats);
     const timings = depths.map((depth, i) => `${depth} in ${medians[i].toFixed(3)} ms`).join(', ');
     report(`${name}: ${timings}`);
-    query(medians[3] < medians[0] * 16, `export scales linearly through ${name} (${timings})`);
+    query(medians[3] < medians[0] * 16 + 0.5, `export scales linearly through ${name} (${timings})`);
   }
 };

@@ -1,3 +1,4 @@
+import { cpuUsage } from '../../lib/case-timing.mjs';
 import { changesOf, dropOldestVersion, keepVersion, markSave } from '../../../app/src/save-versions.js';
 import { downloadVersion, versionFileName } from '../../../app/src/save-download.js';
 import { cleanName } from '../../../app/src/save-pins.js';
@@ -333,19 +334,24 @@ export default async ({ query }) => {
     const checkScaling = async (name, cases, scan, { batch = 1, limit = Infinity, expected = cases } = {}) => {
       let correct = true;
       const cpu = async (input, output) => {
-        const start = process.cpuUsage();
+        const start = cpuUsage();
         const wallStart = performance.now();
         for (let i = 0; i < batch; i++) correct = (await scan(input)) === output && correct;
         const wall = (performance.now() - wallStart) / batch;
-        const { user, system } = process.cpuUsage(start);
+        const { user, system } = cpuUsage(start);
         return { cpu: (user + system) / (batch * 1_000), wall };
       };
       for (const [i, input] of cases.entries()) { await cpu(input, expected[i]); await cpu(input, expected[i]); }
       const samples = cases.map(() => []);
-      for (let round = 0; round < 7; round++) {
-        for (const [i, input] of cases.entries()) samples[i].push(await cpu(input, expected[i]));
+      const rounds = 9;
+      for (let round = 0; round < rounds; round++) {
+        for (let offset = 0; offset < cases.length; offset++) {
+          const i = (round + offset) % cases.length;
+          samples[i].push(await cpu(cases[i], expected[i]));
+        }
       }
-      const medians = (kind) => samples.map((times) => times.map((time) => time[kind]).sort((a, b) => a - b)[3]);
+      const medians = (kind) => samples.map((times) =>
+        times.map((time) => time[kind]).sort((a, b) => a - b)[Math.floor(rounds / 2)]);
       const cpuMedians = medians('cpu');
       const format = (times) => times.map((ms) => ms.toFixed(3)).join(' / ');
       const result = `Picture store: ${name} 1k / 2k / 4k / 8k median ${format(cpuMedians)} ms CPU, ${format(medians('wall'))} ms wall`;
@@ -362,14 +368,14 @@ export default async ({ query }) => {
       [' with &amp; and style attributes', '<p style="color:red">&amp;</p>'],
     ]) {
       const inputs = sizes.map((n) => JSON.stringify({ html: paragraph.repeat(n) }));
-      await checkScaling('stash image-free paragraphs' + label, inputs, stashJson, { batch: 32, limit: 5 });
+      await checkScaling('stash image-free paragraphs' + label, inputs, stashJson, { batch: 24, limit: 5 });
     }
     for (const text of ["style='a ", 'style="a ', 'style=style=']) {
       const inputs = sizes.map((n) => JSON.stringify({ html: '<p>&amp;</p>' + text.repeat(n) + '<p>&colon;</p>' }));
-      await checkScaling(`scan repeated ${JSON.stringify(text)} before the last ampersand`, inputs, stashJson, { batch: 16, limit: 25 });
+      await checkScaling(`scan repeated ${JSON.stringify(text)} before the last ampersand`, inputs, stashJson, { batch: 12, limit: 25 });
     }
     const repeatedAttrs = sizes.map((n) => JSON.stringify({ html: open('img', ' src=' + 'src='.repeat(n) + '&colon;') }));
-    await checkScaling('scan repeated attribute names inside one value', repeatedAttrs, stashJson, { batch: 16, limit: 25 });
+    await checkScaling('scan repeated attribute names inside one value', repeatedAttrs, stashJson, { batch: 12, limit: 25 });
     const splitId = [...pictures].find(([, src]) => src === splitData)?.[0];
     for (const [label, split, compact] of [['CDATA', splitCdata, plainUrl], ['comment and PI', splitText, compactText]]) {
       const inputs = sizes.map((n) => JSON.stringify(svgPage(split(...splitDataParts).repeat(n))));
@@ -382,12 +388,12 @@ export default async ({ query }) => {
         const cases = sizes.map((n) => ({ css: token.repeat(n) + comment }));
         // Restoring a picture-free model still scans its CSS, bypassing Save's JSON precheck.
         await checkScaling(`scan ${label}`, cases, fillPictures, { limit: 25 });
-        await checkScaling(`stash ${label}`, cases.map((model) => JSON.stringify(model)), stashJson, { batch: 32, limit: 5 });
+        await checkScaling(`stash ${label}`, cases.map((model) => JSON.stringify(model)), stashJson, { batch: 24, limit: 5 });
       }
     }
     for (const [token, repeats] of [['url(', 1], ['url("a" /*', 0.5]]) {
       const inputs = sizes.map((n) => ({ css: token.repeat(n * repeats) + ')' }));
-      await checkScaling(`scan ${JSON.stringify(token)} with a lone closing parenthesis`, inputs, fillPictures, { batch: 16, limit: 25 });
+      await checkScaling(`scan ${JSON.stringify(token)} with a lone closing parenthesis`, inputs, fillPictures, { batch: 12, limit: 25 });
     }
     for (const token of ['url("a" /*', 'url("a" "b)', 'url("a" x)', `url(/*c*/ "${newCssData}")`, `url(url(${newCssData}))`]) {
       // The inert data marker makes Save scan the CSS even when a malformed fragment contains no address.

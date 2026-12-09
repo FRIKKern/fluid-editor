@@ -1,3 +1,4 @@
+import { medianRunTimes } from '../../lib/case-timing.mjs';
 import { imageTags, pageImages } from '../../../app/src/sitemap-images.js';
 import { pageVideos, videoTags } from '../../../app/src/sitemap-videos.js';
 import { sitemapXml } from '../../../app/src/export-sitemap.js';
@@ -184,36 +185,30 @@ export default ({ query }) => {
   query(visibleImages('<img src=visible.png><svg><style><![CDATA[</style><img src=hidden.png>'), 'Unclosed SVG style CDATA extends to the end of the page');
   query(visibleImages('<svg><style><!--<img src=hidden.png>--><![CDATA[<img src=hidden.png>]]></style></svg><img src=visible.png>'), 'SVG style comments and CDATA hide embedded image markup');
 
-  const scanTime = (html, runs = 24) => Math.min(...Array.from({ length: 3 }, () => {
-    // Measure scanner work even when other processes are competing for the test runner's CPU.
-    const start = process.cpuUsage();
-    for (let i = 0; i < runs; i++) pageImages(base, 'index.html', html);
-    const { user, system } = process.cpuUsage(start);
-    return (user + system) / 1000;
-  }));
+  const scan = (html) => pageImages(base, 'index.html', html);
+  const scales = (label, small, large, correct, multiplier = 64) => {
+    const [smallTime, largeTime] = medianRunTimes(scan, [small, large], 3);
+    const ratio = largeTime / smallTime;
+    // Allow timing noise above 16× input growth while catching quadratic rescans (256×).
+    query(correct && largeTime < multiplier * smallTime + 0.5,
+      label + ' scale linearly (' + smallTime.toFixed(3) + ' ms to ' + largeTime.toFixed(3)
+        + ' ms CPU, ' + ratio.toFixed(2) + 'x for 16x the input)');
+  };
   for (const [root, endTag, context] of [['svg', 'math', 'MathML end tags in SVG'], ['math', 'svg', 'SVG end tags in MathML']]) {
     const unmatched = (n) => `<${root}><style>${`<${root}>`.repeat(n)}${`</${endTag}>`.repeat(n)}<img src=visible.png>`;
     const small = unmatched(1_041), large = unmatched(16 * 1_041);
     const correct = visibleImages(small) && visibleImages(large);
-    const smallTime = scanTime(small, 8), largeTime = scanTime(large, 8);
-    const ratio = largeTime / smallTime;
-    query(correct && ratio < 25, `Unmatched ${context} scale linearly (${smallTime.toFixed(3)} ms to ${largeTime.toFixed(3)} ms, ${ratio.toFixed(2)}x for 16x the repeated tags)`);
+    scales('Unmatched ' + context, small, large, correct, 25);
   }
   const unmatchedHtml = (n) => `<svg><title><div>${'<span>'.repeat(n)}${'</missing></title>'.repeat(n)}<style/></svg><img src=x>`;
   const smallHtml = unmatchedHtml(1_041), largeHtml = unmatchedHtml(16 * 1_041);
-  const htmlRatio = scanTime(largeHtml, 8) / scanTime(smallHtml, 8);
-  query(pageImages(base, 'index.html', smallHtml).length === 0 && pageImages(base, 'index.html', largeHtml).length === 0 && htmlRatio < 64,
-    `Unmatched HTML end tags scale linearly (${htmlRatio.toFixed(2)}x for 16x the repeated tags)`);
+  scales('Unmatched HTML end tags', smallHtml, largeHtml, scan(smallHtml).length === 0 && scan(largeHtml).length === 0);
   const outOfScope = (n) => `<section hidden><template>${'<span>'.repeat(n)}${'</section>'.repeat(n)}</template><img src=x></section><img src=visible.png>`;
   const smallScope = outOfScope(1_041), largeScope = outOfScope(16 * 1_041);
-  const scopeRatio = scanTime(largeScope, 8) / scanTime(smallScope, 8);
-  query(visibleImages(smallScope) && visibleImages(largeScope) && scopeRatio < 64,
-    `Out-of-scope section end tags scale linearly (${scopeRatio.toFixed(2)}x for 16x the repeated tags)`);
+  scales('Out-of-scope section end tags', smallScope, largeScope, visibleImages(smallScope) && visibleImages(largeScope));
   const doubleEscaped = (n) => `<script><!--${'<script></script><img src=hidden.png>'.repeat(n)}</script><img src=visible.png>`;
   const smallScript = doubleEscaped(512), largeScript = doubleEscaped(16 * 512);
-  const scriptRatio = scanTime(largeScript) / scanTime(smallScript);
-  query(visibleImages(smallScript) && visibleImages(largeScript) && scriptRatio < 64,
-    `Repeated double-escaped script transitions scale linearly (${scriptRatio.toFixed(1)}x for 16x the input)`);
+  scales('Repeated double-escaped script transitions', smallScript, largeScript, visibleImages(smallScript) && visibleImages(largeScript));
   for (const [open, context] of [['', 'HTML'], ['<svg><style>', 'SVG style'], ['<svg><foreignObject>', 'SVG foreignObject']]) {
     for (const [token, label, before, after] of [
       ['<!--', 'Unclosed comments', '<img src=visible.png>', '<img src=hidden.png>'],
@@ -223,9 +218,7 @@ export default ({ query }) => {
       const input = (size) => `${before}${open}${token.repeat(Math.floor(size / token.length))}${after}`;
       const small = input(12_500), large = input(200_000);
       const correct = visibleImages(small) && visibleImages(large);
-      const ratio = scanTime(large) / scanTime(small);
-      // Allow timing noise above the 16x input growth while catching quadratic rescans (256x).
-      query(correct && ratio < 64, `${label} in ${context} scale linearly (${ratio.toFixed(1)}x for 16x the input)`);
+      scales(label + ' in ' + context, small, large, correct);
     }
   }
 

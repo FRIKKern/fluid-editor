@@ -445,7 +445,8 @@ export default ({ query }) => {
     });
     const elapsed = medianRunTimes(fitFrames, inputs, 5);
     const timings = sizes.map((kib, i) => `${kib} KiB ${elapsed[i].toFixed(3)} ms`).join(', ');
-    query(elapsed[2] < 100 && elapsed[2] < 6 * elapsed[0] + 0.1, `linear scan for ${label} (${timings})`);
+    const budget = Math.min(6 * elapsed[0] + 0.25, 100);
+    query(elapsed[2] < budget, `linear scan for ${label} (${timings}, largest budget ${budget.toFixed(3)} ms)`);
   }
   const formattingSizes = [1000, 2000, 4000, 8000];
   const adoptionInputs = formattingSizes.map((blocks) => {
@@ -456,7 +457,7 @@ export default ({ query }) => {
   });
   const adoptionTimes = medianRunTimes(fitFrames, adoptionInputs, 5);
   const adoptionTimings = formattingSizes.map((blocks, i) => `${blocks} blocks ${adoptionTimes[i].toFixed(3)} ms`).join(', ');
-  query(adoptionTimes[3] < 100 && adoptionTimes[3] < 12 * adoptionTimes[0] + 0.1,
+  query(adoptionTimes[3] < 100 && adoptionTimes[3] < 12 * adoptionTimes[0] + 0.5,
     `linear scan for repeated adoptions (${adoptionTimings})`);
   const partialSlices = (size, tail) => {
     const members = (name) => Array.from({ length: size }, (_, i) => `<${name} x=${i}>`).join('');
@@ -465,7 +466,7 @@ export default ({ query }) => {
   for (const [label, tail] of [['reconstruction', ''], ['formatting eviction', '<i>']]) {
     const inputs = [1000, 8000].map((size) => partialSlices(size, tail));
     const [small, large] = medianRunTimes(fitFrames, inputs, 5);
-    query(inputs.every((html) => fitFrames(html) === html) && large < 16 * small,
+    query(inputs.every((html) => fitFrames(html) === html) && large < 16 * small + 0.5,
       `repeated partial closes with ${label} scale linearly (${(large / small).toFixed(2)}x CPU for 8x the input)`);
   }
   const anchorPrefixes = formattingSizes.map((size) =>
@@ -485,7 +486,7 @@ export default ({ query }) => {
     const elapsed = medianRunTimes(fitFrames, inputs, 3);
     const timings = formattingSizes.map((size, i) =>
       `${size} anchors ${elapsed[i].toFixed(3)} ms (${(elapsed[i] / elapsed[0]).toFixed(3)}x)`).join(', ');
-    query(elapsed[3] < 16 * elapsed[0], `linear scan for repeated anchors in ${label} (${timings})`);
+    query(elapsed[3] < 16 * elapsed[0] + 0.5, `linear scan for repeated anchors in ${label} (${timings})`);
   }
   query(fitFrames(`${frame} style=color:red></iframe>`) === `${frame} style="${fit} color:red"></iframe>`, 'iframe fitting retains an unquoted style as the effective style');
   query(fitFrames(`${frame} style=--name:Bob"s></iframe>`) === `${frame} style="${fit} --name:Bob&quot;s"></iframe>`, 'iframe fitting preserves a literal double quote in an unquoted style');

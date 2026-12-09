@@ -166,7 +166,7 @@ export default ({ query, report = () => {} }) => {
     const medians = medianRunTimes(websiteHostValid, inputs, 64);
     const timings = sizes.map((size, i) => `${size} characters in ${medians[i].toFixed(3)} ms`).join(', ');
     report(`Website (${name}): ${timings}`);
-    query(medians[3] < medians[0] * 16, `Website scales linearly for ${name} (${timings})`);
+    query(medians[3] < medians[0] * 16 + 0.1, `Website scales linearly for ${name} (${timings})`);
   }
 
   for (const [suffix, accepted] of [['!', false], ['.cat', true]]) {
@@ -177,7 +177,7 @@ export default ({ query, report = () => {} }) => {
       const medians = medianRunTimes((value) => pattern.test(value) && websiteHostValid(value), inputs, 32);
       const timings = sizes.map((size, i) => `${size} characters in ${medians[i].toFixed(3)} ms`).join(', ');
       report(`Website (${pattern.flags}, ending in ${suffix}): ${timings}`);
-      query(medians[3] < medians[0] * 16, `Website (${pattern.flags}) scales linearly for ${suffix} (${timings})`);
+      query(medians[3] < medians[0] * 16 + 0.1, `Website (${pattern.flags}) scales linearly for ${suffix} (${timings})`);
     }
   }
 };

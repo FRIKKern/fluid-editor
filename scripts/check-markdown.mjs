@@ -5,6 +5,7 @@
 // unsafe inputs' script and data hrefs through the link editor, social links, published buttons and stored text links.
 // Runs in npm run check.
 import { readFileSync } from 'node:fs';
+import { medianRunTimes } from './lib/case-timing.mjs';
 import { mapMarkdownDestinations, markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
 import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle, mdEnter, mdBackspace, mdLines } from '../app/src/markdown-edit.js';
 import { linkKind, linkValue } from '../app/src/link-kinds.js';
@@ -839,29 +840,26 @@ for (const [label, sample, visits, limit = Infinity] of [
   if (mapMarkdownDestinations(withImage, swap) !== `${samples.at(-1)} ![Photo](/after.png)`) {
     bad++; console.error(`Markdown: ${label} hid the following image`);
   }
-  let visited = 0, unchanged = true;
-  const identity = (address) => { visited++; return address; };
-  const rounds = 7, batchSize = 12;
-  const batch = (source) => {
-    const start = process.cpuUsage();
-    for (let i = 0; i < batchSize; i++) unchanged = (mapMarkdownDestinations(source, identity) === source) && unchanged;
-    const { user, system } = process.cpuUsage(start);
-    return (user + system) / (1_000 * batchSize);
-  };
-  samples.forEach(batch);
-  const timings = samples.map(() => []);
-  for (let round = 0; round < rounds; round++) {
-    for (const [i, source] of samples.entries()) timings[i].push(batch(source));
+  for (const [i, source] of samples.entries()) {
+    let visited = 0;
+    const expectedVisits = visits ?? sizes[i];
+    const mapped = mapMarkdownDestinations(source, (address) => { visited++; return address; });
+    n++;
+    if (mapped !== source || visited !== expectedVisits) {
+      bad++;
+      console.error('Markdown: ' + label + ' at ' + sizes[i] + ' produced ' + visited
+        + ' destination visits (expected ' + expectedVisits + ') or changed the source');
+    }
   }
-  const medians = timings.map((samples) => samples.sort((a, b) => a - b)[Math.floor(rounds / 2)]);
-  const result = `Markdown: ${label} at 1k / 2k / 4k / 8k median ${medians.map((ms) => ms.toFixed(3)).join(' / ')} ms CPU`;
+  const identity = (address) => address;
+  const medians = medianRunTimes((source) => mapMarkdownDestinations(source, identity), samples, 6);
+  // Half a millisecond of fixed slack keeps sub-millisecond baselines from deciding the check.
+  const budget = Math.min(16 * medians[0] + 0.5, limit);
+  const result = 'Markdown: ' + label + ' at 1k / 2k / 4k / 8k median '
+    + medians.map((ms) => ms.toFixed(3)).join(' / ') + ' ms CPU (8k budget ' + budget.toFixed(3) + ' ms)';
   console.log(result);
   n++;
-  const visitsPerRound = visits === null ? sizes.reduce((total, size) => total + size, 0) : visits * sizes.length;
-  const expectedVisits = visitsPerRound * batchSize * (rounds + 1);
-  if (!unchanged || visited !== expectedVisits || medians[3] >= 16 * medians[0] || medians[3] >= limit) {
-    bad++; console.error(`${result} (${visited} destination visits, 8× input must cost less than 16× and stay below ${limit} ms)`);
-  }
+  if (medians[3] >= budget) { bad++; console.error(result + ' exceeded'); }
 }
 if (bad) { console.error(`Markdown: ${bad} of ${n} wrong`); process.exit(1); }
 console.log(`Markdown: ${n} of ${n} match`);
