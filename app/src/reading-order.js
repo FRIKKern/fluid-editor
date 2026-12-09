@@ -8,7 +8,11 @@
 import { layoutOrder } from './block-tab.js';
 
 const KEY = 'fe-reading-order';
-const layOf = (view) => (typeof view === 'function' ? view : (b) => b.layout?.[view]);
+const layOf = (view) => (b) => {
+  const lay = typeof view === 'function' ? view(b) : b.layout?.[view];
+  const area = lay?.area;
+  return Array.isArray(area) && area.length === 4 && Array.from(area).every(Number.isFinite) ? lay : null;
+};
 
 // The blocks shown in the view ('desktop', 'mobile' or a lay(b) function), in the page's order: { id, n, jump } each, n from
 // 1, jump when a block read before it comes after it in layout order.
@@ -20,6 +24,7 @@ export function jumps(blocks, view) {
 
 // The blocks with the shown ones in layout order, each in a place a shown one held; hidden ones keep theirs.
 export function matchLayout(blocks, view) {
+  blocks ??= [];
   const order = layoutOrder(blocks, layOf(view)), ids = new Set(order), byId = new Map(blocks.map((b) => [b.id, b]));
   let k = 0;
   return blocks.map((b) => (ids.has(b.id) ? byId.get(order[k++]) : b));
@@ -27,6 +32,7 @@ export function matchLayout(blocks, view) {
 
 // The blocks with bid one shown place earlier (by -1) or later (by 1) in the page's order; null when it can't go.
 export function moveRead(blocks, view, bid, by) {
+  if (by !== -1 && by !== 1) return null;
   const shown = jumps(blocks, view).map((x) => x.id), at = shown.indexOf(bid), to = at + by;
   if (at < 0 || to < 0 || to >= shown.length) return null;
   const out = [...blocks], i = out.findIndex((b) => b.id === bid), j = out.findIndex((b) => b.id === shown[to]);

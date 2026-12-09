@@ -1,3 +1,5 @@
+import { borrowDraftSpace, writeWithDraftSpace } from './draft-keep.js';
+
 // Revision conflicts (Y3, ours: two tabs on one page are not read on the oracle). Each Save of a page writes a revision
 // beside it, under the page's key with ':rev': { n, at, by }, n one on from the newest stored or this tab's own, at the
 // time, by a mark of the tab that saved. A tab keeps the revision it opened from or last saved. When another tab saves the
@@ -19,29 +21,175 @@ export function revisionOf(stored) {
 // True when the stored revision is one this tab has not seen: another tab saved since. None stored is never newer.
 export const isNewer = (mine, stored) => !!stored && (!mine || stored.n > mine.n || (stored.n === mine.n && (stored.at !== mine.at || stored.by !== mine.by)));
 
+export function readSaveState(win, key) {
+  try {
+    const store = win.localStorage;
+    return { raw: store.getItem(key), rev: revisionOf(store.getItem(revKey(key))) };
+  } catch { return {}; }
+}
+
+const sameSave = (a, b) => a.raw === b.raw && !isNewer(a.rev, b.rev) && !isNewer(b.rev, a.rev);
+
+const LEASE_MS = 15_000, POLL_MS = 50, OPEN_TIMEOUT_MS = 1_000;
+const LEASE_DB = 'fe-save-leases', LEASE_STORE = 'locks';
+class SaveLeaseClosed extends Error {}
+
+function openLeaseDb(win) {
+  return new Promise((resolve, reject) => {
+    const req = win.indexedDB.open(LEASE_DB, 1);
+    let failed = false;
+    const fail = (error) => {
+      failed = true;
+      win.clearTimeout(timer);
+      reject(error);
+    };
+    // An open queued behind a delete or upgrade may never receive its own blocked event.
+    const timer = win.setTimeout(() => fail(new Error('Timed out opening save lease storage')), OPEN_TIMEOUT_MS);
+    req.onblocked = () => fail(new Error('Save lease storage is blocked'));
+    req.onerror = () => fail(req.error);
+    req.onupgradeneeded = () => {
+      if (failed) req.transaction.abort();
+      else req.result.createObjectStore(LEASE_STORE);
+    };
+    req.onsuccess = () => {
+      const db = req.result;
+      if (failed) { db.close(); return; }
+      win.clearTimeout(timer);
+      resolve(db);
+    };
+  });
+}
+
+// A readwrite transaction serializes the synchronous lease and page mutations across tabs. Keep picture
+// preparation and lease polling outside it, so a tab that stops there can still be overtaken after expiry.
+function underLeaseGuard(db, key, run) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(LEASE_STORE, 'readwrite');
+    tx.onabort = () => reject(tx.error);
+    const request = tx.objectStore(LEASE_STORE).get(key);
+    request.onsuccess = () => {
+      try { resolve(run()); } catch (e) { reject(e); }
+    };
+  });
+}
+
+function waitForLease(win, store, key, signal) {
+  let wake, timer;
+  const changed = (e) => { if (e.storageArea === store && (e.key === key || e.key === null)) wake(); };
+  return new Promise((resolve) => {
+    wake = resolve;
+    win.addEventListener('storage', changed);
+    signal.addEventListener('abort', wake, { once: true });
+    timer = win.setTimeout(resolve, POLL_MS);
+  }).finally(() => {
+    win.clearTimeout(timer);
+    win.removeEventListener('storage', changed);
+    signal.removeEventListener('abort', wake);
+  });
+}
+
+async function withSaveLease(win, pageKey, key, by, run, getDrafts) {
+  const store = win.localStorage;
+  const db = await openLeaseDb(win);
+  const connection = new AbortController(), { signal } = connection;
+  const guard = (task) => !signal.aborted && underLeaseGuard(db, key, () => !signal.aborted && task());
+  const read = () => {
+    const raw = store.getItem(key);
+    let lease;
+    try { lease = JSON.parse(raw); } catch { return null; }
+    return typeof lease?.by === 'string' && Number.isFinite(lease.until) ? lease : null;
+  };
+  const claim = () => store.setItem(key, JSON.stringify({ by, until: Date.now() + LEASE_MS }));
+  const owns = () => {
+    const lease = read();
+    return lease?.by === by && lease.until > Date.now();
+  };
+  const release = () => underLeaseGuard(db, key, () => { if (read()?.by === by) store.removeItem(key); });
+  const invalidate = () => connection.abort(new SaveLeaseClosed('Save lease storage closed'));
+  db.onclose = invalidate;
+  db.onversionchange = () => {
+    invalidate();
+    // Queue release before closing. IndexedDB waits for the transaction to finish, even if Save already returned.
+    release().catch(() => {});
+    db.close();
+  };
+  let timer, stopped = false;
+  const renew = async () => {
+    try {
+      const renewed = await guard(() => {
+        if (stopped || !owns()) return false;
+        claim();
+        return true;
+      });
+      if (renewed && !stopped) timer = win.setTimeout(renew, LEASE_MS / 3);
+    } catch { return; }
+  };
+  const acquire = async () => {
+    while (!signal.aborted) {
+      let reclaimed;
+      const acquired = await writeWithDraftSpace(win, pageKey, null, guard, (backup) => {
+        const lease = read();
+        if (lease && lease.until > Date.now()) return false;
+        return borrowDraftSpace(store, pageKey, backup, (removed) => {
+          claim();
+          if (removed) reclaimed = backup.recovery;
+          return true;
+        });
+      }, getDrafts);
+      if (signal.aborted) return false;
+      if (acquired) {
+        timer = win.setTimeout(renew, LEASE_MS / 3);
+        return run(owns, guard, signal, reclaimed);
+      }
+      await waitForLease(win, store, key, signal);
+    }
+    return false;
+  };
+  const lost = new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+  try {
+    return await Promise.race([lost, acquire()]);
+  } finally {
+    stopped = true;
+    win.clearTimeout(timer);
+    if (!signal.aborted) {
+      try { await Promise.race([lost, release()]); } catch {}
+      if (!signal.aborted) db.close();
+    }
+  }
+}
+
 const TEXT = {
   saved: ['Saved in another tab', 'This page was saved in another tab after you opened it. Saving now replaces those changes.'],
   removed: ['Removed in another tab', 'This page was removed in another tab after you opened it. Saving now keeps it again.'],
 };
 
-// save(): Save's own path, true when kept. open(): loads the stored page, false when there is none. status(): the top bar
-// draws note() again. back: the Save button. Returns save() for every Save (true or false as kept, null when not saved:
-// Cancel or Open theirs), stale() and note().
-export function bindSaveConflict({ win, key, save, open, status, back }) {
+// save(write): prepares the page, then calls write(raw, afterWrite, drafts) to commit it. The optional callback runs after
+// the page is stored, while the write is still guarded, and receives the draft displaced by lease acquisition, if any.
+// The optional drafts supply the live edit for a quota retry. draftForLease supplies it if the lease cannot be claimed.
+// open(raw): loads the stored page, false when there is none.
+// Save and open receive the fallback connection's abort signal so delayed preparation can stop when it closes.
+// status(): redraws the top bar note.
+// Automatic saves leave a detected conflict for the next manual Save.
+export function bindSaveConflict({ win, key, save, open, status, back, draftForLease, started = readSaveState(win, key), unavailable = () => {} }) {
   const doc = win.document;
-  const read = (k) => { try { return win.localStorage.getItem(k); } catch { return null; } };
   const by = Math.random().toString(36).slice(2, 10);
-  let mine = revisionOf(read(revKey(key))), had = read(key) != null, gone = false, state = '';
-  // heard: a storage event, so a missing page was removed by another tab (a clear in this tab sends none).
-  const look = (heard) => {
-    const missing = read(key) == null;
-    if (heard) gone = had && missing; else if (!missing) gone = false;
-    state = gone ? 'removed' : isNewer(mine, revisionOf(read(revKey(key)))) ? 'saved' : '';
+  // A separate namespace keeps even the demo's lease out of the named page keys.
+  const lockName = `fluid-editor:save:${key}`;
+  let mine = started, had = mine.raw != null, state = '', busy = false, leaseDraft;
+  // A Save can run before the storage event arrives. A failed read is distinct from a missing page.
+  const look = ({ raw, rev }) => {
+    if (raw === undefined) return;
+    if (raw === null) state = had ? 'removed' : '';
+    else {
+      had = true;
+      state = (mine.raw !== undefined && mine.raw !== raw) || isNewer(mine.rev, rev) ? 'saved' : '';
+    }
   };
+  const refresh = (stored = readSaveState(win, key)) => { const was = state; look(stored); if (state !== was) status(); };
   win.addEventListener('storage', (e) => {
     let local = null; try { local = win.localStorage; } catch {}
     if (e.storageArea !== local || (e.key !== null && e.key !== key && e.key !== revKey(key))) return;
-    const was = state; look(true); if (state !== was) status();
+    refresh();
   });
 
   const veil = doc.createElement('div'); veil.className = 'exit-overlay'; veil.hidden = true;
@@ -73,31 +221,108 @@ export function bindSaveConflict({ win, key, save, open, status, back }) {
     buttons()[0].focus();
   });
 
-  const keep = async () => {
-    const kept = await save();
-    if (kept) {
-      const next = { n: Math.max(mine?.n || 0, revisionOf(read(revKey(key)))?.n || 0) + 1, at: Date.now(), by };
-      try { win.localStorage.setItem(revKey(key), JSON.stringify(next)); } catch {}
-      mine = next; had = true; gone = false; look(false); status();
+  const keep = async (stored, owns, guard, automatic, signal) => {
+    let interrupted = false;
+    const current = () => {
+      const fresh = readSaveState(win, key);
+      if (fresh.raw !== undefined && sameSave(stored, fresh) && owns()) return fresh;
+      interrupted = true;
+      return null;
+    };
+    const kept = await save(async (raw, afterWrite, drafts) => {
+      let cleanup;
+      const next = { n: Math.max(mine.rev?.n || 0, stored.rev?.n || 0) + 1, at: Date.now(), by };
+      const pageRevision = JSON.stringify(next);
+      const committed = await writeWithDraftSpace(win, key, raw, guard, (backup) => {
+        const store = win.localStorage;
+        // Check after picture preparation and after staging a backup, while lease changes are excluded.
+        const fresh = current();
+        if (!fresh) return false;
+        const accepted = borrowDraftSpace(store, key, backup, (removed) => {
+          const accepted = removed ? current() : fresh;
+          if (accepted) store.setItem(key, raw);
+          return accepted;
+        });
+        if (!accepted) return false;
+        let rev = accepted.rev;
+        try { store.setItem(revKey(key), pageRevision); rev = next; } catch {}
+        // The stored page is also compared, in case quota allowed the page but not its revision record.
+        mine = { raw, rev }; had = true;
+        cleanup = afterWrite?.(leaseDraft);
+        leaseDraft = undefined;
+        return true;
+      }, () => drafts, pageRevision);
+      await cleanup;
+      return committed;
+    }, signal);
+    if (signal?.aborted) return false;
+    const latest = readSaveState(win, key);
+    refresh(latest);
+    if (interrupted) {
+      if (state && latest.raw !== undefined) return automatic ? null : { stored: latest, why: state };
+      unavailable();
+      return false;
     }
     return kept;
   };
+  // Both lock paths release the page before asking a question.
+  const locked = async (run, prepareDraft) => {
+    let acquired = false;
+    const attempt = (owns = () => true, guard = (task) => task(), signal, reclaimed) => {
+      acquired = true;
+      // A conflict question releases the lease before the next attempt can consume its draft backup.
+      if (reclaimed !== undefined) leaseDraft = reclaimed;
+      return run(owns, guard, signal);
+    };
+    const getDrafts = () => {
+      // Recovery against this editor's base must not overwrite a draft for a page saved by another tab.
+      const current = () => mine.raw !== undefined && sameSave(mine, readSaveState(win, key));
+      if (!prepareDraft || !current()) return;
+      const drafts = prepareDraft();
+      return { ...drafts, readModel: () => current() ? drafts.readModel() : undefined };
+    };
+    try {
+      const locks = win.navigator?.locks;
+      return await (locks?.request ? locks.request(lockName, () => attempt()) : withSaveLease(win, key, lockName, by, attempt, getDrafts));
+    } catch (e) {
+      if (acquired && !(e instanceof SaveLeaseClosed)) throw e;
+      unavailable();
+      return false;
+    }
+  };
+  look(readSaveState(win, key));
   return {
     note: () => (state ? TEXT[state][0] : ''),
     stale: () => !!state,
-    async save() {
-      if (done) return null; // already asking
-      look(false);
-      if (state) {
-        const pick = await ask(state);
-        if (pick === 'cancel') return null;
-        if (pick === 'theirs') {
-          const theirs = revisionOf(read(revKey(key)));
-          if ((await open()) !== false) { mine = theirs; had = true; gone = false; look(false); status(); }
-          return null;
+    pending: () => busy,
+    async save({ automatic = false } = {}) {
+      if (busy) return null;
+      busy = true;
+      try {
+        let approved = null;
+        while (true) {
+          const result = await locked((owns, guard, signal) => {
+            const stored = readSaveState(win, key);
+            refresh(stored);
+            if (!state || (approved && sameSave(approved, stored))) return keep(stored, owns, guard, automatic, signal);
+            return automatic ? null : { stored, why: state };
+          }, draftForLease);
+          if (!result?.why) return result;
+          const pick = await ask(result.why);
+          if (pick === 'cancel') return null;
+          if (pick === 'theirs') {
+            return await locked(async (_owns, _guard, signal) => {
+              const theirs = readSaveState(win, key);
+              const opened = await open(theirs.raw, signal);
+              if (signal?.aborted) return false;
+              if (opened !== false) { mine = theirs; had = true; leaseDraft = undefined; }
+              refresh();
+              return null;
+            });
+          }
+          approved = result.stored;
         }
-      }
-      return keep();
+      } finally { busy = false; }
     },
   };
 }

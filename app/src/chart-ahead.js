@@ -11,7 +11,10 @@
 // The trend's values at the ahead columns after n columns: x is the column number, as trendOf (chart-trend.js) fits it.
 export function aheadValues(trend, n, ahead) {
   if (!trend) return [];
-  return Array.from({ length: Math.max(0, ahead | 0) }, (_, i) => +(trend.start + trend.slope * (n + i)).toFixed(6));
+  return Array.from({ length: Math.max(0, ahead | 0) }, (_, i) => {
+    const value = trend.at ? trend.at(n + i) : trend.start + trend.slope * (n + i);
+    return +value.toFixed(6);
+  });
 }
 // The ahead columns' names: the next months when every label is a month (short or long, cased as the last one is written), else '+1'.
 export function nextLabels(labels, ahead) {
@@ -49,13 +52,14 @@ export function drawAhead(st, h, ahead) {
   });
   fits.forEach((f, n) => {
     if (f.count < 3) return;
-    const vs = h.aheadValues(f.trend, f.cols, ahead), v0 = f.trend.start + f.trend.slope * (f.cols - 1);
-    if (!vs.length) return;
-    const fy = (v) => r3(Math.min(H - 4, Math.max(4, y(v)))), x1 = r3(xe + gap * ahead), y1 = fy(vs.at(-1)), end = f.fmt(Math.abs(vs.at(-1)));
-    const sign = vs.at(-1) < 0 ? '-' : '';
+    const last = h.aheadValues(f.trend, f.cols, ahead).at(-1);
+    if (!Number.isFinite(last)) return;
+    const fy = (v, scale) => r3(Math.min(H - 4, Math.max(4, y(v, scale))));
+    const y0 = f.trend.at(f.cols - 1, fy), x1 = r3(xe + gap * ahead), y1 = fy(last), end = f.fmt(Math.abs(last));
+    const sign = last < 0 ? '-' : '';
     const s = make('g', [['data-ahead', f.series]]);
     s.append(
-      make('path', [['d', `M${r3(xe)} ${fy(v0)}L${x1} ${y1}`], ['fill', 'none'], ['stroke', f.colour], ['stroke-width', '1.5'], ['stroke-opacity', '0.5'], ['stroke-dasharray', '0.5 6'], ['stroke-linecap', 'round'], ['vector-effect', 'non-scaling-stroke']]),
+      make('path', [['d', `M${r3(xe)} ${y0}L${x1} ${y1}`], ['fill', 'none'], ['stroke', f.colour], ['stroke-width', '1.5'], ['stroke-opacity', '0.5'], ['stroke-dasharray', '0.5 6'], ['stroke-linecap', 'round'], ['vector-effect', 'non-scaling-stroke']]),
       make('circle', [['cx', x1], ['cy', y1], ['r', '3'], ['fill', 'none'], ['stroke', f.colour], ['stroke-width', '1.5'], ['stroke-opacity', '0.7']]),
     );
     const t = make('text', [['x', r3(Math.min(W - 2, x1 + 4))], ['y', r3(y1 - 7)], ['text-anchor', 'end'], ['fill', f.colour], ['font-size', '11']]);

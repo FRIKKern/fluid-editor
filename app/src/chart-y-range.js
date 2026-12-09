@@ -6,15 +6,26 @@
 
 const NICE_STEPS = [1, 2, 4, 5, 8];
 const fix = (v) => +v.toPrecision(12);
-const finiteVals = (values) => { const f = (values || []).map(Number).filter(Number.isFinite); return f.length ? f : [0]; };
+const boundsOf = (values) => {
+  let lo = Infinity, hi = -Infinity;
+  for (const v of values ?? []) {
+    const n = Number(v);
+    if (Number.isFinite(n)) { lo = Math.min(lo, n); hi = Math.max(hi, n); }
+  }
+  return lo === Infinity ? [0, 0] : [lo, hi];
+};
 const spanOf = (lo, hi) => {
   const d = hi - lo;
   return d > 0 && Number.isFinite(d) ? d : Math.max(Math.abs(lo), Math.abs(hi)) || 1;
 };
 const unitOf = (lo, hi) => 10 ** Math.floor(Math.log10(spanOf(lo, hi)));
+// An overflowing span fits exactly two finite half-steps.
+const fallbackStep = (lo, hi) => Number.isFinite(hi - lo) ? hi - lo : hi / 2 - lo / 2;
 // A Line Chart's own axis with both fields empty (CAP-T12YSCALE.json, the rule in CAP-T12YSCALE-REFIT2-PREDICTED.json).
 export function lineAxis(values) {
-  const vals = finiteVals(values), lo = Math.min(...vals), hi = Math.max(...vals);
+  return lineFit(...boundsOf(values));
+}
+function lineFit(lo, hi) {
   // Equal values: from 0 up past them, or, when they are below 0, from a step below them up to 0 (inferred).
   if (!(hi > lo)) {
     const t = hi < 0 ? -hi : Math.max(1, hi), s = 10 ** Math.floor(Math.log10(t)), past = fix((Math.floor(t / s) + 1) * s);
@@ -25,12 +36,13 @@ export function lineAxis(values) {
   const u = unitOf(lo, hi), on = (v, s) => Math.abs(v / s - Math.round(v / s)) < 1e-6;
   const nice = (s) => s > 0 && Number.isFinite(s) && NICE_STEPS.includes(+(s / 10 ** Math.floor(Math.log10(s) + 1e-9)).toFixed(6));
   const from = Math.floor(lo / u) * u, top = Math.ceil(hi / u) * u;
-  if (Number.isFinite(from) && Number.isFinite(top)) {
+  if (Number.isFinite(from) && Number.isFinite(top) && from <= lo) {
     let prev = -Infinity;
     for (let i = 0; i <= 20; i++) {
       const to = top + i * u;
       if (!Number.isFinite(to) || to <= prev) break;
       prev = to;
+      if (to < hi) continue;
       for (let n = 7; n >= 1; n--) { const s = (to - from) / n; if (nice(s) && on(from, s) && on(to, s)) return [from, to, s]; }
     }
   }
@@ -42,7 +54,7 @@ export function lineAxis(values) {
     const f = fix(Math.floor(lo / s + 1e-9) * s), t = fix(Math.ceil(hi / s - 1e-9) * s);
     if (Number.isFinite(f) && Number.isFinite(t) && t > f && f <= lo && t >= hi && Math.round((t - f) / s) <= 7) return [f, t, s];
   }
-  return [lo, hi, spanOf(lo, hi)];
+  return [lo, hi, fallbackStep(lo, hi)];
 }
 
 // A Bar Chart's own value axis with both fields empty (CAP-T12BARAXIS2-PREDICTED.json, frozen at 13 of 16 fresh in
@@ -61,16 +73,27 @@ const splitBy = (nice) => (from, to, maxN) => {
   return null;
 };
 const barSplit = (from, to, maxN) => splitBy(niceIn([1, 2, 4, 5]))(from, to, maxN) ?? splitBy(niceIn([8]))(from, to, maxN);
-const barLabels = ([from, to, step]) => {
-  if (!(step > 0) || !Number.isFinite(step) || !Number.isFinite(from) || !Number.isFinite(to) || !(to > from)) return ['0'];
-  const n = Math.min(100, Math.floor((to - from) / step + 1e-6));
-  return Array.from({ length: n + 1 }, (_, i) => String(fix(from + i * step)));
+export const axisTicks = ([from, to, by]) => {
+  if (!(by > 0) || !Number.isFinite(by) || !Number.isFinite(from) || !Number.isFinite(to) || !(to > from)) return [0];
+  const scale = Number.isFinite(to - from) ? 1 : 2;
+  const start = from / scale, stop = to / scale, step = by / scale;
+  const intervals = (stop - start) / step;
+  const count = Math.min(99, Math.ceil(intervals - 1e-6) - 1);
+  const ticks = [from];
+  for (let i = 1; i <= count; i++) {
+    const raw = (start + i * step) * scale, rounded = fix(raw);
+    const tick = rounded > from && rounded < to && Math.abs(rounded - raw) <= by * 1e-6 ? rounded : raw;
+    if (tick > ticks.at(-1) && tick < to) ticks.push(tick);
+  }
+  // A typed or floating-point bound can fall between steps.
+  ticks.push(to);
+  return ticks;
 };
 const barLabelWidth = (label) => [...label].reduce((t, c) => t + (c === '1' || c === '.' ? 0.5 : 1), 0);
-export const barTiltsWith = (axis) => Math.max(...barLabels(axis).map(barLabelWidth)) > 2.5;
+export const barTiltsWith = (axis) => Math.max(...axisTicks(axis).map((tick) => barLabelWidth(String(tick)))) > 2.5;
 
-function barFit(vals, plot, mustHold = null) {
-  const lo = Math.min(...vals), hi = Math.max(...vals), maxN = Math.max(1, Math.floor(plot / BAR_PX));
+function barFit(lo, hi, plot, mustHold = null) {
+  const maxN = Math.max(1, Math.floor(plot / BAR_PX));
   const u = unitOf(lo, hi);
   const from = Math.min(0, fix(Math.floor(lo / u + 1e-9) * u)), to = Math.max(0, fix(Math.ceil(hi / u - 1e-9) * u));
   const covers = (f, t) => Number.isFinite(f) && Number.isFinite(t) && f <= Math.min(0, lo) && t >= Math.max(0, hi);
@@ -80,7 +103,7 @@ function barFit(vals, plot, mustHold = null) {
   const up = fix(to + u);
   if (up > to && covers(from, up) && holdsGoal(up) && (s = barSplit(from, up, maxN))) return [from, up, s];
   const down = fix(to - u);
-  if (down > 0 && holdsGoal(down) && hi <= down * BAR_PULL && (s = barSplit(from, down, maxN))) return [from, down, s];
+  if (down > 0 && from <= Math.min(0, lo) && holdsGoal(down) && hi <= down * BAR_PULL && (s = barSplit(from, down, maxN))) return [from, down, s];
   if (up > to) {
     let prev = up;
     for (let i = 2; i <= 101; i++) {
@@ -99,14 +122,14 @@ function barFit(vals, plot, mustHold = null) {
     if (Number.isFinite(f) && Number.isFinite(t) && t > f && f <= lo && t >= hi && holdsGoal(t) && Math.round((t - f) / step) <= maxN) return [f, t, step];
   }
   const f = Math.min(0, lo), t = Math.max(0, hi, mustHold ?? 0);
-  return t > f ? [f, t, t - f] : [0, 1, 1];
+  return t > f ? [f, t, fallbackStep(f, t)] : [0, 1, 1];
 }
 
 export function barAxis(values, flip = false, mustHold = null) {
-  const vals = finiteVals(values), hold = Number.isFinite(mustHold) ? mustHold : null;
-  if (flip) return barFit(vals, 183, hold);
-  const flat = barFit(vals, 184, hold);
-  return barTiltsWith(flat) ? barFit(vals, 167, hold) : flat;
+  const [lo, hi] = boundsOf(values), hold = Number.isFinite(mustHold) ? mustHold : null;
+  if (flip) return barFit(lo, hi, 183, hold);
+  const flat = barFit(lo, hi, 184, hold);
+  return barTiltsWith(flat) ? barFit(lo, hi, 167, hold) : flat;
 }
 
 // A field's number, or null for Auto (empty, spaces or not a number).
@@ -117,24 +140,33 @@ const RANGE_STEPS = [1, 2, 2.5, 5];
 // [from, to, step] for the values with Start and End as typed ('' for Auto). The array's notes say why a typed end moved:
 // { start: 'Lowest value is 95', end: '' }.
 export function axisRange(values, start, end) {
-  const vals = finiteVals(values), lo = Math.min(...vals), hi = Math.max(...vals);
+  const [lo, hi] = boundsOf(values);
   let S = axisNumber(start), E = axisNumber(end);
   const notes = { start: S != null && S > lo ? `Lowest value is ${lo}` : '', end: E != null && E < hi ? `Highest value is ${hi}` : '' };
-  if (S == null && E == null) return Object.assign(lineAxis(vals), { notes });
+  if (S == null && E == null) return Object.assign(lineFit(lo, hi), { notes });
   if (S != null) S = Math.min(S, lo);
   if (E != null) E = Math.max(E, hi);
   // Every value on the typed end: the axis runs its size (at least 1) away from it, so it is never flat.
   let lo2 = lo, hi2 = hi;
-  if (!((E ?? hi) > (S ?? lo))) { const d = Math.max(1, Math.abs(S ?? E)); if (E == null) hi2 = S + d; else if (S == null) lo2 = E - d; else E = S + d; }
+  if (!((E ?? hi) > (S ?? lo))) {
+    const limit = Number.MAX_VALUE, d = Math.max(1, Math.abs(S ?? E));
+    if (S === limit) { E = S; S = null; lo2 = 0; }
+    else if (S == null && E === -limit) { S = E; E = null; hi2 = 0; }
+    else if (S == null) lo2 = Math.max(-limit, E - d);
+    else {
+      hi2 = Math.min(limit, S + d);
+      if (E != null) E = hi2;
+    }
+  }
   const span = spanOf(S ?? lo2, E ?? hi2);
   for (let e = Math.max(10 ** (Math.floor(Math.log10(span)) - 1), 1e-300); Number.isFinite(e); e *= 10) for (const k of RANGE_STEPS) {
     const s = fix(k * e);
     if (!(s > 0) || !Number.isFinite(s)) continue;
     const f = S != null ? S : fix(Math.floor(lo2 / s + 1e-9) * s), t = E != null ? E : fix(f + Math.ceil((hi2 - f) / s - 1e-9) * s);
-    if (Number.isFinite(f) && Number.isFinite(t) && t > f && Math.floor((t - f) / s + 1e-6) + 1 <= 7) return Object.assign([f, t, s], { notes });
+    if (Number.isFinite(f) && Number.isFinite(t) && t > f && f <= lo && t >= hi && Math.ceil((t - f) / s - 1e-6) + 1 <= 7) return Object.assign([f, t, s], { notes });
   }
   const f = S ?? lo2, t = E ?? hi2;
-  return Object.assign(t > f ? [f, t, t - f] : [0, 1, 1], { notes });
+  return Object.assign(t > f ? [f, t, fallbackStep(f, t)] : [0, 1, 1], { notes });
 }
 
 // The Design tab's rows under the axis titles (dialogs.js expands { k: 'axisrange' } with these), at 628 on a Bar Chart and
@@ -144,9 +176,9 @@ export function axisRange(values, start, end) {
 export function axisRangeRows(c, goal = null) {
   const vals = c.data.slice(1).flatMap((r) => r.slice(1).map((v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; }));
   const { notes } = axisRange(vals, c.yStart, c.yEnd), y = c.type === 'Line Chart' ? 804 : 628;
-  const S = axisNumber(c.yStart), E = axisNumber(c.yEnd), g = goal?.value, has = vals.length ? vals : [0];
-  if (g != null && S != null && g < Math.min(S, ...has)) notes.start = `Goal is ${g}`;
-  if (g != null && E != null && g > Math.max(E, ...has)) notes.end = `Goal is ${g}`;
+  const S = axisNumber(c.yStart), E = axisNumber(c.yEnd), g = goal?.value, [lo, hi] = boundsOf(vals);
+  if (g != null && S != null && g < Math.min(S, lo)) notes.start = `Goal is ${g}`;
+  if (g != null && E != null && g > Math.max(E, hi)) notes.end = `Goal is ${g}`;
   const one = (at, name, key, note) => [
     { k: 'label', y: at, text: name, axes: true },
     { k: 'field', y: at + 22, key, name, placeholder: 'Auto', axes: true },

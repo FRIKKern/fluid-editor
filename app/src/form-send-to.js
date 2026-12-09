@@ -24,7 +24,7 @@ export function sendTargetOf(b) {
   const a = String(b.sendAddress ?? '').trim();
   let u;
   try { u = new URL(a); } catch { return { error: HTTPS }; }
-  return u.protocol === 'https:' ? { action: u.href } : { error: HTTPS };
+  return u.protocol === 'https:' && !u.username && !u.password ? { action: u.href } : { error: HTTPS };
 }
 
 // These run on the published page too (and restoreEmail, email-guard.js), written into its script as they are here, so each names nothing outside itself.
@@ -48,7 +48,7 @@ export function formSendAttrs(b) {
 // (the thanks or the redirect) or fail (the button back, the answers kept). Defined once, by the first form's script.
 const RUN = `window.__feFormSend=window.__feFormSend||(function(){var P=${formPayload},M=${mailtoBody},B=${looksLikeBot},R=${restoreEmail};`
   + "var c=function(s){return (s||'').replace(/\\s+/g,' ').trim()};"
-  + "var rows=function(f){return [].map.call(f.querySelectorAll('.form-item:not(.form-line)'),function(i){var l=i.querySelector(':scope>label.title,:scope>legend,:scope>.title'),n='';if(l){l=l.cloneNode(true);l.querySelectorAll('.req').forEach(function(r){r.remove()});n=c(l.textContent)}"
+  + "var rows=function(f){return [].filter.call(f.querySelectorAll('.form-item:not(.form-line)'),function(i){return !i.closest('.followup-question-container[hidden], fieldset.followup-fields[disabled]')}).map(function(i){var l=i.querySelector(':scope>label.title,:scope>legend,:scope>.title'),n='';if(l){l=l.cloneNode(true);l.querySelectorAll('.req').forEach(function(r){r.remove()});n=c(l.textContent)}"
   + "var k=[].filter.call(i.querySelectorAll('input:checked'),function(x){return !x.closest('.form-signup')}).map(function(x){return c(x.closest('label')&&x.closest('label').textContent)||x.value});"
   + "var v=k.length?k.join(', '):[].map.call(i.querySelectorAll('input:not([type=checkbox]):not([type=radio]),select,textarea'),function(x){return x.type==='file'?[].map.call(x.files||[],function(y){return y.name}).join(', '):x.tagName==='SELECT'?(x.classList.contains('is-empty')&&!x.selectedIndex?'':c(x.selectedOptions[0]&&x.selectedOptions[0].textContent)):x.value.trim()}).filter(Boolean).join(' ');"
   + "return [n,v]}).filter(function(r){return r[0]||r[1]})};"

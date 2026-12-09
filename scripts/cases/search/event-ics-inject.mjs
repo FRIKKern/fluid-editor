@@ -52,9 +52,9 @@ export default ({ query }) => {
   const cr = icsText({ title: 'a\rATTACH:x', start: '2026-03-12', allDay: true }, 0);
   query(/\r\nSUMMARY:a\\nATTACH:x\r\n/.test(cr) && !/^ATTACH/m.test(cr), `title "a\\rATTACH:x": one escaped SUMMARY line, got ${JSON.stringify(cr)}`);
   // An all-day start of exactly ten letters used to reach DTSTART and the UID as written.
-  let threw = false;
-  try { icsText({ title: 't', start: 'a\rATTACH:x', end: '2026-03-12', allDay: true }, 0); } catch { threw = true; }
-  query(threw, 'an all-day start that is not a date saves no file');
+  let invalid;
+  try { invalid = icsText({ title: 't', start: 'a\rATTACH:x', end: '2026-03-12', allDay: true }, 0); } catch {}
+  query(invalid === null, 'a malformed all-day start produces no ICS file without throwing');
   // The URL is only a web address, at most 2000 letters, of printable ASCII; anything else is left out.
   for (const u of ['javascript:alert(1)', 'data:text/calendar,x', 'file:///etc/passwd', ' \rATTACH:x', `https://a.example/${'x'.repeat(3000)}`]) {
     query(!/\r\nURL:/.test(icsText(base, 0, u)), `url ${JSON.stringify(u.slice(0, 40))}: left out`);

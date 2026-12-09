@@ -10,7 +10,7 @@
 // Letters typed wrong, missing, extra or two swapped, each one step (optimal string alignment). Page Not Found's 'Did you
 // mean' (missing-search.js) uses it too.
 export function editDistance(a, b) {
-  a = String(a); b = String(b);
+  a = [...String(a ?? '').normalize()]; b = [...String(b ?? '').normalize()];
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
   for (let j = 1; j <= b.length; j++) d[0][j] = j;
   for (let i = 1; i <= a.length; i++) {
@@ -25,25 +25,31 @@ export function editDistance(a, b) {
 
 // The page's words, lowercased, each with how often it is used: { shoes: 4 }.
 export function pageWords(doc) {
-  const win = doc.defaultView, root = doc.getElementById('page') || doc.body, counts = {};
+  const win = doc.defaultView, root = doc.getElementById('page') || doc.body, counts = Object.create(null);
   const walker = doc.createTreeWalker(root, win.NodeFilter.SHOW_TEXT, {
     acceptNode: (n) => (n.parentElement?.closest('script, style, noscript, template, textarea, select, .search-block') ? win.NodeFilter.FILTER_REJECT : win.NodeFilter.FILTER_ACCEPT),
   });
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    for (const w of n.nodeValue.toLowerCase().match(/[\p{L}\p{M}]+/gu) || []) counts[w] = (counts[w] || 0) + 1;
+    const tokens = n.nodeValue.normalize().toLowerCase().normalize().match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu) || [];
+    for (const w of tokens) if (!/\p{N}/u.test(w)) counts[w] = (counts[w] || 0) + 1;
   }
   return counts;
 }
 
 // The page word closest to word, or null: one edit up to five letters, two for longer; fewest edits, then most used.
 export function closestWord(word, counts, editDistance) {
-  const w = String(word ?? '').toLowerCase();
-  if (w.length < 3 || /\P{L}/u.test(w.replace(/\p{M}/gu, ''))) return null;
-  const most = w.length <= 5 ? 1 : 2;
+  const typed = String(word ?? '').normalize().toLowerCase().normalize();
+  const letters = /^\p{L}[\p{L}\p{M}]*$/u, size = typed.match(/\p{L}/gu)?.length ?? 0;
+  if (size < 3 || !letters.test(typed)) return null;
+  const most = size <= 5 ? 1 : 2;
   let best = null, bestD = Infinity, bestN = 0;
-  for (const [k, n] of Object.entries(counts || {})) {
-    if (k === w || k.length < 3 || Math.abs(k.length - w.length) > most) continue;
-    const d = editDistance(w, k);
+  for (const [key, n] of Object.entries(counts || {})) {
+    if (!Number.isFinite(n) || n <= 0) continue;
+    const k = key.normalize().toLowerCase().normalize();
+    if (k === typed || !letters.test(k)) continue;
+    const length = k.match(/\p{L}/gu).length;
+    if (length < 3 || Math.abs(length - size) > most) continue;
+    const d = editDistance(typed, k);
     if (d <= most && (d < bestD || (d === bestD && n > bestN))) { best = k; bestD = d; bestN = n; }
   }
   return best;
@@ -52,11 +58,16 @@ export function closestWord(word, counts, editDistance) {
 // The query with each letter word the page lacks put right; null when one cannot be or none needed it. A word that is not
 // letters only (10, 4.5, A-1) is kept as typed: pageWords counts letter words alone, so it is never among them.
 export function suggestFor(query, counts, closestWord, editDistance) {
-  const out = [];
+  const out = [], words = Object.create(null);
+  for (const [key, n] of Object.entries(counts ?? {})) {
+    const w = key.normalize().toLowerCase().normalize();
+    if (Number.isFinite(n) && n > 0) words[w] = (words[w] || 0) + n;
+  }
   let changed = false;
-  for (const w of String(query ?? '').toLowerCase().split(/\s+/).filter(Boolean)) {
-    if (counts[w] || /\P{L}/u.test(w.replace(/\p{M}/gu, ''))) { out.push(w); continue; }
-    const near = closestWord(w, counts, editDistance);
+  for (const token of String(query ?? '').split(/\s+/).filter(Boolean)) {
+    const w = token.normalize().toLowerCase().normalize();
+    if (words[w] || !/^\p{L}[\p{L}\p{M}]*$/u.test(w)) { out.push(token); continue; }
+    const near = closestWord(w, words, editDistance);
     if (!near) return null;
     out.push(near);
     changed = true;

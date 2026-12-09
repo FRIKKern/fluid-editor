@@ -8,6 +8,7 @@ import { keyFor } from './model-key.js';
 import { parseUrlMappings, keptMappings, keepMappings } from './url-mappings.js';
 import { pageImages, imageTags, IMAGE_NS } from './sitemap-images.js';
 import { pageVideos, videoTags, VIDEO_NS } from './sitemap-videos.js';
+import { xmlText } from './sitemap-xml.js';
 import { encodeFilePath, exportAttributes, exportHead, isExportPath } from './export-folders.js';
 
 const ADDRESS_KEY = 'fluid-editor:site-address:v1';
@@ -46,12 +47,11 @@ export function sitemapXml(base, files, models = []) {
   const urls = pages.flatMap((f, i) => {
     if (!isExportPath(f.name) || hidden(f.text)) return [];
     const url = pageAddress(base, f.name), folder = url.slice(0, url.lastIndexOf('/'));
-    const mod = lastmod(f.time), vids = videoTags(pageVideos(folder, models[i]));
+    const mod = lastmod(f.time), vids = videoTags(pageVideos(folder, models[i]), '�');
     videos ||= !!vids;
-    return [`  <url><loc>${esc(url)}</loc>${mod ? `<lastmod>${esc(mod)}</lastmod>` : ''}${imageTags(pageImages(base, f.name, f.text))}${vids}</url>`];
+    return [`  <url><loc>${xmlText(url, '�')}</loc>${mod ? `<lastmod>${xmlText(mod, '�')}</lastmod>` : ''}${imageTags(pageImages(base, f.name, f.text))}${vids}</url>`];
   });
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="${IMAGE_NS}"${videos ? ` xmlns:video="${VIDEO_NS}"` : ''}>\n${urls.join('\n')}${urls.length ? '\n' : ''}</urlset>\n`
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '\ufffd').toWellFormed();
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="${IMAGE_NS}"${videos ? ` xmlns:video="${VIDEO_NS}"` : ''}>\n${urls.join('\n')}${urls.length ? '\n' : ''}</urlset>\n`;
 }
 export const robotsTxt = (base) => `User-agent: *\nAllow: /\n\nSitemap: ${base}/sitemap.xml`;
 

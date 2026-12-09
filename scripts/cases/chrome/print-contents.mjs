@@ -13,4 +13,18 @@ export default ({ errors }) => {
   if (one.includes('fe-print-contents')) errors.push('printSiteHtml of one page: want no fe-print-contents');
   const two = printSiteHtml([{ title: 'Home', sections: [] }, { title: 'About', sections: [] }], '');
   if (!two.includes('<section class="fe-print-contents">') || !two.includes('id="print-2"')) errors.push('printSiteHtml of two pages: want the contents sheet and id="print-2"');
+
+  for (const comment of ['<!-->', '<!--->', '<!--x--!>']) {
+    const html = `${comment}<h2>Visible ${comment}heading</h2>`;
+    const [entry] = contentsEntries([{ sections: [{ blocks: [{ type: 'text', html }] }] }]);
+    if (entry.heads.length !== 1 || entry.heads[0] !== 'Visible heading') errors.push(`contentsEntries after ${comment}: want Visible heading, got ${JSON.stringify(entry.heads)}`);
+  }
+
+  for (const inert of ["<style></style data-q='>'>", "<script></script data-q='>'>",
+    `<script>const a = "<!--<script></script><h2>Inert</h2>";</script>`,
+    "<?x '<h2>Inert</h2>", "<!x '<h2>Inert</h2>", '<template><template></template><h2>Inert</h2></template>']) {
+    const html = `${inert}<h2>Visible</h2>`;
+    const [entry] = contentsEntries([{ sections: [{ blocks: [{ type: 'text', html }] }] }]);
+    if (entry.heads.length !== 1 || entry.heads[0] !== 'Visible') errors.push(`contentsEntries after ${inert}: want Visible, got ${JSON.stringify(entry.heads)}`);
+  }
 };

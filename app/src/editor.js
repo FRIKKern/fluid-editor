@@ -8,7 +8,7 @@ import { openFrameView } from './video-frame.js';
 import { bindTrimRows } from './video-trim.js';
 import { startRates, startRate } from './video-start-speed.js';
 import { SHADOW_LIMITS } from './shadow-rows.js';
-import { escapeHtml, embedVideo, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
+import { escapeHtml, DIVIDER_WIDTHS, DIVIDER_HEIGHTS, artDefaults, bindVideoPlayer, watchShapeRects, rectPath, cornerFor, shapeFill, phoneOwn, FOLLOW_DESKTOP, setLiveView, ruleForget, quoteOf, newsletterOf, PHONE_HEIGHTS, phoneHeightAt, phoneHeightOf } from './render.js';
 import { embedPlayer } from './embed-players.js';
 import { imageShapeById } from './image-shapes.js';
 import { renewIds, copySectionIds } from './block-ids.js';
@@ -125,7 +125,7 @@ import { TIERS, TIER_NAMES, CUSTOM_RADIUS, tierValues } from './button-tiers.js'
 import { formOption, OPTION_RADIUS, FORM_KINDS, FORM_CUSTOM_RADIUS, formValues } from './form-rows.js';
 import { formColor } from './form-colors.js';
 import { customFontFaces, fontFileName, fontFileRefusal, fontListHtml, fontListKey, fontRowFocus, fontRowsHtml, fontListTop, recentFonts, watchFontRows } from './font-list.js';
-import { ALL_FONT_PACKS, fontLink, siteStylesHead, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim, siteAnimStyle } from './site-anim.js'; import { bindAnimMarks } from './anim-badges.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { styleChanges, changesHtml } from './ss-changes.js'; import { putBackStyle, putBackAll } from './ss-put-back.js'; import { blendPreview } from './blend-preview.js';
+import { ALL_FONT_PACKS, fontLink, siteStylesHead, siteFontFamily, fontPickerStyles, addCustomFont, removeCustomFont, baseSize, resolveSiteStyles, VARS as PALETTE_VARS, BASE_VARS, TYPE_DEFAULTS } from './site-style-packs.js'; import { scaled, scaleRatio } from './type-scale.js'; import { playSiteAnim, siteAnimStyle } from './site-anim.js'; import { bindAnimMarks } from './anim-badges.js'; import { packPreview, pickedStyles } from './pack-preview.js'; import { styleCompare } from './ss-compare.js'; import { styleChanges, changesHtml } from './ss-changes.js'; import { putBackStyle, putBackAll } from './ss-put-back.js'; import { blendPreview } from './blend-preview.js';
 import { hslToRgb, rgbToHsl, rgbToHsv, hsvToRgb, hexToRgb, hueToRgb, clampByte, rgbToHslParts } from './color-math.js';
 import { dotPopHtml, dotPopTop, dotPopHeight, fromColor, paletteFromText, pickScreenColor, savedPalettes, swapEnds } from './site-palette.js';
 import { harmonyPalette } from './palette-harmony.js';
@@ -210,11 +210,11 @@ import { fieldsFromText, previewHtml as pastePreviewHtml } from './form-paste-fi
 import { bindPreviewDevice } from './preview-device.js';
 import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js'; import './key-hints.js';
-import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
+import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, draftBaseline, draftForSave, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict, revisionOf } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js'; import { styleSearch, bindStyleSearch } from './ss-search.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels } from './export-site.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile, chartCsvInput } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels } from './export-site.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { openHeaderFixed, keepSiteHeaderFixed, withSiteHeaderFixed } from './header-fixed.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
@@ -248,7 +248,9 @@ let page = new URLSearchParams(location.search).get('page') || null;
 const pageModel = page && await pageStart(page);
 if (!pageModel) page = null; // an unknown or odd name edits the demo
 const startModel = () => (page ? structuredClone(pageModel) : demoModel());
-let model = withSiteHeaderFixed(withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter((await fillPictures(load())) ?? startModel())), page))); // and the Mobile Information Bar (info-bar.js) // the footer and the Announcement Bar (announcement-bar.js) as last saved on any page (site-footer.js); its pictures from the store (picture-store.js)
+let savedBaseline = draftBaseline(window, keyFor(page));
+const openedSave = { raw: savedBaseline.raw, rev: revisionOf(savedBaseline.revision) };
+let model = withSiteHeaderFixed(withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter((await fillPictures(load(openedSave.raw))) ?? startModel())), page))); // and the Mobile Information Bar (info-bar.js) // the footer and the Announcement Bar (announcement-bar.js) as last saved on any page (site-footer.js); its pictures from the store (picture-store.js)
 model = withSiteCode(model); // Code Injection's Site Header and Footer as last saved on any page (code-injection.js)
 let savedJson = JSON.stringify(model);
 let bp = 'desktop';
@@ -277,22 +279,20 @@ let doc = null;
 let win = null;
 
 // ---------- storage ----------
-function load() {
+function load(raw) {
   try {
-    const raw = localStorage.getItem(keyFor(page));
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
 }
 // The page as json, its pictures kept in the picture store and 'store:' references in its text (picture-store.js).
-// 'ok', else 'full' or 'blocked' as the browser said.
-async function persist(json) {
-  const out = await stashPictures(json);
+// 'ok', 'changed' if another writer intervened, or 'full' or 'blocked' as the browser said.
+async function persist(json, write, afterWrite, drafts, ownsSave) {
+  const out = await stashPictures(json, ownsSave);
   if (out.fail) return out.fail;
   try {
-    localStorage.setItem(keyFor(page), out.json);
-    return 'ok';
+    return (await write(out.json, afterWrite, drafts)) ? 'ok' : 'changed';
   } catch (e) {
     return failOf(e);
   }
@@ -344,7 +344,7 @@ function commit(before, label, force = false, base = before, placed = null) {
   redoStack.length = 0;
   trash.note(before, model, layerLabel); // blocks the step took off the page, for Layers' Removed list (block-trash.js)
   followPhoneRows(base, placed, foot, alone);
-  keepDraft(keyFor(page), JSON.stringify(model), savedJson); // a closed tab offers it back (draft-keep.js)
+  keepDraft(keyFor(page), JSON.stringify(model), savedJson, window, savedBaseline); // a closed tab offers it back (draft-keep.js)
   keepSteps();
   note(label);
   updateUi();
@@ -526,7 +526,7 @@ function undo(button = false, pick = false) {
   refitScrollingUndone(now, lines);
   syncLayouts();
   revealUndone(now);
-  keepDraft(keyFor(page), JSON.stringify(model), savedJson); // undone to the saved page: no draft (draft-keep.js)
+  keepDraft(keyFor(page), JSON.stringify(model), savedJson, window, savedBaseline); // undone to the saved page: no draft (draft-keep.js)
   keepSteps();
   redrawCodeModal(); // an open Code Editor view shows the block undone (code-file.js)
   if (ed || bare) select(null); else if (pick || !selectKept(selWas)) backToField(held);
@@ -544,7 +544,7 @@ function redo(pick = false) {
   const selAfter = passSel('redo', redoStack, undoStack); // the selection held after the step (undo-select.js)
   const had = new Set(model.sections.flatMap((o) => o.blocks.map((x) => x.id)));
   const json = redoStack.pop();
-  model = JSON.parse(json); keepDraft(keyFor(page), json, savedJson); keepSteps(); // draft-keep.js, undo-keep.js
+  model = JSON.parse(json); keepDraft(keyFor(page), json, savedJson, window, savedBaseline); keepSteps(); // draft-keep.js, undo-keep.js
   // A rule S hold undone comes back with its Redo and falls when let go (CAP-R2HOLDVIEWUNDO-A/B.json E: held 1/2/7/15, Cmd+Z
   // 1/2/7/10, Cmd+Shift+Z 1/2/7/15, Escape 1/2/5/15).
   if (holdUndone?.json === json) { unsettled = holdUndone.hold; holdUndone = null; }
@@ -2871,7 +2871,7 @@ function renderBlockPanel() {
     : b.type === 'social' ? (() => { const l = socialLook(b, bp === 'mobile'); return { kind: 'social', links: socialList(), err: socErr, socialMode: b.socialMode, shareOff: b.shareOff, iconBorder: l.iconBorder, iconStyle: l.iconStyle, iconThick: l.iconThick, iconSize: l.iconSize, align: l.align, showNames: l.showNames, socialLayout: l.socialLayout }; })()
     : b.type === 'map' ? { kind: 'map', ...mapOf(b), mapName: b.mapName, mapAddress: b.mapAddress, mapCity: b.mapCity, mapCountry: b.mapCountry }
     : b.type === 'form' ? { kind: 'form', sendTo: b.sendTo, sendAddress: b.sendAddress, sendEmail: b.sendEmail, fieldShape: formValues(model.siteStyles).shape, formName: b.formName || `${pageTitle()} Form`, button: b.button || 'Send', ...formView(b, bp), highlight: b.highlight || 'none', fihOpen, lightboxBg: shapeColorOf(b, 'lightboxBg'), fields: b.fields || [], post: postOf(b), pages: siteLinkGroups() }
-    : b.type === 'embed' ? { kind: 'embed', html: b.html, as: b.embedAs || 'link', url: b.embedUrl, invalid: b.embedInvalid, description: b.description, video: b.embedAs !== 'code' && !!embedVideo(b.embedUrl), thumb: !!b.embedThumb, thumbSrc: b.embedThumbSrc }
+    : b.type === 'embed' ? { kind: 'embed', html: b.html, as: b.embedAs || 'link', url: b.embedUrl, invalid: b.embedInvalid, description: b.description, video: b.embedAs !== 'code' && embedPlayer(b.embedUrl)?.kind === 'video', thumb: !!b.embedThumb, thumbSrc: b.embedThumbSrc }
     : b.standin === 'quote' ? { kind: 'quote', ...quoteOf(b), appear: b.appear, quoteStyle: b.quoteStyle, quoteShare: !!b.quoteShare }
     : b.standin === 'newsletter' ? { kind: 'newsletter', ...newsletterOf(b), post: postOf(b), pages: siteLinkGroups() }
     : b.type === 'scrolling' ? { kind: 'scrolling', ...scrollOf(b, bp), sizeMore: scrMore === b.id, href: b.href, linkHeld: scrollLinkHeld(b), pages: siteLinkGroups(), item: scrView?.bid === b.id && designTab === 'Content' ? scrView.n : null }
@@ -3018,13 +3018,13 @@ dialogEl.addEventListener('click', (e) => {
   if (answer) {
     answer.closest('.dl-confirm').remove(); dialogEl.querySelector('.dl-veil')?.remove();
     // The focus goes back, never to the page: Cancel to Update, Confirm to the Chart Data box (inferred, not read on the oracle).
-    if (answer.dataset.dlConfirm === 'ok') { const t = dialogEl.querySelector('[data-dl-area]'); setDialogValue(t.dataset.dlArea, parseCsv(t.value)); dialogEl.querySelector('[data-dl-area]')?.focus({ preventScroll: true }); }
+    if (answer.dataset.dlConfirm === 'ok') { const t = dialogEl.querySelector('[data-dl-area]'); setDialogValue(t.dataset.dlArea, parseCsv(chartCsvInput(t))); dialogEl.querySelector('[data-dl-area]')?.focus({ preventScroll: true }); }
     else dialogEl.querySelector('[data-dl-action="csv"]')?.focus({ preventScroll: true });
   }
 });
 dialogEl.addEventListener('input', (e) => {
   const area = e.target.closest('[data-dl-area]');
-  if (area && sel) { const u = dialogEl.querySelector('[data-dl-action="csv"]'); if (u) u.disabled = area.value === chartCsv(chartOf(B(sel.sid, sel.bid)).data); return; }
+  if (area && sel) { const u = dialogEl.querySelector('[data-dl-action="csv"]'); if (u) u.disabled = chartCsvInput(area) === chartCsv(chartOf(B(sel.sid, sel.bid)).data); return; }
   if (e.target.matches?.('[data-dl="scUrl"]')) e.target.removeAttribute('aria-invalid'); // typing clears the refusal
   const r = e.target.closest('input[type="range"][data-dl]');
   if (r) r.parentElement.querySelector('.dl-count').textContent = r.dataset.suffix ? `${r.getAttribute('aria-label')} ${r.value}${r.dataset.suffix}` : `${r.value} ${r.getAttribute('aria-label')}`;
@@ -9879,13 +9879,26 @@ function closeFontList() {
   siteStyles.querySelector(`[data-ss-fontrow="${fontPop.key}"]`)?.setAttribute('aria-expanded', 'false');
   fontPop = null; fontList.hidden = true; fontList.innerHTML = '';
 }
+function prepareFontRows(host) {
+  for (const row of host.querySelectorAll('[data-ss-custom]')) {
+    const pick = row.dataset.ssFont;
+    if (!pick.startsWith('"')) continue;
+    // The row value includes the CSS quotes. Its label and sample use the uploaded face's name.
+    const { name, css } = siteFontFamily(pick, model.siteStyles);
+    row.style.fontFamily = css;
+    row.setAttribute('aria-label', name);
+    row.firstElementChild.textContent = name;
+    row.nextElementSibling.setAttribute('aria-label', `Remove ${name}`);
+  }
+  fontRowFocus(host);
+  fontPop.watch = watchFontRows(host);
+}
 function fontRowsNow() {
   const host = fontList.querySelector('.ss-fl-scroll'), top = host.scrollTop;
   fontPop.watch?.disconnect();
-  host.innerHTML = fontRowsHtml(model.siteStyles, fontPop.key, fontPop.query);
+  host.innerHTML = fontRowsHtml(fontPickerStyles(model.siteStyles, fontPop.key), fontPop.key, fontPop.query);
   host.scrollTop = top;
-  fontRowFocus(host);
-  fontPop.watch = watchFontRows(host);
+  prepareFontRows(host);
 }
 // The tiles of a Font Packs tab draw in their own fonts: those load when the tab first opens, a name at a time, so the panel still works offline.
 const packFontsDone = new Set();
@@ -9906,11 +9919,10 @@ document.addEventListener('pointerdown', (e) => { if (ssTierFont && !e.target.cl
 function openFontList(btn) {
   fontPop = { key: btn.dataset.ssFontrow, query: '' };
   btn.setAttribute('aria-expanded', 'true');
-  fontList.innerHTML = fontListHtml(model.siteStyles, fontPop.key);
+  fontList.innerHTML = fontListHtml(fontPickerStyles(model.siteStyles, fontPop.key), fontPop.key);
   fontList.style.top = `${fontListTop(btn.getBoundingClientRect().bottom, innerHeight)}px`;
   fontList.hidden = false;
-  fontRowFocus(fontList.querySelector('.ss-fl-scroll'));
-  fontPop.watch = watchFontRows(fontList.querySelector('.ss-fl-scroll'));
+  prepareFontRows(fontList.querySelector('.ss-fl-scroll'));
 }
 // Upload (ours): a font file becomes a custom font the rows can pick, one undo step; Remove takes it out, one undo step, and the
 // rows that used it go back to the pack's font.
@@ -9925,7 +9937,7 @@ fontList.addEventListener('change', (e) => {
   const name = fontFileName(file.name), read = new FileReader();
   read.onload = () => {
     if (!fontPop) return;
-    setSiteStyleKeys(`upload font ${name}`, (st) => ({ ...st, fonts: [...(st.fonts || []).filter((f) => f?.name !== name), { name, src: String(read.result) }] }));
+    setSiteStyleKeys(`upload font ${name}`, (st) => addCustomFont(st, name, String(read.result)));
     fontRowsNow();
   };
   read.onerror = () => fontRefuse(`${file.name} could not be read`);
@@ -9935,10 +9947,8 @@ fontList.addEventListener('click', (e) => {
   if (e.target.closest('.ss-fl-up')) { fontList.querySelector('.ss-fl-file')?.click(); return; }
   const gone = e.target.closest('[data-ss-font-remove]')?.dataset.ssFontRemove;
   if (gone) {
-    setSiteStyleKeys(`remove font ${gone}`, (st) => {
-      const type = Object.fromEntries(Object.entries(st.type || {}).map(([k, t]) => { if (t?.family !== gone) return [k, t]; const { family, ...rest } = t; return [k, rest]; }));
-      return { ...st, fonts: (st.fonts || []).filter((f) => f?.name !== gone), ...(st.type ? { type } : {}) };
-    });
+    const { name } = siteFontFamily(gone, model.siteStyles);
+    setSiteStyleKeys(`remove font ${name}`, (st) => removeCustomFont(st, gone));
     fontRowsNow();
     return;
   }
@@ -9947,7 +9957,8 @@ fontList.addEventListener('click', (e) => {
   const key = fontPop.key, f = pick.dataset.ssFont, rows = () => [...fontList.querySelectorAll('.ss-fl-row')];
   // A pick from a focused row keeps the focus on that font's row nearest where it was, through the redraw.
   const at = document.activeElement === pick ? rows().indexOf(pick) : -1;
-  recentFonts.add(f);
+  // Quoted uploads belong to Custom and would request a web font from Recent after removal.
+  if (!pick.hasAttribute('data-ss-custom') || !f.startsWith('"')) recentFonts.add(f);
   setSiteStyleKeys(`${key} font ${f}`, (st) => { st.type = { ...(st.type || {}), [key]: { ...(st.type?.[key] || {}), family: f } }; return st; });
   fontRowsNow();
   if (at < 0) return;
@@ -11421,23 +11432,44 @@ bindTidy({ frame, off: () => !!editing || !!gesture || document.body.classList.c
 function isDirty() { return JSON.stringify(model) !== savedJson || !!(editing && !editing.atMark && editing.ce.innerHTML !== B(editing.sid, editing.bid).html); } guardLeave(window, isDirty); // leave-guard.js
 // Save's path, for the button and for Autosave: true when the page is kept.
 // The page as it was when Save was pressed is what is kept, though the pictures are written first.
-async function savePage() {
+async function savePage(write, signal) {
   if (editing) finishTextEdit(); // The words still in the edit go in, as with Exit
-  clearDraft(keyFor(page)); // Save keeps them now; first, so the draft takes no room Save needs (draft-keep.js)
-  const json = JSON.stringify(model);
-  let kept = await persist(json);
-  while (kept === 'full' && dropOldestVersion(keyFor(page))) kept = await persist(json); // a full store: the oldest kept saves go first
-  if (kept === 'ok') {
-    keepSiteFooter(model); // every page draws this footer from now on (site-footer.js)
-    keepSiteAnnouncement(model); // and this Announcement Bar (announcement-bar.js)
-    keepSiteHeaderFixed(model); // and the header's Fixed Position (header-fixed.js)
-    keepSitePromo(model); // and this Promotional Pop-up (promo-popup.js)
-    keepSiteInfo(model); // and this Mobile Information Bar (info-bar.js)
-    keepSiteCode(model); // and Code Injection's Site Header and Footer (code-injection.js)
+  const json = JSON.stringify(model), key = keyFor(page);
+  const drafts = draftForSave(key, savedJson, json, () => JSON.stringify(model), window, savedBaseline);
+  const ownsSave = () => !signal?.aborted && drafts.ownsSave();
+  let pageKept = false;
+  const afterWrite = (reclaimed) => {
     savedJson = json;
-    keepVersion(keyFor(page), savedJson); // the save menu lists it (save-versions.js)
-    note('Saved to this browser');
-  } else {
+    savedBaseline = draftBaseline(window, key);
+    pageKept = true;
+    return drafts.finish(reclaimed);
+  };
+  let kept = await persist(json, write, afterWrite, drafts, ownsSave);
+  while (kept === 'full') {
+    // Picture storage can report quota without reaching the guarded page write.
+    if (!ownsSave()) { updateUi(); return false; }
+    const dropped = await drafts.guardQuotaRetry(() => signal?.aborted ? null : dropOldestVersion(key));
+    if (dropped === null) { updateUi(); return false; }
+    if (!dropped) break;
+    kept = await persist(json, write, afterWrite, drafts, ownsSave);
+  }
+  if (signal?.aborted) return false;
+  if (pageKept) {
+    // Another Save can take over while draft recovery is waiting on IndexedDB.
+    const published = await drafts.publish(() => {
+      const snapshot = JSON.parse(json);
+      keepSiteFooter(snapshot); // every page draws this footer from now on (site-footer.js)
+      keepSiteAnnouncement(snapshot); // and this Announcement Bar (announcement-bar.js)
+      keepSiteHeaderFixed(snapshot); // and the header's Fixed Position (header-fixed.js)
+      keepSitePromo(snapshot); // and this Promotional Pop-up (promo-popup.js)
+      keepSiteInfo(snapshot); // and this Mobile Information Bar (info-bar.js)
+      keepSiteCode(snapshot); // and Code Injection's Site Header and Footer (code-injection.js)
+      keepVersion(key, json); // the save menu lists it (save-versions.js)
+      return true;
+    });
+    if (!published) { updateUi(); return false; }
+    note(kept === 'ok' ? 'Saved to this browser' : 'Page saved. Draft recovery could not be updated.');
+  } else if (kept !== 'changed') {
     note(kept === 'full' ? "This browser's storage is full: Download Page File in the developer menu keeps this page" : 'Save failed: storage is blocked');
   }
   updateUi();
@@ -11445,26 +11477,39 @@ async function savePage() {
 }
 // Open theirs (save-conflict.js): the page another tab saved, as one undo step, so Cmd+Z brings this tab's work back; it is
 // the saved page now. The steps kept for a reload go, as when another tab's Save opens on a reload (undo-keep.js).
-async function openTheirs() {
-  const stored = load();
+async function openTheirs(raw, signal) {
+  const stored = load(raw);
   if (!stored?.sections) return false;
+  const theirsBaseline = draftBaseline(window, keyFor(page));
+  if (theirsBaseline.raw !== raw) return false;
   const theirs = withSiteCode(withSiteHeaderFixed(withSiteInfo(withSitePromo(withSiteAnnouncement(withSiteFooter((await fillPictures(stored)) ?? startModel())), page))));
+  if (signal?.aborted) return false;
   if (editing) finishTextEdit();
   closeFloating(); closeSectionPanel();
   const before = JSON.stringify(model), label = 'Opened the page saved in another tab';
   select(null); model = theirs; ruleForget(); renderAll();
+  const clearing = clearDraft(keyFor(page), savedJson, window, savedBaseline, theirsBaseline);
   savedJson = JSON.stringify(model);
+  savedBaseline = theirsBaseline;
   if (savedJson !== before) { pushStep(undoStack, before, label); redoStack.length = 0; }
-  clearDraft(keyFor(page)); keepUndo(keyFor(page), () => ({ modelJson: savedJson, stack: [], redo: [] }));
+  keepUndo(keyFor(page), () => ({ modelJson: savedJson, stack: [], redo: [] }));
   note(label); updateUi();
+  await clearing;
   return true;
 }
-saveConflict = bindSaveConflict({ win: window, key: keyFor(page), save: savePage, open: openTheirs, status: () => updateUi(), back: $('save') });
+saveConflict = bindSaveConflict({ win: window, key: keyFor(page), save: savePage, open: openTheirs, started: openedSave,
+  draftForLease: () => {
+    if (editing) finishTextEdit();
+    const readModel = () => JSON.stringify(model);
+    return draftForSave(keyFor(page), savedJson, readModel(), readModel);
+  },
+  status: () => updateUi(), back: $('save'), unavailable: () => { note('Save failed: this browser could not lock page storage'); updateUi(); } });
 // Save by hand: Cancel and Open theirs keep nothing, so Autosave's mark is left as it was.
 const saveAsked = async () => { const kept = await saveConflict.save(); if (kept !== null) autoSave.saved(kept); return kept; };
 $('save').addEventListener('click', saveAsked);
 // Autosave waits while another tab's Save is unanswered: only Save asks.
-autoSave = bindAutoSave({ toggle: $('autosave'), saveButton: $('save'), save: () => saveConflict.save(), dirty: isDirty, busy: () => !!editing || !!gesture || document.body.classList.contains('is-preview') || saveConflict.stale() }); // auto-save.js
+autoSave = bindAutoSave({ toggle: $('autosave'), saveButton: $('save'), save: () => saveConflict.save({ automatic: true }), dirty: isDirty,
+  saving: saveConflict.pending, busy: () => !!editing || !!gesture || document.body.classList.contains('is-preview') || saveConflict.stale() }); // auto-save.js
 // Exit (Y3, parity/findings/EXIT.json): with unsaved changes the oracle asks "Exit Without
 // Saving?" with Save and Exit and no Cancel; Escape closes the question and keeps editing.
 // Exit discards the changes. Ours then opens the published page with the saved model.
@@ -11507,10 +11552,10 @@ savesMenu({ button: $('save'), key: keyFor(page), off: () => !!editing || !!gest
     if (JSON.stringify(m) === before) { note('That save is the page already'); updateUi(); return; }
     select(null); model = m; ruleForget(); renderAll();
     pushStep(undoStack, before, label); redoStack.length = 0;
-    keepDraft(keyFor(page), JSON.stringify(model), savedJson); keepSteps(); // draft-keep.js, undo-keep.js
+    keepDraft(keyFor(page), JSON.stringify(model), savedJson, window, savedBaseline); keepSteps(); // draft-keep.js, undo-keep.js
     note(label); updateUi();
   } });
-$('exit-discard').addEventListener('click', () => { model = JSON.parse(savedJson); clearDraft(keyFor(page)); leave(); });
+$('exit-discard').addEventListener('click', async () => { model = JSON.parse(savedJson); await clearDraft(keyFor(page), savedJson, window, savedBaseline); leave(); });
 // The question is modal: no key reaches the editor or its panels behind it. Escape closes only the question,
 // Tab and Shift+Tab go round Save and Exit, Enter and Space press the focused one; Delete, arrows and Cmd+Z do nothing.
 window.addEventListener('keydown', (e) => {
@@ -11952,7 +11997,7 @@ function boot() {
   { const q = takeFind(page); if (q) requestAnimationFrame(() => requestAnimationFrame(() => findBar.open(q))); } // opened from Find's All pages (find-pages.js)
   { const at = new URLSearchParams(location.search).get('section'); if (at && S(at)) requestAnimationFrame(() => requestAnimationFrame(() => sectionEl(at)?.scrollIntoView({ block: 'start', behavior: 'instant' }))); } // ?section=id, from a published page's Edit button (page-edit-link.js)
   { const r = takeShow(page); if (r) requestAnimationFrame(() => requestAnimationFrame(() => showProblem(r))); } // Show from Export's check on another page (export-check.js)
-  offerDraft(keyFor(page), savedJson, (m) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); select(null); model = m; ruleForget(); renderAll(); pushStep(undoStack, before, 'Restored unsaved changes'); redoStack.length = 0; keepSteps(); note('Restored unsaved changes'); updateUi(); });
+  offerDraft(keyFor(page), savedJson, (m) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); select(null); model = m; ruleForget(); renderAll(); pushStep(undoStack, before, 'Restored unsaved changes'); redoStack.length = 0; keepSteps(); note('Restored unsaved changes'); updateUi(); }, window, savedBaseline);
   // Expose state for automated checks (cmux / Playwright).
   // Replay mode (?replay) always hides the inspector so the canvas width matches the oracle frame.
   if (new URLSearchParams(location.search).has('replay')) document.body.classList.add('is-replay');

@@ -3,6 +3,11 @@
 // about/index.html, a -2 name its own folder), so a static host opens them at /about/. 404.html, site.css and site.js
 // stay at the top. Each file's links to the site's files (header nav, text links, Buttons, ?find links, site.css,
 // site.js) are written relative to its own folder, so the site also opens from the unzipped folder.
+import { rewriteExportLinkAttributes } from './export-page-links.js';
+import { assertExportPaths, encodeFilePath, isExportPath } from './export-paths.js';
+
+export { assertExportPaths, encodeFilePath, exportPathKey, isExportPath, isSiteAssetPath } from './export-paths.js';
+
 const FOLDERS_KEY = 'fluid-editor:export-folders:v1';
 const TAG = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[|<(\/?)([a-z][\w:.-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>/gi;
 const ATTR = /(\s+)([^\s=/"'<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?/g;
@@ -12,11 +17,7 @@ const HEAD_TAGS = new Set(['base', 'link', 'meta', 'noscript', 'script', 'style'
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
 const SVG_HTML = new Set(['desc', 'foreignobject', 'title']);
 const MATH_TEXT = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
-const SITE_FILES = new Set(['site.css', 'site.js', 'search-index.js', 'llms.txt', 'sitemap.xml', 'robots.txt', 'feed.xml', '_redirects']);
 const escapeHtml = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-
-export const encodeFilePath = (path) => path.split('/').map((part) => encodeURIComponent(part.toWellFormed())
-  .replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)).join('/');
 
 export function decodeExportText(text) {
   return text.replace(/&(?:#(?:(\d+)|x([\da-f]+));?|([a-z]+);)/gi, (all, dec, hex, name) => {
@@ -140,65 +141,14 @@ export function rewriteFileLinks(html, names, hrefOf) {
   const byName = new Map(names.map((name) => [name, name]));
   const byPath = new Map(names.map((name) => [encodeFilePath(name), name]));
   const find = (map, path) => map.get(path) ?? map.get(`${path}.html`);
-  const out = [];
-  let at = 0;
-  for (const tag of exportTags(html, { includeTemplates: true })) {
-    if (tag.close) continue;
-    const text = changeExportAttributes(tag, (key, href) => {
-      if (key !== 'href' && key !== 'src') return undefined;
-      href = href.trim();
-      if (!href || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#|\?)/i.test(href)) return undefined;
-      const cut = href.search(/[?#]/), suffix = cut < 0 ? '' : href.slice(cut);
-      const path = (cut < 0 ? href : href.slice(0, cut)).replace(/^\.?\//, '').replace(/\/$/, '');
-      const encoded = path.replace(/%[\da-f]{2}/gi, (p) => p.toUpperCase());
-      const name = path ? find(byPath, encoded) ?? find(byName, path) : href.startsWith('/') ? names[0] : undefined;
-      return name === undefined ? undefined : hrefOf(name, suffix, key, tag.name);
-    });
-    if (text === tag.text) continue;
-    out.push(html.slice(at, tag.at), text);
-    at = tag.at + tag.text.length;
-  }
-  return out.join('') + html.slice(at);
-}
-
-const ASCII_BYTE = /^[0-7][\da-f]$/i;
-
-// Resolve nested ASCII escapes for validation without changing literal percent signs in the archive name.
-function decodedPathPart(part) {
-  if (!part.includes('%')) return part;
-  const chars = [];
-  for (let c of part) {
-    while (chars.at(-2) === '%' && ASCII_BYTE.test(chars.at(-1) + c)) {
-      c = String.fromCharCode(parseInt(chars.pop() + c, 16));
-      chars.pop();
-    }
-    chars.push(c);
-  }
-  return chars.join('');
-}
-
-export const isExportPath = (name) => typeof name === 'string' && name.isWellFormed() && name.split('/').every((part) => {
-  const decoded = decodedPathPart(part);
-  return decoded.length > 0 && !/^[. ]+$|[:/\\\u0000-\u001f\u007f]/.test(decoded);
-});
-
-export const exportPathKey = (path) => path.normalize('NFC').toLowerCase();
-export const isSiteAssetPath = (path) => SITE_FILES.has(exportPathKey(path.split('/', 1)[0]));
-
-export function assertExportPaths(names) {
-  const paths = new Set();
-  for (const name of names) {
-    if (!isExportPath(name)) throw new TypeError(`Invalid export path: ${name}`);
-    const key = exportPathKey(name);
-    if (paths.has(key)) throw new Error(`Duplicate export path: ${name}`);
-    paths.add(key);
-  }
-  for (const key of paths) {
-    for (let slash = key.indexOf('/'); slash >= 0; slash = key.indexOf('/', slash + 1)) {
-      const folder = key.slice(0, slash);
-      if (paths.has(folder)) throw new Error(`Export file also used as a folder: ${folder}`);
-    }
-  }
+  return rewriteExportLinkAttributes(html, (href, key, tag) => {
+    if (!href || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#|\?)/i.test(href)) return undefined;
+    const cut = href.search(/[?#]/), suffix = cut < 0 ? '' : href.slice(cut);
+    const path = (cut < 0 ? href : href.slice(0, cut)).replace(/^\.?\//, '').replace(/\/$/, '');
+    const encoded = path.replace(/%[\da-f]{2}/gi, (p) => p.toUpperCase());
+    const name = path ? find(byPath, encoded) ?? find(byName, path) : href.startsWith('/') ? names[0] : undefined;
+    return name === undefined ? undefined : hrefOf(name, suffix, key, tag);
+  }, { normalize: true });
 }
 
 // A file's folder name: the first page is index.html, every other page but 404.html goes in a folder of its name.

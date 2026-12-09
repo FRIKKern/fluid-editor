@@ -3,6 +3,7 @@
 // hsl values in the order of VARS. Fonts load from Google Fonts by name, as Poppins does (O2).
 import { assignCss } from './assign-styles.js';
 import { FONT_PACK_TABS } from './font-pack-list.js';
+import { fontFamily, fontName, isFontName } from './font-names.js';
 import { brightness } from './color-math.js';
 import { themeRowsCss } from './theme-rows.js';
 import { tierCss, tierSelector } from './button-tiers.js';
@@ -115,21 +116,70 @@ export function baseSize(styles) {
 const family = (f) => `"${f}"`;
 const fontUrl = (f, w) => `https://fonts.googleapis.com/css2?family=${f.replace(/ /g, '+')}${w && w !== 400 ? `:wght@${w}` : ''}&display=swap`;
 export const fontLink = (f, w) => `<link rel="stylesheet" data-fe-site-styles href="${fontUrl(f, w)}">`;
-// The font list's names (U12, CAP-U12FONTLIST.json). A stack is the visitor's own fonts, with nothing to load. A name loads every weight the
+// The font list's names (U12, CAP-U12FONTLIST.json). Stacks and generic families use local fonts. A name loads every weight the
 // service has, since asking for one it lacks fails, and 6 names have no 400. 16 of the 1494 aren't served (Adelle Sans, new on the trial of 2026-11-18, is one): their row and value work, and the page falls back.
-export const isFontStack = (f) => f.includes(',');
-export const fontName = (f) => f.split(',')[0].replace(/"/g, '').trim();
-export const fontFamilyCss = (f) => (isFontStack(f) ? f : `"${fontName(f)}", sans-serif`);
+export { fontName };
+export const isFontStack = (f) => fontFamily(f).local;
 const ALL_WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900].flatMap((w) => [w, `${w}i`]).join(',');
-export const fontListLink = (f) => `<link rel="stylesheet" data-fe-site-styles href="https://fonts.googleapis.com/css?family=${fontName(f).replace(/ /g, '+')}:${ALL_WEIGHTS}&display=swap">`;
-// Custom fonts (ours): siteStyles.fonts holds { name, src }, the file as a data URL. The page draws one from an @font-face rule, so it asks the font service for nothing.
+export const fontListLink = (f) => {
+  const query = new URLSearchParams({ family: fontName(f) });
+  return `<link rel="stylesheet" data-fe-site-styles href="https://fonts.googleapis.com/css?${query}:${ALL_WEIGHTS}&amp;display=swap">`;
+};
+// Custom fonts store a name and a data URL for the page's @font-face rule.
 // An entry whose name or src could end its CSS string or the style element (a hand-made model file) is left out.
 const customFonts = (styles) => (Array.isArray(styles?.fonts) ? styles.fonts : [])
   .filter((f) => typeof f?.name === 'string' && f.name && !/[",\\<>]/.test(f.name) && typeof f.src === 'string' && /^data:[^"<>\\)\s]*$/.test(f.src));
-export const customFontNames = (styles) => customFonts(styles).map((f) => f.name);
+// The picker quotes uploaded generic names so the bare value still means the CSS generic.
+const customFontPick = (name) => fontFamily(name).css === name.toLowerCase() ? family(name) : name;
+// Only new uploads that collide with generics require a quoted pick. Older pages saved the exact upload name.
+const matchesCustomFont = (font, pick) => (!font.quoted && font.name === pick) || customFontPick(font.name) === pick;
+const customFontForPick = (styles, pick) => customFonts(styles).find((font) => matchesCustomFont(font, pick));
+export function addCustomFont(styles, name, src) {
+  const fonts = Array.isArray(styles?.fonts) ? styles.fonts : [];
+  const pick = customFontPick(name);
+  const font = pick === name ? { name, src } : { name, src, quoted: true };
+  const next = { ...styles, fonts: [...fonts.filter((f) => f?.name !== name), font] };
+  // Keep bare picks attached to their legacy face if its file is replaced.
+  if (font.quoted && styles?.type && customFontForPick(styles, name)) {
+    next.type = Object.fromEntries(Object.entries(styles.type).map(([key, row]) =>
+      [key, row?.family === name ? { ...row, family: pick } : row]));
+  }
+  return next;
+}
+export const customFontNames = (styles) => customFonts(styles).map(({ name }) => customFontPick(name));
+// Render the active row using its current picker value without changing the saved family.
+export function fontPickerStyles(styles, key) {
+  const row = styles?.type?.[key];
+  const own = customFontForPick(styles, row?.family);
+  if (!own) return styles;
+  const pick = customFontPick(own.name);
+  if (pick === row.family) return styles;
+  return { ...styles, type: { ...styles.type, [key]: { ...row, family: pick } } };
+}
+export const siteFontFamily = (f, styles) => {
+  const own = customFontForPick(styles, f);
+  return own ? fontFamily(own.name, true) : fontFamily(f);
+};
+export const fontFamilyCss = (f, styles) => siteFontFamily(f, styles).css;
 export const customFontCss = (styles) => customFonts(styles)
   .map((f) => `@font-face { font-family: "${f.name}"; src: url("${f.src}"); font-display: swap; }\n`).join('');
-export const pickedFonts = (styles) => { const own = customFontNames(styles); return [...new Set(Object.values(styles?.type || {}).map((t) => t?.family).filter((f) => f && !own.includes(f)))]; };
+export const pickedFonts = (styles) => {
+  const own = customFonts(styles);
+  const picks = Object.values(styles?.type || {}).map((t) => t?.family);
+  return [...new Set(picks.filter((f) => isFontName(f) && !own.some((font) => matchesCustomFont(font, f))))];
+};
+export function removeCustomFont(styles, pick) {
+  const own = customFontForPick(styles, pick);
+  if (!own) return styles;
+  const fonts = styles.fonts.filter((f) => f?.name !== own.name);
+  if (!styles.type) return { ...styles, fonts };
+  const type = Object.fromEntries(Object.entries(styles.type).map(([key, row]) => {
+    if (!matchesCustomFont(own, row?.family)) return [key, row];
+    const { family, ...rest } = row;
+    return [key, rest];
+  }));
+  return { ...styles, fonts, type };
+}
 
 // Headings, Paragraphs and Spacing rows (parity/findings/CAP-SITESTYLEROWS.json): each is one of the
 // page's own values. Line Height in em, Letter Spacing in rem for headings and em for paragraphs, sizes as the value in the size formula.
@@ -141,9 +191,9 @@ const TT = { Uppercase: 'uppercase', Lowercase: 'lowercase', Capitalize: 'capita
 // Miscellaneous ('tags and prices'): a Menu's prices, a Product's price, an Archive's dates and counts. Only the rows set are written.
 // Size 1 is each part's read size (site.css: 16px, 17.68px, and the archive list's 16px and group name's 22.4px as 1em), its lines 1.4 of it.
 const MISC_PARTS = [['.menu-item-price-bottom', '16px'], ['.product-price', '17.68px'], ['.archive-item-date-after', '1em'], ['.archive-group-count', '1em']];
-function miscCss(m) {
+function miscCss(m, styles) {
   if (!m) return '';
-  const rule = [m.family ? `font-family: ${fontFamilyCss(m.family)};` : '', m.weight ? `font-weight: ${m.weight};` : '', m.style ? `font-style: ${m.style.toLowerCase()};` : '',
+  const rule = [isFontName(m.family) ? `font-family: ${fontFamilyCss(m.family, styles)};` : '', m.weight ? `font-weight: ${m.weight};` : '', m.style ? `font-style: ${m.style.toLowerCase()};` : '',
     m.ls != null ? `letter-spacing: ${m.ls}em;` : '', m.tt ? `text-transform: ${TT[m.tt]};` : '', m.lh != null ? `line-height: ${m.lh}em;` : m.size != null ? 'line-height: 1.4;' : ''].join(' ').trim();
   let out = rule ? `${MISC_PARTS.map(([sel]) => sel).join(', ')} { ${rule} }\n` : '';
   if (m.size != null) for (const [sel, px] of MISC_PARTS) out += `${sel} { font-size: calc(var(--meta-size-value, 1) * ${px}); }\n`;
@@ -156,7 +206,7 @@ function typeCss(styles) {
     if (h.lh != null) vars += ` --heading-font-line-height: ${h.lh}em;`;
     if (h.ls != null) vars += ` --heading-font-letter-spacing: ${h.ls}rem;`;
     for (const n of [1, 2, 3, 4]) if (h[`s${n}`] != null) vars += ` --heading-${n}-size-value: ${h[`s${n}`]};`;
-    if (h.family) out += `h1, h2, h3, h4, .header-title { font-family: ${fontFamilyCss(h.family)}; }\n`;
+    if (isFontName(h.family)) out += `h1, h2, h3, h4, .header-title { font-family: ${fontFamilyCss(h.family, styles)}; }\n`;
     const rule = [h.weight ? `font-weight: ${h.weight};` : '', h.style ? `font-style: ${h.style.toLowerCase()};` : '', h.tt ? `text-transform: ${TT[h.tt]};` : ''].join(' ').trim();
     if (rule) out += `h1, h2, h3, h4, .header-title { ${rule} }\n`;
     if (h.lh != null || h.ls != null) out += `.header-title { ${h.lh != null ? `line-height: ${h.lh}em;` : ''} ${h.ls != null ? `letter-spacing: ${h.ls}rem;` : ''} }\n`;
@@ -167,7 +217,7 @@ function typeCss(styles) {
     if (p.s1 != null) vars += ` --large-text-size-value: ${p.s1};`;
     if (p.s2 != null) vars += ` --normal-text-size-value: ${p.s2};`;
     if (p.s3 != null) vars += ` --small-text-size-value: ${p.s3};`;
-    if (p.family) out += `body, .header-nav-item, .header-action { font-family: ${fontFamilyCss(p.family)}; }\n`;
+    if (isFontName(p.family)) out += `body, .header-nav-item, .header-action { font-family: ${fontFamilyCss(p.family, styles)}; }\n`;
     const rule = [p.weight ? `font-weight: ${p.weight};` : '', p.style ? `font-style: ${p.style.toLowerCase()};` : '', p.tt ? `text-transform: ${TT[p.tt]};` : ''].join(' ').trim();
     if (rule) out += `body { ${rule} }\n`;
     // The header links follow Paragraphs on the oracle: the same line height, letter spacing and size.
@@ -179,11 +229,11 @@ function typeCss(styles) {
   for (const k of ['primary', 'secondary', 'tertiary']) {
     const t = styles?.type?.[k];
     if (!t) continue;
-    const rule = [t.family ? `font-family: ${fontFamilyCss(t.family)};` : '', t.weight ? `font-weight: ${t.weight};` : '', t.style ? `font-style: ${t.style.toLowerCase()};` : '', t.ls != null ? `letter-spacing: ${t.ls}em;` : '', t.tt ? `text-transform: ${TT[t.tt]};` : '', t.size != null ? `font-size: calc((${t.size} - 1) * 1.2vw + 1rem);` : ''].join(' ').trim();
-    out += `${tierSelector(k)} { ${rule} }\n`;
+    const rule = [isFontName(t.family) ? `font-family: ${fontFamilyCss(t.family, styles)};` : '', t.weight ? `font-weight: ${t.weight};` : '', t.style ? `font-style: ${t.style.toLowerCase()};` : '', t.ls != null ? `letter-spacing: ${t.ls}em;` : '', t.tt ? `text-transform: ${TT[t.tt]};` : '', t.size != null ? `font-size: calc((${t.size} - 1) * 1.2vw + 1rem);` : ''].join(' ').trim();
+    if (rule) out += `${tierSelector(k)} { ${rule} }\n`;
   }
   const m = styles?.type?.misc;
-  out += miscCss(m);
+  out += miscCss(m, styles);
   if (m?.lh != null) vars += ` --meta-font-line-height: ${m.lh}em;`;
   if (m?.ls != null) vars += ` --meta-font-letter-spacing: ${m.ls}em;`;
   if (m?.size != null) vars += ` --meta-size-value: ${m.size};`;

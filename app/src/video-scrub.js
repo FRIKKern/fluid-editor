@@ -6,6 +6,7 @@
 // picture is kept for the session by its quarter second, so moving back shows it at once. Embedded YouTube and Vimeo
 // players have no Seek bar of ours and are left as they are. Ours: not read on the oracle. The page and Export HTML
 // run it inside VIDEO_SEEK_SCRIPT, so bindSeekFrames names nothing outside itself but the time format it is handed.
+import { videoTrimBounds } from './video-trim-bounds.js';
 
 // The video's time under x on a bar at rect: a trimmed video's part (start, end; end 0 is none) spans the bar.
 export const frameTime = (x, rect, duration, start, end) => {
@@ -24,7 +25,7 @@ export const frameSize = (w, h) => {
 };
 
 // fmt writes a time as the label does; the three helpers come in as arguments, since the page runs this as text.
-export function bindSeekFrames(document, fmt = String, frameTime = FRAME_HELPERS.frameTime, frameKey = FRAME_HELPERS.frameKey, frameSize = FRAME_HELPERS.frameSize) {
+export function bindSeekFrames(document, fmt = String, frameTime = FRAME_HELPERS.frameTime, frameKey = FRAME_HELPERS.frameKey, frameSize = FRAME_HELPERS.frameSize, bounds = videoTrimBounds) {
   const win = document.defaultView, THUMB = 12, GAP = 250, KEEP = 600; // thumb width as in site.css; ms between seeks; pictures kept per video
   const playerOf = (t) => t?.closest?.('.native-video-player');
   const quiet = () => !!win.navigator.connection?.saveData && !!win.matchMedia?.('(pointer: coarse)').matches;
@@ -85,7 +86,6 @@ export function bindSeekFrames(document, fmt = String, frameTime = FRAME_HELPERS
     const have = s.pics.get(k);
     if (have) draw(f, have); else go(s);
   };
-  const partOf = (v) => [Number(v.dataset.trimStart) || 0, Number(v.dataset.trimEnd) || 0];
   const leftAt = (seek, along) => seek.offsetLeft + THUMB / 2 + along * (seek.offsetWidth - THUMB);
 
   // A mouse or pen over Seek: the picture at the time video-seek.js has just written in the label.
@@ -94,7 +94,7 @@ export function bindSeekFrames(document, fmt = String, frameTime = FRAME_HELPERS
     if (!seek || !bar || e.pointerType === 'touch') return;
     const v = playerOf(seek)?.querySelector('video'), tip = bar.querySelector('.vp-tip');
     if (!v || !tip || tip.hidden || !Number.isFinite(v.duration) || !v.duration) { hide(bar); return; }
-    const r = seek.getBoundingClientRect(), [a, z] = partOf(v);
+    const r = seek.getBoundingClientRect(), [a, z] = bounds(v);
     const along = Math.max(0, Math.min(1, (e.clientX - r.left - THUMB / 2) / Math.max(1, r.width - THUMB)));
     show(seek, frameTime(e.clientX, { left: r.left + THUMB / 2, width: r.width - THUMB }, v.duration, a, z), leftAt(seek, along));
   }, true);
@@ -108,7 +108,7 @@ export function bindSeekFrames(document, fmt = String, frameTime = FRAME_HELPERS
     if (seek !== finger) return;
     const bar = seek.closest('.vp-bar'), v = playerOf(seek)?.querySelector('video'), tip = bar?.querySelector('.vp-tip');
     if (!v || !Number.isFinite(v.duration) || !v.duration) return;
-    const [a, z] = partOf(v), along = Math.max(0, Math.min(1, Number(seek.value) / 100)), left = leftAt(seek, along);
+    const [a, z] = bounds(v), along = Math.max(0, Math.min(1, Number(seek.value) / 100)), left = leftAt(seek, along);
     const t = frameTime(along, { left: 0, width: 1 }, v.duration, a, z);
     if (tip) {
       const block = seek.closest('.sqs-block-video'), marks = [...(block?.querySelectorAll('.fe-block-caption .fe-chapter[data-name]') || [])].sort((x, y) => x.dataset.t - y.dataset.t);
@@ -128,5 +128,5 @@ export function bindSeekFrames(document, fmt = String, frameTime = FRAME_HELPERS
   document.addEventListener('pointercancel', lift, true);
 }
 const FRAME_HELPERS = { frameTime, frameKey, frameSize };
-// The page runs it as text, handed the label's time format and the three helpers.
-export const seekFramesScript = (fmt) => `(${bindSeekFrames})(document, ${fmt}, ${frameTime}, ${frameKey}, ${frameSize});`;
+// The page runs it as text with its time and frame helpers.
+export const seekFramesScript = (fmt) => `(${bindSeekFrames})(document, ${fmt}, ${frameTime}, ${frameKey}, ${frameSize}, ${videoTrimBounds});`;

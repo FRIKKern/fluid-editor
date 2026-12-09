@@ -80,8 +80,8 @@ const chartRows = (data) => (data.length ? data : [['']]);
 // A Pie Chart drawn as a donut (ours, not on the oracle): its hole as a part of the disc, 0.3 to 0.8; 0 is the whole disc.
 const holeOf = (b) => (dialogValue(b, 'chartType') === 'Pie Chart' && dialogValue(b, 'chartDonut') ? Math.min(80, Math.max(30, Number(dialogValue(b, 'chartHole')) || 50)) / 100 : 0);
 export const chartOf = (b) => ({ type: dialogValue(b, 'chartType'), flip: dialogValue(b, 'chartFlip'), title: dialogValue(b, 'chartTitle'), caption: dialogValue(b, 'chartCaption'), xTitle: dialogValue(b, 'chartXTitle'), yTitle: dialogValue(b, 'chartYTitle'), yStart: dialogValue(b, 'chartAxisStart'), yEnd: dialogValue(b, 'chartAxisEnd'), legend: dialogValue(b, 'chartLegend'), values: dialogValue(b, 'chartValues'), which: valuePickOf(dialogValue(b, 'chartValuesWhich'), dialogValue(b, 'chartType')), palette: dialogValue(b, 'chartPalette'), colors: dialogValue(b, 'chartColors'), line: dialogValue(b, 'chartLine'), points: dialogValue(b, 'chartPoints'), fill: dialogValue(b, 'chartFill'), hole: holeOf(b), prefix: unitOf(dialogValue(b, 'chartPrefix')), suffix: unitOf(dialogValue(b, 'chartSuffix')), data: chartRows(dialogValue(b, 'chartData')) });
-// Plain CSV quoting: a cell holding a comma, a quote, a line break or edge spaces is written in quotes with its quotes doubled, so Update reads it back whole.
-export const csvCell = (c) => (/[",\r\n]|^\s|\s$/.test(c) ? `"${c.replaceAll('"', '""')}"` : c);
+// Quote delimiter characters, quotes, line breaks and edge spaces.
+export const csvCell = (c) => (/[",;|\t\r\n]|^\s|\s$/.test(c) ? `"${c.replaceAll('"', '""')}"` : c);
 export const chartCsv = (data) => data.map((r) => r.map(csvCell).join(',')).join('\n');
 const CSV_CELL = /\s*(?:"((?:[^"]|"")*)"\s*|([^,]*))(,|$)/y;
 const csvLine = (l) => {
@@ -100,7 +100,8 @@ export const parseCsv = (text) => cleanData(readTableText(text) ?? padRows(csvRe
 // downward. Past the grid's edge it grows as the two + do: a row of 0s with an empty label, a series of 0s with an empty name.
 export const pasteCells = (data, [r, k], text) => {
   const block = Array.isArray(text) ? text : text.replace(/\r?\n$/, '').split(/\r?\n/).map((l) => l.split('\t'));
-  const width = Math.max(data[0]?.length ?? 0, k + Math.max(...block.map((l) => l.length)));
+  let width = data[0]?.length ?? 0;
+  for (const row of block) width = Math.max(width, k + row.length);
   const out = data.map((row) => [...row]);
   while (out.length < r + block.length) out.push(['']);
   out.forEach((row, i) => { while (row.length < width) row.push(i ? '0' : ''); });
@@ -362,7 +363,7 @@ function rowHtml(r, cw, b, pages) {
       const out = html.replace(/\0(\d+)\0/g, (_, i) => { const { y, x, w, val, extra, at, name } = cells[i]; return `<input type="text" class="dl-cell${extra}" style="top:${y}px;left:${x}px;width:${w}px" value="${esc(val)}" aria-label="${esc(name)}"${at && !off ? ` data-dl-cell="${at}"` : ' disabled'}>`; });
       return `<div class="${cls}" ${at(r.y, rowsAt.at(-1) + 44, 0, cw + 66)}>${out}<span class="dl-grid-end" style="top:0;left:${plusAt + 44}px"></span></div>`;
     }
-    case 'area': return `<div class="${cls}" ${at(r.y, r.h)}><textarea aria-label="Chart Data" data-dl-area="${r.key}"${dis}>${esc(chartCsv(v))}</textarea></div>`;
+    case 'area': return `<div class="${cls}" ${at(r.y, r.h)}><textarea aria-label="Chart Data" data-dl-area="${r.key}"${dis}>${esc(chartCsv(v)).replaceAll('\r', '&#13;')}</textarea></div>`;
     // Update is off until the box's text differs from the data (CAP-T12CHARTCELLS.json, CAP-T12CHARTCONFIRM.json).
     case 'button': return `<div class="${cls}" ${at(r.y, 44)}><button type="button"${r.action ? ` data-dl-action="${r.action}"` : ''}${dis || (r.action === 'csv' ? ' disabled' : '')}><div>${esc(r.text)}</div></button>${r.accept ? `<input type="file" hidden accept="${r.accept}" aria-label="${esc(r.text)}" data-dl-file="${r.action}">` : ''}</div>`;
     case 'note': return `<div class="${cls}" ${at(r.y, 22)} role="status" data-dl-note></div>`;

@@ -31,11 +31,11 @@ import { compareHtml } from './image-compare.js';
 import { posterHtml } from './image-layout-poster.js'; // the Poster layout's Title, Subtitle and Button
 import { tintOnload, tintStyle, withTint } from './image-tint.js';
 import { ASPECTS, galleryOf, chartOf, CHART_PALETTES } from './dialogs.js';
-import { fullNumber, shortNumber } from './chart-numbers.js';
-import { withUnit, unitHtml } from './chart-units.js';
+import { fullNumber, tickLabels } from './chart-numbers.js';
+import { withUnit, unitHtml, unitAttributes } from './chart-units.js';
 import { valueMarks } from './chart-values.js';
 import { axisTitleBox, axisTitlesOf, axisTitlesSaid, axisTitlesSvg } from './chart-axis-titles.js';
-import { axisRange, barAxis, hasAxisRange } from './chart-y-range.js';
+import { axisRange, axisTicks, barAxis, hasAxisRange } from './chart-y-range.js';
 import { goalOf, axisWithGoal, goalLineSvg, goalDescription, darkestOf } from './chart-goal.js';
 import { seriesColor } from './chart-colors.js';
 import { tileOf, tileHtml } from './standin-tiles.js';
@@ -45,12 +45,14 @@ import { mapNameAttrs, mapPinHtml } from './map-place.js';
 import { htmlLangAttrs, pageLang, seoHeadHtml } from './page-seo.js';
 import { zoneLine } from './form-timezone.js';
 import { pageSeoTitle } from './page-seo-title.js';
+import { decodeHtmlEntities } from './html-entities.js';
 import { pageSchemaHtml } from './page-schema.js';
 import { LIGHTBOX_SCRIPT } from './lightbox.js';
 import { LIGHTBOX_GALLERY_SCRIPT } from './lightbox-gallery.js';
 import { VIDEO_VIEW_SCRIPT } from './video-view.js';
 import { VIDEO_SEEK_SCRIPT } from './video-seek.js';
 import { trimAttrs } from './video-trim.js';
+import { videoTrimBounds } from './video-trim-bounds.js';
 import { speedAttr } from './video-start-speed.js';
 import { labelWithIcon } from './button-icon.js';
 import { VIDEO_RESUME_SCRIPT } from './video-resume.js';
@@ -274,10 +276,20 @@ export function sectionCss(s) {
 export function embedVideo(url) {
   let u;
   try { u = new URL(String(url || '').trim()); } catch { return null; }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
   const host = u.hostname.replace(/^(www\.|m\.)/, ''), path = u.pathname.split('/').filter(Boolean);
   const yt = (id) => (/^[\w-]{6,}$/.test(id || '') ? `https://www.youtube-nocookie.com/embed/${id}` : null);
   if (host === 'youtu.be') return yt(path[0]);
-  if (host === 'youtube.com' || host === 'youtube-nocookie.com') return path[0] === 'watch' || !path.length ? yt(u.searchParams.get('v')) : ['embed', 'shorts', 'live', 'v'].includes(path[0]) ? yt(path[1]) : null;
+  if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    const [route, id] = path;
+    if (route === 'embed' && (id === 'videoseries' || id === 'live_stream')) {
+      const key = id === 'videoseries' ? 'list' : 'channel';
+      const value = u.searchParams.get(key);
+      return /^[\w-]+$/.test(value || '') ? `${yt(id)}?${key}=${value}` : null;
+    }
+    if (route === 'watch' || !route) return yt(u.searchParams.get('v'));
+    return ['embed', 'shorts', 'live', 'v'].includes(route) ? yt(id) : null;
+  }
   if ((host === 'vimeo.com' && path[0] !== 'showcase') || host === 'player.vimeo.com') { const id = path.find((x) => /^\d+$/.test(x)); return id ? `https://player.vimeo.com/video/${id}` : null; }
   return null;
 }
@@ -293,7 +305,7 @@ function withoutScripts(html) {
   const out = String(html).replace(/<script\b[^>]*>[\s\S]*?(?:<\/script\s*>|$)/gi, () => { found = true; return SCRIPT_NOTE; });
   return found ? SCRIPT_STATUS + out : out;
 }
-// The ids the page's sections (and footer sections) take as anchors: raw HTML in Markdown may not take one too.
+// IDs reserved by the page's sections and footer sections.
 const sectionAnchors = (model) => new Set([...(model?.sections || []), ...(model?.footer || [])].map((s) => s.anchor).filter(Boolean));
 // What a code block shows (parity/findings/CODEEMBED.json): HTML as it is, Markdown read
 // (app/src/markdown.js), and with Display Source Code the text in <pre class="source-code">, which
@@ -319,14 +331,17 @@ export const ACCORDION_STYLES = { h1: 'Heading 1', h2: 'Heading 2', h3: 'Heading
 const ACCORDION_TAG = { h1: ['h1', ''], h2: ['h2', ''], h3: ['h3', ''], h4: ['h4', ''], p1: ['p', ' sqsrte-large'], p2: ['p', ''], p3: ['p', ' sqsrte-small'] };
 export const ACCORDION_WIDTH = { S: 40, M: 70, L: 100 };
 const px4 = (v) => v.map((n) => `${n}px`).join(' ');
-function accordionHtml(b) {
+function accordionHtml(b, anchors) {
   const flag = (v) => (v ? 'true' : 'false');
   const on = b.dividers !== false;
   const [tag, titleCls] = ACCORDION_TAG[b.titleStyle || 'h4'];
   const descCls = ACCORDION_TAG[b.descStyle || 'p2'][1];
   const icon = b.icon === 'arrow' ? '<div class="arrow-container"><div class="arrow"></div></div>' : '<div class="plus"><div class="plus__horizontal-line"></div><div class="plus__vertical-line"></div></div>';
   const items = (b.items || []).map((it, n) => {
-    const id = `${b.id}-${n + 1}`;
+    let id = `${b.id}-${n + 1}`;
+    // Adjusted IDs end in a non-number, keeping the other items' numbered IDs available.
+    while (anchors.has(`button-${id}`) || anchors.has(`dropdown-${id}`)) id += '-item';
+    id = escapeHtml(id);
     const top = n === 0 ? '<div data-sqsp-accordion-block-divider="" class="accordion-divider accordion-divider--top" aria-hidden="true"></div>' : '';
     const open = n === 0 && b.expandFirst;
     return `<li class="accordion-item"${open ? ' data-is-open="true"' : ''}>${top}<${tag} class="accordion-item__title-wrapper${titleCls}" data-sqsp-accordion-block-item-title=""><button id="button-${id}" class="accordion-item__click-target" aria-expanded="${flag(open)}" aria-controls="dropdown-${id}"><span class="accordion-item__title">${escapeHtml(it.title)}</span><div class="accordion-icon-container" aria-hidden="true">${icon}</div></button></${tag}><div class="accordion-item__dropdown" id="dropdown-${id}" role="region" aria-labelledby="button-${id}"><div class="accordion-item__description${descCls}" data-sqsp-accordion-block-item-description="">${escapeHtml(it.description ?? '')}</div></div><div data-sqsp-accordion-block-divider="" class="accordion-divider" aria-hidden="true"></div></li>`;
@@ -422,9 +437,16 @@ function chartHtml(b, lang = 'en') {
   // Value axis (chart-y-range.js): Line uses the frozen CAP-T12YSCALE-REFIT2 rule; Bar uses the frozen CAP-T12BARAXIS2 refit
   // (34 of 34 seen in CAP-T12YSCALE and CAP-T12BARAXIS, 13 of 16 fresh in CAP-T12BARAXIS2 with all 8 tilts right; flipped keeps
   // the value axis upright on plot height 183). Axis Start and Axis End override either chart's axis when typed.
-  const [base, end, by] = pie ? [0, 1, 1] : line || hasAxisRange(c) ? axisRange(fit, c.yStart, c.yEnd) : barAxis(fit, c.flip, goal?.value), floor = Math.max(0, base);
-  const y = (v) => B - ((B - T) * (v - base)) / (end - base), band = (R - L) / Math.max(1, groups.length), px = (n) => (groups.length > 1 ? L + ((R - L) * n) / (groups.length - 1) : (L + R) / 2);
-  const ticks = pie ? [] : Array.from({ length: Math.min(100, Math.floor((end - base) / by + 1e-6)) + 1 }, (_, n) => +(base + n * by).toPrecision(12));
+  const [base, end, by] = pie ? [0, 1, 1] : line || hasAxisRange(c) ? axisRange(fit, c.yStart, c.yEnd) : barAxis(fit, c.flip, goal?.value), floor = Math.max(base, Math.min(0, end));
+  // Halve extreme bounds to keep their differences finite. Divide first when converting a large distance to pixels.
+  const scale = Math.max(Math.abs(base), Math.abs(end)) > Number.MAX_VALUE / 2 ? 2 : 1;
+  const start = base / scale, span = end / scale - start;
+  const offset = (v, height) => {
+    const distance = v / scale - start, pixels = height * distance;
+    return Number.isFinite(pixels) ? pixels / span : height * (distance / span);
+  };
+  const y = (v) => B - offset(v, B - T), band = (R - L) / Math.max(1, groups.length), px = (n) => (groups.length > 1 ? L + ((R - L) * n) / (groups.length - 1) : (L + R) / 2);
+  const ticks = pie ? [] : axisTicks([base, end, by]), labels = tickLabels(ticks, lang);
   // A Bar Chart's lines (CAP-T12CHARTCELLS3.json headplus shot, CAP-T12CHARTCELLS.json P1 shot, by pixel): a faint grid at each
   // value and each band's edge, from 3 above the top value down to the baseline; the axis, the baseline and 5px ticks past them
   // twice as dark. The right edge's line is under the dialog in both shots (inferred).
@@ -435,8 +457,9 @@ function chartHtml(b, lang = 'en') {
   // rounded place: 124 and 247 to the axis's right; the axis and the edges' ticks run 4 past the baseline's pixel. The bars keep y.
   // A Line Chart keeps its SVG lines, at its own places (CAP-T12LINECHART.json).
   const isBar = !line, cx = (v) => (isBar ? Math.round(v) + 0.5 : v), ex = (v) => (isBar ? Math.round(v) : v);
-  const yl = (t) => (isBar ? B + 0.5 - Math.floor(((B - T - 1) * (t - base)) / (end - base)) : y(t)), past = isBar ? 5 : 4;
-  const up = pie ? T : isBar ? yl(ticks.at(-1)) - 3.5 : y(ticks.at(-1)) - 3;
+  const yl = (t) => (isBar ? B + 0.5 - Math.floor(offset(t, B - T - 1)) : y(t)), past = isBar ? 5 : 4;
+  // Auto Bar ticks can end just below the highest bar. Extend the rules to span the marks there too.
+  const up = pie ? T : isBar ? yl(fit.reduce((peak, v) => Math.max(peak, v), end)) - 3.5 : T - 3;
   // A place in the picture's units as a length: the picture is 459 wide, and its 229 high units sit 0.25 down its 229.5 (2:1).
   const u = (v, d = 0) => `calc(${+(v + d).toFixed(3)} * 100cqw / 459)`, box = (k, l, t, w, h) => `<i class="fe-chart-rule fe-chart-${k}" style="left:${l};top:${t};width:${w};height:${h}"></i>`;
   const hl = (x0, x1, yc, k) => (isBar ? box(k, u(x0), u(yc - 0.5, 0.25), u(x1 - x0), '1px') : `<path d="M${x0} ${yc}H${x1}" class="fe-chart-rule fe-chart-${k}"/>`);
@@ -446,7 +469,7 @@ function chartHtml(b, lang = 'en') {
   const lines = c.type === 'Pie Chart' ? '' : hl(ex(L - 5), ex(R), yl(base), 'axis') + vl(cx(L), up, B + past, 'axis')
       + ticks.filter((t) => t > base).map((t) => hl(ex(L), ex(R), yl(t), 'grid') + hl(ex(L - 5), ex(L), yl(t), 'axis')).join('')
       + edges.map((x) => vl(cx(x), up, B, 'grid') + vl(cx(x), B, B + past, 'axis')).join('');
-  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${unitHtml(shortNumber(t, lang), c)}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('') + axisTitlesSvg(c, [L, R, T, B], B + (line ? 19 : 24), escapeHtml);
+  const axis = c.type === 'Pie Chart' ? '' : (isBar ? '' : lines) + ticks.map((t, i) => `<text x="${L - 10}" y="${y(t) + 5}" text-anchor="end" class="fe-chart-text">${unitHtml(labels[i], c)}</text>`).join('') + groups.map(([l], n) => `<text x="${line ? px(n) : L + band * (n + 0.5)}" y="${B + (line ? 19 : 24)}" text-anchor="middle" class="fe-chart-text">${escapeHtml(l)}</text>`).join('') + axisTitlesSvg(c, [L, R, T, B], B + (line ? 19 : 24), escapeHtml);
   // A series picked its own colour from its swatch in Chart Data (chart-colors.js); the rest take the palette's in order.
   const colour = (k) => seriesColor(c, k, pal);
   // Each bar, point and slice carries a <title>: its row's label, its series' name when there are more than one, and its value
@@ -458,10 +481,10 @@ function chartHtml(b, lang = 'en') {
   // A 0 is drawn as a 1px line on the baseline in its colour (CAP-T12CHARTCELLS3.json headplus shot: 54 wide, the second swatch),
   // along the baseline's middle (B + 0.5, as the baseline's box).
   // Two series' bars stand 2.5 apart in the band (the same shot, by pixel; one read).
-  // Bars stand on 0 (or on the axis's start when Axis Start is above 0); negative values hang down from 0 when the axis starts
-  // below 0, and a value under a positive Axis Start is drawn at floor as a 0 (inferred), never as a negative height.
+  // Bars stand on 0 or the nearest axis bound. Negative values hang down from that baseline, and a value under a positive
+  // Axis Start is drawn at floor as a 0 (inferred), never as a negative height.
   const barAt = (n, k) => { const w = (band * 0.89 - 2.5 * (per - 1)) / per; return [L + band * n + band * 0.055 + k * (w + 2.5), w]; };
-  const bar = (n, k, raw) => { const [x, w] = barAt(n, k), neg = raw < floor && base < 0, v = neg ? raw : Math.max(floor, raw), y0 = y(floor), y1 = y(v), topY = neg ? y0 : y1, h = Math.abs(y0 - y1); return `<rect x="${x}" y="${topY}" width="${w}" height="${h}" fill="${colour(k)}" class="fe-chart-bar" data-series="${k}">${tip(n, k)}</rect>${h > 0 ? '' : `<path d="M${x} ${y0 + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero" data-series="${k}"/>`}`; };
+  const bar = (n, k, raw) => { const [x, w] = barAt(n, k), neg = raw < floor && base < 0, v = neg ? raw : Math.max(floor, raw), y0 = y(floor), y1 = y(v), topY = neg ? y0 : y1, h = Math.abs(y0 - y1); return `<rect x="${x}" y="${topY}" width="${w}" height="${h}" fill="${colour(k)}" class="fe-chart-bar" data-series="${k}" data-v="${raw}">${tip(n, k)}</rect>${h > 0 ? '' : `<path d="M${x} ${y0 + 0.5}H${x + w}" stroke="${colour(k)}" stroke-width="1" vector-effect="non-scaling-stroke" class="fe-chart-zero" data-series="${k}"/>`}`; };
   if (c.type === 'Bar Chart') marks = groups.map(([, vs], n) => vs.map((v, k) => bar(n, k, v)).join('')).join('');
   // The line is a smooth curve through every point: at a point between two others it runs along the chord from the one before to
   // the one after, its handles a fifth of that chord long; at the ends it leaves straight (curve type inferred: fitted on the
@@ -507,8 +530,8 @@ function chartHtml(b, lang = 'en') {
   // in a row over the series' names. Without titles the head is as typed.
   const axt = axisTitlesOf(c), head = cells(c.data[0], true), yHead = axt.y && width > 1 ? `<tr><td></td><th scope="colgroup" colspan="${width - 1}">${escapeHtml(axt.y)}</th></tr>` : '';
   if (axt.x) head[0] = escapeHtml(axt.x);
-  const data = liveView ? '' : `<template class="fe-chart-data" data-rows="${escapeHtml(JSON.stringify(c.data))}"><table class="fe-chart-table" id="chart-data-${escapeHtml(b.id)}">${c.title ? `<caption>${escapeHtml(c.title)}</caption>` : ''}<thead>${yHead}<tr>${head.map((t) => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${c.data.slice(1).map((r) => `<tr>${cells(r).map((t, k) => (k ? `<td>${t}</td>` : `<th scope="row">${t}</th>`)).join('')}</tr>`).join('')}</tbody></table></template>`;
-  return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot" role="img" tabindex="0" aria-label="${escapeHtml(name)}"${pie ? ` data-kind="${escapeHtml(kind)}"` : ''}>${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true"${pie ? ` class="fe-chart-pie"${c.hole ? ` data-hole="${c.hole}"` : ''}` : ''}${line ? ` data-span="${T} ${B}"` : ''}>${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}${data}`;
+  const data = liveView ? '' : `<template class="fe-chart-data" data-rows="${escapeHtml(JSON.stringify(c.data))}"><table class="fe-chart-table" id="chart-data-${escapeHtml(b.id)}"${c.flip ? ' data-flip="1"' : ''}>${c.title ? `<caption>${escapeHtml(c.title)}</caption>` : ''}<thead>${yHead}<tr>${head.map((t) => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${c.data.slice(1).map((r) => `<tr>${cells(r).map((t, k) => (k ? `<td>${t}</td>` : `<th scope="row">${t}</th>`)).join('')}</tr>`).join('')}</tbody></table></template>`;
+  return `${c.title ? `<h2 class="fe-chart-title">${escapeHtml(c.title)}</h2>` : ''}<div class="fe-chart"><div class="fe-chart-plot" role="img" tabindex="0" aria-label="${escapeHtml(name)}"${pie ? ` data-kind="${escapeHtml(kind)}"` : ''}>${isBar ? lines : ''}<svg viewBox="0 0 459 229" aria-hidden="true"${pie ? ` class="fe-chart-pie"${c.hole ? ` data-hole="${c.hole}"` : ''}` : ''}${line ? ` data-span="${T} ${B}"` : ''}${pie ? '' : ` data-value-axis="${base} ${end} ${T} ${B}"${unitAttributes(c)}`}>${axis}${marks}</svg></div></div>${legend}${c.caption ? `<div class="chart-block-caption"><figcaption>${escapeHtml(c.caption)}</figcaption></div>` : ''}${data}`;
 }
 export const QUOTE_TEXT = { quote: 'Whatever it is, the way you tell your story online can make all the difference.', source: 'Quote Source' };
 export const quoteOf = (b) => ({ quote: b.quote ?? QUOTE_TEXT.quote, source: b.source ?? QUOTE_TEXT.source });
@@ -716,7 +739,7 @@ function blockInner(b, model) {
     }
     case 'accordion':
       // A Background on marks the block, so its dividers and icon take the theme's "on Background" rows (theme-rows.js).
-      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-accordion accordion-block${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${accordionHtml(b)}</div></div>`;
+      return `<div class="sqs-block website-component-block sqs-block-website-component sqs-block-accordion accordion-block${(liveView ? designFor(b, liveView) : b.design || {}).background ? ' sqs-background-enabled' : ''}" data-block-type="1337" id="block-${b.id}"><div class="sqs-block-content">${accordionHtml(b, sectionAnchors(model))}</div></div>`;
     case 'form': {
       // Form block (T9), sized to the oracle Contact form (parity/findings/T9.json).
       const e = escapeHtml;
@@ -1201,15 +1224,13 @@ ${HEADER_MENU_SCRIPT}`;
 
 // The player's own buttons and keys, on a published page and in preview. In edit mode a click there selects, and
 // `live` says no. The published page gets this function's own text.
-export function bindVideoPlayer(document, live = () => true, calm = false, keys = videoKey) {
+export function bindVideoPlayer(document, live = () => true, calm = false, keys = videoKey, bounds = videoTrimBounds) {
   // The published page and the export pass calm: a visitor who asked for less motion gets no autoplay, on a block
   // video or a section background; a block video's Play button still starts it. Inferred, not read on the oracle.
   if (calm && document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     for (const v of document.querySelectorAll('video[autoplay]')) { v.removeAttribute('autoplay'); v.autoplay = false; v.pause(); }
   }
   const vpOf = (e) => e.target.closest('.native-video-player');
-  // A video's part (video-trim.js): where it starts and how long it runs, so Seek and the time read the part alone.
-  const partOf = (v) => { const a = Number(v.dataset.trimStart) || 0, z = Number(v.dataset.trimEnd); return [a, Math.min(z > a ? z : Infinity, v.duration) - a]; };
   // vpClose(keep) closes every menu but the one inside the player keep.
   const vpClose = (keep) => { for (const m of document.querySelectorAll('.vp-menu')) { if (m.closest('.native-video-player') === keep) continue; m.hidden = true; m.querySelector('.vp-home').hidden = false; m.querySelector('.vp-speeds').hidden = true; m.closest('.native-video-player').querySelector('[data-vp="settings"]').setAttribute('aria-expanded', 'false'); } };
   // The rows of the list that shows, Settings or Speed. Opening or swapping a list focuses its first row.
@@ -1221,7 +1242,7 @@ export function bindVideoPlayer(document, live = () => true, calm = false, keys 
     if (held && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { const rows = vpRows(held), at = rows.indexOf(document.activeElement); rows[(at + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]?.focus(); e.preventDefault(); return; }
     // With the focus in a player (not its menu), its keys (video-keys.js).
     const foc = document.activeElement, kp = !held && live() && foc?.closest?.('.native-video-player');
-    if (kp && !e.ctrlKey && !e.metaKey && !e.altKey && keys(e, kp, foc, document)) { e.preventDefault(); return; }
+    if (kp && !e.ctrlKey && !e.metaKey && !e.altKey && keys(e, kp, foc, document, bounds)) { e.preventDefault(); return; }
     if (e.key !== 'Escape') return;
     const open = [...document.querySelectorAll('.vp-menu')].some((m) => !m.hidden);
     vpClose(); held?.closest('.native-video-player')?.querySelector('[data-vp="settings"]')?.focus();
@@ -1261,14 +1282,14 @@ export function bindVideoPlayer(document, live = () => true, calm = false, keys 
   document.addEventListener('input', (e) => {
     const p = live() && vpOf(e); if (!p) return;
     const v = p.querySelector('video'), act = e.target.dataset.vp;
-    const [from, len] = partOf(v);
+    const [from, end] = bounds(v), len = end - from;
     if (act === 'seek' && Number.isFinite(len)) v.currentTime = from + e.target.value / 100 * len;
     // Moving Volume above 0 unmutes the video (they start muted); 0 mutes it.
     if (act === 'volume') { v.volume = Number(e.target.value); v.muted = v.volume === 0; }
   });
   // Metadata sets the text too, so an unplayed video's slider reads '0:00 of 1:05', not a bare 0.
   const seekText = (e) => {
-    const p = e.target.closest?.('.native-video-player'), s = p?.querySelector('.vp-seek'), [from, len] = s ? partOf(e.target) : [];
+    const p = e.target.closest?.('.native-video-player'), s = p?.querySelector('.vp-seek'), [from, end] = s ? bounds(e.target) : [], len = end - from;
     if (!s || !Number.isFinite(len)) return;
     const now = Math.max(0, Math.min(len, e.target.currentTime - from));
     s.value = len > 0 ? now / len * 100 : 0;
@@ -1283,7 +1304,7 @@ export function bindVideoPlayer(document, live = () => true, calm = false, keys 
   for (const k of ['timeupdate', 'loadedmetadata', 'durationchange']) document.addEventListener(k, seekText, true);
 }
 // Starting a video with sound pauses any other playing with sound (video-solo.js).
-export const VIDEO_SCRIPT = `(${bindVideoPlayer})(document, undefined, true, ${videoKey});\n(${soloVideos})(document);`;
+export const VIDEO_SCRIPT = `(${bindVideoPlayer})(document, undefined, true, ${videoKey}, ${videoTrimBounds});\n(${soloVideos})(document);`;
 
 // The path of a rectangle with corners, as read (CAP-T6CORNERS.json). W and H are the box in whole px, w the
 // stroke, radii top left, top right, bottom right, bottom left. Radii that don't fit shrink together as
@@ -1412,14 +1433,15 @@ export function pageDescription(model) {
     for (const s of (model.sections || []).filter((x) => !x.hidden)) for (const b of [...(s.blocks || [])].sort(descOrder)) {
       const p = !text && b.type === 'text' && shownAt(b) && /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(fillTokens(b.html || '', tokenCtx(model))); // text-tokens.js
       if (!p) continue;
-      text = p[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+      text = decodeHtmlEntities(p[1].replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
     }
     text = guardEmailText(text);
   }
   const chars = [...text];
-  if (chars.length < 160) return text;
+  if (chars.length <= 160) return text;
   const cut = chars.slice(0, 160).join(''), sp = cut.lastIndexOf(' ');
-  return (sp > 0 ? cut.slice(0, sp) : chars.slice(0, 159).join('')).replace(/[\s,;:]+$/, '');
+  const whole = chars[160] === ' ' ? cut : sp > 0 ? cut.slice(0, sp) : chars.slice(0, 159).join('');
+  return whole.replace(/[\s,;:]+$/, '');
 }
 // The head tags that carry it, with the title as og:title; an empty page gets no description tags. Beside them the tab
 // icon and link-preview picture (page-icon.js); `base`, page.html's own address, makes a site-path picture absolute.

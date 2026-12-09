@@ -6,23 +6,29 @@
 // turning it off puts the written order back. The marks also move in the document, so the keys (chart-keys.js) step through
 // them as shown, the hover label (chart-hover.js) reads them where they are, and an open Show data table's rows (or columns,
 // flipped) follow. A zoom (chart-zoom.js) is undone first and read again from the new places. The plot's spoken name says
-// 'sorted, highest first' while sorted. render.js chartHtml draws nothing new: this reads each mark's data-series, x and
-// words as drawn. Trend (chart-trend.js) draws each shown series' straight trend line; it greys while Sort bars is on, and a
-// zoom fits it to the shown columns. A Line Chart's Ahead choice beside it (chart-ahead.js) runs each trend on past the last
+// 'sorted, highest first' while sorted. This reads the axis bounds and each mark's data-series, x and value from render.js.
+// Trend (chart-trend.js) draws each shown series' straight trend line; it greys while Sort bars is on, and a zoom fits it
+// to the shown columns. A Line Chart's Ahead choice beside it (chart-ahead.js) runs each trend on past the last
 // column as a dotted forecast. Pie Charts are left alone. Only the published page (page.html, exportPage) runs this.
 import { trendOf, trendLabel, drawTrend } from './chart-trend.js';
 import { aheadValues, nextLabels, drawAhead } from './chart-ahead.js';
+import { subnormalUnits, roundedValue } from './chart-float.js';
+import { withUnit } from './chart-units.js';
 
 export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead, labelsAhead, drawAheads) {
   const win = doc.defaultView;
   if (win.__chartTools) return;
   win.__chartTools = true;
   const NS = 'http://www.w3.org/2000/svg';
-  const r3 = (v) => +v.toFixed(3), state = new WeakMap(), home = new WeakMap();
+  const r3 = (v) => +v.toFixed(3), state = new WeakMap(), home = new WeakMap(), slotOf = new WeakMap();
   const labelsOf = (svg) => [...svg.querySelectorAll('text.fe-chart-text[text-anchor="middle"]')];
-  const words = (m) => m.dataset.tip ?? m.querySelector(':scope > title')?.textContent ?? '';
-  // A bar's value is the end of its words ('New York, 2024: 1,500'); a bar drawn at 0 for a negative value keeps its own.
-  const valueOf = (m) => { const v = Number(words(m).split(': ').at(-1).replace(/,/g, '')); return Number.isFinite(v) ? v : 0; };
+  const centresOf = (svg) => {
+    const cs = labelsOf(svg).filter((t) => t.getAttribute('display') !== 'none').map((t) => +t.getAttribute('x'));
+    if (cs.some((x, i) => i > 0 && x < cs[i - 1])) cs.sort((a, b) => a - b);
+    return cs;
+  };
+  // Use the original value even when the label is localized or the mark is drawn at the baseline.
+  const valueOf = (m) => +m.dataset.v;
   const shownSeries = (svg) => {
     const ks = new Set();
     for (const m of svg.querySelectorAll('.fe-chart-bar, .fe-chart-line')) if (m.style.display !== 'none') ks.add(+m.dataset.series);
@@ -34,46 +40,86 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
     if (tag === 'path') { const ns = [...(el.getAttribute('d') || '').matchAll(/[MH]\s*([-\d.]+)/g)].map((m) => +m[1]); return ns.length ? (ns[0] + ns.at(-1)) / 2 : 0; }
     return +el.getAttribute(tag === 'circle' ? 'cx' : 'x');
   };
+  const tableOf = (plot) => plot.closest('.fe-chart')?.parentElement?.querySelector('.fe-chart-table');
+  const tableParts = (table) => {
+    const headRow = table.tHead?.rows[table.tHead.rows.length - 1];
+    return { headRow, rows: [...(table.tBodies[0]?.rows ?? [])], columns: [...(headRow?.cells ?? [])].slice(1) };
+  };
+  const tableFlipped = (table) => table.dataset?.flip === '1' || table.getAttribute?.('data-flip') === '1';
+  const partOrder = (flipped) => flipped ? ['columns', 'rows'] : ['rows', 'columns'];
+  const matchingPart = (parts, names, flipped) => {
+    for (const part of partOrder(flipped)) {
+      const elements = parts[part];
+      if (elements.length === names.length && elements.every((el, n) => (
+        (part === 'rows' ? el.cells[0]?.textContent : el.textContent) === names[n]
+      ))) return part;
+    }
+  };
+  const rememberTable = (st, elements, order) => {
+    const groups = st.tableGroups ??= new WeakMap();
+    elements.forEach((el, n) => { if (!groups.has(el)) groups.set(el, order[n]); });
+  };
+  const trackedPositions = (parts, groups, now, flipped) => {
+    if (!groups) return;
+    for (const part of partOrder(flipped)) {
+      const elements = parts[part];
+      if (elements.length !== now.size) continue;
+      const positions = new Map(elements.map((el, i) => [groups.get(el), i]));
+      if (positions.size === now.size && [...positions.keys()].every((g) => now.has(g))) return { part, positions };
+    }
+  };
   const read = (plot) => {
     const svg = plot.querySelector(':scope > svg');
     if (!svg || svg.classList.contains('fe-chart-pie') || !svg.querySelector('.fe-chart-bar, .fe-chart-line')) return null;
-    if (labelsOf(svg).length < 4) return null;
-    if (!state.has(plot)) state.set(plot, { svg, bar: !!svg.querySelector('.fe-chart-bar'), avg: false, trend: false, ahead: 0, said: [], sorted: false, order: null, name: plot.getAttribute('aria-label') || '' });
-    return state.get(plot);
+    const labels = labelsOf(svg);
+    if (labels.length < 4) return null;
+    if (!state.has(plot)) state.set(plot, {
+      svg, bar: !!svg.querySelector('.fe-chart-bar'), avg: false, trend: false, ahead: 0, said: [], sorted: false,
+      order: null, name: plot.getAttribute('aria-label') || '',
+      written: new Map(labels.map((t, n) => [t, n])), nextWritten: labels.length,
+    });
+    const st = state.get(plot);
+    // Capture written identities before the first Sort can move or temporarily lose any labels.
+    const table = st.bar && !st.order && !st.tableGroups && tableOf(plot);
+    if (table) {
+      const flipped = tableFlipped(table);
+      const parts = tableParts(table), part = matchingPart(parts, labels.map((t) => t.textContent), flipped);
+      if (part) rememberTable(st, parts[part], labels.map((t) => st.written.get(t)));
+    }
+    return st;
   };
   // The plot's ends along x, from the column labels shown (so a zoomed plot's too): a Bar's bands reach half a band past its
   // first and last labels, a Line's ends are its first and last points.
-  const ends = (st) => {
-    const cs = labelsOf(st.svg).filter((t) => t.getAttribute('display') !== 'none').map((t) => +t.getAttribute('x')).sort((a, b) => a - b);
+  const ends = (st, cs = centresOf(st.svg)) => {
     const half = st.bar && cs.length > 1 ? (cs[1] - cs[0]) / 2 : 0;
     return [cs[0] - half, cs.at(-1) + half];
   };
-  // The value axis as drawn, from two marks of different values: a bar's tip (top for > 0, bottom for < 0) or baseline (0), a point's centre.
   const axis = (st) => {
-    const tips = [], zeros = [];
-    let hasNeg = false;
-    for (const m of st.svg.querySelectorAll(st.bar ? '.fe-chart-bar' : '.fe-chart-point')) {
-      if (st.bar) {
-        const v = valueOf(m), y = +m.getAttribute('y'), h = +m.getAttribute('height');
-        if (v < 0 && h > 0) { hasNeg = true; tips.push([v, y + h]); zeros.push([0, y]); }
-        else { zeros.push([0, y + h]); if (v > 0 && h > 0) tips.push([v, y]); }
-      } else tips.push([+m.dataset.v, +m.getAttribute('cy')]);
-    }
-    const at = [...tips, ...zeros];
-    const a = at[0], b = at.find((p) => p[0] !== a?.[0]);
-    if (!a) return () => 0;
-    if (!b) return () => a[1];
-    const k = (b[1] - a[1]) / (b[0] - a[0]);
-    return (v) => (st.bar && !hasNeg ? Math.min(a[1] + k * (Math.max(0, v) - a[0]), zeros[0][1]) : a[1] + k * (v - a[0]));
+    const [base, end, top, bottom] = st.svg.getAttribute('data-value-axis').split(' ').map(Number);
+    const span = end - base;
+    return (value, scale = 1) => {
+      const v = st.bar && base >= 0 ? Math.max(value, base / scale) : value;
+      const distance = v - base;
+      let fraction = distance / span;
+      if (scale !== 1 || !Number.isFinite(span) || !Number.isFinite(distance)) {
+        const unit = scale * 2, offset = v / 2 - base / unit;
+        fraction = Number.isFinite(span) ? (offset / span) * unit : offset / (end / unit - base / unit);
+      }
+      // Keep far off-plot extrapolations within the SVG renderer's float32 coordinate range.
+      const limit = 2 ** 120;
+      return Math.max(-limit, Math.min(limit, bottom + (top - bottom) * fraction));
+    };
   };
   const drawAverage = (st) => {
     for (const g of st.svg.querySelectorAll(':scope > .fe-chart-avg')) g.remove();
     if (!st.avg) return;
     const y = axis(st), [L, R] = ends(st);
+    const bits = new DataView(new ArrayBuffer(8));
     for (const k of shownSeries(st.svg)) {
       const ms = [...st.svg.querySelectorAll(`${st.bar ? '.fe-chart-bar' : '.fe-chart-point'}[data-series="${k}"]`)];
       if (!ms.length) continue;
-      const mean = ms.reduce((s, m) => s + (st.bar ? valueOf(m) : +m.dataset.v), 0) / ms.length, at = r3(y(mean));
+      const units = ms.reduce((sum, m) => sum + subnormalUnits(valueOf(m), bits), 0n);
+      const mean = roundedValue(units, BigInt(ms.length)), at = r3(y(mean));
       const colour = st.svg.querySelector(`${st.bar ? '.fe-chart-bar' : '.fe-chart-line'}[data-series="${k}"]`)?.getAttribute(st.bar ? 'fill' : 'stroke') || 'currentColor';
       const g = doc.createElementNS(NS, 'g'), path = doc.createElementNS(NS, 'path'), text = doc.createElementNS(NS, 'text');
       g.setAttribute('class', 'fe-chart-avg');
@@ -86,7 +132,7 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
       st.svg.append(g);
     }
   };
-  const h = { doc, NS, r3, axis, ends, shownSeries, valueOf, words, centre, labelsOf, trendOf: fitTrend, trendLabel: trendText, aheadValues: valuesAhead, nextLabels: labelsAhead };
+  const h = { doc, NS, r3, axis, ends, shownSeries, valueOf, withUnit, centre, centresOf, labelsOf, trendOf: fitTrend, trendLabel: trendText, aheadValues: valuesAhead, nextLabels: labelsAhead };
   // The plot's spoken name: 'sorted, highest first' while sorted, and each trend line's words.
   const speak = (plot, st) => {
     const extra = (st.sorted ? ', sorted, highest first' : '') + st.said.map((w) => `, ${w}`).join('');
@@ -106,40 +152,122 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
   };
   const sort = (plot, st) => {
     plot.dispatchEvent(new win.CustomEvent('fe-chart-reorder', { bubbles: true })); // chart-zoom.js undoes a zoom and forgets it
-    const { svg } = st, labels = labelsOf(svg), cs = labels.map((t) => +t.getAttribute('x'));
-    const marks = [...svg.querySelectorAll('[data-series]')];
-    if (!st.order) {
-      st.order = labels.map((_, n) => n);
-      labels.forEach((t, n) => home.set(t, n));
-      for (const m of marks) home.set(m, cs.reduce((b, c, n) => (Math.abs(c - centre(m)) < Math.abs(cs[b] - centre(m)) ? n : b), 0));
+    const { svg } = st, domLabels = labelsOf(svg);
+    const first = shownSeries(svg)[0];
+    const firstBars = first !== undefined ? [...svg.querySelectorAll(`.fe-chart-bar[data-series="${first}"]`)] : [];
+    if (!domLabels.length || firstBars.length > domLabels.length) return;
+    let labels = domLabels, cs = labels.map((t) => +t.getAttribute('x'));
+    // A restored label can be appended after its original slot, even with the same cached columns.
+    let slots;
+    if (cs.some((x, i) => i > 0 && x < cs[i - 1])) {
+      slots = cs.map((x, i) => ({ x, i })).sort((a, b) => a.x - b.x);
+      labels = slots.map(({ i }) => domLabels[i]);
+      cs = slots.map(({ x }) => x);
     }
-    const first = shownSeries(svg)[0], by = new Map();
-    if (first !== undefined) for (const m of svg.querySelectorAll(`.fe-chart-bar[data-series="${first}"]`)) by.set(home.get(m), valueOf(m));
+    const marks = [...svg.querySelectorAll('[data-series]')];
+    if (!st.order || st.order.length !== labels.length || labels.some((t) => !home.has(t))) {
+      const groupOf = (t) => {
+        let g = st.written.get(t);
+        if (g === undefined) { g = st.nextWritten++; st.written.set(t, g); }
+        return g;
+      };
+      st.order = labels.map(groupOf);
+      labels.forEach((t, n) => { home.set(t, st.order[n]); slotOf.set(t, n); });
+      // Index the distinct centres while keeping document order for coincident or equidistant columns.
+      const entries = [];
+      cs.forEach((x, n) => {
+        if (n === 0 || x !== cs[n - 1]) entries.push({ x, slot: n, domIndex: slots?.[n].i ?? n });
+      });
+      for (const m of marks) {
+        const x = centre(m);
+        let lo = 0, hi = entries.length;
+        while (lo < hi) {
+          const mid = Math.floor((lo + hi) / 2);
+          if (entries[mid].x < x) lo = mid + 1;
+          else hi = mid;
+        }
+        const left = entries[lo - 1], right = entries[lo];
+        let nearest = left ?? right;
+        if (left && right) {
+          const dl = x - left.x, dr = right.x - x;
+          nearest = dl < dr || (dl === dr && left.domIndex < right.domIndex) ? left : right;
+        }
+        home.set(m, st.order[nearest.slot]);
+        slotOf.set(m, nearest.slot);
+      }
+    }
     const order = st.order.slice().sort((a, b) => a - b);
+    const unhomed = marks.filter((m) => !home.has(m));
+    if (unhomed.length) {
+      // A mark absent during indexing is still at its written slot, even if its label has moved.
+      const buckets = new Map();
+      const bucketOf = (m) => {
+        const key = m.tagName + ':' + m.dataset.series;
+        if (!buckets.has(key)) buckets.set(key, new Set());
+        return buckets.get(key);
+      };
+      for (const m of marks) if (home.has(m)) bucketOf(m).add(home.get(m));
+      for (const m of unhomed) {
+        const claimed = bucketOf(m), x = centre(m), hasFree = claimed.size < order.length;
+        let slot = 0, distance = Infinity;
+        for (let n = 0; n < order.length; n++) {
+          if (hasFree && claimed.has(order[n])) continue;
+          const dx = Math.abs(x - cs[n]);
+          if (dx < distance) { slot = n; distance = dx; }
+        }
+        home.set(m, order[slot]);
+        slotOf.set(m, slot);
+        claimed.add(order[slot]);
+      }
+    }
+    const by = new Map();
+    for (const m of firstBars) by.set(home.get(m), valueOf(m));
     if (st.sorted && first !== undefined) order.sort((a, b) => (by.get(b) ?? 0) - (by.get(a) ?? 0) || a - b);
     const was = new Map(st.order.map((g, s) => [g, s])), now = new Map(order.map((g, s) => [g, s]));
     const still = win.matchMedia('(prefers-reduced-motion: reduce)').matches;
     for (const el of [...labels, ...marks]) {
       const g = home.get(el);
       if (g === undefined) continue;
-      const dx = cs[now.get(g)] - cs[was.get(g)];
+      const toSlot = now.get(g), fromSlot = slotOf.get(el) ?? was.get(g);
+      const dx = cs[toSlot] - cs[fromSlot];
+      slotOf.set(el, toSlot);
       if (!dx) continue;
       if (el.tagName.toLowerCase() === 'path') el.setAttribute('d', (el.getAttribute('d') || '').replace(/([MH])\s*([-\d.]+)/g, (_, c, v) => c + r3(+v + dx)));
       else el.setAttribute('x', r3(+el.getAttribute('x') + dx));
       if (!still && el.animate) el.animate([{ transform: `translateX(${-dx}px)` }, { transform: 'translateX(0)' }], { duration: 450, easing: 'cubic-bezier(.2, .7, .3, 1)' });
     }
     const rank = (el) => now.get(home.get(el)) ?? -1;
-    permute(labels, rank);
+    permute(domLabels, rank);
     permute(marks.filter((m) => m.tagName.toLowerCase() !== 'text'), rank);
     permute(marks.filter((m) => m.tagName.toLowerCase() === 'text'), rank);
     // Show data's table: a row per column, or flipped a table column per chart column, in the shown order.
-    const table = plot.closest('.fe-chart')?.parentElement?.querySelector('.fe-chart-table');
+    const table = tableOf(plot);
     if (table) {
-      const names = labels.map((t) => t.textContent), rows = [...(table.tBodies[0]?.rows ?? [])];
-      const head = [...(table.tHead?.rows[0]?.cells ?? [])].slice(1).map((c) => c.textContent);
-      const pick = (list) => order.map((g) => list[was.get(g)]);
-      if (rows.length === names.length && rows.every((r, n) => r.cells[0]?.textContent === names[n])) table.tBodies[0].append(...pick(rows));
-      else if (head.length === names.length && head.every((t, n) => t === names[n])) for (const r of table.rows) { const cells = [...r.cells]; r.append(...pick(cells.slice(1))); }
+      const parts = tableParts(table);
+      const flipped = tableFlipped(table);
+      let { part, positions } = trackedPositions(parts, st.tableGroups, now, flipped) ?? {};
+      if (!part) {
+        const names = labels.map((t) => t.textContent);
+        // A new table starts in written order, even when repeated labels also match the displayed order.
+        let previous = order.slice().sort((a, b) => a - b);
+        part = matchingPart(parts, previous.map((g) => names[was.get(g)]), flipped);
+        if (!part) {
+          previous = st.order;
+          part = matchingPart(parts, names, flipped);
+        }
+        if (part) {
+          rememberTable(st, parts[part], previous);
+          positions = new Map(previous.map((g, i) => [g, i]));
+        }
+      }
+      const pick = (list) => order.map((g) => list[positions.get(g)]);
+      if (part === 'rows') {
+        for (const row of pick(parts.rows)) table.tBodies[0].append(row);
+      } else if (part === 'columns') {
+        for (const row of [...(parts.headRow ? [parts.headRow] : []), ...parts.rows]) {
+          for (const cell of pick([...row.cells].slice(1))) row.append(cell);
+        }
+      }
     }
     st.order = order;
     speak(plot, st);
@@ -212,4 +340,6 @@ export function bindChartTools(doc, fitTrend, trendText, drawTrends, valuesAhead
   // A redraw of the page (page.html draws a newer Save in place) brings new charts.
   new win.MutationObserver(upgrade).observe(doc.body, { childList: true, subtree: true });
 }
-export const CHART_TOOLS_SCRIPT = `(${bindChartTools})(document, ${trendOf}, ${trendLabel}, ${drawTrend}, ${aheadValues}, ${nextLabels}, ${drawAhead});`;
+export const CHART_TOOLS_SCRIPT = `((subnormalUnits, roundedValue, withUnit) => {
+  (${bindChartTools})(document, ${trendOf}, ${trendLabel}, ${drawTrend}, ${aheadValues}, ${nextLabels}, ${drawAhead});
+})(${subnormalUnits}, ${roundedValue}, ${withUnit});`;

@@ -4,8 +4,7 @@
 // The marks follow the page's Language (smart-quotes.js): „ “ in German, « » in French, 「」 in Japanese.
 import { quotesFor } from './smart-quotes.js';
 
-const OPEN_AFTER = '\\s([{–—';
-const escape = (s) => s.replace(/[\]\\^-]/g, '\\$&');
+const OPEN_AFTER = /[\s\p{Ps}\p{Pi}–—]$/u;
 
 // What to write for the letter typed after the text before it: { text, take }, take being how many letters at the caret's
 // end it replaces, the typed one counted; or null when nothing changes. lang is the page's Language, English when none.
@@ -14,13 +13,12 @@ const escape = (s) => s.replace(/[\]\\^-]/g, '\\$&');
 export function smartEdit(before, typed, lang) {
   if (/^\p{N}$/u.test(typed)) {
     const open = quotesFor(lang).single[0], rest = before.slice(0, -open.length);
-    if (open.trim() !== '’' && before.endsWith(open) && (rest === '' || /\s$/u.test(rest))) return { text: '’' + typed, take: open.length + 1 };
+    if (open.trim() !== '’' && before.endsWith(open) && (rest === '' || /\s$/u.test(rest))) return { text: '’' + typed, take: open.length + typed.length };
   }
   if (typed === '"' || typed === "'") {
     const set = quotesFor(lang), marks = typed === '"' ? set.double : set.single;
-    const opens = new RegExp(`(^|[${OPEN_AFTER}${escape(set.double[0] + set.single[0])}])$`, 'u');
-    if (opens.test(before)) return { text: marks[0], take: 1 };
-    return { text: typed === "'" && /[\p{L}\p{N}]$/u.test(before) ? '’' : marks[1], take: 1 };
+    if (!before || OPEN_AFTER.test(before) || before.endsWith(set.double[0]) || before.endsWith(set.single[0])) return { text: marks[0], take: 1 };
+    return { text: typed === "'" && /[\p{L}\p{N}]\p{M}*$/u.test(before) ? '’' : marks[1], take: 1 };
   }
   if (typed === '-' && before.endsWith('-')) return { text: '–', take: 2 };
   if (typed === '-' && before.endsWith('–')) return { text: '—', take: 2 };
@@ -35,16 +33,17 @@ const KEY = 'fe-smart-punct';
 export const smartPunctOn = () => { try { return localStorage.getItem(KEY) !== '0'; } catch { return true; } };
 export const setSmartPunct = (on) => { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch {} };
 
-// After an insertText of one letter, at a collapsed caret in a text node: makes the swap and returns what Backspace puts
-// back ({ node, at, text, was }), or null. Not in a Monospace block (pre). Quotes follow doc's <html lang>.
+// After an insertText of one character, at a collapsed caret in a text node: makes the swap and returns what Backspace puts
+// back ({ node, at, text, was }), or null. Code keeps its punctuation. Quotes follow doc's <html lang>.
 export function smartType(doc, root, sel, typed) {
-  if (!typed || typed.length !== 1 || !sel.rangeCount || !sel.isCollapsed) return null;
+  if (!typed || [...typed].length !== 1 || !sel.rangeCount || !sel.isCollapsed) return null;
   const node = sel.focusNode, end = sel.focusOffset;
-  if (node?.nodeType !== 3 || node.data[end - 1] !== typed || !root.contains(node) || node.parentElement.closest('pre')) return null;
+  const start = end - typed.length;
+  if (node?.nodeType !== 3 || start < 0 || node.data.slice(start, end) !== typed || !root.contains(node) || node.parentElement.closest('pre, code, kbd, samp')) return null;
   const block = node.parentElement.closest('p, h1, h2, h3, h4, li, blockquote') ?? root;
   const r = doc.createRange();
   r.setStart(block, 0);
-  r.setEnd(node, end - 1);
+  r.setEnd(node, start);
   const edit = smartEdit(r.toString(), typed, doc.documentElement?.lang);
   // The letters it takes in sit in this text node, or it is left alone.
   if (!edit || end < edit.take) return null;

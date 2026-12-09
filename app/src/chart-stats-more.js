@@ -4,15 +4,20 @@
 // The middle value, or the mean of the two middle ones; null with no numbers.
 export function medianOf(values) {
   const nums = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b), mid = nums.length >> 1;
-  return !nums.length ? null : nums.length % 2 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
+  if (!nums.length) return null;
+  if (nums.length % 2) return nums[mid];
+  const a = nums[mid - 1], b = nums[mid], sum = a + b;
+  return Number.isFinite(sum) ? sum / 2 : a / 2 + b / 2;
 }
 
 // The last value against the first, as { pct, dir } (pct a whole per cent, dir 'up', 'down' or 'flat'); null when there
-// are fewer than two values, the first is 0, or either end is not a number.
+// are fewer than two values, the first is 0, either end is not a number or the percentage is out of range.
 export function changeOf(values) {
   const first = values[0], last = values.at(-1);
   if (values.length < 2 || !Number.isFinite(first) || !Number.isFinite(last) || first === 0) return null;
-  const pct = Math.round(((last - first) / Math.abs(first)) * 100) || 0;
+  const delta = last - first, base = Math.abs(first);
+  const pct = Math.round(100 * (Number.isFinite(delta) ? delta / base : last / base - first / base)) || 0;
+  if (!Number.isFinite(pct)) return null;
   return { pct, dir: pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat' };
 }
 

@@ -2,6 +2,35 @@
 // { at, model, name, pin }. A pinned save is never pushed out by newer ones and is the last to go on a full store; Unpin
 // lets it age out again. A name ('Before the redesign') shows above the save's time. Neither changes the page nor is an undo step.
 
+export const savesKey = (key) => `${key}:saves`;
+const sectionList = (list) => Array.isArray(list) && list.every((s) =>
+  Array.isArray(s?.blocks) && s.blocks.every((b) => b && typeof b === 'object'));
+const freeId = (at, used) => {
+  let id = at;
+  for (let n = 2; used.has(id); n++) id = `${at}:${n}`;
+  return id;
+};
+const idOf = (v) => typeof v.id === 'string' && v.id.startsWith(`${v.at}:`) ? v.id : v.at;
+export const saveId = (at, list) => freeId(at, new Set(list.map(idOf)));
+
+export function readSaves(key, store) {
+  let list;
+  try { list = JSON.parse((store === undefined ? globalThis.localStorage : store).getItem(savesKey(key)) || '[]'); }
+  catch { return []; }
+  if (!Array.isArray(list)) return [];
+  const rows = list.filter((v) => Number.isInteger(v?.at) && Number.isFinite(new Date(v.at).getTime())
+    && sectionList(v.model?.sections) && sectionList(v.model.footer ?? []));
+  // Older lists can have equal timestamps. Give each row its own id while keeping its time.
+  const reserved = new Set(rows.map(idOf)), seen = new Set();
+  for (const row of rows) {
+    const id = idOf(row);
+    row.id = seen.has(id) ? freeId(row.at, reserved) : id;
+    reserved.add(row.id);
+    seen.add(row.id);
+  }
+  return rows;
+}
+
 // The list newest first, cut to `kept`: every pinned save stays, the newest unpinned fill the rest; the order holds.
 export function trimSaves(list, kept) {
   let room = Math.max(0, kept - list.filter((v) => v.pin).length);
@@ -13,7 +42,7 @@ export function dropOrder(list) {
   return [...old.filter((k) => !list[k].pin), ...old.filter((k) => list[k].pin)];
 }
 // A name as kept: one line, trimmed; empty is no name.
-export const cleanName = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+export const cleanName = (s) => [...String(s ?? '').replace(/\s+/g, ' ').trim()].slice(0, 80).join('');
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const PIN = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 1h4l-.6 4L9.5 7H6.6L6 11l-.6-4H2.5l2.1-2z" fill="currentColor"/></svg>';

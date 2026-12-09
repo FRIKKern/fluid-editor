@@ -5,6 +5,7 @@ import { CHECK_STEP_SCRIPT } from './form-check-step.js';
 import { FORM_DATE_SCRIPT } from './form-date-range.js';
 import { wordsFor } from './form-words.js';
 import { PHONE_CHECK_SCRIPT } from './phone-check.js';
+import { websiteHostValid } from './form-website.js';
 
 // A published Form or Newsletter names what is missing or wrong under each field (ours, inferred: not read on the oracle).
 // Each form is noValidate, so the browser's bubble never shows; a capture submit listener reads each control's validity
@@ -14,7 +15,7 @@ import { PHONE_CHECK_SCRIPT } from './phone-check.js';
 // in a field with a line updates it, and a fixed field loses it. The editor canvas never runs this: only the published
 // page (page.html, exportPage) does. Its words follow the page's <html lang> (form-words.js), read when written, as do
 // the (required) marks and a default Thank you! left as it came (data-fe-thanks, form-fields.js); words the owner wrote stay.
-export function bindFormErrors(doc, wordsFor) {
+export function bindFormErrors(doc, wordsFor, websiteValid) {
   const win = doc.defaultView;
   if (win.__formErrors) return;
   win.__formErrors = true;
@@ -35,16 +36,17 @@ export function bindFormErrors(doc, wordsFor) {
   new win.MutationObserver(mark).observe(doc.documentElement, { childList: true, subtree: true });
   let n = 0;
   // A Form's field is its .form-item; a Newsletter's is each .field (First Name, Last Name, Email Address).
-  const itemOf = (c) => (c.form.classList.contains('newsletter-form') ? c.closest('.field') : c.closest('.form-item')) || c.parentNode;
+  const itemOf = (c) => (c.form?.classList.contains('newsletter-form') ? c.closest('.field') : c.closest('.form-item')) || c.parentNode;
   const nameOf = (item, c) => {
     const t = item.querySelector(':scope > label.title, :scope > legend');
     let s = '';
     if (t) { const k = t.cloneNode(true); k.querySelectorAll('.req').forEach((x) => x.remove()); s = k.textContent.trim(); }
     return s || c.getAttribute('aria-label') || words().field;
   };
-  const controls = (item) => [...item.querySelectorAll('input, select, textarea')].filter((c) => c.willValidate && itemOf(c) === item);
+  const controls = (item) => [...item.querySelectorAll('input, select, textarea')].filter((c) => c.form && c.willValidate && itemOf(c) === item);
   const wordOf = (item) => {
-    const bad = controls(item).filter((c) => !c.validity.valid);
+    const bad = controls(item).filter((c) => !c.validity.valid
+      || (c.dataset?.feWebsite != null && c.value && !websiteValid(c.value)));
     if (!bad.length) return null;
     const c = bad[0], name = nameOf(item, c), w = words();
     if (c.validity.valueMissing) return [bad, w.required(name)];
@@ -67,7 +69,8 @@ export function bindFormErrors(doc, wordsFor) {
   };
   const clear = (item) => {
     item.querySelector(':scope > .form-error')?.remove();
-    for (const c of item.querySelectorAll('[aria-invalid]')) {
+    for (const c of item.querySelectorAll('[data-fe-described]')) {
+      if (itemOf(c) !== item) continue;
       c.removeAttribute('aria-invalid');
       const db = c.dataset.feDescribed;
       if (db) c.setAttribute('aria-describedby', db); else c.removeAttribute('aria-describedby');
@@ -122,4 +125,4 @@ export function bindFormErrors(doc, wordsFor) {
 }
 // The mistyped-domain suggestion (email-hint.js), the Character Limit counters (form-limit.js), a form's steps
 // (form-steps.js) and their Check your answers (form-check-step.js), a Date's bounds (form-date-range.js) and a Phone number's length (phone-check.js) ride along, so every page that runs this runs them too.
-export const FORM_ERRORS_SCRIPT = `(${bindFormErrors})(document, ${wordsFor});${EMAIL_HINT_SCRIPT}${FORM_LIMIT_SCRIPT}${FORM_STEPS_SCRIPT}${CHECK_STEP_SCRIPT}${FORM_DATE_SCRIPT}${PHONE_CHECK_SCRIPT}`;
+export const FORM_ERRORS_SCRIPT = `(${bindFormErrors})(document, ${wordsFor}, ${websiteHostValid});${EMAIL_HINT_SCRIPT}${FORM_LIMIT_SCRIPT}${FORM_STEPS_SCRIPT}${CHECK_STEP_SCRIPT}${FORM_DATE_SCRIPT}${PHONE_CHECK_SCRIPT}`;

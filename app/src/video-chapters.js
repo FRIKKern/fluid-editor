@@ -7,11 +7,12 @@
 // times in descriptions: not read on the oracle. The page and Export HTML run it as VIDEO_CHAPTERS_SCRIPT, appended
 // to VIDEO_SEEK_SCRIPT, so it names nothing outside itself.
 import { chaptersIn, chapterAt, bindChapterMenu } from './video-chapter-menu.js';
+import { videoTrimBounds } from './video-trim-bounds.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const T = String.raw`\d{1,2}(?::[0-5]\d){1,2}`;
 const LEAD = new RegExp(String.raw`^(\s*)(${T})(?=\s|$)`);
-const BRACKET = new RegExp(String.raw`[(\[](${T})[)\]]`, 'g');
+const BRACKET = new RegExp(String.raw`\((${T})\)|\[(${T})\]`, 'g');
 const secs = (s) => s.split(':').reduce((a, x) => a * 60 + Number(x), 0);
 
 // One line as text and times, in order: strings, and { text, t, name } (name only for a time at the line's start).
@@ -24,7 +25,11 @@ const lineParts = (line) => {
     rest = line.slice(m[0].length);
   }
   let i = 0;
-  for (const b of rest.matchAll(BRACKET)) { out.push(rest.slice(i, b.index + 1), { text: b[1], t: secs(b[1]) }); i = b.index + 1 + b[1].length; }
+  for (const b of rest.matchAll(BRACKET)) {
+    const text = b[1] ?? b[2];
+    out.push(rest.slice(i, b.index + 1), { text, t: secs(text) });
+    i = b.index + 1 + text.length;
+  }
   out.push(rest.slice(i));
   return out;
 };
@@ -40,13 +45,25 @@ export const chapterHtml = (text) => String(text ?? '').split('\n').map((line) =
 // An address's t= value in seconds: 90, 90s, 1m30s, 1h2m3s or 1:30; null when none. It runs on the page too, so it names nothing outside itself.
 export const hashTime = (v) => {
   v = String(v ?? '').trim();
-  if (/^\d+(\.\d+)?$/.test(v)) return Number(v);
   if (/^\d{1,2}(:[0-5]\d){1,2}$/.test(v)) return v.split(':').reduce((a, x) => a * 60 + Number(x), 0);
   const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(v);
-  return m && v ? Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60 + Number(m[3] || 0) : null;
+  const t = /^\d+(\.\d+)?$/.test(v) ? Number(v)
+    : m && v ? Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60 + Number(m[3] || 0) : NaN;
+  return Number.isSafeInteger(Math.floor(t)) ? t : null;
 };
 
-export function bindVideoChapters(document, hashTime) {
+// An address's hash as { id, t }, optionally limited to the given block ids.
+export const timeAt = (hash, ids, read) => {
+  const [anchor, ...params] = String(hash || '').replace(/^#/, '').split('&');
+  if (!anchor) return null;
+  let raw;
+  try { raw = decodeURIComponent(anchor); } catch { return null; }
+  const id = raw.startsWith('block-') ? raw : `block-${raw}`;
+  const value = new URLSearchParams(params.join('&')).get('t'), t = value === null ? null : read(value);
+  return t != null && (!ids || ids.includes(id)) ? { id, t } : null;
+};
+
+export function bindVideoChapters(document, hashTime, bounds = videoTrimBounds) {
   const win = document.defaultView, THUMB = 12; // the Seek thumb's width, as in video-seek.js
   const blockOf = (n) => n?.closest?.('.sqs-block-video');
   // A block's video and a video's block, kept while the corner player (video-mini.js) holds the video elsewhere.
@@ -72,9 +89,10 @@ export function bindVideoChapters(document, hashTime) {
   for (const v of document.querySelectorAll('.sqs-block-video video')) fit(v);
 
   // Seek to t; play when asked. Before the length is known the seek waits for it.
-  const seek = (v, t, play) => {
-    if (v.readyState >= 1) v.currentTime = t;
-    else { v.addEventListener('loadedmetadata', () => { v.currentTime = t; }, { once: true }); if (v.preload === 'none') v.preload = 'metadata'; }
+  const seek = (v, t, play, relative = false) => {
+    const go = () => { v.currentTime = t + (relative ? bounds(v)[0] : 0); };
+    if (v.readyState >= 1) go();
+    else { v.addEventListener('loadedmetadata', go, { once: true }); if (v.preload === 'none') v.preload = 'metadata'; }
     if (play) v.play()?.catch?.(() => {});
   };
   const show = (v) => { const r = v.getBoundingClientRect(); if (r.top < 0 || r.bottom > win.innerHeight) v.scrollIntoView({ block: 'center' }); };
@@ -96,16 +114,19 @@ export function bindVideoChapters(document, hashTime) {
 
   // #<block>&t=90: that video at 90 s, in view, ready to play.
   const fromHash = () => {
-    let h = '';
-    try { h = decodeURIComponent(win.location.hash.slice(1)); } catch { return; }
-    const [id, ...rest] = h.split('&'), q = rest.find((p) => p.startsWith('t=')), t = q ? hashTime(q.slice(2)) : null;
-    if (!id || t == null) return;
-    const b = document.getElementById(id.startsWith('block-') ? id : `block-${id}`), v = blockOf(b) && videoOf(b);
+    const at = timeAt(win.location.hash, null, hashTime);
+    if (!at) return;
+    const b = document.getElementById(at.id), v = blockOf(b) && videoOf(b);
     if (!v) return;
     b.scrollIntoView({ block: 'center' });
-    seek(v, t + (Number(v.dataset.trimStart) || 0), false); // a trimmed video's time counts from its Start at
+    seek(v, at.t, false, true); // a trimmed video's time counts from its Start at
   };
   if (document.readyState === 'complete') fromHash(); else win.addEventListener('load', fromHash, { once: true });
   win.addEventListener('hashchange', fromHash);
 }
-export const VIDEO_CHAPTERS_SCRIPT = `(${bindVideoChapters})(document, ${hashTime});\n(${bindChapterMenu})(document, ${chaptersIn}, ${chapterAt});`;
+export const VIDEO_CHAPTERS_SCRIPT = `{
+  const timeAt = ${timeAt};
+  const bounds = ${videoTrimBounds};
+  (${bindVideoChapters})(document, ${hashTime}, bounds);
+  (${bindChapterMenu})(document, ${chaptersIn}, ${chapterAt}, bounds);
+}`;

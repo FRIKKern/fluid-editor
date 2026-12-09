@@ -4,7 +4,7 @@
 // more than one cell, a Markdown table or two or more semicolon-separated lines are read as rows first (chart-import-tables.js).
 import { pasteCells } from './dialogs.js';
 import { readHtmlTable, readTableText, tableKindOf } from './chart-import-tables.js';
-import { seriesStats, statsHtml, shareOf } from './chart-stats.js';
+import { seriesStats, statsHtml, pieGridShares } from './chart-stats.js';
 import { bindChartGridRange } from './chart-range.js';
 import { fillKey } from './chart-fill.js';
 import { gridEditKey } from './chart-grid-insert.js';
@@ -174,7 +174,7 @@ export function bindChartGridMove(dialogEl, read, write) {
 
 // The totals line under the grid (chart-stats.js): read from the cells as typed, so it follows each keystroke before the
 // change is stored, and drawn again whenever the dialog is. Hidden under 2 data rows. pie() tells whether the open Chart is
-// a Pie, whose series' value cells then give their share of the total on hover.
+// a Pie, whose positive slice values give their share on hover.
 export function bindChartGridStats(dialogEl, pie) {
   const draw = () => {
     const grid = dialogEl.querySelector('.dl-grid');
@@ -184,13 +184,13 @@ export function bindChartGridStats(dialogEl, pie) {
     const cells = [...grid.querySelectorAll('[data-dl-cell]')];
     for (const c of cells) { const [r, k] = c.dataset.dlCell.split(',').map(Number); (data[r] ||= [])[k] = c.value; }
     grid.style.height = `${base}px`;
-    if (!data[0] || data.length < 3) return;
-    const stats = seriesStats(data), isPie = pie();
+    const shares = pie() ? pieGridShares(data) : [];
     for (const c of cells) {
-      const [r, k] = c.dataset.dlCell.split(',').map(Number), share = isPie && r >= 1 && k === 1 ? shareOf(c.value, stats[0]?.total) : '';
-      if (share) c.title = share; else c.removeAttribute('title');
+      const [r, k] = c.dataset.dlCell.split(',').map(Number), share = k === 1 && shares[r - 1];
+      if (share) c.title = share; else if (/^\d+%$/.test(c.title)) c.removeAttribute('title');
     }
-    grid.insertAdjacentHTML('beforeend', statsHtml(stats, base));
+    if (!data[0] || data.length < 3) return;
+    grid.insertAdjacentHTML('beforeend', statsHtml(seriesStats(data), base));
     grid.style.height = `${base + 102}px`;
   };
   dialogEl.addEventListener('input', (e) => { if (e.target.closest?.('[data-dl-cell]')) draw(); });

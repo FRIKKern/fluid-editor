@@ -5,12 +5,14 @@
 // unsafe inputs' script and data hrefs through the link editor, social links, published buttons and stored text links.
 // Runs in npm run check.
 import { readFileSync } from 'node:fs';
-import { markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
+import { medianRunTimes, unitBaseline } from './lib/case-timing.mjs';
+import { mapMarkdownDestinations, markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
 import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle, mdEnter, mdBackspace, mdLines } from '../app/src/markdown-edit.js';
 import { linkKind, linkValue } from '../app/src/link-kinds.js';
 import { eventHref, parseEvent, icsText, googleCalendarUrl } from '../app/src/calendar-link.js';
 import { tidyTable, addTableRow } from '../app/src/md-table.js';
 import { mdShiftHeadings } from '../app/src/md-heading-shift.js';
+import { headingsOf } from '../app/src/md-outline-move.js';
 import { mdRenumber } from '../app/src/md-renumber.js';
 import { htmlToMarkdown, mdPasteRich } from '../app/src/md-html-paste.js';
 import { expandAbbr, abbrEdit } from '../app/src/code-abbr.js';
@@ -575,6 +577,289 @@ for (const [name, ok, seen] of [
     n++;
     if (got !== want) { bad++; console.error(`${name}: ${JSON.stringify(got)}`); }
   }
+}
+{
+  const source = '[![Photo](/before.png)][ REF ] [ref][](/literal) [ref]\n\n[ref]: /old';
+  const got = mapMarkdownDestinations(source, (address) => `${address}-new`);
+  const want = '[![Photo](/before.png-new)][ REF ] [ref][](/literal) [ref]\n\n[ref]: /old-new';
+  n++;
+  if (got !== want) { bad++; console.error(`Markdown: explicit, collapsed and shortcut references changed unexpectedly: ${got}`); }
+}
+{
+  const data = `data:image/png;base64,${'A'.repeat(200)}`;
+  const ref = `[ref]: ${data}`, body = `example\n\n${ref}\n`;
+  const open = (tag) => `<${tag}>`, close = (tag) => `</${tag} >`;
+  const fence = '```';
+  const live = '\n\n![Live][live]\n\n[live]: /before.png';
+  for (const [label, source, html] of [
+    ['multiline comment', `<!-- ${body}-->`, ''],
+    ['single-line comment', `<!-- ${ref} -->`, `<p>&lt;! data-preserve-html-node="true"-- ${ref} --&gt;</p>`],
+    ['pre', open('PRE') + body + close('pre'), `<pre data-preserve-html-node="true">${body}</pre>`],
+    ['textarea', open('textarea') + body + close('textarea'), body],
+    ['script', open('script') + body + close('script'), ''],
+    ['style', open('style') + body + close('style'), ''],
+    ['fence inside a comment', `<!-- example\n${fence}\n\n${ref}\n-->`, ''],
+    ['comment inside a fence', `${fence}\n<!-- ${body}${fence}`, `<pre><code>&lt;!-- ${body}</code></pre>`],
+  ]) {
+    const mapped = mapMarkdownDestinations(source + live, () => '/after.png');
+    n++;
+    if (markdownHtml(source) !== html || mapped !== source + live.replace('/before.png', '/after.png')
+      || markdownHtml(mapped) !== `${html}<p><img src="/after.png" alt="Live"></p>`) {
+      bad++; console.error(`Markdown: ${label} changed a literal or hid the following live reference`);
+    }
+  }
+  const indented = `    <!-- example\n\n${ref}\n\n![Live][ref]`;
+  const mapped = mapMarkdownDestinations(indented, () => '/after.png');
+  n++;
+  if (mapped !== indented.replace(data, '/after.png')
+    || markdownHtml(mapped) !== '<pre><code>&lt;!-- example\n</code></pre><p><img src="/after.png" alt="Live"></p>') {
+    bad++; console.error('Markdown: an indented comment opener hid the following live reference');
+  }
+  for (const [label, block] of [
+    ['list item comment', `- <!-- example\n\n  ${ref}\n  -->`],
+    ['nested list comment', `  - - <!-- example\n\n      ${ref}\n      -->`],
+    ['quoted comment', `> <!--\n>\n> ${ref}\n> -->`],
+    ['list item raw HTML', `- <pre>\n\n  ${ref}\n  </pre>`],
+    ['list item fence', `123456789. ${fence}\n\n           ${ref}\n           ${fence}`],
+  ]) {
+    const source = block + '\n\n![Live][ref]';
+    n++;
+    if (mapMarkdownDestinations(source, () => '/after.png') !== source
+      || !markdownHtml(source).endsWith('<p>![Live][ref]</p>')) {
+      bad++; console.error(`Markdown: ${label} exposed a definition inside the literal block`);
+    }
+  }
+  for (const [label, block] of [
+    ['unclosed list comment', '- <!-- example'],
+    ['unclosed list fence', `- ${fence}\n  example`],
+    ['unclosed list continuation pre', '- item\n  <pre>'],
+    ['unclosed nested list continuation pre', '- item\n  - child\n    <pre>'],
+    ['inline custom element', 'Para\n<pre-widget>inline</pre-widget>'],
+    ['standalone custom element', 'Para\n<pre-widget>'],
+  ]) {
+    const source = block + '\n\n[ref]: /img.png\n\n![Live][ref]';
+    n++;
+    if (!markdownHtml(source).endsWith('<p><img src="/img.png" alt="Live"></p>')
+      || mapMarkdownDestinations(source, () => '/after.png') !== source.replace('/img.png', '/after.png')) {
+      bad++; console.error(`Markdown: ${label} hid a following live definition`);
+    }
+  }
+}
+{
+  const source = '- item\n  <!-- unclosed\n- [ ] next item\n\n## Live\n\n1. First\n1. Second\n\n[here](#missing)';
+  const heading = { line: 4, level: 2, text: 'Live' }, linkAt = source.indexOf('[here]');
+  for (const [label, got, want] of [
+    ['checkbox count', (markdownHtml(source).match(/type="checkbox"/g) ?? []).length, 1],
+    ['click rendered checkbox', mdTaskToggle(source, 0), source.replace('- [ ] next item', '- [x] next item')],
+    ['read heading', headingsOf(source), [heading]],
+    ['shift heading', mdShiftHeadings(source, 0, source.length, 1).value, source.replace('## Live', '### Live')],
+    ['renumber list', mdRenumber(source, 0, source.length).value, source.replace('1. Second', '2. Second')],
+    ['read anchor', mdBrokenAnchors(source).map(({ target }) => target), ['missing']],
+    ['edit link', mdLinkIn(source, linkAt, linkAt)?.href, '#missing'],
+  ]) {
+    n++;
+    if (JSON.stringify(got) !== JSON.stringify(want)) {
+      bad++; console.error(`R37 Markdown: a list continuation comment prevented ${label}: ${JSON.stringify(got)}`);
+    }
+  }
+}
+for (const [label, source] of [
+  ['closed nested comment', '- item\n  - child\n    <!--\n    - [ ] hidden\n    -->\n- [ ] live'],
+  ['unclosed nested comment', '- item\n  - child\n    <!--\n    - [ ] hidden\n  - [ ] live'],
+  ['closed nested fence', '- item\n  - child\n    ~~~\n    - [ ] hidden\n    ~~~\n- [ ] live'],
+  ['tab-indented comment', '- item\n\t<!--\n\t- [ ] hidden\n- [ ] live'],
+]) {
+  n++;
+  if ((markdownHtml(source).match(/type="checkbox"/g) ?? []).length !== 1
+    || mdTaskToggle(source, 0) !== source.replace('[ ] live', '[x] live')) {
+    bad++; console.error(`R37 Markdown: ${label} mapped a rendered checkbox to the wrong line`);
+  }
+}
+{
+  const source = '- item\n  <!--\n[literal](#inside)\n- [ ] live';
+  n++;
+  if (mdLinkIn(source, source.indexOf('[literal]'), source.indexOf('[literal]')) !== null
+    || mapMarkdownDestinations(source, () => '#changed') !== source
+    || mdTaskToggle(source, 0) !== source.replace('[ ] live', '[x] live')) {
+    bad++; console.error('R37 Markdown: a lazy list continuation escaped the literal before the item ended');
+  }
+}
+for (const literal of ['<!-- unclosed', '~~~\n   1. hidden']) {
+  const source = `3. First\n3. ${literal}\n3. Last`;
+  n++;
+  if (mdRenumber(source, 0, source.length).value !== `3. First\n4. ${literal}\n5. Last`) {
+    bad++; console.error(`R37 Markdown: renumbering skipped a list item that opens ${literal}`);
+  }
+}
+{
+  const source = '- '.repeat(8_000) + '<!-- unclosed\n\n## Live';
+  n++;
+  if (headingsOf(source)[0]?.text !== 'Live') {
+    bad++; console.error('R37 Markdown: repeated list markers hid a following heading');
+  }
+}
+for (const [open, close] of [['<!--', '-->'], ['<pre>', '</pre>']]) {
+  const literal = [open, '```', '- [ ] hidden in a fence', '```', '- [ ] hidden', '## Hidden',
+    '1. Hidden first', '1. Hidden second', '[hidden](#hidden-missing)', close + ' [end](#end-missing)'].join('\n');
+  const source = literal + '\n\n- [ ] visible\n\n## Visible\n\n1. First\n1. Second\n\n[visible](#visible-missing)';
+  const expectedHeading = { line: source.slice(0, source.indexOf('## Visible')).split('\n').length - 1, level: 2, text: 'Visible' };
+  for (const [name, got, want] of [
+    ['task toggle', mdTaskToggle(source, 0), source.replace('- [ ] visible', '- [x] visible')],
+    ['outline', headingsOf(source), [expectedHeading]],
+    ['heading shift', mdShiftHeadings(source, 0, source.length, 1).value, source.replace('## Visible', '### Visible')],
+    ['renumbering', mdRenumber(source, 0, source.length).value, source.replace('1. Second', '2. Second')],
+    ['broken anchor scan', mdBrokenAnchors(source).map(({ target }) => target), ['visible-missing']],
+    ['link editor', mdLinkIn(source, source.indexOf('[hidden]'), source.indexOf('[hidden]')), null],
+  ]) {
+    n++;
+    if (JSON.stringify(got) !== JSON.stringify(want)) {
+      bad++; console.error(`Markdown: ${name} handled ${open} content as active Markdown: ${JSON.stringify(got)}`);
+    }
+  }
+}
+{
+  const source = String.raw`See https://example.test/![Literal](/x)\!. ![Photo](/before.png)`;
+  const want = source.replace('/before.png', '/after.png');
+  const got = mapMarkdownDestinations(source, (address) => address === '/before.png' ? '/after.png' : '');
+  const html = markdownHtml(got);
+  n++;
+  if (got !== want || !html.includes('href="https://example.test/![Literal](/x)!">https://example.test/![Literal](/x)!</a>.')
+    || !html.includes('<img src="/after.png" alt="Photo">')) {
+    bad++; console.error(`Markdown: an escaped autolink changed unexpectedly: ${got} / ${html}`);
+  }
+}
+for (const [source, destination, title] of [
+  ['[x](  "title with spaces")', '', 'title with spaces'],
+  ['[x](<path with spaces> "title")', 'path with spaces', 'title'],
+  ['[x](<path>suffix)', '<path>suffix', null],
+  [String.raw`[x](a(b)(c)\) 'escaped \' title')`, String.raw`a(b)(c)\)`, "escaped ' title"],
+  [String.raw`[x](a (escaped \) title))`, 'a', 'escaped ) title'],
+]) {
+  const addresses = [];
+  mapMarkdownDestinations(source, (address) => { addresses.push(address); return address; });
+  const html = markdownHtml(source), titleAttr = title === null ? '' : ` title="${title}"`;
+  n++;
+  if (addresses.length !== 1 || addresses[0] !== destination || !html.includes(`${titleAttr}>x</a>`)) {
+    bad++; console.error(`Markdown: ${source} scanned ${JSON.stringify(addresses)} and rendered ${html}`);
+  }
+}
+for (const [source, visible] of [
+  ['_https://example.test/![photo](/before.png)_', false],
+  ['*https://example.test/![photo](/before.png)*', false],
+  ['~~https://example.test/![photo](/before.png)~~', false],
+  ['*https://example.test/x*![photo](/before.png)', true],
+  ['_https://example.test/x_![photo](/before.png)', true],
+  ['~~https://example.test/x~~![photo](/before.png)', true],
+  ['foo_https://example.test/![photo](/before.png)_', true],
+  ['a*https://example.test/x*![photo](/before.png)', true],
+  ['[*https://example.test/x*![photo](/before.png)](/page)', true],
+  ['[*https://example.test/![photo](/before.png)*](/page)', false],
+  ['*https://example.test/x**![photo](/before.png)', true],
+  ['*https://example.test/x**![photo](/before.png)z*', false],
+  ['*https://example.test/x`a*`![photo](/before.png)*', false],
+  ['*`![photo](/before.png)``*`', false],
+  [String.raw`*https://example.test/x\*![photo](/before.png)*`, false],
+  ['<https://example.test/x>![photo](/before.png)', true],
+  ['<https://example.test/![photo](/before.png)>', false],
+  ['<foo![photo](/before.png)>', true],
+  ['[[ *a `x` ](d)](e) *https://example.test/x*![photo](/before.png)', true],
+  ['[[ *a `x` ](d)](e) *https://example.test/![photo](/before.png)*', false],
+]) {
+  const mapped = mapMarkdownDestinations(source, (address) => address === '/before.png' ? '/after.png' : address);
+  const html = markdownHtml(source), changed = markdownHtml(mapped);
+  n++;
+  if (html.includes('<img src="/before.png" alt="photo">') !== visible
+    || mapped !== (visible ? source.replace('/before.png', '/after.png') : source)
+    || changed !== (visible ? html.replace('<img src="/before.png"', '<img src="/after.png"') : html)) {
+    bad++; console.error(`Markdown: inline boundaries changed the wrong destination in ${source}: ${mapped} / ${html}`);
+  }
+}
+for (const source of [
+  '[a ![x](b (bad ](dest) ![y](c (ok))',
+  '[a ![x](b (bad ![x](b (bad ](dest) ![y](c (ok))',
+  '[[a ![x](b (bad ](d)](dest) ![y](c (ok))',
+]) {
+  const mapped = mapMarkdownDestinations(source, (address) => `${address}-new`);
+  n++;
+  if (mapped !== source.replace('(d)', '(d-new)').replace('(dest)', '(dest-new)').replace('(c (ok))', '(c-new (ok))')
+    || !markdownHtml(mapped).includes('<img src="c-new" alt="y" title="ok">')) {
+    bad++; console.error(`Markdown: a failed title inside a label hid a later valid title: ${mapped}`);
+  }
+}
+for (const [source, expected] of [
+  ['[_a _](d)', '<a href="d">_a _</a>'],
+  ['[_a_b](d)', '<a href="d">_a_b</a>'],
+  ['[*a **b** c*](d)', '<a href="d"><em>a <strong>b</strong> c</em></a>'],
+  ['[[*a **b**](d) c*](e)', '<a href="e"><a href="d"><em>a *<em></em>b*</em></a> c*</a>'],
+  ['[![x](y "ok") z](d "unclosed', '[<img src="y" alt="x" title="ok"> z](d "unclosed'],
+]) {
+  const mapped = mapMarkdownDestinations(source, (address) => `${address}-new`);
+  const changed = expected.replace(/(href|src)="([a-z])"/g, '$1="$2-new"');
+  n++;
+  if (markdownHtml(source).trim() !== `<p>${expected}</p>`
+    || markdownHtml(mapped).trim() !== `<p>${changed}</p>`) {
+    bad++; console.error(`Markdown: nested inline scopes disagree for ${source}: ${mapped}`);
+  }
+}
+// Malformed destinations and deeply nested labels stay literal and scan in linear time.
+for (const [label, sample, visits, limit = Infinity] of [
+  ['incomplete image', (size) => '!['.repeat(size), 0],
+  ['incomplete link', (size) => '['.repeat(size), 0],
+  ['balanced with references', (size) => `[ref]: /x\n\n${'['.repeat(size)}x${']'.repeat(size)}`, 1],
+  ['destination padding before an unclosed title', (size) => `![x](${' '.repeat(size)}X (bad`, 0],
+  ['title padding before an unclosed title', (size) => `![x](a${' '.repeat(size)}(bad`, 0],
+  ['unclosed quoted titles', (size) => `![x](a ${'"b'.repeat(size)}`, 0],
+  ['unclosed angle destination', (size) => `![x](<${'a'.repeat(size)}`, 0],
+  ['unclosed parenthesized titles', (size) => '![x](a (bad '.repeat(size), 0, 5],
+  ['parenthesized titles with only one close', (size) => '![x](a (bad '.repeat(size) + ')', 0, 5],
+  ['parenthesized titles with text after their only close', (size) => '![x](a (bad '.repeat(size) + ') x', 0, 5],
+  ['one long valid parenthesized title', (size) => '![x](a (bad '.repeat(size) + '))', 1, 5],
+  ['repeated malformed double-quoted titles', (size) => '![x](a "bad '.repeat(size), 0],
+  ['repeated malformed single-quoted titles', (size) => "![x](a 'bad ".repeat(size), 0],
+  ['unmatched stars', (size) => '*a '.repeat(size) + '![x](a)', 1, 10],
+  ['unmatched underscores', (size) => '_a '.repeat(size) + '![x](a)', 1, 10],
+  ['unmatched tildes', (size) => '~a '.repeat(size) + '![x](a)', 1, 10],
+  ['unmatched double stars before a single pair', (size) => '**a '.repeat(size) + '*b* ![x](a)', 1, 10],
+  ['unmatched stars before one final close', (size) => '*a '.repeat(size) + 'x* ![x](a)', 1, 10],
+  ['stars alternating with backticks', (size) => '*a`'.repeat(size) + '` ![x](a)', 1, 10],
+  ['unmatched stars in nested link labels',
+    (size) => '[ref]: d\n\n' + '[ *a '.repeat(size) + 'x' + '][ref]'.repeat(size), 1],
+  ['unmatched stars and escapes in nested link labels',
+    (size) => String.raw`[ *a \+ `.repeat(size) + 'x' + '](d)'.repeat(size), null, 80],
+  ['unclosed parenthesized titles in nested link labels',
+    (size) => '[ ![x](a (bad '.repeat(size) + 'x' + '](d)'.repeat(size), null, 80],
+  ['unmatched stars and code spans in nested link labels',
+    (size) => '[ *a `x` '.repeat(size) + 'x' + '](d)'.repeat(size), null, 80],
+  ['repeated malformed tags', (size) => '<a '.repeat(size) + '![x](a)', 1, 10],
+]) {
+  const sizes = [1_000, 2_000, 4_000, 8_000];
+  const samples = sizes.map(sample);
+  const withImage = `${samples.at(-1)} ![Photo](/before.png)`;
+  const swap = (address) => address === '/before.png' ? '/after.png' : address;
+  n++;
+  if (mapMarkdownDestinations(withImage, swap) !== `${samples.at(-1)} ![Photo](/after.png)`) {
+    bad++; console.error(`Markdown: ${label} hid the following image`);
+  }
+  for (const [i, source] of samples.entries()) {
+    let visited = 0;
+    const expectedVisits = visits ?? sizes[i];
+    const mapped = mapMarkdownDestinations(source, (address) => { visited++; return address; });
+    n++;
+    if (mapped !== source || visited !== expectedVisits) {
+      bad++;
+      console.error('Markdown: ' + label + ' at ' + sizes[i] + ' produced ' + visited
+        + ' destination visits (expected ' + expectedVisits + ') or changed the source');
+    }
+  }
+  const identity = (address) => address;
+  const { cpu: medians, baselines } = medianRunTimes((source) => mapMarkdownDestinations(source, identity), samples);
+  // Half a millisecond of fixed slack keeps sub-millisecond baselines from deciding the check.
+  const budget = Math.min(16 * unitBaseline(baselines, sizes) + 0.5, limit);
+  const result = 'Markdown: ' + label + ' at 1k / 2k / 4k / 8k median '
+    + medians.map((ms) => ms.toFixed(3)).join(' / ') + ' ms CPU (8k budget ' + budget.toFixed(3) + ' ms)';
+  console.log(result);
+  n++;
+  if (medians[3] >= budget) { bad++; console.error(result + ' exceeded'); }
 }
 if (bad) { console.error(`Markdown: ${bad} of ${n} wrong`); process.exit(1); }
 console.log(`Markdown: ${n} of ${n} match`);
