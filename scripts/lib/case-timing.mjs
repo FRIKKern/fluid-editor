@@ -1,6 +1,11 @@
 // Process CPU includes concurrent V8 work. Earlier Node 22 releases only provide process CPU.
 export const cpuUsage = process.threadCpuUsage ?? process.cpuUsage;
 
+// Scale the second median back to the first size in case the CPU clock undercounts the first.
+export function unitBaseline(medians, sizes) {
+  return Math.max(medians[0], medians[1] * sizes[0] / sizes[1]);
+}
+
 export function medianRunTimes(run, inputs, repeats) {
   const trials = 11;
   for (let warmup = 0; warmup < 8; warmup++) {

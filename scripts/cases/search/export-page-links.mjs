@@ -1,5 +1,5 @@
 import { rewriteExportPageLinks } from '../../../app/src/export-page-links.js';
-import { medianRunTimes } from '../../lib/case-timing.mjs';
+import { medianRunTimes, unitBaseline } from '../../lib/case-timing.mjs';
 
 const contactLink = '<a href="/contact">Contact</a>';
 const contactFiles = new Map([['contact', 'Contact.html']]);
@@ -203,7 +203,7 @@ export default ({ query, report = () => {} }) => {
     const medians = medianRunTimes(rewrite, inputs, 8);
     const timings = depths.map((depth, i) => `${depth} tags in ${medians[i].toFixed(3)} ms`).join(', ');
     report(`${name}: ${timings}`);
-    query(medians[3] < medians[0] * 16 + 0.5, `export scales linearly through ${name} end tags (${timings})`);
+    query(medians[3] < unitBaseline(medians, depths) * 16 + 0.5, `export scales linearly through ${name} end tags (${timings})`);
   }
 
   const forAdoption = (n) => inForeignObject('<a>' + '<div>'.repeat(n) + '</a>'.repeat(n / 8 + 1) + '</div>'.repeat(n));
@@ -223,6 +223,6 @@ export default ({ query, report = () => {} }) => {
     const medians = medianRunTimes(rewrite, inputs, repeats);
     const timings = depths.map((depth, i) => `${depth} in ${medians[i].toFixed(3)} ms`).join(', ');
     report(`${name}: ${timings}`);
-    query(medians[3] < medians[0] * 16 + 0.5, `export scales linearly through ${name} (${timings})`);
+    query(medians[3] < unitBaseline(medians, depths) * 16 + 0.5, `export scales linearly through ${name} (${timings})`);
   }
 };

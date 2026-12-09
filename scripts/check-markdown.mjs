@@ -5,7 +5,7 @@
 // unsafe inputs' script and data hrefs through the link editor, social links, published buttons and stored text links.
 // Runs in npm run check.
 import { readFileSync } from 'node:fs';
-import { medianRunTimes } from './lib/case-timing.mjs';
+import { medianRunTimes, unitBaseline } from './lib/case-timing.mjs';
 import { mapMarkdownDestinations, markdownHtml, unwrapUnsafeLinks } from '../app/src/markdown.js';
 import { mdLinkIn, mdSetLink, mdChangeLink, mdPasteLink, mdPasteTable, mdCode, mdFence, mdTaskToggle, mdEnter, mdBackspace, mdLines } from '../app/src/markdown-edit.js';
 import { linkKind, linkValue } from '../app/src/link-kinds.js';
@@ -802,14 +802,14 @@ for (const [source, expected] of [
   }
 }
 // Malformed destinations and deeply nested labels stay literal and scan in linear time.
-for (const [label, sample, visits, limit = Infinity] of [
-  ['incomplete image', (size) => '!['.repeat(size), 0],
-  ['incomplete link', (size) => '['.repeat(size), 0],
+for (const [label, sample, visits, limit = Infinity, repeats = 12] of [
+  ['incomplete image', (size) => '!['.repeat(size), 0, Infinity, 64],
+  ['incomplete link', (size) => '['.repeat(size), 0, Infinity, 64],
   ['balanced with references', (size) => `[ref]: /x\n\n${'['.repeat(size)}x${']'.repeat(size)}`, 1],
-  ['destination padding before an unclosed title', (size) => `![x](${' '.repeat(size)}X (bad`, 0],
-  ['title padding before an unclosed title', (size) => `![x](a${' '.repeat(size)}(bad`, 0],
-  ['unclosed quoted titles', (size) => `![x](a ${'"b'.repeat(size)}`, 0],
-  ['unclosed angle destination', (size) => `![x](<${'a'.repeat(size)}`, 0],
+  ['destination padding before an unclosed title', (size) => `![x](${' '.repeat(size)}X (bad`, 0, Infinity, 64],
+  ['title padding before an unclosed title', (size) => `![x](a${' '.repeat(size)}(bad`, 0, Infinity, 64],
+  ['unclosed quoted titles', (size) => `![x](a ${'"b'.repeat(size)}`, 0, Infinity, 64],
+  ['unclosed angle destination', (size) => `![x](<${'a'.repeat(size)}`, 0, Infinity, 64],
   ['unclosed parenthesized titles', (size) => '![x](a (bad '.repeat(size), 0, 5],
   ['parenthesized titles with only one close', (size) => '![x](a (bad '.repeat(size) + ')', 0, 5],
   ['parenthesized titles with text after their only close', (size) => '![x](a (bad '.repeat(size) + ') x', 0, 5],
@@ -852,9 +852,9 @@ for (const [label, sample, visits, limit = Infinity] of [
     }
   }
   const identity = (address) => address;
-  const medians = medianRunTimes((source) => mapMarkdownDestinations(source, identity), samples, 6);
+  const medians = medianRunTimes((source) => mapMarkdownDestinations(source, identity), samples, repeats);
   // Half a millisecond of fixed slack keeps sub-millisecond baselines from deciding the check.
-  const budget = Math.min(16 * medians[0] + 0.5, limit);
+  const budget = Math.min(16 * unitBaseline(medians, sizes) + 0.5, limit);
   const result = 'Markdown: ' + label + ' at 1k / 2k / 4k / 8k median '
     + medians.map((ms) => ms.toFixed(3)).join(' / ') + ' ms CPU (8k budget ' + budget.toFixed(3) + ' ms)';
   console.log(result);

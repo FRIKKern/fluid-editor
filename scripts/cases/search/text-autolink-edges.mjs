@@ -1,5 +1,5 @@
 import { autoLinks } from '../../../app/src/text-autolink.js';
-import { medianRunTimes } from '../../lib/case-timing.mjs';
+import { medianRunTimes, unitBaseline } from '../../lib/case-timing.mjs';
 
 export default ({ query }) => {
   const check = (input, expected) => {
@@ -54,9 +54,9 @@ export default ({ query }) => {
     ['+47 555 0100', 'tel:+475550100'],
   ]);
 
-  const repeats = [2000, 4000, 8000];
+  const mixedSizes = [2000, 4000, 8000];
   const blocked = 'www.u:p@a.co/path ', email = 'b@c.co ';
-  const mixedInputs = repeats.map((n) => {
+  const mixedInputs = mixedSizes.map((n) => {
     const input = blocked.repeat(n) + email.repeat(n);
     const hits = autoLinks(input);
     query(hits.length === n && hits.every(({ start, href }, i) =>
@@ -65,15 +65,16 @@ export default ({ query }) => {
   });
   const times = medianRunTimes(autoLinks, mixedInputs, 3);
   // Use the full range so one fast intermediate median cannot set the 8k budget.
-  const budget = Math.min(8 * times[0] + 2, 250);
+  const budget = Math.min(8 * unitBaseline(times, mixedSizes) + 2, 250);
   query(times.at(-1) <= budget,
     `Autolink scaling at 2k / 4k / 8k: ${times.map((ms) => ms.toFixed(2)).join(' / ')} ms CPU (8k budget ${budget.toFixed(2)} ms)`);
 
+  const pairSizes = [1000, 2000, 4000, 8000];
   for (const [kind, pair, emailAt] of [
     ['compact', 'https://one.example,x@two.example;', 20],
     ['spaced', 'https://one.example, x@two.example; ', 21],
   ]) {
-    const inputs = [1000, 2000, 4000, 8000].map((n) => {
+    const inputs = pairSizes.map((n) => {
       const input = pair.repeat(n);
       const hits = autoLinks(input);
       query(hits.length === n * 2 && hits.every(({ start, href }, i) => i % 2
@@ -82,7 +83,7 @@ export default ({ query }) => {
       return input;
     });
     const times = medianRunTimes(autoLinks, inputs, 3);
-    const budget = Math.min(16 * times[0] + 2, 250);
+    const budget = Math.min(16 * unitBaseline(times, pairSizes) + 2, 250);
     query(times.at(-1) <= budget,
       `${kind} autolink scaling at 1k / 2k / 4k / 8k: ${times.map((ms) => ms.toFixed(2)).join(' / ')} ms CPU (8k budget ${budget.toFixed(2)} ms)`);
   }

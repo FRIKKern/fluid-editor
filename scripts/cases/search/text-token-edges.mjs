@@ -1,4 +1,5 @@
 import { fillTokens } from '../../../app/src/text-tokens.js';
+import { cpuUsage, unitBaseline } from '../../lib/case-timing.mjs';
 
 export default ({ query }) => {
   const ctx = { year: 2026, site: '<A & B>', page: 'About', now: new Date(2026, 11, 8).getTime() };
@@ -232,8 +233,6 @@ export default ({ query }) => {
   checkScope(`<svg><desc>${anchorsWithClosedItalic(80)}`, true);
 
   const sizes = [1000, 2000, 4000, 8000, 16000];
-  // The tokenizer runs on the main thread. Process CPU also counts concurrent V8 work.
-  const cpuUsage = process.threadCpuUsage ?? process.cpuUsage;
   const repeatedClose = (tag, block) => (n) => `<${tag}>${block.repeat(n)}${`</${tag}>`.repeat(n)}`;
   const distinctBold = (n, tail) => distinct(n, 'b', 'id', tail);
   for (const [label, htmlAt] of [
@@ -253,21 +252,22 @@ export default ({ query }) => {
       distinct(n, 'a', 'x', '<div>'.repeat(8)) + '<p>' + distinct(n, 'i', 'y') + '</p>x'],
   ]) {
     const medians = [];
-    const budget = (n) => 2.5 * n / sizes[0] * medians[0] + 8;
+    const budget = (n) => 2.5 * n / sizes[0] * unitBaseline(medians, sizes) + 8;
     for (const n of sizes) {
       const html = htmlAt(n);
       for (let warmup = 0; warmup < 3; warmup++) fillTokens(html, ctx);
+      const repeats = n <= sizes[1] ? 4 : 1;
       let result;
       const samples = Array.from({ length: 7 }, () => {
         const start = cpuUsage();
-        result = fillTokens(html, ctx);
+        for (let repeat = 0; repeat < repeats; repeat++) result = fillTokens(html, ctx);
         const { user, system } = cpuUsage(start);
-        return (user + system) / 1000;
+        return (user + system) / 1000 / repeats;
       });
       query(result === html, `${label} preserves markup at depth ${n}`);
       const median = samples.sort((a, b) => a - b)[3];
       medians.push(median);
-      if (median > 250 && median > budget(n)) break;
+      if (medians.length > 1 && median > 250 && median > budget(n)) break;
     }
     // Use the full range to tolerate isolated GC pauses while still catching quadratic growth.
     query(medians.length === sizes.length && medians.at(-1) <= budget(sizes.at(-1)),
