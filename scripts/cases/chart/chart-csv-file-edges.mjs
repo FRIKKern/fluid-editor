@@ -399,6 +399,34 @@ export default async ({ is }) => {
     }
   }
   const numericTable = tag('table', tag('tr', tag('td', '1')));
+  const northAndValue = [['North', '2']];
+  const multilineWithValue = '<table>\n\t<tr><td>North</td><td>2</td></tr>\n</table>';
+  const indentedTable = multilineWithValue.replace(/^/gm, '\t');
+  for (const [name, text, rows] of [
+    ['an indented multiline table', indentedTable + '\n\tCopied from Reports', northAndValue],
+    ['a tab after a multiline table', multilineWithValue + '\t\n\tNotes here', northAndValue],
+    ['a plain caption before a multiline table', '\tCaption\n\t' + multilineWithValue + '\t\n\tNotes here', northAndValue],
+    ['an indented single-line table', '\t' + numericTable + '\n\tCopied from Reports', [['1']]],
+    ['two plain text lines after a table', numericTable + '\n\tCopied from Reports\n\tNotes here', [['1']]],
+    ['a lone tab after a single-line table', numericTable + '\t \n\tNotes here', [['1']]],
+    ['a line break inside a table comment', numericTable.replace('<tr>', '<!--\n--><tr>') + '\tq\n\tNotes here', [['1']]],
+  ]) {
+    for (const [ending, html] of [['LF', text], ['CRLF', text.replaceAll('\n', '\r\n')]]) {
+      is('plain text indentation keeps HTML with ' + ending + ' in ' + name,
+        tableKindOf(html) === 'html' && JSON.stringify(parseCsv(html)) === JSON.stringify(rows));
+    }
+  }
+  const mixedEndings = indentedTable + '\r\n\tCopied from Reports';
+  is('HTML keeps an indented table when its trailing prose starts after a CRLF',
+    tableKindOf(mixedEndings) === 'html' && JSON.stringify(parseCsv(mixedEndings)) === JSON.stringify(northAndValue));
+  for (const text of [
+    '\r\n<p>' + numericTable + '</div>\t3\n\t Notes here',
+    '\t' + numericTable + '"\r\n\t\t;',
+    '\n<div>3<div>' + numericTable + '\t3q\n\t3',
+  ]) {
+    is('loose HTML markup or punctuation keeps the table as HTML in ' + JSON.stringify(text),
+      tableKindOf(text) === 'html' && JSON.stringify(parseCsv(text)) === '[["1"]]');
+  }
   for (const [tail, rows] of [
     ['\tq\n\tz', [[numericTable, 'q'], ['', 'z']]],
     ['\tq\r\n\tz', [[numericTable, 'q'], ['', 'z']]],
