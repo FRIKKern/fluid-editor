@@ -38,8 +38,9 @@ const SRT_VERSION_LABEL = /^\d+[ \t]*:[ \t]*\p{L}[\p{L}\p{M}\d-]*[ \t]*\./u;
 const srtClock = (stamp) => SRT_VERSION_LABEL.test(stamp) ? null : DAMAGED_STAMP.exec(stamp) || SRT_CLOCK.exec(stamp);
 const SRT_COMMA_STAMP = new RegExp(String.raw`^${STAMP_CLOCK},\d{3}$`);
 const SRT_INDEX = /^\d+$/;
-// Try each run of spaces and dashes once, even when its closing angle bracket is missing.
+// Try each run of spaces and dashes once. Skip the regexp entirely on lines with no closing angle bracket.
 const SRT_ARROW = /(?<![- \t])[ \t]*-[- \t]*>/;
+const findSrtArrow = (line) => line.includes('>') ? SRT_ARROW.exec(line) : null;
 // A hex escape consumes its digits and optional whitespace once, including inside strings and URLs.
 const CSS_HEX = String.raw`(?:[a-f\d]{6}|[a-f\d]{1,5}(?![a-f\d]))`;
 const CSS_NAME_ESCAPE = String.raw`\\(?:${CSS_HEX}(?:[ \t\n\f]|(?![ \t\n\f]))|[^a-f\d\n\f]|$)`;
@@ -53,7 +54,7 @@ const PERCENT = String.raw`\d+(?:\.\d+)?%`;
 const WEBVTT_REGION_SETTING = new RegExp(String.raw`^(?:id:\S+|width:${PERCENT}|lines:\d+|(?:region|viewport)anchor:${PERCENT},${PERCENT}|scroll:up)$`);
 
 function srtArrowKind(line) {
-  const arrow = SRT_ARROW.exec(line);
+  const arrow = findSrtArrow(line);
   if (!arrow) return null;
   const start = line.slice(0, arrow.index).trimEnd();
   const end = line.slice(arrow.index + arrow[0].length).trimStart();
@@ -459,7 +460,7 @@ function subtitleLines(source) {
         continue;
       }
       // Outside the timing position, an arrow is prose even if its line looks like a cue.
-      if (!kind && !lines.slice(timingAt + 1).some((line) => SRT_ARROW.test(line))) hasPlainProse = true;
+      if (!kind && !lines.slice(timingAt + 1).some(findSrtArrow)) hasPlainProse = true;
       else hasAmbiguousArrow ||= !numbered || kind !== 'prose';
       hasProse = true;
       out.push(...paragraphLines(lines));
