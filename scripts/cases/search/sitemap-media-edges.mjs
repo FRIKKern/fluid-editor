@@ -187,10 +187,10 @@ export default ({ query }) => {
 
   const scan = (html) => pageImages(base, 'index.html', html);
   const scales = (label, small, large, correct, multiplier = 64) => {
-    const [smallTime, largeTime] = medianRunTimes(scan, [small, large], 3);
-    const ratio = largeTime / smallTime;
+    const { cpu: [smallTime, largeTime], baselines: [baseline] } = medianRunTimes(scan, [small, large]);
+    const ratio = largeTime / baseline;
     // Allow timing noise above 16× input growth while catching quadratic rescans (256×).
-    query(correct && largeTime < multiplier * smallTime + 0.5,
+    query(correct && largeTime < multiplier * baseline + 0.5,
       label + ' scale linearly (' + smallTime.toFixed(3) + ' ms to ' + largeTime.toFixed(3)
         + ' ms CPU, ' + ratio.toFixed(2) + 'x for 16x the input)');
   };

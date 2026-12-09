@@ -708,8 +708,8 @@ export default function audioTranscriptEdges({ is }) {
     afterUnfinished[0]?.text === unfinished && afterUnfinished[1]?.text === 'Words');
   // Compare endpoints over 8× input. A suffix rescan grows by 64×.
   const checkScaling = (label, sizes, sources) => {
-    const times = medianRunTimes(transcriptLines, sources, 256);
-    const budget = 16 * unitBaseline(times, sizes) + 0.25;
+    const { cpu: times, baselines } = medianRunTimes(transcriptLines, sources);
+    const budget = 16 * unitBaseline(baselines, sizes) + 0.25;
     is(label + ' (' + times.map((ms) => ms.toFixed(3)).join(' / ') + ' ms CPU, budget '
       + budget.toFixed(3) + ' ms)', times.at(-1) <= budget);
   };

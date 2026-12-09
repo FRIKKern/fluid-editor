@@ -186,7 +186,7 @@ export default ({ query, report = () => {} }) => {
   const padded = `<div${' '.repeat(8000)}>${bareLink}</div>`;
   query(rewriteExportPageLinks(padded, contactFiles) === padded.replace('/contact', 'Contact.html'),
     'export preserves long tag whitespace and rewrites the following link');
-  const [paddedTime] = medianRunTimes((html) => rewriteExportPageLinks(html, contactFiles), [padded], 10);
+  const { cpu: [paddedTime] } = medianRunTimes((html) => rewriteExportPageLinks(html, contactFiles), [padded]);
   query(paddedTime < 2, 'export scans 8000 trailing spaces in under 2 ms (median ' + paddedTime.toFixed(3) + ' ms CPU)');
 
   const depths = [1000, 2000, 4000, 8000];
@@ -200,19 +200,19 @@ export default ({ query, report = () => {} }) => {
     for (const html of inputs) {
       same(rewrite(html), html.replace('/contact', 'Contact.html'), `flat export preserves the SVG link after ${name} end tags`);
     }
-    const medians = medianRunTimes(rewrite, inputs, 8);
+    const { cpu: medians, baselines } = medianRunTimes(rewrite, inputs);
     const timings = depths.map((depth, i) => `${depth} tags in ${medians[i].toFixed(3)} ms`).join(', ');
     report(`${name}: ${timings}`);
-    query(medians[3] < unitBaseline(medians, depths) * 16 + 0.5, `export scales linearly through ${name} end tags (${timings})`);
+    query(medians[3] < unitBaseline(baselines, depths) * 16 + 0.5, `export scales linearly through ${name} end tags (${timings})`);
   }
 
   const forAdoption = (n) => inForeignObject('<a>' + '<div>'.repeat(n) + '</a>'.repeat(n / 8 + 1) + '</div>'.repeat(n));
   const transitions = inForeignObject(reconstructed, '{inert}') + '</b></foreignObject></svg>'
     + inForeignObject('<li><li></li><dd><dt></dt><button><button></button><p><center></center>'
       + '<table><tr><td><th><svg></td><style>{link}</style></svg></table><select><select><select><input>');
-  for (const [name, fixture, repeats] of [
-    ['repeated anchor adoption', forAdoption, 8],
-    ['formatting, implicit closures and select transitions', (n) => transitions.repeat(n / 8), 4],
+  for (const [name, fixture] of [
+    ['repeated anchor adoption', forAdoption],
+    ['formatting, implicit closures and select transitions', (n) => transitions.repeat(n / 8)],
   ]) {
     const inputs = depths.map((n) => fixture(n).replaceAll('{inert}', contactLink).replaceAll('{link}', contactLink));
     const rewrite = (html) => rewriteExportPageLinks(html, contactFiles);
@@ -220,9 +220,9 @@ export default ({ query, report = () => {} }) => {
       const expected = fixture(size).replaceAll('{inert}', contactLink).replaceAll('{link}', linkedContact);
       query(rewrite(inputs[i]) === expected, `export rewrites active links for ${name} at ${size}`);
     }
-    const medians = medianRunTimes(rewrite, inputs, repeats);
+    const { cpu: medians, baselines } = medianRunTimes(rewrite, inputs);
     const timings = depths.map((depth, i) => `${depth} in ${medians[i].toFixed(3)} ms`).join(', ');
     report(`${name}: ${timings}`);
-    query(medians[3] < unitBaseline(medians, depths) * 16 + 0.5, `export scales linearly through ${name} (${timings})`);
+    query(medians[3] < unitBaseline(baselines, depths) * 16 + 0.5, `export scales linearly through ${name} (${timings})`);
   }
 };

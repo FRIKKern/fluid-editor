@@ -684,13 +684,13 @@ export default async ({ is }) => {
     ['unmatched wrapper closers', (n) => '<div>'.repeat(n) + '</img>'.repeat(n) + inlineTableRow + '</div>'.repeat(n), 8_000, 20, 500],
   ]) {
     let valid = true;
-    const [small, large] = medianRunTimes((text) => {
+    const { cpu: [small, large], baselines: [baseline] } = medianRunTimes((text) => {
       const kind = tableKindOf(text), rows = readHtmlTable(text);
       valid &&= kind === 'html' && JSON.stringify(rows) === JSON.stringify(northRow);
-    }, [fixture(count), fixture(count * 4)], 1);
+    }, [fixture(count), fixture(count * 4)]);
     // Keep the 4× benchmark below the 16× growth of a rescan.
     is('HTML scanning scales with ' + label + ' (' + small.toFixed(1) + ' to ' + large.toFixed(1) + ' ms CPU at 4× size)',
-      valid && large < 8 * small + slack && large < limit);
+      valid && large < 8 * baseline + slack && large < limit);
   }
   const unclosed = '<td '.repeat(20_000);
   is('an unfinished cell tag leaves the previous HTML cell intact',

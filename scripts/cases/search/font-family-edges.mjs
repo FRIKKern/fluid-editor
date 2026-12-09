@@ -98,7 +98,7 @@ export default ({ query }) => {
   query(fontFamilyCss(String.raw`Type\22 ;\a \3c /style>, system-ui`) === String.raw`"Type\";\a \3c /style>", system-ui`,
     'decoded quotes, control characters and style end tags are escaped in the generated CSS');
   const longName = 'Book' + ' '.repeat(8000) + 'Display';
-  const [elapsed] = medianRunTimes(fontFamilyCss, [longName], 4);
+  const { cpu: [elapsed] } = medianRunTimes(fontFamilyCss, [longName]);
   query(fontFamilyCss(longName) === '"Book Display", sans-serif' && elapsed < 8,
     'long internal whitespace collapses and parses in under 8 ms CPU per family');
   const commaHead = siteStylesHead(styles(String.raw`Type\, Book`));

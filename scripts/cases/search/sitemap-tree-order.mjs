@@ -102,8 +102,8 @@ export default ({ query }) => {
   });
   const deep = '<table><td><img src=cell>'.repeat(8_000) + '<img src=deep>' + '</td></tr><img src=fostered></table>'.repeat(8_000);
   query(matches(deep, ['fostered', 'cell', 'deep']), 'Deeply nested tables retain tree order through the innermost image');
-  const times = medianRunTimes(scan, inputs, 4);
-  const baseline = unitBaseline(times, sizes);
+  const { cpu: times, baselines } = medianRunTimes(scan, inputs);
+  const baseline = unitBaseline(baselines, sizes);
   const ratio = times.at(-1) / baseline;
   // Leave room for timing noise while rejecting quadratic insertion into the table's preceding siblings.
   query(times.at(-1) < 20 * baseline + 0.5,

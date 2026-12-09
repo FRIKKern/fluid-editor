@@ -1,5 +1,5 @@
 import { fillTokens } from '../../../app/src/text-tokens.js';
-import { cpuUsage, unitBaseline } from '../../lib/case-timing.mjs';
+import { medianRunTimes, unitBaseline } from '../../lib/case-timing.mjs';
 
 export default ({ query }) => {
   const ctx = { year: 2026, site: '<A & B>', page: 'About', now: new Date(2026, 11, 8).getTime() };
@@ -251,22 +251,16 @@ export default ({ query }) => {
     ['Distinct open anchors below reconstructed italic entries', (n) =>
       distinct(n, 'a', 'x', '<div>'.repeat(8)) + '<p>' + distinct(n, 'i', 'y') + '</p>x'],
   ]) {
-    const medians = [];
-    const budget = (n) => 2.5 * n / sizes[0] * unitBaseline(medians, sizes) + 8;
+    const medians = [], baselines = [];
+    const budget = (n) => 2.5 * n / sizes[0] * unitBaseline(baselines, sizes) + 8;
     for (const n of sizes) {
       const html = htmlAt(n);
-      for (let warmup = 0; warmup < 3; warmup++) fillTokens(html, ctx);
-      const repeats = n <= sizes[1] ? 4 : 1;
       let result;
-      const samples = Array.from({ length: 7 }, () => {
-        const start = cpuUsage();
-        for (let repeat = 0; repeat < repeats; repeat++) result = fillTokens(html, ctx);
-        const { user, system } = cpuUsage(start);
-        return (user + system) / 1000 / repeats;
-      });
+      const { cpu: [median], baselines: [baseline] } = medianRunTimes(
+        (input) => { result = fillTokens(input, ctx); }, [html], { warmups: 3, trials: 7 });
       query(result === html, `${label} preserves markup at depth ${n}`);
-      const median = samples.sort((a, b) => a - b)[3];
       medians.push(median);
+      baselines.push(baseline);
       if (medians.length > 1 && median > 250 && median > budget(n)) break;
     }
     // Use the full range to tolerate isolated GC pauses while still catching quadratic growth.

@@ -354,8 +354,8 @@ export default ({ query }) => {
   ]) {
     const cases = [1_000, 2_000, 4_000, 8_000].map(input);
     const literal = cases.every((html) => printHrefs(html) === html);
-    const medians = medianRunTimes(printHrefs, cases, 1);
-    const [small, mid, , large] = medians;
+    const { cpu: medians, baselines: [small, mid] } = medianRunTimes(printHrefs, cases);
+    const large = medians[3];
     const budget = Math.min(16 * small, 8 * mid) + 0.5;
     const result = 'Print links: ' + name + ' 1k / 2k / 4k / 8k median '
       + medians.map((ms) => ms.toFixed(3)).join(' / ') + ' ms CPU (8k budget ' + budget.toFixed(3) + ' ms)';

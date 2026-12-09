@@ -63,9 +63,9 @@ export default ({ query }) => {
       start === n * blocked.length + i * email.length && href === 'mailto:b@c.co'), `Autolink finds all ${n} standalone emails`);
     return input;
   });
-  const times = medianRunTimes(autoLinks, mixedInputs, 3);
+  const { cpu: times, baselines } = medianRunTimes(autoLinks, mixedInputs);
   // Use the full range so one fast intermediate median cannot set the 8k budget.
-  const budget = Math.min(8 * unitBaseline(times, mixedSizes) + 2, 250);
+  const budget = Math.min(8 * unitBaseline(baselines, mixedSizes) + 2, 250);
   query(times.at(-1) <= budget,
     `Autolink scaling at 2k / 4k / 8k: ${times.map((ms) => ms.toFixed(2)).join(' / ')} ms CPU (8k budget ${budget.toFixed(2)} ms)`);
 
@@ -82,8 +82,8 @@ export default ({ query }) => {
         : start === (i / 2) * pair.length && href === 'https://one.example'), `${kind} autolinks keep all ${n} URL/email pairs in order`);
       return input;
     });
-    const times = medianRunTimes(autoLinks, inputs, 3);
-    const budget = Math.min(16 * unitBaseline(times, pairSizes) + 2, 250);
+    const { cpu: times, baselines } = medianRunTimes(autoLinks, inputs);
+    const budget = Math.min(16 * unitBaseline(baselines, pairSizes) + 2, 250);
     query(times.at(-1) <= budget,
       `${kind} autolink scaling at 1k / 2k / 4k / 8k: ${times.map((ms) => ms.toFixed(2)).join(' / ')} ms CPU (8k budget ${budget.toFixed(2)} ms)`);
   }
