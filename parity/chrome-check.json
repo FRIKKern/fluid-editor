@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 887,
-  "total": 887,
+  "pass": 901,
+  "total": 901,
   "results": [
     {
       "name": "text",
@@ -3147,6 +3147,62 @@
     },
     {
       "name": "Export preflight: generated Text, Markdown and legacy fragments work while a missing fragment is reported",
+      "same": true
+    },
+    {
+      "name": "new page flow: the demo page reads the oracle's Page · Published",
+      "same": true
+    },
+    {
+      "name": "new page flow: the open list groups the six site settings under Site and Page Settings under This page",
+      "same": true
+    },
+    {
+      "name": "new page flow: keys: New Page shows Start from, its heading and Blank first, focused",
+      "same": true
+    },
+    {
+      "name": "new page flow: keys: Escape in Start from goes back to the pages on New Page",
+      "same": true
+    },
+    {
+      "name": "new page flow: keys: Blank opens a name step, the box focused and labelled Page name, with Create",
+      "same": true
+    },
+    {
+      "name": "new page flow: keys: Escape in the name step goes back to Start from on Blank",
+      "same": true
+    },
+    {
+      "name": "new page flow: keys: Enter on an empty name is refused with a note and stays",
+      "same": true
+    },
+    {
+      "name": "new page flow: keys: a name and Enter open the new page, named, with one section",
+      "same": true
+    },
+    {
+      "name": "new page flow: keys: the new page reads Page · Not Published",
+      "same": true
+    },
+    {
+      "name": "new page flow: mouse: New Page shows Start from",
+      "same": true
+    },
+    {
+      "name": "new page flow: mouse: Back in Start from goes back to the pages on New Page",
+      "same": true
+    },
+    {
+      "name": "new page flow: mouse: About opens a name step holding About 2",
+      "same": true
+    },
+    {
+      "name": "new page flow: mouse: Back in the name step goes back to Start from on About",
+      "same": true
+    },
+    {
+      "name": "new page flow: mouse: a name and Create open the new page, named, with About's two sections",
       "same": true
     },
     {
