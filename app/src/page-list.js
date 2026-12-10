@@ -25,12 +25,12 @@
 // the owner's starters (page-own-starters.js), listed in Start from under 'Yours', each with a Remove that asks first.
 // Ours, not read on the oracle.
 import { keyFor } from './model-key.js';
-import { SITE_PAGES } from './link-suggest.js';
 import { renamePage, linksTo, storedPages, relinkPages } from './page-rename.js';
 
+const SITE_PAGES = ['About', 'Contact', 'Home', 'Services'];
 export const DEMO_TITLE = 'How Fluid Engine works';
 export const DEMO_SLUG = 'how-fluid-engine-works';
-export const sitePages = () => [{ name: null, title: DEMO_TITLE }, ...[...SITE_PAGES].sort().map((title) => ({ name: title.toLowerCase(), title }))];
+export const sitePages = () => [{ name: null, title: DEMO_TITLE }, ...SITE_PAGES.map((title) => ({ name: title.toLowerCase(), title }))];
 export const pageHref = (name) => (name ? `index.html?page=${name}` : 'index.html');
 export const isEdited = (name, store = globalThis.localStorage) => { try { return store.getItem(keyFor(name)) != null; } catch { return false; } };
 
@@ -53,7 +53,7 @@ export function pageRoutes(store) {
   for (let n = 2; names.has(demo); n++) demo = `${DEMO_SLUG}-${n}`;
   return pages.map((p) => ({ ...p, slug: p.name ?? demo }));
 }
-const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'page';
+export const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'page';
 // The title as typed, else with ' 2', ' 3'... until neither it nor its address clashes with a listed or stored page.
 export const freeName = (typed, pages, stored = () => false) => {
   const base = typed.trim(), taken = (t) => pages.some((p) => p.title.toLowerCase() === t.toLowerCase() || (p.name ?? DEMO_SLUG) === slug(t)) || stored(slug(t));
@@ -147,8 +147,11 @@ export function bindPageList(button, list, { current, go, settings, headerFixed,
   };
   const keepAsStarter = (typed, model, note) => { if (starters.keep(typed, model())) close(true); else note.textContent = 'Could not keep the starter'; };
   const askRemove = (row) => {
-    const title = row.querySelector('.pl-title')?.textContent || '';
-    row.innerHTML = `<span class="pl-title">Remove ${esc(title)}?</span><span class="pl-side"><button type="button" class="pl-remove" data-remove-yes>Remove</button><button type="button" class="pl-remove" data-remove-no>Cancel</button></span>`;
+    const title = row.querySelector('.pl-title')?.textContent || '', name = row.dataset.page;
+    const id = name ? ` id="pages-remove-${name}"` : '', description = name ? ` aria-describedby="pages-remove-${name}"` : '';
+    const n = name ? linksTo(name, storedPages()).reduce((sum, page) => sum + page.count, 0) : 0;
+    const count = name ? `<br><span class="pl-edited">${n === 1 ? '1 link goes here.' : `${n} links go here.`}</span>` : '';
+    row.innerHTML = `<span class="pl-title"${id}>Remove ${esc(title)}?${count}</span><span class="pl-side"><button type="button" class="pl-remove" data-remove-yes${description}>Remove</button><button type="button" class="pl-remove" data-remove-no${description}>Cancel</button></span>`;
     row.querySelector('[data-remove-no]').focus();
   };
   // New Page's starters: Blank as before, or a starter's sections under the blank page's header, named as freeName would.

@@ -1,7 +1,8 @@
 // The link editor's page suggestions: under the URL field, the site's pages (the modules in app/src/pages/) as a
 // listbox tied to the field, which arrow keys walk and Enter picks (aria-controls, aria-activedescendant).
 // Ours: the oracle's keys in its page list were not read.
-export const SITE_PAGES = ['Services', 'About', 'Contact', 'Home'];
+import { slug } from './page-list.js';
+
 export const SUGGEST_ID = 'lk-pages';
 
 // Main Navigation follows the header, as in the oracle. Hidden Navigation follows the Pages menu.
@@ -10,7 +11,7 @@ export function pageLinkGroups(pages, navigation) {
   const main = [];
   for (const { label, href } of navigation) {
     const path = href && href !== '#' ? href.split(/[?#]/, 1)[0].toLowerCase()
-      : `/${label.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+      : `/${slug(label)}`;
     const page = hidden.get(path === '/' ? '/home' : path.replace(/\/$/, ''));
     if (page) { main.push(page); hidden.delete(page.href); }
   }
