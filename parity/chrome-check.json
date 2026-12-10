@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 901,
-  "total": 901,
+  "pass": 909,
+  "total": 909,
   "results": [
     {
       "name": "text",
@@ -3223,6 +3223,38 @@
     },
     {
       "name": "draft clearance: Discard returns the canvas to the header and clears the draft",
+      "same": true
+    },
+    {
+      "name": "scout toolbar: a top-left Text keeps the Layers button clear",
+      "same": true
+    },
+    {
+      "name": "scout toolbar: a pointer press on Layers opens the panel",
+      "same": true
+    },
+    {
+      "name": "scout toolbar: Layers and Add Block can both be reached with section controls shown",
+      "same": true
+    },
+    {
+      "name": "scout toolbar: a pointer press on the visible Add Block opens its menu",
+      "same": true
+    },
+    {
+      "name": "scout page map: short titles keep all their words and width-limited titles end in an ellipsis",
+      "same": true
+    },
+    {
+      "name": "scout page map: the rail stays off the canvas and menu at 375",
+      "same": true
+    },
+    {
+      "name": "scout page map: the rail returns as the canvas widens",
+      "same": true
+    },
+    {
+      "name": "scout page map: the rail has room beside the phone on a wide window",
       "same": true
     },
     {
