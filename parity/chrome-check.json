@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1155,
-  "total": 1155,
+  "pass": 1157,
+  "total": 1157,
   "results": [
     {
       "name": "text",
@@ -3919,6 +3919,14 @@
     },
     {
       "name": "new page flow: mouse: a name and Create open the new page, named, with About's two sections",
+      "same": true
+    },
+    {
+      "name": "Draft recovery styles Restore as primary and Discard as secondary",
+      "same": true
+    },
+    {
+      "name": "Preview page link styles Open as primary and Stay as secondary",
       "same": true
     },
     {
