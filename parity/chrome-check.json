@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 909,
-  "total": 909,
+  "pass": 918,
+  "total": 918,
   "results": [
     {
       "name": "text",
@@ -3138,6 +3138,74 @@
       "same": true
     },
     {
+      "name": "Export: the Pages menu ends with Export…, and Enter on it opens a modal dialog named Export, Whole site chosen and focused",
+      "same": true
+    },
+    {
+      "name": "Export: arrows, Home and End move the choice; the primary button says what it saves; site options only for Whole site",
+      "same": true
+    },
+    {
+      "name": "Export: Tab goes round the dialog and never leaves it; Shift+Tab goes back",
+      "same": true
+    },
+    {
+      "name": "Export: Escape closes the dialog, saves nothing, and the focus goes back to the Pages button",
+      "same": true
+    },
+    {
+      "name": "Export: an address that is not http(s) is refused in words under the box, the dialog stays open on it",
+      "same": true
+    },
+    {
+      "name": "Export: Whole site by keyboard closes the dialog and shows \"Saved your-site-title.zip · 6 pages, llms.txt, sitemap\" in a status line, the focus back on Pages",
+      "same": true
+    },
+    {
+      "name": "Export: two Enter presses while loading page names save one zip",
+      "same": true
+    },
+    {
+      "name": "Export: the saved file is a real zip with index.html, llms.txt, robots.txt and sitemap.xml, every <loc> on https://example.com/shop and no link above the root",
+      "same": true
+    },
+    {
+      "name": "Export: by mouse, Whole site in one file saves your-site-title.html and says \"Saved your-site-title.html · 5 pages in one file\"",
+      "same": true
+    },
+    {
+      "name": "Export: Dismiss hides the result line; its status region stays in the page, empty",
+      "same": true
+    },
+    {
+      "name": "Export: Cmd+K leaves Find an action hidden and focus inside the open dialog",
+      "same": true
+    },
+    {
+      "name": "Cmd+K \"export\": Export Site, Export Site as One File, Export HTML and Export Markdown, none greyed",
+      "same": true
+    },
+    {
+      "name": "Cmd+K: Export Markdown opens the dialog on it, Enter saves how-fluid-engine-works.md and says so",
+      "same": true
+    },
+    {
+      "name": "Cmd+K: Export HTML opens the dialog on it, Enter saves how-fluid-engine-works.html and says so",
+      "same": true
+    },
+    {
+      "name": "Export: at 375 px, Saved clears when its 10 second timer fires",
+      "same": true
+    },
+    {
+      "name": "Export: a failed export shows \"Export failed: The site styles could not be read. Nothing was saved.\" in an alert, not colour alone",
+      "same": true
+    },
+    {
+      "name": "Export: a failure has no dismissal timer and stays until Dismiss",
+      "same": true
+    },
+    {
       "name": "Export headings: a published legacy fragment still opens the original heading",
       "same": true
     },
@@ -3223,38 +3291,6 @@
     },
     {
       "name": "draft clearance: Discard returns the canvas to the header and clears the draft",
-      "same": true
-    },
-    {
-      "name": "scout toolbar: a top-left Text keeps the Layers button clear",
-      "same": true
-    },
-    {
-      "name": "scout toolbar: a pointer press on Layers opens the panel",
-      "same": true
-    },
-    {
-      "name": "scout toolbar: Layers and Add Block can both be reached with section controls shown",
-      "same": true
-    },
-    {
-      "name": "scout toolbar: a pointer press on the visible Add Block opens its menu",
-      "same": true
-    },
-    {
-      "name": "scout page map: short titles keep all their words and width-limited titles end in an ellipsis",
-      "same": true
-    },
-    {
-      "name": "scout page map: the rail stays off the canvas and menu at 375",
-      "same": true
-    },
-    {
-      "name": "scout page map: the rail returns as the canvas widens",
-      "same": true
-    },
-    {
-      "name": "scout page map: the rail has room beside the phone on a wide window",
       "same": true
     },
     {

@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="src/layers-chips.css">
 <link rel="stylesheet" href="src/outline-filter.css">
 <link rel="stylesheet" href="src/page-check-fix.css">
+<link rel="stylesheet" href="src/export-dialog.css">
 </head>
 <body>
 <header class="bar" id="top-bar">
@@ -121,6 +122,36 @@
   <p class="exit-title" id="exit-title">Exit Without Saving?</p>
   <p id="exit-body">Any unsaved changes will be discarded when you exit.</p>
   <div class="exit-row"><button id="exit-save">Save</button><button class="is-exit" id="exit-discard">Exit</button></div>
+</div>
+<!-- Ours: Export (export-dialog.js), opened from the Pages menu's Export… row or Find an action (Cmd+K). In the page while
+     closed, so Find an action finds its choices. data-dev, so the inventory skips it. -->
+<div class="export-dialog" id="export-dialog" data-dev hidden>
+  <div class="ps-shade" data-export-cancel></div>
+  <div class="ps-dialog export-box" role="dialog" aria-modal="true" aria-labelledby="export-head">
+    <h2 class="ps-head" id="export-head">Export</h2>
+    <p class="export-label" id="export-what">What to export</p>
+    <div class="export-picks" role="radiogroup" aria-labelledby="export-what">
+      <button type="button" class="export-pick" id="export-pick-site" role="radio" aria-checked="true" data-export-kind="site" aria-describedby="export-pick-site-why"><span class="export-pick-name">Whole site</span><span class="export-pick-why" id="export-pick-site-why">A .zip of every page, with Markdown copies and llms.txt</span></button>
+      <button type="button" class="export-pick" id="export-pick-onefile" role="radio" aria-checked="false" tabindex="-1" data-export-kind="onefile" aria-describedby="export-pick-onefile-why"><span class="export-pick-name">Whole site in one file</span><span class="export-pick-why" id="export-pick-onefile-why">One .html file whose links switch between the pages</span></button>
+      <button type="button" class="export-pick" id="export-pick-html" role="radio" aria-checked="false" tabindex="-1" data-export-kind="html" aria-describedby="export-pick-html-why"><span class="export-pick-name">This page as HTML</span><span class="export-pick-why" id="export-pick-html-why">One .html file of the page you are editing</span></button>
+      <button type="button" class="export-pick" id="export-pick-md" role="radio" aria-checked="false" tabindex="-1" data-export-kind="md" aria-describedby="export-pick-md-why"><span class="export-pick-name">This page as Markdown</span><span class="export-pick-why" id="export-pick-md-why">Its words and pictures as a .md file</span></button>
+    </div>
+    <div class="export-site-options" id="export-site-options" role="group" aria-label="Whole site options">
+      <label class="ps-label">Site address<input type="url" class="ps-title" id="export-address" placeholder="https://example.com" autocomplete="off" spellcheck="false" aria-describedby="export-address-why"></label>
+      <p class="ps-count ps-why" id="export-address-why">With an address the zip also holds sitemap.xml, robots.txt and feed.xml.</p>
+      <label class="export-folders-check"><input type="checkbox" id="export-folders-each"> Each page in its own folder (about/index.html)</label>
+      <label class="ps-label">URL Mappings<textarea class="ps-desc" id="export-mappings" rows="2" placeholder="/old-about -> /about 301" spellcheck="false" autocomplete="off" aria-describedby="export-mappings-why"></textarea></label>
+      <p class="ps-count ps-why" id="export-mappings-why">One a line: /old-path -> /new-path 301 (or 302).</p>
+    </div>
+    <div class="ps-row"><button type="button" class="ps-cancel" data-export-cancel>Cancel</button><button type="button" class="ps-save" id="export-go">Export site</button></div>
+  </div>
+</div>
+<!-- Ours: what an export saved, or why it did not (export-dialog.js). Its regions stay in the page, clipped while idle. -->
+<div class="export-result is-idle" id="export-result" data-dev>
+  <span class="export-result-mark" aria-hidden="true"></span>
+  <p class="export-result-text" id="export-status" role="status"></p>
+  <p class="export-result-text" id="export-alert" role="alert"></p>
+  <button type="button" class="export-result-close" id="export-result-close" aria-label="Dismiss export message" hidden>Dismiss</button>
 </div>
 <script type="module" src="src/editor.js"></script>
 <script type="module" src="src/dev-menu.js"></script>

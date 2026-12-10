@@ -28,6 +28,10 @@ export default ({ query }) => {
   for (const name of ['Save', 'Preview', 'Site Styles', 'Check Page', 'Duplicate', 'One step backward']) {
     query(all.some((r) => r.label === name), `actionList(SHORTCUTS, HINTS) holds ${name}`);
   }
+  // The Export commands are the Export dialog's choices (export-dialog.js), in its order, found by 'export'.
+  const exports = findActions(all, 'export').map((r) => [r.label, r.selector]);
+  const wantExports = [['Export Site', '#export-pick-site'], ['Export Site as One File', '#export-pick-onefile'], ['Export HTML', '#export-pick-html'], ['Export Markdown', '#export-pick-md']];
+  query(JSON.stringify(exports) === JSON.stringify(wantExports), `findActions(all, 'export') is the Export dialog's four choices, got ${JSON.stringify(exports)}`);
   query(findActions(all, 'dupl')[0]?.label === 'Duplicate', `findActions(all, 'dupl') starts with Duplicate, got ${JSON.stringify(findActions(all, 'dupl')[0])}`);
 
   const found = findActions(list, '');

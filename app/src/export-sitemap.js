@@ -91,7 +91,7 @@ export function withSitemap(files, base, names = [], store = globalThis.localSto
 }
 
 export const keptAddress = () => { try { return localStorage.getItem(ADDRESS_KEY) || ''; } catch { return ''; } };
-const keepAddress = (a) => { try { if (a) localStorage.setItem(ADDRESS_KEY, a); else localStorage.removeItem(ADDRESS_KEY); } catch {} };
+export const keepAddress = (a) => { try { if (a) localStorage.setItem(ADDRESS_KEY, a); else localStorage.removeItem(ADDRESS_KEY); } catch {} };
 
 // The dialog (page-settings.css): resolves to { address ('' for none), mappings } on Export, null on Cancel or Escape.
 // pages: the exported pages' files, which no old path may name.

@@ -141,13 +141,18 @@ export function bindOneFile(button, { read, current, told }) {
   one.title = 'Export Site as one .html file: its header links switch between the pages';
   button.after(one);
   one.addEventListener('click', async () => {
-    const open = read();
-    const { css, models, shrunk } = await siteExportModels(open, current, { routes: true });
-    const { html, ...fonts } = await embedFonts(oneFileHtml(models, css, sitePages()[0]?.name || 'home'), fetch);
-    const name = saveFile(html, fileName(open.header?.title || 'site', 'html'), 'text/html');
-    const kb = Math.max(1, Math.round(new TextEncoder().encode(html).length / 1024)).toLocaleString('en-US');
-    const text = `Exported ${name}, ${models.length - 1} pages in one file, ${kb} KB${shrinkNote(shrunk)}${fontsNote(fonts)}`;
+    const { text } = await writeOneFile(read(), current);
     document.getElementById('page-file-note').textContent = text;
     told(text);
   });
+}
+
+// The whole site as one .html, saved: { name, pages, text } (pages: the site's pages, Page Not Found not counted; text: the
+// editor's note). The One file button and the Export dialog (export-dialog.js) both save it.
+export async function writeOneFile(open, current) {
+  const { css, models, shrunk } = await siteExportModels(open, current, { routes: true });
+  const { html, ...fonts } = await embedFonts(oneFileHtml(models, css, sitePages()[0]?.name || 'home'), fetch);
+  const name = saveFile(html, fileName(open.header?.title || 'site', 'html'), 'text/html');
+  const kb = Math.max(1, Math.round(new TextEncoder().encode(html).length / 1024)).toLocaleString('en-US');
+  return { name, pages: models.length - 1, text: `Exported ${name}, ${models.length - 1} pages in one file, ${kb} KB${shrinkNote(shrunk)}${fontsNote(fonts)}` };
 }

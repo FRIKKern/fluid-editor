@@ -859,9 +859,9 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
       preview: g?.querySelector('.ps-p-desc')?.textContent ?? null, description: fe.model.description ?? null, title: fe.model.title }); })()`);
   await open();
   const opened = read();
-  evalJs(S, `(() => { const d = document.querySelector('[role=dialog] textarea'); if (!d) return '0'; d.value = ${JSON.stringify(TEXT)}; d.dispatchEvent(new Event('input', { bubbles: true })); return '1'; })()`); await pause(100);
+  evalJs(S, `(() => { const d = document.querySelector('.page-settings .ps-desc'); if (!d) return '0'; d.value = ${JSON.stringify(TEXT)}; d.dispatchEvent(new Event('input', { bubbles: true })); return '1'; })()`); await pause(100);
   const typed = read();
-  browser(S, 'click', '.ps-save'); await pause(300);
+  browser(S, 'click', '.page-settings .ps-save'); await pause(300);
   const saved = read();
   browser(S, 'click', '#save'); await pause(300);
   const meta = evalJs(S, `(async () => { const f = document.createElement('iframe'); f.src = 'page.html?saved'; document.body.append(f);
@@ -870,7 +870,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
   evalJs(S, `(() => { fe.undo(); return '1'; })()`); await pause(300);
   const undone = read();
   await open();
-  evalJs(S, `(() => { const d = document.querySelector('[role=dialog] textarea'); if (!d) return '0'; d.value = 'Not kept'; d.dispatchEvent(new Event('input', { bubbles: true })); return '1'; })()`);
+  evalJs(S, `(() => { const d = document.querySelector('.page-settings .ps-desc'); if (!d) return '0'; d.value = 'Not kept'; d.dispatchEvent(new Event('input', { bubbles: true })); return '1'; })()`);
   browser(S, 'press', 'Escape'); await pause(300);
   const escaped = read();
   evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
@@ -901,9 +901,9 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
     on?.focus(); return JSON.stringify({ tiles: t.map((x) => x.dataset.pick), on: on?.dataset.pick ?? null, depth: fe.undoDepth }); })()`);
   for (let i = 0; i < 3; i++) { browser(S, 'press', 'ArrowRight'); await pause(80); }
   const moved = evalJs(S, `(() => JSON.stringify({ on: document.querySelector('.ps-tile[aria-checked="true"]')?.dataset.pick ?? null, focus: document.activeElement?.dataset.pick ?? null }))()`);
-  browser(S, 'click', '.ps-save'); await pause(300);
+  browser(S, 'click', '.page-settings .ps-save'); await pause(300);
   const saved = evalJs(S, `(async () => { const { pageIconHtml } = await import('./src/page-icon.js'); const m = fe.model;
-    return JSON.stringify({ dialog: !!document.querySelector('.ps-dialog'), social: m.socialImage ?? null, depth: fe.undoDepth,
+    return JSON.stringify({ dialog: !!document.querySelector('.page-settings'), social: m.socialImage ?? null, depth: fe.undoDepth,
       picked: pageIconHtml(m), none: pageIconHtml({ ...m, socialImage: 'none' }), gone: pageIconHtml({ ...m, socialImage: 'b9' }),
       upload: pageIconHtml({ ...m, sections: m.sections.map((s) => ({ ...s, blocks: s.blocks.map((b) => (b.id === 'b2' ? { ...b, src: 'data:image/png;base64,iVBORw0KGgo=' } : b)) })) }) }); })()`);
   evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
