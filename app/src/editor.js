@@ -215,7 +215,7 @@ import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDr
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js'; import { bindSsSheet } from './ss-sheet.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js'; import { styleSearch, bindStyleSearch } from './ss-search.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageName, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile, chartCsvInput } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref, pageStatus, sitePages } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels, writeSiteZip, siteExportNames } from './export-site.js'; import { writeOneFile } from './export-onefile.js'; import { bindExportDialog } from './export-dialog.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageName, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile, chartCsvInput } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref, pageStatus, sitePages } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels, writeSiteZip, siteExportNames } from './export-site.js'; import { writeOneFile } from './export-onefile.js'; import { bindExportDialog, bindExportResult } from './export-dialog.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { openHeaderFixed, keepSiteHeaderFixed, withSiteHeaderFixed } from './header-fixed.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
@@ -11542,7 +11542,7 @@ async function savePage(write, signal) {
     if (!published) { updateUi(); return false; }
     note(kept === 'ok' ? 'Saved to this browser' : 'Page saved. Draft recovery could not be updated.');
   } else if (kept !== 'changed') {
-    note(kept === 'full' ? "This browser's storage is full: Download Page File in the developer menu keeps this page" : 'Save failed: storage is blocked');
+    note(kept === 'full' ? "This browser's storage is full: Download page file in Export keeps this page" : 'Save failed: storage is blocked');
   }
   updateUi();
   return kept === 'ok';
@@ -11585,24 +11585,37 @@ autoSave = bindAutoSave({ toggle: $('autosave'), saveButton: $('save'), save: ()
 // Exit (Y3, parity/findings/EXIT.json): with unsaved changes the oracle asks "Exit Without
 // Saving?" with Save and Exit and no Cancel; Escape closes the question and keeps editing.
 // Exit discards the changes. Ours then opens the published page with the saved model.
-// A pick in the Pages menu (page-list.js) leaves for that page instead, after the same question when Save has changes to keep.
-let leaveTo = null, openedBy = 'exit';
+// A page pick in the Pages menu leaves for that page. A page file uses the same question and Save, then swaps the model.
+let leaveTo = null, openedBy = 'exit', openAfterChoice = null;
 const leave = () => { location.href = leaveTo ?? (page ? `page.html?page=${page}&saved` : 'page.html?saved'); };
 function showExitDialog(on) {
+  const opening = !!openAfterChoice;
   $('exit-dialog').hidden = $('exit-overlay').hidden = !on;
-  if (on) return $('exit-save').focus(); // The question holds the keys; closing it gives them back to its opener (exit-back.js)
+  if (on) {
+    $('exit-dialog').toggleAttribute('data-opening-file', opening);
+    $('exit-title').textContent = opening ? 'Open page file?' : 'Exit Without Saving?';
+    $('exit-body').textContent = opening ? 'Save your changes first, or open the file and use Undo to get back to your edits.' : 'Any unsaved changes will be discarded when you exit.';
+    $('exit-cancel').hidden = !opening;
+    $('exit-save').textContent = opening ? 'Save and open' : 'Save';
+    $('exit-discard').textContent = opening ? 'Open without saving' : 'Exit';
+    $('exit-save').focus();
+    return;
+  }
+  openAfterChoice = null;
+  if (opening) { $('pages-toggle').focus(); return; }
   const back = { exit: $('exit'), 'pages-toggle': $('pages-toggle'), 'preview-host': stage }, to = back[exitBack({ via: openedBy, has: (n) => !!back[n]?.getClientRects().length })];
   to.focus(); if (document.activeElement !== to) $('exit').focus();
 }
 $('exit').addEventListener('click', () => {
-  leaveTo = null; openedBy = 'exit';
+  openAfterChoice = null; leaveTo = null; openedBy = 'exit';
   if (editing) finishTextEdit();
   if (JSON.stringify(model) === savedJson) return leave();
   showExitDialog(true);
 });
 $('exit-overlay').addEventListener('click', () => showExitDialog(false));
+$('exit-cancel').addEventListener('click', () => showExitDialog(false));
 function goPage(href, via = 'pages') {
-  leaveTo = href; openedBy = via;
+  openAfterChoice = null; leaveTo = href; openedBy = via;
   if (editing) finishTextEdit();
   if (JSON.stringify(model) === savedJson) return leave();
   showExitDialog(true);
@@ -11611,9 +11624,14 @@ function goPage(href, via = 'pages') {
 const previewLinks = bindPreviewLinks({ host: stage, current: () => page, open: (name) => goPage(pageHref(name), 'preview') });
 // Code Injection (code-injection.js): the three boxes, coloured as an HTML Code block is; Save is one undo step.
 const openCode = () => openCodeInjection({ back: $('pages-toggle'), read: () => model.codeInjection, paint: paintCode, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.codeInjection = next; commit(before, 'Changed code injection'); } });
-bindPageList($('pages-toggle'), $('page-list'), { current: page, go: goPage, title: { read: pageTitle, rename: renameTitle }, exporter: () => exportDialog.open({ from: $('pages-toggle') }), code: openCode, headerFixed: () => model.header && openHeaderFixed({ back: $('pages-toggle'), read: () => model.header.fixed, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.header = { ...model.header, fixed: next }; commit(before, 'Changed header position'); } }), announce: () => openAnnouncementBar({ back: $('pages-toggle'), read: () => model.announcement || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.announcement = next; commit(before, 'Changed announcement bar'); } }), cookies: () => openCookieBanner({ back: $('pages-toggle'), read: () => model.cookieBanner || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.cookieBanner = next; commit(before, 'Changed cookie banner'); } }), promo: () => openPromoPopup({ back: $('pages-toggle'), read: () => model.promoPopup || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.promoPopup = { ...next, page: page || '' }; commit(before, 'Changed promotional pop-up'); } }), info: () => openInfoBar({ back: $('pages-toggle'), read: () => model.infoBar, seed: infoSeed(model), save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.infoBar = next; commit(before, 'Changed mobile information bar'); } }), blank: () => ({ version: 1, header: demoModel().header, sections: [blankSection(`section-${Date.now().toString(36)}`)] }), copy: () => structuredClone(model), starters: { list: starterListHtml, model: (kind) => starterModel(kind, newId), keep: (name, m) => keepOwnStarter(name, m), remove: (kind) => removeOwnStarter(kind) }, settings: () => openPageSettings({ back: $('pages-toggle'), read: () => ({ title: pageTitle(), seoTitle: model.seoTitle || '', site: model.header?.title || '', description: model.description || '', auto: pageDescription({ ...model, description: '' }), address: `${location.host}/${page || ''}`, pictures: pagePictures(model), social: model.socialImage || '', hideFromSearch: !!model.hideFromSearch, lang: pageLang(model), listen: !!model.listen, readingTime: !!model.readingTime, timeZone: siteZone(model.siteStyles), stats: readingStats(model) }),
+bindPageList($('pages-toggle'), $('page-list'), { current: page, go: goPage, title: { read: pageTitle, rename: renameTitle }, openFile: (options) => pageFile.pick(options), exporter: () => exportDialog.open({ from: $('pages-toggle') }), code: openCode, headerFixed: () => model.header && openHeaderFixed({ back: $('pages-toggle'), read: () => model.header.fixed, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.header = { ...model.header, fixed: next }; commit(before, 'Changed header position'); } }), announce: () => openAnnouncementBar({ back: $('pages-toggle'), read: () => model.announcement || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.announcement = next; commit(before, 'Changed announcement bar'); } }), cookies: () => openCookieBanner({ back: $('pages-toggle'), read: () => model.cookieBanner || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.cookieBanner = next; commit(before, 'Changed cookie banner'); } }), promo: () => openPromoPopup({ back: $('pages-toggle'), read: () => model.promoPopup || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.promoPopup = { ...next, page: page || '' }; commit(before, 'Changed promotional pop-up'); } }), info: () => openInfoBar({ back: $('pages-toggle'), read: () => model.infoBar, seed: infoSeed(model), save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.infoBar = next; commit(before, 'Changed mobile information bar'); } }), blank: () => ({ version: 1, header: demoModel().header, sections: [blankSection(`section-${Date.now().toString(36)}`)] }), copy: () => structuredClone(model), starters: { list: starterListHtml, model: (kind) => starterModel(kind, newId), keep: (name, m) => keepOwnStarter(name, m), remove: (kind) => removeOwnStarter(kind) }, settings: () => openPageSettings({ back: $('pages-toggle'), read: () => ({ title: pageTitle(), seoTitle: model.seoTitle || '', site: model.header?.title || '', description: model.description || '', auto: pageDescription({ ...model, description: '' }), address: `${location.host}/${page || ''}`, pictures: pagePictures(model), social: model.socialImage || '', hideFromSearch: !!model.hideFromSearch, lang: pageLang(model), listen: !!model.listen, readingTime: !!model.readingTime, timeZone: siteZone(model.siteStyles), stats: readingStats(model) }),
   save: ({ title, seoTitle, description, socialImage, hideFromSearch, lang, listen, readingTime, timeZone }) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.title = title; if (seoTitle) model.seoTitle = seoTitle; else delete model.seoTitle; if (description) model.description = description; else delete model.description; if (socialImage) model.socialImage = socialImage; else delete model.socialImage; if (hideFromSearch) model.hideFromSearch = true; else delete model.hideFromSearch; if (lang && lang !== 'en') model.lang = lang; else delete model.lang; if (listen) model.listen = true; else delete model.listen; if (readingTime) model.readingTime = true; else delete model.readingTime; if (timeZone !== siteZone(model.siteStyles)) { const st = { ...(model.siteStyles || {}) }; if (timeZone) st.timeZone = timeZone; else delete st.timeZone; model.siteStyles = st; } commit(before, 'Changed page settings'); renderAll(); showPageName(); } }) }); // page-list.js, page-settings.js
-$('exit-save').addEventListener('click', async () => { showExitDialog(false); const kept = $('save').disabled || (await saveAsked()); if (kept && JSON.stringify(model) === savedJson) leave(); }); // Open theirs stays
+$('exit-save').addEventListener('click', async () => {
+  const next = openAfterChoice || leave;
+  showExitDialog(false);
+  const kept = $('save').disabled || (await saveAsked());
+  if (kept && JSON.stringify(model) === savedJson) next(); // Open theirs stays
+});
 // A right press on Save lists the last saves by time; a pick puts that page on the canvas as one undo step, Save then on (save-versions.js).
 // A row pointed at draws its page in the canvas for a moment, the model and the selection put back before anything else runs.
 savesMenu({ button: $('save'), key: keyFor(page), off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), current: () => model, canvas: stage, told: note,
@@ -11627,13 +11645,16 @@ savesMenu({ button: $('save'), key: keyFor(page), off: () => !!editing || !!gest
     keepDraft(keyFor(page), JSON.stringify(model), savedJson, window, savedBaseline); keepSteps(); // draft-keep.js, undo-keep.js
     note(label); updateUi();
   } });
-$('exit-discard').addEventListener('click', async () => { model = JSON.parse(savedJson); await clearDraft(keyFor(page), savedJson, window, savedBaseline); leave(); });
+$('exit-discard').addEventListener('click', async () => {
+  if (openAfterChoice) { const next = openAfterChoice; showExitDialog(false); next(); return; }
+  model = JSON.parse(savedJson); await clearDraft(keyFor(page), savedJson, window, savedBaseline); leave();
+});
 // The question is modal: no key reaches the editor or its panels behind it. Escape closes only the question,
-// Tab and Shift+Tab go round Save and Exit, Enter and Space press the focused one; Delete, arrows and Cmd+Z do nothing.
+// Tab and Shift+Tab go round the available buttons. Enter and Space press the focused one.
 window.addEventListener('keydown', (e) => {
   if ($('exit-dialog').hidden) return;
   e.stopPropagation();
-  const all = [$('exit-save'), $('exit-discard')], at = all.indexOf(document.activeElement);
+  const all = [$('exit-cancel'), $('exit-save'), $('exit-discard')].filter((b) => !b.hidden), at = all.indexOf(document.activeElement);
   if (e.key === 'Escape') { e.preventDefault(); showExitDialog(false); return; }
   if (e.key === 'Tab') { if (at < 0 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); } return; }
   if ((e.key === 'Enter' || e.key === ' ') && at >= 0) return;
@@ -11705,16 +11726,42 @@ function frameBarKeys() {
 }
 // The open page goes, as one undo step, for its start (Reset demo: an imported page goes back to its import) or an opened
 // page file (page-file.js).
-function replacePage(next, label) {
+function replacePage(next, label, keepLayout = false) {
   if (editing) finishTextEdit(); // else its close writes the typed text into the demo block with the same id
   closeFloating(); closeSectionPanel();
-  const before = JSON.stringify(model);
+  const previous = model, selection = sel, before = JSON.stringify(previous);
   model = next;
   ruleForget();
-  sel = null; renderAll(); commit(before, label);
+  sel = null;
+  try { renderAll(); }
+  catch (error) {
+    model = previous; sel = selection;
+    ruleForget(); renderAll();
+    throw error;
+  }
+  commit(before, label, false, keepLayout ? JSON.stringify(next) : before);
 }
 $('reset').addEventListener('click', () => replacePage(startModel(), page ? 'Reset to the imported page' : 'Reset to the demo page'));
-const watchPageDrop = bindPageFile({ read: () => { if (editing) finishTextEdit(); return model; }, replace: (next) => replacePage(next, 'Opened a page file'), told: (t) => { note(t); updateUi(); } });
+const readForExport = () => { if (editing) finishTextEdit(); return model; };
+const exportResult = bindExportResult();
+const pageFile = bindPageFile({
+  read: readForExport,
+  told: (t) => { note(t); updateUi(); },
+  report: exportResult,
+  replace: (next, opened, failed) => {
+    if (!$('exit-dialog').hidden) return;
+    const apply = () => {
+      try { replacePage(next, 'Opened a page file', true); }
+      catch { failed(); return; }
+      document.querySelector('.page-name').focus({ preventScroll: true });
+      opened();
+    };
+    if (!isDirty()) { apply(); return; }
+    if (editing) finishTextEdit();
+    openAfterChoice = apply;
+    showExitDialog(true);
+  },
+});
 // Before a byte is written: broken site links, missing anchors and lost pictures, with Export anyway, Cancel and Show (export-check.js).
 const exportCheck = (only, back, wholeSite = false) => checkBeforeExport({ models: siteModels(page, model), current: page, open: model, only, wholeSite, back, read: (src) => fetch(src).then((r) => r.blob()),
   show: (r) => { if ((r.name ?? null) === (page ?? null)) showProblem(r); else { handShow(r); goPage(pageHref(r.name)); } } });
@@ -11773,8 +11820,8 @@ $('export-zip').addEventListener('click', async () => {
 bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); }, check: (only, back) => exportCheck(only, back, true) }); // export-site.js
 // The Export dialog (export-dialog.js): the Pages menu's Export… row and Find an action open it; it writes as the
 // developer menu's buttons do, then shows what it saved at the bottom of the window.
-const readForExport = () => { if (editing) finishTextEdit(); return model; };
 const exportDialog = bindExportDialog({
+  result: exportResult,
   names: (folders) => siteExportNames(readForExport(), page, folders),
   told: (t) => { note(t); updateUi(); },
   fallback: () => $('pages-toggle'),
@@ -11787,6 +11834,7 @@ const exportDialog = bindExportDialog({
     onefile: () => writeOneFile(readForExport(), page),
     html: (back) => writePageHtml(back),
     md: () => writePageMarkdown(),
+    pagefile: () => ({ name: pageFile.download() }),
   },
 });
 bindPrintSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // print-site.js
@@ -12039,7 +12087,7 @@ function boot() {
   bindPictureDrop(doc, pictureEd);
   bindTextDrop(doc, { ...pictureEd, addTexts: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const kinds = fills.map((f) => f.kind || 'Text'); const ids = addInDropOrder(sid, kinds, fills); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); if (bp === 'desktop') { const m = measure(feEl(sid)); for (const id of ids) { const a = B(sid, id).layout.desktop.area; a[2] = Math.max(a[2], a[0] + contentRows(B(sid, id), m)); } growRows(S(sid)); renderSectionDom(sid); } const word = kinds.every((k) => k === kinds[0]) ? kinds[0].toLowerCase() : 'block'; commit(before, ids.length > 1 ? `Added ${ids.length} ${word}s` : `Added a ${word}`); if (ids.length === 1 && kinds[0] === 'Chart') openEdit(B(sid, ids[0])); } }); // a .txt, .md, .csv or .tsv file dropped from the computer (text-drop.js, csv-drop.js)
   bindLinkDrop(doc, { off: pictureEd.off, sectionOf: pictureEd.sectionOf, hover: (sid) => pictureEd.hover(sid), add: (sid, fill, name) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, `Dropped a link as ${name === 'Image' ? 'an Image' : `a ${name}`}`); } }); // a link or picture from another tab (link-drop.js)
-  watchPageDrop(doc); // a page file dropped on the canvas opens it (page-file.js)
+  pageFile.watch(doc); // a page file dropped on the canvas opens it (page-file.js)
   bindVideoPlayer(doc, () => doc.body.classList.contains('is-preview'));
   startRates(doc, startRate, false); // a Video block plays at its Starting speed (video-start-speed.js)
   bindAudioPlayers(doc, () => !doc.body.classList.contains('is-preview')); // an Audio block plays in Preview only (audio-block.js)

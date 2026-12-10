@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1153,
-  "total": 1153,
+  "pass": 1155,
+  "total": 1155,
   "results": [
     {
       "name": "text",
@@ -3662,7 +3662,7 @@
       "same": true
     },
     {
-      "name": "Cmd+K \"export\": Export Site, Export Site as One File, Export HTML and Export Markdown, none greyed",
+      "name": "Cmd+K \"export\": Export Site, Export Site as One File, Export HTML, Export Markdown and Download page file, none greyed",
       "same": true
     },
     {
@@ -3942,6 +3942,58 @@
       "same": true
     },
     {
+      "name": "Reopen page file: Export offers a JSON file you can open again",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: download writes the existing page model",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: Cmd+K finds both enabled commands by their names and aliases",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: an unrelated Cmd+K query shows the empty state",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: the Cmd+K download command selects the page file with focus on Download",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: the Cmd+K open command invokes the picker",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: the Pages menu exposes Open page file…",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: cancelling the picker focuses the Pages menu item",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: valid files ask before replacing unsaved changes",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: broken JSON changes nothing",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: non-page JSON changes nothing",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: opening restores the exported page and focuses its title or canvas",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: Undo brings the previous changes back",
+      "same": true
+    },
+    {
       "name": "scout toolbar: a top-left Text keeps the Layers button clear",
       "same": true
     },
@@ -4075,50 +4127,6 @@
     },
     {
       "name": "scout sections list 390: the list and its search field are inside the window",
-      "same": true
-    },
-    {
-      "name": "scout2 Pages 390: Home is the first row, ArrowUp from the demo reaches it, Escape goes back to the page name",
-      "same": true
-    },
-    {
-      "name": "scout2 Edit page 390 demo: scrolled to the end, no words under the button, the button last in the page",
-      "same": true
-    },
-    {
-      "name": "scout2 Edit page 390 about: scrolled to the end, no words under the button, the button last in the page",
-      "same": true
-    },
-    {
-      "name": "scout2 Add Block 1440: after a first add, Recent shows and Essentials keeps its place",
-      "same": true
-    },
-    {
-      "name": "scout2 Add Block 1440: a press where Image was still lands on Essentials' Image",
-      "same": true
-    },
-    {
-      "name": "scout2 Add Block 1440: Search has the focus, ArrowDown goes to Essentials' Text",
-      "same": true
-    },
-    {
-      "name": "scout2 Add Block 1440: ArrowRight from Essentials' last tile goes to Recent's Button",
-      "same": true
-    },
-    {
-      "name": "scout2 Add Block 1440: Escape closes the menu",
-      "same": true
-    },
-    {
-      "name": "scout2 Pages 1440: Home is the first row, ArrowUp from the demo reaches it, Escape goes back to the page name",
-      "same": true
-    },
-    {
-      "name": "scout2 Edit page 1440 demo: scrolled to the end, no words under the button, the button last in the page",
-      "same": true
-    },
-    {
-      "name": "scout2 Edit page 1440 about: scrolled to the end, no words under the button, the button last in the page",
       "same": true
     },
     {
