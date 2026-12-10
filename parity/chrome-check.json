@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 122,
-  "total": 122,
+  "pass": 887,
+  "total": 887,
   "results": [
     {
       "name": "text",
@@ -286,6 +286,46 @@
       ]
     },
     {
+      "name": "J12 focus hover: nothing drawn before",
+      "same": true
+    },
+    {
+      "name": "J12 focus hover: Tab onto a block draws one ring on it with its pill",
+      "same": true
+    },
+    {
+      "name": "J12 focus hover: Tab away moves it: one ring, on the newly focused block only",
+      "same": true
+    },
+    {
+      "name": "J12 focus hover: Escape clears it",
+      "same": true
+    },
+    {
+      "name": "J12 focus hover: pointer hover on the same block: one ring with its pill",
+      "same": true
+    },
+    {
+      "name": "J12 focus hover: ring box equal to the pointer hover's",
+      "same": true
+    },
+    {
+      "name": "J12 focus hover: pill box equal to the pointer hover's",
+      "same": true
+    },
+    {
+      "name": "J12 focus hover: a pointer hover on another block wins",
+      "same": true
+    },
+    {
+      "name": "J12 focus hover: leaving the canvas gives it back to the focused block",
+      "same": true
+    },
+    {
+      "name": "J12 focus hover: the focus leaving the canvas clears it",
+      "same": true
+    },
+    {
       "name": "CAP-U4ZPRESS: Forward and Backward, 5 presses",
       "same": true
     },
@@ -326,6 +366,2778 @@
       "same": true
     },
     {
+      "name": "section chrome keys: no card before",
+      "same": true
+    },
+    {
+      "name": "section chrome keys: Alt+Shift+E shows the card, Edit Section focused",
+      "same": true
+    },
+    {
+      "name": "section chrome keys: Tab goes on in the chrome",
+      "same": true
+    },
+    {
+      "name": "section chrome keys: Shift+Tab comes back to Edit Section",
+      "same": true
+    },
+    {
+      "name": "section chrome keys: Escape trims the chrome and gives the focus back to the block",
+      "same": true
+    },
+    {
+      "name": "section chrome keys: Enter opens Edit Section",
+      "same": true
+    },
+    {
+      "name": "J14 keys: T0002-demo-hero-right by keys alone ends as the oracle's key",
+      "same": true
+    },
+    {
+      "name": "J14 keys: T0003-section4-button-down by keys alone ends as the oracle's key",
+      "same": true
+    },
+    {
+      "name": "J14 keys: T0004-snap-03 by keys alone ends as the oracle's drag",
+      "same": true
+    },
+    {
+      "name": "J14 keys: T0005-snap-05 by keys alone ends as the oracle's drag",
+      "same": true
+    },
+    {
+      "name": "J14 keys: T0006-snap-07 by keys alone ends as the oracle's drag",
+      "same": true
+    },
+    {
+      "name": "J14 keys: T0010-drag-past-section by keys alone ends as the oracle's drag",
+      "same": true
+    },
+    {
+      "name": "J14 keys: T0013-drag-far-past-section by keys alone ends as the oracle's drag",
+      "same": true
+    },
+    {
+      "name": "J14 keys: T0022-group-drag by keys alone ends as the oracle's drag",
+      "same": true
+    },
+    {
+      "name": "J14 keys: T0023-group-key by keys alone ends as the oracle's key",
+      "same": true
+    },
+    {
+      "name": "J14 keys: T0024-alt-drag by keys alone ends as the oracle's drag",
+      "same": true
+    },
+    {
+      "name": "J14 keys button: T0011-move-forward Alt+F10 to Move Forward by keys alone ends as the oracle's press",
+      "same": true
+    },
+    {
+      "name": "J14 keys button: T0012-move-backward Alt+F10 to Move Backward by keys alone ends as the oracle's press",
+      "same": true
+    },
+    {
+      "name": "J14 keys button: T0018-align-left Alt+F10 to Align Group then Align Left by keys alone ends as the oracle's press",
+      "same": true
+    },
+    {
+      "name": "J14 keys button: T0019-align-vcenter Alt+F10 to Align Group then Align Vertical Center by keys alone ends as the oracle's press",
+      "same": true
+    },
+    {
+      "name": "J14 keys button: T0020-phone-move-down Alt+Shift+M, Alt+F10 to Move Down by keys alone ends as the oracle's press",
+      "same": true
+    },
+    {
+      "name": "J14 keys button: T0021-phone-move-up Alt+Shift+M, Alt+F10 to Move Up by keys alone ends as the oracle's press",
+      "same": true
+    },
+    {
+      "name": "J14 keys button: T0011-move-forward Move Forward by Shift+ArrowUp ends as the oracle's press",
+      "same": true
+    },
+    {
+      "name": "J14 keys button: T0012-move-backward Move Backward by Shift+ArrowDown ends as the oracle's press",
+      "same": true
+    },
+    {
+      "name": "J14 keys resize: T0007-resize-match-width (desktop e) by keys alone ends as the oracle's resize",
+      "same": true
+    },
+    {
+      "name": "J14 keys resize: T0008-resize-corner (desktop se) by keys alone ends as the oracle's resize",
+      "same": true
+    },
+    {
+      "name": "J14 keys resize: T0009-resize-corner-shift (desktop se) by keys alone ends as the oracle's resize",
+      "same": true
+    },
+    {
+      "name": "J14 keys resize: T0014-resize-past-section (desktop s) by keys alone ends as the oracle's resize",
+      "same": true
+    },
+    {
+      "name": "J14 keys resize: T0017-phone-resize (mobile w) by keys alone ends as the oracle's resize",
+      "same": true
+    },
+    {
+      "name": "J14 phone: T0015-phone-key-down by keys alone ends as the oracle's key, the desktop unchanged",
+      "same": true
+    },
+    {
+      "name": "J14 phone: T0016-phone-drag by keys alone ends as the oracle's drag, the desktop unchanged",
+      "same": true
+    },
+    {
+      "name": "J14 phone: a Text added on desktop by keys lands on the phone where a pressed one does",
+      "same": true
+    },
+    {
+      "name": "A1 grid roles: desktop: every section grid has role grid, its name and aria-multiselectable",
+      "same": true
+    },
+    {
+      "name": "A1 grid roles: desktop: every block of a grid is a named gridcell, nothing outside a grid is, a stack's children neither",
+      "same": true
+    },
+    {
+      "name": "A1 grid roles: desktop: a selected block's cell has aria-selected true, every other false",
+      "same": true
+    },
+    {
+      "name": "A1 grid roles: desktop: after ArrowDown, aria-selected matches the selection exactly",
+      "same": true
+    },
+    {
+      "name": "A1 grid roles: desktop: after Cmd+D, aria-selected matches the selection exactly",
+      "same": true
+    },
+    {
+      "name": "A1 grid roles: desktop: after Shift+Enter on a second block, aria-selected matches the selection exactly",
+      "same": true
+    },
+    {
+      "name": "A1 grid roles: desktop: after Escape, aria-selected matches the selection exactly",
+      "same": true
+    },
+    {
+      "name": "A1 grid roles: desktop: after Cmd+Z, aria-selected matches the selection exactly",
+      "same": true
+    },
+    {
+      "name": "A1 grid roles: mobile: every section grid has role grid, its name and aria-multiselectable",
+      "same": true
+    },
+    {
+      "name": "A1 grid roles: mobile: every block of a grid is a named gridcell, nothing outside a grid is, a stack's children neither",
+      "same": true
+    },
+    {
+      "name": "A1 grid roles: mobile: a selected block's cell has aria-selected true, every other false",
+      "same": true
+    },
+    {
+      "name": "A1 grid roles: mobile: after Shift+Enter on a second block, aria-selected matches the selection exactly",
+      "same": true
+    },
+    {
+      "name": "A1 grid roles: mobile: after Escape, aria-selected matches the selection exactly",
+      "same": true
+    },
+    {
+      "name": "A1 grid roles: Preview: no grid or gridcell roles",
+      "same": true
+    },
+    {
+      "name": "A1 grid roles: leaving Preview gives the grid roles back",
+      "same": true
+    },
+    {
+      "name": "A1 grid roles: the published page: no grid or gridcell roles",
+      "same": true
+    },
+    {
+      "name": "section chrome keys, none selected: the blank section across the canvas middle, nothing selected",
+      "same": true
+    },
+    {
+      "name": "section chrome keys, none selected: Alt+Shift+E shows its chrome, Edit Section focused",
+      "same": true
+    },
+    {
+      "name": "section chrome keys, none selected: Escape leaves the focus on the canvas",
+      "same": true
+    },
+    {
+      "name": "section chrome keys, none selected: Enter opens Edit Section for it",
+      "same": true
+    },
+    {
+      "name": "J14 rows and spacing: Alt+Shift+E takes the section across the middle, Edit Section focused",
+      "same": true
+    },
+    {
+      "name": "J14 rows and spacing: Tab reaches the row handle, a slider with its rows",
+      "same": true
+    },
+    {
+      "name": "J14 rows and spacing: three ArrowDowns add three rows in one undo step",
+      "same": true
+    },
+    {
+      "name": "J14 rows and spacing: Home goes to the lowest the blocks allow, one undo step",
+      "same": true
+    },
+    {
+      "name": "J14 rows and spacing: Shift+Tab back to Edit Section, Enter opens it",
+      "same": true
+    },
+    {
+      "name": "J14 rows and spacing: Tab reaches Custom gap, Enter shows the gap sliders, the focus kept",
+      "same": true
+    },
+    {
+      "name": "J14 rows and spacing: End on Column gap, one undo step, the focus kept",
+      "same": true
+    },
+    {
+      "name": "J14 rows and spacing: Home on Row gap, one undo step, the focus kept",
+      "same": true
+    },
+    {
+      "name": "J14 rows and spacing: Escape gives the focus back to Edit Section",
+      "same": true
+    },
+    {
+      "name": "J14 rows and spacing: a second Escape ends the chrome keys, the focus on the section's block",
+      "same": true
+    },
+    {
+      "name": "J14 rows and spacing: three rows by keys equal three row steps dragged on the handle",
+      "same": true
+    },
+    {
+      "name": "J14 rows and spacing: Column gap by keys equals the slider clicked at its end",
+      "same": true
+    },
+    {
+      "name": "J14 rows and spacing: Row gap by keys equals the slider clicked at its start",
+      "same": true
+    },
+    {
+      "name": "J14 rows and spacing: in the Mobile view three ArrowDowns add three phone rows in one undo step, desktop kept",
+      "same": true
+    },
+    {
+      "name": "toolbar keys: a selected Text with its bar, the focus on the block",
+      "same": true
+    },
+    {
+      "name": "toolbar keys: Alt+F10 focuses the first button",
+      "same": true
+    },
+    {
+      "name": "toolbar keys: ArrowRight goes to the second",
+      "same": true
+    },
+    {
+      "name": "toolbar keys: ArrowLeft comes back to the first",
+      "same": true
+    },
+    {
+      "name": "toolbar keys: End goes to the last",
+      "same": true
+    },
+    {
+      "name": "toolbar keys: ArrowRight on the last goes round to the first",
+      "same": true
+    },
+    {
+      "name": "toolbar keys: Escape gives the focus back to the block, still selected",
+      "same": true
+    },
+    {
+      "name": "region keys: the Edit panel open, the focus on the block",
+      "same": true
+    },
+    {
+      "name": "region keys: F6 from the block: inside the block panel, read out",
+      "same": true
+    },
+    {
+      "name": "region keys: F6: the top bar's first button (the toolbar is hidden with the panel open)",
+      "same": true
+    },
+    {
+      "name": "region keys: F6: the selected block",
+      "same": true
+    },
+    {
+      "name": "region keys: F6: inside the block panel again",
+      "same": true
+    },
+    {
+      "name": "region keys: Shift+F6: back on the selected block",
+      "same": true
+    },
+    {
+      "name": "region keys: the panel closed, the block selected with its toolbar",
+      "same": true
+    },
+    {
+      "name": "region keys: F6 from the block: the toolbar's first button",
+      "same": true
+    },
+    {
+      "name": "region keys: F6 from the toolbar: the top bar, no panel shown",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: the demo with a blank section across the canvas middle, nothing selected, no chrome",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Alt+Shift+E shows its chrome, Edit Section focused",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Tab reaches Add Block",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Enter opens Add Block, Search focused",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: 'Text' typed in Search: the Text tile first",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Enter adds a Text, the menu closed, the new block focused and selected",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Enter opens its text",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: the typed words wrap twice and the end row grows",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: no other block's area changes",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Escape closes the edit, the block selected",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Cmd+Z takes the typing back in one step, the block kept",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: a second Cmd+Z takes the block back",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Add Block shows at least 30 tiles besides Text",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: no pointer press while the keys ran",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: the pointer path: a double-click opens the same new Text",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: typed by the keys, the Text has the area and section rows the double-click path gives, open and after Escape",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Image: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Button: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Video: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Form: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Accordion: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Shape: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Scrolling: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Line: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Product: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Pricing Plan: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Donation: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Scheduling: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Summary: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Newsletter: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Quote: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Audio: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Calendar: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Map: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Menu: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Chart: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Code: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Markdown: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Embed: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Social Links: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Search Field: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Page Link: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Tag Cloud: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: RSS: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Archive: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Instagram: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Tock: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: SoundCloud: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Flickr: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: OpenTable: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Zola: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: Bandsintown: added by its name and Enter, landing as a press on its tile does",
+      "same": true
+    },
+    {
+      "name": "J14 add and type: the watcher counted every tile press and the double-click",
+      "same": true
+    },
+    {
+      "name": "page file: Download Page File names the file from the title",
+      "same": true
+    },
+    {
+      "name": "page file: Download Page File gives JSON equal to the model",
+      "same": true
+    },
+    {
+      "name": "page file: Open Page File shows the edit as one unsaved undo step",
+      "same": true
+    },
+    {
+      "name": "page file: Cmd+Z puts the old page back",
+      "same": true
+    },
+    {
+      "name": "page file: a file holding {} is refused with a note and the page is unchanged",
+      "same": true
+    },
+    {
+      "name": "page file drop: a page file over the canvas shows the drop layer",
+      "same": true
+    },
+    {
+      "name": "page file drop: the drop opens it: the new title in the top bar, one unsaved undo step, no Image added",
+      "same": true
+    },
+    {
+      "name": "page file drop: one Cmd+Z puts the old page back",
+      "same": true
+    },
+    {
+      "name": "page file drop: a dropped {} is refused and the page and undo depth stay",
+      "same": true
+    },
+    {
+      "name": "author HTML: the shared page file opens",
+      "same": true
+    },
+    {
+      "name": "author HTML: an onerror in its HTML Code block reaches neither window.parent nor the editor's storage",
+      "same": true
+    },
+    {
+      "name": "author HTML: an onerror in its text reaches neither window.parent nor the editor's storage",
+      "same": true
+    },
+    {
+      "name": "author HTML: an onerror in a srcdoc frame in its Embed code reaches neither window.parent nor the editor's storage",
+      "same": true
+    },
+    {
+      "name": "author HTML: an ontoggle in a Video's embed code reaches neither window.parent nor the editor's storage",
+      "same": true
+    },
+    {
+      "name": "author HTML: the HTML Code block still shows its heading and picture, and no element on the canvas keeps a handler",
+      "same": true
+    },
+    {
+      "name": "author HTML: a video player frame from another site in Embed code still draws at the block's width",
+      "same": true
+    },
+    {
+      "name": "step names: a fresh page reads plain Undo and Redo",
+      "same": true
+    },
+    {
+      "name": "step names: after a move Undo names the move",
+      "same": true
+    },
+    {
+      "name": "step names: after Cmd+Z Redo names the move and Undo falls back",
+      "same": true
+    },
+    {
+      "name": "step names: aria-label stays Undo and Redo",
+      "same": true
+    },
+    {
+      "name": "A3 KEYS Shift+ArrowRight",
+      "same": true
+    },
+    {
+      "name": "A3 KEYS Shift+ArrowDown",
+      "same": true
+    },
+    {
+      "name": "A3 KEYS Alt+ArrowRight",
+      "same": true
+    },
+    {
+      "name": "A3 KEYS Cmd+ArrowRight",
+      "same": true
+    },
+    {
+      "name": "A3 KEYS Tab (named miss, selected, active: the oracle's read was a scripted Tab, which moves no focus; ours steps to the section's next block in reading order (block-tab.js))",
+      "same": true
+    },
+    {
+      "name": "A3 KEYS Shift+Tab (named miss, selected, active: the oracle's read was a scripted Shift+Tab, which moves no focus; ours steps to the section's previous block in reading order (block-tab.js))",
+      "same": true
+    },
+    {
+      "name": "A3 KEYS Cmd+d (named miss, active: the oracle keeps the focus on the original; ours gives it to the selected copy, so the next key acts on what is selected)",
+      "same": true
+    },
+    {
+      "name": "A3 KEYS Cmd+c then Cmd+v (named miss, count, selected, active, undoSteps: the oracle ignored scripted Cmd+C and Cmd+V (real ones paste there, CAP-COPYPASTE.json); ours pastes one copy, one undo step (U11))",
+      "same": true
+    },
+    {
+      "name": "A3 KEYS Backspace",
+      "same": true
+    },
+    {
+      "name": "A3 KEYS2 Cmd+ArrowLeft",
+      "same": true
+    },
+    {
+      "name": "A3 KEYS2 Cmd+ArrowDown",
+      "same": true
+    },
+    {
+      "name": "A3 KEYS2 Cmd+ArrowUp",
+      "same": true
+    },
+    {
+      "name": "A3 KEYS2 Cmd+d (named miss, active: the oracle keeps the focus on the original; ours gives it to the selected copy, so the next key acts on what is selected)",
+      "same": true
+    },
+    {
+      "name": "A3 KEYS2 Delete",
+      "same": true
+    },
+    {
+      "name": "Y4 between pages: Cmd+C on a demo block, About from the Pages menu, Cmd+V: the block lands as copied, one undo step, the demo unchanged",
+      "same": true
+    },
+    {
+      "name": "history mark: hidden it takes no room and Save takes its press",
+      "same": true
+    },
+    {
+      "name": "leave question: a loaded page not yet saved asks",
+      "same": true
+    },
+    {
+      "name": "leave question: after Save it does not ask",
+      "same": true
+    },
+    {
+      "name": "leave question: after a block move it asks",
+      "same": true
+    },
+    {
+      "name": "leave question: undone back to the saved page it does not ask",
+      "same": true
+    },
+    {
+      "name": "leave question: redone it asks, and after Save again it does not",
+      "same": true
+    },
+    {
+      "name": "Y3 EXIT clean",
+      "same": true
+    },
+    {
+      "name": "Y3 EXIT dirty",
+      "same": true
+    },
+    {
+      "name": "Y3 EXIT dialog",
+      "same": true
+    },
+    {
+      "name": "Y3 EXIT afterKeep",
+      "same": true
+    },
+    {
+      "name": "Y3 EXIT afterUndo",
+      "same": true
+    },
+    {
+      "name": "draft offer: a reload with a draft shows the bar with Restore and Discard",
+      "same": true
+    },
+    {
+      "name": "draft offer: Restore puts the moved block on the canvas as one undo step, Save on",
+      "same": true
+    },
+    {
+      "name": "draft offer: Cmd+Z after Restore is the saved page and the draft goes",
+      "same": true
+    },
+    {
+      "name": "draft offer: Discard deletes the draft and keeps the saved page",
+      "same": true
+    },
+    {
+      "name": "undo after reload: two named steps are made",
+      "same": true
+    },
+    {
+      "name": "undo after reload: after Save and a reload Undo is on with both steps, the top one named",
+      "same": true
+    },
+    {
+      "name": "undo after reload: one Cmd+Z takes the copy away",
+      "same": true
+    },
+    {
+      "name": "undo after reload: a page another tab saved since opens with no kept steps",
+      "same": true
+    },
+    {
+      "name": "Y3 conflict: a Save with no other tab asks nothing and stores the page, revision 1",
+      "same": true
+    },
+    {
+      "name": "Y3 conflict: another tab's Save: the top bar says Saved in another tab",
+      "same": true
+    },
+    {
+      "name": "Y3 conflict: Save then asks in a modal question named Saved in another tab, its first button focused",
+      "same": true
+    },
+    {
+      "name": "Y3 conflict: Cancel keeps both, the focus back on Save",
+      "same": true
+    },
+    {
+      "name": "Y3 conflict: Escape is Cancel",
+      "same": true
+    },
+    {
+      "name": "Y3 conflict: Open theirs shows theirs as one undo step, saved",
+      "same": true
+    },
+    {
+      "name": "Y3 conflict: Cmd+Z brings ours back, Save on",
+      "same": true
+    },
+    {
+      "name": "Y3 conflict: Save mine stores ours, one revision on",
+      "same": true
+    },
+    {
+      "name": "Y3 conflict: a page removed in another tab offers Save mine only, which keeps it again",
+      "same": true
+    },
+    {
+      "name": "redo after reload: three named steps are made",
+      "same": true
+    },
+    {
+      "name": "redo after reload: after two Cmd+Z, Save and a reload Undo has one step and Redo the next, named",
+      "same": true
+    },
+    {
+      "name": "redo after reload: Cmd+Shift+Z twice gives the third step's page",
+      "same": true
+    },
+    {
+      "name": "redo after reload: a right press on Undo draws Before reload above the kept rows",
+      "same": true
+    },
+    {
+      "name": "redo after reload: a step made after the reload is listed above the divider",
+      "same": true
+    },
+    {
+      "name": "view on reload: a fresh visit opens Desktop",
+      "same": true
+    },
+    {
+      "name": "view on reload: after Mobile and a reload, Mobile is pressed and the frame is phone wide",
+      "same": true
+    },
+    {
+      "name": "view on reload: a stored 'x' opens Desktop",
+      "same": true
+    },
+    {
+      "name": "reload place: a block of the fourth section is selected, its Edit panel on Design, the section in view",
+      "same": true
+    },
+    {
+      "name": "reload place: after a reload the same block is selected with its panel on Design",
+      "same": true
+    },
+    {
+      "name": "reload place: after a reload the fourth section's top is within 40 px of where it was",
+      "same": true
+    },
+    {
+      "name": "reload place: a fresh visit opens with nothing selected and no panel",
+      "same": true
+    },
+    {
+      "name": "phone width: on the phone the chip reads '428 px' over a 428-wide frame",
+      "same": true
+    },
+    {
+      "name": "phone width: picking 375 draws the frame 375 wide",
+      "same": true
+    },
+    {
+      "name": "phone width: a phone block on 2 to 10 is as wide as the frame content",
+      "same": true
+    },
+    {
+      "name": "phone width: the page is unchanged and there is no undo step",
+      "same": true
+    },
+    {
+      "name": "phone width: Desktop hides the chip",
+      "same": true
+    },
+    {
+      "name": "preview rotate: Preview shows the chip reading '390 px' and Rotate",
+      "same": true
+    },
+    {
+      "name": "preview rotate: Rotate draws the frame 844 wide inside",
+      "same": true
+    },
+    {
+      "name": "preview rotate: Rotate again draws it 390",
+      "same": true
+    },
+    {
+      "name": "preview rotate: leaving Preview draws it 390 and hides Rotate",
+      "same": true
+    },
+    {
+      "name": "desk width: on Desktop the chip reads 'Fit' over a frame as wide as the stage",
+      "same": true
+    },
+    {
+      "name": "desk width: picking 1024 draws the frame 1024 wide inside",
+      "same": true
+    },
+    {
+      "name": "desk width: the selected block's toolbar stands over the block within 2 px",
+      "same": true
+    },
+    {
+      "name": "desk width: a real ArrowRight moves the block one column",
+      "same": true
+    },
+    {
+      "name": "desk width: Fit fills the stage again",
+      "same": true
+    },
+    {
+      "name": "desk width: the Mobile view hides the chip",
+      "same": true
+    },
+    {
+      "name": "fold line: at 375 one fold line sits 667 px down the page, hidden from screen readers",
+      "same": true
+    },
+    {
+      "name": "fold line: at 428 it sits 926 px down",
+      "same": true
+    },
+    {
+      "name": "fold line: 'Show first screen' off leaves no fold line",
+      "same": true
+    },
+    {
+      "name": "fold line: Preview leaves no fold line",
+      "same": true
+    },
+    {
+      "name": "phone peek: on, the peek is a 200-wide column hidden from assistive tech",
+      "same": true
+    },
+    {
+      "name": "phone peek: the selected block's section is in the peek, drawn 375 wide inside",
+      "same": true
+    },
+    {
+      "name": "phone peek: the peek draws the block on its phone area",
+      "same": true
+    },
+    {
+      "name": "phone peek: a real ArrowRight moves the block and the peek draws again on its phone area",
+      "same": true
+    },
+    {
+      "name": "phone peek: the Mobile view hides the peek",
+      "same": true
+    },
+    {
+      "name": "phone peek page: the peek frame holds every shown section of the demo, in order",
+      "same": true
+    },
+    {
+      "name": "phone peek page: one .peek-ring, on the selected block at its phone area",
+      "same": true
+    },
+    {
+      "name": "phone peek page: the canvas at its top brings the peek's first section into its view",
+      "same": true
+    },
+    {
+      "name": "phone peek page: a press on the block's place in the peek opens the Mobile view with that block selected",
+      "same": true
+    },
+    {
+      "name": "phone menu: opening puts the focus on the first nav link",
+      "same": true
+    },
+    {
+      "name": "phone menu: Shift+Tab from the first link lands on the button",
+      "same": true
+    },
+    {
+      "name": "phone menu: Tab from the button goes round to the first link",
+      "same": true
+    },
+    {
+      "name": "phone menu: Tab from the last link lands on the button",
+      "same": true
+    },
+    {
+      "name": "phone menu: Escape closes and gives the focus to the button",
+      "same": true
+    },
+    {
+      "name": "phone menu panel: open, the header has is-menu-open and the root is overflow hidden",
+      "same": true
+    },
+    {
+      "name": "phone menu panel: a wheel of 300 over the open menu leaves scrollY",
+      "same": true
+    },
+    {
+      "name": "phone menu panel: a press outside closes it, the focus on Open Menu, the root as it was",
+      "same": true
+    },
+    {
+      "name": "phone menu panel: closed, the same wheel scrolls the page",
+      "same": true
+    },
+    {
+      "name": "phone menu panel: one frame after a press the panel is still sliding",
+      "same": true
+    },
+    {
+      "name": "phone menu panel: under reduced motion the panel is at its full height one frame after the press (headless Chrome only)",
+      "same": true
+    },
+    {
+      "name": "header fit: the demo header at 1000 wide is not collapsed",
+      "same": true
+    },
+    {
+      "name": "header fit: the demo header at 816 wide is collapsed (the read floor)",
+      "same": true
+    },
+    {
+      "name": "header fit: eight nav links at 1000 wide: not collapsed, More shown holding the last links, no nav link past the right edge",
+      "same": true
+    },
+    {
+      "name": "header fit: widened to 1900 it is not collapsed and More is gone",
+      "same": true
+    },
+    {
+      "name": "header fit: narrowed to 816 it is collapsed with every link back in the nav",
+      "same": true
+    },
+    {
+      "name": "page rename: a press opens the box",
+      "same": true
+    },
+    {
+      "name": "page rename: Enter keeps Studio as the name and the title",
+      "same": true
+    },
+    {
+      "name": "page rename: Cmd+Z gives the old name back",
+      "same": true
+    },
+    {
+      "name": "page rename: Escape mid-rename keeps the name",
+      "same": true
+    },
+    {
+      "name": "page rename: an empty name is refused",
+      "same": true
+    },
+    {
+      "name": "page settings: Page Settings opens a dialog named Page Settings",
+      "same": true
+    },
+    {
+      "name": "page settings: its Description placeholder is the page's description today",
+      "same": true
+    },
+    {
+      "name": "page settings: typing counts 32 / 160 and shows in the search preview",
+      "same": true
+    },
+    {
+      "name": "page settings: Save keeps the text as the page's description",
+      "same": true
+    },
+    {
+      "name": "page settings: page.html?saved carries it as its meta description",
+      "same": true
+    },
+    {
+      "name": "page settings: one undo takes it away",
+      "same": true
+    },
+    {
+      "name": "page settings: Escape keeps nothing",
+      "same": true
+    },
+    {
+      "name": "social image: the Social Image row shows Automatic, None, b1 and b2, Automatic in use",
+      "same": true
+    },
+    {
+      "name": "social image: ArrowRight three times moves the pick and the focus to b2",
+      "same": true
+    },
+    {
+      "name": "social image: Save makes the model's socialImage 'b2' in one undo step",
+      "same": true
+    },
+    {
+      "name": "social image: the head tags carry b2's picture as og:image",
+      "same": true
+    },
+    {
+      "name": "social image: with 'none' they hold no og:image and no large card",
+      "same": true
+    },
+    {
+      "name": "social image: a picked block since removed falls back to the first picture",
+      "same": true
+    },
+    {
+      "name": "social image: a picked uploaded (data:) picture gives no og:image, never another picture",
+      "same": true
+    },
+    {
+      "name": "save section name: Save Section opens a dialog named Save Section",
+      "same": true
+    },
+    {
+      "name": "save section name: its box holds the section's first five words, selected",
+      "same": true
+    },
+    {
+      "name": "save section name: Hero band and Enter keep the section under that name",
+      "same": true
+    },
+    {
+      "name": "save section name: Escape saves nothing and gives the focus back to Save Section",
+      "same": true
+    },
+    {
+      "name": "save blocks as section: the block menu of a group has Save Blocks as Section, which opens the name box",
+      "same": true
+    },
+    {
+      "name": "save blocks as section: Pair and Enter keep a saved section holding only the two blocks, moved up to 1/3/3/9 and 4/12/6/18",
+      "same": true
+    },
+    {
+      "name": "save blocks as section: on the phone they stack from row 1 in their order",
+      "same": true
+    },
+    {
+      "name": "save blocks as section: the copies have new ids",
+      "same": true
+    },
+    {
+      "name": "save blocks as section: the page keeps its 3 blocks and no undo step is made",
+      "same": true
+    },
+    {
+      "name": "save blocks as section: Add a Section > Saved shows a Pair tile",
+      "same": true
+    },
+    {
+      "name": "pages menu: the button lists the five pages in order",
+      "same": true
+    },
+    {
+      "name": "pages menu: the demo is current",
+      "same": true
+    },
+    {
+      "name": "pages menu: Escape closes and gives the focus to the button",
+      "same": true
+    },
+    {
+      "name": "pages menu: a page stored here is tagged Edited",
+      "same": true
+    },
+    {
+      "name": "pages menu: About opens the editor on ?page=about",
+      "same": true
+    },
+    {
+      "name": "pages menu: a pick with unsaved changes asks the Exit question and stays",
+      "same": true
+    },
+    {
+      "name": "new page: New Page lists the starters, Blank first, and Blank opens a name box with the focus in it",
+      "same": true
+    },
+    {
+      "name": "new page: Studio and Enter open the editor on ?page=studio named Studio",
+      "same": true
+    },
+    {
+      "name": "new page: the new page has one blank section",
+      "same": true
+    },
+    {
+      "name": "new page: the list shows Studio tagged Made here",
+      "same": true
+    },
+    {
+      "name": "new page: Remove, confirmed, takes the row away and the stored page with it",
+      "same": true
+    },
+    {
+      "name": "page map: the demo has two or more sections and the strip one band for each, each named, aria-hidden",
+      "same": true
+    },
+    {
+      "name": "page map: a press on the last band puts that section's top within 2 px of the canvas top",
+      "same": true
+    },
+    {
+      "name": "page map: a block selected in the second section: the second band alone is selected",
+      "same": true
+    },
+    {
+      "name": "page map: fe.addSection(): one band more",
+      "same": true
+    },
+    {
+      "name": "page map: Preview hides the strip; leaving Preview shows it again",
+      "same": true
+    },
+    {
+      "name": "sections list: the button lists three rows named Alpha, Beta, Gamma",
+      "same": true
+    },
+    {
+      "name": "sections list: Alt+ArrowUp twice on Gamma reads c,a,b with the focus still on Gamma",
+      "same": true
+    },
+    {
+      "name": "sections list: one undo gives a,c,b and the list follows",
+      "same": true
+    },
+    {
+      "name": "sections list: Escape closes and gives the focus to the button",
+      "same": true
+    },
+    {
+      "name": "sections list hidden: b's row is tagged Hidden and its label says hidden",
+      "same": true
+    },
+    {
+      "name": "sections list hidden: b's eye shows b: no flag, no data-fe-hidden on the canvas, focus on b's eye",
+      "same": true
+    },
+    {
+      "name": "sections list hidden: one undo hides b again",
+      "same": true
+    },
+    {
+      "name": "sections list pictures: on the demo every row holds one aria-hidden .so-thumb, each a 96-wide picture within 2 s",
+      "same": true
+    },
+    {
+      "name": "sections list pictures: ArrowRight moved a block of the first section and changed no other section",
+      "same": true
+    },
+    {
+      "name": "sections list pictures: reopened, every row has its picture again within 2 s",
+      "same": true
+    },
+    {
+      "name": "sections list pictures: only the first row's picture was drawn again",
+      "same": true
+    },
+    {
+      "name": "tab title: a fresh load names the page",
+      "same": true
+    },
+    {
+      "name": "tab title: a moved block marks the tab",
+      "same": true
+    },
+    {
+      "name": "tab title: Save takes the mark away",
+      "same": true
+    },
+    {
+      "name": "tab title: a rename shows at once, marked",
+      "same": true
+    },
+    {
+      "name": "live save: the tab opens with the stored heading, scrolled",
+      "same": true
+    },
+    {
+      "name": "live save: a Save of this page shows the new heading within 1 s at the same scroll place",
+      "same": true
+    },
+    {
+      "name": "live save: a Save of another page's key changes nothing",
+      "same": true
+    },
+    {
+      "name": "live save: a stored value that is not a page changes nothing",
+      "same": true
+    },
+    {
+      "name": "J13: Save and a reload keep a real ArrowDown, Cmd+D and a typed word",
+      "same": true
+    },
+    {
+      "name": "J13 desktop: every block box and section height in Preview equals page.html?saved's within 1 px",
+      "same": true
+    },
+    {
+      "name": "J13 mobile: every block box and section height in Preview equals page.html?saved's within 1 px",
+      "same": true
+    },
+    {
+      "name": "page a11y: the embed's untitled iframe is titled from its site",
+      "same": true
+    },
+    {
+      "name": "page a11y: the long code is wider than its block and is a named region with tabindex 0",
+      "same": true
+    },
+    {
+      "name": "page a11y: Tab reaches the long code",
+      "same": true
+    },
+    {
+      "name": "page a11y: ArrowRight scrolls it sideways",
+      "same": true
+    },
+    {
+      "name": "page a11y: the short code takes no tabindex or role",
+      "same": true
+    },
+    {
+      "name": "page regions: each main section is a region named by its first heading, or Section 3",
+      "same": true
+    },
+    {
+      "name": "page regions: the first Tab reaches Skip to content, the next its Sections button",
+      "same": true
+    },
+    {
+      "name": "page regions: Enter on Sections lists the sections in order",
+      "same": true
+    },
+    {
+      "name": "page regions: ArrowDown twice reaches the third name",
+      "same": true
+    },
+    {
+      "name": "page regions: Enter focuses the third section, scrolled into view, and closes the list",
+      "same": true
+    },
+    {
+      "name": "print: the page has the menu button, skip link and video controls on screen",
+      "same": true
+    },
+    {
+      "name": "print: print media is emulated (headless Chrome only)",
+      "same": true
+    },
+    {
+      "name": "print: the menu button, skip link, play button and control bar print as display none",
+      "same": true
+    },
+    {
+      "name": "print: the first heading still prints",
+      "same": true
+    },
+    {
+      "name": "cookie banner: a first visit shows the banner and the frame waits behind a placeholder",
+      "same": true
+    },
+    {
+      "name": "cookie banner: Accept gives the frame its src and hides the banner",
+      "same": true
+    },
+    {
+      "name": "cookie banner: a reload shows no banner and the frame loaded",
+      "same": true
+    },
+    {
+      "name": "listen: with listen on, the first section has a Listen button",
+      "same": true
+    },
+    {
+      "name": "listen: a press speaks the first heading's text first",
+      "same": true
+    },
+    {
+      "name": "listen: the first mark covers that heading's text",
+      "same": true
+    },
+    {
+      "name": "listen: Next marks and speaks the next sentence",
+      "same": true
+    },
+    {
+      "name": "listen: Escape on the bar stops: no bar, no mark, the words as they were",
+      "same": true
+    },
+    {
+      "name": "listen: with listen off there is no Listen button",
+      "same": true
+    },
+    {
+      "name": "page keys: Shift+? opens a dialog named 'Keyboard shortcuts'",
+      "same": true
+    },
+    {
+      "name": "page keys: it lists Page, Video and Lightbox and no Audio",
+      "same": true
+    },
+    {
+      "name": "page keys: Escape closes it and the focus is on body",
+      "same": true
+    },
+    {
+      "name": "page keys: Shift+? in the form's text field types '?' and opens nothing",
+      "same": true
+    },
+    {
+      "name": "print all: on screen the chart is below the fold and waits, the items are closed, one menu shows",
+      "same": true
+    },
+    {
+      "name": "print all: print media is emulated (headless Chrome only)",
+      "same": true
+    },
+    {
+      "name": "print all: the chart's first bar prints at full height",
+      "same": true
+    },
+    {
+      "name": "print all: every accordion description prints",
+      "same": true
+    },
+    {
+      "name": "print all: both menus print",
+      "same": true
+    },
+    {
+      "name": "print all: with print off again the chart still waits and the items are closed",
+      "same": true
+    },
+    {
+      "name": "scripts off: the page opened with scripts off (the Menu tabs were not upgraded; headless Chrome only)",
+      "same": true
+    },
+    {
+      "name": "scripts off: all 3 accordion descriptions show",
+      "same": true
+    },
+    {
+      "name": "scripts off: both menus show",
+      "same": true
+    },
+    {
+      "name": "scripts off: the On Appear block shows at opacity 1",
+      "same": true
+    },
+    {
+      "name": "scripts off: the video shows the browser's controls and not its own Play button",
+      "same": true
+    },
+    {
+      "name": "scripts off: with scripts on the items are closed, one menu shows and the browser controls are off",
+      "same": true
+    },
+    {
+      "name": "Y5 scripts off: at 375 wide, 56 blocks and their grids lay out as with scripts on",
+      "same": true
+    },
+    {
+      "name": "Y5 scripts off: at 767 wide, 56 blocks and their grids lay out as with scripts on",
+      "same": true
+    },
+    {
+      "name": "Y5 scripts off: at 768 wide, 56 blocks and their grids lay out as with scripts on",
+      "same": true
+    },
+    {
+      "name": "Y5 scripts off: at 1280 wide, 56 blocks and their grids lay out as with scripts on",
+      "same": true
+    },
+    {
+      "name": "Y5 scripts off: at 1920 wide, 56 blocks and their grids lay out as with scripts on",
+      "same": true
+    },
+    {
+      "name": "Y5 block count: scripts off found every block the demo shows at all 5 widths",
+      "same": true
+    },
+    {
+      "name": "embed fit: the iframe is no wider than its block and inside it",
+      "same": true
+    },
+    {
+      "name": "embed fit: the iframe keeps its 560 by 315 shape",
+      "same": true
+    },
+    {
+      "name": "embed fit: the page has no horizontal scroll",
+      "same": true
+    },
+    {
+      "name": "reduced motion: without reduced motion the video shows and the fallback is hidden",
+      "same": true
+    },
+    {
+      "name": "reduced motion: reduced motion is emulated at desktop width (headless Chrome only)",
+      "same": true
+    },
+    {
+      "name": "reduced motion: under reduced motion the fallback picture shows and the video is display none",
+      "same": true
+    },
+    {
+      "name": "reduced motion: the Pause button shows with motion allowed and is display none under reduced motion",
+      "same": true
+    },
+    {
+      "name": "info bar: at 390 wide the bar shows, fixed along the bottom",
+      "same": true
+    },
+    {
+      "name": "info bar: it holds Call and Email links",
+      "same": true
+    },
+    {
+      "name": "info bar: at 1280 wide it does not show",
+      "same": true
+    },
+    {
+      "name": "in-page glide: on the published page the root scrolls smooth",
+      "same": true
+    },
+    {
+      "name": "in-page glide: under reduced motion it is auto (headless Chrome only)",
+      "same": true
+    },
+    {
+      "name": "in-page glide: in the editor's frame it is auto",
+      "same": true
+    },
+    {
+      "name": "hash on load: #<third section> opens scrolled to it",
+      "same": true
+    },
+    {
+      "name": "hash on load: #nope stays at the top",
+      "same": true
+    },
+    {
+      "name": "resume place: the page is five screens tall and was left at its fourth section",
+      "same": true
+    },
+    {
+      "name": "resume place: a fresh visit shows 'Continue where you left off'",
+      "same": true
+    },
+    {
+      "name": "resume place: Continue puts the fourth section's top within 10 px of the window's top and focuses it",
+      "same": true
+    },
+    {
+      "name": "resume place: an address with #s1 shows no bar",
+      "same": true
+    },
+    {
+      "name": "resume place: a page two screens tall shows no bar",
+      "same": true
+    },
+    {
+      "name": "link peek: /about held 600 ms shows the About title and description, tied by aria-describedby",
+      "same": true
+    },
+    {
+      "name": "link peek: moving the pointer off removes it",
+      "same": true
+    },
+    {
+      "name": "link peek: https://example.com shows none",
+      "same": true
+    },
+    {
+      "name": "link peek: #s2 shows none",
+      "same": true
+    },
+    {
+      "name": "link peek: Escape closes it while hovering",
+      "same": true
+    },
+    {
+      "name": "quote link: selecting 'Fluid Engine' in a Text block shows Copy link to highlight",
+      "same": true
+    },
+    {
+      "name": "quote link: pressing it puts an address ending '#:~:text=Fluid%20Engine' on the clipboard and reads Copied",
+      "same": true
+    },
+    {
+      "name": "quote link: clearing the selection takes the button away",
+      "same": true
+    },
+    {
+      "name": "quote link: textFragment('Fluid Engine') is 'Fluid%20Engine'",
+      "same": true
+    },
+    {
+      "name": "quote link: a 40-word selection gives its first and last three words as start,end",
+      "same": true
+    },
+    {
+      "name": "quote link: a selection inside an input shows no button",
+      "same": true
+    },
+    {
+      "name": "text autolink: a Text 'Mail a@b.co' gets one a[href=\"mailto:a@b.co\"] and keeps its words",
+      "same": true
+    },
+    {
+      "name": "text autolink: a Text already linking it gets no second link",
+      "same": true
+    },
+    {
+      "name": "undo history: three named steps were taken",
+      "same": true
+    },
+    {
+      "name": "undo history: a right press lists the three newest first",
+      "same": true
+    },
+    {
+      "name": "undo history: ArrowDown moves to the next row",
+      "same": true
+    },
+    {
+      "name": "undo history: Escape closes and gives the focus to Undo",
+      "same": true
+    },
+    {
+      "name": "undo history: the third row undoes back to before the move",
+      "same": true
+    },
+    {
+      "name": "undo history: three Redos bring the hidden block back",
+      "same": true
+    },
+    {
+      "name": "undo step preview: three real ArrowRights move the block three columns in three steps",
+      "same": true
+    },
+    {
+      "name": "undo step preview: the third row pointed at draws the block at its first area, the model and the depth unchanged",
+      "same": true
+    },
+    {
+      "name": "undo step preview: the pointer off the menu draws the block moved again",
+      "same": true
+    },
+    {
+      "name": "undo step preview: a pick of the third row puts the first area in the model",
+      "same": true
+    },
+    {
+      "name": "history marks: Cmd+Alt+S opens the name box filled with the time, its field focused",
+      "same": true
+    },
+    {
+      "name": "history marks: Enter keeps the mark and closes the box",
+      "same": true
+    },
+    {
+      "name": "history marks: four moves are four steps",
+      "same": true
+    },
+    {
+      "name": "history marks: a 'Mark: Good' divider sits above the fourth row, the only mark",
+      "same": true
+    },
+    {
+      "name": "history marks: Marks lists Good",
+      "same": true
+    },
+    {
+      "name": "history marks: picking Marks > Good undoes back to the first move in one go",
+      "same": true
+    },
+    {
+      "name": "history marks: three Redos bring the mark back above the fourth row",
+      "same": true
+    },
+    {
+      "name": "redo history: three Cmd+Z undo the three named steps",
+      "same": true
+    },
+    {
+      "name": "redo history: a right press on Redo lists the three, the move first",
+      "same": true
+    },
+    {
+      "name": "redo history: Escape closes and gives the focus to Redo",
+      "same": true
+    },
+    {
+      "name": "redo history: the third row redoes all three, the block hidden on desktop again",
+      "same": true
+    },
+    {
+      "name": "save versions: two saves of two different areas",
+      "same": true
+    },
+    {
+      "name": "save versions: a right press on Save lists 2 rows, newest first",
+      "same": true
+    },
+    {
+      "name": "save versions: the second row brings the first save back as one step, Save on",
+      "same": true
+    },
+    {
+      "name": "save versions: one Undo gives the moved area back",
+      "same": true
+    },
+    {
+      "name": "save preview: the move and the copy are on the canvas",
+      "same": true
+    },
+    {
+      "name": "save preview: each row says what differs from the page now",
+      "same": true
+    },
+    {
+      "name": "save preview: the second row pointed at draws the first save, the model keeps the copy",
+      "same": true
+    },
+    {
+      "name": "save preview: Escape draws the page as it is again, no undo step",
+      "same": true
+    },
+    {
+      "name": "undo reveal: a real ArrowDown moves the block one step",
+      "same": true
+    },
+    {
+      "name": "undo reveal: the frame at the page's bottom leaves the first section out of view",
+      "same": true
+    },
+    {
+      "name": "undo reveal: Cmd+Z puts the block back and brings the first section into view",
+      "same": true
+    },
+    {
+      "name": "undo reveal: the moved block carries the flash",
+      "same": true
+    },
+    {
+      "name": "undo reveal: Cmd+Shift+Z with the section in view leaves the scroll as it was",
+      "same": true
+    },
+    {
+      "name": "find blocks: nothing selected and no bar before",
+      "same": true
+    },
+    {
+      "name": "find blocks: Meta+F opens a search bar with its box focused",
+      "same": true
+    },
+    {
+      "name": "find blocks: apple reads 1 of 2 with a's Text selected",
+      "same": true
+    },
+    {
+      "name": "find blocks: Enter reads 2 of 2 with c's Text selected and in view",
+      "same": true
+    },
+    {
+      "name": "find blocks: Escape shuts the bar and c's Text stays selected",
+      "same": true
+    },
+    {
+      "name": "find hidden: the Desktop view reads 1 of 1 with the shown Text selected",
+      "same": true
+    },
+    {
+      "name": "find hidden: Enter keeps the shown Text",
+      "same": true
+    },
+    {
+      "name": "find hidden: the Mobile view reads 1 of 2",
+      "same": true
+    },
+    {
+      "name": "find marks: apple rings 2 blocks, the first as the current one",
+      "same": true
+    },
+    {
+      "name": "find marks: the edge strip holds 2 marks",
+      "same": true
+    },
+    {
+      "name": "find marks: a press on the second mark reads 2 of 2 with the second Text selected",
+      "same": true
+    },
+    {
+      "name": "find marks: Escape leaves no rings and no marks",
+      "same": true
+    },
+    {
+      "name": "find replace: apple reads 1 of 3",
+      "same": true
+    },
+    {
+      "name": "find replace: the Replace toggle opens the Replace row",
+      "same": true
+    },
+    {
+      "name": "find replace: Replace All swaps the Texts keeping the bold",
+      "same": true
+    },
+    {
+      "name": "find replace: Replace All swaps the Button label",
+      "same": true
+    },
+    {
+      "name": "find replace: the bar reads No results",
+      "same": true
+    },
+    {
+      "name": "find replace: Replace All is one undo step",
+      "same": true
+    },
+    {
+      "name": "find replace: one undo gives all three back",
+      "same": true
+    },
+    {
+      "name": "find look in keys: the bar opens with Look in shut and Words alone on",
+      "same": true
+    },
+    {
+      "name": "find look in keys: ArrowDown on Look in opens the menu on Words",
+      "same": true
+    },
+    {
+      "name": "find look in keys: ArrowDown moves to Link addresses",
+      "same": true
+    },
+    {
+      "name": "find look in keys: Space turns Link addresses on with the focus kept in the menu",
+      "same": true
+    },
+    {
+      "name": "find look in keys: Tab shuts the menu",
+      "same": true
+    },
+    {
+      "name": "focus rings: Tab to the focal point shows a 2px solid ring",
+      "same": true
+    },
+    {
+      "name": "focus rings: a mouse press on the focal point shows none",
+      "same": true
+    },
+    {
+      "name": "focus rings: Shift+Tab to the link pill shows a 2px solid ring",
+      "same": true
+    },
+    {
+      "name": "check page: Check Page lists three rows: alt text, a skipped heading level, an empty button",
+      "same": true
+    },
+    {
+      "name": "check page: a press on the first selects the Image with its alt field focused",
+      "same": true
+    },
+    {
+      "name": "check page: alt 'Cat' leaves two rows",
+      "same": true
+    },
+    {
+      "name": "check page: Undo brings the alt row back",
+      "same": true
+    },
+    {
+      "name": "check page: Escape closes it",
+      "same": true
+    },
+    {
+      "name": "saved tile keys: Saved opens with the focus on A's tile",
+      "same": true
+    },
+    {
+      "name": "saved tile keys: ArrowRight puts the focus on B",
+      "same": true
+    },
+    {
+      "name": "saved tile keys: End puts the focus on C",
+      "same": true
+    },
+    {
+      "name": "saved tile keys: F2 opens C's rename box holding C, with the focus",
+      "same": true
+    },
+    {
+      "name": "saved tile keys: Escape gives the focus back to C's tile",
+      "same": true
+    },
+    {
+      "name": "saved tile keys: Delete leaves two tiles, the Removed note and the focus on B",
+      "same": true
+    },
+    {
+      "name": "show grid: a fresh page shows no grid",
+      "same": true
+    },
+    {
+      "name": "show grid: Cmd+' draws every section's grid, one row each of its rows",
+      "same": true
+    },
+    {
+      "name": "show grid: a real ArrowDown moves the selected block and the grid stays drawn",
+      "same": true
+    },
+    {
+      "name": "show grid: Cmd+' again leaves no grid row",
+      "same": true
+    },
+    {
+      "name": "show grid: in Preview Cmd+' draws nothing, and nothing after it",
+      "same": true
+    },
+    {
+      "name": "show grid: a grid that is on is gone in Preview and back after it",
+      "same": true
+    },
+    {
+      "name": "show grid numbers: Cmd+' numbers the first section's 24 columns and each of its desktop rows",
+      "same": true
+    },
+    {
+      "name": "show grid numbers: the number 1 sits above the first row, over the first column's left edge within 2 px",
+      "same": true
+    },
+    {
+      "name": "show grid numbers: Mobile view numbers 8 columns and each of its phone rows",
+      "same": true
+    },
+    {
+      "name": "show grid numbers: a Shape on 2/3/5/9 held in a drag has columns 2 to 7 and rows 2 to 4 bold",
+      "same": true
+    },
+    {
+      "name": "show grid numbers: let go, no number is bold and the numbers stay",
+      "same": true
+    },
+    {
+      "name": "show grid numbers: Cmd+' again leaves no number on the page",
+      "same": true
+    },
+    {
+      "name": "show grid guides: a real press reaches the first section's column number 7",
+      "same": true
+    },
+    {
+      "name": "show grid guides: the press pins one vertical guide and the model holds column 7",
+      "same": true
+    },
+    {
+      "name": "show grid guides: the guide is dashed at rest",
+      "same": true
+    },
+    {
+      "name": "show grid guides: the first section has a block up to 6 columns wide off line 8",
+      "same": true
+    },
+    {
+      "name": "show grid guides: a real drag of it with its left edge on column 7's line marks the guide solid while held",
+      "same": true
+    },
+    {
+      "name": "show grid guides: let go on 8, the guide is dashed again and stays",
+      "same": true
+    },
+    {
+      "name": "show grid guides: the saved page.html draws its sections and holds no guide element",
+      "same": true
+    },
+    {
+      "name": "show grid guides: a press on 7 again leaves no guide, in the canvas or the model",
+      "same": true
+    },
+    {
+      "name": "show grid guides: Alt+press on a number clears the section's two guides",
+      "same": true
+    },
+    {
+      "name": "gutter drag: the first section has a gutter between columns 4 and 5 off its blocks",
+      "same": true
+    },
+    {
+      "name": "gutter drag: pointing at it shows the handle and the column resize cursor",
+      "same": true
+    },
+    {
+      "name": "gutter drag: mid-drag the value shows beside the handle",
+      "same": true
+    },
+    {
+      "name": "gutter drag: a drag 6 px right grows the gap by 6 px, the canvas gutters that wide, the handle gone",
+      "same": true
+    },
+    {
+      "name": "gutter drag: Escape mid-drag on a second try leaves that gap",
+      "same": true
+    },
+    {
+      "name": "gutter drag: one fe.undo() gives the first gap",
+      "same": true
+    },
+    {
+      "name": "show hidden blocks: off at first: no box",
+      "same": true
+    },
+    {
+      "name": "show hidden blocks: the switch draws one box in s1 on a's area and none in s2",
+      "same": true
+    },
+    {
+      "name": "show hidden blocks: in Mobile view one box in s2 and none in s1",
+      "same": true
+    },
+    {
+      "name": "show hidden blocks: back on desktop the box in s1 again",
+      "same": true
+    },
+    {
+      "name": "show hidden blocks: Display Block shows a on desktop and the box is gone",
+      "same": true
+    },
+    {
+      "name": "show hidden blocks: one undo hides it again, its box back",
+      "same": true
+    },
+    {
+      "name": "show hidden blocks: the switch again leaves no box",
+      "same": true
+    },
+    {
+      "name": "animation marks: off at first: no mark",
+      "same": true
+    },
+    {
+      "name": "animation marks: the switch marks a 'On Appear' and b '2', c not",
+      "same": true
+    },
+    {
+      "name": "animation marks: a press on a's mark selects a with its Edit panel on the Animation tab",
+      "same": true
+    },
+    {
+      "name": "animation marks: in Mobile view, its row off on the phone, a has no mark and b keeps its 2",
+      "same": true
+    },
+    {
+      "name": "phone order: off at first: no number",
+      "same": true
+    },
+    {
+      "name": "phone order: the switch numbers two blocks: b 1, a 2, hidden c none",
+      "same": true
+    },
+    {
+      "name": "phone order: a's Move Up: a 1, b 2",
+      "same": true
+    },
+    {
+      "name": "phone order: desktop has no number",
+      "same": true
+    },
+    {
+      "name": "removed note: a real Backspace shows a [role=status] .undo-toast reading Removed 1 block, with Undo",
+      "same": true
+    },
+    {
+      "name": "removed note: a real press on its Undo brings the block back and the note goes",
+      "same": true
+    },
+    {
+      "name": "removed note: Remove Section on the first section shows Removed a section",
+      "same": true
+    },
+    {
+      "name": "removed note: a real ArrowDown on a block after it hides the note",
+      "same": true
+    },
+    {
+      "name": "site footer: the frame holds #footer-sections after the last page section",
+      "same": true
+    },
+    {
+      "name": "site footer: an Edit Footer button shows",
+      "same": true
+    },
+    {
+      "name": "site footer: a press on it turns it to Done Editing Footer",
+      "same": true
+    },
+    {
+      "name": "site footer: a real ArrowDown moves the footer's first block one row, one undo step",
+      "same": true
+    },
+    {
+      "name": "site footer: the page's sections are unchanged",
+      "same": true
+    },
+    {
+      "name": "site footer: one fe.undo() moves it back",
+      "same": true
+    },
+    {
+      "name": "footer sections: the demo has a footer and Edit Footer is on",
+      "same": true
+    },
+    {
+      "name": "footer sections: Add Section adds a blank section at the footer's end, one undo step",
+      "same": true
+    },
+    {
+      "name": "footer sections: a hover on the first marks it on the rule",
+      "same": true
+    },
+    {
+      "name": "footer sections: Duplicate copies it with new ids, one undo step",
+      "same": true
+    },
+    {
+      "name": "footer sections: Move Down takes it one place down, one undo step",
+      "same": true
+    },
+    {
+      "name": "footer sections: Remove on the blank takes it off, one undo step",
+      "same": true
+    },
+    {
+      "name": "footer sections: one fe.undo() brings the blank back, Redo takes it again",
+      "same": true
+    },
+    {
+      "name": "footer sections: Save after Done Editing Footer keeps n+1 footer sections",
+      "same": true
+    },
+    {
+      "name": "footer page keys: Edit Footer is on and the page's first block has the focus",
+      "same": true
+    },
+    {
+      "name": "footer page keys: the page's first block holds tabindex -1",
+      "same": true
+    },
+    {
+      "name": "footer page keys: a real Enter on it selects nothing",
+      "same": true
+    },
+    {
+      "name": "footer page keys: after Done Editing Footer it holds tabindex 0",
+      "same": true
+    },
+    {
+      "name": "footer page keys: a real Enter on it then selects it",
+      "same": true
+    },
+    {
+      "name": "preview links: in Preview a real press on a #services Button puts the third section's top within 2 px of the frame's top",
+      "same": true
+    },
+    {
+      "name": "preview links: a real press on the header's /about link shows a note with Open and Stay",
+      "same": true
+    },
+    {
+      "name": "preview links: and leaves location.search unchanged",
+      "same": true
+    },
+    {
+      "name": "preview links: outside Preview the same press moves nothing",
+      "same": true
+    },
+    {
+      "name": "phone empty: the Desktop view shows no note",
+      "same": true
+    },
+    {
+      "name": "phone empty: on mobile the blank section says Blocks are added in Desktop view",
+      "same": true
+    },
+    {
+      "name": "phone empty: on mobile the hidden-blocks section says Every block here is hidden on mobile",
+      "same": true
+    },
+    {
+      "name": "phone empty: Show all shows both Shapes on mobile in one undo step",
+      "same": true
+    },
+    {
+      "name": "phone empty: Switch to Desktop changes the view and opens the section's Add Block",
+      "same": true
+    },
+    {
+      "name": "blank hint: fe.addSection(): its section holds one .blank-hint with 3 buttons, no other section one",
+      "same": true
+    },
+    {
+      "name": "blank hint: its Add Block opens Add Block for that section with the focus in Search",
+      "same": true
+    },
+    {
+      "name": "blank hint: Text picked: the section has 1 block and no .blank-hint",
+      "same": true
+    },
+    {
+      "name": "blank hint: in Preview no section shows a .blank-hint",
+      "same": true
+    },
+    {
+      "name": "block tab: Tab from b selects and focuses a (row 5, line 2)",
+      "same": true
+    },
+    {
+      "name": "block tab: Tab again: c",
+      "same": true
+    },
+    {
+      "name": "block tab: Tab again goes round to b",
+      "same": true
+    },
+    {
+      "name": "block tab: Shift+Tab: c",
+      "same": true
+    },
+    {
+      "name": "block tab: Mobile: Tab from the first in phone order selects the second",
+      "same": true
+    },
+    {
+      "name": "block nav: Home from b selects and focuses a",
+      "same": true
+    },
+    {
+      "name": "block nav: End: b",
+      "same": true
+    },
+    {
+      "name": "block nav: PageDown: c, with s2's top in view",
+      "same": true
+    },
+    {
+      "name": "block nav: PageUp: a",
+      "same": true
+    },
+    {
+      "name": "key lift: Space lifts s",
+      "same": true
+    },
+    {
+      "name": "key lift: three ArrowRight and one ArrowDown carry it to 3/5/5/9 with no step",
+      "same": true
+    },
+    {
+      "name": "key lift: Space drops it as one step",
+      "same": true
+    },
+    {
+      "name": "key lift: lifted again, ArrowRight then Escape puts it back with no step",
+      "same": true
+    },
+    {
+      "name": "duplicate beside: Meta+Shift+d on s on 2/2/5/8: a copy on 2/9/5/15, selected",
+      "same": true
+    },
+    {
+      "name": "duplicate beside: again: a copy on 2/16/5/22, selected",
+      "same": true
+    },
+    {
+      "name": "duplicate beside: again, no room to the right: a copy on 6/2/9/8, selected",
+      "same": true
+    },
+    {
+      "name": "duplicate beside: Meta+d on s still lands on 3/3/6/9",
+      "same": true
+    },
+    {
+      "name": "duplicate beside: one fe.undo() takes back each press",
+      "same": true
+    },
+    {
+      "name": "preview return: the Text in the second section is selected, its Edit panel on Design",
+      "same": true
+    },
+    {
+      "name": "preview return: Preview leaves no block selected and no panel",
+      "same": true
+    },
+    {
+      "name": "preview return: Preview again selects the same block with its panel on Design",
+      "same": true
+    },
+    {
+      "name": "preview return: Edit Section open on Background with nothing selected",
+      "same": true
+    },
+    {
+      "name": "preview return: Preview closes Edit Section",
+      "same": true
+    },
+    {
+      "name": "preview return: Preview again opens Edit Section on Background, nothing selected",
+      "same": true
+    },
+    {
+      "name": "preview return hidden: Text t is selected with its Edit panel open before Preview",
+      "same": true
+    },
+    {
+      "name": "preview return hidden: leaving Preview in Mobile selects nothing, no panel, note 'Hidden on mobile'",
+      "same": true
+    },
+    {
+      "name": "preview return hidden: Shape s, shown on mobile, is selected again after Preview",
+      "same": true
+    },
+    {
+      "name": "view switch: a block in the fourth section is selected on desktop",
+      "same": true
+    },
+    {
+      "name": "view switch: a press on Mobile keeps it selected and within 40 px of its top in the canvas",
+      "same": true
+    },
+    {
+      "name": "view switch: Alt+Shift+M goes back to Desktop with it selected and within 40 px",
+      "same": true
+    },
+    {
+      "name": "view switch: a block hidden on mobile lets go on Alt+Shift+M with the note 'Hidden on mobile'",
+      "same": true
+    },
+    {
+      "name": "autosave: the switch is off at first",
+      "same": true
+    },
+    {
+      "name": "autosave: with it on a moved block makes the page dirty",
+      "same": true
+    },
+    {
+      "name": "autosave: within 1 s it is saved with the moved area, the tab unmarked",
+      "same": true
+    },
+    {
+      "name": "autosave: Save's tip reads 'Saved automatically at' a time",
+      "same": true
+    },
+    {
+      "name": "autosave: a letter typed in an open Text is not saved after 1 s",
+      "same": true
+    },
+    {
+      "name": "autosave: finishing the edit saves it within 1 s",
+      "same": true
+    },
+    {
+      "name": "autosave: with the switch off a move stays unsaved after 1 s",
+      "same": true
+    },
+    {
+      "name": "new section drop: the line between s1 and s2 is in view",
+      "same": true
+    },
+    {
+      "name": "new section drop: held there, a 'New section' slot shows",
+      "same": true
+    },
+    {
+      "name": "new section drop: let go: 3 sections, the second holding only a on 1/3/3/9",
+      "same": true
+    },
+    {
+      "name": "new section drop: s1 holds only b",
+      "same": true
+    },
+    {
+      "name": "new section drop: one undo: 2 sections, a back on 2/3/4/9",
+      "same": true
+    },
+    {
+      "name": "new section drop: Escape before the let go changes nothing",
+      "same": true
+    },
+    {
+      "name": "handle fit: the Image's bottom handle double-clicked opens no panel",
+      "same": true
+    },
+    {
+      "name": "handle fit: its box is half as tall as wide, within one row pitch, kept at 2/2 to 14",
+      "same": true
+    },
+    {
+      "name": "handle fit: that is one undo step",
+      "same": true
+    },
+    {
+      "name": "handle fit: the Text's bottom handle gives it the rows its words need, its text not opened",
+      "same": true
+    },
+    {
+      "name": "handle fit: that is one undo step",
+      "same": true
+    },
+    {
+      "name": "handle fit: a Shape keeps its area and makes no step",
+      "same": true
+    },
+    {
+      "name": "alt measure: Alt over b: one label, '3 col', and no '0 rows'",
+      "same": true
+    },
+    {
+      "name": "alt measure: Alt over empty space: '1 col' and '1 row' to the section's edges, and the middle line",
+      "same": true
+    },
+    {
+      "name": "alt measure: Alt let go: no measure lines",
+      "same": true
+    },
+    {
+      "name": "alt measure: a real Alt drag of a leaves a copy, a still on 2/2/4/6",
+      "same": true
+    },
+    {
+      "name": "changes: Save leaves the page clean",
+      "same": true
+    },
+    {
+      "name": "changes: m has the moved ring, the Shape the added ring, the Text the edited ring",
+      "same": true
+    },
+    {
+      "name": "changes: the section chrome says '3 changes' with Revert Section",
+      "same": true
+    },
+    {
+      "name": "changes: Revert Section: the section equals the saved one, the rings gone, one undo step",
+      "same": true
+    },
+    {
+      "name": "changes: one fe.undo() brings the changes back",
+      "same": true
+    },
+    {
+      "name": "changes: the switch off: no rings",
+      "same": true
+    },
+    {
+      "name": "reading order: the section loads as low, high",
+      "same": true
+    },
+    {
+      "name": "reading order: Reading order on: low reads 1, high reads 2 and is marked",
+      "same": true
+    },
+    {
+      "name": "reading order: Match Layout: the blocks array reads high, low, one undo step",
+      "same": true
+    },
+    {
+      "name": "reading order: Match Layout moves nothing and leaves no number marked",
+      "same": true
+    },
+    {
+      "name": "reading order: the saved page.html has high's markup before low's",
+      "same": true
+    },
+    {
+      "name": "reading order: one fe.undo() gives low, high, high marked again",
+      "same": true
+    },
+    {
+      "name": "reading order: the switch off: no numbers, no Match Layout",
+      "same": true
+    },
+    {
+      "name": "notes: Alt+Shift+C on a selected Text opens its note box, focused",
+      "same": true
+    },
+    {
+      "name": "notes: 'Check prices' and Enter: the block's note is 'Check prices'",
+      "same": true
+    },
+    {
+      "name": "notes: a note tab shows at its top right corner",
+      "same": true
+    },
+    {
+      "name": "notes: the Notes list has one row, naming the block",
+      "same": true
+    },
+    {
+      "name": "notes: Export HTML holds no 'Check prices'",
+      "same": true
+    },
+    {
+      "name": "notes: Resolve: no note, no tab, one undo step",
+      "same": true
+    },
+    {
+      "name": "notes: one fe.undo() brings the note back",
+      "same": true
+    },
+    {
+      "name": "notes list keys: the focus on Notes, the list closed",
+      "same": true
+    },
+    {
+      "name": "notes list keys: Enter opens the list with the focus on its first control",
+      "same": true
+    },
+    {
+      "name": "notes list keys: Shift+Tab on the first goes round to the last",
+      "same": true
+    },
+    {
+      "name": "notes list keys: Escape closes the list with the focus on Notes",
+      "same": true
+    },
+    {
+      "name": "one file: the file opens on its first page, one main of five shown",
+      "same": true
+    },
+    {
+      "name": "one file: pressing About shows the About main alone, at '#/about'",
+      "same": true
+    },
+    {
+      "name": "one file: the tab's title is the About page's SEO Title",
+      "same": true
+    },
+    {
+      "name": "one file: Back shows the first page again",
+      "same": true
+    },
+    {
+      "name": "one file missing route: opened at #/abuot it shows Page Not Found alone",
+      "same": true
+    },
+    {
+      "name": "one file missing route: its Search the site box holds 'abuot' and its list shows only the rows holding it",
+      "same": true
+    },
+    {
+      "name": "one file missing route: it reads 'Did you mean About?', linking #/about",
+      "same": true
+    },
+    {
+      "name": "one file missing route: #/servces then fills 'servces' and offers Services, linking #/services",
+      "same": true
+    },
+    {
+      "name": "one file missing route: #/about shows the About page, not Page Not Found",
+      "same": true
+    },
+    {
+      "name": "sealed page: page.html?saved is a shell around one frame sandboxed with allow-scripts and without allow-same-origin, whose document it cannot read",
+      "same": true
+    },
+    {
+      "name": "sealed page: Exit: the author's script runs, with an opaque origin",
+      "same": true
+    },
+    {
+      "name": "sealed page: Exit: it reads nothing of the editor's localStorage: its own has no canary, a fresh frame's and the parent's throw",
+      "same": true
+    },
+    {
+      "name": "sealed page: Exit: it reads no cookie of the editor's: its own has no canary, a fresh frame's throws",
+      "same": true
+    },
+    {
+      "name": "sealed page: Exit: window.opener and top.opener are null, parent.document and top.location.href throw",
+      "same": true
+    },
+    {
+      "name": "sealed page: Exit: IndexedDB and service workers refuse it, and its write to the parent's localStorage throws",
+      "same": true
+    },
+    {
+      "name": "sealed page: the editor's own localStorage and cookie keep their values, and nothing was written to it",
+      "same": true
+    },
+    {
+      "name": "sealed page: a real press on Edit page opens the editor through the shell",
+      "same": true
+    },
+    {
+      "name": "preview export: Preview Export opens a new tab, with no opener, whose title ends '(export preview)'",
+      "same": true
+    },
+    {
+      "name": "preview export: the tab shows the page in a frame sandboxed with allow-scripts and without allow-same-origin, whose document it cannot read",
+      "same": true
+    },
+    {
+      "name": "preview export: Preview Export: the author's script runs, with an opaque origin",
+      "same": true
+    },
+    {
+      "name": "preview export: Preview Export: it reads nothing of the editor's localStorage: its own has no canary, a fresh frame's and the parent's throw",
+      "same": true
+    },
+    {
+      "name": "preview export: Preview Export: it reads no cookie of the editor's: its own has no canary, a fresh frame's throws",
+      "same": true
+    },
+    {
+      "name": "preview export: Preview Export: window.opener and top.opener are null, parent.document and top.location.href throw",
+      "same": true
+    },
+    {
+      "name": "preview export: Preview Export: IndexedDB and service workers refuse it, and its write to the parent's localStorage throws",
+      "same": true
+    },
+    {
+      "name": "preview export: the editor's own localStorage and cookie keep their values, and nothing was written to it",
+      "same": true
+    },
+    {
+      "name": "preview export: the page's press on its first header link shows another exported page in the tab",
+      "same": true
+    },
+    {
+      "name": "print site: the note reads 'Printing 5 pages'",
+      "same": true
+    },
+    {
+      "name": "print site: print is called once, from one hidden frame holding five pages",
+      "same": true
+    },
+    {
+      "name": "draw add: held with Meta: a box reading '8 × 4'",
+      "same": true
+    },
+    {
+      "name": "draw add: let go: the box gone, Add Block open, nothing added yet",
+      "same": true
+    },
+    {
+      "name": "draw add: Shape picked: one Shape on 2/3/6/11, Add Block closed",
+      "same": true
+    },
+    {
+      "name": "draw add: that is one undo step",
+      "same": true
+    },
+    {
+      "name": "draw add: a plain drag over the same cells draws no box, adds nothing and opens nothing",
+      "same": true
+    },
+    {
+      "name": "undo selection: Shift picks a and b, ArrowRight moves both one column in one step",
+      "same": true
+    },
+    {
+      "name": "undo selection: with nothing selected, Undo selects a and b as a group again, on their first areas",
+      "same": true
+    },
+    {
+      "name": "undo selection: the focus is on a after the Undo",
+      "same": true
+    },
+    {
+      "name": "undo selection: the Redo button keeps both selected, on the moved areas",
+      "same": true
+    },
+    {
+      "name": "phone move lock: locked b, Move Up: both phone areas unchanged, the lock note shows",
+      "same": true
+    },
+    {
+      "name": "phone move lock: a under a locked b, Move Down: both phone areas unchanged, the lock note shows",
+      "same": true
+    },
+    {
+      "name": "phone move lock: b unlocked, Move Up: b starts on phone row 1",
+      "same": true
+    },
+    {
+      "name": "stack drag: held between k1 and k2, a line shows in the stack",
+      "same": true
+    },
+    {
+      "name": "stack drag: let go: st's children read k1, s, k2",
+      "same": true
+    },
+    {
+      "name": "stack drag: the section has 1 top-level block",
+      "same": true
+    },
+    {
+      "name": "stack drag: that is one undo step",
+      "same": true
+    },
+    {
+      "name": "stack drag: fe.undo() puts s back beside the stack",
+      "same": true
+    },
+    {
+      "name": "stack drag: k2 dragged out: the stack, left with k1, unstacks",
+      "same": true
+    },
+    {
+      "name": "stack drag: k2 is a block whose area starts 9/3",
+      "same": true
+    },
+    {
+      "name": "phone only: Add Block in Mobile view has a 'Phone only' switch, off",
+      "same": true
+    },
+    {
+      "name": "phone only: switched on, Text is added: hidden on desktop, shown on the phone",
+      "same": true
+    },
+    {
+      "name": "phone only: that is one undo step",
+      "same": true
+    },
+    {
+      "name": "phone only: its hover pill and its Layers row say 'Phone only'",
+      "same": true
+    },
+    {
+      "name": "phone only: in Desktop view it is not drawn",
+      "same": true
+    },
+    {
+      "name": "phone only: one fe.undo() removes it",
+      "same": true
+    },
+    {
+      "name": "phone only: the switch is still on when Add Block opens again",
+      "same": true
+    },
+    {
+      "name": "phone only: switched off, the next block shows on both layouts",
+      "same": true
+    },
+    {
+      "name": "tidy section: a on 2/2/4/8, b on 8/2/10/9, c on 8/10/10/16 to start",
+      "same": true
+    },
+    {
+      "name": "tidy section: Alt+Shift+T on a: b reads 5/2/7/8, rows closed to one gap and its edge onto a's",
+      "same": true
+    },
+    {
+      "name": "tidy section: c reads 5/10/7/16",
+      "same": true
+    },
+    {
+      "name": "tidy section: one undo step",
+      "same": true
+    },
+    {
+      "name": "tidy section: the note names 3 rows and 1 edge",
+      "same": true
+    },
+    {
+      "name": "tidy section: one fe.undo() gives the first areas",
+      "same": true
+    },
+    {
+      "name": "key hints: no key labels before Cmd is held",
+      "same": true
+    },
+    {
+      "name": "key hints: Cmd held 0.8 s: the toolbar's Duplicate shows its keys from the sheet",
+      "same": true
+    },
+    {
+      "name": "key hints: the top bar's Undo shows a key label too, and the labels are aria-hidden",
+      "same": true
+    },
+    {
+      "name": "key hints: letting go of Cmd: no labels",
+      "same": true
+    },
+    {
+      "name": "key hints: Cmd then D before 0.7 s: no labels showed and the block was duplicated",
+      "same": true
+    },
+    {
       "name": "Export headings: a published legacy fragment still opens the original heading",
       "same": true
     },
@@ -355,6 +3167,82 @@
     },
     {
       "name": "draft clearance: Discard returns the canvas to the header and clears the draft",
+      "same": true
+    },
+    {
+      "name": "no bypass: a server without FLUID_CHECKS sends page.html?saved unmarked",
+      "same": true
+    },
+    {
+      "name": "no bypass: Exit: page.html?saved is a shell, unmarked, around one frame sandboxed with allow-scripts and without allow-same-origin, whose document it cannot read",
+      "same": true
+    },
+    {
+      "name": "no bypass: Exit: Exit: the author's script runs, with an opaque origin",
+      "same": true
+    },
+    {
+      "name": "no bypass: Exit: Exit: it reads nothing of the editor's localStorage: its own has no canary, a fresh frame's and the parent's throw",
+      "same": true
+    },
+    {
+      "name": "no bypass: Exit: Exit: it reads no cookie of the editor's: its own has no canary, a fresh frame's throws",
+      "same": true
+    },
+    {
+      "name": "no bypass: Exit: Exit: window.opener and top.opener are null, parent.document and top.location.href throw",
+      "same": true
+    },
+    {
+      "name": "no bypass: Exit: Exit: IndexedDB and service workers refuse it, and its write to the parent's localStorage throws",
+      "same": true
+    },
+    {
+      "name": "no bypass: Exit: the sealed page draws its Save, the site footer and the Announcement Bar",
+      "same": true
+    },
+    {
+      "name": "no bypass: Exit: the editor's own localStorage and cookie keep their values, and nothing was written to it",
+      "same": true
+    },
+    {
+      "name": "no bypass: Exit: a real press on Edit page opens the editor through the shell",
+      "same": true
+    },
+    {
+      "name": "no bypass: Preview Export: Preview Export opens a new tab, with no opener, whose title ends '(export preview)'",
+      "same": true
+    },
+    {
+      "name": "no bypass: Preview Export: the tab shows the page in a frame sandboxed with allow-scripts and without allow-same-origin, whose document it cannot read",
+      "same": true
+    },
+    {
+      "name": "no bypass: Preview Export: Preview Export: the author's script runs, with an opaque origin",
+      "same": true
+    },
+    {
+      "name": "no bypass: Preview Export: Preview Export: it reads nothing of the editor's localStorage: its own has no canary, a fresh frame's and the parent's throw",
+      "same": true
+    },
+    {
+      "name": "no bypass: Preview Export: Preview Export: it reads no cookie of the editor's: its own has no canary, a fresh frame's throws",
+      "same": true
+    },
+    {
+      "name": "no bypass: Preview Export: Preview Export: window.opener and top.opener are null, parent.document and top.location.href throw",
+      "same": true
+    },
+    {
+      "name": "no bypass: Preview Export: Preview Export: IndexedDB and service workers refuse it, and its write to the parent's localStorage throws",
+      "same": true
+    },
+    {
+      "name": "no bypass: Preview Export: the exported page draws its Save, the site footer and the Announcement Bar",
+      "same": true
+    },
+    {
+      "name": "no bypass: Preview Export: the editor's own localStorage and cookie keep their values, and nothing was written to it",
       "same": true
     },
     {
@@ -419,6 +3307,178 @@
     },
     {
       "name": "text undo layout, several neighbors: Undo of the committed edit restores the original layout",
+      "same": true
+    },
+    {
+      "name": "top bar 375: no control crosses the page name",
+      "same": true
+    },
+    {
+      "name": "top bar 375: the page does not scroll sideways",
+      "same": true
+    },
+    {
+      "name": "top bar 375: View shows all six switches, none over the page name",
+      "same": true
+    },
+    {
+      "name": "top bar 375: a second press on View closes it",
+      "same": true
+    },
+    {
+      "name": "top bar 1024: no control crosses the page name",
+      "same": true
+    },
+    {
+      "name": "top bar 1024: the page does not scroll sideways",
+      "same": true
+    },
+    {
+      "name": "top bar 1024: View shows all six switches, none over the page name",
+      "same": true
+    },
+    {
+      "name": "top bar 1024: a second press on View closes it",
+      "same": true
+    },
+    {
+      "name": "top bar 1280: no control crosses the page name",
+      "same": true
+    },
+    {
+      "name": "top bar 1280: the page does not scroll sideways",
+      "same": true
+    },
+    {
+      "name": "top bar 1280: View shows all six switches, none over the page name",
+      "same": true
+    },
+    {
+      "name": "top bar 1280: a second press on View closes it",
+      "same": true
+    },
+    {
+      "name": "top bar 1366: no control crosses the page name",
+      "same": true
+    },
+    {
+      "name": "top bar 1366: the page does not scroll sideways",
+      "same": true
+    },
+    {
+      "name": "top bar 1366: View shows all six switches, none over the page name",
+      "same": true
+    },
+    {
+      "name": "top bar 1366: a second press on View closes it",
+      "same": true
+    },
+    {
+      "name": "top bar 1440: no control crosses the page name",
+      "same": true
+    },
+    {
+      "name": "top bar 1440: the page does not scroll sideways",
+      "same": true
+    },
+    {
+      "name": "top bar 1440: View shows all six switches, none over the page name",
+      "same": true
+    },
+    {
+      "name": "top bar 1440: a second press on View closes it",
+      "same": true
+    },
+    {
+      "name": "top bar 1600: no control crosses the page name",
+      "same": true
+    },
+    {
+      "name": "top bar 1600: the page does not scroll sideways",
+      "same": true
+    },
+    {
+      "name": "top bar 1600: View shows all six switches, none over the page name",
+      "same": true
+    },
+    {
+      "name": "top bar 1600: a second press on View closes it",
+      "same": true
+    },
+    {
+      "name": "top bar 1600: the oracle's controls keep their places (TOPBAR.json, left and width within 1 px)",
+      "same": true
+    },
+    {
+      "name": "top bar 1920: no control crosses the page name",
+      "same": true
+    },
+    {
+      "name": "top bar 1920: the page does not scroll sideways",
+      "same": true
+    },
+    {
+      "name": "top bar 1920: View shows all six switches, none over the page name",
+      "same": true
+    },
+    {
+      "name": "top bar 1920: a second press on View closes it",
+      "same": true
+    },
+    {
+      "name": "top bar 1024, Site Styles open: no control crosses the page name, and the name is whole",
+      "same": true
+    },
+    {
+      "name": "top bar 1280, a long page name: it stops short of both groups",
+      "same": true
+    },
+    {
+      "name": "top bar View by keys: Tab from Exit reaches View (Undo and Redo are off)",
+      "same": true
+    },
+    {
+      "name": "top bar View by keys: Enter opens it, the focus stays on View",
+      "same": true
+    },
+    {
+      "name": "top bar View by keys: ArrowDown goes to Autosave",
+      "same": true
+    },
+    {
+      "name": "top bar View by keys: End goes to Notes",
+      "same": true
+    },
+    {
+      "name": "top bar View by keys: ArrowUp twice goes to Changes",
+      "same": true
+    },
+    {
+      "name": "top bar View by keys: Enter presses Changes, the menu stays open and View says so",
+      "same": true
+    },
+    {
+      "name": "top bar View by keys: Escape closes it and gives the focus back to View",
+      "same": true
+    },
+    {
+      "name": "top bar View by keys: ArrowUp on View opens it on its last item",
+      "same": true
+    },
+    {
+      "name": "top bar View by keys: Tab past the last item goes to the page name and closes it",
+      "same": true
+    },
+    {
+      "name": "top bar View by keys: Space on View opens it",
+      "same": true
+    },
+    {
+      "name": "top bar View by keys: a press on the canvas closes it",
+      "same": true
+    },
+    {
+      "name": "Cmd+K with View closed: Notes opens the list and Show hidden blocks turns on, except in Site Styles",
       "same": true
     }
   ]
