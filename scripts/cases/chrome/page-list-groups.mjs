@@ -1,9 +1,10 @@
 // scripts/cases/chrome/page-list-groups.mjs: the Pages menu's groups and New Page's steps (page-list.js,
-// page-starters.js). The pages come first, then New Page; Page Settings, Duplicate Page and Keep as Starter sit in a group
+// page-starters.js). The pages come first, then New Page; Page Settings, Rename Page, Duplicate Page and Keep as Starter sit in a group
 // named 'This page' and the site's six settings in one named 'Site', each group labelled by its heading; Export… comes last. Start from's rows
 // are named by the starter and described by what it holds. The name step has a labelled box, a Create button and Back.
+// nameTaken (Rename Page): another listed page's title in any case, or for a made page another's address; never the page itself.
 // pageStatus reads Not Published for a page made here and the oracle's Published for a site page (TOPBAR.json).
-import { pageListHtml, pageStatus, nameStepHtml, START_HEAD, SITE_ROWS, PAGE_ROWS, EXPORT_ROW } from '../../../app/src/page-list.js';
+import { pageListHtml, pageStatus, nameTaken, nameStepHtml, START_HEAD, SITE_ROWS, PAGE_ROWS, EXPORT_ROW } from '../../../app/src/page-list.js';
 import { starterListHtml, STARTERS } from '../../../app/src/page-starters.js';
 
 const groupOf = (html, id) => {
@@ -21,7 +22,7 @@ export default ({ errors }) => {
   for (const id of ['pages-head-page', 'pages-head-site']) if (html.split(`<ul class="pl-group-list" role="group" aria-labelledby="${id}">`).length !== 2) errors.push(`Pages menu: ${id} does not label one group`);
   for (const [attr, label] of SITE_ROWS) if (!site.includes(`${attr}>${label}</li>`)) errors.push(`Pages menu: ${label} is not under Site`);
   for (const [attr, label] of PAGE_ROWS) if (!here.includes(`${attr}>${label}</li>`)) errors.push(`Pages menu: ${label} is not under This page`);
-  if (SITE_ROWS.length !== 6 || PAGE_ROWS.length !== 3) errors.push(`Pages menu: ${SITE_ROWS.length} site rows and ${PAGE_ROWS.length} page rows, not 6 and 3`);
+  if (SITE_ROWS.length !== 6 || PAGE_ROWS.length !== 4) errors.push(`Pages menu: ${SITE_ROWS.length} site rows and ${PAGE_ROWS.length} page rows, not 6 and 4`);
   const rows = (html.match(/class="pl-page /g) || []).length + (html.match(/class="pl-page"/g) || []).length;
   if (rows !== html.split('role="option"').length - 1 + 1 + SITE_ROWS.length + PAGE_ROWS.length + 1) errors.push(`Pages menu: ${rows} rows, more or fewer than the pages, New Page, the two groups and Export…`);
   // Export… (export-dialog.js) is the last row, after the Site group and outside it, a button named by its words.
@@ -44,4 +45,10 @@ export default ({ errors }) => {
   const got = [pageStatus('our-team', made), pageStatus(null, made), pageStatus('about', made), pageStatus('our-team', store([]))];
   const want = ['Page · Not Published', 'Page · Published', 'Page · Published', 'Page · Published'];
   if (got.join('|') !== want.join('|')) errors.push(`pageStatus: ${got.join(', ')}, not ${want.join(', ')}`);
+
+  const two = store([{ name: 'our-team', title: 'Our team' }, { name: 'press', title: 'Press' }]);
+  const taken = [['about', null], ['  ABOUT ', 'our-team'], ['How fluid engine works', 'about'], ['Our Team', null], ['our team', 'our-team'], ['Press!', 'our-team'], ['Press!', null], ['Studio', null], ['', 'our-team']]
+    .map(([t, at]) => nameTaken(t, at, two)?.title ?? '-');
+  const wantTaken = ['About', 'About', 'How Fluid Engine works', 'Our team', '-', 'Press', '-', '-', '-'];
+  if (taken.join('|') !== wantTaken.join('|')) errors.push(`nameTaken: ${taken.join(', ')}, not ${wantTaken.join(', ')}`);
 };
