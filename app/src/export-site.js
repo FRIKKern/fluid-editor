@@ -178,20 +178,30 @@ export function bindExportSite({ read, current, told, check }) {
     const open = read(); // the words still in the edit go in the file
     if (check && !(await check(sitePages().map(({ name }) => name ?? null), button))) return;
     const inFolders = folders();
-    const names = siteArchiveNames([...await siteModels(current, open), missingModel('', { files: true })], inFolders);
-    const asked = await askSiteAddress({ back: button, pages: names });
+    const asked = await askSiteAddress({ back: button, pages: await siteExportNames(open, current, inFolders) });
     if (asked === null) return;
-    const { address, mappings } = asked;
-    const { files: html, saved, shrunk, sum, models } = await siteExport(open, current, { folders: inFolders, address, mappings });
-    const pages = withMarkdownCopies(html, models, address);
-    const ids = sitePages().map(({ name }) => name);
-    const home = models[names.indexOf('index.html')];
-    const siteTitle = home?.header?.title || home?.title || 'Site';
-    const files = address ? withFeed(withSitemap(pages, address, ids, globalThis.localStorage, models), models, address, siteTitle, ids) : pages;
-    const zip = zipFiles(files);
-    const name = saveFile(zip, fileName(siteTitle, 'zip'), 'application/zip');
-    const text = `${zipNote(name, models.length, zip.length, saved, files.filter((f) => f.name.endsWith('.md')).length)}${shrinkNote(shrunk)}${fontsNote(sum)}`;
+    const { text } = await writeSiteZip(open, current, { folders: inFolders, ...asked });
     document.getElementById('page-file-note').textContent = text;
     told(text);
   });
+}
+
+// Export Site's page files for the open model, laid out with or without Folders (URL Mappings checks its old paths with them).
+export const siteExportNames = async (open, current, folders) => siteArchiveNames([...await siteModels(current, open), missingModel('', { files: true })], folders);
+
+// Export Site's zip, saved: { name, pages, llms, sitemap, feed, text }. address and mappings as askSiteAddress (or the Export
+// dialog, export-dialog.js) gives them; text is the editor's note, with sizes, fonts and pictures made smaller.
+export async function writeSiteZip(open, current, { folders = false, address = '', mappings } = {}) {
+  const names = await siteExportNames(open, current, folders);
+  const { files: html, saved, shrunk, sum, models } = await siteExport(open, current, { folders, address, mappings });
+  const pages = withMarkdownCopies(html, models, address);
+  const ids = sitePages().map(({ name }) => name);
+  const home = models[names.indexOf('index.html')];
+  const siteTitle = home?.header?.title || home?.title || 'Site';
+  const files = address ? withFeed(withSitemap(pages, address, ids, globalThis.localStorage, models), models, address, siteTitle, ids) : pages;
+  const zip = zipFiles(files);
+  const name = saveFile(zip, fileName(siteTitle, 'zip'), 'application/zip');
+  const has = (n) => files.some((f) => f.name === n);
+  const text = `${zipNote(name, models.length, zip.length, saved, files.filter((f) => f.name.endsWith('.md')).length)}${shrinkNote(shrunk)}${fontsNote(sum)}`;
+  return { name, pages: models.length, llms: has('llms.txt'), sitemap: has('sitemap.xml'), feed: has('feed.xml'), text };
 }

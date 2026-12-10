@@ -4,7 +4,8 @@
 // and ArrowDown move, Enter (or a click) runs the marked command by pressing its own button, so its undo step is the
 // button's own; Escape closes the box and gives the focus back. A command whose button is not shown now is greyed and
 // does nothing. Commands in the View and developer menus work with those menus closed if their buttons are available
-// in the current mode. Inside a text field Cmd+K stays the Link key. Nothing is stored; never in Preview.
+// in the current mode. The four Export commands are the Export dialog's choices (export-dialog.js, opened from the Pages
+// menu): one opens the dialog on it, its primary button focused, wherever the Pages button is shown. Inside a text field Cmd+K stays the Link key. Nothing is stored; never in Preview.
 // The lists and the box's rows are pure, so node checks them (scripts/cases/search/action-find.mjs); key-hints.js
 // binds it with the Keyboard Shortcuts sheet's rows and its HINTS, so the keys always match the sheet.
 import { hintIn } from './key-hints-more.js';
@@ -18,9 +19,10 @@ export const MORE_ACTIONS = [
   ['#sections-toggle', 'Sections'],
   ['#reload-preview', 'Reload'],
   ['#notes-toggle', 'Notes'],
-  ['#export', 'Export HTML'],
-  ['#export-md', 'Export Markdown'],
-  ['#export-site', 'Export Site'],
+  ['#export-pick-site', 'Export Site'],
+  ['#export-pick-onefile', 'Export Site as One File'],
+  ['#export-pick-html', 'Export HTML'],
+  ['#export-pick-md', 'Export Markdown'],
   ['#print-site', 'Print Site'],
 ];
 const NAMES = { 'This sheet': 'Keyboard Shortcuts' };
@@ -90,6 +92,7 @@ export function bindActionFind(shortcuts, hints, busy = () => false) {
     };
     const usable = (b) => !b.disabled && (b.closest('#dev-pop') ? popShown('dev-toggle')
       : b.closest('#view-pop') ? popShown('view-toggle') && !b.hidden && getComputedStyle(b).display !== 'none'
+      : b.closest('#export-dialog') ? popShown('pages-toggle') && !document.querySelector('.page-settings')
       : !b.closest('[hidden]') && b.getClientRects().length > 0);
     return all.find(usable) || null;
   };
@@ -152,6 +155,7 @@ export function bindActionFind(shortcuts, hints, busy = () => false) {
   function onKey(e) {
     if (!isOpenKey(e) || e.repeat || typing(e.target) || busy() || document.body.classList.contains('is-preview')) return;
     if (box && !box.hidden) return;
+    if ([...document.querySelectorAll('[aria-modal="true"]')].some((modal) => modal.getClientRects().length)) return;
     e.preventDefault();
     open();
   }
