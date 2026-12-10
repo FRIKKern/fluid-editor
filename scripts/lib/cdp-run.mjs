@@ -12,7 +12,6 @@
 // in its coordinates. Input events always go to the top page, so they are shifted by the frame's box.
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
-import { profileDir } from './chrome.mjs';
 import { isClipKey, CLIP_EVENTS, STUBBED_JS, ARM_JS, fireJs, refusal } from './clip-guard.mjs';
 
 const cmd = JSON.parse(process.argv[2]);
@@ -174,7 +173,8 @@ try {
     await new Promise(() => {});
   }
   if (cmd.op === 'viewport') {
-    const narrowPid = `${profileDir(cmd.port)}/narrow.pid`;
+    const dir = `/tmp/fluid-editor-viewport-${cmd.port}`;
+    const narrowPid = `${dir}/narrow.pid`;
     // Wait until it is gone: its override ends when its connection closes. The file outlives that process, and its PID
     // may since belong to anything: signal it only while it is still a narrow op for this port, then drop the file.
     try {
@@ -188,7 +188,7 @@ try {
     } catch {}
     // Chrome's window is at least 500px wide, so narrower sizes are emulated by a background process.
     if (cmd.w < 500) {
-      mkdirSync(profileDir(cmd.port), { recursive: true });
+      mkdirSync(dir, { recursive: true });
       const child = spawn(process.execPath, [process.argv[1], JSON.stringify({ port: cmd.port, op: 'narrow', w: cmd.w, h: cmd.h })], { detached: true, stdio: 'ignore' });
       child.unref();
       writeFileSync(narrowPid, String(child.pid));

@@ -33,13 +33,13 @@ if (site) {
 }
 
 // 2. The Chrome profile that holds the login, one per port (scripts/lib/chrome.mjs). Only its folder is looked at.
-// The port is CDP_PORT or, as runbook step 3 exports it, ORACLE_SURFACE=cdp:<port>.
+// The port is CDP_PORT or ORACLE_SURFACE=cdp:<port> from the shell launched in runbook step 3.
 const surfacePort = Number(/^cdp:(\d+)$/.exec(process.env.ORACLE_SURFACE || '')?.[1]), envPort = Number(process.env.CDP_PORT);
 const port = envPort || surfacePort, badEnv = process.env.CDP_PORT && !/^\d+$/.test(process.env.CDP_PORT);
 if (badEnv) say('missing', 'profile', `CDP_PORT is ${JSON.stringify(process.env.CDP_PORT)}, not a whole number: the port of the Chrome that holds the trial login`);
 else if (!port) say('missing', 'profile', 'neither CDP_PORT nor ORACLE_SURFACE=cdp:<port> is set: the port of the Chrome that holds the trial login');
 else if (envPort && surfacePort && envPort !== surfacePort) say('missing', 'profile', `CDP_PORT is ${envPort} but ORACLE_SURFACE is cdp:${surfacePort}: set one port`);
-else if (!existsSync(profileDir(port))) say('missing', 'profile', `${profileDir(port)} does not exist: log in there first`);
+else if (!existsSync(profileDir(port))) say('missing', 'profile', `${profileDir(port)} does not exist. Oracle profiles live only while oracle-headless runs; run this check inside CDP_PORT=${port} node scripts/oracle-headless.mjs -- "$SHELL"`);
 else say('ok', 'profile', `${profileDir(port)} exists; the login itself is checked by --live`);
 
 // 3. The stored bases oracle-readback compares with: there, whole, and stored after the trial started.
@@ -85,7 +85,7 @@ function liveBases(S) {
 
 const S = process.env.ORACLE_SURFACE;
 if (!LIVE) say('skip', 'live', 'login, probe pages and bases on the site: run again with --live');
-else if (!site || !process.env.FLUID_ORACLE_SITE || !/^cdp:\d+$/.test(S || '')) say('missing', 'live', 'needs a valid FLUID_ORACLE_SITE and ORACLE_SURFACE=cdp:<port> (eval "$(CDP_PORT=<port> node scripts/oracle-headless.mjs)")');
+else if (!site || !process.env.FLUID_ORACLE_SITE || !/^cdp:\d+$/.test(S || '')) say('missing', 'live', 'needs a valid FLUID_ORACLE_SITE and ORACLE_SURFACE=cdp:<port> (CDP_PORT=<port> node scripts/oracle-headless.mjs -- "$SHELL")');
 else {
   const login = await liveLogin(S, site);
   say(login[0], 'login', login[1]);

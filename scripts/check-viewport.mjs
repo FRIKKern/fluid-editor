@@ -9,7 +9,6 @@ import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, rmdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { profileDir } from './lib/chrome.mjs';
 
 // The smallest WebSocket server cdp-run.mjs needs: text frames, client frames masked, replies under 64 KB.
 function standIn({ lagMs, held, frame = 87 }) {
@@ -87,7 +86,7 @@ await Promise.all([
   })(),
   ...[['a stale narrow.pid naming an unrelated process', false], ['narrow.pid naming its narrow process', true]].map(async ([what, narrow]) => {
     const { server, port } = await standIn({ lagMs: 100 });
-    const dir = profileDir(port), file = `${dir}/narrow.pid`;
+    const dir = `/tmp/fluid-editor-viewport-${port}`, file = `${dir}/narrow.pid`;
     const child = narrow
       ? spawn(process.execPath, [cdpRun, JSON.stringify({ port, op: 'narrow', w: 428, h: 926 })], { stdio: 'ignore' })
       : spawn('sleep', ['30'], { stdio: 'ignore' });
