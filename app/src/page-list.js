@@ -11,7 +11,7 @@
 // title, a labelled name box and a Create (Duplicate) button; Enter or the button makes it, an empty name is refused
 // with a note, and Escape or Back goes back to the list it came from with the focus on the row that opened it. The page
 // (blank, or a copy of the one being edited) is kept under its own key in this browser and the editor opens on it.
-// Last, Export… opens the Export dialog (export-dialog.js), the focus going back to the Pages button after it.
+// Open page file… runs the file picker and gets focus back on cancel. Last, Export… opens the Export dialog.
 // Pages made here are listed after the site's, tagged Made here, each with a Remove that asks first (or Delete on its
 // row); a site page has none. A made page is in no site navigation and Export Site leaves it out, so its status line
 // reads 'Page · Not Published' (pageStatus), where a site page reads the oracle's 'Page · Published' (TOPBAR.json). A
@@ -23,13 +23,17 @@
 // page-rename.js), Escape goes back, an empty name is refused; then the stored pages still linking to the old address
 // are named, with Update links. Keep as Starter asks for a name the same way and keeps the page's sections as one of
 // the owner's starters (page-own-starters.js), listed in Start from under 'Yours', each with a Remove that asks first.
-// Ours, not read on the oracle.
+// The page name itself is this menu's button (page-rename.js), and This page's Rename Page renames the page being
+// edited in a name step: Enter renames it, an empty name or one another listed page has is refused with a note, Escape
+// closes the menu with the focus back on the name. A made page moves as its row's Rename moves it, Update links and all;
+// a site page keeps its address, so only its title changes, one undo step. Ours, not read on the oracle.
 import { keyFor } from './model-key.js';
-import { SITE_PAGES } from './link-suggest.js';
 import { renamePage, linksTo, storedPages, relinkPages } from './page-rename.js';
 
+const SITE_PAGES = ['About', 'Contact', 'Home', 'Services'];
 export const DEMO_TITLE = 'How Fluid Engine works';
-export const sitePages = () => [{ name: null, title: DEMO_TITLE }, ...[...SITE_PAGES].sort().map((title) => ({ name: title.toLowerCase(), title }))];
+export const DEMO_SLUG = 'how-fluid-engine-works';
+export const sitePages = () => [{ name: null, title: DEMO_TITLE }, ...SITE_PAGES.map((title) => ({ name: title.toLowerCase(), title }))];
 export const pageHref = (name) => (name ? `index.html?page=${name}` : 'index.html');
 export const isEdited = (name, store = globalThis.localStorage) => { try { return store.getItem(keyFor(name)) != null; } catch { return false; } };
 
@@ -40,10 +44,22 @@ export const madePages = (store = globalThis.localStorage) => {
   try { const a = JSON.parse(store.getItem(MADE_KEY) || '[]'); return Array.isArray(a) ? a.filter((p) => p && p.name && keyFor(p.name) && typeof p.title === 'string') : []; } catch { return []; }
 };
 export const keepMade = (pages, store) => { try { store.setItem(MADE_KEY, JSON.stringify(pages)); return true; } catch { return false; } };
-const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'page';
+function listedPages(made) {
+  const pages = new Map(sitePages().map((p) => [p.name, p]));
+  for (const page of made) if (!pages.has(page.name)) pages.set(page.name, { ...page, made: true });
+  return [...pages.values()];
+}
+// Older storage could have a made page on the demo's route. Keep that page's address and give the demo a free route.
+export function pageRoutes(store) {
+  const pages = listedPages(madePages(store)), names = new Set(pages.map((p) => p.name));
+  let demo = DEMO_SLUG;
+  for (let n = 2; names.has(demo); n++) demo = `${DEMO_SLUG}-${n}`;
+  return pages.map((p) => ({ ...p, slug: p.name ?? demo }));
+}
+export const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'page';
 // The title as typed, else with ' 2', ' 3'... until neither it nor its address clashes with a listed or stored page.
 export const freeName = (typed, pages, stored = () => false) => {
-  const base = typed.trim(), taken = (t) => pages.some((p) => p.title.toLowerCase() === t.toLowerCase() || p.name === slug(t)) || stored(slug(t));
+  const base = typed.trim(), taken = (t) => pages.some((p) => p.title.toLowerCase() === t.toLowerCase() || (p.name ?? DEMO_SLUG) === slug(t)) || stored(slug(t));
   let title = base;
   for (let n = 2; taken(title); n++) title = `${base} ${n}`;
   return { name: slug(title), title };
@@ -55,6 +71,12 @@ export const makePage = (typed, model, store = globalThis.localStorage) => {
   if (keepMade([...made, page], store)) return page;
   try { store.removeItem(keyFor(page.name)); } catch {}
   return null;
+};
+// The listed page other than current whose title is the typed one (any case), or, for a made page, whose address it
+// would take; null when the name is free.
+export const nameTaken = (typed, current, store = globalThis.localStorage) => {
+  const t = String(typed ?? '').trim().toLowerCase(), moves = isMade(current, store);
+  return [...sitePages(), ...madePages(store)].find((p) => (p.name ?? null) !== (current ?? null) && (p.title.trim().toLowerCase() === t || (moves && p.name === slug(t)))) || null;
 };
 export const removePage = (name, store = globalThis.localStorage) => {
   keepMade(madePages(store).filter((p) => p.name !== name), store);
@@ -69,14 +91,15 @@ const MADE_TAG = (title) => `<span class="pl-side"><span class="pl-edited pl-mad
 const ACT = (attr, label, cls) => `<li role="button" tabindex="-1" class="pl-page ${cls}" ${attr}>${label}</li>`;
 // A heading over its rows, the rows a group named by it.
 const GROUP = (id, head, rows) => `<li role="none" class="pl-group"><div class="pl-group-head" id="${id}" aria-hidden="true">${head}</div><ul class="pl-group-list" role="group" aria-labelledby="${id}">${rows.join('')}</ul></li>`;
-export const PAGE_ROWS = [['data-settings', 'Page Settings', 'pl-settings'], ['data-copy', 'Duplicate Page', 'pl-make'], ['data-keep-starter', 'Keep as Starter', 'pl-make']];
+export const PAGE_ROWS = [['data-settings', 'Page Settings', 'pl-settings'], ['data-rename-page', 'Rename Page', 'pl-make'], ['data-copy', 'Duplicate Page', 'pl-make'], ['data-keep-starter', 'Keep as Starter', 'pl-make']];
 export const SITE_ROWS = [['data-header-fixed', 'Site Header'], ['data-announce', 'Announcement Bar'], ['data-code', 'Code Injection'], ['data-cookies', 'Cookie Banner'], ['data-promo', 'Promotional Pop-up'], ['data-info', 'Mobile Information Bar']];
-// Export… last, under a rule of its own: it opens the Export dialog (export-dialog.js), for the whole site or this page.
-export const EXPORT_ROW = ACT('data-export', 'Export…', 'pl-make pl-export');
-export const pageListHtml = (current, edited = isEdited, made = madePages()) => [...sitePages(), ...made.map((p) => ({ ...p, made: true }))].map(({ name, title, made: m }) => `<li role="option" tabindex="-1" class="pl-page" data-page="${name ?? ''}"${(name ?? null) === (current ?? null) ? ' aria-current="page" aria-selected="true"' : ' aria-selected="false"'}><span class="pl-title">${esc(title)}</span>${m ? MADE_TAG(title) : edited(name) ? '<span class="pl-edited">Edited</span>' : ''}</li>`).join('')
+// Export… stays last so End reaches it from anywhere in Pages.
+export const EXPORT_ROW = ACT('data-export', 'Export…', 'pl-make');
+export const pageListHtml = (current, edited = isEdited, made = madePages()) => listedPages(made).map(({ name, title, made: m }) => `<li role="option" tabindex="-1" class="pl-page" data-page="${name ?? ''}"${(name ?? null) === (current ?? null) ? ' aria-current="page" aria-selected="true"' : ' aria-selected="false"'}><span class="pl-title">${esc(title)}</span>${m ? MADE_TAG(title) : edited(name) ? '<span class="pl-edited">Edited</span>' : ''}</li>`).join('')
   + ACT('data-new', 'New Page', 'pl-make pl-new')
   + GROUP('pages-head-page', 'This page', PAGE_ROWS.map(([a, t, c]) => ACT(a, t, c)))
   + GROUP('pages-head-site', 'Site', SITE_ROWS.map(([a, t]) => ACT(a, t, 'pl-settings')))
+  + ACT('data-open-file', 'Open page file…', 'pl-make')
   + EXPORT_ROW;
 
 // The name step: Back and the step's title, a labelled name box and its button, and a note for a refused name.
@@ -84,7 +107,7 @@ export const nameStepHtml = ({ title, field, submit, backLabel }) => `<li class=
 // Start from's head: Back to the pages and the step's title.
 export const START_HEAD = '<li class="pl-step-head pl-start-head" role="none"><button type="button" class="pl-back" data-back-pages aria-label="Back to pages">Back</button><span class="pl-step-title" id="pages-head-start">Start from</span></li>';
 
-export function bindPageList(button, list, { current, go, settings, headerFixed, announce, cookies, promo, info, code, blank, copy, starters, exporter }) {
+export function bindPageList(button, list, { current, go, title, settings, headerFixed, announce, cookies, promo, info, code, blank, copy, starters, openFile, exporter }) {
   const options = () => [...list.querySelectorAll('.pl-page')];
   let away = null; // the address of the page being edited, once it was renamed: closing the list goes there
   const close = (refocus) => {
@@ -114,7 +137,7 @@ export function bindPageList(button, list, { current, go, settings, headerFixed,
   // between Back, the box and the button, and close the list past either end. Keep as Starter hands its own make (the
   // typed name and the step's note) and words.
   const makeAndGo = (typed, model, note) => { const page = makePage(typed, model()); if (page) { close(false); go(pageHref(page.name)); } else note.textContent = 'This browser would not keep the page'; };
-  const ask = (start, model, back, { make = makeAndGo, title = 'New page', field = 'Page name', submit = 'Create', backLabel = 'Back to pages', emptyNote = 'A page needs a name', from = '[data-new]' } = {}) => {
+  const ask = (start, model, back, { make = makeAndGo, title = 'New page', field = 'Page name', submit = 'Create', backLabel = 'Back to pages', emptyNote = 'A page needs a name', from = '[data-new]', escape = null } = {}) => {
     show('name', title, nameStepHtml({ title, field, submit, backLabel }));
     const form = list.querySelector('.pl-name-form'), input = form.querySelector('.pl-name'), note = form.querySelector('.pl-rename-note');
     const goBack = () => (back ? back() : redraw(null, from));
@@ -128,14 +151,28 @@ export function bindPageList(button, list, { current, go, settings, headerFixed,
     });
     form.addEventListener('keydown', (e) => {
       e.stopPropagation();
-      if (e.key === 'Escape') { e.preventDefault(); goBack(); }
+      if (e.key === 'Escape') { e.preventDefault(); (escape || goBack)(); }
       else if (e.key === 'Tab') { const f = [...form.querySelectorAll('button, input')], at = f.indexOf(document.activeElement); if (e.shiftKey ? at <= 0 : at >= f.length - 1) close(false); }
     });
   };
+  // Rename Page: the page being edited takes the typed name (see the head of this file). The same name again just closes.
+  const renameHere = (typed, _model, note) => {
+    const name = typed.trim(), input = list.querySelector('.pl-name'), taken = nameTaken(name, current);
+    if (taken) { note.textContent = `There is already a page called ${taken.title}`; input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
+    if (name === title.read()) { close(true); return; }
+    if (!isMade(current)) { title.rename(name); close(true); return; }
+    const page = renamePage(current, name);
+    if (!page) { note.textContent = 'This browser would not keep the new name'; return; }
+    away = pageHref(page.name);
+    showLinks(current, page.name);
+  };
   const keepAsStarter = (typed, model, note) => { if (starters.keep(typed, model())) close(true); else note.textContent = 'Could not keep the starter'; };
   const askRemove = (row) => {
-    const title = row.querySelector('.pl-title')?.textContent || '';
-    row.innerHTML = `<span class="pl-title">Remove ${esc(title)}?</span><span class="pl-side"><button type="button" class="pl-remove" data-remove-yes>Remove</button><button type="button" class="pl-remove" data-remove-no>Cancel</button></span>`;
+    const title = row.querySelector('.pl-title')?.textContent || '', name = row.dataset.page;
+    const id = name ? ` id="pages-remove-${name}"` : '', description = name ? ` aria-describedby="pages-remove-${name}"` : '';
+    const n = name ? linksTo(name, storedPages()).reduce((sum, page) => sum + page.count, 0) : 0;
+    const count = name ? `<br><span class="pl-edited">${n === 1 ? '1 link goes here.' : `${n} links go here.`}</span>` : '';
+    row.innerHTML = `<span class="pl-title"${id}>Remove ${esc(title)}?${count}</span><span class="pl-side"><button type="button" class="pl-remove" data-remove-yes${description}>Remove</button><button type="button" class="pl-remove" data-remove-no${description}>Cancel</button></span>`;
     row.querySelector('[data-remove-no]').focus();
   };
   // New Page's starters: Blank as before, or a starter's sections under the blank page's header, named as freeName would.
@@ -192,10 +229,12 @@ export function bindPageList(button, list, { current, go, settings, headerFixed,
     if (opt.hasAttribute('data-cookies')) { close(false); cookies?.(); return; }
     if (opt.hasAttribute('data-promo')) { close(false); promo?.(); return; }
     if (opt.hasAttribute('data-info')) { close(false); info?.(); return; }
+    if (opt.hasAttribute('data-open-file')) { openFile?.({ back: () => opt.focus(), picked: () => close(true) }); return; }
     if (opt.hasAttribute('data-export')) { close(false); exporter?.(); return; }
     if (opt.hasAttribute('data-new')) { if (blank) (starters ? showStarters() : ask('', blank, null)); return; }
     if (opt.hasAttribute('data-starter')) { if (blank && starters) pickStarter(opt.dataset.starter, (opt.querySelector('.pl-title') || opt).textContent); return; }
     if (opt.hasAttribute('data-keep-starter')) { const m = starters?.keep && copy?.(); if (m) ask(m.title || 'Page', () => m, null, { make: keepAsStarter, title: 'Keep as starter', field: 'Starter name', submit: 'Keep', emptyNote: 'A starter needs a name', from: '[data-keep-starter]' }); return; }
+    if (opt.hasAttribute('data-rename-page')) { if (title) ask(title.read(), null, null, { make: renameHere, title: 'Rename page', submit: 'Rename', from: '[data-rename-page]', escape: () => close(true) }); return; }
     if (opt.hasAttribute('data-copy')) { const m = copy?.(); if (m) ask(`${m.title || 'Page'} copy`, () => m, null, { title: 'Duplicate page', submit: 'Duplicate', from: '[data-copy]' }); return; }
     const name = opt.dataset.page || null;
     close(false);

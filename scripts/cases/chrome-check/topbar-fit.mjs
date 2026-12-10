@@ -19,7 +19,7 @@ const ORACLE_IDS = { Save: 'save', Exit: 'exit', Undo: 'undo', Redo: 'redo', 'De
 // outside it, and our six switches wherever they are.
 const READ = `(() => {
   const box = (e) => { if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map((v) => Math.round(v * 10) / 10); };
-  const bar = document.getElementById('top-bar'), parts = ['.page-name', '#pages-toggle', '#page-state'].map((s) => box(bar.querySelector(s))).filter(Boolean);
+  const bar = document.getElementById('top-bar'), parts = ['.page-name', '.page-list-toggle', '#page-state'].map((s) => box(bar.querySelector(s))).filter(Boolean);
   const name = parts.length ? [Math.min(...parts.map((b) => b[0])), Math.min(...parts.map((b) => b[1])), Math.max(...parts.map((b) => b[2])), Math.max(...parts.map((b) => b[3]))] : null;
   const controls = [...bar.querySelectorAll('button')].filter((b) => !b.closest('.bar-center, .view-pop') && box(b)).map((b) => ({ id: b.id || b.className, box: box(b) }));
   const ours = ${JSON.stringify(OURS)}.map((id) => ({ id, box: box(document.getElementById(id)) }));
@@ -67,7 +67,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   // A long page name at 1280: it ends in an ellipsis before the groups, never under them.
   goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(600);
   viewport(S, 1280, 900); await pause(300);
-  evalJs(S, `(() => { document.querySelector('.page-name').textContent = 'Our summer campaign landing page for the new collection, second draft'; return 1; })()`); await pause(150);
+  evalJs(S, `(() => { document.querySelector('.page-name-text').textContent = 'Our summer campaign landing page for the new collection, second draft'; return 1; })()`); await pause(150);
   const long = read();
   const longOver = long.controls.filter((c) => crosses(c.box, long.name));
   add('top bar 1280, a long page name: it stops short of both groups', !!long.name && !longOver.length && long.sw <= 1280,
@@ -109,7 +109,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     ['Enter presses Changes, the menu stays open and View says so', pressed.open && pressed.focus === 'changes-toggle' && /Changes on/.test(pressed.label)],
     ['Escape closes it and gives the focus back to View', !escaped.open && escaped.expanded === 'false' && escaped.focus === 'view-toggle' && escaped.label === 'View options'],
     ['ArrowUp on View opens it on its last item', last.open && last.focus === 'notes-toggle'],
-    ['Tab past the last item goes to the page name and closes it', !out.open && out.focus === 'page-name'],
+    ['Tab past the last item goes to the page name and closes it', !out.open && out.focus === 'pages-toggle'],
     ['Space on View opens it', spaced.open && spaced.focus === 'view-toggle'],
     ['a press on the canvas closes it', !away.open && away.expanded === 'false'],
   ];

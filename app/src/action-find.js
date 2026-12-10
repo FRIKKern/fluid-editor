@@ -4,13 +4,13 @@
 // and ArrowDown move, Enter (or a click) runs the marked command by pressing its own button, so its undo step is the
 // button's own; Escape closes the box and gives the focus back. A command whose button is not shown now is greyed and
 // does nothing. Commands in the View and developer menus work with those menus closed if their buttons are available
-// in the current mode. The four Export commands are the Export dialog's choices (export-dialog.js, opened from the Pages
+// in the current mode. The export commands are the Export dialog's choices (export-dialog.js, opened from the Pages
 // menu): one opens the dialog on it, its primary button focused, wherever the Pages button is shown. Inside a text field Cmd+K stays the Link key. Nothing is stored; never in Preview.
 // The lists and the box's rows are pure, so node checks them (scripts/cases/search/action-find.mjs); key-hints.js
 // binds it with the Keyboard Shortcuts sheet's rows and its HINTS, so the keys always match the sheet.
 import { hintIn } from './key-hints-more.js';
 
-// Commands with a button but no HINTS row: [the button, the name, its keys as a sheet row writes them].
+// Commands with a button but no HINTS row: [the button, the name, keys as a sheet row writes them, search aliases].
 export const MORE_ACTIONS = [
   ['#site-styles-toggle', 'Site Styles'],
   ['#page-check-open', 'Check Page', 'Mod+Alt+K'],
@@ -23,6 +23,8 @@ export const MORE_ACTIONS = [
   ['#export-pick-onefile', 'Export Site as One File'],
   ['#export-pick-html', 'Export HTML'],
   ['#export-pick-md', 'Export Markdown'],
+  ['#export-pick-pagefile', 'Download page file', '', 'export json'],
+  ['#page-open', 'Open page file', '', 'import json'],
   ['#print-site', 'Print Site'],
 ];
 const NAMES = { 'This sheet': 'Keyboard Shortcuts' };
@@ -36,7 +38,7 @@ export function actionList(shortcuts, hints, mac = isMac()) {
     keys: hintIn(shortcuts, label, pick, mac) || '',
     selector,
   }));
-  for (const [selector, label, keys] of MORE_ACTIONS) list.push({ label, keys: keys ? hintIn([{ label, keys }], label, undefined, mac) : '', selector });
+  for (const [selector, label, keys, aliases] of MORE_ACTIONS) list.push({ label, keys: keys ? hintIn([{ label, keys }], label, undefined, mac) : '', selector, aliases });
   return list;
 }
 
@@ -63,7 +65,7 @@ export function findActions(list, query) {
   const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
   const scored = [];
   list.forEach((row, i) => {
-    const hay = row.label.toLowerCase();
+    const hay = [row.label, row.aliases].filter(Boolean).join(' ').toLowerCase();
     let worst = 0;
     for (const w of words) { const f = fit(w, hay); if (f < 0) return; worst = Math.max(worst, f); }
     scored.push([worst, i, row]);
@@ -90,9 +92,9 @@ export function bindActionFind(shortcuts, hints, busy = () => false) {
       const toggle = document.getElementById(id);
       return !!toggle && !toggle.closest('[hidden]') && toggle.getClientRects().length > 0;
     };
-    const usable = (b) => !b.disabled && (b.closest('#dev-pop') ? popShown('dev-toggle')
+    const usable = (b) => !b.disabled && (b.id === 'page-open' || b.closest('#export-dialog') ? popShown('pages-toggle') && !document.querySelector('.page-settings')
+      : b.closest('#dev-pop') ? popShown('dev-toggle')
       : b.closest('#view-pop') ? popShown('view-toggle') && !b.hidden && getComputedStyle(b).display !== 'none'
-      : b.closest('#export-dialog') ? popShown('pages-toggle') && !document.querySelector('.page-settings')
       : !b.closest('[hidden]') && b.getClientRects().length > 0);
     return all.find(usable) || null;
   };

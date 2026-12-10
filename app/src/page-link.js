@@ -1,8 +1,8 @@
-// Content Link (the Page Link block): one of the site's pages (sitePages) drawn as a card, the whole card a link to it as
+// Content Link (the Page Link block): one of the site's page routes drawn as a card, the whole card a link to it as
 // the header's nav links go (/about; Home is /). The card holds the page's first picture where its last Save has one of
 // the user's own (imported pages carry none), its title and its description: the page's own, else its first words
 // (pageDescription). A page the site no longer has draws Page not found. Ours: the oracle's card was not read.
-import { sitePages } from './page-list.js';
+import { pageRoutes } from './page-list.js';
 import { keyFor } from './model-key.js';
 import { safeUrl } from './markdown.js';
 import { pageDescription } from './render.js';
@@ -31,9 +31,9 @@ const firstPicture = (m) => {
 // The page a Content Link draws: { name, href, title, description, picture, read }, or null when the site has no such
 // page. read is its reading line in lang, the language of the page the card is on (page-link-time.js), or ''.
 export function pageLinkOf(name, store = globalThis.localStorage, lang = 'en') {
-  const page = name && sitePages().find((p) => p.name === name);
+  const page = name && pageRoutes(store).find((p) => p.slug === name);
   if (!page) return null;
-  const m = modelOf(name, store) || {};
+  const m = modelOf(page.name, store) || {};
   return { name, href: pageLinkHref(name), title: m.title || page.title, description: pageDescription(m), picture: firstPicture(m), read: readingLine(m, lang) };
 }
 // model: the page the card is on, for its language (standin-tiles.js tileHtml).
