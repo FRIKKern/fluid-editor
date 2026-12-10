@@ -108,7 +108,7 @@ export const dataUrlBytes = (src) => {
   return Math.floor(body.length * 3 / 4) - (body.endsWith('==') ? 2 : body.endsWith('=') ? 1 : 0);
 };
 export const fileSize = (bytes) => bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
-export const picSize = (w, h, bytes) => [`${w} x ${h}`, ...(bytes > 0 ? [fileSize(bytes)] : [])].join(' · ');
+export const picSize = (w, h, bytes, type) => [`${w} x ${h}`, ...(bytes > 0 ? [fileSize(bytes) + (type === 'image/webp' ? ' as WebP' : '')] : [])].join(' · ');
 function imageContentHtml(c) {
   // A new image (MEDIAEMPTY.json): Add an Image takes a picture from this computer, nothing is uploaded.
   if (c.empty) return `${addBox('Add an Image', '20 MB max', 'replace')}<input class="bp-pic-file" type="file" accept="image/*" hidden data-image-file>${linkField(c.href, c.pages)}`;
@@ -304,17 +304,17 @@ const row2 = (label, control) => `<div class="sp-row"><span class="sp-label">${l
 // the field is in use, as name and path, grouped by navigation (parity/findings/LINKBOX.json), so a
 // click reaches the box only once a link is entered.
 const svgIcon = (d) => `<svg class="lk-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const PAGE_ROW_ICON = '<svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5.5 6.5 1H14v16H2z"/></svg>';
 const LINK_ICONS = {
   url: svgIcon('<circle cx="10" cy="10" r="7.5"/><path d="M2.5 10h15M10 2.5c2.2 2.2 3.2 4.7 3.2 7.5s-1 5.3-3.2 7.5c-2.2-2.2-3.2-4.7-3.2-7.5s1-5.3 3.2-7.5z"/>'),
   file: svgIcon('<rect x="2" y="4" width="12" height="9"/><path d="M5 15.5h13v-9M2 11l3.5-3 3 2.5 2-1.5 3.5 3"/>'),
   email: svgIcon('<rect x="2.5" y="4.5" width="15" height="11"/><path d="M3 5l7 6 7-6"/>'),
   phone: svgIcon('<path d="M4 3l3 .5L8.500 7l-2 1.500c.8 2 2.500 3.700 4.500 4.500l1.500-2 3.500 1.500.5 3c-.3 1-1.200 1.500-2 1.500C8.500 17 3 11.500 2.500 5c0-.8.5-1.700 1.500-2z"/>'),
-  page: svgIcon('<path d="M8 4h5v12H7V6.5zM8 4v2.5H5.5"/>'),
+  page: PAGE_ROW_ICON,
   event: svgIcon('<rect x="3" y="4.5" width="14" height="12.5" rx="1.5"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/>'),
   copy: svgIcon('<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M13 4.5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h.5"/>'),
   info: '<svg class="lk-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><circle cx="7" cy="7" r="6"/><path d="M7 6v4M7 4v1"/></svg>',
 };
-const PAGE_ROW_ICON = '<svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5.5 6.5 1H14v16H2z"/></svg>';
 const LINK_KINDS = [['url', 'URL'], ['file', 'File'], ['email', 'Email'], ['phone', 'Phone'], ['copy', 'Copy text'], ['event', 'Event']];
 const CHEVRON = '<svg class="lk-chevron" width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>';
 const CHECK = '<svg class="lk-check" width="14" height="12" viewBox="0 0 14 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 6.5l4 4 8-9"/></svg>';
@@ -328,7 +328,7 @@ function linkHeadHtml(kind) {
 // Remove Link. A page has a tip with its full address; a typed link has one only if the row cuts it short (drawLinkBox), an email or number none.
 export function linkBoxHtml(href, groups, origin) {
   const sum = linkSummary(href, groups);
-  return `<button type="button" class="lk-box-row${sum.sub ? '' : ' is-one'}" aria-label="${esc(`${sum.title}${sum.sub}`)}"><span class="lk-box-icon">${sum.icon === 'page' ? PAGE_ROW_ICON : LINK_ICONS[sum.icon]}</span><span class="lk-box-name">${esc(sum.title)}</span>${sum.sub ? `<span class="lk-box-sub">${esc(sum.sub)}</span>` : ''}</button>`
+  return `<button type="button" class="lk-box-row${sum.sub ? '' : ' is-one'}" aria-label="${esc(`${sum.title}${sum.sub}`)}"><span class="lk-box-icon">${LINK_ICONS[sum.icon]}</span><span class="lk-box-name">${esc(sum.title)}</span>${sum.sub ? `<span class="lk-box-sub">${esc(sum.sub)}</span>` : ''}</button>`
     + (sum.icon === 'page' || sum.icon === 'url' ? `<div class="lk-tip" role="tooltip"${sum.icon === 'page' ? ' data-page' : ''}>${esc(sum.icon === 'page' ? origin + href : href)}</div>` : '')
     + '<div class="lk-box-acts"><button type="button" data-link-box="edit">Edit</button><button type="button" data-link-box="copy">Copy</button><button type="button" data-link-box="remove">Remove Link</button></div>';
 }
