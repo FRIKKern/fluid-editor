@@ -185,6 +185,8 @@ export const folderFiles = (files) => layoutFiles(files, { folders: true });
 
 // Whether the Folders box is ticked in this browser (Print Site's addresses follow it, print-site.js).
 export const keptFolders = () => { try { return localStorage.getItem(FOLDERS_KEY) === '1'; } catch { return false; } };
+// Keeps the Folders choice (the developer menu's box and the Export dialog's, export-dialog.js, are the one setting).
+export const keepFolders = (on) => { try { if (on) localStorage.setItem(FOLDERS_KEY, '1'); else localStorage.removeItem(FOLDERS_KEY); } catch {} };
 
 // Export Site's page file names (pages first, the home page first of all) as Folders lays them out: index.html, about/index.html.
 export const folderNames = (names) => folderFiles(names.map((name) => ({ name }))).map((f) => f.name);
@@ -197,7 +199,7 @@ export function bindFolders(button = document.getElementById('export-site')) {
   const box = document.createElement('input');
   box.type = 'checkbox'; box.id = 'export-folders';
   try { box.checked = localStorage.getItem(FOLDERS_KEY) === '1'; } catch {}
-  box.addEventListener('change', () => { try { if (box.checked) localStorage.setItem(FOLDERS_KEY, '1'); else localStorage.removeItem(FOLDERS_KEY); } catch {} });
+  box.addEventListener('change', () => keepFolders(box.checked));
   label.append(box, ' Folders');
   button.after(label);
   return () => box.checked;

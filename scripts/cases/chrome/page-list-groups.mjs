@@ -1,9 +1,9 @@
 // scripts/cases/chrome/page-list-groups.mjs: the Pages menu's groups and New Page's steps (page-list.js,
 // page-starters.js). The pages come first, then New Page; Page Settings, Duplicate Page and Keep as Starter sit in a group
-// named 'This page' and the site's six settings in one named 'Site', each group labelled by its heading. Start from's rows
+// named 'This page' and the site's six settings in one named 'Site', each group labelled by its heading; Export… comes last. Start from's rows
 // are named by the starter and described by what it holds. The name step has a labelled box, a Create button and Back.
 // pageStatus reads Not Published for a page made here and the oracle's Published for a site page (TOPBAR.json).
-import { pageListHtml, pageStatus, nameStepHtml, START_HEAD, SITE_ROWS, PAGE_ROWS } from '../../../app/src/page-list.js';
+import { pageListHtml, pageStatus, nameStepHtml, START_HEAD, SITE_ROWS, PAGE_ROWS, EXPORT_ROW } from '../../../app/src/page-list.js';
 import { starterListHtml, STARTERS } from '../../../app/src/page-starters.js';
 
 const groupOf = (html, id) => {
@@ -23,7 +23,9 @@ export default ({ errors }) => {
   for (const [attr, label] of PAGE_ROWS) if (!here.includes(`${attr}>${label}</li>`)) errors.push(`Pages menu: ${label} is not under This page`);
   if (SITE_ROWS.length !== 6 || PAGE_ROWS.length !== 3) errors.push(`Pages menu: ${SITE_ROWS.length} site rows and ${PAGE_ROWS.length} page rows, not 6 and 3`);
   const rows = (html.match(/class="pl-page /g) || []).length + (html.match(/class="pl-page"/g) || []).length;
-  if (rows !== html.split('role="option"').length - 1 + 1 + SITE_ROWS.length + PAGE_ROWS.length) errors.push(`Pages menu: ${rows} rows, more or fewer than the pages, New Page and the two groups`);
+  if (rows !== html.split('role="option"').length - 1 + 1 + SITE_ROWS.length + PAGE_ROWS.length + 1) errors.push(`Pages menu: ${rows} rows, more or fewer than the pages, New Page, the two groups and Export…`);
+  // Export… (export-dialog.js) is the last row, after the Site group and outside it, a button named by its words.
+  if (!html.endsWith(EXPORT_ROW) || !EXPORT_ROW.includes('role="button"') || !EXPORT_ROW.includes('data-export>Export…</li>') || site.includes('data-export')) errors.push('Pages menu: Export… is not the last row, after the Site group');
 
   const starters = starterListHtml();
   for (const [kind, name, , holds] of STARTERS) {
