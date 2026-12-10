@@ -30,5 +30,5 @@ export default ({ errors }) => {
   if (!/<label class="ps-label">Site address<input type="url"[^>]* id="export-address"/.test(dialog)) errors.push('index.html: the site address has no label');
   const result = html.slice(html.indexOf('id="export-result"'), html.indexOf('</div>', html.indexOf('id="export-result"')));
   if (!/id="export-status" role="status"/.test(result) || !/id="export-alert" role="alert"/.test(result)) errors.push('index.html: the export result has no status and alert regions');
-  if (!/id="export-result-close" aria-label="Dismiss export message" hidden>Dismiss</.test(result)) errors.push('index.html: the export result has no named Dismiss');
+  if (!/id="export-result-close" aria-label="Dismiss message" hidden>Dismiss</.test(result)) errors.push('index.html: the export result has no named Dismiss');
 };

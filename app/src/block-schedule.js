@@ -76,7 +76,7 @@ export function openScheduleBox(doc, { x, y, b, keep, also = [] }) {
   box.innerHTML = `<b>Schedule</b><label class="ps-label">Show from<input type="datetime-local" class="ps-title" data-sk="from" value="${local(s.from)}" aria-describedby="fe-schedule-note"></label>`
     + `<label class="ps-label">Show until<input type="datetime-local" class="ps-title" data-sk="until" value="${local(s.until)}" aria-describedby="fe-schedule-note"></label>`
     + '<p id="fe-schedule-note" role="alert" style="margin:0;color:#c00" hidden></p>'
-    + `<div style="display:flex;justify-content:flex-end;gap:6px">${scheduleOf(b) ? '<button type="button" data-sk-clear>Clear schedule</button>' : ''}<button type="button" data-sk-save>Save</button></div>`;
+    + `<div style="display:flex;justify-content:flex-end;gap:6px">${scheduleOf(b) ? '<button type="button" class="btn" data-sk-clear>Clear schedule</button>' : ''}<button type="button" class="btn btn-primary" data-sk-save>Save</button></div>`;
   const docs = [doc, ...also.filter((d) => d && d !== doc)];
   const close = () => { box.remove(); for (const d of docs) d.removeEventListener('pointerdown', away, true); };
   const away = (e) => { if (!box.contains(e.target)) close(); };

@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1092,
-  "total": 1092,
+  "pass": 1157,
+  "total": 1157,
   "results": [
     {
       "name": "text",
@@ -3662,7 +3662,7 @@
       "same": true
     },
     {
-      "name": "Cmd+K \"export\": Export Site, Export Site as One File, Export HTML and Export Markdown, none greyed",
+      "name": "Cmd+K \"export\": Export Site, Export Site as One File, Export HTML, Export Markdown and Download page file, none greyed",
       "same": true
     },
     {
@@ -3698,27 +3698,171 @@
       "same": true
     },
     {
-      "name": "image editor phone: Edit, then Edit image, opens the editor at 390 by real presses",
+      "name": "link picker pages (1440): New Page opens Garden Club",
       "same": true
     },
     {
-      "name": "image editor phone: on Crop the picture keeps the width under the bar",
+      "name": "link picker pages (1440): lists each site page once, with the demo and made page",
       "same": true
     },
     {
-      "name": "image editor phone: the bar is one row, nothing overlaps, all of it inside 390",
+      "name": "link picker pages (1440): every span fits its row and the clipped name is still accessible",
       "same": true
     },
     {
-      "name": "image editor phone: each Crop tool, ratios to Reset and Straighten, is clear of the picture and reachable",
+      "name": "link picker pages (1440): rapid unmatched searches announce only after typing settles",
       "same": true
     },
     {
-      "name": "image editor phone: Save size and Format are reachable",
+      "name": "link picker pages (1440): search finds the made page",
       "same": true
     },
     {
-      "name": "image editor phone: 1:1 pressed, then Save, writes a square picture to the block",
+      "name": "link picker pages (1440): picking the made page sets its URL",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): standalone HTML downloads without a warning and links to the made page file",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): whole-site export explains why the made page is absent",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): the remove question includes the saved link count",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): Content Link selects the made page and renders a card to its route",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): following in Preview opens the made page",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): New Page opens Garden Club",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): lists each site page once, with the demo and made page",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): every span fits its row and the clipped name is still accessible",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): rapid unmatched searches announce only after typing settles",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): search finds the made page",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): picking the made page sets its URL",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): standalone HTML downloads without a warning and links to the made page file",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): whole-site export explains why the made page is absent",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): the remove question includes the saved link count",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): following in Preview opens the made page",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 375: Desktop View shows Mobile View, with a note that says why",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 375: the Desktop View button is greyed, its reason read with it and in its tip",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 375: the Text's ring matches the block as drawn, within 1 px",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 375: the button's ring matches the block as drawn, within 1 px",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 375: the block toolbar and its size chip show inside the stage, off the selected block's ring",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 375: Layers, the section card and the phone width chip show inside the stage",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 375: ArrowLeft reaches Desktop View and its reason, and the view stays Mobile",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 600: Desktop View shows Mobile View, with a note that says why",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 600: the Desktop View button is greyed, its reason read with it and in its tip",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 600: the Text's ring matches the block as drawn, within 1 px",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 600: the button's ring matches the block as drawn, within 1 px",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 600: the block toolbar and its size chip show inside the stage, off the selected block's ring",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 600: Layers, the section card and the phone width chip show inside the stage",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 600: ArrowLeft reaches Desktop View and its reason, and the view stays Mobile",
+      "same": true
+    },
+    {
+      "name": "narrow desktop: widened to 1024, the editor is back in Desktop View, the note gone",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 1024: the Text's ring matches the block as drawn, within 1 px",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 1024: the button's ring matches the block as drawn, within 1 px",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 1024: the width menu gives each greyed width its reason, under it",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 1024: End in the width menu reaches 1920 px, greyed, its reason its description",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 1024: Enter on a greyed width picks nothing",
+      "same": true
+    },
+    {
+      "name": "narrow desktop: Mobile View picked at 600 stays when the window widens to 1024",
       "same": true
     },
     {
@@ -3778,6 +3922,14 @@
       "same": true
     },
     {
+      "name": "Draft recovery styles Restore as primary and Discard as secondary",
+      "same": true
+    },
+    {
+      "name": "Preview page link styles Open as primary and Stay as secondary",
+      "same": true
+    },
+    {
       "name": "draft clearance: Desktop keeps the offer 8 px below the header and the canvas flush",
       "same": true
     },
@@ -3795,6 +3947,58 @@
     },
     {
       "name": "draft clearance: Discard returns the canvas to the header and clears the draft",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: Export offers a JSON file you can open again",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: download writes the existing page model",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: Cmd+K finds both enabled commands by their names and aliases",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: an unrelated Cmd+K query shows the empty state",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: the Cmd+K download command selects the page file with focus on Download",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: the Cmd+K open command invokes the picker",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: the Pages menu exposes Open page file…",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: cancelling the picker focuses the Pages menu item",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: valid files ask before replacing unsaved changes",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: broken JSON changes nothing",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: non-page JSON changes nothing",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: opening restores the exported page and focuses its title or canvas",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: Undo brings the previous changes back",
       "same": true
     },
     {
@@ -4007,6 +4211,62 @@
     },
     {
       "name": "no bypass: Preview Export: the editor's own localStorage and cookie keep their values, and nothing was written to it",
+      "same": true
+    },
+    {
+      "name": "site styles 390: a sheet with its own header and Done covers the canvas from the top bar down",
+      "same": true
+    },
+    {
+      "name": "site styles 390: the canvas, its frame and the top bar keep their boxes under the sheet",
+      "same": true
+    },
+    {
+      "name": "site styles 390: no word breaks across lines, in the sheet or the canvas",
+      "same": true
+    },
+    {
+      "name": "site styles 390: opening it puts the focus on Done",
+      "same": true
+    },
+    {
+      "name": "site styles 390: Shift+Tab from Done goes round to the sheet's last control, Tab comes back to Done",
+      "same": true
+    },
+    {
+      "name": "site styles 390: 26 presses of Tab never take the focus out of the sheet",
+      "same": true
+    },
+    {
+      "name": "site styles 390: a pack popover opens under the sheet's header, Done uncovered, and inside the window",
+      "same": true
+    },
+    {
+      "name": "site styles 390: Escape closes an open pack popover first and the sheet stays open",
+      "same": true
+    },
+    {
+      "name": "site styles 390: the next Escape closes the sheet and gives the focus back to Site Styles",
+      "same": true
+    },
+    {
+      "name": "site styles 390: Enter on Site Styles opens the sheet on Done, Enter on Done closes it and the focus is back on Site Styles",
+      "same": true
+    },
+    {
+      "name": "site styles 1024: the measured side panel, 320 px on the right, no sheet; the canvas shows Mobile View with the note, Desktop View greyed",
+      "same": true
+    },
+    {
+      "name": "site styles 1024: Close gives the canvas back in Desktop View",
+      "same": true
+    },
+    {
+      "name": "site styles 1440: the measured side panel, 320 px on the right, no sheet; the canvas stays in Desktop View",
+      "same": true
+    },
+    {
+      "name": "site styles 1440: Close gives the canvas back in Desktop View",
       "same": true
     },
     {

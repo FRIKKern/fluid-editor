@@ -3,9 +3,7 @@
 // canvas to that section (or the block with that id); a link to another site page (/about, as page.html maps it) shows
 // a small note 'Open About in the editor?' with Open and Stay, Open going through the Pages menu's leave question; an
 // outside address, a mailto: or a tel: opens in a new tab. Anything else stays inert.
-import { SITE_PAGES } from './link-suggest.js';
-
-const TITLE = new Map(SITE_PAGES.map((t) => [t.toLowerCase(), t]));
+import { pageRoutes } from './page-list.js';
 
 // What a link's href does in Preview, on the page named current (null: the demo).
 // origin: the editor's. A full address of the editor's own origin is inert: opened in a new tab, page.html there would
@@ -17,9 +15,14 @@ export function sortLink(href, current, origin = globalThis.location?.origin) {
   if (/^(mailto|tel):/i.test(h) || /^(https?:)?\/\//i.test(h)) return { kind: 'out', href: h };
   const m = /^\/([a-z0-9-]*)\/?(?=[?#]|$)/i.exec(h);
   if (!m) return null;
-  const name = (m[1] || 'home').toLowerCase(), hash = /#(.*)$/.exec(h.slice(m[0].length));
-  if (name === current) return { kind: 'section', id: hash ? decodeURIComponent(hash[1]) : '' };
-  return TITLE.has(name) ? { kind: 'page', name, title: TITLE.get(name) } : null;
+  const slug = (m[1] || 'home').toLowerCase();
+  const page = pageRoutes().find((p) => p.slug === slug);
+  if (!page) return null;
+  if (page.name === current) {
+    const hash = /#(.*)$/.exec(h.slice(m[0].length));
+    return { kind: 'section', id: hash ? decodeURIComponent(hash[1]) : '' };
+  }
+  return { kind: 'page', name: page.name, title: page.title };
 }
 
 // The element a '#id' names on the canvas: a section's anchor or any id, else a block by its id. '' is the page's top.
@@ -39,8 +42,7 @@ export function bindPreviewLinks({ host, current, open, openTab = (href) => wind
     note.className = 'preview-link-note';
     note.setAttribute('role', 'alertdialog');
     note.setAttribute('aria-label', `Open ${title}`);
-    note.style.cssText = 'position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;display:flex;gap:12px;align-items:center;padding:10px 14px;background:#fff;color:#111;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.22);font:14px/1.3 system-ui,sans-serif';
-    note.innerHTML = `<span></span><button type="button" data-open>Open</button><button type="button" data-stay>Stay</button>`;
+    note.innerHTML = `<span></span><button type="button" class="btn btn-primary" data-open>Open</button><button type="button" class="btn" data-stay>Stay</button>`;
     note.firstChild.textContent = `Open ${title} in the editor?`;
     note.querySelector('[data-open]').addEventListener('click', () => { close(); open(name); });
     note.querySelector('[data-stay]').addEventListener('click', close);

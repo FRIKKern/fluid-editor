@@ -127,6 +127,10 @@ export function toolbarHtml(items, z, align = {}) {
 }
 
 // Where the toolbar goes, in the stage's coordinates.
+// Whether a bar width wide (its size chip too) stands beside the phone inside the stage, 8 px from its edge. In a window too
+// narrow for Desktop View (view-fit.js) there is no room there, and the bar takes Desktop View's anchor above the block.
+export const besidePhone = (frameRect, stageRect, width) => frameRect.right - stageRect.left + 23 + width + 8 <= stageRect.width;
+
 export function toolbarPosition(frameRect, stageRect, blockRect, phone = false) {
   // On a phone the bar stands beside the phone, level with the block (CAP-PHONE.json, CAP-ACCPHONE.json).
   if (phone) return { left: frameRect.right - stageRect.left + 23, top: frameRect.top - stageRect.top + Math.max(blockRect.top + 4, 23) };
