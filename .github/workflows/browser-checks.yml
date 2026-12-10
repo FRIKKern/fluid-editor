@@ -100,6 +100,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/out"
           node scripts/serve.mjs > "$RUNNER_TEMP/out/serve.log" 2>&1 &
+          serve_pid=$!
+          trap 'kill "$serve_pid" 2>/dev/null || true' EXIT
           for i in $(seq 50); do curl -fs "http://127.0.0.1:$FLUID_PORT/" > /dev/null && break; sleep 0.2; done
           node scripts/headless.mjs
           set -o pipefail
