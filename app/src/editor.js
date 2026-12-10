@@ -72,7 +72,8 @@ import { stepSections, placeWords, viewSection } from './step-where.js';
 import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutHeld, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { copyHref, linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
-import { SITE_PAGES, activeOption, anchorClash, moveActive, sectionAnchors, syncSuggest } from './link-suggest.js';
+import { SITE_PAGES, activeOption, anchorClash, moveActive, pageLinkGroups, sectionAnchors, syncSuggest } from './link-suggest.js';
+import { pageRoutes } from './page-list.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
 import { lockStart } from './position-shape.js';
 import { eventFormHref } from './calendar-link.js';
@@ -6505,13 +6506,7 @@ function closeLinkPopover() {
 // Read only on an opening on no link yet; opened by Edit on a link it has, the row shows the link as before.
 function scrollLinkHeld(b) { return !linkPop.hidden && !linkTarget && !!linkPop.dataset.fresh && linkPop.dataset.bid === b.id; }
 function siteLinkGroups() {
-  // The oracle lists each page as name and path, e.g. Services/services. Our header stores no
-  // path for most pages, so the path comes from the name when none is stored.
-  const path = (n) => (n.href && n.href !== '#' ? n.href : `/${n.label.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`);
-  const nav = (model.header?.nav || []).map((n) => ({ label: n.label, href: path(n) }));
-  // Pages that exist but are not in the navigation; the oracle lists them last, Home among them.
-  const hidden = SITE_PAGES.map((label) => ({ label, href: path({ label }) })).filter((p) => !nav.some((n) => n.href === p.href));
-  return [{ name: 'This page', pages: sectionAnchors(model.sections) }, { name: 'Main Navigation', pages: nav }, { name: 'Hidden Navigation', pages: hidden }];
+  return [{ name: 'This page', pages: sectionAnchors(model.sections) }, ...pageLinkGroups(pageRoutes(), model.header?.nav || [])];
 }
 function onLinkAction(act, el) {
   const b = B(sel.sid, sel.bid);
@@ -6637,17 +6632,22 @@ function openLinkPopover(b, place, target = null, fromBar = false) {
   const href = target ? target.href : b.href;
   drawLinkPop(linkKind(href), href, target ? target.newTab : !!b.newTab);
 }
-// The list follows the field: the pages whose name or path holds what is typed. One read, for
-// /about; that a name matches too is inferred from the field's "search".
+// The list follows the field: the pages whose name or path holds what is typed (CAP-E7NAMES.json).
 function showLinkList(on) {
-  if (!linkPop.querySelector('.lk-input')) return;
+  const input = linkPop.querySelector('.lk-input');
+  if (!input) return;
   linkListOn = on;
-  const v = linkPop.querySelector('.lk-input').value.trim().toLowerCase();
+  const query = input.value.trim(), v = query.toLowerCase();
   for (const pg of linkPop.querySelectorAll('.lk-page')) pg.hidden = !!v && !pg.getAttribute('aria-label').toLowerCase().includes(v);
   for (const set of linkPop.querySelectorAll('.lk-set')) set.hidden = !set.querySelector('.lk-page:not([hidden])');
   const list = linkPop.querySelector('.lk-pages');
   list.hidden = !on || !linkPop.querySelector('.lk-set:not([hidden])');
-  syncSuggest(linkPop.querySelector('.lk-input'), list);
+  const empty = linkPop.querySelector('.lk-empty'), hadEmpty = !empty.hidden;
+  empty.hidden = !on || !query || !list.hidden;
+  const message = empty.hidden ? '' : `No page matches “${query}”`;
+  if (empty.textContent !== message) empty.textContent = message;
+  if (hadEmpty !== !empty.hidden) placeLinkPop();
+  syncSuggest(input, list);
 }
 // A page from the list, by a press or by Enter on the one the arrow keys reached.
 function pickPage(href) {

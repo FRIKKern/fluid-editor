@@ -4,6 +4,19 @@
 export const SITE_PAGES = ['Services', 'About', 'Contact', 'Home'];
 export const SUGGEST_ID = 'lk-pages';
 
+// Main Navigation follows the header, as in the oracle. Hidden Navigation follows the Pages menu.
+export function pageLinkGroups(pages, navigation) {
+  const hidden = new Map(pages.map(({ slug, title }) => [`/${slug}`, { label: title, href: `/${slug}` }]));
+  const main = [];
+  for (const { label, href } of navigation) {
+    const path = href && href !== '#' ? href.split(/[?#]/, 1)[0].toLowerCase()
+      : `/${label.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+    const page = hidden.get(path === '/' ? '/home' : path.replace(/\/$/, ''));
+    if (page) { main.push(page); hidden.delete(page.href); }
+  }
+  return [{ name: 'Main Navigation', pages: main }, { name: 'Hidden Navigation', pages: [...hidden.values()] }];
+}
+
 const shown = (list) => [...list.querySelectorAll('.lk-page')].filter((o) => !o.hidden && !o.closest('[hidden]'));
 export const activeOption = (input, list) => {
   const id = input.getAttribute('aria-activedescendant');
