@@ -1,6 +1,36 @@
 {
- "pass": 147,
- "total": 147,
+ "pass": 238,
+ "total": 242,
+ "known": [
+  {
+   "what": "CAP-T12BARAXIS2 R bar (320, 380, 350): read 0 to 400 by 80, frozen rule gives 0 to 400 by 100",
+   "size": "1 step (step 100 vs 80, 4 steps vs 5; 1 of 16 fresh cases)",
+   "kind": "a",
+   "read": "parity/findings/CAP-T12BARAXIS2.json",
+   "row": "Chart Bar R bar (320, 380, 350): ticks 0 to 400 by 80"
+  },
+  {
+   "what": "CAP-T12BARAXIS2 R flip (320, 380, 350): read 0 to 400 by 80, frozen rule gives 0 to 400 by 100",
+   "size": "1 step (step 100 vs 80, 4 steps vs 5; 1 of 16 fresh cases)",
+   "kind": "a",
+   "read": "parity/findings/CAP-T12BARAXIS2.json",
+   "row": "Chart Bar R flip (320, 380, 350): ticks 0 to 400 by 80"
+  },
+  {
+   "what": "CAP-T12BARAXIS2 V bar (520, 560, 540): read 0 to 640 by 160, tilted; frozen rule gives 0 to 600 by 100",
+   "size": "2 steps (6 steps vs 4, top 600 vs 640; 1 of 16 fresh cases)",
+   "kind": "a",
+   "read": "parity/findings/CAP-T12BARAXIS2.json",
+   "row": "Chart Bar V bar (520, 560, 540): ticks 0 to 640 by 160"
+  },
+  {
+   "what": "CAP-T12CHARTSERIES bar3 (3 series: 150/250/150, 200/100/300, 50/120/220): read 0 to 300 by 100, frozen rule gives 0 to 300 by 50",
+   "size": "3 steps (step 50 vs 100, 6 steps vs 3; 1 seen 3-series case)",
+   "kind": "a",
+   "read": "parity/findings/CAP-T12CHARTSERIES.json",
+   "row": "Chart Bar bar3 (3 series): ticks 0 to 300 by 100"
+  }
+ ],
  "results": [
   {
    "what": "Calendar: Edit opens its dialog, no toolbar or panel",
@@ -411,6 +441,14 @@
    "ok": true
   },
   {
+   "what": "Page Link: About picked, ticked, the block a card linking to it",
+   "ok": true
+  },
+  {
+   "what": "Page Link: one undo step leaves no page",
+   "ok": true
+  },
+  {
    "what": "Bandsintown: Band Name and Timeframe out (0005), faded and still",
    "ok": true
   },
@@ -440,6 +478,10 @@
   },
   {
    "what": "Chart legend: Population, a swatch 3 down in Grayscale 1",
+   "ok": true
+  },
+  {
+   "what": "Chart Color Palette list: swatches, a preview, Escape, Enter, one undo",
    "ok": true
   },
   {
@@ -588,6 +630,398 @@
   },
   {
    "what": "Chart Line I (2300, 4100, 3600): ticks 2000 to 5000 by 500",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar A bar (420, 480, 455): ticks 0 to 480 by 80",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar A flip (420, 480, 455): ticks 0 to 480 by 80",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar B bar (7, 23, 16): ticks 0 to 30 by 5",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar B flip (7, 23, 16): ticks 0 to 30 by 5",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar C bar (1200, 1900, 1500): ticks 0 to 2000 by 400",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar C flip (1200, 1900, 1500): ticks 0 to 2000 by 400",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar D bar (130, 170, 160): ticks 0 to 160 by 40",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar D flip (130, 170, 160): ticks 0 to 160 by 40",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar E bar (3, 9, 6): ticks 0 to 10 by 2",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar E flip (3, 9, 6): ticks 0 to 10 by 2",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar F bar (250, 640, 410): ticks 0 to 800 by 200",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar F flip (250, 640, 410): ticks 0 to 700 by 100",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar G bar (110, 135, 128): ticks 0 to 140 by 20",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar G flip (110, 135, 128): ticks 0 to 140 by 20",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar H bar (41, 62, 58): ticks 0 to 70 by 10",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar H flip (41, 62, 58): ticks 0 to 70 by 10",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar I bar (2300, 4100, 3600): ticks 0 to 5000 by 1000",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar I flip (2300, 4100, 3600): ticks 0 to 5000 by 1000",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar J bar (60, 85, 70): ticks 0 to 100 by 20",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar J flip (60, 85, 70): ticks 0 to 100 by 20",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar K bar (33, 51, 40): ticks 0 to 60 by 10",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar K flip (33, 51, 40): ticks 0 to 60 by 10",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar L bar (12000, 34000, 27000): ticks 0 to 40000 by 10000",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar L flip (12000, 34000, 27000): ticks 0 to 40000 by 10000",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar M bar (520, 830, 700): ticks 0 to 1000 by 200",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar M flip (520, 830, 700): ticks 0 to 1000 by 200",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar N bar (2, 7, 5): ticks 0 to 7 by 1",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar N flip (2, 7, 5): ticks 0 to 7 by 1",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar O bar (0.3, 0.9, 0.6): ticks 0 to 1 by 0.2",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar O flip (0.3, 0.9, 0.6): ticks 0 to 1 by 0.2",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar P bar (3100, 6900, 5000): ticks 0 to 8000 by 2000",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar P flip (3100, 6900, 5000): ticks 0 to 7000 by 1000",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar Q bar (-20, 45, 30): ticks -20 to 60 by 20",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar Q flip (-20, 45, 30): ticks -20 to 50 by 10",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar R bar (320, 380, 350): ticks 0 to 400 by 80",
+   "ok": false,
+   "known": {
+    "what": "CAP-T12BARAXIS2 R bar (320, 380, 350): read 0 to 400 by 80, frozen rule gives 0 to 400 by 100",
+    "size": "1 step (step 100 vs 80, 4 steps vs 5; 1 of 16 fresh cases)",
+    "kind": "a",
+    "read": "parity/findings/CAP-T12BARAXIS2.json"
+   }
+  },
+  {
+   "what": "Chart Bar R flip (320, 380, 350): ticks 0 to 400 by 80",
+   "ok": false,
+   "known": {
+    "what": "CAP-T12BARAXIS2 R flip (320, 380, 350): read 0 to 400 by 80, frozen rule gives 0 to 400 by 100",
+    "size": "1 step (step 100 vs 80, 4 steps vs 5; 1 of 16 fresh cases)",
+    "kind": "a",
+    "read": "parity/findings/CAP-T12BARAXIS2.json"
+   }
+  },
+  {
+   "what": "Chart Bar S bar (0.14, 0.37, 0.25): ticks 0 to 0.4 by 0.1",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar S flip (0.14, 0.37, 0.25): ticks 0 to 0.4 by 0.1",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar T bar (18, 21, 20): ticks 0 to 20 by 4",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar T flip (18, 21, 20): ticks 0 to 20 by 4",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar U bar (3, 8.5, 6): ticks 0 to 10 by 2",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar U flip (3, 8.5, 6): ticks 0 to 10 by 2",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar V bar (520, 560, 540): ticks 0 to 640 by 160",
+   "ok": false,
+   "known": {
+    "what": "CAP-T12BARAXIS2 V bar (520, 560, 540): read 0 to 640 by 160, tilted; frozen rule gives 0 to 600 by 100",
+    "size": "2 steps (6 steps vs 4, top 600 vs 640; 1 of 16 fresh cases)",
+    "kind": "a",
+    "read": "parity/findings/CAP-T12BARAXIS2.json"
+   }
+  },
+  {
+   "what": "Chart Bar V flip (520, 560, 540): ticks 0 to 560 by 80",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar W bar (-8, 25, 14): ticks -10 to 30 by 10",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar W flip (-8, 25, 14): ticks -10 to 30 by 10",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar X bar (300, 690, 500): ticks 0 to 800 by 200",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar X flip (300, 690, 500): ticks 0 to 700 by 100",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar Y bar (150, 190, 170): ticks 0 to 200 by 40",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar Y flip (150, 190, 170): ticks 0 to 200 by 40",
+   "ok": true
+  },
+  {
+   "what": "Chart Bar bar3 (3 series): ticks 0 to 300 by 100",
+   "ok": false,
+   "known": {
+    "what": "CAP-T12CHARTSERIES bar3 (3 series: 150/250/150, 200/100/300, 50/120/220): read 0 to 300 by 100, frozen rule gives 0 to 300 by 50",
+    "size": "3 steps (step 50 vs 100, 6 steps vs 3; 1 seen 3-series case)",
+    "kind": "a",
+    "read": "parity/findings/CAP-T12CHARTSERIES.json"
+   }
+  },
+  {
+   "what": "Chart Bar flip3 (3 series): ticks 0 to 300 by 50",
+   "ok": true
+  },
+  {
+   "what": "Chart paste: tab-separated cells fill from the cell, a series grows",
+   "ok": true
+  },
+  {
+   "what": "Chart paste: one Cmd+Z puts the old data back",
+   "ok": true
+  },
+  {
+   "what": "Chart Open .csv file: over 1 MB refused with a note, the box kept",
+   "ok": true
+  },
+  {
+   "what": "Chart Open .csv file: the file fills the box, Update on; Confirm makes it the data",
+   "ok": true
+  },
+  {
+   "what": "Chart Download .csv: the blob is a byte order mark then chartCsv of the data, chart.csv",
+   "ok": true
+  },
+  {
+   "what": "Chart Remove row: row 2 goes, row 3 takes its place and the focus",
+   "ok": true
+  },
+  {
+   "what": "Chart Remove row: one Cmd+Z puts the row back",
+   "ok": true
+  },
+  {
+   "what": "Chart Remove series: two series leave one, and one has no Remove",
+   "ok": true
+  },
+  {
+   "what": "Chart Remove row: down to one row, which has no Remove",
+   "ok": true
+  },
+  {
+   "what": "Chart Sort: sortChartRows puts a non-number last",
+   "ok": true
+  },
+  {
+   "what": "Chart Sort: Population sorts up, numbers as numbers",
+   "ok": true
+  },
+  {
+   "what": "Chart Sort: a second press on Population turns the order over",
+   "ok": true
+  },
+  {
+   "what": "Chart Sort: Label sorts by letters",
+   "ok": true
+  },
+  {
+   "what": "Chart Sort: one undo gives the order before that press",
+   "ok": true
+  },
+  {
+   "what": "Chart Sort: a grid of one row offers no Sort",
+   "ok": true
+  },
+  {
+   "what": "Chart transpose: transposeChart turns rows into series",
+   "ok": true
+  },
+  {
+   "what": "Chart transpose: twice gives the grid back",
+   "ok": true
+  },
+  {
+   "what": "Chart transpose: one row and one series is off",
+   "ok": true
+  },
+  {
+   "what": "Chart transpose: a press makes New York a series, Population a row",
+   "ok": true
+  },
+  {
+   "what": "Chart transpose: one Cmd+Z gives the grid back",
+   "ok": true
+  },
+  {
+   "what": "Chart grid keys: ArrowDown goes to the cell below, its text selected",
+   "ok": true
+  },
+  {
+   "what": "Chart grid keys: Enter goes down a cell",
+   "ok": true
+  },
+  {
+   "what": "Chart grid keys: Enter on the last row adds a row of 0s and lands in its first value cell",
+   "ok": true
+  },
+  {
+   "what": "Chart grid keys: ArrowRight from the end of the text goes to the next cell",
+   "ok": true
+  },
+  {
+   "what": "Chart grid keys: ArrowRight from the middle of the text moves the caret only",
+   "ok": true
+  },
+  {
+   "what": "Chart move: moveChartRow never moves a row above the header",
+   "ok": true
+  },
+  {
+   "what": "Chart move: Alt+ArrowDown moves New York below Las Vegas, the focus with it",
+   "ok": true
+  },
+  {
+   "what": "Chart move: one undo puts New York back first",
+   "ok": true
+  },
+  {
+   "what": "Chart move: Alt+ArrowRight moves Population to column 2",
+   "ok": true
+  },
+  {
+   "what": "Chart move: row 3 dragged by its grip above row 1 puts San Francisco first",
+   "ok": true
+  },
+  {
+   "what": "Shortcuts: ? on the canvas opens a modal Keyboard Shortcuts dialog with Undo, Duplicate, Find, focused",
+   "ok": true
+  },
+  {
+   "what": "Shortcuts: Escape shuts it, the focus back where it was",
+   "ok": true
+  },
+  {
+   "what": "Shortcuts: ? typed in a Text being written types a ?, no sheet",
+   "ok": true
+  },
+  {
+   "what": "Shortcuts search: ? opens the sheet on the Search shortcuts box",
+   "ok": true
+  },
+  {
+   "what": "Shortcuts search: 'dupl' shows one row, Duplicate",
+   "ok": true
+  },
+  {
+   "what": "Shortcuts search: Enter shuts the sheet and duplicates the block, one undo step",
+   "ok": true
+  },
+  {
+   "what": "Shortcuts search: 'cmd+/' shows the Code row that comments lines",
+   "ok": true
+  },
+  {
+   "what": "Double-click: an Image opens its block panel, the focus inside it",
+   "ok": true
+  },
+  {
+   "what": "Double-click: Escape hides the panel, the Image still selected",
+   "ok": true
+  },
+  {
+   "what": "Double-click: a Text is written in, as before",
    "ok": true
   }
  ]
