@@ -9,16 +9,24 @@ const BTN = (label = 'Learn more') => ({ type: 'button', label });
 const QUOTE = (source = 'Customer name', quote = 'A few words from someone you worked with, about what it was like.') => ({ type: 'shape', fill: '#d9d4ca', radius: '0', label: 'Quote', standin: 'quote', quote, source });
 const WORDS = 'A few lines about this project and what went into it. Replace these words with your own.';
 
-// Portfolio's six pictures with titles: two rows of three on desktop, one picture and its title after another on phones.
-const COLS = [[2, 9], [10, 18], [19, 26]];
+// The three-up layouts split the 24 desktop columns into exact thirds, 8 columns each, starting at lines 2, 10 and 18:
+// the 8-column rhythm of the oracle's own three-up layouts (parity/findings/CAP-VIEWLAYOUTS.json, h1p2i3b2: pictures
+// 2/10, 10/18 and 18/26, words and buttons 7 of each 8, phone buttons 2/10). Every column is as wide as the others, the
+// gaps are equal, and each column's blocks share its left edge.
+const THIRDS = [2, 10, 18];
+// Portfolio's six pictures with titles: two rows of three on desktop, each picture filling its third, so the gaps are the
+// section's column gap and the grid spans the content width; each title 7 of the 8 columns, so two never touch. One
+// picture and its title after another on phones.
 const sixWorks = [0, 1, 2, 3, 4, 5].flatMap((i) => {
-  const [c0, c1] = COLS[i % 3], r = i < 3 ? 5 : 14, m = 4 + 8 * i;
-  return [[IMG(), `${r}/${c0}/${r + 6}/${c1}`, `${m}/2/${m + 6}/10`], [P('Project title'), `${r + 6}/${c0}/${r + 8}/${c1}`, `${m + 6}/2/${m + 8}/10`]];
+  const c = THIRDS[i % 3], r = i < 3 ? 5 : 14, m = 4 + 8 * i;
+  return [[IMG(), `${r}/${c}/${r + 6}/${c + 8}`, `${m}/2/${m + 6}/10`], [P('Project title'), `${r + 6}/${c}/${r + 8}/${c + 7}`, `${m + 6}/2/${m + 8}/10`]];
 });
-// Services' three columns: heading, words and a button each.
-const threeServices = COLS.flatMap(([c0, c1], i) => {
+// Services' three columns: heading, words and a button each, the words 7 of the third's 8 columns and the button 6, so one
+// column of air stays between columns. On phones each service is stacked, its button 7 of the 8 columns (the label fits
+// on one line down to a 320 px window), and three empty rows part one service from the next, more than within one.
+const threeServices = THIRDS.flatMap((c, i) => {
   const m = 1 + 9 * i;
-  return [[H3('Service name'), `2/${c0}/4/${c1}`, `${m}/2/${m + 2}/10`], [P('What this service is and who it is for.'), `4/${c0}/8/${c1}`, `${m + 2}/2/${m + 6}/10`], [BTN(), `8/${c0}/10/${c0 + 6}`, `${m + 6}/2/${m + 8}/7`]];
+  return [[H3('Service name'), `2/${c}/4/${c + 7}`, `${m}/2/${m + 2}/10`], [P('What this service is and who it is for.'), `4/${c}/7/${c + 7}`, `${m + 2}/2/${m + 4}/10`], [BTN(), `7/${c}/9/${c + 6}`, `${m + 4}/2/${m + 6}/9`]];
 });
 
 // [key, category, name, [[block, desktop 'row/col/row/col', phone 'row/col/row/col'], ...]], as SECTION_TEMPLATES.
