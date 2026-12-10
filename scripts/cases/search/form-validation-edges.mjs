@@ -54,10 +54,10 @@ export default async ({ query }) => {
     'Export HTML rewrites confirmation links after slash and attributed textarea closing tags');
   const pages = [{ title: 'Home', sections: [] }, formPage, { title: 'Contact', sections: [] }];
   const folders = folderFiles(siteFiles(pages, '', ['home', 'form', 'contact']));
-  same(confirmationSource(folders.find((f) => f.name === 'form/index.html')?.text), linkedConfirmation('../contact/'),
+  same(confirmationSource(folders.find((f) => f.name === 'form/index.html')?.text), linkedConfirmation('../contact/index.html'),
     'Folders site export rewrites quoted and unquoted confirmation links without changing textarea text');
   const converted = folderFiles([{ name: 'Home.html' }, { name: 'Form.html', text: exported }, { name: 'Contact-2.html' }]);
-  same(confirmationSource(converted.find((f) => f.name === 'Form/index.html')?.text), linkedConfirmation('../Contact-2/'),
+  same(confirmationSource(converted.find((f) => f.name === 'Form/index.html')?.text), linkedConfirmation('../Contact-2/index.html'),
     'Folders export rewrites confirmation links that already use flat filenames');
 
   const contactLink = '<a href="/contact">Contact</a>';

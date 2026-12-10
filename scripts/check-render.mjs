@@ -498,7 +498,7 @@ const { PAGE: aboutPage } = await import('../app/src/pages/about.js');
 const siteOut = siteFiles([demoModel(), { header: demoModel().header, ...aboutPage }], siteCss);
 const zip = zipFiles([{ name: 'a.txt', text: 'hi' }, { name: 'b.txt', text: '' }]), zv = new DataView(zip.buffer);
 const zipEnd = zip.length - 22;
-const siteZipOk = JSON.stringify(siteOut.map((f) => f.name)) === JSON.stringify(['how-fluid-engine-works.html', 'about.html', 'site.css', 'site.js'])
+const siteZipOk = JSON.stringify(siteOut.map((f) => f.name)) === JSON.stringify(['index.html', 'about.html', 'site.css', 'site.js'])
   && siteOut.filter((f) => f.name.endsWith('.html')).every((f) => f.text.startsWith('<!doctype html>'))
   && [0x50, 0x4b, 0x03, 0x04].every((b, i) => zip[i] === b)
   && zv.getUint32(zipEnd, true) === 0x06054b50 && zv.getUint16(zipEnd + 8, true) === 2 && zv.getUint16(zipEnd + 10, true) === 2
@@ -512,16 +512,16 @@ const { PAGE: contactPage } = await import('../app/src/pages/contact.js');
 const ownOut = siteFiles([{ header: demoModel().header, ...aboutPage }, { header: demoModel().header, ...contactPage }], siteCss, ['about', 'contact']);
 const currentHrefs = ownOut.filter((f) => f.name.endsWith('.html')).map((f) => [...f.text.matchAll(/<a class="header-nav-item" href="([^"]*)" aria-current="page"/g)].map((m) => m[1]).join(' '));
 const hiddenFirst = { sections: [{ theme: 'theme-dark', hidden: true, blocks: [] }, { theme: 'theme-light', blocks: [] }] };
-const ownLinkOk = JSON.stringify(currentHrefs) === JSON.stringify(['about.html', 'contact.html']) && headerTheme(visibleSections(hiddenFirst)) === 'light';
+const ownLinkOk = JSON.stringify(currentHrefs) === JSON.stringify(['index.html', 'contact.html']) && headerTheme(visibleSections(hiddenFirst)) === 'light';
 console.log(`Export Site marks each page's own header link and the header follows the first shown section: ${ownLinkOk ? 'yes' : `NO ${JSON.stringify(currentHrefs)} ${headerTheme(visibleSections(hiddenFirst))}`}`);
 if (!ownLinkOk) process.exitCode = 1;
 
-// Preview Export (export-preview.js): with each file named 'blob:x/<name>', about.html's header link to Contact and its
+// Preview Export (export-preview.js): with each file named 'blob:x/<name>', the About page's header link to Contact and its
 // site.css link become those addresses; an off-site link and a #part stay as they are.
 const { linkFiles } = await import('../app/src/export-preview.js');
 const navMore = { ...demoModel().header, nav: [...demoModel().header.nav, { label: 'Away', href: 'https://example.com' }, { label: 'Two', href: '#s2' }] };
 const linkedOut = linkFiles(siteFiles([{ ...aboutPage, header: navMore }, { header: demoModel().header, ...contactPage }], siteCss, ['about', 'contact']), (n) => `blob:x/${n}`);
-const linkedAbout = linkedOut.find((f) => f.name === 'about.html')?.text || '';
+const linkedAbout = linkedOut.find((f) => f.name === 'index.html')?.text || '';
 const linkedOk = /<a class="header-nav-item" href="blob:x\/contact\.html"/.test(linkedAbout) && !linkedAbout.includes('href="/contact"')
   && linkedAbout.includes('href="blob:x/site.css"') && linkedAbout.includes('href="https://example.com"') && linkedAbout.includes('href="#s2"');
 console.log(`Preview Export points each page's links to the other files at their blob addresses: ${linkedOk ? 'yes' : `NO ${JSON.stringify([...linkedAbout.matchAll(/href="([^"]*)"/g)].map((m) => m[1]))}`}`);
@@ -577,8 +577,8 @@ console.log(`A page address naming no page shows Page Not Found with the site's 
 if (!missingOk) process.exitCode = 1;
 
 // Export Site with Folders (export-folders.js): the home page is index.html, every other page <page>/index.html; in
-// about/index.html the header link to Contact is ../contact/ (a ?find link keeps its query and #part) and site.css is
-// ../site.css; in index.html the link is contact/; off-site links and #parts stay as they are.
+// about/index.html the header link to Contact names ../contact/index.html (a ?find link keeps its query and #part) and
+// site.css is ../site.css; in index.html the link is contact/index.html; off-site links and #parts stay as they are.
 const { folderFiles } = await import('../app/src/export-folders.js');
 const findNav = { ...navMore, nav: [...navMore.nav, { label: 'Find', href: '/contact?find=hours#s2' }] };
 const folderOut = folderFiles(siteFiles(allPages.map((m, i) => (i === 1 ? { ...m, header: findNav } : m)), siteCss));
@@ -586,11 +586,11 @@ const folderText = (n) => folderOut.find((f) => f.name === n)?.text || '';
 const folderAbout = folderText('about/index.html'), folderHome = folderText('index.html');
 const folderNames = folderOut.map((f) => f.name).filter((n) => n.endsWith('.html'));
 const foldersOk = JSON.stringify(folderNames) === JSON.stringify(['index.html', 'about/index.html', 'contact/index.html', 'home/index.html', 'services/index.html'])
-  && /<a class="header-nav-item" href="\.\.\/contact\/"/.test(folderAbout) && !folderAbout.includes('href="/contact"')
+  && /<a class="header-nav-item" href="\.\.\/contact\/index\.html"/.test(folderAbout) && !folderAbout.includes('href="/contact"')
   && folderAbout.includes('href="../site.css"') && folderAbout.includes('src="../site.js"')
-  && folderAbout.includes('href="../contact/?find=hours#s2"')
+  && folderAbout.includes('href="../contact/index.html?find=hours#s2"')
   && folderAbout.includes('href="https://example.com"') && folderAbout.includes('href="#s2"')
-  && /<a class="header-nav-item" href="contact\/"/.test(folderHome) && folderHome.includes('href="site.css"');
+  && /<a class="header-nav-item" href="contact\/index\.html"/.test(folderHome) && folderHome.includes('href="site.css"');
 console.log(`Export Site with Folders puts each page in its folder with relative links: ${foldersOk ? 'yes' : `NO ${JSON.stringify([folderNames, [...folderAbout.matchAll(/href="([^"]*)"/g)].map((m) => m[1])])}`}`);
 if (!foldersOk) process.exitCode = 1;
 

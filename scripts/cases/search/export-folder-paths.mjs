@@ -13,8 +13,8 @@ export default ({ query }) => {
   const files = folderFiles([{ name: 'site.css' }, { name: 'home.html', text }, { name, text: '<a href="/">Home</a><link href="site.css">' }, { name: 'about.html' }]);
   const home = files[1].text, tea = files[2].text;
   query(home.includes(script) && home.includes(comment) && home.includes('title=\'a href="/about"\''), 'Folder export leaves scripts, comments and unrelated attributes intact');
-  query(files[2].name === name.replace('.html', '/index.html') && home.includes(`href="${path}/?x=1&amp;y=2#menu"`), 'Folder export resolves and encodes a special filename while keeping query and fragment');
-  query(home.includes('href="about/"') && tea.includes('href="../"') && tea.includes('href="../site.css"'), 'Folder export handles unquoted links and finds home with an asset first');
+  query(files[2].name === name.replace('.html', '/index.html') && home.includes(`href="${path}/index.html?x=1&amp;y=2#menu"`), 'Folder export resolves and encodes a special filename while keeping query and fragment');
+  query(home.includes('href="about/index.html"') && tea.includes('href="../index.html"') && tea.includes('href="../site.css"'), 'Folder export handles unquoted links and finds home with an asset first');
   query(folderNames([]).length === 0 && folderNames(['404.html'])[0] === '404.html', 'Folder export accepts an empty list and keeps a lone 404 at the root');
   for (const input of [[null], [''], ['/about.html'], ['../about.html'], ['x/../about.html'], ['x\\about.html'], ['.html', '...html'],
     ['home.html', 'about.html', 'about.html'], ['home.html', 'about.html', 'about']]) {

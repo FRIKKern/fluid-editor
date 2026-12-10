@@ -4,6 +4,14 @@ const SITE_FILES = new Set(['site.css', 'site.js', 'search-index.js', 'llms.txt'
 export const encodeFilePath = (path) => path.split('/').map((part) => encodeURIComponent(part.toWellFormed())
   .replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)).join('/');
 
+export function siteRootPath(address) {
+  const path = new URL(address).pathname.replace(/\/?$/, '/');
+  // A site mounted at a path starting with // still needs a same-origin link.
+  return path.startsWith('//') ? `/.${path}` : path;
+}
+
+export const archiveUp = (name) => '../'.repeat(name.split('/').length - 1);
+
 const ASCII_BYTE = /^[0-7][\da-f]$/i;
 
 // Resolve nested ASCII escapes for validation without changing literal percent signs in the archive name.

@@ -6,6 +6,7 @@
 import { pageMarkdown } from './export-markdown.js';
 import { escapeHtml, pageDescription } from './render.js';
 import { encodeFilePath, exportHead, isExportPath } from './export-folders.js';
+import { siteRootPath } from './export-paths.js';
 
 const mdName = (name) => name.replace(/\.html$/, '.md');
 const hasCopy = (model, name) => !!model && isExportPath(name) && name.endsWith('.html');
@@ -34,10 +35,11 @@ export function llmsTxt(models, names, base = '') {
 }
 
 // The page's head names its Markdown copy, by its file name in the same folder.
-export function withMarkdownLink(html, name) {
+export function withMarkdownLink(html, name, base = '') {
   const head = typeof html === 'string' ? exportHead(html) : null;
   if (head?.end == null) return html;
-  const href = encodeFilePath(mdName(name.slice(name.lastIndexOf('/') + 1)));
+  const prefix = base && name === '404.html' ? siteRootPath(base) : '';
+  const href = prefix + encodeFilePath(mdName(name.slice(name.lastIndexOf('/') + 1)));
   const link = `<link rel="alternate" type="text/markdown" href="${escapeHtml(href)}">\n`;
   return html.slice(0, head.end) + link + html.slice(head.end);
 }
@@ -47,6 +49,6 @@ export function withMarkdownLink(html, name) {
 export function withMarkdownCopies(files, models, base = '') {
   const pages = files.filter((f) => f.name.endsWith('.html')).slice(0, models.length), names = pages.map((f) => f.name);
   const links = new Set(pages.filter((f, i) => hasCopy(models[i], f.name)));
-  const out = files.map((f) => (links.has(f) ? { ...f, text: withMarkdownLink(f.text, f.name) } : f));
+  const out = files.map((f) => (links.has(f) ? { ...f, text: withMarkdownLink(f.text, f.name, base) } : f));
   return [...out, ...markdownCopies(models, names), { name: 'llms.txt', text: llmsTxt(models, names, base) }];
 }
