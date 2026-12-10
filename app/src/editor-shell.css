@@ -1273,11 +1273,13 @@ body.is-preview .site-styles, body.is-preview .ss-scrim { display: none !importa
   /* The panel's own Close is Done now; the cards' heading is the header's, kept for screen readers. */
   .site-styles > .ss-close { display: none; }
   .site-styles > .ss-close + .ss-title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Under Compare as at 1600 (#2066): the note and 'Changes (n)' 8 below its bottom, the list 24 below theirs; Search clears them. */
   .site-styles > .ss-compare { top: 14px; }
-  .site-styles > .ss-compare-note { top: 46px; }
-  .site-styles > .ss-chg-btn { top: 44px; }
-  .site-styles > .ss-chg { top: 66px; }
+  .site-styles > .ss-compare-note { top: 50px; }
+  .site-styles > .ss-chg-btn { top: 50px; }
+  .site-styles > .ss-chg { top: 74px; }
   .site-styles > .ss-close + .ss-title ~ .ss-find { margin-top: 66px; }
+  .site-styles:has(> .ss-chg-btn) > .ss-close + .ss-title ~ .ss-find { margin-top: 72px; }
   .site-styles > .ss-close + .ss-title ~ .ss-card.ss-themes { margin-top: 66px; }
   .site-styles > .ss-close + .ss-title ~ .ss-find ~ .ss-card.ss-themes { margin-top: 0; }
   .site-styles > .ss-back { top: 6px; }
