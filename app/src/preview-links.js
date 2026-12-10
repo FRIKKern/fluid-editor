@@ -3,9 +3,7 @@
 // canvas to that section (or the block with that id); a link to another site page (/about, as page.html maps it) shows
 // a small note 'Open About in the editor?' with Open and Stay, Open going through the Pages menu's leave question; an
 // outside address, a mailto: or a tel: opens in a new tab. Anything else stays inert.
-import { SITE_PAGES } from './link-suggest.js';
-
-const TITLE = new Map(SITE_PAGES.map((t) => [t.toLowerCase(), t]));
+import { pageRoutes } from './page-list.js';
 
 // What a link's href does in Preview, on the page named current (null: the demo).
 // origin: the editor's. A full address of the editor's own origin is inert: opened in a new tab, page.html there would
@@ -17,9 +15,14 @@ export function sortLink(href, current, origin = globalThis.location?.origin) {
   if (/^(mailto|tel):/i.test(h) || /^(https?:)?\/\//i.test(h)) return { kind: 'out', href: h };
   const m = /^\/([a-z0-9-]*)\/?(?=[?#]|$)/i.exec(h);
   if (!m) return null;
-  const name = (m[1] || 'home').toLowerCase(), hash = /#(.*)$/.exec(h.slice(m[0].length));
-  if (name === current) return { kind: 'section', id: hash ? decodeURIComponent(hash[1]) : '' };
-  return TITLE.has(name) ? { kind: 'page', name, title: TITLE.get(name) } : null;
+  const slug = (m[1] || 'home').toLowerCase();
+  const page = pageRoutes().find((p) => p.slug === slug);
+  if (!page) return null;
+  if (page.name === current) {
+    const hash = /#(.*)$/.exec(h.slice(m[0].length));
+    return { kind: 'section', id: hash ? decodeURIComponent(hash[1]) : '' };
+  }
+  return { kind: 'page', name: page.name, title: page.title };
 }
 
 // The element a '#id' names on the canvas: a section's anchor or any id, else a block by its id. '' is the page's top.

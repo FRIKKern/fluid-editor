@@ -1,8 +1,8 @@
 // Export (ours, not read on the oracle): one dialog for every export an author makes, opened from the Pages menu's
 // Export… row (page-list.js) or from Find an action (Cmd+K, action-find.js). Its markup is in index.html (#export-dialog),
-// so Find an action finds its four choices while it is closed, as it finds the View menu's (#2045's usable()).
-//   What to export: a radio group of four buttons. Whole site (a .zip of every page with Markdown copies and llms.txt),
-//   Whole site in one file (export-onefile.js), This page as HTML, This page as Markdown. ArrowDown/ArrowRight and
+// so Find an action finds its choices while it is closed, as it finds the View menu's (#2045's usable()).
+//   What to export: a radio group. Whole site (a .zip of every page with Markdown copies and llms.txt),
+//   Whole site in one file (export-onefile.js), This page as HTML, This page as Markdown and Page file. ArrowDown/ArrowRight and
 //   ArrowUp/ArrowLeft move the choice round (it follows the focus), Home and End go to the ends; only the chosen one is in
 //   the Tab order.
 //   Whole site's options, shown only for it: the site address (sitemap.xml, robots.txt and feed.xml come with one;
@@ -28,6 +28,7 @@ export const EXPORT_KINDS = [
   ['onefile', 'Whole site in one file', 'One .html file whose links switch between the pages', 'Export one file', 'Exporting the site as one file…'],
   ['html', 'This page as HTML', 'One .html file of the page you are editing', 'Export HTML', 'Exporting this page…'],
   ['md', 'This page as Markdown', 'Its words and pictures as a .md file', 'Export Markdown', 'Exporting this page as Markdown…'],
+  ['pagefile', 'Page file (.json)', 'An editable copy you can open again later', 'Download page file', 'Preparing the page file…'],
 ];
 const KIND = Object.fromEntries(EXPORT_KINDS.map(([k, ...rest]) => [k, rest]));
 
@@ -88,7 +89,7 @@ export function bindExportResult(root = document.getElementById('export-result')
   return { busy: (t) => show('busy', t), saved: (t, more) => show('saved', t, more), stopped: (t) => show('stopped', t), failed: (t) => show('failed', t), hide };
 }
 
-// write: { site({ folders, address, mappings }, back), onefile(back), html(back), md(back) }, each giving what it saved
+// write: { site({ folders, address, mappings }, back), onefile(back), html(back), md(back), pagefile() }, each giving what it saved
 // ({ name, pages, … , text }) or null when the export check was cancelled. names(folders): the site's page files, which
 // the mappings are checked against. told(text): the editor's own note. fallback: where the focus goes back when what
 // opened the dialog is gone (the Pages button).
@@ -176,7 +177,7 @@ export function bindExportDialog({ write, names, told, fallback, host = document
       const got = doing === 'site' ? await write.site(opts, opener) : await write[doing](opener);
       if (!got) { result.stopped('Not exported: the export was cancelled. Nothing was saved.'); return; }
       result.saved(savedLine(doing, got), got.text);
-      told?.(got.text);
+      if (got.text) told?.(got.text);
     } catch (err) {
       const line = failedLine(err);
       result.failed(line);

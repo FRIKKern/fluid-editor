@@ -336,6 +336,7 @@ function urlBodyHtml(href, groups, newTab) {
   let n = 0;
   const pages = groups.filter((g) => g.pages.length).map((g) => `<div class="lk-set" role="group" aria-label="${esc(g.name)}"><div class="lk-group" aria-hidden="true">${esc(g.name)}</div>${g.pages.map((pg) => `<button type="button" role="option" tabindex="-1" aria-selected="false" id="${SUGGEST_ID}-${n++}" class="lk-page" data-href="${esc(pg.href)}" aria-label="${esc(`${pg.label}${pg.note ?? pg.href}`)}">${PAGE_ROW_ICON}<span>${esc(pg.label)}</span><span class="lk-path">${esc(pg.note ?? pg.href)}</span></button>`).join('')}</div>`).join('');
   return `<div class="lk-row"><input class="lk-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${SUGGEST_ID}" placeholder="Enter link, search, or add files" value="${esc(href || '')}"><button type="button" class="lk-clear" aria-label="Clear selected page">×</button></div>`
+    + '<div class="lk-empty" role="status"></div>'
     + `<label class="lk-newtab">Open link in new tab<input type="checkbox" class="lk-box"${newTab ? ' checked' : ''}></label>`
     + `<div class="lk-pages" id="${SUGGEST_ID}" role="listbox" aria-label="Pages">${pages}</div>`;
 }

@@ -66,6 +66,8 @@
 .dl-notice strong, .dl-text strong { font-weight: 500; }
 .dl-pages { padding: 0 11px; background: #e7e7e7; line-height: 44px; }
 .dl-pages[data-dl-page] { cursor: pointer; }
+.dl-pages > span:first-child { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-pages.is-on > span:first-child { padding-right: 23px; }
 .dl-page-tick { position: absolute; top: 16px; right: 16px; display: flex; color: #3e3e3e; }
 .dl-layouts { display: flex; }
 .dl-layout { position: relative; flex: 1; padding: 0; border: 0; background: none; color: #3e3e3e; font: inherit; }

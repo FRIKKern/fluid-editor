@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1122,
-  "total": 1122,
+  "pass": 1155,
+  "total": 1155,
   "results": [
     {
       "name": "text",
@@ -3662,7 +3662,7 @@
       "same": true
     },
     {
-      "name": "Cmd+K \"export\": Export Site, Export Site as One File, Export HTML and Export Markdown, none greyed",
+      "name": "Cmd+K \"export\": Export Site, Export Site as One File, Export HTML, Export Markdown and Download page file, none greyed",
       "same": true
     },
     {
@@ -3695,6 +3695,90 @@
     },
     {
       "name": "Export preflight: generated Text, Markdown and legacy fragments work while a missing fragment is reported",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): New Page opens Garden Club",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): lists each site page once, with the demo and made page",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): every span fits its row and the clipped name is still accessible",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): rapid unmatched searches announce only after typing settles",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): search finds the made page",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): picking the made page sets its URL",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): standalone HTML downloads without a warning and links to the made page file",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): whole-site export explains why the made page is absent",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): the remove question includes the saved link count",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): Content Link selects the made page and renders a card to its route",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): following in Preview opens the made page",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): New Page opens Garden Club",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): lists each site page once, with the demo and made page",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): every span fits its row and the clipped name is still accessible",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): rapid unmatched searches announce only after typing settles",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): search finds the made page",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): picking the made page sets its URL",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): standalone HTML downloads without a warning and links to the made page file",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): whole-site export explains why the made page is absent",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): the remove question includes the saved link count",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): following in Preview opens the made page",
       "same": true
     },
     {
@@ -3858,6 +3942,58 @@
       "same": true
     },
     {
+      "name": "Reopen page file: Export offers a JSON file you can open again",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: download writes the existing page model",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: Cmd+K finds both enabled commands by their names and aliases",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: an unrelated Cmd+K query shows the empty state",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: the Cmd+K download command selects the page file with focus on Download",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: the Cmd+K open command invokes the picker",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: the Pages menu exposes Open page file…",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: cancelling the picker focuses the Pages menu item",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: valid files ask before replacing unsaved changes",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: broken JSON changes nothing",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: non-page JSON changes nothing",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: opening restores the exported page and focuses its title or canvas",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: Undo brings the previous changes back",
+      "same": true
+    },
+    {
       "name": "scout toolbar: a top-left Text keeps the Layers button clear",
       "same": true
     },
@@ -3994,66 +4130,6 @@
       "same": true
     },
     {
-      "name": "scout 3 1440: double-click focuses Content without an outline",
-      "same": true
-    },
-    {
-      "name": "scout 3 1440: the linked page card uses the link picker page icon",
-      "same": true
-    },
-    {
-      "name": "scout 3 1440: Right Arrow selects Design with visible keyboard focus",
-      "same": true
-    },
-    {
-      "name": "scout 3 1440: the uploaded picture labels the stored WebP size",
-      "same": true
-    },
-    {
-      "name": "scout 3 1440: the Changes link has an 8px gap below Compare and clears Search",
-      "same": true
-    },
-    {
-      "name": "scout 3 1440: choosing Services shows its first template in view",
-      "same": true
-    },
-    {
-      "name": "scout 3 1440: Escape from the section picker returns focus to Add Section",
-      "same": true
-    },
-    {
-      "name": "scout 3 390: double-click focuses Content without an outline",
-      "same": true
-    },
-    {
-      "name": "scout 3 390: the linked page card uses the link picker page icon",
-      "same": true
-    },
-    {
-      "name": "scout 3 390: Right Arrow selects Design with visible keyboard focus",
-      "same": true
-    },
-    {
-      "name": "scout 3 390: the uploaded picture labels the stored WebP size",
-      "same": true
-    },
-    {
-      "name": "scout 3 390: the Changes link has an 8px gap below Compare and clears Search",
-      "same": true
-    },
-    {
-      "name": "scout 3 390: choosing Services shows its first template in view",
-      "same": true
-    },
-    {
-      "name": "scout 3 390: Enter on a narrow category focuses its first visible preview",
-      "same": true
-    },
-    {
-      "name": "scout 3 390: Escape from the section picker returns focus to Add Section",
-      "same": true
-    },
-    {
       "name": "no bypass: a server without FLUID_CHECKS sends page.html?saved unmarked",
       "same": true
     },
@@ -4127,6 +4203,62 @@
     },
     {
       "name": "no bypass: Preview Export: the editor's own localStorage and cookie keep their values, and nothing was written to it",
+      "same": true
+    },
+    {
+      "name": "site styles 390: a sheet with its own header and Done covers the canvas from the top bar down",
+      "same": true
+    },
+    {
+      "name": "site styles 390: the canvas, its frame and the top bar keep their boxes under the sheet",
+      "same": true
+    },
+    {
+      "name": "site styles 390: no word breaks across lines, in the sheet or the canvas",
+      "same": true
+    },
+    {
+      "name": "site styles 390: opening it puts the focus on Done",
+      "same": true
+    },
+    {
+      "name": "site styles 390: Shift+Tab from Done goes round to the sheet's last control, Tab comes back to Done",
+      "same": true
+    },
+    {
+      "name": "site styles 390: 26 presses of Tab never take the focus out of the sheet",
+      "same": true
+    },
+    {
+      "name": "site styles 390: a pack popover opens under the sheet's header, Done uncovered, and inside the window",
+      "same": true
+    },
+    {
+      "name": "site styles 390: Escape closes an open pack popover first and the sheet stays open",
+      "same": true
+    },
+    {
+      "name": "site styles 390: the next Escape closes the sheet and gives the focus back to Site Styles",
+      "same": true
+    },
+    {
+      "name": "site styles 390: Enter on Site Styles opens the sheet on Done, Enter on Done closes it and the focus is back on Site Styles",
+      "same": true
+    },
+    {
+      "name": "site styles 1024: the measured side panel, 320 px on the right, no sheet; the canvas shows Mobile View with the note, Desktop View greyed",
+      "same": true
+    },
+    {
+      "name": "site styles 1024: Close gives the canvas back in Desktop View",
+      "same": true
+    },
+    {
+      "name": "site styles 1440: the measured side panel, 320 px on the right, no sheet; the canvas stays in Desktop View",
+      "same": true
+    },
+    {
+      "name": "site styles 1440: Close gives the canvas back in Desktop View",
       "same": true
     },
     {
