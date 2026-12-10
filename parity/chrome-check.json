@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1142,
-  "total": 1142,
+  "pass": 1146,
+  "total": 1146,
   "results": [
     {
       "name": "text",
@@ -3695,6 +3695,22 @@
     },
     {
       "name": "Export preflight: generated Text, Markdown and legacy fragments work while a missing fragment is reported",
+      "same": true
+    },
+    {
+      "name": "section search: \"gallery\" finds Images: Three in a row and Two by two, under Images",
+      "same": true
+    },
+    {
+      "name": "section search: \"Photos\" finds the same two, and \"images\" still the three Images layouts",
+      "same": true
+    },
+    {
+      "name": "section search: a word no template holds says No sections match, with Clear",
+      "same": true
+    },
+    {
+      "name": "section search: ArrowDown from \"gallery\" reaches Three in a row, and Enter adds it with its three pictures, one undo step",
       "same": true
     },
     {
