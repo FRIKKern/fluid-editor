@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 952,
-  "total": 952,
+  "pass": 973,
+  "total": 973,
   "results": [
     {
       "name": "text",
@@ -3215,6 +3215,90 @@
     },
     {
       "name": "Export preflight: generated Text, Markdown and legacy fragments work while a missing fragment is reported",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 375: Desktop View shows Mobile View, with a note that says why",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 375: the Desktop View button is greyed, its reason read with it and in its tip",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 375: the Text's ring matches the block as drawn, within 1 px",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 375: the button's ring matches the block as drawn, within 1 px",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 375: the block toolbar and its size chip show inside the stage, off the selected block's ring",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 375: Layers, the section card and the phone width chip show inside the stage",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 375: ArrowLeft reaches Desktop View and its reason, and the view stays Mobile",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 600: Desktop View shows Mobile View, with a note that says why",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 600: the Desktop View button is greyed, its reason read with it and in its tip",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 600: the Text's ring matches the block as drawn, within 1 px",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 600: the button's ring matches the block as drawn, within 1 px",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 600: the block toolbar and its size chip show inside the stage, off the selected block's ring",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 600: Layers, the section card and the phone width chip show inside the stage",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 600: ArrowLeft reaches Desktop View and its reason, and the view stays Mobile",
+      "same": true
+    },
+    {
+      "name": "narrow desktop: widened to 1024, the editor is back in Desktop View, the note gone",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 1024: the Text's ring matches the block as drawn, within 1 px",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 1024: the button's ring matches the block as drawn, within 1 px",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 1024: the width menu gives each greyed width its reason, under it",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 1024: End in the width menu reaches 1920 px, greyed, its reason its description",
+      "same": true
+    },
+    {
+      "name": "narrow desktop 1024: Enter on a greyed width picks nothing",
+      "same": true
+    },
+    {
+      "name": "narrow desktop: Mobile View picked at 600 stays when the window widens to 1024",
       "same": true
     },
     {
