@@ -1,7 +1,7 @@
 // New Page, the whole flow (page-list.js, page-starters.js; ours, not read on the oracle), by keyboard at 1280 and by
 // real mouse presses at 375, each ending on a new page named and open in the editor.
 // Keys: the chevron and Enter open the pages on the current one; ArrowDown to New Page and Enter show Start from (the
-// listbox named so, a heading, Blank first and focused); Escape goes back to the pages on New Page. Again, Enter on Blank
+// group named so, a heading, Blank first and focused); Escape goes back to the pages listbox on New Page. Again, Enter on Blank
 // opens the name step: the box focused and labelled Page name, a Create button. Escape goes back to Start from on Blank;
 // Enter there again, then Enter on the empty box is refused with a note; a name and Enter open ?page=keys-page named
 // Keys page, one empty section, its status 'Page · Not Published' where the demo reads the oracle's 'Page · Published'.
@@ -13,7 +13,7 @@ import { BASE } from '../../lib/base.mjs';
 export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browser, cleanStart, add }) => {
   const read = () => evalJs(S, `(() => { const l = document.getElementById('page-list'), a = document.activeElement, box = document.querySelector('.pl-name');
     const groups = [...l.querySelectorAll('[role=group]')].map((g) => [document.getElementById(g.getAttribute('aria-labelledby'))?.textContent, [...g.querySelectorAll('.pl-page')].map((r) => r.textContent.trim())]);
-    return JSON.stringify({ open: !l.hidden, label: l.getAttribute('aria-label'), head: l.querySelector('.pl-start-head .pl-step-title')?.textContent || '', groups,
+    return JSON.stringify({ open: !l.hidden, role: l.getAttribute('role'), label: l.getAttribute('aria-label'), head: l.querySelector('.pl-start-head .pl-step-title')?.textContent || '', groups,
       starters: [...l.querySelectorAll('[data-starter]')].map((r) => r.getAttribute('aria-label')), focus: a?.dataset?.starter || (a?.hasAttribute?.('data-new') ? 'new' : '') || a?.className || a?.id || '',
       box: box ? { label: box.labels?.[0]?.textContent || '', value: box.value, invalid: box.getAttribute('aria-invalid'), note: document.getElementById('pages-name-note')?.textContent || '' } : null,
       create: document.querySelector('.pl-create')?.textContent || '', search: location.search, name: document.querySelector('.page-name')?.textContent.trim(),
@@ -71,17 +71,17 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   const rows = [
     ['the demo page reads the oracle\'s Page · Published', demo.state === 'Page · Published'],
     ['the open list groups the six site settings under Site and Page Settings under This page', JSON.stringify(list.groups) === JSON.stringify([['This page', ['Page Settings', 'Duplicate Page', 'Keep as Starter']], ['Site', ['Site Header', 'Announcement Bar', 'Code Injection', 'Cookie Banner', 'Promotional Pop-up', 'Mobile Information Bar']]])],
-    ['keys: New Page shows Start from, its heading and Blank first, focused', start.label === 'Start from' && start.head === 'Start from' && start.starters.join() === 'Blank,About,Contact,Services,FAQ' && start.focus === 'blank'],
-    ['keys: Escape in Start from goes back to the pages on New Page', startBack.open && startBack.label === 'Pages' && startBack.focus === 'new'],
-    ['keys: Blank opens a name step, the box focused and labelled Page name, with Create', step.box?.label === 'Page name' && step.focus.includes('pl-name') && step.create === 'Create' && step.label === 'New page'],
-    ['keys: Escape in the name step goes back to Start from on Blank', stepBack.open && stepBack.label === 'Start from' && stepBack.focus === 'blank' && !stepBack.box],
+    ['keys: New Page shows Start from, its heading and Blank first, focused', list.role === 'listbox' && start.role === 'group' && start.label === 'Start from' && start.head === 'Start from' && start.starters.join() === 'Blank,About,Contact,Services,FAQ' && start.focus === 'blank'],
+    ['keys: Escape in Start from goes back to the pages on New Page', startBack.open && startBack.role === 'listbox' && startBack.label === 'Pages' && startBack.focus === 'new'],
+    ['keys: Blank opens a name step, the box focused and labelled Page name, with Create', step.role === 'group' && step.box?.label === 'Page name' && step.focus.includes('pl-name') && step.create === 'Create' && step.label === 'New page'],
+    ['keys: Escape in the name step goes back to Start from on Blank', stepBack.open && stepBack.role === 'group' && stepBack.label === 'Start from' && stepBack.focus === 'blank' && !stepBack.box],
     ['keys: Enter on an empty name is refused with a note and stays', empty.box?.invalid === 'true' && empty.box?.note === 'A page needs a name' && empty.search === ''],
     ['keys: a name and Enter open the new page, named, with one section', keys.search === '?page=keys-page' && keys.name === 'Keys page' && keys.sections === 1],
     ['keys: the new page reads Page · Not Published', keys.state === 'Page · Not Published'],
-    ['mouse: New Page shows Start from', mStart.label === 'Start from' && mStart.starters[0] === 'Blank'],
-    ['mouse: Back in Start from goes back to the pages on New Page', mBackPages.open && mBackPages.label === 'Pages' && mBackPages.focus === 'new'],
-    ['mouse: About opens a name step holding About 2', mStep.box?.value === 'About 2' && mStep.box?.label === 'Page name' && mStep.label === 'New page from About'],
-    ['mouse: Back in the name step goes back to Start from on About', mBack.label === 'Start from' && mBack.focus === 'about'],
+    ['mouse: New Page shows Start from', mStart.role === 'group' && mStart.label === 'Start from' && mStart.starters[0] === 'Blank'],
+    ['mouse: Back in Start from goes back to the pages on New Page', mBackPages.open && mBackPages.role === 'listbox' && mBackPages.label === 'Pages' && mBackPages.focus === 'new'],
+    ['mouse: About opens a name step holding About 2', mStep.role === 'group' && mStep.box?.value === 'About 2' && mStep.box?.label === 'Page name' && mStep.label === 'New page from About'],
+    ['mouse: Back in the name step goes back to Start from on About', mBack.role === 'group' && mBack.label === 'Start from' && mBack.focus === 'about'],
     ['mouse: a name and Create open the new page, named, with About\'s two sections', mice.search === '?page=mouse-page' && mice.name === 'Mouse page' && mice.sections === 2 && mice.state === 'Page · Not Published'],
   ];
   for (const [name, ok] of rows) add(`new page flow: ${name}`, ok, JSON.stringify(all));

@@ -17,12 +17,17 @@ function preferredPath(file) {
 // Number colliding titles in page order.
 // A model's own file (Page Not Found is 404.html) is reserved before any title is named, so a page titled 404 gets
 // 404-2.html, never the real 404.html. Invalid or reserved explicit paths fall back to the page title.
-export function pageNames(models) {
-  const preferred = models.map(({ file }) => preferredPath(file));
+export function pageNames(models, { home = -1 } = {}) {
+  const preferred = models.map(({ file }, i) => {
+    if (i === home) return 'index.html';
+    const name = preferredPath(file);
+    return home >= 0 && name && exportPathKey(name.split('/', 1)[0]) === 'index.html' ? null : name;
+  });
   const missing = models.findLastIndex(({ file }) => file === '404.html');
   const seen = new Set(missing < 0 ? [] : ['404.html']);
+  if (home >= 0) seen.add('index.html');
   const own = preferred.map((name, i) => {
-    if (i === missing) return name;
+    if (i === home || i === missing) return name;
     if (!name) return null;
     const key = exportPathKey(name);
     if (seen.has(key)) return null;

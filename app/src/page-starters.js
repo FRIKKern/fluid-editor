@@ -12,7 +12,7 @@ const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 // [kind, name, [template key, ...], what it holds]
 export const STARTERS = [
   ['blank', 'Blank', [], 'One empty section'],
-  ['about', 'About', ['about-picture-text', 'about-two-columns'], 'Picture and text, two columns'],
+  ['about', 'About', ['about-picture-text', 'about-two-columns'], 'Picture with text, then two columns'],
   ['contact', 'Contact', ['contact-form', 'contact-map'], 'A form and a map'],
   ['services', 'Services', ['services-columns', 'services-prices'], 'Columns and prices'],
   ['faq', 'FAQ', ['faqs-button'], 'Questions and answers'],

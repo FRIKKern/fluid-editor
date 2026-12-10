@@ -89,9 +89,14 @@ export function bindPageList(button, list, { current, go, settings, headerFixed,
     if (away) { location.assign(away); return; }
     if (refocus) button.focus();
   };
-  // What the list shows: the pages, Start from, or a name step. The listbox takes the step's name.
+  // The pages use a listbox. Start from and the name step group their controls under the step's name.
   let view = 'pages';
-  const show = (v, label, html) => { view = v; list.setAttribute('aria-label', label); list.innerHTML = html; };
+  const show = (v, label, html) => {
+    view = v;
+    list.setAttribute('role', v === 'pages' ? 'listbox' : 'group');
+    list.setAttribute('aria-label', label);
+    list.innerHTML = html;
+  };
   const open = () => {
     show('pages', 'Pages', pageListHtml(current)); // drawn on each open: Edited follows the latest Save
     list.hidden = false; button.setAttribute('aria-expanded', 'true');
@@ -102,7 +107,7 @@ export function bindPageList(button, list, { current, go, settings, headerFixed,
   // between Back, the box and the button, and close the list past either end. Keep as Starter hands its own make (the
   // typed name and the step's note) and words.
   const makeAndGo = (typed, model, note) => { const page = makePage(typed, model()); if (page) { close(false); go(pageHref(page.name)); } else note.textContent = 'This browser would not keep the page'; };
-  const ask = (start, model, back, { make = makeAndGo, title = 'New page', field = 'Page name', submit = 'Create', backLabel = 'Back to pages', from = '[data-new]' } = {}) => {
+  const ask = (start, model, back, { make = makeAndGo, title = 'New page', field = 'Page name', submit = 'Create', backLabel = 'Back to pages', emptyNote = 'A page needs a name', from = '[data-new]' } = {}) => {
     show('name', title, nameStepHtml({ title, field, submit, backLabel }));
     const form = list.querySelector('.pl-name-form'), input = form.querySelector('.pl-name'), note = form.querySelector('.pl-rename-note');
     const goBack = () => (back ? back() : redraw(null, from));
@@ -112,7 +117,7 @@ export function bindPageList(button, list, { current, go, settings, headerFixed,
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       if (input.value.trim()) { make(input.value, model, note); return; }
-      note.textContent = `A ${field.split(' ')[0].toLowerCase()} needs a name`; input.setAttribute('aria-invalid', 'true'); input.focus();
+      note.textContent = emptyNote; input.setAttribute('aria-invalid', 'true'); input.focus();
     });
     form.addEventListener('keydown', (e) => {
       e.stopPropagation();
@@ -182,7 +187,7 @@ export function bindPageList(button, list, { current, go, settings, headerFixed,
     if (opt.hasAttribute('data-info')) { close(false); info?.(); return; }
     if (opt.hasAttribute('data-new')) { if (blank) (starters ? showStarters() : ask('', blank, null)); return; }
     if (opt.hasAttribute('data-starter')) { if (blank && starters) pickStarter(opt.dataset.starter, (opt.querySelector('.pl-title') || opt).textContent); return; }
-    if (opt.hasAttribute('data-keep-starter')) { const m = starters?.keep && copy?.(); if (m) ask(m.title || 'Page', () => m, null, { make: keepAsStarter, title: 'Keep as starter', field: 'Starter name', submit: 'Keep', from: '[data-keep-starter]' }); return; }
+    if (opt.hasAttribute('data-keep-starter')) { const m = starters?.keep && copy?.(); if (m) ask(m.title || 'Page', () => m, null, { make: keepAsStarter, title: 'Keep as starter', field: 'Starter name', submit: 'Keep', emptyNote: 'A starter needs a name', from: '[data-keep-starter]' }); return; }
     if (opt.hasAttribute('data-copy')) { const m = copy?.(); if (m) ask(`${m.title || 'Page'} copy`, () => m, null, { title: 'Duplicate page', submit: 'Duplicate', from: '[data-copy]' }); return; }
     const name = opt.dataset.page || null;
     close(false);
