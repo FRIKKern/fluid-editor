@@ -18,9 +18,9 @@ import { PAGE as SERVICES } from './pages/services.js';
 const IMPORTED = { about: ABOUT, contact: CONTACT, home: HOME, services: SERVICES };
 
 // A page's link: the single file's #/route (routes; '#/' the first page), the exported .html file (files), else page.html's
-// address.
+// address. The archive can supply its own route for each page.
 export const missingHref = ({ name, title }, files, routes = false) => (routes ? `#/${name ? fileName(title, 'html').replace(/\.html$/, '') : ''}`
-  : files ? fileName(title, 'html') : name ? `/${name}` : 'page.html');
+  : typeof files === 'function' ? files({ name, title }) : files ? fileName(title, 'html') : name ? `/${name}` : 'page.html');
 
 // Letters typed wrong, missing, extra or two swapped, each one step (search-suggest.js keeps it for the Search Field too).
 export { editDistance };

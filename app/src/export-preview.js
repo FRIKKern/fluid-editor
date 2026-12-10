@@ -15,15 +15,19 @@ import { SEAL_FLAGS } from './published-seal.js';
 export const PREVIEW_TAG = ' (export preview)';
 const MAP_KEY = 'fluid-editor:export-preview:v1'; // where the blob: addresses of an earlier Preview Export were kept
 
-// The file among names a link opens, and its #part: '/about', 'about', './about.html', '/about?find=x#s2' open
-// about.html; '/' the first page. Off-site addresses (any scheme, //host), '#s2' and '?x' alone open none: null.
-// Self-contained: the page script carries its source.
-export function fileOf(href, names) {
+// Resolve links as if the archive were hosted, including relative links from a nested export path.
+// Off-site addresses, same-page fragments and query-only links open no other page.
+export function fileOf(href, names, from = '') {
   if (!href || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#|\?)/i.test(href)) return null;
-  const cut = href.search(/[?#]/), path = (cut < 0 ? href : href.slice(0, cut)).replace(/^\.?\//, '').replace(/\/$/, '');
-  const hash = (/#.*/.exec(href) || [''])[0];
-  const name = path ? [path, `${path}.html`].find((n) => names.includes(n)) : href[0] === '/' ? names[0] : null;
-  return name ? { name, hash } : null;
+  try {
+    const origin = 'https://example.invalid';
+    const url = new URL(href, origin + '/' + from.split('/').map(encodeURIComponent).join('/'));
+    if (url.origin !== origin) return null;
+    const path = decodeURIComponent(url.pathname.slice(1)).replace(/\/$/, '');
+    const name = path ? [path, `${path}.html`].find((n) => names.includes(n))
+      : names.includes('index.html') ? 'index.html' : names[0];
+    return name ? { name, hash: url.hash } : null;
+  } catch { return null; }
 }
 
 // files [{ name, text }] with each href="..." or src="..." that opens one of their names set to urlOf(name) and its
@@ -33,7 +37,7 @@ export function linkFiles(files, urlOf) {
   return files.map((f) => (typeof f.text !== 'string' ? f : {
     ...f,
     text: f.text.replace(/(\s(?:href|src)=")([^"]*)"/g, (all, pre, href) => {
-      const to = fileOf(href, names), url = to && urlOf(to.name);
+      const to = fileOf(href, names, f.name), url = to && urlOf(to.name);
       return url ? `${pre}${url}${to.hash}"` : all;
     }),
   }));
@@ -43,19 +47,19 @@ export function linkFiles(files, urlOf) {
 // to show it, after the page's own handlers had the press; the tab's 'hash' message scrolls to the link's #part.
 // An off-site link (or //host) with no target, or _self, _top or _parent, opens in a new tab, as a site that refuses frames would not load here.
 // window.__feTop: the page's scripts that act only as the top window (a form's redirect, a newsletter's send) run.
-const pageScript = (names) => `<script>(()=>{Object.defineProperty(window,'__feTop',{value:true});const fileOf=${fileOf};const names=${JSON.stringify(names)};`
+const pageScript = (names, from) => `<script>(()=>{Object.defineProperty(window,'__feTop',{value:true});const fileOf=${fileOf};const names=${scriptJson(names)};const from=${scriptJson(from)};`
   + `addEventListener('click',(e)=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;`
-  + `const a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;const t=fileOf(a.getAttribute('href'),names);`
+  + `const a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;const t=fileOf(a.getAttribute('href'),names,from);`
   + `if(!t){if(/^(https?:)?\\/\\//i.test(a.getAttribute('href')||'')&&/^(_self|_top|_parent)?$/i.test(a.getAttribute('target')||'')){e.preventDefault();window.open(a.href,'_blank','noopener')}return}`
   + `e.preventDefault();parent.postMessage({fePreview:'open',name:t.name,hash:t.hash},'*')});`
   + `addEventListener('message',(e)=>{if(e.source!==parent||!e.data||e.data.fePreview!=='hash')return;let id='';`
   + `try{id=decodeURIComponent(String(e.data.hash).slice(1))}catch(x){}const el=id&&document.getElementById(id);if(el)el.scrollIntoView()})})()</script>`;
 
 // One page's preview text: ' (export preview)' after its title and the page script before </body>.
-export function previewPage(text, names) {
+export function previewPage(text, names, from = '') {
   const t = text.indexOf('</title>'), withTitle = t < 0 ? text : `${text.slice(0, t)}${PREVIEW_TAG}${text.slice(t)}`;
   const b = withTitle.lastIndexOf('</body>');
-  return b < 0 ? withTitle + pageScript(names) : `${withTitle.slice(0, b)}${pageScript(names)}${withTitle.slice(b)}`;
+  return b < 0 ? withTitle + pageScript(names, from) : `${withTitle.slice(0, b)}${pageScript(names, from)}${withTitle.slice(b)}`;
 }
 
 const TYPES = { css: 'text/css', js: 'text/javascript', html: 'text/html' };
@@ -114,7 +118,7 @@ export function bindExportPreview({ read, current, told }) {
       const names = files.map((f) => f.name), urls = {};
       for (const f of files.filter((x) => !x.name.endsWith('.html') && typeof x.text === 'string')) urls[f.name] = dataOf(f);
       const pages = {};
-      for (const f of linkFiles(files, (n) => urls[n]).filter((x) => x.name.endsWith('.html'))) pages[f.name] = previewPage(f.text, names);
+      for (const f of linkFiles(files, (n) => urls[n]).filter((x) => x.name.endsWith('.html'))) pages[f.name] = previewPage(f.text, names, f.name);
       const at = sitePages().findIndex(({ name }) => (name ?? null) === (current ?? null));
       const list = Object.keys(pages), shown = list[Math.max(0, at)] ?? list[0];
       fillTab(tab.document, pages, shown);

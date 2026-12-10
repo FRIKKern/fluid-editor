@@ -1321,7 +1321,7 @@
     "milestone": "M6",
     "status": "done",
     "title": "Keyboard: Tab order, arrow moves, resize with keys",
-    "evidence": "parity/findings/KEYS.json, KEYS2.json: arrows and Alt+arrows move one cell; Cmd+Left/Right change the end column, Cmd+Up/Down the end row; Tab and Shift+Tab do not change the selection. Our editor gives the same areas for Cmd+Right (2/15/12/26), Cmd+Up (2/15/11/25), Alt+Right (2/16/12/26)"
+    "evidence": "parity/findings/KEYS.json, KEYS2.json: arrows and Alt+arrows move one cell; Cmd+Left/Right change the end column, Cmd+Up/Down the end row; Tab and Shift+Tab do not change the selection. Our editor gives the same areas for Cmd+Right (2/15/12/26), Cmd+Up (2/15/11/25), Alt+Right (2/16/12/26). J14, adding Text: the oracle's keys immediately after Add leave Write here in CAP-A2TYPED.json. Ours leaves the new block selected and focused. Enter opens its text for writing. npm run menu-check checks keyboard and mouse Add, typing and Undo with focus in the block."
   },
   {
     "id": "U12",

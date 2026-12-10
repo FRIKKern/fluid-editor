@@ -9499,9 +9499,10 @@ function addPicked(type, sid, cell, box) {
   renderSectionDom(sid);
   const nb = B(sid, sel.bid);
   if (box && nb.type === 'text') { const a = lay(nb).area; a[2] = Math.max(a[2], a[0] + contentRows(nb, measure(feEl(sid)))); growRows(s); renderSectionDom(sid); }
-  refocusSelected(true);
   frameToLanded(sel.bid);
   commit(before, `Added ${type} to ${sid}`);
+  // Committing can move the new block in the DOM to match phone order, which drops its focus.
+  refocusSelected(true);
 }
 // A tile dragged onto a section lands at the cell where it is let go, on desktop (add-block-drag.js).
 const unAddGrid = (sid) => { const fe = S(sid) && sectionEl(sid) && feEl(sid); if (!fe || gesture) return; fe.dataset.gridIsVisible = 'false'; for (const el of fe.querySelectorAll('.fe-grid-row, .fe-grid-num, .fe-grid-guide, .fe-add-ring')) el.remove(); };

@@ -5,8 +5,9 @@
 // Enter and the arrows, and the block menu Home, End and a typed letter (J14). Writes parity/menu-check.json.
 // FLUID_SURFACE=cdp:<port> npm run menu-check.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { evalJs, goto, viewport, pause, ensureVisible } from './lib/cmux.mjs';
+import { browser, cleanStart, evalJs, goto, mouse, viewport, pause, ensureVisible, waitFor } from './lib/cmux.mjs';
 import { BASE } from './lib/base.mjs';
+import { runCaseFiles } from './lib/case-files.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/CAP-MENUS.json', import.meta.url)));
@@ -751,6 +752,8 @@ const tp = evalJs(S, `(async () => {
   return JSON.stringify(out);
 })()`);
 add('Section menu: Copy to Page > About adds a copy with new ids, Move to Page > Contact moves it, one undo', tp.spot && !tp.pages.includes('How Fluid Engine works') && tp.pages.includes('About') && tp.aboutBlocks === tp.blocks && tp.newIds && tp.demoSame && tp.closed && tp.contactBlocks === tp.blocks && tp.moved && tp.back, JSON.stringify(tp));
+
+await runCaseFiles('menu-check', { S, evalJs, goto, waitFor, mouse, browser, cleanStart, add });
 
 writeFileSync(new URL('../parity/menu-check.json', import.meta.url), `${JSON.stringify({ pass, total, results }, null, 1)}\n`);
 console.log(`\n${pass} of ${total}`);
