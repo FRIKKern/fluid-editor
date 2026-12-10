@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1121,
-  "total": 1121,
+  "pass": 1142,
+  "total": 1142,
   "results": [
     {
       "name": "text",
@@ -3695,6 +3695,90 @@
     },
     {
       "name": "Export preflight: generated Text, Markdown and legacy fragments work while a missing fragment is reported",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): New Page opens Garden Club",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): lists each site page once, with the demo and made page",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): every span fits its row and the clipped name is still accessible",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): rapid unmatched searches announce only after typing settles",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): search finds the made page",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): picking the made page sets its URL",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): standalone HTML downloads without a warning and links to the made page file",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): whole-site export explains why the made page is absent",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): the remove question includes the saved link count",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): Content Link selects the made page and renders a card to its route",
+      "same": true
+    },
+    {
+      "name": "link picker pages (1440): following in Preview opens the made page",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): New Page opens Garden Club",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): lists each site page once, with the demo and made page",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): every span fits its row and the clipped name is still accessible",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): rapid unmatched searches announce only after typing settles",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): search finds the made page",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): picking the made page sets its URL",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): standalone HTML downloads without a warning and links to the made page file",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): whole-site export explains why the made page is absent",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): the remove question includes the saved link count",
+      "same": true
+    },
+    {
+      "name": "link picker pages (390): following in Preview opens the made page",
       "same": true
     },
     {
