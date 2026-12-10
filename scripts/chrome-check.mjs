@@ -605,7 +605,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF preview rotate: ${name}: ${JSON.stringify({ shown, turned, upright, left })}`); results.push({ name: `preview rotate: ${name}`, same: !!ok }); }
 }
 // The Desktop view's width chip (desk-width.js; ours): picking 1024 draws the frame 1024 wide inside, a selected block's
-// toolbar stands over the block (4 px in, as toolbarPosition puts it) within 2 px, and a real ArrowRight moves the block one
+// toolbar stands over the block (4 px in, as toolbarPosition puts it) within 2 px when it clears Layers, and a real ArrowRight moves the block one
 // column; Fit fills the stage again; the Mobile view hides the chip. A stage narrower than 1024 fails the case.
 { goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const read = () => evalJs(S, `(() => { const box = document.querySelector('.desk-width'), f = document.getElementById('site-frame'), st = document.querySelector('.stage');
@@ -616,7 +616,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
       bar: bq && !tb.hidden ? Math.round((tq.left - fr.left - bq.left - 4) * 10) / 10 : null,
       area: fe.model.sections[0]?.blocks[0]?.layout.desktop.area.join('/') }); })()`);
   evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); sessionStorage.removeItem('fluid-editor:desk-width:v1'); fe.setBp('desktop');
-    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 'dw', type: 'text', html: '<p>width</p>', layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] }); await sleep(250); return 1; })()`);
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 'dw', type: 'text', html: '<p>width</p>', layout: { desktop: { area: [3, 4, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] }); await sleep(250); return 1; })()`);
   const fit = read();
   browser(S, 'click', '.desk-width .pw-chip'); await pause(200);
   browser(S, 'click', '.desk-width .pw-list [data-w="1024"]'); await pause(600);
@@ -634,7 +634,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
     ["on Desktop the chip reads 'Fit' over a frame as wide as the stage", fit.shown && fit.chip === 'Fit' && fit.stage >= 1024 && Math.abs(fit.frame - fit.stage) <= 1],
     ['picking 1024 draws the frame 1024 wide inside', small.chip === '1024 px' && small.inner === 1024],
     ["the selected block's toolbar stands over the block within 2 px", small.bar != null && Math.abs(small.bar) <= 2],
-    ['a real ArrowRight moves the block one column', small.area === '3/2/7/8' && moved.area === '3/3/7/9'],
+    ['a real ArrowRight moves the block one column', small.area === '3/4/7/10' && moved.area === '3/5/7/11'],
     ['Fit fills the stage again', back.chip === 'Fit' && Math.abs(back.frame - back.stage) <= 1],
     ['the Mobile view hides the chip', !phone.shown],
   ];
@@ -820,32 +820,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF header fit: ${name}: ${JSON.stringify({ demoWide, demoFloor, eightNarrow, eightWide, eightFloor })}`); results.push({ name: `header fit: ${name}`, same: !!ok }); }
 }
-// The page name renames the page (page-rename.js, ours): a press opens a box, Enter keeps 'Studio' as the title, Cmd+Z gives
-// the old name back, and Escape mid-rename keeps it. An empty name is refused.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
-  const read = () => evalJs(S, `(() => { const n = document.querySelector('.page-name'); return JSON.stringify({ name: n.textContent.trim(), shown: !n.hidden, title: fe.model.title, box: !!document.querySelector('.page-name-box') }); })()`);
-  const type = (text) => evalJs(S, `(() => { const b = document.querySelector('.page-name-box'); if (!b) return '0'; b.value = ${JSON.stringify(text)}; b.dispatchEvent(new Event('input', { bubbles: true })); return '1'; })()`);
-  const old = read();
-  browser(S, 'click', '.page-name'); await pause(200);
-  const opened = read();
-  type('Studio'); browser(S, 'press', 'Enter'); await pause(300);
-  const renamed = read();
-  browser(S, 'press', 'Meta+z'); await pause(400);
-  const undone = read();
-  browser(S, 'click', '.page-name'); await pause(200); type('Draft'); browser(S, 'press', 'Escape'); await pause(300);
-  const escaped = read();
-  browser(S, 'click', '.page-name'); await pause(200); type('   '); browser(S, 'press', 'Enter'); await pause(300);
-  const empty = read();
-  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
-  const steps = [
-    ['a press opens the box', opened.box && !opened.shown],
-    ['Enter keeps Studio as the name and the title', renamed.name === 'Studio' && renamed.title === 'Studio' && !renamed.box && renamed.shown],
-    ['Cmd+Z gives the old name back', undone.name === old.name && undone.title === old.title && old.name === 'How Fluid Engine works'],
-    ['Escape mid-rename keeps the name', escaped.name === old.name && escaped.title === old.title && !escaped.box],
-    ['an empty name is refused', empty.name === old.name && empty.title === old.title && !empty.box],
-  ];
-  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page rename: ${name}: ${JSON.stringify({ old, opened, renamed, undone, escaped, empty })}`); results.push({ name: `page rename: ${name}`, same: !!ok }); }
-}
+// The page name opens the Pages menu and Rename Page renames the page: scripts/cases/chrome-check/title-rename.mjs.
 // Page Settings (page-settings.js, ours): the Pages menu's last row opens a dialog named Page Settings; its Description's
 // placeholder is the description the page uses today; typing counts against 160 and shows in the search preview; Save keeps
 // the text as the model's description, and the saved page.html carries it as its meta description; one undo takes it away.
@@ -1173,15 +1148,15 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
     fe.select(s.id, b0.id); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="' + b0.id + '"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
   browser(S, 'press', 'ArrowDown'); await pause(300); const moved = tab();
   browser(S, 'click', '#save'); await pause(300); const saved = tab();
-  browser(S, 'click', '.page-name'); await pause(200);
-  evalJs(S, `(() => { const b = document.querySelector('.page-name-box'); if (!b) return '0'; b.value = 'Home'; b.dispatchEvent(new Event('input', { bubbles: true })); return '1'; })()`);
+  browser(S, 'click', '.page-name'); await pause(200); browser(S, 'click', '#page-list [data-rename-page]'); await pause(200);
+  browser(S, 'fill', '#page-list .pl-name', 'Studio');
   browser(S, 'press', 'Enter'); await pause(300); const renamed = tab();
   evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
   const steps = [
     ['a fresh load names the page', fresh === 'How Fluid Engine works - Editor'],
     ['a moved block marks the tab', moved === '* How Fluid Engine works - Editor'],
     ['Save takes the mark away', saved === 'How Fluid Engine works - Editor'],
-    ['a rename shows at once, marked', renamed === '* Home - Editor'],
+    ['a rename shows at once, marked', renamed === '* Studio - Editor'],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF tab title: ${name}: ${JSON.stringify({ fresh, moved, saved, renamed })}`); results.push({ name: `tab title: ${name}`, same: !!ok }); }
 }

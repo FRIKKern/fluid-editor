@@ -70,7 +70,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   const all = { demo, list, start, startBack, step, stepBack, empty, keys, mStart, mBackPages, mStep, mBack, mice };
   const rows = [
     ['the demo page reads the oracle\'s Page · Published', demo.state === 'Page · Published'],
-    ['the open list groups the six site settings under Site and Page Settings under This page', JSON.stringify(list.groups) === JSON.stringify([['This page', ['Page Settings', 'Duplicate Page', 'Keep as Starter']], ['Site', ['Site Header', 'Announcement Bar', 'Code Injection', 'Cookie Banner', 'Promotional Pop-up', 'Mobile Information Bar']]])],
+    ['the open list groups the six site settings under Site and Page Settings under This page', JSON.stringify(list.groups) === JSON.stringify([['This page', ['Page Settings', 'Rename Page', 'Duplicate Page', 'Keep as Starter']], ['Site', ['Site Header', 'Announcement Bar', 'Code Injection', 'Cookie Banner', 'Promotional Pop-up', 'Mobile Information Bar']]])],
     ['keys: New Page shows Start from, its heading and Blank first, focused', list.role === 'listbox' && start.role === 'group' && start.label === 'Start from' && start.head === 'Start from' && start.starters.join() === 'Blank,About,Contact,Services,FAQ' && start.focus === 'blank'],
     ['keys: Escape in Start from goes back to the pages on New Page', startBack.open && startBack.role === 'listbox' && startBack.label === 'Pages' && startBack.focus === 'new'],
     ['keys: Blank opens a name step, the box focused and labelled Page name, with Create', step.role === 'group' && step.box?.label === 'Page name' && step.focus.includes('pl-name') && step.create === 'Create' && step.label === 'New page'],

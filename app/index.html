@@ -51,8 +51,8 @@
     </div>
   </div>
   <div class="bar-center">
-    <button type="button" class="page-name" aria-label="Rename page: How Fluid Engine works">How Fluid Engine works</button>
-    <button type="button" class="page-list-toggle" id="pages-toggle" aria-label="Pages" aria-haspopup="listbox" aria-expanded="false" aria-controls="page-list"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <!-- Ours: the page name opens the Pages menu (page-list.js), its chevron part of the same button; Rename Page is in the menu. -->
+    <button type="button" class="page-name" id="pages-toggle" aria-label="How Fluid Engine works, Pages" aria-haspopup="listbox" aria-expanded="false" aria-controls="page-list"><span class="page-name-text">How Fluid Engine works</span><span class="page-list-toggle" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button>
     <ul class="page-list" id="page-list" role="listbox" aria-label="Pages" hidden></ul>
     <div class="page-state" id="page-state"></div>
   </div>
@@ -155,6 +155,7 @@
 </div>
 <script type="module" src="src/editor.js"></script>
 <script type="module" src="src/dev-menu.js"></script>
+<div class="ss-scrim" id="ss-scrim" hidden></div>
 <aside class="site-styles" id="site-styles" role="dialog" aria-label="Site Styles" hidden></aside>
 <div class="ss-pop" id="ss-popover" role="dialog" hidden></div>
 <div class="ss-dotpop" id="ss-dot-pop" role="dialog" hidden></div>
