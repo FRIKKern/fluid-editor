@@ -13,7 +13,7 @@ import { withSiteHeaderFixed } from './header-fixed.js';
 import { withSitePromo } from './promo-popup.js';
 import { withSiteInfo } from './info-bar.js';
 import { withSiteCode } from './code-injection.js';
-import { sitePages } from './page-list.js';
+import { DEMO_SLUG, sitePages } from './page-list.js';
 import { fileName, saveFile } from './page-file.js';
 import { pageNames } from './export-page-links.js';
 import { missingModel } from './page-missing.js';
@@ -31,7 +31,6 @@ import { withSearchIndex } from './export-search-index.js';
 
 export { pageNames };
 
-const DEMO_SLUG = 'how-fluid-engine-works';
 const siteSlugs = () => sitePages().map(({ name }) => name ?? DEMO_SLUG);
 function archiveNames(models, slugs) {
   const home = slugs.indexOf('home');

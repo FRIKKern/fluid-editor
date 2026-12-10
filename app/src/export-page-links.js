@@ -1,7 +1,7 @@
 // Name HTML files from page titles and use the same names for links between standalone downloads.
 import { keyFor } from './model-key.js';
 import { fileName } from './page-file.js';
-import { madePages, sitePages } from './page-list.js';
+import { pageRoutes } from './page-list.js';
 import { postHtmlTemplate } from './form-post-html.js';
 import { ExportHtmlTree, FORMATTING, RAW_TEXT } from './export-html-tree.js';
 import { exportPathKey, isExportPath, isSiteAssetPath } from './export-paths.js';
@@ -51,13 +51,16 @@ function savedTitle(name, store) {
 export function exportPageFiles(model, current) {
   let store = null;
   try { store = globalThis.localStorage ?? null; } catch { /* storage off */ }
-  const pages = new Map([...sitePages(), ...madePages(store)].map(({ name, title }) => [
+  const routes = pageRoutes(store);
+  const pages = new Map(routes.map(({ name, title }) => [
     name ?? '', { title: savedTitle(name, store) ?? title },
   ]));
   // Use the open page's title, including any unsaved rename. The demo (null) and /home have separate files.
   if (current !== '') pages.set(current ?? '', { title: model.title });
   const names = pageNames([...pages.values()]);
-  return new Map([...pages.keys()].map((slug, i) => [slug, names[i]]));
+  const files = new Map([...pages.keys()].map((slug, i) => [slug, names[i]]));
+  files.set(routes.find((page) => page.name === null).slug, files.get(''));
+  return files;
 }
 
 const TAG_START = /<(\/?)([a-z][^\t\n\f\r />]*)/iy;
