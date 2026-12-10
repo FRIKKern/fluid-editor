@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 918,
-  "total": 918,
+  "pass": 944,
+  "total": 944,
   "results": [
     {
       "name": "text",
@@ -3135,6 +3135,110 @@
     },
     {
       "name": "key hints: Cmd then D before 0.7 s: no labels showed and the block was duplicated",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1024: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1024: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1024: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1024: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1440: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1440: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1440: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1440: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1920: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1920: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1920: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1920: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1024: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1024: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1024: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1024: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1440: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1440: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1440: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1440: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1920: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1920: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1920: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1920: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 375: three buttons, each label on one line and inside its button",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 320: three buttons, each label on one line and inside its button",
       "same": true
     },
     {
