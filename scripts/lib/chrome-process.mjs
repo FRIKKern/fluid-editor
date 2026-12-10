@@ -77,8 +77,9 @@ function cleanupOnExit() {
 
 const interrupt = () => exitWithSignal('SIGINT', interrupt);
 const terminate = () => exitWithSignal('SIGTERM', terminate);
+const hangup = () => exitWithSignal('SIGHUP', hangup);
 
-/** @param {'SIGINT' | 'SIGTERM'} signal */
+/** @param {'SIGINT' | 'SIGTERM' | 'SIGHUP'} signal */
 function exitWithSignal(signal, handler) {
   cleanupOnExit();
   owned.clear();
@@ -92,6 +93,7 @@ export function ownChrome(dir, child, { keepProfile = false } = {}) {
     process.on('exit', cleanupOnExit);
     process.on('SIGINT', interrupt);
     process.on('SIGTERM', terminate);
+    process.on('SIGHUP', hangup);
   }
   owned.set(dir, { child, keepProfile, stopping: undefined });
   if (child.pid) {
@@ -107,6 +109,7 @@ export function releaseChrome(dir) {
     process.removeListener('exit', cleanupOnExit);
     process.removeListener('SIGINT', interrupt);
     process.removeListener('SIGTERM', terminate);
+    process.removeListener('SIGHUP', hangup);
   }
 }
 
@@ -156,7 +159,7 @@ export function reapStaleChrome(prefix) {
         if (!removed) rmSync(lock, { force: true, recursive: true });
       }
     } catch (error) {
-      if (!['ENOENT', 'ESRCH', 'EACCES', 'EPERM'].includes(error.code) && !(error instanceof SyntaxError)) throw error;
+      if (!['ENOENT', 'ESRCH', 'EACCES', 'EPERM', 'ENOTEMPTY', 'EBUSY'].includes(error.code) && !(error instanceof SyntaxError)) throw error;
     }
   }
 }

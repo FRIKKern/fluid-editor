@@ -32,7 +32,8 @@ export async function startChrome(port, { waitMs = 60000, stopMs = 5000, signal 
     try { return Number(readFileSync(`${dir}/chrome.pid`, 'utf8')); } catch { return null; }
   }
   const chrome = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-  mkdirSync(dir, { mode: 0o700 });
+  // Reserve the owned profile before entering the cleanup path. EEXIST belongs to the other launcher.
+  mkdirSync(dir, { recursive: keepRunning, mode: 0o700 });
   let child;
   try {
     child = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`,

@@ -44,7 +44,7 @@ const setup = (env, ...a) => {
   try { return { code: 0, out: execFileSync(process.execPath, [SETUP, ...a], { env: { ...clean, ...env }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }; } catch (e) { return { code: e.status, out: `${e.stdout || ''}${e.stderr || ''}` }; }
 };
 const port = 1; // a port whose profile folder no lane has
-const missingProfile = (r) => r.out.includes(`missing  profile  ${profileDir(port)} does not exist`);
+const missingProfile = (r) => r.out.includes(`missing  profile  ${profileDir(port)} does not exist. Oracle profiles live only while oracle-headless runs`);
 const setupCases = [
   ['no site set: listed, exit 1', setup({}), (r) => r.code === 1 && /^missing +site +FLUID_ORACLE_SITE is not set/m.test(r.out) && /^skip +live /m.test(r.out) && !/^\S+ +login /m.test(r.out)],
   ['bases stored before the trial: each listed with the flag that stores it', setup({ FLUID_ORACLE_SITE: 'new-trial', CDP_PORT: String(port) }, '--since', '2999-01-01'),
