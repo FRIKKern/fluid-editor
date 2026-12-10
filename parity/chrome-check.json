@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1107,
-  "total": 1107,
+  "pass": 1122,
+  "total": 1122,
   "results": [
     {
       "name": "text",
@@ -3991,6 +3991,66 @@
     },
     {
       "name": "scout sections list 390: the list and its search field are inside the window",
+      "same": true
+    },
+    {
+      "name": "scout 3 1440: double-click focuses Content without an outline",
+      "same": true
+    },
+    {
+      "name": "scout 3 1440: the linked page card uses the link picker page icon",
+      "same": true
+    },
+    {
+      "name": "scout 3 1440: Right Arrow selects Design with visible keyboard focus",
+      "same": true
+    },
+    {
+      "name": "scout 3 1440: the uploaded picture labels the stored WebP size",
+      "same": true
+    },
+    {
+      "name": "scout 3 1440: the Changes link has an 8px gap below Compare and clears Search",
+      "same": true
+    },
+    {
+      "name": "scout 3 1440: choosing Services shows its first template in view",
+      "same": true
+    },
+    {
+      "name": "scout 3 1440: Escape from the section picker returns focus to Add Section",
+      "same": true
+    },
+    {
+      "name": "scout 3 390: double-click focuses Content without an outline",
+      "same": true
+    },
+    {
+      "name": "scout 3 390: the linked page card uses the link picker page icon",
+      "same": true
+    },
+    {
+      "name": "scout 3 390: Right Arrow selects Design with visible keyboard focus",
+      "same": true
+    },
+    {
+      "name": "scout 3 390: the uploaded picture labels the stored WebP size",
+      "same": true
+    },
+    {
+      "name": "scout 3 390: the Changes link has an 8px gap below Compare and clears Search",
+      "same": true
+    },
+    {
+      "name": "scout 3 390: choosing Services shows its first template in view",
+      "same": true
+    },
+    {
+      "name": "scout 3 390: Enter on a narrow category focuses its first visible preview",
+      "same": true
+    },
+    {
+      "name": "scout 3 390: Escape from the section picker returns focus to Add Section",
       "same": true
     },
     {
