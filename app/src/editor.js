@@ -72,7 +72,8 @@ import { stepSections, placeWords, viewSection } from './step-where.js';
 import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutHeld, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { copyHref, linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
-import { SITE_PAGES, activeOption, anchorClash, moveActive, sectionAnchors, syncSuggest } from './link-suggest.js';
+import { activeOption, anchorClash, moveActive, pageLinkGroups, sectionAnchors, syncSuggest } from './link-suggest.js';
+import { pageRoutes } from './page-list.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
 import { lockStart } from './position-shape.js';
 import { eventFormHref } from './calendar-link.js';
@@ -2978,7 +2979,7 @@ function renderBlockPanel() {
 // T12's older dialogs (dialogs.js, CAP-DIALOGS.json): no way out inside them. A press on the section beside one closes
 // it and lets the block go; Escape and a press on its own block leave it open. It sits by the block's right edge, at a
 // height read against the window: 235 to 241 whatever the block's top, so ours holds it to the frame (inferred).
-const dialogPages = () => [...new Set([...(model.header?.nav || []).map((n) => n.label), ...SITE_PAGES])].sort((x, y) => x.localeCompare(y));
+const dialogPages = () => pageRoutes().sort((a, b) => a.title.localeCompare(b.title));
 // Edit gives the first control that takes input the focus, with its ring (CAP-T12PALETTES.json: Chart Type on Chart, read
 // once; CAP-T12DIALOGFOCUS4.json: SoundCloud's live field, Bandsintown and Flickr, rows out under 0005 that still take it, read twice). A row that redraws the dialog keeps the focus on its own control.
 const DIALOG_FIRST = '.dl-row select:not([disabled]), .dl-row input[type="text"]:not([disabled]), .dl-row textarea:not([disabled])';
@@ -2986,7 +2987,7 @@ function renderDialog(b) {
   const d = dialogOf(b), key = JSON.stringify([b, dlgTab]), opening = dialogEl.hidden;
   if (dialogEl.dataset.key !== key) {
     const top = dialogEl.scrollTop, left = dialogEl.querySelector('.dl-grid')?.scrollLeft ?? 0, had = dialogEl.contains(document.activeElement) ? document.activeElement.dataset.dl : null;
-    dialogEl.innerHTML = dialogHtml(b, dlgTab, dialogPages());
+    dialogEl.innerHTML = dialogHtml(b, dlgTab, b.label === 'Page Link' ? dialogPages() : []);
     if (dialogEl.dataset.bid === b.id) { dialogEl.scrollTop = top; const g = dialogEl.querySelector('.dl-grid'); if (g) g.scrollLeft = left; }
     dialogEl.dataset.key = key;
     dialogEl.dataset.bid = b.id;
@@ -6515,6 +6516,7 @@ const linkPop = $('link-popover');
 // A run of typing in an Email or Phone field on a button is one undo step, up to CC, BCC or the
 // close (parity/findings/LINKMENU.json).
 let linkStep = null;
+let linkEmptyTimer;
 function flushLinkStep() {
   if (linkStep === null) return;
   const was = linkStep;
@@ -6525,6 +6527,7 @@ function flushLinkStep() {
 const formMessage = messageBox({ panel: blockPanel, bar: $('msg-bar'), stage, linkPop, openLink: (btn, target) => openLinkPopover(B(sel.sid, sel.bid), (st) => { const r = btn.getBoundingClientRect(); return { left: r.left + r.width / 2 - 164 - st.left, top: r.bottom + 6 - st.top }; }, target) });
 function closeLinkPopover() {
   if (linkPop.hidden) return;
+  clearTimeout(linkEmptyTimer);
   linkPop.hidden = true;
   markLinkBar();
   { const b = sel && B(sel.sid, sel.bid); showHeldLink(blockPanel, b?.type === 'scrolling' && b.id === linkPop.dataset.bid ? b.href : null, siteLinkGroups()); }
@@ -6558,13 +6561,7 @@ function closeLinkPopover() {
 // Read only on an opening on no link yet; opened by Edit on a link it has, the row shows the link as before.
 function scrollLinkHeld(b) { return !linkPop.hidden && !linkTarget && !!linkPop.dataset.fresh && linkPop.dataset.bid === b.id; }
 function siteLinkGroups() {
-  // The oracle lists each page as name and path, e.g. Services/services. Our header stores no
-  // path for most pages, so the path comes from the name when none is stored.
-  const path = (n) => (n.href && n.href !== '#' ? n.href : `/${n.label.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`);
-  const nav = (model.header?.nav || []).map((n) => ({ label: n.label, href: path(n) }));
-  // Pages that exist but are not in the navigation; the oracle lists them last, Home among them.
-  const hidden = SITE_PAGES.map((label) => ({ label, href: path({ label }) })).filter((p) => !nav.some((n) => n.href === p.href));
-  return [{ name: 'This page', pages: sectionAnchors(model.sections) }, { name: 'Main Navigation', pages: nav }, { name: 'Hidden Navigation', pages: hidden }];
+  return [{ name: 'This page', pages: sectionAnchors(model.sections) }, ...pageLinkGroups(pageRoutes(), model.header?.nav || [])];
 }
 function onLinkAction(act, el) {
   const b = B(sel.sid, sel.bid);
@@ -6690,17 +6687,27 @@ function openLinkPopover(b, place, target = null, fromBar = false) {
   const href = target ? target.href : b.href;
   drawLinkPop(linkKind(href), href, target ? target.newTab : !!b.newTab);
 }
-// The list follows the field: the pages whose name or path holds what is typed. One read, for
-// /about; that a name matches too is inferred from the field's "search".
+// The list follows the field: the pages whose name or path holds what is typed (CAP-E7NAMES.json).
 function showLinkList(on) {
-  if (!linkPop.querySelector('.lk-input')) return;
+  const input = linkPop.querySelector('.lk-input');
+  if (!input) return;
   linkListOn = on;
-  const v = linkPop.querySelector('.lk-input').value.trim().toLowerCase();
+  const query = input.value.trim(), v = query.toLowerCase();
   for (const pg of linkPop.querySelectorAll('.lk-page')) pg.hidden = !!v && !pg.getAttribute('aria-label').toLowerCase().includes(v);
   for (const set of linkPop.querySelectorAll('.lk-set')) set.hidden = !set.querySelector('.lk-page:not([hidden])');
   const list = linkPop.querySelector('.lk-pages');
   list.hidden = !on || !linkPop.querySelector('.lk-set:not([hidden])');
-  syncSuggest(linkPop.querySelector('.lk-input'), list);
+  const empty = linkPop.querySelector('.lk-empty');
+  const message = on && query && list.hidden ? `No page matches “${query}”` : '';
+  clearTimeout(linkEmptyTimer);
+  const updateStatus = () => {
+    if (linkPop.hidden || !linkPop.contains(empty) || empty.textContent === message) return;
+    empty.textContent = message;
+    placeLinkPop();
+  };
+  if (message) linkEmptyTimer = setTimeout(updateStatus, 300);
+  else updateStatus();
+  syncSuggest(input, list);
 }
 // A page from the list, by a press or by Enter on the one the arrow keys reached.
 function pickPage(href) {
@@ -11746,7 +11753,7 @@ function replacePage(next, label) {
 $('reset').addEventListener('click', () => replacePage(startModel(), page ? 'Reset to the imported page' : 'Reset to the demo page'));
 const watchPageDrop = bindPageFile({ read: () => { if (editing) finishTextEdit(); return model; }, replace: (next) => replacePage(next, 'Opened a page file'), told: (t) => { note(t); updateUi(); } });
 // Before a byte is written: broken site links, missing anchors and lost pictures, with Export anyway, Cancel and Show (export-check.js).
-const exportCheck = (only, back) => checkBeforeExport({ models: siteModels(page, model), current: page, open: model, only, back, read: (src) => fetch(src).then((r) => r.blob()),
+const exportCheck = (only, back, wholeSite = false) => checkBeforeExport({ models: siteModels(page, model), current: page, open: model, only, wholeSite, back, read: (src) => fetch(src).then((r) => r.blob()),
   show: (r) => { if ((r.name ?? null) === (page ?? null)) showProblem(r); else { handShow(r); goPage(pageHref(r.name)); } } });
 // Show: the block selected with its panel open, or the section's own panel for its background.
 function showProblem(r) {
@@ -11800,7 +11807,7 @@ $('export-zip').addEventListener('click', async () => {
   note(`Exported ${saveFile(zipFiles(files), fileName(model.title, 'zip'), 'application/zip')} with ${pics} picture${pics === 1 ? '' : 's'}${shrinkNote({ phones: files.length - 1 - pics })}${fontsNote(fonts)}${leftOutNote(left)}`);
   updateUi();
 });
-bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); }, check: exportCheck }); // export-site.js
+bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); }, check: (only, back) => exportCheck(only, back, true) }); // export-site.js
 // The Export dialog (export-dialog.js): the Pages menu's Export… row and Find an action open it; it writes as the
 // developer menu's buttons do, then shows what it saved at the bottom of the window.
 const readForExport = () => { if (editing) finishTextEdit(); return model; };
@@ -11811,7 +11818,7 @@ const exportDialog = bindExportDialog({
   write: {
     site: async (opts, back) => {
       const open = readForExport();
-      if (!(await exportCheck(sitePages().map(({ name }) => name ?? null), back))) return null;
+      if (!(await exportCheck(sitePages().map(({ name }) => name ?? null), back, true))) return null;
       return writeSiteZip(open, page, opts);
     },
     onefile: () => writeOneFile(readForExport(), page),
