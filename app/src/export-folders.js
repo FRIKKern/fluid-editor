@@ -1,10 +1,10 @@
 // Export Site's Folders choice (ours, the usual static-site layout): beside the Export Site button, kept in this browser.
 // With it on, the zip holds index.html for the home page and <page>/index.html for every other page (about.html becomes
 // about/index.html, a -2 name its own folder), so a static host opens them at /about/. 404.html, site.css and site.js
-// stay at the top. Each file's links to the site's files (header nav, text links, Buttons, ?find links, site.css,
-// site.js) are written relative to its own folder, so the site also opens from the unzipped folder.
+// stay at the top. A ZIP without a site address links directly to each index.html for browsing from disk. With a site
+// address, Folders uses directory URLs and 404.html links from the site root, wherever the host serves the error page.
 import { rewriteExportLinkAttributes } from './export-page-links.js';
-import { assertExportPaths, encodeFilePath } from './export-paths.js';
+import { archiveUp, assertExportPaths, encodeFilePath, siteRootPath } from './export-paths.js';
 
 export { assertExportPaths, encodeFilePath, exportPathKey, isExportPath, isSiteAssetPath } from './export-paths.js';
 
@@ -149,7 +149,8 @@ export function rewriteFileLinks(html, names, hrefOf, { home = names[0], routes 
     if (!path) return href.startsWith('/') && home !== undefined ? hrefOf(home, suffix, key, tag) : undefined;
     const route = routes?.get(path.toLowerCase());
     const file = find(byPath, encoded) ?? find(byName, path);
-    const target = href.startsWith('/') ? route ?? file : file ?? route;
+    // Bare index is the page route when it exists. / and index.html name the home entry.
+    const target = href.startsWith('/') || path.toLowerCase() === 'index' ? route ?? file : file ?? route;
     const name = target ?? routes?.get(path.replace(/\.html$/i, '').toLowerCase());
     return name === undefined ? undefined : hrefOf(name, suffix, key, tag);
   }, { normalize: true });
@@ -160,7 +161,7 @@ const folderPath = (name, home) => (name === home ? 'index.html'
   : name.endsWith('.html') && name !== '404.html' ? `${name.replace(/\.html$/, '')}/index.html` : name);
 
 // Rewrite links after names and layout are known. Relative paths climb only back to the archive root.
-export function layoutFiles(files, { folders = false, routes } = {}) {
+export function layoutFiles(files, { folders = false, routes, address = '' } = {}) {
   const names = files.map((f) => f?.name);
   assertExportPaths(names);
   const home = names.includes('index.html') ? 'index.html' : names.find((n) => n.endsWith('.html') && n !== '404.html');
@@ -170,11 +171,11 @@ export function layoutFiles(files, { folders = false, routes } = {}) {
   return files.map((f) => {
     const name = place.get(f.name);
     if (typeof f.text !== 'string' || !f.name.endsWith('.html')) return { ...f, name };
-    const up = '../'.repeat(name.split('/').length - 1);
+    const prefix = address && name === '404.html' ? siteRootPath(address) : archiveUp(name);
     const text = rewriteFileLinks(f.text, names, (to, suffix) => {
       const path = place.get(to);
-      const target = folders ? path.replace(/(^|\/)index\.html$/, '$1') : path;
-      return (up + encodeFilePath(target) || './') + suffix;
+      const target = folders && address ? path.replace(/(^|\/)index\.html$/, '$1') : path;
+      return (prefix + encodeFilePath(target) || './') + suffix;
     }, { home, routes });
     return { ...f, name, text };
   });

@@ -30,14 +30,14 @@ export default ({ query }) => {
   const files = siteFiles(models, 'body{}'), file = (n) => files.find((f) => f.name === n)?.text || '';
   const loads = (n) => file(n).includes(`<script src="${INDEX_FILE}"></script>`);
   query(files.some((f) => f.name === INDEX_FILE) && /^window\.__searchIndex = \{"pages":/.test(file(INDEX_FILE)), `siteFiles: holds ${INDEX_FILE}, got ${JSON.stringify(files.map((f) => f.name))}`);
-  query(loads('home.html') && !loads('about.html'), "siteFiles: Home's html (a Search Field) loads search-index.js, About's (none) does not");
-  query(file('home.html').includes('<a href="about.html" data-page="about.html">About</a>') && !file('home.html').includes('data-page="secret.html"') && !file('home.html').includes('data-page="home.html"'),
+  query(loads('index.html') && !loads('about.html'), "siteFiles: Home's html (a Search Field) loads search-index.js, About's (none) does not");
+  query(file('index.html').includes('<a href="about.html" data-page="about.html">About</a>') && !file('index.html').includes('data-page="secret.html"') && !file('index.html').includes('data-page="index.html"'),
     "siteFiles: Home's template links About, not itself or the hidden page");
-  query(['home.html', 'about.html', 'secret.html'].every((n) => file(n).includes(FIND_MARK_SCRIPT)), 'siteFiles: every page marks ?find= words');
+  query(['index.html', 'about.html', 'secret.html'].every((n) => file(n).includes(FIND_MARK_SCRIPT)), 'siteFiles: every page marks ?find= words');
   query(!siteFiles([about, secret], 'body{}').some((f) => f.name === INDEX_FILE), 'siteFiles: a site with no Search Field writes no index');
 
   const folders = folderFiles(files), homeFolder = folders.find((f) => f.name === 'index.html')?.text || '';
-  query(homeFolder.includes('<a href="about/" data-page="about.html">') && homeFolder.includes(`src="${INDEX_FILE}"`), 'folderFiles: the index links go relative, as the page links do');
+  query(homeFolder.includes('<a href="about/index.html" data-page="about.html">') && homeFolder.includes(`src="${INDEX_FILE}"`), 'folderFiles: the index links go relative, as the page links do');
 
   let parsed = '';
   try { new Function(INDEX_SEARCH_SCRIPT); new Function(file(INDEX_FILE)); new Function(FIND_MARK_SCRIPT); parsed = 'ok'; } catch (e) { parsed = String(e); }
