@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1157,
-  "total": 1157,
+  "pass": 1163,
+  "total": 1163,
   "results": [
     {
       "name": "text",
@@ -3695,6 +3695,30 @@
     },
     {
       "name": "Export preflight: generated Text, Markdown and legacy fragments work while a missing fragment is reported",
+      "same": true
+    },
+    {
+      "name": "image editor phone: Edit, then Edit image, opens the editor at 390 by real presses",
+      "same": true
+    },
+    {
+      "name": "image editor phone: on Crop the picture keeps the width under the bar",
+      "same": true
+    },
+    {
+      "name": "image editor phone: the bar is one row, nothing overlaps, all of it inside 390",
+      "same": true
+    },
+    {
+      "name": "image editor phone: each Crop tool, ratios to Reset and Straighten, is clear of the picture and reachable",
+      "same": true
+    },
+    {
+      "name": "image editor phone: Save size and Format are reachable",
+      "same": true
+    },
+    {
+      "name": "image editor phone: 1:1 pressed, then Save, writes a square picture to the block",
       "same": true
     },
     {
