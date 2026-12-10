@@ -102,12 +102,42 @@ export function textBarHtml(style, open, color = null, custom = null, checked = 
   const palette = `<div class="tx-swatches">${swatches.map(([l, k, rgb]) => `<label class="tx-swatch"><span style="background:${rgb}"></span><input type="checkbox" aria-label="${l}" data-fmt="color" data-v="${k}" tabindex="${k === stop ? 0 : -1}" ${color === k ? 'checked' : ''}></label>`).join('')}</div>`;
   const customTab = custom && `<div class="tx-cmap"><i class="tx-cthumb" role="slider" tabindex="0" aria-label="Color Map" ${mapAria(custom.s ?? 0, custom.v ?? 0)}></i></div><div class="tx-chue"><i class="tx-cthumb" role="slider" tabindex="0" aria-label="Hue slider" ${hueAria(custom.h ?? 0)}></i></div><div class="tx-cfields"><input type="text" aria-label="Hex" spellcheck="false" value="${custom.hex}"><input type="text" aria-label="Alpha" value="100%">${recentEyeHtml('tx-ceye')}</div>${recentRowHtml('tx-crecent')}`;
   const colorMenu = open === 'color' ? `<div class="tx-pop tx-colors${custom ? ' is-custom' : ''}" role="dialog" aria-label="Text Color"><div class="tx-ctabs" role="tablist">${tab('Palette', !custom)}${tab('Custom', !!custom)}</div>${custom ? customTab : palette}</div>` : '';
-  return `<div class="tx-row">${items}${count}</div>${styleMenu}${alignMenu}${colorMenu}${open === 'marker' && list ? listMarkerMenuHtml(list) : ''}`;
+  // The arrows over the row's ends show when it scrolls (editor-shell.css #text-bar.is-scroll): a pointer's way along it.
+  // The keys need none, as the focus brings each tool into view (revealInRow), so they are out of the Tab order and hidden.
+  const arrows = ['left', 'right'].map((d) => `<button type="button" class="tx-scroll is-${d}" data-tx-scroll="${d === 'left' ? -1 : 1}" tabindex="-1" aria-hidden="true" aria-label="Scroll the tools ${d}">${svg(d === 'left' ? '<path d="M14 6l-6 6 6 6"/>' : '<path d="M10 6l6 6-6 6"/>')}</button>`).join('');
+  return `<div class="tx-row">${items}${count}</div>${arrows}${styleMenu}${alignMenu}${colorMenu}${open === 'marker' && list ? listMarkerMenuHtml(list) : ''}`;
 }
 
-// 58px above the block's top edge, its left edge on the block's (oracle screenshot), kept
-// inside the canvas.
-export function textBarPosition(block, frame, stage) {
+// Where the bar goes. The oracle's place wherever it fits: 58px above the block's top edge, its left edge on the block's
+// (oracle screenshot, TEXTBAR.json: read on a block at the left only). Ours past that, as the oracle was never read near an
+// edge (scout 4, 2026-12-10: a right-hand heading's bar ran 300 px off a 1440 window). `bar` is the bar's own size.
+// - Across: a bar that would end past the stage's right edge slides left until it ends TX_EDGE inside it, never closer than
+//   4px to the stage's left edge. It stays above the block, so sliding never covers the words being written.
+// - Down: with no room above the block in the frame (a block high in the view), the bar sits 14px under the block, the
+//   oracle's gap between bar and block, when it fits there inside the frame and the stage; only with no room either side does
+//   it keep the old place clamped 4px under the frame's top.
+// A bar wider than the stage less TX_EDGE on each side scrolls within itself (editor.js placeTextBar, editor-shell.css).
+export const TX_EDGE = 8;
+export function textBarPosition(block, frame, stage, bar = { width: 0, height: 44 }) {
   const ox = frame.left - stage.left, oy = frame.top - stage.top;
-  return { left: Math.max(4, ox + block.left + 1), top: Math.max(oy + 4, oy + block.top - 58) };
+  const right = stage.width - TX_EDGE;
+  let left = Math.max(4, ox + block.left + 1);
+  if (left + bar.width > right) left = Math.max(4, right - bar.width);
+  const above = oy + block.top - 58;
+  if (above >= oy + 4) return { left, top: above };
+  const below = oy + block.bottom + 14, floor = Math.min(oy + frame.height, stage.height) - TX_EDGE;
+  if (bar.height && below + bar.height <= floor) return { left, top: below };
+  return { left, top: oy + 4 };
+}
+
+// Keeps a bar tool the focus reached in view in a bar that scrolls (the arrows' room at either end kept clear).
+export function revealInRow(button, pad = 40) {
+  const row = button?.closest?.('.tx-row');
+  if (!row || row.scrollWidth <= row.clientWidth) return;
+  const all = row.querySelectorAll('button:not(:disabled)');
+  if (button === all[0]) { row.scrollLeft = 0; return; } // the first tool and the last show the row's very ends, the word count too
+  if (button === all[all.length - 1]) { row.scrollLeft = row.scrollWidth; return; }
+  const r = row.getBoundingClientRect(), b = button.getBoundingClientRect();
+  if (b.left < r.left + pad) row.scrollLeft -= r.left + pad - b.left;
+  else if (b.right > r.right - pad) row.scrollLeft += b.right - (r.right - pad);
 }

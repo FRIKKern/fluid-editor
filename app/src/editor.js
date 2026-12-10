@@ -107,7 +107,7 @@ import { hitKeys } from './addsec-search.js';
 import { bindLayersWalk } from './layers-walk.js';
 import { convert, convertTargets, convertMenuHtml } from './convert-block.js';
 import { addBlockMenuHtml, addTileNames, layersPanelHtml, contextMenuHtml, arrangeMenuHtml, copyPropsMenuHtml, pastePropsMenuHtml, buttonStyleMenuHtml, keepLayersFocus, NO_PROPERTIES } from './menus.js';
-import { textBarHtml, textBarPosition } from './text-bar.js';
+import { textBarHtml, textBarPosition, revealInRow, TX_EDGE } from './text-bar.js';
 import { toggleStates, syncToggles } from './text-toggles.js';
 import { blockCountHtml } from './text-count.js';
 import { currentList, setListMarker, setListAccent, listMarkerCss } from './list-markers.js';
@@ -7154,21 +7154,56 @@ function renderTextBar() {
   // A bar button holding the focus keeps it through the redraw: a style picked from the keyboard moves the selection, and
   // the selectionchange that follows draws the bar again after text-menu-keys.js gave Text Style the focus (ours, J14).
   const kept = textBar.contains(document.activeElement) && document.activeElement.matches('.tx-row button[data-fmt]') ? document.activeElement.dataset.fmt : null;
+  const scrolled = textBar.querySelector('.tx-row')?.scrollLeft || 0; // a bar that scrolls keeps its place through the redraw
   textBar.innerHTML = textBarHtml(fmt.currentStyle(editing.ce, win.getSelection()), textMenu, textMenu === 'color' ? currentColorKey() : null, textMenu === 'color' ? customColor : null, toggleStates(editing.ce, win.getSelection(), editing.strikeNext), textMenu === 'color' ? textSwatches() : undefined, currentList(editing.ce, win.getSelection()), blockCountHtml(editing.ce.innerText, selectedIn(editing.ce), model.lang || 'en'));
+  textBar.hidden = false; // drawn before it is measured
+  fitTextRow(scrolled);
   if (kept) textBar.querySelector(`.tx-row button[data-fmt="${kept}"]`)?.focus({ preventScroll: true });
   paintCustomColor();
-  // The color popover is centred under its button, 6px below it (TEXTCOLOR.json).
+  // The color popover is centred under its button, 6px below it (TEXTCOLOR.json); List Marker's menu under its button. Read
+  // against the bar's box, so a scrolled row moves them with their buttons; Text Style's menu goes with its button by as much.
+  const tq = textBar.getBoundingClientRect(), at = (b) => { const q = b.getBoundingClientRect(); return { left: q.left - tq.left, top: q.top - tq.top, width: q.width, height: q.height }; };
   const cp = textBar.querySelector('.tx-colors'), cb = textBar.querySelector('[data-fmt="color-menu"]');
-  if (cp && cb) { cp.style.left = `${cb.offsetLeft + cb.offsetWidth / 2 - 127}px`; cp.style.top = `${cb.offsetTop + cb.offsetHeight + 6}px`; }
+  if (cp && cb) { const q = at(cb); cp.style.left = `${q.left + q.width / 2 - 127}px`; cp.style.top = `${q.top + q.height + 6}px`; }
   const mp = textBar.querySelector('.tx-markers'), mb = textBar.querySelector('[data-fmt="marker-menu"]'); // List Marker's menu, under its button
-  if (mp && mb) mp.style.left = `${mb.offsetLeft}px`;
+  if (mp && mb) mp.style.left = `${at(mb).left}px`;
+  const sp = textBar.querySelector('.tx-styles'), row = textBar.querySelector('.tx-row');
+  if (sp && row.scrollLeft) sp.style.left = `${Math.max(0, 46 - row.scrollLeft)}px`;
   placeTextBar();
   textBar.hidden = false;
 }
+// A bar wider than the stage less TX_EDGE each side is one row that scrolls, with an arrow over each end that has more
+// (text-bar.js, ours: at 390 px the bar is about 890 px wide). Chosen over a More menu: folding Outdent, Indent and Clear
+// Formatting saves about 130 px, still twice a phone's width, and folding enough to fit would hide Bold or Link behind a
+// press. A scrolling row keeps the oracle's order, every tool one press away, and Alt+F10 and the arrows still walk them all.
+function fitTextRow(scrolled = 0) {
+  const row = textBar.querySelector('.tx-row');
+  if (!row) return;
+  textBar.style.setProperty('--tx-max', `${Math.floor(stage.getBoundingClientRect().width - 2 * TX_EDGE)}px`);
+  textBar.classList.toggle('is-scroll', row.scrollWidth > row.clientWidth + 1);
+  row.scrollLeft = scrolled;
+  textRowEnds();
+}
+function textRowEnds() {
+  const row = textBar.querySelector('.tx-row'), on = textBar.classList.contains('is-scroll');
+  textBar.classList.toggle('more-left', on && row.scrollLeft > 1);
+  textBar.classList.toggle('more-right', on && row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
+}
+textBar.addEventListener('scroll', (e) => { if (e.target.matches?.('.tx-row')) textRowEnds(); }, true);
+textBar.addEventListener('focusin', (e) => { if (e.target.matches?.('.tx-row button')) revealInRow(e.target); });
 function placeTextBar() {
-  const p = textBarPosition(blockEl(editing.bid).getBoundingClientRect(), frame.getBoundingClientRect(), stage.getBoundingClientRect());
+  const st = stage.getBoundingClientRect(), row = textBar.querySelector('.tx-row'), rq = row?.getBoundingClientRect();
+  const p = textBarPosition(blockEl(editing.bid).getBoundingClientRect(), frame.getBoundingClientRect(), st, { width: rq?.width || 0, height: rq?.height || 44 });
   textBar.style.left = `${p.left}px`;
   textBar.style.top = `${p.top}px`;
+  // An open menu or popover stays inside the stage too: slid back by as much as it would cross an edge.
+  for (const pop of textBar.querySelectorAll('.tx-pop')) {
+    pop.style.translate = '';
+    const q = pop.getBoundingClientRect();
+    let dx = Math.min(0, st.right - TX_EDGE - q.right);
+    if (q.left + dx < st.left + TX_EDGE) dx = st.left + TX_EDGE - q.left;
+    if (dx) pop.style.translate = `${Math.round(dx)}px 0`;
+  }
 }
 // A scroll or a resize moves the bar; while a style or colour is previewed (or about to be) it only moves, as a redraw
 // would end the preview: a Heading 1 shown grows the block, and its resize put the words back (text-preview.js).
@@ -7339,6 +7374,8 @@ function pickedTextColor(hex) {
 // Buttons keep the text selection: no focus change on mousedown.
 textBar.addEventListener('mousedown', (e) => { if (e.target.closest('button, .tx-swatch, .tx-cmap, .tx-chue')) e.preventDefault(); });
 textBar.addEventListener('click', (e) => {
+  const arrow = e.target.closest('[data-tx-scroll]');
+  if (arrow) { const row = textBar.querySelector('.tx-row'); row.scrollBy({ left: Number(arrow.dataset.txScroll) * Math.max(80, row.clientWidth - 120), behavior: 'smooth' }); return; }
   const recent = e.target.closest('[data-recent-color]');
   if (recent && editing) { pickedTextColor(recent.dataset.recentColor); return; }
   if (e.target.closest('[data-recent-eye]') && editing) { const ed = editing; pickScreenColor().then((rgb) => { if (rgb && editing === ed && customColor) pickedTextColor(toHex(rgb).toUpperCase()); }); return; }

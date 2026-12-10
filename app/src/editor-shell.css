@@ -762,9 +762,20 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .tx-btn { width: 40px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 3px; background: transparent; color: #0e0e0e; cursor: pointer; }
 .tx-btn:hover:not(:disabled) { background: #f2f2f2; }
 .tx-btn[data-unbuilt] { cursor: default; }
-.tx-style { height: 36px; padding: 0 8px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 3px; background: transparent; font: 15px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; cursor: pointer; }
+.tx-style { flex: none; white-space: nowrap; height: 36px; padding: 0 8px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 3px; background: transparent; font: 15px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; cursor: pointer; }
 .tx-style:hover, .tx-style[aria-expanded="true"] { background: #f2f2f2; }
 .tx-sep { width: 1px; height: 20px; background: #e7e7e7; margin: 0 4px; flex: none; }
+/* The text bar keeps one line at any width: its row is as wide as its tools, never more than the stage less 8px each side
+   (--tx-max, editor.js fitTextRow); a wider one scrolls, with an arrow over each end that has more (text-bar.js, ours). */
+#text-bar .tx-row { box-sizing: border-box; width: max-content; max-width: var(--tx-max, none); }
+#text-bar .tx-row > * { flex: none; }
+#text-bar.is-scroll .tx-row { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+#text-bar.is-scroll .tx-row::-webkit-scrollbar { display: none; }
+.tx-scroll { display: none; position: absolute; top: 0; z-index: 1; width: 40px; height: 44px; padding: 0; border: 0; align-items: center; color: #0e0e0e; cursor: pointer; }
+.tx-scroll.is-left { left: 0; justify-content: flex-start; padding-left: 2px; border-radius: 6px 0 0 6px; background: linear-gradient(to right, #fff 55%, rgba(255, 255, 255, 0)); }
+.tx-scroll.is-right { right: 0; justify-content: flex-end; padding-right: 2px; border-radius: 0 6px 6px 0; background: linear-gradient(to left, #fff 55%, rgba(255, 255, 255, 0)); }
+#text-bar.more-left .tx-scroll.is-left, #text-bar.more-right .tx-scroll.is-right { display: inline-flex; }
+.tx-scroll:hover svg { background: #f2f2f2; border-radius: 3px; }
 .tx-count { margin-left: 6px; padding: 0 6px; flex: none; white-space: nowrap; font: 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #767676; cursor: default; } /* the word count (text-count.js, ours) */
 .tx-pop { position: absolute; top: 48px; background: #fff; border-radius: 6px; box-shadow: rgba(0, 0, 0, 0.12) 0 6px 24px 0, rgba(0, 0, 0, 0.08) 0 0 1px 0; padding: 6px; }
 .tx-styles { left: 46px; display: flex; flex-direction: column; min-width: 210px; }
