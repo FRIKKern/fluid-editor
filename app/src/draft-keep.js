@@ -350,7 +350,7 @@ export function keepDraft(key, modelJson, savedJson, win = globalThis, baseline 
   } catch {}
 }
 const clock = (at) => { const d = new Date(at); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-// restore(model) puts the draft on the canvas; the bar goes either way.
+// restore(model) puts the draft on the canvas. If it fails, the offer stays so the draft can still be discarded.
 export async function offerDraft(key, savedJson, restore, win = globalThis, baseline = draftBaseline(win, key)) {
   const slotKey = draftKey(key);
   const current = recoveryGuard(win, key, false, baseline);
@@ -397,8 +397,25 @@ export async function offerDraft(key, savedJson, restore, win = globalThis, base
   bar.setAttribute('role', 'status');
   const text = document.createElement('span');
   text.textContent = Number.isFinite(d.at) ? `Unsaved changes from ${clock(d.at)} were found` : 'Unsaved changes from an earlier visit were found';
-  const button = (label, act) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.addEventListener('click', () => { slot.remove(); act(); }); return b; };
-  bar.append(text, button('Restore', () => restore(d.model)), button('Discard', () => clearDraft(key, savedJson, win, baseline)));
+  const button = (label, style, act) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = style;
+    b.textContent = label;
+    b.addEventListener('click', act);
+    return b;
+  };
+  bar.append(text, button('Restore', 'btn btn-primary', () => {
+    try {
+      restore(d.model);
+      slot.remove();
+    } catch {
+      text.textContent = 'Could not restore unsaved changes';
+    }
+  }), button('Discard', 'btn', () => {
+    slot.remove();
+    clearDraft(key, savedJson, win, baseline);
+  }));
   slot.append(bar);
   document.getElementById('top-bar').after(slot);
   return bar;

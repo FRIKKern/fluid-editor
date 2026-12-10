@@ -45,6 +45,9 @@ const CROP_ACTS = [
 const RESET_TOP = { adjust: 707 + 77 * (ADJUST.length - 7), crop: 589 };
 const fill = (min, max, v) => { const at = (x) => ((x - min) / (max - min)) * 100, z = at(Math.max(min, Math.min(max, 0))); return `--from:${Math.min(z, at(v))}%;--to:${Math.max(z, at(v))}%`; };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Narrower than this the tools sit under the picture (ours): the oracle was read at 1440 only, and its 320 px panel
+// beside the picture leaves a phone no room for either.
+const PHONE_MAX = 700;
 
 // opener: the control that opened it, which takes the focus back on close while it is still on the page.
 // blockAspect: the width over height of the block it came from, for Crop's Fit to block; none leaves that off.
@@ -75,12 +78,21 @@ function start(img, onSave, onFail, opener, blockAspect, inks, focal) {
   root.innerHTML = `<div class="ie-bar"><button type="button" class="ie-save" data-ie="save">Save</button><button type="button" class="ie-cancel" data-ie="cancel">Cancel</button>`
     + `<button type="button" class="ie-hist" aria-label="Undo" title="Undo" data-ie="undo" disabled>${svg('<path d="M8 7L4 11l4 4M4 11h11a5 5 0 0 1 0 10h-3"/>')}</button><button type="button" class="ie-hist" aria-label="Redo" title="Redo" data-ie="redo" disabled>${svg('<path d="M16 7l4 4-4 4M20 11H9a5 5 0 0 0 0 10h3"/>')}</button>`
     + `<button type="button" class="ie-hist ie-compare" aria-label="Compare" aria-pressed="false" data-ie="compare">${svg('<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M12 3v18"/><path d="M12 5h8v14h-8z" fill="currentColor" stroke="none"/>')}</button>`
-    + (LAST ? '<button type="button" class="ie-recall" data-ie="recall">Apply last edits</button>' : '') + sizeListHtml(pick, formatListHtml(fmt))
+    // More (ours): when Apply last edits, Save size and Format do not fit between Compare and the tabs (fitBar), they sit
+    // in one popover under it, as the editor's View menu holds the top bar's switches (#2045).
+    + `<button type="button" class="ie-hist ie-more" aria-label="More options" title="More options" aria-expanded="false" aria-controls="ie-extra" data-ie="more" hidden>${svg('<circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/>')}</button>`
+    + `<div class="ie-extra" id="ie-extra">${LAST ? '<button type="button" class="ie-recall" data-ie="recall">Apply last edits</button>' : ''}${sizeListHtml(pick, formatListHtml(fmt))}</div>`
     + `<div class="ie-tabs" role="tablist">${TABS.map(([k, l, d]) => `<button type="button" role="tab" class="ie-tab" id="ie-tab-${k}" aria-label="${l}" aria-controls="ie-panel" data-ie-tab="${k}">${svg(d)}<span class="ie-tip">${l}</span></button>`).join('')}</div></div>`
     + '<div class="ie-panel" id="ie-panel" role="tabpanel"></div><canvas class="ie-canvas"></canvas><div class="ie-frame" hidden></div><div class="ie-under"></div>'
     + '<div class="ie-zoom" role="group" aria-label="Zoom"><output aria-live="polite"></output><button type="button" data-ie="zoom-fit">Fit</button><button type="button" data-ie="zoom-100">100%</button></div>';
   document.body.append(root);
   const canvas = root.querySelector('.ie-canvas'), frame = root.querySelector('.ie-frame'), under = root.querySelector('.ie-under'), panel = root.querySelector('.ie-panel'), zoomBox = root.querySelector('.ie-zoom');
+  const more = root.querySelector('[data-ie="more"]'), extra = root.querySelector('.ie-extra'), tabsEl = root.querySelector('.ie-tabs');
+  // A phone (ours; the oracle was read at 1440 only): the picture on top, under it Straighten or Strength and the zoom,
+  // then the tabs, then the tab's tools in a panel that scrolls. The bar keeps Save, Cancel, Undo, Redo, Compare and More.
+  let phone = false, shownTab = null;
+  const setPhone = () => { phone = innerWidth < PHONE_MAX; root.classList.toggle('ie-phone', phone); };
+  setPhone();
   frame.tabIndex = 0; frame.setAttribute('role', 'group'); frame.setAttribute('aria-label', 'Crop frame');
 
   // Set g to the picture's own pixels as they are drawn at outW by outH: turned, flipped, straightened, the crop or all.
@@ -115,14 +127,30 @@ function start(img, onSave, onFail, opener, blockAspect, inks, focal) {
     return [q.x, q.y];
   }
   function placed() {
-    const maxW = innerWidth - 364, maxH = innerHeight - (tab === 'adjust' ? 123 : 199), [W, H] = turned(NW, NH, st.rot);
+    const [sx, sy, maxW, maxH] = frameOf().stage, [W, H] = turned(NW, NH, st.rot);
     const b = tab === 'crop' ? [0, 0, 1, 1] : st.box, w = b[2] * W, h = b[3] * H, fit = Math.min(maxW / w, maxH / h) * dpr;
     const z = tab === 'crop' || !view.z ? fit : Math.max(fit, view.z), k = z / dpr, dw = Math.round(w * k), dh = Math.round(h * k);
     // Zoomed in, the picture covers the stage: the pan stops at its edges.
     const px = dw > maxW ? Math.max(-(dw - maxW) / 2, Math.min((dw - maxW) / 2, view.x)) : 0, py = dh > maxH ? Math.max(-(dh - maxH) / 2, Math.min((dh - maxH) / 2, view.y)) : 0;
     // Drawn at the zoomed size up to the picture's own pixels, and at most 16 million of them.
     const most = Math.min(Math.max(fit, 1), Math.sqrt(16e6 / (w * h))), back = Math.min(z, most) / z;
-    return { left: Math.round(22 + maxW / 2 - dw / 2 + px), top: Math.round(89 + (maxH - dh) / 2 + py), w: dw, h: dh, z, fit, px, py, back, stage: [22, 89, maxW, maxH], pictureWidth: ((dw * dpr * back) / b[2]) };
+    return { left: Math.round(sx + maxW / 2 - dw / 2 + px), top: Math.round(sy + (maxH - dh) / 2 + py), w: dw, h: dh, z, fit, px, py, back, stage: [sx, sy, maxW, maxH], pictureWidth: ((dw * dpr * back) / b[2]) };
+  }
+  // Where the picture may sit: beside the 320 px panel (the oracle's), or on a phone a band under the bar whose height
+  // leaves the panel the larger part of the window; under it a 60 px row, the 48 px tabs, then the panel.
+  function frameOf() {
+    if (!phone) return { stage: [22, 89, innerWidth - 364, innerHeight - (tab === 'adjust' ? 123 : 199)] };
+    const h = Math.round(Math.max(140, Math.min(420, (innerHeight - 56) * 0.4))), under = 68 + h + 8;
+    return { stage: [16, 68, innerWidth - 32, h], under, tabs: under + 60, panel: under + 108 };
+  }
+  // On a phone the rows under the picture take their places from frameOf; Straighten or Strength leaves room for the zoom.
+  function placeChrome() {
+    if (!phone) return;
+    const f = frameOf();
+    root.style.setProperty('--ie-under-top', `${f.under}px`);
+    root.style.setProperty('--ie-tabs-top', `${f.tabs}px`);
+    root.style.setProperty('--ie-panel-top', `${f.panel}px`);
+    root.style.setProperty('--ie-under-right', `${zoomBox.hidden ? 16 : 16 + zoomBox.offsetWidth + 12}px`);
   }
   // The canvas where it stands; zoomed in, clipped to the stage.
   function placeCanvas() {
@@ -134,6 +162,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks, focal) {
     zoomBox.dataset.fit = String(Math.round(box.fit * 100));
     zoomBox.querySelector('output').textContent = `${Math.round(box.z * 100)}%`;
     zoomBox.querySelector('[data-ie="zoom-fit"]').setAttribute('aria-pressed', String(!zoomed));
+    placeChrome();
   }
   // Zoom to z about a point on the screen: the picture's point under it stays there.
   function zoomTo(z, cx, cy) {
@@ -182,7 +211,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks, focal) {
   }
   const weigh = () => {
     clearTimeout(weighing);
-    weighing = setTimeout(() => { if (!root.isConnected) return; try { const o = output(true); root.querySelector('.ie-weight').textContent = weightText(o.src, o.scale); root.querySelector('.ie-fmt-note').textContent = formatNote(o.f); } catch { /* left as it was */ } }, 400);
+    weighing = setTimeout(() => { if (!root.isConnected) return; try { const o = output(true); root.querySelector('.ie-weight').textContent = weightText(o.src, o.scale); root.querySelector('.ie-fmt-note').textContent = formatNote(o.f); fitBar(); } catch { /* left as it was */ } }, 400);
   };
   const soon = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; paint(); }); };
 
@@ -256,9 +285,9 @@ function start(img, onSave, onFail, opener, blockAspect, inks, focal) {
     return `${title}<div class="ie-list">${FILTER_ORDER.map((n) => { const on = (st.filter || 'Original') === n, orig = n === 'Original', ours = MORE_ORDER.includes(n); return `<button type="button" class="ie-tile${on ? ' is-on' : ''}" aria-label="${n}" aria-pressed="${on}"${ours ? ` title="${n} · Ours: not read on the oracle"` : ''} tabindex="${on ? 0 : -1}" data-ie-filter="${n}"><canvas width="130" height="130" data-ie-thumb="${n}"></canvas>${orig ? '<em class="ie-orig"></em>' : `<em class="ie-chip">${n}</em>`}</button>`; }).join('')}</div>`;
   }
   function underHtml() {
-    const cx = 22 + (innerWidth - 364) / 2;
-    if (tab === 'crop') return `<div class="ie-straight" style="left:${cx - 153}px;top:${innerHeight - 77}px"><span aria-hidden="true">${svg('<rect x="6" y="7" width="12" height="10" transform="rotate(-20 12 12)"/>', 18)}</span><input type="range" class="ie-range" aria-label="Straighten" data-ie-straight min="-30" max="30" step="1" value="${st.straighten}" style="${fill(-30, 30, st.straighten)}"><span aria-hidden="true">${svg('<rect x="6" y="7" width="12" height="10" transform="rotate(20 12 12)"/>', 18)}</span></div>`;
-    if (tab === 'filter' && st.filter) return `<div class="ie-strength" style="left:${cx - 150}px;top:${innerHeight - 75}px"><div><span>Strength</span><output>${st.strength} %</output></div><input type="range" class="ie-range" aria-label="Strength" data-ie-strength min="0" max="100" step="1" value="${st.strength}" style="${fill(0, 100, st.strength)}"></div>`;
+    const cx = 22 + (innerWidth - 364) / 2, at = (dx, dy) => (phone ? '' : ` style="left:${cx - dx}px;top:${innerHeight - dy}px"`); // a phone's row is laid out by CSS
+    if (tab === 'crop') return `<div class="ie-straight"${at(153, 77)}><span aria-hidden="true">${svg('<rect x="6" y="7" width="12" height="10" transform="rotate(-20 12 12)"/>', 18)}</span><input type="range" class="ie-range" aria-label="Straighten" data-ie-straight min="-30" max="30" step="1" value="${st.straighten}" style="${fill(-30, 30, st.straighten)}"><span aria-hidden="true">${svg('<rect x="6" y="7" width="12" height="10" transform="rotate(20 12 12)"/>', 18)}</span></div>`;
+    if (tab === 'filter' && st.filter) return `<div class="ie-strength"${at(150, 75)}><div><span>Strength</span><output>${st.strength} %</output></div><input type="range" class="ie-range" aria-label="Strength" data-ie-strength min="0" max="100" step="1" value="${st.strength}" style="${fill(0, 100, st.strength)}"></div>`;
     return '';
   }
   function render() {
@@ -269,11 +298,40 @@ function start(img, onSave, onFail, opener, blockAspect, inks, focal) {
     panel.setAttribute('aria-labelledby', `ie-tab-${tab}`);
     hist();
     closePresets();
-    panel.innerHTML = panelHtml();
+    const scrolled = shownTab === tab ? panel.scrollTop : 0;
+    shownTab = tab;
+    // The sheet holds the tab's tools at their read places; on a phone it is 320 wide in the middle of the panel, moved
+    // up by the room the bar took beside it, and as tall as its tools and a margin, so the panel scrolls to its last one.
+    panel.innerHTML = `<div class="ie-sheet">${panelHtml()}</div>`;
     under.innerHTML = underHtml();
     if (tab === 'filter') { paintThumbs(); panel.querySelector('.ie-list').scrollTop = top; }
     paint();
+    if (phone) { const sheet = panel.firstElementChild; sheet.style.height = `${sheet.scrollHeight + 24}px`; panel.scrollTop = scrolled; }
+    fitBar();
   }
+  // More: on a phone always; wider, only while Apply last edits, Save size and Format would reach the tabs.
+  function fitBar() {
+    if (extra.classList.contains('is-open')) return; // measured again when it closes
+    let tight = phone;
+    if (!tight) { root.classList.remove('ie-tight'); tight = extra.getBoundingClientRect().right > tabsEl.getBoundingClientRect().left - 16; }
+    root.classList.toggle('ie-tight', tight);
+    more.hidden = !tight;
+  }
+  function openMore(on, back = false) {
+    extra.classList.toggle('is-open', on);
+    more.setAttribute('aria-expanded', String(on));
+    if (on) {
+      const r = more.getBoundingClientRect();
+      extra.style.left = `${Math.max(8, Math.min(r.left, innerWidth - 8 - extra.offsetWidth))}px`;
+      extra.querySelector('button, select')?.focus();
+    } else {
+      extra.style.left = '';
+      if (back) more.focus();
+      fitBar();
+    }
+  }
+  extra.addEventListener('focusout', (e) => { if (extra.classList.contains('is-open') && !extra.contains(e.relatedTarget) && e.relatedTarget !== more && e.relatedTarget) openMore(false); });
+  root.addEventListener('pointerdown', (e) => { if (extra.classList.contains('is-open') && !extra.contains(e.target) && !more.contains(e.target)) openMore(false); }, true);
   // Each undo entry keeps the name of the step it reverses; Undo and Redo carry the name on top, as the top bar's do.
   const keep = (old, n) => { past.push({ s: old, n }); future = []; };
   function hist() {
@@ -288,7 +346,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks, focal) {
     if (opener?.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
   };
   // A window resize re-centres the picture, the crop frame and the bar under it.
-  const onResize = () => { under.innerHTML = underHtml(); paint(); };
+  const onResize = () => { const was = phone; setPhone(); if (was !== phone) { openMore(false); render(); return; } under.innerHTML = underHtml(); paint(); if (phone && panel.firstElementChild) { const sheet = panel.firstElementChild; sheet.style.height = ''; sheet.style.height = `${sheet.scrollHeight + 24}px`; } fitBar(); };
 
   // Compare: held by the pointer, or by Space while it has the focus. No undo step, nothing saved.
   const compare = root.querySelector('[data-ie="compare"]');
@@ -321,6 +379,8 @@ function start(img, onSave, onFail, opener, blockAspect, inks, focal) {
     endWords(); // a press on any button keeps the words being typed first
     const d = t.dataset;
     if (socialOpen && d.ie !== 'social' && !d.ieSocial) socialOpen = false;
+    if (d.ie === 'more') { openMore(!extra.classList.contains('is-open')); return; }
+    if (d.ie === 'recall' && extra.classList.contains('is-open')) openMore(false, true); // the step is taken; the popover's work is done
     if (d.ieTab) { tab = d.ieTab; render(); return; }
     if (d.ieTool) { mk.tool = d.ieTool; render(); return; }
     if (d.ieInk) { mk.c = d.ieInk; render(); return; }
@@ -397,7 +457,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks, focal) {
         // rename: the Alternate Filename with the chosen format's ending; none on Automatic, which changes nothing.
         const rename = fmt.format === 'Automatic' || f.fallback ? null : (name) => fileEnding(name, f.type);
         onSave({ src: out, aspect, rename });
-      } catch { close(); onFail?.(); }
+      } catch { close(); onFail?.('save'); }
     }
   });
   // A slider moves the picture as it goes and is one undo step when let go.
@@ -415,7 +475,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks, focal) {
     if ('ieFmt' in i.dataset || 'ieQ' in i.dataset) {
       const q = root.querySelector('[data-ie-q]');
       fmt = { format: root.querySelector('[data-ie-fmt]').value, quality: q.value }; keepFormat(fmt);
-      q.hidden = !hasQuality(fmt.format); weigh(); return;
+      q.hidden = !hasQuality(fmt.format); weigh(); fitBar(); return;
     }
     if (i.dataset.ieField) { const n = parseFloat(i.value), name = i.dataset.ieField; const v = Number.isNaN(n) ? st.adjust[name] : Math.max(Number(i.dataset.min), Math.min(Number(i.dataset.max), Math.round(n))); step((s) => { s.adjust[name] = v; }, name); i.value = st.adjust[name]; return; }
     // A typed size is one undo step. The panel stays as it is, so Tab goes on to the next box.
@@ -429,7 +489,12 @@ function start(img, onSave, onFail, opener, blockAspect, inks, focal) {
       paint(); // The boxes show what was kept
       return;
     }
-    if (i.type === 'range' && before) { const old = before; before = null; if (!same(old, st)) keep(old, i.dataset.ieRange || ('ieStraight' in i.dataset ? 'Straighten' : 'Strength')); render(); }
+    // The slider is drawn again: one that had the focus keeps it, so the arrow keys go on moving it.
+    if (i.type === 'range' && before) {
+      const old = before, had = document.activeElement === i, sel = i.dataset.ieRange ? `[data-ie-range="${i.dataset.ieRange}"]` : 'ieStraight' in i.dataset ? '[data-ie-straight]' : '[data-ie-strength]';
+      before = null; if (!same(old, st)) keep(old, i.dataset.ieRange || ('ieStraight' in i.dataset ? 'Straighten' : 'Strength')); render();
+      if (had) root.querySelector(sel)?.focus({ preventScroll: true });
+    }
   });
   // A double-click on a slider puts it back where it starts, one undo step: an Adjust slider or its name and
   // Straighten to 0, Strength to 100. The two presses before it may have nudged the slider: those steps fold into this one.
@@ -591,6 +656,7 @@ function start(img, onSave, onFail, opener, blockAspect, inks, focal) {
       o[e.key === 'Home' ? 0 : e.key === 'End' ? o.length - 1 : Math.max(0, Math.min(o.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))].focus();
       return;
     }
+    if (e.key === 'Escape' && extra.classList.contains('is-open')) { e.preventDefault(); openMore(false, true); return; }
     if (e.key === 'Escape' && closePresets()) { e.preventDefault(); panel.querySelector('[data-ie="presets"]')?.focus({ preventScroll: true }); return; }
     if (e.key === 'Escape') { e.preventDefault(); pressOn(root.querySelector('.ie-scrim') ? 'resume' : 'cancel'); return; }
     const scrim = root.querySelector('.ie-scrim');
@@ -600,6 +666,13 @@ function start(img, onSave, onFail, opener, blockAspect, inks, focal) {
       const b = [...scrim.querySelectorAll('button')], i = b.indexOf(document.activeElement);
       b[i < 0 ? 0 : (i + (e.shiftKey ? b.length - 1 : 1)) % b.length]?.focus();
       return;
+    }
+    // The editor is modal: Tab from its last control goes round to its first, Shift+Tab from its first to its last,
+    // never to the page hidden under it.
+    if (e.key === 'Tab' && !scrim && !mod && !e.altKey) {
+      const f = [...root.querySelectorAll('button, input, select, [tabindex]')].filter((x) => x !== root && x.tabIndex >= 0 && !x.disabled && x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden');
+      const i = f.indexOf(document.activeElement);
+      if (f.length && (e.shiftKey ? i === 0 || (i < 0 && document.activeElement === root) : i === f.length - 1)) { e.preventDefault(); (e.shiftKey ? f.at(-1) : f[0]).focus(); return; }
     }
     // The tabs are one Tab stop: the arrow keys, Home and End move along them and select as they go.
     const tabKey = e.target.closest?.('[data-ie-tab]');

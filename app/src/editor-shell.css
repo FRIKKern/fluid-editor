@@ -14,26 +14,29 @@ body {
   font: 13px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 button { font: inherit; color: inherit; }
-.btn {
-  height: 34px; padding: 0 12px; border-radius: 6px;
-  border: 1px solid var(--line); background: #fff; cursor: pointer;
-}
-.btn:hover:not(:disabled) { background: #f6f6f6; }
-.btn:disabled { opacity: 0.45; cursor: default; }
-
 /* The offer floats below the desktop toolbar. On the phone its slot reserves the bar's full height. */
 .draft-slot { position: relative; z-index: 70; flex: none; }
 .draft-bar {
   position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
   display: flex; align-items: center; gap: 11px; padding: 8px 8px 8px 16px;
+  width: max-content; max-width: calc(100% - 16px);
   background: #fff; color: #0e0e0e; border-radius: 3px;
   box-shadow: rgba(0, 0, 0, 0.12) 0 8px 32px, rgba(0, 0, 0, 0.08) 0 0 1px;
   font: 400 13px/20px "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 body:has(.stage.is-mobile) .draft-slot { padding: 8px; }
 body:has(.stage.is-mobile) .draft-bar {
-  position: static; transform: none; width: max-content; max-width: 100%; margin-inline: auto;
+  position: static; transform: none; max-width: 100%; margin-inline: auto;
 }
+
+.preview-link-note {
+  position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60;
+  display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+  width: max-content; max-width: calc(100% - 16px);
+  background: #fff; color: #111; border-radius: 8px; box-shadow: 0 4px 18px rgba(0, 0, 0, .22);
+  font: 14px/1.3 system-ui, sans-serif;
+}
+.draft-bar .btn, .preview-link-note .btn { flex: none; }
 
 .work { flex: 1; display: flex; min-height: 0; }
 .stage { flex: 1; min-width: 0; display: flex; justify-content: center; overflow: hidden; position: relative; }
@@ -75,6 +78,21 @@ body.is-preview .stage.is-sideways .phone-width { left: calc(50% + var(--phone-s
 /* At a tablet width (tablet-width.js) a thin note under the chip; Preview keeps the chip and its Rotate. */
 .dw-note { margin-top: 4px; color: #6f6f6f; font-weight: 400; font-size: 11px; white-space: nowrap; }
 .pw-list button[aria-disabled="true"] { color: #b0b0b0; cursor: default; }
+/* A greyed width's reason (desk-width.js), under its name, dark enough to read (5:1 on white). */
+.pw-list button:has(.pw-why:not([hidden])) { height: auto; padding-top: 5px; padding-bottom: 5px; }
+.pw-why { display: block; margin-top: 2px; color: #6f6f6f; font-size: 11px; font-weight: 400; white-space: nowrap; }
+.pw-why[hidden] { display: none; }
+/* Desktop View in a stage under 768 px (view-fit.js): the canvas shows Mobile View under a note strip, and the Desktop View
+   button is greyed, its reason in its tip and read with it. */
+.stage.has-fit-note { padding-top: 32px; }
+.stage.has-fit-note .phone-width { top: 33px; }
+/* No room right of the phone (phone-width.js): the chip comes inside the canvas, top left, as the Desktop width chip. */
+.phone-width.is-inside { left: 8px; top: 8px; }
+.stage.has-fit-note .phone-width.is-inside { top: 40px; }
+.view-fit-note { position: absolute; top: 0; left: 0; right: 0; z-index: 15; box-sizing: border-box; height: 32px; padding: 0 12px; display: flex; align-items: center; justify-content: center; background: #f2f2f2; border-bottom: 1px solid #e2e2e2; color: #0e0e0e; font: 400 12px/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: center; }
+.view-fit-note[hidden], .view-fit-why { display: none; }
+.tb-seg-btn.is-off { color: #9a9a9a; cursor: default; }
+.bar-right .tb-seg-btn.is-off, .bar-right .tb-seg-btn.is-off:hover { color: #9a9a9a; }
 /* The fold line (phone-width.js): over the canvas (z 1), under the section chrome (8) and the toolbar (10). */
 .fold-host { position: absolute; inset: 0; overflow: clip; z-index: 2; pointer-events: none; }
 .fold-line { position: absolute; height: 0; border-top: 1px dashed #8a8a8a; }
@@ -1027,9 +1045,12 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .lk-radio[aria-checked="true"] { background: #fff; color: #0e0e0e; box-shadow: 0 0 0 1px #e7e7e7; }
 .lk-pages { position: absolute; left: 22px; width: 276px; margin-top: -44px; max-height: 400px; overflow: auto; background: #fff; border-radius: 4px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18); z-index: 1; padding-top: 10px; }
 .lk-pages[hidden], .lk-set[hidden], .lk-page[hidden] { display: none; }
+.lk-empty { color: #565656; overflow-wrap: anywhere; }
+.lk-empty:not(:empty) { margin-top: 8px; }
 .lk-group { display: flex; align-items: center; height: 38px; padding-left: 13px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #6f6f6f; }
 .lk-set + .lk-set .lk-group { height: 49px; padding-top: 11px; box-sizing: border-box; }
 .lk-page { position: relative; display: flex; flex-direction: column; justify-content: center; width: 100%; height: 61px; border: 0; background: none; padding: 0 12px 0 46px; font: inherit; text-align: left; cursor: pointer; }
+.lk-page > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .lk-page + .lk-page::before { content: ''; position: absolute; top: 0; left: 13px; right: 28px; border-top: 1px solid #e7e7e7; }
 .lk-page svg { position: absolute; left: 15px; top: 21px; }
 .lk-page:hover, .lk-page.is-active { background: #f2f2f2; }
@@ -1155,9 +1176,12 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 body.is-preview .as-overlay { display: none !important; }
 
 /* Site Styles (parity/findings/SITESTYLES.json): the editor in a box 16px in from the window
-   and 320px from the right; the panel fills the right with 22px padding. */
-body.styles-open { padding: 16px 320px 6px 16px; box-sizing: border-box; background: #fff; }
-body.styles-open .bar { border-radius: 8px 8px 0 0; }
+   and 320px from the right; the panel fills the right with 22px padding. In a window under 768 px the panel is a sheet
+   over the canvas instead (ours, below), and the editor stays as it was. */
+@media (min-width: 768px) {
+  body.styles-open { padding: 16px 320px 6px 16px; box-sizing: border-box; background: #fff; }
+  body.styles-open .bar { border-radius: 8px 8px 0 0; }
+}
 .site-styles { position: fixed; top: 0; right: 0; bottom: 0; width: 320px; box-sizing: border-box; padding: 0 22px 24px; background: #fff; overflow-y: auto; z-index: 50; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; }
 .site-styles[hidden] { display: none; }
 .ss-close { position: absolute; right: 22px; top: 26px; width: 36px; height: 36px; border: 0; border-radius: 3px; background: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
@@ -1205,10 +1229,38 @@ body.styles-open .bar { border-radius: 8px 8px 0 0; }
 .ss-css-pick[aria-pressed="true"] { border-color: #1a73e8; background: #e8f0fe; color: #1a73e8; }
 .ss-css-note, .ss-css-lint { margin: 8px 0 0; width: 276px; font-size: 13px; line-height: 20px; color: #c4302b; }
 .ss-css-note:empty, .ss-css-lint:empty { display: none; }
-body.is-preview .site-styles { display: none !important; }
+body.is-preview .site-styles, body.is-preview .ss-scrim { display: none !important; }
 /* The top bar in Site Styles: no Site Styles or Preview button; the device toggle ends 24px from the editor's right edge. */
-body.styles-open #site-styles-toggle, body.styles-open #preview, body.styles-open #reload-preview { display: none; }
-body.styles-open .bar { padding-right: 24px; }
+@media (min-width: 768px) {
+  body.styles-open #site-styles-toggle, body.styles-open #preview, body.styles-open #reload-preview { display: none; }
+  body.styles-open .bar { padding-right: 24px; }
+}
+/* Site Styles in a window under 768 px (ss-sheet.js; ours, not read on the oracle, which was read at 1600): a sheet over
+   the canvas, from the top bar's bottom edge (--ss-sheet-top) down, as wide as the window. The top bar and the canvas stay
+   as they were under it, dimmed and inert. Its own header holds the name and Done; the panel's rows keep their measured
+   widths and scroll under the header. */
+.ss-scrim { position: fixed; inset: 0; z-index: 49; background: rgba(14, 14, 14, .24); }
+.ss-scrim[hidden], .ss-sheet-head { display: none; }
+@media (max-width: 767.98px) {
+  .site-styles { top: calc(var(--ss-sheet-top, 56px) + 56px); left: 0; width: auto; padding: 0 22px 24px; overflow-wrap: normal; word-break: normal; hyphens: manual; overscroll-behavior: contain; }
+  .site-styles .ss-sheet-head { position: fixed; z-index: 1; top: var(--ss-sheet-top, 56px); left: 0; right: 0; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 22px; box-sizing: border-box; border-radius: 12px 12px 0 0; background: #fff; box-shadow: 0 -8px 32px rgba(0, 0, 0, .14), 0 1px 0 #e7e7e7; }
+  .ss-sheet-name { font-size: 16px; line-height: 22px; font-weight: 600; white-space: nowrap; }
+  .ss-done { min-width: 64px; height: 44px; padding: 0 14px; border: 0; border-radius: 3px; background: #0e0e0e; color: #fff; font: 500 14px/44px "Helvetica Neue", Helvetica, Arial, sans-serif; white-space: nowrap; cursor: pointer; }
+  .ss-done:focus-visible { outline: 2px solid #3e7bfa; outline-offset: 2px; }
+  /* The panel's own Close is Done now; the cards' heading is the header's, kept for screen readers. */
+  .site-styles > .ss-close { display: none; }
+  .site-styles > .ss-close + .ss-title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .site-styles > .ss-compare { top: 14px; }
+  .site-styles > .ss-compare-note { top: 46px; }
+  .site-styles > .ss-chg-btn { top: 44px; }
+  .site-styles > .ss-chg { top: 66px; }
+  .site-styles > .ss-close + .ss-title ~ .ss-find { margin-top: 66px; }
+  .site-styles > .ss-close + .ss-title ~ .ss-card.ss-themes { margin-top: 66px; }
+  .site-styles > .ss-close + .ss-title ~ .ss-find ~ .ss-card.ss-themes { margin-top: 0; }
+  .site-styles > .ss-back { top: 6px; }
+  .site-styles > .ss-back + .ss-title { margin-top: 56px; }
+  .ss-tip { left: 16px; right: 16px; width: auto; }
+}
 /* The disclosure views (parity/findings/SITESTYLES2.json): a row is 44 tall with a line under it. */
 .ss-back { position: absolute; left: 22px; top: 22px; height: 44px; display: inline-flex; align-items: center; gap: 0; padding: 0; border: 0; background: none; cursor: pointer; color: #0e0e0e; font: 500 14px/44px "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .ss-back svg { width: 16px; height: 18px; flex: none; }
@@ -1437,10 +1489,11 @@ body.is-preview .bs-menu { display: none !important; }
 .bar-left .tb-reading { margin-left: 8px; } /* Reading order (reading-order.js, ours) */
 .bar-left .tb-notes { margin-left: 8px; } /* Notes (block-notes.js, ours) */
 body.is-preview .notes-list { display: none; }
-body.is-preview #hidden-toggle, body.styles-open #hidden-toggle { display: none; }
+body.is-preview #hidden-toggle { display: none; }
+@media (min-width: 768px) { body.styles-open #hidden-toggle, body.styles-open .tb-hidden-count { display: none; } }
 /* The hidden-blocks count and its list (hidden-list.js, ours) */
 .bar-left .tb-hidden-count { align-self: flex-start; min-width: 18px; height: 18px; margin: 2px 0 0 -12px; padding: 0 5px; border: 0; border-radius: 9px; background: #0e0e0e; color: #fff; font: 600 11px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; position: relative; z-index: 1; }
-.bar-left .tb-hidden-count[hidden], body.is-preview .tb-hidden-count, body.styles-open .tb-hidden-count, body.is-preview .hl-pop { display: none; }
+.bar-left .tb-hidden-count[hidden], body.is-preview .tb-hidden-count, body.is-preview .hl-pop { display: none; }
 .hl-pop { position: fixed; z-index: 1000; min-width: 260px; max-height: 60vh; overflow: auto; padding: 6px 0; border-radius: 4px; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18); font: 400 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .hl-pop[hidden] { display: none; }
 .hl-row { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 0; }
@@ -2176,13 +2229,29 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ie-hist[data-ie="redo"] { left: 214px; }
 .ie-compare { left: 258px; }
 .ie-compare[aria-pressed="true"] { background: #f0f0f0; }
-.ie-recall { position: absolute; left: 304px; top: 9px; height: 37px; padding: 0 10px; border: 0; border-radius: 3px; background: none; color: inherit; font: inherit; white-space: nowrap; }
+/* Apply last edits, Save size and Format (ours) in one row after Compare: the selects in the editor's own grey style
+   (.sh-fields select), every label, select and the file's weight on one baseline. When the row would reach the tabs,
+   and always on a phone, it is a popover under More (image-editor.js fitBar). */
+.ie-extra { position: absolute; left: 304px; top: 0; height: 55px; display: flex; align-items: center; gap: 16px; }
+.ie-recall { flex: none; height: 37px; padding: 0 10px; border: 0; border-radius: 3px; background: none; color: inherit; font: inherit; white-space: nowrap; }
 .ie-recall:hover, .ie-recall:focus-visible { background: #f0f0f0; }
-.ie-outs { position: absolute; left: 450px; top: 5px; display: flex; gap: 10px; align-items: center; font-size: 12px; white-space: nowrap; }
-.ie-out { display: flex; gap: 6px; align-items: center; }
-.ie-out select, .ie-q { height: 24px; font: inherit; }
+.ie-outs { display: flex; gap: 12px; align-items: baseline; font-size: 12px; white-space: nowrap; }
+.ie-out { display: flex; gap: 6px; align-items: baseline; }
+.ie-out select, .ie-q { height: 28px; padding: 0 26px 0 8px; border: 0; border-radius: 3px; appearance: none; -webkit-appearance: none; background: #f2f2f2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23666'%3E%3Cpath d='M4 6.5l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 6px center / 16px; font: inherit; color: #0e0e0e; cursor: pointer; }
+.ie-out select:hover, .ie-q:hover { background-color: #e8e8e8; }
+.ie-out select:focus-visible, .ie-q:focus-visible { outline: 2px solid #3e6ae1; outline-offset: 1px; }
 .ie-q[hidden] { display: none; }
-.ie-weigh { position: absolute; left: 450px; top: 34px; display: flex; gap: 10px; font-size: 11px; color: #707070; white-space: nowrap; }
+.ie-weigh { display: flex; gap: 10px; min-width: 76px; font-size: 11px; color: #707070; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ie-more { left: 302px; }
+.ie-more[hidden] { display: none; }
+.ie-more[aria-expanded="true"] { background: #f0f0f0; }
+.ie-tight .ie-extra { display: none; }
+.ie-tight .ie-extra.is-open { top: 60px; z-index: 3; display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 264px; height: auto; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 8px 12px 12px; border-radius: 4px; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18); }
+.ie-tight .ie-recall { align-self: stretch; margin: 0 -6px; text-align: left; }
+.ie-tight .ie-outs { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 8px 12px; }
+.ie-tight .ie-out { display: contents; }
+.ie-tight .ie-out select, .ie-tight .ie-q { grid-column: 2; min-width: 0; }
+.ie-tight .ie-weigh { grid-column: 1 / -1; flex-wrap: wrap; white-space: normal; }
 .ie-hist:disabled { color: #c4c4c4 !important; cursor: default !important; }
 .ie-tabs { position: absolute; right: 9px; top: 0; display: flex; }
 .ie-tab { position: relative; display: grid; place-items: center; width: 44px; height: 55px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; }
@@ -2286,6 +2355,21 @@ button.bp-more { padding: 0; width: 36px; height: 36px; border: 0; background: n
 .ie-dialog > div { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #e7e7e7; }
 .ie-dialog button { height: 44px; padding: 0; border: 0; background: none; }
 .ie-dialog button + button { border-left: 1px solid #e7e7e7; }
+/* A phone (ours, image-editor.js frameOf): the picture under the bar, then Straighten or Strength with the zoom on one
+   60 px row, the tabs with their names, and the tab's tools in a panel that scrolls, 320 px wide in its middle. */
+.ie-phone .ie-tabs { top: var(--ie-tabs-top); left: 0; right: 0; height: 48px; justify-content: center; border-top: 1px solid #e7e7e7; border-bottom: 1px solid #e7e7e7; background: #fff; }
+.ie-phone .ie-tab { display: flex; flex: 1 1 0; max-width: 120px; gap: 6px; align-items: center; justify-content: center; width: auto; height: 48px; }
+.ie-phone .ie-tab:focus-visible { outline: 2px solid #3e6ae1; outline-offset: -2px; }
+.ie-phone .ie-tip, .ie-phone .ie-tab:hover .ie-tip { position: static; display: inline; padding: 0; transform: none; box-shadow: none; background: none; font-size: 12px; line-height: 16px; }
+.ie-phone .ie-panel { top: calc(var(--ie-panel-top) + 1px); left: 0; width: auto; }
+.ie-phone .ie-sheet { position: relative; width: 320px; margin: -66px auto 0; }
+.ie-phone .ie-list { bottom: auto; overflow: visible; }
+.ie-phone .ie-under { position: absolute; top: var(--ie-under-top); left: 16px; right: var(--ie-under-right, 16px); height: 60px; display: flex; align-items: center; justify-content: center; }
+.ie-phone .ie-straight { position: static; width: min(306px, 100%); }
+.ie-phone .ie-straight .ie-range { flex: 1 1 auto; min-width: 0; width: auto; margin: 0 8px; }
+.ie-phone .ie-strength { position: static; width: 100%; }
+.ie-phone .ie-strength .ie-range { width: 100%; }
+.ie-phone .ie-zoom { top: calc(var(--ie-under-top) + 16px); bottom: auto; left: auto; right: 16px; }
 /* Image Effect (IMAGEEFFECT.json) */
 .bp-fx-body { padding: 0 22px; }
 .bp-ishape-head .bp-fx-back { width: 54px; }

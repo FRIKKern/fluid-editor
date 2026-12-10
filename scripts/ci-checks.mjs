@@ -154,7 +154,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     out(`matrix=${JSON.stringify({ include })}\n`);
     const lines = [`${changed.length} changed paths. Every PR: ${ALWAYS.join(', ')}.`, ...picked.map((p) => `- ${p.check} (${p.files.join(', ')}): ${p.why}`)];
     if (!picked.length) lines.push('No browser check edited.');
-    for (const p of picked) if (p.why.startsWith('left out')) console.log(`::warning::${p.check} is edited but left out: over the cap of ${EXTRA} extra jobs. Run it by hand: gh workflow run browser-checks --ref <branch> -f checks=${p.check}`);
+    for (const p of picked) if (p.why.startsWith('left out')) console.log(`::warning::${p.check} is edited but left out: over the cap of ${EXTRA} extra jobs. Run it by hand: gh workflow run browser-checks --ref ${process.env.GITHUB_HEAD_REF || '<branch>'} -f checks=${p.check}`);
     console.log(lines.join('\n'));
     console.log(`jobs: ${include.map((c) => [c.check, c.args].filter(Boolean).join(' ')).join(', ')}`);
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Browser checks on this PR\n\n${lines.join('\n')}\n`);

@@ -83,6 +83,8 @@ export default ({ errors }) => {
 
 The `browser-checks` workflow runs the headless checks on main after every push, one job per check. A run that has started is never cancelled; pushes while it runs leave one run waiting, for main's newest commit, so main gets a full result every 3 to 5 h. A red job means main is red: its summary gives the check's count in CI next to the count stored in `parity/`, and its log is attached. It never runs on, or blocks, a PR. A PR runs chrome-check and t11-check on Linux, and each check whose own script (or a module only it imports) the PR edits, up to 6 more jobs (`pr-browser-checks`, about 10 min a push for most): a red one holds the PR, so a row you add runs before it merges. The plan job's summary says which ran and which stay on main (macOS-only checks, coverage-check, any over the 6). To run some by hand: `gh workflow run browser-checks -f checks=text-check,mid-check`.
 
+A PR that adds or changes a check's rows (its script, a module only it imports, or a case in `scripts/cases/<dir>/`, such as `scripts/cases/chrome-check/*.mjs`) also stores that check's new result, or CI's `check` fails with "parity/chrome-check.json is unchanged". A local `npm run check` passes without it: the stored file comes from a hosted run, which main compares with. Run `gh workflow run browser-checks --ref <branch> -f checks=chrome-check`, download that run's "result chrome-check (ubuntu-24.04)" artifact, and commit its `chrome-check.json` to `parity/` with a line "Stored chrome-check: <which rows changed and why>" (as in #2046). The failing message prints these commands with your branch filled in.
+
 ## Decisions
 
 A decision gets its own page in `docs/decisions/NNNN-title.md`. A page is superseded by a new page, never edited.
