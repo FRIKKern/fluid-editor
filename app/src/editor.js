@@ -968,6 +968,7 @@ function placeGroupToolbar() {
   // Its first button stops at the same y as one block's, on desktop and a phone (CAP-GROUPBARTOP.json, CAP-PHONEBAR.json).
   toolbar.style.top = `${Math.max(p.top - 7, frame.getBoundingClientRect().top - stage.getBoundingClientRect().top + 22)}px`;
   toolbar.hidden = false;
+  avoidSectionButtons();
 }
 function placeToolbar() {
   if (marquee) { toolbar.hidden = true; return; }
@@ -1001,6 +1002,54 @@ function placeToolbar() {
   toolbar.style.left = `${p.left}px`;
   toolbar.style.top = `${p.top}px`;
   toolbar.hidden = false;
+  avoidSectionButtons();
+}
+// Keep the measured anchors unless the bar covers Layers or Add Block. Then, in order: beside those buttons, just above
+// them, or under the selection box the user sees, each only inside the frame's visible part and off the selection and
+// the buttons; with none of these the bar keeps its anchor. The section buttons keep their own places. The size chip
+// stays inside the stage: the bar slides left for it, and on a stage too narrow for both it sits under the bar's end.
+// Every box is read against #stage (getBoundingClientRect), the bar's own coordinates.
+const BAR_GAP = 8, BAR_EDGE = 8;
+function avoidSectionButtons() {
+  if (toolbar.hidden) return;
+  toolbar.style.translate = '';
+  toolbar.classList.remove('is-chip-under');
+  const st = stage.getBoundingClientRect(), fr = frame.getBoundingClientRect();
+  const rel = (q, dx = 0, dy = 0) => ({ left: q.left + dx - st.left, right: q.right + dx - st.left, top: q.top + dy - st.top, bottom: q.bottom + dy - st.top });
+  const meet = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  const size = toolbar.querySelector('.tb-size');
+  const span = () => [toolbar, size].filter(Boolean).map((o) => rel(o.getBoundingClientRect()))
+    .reduce((a, b) => ({ left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) }));
+  let box = span();
+  if (size && box.right - box.left > st.width - 2 * BAR_EDGE) { toolbar.classList.add('is-chip-under'); box = span(); }
+  const width = box.right - box.left, height = box.bottom - box.top;
+  const maxLeft = st.width - BAR_EDGE - width;
+  const at = (left, top) => ({ left, top, right: left + width, bottom: top + height });
+  const home = at(box.left > maxLeft ? Math.max(maxLeft, BAR_EDGE) : box.left, box.top);
+  const buttons = chrome.hidden ? [] : [...chrome.querySelectorAll('[data-sc-part="layers"], [data-sc-part="add-block"]')]
+    .filter((o) => o.offsetWidth).map((o) => rel(o.getBoundingClientRect()));
+  let place = home;
+  if (buttons.some((b) => meet(home, b))) {
+    // The selection as drawn: its ring, or the block's own content when that runs past the ring.
+    const group = toolbar.classList.contains('is-group');
+    const el = group ? null : blockEl(sel.bid);
+    const ring = group ? doc.querySelector('.fe-indicator.is-group')
+      : el?.querySelector(':scope > .fe-indicator.is-kid') || feEl(sel.sid)?.querySelector(':scope > .fe-indicator:not(.is-member):not(.is-hover)');
+    const boxes = [ring, el].filter((o) => o?.getClientRects().length).map((o) => {
+      const q = rel(o.getBoundingClientRect(), fr.left, fr.top);
+      return o === el ? { ...q, bottom: Math.max(q.bottom, q.top + o.scrollHeight) } : q;
+    });
+    const view = { top: Math.max(fr.top, st.top) - st.top, bottom: Math.min(fr.bottom, st.bottom) - st.top };
+    const row = buttons.filter((b) => b.top < home.bottom && b.bottom > home.top);
+    const fits = (p) => p.left >= 0 && p.right <= st.width - BAR_EDGE && p.top >= view.top && p.bottom <= view.bottom
+      && !buttons.some((b) => meet(p, b)) && !boxes.some((b) => meet(p, b));
+    const beside = at(Math.max(...row.map((b) => b.right)) + BAR_GAP, home.top);
+    const above = at(home.left, Math.min(...row.map((b) => b.top)) - BAR_GAP - height);
+    const below = at(home.left, Math.max(...row.map((b) => b.bottom), ...boxes.map((b) => b.bottom)) + BAR_GAP);
+    place = [beside, above, below].find(fits) || home;
+  }
+  const dx = place.left - box.left, dy = place.top - box.top;
+  toolbar.style.translate = dx || dy ? `${dx}px ${dy}px` : '';
 }
 // The Edit panel of block b, opened by the toolbar's Edit or a double-click (dblclick-edit.js); first: the focus on its
 // first control, not the panel. A button's Edit panel opens on Content (parity/findings/BUTTONEDIT.json).
@@ -8951,6 +9000,7 @@ function placeChrome(reopenFrame = 0) {
     for (const [prop, v] of Object.entries(box)) node.style[prop] = `${v}px`;
   }
   chrome.hidden = false;
+  avoidSectionButtons();
   if (editSid) {
     // 342px from the window's right edge; on phones 195px right of the canvas (SECTIONBAR.json).
     const st = stage.getBoundingClientRect(), fr = frame.getBoundingClientRect(), q = el.getBoundingClientRect();
@@ -9375,7 +9425,7 @@ bindSectionRename($('section-outline'), { rename: (sid, name) => {
   if (name) s.name = name; else delete s.name;
   commit(before, `Renamed section ${sid}`);
 } });
-pageMap = bindPageMap(stage, frame, { sections: () => model.sections, selectedSid: () => sel?.sid ?? null, name: (s) => sectionName(s, blockWords), sectionEl: (sid) => doc && sectionEl(sid) });
+pageMap = bindPageMap(stage, frame, { sections: () => model.sections, selectedSid: () => sel?.sid ?? null, name: (s) => sectionName(s, blockWords, { first: true }), sectionEl: (sid) => doc && sectionEl(sid) });
 sectionMulti = bindSectionMulti({
   model: () => model,
   can: (sid) => model.sections.some((s) => s.id === sid) && !isFooterSection(model, sid),
