@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1086,
-  "total": 1086,
+  "pass": 1104,
+  "total": 1104,
   "results": [
     {
       "name": "text",
@@ -3695,6 +3695,78 @@
     },
     {
       "name": "Export preflight: generated Text, Markdown and legacy fragments work while a missing fragment is reported",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 1440: no hint before a focus",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 1440: Tab onto a block shows its keys after its name, and only on it",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 1440: the hint is in the canvas, off the block and off the toolbar",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 1440: aria-describedby on the block names the hint, so it is read with the block",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 1440: Alt+F10 on it selects it and focuses its toolbar; the hint goes",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 1440: Alt+Shift+E on it focuses its own section's Edit Section",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 1440: Escape gives the focus back to that block",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 1440: a pointer hover shows the name pill, not the keys",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 1440: a click selects with no hint",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 390: no hint before a focus",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 390: Tab onto a block shows its keys after its name, and only on it",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 390: the hint is in the canvas, off the block and off the toolbar",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 390: aria-describedby on the block names the hint, so it is read with the block",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 390: Alt+F10 on it selects it and focuses its toolbar; the hint goes",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 390: Alt+Shift+E on it focuses its own section's Edit Section",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 390: Escape gives the focus back to that block",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 390: a pointer hover shows the name pill, not the keys",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 390: a click selects with no hint",
       "same": true
     },
     {
