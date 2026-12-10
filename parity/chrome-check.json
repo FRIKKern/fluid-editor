@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1155,
-  "total": 1155,
+  "pass": 1168,
+  "total": 1168,
   "results": [
     {
       "name": "text",
@@ -3779,6 +3779,58 @@
     },
     {
       "name": "link picker pages (390): following in Preview opens the made page",
+      "same": true
+    },
+    {
+      "name": "link editor at 1440, from the toolbar, button near the bottom: editor and list inside the window",
+      "same": true
+    },
+    {
+      "name": "link editor at 1440, from the toolbar, button near the bottom: the editor and its list leave the button and the Link button clear",
+      "same": true
+    },
+    {
+      "name": "link editor at 1440, from the toolbar, button near the bottom: every page in the list, field focused, list open",
+      "same": true
+    },
+    {
+      "name": "link editor at 1440, from the toolbar, button near the bottom: ArrowDown and ArrowUp reach the first and last page in view",
+      "same": true
+    },
+    {
+      "name": "link editor at 1440, from the toolbar, button near the bottom: no page matches, no list, editor in the window",
+      "same": true
+    },
+    {
+      "name": "link editor at 1440, from the toolbar: the first Escape takes the list, the next closes the editor and focuses the Link button",
+      "same": true
+    },
+    {
+      "name": "link editor at 1440, from the toolbar, button higher up: the oracle's place, the editor and its list inside the window",
+      "same": true
+    },
+    {
+      "name": "link editor at 390, from the panel, button near the bottom: editor and list inside the window",
+      "same": true
+    },
+    {
+      "name": "link editor at 390, from the panel, button near the bottom: every page in the list, field focused, list open",
+      "same": true
+    },
+    {
+      "name": "link editor at 390, from the panel, button near the bottom: ArrowDown and ArrowUp reach the first and last page in view",
+      "same": true
+    },
+    {
+      "name": "link editor at 390, from the panel, button near the bottom: no page matches, no list, editor in the window",
+      "same": true
+    },
+    {
+      "name": "link editor at 390, from the panel: the first Escape takes the list, the next closes the editor",
+      "same": true
+    },
+    {
+      "name": "link editor at 390, from the panel, button higher up: the oracle's place, the editor and its list inside the window",
       "same": true
     },
     {
