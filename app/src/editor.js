@@ -211,7 +211,7 @@ import { bindPreviewDevice } from './preview-device.js';
 import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindViewFit } from './view-fit.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js'; import './key-hints.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, draftBaseline, draftForSave, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict, revisionOf } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
-import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
+import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js'; import { bindSsSheet } from './ss-sheet.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js'; import { styleSearch, bindStyleSearch } from './ss-search.js';
 import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageName, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile, chartCsvInput } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref, pageStatus, sitePages } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels, writeSiteZip, siteExportNames } from './export-site.js'; import { writeOneFile } from './export-onefile.js'; import { bindExportDialog } from './export-dialog.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
@@ -9656,6 +9656,7 @@ function renderSsPanel() {
   if (ssView === 'FormColors') { const list = themeRows(); opts = { ...opts, themeRows: list, formTheme: ssFormTheme || list.find((t) => t.used)?.name || 'Light 1', colorRow: dot?.form ? dot.row : null }; }
   const top = siteStyles.scrollTop, keep = ssFocusKeep(siteStyles);
   siteStyles.innerHTML = siteStylesHtml(model.siteStyles, ssView, rows, opts);
+  ssSheet.decorate(); // under 768 px: the sheet's header, Done in it (ss-sheet.js)
   frameSeeAs(frame, ssView === 'EditPalette' && pal.tab === 'Contrast' ? pal.see : null); // See as draws the page too, only while the tab shows
   siteStyles.scrollTop = top;
   ssRoving(siteStyles); ssFocusBack(siteStyles, keep); // the row or choice that held the focus keeps it (ss-list-keys.js)
@@ -9703,8 +9704,11 @@ function setSiteStyles(on) {
   siteStyles.hidden = !on;
   document.body.classList.toggle('styles-open', on);
   $('site-styles-toggle').setAttribute('aria-pressed', String(on));
+  ssSheet.set(on); // under 768 px a sheet over the canvas, the focus kept in it (ss-sheet.js)
   requestAnimationFrame(() => { placeChrome(); placeToolbar?.(); });
 }
+// Under 768 px: Done, Escape or a press on the scrim closes the sheet; Tab goes round it (ss-sheet.js).
+const ssSheet = bindSsSheet({ panel: siteStyles, toggle: $('site-styles-toggle'), scrim: $('ss-scrim'), under: [$('top-bar'), document.querySelector('.work')], pops: [$('ss-popover'), $('ss-dot-pop'), $('ss-font-list')], topBar: $('top-bar'), close: () => setSiteStyles(false) });
 $('site-styles-toggle').addEventListener('click', () => setSiteStyles(siteStyles.hidden));
 siteStyles.addEventListener('click', (e) => {
   if (e.target.closest('[data-ss="close"]')) { setSiteStyles(false); return; }
@@ -9980,6 +9984,7 @@ function openFontList(btn) {
   fontList.innerHTML = fontListHtml(fontPickerStyles(model.siteStyles, fontPop.key), fontPop.key);
   fontList.style.top = `${fontListTop(btn.getBoundingClientRect().bottom, innerHeight)}px`;
   fontList.hidden = false;
+  ssSheet.fit(fontList);
   prepareFontRows(fontList.querySelector('.ss-fl-scroll'));
 }
 // Upload (ours): a font file becomes a custom font the rows can pick, one undo step; Remove takes it out, one undo step, and the
@@ -10066,6 +10071,7 @@ function renderDotPop() {
   dotPop.style.height = `${dotPopHeight(dot.custom, changed)}px`;
   dotPop.style.top = `${dotPopTop(dot.center, dot.custom, innerHeight, changed)}px`;
   dotPop.hidden = false;
+  ssSheet.fit(dotPop);
 }
 function openDotPop(i, rowEl, form = null) {
   const r = rowEl.getBoundingClientRect();
@@ -10412,6 +10418,7 @@ function openStylePopover(kind) {
   const p = stylePopoverPosition(kind, card.getBoundingClientRect().top, frame.getBoundingClientRect().right, innerHeight);
   stylePop.style.left = `${p.left}px`; stylePop.style.top = `${p.top}px`; stylePop.style.height = `${p.height}px`;
   stylePop.hidden = false;
+  ssSheet.fit(stylePop); // under 768 px, below the sheet's header (ss-sheet.js)
 }
 function applyStylePick(t) {
   stylePreview.end();
