@@ -30,14 +30,21 @@ export function bindBarFit(bar) {
     if (!kids.length) return 0;
     return fromRight ? b.right - Math.min(...kids.map((q) => q.left)) : Math.max(...kids.map((q) => q.right)) - b.left;
   };
+  let frame = null;
   const fit = () => {
-    if (!shown(bar)) return;
-    const { stacked, room } = nameRoom({ width: bar.getBoundingClientRect().width, left: reach(leftGroup, false), right: reach(rightGroup, true) });
-    bar.classList.toggle('is-stacked', stacked);
-    if (room === null) bar.style.removeProperty('--name-room'); else bar.style.setProperty('--name-room', `${room}px`);
+    if (frame !== null) return;
+    // Stacking resizes the observed bar. Apply it outside the observer's own delivery cycle.
+    frame = win.requestAnimationFrame(() => {
+      frame = null;
+      if (!shown(bar)) return;
+      const { stacked, room } = nameRoom({ width: bar.getBoundingClientRect().width, left: reach(leftGroup, false), right: reach(rightGroup, true) });
+      bar.classList.toggle('is-stacked', stacked);
+      if (room === null) bar.style.removeProperty('--name-room'); else bar.style.setProperty('--name-room', `${room}px`);
+    });
   };
-  new win.ResizeObserver(fit).observe(bar);
-  for (const e of [leftGroup, rightGroup]) for (const k of e?.children || []) new win.ResizeObserver(fit).observe(k);
+  const resize = new win.ResizeObserver(fit);
+  resize.observe(bar);
+  for (const e of [leftGroup, rightGroup]) for (const k of e?.children || []) resize.observe(k);
   // Preview, Site Styles and the other modes show and hide controls of the bar by a class on the body.
   new win.MutationObserver(fit).observe(doc.body, { attributes: true, attributeFilter: ['class'] });
   fit();

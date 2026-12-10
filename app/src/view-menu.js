@@ -7,12 +7,13 @@
 // last, Enter or Space presses one and the popover stays open, so several switches can be set in a row. Escape closes it and
 // gives the focus back to the button; Tab goes on past it in the bar's order and closes it, and so does a press anywhere
 // else (the canvas too, which is an iframe). The lists its items open (Autosave's options, the hidden blocks, Notes) count
-// as inside it. The button shows a dot while a switch in it is on, red after an autosave that failed, and its name says so.
+// as inside it. The button shows a dot while an overlay is on, red after an autosave that failed, and its name says so.
 
 // The keys the popover keeps from the editor: arrows would move a selected block, Enter and Space start a Text.
 const KEPT = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End', 'Escape', 'Enter', ' ']);
 // The lists an item opens, appended to the body: a press or the focus in them is still inside the menu.
 export const VIEW_LISTS = '.as-list, .hl-pop, #notes-list';
+const OVERLAYS = '#hidden-toggle, #anim-marks-toggle, #changes-toggle, #reading-toggle';
 
 // The button's name: 'View options', then what is on (names of the switches on, in order) or that Autosave failed.
 export function viewName(on = [], failed = false) {
@@ -69,7 +70,7 @@ export function bindViewMenu({ toggle, pop, frame }) {
     if (refocus || had) toggle.focus();
   };
   const sync = () => {
-    const on = [...pop.querySelectorAll('[role="switch"]')].filter((b) => b.getAttribute('aria-checked') === 'true').map(nameOf);
+    const on = [...pop.querySelectorAll(OVERLAYS)].filter((b) => b.getAttribute('aria-checked') === 'true').map(nameOf);
     const failed = !!pop.querySelector('.tb-autosave.is-failed');
     toggle.classList.toggle('is-on', on.length > 0);
     toggle.classList.toggle('is-failed', failed);

@@ -33,7 +33,7 @@ export default ({ errors }) => {
 
   const names = [
     [[], false, 'View options'],
-    [['Autosave'], false, 'View options, Autosave on'],
+    [['Show Hidden Blocks'], false, 'View options, Show Hidden Blocks on'],
     [['Changes', 'Reading order'], false, 'View options, Changes, Reading order on'],
     [[], true, 'View options, Autosave failed'],
     [['Animations'], true, 'View options, Autosave failed; Animations on'],

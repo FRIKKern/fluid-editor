@@ -1452,7 +1452,7 @@ body.is-preview #anim-marks-toggle { display: none; }
 .bar-left .tb-anim-play:hover { background: #f2f2f2; }
 .bar-left .tb-anim-play[hidden], body.is-preview .tb-anim-play { display: none; }
 /* The View menu (view-menu.js, ours): a pill after Redo, and under it one popover with our switches, so none of them
-   crosses the page name. A dot on the pill while a switch is on, red after an autosave that failed. Rows: the switch
+   crosses the page name. A dot on the pill while an overlay is on, red after an autosave that failed. Rows: the switch
    (its dot or icon, then its words), and in a second column what the bar put after it: Autosave's options chevron, the
    hidden-blocks count, Play all. Fixed, kept inside the window by view-menu.js. */
 .bar-view { display: flex; align-items: center; flex: none; }
@@ -1500,7 +1500,7 @@ body.is-preview #preview .tb-close { display: block; }
 .page-name { font: 500 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; color: rgb(49, 49, 49); display: block; margin: 0 auto; padding: 0; border: 0; background: none; cursor: text; pointer-events: auto; }
 .page-drop-layer { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.86); border: 2px dashed rgb(49, 49, 49); box-sizing: border-box; font: 500 16px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; color: rgb(49, 49, 49); pointer-events: none; }
 .page-drop-layer[hidden] { display: none; }
-.page-name-box { display: block; margin: 0 auto; width: 240px; box-sizing: border-box; padding: 0 4px; border: 1px solid #c8c8c8; border-radius: 2px; font: 500 12px/14px "Helvetica Neue", Helvetica, Arial, sans-serif; color: rgb(49, 49, 49); text-align: center; pointer-events: auto; }
+.page-name-box { display: block; margin: 0 auto; width: 240px; max-width: var(--name-room, 240px); box-sizing: border-box; padding: 0 4px; border: 1px solid #c8c8c8; border-radius: 2px; font: 500 12px/14px "Helvetica Neue", Helvetica, Arial, sans-serif; color: rgb(49, 49, 49); text-align: center; pointer-events: auto; }
 /* The Pages menu (page-list.js, ours): a chevron right of the name, its list under the bar's middle. */
 .page-list-toggle { position: absolute; left: 100%; top: 10px; width: 20px; height: 20px; margin-left: 4px; padding: 0; border: 0; border-radius: 3px; background: none; color: rgb(49, 49, 49); display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; }
 .page-list-toggle:hover, .page-list-toggle[aria-expanded="true"] { background: #f2f2f2; }
