@@ -3,22 +3,18 @@
 # Why and how: docs/decisions/0003-tracking.md
 name: housekeeping
 on:
-  push:
-    branches: [main]
-  issues:
-    types: [closed, reopened, labeled, unlabeled, edited]
   schedule:
-    - cron: '17 4 * * *'
-  workflow_dispatch:
-permissions:
-  contents: write
-  issues: read
+    - cron: '10 5 * * *'
+permissions: {}
 concurrency:
   group: housekeeping
   cancel-in-progress: false
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: read
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
