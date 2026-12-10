@@ -3057,13 +3057,15 @@ await (await import('./y5-noscript-boxes.mjs')).run({ S, add: (name, ok, detail)
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF notes: ${name}: ${JSON.stringify(v)}`); results.push({ name: `notes: ${name}`, same: !!ok }); }
 }
-// The Notes list from the keyboard (notes-list-keys.js, ours): Enter on Notes opens it with the focus on its first control;
+// The Notes list from the keyboard (notes-list-keys.js, ours): ArrowUp on View reaches Notes, Enter on Notes opens it with the focus on its first control;
 // with a block selected Add and Show done are on, so Shift+Tab there goes round to its last; Escape closes it with the focus back on Notes. Real key presses.
 { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const read = () => evalJs(S, `(() => { const l = document.getElementById('notes-list'), a = document.activeElement;
     const all = [...l.querySelectorAll('button, input, textarea, select, a[href], [tabindex]')].filter((el) => !el.disabled && !el.hidden && el.getAttribute('tabindex') !== '-1');
     return JSON.stringify({ shown: !l.hidden, n: all.length, at: all.indexOf(a), notes: a?.id === 'notes-toggle', expanded: document.getElementById('notes-toggle').getAttribute('aria-expanded') }); })()`);
-  evalJs(S, `(() => { const s = fe.model.sections.find((o) => o.blocks.length); fe.select(s.id, s.blocks[0].id); document.getElementById('notes-toggle').focus(); return 1; })()`); await pause(150);
+  // Notes is in the View menu (view-menu.js): ArrowUp on View opens it on its last item, Notes.
+  evalJs(S, `(() => { const s = fe.model.sections.find((o) => o.blocks.length); fe.select(s.id, s.blocks[0].id); document.getElementById('view-toggle').focus(); return 1; })()`); await pause(150);
+  browser(S, 'press', 'ArrowUp'); await pause(150);
   const before = read();
   browser(S, 'press', 'Enter'); await pause(250); const open = read();
   browser(S, 'press', 'Shift+Tab'); await pause(100); const round = read();
