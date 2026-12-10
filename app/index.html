@@ -85,7 +85,6 @@
         <button id="page-download" class="btn">Download Page File</button>
         <button id="page-open" class="btn">Open Page File</button>
         <button id="shortcuts-open" class="btn">Keyboard Shortcuts</button>
-        <input id="page-file-input" type="file" accept=".json,application/json" hidden>
         <p class="dev-note" id="page-file-note" role="status"></p>
       </div>
     </div>
@@ -117,11 +116,12 @@
 </div>
 <div class="bar-tip" id="bar-tip" hidden></div>
 <ul class="phone-menu" id="phone-menu" role="menu" aria-label="Phone overrides" hidden></ul>
+<input id="page-file-input" type="file" accept=".json,application/json" hidden>
 <div class="exit-overlay" id="exit-overlay" hidden></div>
 <div class="exit-dialog" id="exit-dialog" role="dialog" aria-modal="true" aria-labelledby="exit-title" aria-describedby="exit-body" hidden>
   <p class="exit-title" id="exit-title">Exit Without Saving?</p>
   <p id="exit-body">Any unsaved changes will be discarded when you exit.</p>
-  <div class="exit-row"><button id="exit-save">Save</button><button class="is-exit" id="exit-discard">Exit</button></div>
+  <div class="exit-row"><button id="exit-cancel" hidden>Cancel</button><button id="exit-save">Save</button><button class="is-exit" id="exit-discard">Exit</button></div>
 </div>
 <!-- Ours: Export (export-dialog.js), opened from the Pages menu's Export… row or Find an action (Cmd+K). In the page while
      closed, so Find an action finds its choices. data-dev, so the inventory skips it. -->
@@ -135,6 +135,7 @@
       <button type="button" class="export-pick" id="export-pick-onefile" role="radio" aria-checked="false" tabindex="-1" data-export-kind="onefile" aria-describedby="export-pick-onefile-why"><span class="export-pick-name">Whole site in one file</span><span class="export-pick-why" id="export-pick-onefile-why">One .html file whose links switch between the pages</span></button>
       <button type="button" class="export-pick" id="export-pick-html" role="radio" aria-checked="false" tabindex="-1" data-export-kind="html" aria-describedby="export-pick-html-why"><span class="export-pick-name">This page as HTML</span><span class="export-pick-why" id="export-pick-html-why">One .html file of the page you are editing</span></button>
       <button type="button" class="export-pick" id="export-pick-md" role="radio" aria-checked="false" tabindex="-1" data-export-kind="md" aria-describedby="export-pick-md-why"><span class="export-pick-name">This page as Markdown</span><span class="export-pick-why" id="export-pick-md-why">Its words and pictures as a .md file</span></button>
+      <button type="button" class="export-pick" id="export-pick-pagefile" role="radio" aria-checked="false" tabindex="-1" data-export-kind="pagefile" aria-describedby="export-pick-pagefile-why"><span class="export-pick-name">Page file (.json)</span><span class="export-pick-why" id="export-pick-pagefile-why">An editable copy you can open again later</span></button>
     </div>
     <div class="export-site-options" id="export-site-options" role="group" aria-label="Whole site options">
       <label class="ps-label">Site address<input type="url" class="ps-title" id="export-address" placeholder="https://example.com" autocomplete="off" spellcheck="false" aria-describedby="export-address-why"></label>
@@ -151,7 +152,7 @@
   <span class="export-result-mark" aria-hidden="true"></span>
   <p class="export-result-text" id="export-status" role="status"></p>
   <p class="export-result-text" id="export-alert" role="alert"></p>
-  <button type="button" class="export-result-close" id="export-result-close" aria-label="Dismiss export message" hidden>Dismiss</button>
+  <button type="button" class="export-result-close" id="export-result-close" aria-label="Dismiss message" hidden>Dismiss</button>
 </div>
 <script type="module" src="src/editor.js"></script>
 <script type="module" src="src/dev-menu.js"></script>

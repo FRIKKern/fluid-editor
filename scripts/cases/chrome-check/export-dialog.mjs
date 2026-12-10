@@ -1,7 +1,7 @@
 // The Export dialog (export-dialog.js; ours, not read on the oracle), the whole way through, by keyboard and by mouse:
 // the Pages menu's Export… row opens it, its choices, Tab trap, Escape and focus return; Whole site with an address
 // saves a real zip (read back here: its pages, llms.txt and a sitemap whose <loc>s stay on the address) and says so in
-// words at the bottom of the window; Whole site in one file by mouse; Cmd+K's four Export commands are live and two run
+// words at the bottom of the window; Whole site in one file by mouse; Cmd+K's export commands are live and two run
 // with Enter; a failed export says so in an alert. Downloads are caught at the anchor's click, their bytes read back.
 import { BASE } from '../../lib/base.mjs';
 
@@ -44,12 +44,14 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
   browser(S, 'press', 'ArrowDown'); await pause(100);
   const one = read();
   browser(S, 'press', 'End'); await pause(100);
+  const pageFile = read();
+  browser(S, 'press', 'ArrowUp');
   const md = read();
   browser(S, 'press', 'Home'); await pause(100);
   const home = read();
   add('Export: arrows, Home and End move the choice; the primary button says what it saves; site options only for Whole site',
     one.kind === 'onefile' && one.focus === 'export-pick-onefile' && one.go === 'Export one file' && !one.siteOpts
-      && md.kind === 'md' && md.go === 'Export Markdown' && home.kind === 'site' && home.siteOpts, JSON.stringify({ one, md, home }));
+      && pageFile.kind === 'pagefile' && pageFile.go === 'Download page file' && md.kind === 'md' && md.go === 'Export Markdown' && home.kind === 'site' && home.siteOpts, JSON.stringify({ one, pageFile, md, home }));
 
   // Tab goes round inside: the choice, address, folders, mappings, Cancel, Export, then the choice again; Shift+Tab back.
   const ring = [];
@@ -125,7 +127,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
   add('Export: Dismiss hides the result line; its status region stays in the page, empty',
     dismissed.idle && dismissed.state === 'idle' && !dismissed.status && evalJs(S, `(() => !!document.querySelector('#export-result #export-status[role="status"]'))()`), JSON.stringify(dismissed));
 
-  // Cmd+K: the four Export commands are live (none greyed) with the dialog closed; Enter on one opens the dialog on it with
+  // Cmd+K: the export commands are live (none greyed) with the dialog closed; Enter on one opens the dialog on it with
   // the primary button focused, and Enter saves.
   evalJs(S, `(() => { document.getElementById('pages-toggle').focus(); return 1; })()`);
   browser(S, 'press', 'Meta+k');
@@ -149,8 +151,8 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
   waitDone();
   const mdDone = read();
   const names = rows.map(([n]) => n);
-  add('Cmd+K "export": Export Site, Export Site as One File, Export HTML and Export Markdown, none greyed',
-    ['Export Site', 'Export Site as One File', 'Export HTML', 'Export Markdown'].every((n) => names.includes(n)) && rows.filter(([n]) => n.startsWith('Export')).every(([, off]) => !off), JSON.stringify(rows));
+  add('Cmd+K "export": Export Site, Export Site as One File, Export HTML, Export Markdown and Download page file, none greyed',
+    ['Export Site', 'Export Site as One File', 'Export HTML', 'Export Markdown', 'Download page file'].every((n) => names.includes(n)) && rows.every(([, off]) => !off), JSON.stringify(rows));
   add('Cmd+K: Export Markdown opens the dialog on it, Enter saves how-fluid-engine-works.md and says so',
     fromK.open && fromK.kind === 'md' && fromK.focus === 'export-go' && fromK.go === 'Export Markdown'
       && mdDone.state === 'saved' && mdDone.status.startsWith('Saved how-fluid-engine-works.md') && mdDone.saved.at(-1) === 'how-fluid-engine-works.md',

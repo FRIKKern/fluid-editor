@@ -11,7 +11,7 @@
 // title, a labelled name box and a Create (Duplicate) button; Enter or the button makes it, an empty name is refused
 // with a note, and Escape or Back goes back to the list it came from with the focus on the row that opened it. The page
 // (blank, or a copy of the one being edited) is kept under its own key in this browser and the editor opens on it.
-// Last, Export… opens the Export dialog (export-dialog.js), the focus going back to the Pages button after it.
+// Open page file… runs the file picker and gets focus back on cancel. Last, Export… opens the Export dialog.
 // Pages made here are listed after the site's, tagged Made here, each with a Remove that asks first (or Delete on its
 // row); a site page has none. A made page is in no site navigation and Export Site leaves it out, so its status line
 // reads 'Page · Not Published' (pageStatus), where a site page reads the oracle's 'Page · Published' (TOPBAR.json). A
@@ -93,12 +93,13 @@ const ACT = (attr, label, cls) => `<li role="button" tabindex="-1" class="pl-pag
 const GROUP = (id, head, rows) => `<li role="none" class="pl-group"><div class="pl-group-head" id="${id}" aria-hidden="true">${head}</div><ul class="pl-group-list" role="group" aria-labelledby="${id}">${rows.join('')}</ul></li>`;
 export const PAGE_ROWS = [['data-settings', 'Page Settings', 'pl-settings'], ['data-rename-page', 'Rename Page', 'pl-make'], ['data-copy', 'Duplicate Page', 'pl-make'], ['data-keep-starter', 'Keep as Starter', 'pl-make']];
 export const SITE_ROWS = [['data-header-fixed', 'Site Header'], ['data-announce', 'Announcement Bar'], ['data-code', 'Code Injection'], ['data-cookies', 'Cookie Banner'], ['data-promo', 'Promotional Pop-up'], ['data-info', 'Mobile Information Bar']];
-// Export… last, under a rule of its own: it opens the Export dialog (export-dialog.js), for the whole site or this page.
-export const EXPORT_ROW = ACT('data-export', 'Export…', 'pl-make pl-export');
+// Export… stays last so End reaches it from anywhere in Pages.
+export const EXPORT_ROW = ACT('data-export', 'Export…', 'pl-make');
 export const pageListHtml = (current, edited = isEdited, made = madePages()) => listedPages(made).map(({ name, title, made: m }) => `<li role="option" tabindex="-1" class="pl-page" data-page="${name ?? ''}"${(name ?? null) === (current ?? null) ? ' aria-current="page" aria-selected="true"' : ' aria-selected="false"'}><span class="pl-title">${esc(title)}</span>${m ? MADE_TAG(title) : edited(name) ? '<span class="pl-edited">Edited</span>' : ''}</li>`).join('')
   + ACT('data-new', 'New Page', 'pl-make pl-new')
   + GROUP('pages-head-page', 'This page', PAGE_ROWS.map(([a, t, c]) => ACT(a, t, c)))
   + GROUP('pages-head-site', 'Site', SITE_ROWS.map(([a, t]) => ACT(a, t, 'pl-settings')))
+  + ACT('data-open-file', 'Open page file…', 'pl-make')
   + EXPORT_ROW;
 
 // The name step: Back and the step's title, a labelled name box and its button, and a note for a refused name.
@@ -106,7 +107,7 @@ export const nameStepHtml = ({ title, field, submit, backLabel }) => `<li class=
 // Start from's head: Back to the pages and the step's title.
 export const START_HEAD = '<li class="pl-step-head pl-start-head" role="none"><button type="button" class="pl-back" data-back-pages aria-label="Back to pages">Back</button><span class="pl-step-title" id="pages-head-start">Start from</span></li>';
 
-export function bindPageList(button, list, { current, go, title, settings, headerFixed, announce, cookies, promo, info, code, blank, copy, starters, exporter }) {
+export function bindPageList(button, list, { current, go, title, settings, headerFixed, announce, cookies, promo, info, code, blank, copy, starters, openFile, exporter }) {
   const options = () => [...list.querySelectorAll('.pl-page')];
   let away = null; // the address of the page being edited, once it was renamed: closing the list goes there
   const close = (refocus) => {
@@ -228,6 +229,7 @@ export function bindPageList(button, list, { current, go, title, settings, heade
     if (opt.hasAttribute('data-cookies')) { close(false); cookies?.(); return; }
     if (opt.hasAttribute('data-promo')) { close(false); promo?.(); return; }
     if (opt.hasAttribute('data-info')) { close(false); info?.(); return; }
+    if (opt.hasAttribute('data-open-file')) { openFile?.({ back: () => opt.focus(), picked: () => close(true) }); return; }
     if (opt.hasAttribute('data-export')) { close(false); exporter?.(); return; }
     if (opt.hasAttribute('data-new')) { if (blank) (starters ? showStarters() : ask('', blank, null)); return; }
     if (opt.hasAttribute('data-starter')) { if (blank && starters) pickStarter(opt.dataset.starter, (opt.querySelector('.pl-title') || opt).textContent); return; }
