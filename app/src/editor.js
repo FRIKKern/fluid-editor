@@ -1601,6 +1601,15 @@ function startMarquee(e, fe) {
 }
 
 let pressedAfterEscape = false;
+// A press on a block is prevented (it selects on let go), so the browser leaves the focus where it was. On a control of the
+// editor's own (the Device toggle, a toolbar or panel button) the next key would be that control's: after Mobile View, a block
+// pressed, ArrowDown went back to Desktop View through the toggle's arrows, and the block stayed (J07, J14; scout shots 36 and
+// 38). So the press takes the focus off it, back to the page as on a fresh load, and the arrows move the block. A field keeps
+// its focus and its typing. Ours, not read on the oracle.
+function pressTakesKeys() {
+  const f = document.activeElement;
+  if (f && f !== document.body && f !== frame && !f.closest('input, textarea, select, [contenteditable="true"]')) f.blur();
+}
 function onDown(e) {
   if (document.body.classList.contains('is-preview')) return;
   if (e.button !== 0) return;
@@ -1636,6 +1645,7 @@ function onDown(e) {
     return;
   }
   e.preventDefault();
+  pressTakesKeys();
   const sid = blk.closest('section').dataset.sectionId;
   const bid = blk.dataset.blockId;
   // Shift-click adds or removes a block from the selection, as on the oracle (X8).
