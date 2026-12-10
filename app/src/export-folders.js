@@ -200,7 +200,7 @@ export function bindFolders(button = document.getElementById('export-site')) {
   box.type = 'checkbox'; box.id = 'export-folders';
   try { box.checked = localStorage.getItem(FOLDERS_KEY) === '1'; } catch {}
   box.addEventListener('change', () => keepFolders(box.checked));
-  label.append(box, ' Folders');
+  label.append(box, ' Each page in its own folder (about/index.html)');
   button.after(label);
   return () => box.checked;
 }

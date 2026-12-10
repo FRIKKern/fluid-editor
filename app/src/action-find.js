@@ -155,6 +155,7 @@ export function bindActionFind(shortcuts, hints, busy = () => false) {
   function onKey(e) {
     if (!isOpenKey(e) || e.repeat || typing(e.target) || busy() || document.body.classList.contains('is-preview')) return;
     if (box && !box.hidden) return;
+    if ([...document.querySelectorAll('[aria-modal="true"]')].some((modal) => modal.getClientRects().length)) return;
     e.preventDefault();
     open();
   }

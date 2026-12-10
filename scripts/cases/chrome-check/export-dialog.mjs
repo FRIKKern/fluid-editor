@@ -75,12 +75,19 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
   add('Export: an address that is not http(s) is refused in words under the box, the dialog stays open on it',
     bad.open && bad.invalid === 'true' && /http:\/\/ or https:\/\//.test(bad.why) && bad.focus === 'export-address', JSON.stringify(bad));
   browser(S, 'fill', '#export-address', 'https://example.com/shop');
-  browser(S, 'press', 'Enter');
+  // Both presses arrive in one turn, before the first can finish loading the page names.
+  evalJs(S, `(() => {
+    const address = document.getElementById('export-address');
+    for (let i = 0; i < 2; i++) address.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    return 1;
+  })()`);
   waitDone();
   const zipDone = read();
   add('Export: Whole site by keyboard closes the dialog and shows "Saved your-site-title.zip · 6 pages, llms.txt, sitemap" in a status line, the focus back on Pages',
     !zipDone.open && zipDone.state === 'saved' && !zipDone.idle && zipDone.shown && /^Saved your-site-title\.zip · \d+ pages, llms\.txt, sitemap/.test(zipDone.status)
       && !zipDone.alert && zipDone.focus === 'pages-toggle' && JSON.stringify(zipDone.saved) === '["your-site-title.zip"]', JSON.stringify(zipDone));
+  add('Export: two Enter presses while loading page names save one zip',
+    zipDone.saved.length === 1, JSON.stringify(zipDone.saved));
 
   // The zip itself: stored entries read back; pages, llms.txt, sitemap.xml; every <loc> on the address; no link leaves the root.
   const zip = evalJs(S, `(() => { const b = window.__saved[0].bytes, v = new DataView(b.buffer), dec = new TextDecoder(), files = {};
@@ -128,6 +135,16 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
   browser(S, 'fill', '.af-input', 'export markdown');
   browser(S, 'press', 'Enter'); await pause(300);
   const fromK = read();
+  browser(S, 'press', 'Meta+k');
+  const modalKeys = evalJs(S, `(() => JSON.stringify({
+    finderHidden: document.querySelector('.af-box').hidden,
+    focusInside: document.getElementById('export-dialog').contains(document.activeElement)
+  }))()`);
+  add('Export: Cmd+K leaves Find an action hidden and focus inside the open dialog',
+    modalKeys.finderHidden && modalKeys.focusInside, JSON.stringify(modalKeys));
+  // Recover focus if the assertion fails so the later export rows can still run.
+  if (!modalKeys.finderHidden) browser(S, 'press', 'Escape');
+  evalJs(S, `(() => { document.getElementById('export-go').focus(); return 1; })()`);
   browser(S, 'press', 'Enter');
   waitDone();
   const mdDone = read();
@@ -138,6 +155,21 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     fromK.open && fromK.kind === 'md' && fromK.focus === 'export-go' && fromK.go === 'Export Markdown'
       && mdDone.state === 'saved' && mdDone.status.startsWith('Saved how-fluid-engine-works.md') && mdDone.saved.at(-1) === 'how-fluid-engine-works.md',
     JSON.stringify({ fromK, mdDone }));
+
+  // At phone width, drive only the result timer by hand, leaving the browser's other timers alone.
+  viewport(S, 375, 800);
+  evalJs(S, `(() => {
+    const set = window.setTimeout, clear = window.clearTimeout, pending = new Map();
+    let id = 0;
+    window.setTimeout = function (fn, ms, ...args) {
+      if (ms !== 10000) return set(fn, ms, ...args);
+      pending.set(--id, () => fn(...args));
+      return id;
+    };
+    window.clearTimeout = (id) => pending.delete(id) || clear(id);
+    window.__exportClock = { pending, restore() { window.setTimeout = set; window.clearTimeout = clear; } };
+    return 1;
+  })()`);
 
   // Cmd+K's Export HTML the same way: this page as its own .html file.
   browser(S, 'press', 'Meta+k');
@@ -151,6 +183,15 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
   add('Cmd+K: Export HTML opens the dialog on it, Enter saves how-fluid-engine-works.html and says so',
     htmlK.open && htmlK.kind === 'html' && htmlK.focus === 'export-go' && htmlDone.state === 'saved' && htmlDone.status.startsWith('Saved how-fluid-engine-works.html')
       && htmlDone.saved.at(-1) === 'how-fluid-engine-works.html' && /^<!doctype html/i.test(htmlHead), JSON.stringify({ htmlK, htmlDone, htmlHead }));
+  const expired = evalJs(S, `(() => {
+    const { pending } = window.__exportClock, timers = pending.size;
+    for (const fn of [...pending.values()]) fn();
+    return JSON.stringify({ timers, width: innerWidth });
+  })()`);
+  const afterTimer = read();
+  add('Export: at 375 px, Saved clears when its 10 second timer fires',
+    expired.width === 375 && htmlDone.shown && expired.timers === 1 && afterTimer.idle && !afterTimer.status,
+    JSON.stringify({ expired, htmlDone, afterTimer }));
 
   // A failure says so in plain words, as an alert: the site's CSS cannot be read.
   evalJs(S, `(() => { window.__fetch = window.fetch; window.fetch = (u, ...r) => (String(u).includes('site.css') ? Promise.reject(new Error('The site styles could not be read')) : window.__fetch(u, ...r)); return 1; })()`);
@@ -160,9 +201,19 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
   browser(S, 'press', 'Enter');
   waitDone();
   const failed = read();
-  evalJs(S, `(() => { window.fetch = window.__fetch; HTMLAnchorElement.prototype.click = window.__anchorClick; document.getElementById('export-result-close').click();
-    for (const k of Object.keys(localStorage)) if (/export|site-address|url-mappings/.test(k)) localStorage.removeItem(k); return 1; })()`);
+  const failureTimers = evalJs(S, `(() => {
+    const { pending, restore } = window.__exportClock;
+    const timers = pending.size;
+    restore();
+    window.fetch = window.__fetch;
+    HTMLAnchorElement.prototype.click = window.__anchorClick;
+    document.getElementById('export-result-close').click();
+    for (const k of Object.keys(localStorage)) if (/export|site-address|url-mappings/.test(k)) localStorage.removeItem(k);
+    return timers;
+  })()`);
   add('Export: a failed export shows "Export failed: The site styles could not be read. Nothing was saved." in an alert, not colour alone',
     failed.state === 'failed' && failed.alert === 'Export failed: The site styles could not be read. Nothing was saved.' && !failed.status && failed.shown
       && failed.saved.length === 4, JSON.stringify(failed));
+  add('Export: a failure has no dismissal timer and stays until Dismiss',
+    failureTimers === 0 && failed.state === 'failed' && read().idle, JSON.stringify({ failureTimers, failed }));
 };

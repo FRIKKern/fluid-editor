@@ -15,7 +15,7 @@
 // After Export the dialog closes and the result shows in words at the bottom of the window (#export-result): a status
 // while it works ('Exporting the site…'), then 'Saved how-fluid-engine-works.zip · 6 pages, llms.txt, sitemap' with the
 // editor's longer note under it, or 'Export failed: …. Nothing was saved.' as an alert. Each starts with a mark and a word
-// (Saved, Export failed, Not exported), never with colour alone. It stays until Dismiss or the next export.
+// (Saved, Export failed, Not exported), never with colour alone. Saved clears after 10 s; other results stay until Dismiss or the next export.
 // The writing itself is the developer menu's (export-site.js writeSiteZip, export-onefile.js writeOneFile, editor.js
 // for this page), so the links, attributes and sitemap addresses are made exactly as there.
 import { siteAddress, keptAddress, keepAddress } from './export-sitemap.js';
@@ -57,7 +57,9 @@ const focusables = (box) => [...box.querySelectorAll('button, input, textarea')]
 export function bindExportResult(root = document.getElementById('export-result')) {
   const status = root.querySelector('#export-status'), alert = root.querySelector('#export-alert');
   const close = root.querySelector('#export-result-close');
+  let savedTimer;
   const show = (kind, head, more = '') => {
+    clearTimeout(savedTimer);
     root.classList.remove('is-idle');
     root.dataset.state = kind;
     close.hidden = kind === 'busy';
@@ -70,8 +72,10 @@ export function bindExportResult(root = document.getElementById('export-result')
     line.textContent = head;
     into.append(line);
     if (more) { const m = document.createElement('span'); m.className = 'export-result-more'; m.textContent = more; into.append(m); }
+    if (kind === 'saved') savedTimer = setTimeout(hide, 10000);
   };
   const hide = () => {
+    clearTimeout(savedTimer);
     const had = root.contains(document.activeElement);
     root.classList.add('is-idle');
     delete root.dataset.state;
@@ -108,9 +112,17 @@ export function bindExportDialog({ write, names, told, fallback, host = document
     siteBox.hidden = k !== 'site';
     go.textContent = KIND[k][2];
   };
-  const loadNames = async () => { try { pages = await names(folders.checked); } catch { pages = []; } if (maps.value) checkMaps(); };
-  const checkMaps = () => {
-    const got = parseUrlMappings(maps.value, pages);
+  const loadNames = async (inFolders = folders.checked) => {
+    let files;
+    try { files = await names(inFolders); } catch { files = []; }
+    if (folders.checked === inFolders) {
+      pages = files;
+      if (maps.value) checkMaps();
+    }
+    return files;
+  };
+  const checkMaps = (files = pages) => {
+    const got = parseUrlMappings(maps.value, files);
     mapsWhy.textContent = got.errors.length ? got.errors.join('; ') : mapsTip;
     if (got.errors.length) maps.setAttribute('aria-invalid', 'true'); else maps.removeAttribute('aria-invalid');
     return got;
@@ -136,23 +148,31 @@ export function bindExportDialog({ write, names, told, fallback, host = document
   const close = () => { if (host.hidden) return; host.hidden = true; giveBack(); };
 
   const run = async () => {
-    let opts = {};
-    if (kind === 'site') {
-      const a = siteAddress(address.value);
-      if (a === null) { addressWhy.textContent = 'Use an address starting with http:// or https://'; address.setAttribute('aria-invalid', 'true'); address.focus(); return; }
-      await loadNames();
-      const { mappings, errors } = checkMaps();
-      if (errors.length) { maps.focus(); return; }
-      keepAddress(a); keepMappings(maps.value); keepFolders(folders.checked);
-      const dev = document.getElementById('export-folders'); // the developer menu's Folders box, the same setting
-      if (dev) dev.checked = folders.checked;
-      opts = { folders: folders.checked, address: a, mappings };
-    }
-    const doing = kind, opener = back;
-    close();
+    if (working) return;
     working = true;
-    result.busy(KIND[doing][3]);
+    const doing = kind, opener = back;
     try {
+      let opts = {};
+      if (doing === 'site') {
+        const url = address.value, inFolders = folders.checked;
+        const a = siteAddress(url);
+        if (a === null) {
+          addressWhy.textContent = 'Use an address starting with http:// or https://';
+          address.setAttribute('aria-invalid', 'true');
+          address.focus();
+          return;
+        }
+        const files = await loadNames(inFolders);
+        if (host.hidden || kind !== doing || address.value !== url || folders.checked !== inFolders) return;
+        const { mappings, errors } = checkMaps(files);
+        if (errors.length) { maps.focus(); return; }
+        keepAddress(a); keepMappings(maps.value); keepFolders(inFolders);
+        const dev = document.getElementById('export-folders'); // the developer menu's checkbox, the same setting
+        if (dev) dev.checked = inFolders;
+        opts = { folders: inFolders, address: a, mappings };
+      }
+      close();
+      result.busy(KIND[doing][3]);
       const got = doing === 'site' ? await write.site(opts, opener) : await write[doing](opener);
       if (!got) { result.stopped('Not exported: the export was cancelled. Nothing was saved.'); return; }
       result.saved(savedLine(doing, got), got.text);
@@ -171,8 +191,8 @@ export function bindExportDialog({ write, names, told, fallback, host = document
     if (e.target.closest('[data-export-cancel]')) { close(); return; }
     if (e.target.closest('#export-go')) run();
   });
-  folders.addEventListener('change', loadNames);
-  maps.addEventListener('input', checkMaps);
+  folders.addEventListener('change', () => loadNames());
+  maps.addEventListener('input', () => checkMaps());
   address.addEventListener('input', () => { if (address.hasAttribute('aria-invalid')) { address.removeAttribute('aria-invalid'); addressWhy.textContent = addressTip; } });
   host.addEventListener('keydown', (e) => {
     e.stopPropagation(); // the dialog's keys are its own, not the editor's
