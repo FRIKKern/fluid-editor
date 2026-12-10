@@ -1,5 +1,5 @@
 // Add a Section's search (ours; the oracle's dialog has none read): a box at the top of the category list. Typed
-// words find, across every category, the templates whose name, category or words hold all of them, case and accents
+// words find, across every category, the templates whose name, category, words or ALSO_WORDS hold all of them, case and accents
 // ignored, grouped under their category names in the list's order, and the saved sections whose names hold them, under
 // Saved. The box is a [data-as-search] box, so savedSearch (saved-sections.js) keeps its words and caret through a redraw.
 import { ADD_SECTION_GROUPS, savedAddHtml } from './add-section.js';
@@ -11,13 +11,22 @@ const wordsOf = (t) => fold(t).split(/\s+/).filter(Boolean);
 // The words a template's blocks show: Text without its tags, a Button's label, a Quote's words, an Accordion's items.
 const blockWords = (b) => [String(b.html || '').replace(/<[^>]+>/g, ' '), b.label, b.quote, b.source, ...(b.items || []).flatMap((x) => [x?.title, x?.description])];
 const holds = (text, words) => { const t = fold(text).replace(/\s+/g, ' '); return words.every((w) => t.includes(w)); };
+// Words an author types for a template that its name, category and placeholder words do not hold. Fluid has no Gallery block
+// (T8, docs/decisions/0005): "gallery", "photos" or "pictures" means the Images layouts of several pictures, Three in a row and
+// Two by two. The one wide picture with a caption is a photo, not a gallery. Only image layouts get these words, so a search
+// for them finds no other template (scout shot 16: "gallery" found nothing while "images" found three).
+export const ALSO_WORDS = {
+  'images-three': 'gallery photos pictures',
+  'images-grid': 'gallery photos pictures',
+  'images-wide-caption': 'photo',
+};
 
 // The hits for query: { cat, key, name } for a template, { cat: 'Saved', entry, name } for a saved section. None for no words.
 export function templateHits(query, saved = []) {
   const words = wordsOf(query);
   if (!words.length) return [];
   const cats = ADD_SECTION_GROUPS.flatMap(([, c]) => c);
-  const found = SECTION_TEMPLATES.filter(([, cat, name, blocks]) => holds([cat, name, ...blocks.flatMap(([b]) => blockWords(b))].filter(Boolean).join(' '), words))
+  const found = SECTION_TEMPLATES.filter(([key, cat, name, blocks]) => holds([cat, name, ALSO_WORDS[key], ...blocks.flatMap(([b]) => blockWords(b))].filter(Boolean).join(' '), words))
     .map(([key, cat, name]) => ({ cat, key, name }))
     .sort((a, b) => cats.indexOf(a.cat) - cats.indexOf(b.cat));
   const mine = (saved || []).filter((x) => Array.isArray(x?.section?.blocks) && holds(x.name, words)).map((entry) => ({ cat: 'Saved', entry, name: entry.name }));
