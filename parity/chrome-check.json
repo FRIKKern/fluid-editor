@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1142,
-  "total": 1142,
+  "pass": 1153,
+  "total": 1153,
   "results": [
     {
       "name": "text",
@@ -4075,6 +4075,50 @@
     },
     {
       "name": "scout sections list 390: the list and its search field are inside the window",
+      "same": true
+    },
+    {
+      "name": "scout2 Pages 390: Home is the first row, ArrowUp from the demo reaches it, Escape goes back to the page name",
+      "same": true
+    },
+    {
+      "name": "scout2 Edit page 390 demo: scrolled to the end, no words under the button, the button last in the page",
+      "same": true
+    },
+    {
+      "name": "scout2 Edit page 390 about: scrolled to the end, no words under the button, the button last in the page",
+      "same": true
+    },
+    {
+      "name": "scout2 Add Block 1440: after a first add, Recent shows and Essentials keeps its place",
+      "same": true
+    },
+    {
+      "name": "scout2 Add Block 1440: a press where Image was still lands on Essentials' Image",
+      "same": true
+    },
+    {
+      "name": "scout2 Add Block 1440: Search has the focus, ArrowDown goes to Essentials' Text",
+      "same": true
+    },
+    {
+      "name": "scout2 Add Block 1440: ArrowRight from Essentials' last tile goes to Recent's Button",
+      "same": true
+    },
+    {
+      "name": "scout2 Add Block 1440: Escape closes the menu",
+      "same": true
+    },
+    {
+      "name": "scout2 Pages 1440: Home is the first row, ArrowUp from the demo reaches it, Escape goes back to the page name",
+      "same": true
+    },
+    {
+      "name": "scout2 Edit page 1440 demo: scrolled to the end, no words under the button, the button last in the page",
+      "same": true
+    },
+    {
+      "name": "scout2 Edit page 1440 about: scrolled to the end, no words under the button, the button last in the page",
       "same": true
     },
     {
