@@ -23,3 +23,11 @@ export function hintIn(rows, label, pick, mac) {
   if (pick != null) keys.push(keys.pop().split(' ')[pick]);
   return keys.join(mac ? '' : '+');
 }
+
+// The keys to a block's toolbar and its section's buttons, as the pill of a block reached by Tab shows them (editor.js, J14;
+// ours, the oracle's canvas shows no key hint): '⌥F10 tools · ⌥⇧E section' on a Mac, 'Alt+F10 tools · Alt+Shift+E section'
+// elsewhere, from the sheet's rows so the two always match. '' when a row is missing, so no half hint shows.
+export function routeHintIn(rows, mac) {
+  const bar = hintIn(rows, 'Toolbar', null, mac), section = hintIn(rows, "Section's buttons", null, mac);
+  return bar && section ? `${bar} tools · ${section} section` : '';
+}

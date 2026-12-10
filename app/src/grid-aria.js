@@ -20,8 +20,9 @@ export const gridName = (s, n) => (s?.name ? String(s.name) : `Section ${n}`);
 
 // Marks one section's grid: on false (Preview) takes every mark this module gave away. ids: the selected blocks' ids;
 // name: the grid's name; label(bid): a cell's name, kept off a block that has an aria-label of its own. No label: the
-// cells' names stay as they are (a selection redraw, which only moves aria-selected).
-export function markGridAria(fe, { on = true, ids = [], name = '', label = null } = {}) {
+// cells' names stay as they are (a selection redraw, which only moves aria-selected). describe(bid): the id of what a
+// screen reader reads after a cell's name (the keys on its pill, editor.js), or null; kept off a block's own describedby.
+export function markGridAria(fe, { on = true, ids = [], name = '', label = null, describe = null } = {}) {
   if (!fe) return;
   const cells = fe.querySelectorAll(':scope > .fe-block');
   if (!on) {
@@ -29,6 +30,7 @@ export function markGridAria(fe, { on = true, ids = [], name = '', label = null 
     for (const el of cells) {
       el.removeAttribute('role'); el.removeAttribute('aria-selected');
       if (el.hasAttribute('data-aria-cell')) { el.removeAttribute('aria-label'); el.removeAttribute('data-aria-cell'); }
+      if (el.hasAttribute('data-aria-desc')) { el.removeAttribute('aria-describedby'); el.removeAttribute('data-aria-desc'); }
     }
     return;
   }
@@ -40,5 +42,9 @@ export function markGridAria(fe, { on = true, ids = [], name = '', label = null 
     el.setAttribute('role', 'gridcell');
     el.setAttribute('aria-selected', String(picked.has(el.dataset.blockId)));
     if (label && (!el.hasAttribute('aria-label') || el.hasAttribute('data-aria-cell'))) { el.setAttribute('aria-label', label(el.dataset.blockId)); el.setAttribute('data-aria-cell', ''); }
+    if (describe && (!el.hasAttribute('aria-describedby') || el.hasAttribute('data-aria-desc'))) {
+      const id = describe(el.dataset.blockId);
+      if (id) { el.setAttribute('aria-describedby', id); el.setAttribute('data-aria-desc', ''); } else { el.removeAttribute('aria-describedby'); el.removeAttribute('data-aria-desc'); }
+    }
   }
 }

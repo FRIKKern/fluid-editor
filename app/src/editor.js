@@ -210,7 +210,7 @@ import { setFields, pastedFields } from './form-field-sets.js';
 import { fieldsFromText, previewHtml as pastePreviewHtml } from './form-paste-fields.js';
 import { bindPreviewDevice } from './preview-device.js';
 import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindViewFit } from './view-fit.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
-import './code-keys.js'; import './code-pairs.js'; import './key-hints.js';
+import './code-keys.js'; import './code-pairs.js'; import { routeHint } from './key-hints.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, draftBaseline, draftForSave, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict, revisionOf } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js'; import { bindSsSheet } from './ss-sheet.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
@@ -715,6 +715,7 @@ function decorate(sid) {
 // The label pill of every block (U3, parity/findings/MARKS.json, labels): 22px above the block, seen
 // only on hover. Its box is in the page all the time and takes the pointer, even at opacity 0.
 const LABELS = { text: 'Text', button: 'Button', shape: 'Shape', image: 'Image', video: 'Video', form: 'Form', accordion: 'Accordion', scrolling: 'Scrolling', line: 'Line', map: 'Map', code: 'Code', markdown: 'Markdown', embed: 'Embed', social: 'Social Links', stack: 'Stack' };
+const ROUTE_HINT = routeHint(), keysId = (bid) => `fe-keys-${bid}`; // '⌥F10 tools · ⌥⇧E section' (key-hints-more.js)
 function drawLabels(sid) {
   const fe = feEl(sid);
   for (const el of fe.querySelectorAll(':scope > .fe-label')) el.remove();
@@ -734,6 +735,9 @@ function drawLabels(sid) {
     if (b.type === 'image' && needsAlt(b)) { const dot = doc.createElement('span'); dot.className = 'fe-label-noalt'; dot.title = 'No alt text'; g.append(dot); }
     // A block shown on this layout alone says so after its name: Phone only or Desktop only (phone-only.js).
     if (onlyIn(b, bp)) { const only = doc.createElement('span'); only.className = 'fe-label-only'; only.textContent = ONLY_LABEL[bp]; g.append(only); }
+    // The keys to its toolbar and its section's buttons, shown after the name only while the block has a Tab's focus
+    // (drawHover), and read with it by a screen reader (markCells). Ours, J14: the oracle shows no key hint.
+    if (ROUTE_HINT) { const keys = doc.createElement('span'); keys.className = 'fe-label-keys'; keys.id = keysId(b.id); keys.textContent = ROUTE_HINT; g.append(keys); }
     fe.append(g);
   }
   readOrder.draw([sid]); // Reading order (reading-order.js): each shown block's place in the page's order, jumps in red
@@ -747,9 +751,10 @@ function drawLabels(sid) {
 // Hover (U3): the same two rings as a selection, under it (10000 + z, Z5), with the block's pill.
 // Not while a block is held, and not on a block that is selected.
 let hoverBid = null;
+let focusHover = null; // the block reached by Tab (focus-hover.js): its pill shows its keys too
 function drawHover() {
   for (const el of doc.querySelectorAll('.fe-indicator.is-hover')) el.remove();
-  for (const el of doc.querySelectorAll('.fe-label.is-on')) el.classList.remove('is-on');
+  for (const el of doc.querySelectorAll('.fe-label.is-on, .fe-label.is-keyed')) el.classList.remove('is-on', 'is-keyed');
   // A selected image with no alt text keeps its pill, with the dot, in sight (alt-hint.js).
   if (sel && !sel.more?.length && needsAlt(B(sel.sid, sel.bid))) feEl(sel.sid)?.querySelector(`:scope > .fe-label[data-for="${sel.bid}"]`)?.classList.add('is-on');
   if (!hoverBid || gesture?.type && gesture.type !== 'pending') return;
@@ -768,7 +773,10 @@ function drawHover() {
   setArea(ind, lay(b).area);
   ind.style.zIndex = String(10000 + lay(b).z);
   feEl(sid).append(ind);
-  feEl(sid).querySelector(`:scope > .fe-label[data-for="${hoverBid}"]`)?.classList.add('is-on');
+  const pill = feEl(sid).querySelector(`:scope > .fe-label[data-for="${hoverBid}"]`);
+  pill?.classList.add('is-on');
+  // Reached by Tab, never by the pointer: the keys to its toolbar and section buttons (J14).
+  if (focusHover?.focused() === hoverBid) pill?.classList.add('is-keyed');
 }
 function setHover(bid) {
   if (bid === hoverBid) return;
@@ -814,7 +822,9 @@ function markCells(sid, named = true) {
   const k = model.sections.findIndex((x) => x.id === sid), f = model.footer?.findIndex((x) => x.id === sid) ?? -1, s = k >= 0 ? model.sections[k] : model.footer?.[f];
   if (!s || !doc || !sectionEl(sid) || !feEl(sid)?.classList.contains('is-editing')) return; // a footer the canvas does not edit now is not a grid
   markGridAria(feEl(sid), { on: !document.body.classList.contains('is-preview'), ids: sel?.sid === sid ? [sel.bid, ...(sel.more || [])] : [], name: k >= 0 ? gridName(s, k + 1) : s.name || `Footer section ${f + 1}`,
-    label: named ? (bid) => cellLabel(B(sid, bid), blockWords) : null });
+    label: named ? (bid) => cellLabel(B(sid, bid), blockWords) : null,
+    // The keys on the block's pill (drawLabels) are read after its name: a block hidden in this view has no pill.
+    describe: (bid) => { const b = B(sid, bid); return b && lay(b) && !lay(b).hidden && ROUTE_HINT ? keysId(bid) : null; } });
 }
 function drawSelection() {
   for (const s of [...model.sections, ...(model.footer || [])]) markCells(s.id, false);
@@ -2552,12 +2562,22 @@ function onKey(e) {
   if (!gesture && !inField && isGridKey(e) && !document.body.classList.contains('is-preview')) { e.preventDefault(); grid.toggle(); return; } // Cmd+': Show Grid (grid-toggle.js)
   if (!gesture && !inField && isHiddenKey(e) && !document.body.classList.contains('is-preview')) { e.preventDefault(); hiddenShow.toggle(); return; } // Cmd+Shift+.: Show Hidden Blocks (hidden-show.js)
   if (!gesture && !inField && isChromeKey(e) && !document.body.classList.contains('is-preview')) {
-    // With nothing selected: the section in the middle of the canvas, else the focused or the hovered one (chrome-keys.js).
-    const sid = sel ? sel.sid : doc && pickSection({ doc, hoverSid });
+    // On a block reached by Tab and not selected (its pill names the key): its section, with nothing selected, and Escape
+    // gives that block the focus back. Else with nothing selected: the section in the middle of the canvas, else the focused
+    // or the hovered one (chrome-keys.js).
+    const from = tabbedBlock(e);
+    if (from && sel) select(null);
+    const sid = from ? from.closest('section[data-section-id]')?.dataset.sectionId : sel ? sel.sid : doc && pickSection({ doc, hoverSid });
+    chromeFrom = from?.dataset.blockId || null;
     if (sid && S(sid) && sectionEl(sid) && sectionEditable(model, sid)) { e.preventDefault(); chromeKeys.open(sid, !sel); return; }
   }
   if (!gesture && !inField && doc && isQuickAddKey(e) && !e.target.closest?.('[contenteditable="true"]')) { e.preventDefault(); quickAdd.add(quickAddSection({ doc, hoverSid })); return; } // Alt+Shift+N (addsec-quick.js)
   if (!gesture && !inField && isViewKey(e) && !e.target.closest?.('[contenteditable="true"]')) { e.preventDefault(); setBp(bp === 'mobile' ? 'desktop' : 'mobile', true); return; } // Alt+Shift+M (view-switch.js)
+  // Alt+F10 on a block reached by Tab and not selected: it is selected, then its toolbar takes the focus, as its pill says (J14).
+  if (!gesture && !inField && isBarKey(e) && tabbedBlock(e) && !document.body.classList.contains('is-preview')) {
+    const t = tabbedBlock(e), sid = t.closest('section[data-section-id]').dataset.sectionId;
+    e.preventDefault(); select({ sid, bid: t.dataset.blockId }); if (!toolbar.hidden) barKeys.open(); return;
+  }
   if (sel && !gesture && !inField && isBarKey(e) && !toolbar.hidden && !document.body.classList.contains('is-preview')) { e.preventDefault(); barKeys.open(); return; }
   // Tab and Shift+Tab on the focused selected block: the section's next or previous block in reading order, selected and focused (block-tab.js).
   { const from = !gesture && !document.body.classList.contains('is-preview') && tabFrom(e, sel), next = from && S(sel.sid) && nextInOrder(S(sel.sid).blocks, lay, from, e.shiftKey); if (next) { e.preventDefault(); select({ sid: sel.sid, bid: next }); blockEl(next)?.focus(); return; } }
@@ -4855,7 +4875,8 @@ function renderShapePop() {
     const icon = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, ai = '<em>AI</em>';
     popRole('menu', 'Edit');
     shapePop.innerHTML = `<button type="button" role="menuitem" disabled data-unbuilt title="Needs an AI service">${icon('<path d="M4 20l1-4L16 5l3 3L8 19z"/>')}Edit with AI ${ai}</button><button type="button" role="menuitem" disabled data-unbuilt title="Needs an AI service">${icon('<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3"/>')}Reshoot ${ai}</button><button type="button" role="menuitem" data-image-edit>${icon('<rect x="4" y="5" width="16" height="14"/><path d="M4 16l5-5 4 4 3-3 4 4"/>')}Edit image</button>`;
-    shapePop.style.cssText = `left:${shapeUi.rect.left - 315.5}px;top:${shapeUi.rect.top + 40}px`;
+    // The read offset from Edit, kept inside the window when the panel sits near its left edge (a phone, ours).
+    shapePop.style.cssText = `left:${Math.max(8, shapeUi.rect.left - 315.5)}px;top:${shapeUi.rect.top + 40}px`;
   } else if (kind === 'fxmenu') {
     // Interaction (IMAGEEFFECT.json): a list over its row, the current one on the row with a check.
     const row = EFFECTS[b.effect.kind].groups.flatMap(([, rows]) => rows).find((r) => r[2] === shapeUi.key);
@@ -4974,7 +4995,7 @@ shapePop.addEventListener('click', (e) => {
     closeShapePop();
     // Fit to block in Crop takes the block's own shape as it is drawn on the canvas.
     const r = blockEl(bid)?.getBoundingClientRect(), blockAspect = r?.width && r.height ? r.width / r.height : null;
-    openImageEditor({ src: b.src, opener, blockAspect, focal: b.focal, vars: resolveSiteStyles(model.siteStyles).vars, onFail: () => note('The picture could not be opened'), onSave: async ({ src, aspect, rename }) => { const tint = await tintOfUrl(src); if (sel?.bid === bid) setShape((x) => { x.src = src; x.aspect = aspect; if (rename && x.filename) x.filename = rename(x.filename); keepTint(x, 'tint', tint); }, `image edit on ${bid}`); } });
+    openImageEditor({ src: b.src, opener, blockAspect, focal: b.focal, vars: resolveSiteStyles(model.siteStyles).vars, onFail: (why) => { const t = why === 'save' ? 'The edited picture could not be saved. The block keeps its picture.' : 'The picture could not be opened.'; note(t); blockPanel.querySelector('.bp-ie-err')?.remove(); opener?.closest('.bp-pic')?.insertAdjacentHTML('afterend', `<p class="bp-au-err bp-ie-err" role="alert">${escapeHtml(t)}</p>`); }, onSave: async ({ src, aspect, rename }) => { const tint = await tintOfUrl(src); if (sel?.bid === bid) setShape((x) => { x.src = src; x.aspect = aspect; if (rename && x.filename) x.filename = rename(x.filename); keepTint(x, 'tint', tint); }, `image edit on ${bid}`); } });
     return;
   }
   const fxc = e.target.closest('[data-fx-clip]');
@@ -8728,8 +8749,18 @@ const addMenu = $('add-block-menu');
 let hoverSid = null;
 // Alt+Shift+E shows a selected block's section chrome, card too, for the keys (chrome-keys.js).
 // Opened with none selected, Escape focuses the section's first block shown in this view, else the canvas.
+let chromeFrom = null; // the block reached by Tab that Alt+Shift+E was pressed on, with nothing selected
+// The key's target when it is a block of an edited section, focused and not in the selection: one reached by Tab (J14).
+function tabbedBlock(e) {
+  const t = e.target;
+  if (!t?.matches?.('.fluid-engine > .fe-block') || (sel && [sel.bid, ...(sel.more || [])].includes(t.dataset.blockId))) return null;
+  const sid = t.closest('section[data-section-id]')?.dataset.sectionId;
+  return sid && S(sid) && B(sid, t.dataset.blockId) && sectionEditable(model, sid) ? t : null;
+}
 const chromeKeys = sectionChromeKeys({ chrome, place: () => placeChrome(), block: (sid) => {
   if (sel) return blockEl(sel.bid);
+  const from = chromeFrom && sectionEl(sid)?.querySelector(`.fe-block[data-block-id="${chromeFrom}"]`);
+  if (from?.getClientRects().length) return from;
   const b = [...(sectionEl(sid)?.querySelectorAll('.fe-block') || [])].find((x) => x.getClientRects().length);
   if (!b) frame.focus({ preventScroll: true });
   return b || null;
@@ -12045,7 +12076,8 @@ function boot() {
   frame.contentDocument.addEventListener('pointerover', onHoverSection);
   frame.contentDocument.documentElement.addEventListener('pointerleave', () => setHover(null));
   // A block reached by Tab shows the hover ring and pill, and its section the hover outline (J12, focus-hover.js).
-  bindFocusHover(frame.contentDocument, { setHover, hoverOf: () => hoverBid, preview: () => document.body.classList.contains('is-preview'),
+  // A Tab onto the block the pointer is already on draws it again, so its pill shows the keys.
+  focusHover = bindFocusHover(frame.contentDocument, { setHover: (bid) => { if (bid && bid === hoverBid) drawHover(); else setHover(bid); }, hoverOf: () => hoverBid, preview: () => document.body.classList.contains('is-preview'),
     section: (sid) => { if (sid !== hoverSid && S(sid) && sectionEditable(model, sid)) { hoverSid = sid; placeChrome(); } } });
   bindMeasureGaps(frame.contentDocument, { sel: () => sel, busy: () => !!gesture || !!editing || document.body.classList.contains('is-preview'), area: (sid, id) => { const b = S(sid) && B(sid, id); return b && lay(b)?.area; }, fe: (sid) => S(sid) && sectionEl(sid) && feEl(sid), also: window }); // Alt shows the gaps to the block pointed at (measure-gaps.js)
   frame.contentDocument.addEventListener('pointerdown', () => { closeFloating(); closeSectionPanel(); }, true);

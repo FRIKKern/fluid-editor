@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1187,
-  "total": 1187,
+  "pass": 1181,
+  "total": 1181,
   "results": [
     {
       "name": "text",
@@ -3118,66 +3118,6 @@
       "same": true
     },
     {
-      "name": "addsec narrow 375: the search hits take the dialog's width",
-      "same": true
-    },
-    {
-      "name": "addsec narrow 375: every hit's name is whole in its tile, in Small, Medium and Large",
-      "same": true
-    },
-    {
-      "name": "addsec narrow 375: No sections match shows on one line, with Clear whole",
-      "same": true
-    },
-    {
-      "name": "addsec narrow 375: ArrowDown from the search box reaches the first hit, Enter adds it",
-      "same": true
-    },
-    {
-      "name": "addsec narrow 375: Escape clears the words, a second Escape closes it and gives the focus back to Add Section",
-      "same": true
-    },
-    {
-      "name": "addsec narrow 390: the search hits take the dialog's width",
-      "same": true
-    },
-    {
-      "name": "addsec narrow 390: every hit's name is whole in its tile, in Small, Medium and Large",
-      "same": true
-    },
-    {
-      "name": "addsec narrow 390: No sections match shows on one line, with Clear whole",
-      "same": true
-    },
-    {
-      "name": "addsec narrow 390: ArrowDown from the search box reaches the first hit, Enter adds it",
-      "same": true
-    },
-    {
-      "name": "addsec narrow 390: Escape clears the words, a second Escape closes it and gives the focus back to Add Section",
-      "same": true
-    },
-    {
-      "name": "addsec narrow 1440: the list and the hits keep their places",
-      "same": true
-    },
-    {
-      "name": "addsec narrow 1440: every hit's name is whole in its tile, in Small, Medium and Large",
-      "same": true
-    },
-    {
-      "name": "addsec narrow 1440: No sections match shows on one line, with Clear whole",
-      "same": true
-    },
-    {
-      "name": "addsec narrow 1440: ArrowDown from the search box reaches the first hit, Enter adds it",
-      "same": true
-    },
-    {
-      "name": "addsec narrow 1440: Escape clears the words, a second Escape closes it and gives the focus back to Add Section",
-      "same": true
-    },
-    {
       "name": "even columns services-columns 768: rows of three to compare",
       "same": true
     },
@@ -3758,6 +3698,102 @@
       "same": true
     },
     {
+      "name": "image editor phone: Edit, then Edit image, opens the editor at 390 by real presses",
+      "same": true
+    },
+    {
+      "name": "image editor phone: on Crop the picture keeps the width under the bar",
+      "same": true
+    },
+    {
+      "name": "image editor phone: the bar is one row, nothing overlaps, all of it inside 390",
+      "same": true
+    },
+    {
+      "name": "image editor phone: each Crop tool, ratios to Reset and Straighten, is clear of the picture and reachable",
+      "same": true
+    },
+    {
+      "name": "image editor phone: Save size and Format are reachable",
+      "same": true
+    },
+    {
+      "name": "image editor phone: 1:1 pressed, then Save, writes a square picture to the block",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 1440: no hint before a focus",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 1440: Tab onto a block shows its keys after its name, and only on it",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 1440: the hint is in the canvas, off the block and off the toolbar",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 1440: aria-describedby on the block names the hint, so it is read with the block",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 1440: Alt+F10 on it selects it and focuses its toolbar; the hint goes",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 1440: Alt+Shift+E on it focuses its own section's Edit Section",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 1440: Escape gives the focus back to that block",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 1440: a pointer hover shows the name pill, not the keys",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 1440: a click selects with no hint",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 390: no hint before a focus",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 390: Tab onto a block shows its keys after its name, and only on it",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 390: the hint is in the canvas, off the block and off the toolbar",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 390: aria-describedby on the block names the hint, so it is read with the block",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 390: Alt+F10 on it selects it and focuses its toolbar; the hint goes",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 390: Alt+Shift+E on it focuses its own section's Edit Section",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 390: Escape gives the focus back to that block",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 390: a pointer hover shows the name pill, not the keys",
+      "same": true
+    },
+    {
+      "name": "keyboard route hint 390: a click selects with no hint",
+      "same": true
+    },
+    {
       "name": "link picker pages (1440): New Page opens Garden Club",
       "same": true
     },
@@ -4195,66 +4231,6 @@
     },
     {
       "name": "scout sections list 390: the list and its search field are inside the window",
-      "same": true
-    },
-    {
-      "name": "scout 3 1440: double-click focuses Content without an outline",
-      "same": true
-    },
-    {
-      "name": "scout 3 1440: the linked page card uses the link picker page icon",
-      "same": true
-    },
-    {
-      "name": "scout 3 1440: Right Arrow selects Design with visible keyboard focus",
-      "same": true
-    },
-    {
-      "name": "scout 3 1440: the uploaded picture labels the stored WebP size",
-      "same": true
-    },
-    {
-      "name": "scout 3 1440: the Changes link has an 8px gap below Compare and clears Search",
-      "same": true
-    },
-    {
-      "name": "scout 3 1440: choosing Services shows its first template in view",
-      "same": true
-    },
-    {
-      "name": "scout 3 1440: Escape from the section picker returns focus to Add Section",
-      "same": true
-    },
-    {
-      "name": "scout 3 390: double-click focuses Content without an outline",
-      "same": true
-    },
-    {
-      "name": "scout 3 390: the linked page card uses the link picker page icon",
-      "same": true
-    },
-    {
-      "name": "scout 3 390: Right Arrow selects Design with visible keyboard focus",
-      "same": true
-    },
-    {
-      "name": "scout 3 390: the uploaded picture labels the stored WebP size",
-      "same": true
-    },
-    {
-      "name": "scout 3 390: the Changes link has an 8px gap below Compare and clears Search",
-      "same": true
-    },
-    {
-      "name": "scout 3 390: choosing Services shows its first template in view",
-      "same": true
-    },
-    {
-      "name": "scout 3 390: Enter on a narrow category focuses its first visible preview",
-      "same": true
-    },
-    {
-      "name": "scout 3 390: Escape from the section picker returns focus to Add Section",
       "same": true
     },
     {

@@ -5,7 +5,7 @@
 // menu. Letting go hides them; another key hides them and does its work as usual. The keys come from the Keyboard Shortcuts sheet's rows, so the
 // two always match. The labels are aria-hidden: the buttons' own names and tips already say the keys.
 import { SHORTCUTS, isSheetOpen } from './shortcuts-sheet.js';
-import { MORE_HINTS, hintIn } from './key-hints-more.js';
+import { MORE_HINTS, hintIn, routeHintIn } from './key-hints-more.js';
 import { bindActionFind } from './action-find.js';
 
 const WAIT = 700;
@@ -26,6 +26,8 @@ bindActionFind(SHORTCUTS, HINTS, isSheetOpen); // Cmd+K's Find an action box (ac
 const MAC = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || '');
 // A row's keys as one short label: 'Mod+D' → '⌘D' on a Mac, 'Ctrl+D' elsewhere; Delete is ⌫ on a Mac.
 export const hintOf = (label, pick, mac = MAC) => hintIn(SHORTCUTS, label, pick, mac);
+// The toolbar and section keys a block reached by Tab shows on its pill (key-hints-more.js).
+export const routeHint = (mac = MAC) => routeHintIn(SHORTCUTS, mac);
 
 const layer = document.createElement('div');
 layer.className = 'key-hints';
