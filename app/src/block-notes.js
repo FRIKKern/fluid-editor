@@ -52,8 +52,10 @@ export function bindNotes({ model, block, fe, area, name, sectionName, selected,
         + `<button type="button" data-note-go style="flex:1;text-align:left;border:0;background:none;padding:0;font:inherit;cursor:pointer"><span class="notes-row-name" style="color:#666">${esc(name(r.sid, r.bid))} · ${esc(sectionName(r.sid))}</span><br><span class="notes-row-text"${r.noteDone ? ' style="text-decoration:line-through;color:#888"' : ''}>${esc(r.note)}</span>${r.replies ? `<br><span class="notes-row-replies" style="color:#666">Note \u00b7 ${repliesWord(r.replies.length)}</span>` : ''}</button>`
         + `<label style="white-space:nowrap"><input type="checkbox" data-note-tick${r.noteDone ? ' checked' : ''}> Done</label>`
         + '<button type="button" data-note-resolve>Resolve</button></div>').join('') : `<div style="color:#666;padding:6px 0">${all.length ? 'No open notes' : 'No notes on this page'}</div>`);
-    const r = button?.getBoundingClientRect();
-    if (r) Object.assign(list.style, { left: `${Math.max(8, r.left)}px`, top: `${r.bottom + 6}px` });
+    // Opened (Cmd+K, a key) while the View menu (view-menu.js) is closed, Notes has no box: the list goes under View.
+    const at = button?.getClientRects().length ? button : button?.closest('.bar-view')?.querySelector('.tb-view') || button;
+    const r = at?.getBoundingClientRect();
+    if (r) Object.assign(list.style, { left: `${Math.max(8, Math.min(r.left, innerWidth - 8 - 280))}px`, top: `${r.bottom + 6}px` });
   }
   const showList = (on) => { list.hidden = !on; button?.setAttribute('aria-expanded', String(on)); drawList(); };
   // Opened by a key (a click with no pointer, detail 0): the focus goes to its first control; Tab goes round it, Escape closes.

@@ -3,7 +3,8 @@
 // keys. Typed words narrow the list (every word, any case, one letter slip forgiven: 'pr3view' finds Preview); ArrowUp
 // and ArrowDown move, Enter (or a click) runs the marked command by pressing its own button, so its undo step is the
 // button's own; Escape closes the box and gives the focus back. A command whose button is not shown now is greyed and
-// does nothing. Inside a text field Cmd+K stays the Link key. Nothing is stored; never in Preview.
+// does nothing. Commands in the View and developer menus work with those menus closed if their buttons are available
+// in the current mode. Inside a text field Cmd+K stays the Link key. Nothing is stored; never in Preview.
 // The lists and the box's rows are pure, so node checks them (scripts/cases/search/action-find.mjs); key-hints.js
 // binds it with the Keyboard Shortcuts sheet's rows and its HINTS, so the keys always match the sheet.
 import { hintIn } from './key-hints-more.js';
@@ -83,8 +84,13 @@ export function bindActionFind(shortcuts, hints, busy = () => false) {
   let box = null, input = null, listEl = null, found = [], at = 0, opener = null, inner = null;
   const buttonOf = (sel) => {
     const all = [...document.querySelectorAll(sel)];
-    const devShown = () => { const t = document.getElementById('dev-toggle'); return !!t && !t.closest('[hidden]') && t.getClientRects().length > 0; };
-    const usable = (b) => !b.disabled && (b.closest('#dev-pop') ? devShown() : !b.closest('[hidden]') && b.getClientRects().length > 0);
+    const popShown = (id) => {
+      const toggle = document.getElementById(id);
+      return !!toggle && !toggle.closest('[hidden]') && toggle.getClientRects().length > 0;
+    };
+    const usable = (b) => !b.disabled && (b.closest('#dev-pop') ? popShown('dev-toggle')
+      : b.closest('#view-pop') ? popShown('view-toggle') && !b.hidden && getComputedStyle(b).display !== 'none'
+      : !b.closest('[hidden]') && b.getClientRects().length > 0);
     return all.find(usable) || null;
   };
   function draw() {

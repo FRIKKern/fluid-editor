@@ -224,6 +224,8 @@ import { openCodeInjection, keepSiteCode, withSiteCode } from './code-injection.
 import { setIcon } from './button-icon.js';
 import { bindLightboxGrid, gridCols, gridMove } from './lightbox-grid.js';
 import { bindNotes, isNoteKey, setNote } from './block-notes.js';
+import { bindViewMenu } from './view-menu.js';
+import { bindBarFit } from './bar-fit.js';
 import { setNoteDone } from './notes-done.js';
 import { drawScheduleBadges, openScheduleBox, setSchedule } from './block-schedule.js';
 import { bindLineStyle } from './line-style.js';
@@ -11574,6 +11576,7 @@ window.addEventListener('keydown', (e) => {
 const barTip = $('bar-tip');
 function showBarTip(btn) {
   if (btn.disabled && !(btn.id === 'save' && btn.dataset.tip.startsWith('Saved automatically'))) return; // Autosave's time shows on a clean Save (auto-save.js)
+  if (btn.id === 'view-toggle' && btn.getAttribute('aria-expanded') === 'true') return; // no tip over the View menu it opened (view-menu.js)
   const preview = document.body.classList.contains('is-preview');
   const closing = preview && btn.id === 'preview';
   const keys = closing ? '' : btn.dataset.tipKeys;
@@ -11585,6 +11588,8 @@ function showBarTip(btn) {
   const w = barTip.getBoundingClientRect().width;
   barTip.style.left = `${Math.max(11, Math.min(q.left + q.width / 2 - w / 2, window.innerWidth - 22 - w))}px`;
   barTip.style.top = `${q.bottom + (btn.closest('#block-toolbar, #block-panel') ? 11 : btn.classList.contains('tb-icon') ? 11.5 : 6.5)}px`;
+  // In the View menu (view-menu.js, ours) a tip under a row would hide the next one: it goes right of the menu, beside the row, kept 22px from the edge.
+  if (btn.closest('.view-pop')) { barTip.style.left = `${Math.max(11, Math.min(btn.closest('.view-pop').getBoundingClientRect().right + 8, window.innerWidth - 22 - w))}px`; barTip.style.top = `${q.top + q.height / 2 - barTip.getBoundingClientRect().height / 2}px`; }
   // Newsletter's Form Name tip wraps at 288px and sits 11px above its ? (CAP-T12NLPOST.json, tip).
   if (btn.hasAttribute('data-tip-above')) barTip.style.top = `${q.top - 11 - barTip.getBoundingClientRect().height}px`;
 }
@@ -11614,6 +11619,10 @@ for (const btn of document.querySelectorAll('.bar [data-tip]')) {
   btn.addEventListener('pointerenter', () => showBarTip(btn));
   btn.addEventListener('pointerleave', () => { barTip.hidden = true; });
 }
+// The View menu (view-menu.js): our own switches in one popover after Redo, so nothing of ours crosses the page name.
+bindViewMenu({ toggle: $('view-toggle'), pop: $('view-pop'), frame });
+bindBarFit($('top-bar')); // and the bar fits its window: the name's room, or stacked (bar-fit.js)
+$('view-toggle').addEventListener('click', () => { barTip.hidden = true; });
 document.addEventListener('keydown', onBarKey);
 frameBarKeys();
 function onBarKey(e) {

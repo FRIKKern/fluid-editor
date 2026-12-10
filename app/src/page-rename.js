@@ -10,7 +10,19 @@ import { sitePages, madePages, freeName, keepMade } from './page-list.js';
 export const tabTitle = (title, dirty) => `${dirty ? '* ' : ''}${title} - Editor`;
 export function bindPageRename(el, { title, rename }) {
   let box = null;
-  const show = () => { if (!box) el.textContent = title(); };
+  const syncTooltip = () => {
+    if (el.scrollWidth > el.clientWidth) el.title = el.textContent;
+    else el.removeAttribute('title');
+  };
+  const show = () => {
+    if (box) return;
+    const name = title();
+    if (el.textContent === name) return;
+    el.textContent = name;
+    el.setAttribute('aria-label', `Rename page: ${name}`);
+    syncTooltip();
+  };
+  new window.ResizeObserver(syncTooltip).observe(el);
   const close = (keep, refocus) => {
     if (!box) return;
     const b = box, name = b.value.trim();

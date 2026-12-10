@@ -25,6 +25,7 @@ const ALLOWED = {
 };
 // These test files hold the flag and the mark as data; they change nothing a user is served.
 const SKIP = new Set(['scripts/cases/chrome/checks-flag-local.mjs', 'scripts/cases/chrome-check/sealed-no-bypass.mjs']);
+const STORED_LABEL = `"name": "no bypass: a server without ${FLAG} sends page.html?saved unmarked",`;
 
 export default async ({ errors }) => {
   const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
@@ -36,6 +37,8 @@ export default async ({ errors }) => {
     for (const [i, raw] of text.split('\n').entries()) {
       const l = raw.trim();
       if (!named(f, l) || /^(\/\/|#|\*|<!--)/.test(l)) continue;
+      // The hosted result records the no-bypass case's label as JSON data.
+      if (f === 'parity/chrome-check.json' && l === STORED_LABEL) continue;
       if ((ALLOWED[f] || []).includes(l)) { seen.add(`${f}\n${l}`); continue; }
       errors.push(`checks flag: ${f}:${i + 1} names the checks flag or its mark on a line not allowed in checks-flag-local.mjs: ${l.slice(0, 160)}`);
     }
