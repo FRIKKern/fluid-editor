@@ -65,7 +65,7 @@ import { patternColorOf, writePatternColor, wireBgPattern } from './section-bg-p
 import { footerEditing, FOOTER_ACTS, isFooterSection, sectionEditable, drawFooter, bindFooterEdit } from './footer-edit.js';
 import { bindFooterSections, footerSectionAct } from './footer-sections.js';
 import { animatedBlocks } from './section-anims.js';
-import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, sectionPanelReopenScrolls, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
+import { sectionChromeHtml, EMPTY_PAGE_HTML, sectionChromeLayout, chromeInside, sectionSheetTop, sectionPanelTop, sectionPanelHtml, sectionPanelScrolled, sectionPanelReopenScrolls, PANEL_BAND_CLOSES_AT, layoutsOpenTop, sectionActValue, wireRowFit } from './section-chrome.js';
 const showActValue = (input, s) => { const v = input.type === 'text' && sectionActValue(s, input.dataset.act); if (typeof v === 'string') input.value = v; };
 import { sectionFolds } from './section-fold.js';
 import { stepSections, placeWords, viewSection } from './step-where.js';
@@ -8958,7 +8958,9 @@ function placeChrome(reopenFrame = 0) {
   const blockSelected = !editSid && !marquee && !keyed && ((sel?.sid === sid && !sel.more?.length && !(pressFresh && (!gesture || gesture.type === 'pending'))) || armed);
   const hasLayouts = !phone && !!sectionMix(S(sid));
   const footer = isFooterSection(model, sid);
-  const key = `${sid}|${k}|${model.sections.length}|${phone}|${blockSelected}|${hasLayouts}|${footer}|${!!S(sid)?.locked}`;
+  // Edit Section open with no room beside the phone: a sheet under the section's card (sectionSheetTop).
+  const sheet = phone && editSid === sid && chromeInside(frame.getBoundingClientRect(), stage.getBoundingClientRect());
+  const key = `${sid}|${k}|${model.sections.length}|${phone}|${blockSelected}|${hasLayouts}|${footer}|${!!S(sid)?.locked}|${sheet}`;
   const newSection = chrome.hidden || chrome.dataset.key?.split('|')[0] !== sid;
   const appears = newSection || !!chromeOut;
   // With one block selected the outline goes to the section under the pointer, on the same 0.2 s cross, and Layers
@@ -8974,7 +8976,7 @@ function placeChrome(reopenFrame = 0) {
   // A rebuild in place keeps the outline lit. Coming back during its fade, it runs back from where it is.
   // Selecting a block takes Add Section away, and letting the block go brings it back: both over 0.2 s (CAP-U9ADDFADE3.json).
   if (chrome.dataset.key !== key && !newSection) { if (blockSelected) addSectionAway(); chrome.classList.toggle('is-add-in', chrome.dataset.key?.split('|')[4] === 'true' && !blockSelected); }
-  if (chrome.dataset.key !== key) { if (!newSection) chrome.classList.remove('is-outline-in'); chrome.innerHTML = sectionChromeHtml({ first: k === 0, last: k === model.sections.length - 1, phone, blockSelected, layouts: hasLayouts, open: chromeOpen(sid), footer, locked: !!S(sid)?.locked }); chrome.dataset.key = key; }
+  if (chrome.dataset.key !== key) { if (!newSection) chrome.classList.remove('is-outline-in'); chrome.innerHTML = sectionChromeHtml({ first: k === 0, last: k === model.sections.length - 1, phone, blockSelected, layouts: hasLayouts, open: chromeOpen(sid), footer, locked: !!S(sid)?.locked, sheet }); chrome.dataset.key = key; }
   markChromeOpen();
   sectionMulti?.draw(); // the card's count chip
   changes.chrome(chrome.querySelector('[data-sc-part="card"]'), footer ? null : sid); // '3 changes' and Revert Section (changes-view.js)
@@ -8989,10 +8991,15 @@ function placeChrome(reopenFrame = 0) {
   // (parity/findings/ADDSECTIONTOP.json), so they drift off it a little further down a long page.
   const secs = [...el.parentElement.querySelectorAll(':scope > .page-section')];
   const drift = (n) => secs.slice(0, n).reduce((sum, x) => { const h = x.getBoundingClientRect().height; return sum + Math.round(h) - h; }, 0);
-  const L = sectionChromeLayout(el.getBoundingClientRect(), frame.getBoundingClientRect(), stage.getBoundingClientRect(), header ? header.getBoundingClientRect().bottom : 0, phone, grid, [drift(secs.indexOf(el)), drift(secs.indexOf(el) + 1)]);
+  // In Mobile View with the chrome inside the canvas, the phone's width chip draws over it (phone-width.js): Layers and the
+  // card stay 8 under it, and Add Section steps right of it.
+  const chipQ = phone && document.querySelector('.phone-width.is-inside:not([hidden])')?.getBoundingClientRect(), frQ = frame.getBoundingClientRect();
+  const chip = chipQ && chipQ.width ? { left: chipQ.left - frQ.left, right: chipQ.right - frQ.left, top: chipQ.top - frQ.top, bottom: chipQ.bottom - frQ.top } : null;
+  const inCanvas = { floor: Math.max(22, chip ? Math.ceil(chip.bottom + 8) : 0), chip, sheet };
+  const L = sectionChromeLayout(el.getBoundingClientRect(), frQ, stage.getBoundingClientRect(), header ? header.getBoundingClientRect().bottom : 0, phone, grid, [drift(secs.indexOf(el)), drift(secs.indexOf(el) + 1)], inCanvas);
   if (oSid !== sid) {
     const hEl = sectionEl(oSid), hHeader = model.sections[0]?.id === oSid ? doc.getElementById('header') : null;
-    L.outline = sectionChromeLayout(hEl.getBoundingClientRect(), frame.getBoundingClientRect(), stage.getBoundingClientRect(), hHeader ? hHeader.getBoundingClientRect().bottom : 0, phone, hEl.querySelector('.fluid-engine')?.getBoundingClientRect() || null, [drift(secs.indexOf(hEl)), drift(secs.indexOf(hEl) + 1)]).outline;
+    L.outline = sectionChromeLayout(hEl.getBoundingClientRect(), frame.getBoundingClientRect(), stage.getBoundingClientRect(), hHeader ? hHeader.getBoundingClientRect().bottom : 0, phone, hEl.querySelector('.fluid-engine')?.getBoundingClientRect() || null, [drift(secs.indexOf(hEl)), drift(secs.indexOf(hEl) + 1)], inCanvas).outline;
   }
   chrome.dataset.outline = oSid;
   for (const [part, box] of Object.entries(L)) {
@@ -9011,6 +9018,21 @@ function placeChrome(reopenFrame = 0) {
     const cw = el.querySelector(':scope > .content-wrapper')?.getBoundingClientRect() || q;
     const low = fr.top + cw.top + 1, high = fr.top + cw.bottom + 1 - 476;
     if (phone ? q.bottom < 0 : high < PANEL_BAND_CLOSES_AT) { closeSectionPanel(); return; }
+    sectionPanel.classList.toggle('is-under', sheet);
+    sectionPanel.classList.toggle('is-sheet', sheet && st.width < 768);
+    if (sheet) {
+      // Under the card and whatever hangs under it (Fold, the changes chip), to the stage's bottom. Read from the layout, not
+      // the boxes drawn: a card drawn again comes in on its own short animation.
+      const card = chrome.querySelector('[data-sc-part="card"]');
+      const cardBottom = st.top + L.card.top + Math.max(card.offsetHeight, ...[...card.children].filter((e) => e.offsetHeight).map((e) => card.clientTop + e.offsetTop + e.offsetHeight));
+      const { top, height } = sectionSheetTop({ cardBottom, stageBottom: st.bottom });
+      sectionPanel.style.left = st.width < 768 ? '0px' : `${st.width - 342}px`;
+      sectionPanel.style.top = `${top - st.top}px`;
+      sectionPanel.style.maxHeight = st.width < 768 ? '' : `${Math.min(476, height)}px`;
+      panelPlace = { sid: editSid, top };
+      return;
+    }
+    sectionPanel.style.maxHeight = '';
     sectionPanel.style.left = `${phone && fr.right - st.left + 195 + 320 <= st.width ? fr.right - st.left + 195 : st.width - 342}px`; // no room beside a phone in a narrow window: Desktop View's place
     const held = panelPlace?.sid === editSid ? panelPlace.top : null;
     // Opening at edit + 49 on the desktop, it starts inside that band: seen on all 9 opens of the scroll walks, not predicted;
@@ -9283,6 +9305,12 @@ function openEditSection(sid, { restore = false } = {}) {
         win.scrollTo({ top, behavior: 'instant' });
       }
     }
+  }
+  // Mobile View with no room beside the phone: the section's top comes up to the canvas's top, so the section is in the
+  // strip above the sheet, its card held there (sectionSheetTop).
+  if (!restore && bp === 'mobile' && chromeInside(frame.getBoundingClientRect(), stage.getBoundingClientRect())) {
+    const q = sectionEl(sid)?.getBoundingClientRect();
+    if (q && q.top > 0) win.scrollTo({ top: win.scrollY + q.top, behavior: 'instant' });
   }
   editSectionOpened.add(sid);
   editSid = sid; segShown = null; panelFlat = s.flat ? sid : null; heightShown = heightNaN.has(sid) && heightNaN.get(sid) === s.customHeight ? [sid, '', ''] : null; panelPlace = null; sectionTab = 'Design'; customGap = false; secView = null; secMore = {}; filterOpen = tipOpen = false; addMenu.hidden = true; renderSectionPanel(); placeChrome(reopenFrame); sectionPanel.focus({ preventScroll: true });
