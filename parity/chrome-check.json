@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1142,
-  "total": 1142,
+  "pass": 1155,
+  "total": 1155,
   "results": [
     {
       "name": "text",
@@ -3662,7 +3662,7 @@
       "same": true
     },
     {
-      "name": "Cmd+K \"export\": Export Site, Export Site as One File, Export HTML and Export Markdown, none greyed",
+      "name": "Cmd+K \"export\": Export Site, Export Site as One File, Export HTML, Export Markdown and Download page file, none greyed",
       "same": true
     },
     {
@@ -3939,6 +3939,58 @@
     },
     {
       "name": "draft clearance: Discard returns the canvas to the header and clears the draft",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: Export offers a JSON file you can open again",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: download writes the existing page model",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: Cmd+K finds both enabled commands by their names and aliases",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: an unrelated Cmd+K query shows the empty state",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: the Cmd+K download command selects the page file with focus on Download",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: the Cmd+K open command invokes the picker",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: the Pages menu exposes Open page file…",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: cancelling the picker focuses the Pages menu item",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: valid files ask before replacing unsaved changes",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: broken JSON changes nothing",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: non-page JSON changes nothing",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: opening restores the exported page and focuses its title or canvas",
+      "same": true
+    },
+    {
+      "name": "Reopen page file: Undo brings the previous changes back",
       "same": true
     },
     {
