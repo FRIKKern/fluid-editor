@@ -75,6 +75,21 @@ body.is-preview .stage.is-sideways .phone-width { left: calc(50% + var(--phone-s
 /* At a tablet width (tablet-width.js) a thin note under the chip; Preview keeps the chip and its Rotate. */
 .dw-note { margin-top: 4px; color: #6f6f6f; font-weight: 400; font-size: 11px; white-space: nowrap; }
 .pw-list button[aria-disabled="true"] { color: #b0b0b0; cursor: default; }
+/* A greyed width's reason (desk-width.js), under its name, dark enough to read (5:1 on white). */
+.pw-list button:has(.pw-why:not([hidden])) { height: auto; padding-top: 5px; padding-bottom: 5px; }
+.pw-why { display: block; margin-top: 2px; color: #6f6f6f; font-size: 11px; font-weight: 400; white-space: nowrap; }
+.pw-why[hidden] { display: none; }
+/* Desktop View in a stage under 768 px (view-fit.js): the canvas shows Mobile View under a note strip, and the Desktop View
+   button is greyed, its reason in its tip and read with it. */
+.stage.has-fit-note { padding-top: 32px; }
+.stage.has-fit-note .phone-width { top: 33px; }
+/* No room right of the phone (phone-width.js): the chip comes inside the canvas, top left, as the Desktop width chip. */
+.phone-width.is-inside { left: 8px; top: 8px; }
+.stage.has-fit-note .phone-width.is-inside { top: 40px; }
+.view-fit-note { position: absolute; top: 0; left: 0; right: 0; z-index: 15; box-sizing: border-box; height: 32px; padding: 0 12px; display: flex; align-items: center; justify-content: center; background: #f2f2f2; border-bottom: 1px solid #e2e2e2; color: #0e0e0e; font: 400 12px/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: center; }
+.view-fit-note[hidden], .view-fit-why { display: none; }
+.tb-seg-btn.is-off { color: #9a9a9a; cursor: default; }
+.bar-right .tb-seg-btn.is-off, .bar-right .tb-seg-btn.is-off:hover { color: #9a9a9a; }
 /* The fold line (phone-width.js): over the canvas (z 1), under the section chrome (8) and the toolbar (10). */
 .fold-host { position: absolute; inset: 0; overflow: clip; z-index: 2; pointer-events: none; }
 .fold-line { position: absolute; height: 0; border-top: 1px dashed #8a8a8a; }

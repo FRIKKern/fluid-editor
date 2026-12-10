@@ -45,7 +45,7 @@ import { typeMark, markUndo, typePlain } from './text-inlinemark.js';
 import { smartType, smartUndo, smartPunctOn, setSmartPunct } from './text-smartpunct.js';
 import { LINK_ENDINGS } from './link-endings.js';
 import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js';
-import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js'; import { sizeOfArea } from './toolbar-size.js';
+import { toolbarItems, toolbarHtml, toolbarPosition, besidePhone, groupToolbarHtml } from './toolbar.js'; import { sizeOfArea } from './toolbar-size.js';
 import { distributeAreas, matchAreas } from './group-distribute.js';
 import { centerAreas } from './section-center.js';
 import { markGridAria, cellLabel, gridName } from './grid-aria.js';
@@ -208,7 +208,7 @@ import { newField, changeFieldKind, writeFieldText, writeFieldSet, fieldBoxText,
 import { setFields, pastedFields } from './form-field-sets.js';
 import { fieldsFromText, previewHtml as pastePreviewHtml } from './form-paste-fields.js';
 import { bindPreviewDevice } from './preview-device.js';
-import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
+import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindViewFit } from './view-fit.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js'; import './key-hints.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, draftBaseline, draftForSave, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict, revisionOf } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
@@ -994,7 +994,11 @@ function placeToolbar() {
     const sb = toolbar.querySelector('[data-tb="primary"]');
     if (sb && b.buttonStyle) { const n = b.buttonStyle[0].toUpperCase() + b.buttonStyle.slice(1); sb.setAttribute('aria-label', n); sb.querySelector('.tb-text').textContent = n; }
   }
-  const p = toolbarPosition(frame.getBoundingClientRect(), stage.getBoundingClientRect(), el.getBoundingClientRect(), bp === 'mobile');
+  // A phone's bar stands beside the phone when it fits there, its size chip too; in a narrow window it goes above the block.
+  toolbar.hidden = false;
+  const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect(), tq = toolbar.getBoundingClientRect();
+  const barWidth = Math.max(tq.right, toolbar.querySelector('.tb-size')?.getBoundingClientRect().right ?? 0) - tq.left;
+  const p = toolbarPosition(fr, st, el.getBoundingClientRect(), bp === 'mobile' && besidePhone(fr, st, barWidth));
   toolbar.style.left = `${p.left}px`;
   toolbar.style.top = `${p.top}px`;
   toolbar.hidden = false;
@@ -9007,7 +9011,7 @@ function placeChrome(reopenFrame = 0) {
     const cw = el.querySelector(':scope > .content-wrapper')?.getBoundingClientRect() || q;
     const low = fr.top + cw.top + 1, high = fr.top + cw.bottom + 1 - 476;
     if (phone ? q.bottom < 0 : high < PANEL_BAND_CLOSES_AT) { closeSectionPanel(); return; }
-    sectionPanel.style.left = `${phone ? fr.right - st.left + 195 : st.width - 342}px`;
+    sectionPanel.style.left = `${phone && fr.right - st.left + 195 + 320 <= st.width ? fr.right - st.left + 195 : st.width - 342}px`; // no room beside a phone in a narrow window: Desktop View's place
     const held = panelPlace?.sid === editSid ? panelPlace.top : null;
     // Opening at edit + 49 on the desktop, it starts inside that band: seen on all 9 opens of the scroll walks, not predicted;
     // the openings lower down stay as read (SECTIONBAR.json), above the band.
@@ -11776,7 +11780,9 @@ bindExportPreview({ read: () => { if (editing) finishTextEdit(); return model; }
 
 // keep: a press on Desktop or Mobile, or Alt+Shift+M: the selected block, or the section in the middle, keeps its place in the
 // canvas; a selected block hidden in the other view lets go with a note (view-switch.js; ours).
-function setBp(next, keep = false) {
+// auto: the window made the change (view-fit.js), so the view to reopen stays the person's.
+function setBp(next, keep = false, auto = false) {
+  if (!auto && !viewFit.allow(next)) return; // Desktop View in a stage under 768 px draws the phone layout (view-fit.js)
   if (next === bp) return;
   if (keep && sel && !gesture && [sel.bid, ...(sel.more || [])].some((id) => B(sel.sid, id)?.layout?.[next]?.hidden)) { if (editing) finishTextEdit(); note(`Hidden on ${next}`); select(null); }
   // A rule S hold falls as the view changes, before the phone shows (CAP-R2HOLDVIEWUNDO-A/B.json B: held 1/2/7/15, on the phone
@@ -11791,7 +11797,7 @@ function setBp(next, keep = false) {
   if (editing) finishTextEdit();
   if (gesture) cancelGesture();
   const place = keep ? readPlace(doc, sel && blockEl(sel.bid)) : null;
-  bp = next; keepView(page, bp); // a reload opens this view again (model-key.js)
+  bp = next; if (!auto) keepView(page, bp); // a reload opens this view again (model-key.js)
   setLiveView(bp);
   // A Text in columns draws one column on the phone (text-columns.js columnsCss), so its section draws again too.
   for (const s of model.sections) if (s.blocks.some((b) => b.designMobile || (b.type === 'text' && textCols(b.design)))) renderSectionDom(s.id);
@@ -11868,13 +11874,15 @@ $('preview').addEventListener('click', (e) => { previewLess = e.shiftKey; setPre
 // is kept for its next opening and Preview stays (ours, not read on the oracle).
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('is-preview')) setPreview(false); });
 $('bp-desktop').addEventListener('click', () => setBp('desktop', true));
-$('bp-mobile').addEventListener('click', () => setBp('mobile', true));
+$('bp-mobile').addEventListener('click', () => { if (bp === 'mobile' && viewFit.auto) keepView(page, 'mobile'); viewFit.chose('mobile'); setBp('mobile', true); });
 choiceArrows($('top-bar')); // Device: one Tab stop, moved by the arrows (stroke-keys.js)
 // A picked phone width redraws the canvas; its body's ResizeObserver moves the chrome, this catches the rest (phone-width.js).
 const phoneWidth = bindPhoneWidth({ stage, redraw: () => { previewDevice.draw(); requestAnimationFrame(() => { placeChrome(); placePhoneLines(); drawSelection(); placeToolbar(); placeBlockPanel(); }); } });
 // A picked desktop width draws the frame narrower, centred on grey; the chrome follows as for a phone width (desk-width.js).
 const deskWidth = bindDeskWidth({ stage, redraw: () => requestAnimationFrame(() => { placeChrome(); grid.redraw(); drawSelection(); placeToolbar(); placeBlockPanel(); }) });
 deskWidth.show(bp === 'desktop');
+// A stage under 768 px shows Mobile View, with a note, until it is wide enough for Desktop View again (view-fit.js).
+const viewFit = bindViewFit({ stage, button: $('bp-desktop'), view: () => bp, show: (next) => setBp(next, true, true) });
 stage.querySelector('.phone-width .pw-chip').after(phoneNums.button); // the Phone order switch beside the chip (phone-numbers.js)
 // Preview's Rotate beside the chip turns the phone sideways (preview-device.js); the chrome follows as for a picked width.
 const previewDevice = bindPreviewDevice({ stage, phoneWidth, redraw: () => requestAnimationFrame(() => { placeChrome(); placePhoneLines(); drawSelection(); placeToolbar(); placeBlockPanel(); }) });
@@ -12077,7 +12085,7 @@ function boot() {
   doc.addEventListener('click', (e) => {
     if (e.target.closest('a, area')) { e.preventDefault(); if (document.body.classList.contains('is-preview')) previewLinks.press(e.target.closest('a, area')); } else if (e.target.closest('[data-empty-add]')) openAddSection(null, true, e.target.closest('[data-empty-add]')); // appended: no section to place it by
   });
-  renderAll(); setBp(viewToReopen(page)); // a reload reopens the view the page was left in, as a press on it (model-key.js)
+  renderAll(); setBp(viewToReopen(page)); viewFit.sync(); // a reload reopens the view the page was left in, as a press on it (model-key.js), or Mobile View in a narrow window (view-fit.js)
   reopenPlace(); // and the canvas's place, the picked block and its panel (reload-place.js)
   // A reload that opens the page as the model its kept steps lead to gives them back, Undo's and Redo's, names and all (undo-keep.js).
   const keptSteps = keptUndo(keyFor(page), JSON.stringify(model));
