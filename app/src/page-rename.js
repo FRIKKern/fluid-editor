@@ -69,7 +69,7 @@ export function renamePage(from, to, store = globalThis.localStorage) {
       if (!s) { try { v = JSON.stringify({ ...JSON.parse(v), title: page.title }); } catch {} }
       store.setItem(keyFor(page.name) + s, v); moved.push(s);
     }
-    if (!keepMade(made.map((p) => (p === old ? page : p)), store)) throw new Error('not kept');
+    if (!keepMade(made.map((p) => (p === old ? { ...old, ...page } : p)), store)) throw new Error('not kept');
   } catch {
     if (page.name !== from) for (const s of moved) try { store.removeItem(keyFor(page.name) + s); } catch {}
     return null;

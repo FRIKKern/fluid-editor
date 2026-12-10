@@ -114,11 +114,12 @@ export default async ({ S, evalJs, goto, waitFor, viewport, browser, cleanStart,
 
     click('#export-pick-site');
     browser(S, 'fill', '#export-address', 'https://example.com');
+    click('#export-made-leave'); // Export without them (export-made-pages.mjs reads Publish and include)
     click('#export-go');
     waitFor(S, "document.querySelector('.export-check .ec-what')", 12);
     const warnings = read("return JSON.stringify([...document.querySelectorAll('.export-check .ec-what')].map((line) => line.textContent));");
     row('whole-site export explains why the made page is absent',
-      warnings.some((line) => line.includes('/garden-club goes to Garden Club, made in this browser. Export Site leaves made pages out for now.'))
+      warnings.some((line) => line.includes('/garden-club goes to Garden Club, made in this browser and not published. This export leaves it out.'))
         && warnings.every((line) => !line.includes('/garden-club is not a page')), warnings);
     if (!phone) await capture?.(width, 'export-made-page');
     click('.export-check button[data-ec="cancel"]');

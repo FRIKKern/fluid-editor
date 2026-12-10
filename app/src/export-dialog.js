@@ -8,13 +8,19 @@
 //   Whole site's options, shown only for it: the site address (sitemap.xml, robots.txt and feed.xml come with one;
 //   export-sitemap.js), each page in its own folder (export-folders.js; the developer menu's Folders box is the same
 //   setting) and URL Mappings (url-mappings.js). A bad address or mapping is named under its box and the dialog stays.
+//   Above them, only when the Pages menu holds pages made in this browser and not yet published (page-list.js
+//   unpublishedPages), those pages by name and two radios: Publish and include (the default: they go in the zip, links
+//   to them working, and are marked Published once it is saved) or Export without them (the zip leaves them out, and
+//   the result says so). With none, the dialog is as it was.
 //   One primary button whose words say what it saves (Export site, Export one file, Export HTML, Export Markdown), and Cancel.
 // The dialog is modal (aria-modal, labelled by its heading): Tab and Shift+Tab go round inside it, Escape or a press on the
 // shade cancels, and the focus goes back to what opened it (the Pages button when the Pages menu did). A choice picked from
 // Find an action opens the dialog on it with the focus on the primary button, so Enter saves.
 // After Export the dialog closes and the result shows in words at the bottom of the window (#export-result): a status
-// while it works ('Exporting the site…'), then 'Saved how-fluid-engine-works.zip · 6 pages, llms.txt, sitemap' with the
-// editor's longer note under it, or 'Export failed: …. Nothing was saved.' as an alert. Each starts with a mark and a word
+// while it works ('Exporting the site…', only once the export check has let it go ahead, export-check.js), then
+// 'Saved how-fluid-engine-works.zip · 6 pages, llms.txt, sitemap' (and '· left out Garden Club, made in this browser and
+// not published' when the zip goes without one) with what the zip holds and the editor's longer note under it, or
+// 'Export failed: …. Nothing was saved.' as an alert. Each starts with a mark and a word
 // (Saved, Export failed, Not exported), never with colour alone. Saved clears after 10 s; other results stay until Dismiss or the next export.
 // The writing itself is the developer menu's (export-site.js writeSiteZip, export-onefile.js writeOneFile, editor.js
 // for this page), so the links, attributes and sitemap addresses are made exactly as there.
@@ -31,14 +37,24 @@ export const EXPORT_KINDS = [
 ];
 const KIND = Object.fromEntries(EXPORT_KINDS.map(([k, ...rest]) => [k, rest]));
 
-// What was saved, in one line: 'Saved how-fluid-engine-works.zip · 6 pages, llms.txt, sitemap'.
-// got: { name, pages, llms, sitemap, feed } as the writers give it; kind as EXPORT_KINDS names it.
+// 'left out Garden Club and Our Team, made in this browser and not published': the made pages a zip goes without.
+export const leftOutLine = (titles) => titles.length
+  ? `left out ${titles.length > 1 ? `${titles.slice(0, -1).join(', ')} and ${titles.at(-1)}` : titles[0]}, made in this browser and not published` : '';
+// What was saved, in one line: 'Saved how-fluid-engine-works.zip · 6 pages, llms.txt, sitemap', and the made pages the
+// zip went without: '· left out Garden Club, made in this browser and not published' (export-site.js leftOutLine).
+// got: { name, pages, leftOut, llms, sitemap, feed } as the writers give it; kind as EXPORT_KINDS names it.
 export function savedLine(kind, got) {
   const n = (k) => `${k} page${k === 1 ? '' : 's'}`;
   const parts = kind === 'site' ? [n(got.pages), got.llms && 'llms.txt', got.sitemap && 'sitemap', got.feed && 'feed']
     : kind === 'onefile' ? [`${n(got.pages)} in one file`] : [];
   const more = parts.filter(Boolean).join(', ');
-  return `Saved ${got.name}${more ? ` · ${more}` : ''}`;
+  const left = kind === 'site' ? leftOutLine(got.leftOut || []) : '';
+  return `Saved ${got.name}${more ? ` · ${more}` : ''}${left ? ` · ${left}` : ''}`;
+}
+// What a site zip holds, by page title: 'Holds How Fluid Engine works, About, … and Page Not Found.' ('' with no titles).
+export function holdsLine(got) {
+  const t = got?.titles || [];
+  return t.length ? `Holds ${t.length > 1 ? `${t.slice(0, -1).join(', ')} and ${t.at(-1)}` : t[0]}.` : '';
 }
 
 // A failure in plain words: 'Export failed: <why>. Nothing was saved.' The why is the error's own message, its first line,
@@ -48,9 +64,10 @@ export function failedLine(err) {
   return `Export failed: ${why || 'something went wrong'}. Nothing was saved.`;
 }
 
-// The focusable controls of the dialog in Tab order, shown ones only: the chosen radio, then the rest.
+// The focusable controls of the dialog in Tab order, shown ones only: the chosen radio, then the rest. Of a group of
+// native radios (the made pages' choice) only the checked one is a Tab stop; arrows move within it, as a browser does.
 const focusables = (box) => [...box.querySelectorAll('button, input, textarea')]
-  .filter((e) => !e.disabled && !e.closest('[hidden]') && e.tabIndex >= 0 && e.getClientRects().length > 0);
+  .filter((e) => !e.disabled && !e.closest('[hidden]') && e.tabIndex >= 0 && e.getClientRects().length > 0 && !(e.type === 'radio' && !e.checked));
 
 // The result line at the bottom of the window. Its status and alert regions are always in the page (only clipped while
 // idle), so a screen reader hears each new line.
@@ -88,18 +105,24 @@ export function bindExportResult(root = document.getElementById('export-result')
   return { busy: (t) => show('busy', t), saved: (t, more) => show('saved', t, more), stopped: (t) => show('stopped', t), failed: (t) => show('failed', t), hide };
 }
 
-// write: { site({ folders, address, mappings }, back), onefile(back), html(back), md(back) }, each giving what it saved
-// ({ name, pages, … , text }) or null when the export check was cancelled. names(folders): the site's page files, which
-// the mappings are checked against. told(text): the editor's own note. fallback: where the focus goes back when what
-// opened the dialog is gone (the Pages button).
-export function bindExportDialog({ write, names, told, fallback, host = document.getElementById('export-dialog'), result = bindExportResult() }) {
+// write: { site({ folders, address, mappings, include }, back, start), onefile(back, start), html(back, start), md(back, start) },
+// each giving what it saved ({ name, pages, … , text }) or null when the export check was cancelled. Each calls start()
+// once the check has let it go ahead (after the author's Export anyway when the check asked), and the working status shows
+// only then. names(folders, include): the site's page files, which the mappings are checked against. made(): the made
+// pages not yet published, [{ name, title }]. told(text): the editor's own note. fallback: where the focus goes back when
+// what opened the dialog is gone (the Pages button).
+export function bindExportDialog({ write, names, made = () => [], told, fallback, host = document.getElementById('export-dialog'), result = bindExportResult() }) {
   const box = host.querySelector('[role="dialog"]');
   const picks = [...host.querySelectorAll('[data-export-kind]')];
   const go = host.querySelector('#export-go'), siteBox = host.querySelector('#export-site-options');
   const address = host.querySelector('#export-address'), addressWhy = host.querySelector('#export-address-why'), addressTip = addressWhy.textContent;
   const folders = host.querySelector('#export-folders-each');
   const maps = host.querySelector('#export-mappings'), mapsWhy = host.querySelector('#export-mappings-why'), mapsTip = mapsWhy.textContent;
-  let kind = 'site', back = null, pages = [], working = false;
+  const madeBox = host.querySelector('#export-made'), madeList = host.querySelector('#export-made-list');
+  const madeInclude = host.querySelector('#export-made-include'), madeLeave = host.querySelector('#export-made-leave');
+  let kind = 'site', back = null, pages = [], working = false, unpublished = [];
+  // The made pages the zip takes: all of them with Publish and include, none with Export without them.
+  const included = () => (unpublished.length && madeInclude.checked ? unpublished.map((p) => p.name) : []);
 
   const choose = (k, focus) => {
     kind = k;
@@ -112,10 +135,10 @@ export function bindExportDialog({ write, names, told, fallback, host = document
     siteBox.hidden = k !== 'site';
     go.textContent = KIND[k][2];
   };
-  const loadNames = async (inFolders = folders.checked) => {
+  const loadNames = async (inFolders = folders.checked, include = included()) => {
     let files;
-    try { files = await names(inFolders); } catch { files = []; }
-    if (folders.checked === inFolders) {
+    try { files = await names(inFolders, include); } catch { files = []; }
+    if (folders.checked === inFolders && included().join() === include.join()) {
       pages = files;
       if (maps.value) checkMaps();
     }
@@ -135,6 +158,10 @@ export function bindExportDialog({ write, names, told, fallback, host = document
     address.value = keptAddress(); address.removeAttribute('aria-invalid'); addressWhy.textContent = addressTip;
     maps.value = keptMappings(); maps.removeAttribute('aria-invalid'); mapsWhy.textContent = mapsTip;
     folders.checked = keptFolders();
+    try { unpublished = made() || []; } catch { unpublished = []; }
+    madeBox.hidden = !unpublished.length;
+    madeList.textContent = unpublished.map((p) => p.title).join(', ');
+    madeInclude.checked = true; madeLeave.checked = false;
     host.hidden = false;
     choose(pick || kind, !pick);
     if (pick) go.focus();
@@ -154,7 +181,7 @@ export function bindExportDialog({ write, names, told, fallback, host = document
     try {
       let opts = {};
       if (doing === 'site') {
-        const url = address.value, inFolders = folders.checked;
+        const url = address.value, inFolders = folders.checked, include = included();
         const a = siteAddress(url);
         if (a === null) {
           addressWhy.textContent = 'Use an address starting with http:// or https://';
@@ -162,20 +189,24 @@ export function bindExportDialog({ write, names, told, fallback, host = document
           address.focus();
           return;
         }
-        const files = await loadNames(inFolders);
-        if (host.hidden || kind !== doing || address.value !== url || folders.checked !== inFolders) return;
+        const files = await loadNames(inFolders, include);
+        if (host.hidden || kind !== doing || address.value !== url || folders.checked !== inFolders || included().join() !== include.join()) return;
         const { mappings, errors } = checkMaps(files);
         if (errors.length) { maps.focus(); return; }
         keepAddress(a); keepMappings(maps.value); keepFolders(inFolders);
         const dev = document.getElementById('export-folders'); // the developer menu's checkbox, the same setting
         if (dev) dev.checked = inFolders;
-        opts = { folders: inFolders, address: a, mappings };
+        opts = { folders: inFolders, address: a, mappings, include };
       }
       close();
-      result.busy(KIND[doing][3]);
-      const got = doing === 'site' ? await write.site(opts, opener) : await write[doing](opener);
+      // The working status waits for the export check: while its Before you export dialog asks, nothing is exporting yet,
+      // and the last export's result is gone so it is not read as this one's.
+      result.hide();
+      const start = () => result.busy(KIND[doing][3]);
+      const got = doing === 'site' ? await write.site(opts, opener, start) : await write[doing](opener, start);
       if (!got) { result.stopped('Not exported: the export was cancelled. Nothing was saved.'); return; }
-      result.saved(savedLine(doing, got), got.text);
+      const holds = doing === 'site' ? holdsLine(got) : '', more = got.more ?? got.text;
+      result.saved(savedLine(doing, got), holds ? `${holds} ${more}` : more);
       told?.(got.text);
     } catch (err) {
       const line = failedLine(err);
@@ -192,6 +223,7 @@ export function bindExportDialog({ write, names, told, fallback, host = document
     if (e.target.closest('#export-go')) run();
   });
   folders.addEventListener('change', () => loadNames());
+  madeBox.addEventListener('change', () => loadNames());
   maps.addEventListener('input', () => checkMaps());
   address.addEventListener('input', () => { if (address.hasAttribute('aria-invalid')) { address.removeAttribute('aria-invalid'); addressWhy.textContent = addressTip; } });
   host.addEventListener('keydown', (e) => {

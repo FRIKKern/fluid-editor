@@ -215,7 +215,7 @@ import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDr
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js'; import { styleSearch, bindStyleSearch } from './ss-search.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile, chartCsvInput } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref, pageStatus, sitePages } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels, writeSiteZip, siteExportNames } from './export-site.js'; import { writeOneFile } from './export-onefile.js'; import { bindExportDialog } from './export-dialog.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile, chartCsvInput } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, exportPages, pageHref, pageStatus, publishPages, unpublishedPages } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels, writeSiteZip, siteExportNames } from './export-site.js'; import { writeOneFile } from './export-onefile.js'; import { bindExportDialog } from './export-dialog.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { openHeaderFixed, keepSiteHeaderFixed, withSiteHeaderFixed } from './header-fixed.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
@@ -11654,7 +11654,8 @@ function replacePage(next, label) {
 $('reset').addEventListener('click', () => replacePage(startModel(), page ? 'Reset to the imported page' : 'Reset to the demo page'));
 const watchPageDrop = bindPageFile({ read: () => { if (editing) finishTextEdit(); return model; }, replace: (next) => replacePage(next, 'Opened a page file'), told: (t) => { note(t); updateUi(); } });
 // Before a byte is written: broken site links, missing anchors and lost pictures, with Export anyway, Cancel and Show (export-check.js).
-const exportCheck = (only, back, wholeSite = false) => checkBeforeExport({ models: siteModels(page, model), current: page, open: model, only, wholeSite, back, read: (src) => fetch(src).then((r) => r.blob()),
+// include: the made pages a whole-site export takes though not yet published (the Export dialog's Publish and include).
+const exportCheck = (only, back, wholeSite = false, include = []) => checkBeforeExport({ models: siteModels(page, model, undefined, include), current: page, open: model, only, wholeSite, include, back, read: (src) => fetch(src).then((r) => r.blob()),
   show: (r) => { if ((r.name ?? null) === (page ?? null)) showProblem(r); else { handShow(r); goPage(pageHref(r.name)); } } });
 // Show: the block selected with its panel open, or the section's own panel for its background.
 function showProblem(r) {
@@ -11668,9 +11669,11 @@ function showProblem(r) {
 }
 // Export HTML: the page as <page title>.html, after the export check (export-check.js); null when the check stops it.
 // Returns { name, text }, text the editor's note. The developer menu's Export HTML and the Export dialog both save it.
-async function writePageHtml(back) {
+// start(): the Export dialog's working status, once the check has let the export go ahead.
+async function writePageHtml(back, start) {
   if (editing) finishTextEdit(); // The words still in the edit go in the file
   if (!(await exportCheck([page], back))) return null;
+  start?.();
   const css = await (await fetch('src/site.css')).text();
   // An uploaded video goes in the file as a data: address; one the tab no longer holds is left out and named (export-media.js).
   const { model: media, left } = await embedMedia(model, (src) => fetch(src).then((r) => r.blob()));
@@ -11710,21 +11713,26 @@ $('export-zip').addEventListener('click', async () => {
 });
 bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); }, check: (only, back) => exportCheck(only, back, true) }); // export-site.js
 // The Export dialog (export-dialog.js): the Pages menu's Export… row and Find an action open it; it writes as the
-// developer menu's buttons do, then shows what it saved at the bottom of the window.
+// developer menu's buttons do, then shows what it saved at the bottom of the window. Publish and include hands the made
+// pages not yet published as include: the check and the zip take them, and they are marked Published once it is saved.
 const readForExport = () => { if (editing) finishTextEdit(); return model; };
 const exportDialog = bindExportDialog({
-  names: (folders) => siteExportNames(readForExport(), page, folders),
+  names: (folders, include) => siteExportNames(readForExport(), page, folders, include),
+  made: () => unpublishedPages(),
   told: (t) => { note(t); updateUi(); },
   fallback: () => $('pages-toggle'),
   write: {
-    site: async (opts, back) => {
-      const open = readForExport();
-      if (!(await exportCheck(sitePages().map(({ name }) => name ?? null), back, true))) return null;
-      return writeSiteZip(open, page, opts);
+    site: async (opts, back, start) => {
+      const open = readForExport(), include = opts.include || [];
+      if (!(await exportCheck(exportPages(include).map(({ name }) => name ?? null), back, true, include))) return null;
+      start();
+      const got = await writeSiteZip(open, page, opts);
+      if (include.length && !publishPages(include)) for (const k of ['text', 'more']) got[k] += '; this browser would not keep them marked Published';
+      return got;
     },
-    onefile: () => writeOneFile(readForExport(), page),
-    html: (back) => writePageHtml(back),
-    md: () => writePageMarkdown(),
+    onefile: (back, start) => { start(); return writeOneFile(readForExport(), page); },
+    html: (back, start) => writePageHtml(back, start),
+    md: (back, start) => { start(); return writePageMarkdown(); },
   },
 });
 bindPrintSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // print-site.js

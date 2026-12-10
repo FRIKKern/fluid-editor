@@ -137,6 +137,13 @@
       <button type="button" class="export-pick" id="export-pick-md" role="radio" aria-checked="false" tabindex="-1" data-export-kind="md" aria-describedby="export-pick-md-why"><span class="export-pick-name">This page as Markdown</span><span class="export-pick-why" id="export-pick-md-why">Its words and pictures as a .md file</span></button>
     </div>
     <div class="export-site-options" id="export-site-options" role="group" aria-label="Whole site options">
+      <!-- Shown only with pages made in this browser and not yet published (export-dialog.js): take them or go without. -->
+      <fieldset class="export-made" id="export-made" aria-describedby="export-made-list" hidden>
+        <legend class="export-made-head" id="export-made-head">Made in this browser, not published</legend>
+        <p class="export-made-list" id="export-made-list"></p>
+        <label class="export-made-choice"><input type="radio" name="export-made" id="export-made-include" value="include" checked aria-describedby="export-made-include-why"><span><span class="export-made-name">Publish and include</span><span class="export-made-why" id="export-made-include-why">Marks them Published and puts them in the zip, with links to them working</span></span></label>
+        <label class="export-made-choice"><input type="radio" name="export-made" id="export-made-leave" value="leave" aria-describedby="export-made-leave-why"><span><span class="export-made-name">Export without them</span><span class="export-made-why" id="export-made-leave-why">The zip leaves them out, and links to them will not work</span></span></label>
+      </fieldset>
       <label class="ps-label">Site address<input type="url" class="ps-title" id="export-address" placeholder="https://example.com" autocomplete="off" spellcheck="false" aria-describedby="export-address-why"></label>
       <p class="ps-count ps-why" id="export-address-why">With an address the zip also holds sitemap.xml, robots.txt and feed.xml.</p>
       <label class="export-folders-check"><input type="checkbox" id="export-folders-each"> Each page in its own folder (about/index.html)</label>
