@@ -28,7 +28,8 @@ export const CHECKS = [
   ['dialog-check', '', 30, L], ['anim-check', '', 30, L], ['standin-check', '', 30, M],
   ['t11-check', '', 30, L], ['block-design-check', '', 30, L], ['video-check', '', 30, L],
   ['shape-check', '', 30, L], ['snap-check', '', 30, L], ['paste-check', '--full', 20, L],
-  ['chrome-check', '', 20, L], ['section-check', '', 20, L], ['design-edit-check', '', 20, L],
+  // chrome-check took 18-19 min of its 20 at 926-952 rows (runs 48481464573, 48484698754) and timed out on #2052.
+  ['chrome-check', '', 30, L], ['section-check', '', 20, L], ['design-edit-check', '', 20, L],
   ['accordion-check', '', 20, L], ['accordion-styles-check', '', 20, L],
   ['tiles-check', '', 20, L], ['fold-check', '', 20, L], ['rows-fit-check', '', 20, L],
   ['resize-check', '', 20, L], ['image-check', '', 20, L], ['image-design-check', '', 20, L],
