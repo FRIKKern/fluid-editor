@@ -5,7 +5,7 @@
 // export-media.js). With any found, a dialog lists them by page, section and block, with Export anyway and Cancel; Show
 // on a row closes it and hands the row to show(), which opens that page and the block's panel. Nothing found: no dialog.
 // A Button with no address at all is a plain button (the demo's Learn more) and Check Page's to name (page-check.js).
-import { sitePages } from './page-list.js';
+import { pageRoutes } from './page-list.js';
 import { exportHtml } from './render.js';
 import { anchorHeadings, headingSlug } from './heading-links.js';
 import { decodeExportText } from './export-folders.js';
@@ -73,15 +73,16 @@ export function blockLabel(b) {
 
 // site: [{ name, title, model }], every page a link may point at (name null is the demo; '/' is home). read(src) gives a
 // blob: picture's Blob, or fails when the tab no longer holds it. only: the names of the pages being exported (all when
-// left out). Gives the rows in page, section and block order: { name, sid, bid, text } (bid null: the section's background).
-export async function exportProblems(site, read, only) {
-  const byName = new Map();
+// left out). Whole-site exports omit made pages. Gives { name, sid, bid, text } rows in page, section and block order.
+export async function exportProblems(site, read, only, { wholeSite = false } = {}) {
+  const byName = new Map(), bySlug = new Map();
   const routeOf = (name) => typeof name === 'string' ? name.toLowerCase() : null;
   const pages = records(site);
   for (const p of pages) {
     const route = routeOf(p.name);
     if (!byName.has(route)) byName.set(route, []);
     byName.get(route).push(p);
+    if (p.slug && !bySlug.has(p.slug)) bySlug.set(p.slug, p);
   }
   const targets = new Map(), lost = new Map();
   const targetsOfPage = (p) => { if (!targets.has(p)) targets.set(p, targetsOf(p.model)); return targets.get(p); };
@@ -97,8 +98,10 @@ export async function exportProblems(site, read, only) {
       const m = PAGE_LINK.exec(href);
       if (!m) return null; // the web, mail, phone, a file: not ours to judge
       const name = m[1] ? routeOf(m[1]) : null;
-      to = byName.get(name)?.[0] ?? (name === null ? byName.get('home')?.[0] : null);
+      to = bySlug.get(name) ?? byName.get(name)?.[0] ?? (name === null ? byName.get('home')?.[0] : null);
       if (!to) return `${href} is not a page of this site`;
+      if (to.made && wholeSite) return `${href} goes to ${to.title}, made in this browser. Export Site leaves made pages out for now.`;
+      if (to.made && to !== p) return null; // Standalone HTML links to the made page's own file.
       hash = /#(.*)$/.exec(href.slice(m[0].length))?.[1] ?? null;
     }
     const id = decode(hash || '');
@@ -128,9 +131,9 @@ export async function exportProblems(site, read, only) {
   return rows;
 }
 
-// The pages a link may point at: the site's (models in sitePages order, as siteModels gives them) and the open one.
+// The page routes a link may point at, with models for the fixed site pages (in siteModels order) and the open page.
 export function siteEntries(models, current, open) {
-  const all = sitePages().map((p, i) => ({ ...p, model: models[i] }));
+  const all = pageRoutes().map((p, i) => ({ ...p, model: p.made ? (p.name === current ? open : undefined) : models[i] }));
   if (!all.some((p) => (p.name ?? null) === (current ?? null))) all.push({ name: current ?? null, title: open?.title || current, model: open });
   return all;
 }
@@ -165,8 +168,8 @@ export function askExport(rows, { back, show } = {}) {
 
 // The whole step: models (or their promise) in sitePages order, the open page's name and model, the names being exported.
 // Gives true when the export should go ahead.
-export async function checkBeforeExport({ models, current, open, only, read, back, show }) {
-  const rows = await exportProblems(siteEntries(await models, current, open), read, only);
+export async function checkBeforeExport({ models, current, open, only, wholeSite, read, back, show }) {
+  const rows = await exportProblems(siteEntries(await models, current, open), read, only, { wholeSite });
   return rows.length ? askExport(rows, { back, show }) : true;
 }
 

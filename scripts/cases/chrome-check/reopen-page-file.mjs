@@ -105,8 +105,9 @@ export default async ({ S, evalJs, goto, waitFor, viewport, browser, cleanStart,
     add('Reopen page file: cancelling the picker focuses the Pages menu item', cancelled);
     press('Escape');
 
-    click('.page-name');
-    browser(S, 'fill', '.page-name-box', 'Edited after download');
+    pages();
+    click('#page-list [data-rename-page]');
+    browser(S, 'fill', '#pages-name-box', 'Edited after download');
     press('Enter');
     js(`const check = window.reopenCheck; check.edited = JSON.stringify(fe.model); check.depth = fe.undoDepth; return true;`);
     const choose = (name, bytes) => {
