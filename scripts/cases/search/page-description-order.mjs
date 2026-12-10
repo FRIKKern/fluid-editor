@@ -35,4 +35,21 @@ export default ({ query }) => {
   query(!lone.test(long) && [...long].length === 159, `200 emoji are cut to 159 whole ones, got ${[...long].length}`);
   const words = pageDescription({ title: 'Home', sections: [{ id: 's1', blocks: [text('w', 'word '.repeat(50))] }] });
   query(words.length < 160 && words.endsWith('word'), `plain words are still cut at a word under 160, got ${words.length}`);
+
+  const intro = { title: 'Start', description: 'word '.repeat(50) };
+  const story = { title: 'Story', sections: [{ id: 's1', blocks: [text('story', 'word '.repeat(50))] }] };
+  const contact = { title: 'Contact', sections: [{ id: 's1', blocks: [text('contact', '<em>ada@x.io</em><br />(555) 555-5555')] }] };
+  const index = llmsTxt([intro, story, contact], ['index.html', 'story.html', 'contact.html']);
+  const clipped = `${'word '.repeat(32).trimEnd()}…`;
+  query(index.includes(`\n> ${clipped}\n`) && index.includes(`[Story](story.md): ${clipped}\n`),
+    'llms.txt marks both authored and automatic descriptions cut at a word');
+  query(index.includes('[Contact](contact.md): ada \\[at\\] x \\[dot\\] io; (555) 555-5555\n') && !index.includes('<em>'),
+    `llms.txt ends a line of authored text with '; ', with the email guarded and the short description intact, got ${JSON.stringify(index)}`);
+  const hours = pageDescription({ title: 'Hours', sections: [{ id: 's1', blocks: [text('h', 'Opening hours<br>Mon–Fri 9–17<br/>Saturday 10–14.')] }] });
+  query(hours === 'Opening hours; Mon–Fri 9–17; Saturday 10–14.', `each line break ends a phrase with '; ', got ${JSON.stringify(hours)}`);
+  const said = pageDescription({ title: 'Said', sections: [{ id: 's1', blocks: [text('p', 'Visit us:<br>Main St 1.<br> <br>Call first!<br>Bring tea,<br>please')] }] });
+  query(said === 'Visit us: Main St 1. Call first! Bring tea, please', `a line already ending in punctuation, and an empty line, add no '; ', got ${JSON.stringify(said)}`);
+  const emojiIndex = llmsTxt([{ title: 'Emoji', description: '😀'.repeat(161) }], ['index.html']);
+  query(emojiIndex.includes(`\n> ${'😀'.repeat(159)}…\n`) && !lone.test(emojiIndex),
+    'llms.txt fits the ellipsis within the budget and keeps the last emoji whole');
 };
