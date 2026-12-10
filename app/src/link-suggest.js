@@ -1,8 +1,22 @@
 // The link editor's page suggestions: under the URL field, the site's pages (the modules in app/src/pages/) as a
 // listbox tied to the field, which arrow keys walk and Enter picks (aria-controls, aria-activedescendant).
 // Ours: the oracle's keys in its page list were not read.
-export const SITE_PAGES = ['Services', 'About', 'Contact', 'Home'];
+import { slug } from './page-list.js';
+
 export const SUGGEST_ID = 'lk-pages';
+
+// Main Navigation follows the header, as in the oracle. Hidden Navigation follows the Pages menu.
+export function pageLinkGroups(pages, navigation) {
+  const hidden = new Map(pages.map(({ slug, title }) => [`/${slug}`, { label: title, href: `/${slug}` }]));
+  const main = [];
+  for (const { label, href } of navigation) {
+    const path = href && href !== '#' ? href.split(/[?#]/, 1)[0].toLowerCase()
+      : `/${slug(label)}`;
+    const page = hidden.get(path === '/' ? '/home' : path.replace(/\/$/, ''));
+    if (page) { main.push(page); hidden.delete(page.href); }
+  }
+  return [{ name: 'Main Navigation', pages: main }, { name: 'Hidden Navigation', pages: [...hidden.values()] }];
+}
 
 const shown = (list) => [...list.querySelectorAll('.lk-page')].filter((o) => !o.hidden && !o.closest('[hidden]'));
 export const activeOption = (input, list) => {
@@ -29,7 +43,7 @@ export function moveActive(input, list, dir) {
 }
 
 // The editor near the window's edge (E7 records only the place, not the edge; ours). `top` is the oracle's place and `reach`
-// how far the editor and its open list go down from it. The oracle's place stays when all of it fits above `max`. Else, given
+// how far the editor and its whole list go down from it. The oracle's place stays when all of it fits above `max`. Else, given
 // `above` (the line over the control that opened it and its block), the editor turns over to end on that line, so it never
 // covers what it edits; also when it does not fit there either but has more room there than below. With no `above` (beside
 // the block panel) it moves up as far as it must. Whatever still does not fit is the list's, which is cut and scrolls.
