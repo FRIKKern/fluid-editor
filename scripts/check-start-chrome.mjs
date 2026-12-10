@@ -1,12 +1,17 @@
-// startChrome must never leave a Chrome running when it throws: that Chrome can hold the oracle login. A stand-in for Chrome, so this takes about two seconds.
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+// A stand-in for Chrome checks that launchers close the browser and remove its temporary profile.
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startChrome, chromeUp, profileDir } from './lib/chrome.mjs';
+import { fileURLToPath } from 'node:url';
+import { startChrome, stopOwnedChrome, chromeUp, profileDir } from './lib/chrome.mjs';
+import { stopChrome } from './lib/chrome-process.mjs';
 
 // A free port for each run: `npm run check` runs in every lane, and two runs on one port see each other's stand-in as up.
-const port = await new Promise((r) => { const q = createServer().listen(0, '127.0.0.1', () => { const { port: n } = q.address(); q.close(() => r(n)); }); });
+const freePort = () => new Promise((r) => { const q = createServer().listen(0, '127.0.0.1', () => { const { port: n } = q.address(); q.close(() => r(n)); }); });
+const port = await freePort();
+const realChrome = process.env.CHROME_TEARDOWN_REAL;
 const dir = mkdtempSync(join(tmpdir(), 'start-chrome-')), pidFile = `${profileDir(port)}/chrome.pid`;
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const fake = (name, body) => { const f = join(dir, name); writeFileSync(f, body, { mode: 0o755 }); return f; };
@@ -31,7 +36,7 @@ process.env.CHROME = fake('never', '#!/bin/sh\nexec sleep 60\n');
 const never = await fails(400);
 is('a Chrome that never comes up makes it throw', never.threw);
 is('and is stopped', never.pid > 0 && await gone(never.pid));
-is('and leaves no pid on file', !existsSync(pidFile));
+is('and leaves no profile', !existsSync(profileDir(port)));
 
 // Ignores the stop signal: still stopped.
 process.env.CHROME = fake('stubborn', "#!/bin/sh\ntrap '' TERM\nwhile :; do sleep 0.1; done\n");
@@ -50,10 +55,96 @@ const pid = await startChrome(port, { waitMs: 60000 });
 is('a slow start returns its pid', alive(pid) && await chromeUp(port));
 is('and has it on file', readFileSync(pidFile, 'utf8') === String(pid));
 is('and starts Chrome with no code-sign clone', JSON.parse(readFileSync(join(dir, 'argv'), 'utf8')).includes('--disable-features=MacAppCodeSignClone'));
-process.kill(pid);
+await stopOwnedChrome(port, pid);
+is('normal shutdown removes the profile', !existsSync(profileDir(port)));
+
+const reportPid = `
+  const state = JSON.parse(require('node:fs').readFileSync(${JSON.stringify(profileDir(port) + '/chrome-owner.json')}));
+  require('node:fs').writeSync(1, state.pid + '\\n');
+`;
+const headless = fileURLToPath(new URL('headless.mjs', import.meta.url));
+const runNode = (args, chrome = process.env.CHROME) => spawnSync(process.execPath, args, {
+  encoding: 'utf8', timeout: 30_000, killSignal: 'SIGKILL', env: { ...process.env, CHROME: chrome, CDP_PORT: String(port) },
+});
+const running = (group) => {
+  const rows = execFileSync('ps', ['-ww', '-axo', 'pgid=,stat=,command='], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  const flag = ' --user-data-dir=' + profileDir(port);
+  return rows.split('\n').some((row) => {
+    const [, pgid, stat, argv] = row.match(/^\s*(\d+)\s+(\S+)\s+(.*)$/) ?? [];
+    return stat && !stat.startsWith('Z') && (Number(pgid) === group || argv.endsWith(flag) || argv.includes(flag + ' '));
+  });
+};
+const checkTeardown = async (label, reportedPid) => {
+  const deadline = Date.now() + 5000;
+  while (running(reportedPid) && Date.now() < deadline) await wait(20);
+  const survives = running(reportedPid);
+  is(`${label} leaves no browser group or profile`, reportedPid > 1 && !survives && !existsSync(profileDir(port)));
+  if (survives) {
+    const pid = reportedPid || Number(readFileSync(pidFile, 'utf8'));
+    await stopChrome(pid, { stopMs: 300 });
+  }
+  rmSync(profileDir(port), { recursive: true, force: true });
+};
+const runFailure = async (chrome) => {
+  const result = runNode([headless, '--', process.execPath, '-e', reportPid + 'throw new Error("intentional child failure");'], chrome);
+  is('browser was ready and the command failed on purpose', result.status === 1 && /intentional child failure/.test(result.stderr));
+  await checkTeardown('failed command', Number(result.stdout.trim()));
+};
+await runFailure(process.env.CHROME);
+if (realChrome) await runFailure(realChrome);
+
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+  const result = runNode([headless, '--', process.execPath, '-e', reportPid + `
+    process.once('${signal}', () => {
+      require('node:fs').writeSync(1, '${signal}\\n');
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(2), 5000);
+    process.kill(process.ppid, '${signal}');
+  `]);
+  const [group, forwarded] = result.stdout.trim().split('\n');
+  is(`${signal} is forwarded to the command and preserved on the launcher`, forwarded === signal && result.signal === signal);
+  await checkTeardown(signal, Number(group));
+}
+
+const exited = runNode(['--input-type=module', '-e', `
+  import { writeSync } from 'node:fs';
+  import { startChrome } from ${JSON.stringify(new URL('lib/chrome.mjs', import.meta.url))};
+  writeSync(1, String(await startChrome(${port})));
+  process.exit(0);
+`]);
+is('a process can exit directly with Chrome open', exited.status === 0);
+await checkTeardown('direct exit', Number(exited.stdout.trim()));
+
+// An occupied directory can belong to a concurrent launch that has yet to open DevTools.
+mkdirSync(profileDir(port), { mode: 0o700 });
+try {
+  const marker = join(profileDir(port), 'marker');
+  writeFileSync(marker, 'other launch');
+  let error;
+  try { await startChrome(port); } catch (e) { error = e; }
+  is('a same-port launch preserves the other launch profile', error?.code === 'EEXIST' && existsSync(marker));
+} finally {
+  rmSync(profileDir(port), { recursive: true, force: true });
+}
+
+const keptProfile = `/tmp/fluid-editor-chrome-${port}`;
+const keptPidFile = join(keptProfile, 'chrome.pid');
+mkdirSync(keptProfile, { mode: 0o700 });
+try {
+  const marker = join(keptProfile, 'marker');
+  writeFileSync(marker, 'kept between launches');
+  const result = runNode([headless]);
+  const keptPid = existsSync(keptPidFile) && Number(readFileSync(keptPidFile, 'utf8'));
+  is('the no-argument launcher starts Chrome with a kept profile', result.status === 0 && keptPid > 1
+    && result.stdout.includes(`export FLUID_SURFACE=cdp:${port}\nexport FLUID_CHROME_PID=${keptPid}\n`)
+    && await chromeUp(port) && existsSync(marker));
+} finally {
+  if (existsSync(keptPidFile)) await stopChrome(Number(readFileSync(keptPidFile, 'utf8')), { stopMs: 300 });
+  rmSync(keptProfile, { recursive: true, force: true });
+}
 
 rmSync(dir, { recursive: true, force: true });
-rmSync(profileDir(port), { recursive: true, force: true });
 if (!ran) bad.push('no cases ran');
 if (bad.length) { console.error(`start-chrome: ${bad.join('; ')}`); process.exit(1); }
 console.log(`start-chrome ok: ${ran} cases`);

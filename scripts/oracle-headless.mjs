@@ -1,8 +1,5 @@
-// The oracle in a headless Chrome that never shows on screen:
-//   eval "$(CDP_PORT=9371 node scripts/oracle-headless.mjs)"
-// prints: export ORACLE_SURFACE=cdp:9371, and ORACLE_CHROME_PID when this profile's Chrome was
-// started here (stop that pid when your lane ends). Starts or reuses the Chrome on CDP_PORT and
-// opens the editor's page list at 1600 by 1000.
+// Run a command with the oracle in a headless Chrome for the lifetime of that command.
+//   CDP_PORT=9371 node scripts/oracle-headless.mjs --from surface:N -- "$SHELL"
 // CDP_PORT is required, with no default: every lane copies the recorder's profile, so nothing may start on it by accident.
 // The login comes from the owner's cmux tab: only *.squarespace.com cookies, read once and set
 // over the DevTools protocol. Values are never printed or written to a file by this script
@@ -10,16 +7,20 @@
 // first cmux tab on the trial site. No tab? Nothing is copied. The copied login is session-only (QUALITY.md):
 // a Chrome already running keeps it, a fresh start comes up "not logged in" and needs --from again.
 import { execFileSync } from 'node:child_process';
-import { startChrome } from './lib/chrome.mjs';
+import { startChrome, stopOwnedChrome } from './lib/chrome.mjs';
+import { runChromeCommand } from './lib/chrome-command.mjs';
 import { evalJs, goto, viewport, pause } from './lib/cmux.mjs';
 import { EDITOR, HOST, HOST_RE } from './lib/oracle-site.mjs';
 
 const ORACLE = EDITOR;
 const args = process.argv.slice(2);
+const separator = args.indexOf('--');
+const command = separator < 0 ? [] : args.splice(separator + 1);
+if (separator >= 0) args.pop();
 const rawPort = process.env.CDP_PORT || '';
 const port = Number(rawPort);
 const say = (m) => console.error(`oracle-headless: ${m}`);
-if (!rawPort) { say('set CDP_PORT to your lane\'s oracle port: eval "$(CDP_PORT=<port> node scripts/oracle-headless.mjs)"'); process.exit(2); }
+if (!rawPort) { say('set CDP_PORT to your lane\'s oracle port: CDP_PORT=<port> node scripts/oracle-headless.mjs -- <command>'); process.exit(2); }
 if (!/^\d+$/.test(rawPort) || port < 1 || port > 65535) { say(`CDP_PORT must be a port number (1-65535), got "${rawPort}"`); process.exit(2); }
 
 // Only --from surface:N is known; anything else stops here, before a Chrome is started.
@@ -29,6 +30,11 @@ for (let i = 0; i < args.length; i++) {
   const v = args[++i];
   if (fromTab || !/^surface:\d+$/.test(v || '')) { say(`--from takes one cmux tab as surface:N, got "${v ?? ''}"`); process.exit(2); }
   fromTab = v;
+}
+
+if (!command.length) {
+  say('usage: node scripts/oracle-headless.mjs [--from surface:N] -- <command> [args]');
+  process.exit(2);
 }
 
 function findTab() {
@@ -58,21 +64,28 @@ async function setCookies(cookies) {
 }
 
 const pid = await startChrome(port);
-const S = `cdp:${port}`;
-const tab = findTab();
-if (tab) {
-  const cookies = readCookies(tab);
-  await setCookies(cookies);
-  say(`copied ${cookies.length} squarespace.com cookies from ${tab}`);
-} else say('no cmux tab on the trial site, so no login copied: a running Chrome keeps its session, a fresh start is "not logged in" (start again with --from surface:N)');
+try {
+  const S = `cdp:${port}`;
+  const tab = findTab();
+  if (tab) {
+    const cookies = readCookies(tab);
+    await setCookies(cookies);
+    say(`copied ${cookies.length} squarespace.com cookies from ${tab}`);
+  } else say('no cmux tab on the trial site, so no login copied: a running Chrome keeps its session, a fresh start is "not logged in" (start again with --from surface:N)');
 
-viewport(S, 1600, 1000);
-const at = evalJs(S, '(() => JSON.stringify(location.host))()');
-if (String(at) !== HOST) {
-  goto(S, ORACLE);
-  await pause(4000);
+  viewport(S, 1600, 1000);
+  const at = evalJs(S, '(() => JSON.stringify(location.host))()');
+  if (String(at) !== HOST) {
+    goto(S, ORACLE);
+    await pause(4000);
+  }
+  const state = evalJs(S, `(() => JSON.stringify({ host: location.host, login: !!document.querySelector('input[type=password]') }))()`);
+  if (state.login || state.host !== HOST) {
+    say(`not logged in (at ${state.host})`);
+    process.exitCode = 1;
+  } else {
+    process.exitCode = await runChromeCommand(command, 'ORACLE_SURFACE', port);
+  }
+} finally {
+  await stopOwnedChrome(port, pid);
 }
-const state = evalJs(S, `(() => JSON.stringify({ host: location.host, login: !!document.querySelector('input[type=password]') }))()`);
-if (state.login || state.host !== HOST) { say(`not logged in (at ${state.host})`); process.exit(1); }
-console.log(`export ORACLE_SURFACE=${S}`);
-if (pid) console.log(`export ORACLE_CHROME_PID=${pid}`);
