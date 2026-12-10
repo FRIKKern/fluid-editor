@@ -1173,9 +1173,12 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 body.is-preview .as-overlay { display: none !important; }
 
 /* Site Styles (parity/findings/SITESTYLES.json): the editor in a box 16px in from the window
-   and 320px from the right; the panel fills the right with 22px padding. */
-body.styles-open { padding: 16px 320px 6px 16px; box-sizing: border-box; background: #fff; }
-body.styles-open .bar { border-radius: 8px 8px 0 0; }
+   and 320px from the right; the panel fills the right with 22px padding. In a window under 768 px the panel is a sheet
+   over the canvas instead (ours, below), and the editor stays as it was. */
+@media (min-width: 768px) {
+  body.styles-open { padding: 16px 320px 6px 16px; box-sizing: border-box; background: #fff; }
+  body.styles-open .bar { border-radius: 8px 8px 0 0; }
+}
 .site-styles { position: fixed; top: 0; right: 0; bottom: 0; width: 320px; box-sizing: border-box; padding: 0 22px 24px; background: #fff; overflow-y: auto; z-index: 50; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; }
 .site-styles[hidden] { display: none; }
 .ss-close { position: absolute; right: 22px; top: 26px; width: 36px; height: 36px; border: 0; border-radius: 3px; background: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
@@ -1223,10 +1226,38 @@ body.styles-open .bar { border-radius: 8px 8px 0 0; }
 .ss-css-pick[aria-pressed="true"] { border-color: #1a73e8; background: #e8f0fe; color: #1a73e8; }
 .ss-css-note, .ss-css-lint { margin: 8px 0 0; width: 276px; font-size: 13px; line-height: 20px; color: #c4302b; }
 .ss-css-note:empty, .ss-css-lint:empty { display: none; }
-body.is-preview .site-styles { display: none !important; }
+body.is-preview .site-styles, body.is-preview .ss-scrim { display: none !important; }
 /* The top bar in Site Styles: no Site Styles or Preview button; the device toggle ends 24px from the editor's right edge. */
-body.styles-open #site-styles-toggle, body.styles-open #preview, body.styles-open #reload-preview { display: none; }
-body.styles-open .bar { padding-right: 24px; }
+@media (min-width: 768px) {
+  body.styles-open #site-styles-toggle, body.styles-open #preview, body.styles-open #reload-preview { display: none; }
+  body.styles-open .bar { padding-right: 24px; }
+}
+/* Site Styles in a window under 768 px (ss-sheet.js; ours, not read on the oracle, which was read at 1600): a sheet over
+   the canvas, from the top bar's bottom edge (--ss-sheet-top) down, as wide as the window. The top bar and the canvas stay
+   as they were under it, dimmed and inert. Its own header holds the name and Done; the panel's rows keep their measured
+   widths and scroll under the header. */
+.ss-scrim { position: fixed; inset: 0; z-index: 49; background: rgba(14, 14, 14, .24); }
+.ss-scrim[hidden], .ss-sheet-head { display: none; }
+@media (max-width: 767.98px) {
+  .site-styles { top: calc(var(--ss-sheet-top, 56px) + 56px); left: 0; width: auto; padding: 0 22px 24px; overflow-wrap: normal; word-break: normal; hyphens: manual; overscroll-behavior: contain; }
+  .site-styles .ss-sheet-head { position: fixed; z-index: 1; top: var(--ss-sheet-top, 56px); left: 0; right: 0; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 22px; box-sizing: border-box; border-radius: 12px 12px 0 0; background: #fff; box-shadow: 0 -8px 32px rgba(0, 0, 0, .14), 0 1px 0 #e7e7e7; }
+  .ss-sheet-name { font-size: 16px; line-height: 22px; font-weight: 600; white-space: nowrap; }
+  .ss-done { min-width: 64px; height: 44px; padding: 0 14px; border: 0; border-radius: 3px; background: #0e0e0e; color: #fff; font: 500 14px/44px "Helvetica Neue", Helvetica, Arial, sans-serif; white-space: nowrap; cursor: pointer; }
+  .ss-done:focus-visible { outline: 2px solid #3e7bfa; outline-offset: 2px; }
+  /* The panel's own Close is Done now; the cards' heading is the header's, kept for screen readers. */
+  .site-styles > .ss-close { display: none; }
+  .site-styles > .ss-close + .ss-title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .site-styles > .ss-compare { top: 14px; }
+  .site-styles > .ss-compare-note { top: 46px; }
+  .site-styles > .ss-chg-btn { top: 44px; }
+  .site-styles > .ss-chg { top: 66px; }
+  .site-styles > .ss-close + .ss-title ~ .ss-find { margin-top: 66px; }
+  .site-styles > .ss-close + .ss-title ~ .ss-card.ss-themes { margin-top: 66px; }
+  .site-styles > .ss-close + .ss-title ~ .ss-find ~ .ss-card.ss-themes { margin-top: 0; }
+  .site-styles > .ss-back { top: 6px; }
+  .site-styles > .ss-back + .ss-title { margin-top: 56px; }
+  .ss-tip { left: 16px; right: 16px; width: auto; }
+}
 /* The disclosure views (parity/findings/SITESTYLES2.json): a row is 44 tall with a line under it. */
 .ss-back { position: absolute; left: 22px; top: 22px; height: 44px; display: inline-flex; align-items: center; gap: 0; padding: 0; border: 0; background: none; cursor: pointer; color: #0e0e0e; font: 500 14px/44px "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .ss-back svg { width: 16px; height: 18px; flex: none; }
@@ -1455,10 +1486,11 @@ body.is-preview .bs-menu { display: none !important; }
 .bar-left .tb-reading { margin-left: 8px; } /* Reading order (reading-order.js, ours) */
 .bar-left .tb-notes { margin-left: 8px; } /* Notes (block-notes.js, ours) */
 body.is-preview .notes-list { display: none; }
-body.is-preview #hidden-toggle, body.styles-open #hidden-toggle { display: none; }
+body.is-preview #hidden-toggle { display: none; }
+@media (min-width: 768px) { body.styles-open #hidden-toggle, body.styles-open .tb-hidden-count { display: none; } }
 /* The hidden-blocks count and its list (hidden-list.js, ours) */
 .bar-left .tb-hidden-count { align-self: flex-start; min-width: 18px; height: 18px; margin: 2px 0 0 -12px; padding: 0 5px; border: 0; border-radius: 9px; background: #0e0e0e; color: #fff; font: 600 11px/18px "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; position: relative; z-index: 1; }
-.bar-left .tb-hidden-count[hidden], body.is-preview .tb-hidden-count, body.styles-open .tb-hidden-count, body.is-preview .hl-pop { display: none; }
+.bar-left .tb-hidden-count[hidden], body.is-preview .tb-hidden-count, body.is-preview .hl-pop { display: none; }
 .hl-pop { position: fixed; z-index: 1000; min-width: 260px; max-height: 60vh; overflow: auto; padding: 6px 0; border-radius: 4px; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18); font: 400 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .hl-pop[hidden] { display: none; }
 .hl-row { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 0; }
