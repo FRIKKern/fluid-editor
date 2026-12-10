@@ -28,6 +28,18 @@ export function moveActive(input, list, dir) {
   return all[next];
 }
 
+// The editor near the window's edge (E7 records only the place, not the edge; ours). `top` is the oracle's place and `reach`
+// how far the editor and its open list go down from it. The oracle's place stays when all of it fits above `max`. Else, given
+// `above` (the line over the control that opened it and its block), the editor turns over to end on that line, so it never
+// covers what it edits; also when it does not fit there either but has more room there than below. With no `above` (beside
+// the block panel) it moves up as far as it must. Whatever still does not fit is the list's, which is cut and scrolls.
+export function fitLinkPop({ top, reach, above = null, min, max }) {
+  if (top + reach <= max) return { top, flipped: false };
+  if (above == null) return { top: Math.max(min, Math.min(top, max - reach)), flipped: false };
+  if (above - reach >= min || above - min > max - top) return { top: Math.max(min, above - reach), flipped: true };
+  return { top, flipped: false };
+}
+
 // This page's sections with an Anchor Link, for the 'This page' group above the site's pages: '#services', with the
 // section's first words beside it. Ours, not read on the oracle.
 const words = (s) => {
