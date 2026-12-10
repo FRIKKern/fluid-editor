@@ -1042,9 +1042,12 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .lk-radio[aria-checked="true"] { background: #fff; color: #0e0e0e; box-shadow: 0 0 0 1px #e7e7e7; }
 .lk-pages { position: absolute; left: 22px; width: 276px; margin-top: -44px; max-height: 400px; overflow: auto; background: #fff; border-radius: 4px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18); z-index: 1; padding-top: 10px; }
 .lk-pages[hidden], .lk-set[hidden], .lk-page[hidden] { display: none; }
+.lk-empty { color: #565656; overflow-wrap: anywhere; }
+.lk-empty:not(:empty) { margin-top: 8px; }
 .lk-group { display: flex; align-items: center; height: 38px; padding-left: 13px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #6f6f6f; }
 .lk-set + .lk-set .lk-group { height: 49px; padding-top: 11px; box-sizing: border-box; }
 .lk-page { position: relative; display: flex; flex-direction: column; justify-content: center; width: 100%; height: 61px; border: 0; background: none; padding: 0 12px 0 46px; font: inherit; text-align: left; cursor: pointer; }
+.lk-page > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .lk-page + .lk-page::before { content: ''; position: absolute; top: 0; left: 13px; right: 28px; border-top: 1px solid #e7e7e7; }
 .lk-page svg { position: absolute; left: 15px; top: 21px; }
 .lk-page:hover, .lk-page.is-active { background: #f2f2f2; }

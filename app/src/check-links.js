@@ -1,7 +1,7 @@
 // Check Page's links that lead nowhere (ours, not read on the oracle): a '#name' that no section Anchor Link, heading id
 // or block on this page has; a site address ('/shop') that names no page in the Pages menu, made pages counted; a mailto:
 // with no address or none with an @; a tel: or sms: with fewer than 3 digits. Outside addresses are not fetched and not listed.
-import { sitePages, madePages } from './page-list.js';
+import { pageRoutes } from './page-list.js';
 import { parseMail } from './link-kinds.js';
 import { HTML_PARTS, htmlAttribute } from './html-attributes.js';
 
@@ -24,7 +24,7 @@ export function anchorsOf(model) {
 }
 
 // The names of the site's pages as '/name' addresses: the Pages menu's, then those made in this browser.
-export const pageNames = (store) => [...sitePages().map((p) => p.name), ...madePages(store).map((p) => p.name)].filter(Boolean);
+export const pageNames = (store) => pageRoutes(store).map((p) => p.slug);
 
 // The row's words for a link that leads nowhere, or null.
 export function linkIssues(href, { anchors = [], pages = [] } = {}) {

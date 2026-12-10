@@ -668,7 +668,7 @@ for (const [what, area0, plain, alt, extra] of [['shape', '2 / 15 / 12 / 25', '2
     document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await sleep(50); out.outside = P.hidden;
     return JSON.stringify(out); })()`);
   const lk = (name, ok, got) => groupCases.push({ name: `E7 ${name}`, diffs: ok ? [] : [JSON.stringify(got)] });
-  lk('the list groups', r.groups.join() === 'Main Navigation,Hidden Navigation' && r.pages.join() === 'Services/services,About/about,Contact/contact,Home/home', [r.groups, r.pages]);
+  lk('the list groups', r.groups.join() === 'Main Navigation,Hidden Navigation' && r.pages.join() === 'Services/services,About/about,Contact/contact,How Fluid Engine works/how-fluid-engine-works,Home/home', [r.groups, r.pages]);
   lk('the list covers the box, field focused', r.coveredOpen && r.focus && r.size[0] === 320 && r.size[1] === 167, r);
   lk('typing narrows the list', r.typed.join() === 'About/about' && r.typedGroups.join() === 'Main Navigation', [r.typed, r.typedGroups]);
   lk('Enter sets the link and stays open', r.enter.href === '/about' && r.enter.open && r.enter.list && r.enter.focus && r.enter.box && !r.enter.attr, r.enter);
