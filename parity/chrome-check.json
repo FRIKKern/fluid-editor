@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 944,
-  "total": 944,
+  "pass": 952,
+  "total": 952,
   "results": [
     {
       "name": "text",
@@ -3138,110 +3138,6 @@
       "same": true
     },
     {
-      "name": "even columns services-columns 1024: rows of three to compare",
-      "same": true
-    },
-    {
-      "name": "even columns services-columns 1024: each row's three blocks are one width, within 1 px",
-      "same": true
-    },
-    {
-      "name": "even columns services-columns 1024: each row's two gaps are equal, within 1 px",
-      "same": true
-    },
-    {
-      "name": "even columns services-columns 1024: each column's blocks share one left edge, within 1 px",
-      "same": true
-    },
-    {
-      "name": "even columns services-columns 1440: rows of three to compare",
-      "same": true
-    },
-    {
-      "name": "even columns services-columns 1440: each row's three blocks are one width, within 1 px",
-      "same": true
-    },
-    {
-      "name": "even columns services-columns 1440: each row's two gaps are equal, within 1 px",
-      "same": true
-    },
-    {
-      "name": "even columns services-columns 1440: each column's blocks share one left edge, within 1 px",
-      "same": true
-    },
-    {
-      "name": "even columns services-columns 1920: rows of three to compare",
-      "same": true
-    },
-    {
-      "name": "even columns services-columns 1920: each row's three blocks are one width, within 1 px",
-      "same": true
-    },
-    {
-      "name": "even columns services-columns 1920: each row's two gaps are equal, within 1 px",
-      "same": true
-    },
-    {
-      "name": "even columns services-columns 1920: each column's blocks share one left edge, within 1 px",
-      "same": true
-    },
-    {
-      "name": "even columns portfolio-grid 1024: rows of three to compare",
-      "same": true
-    },
-    {
-      "name": "even columns portfolio-grid 1024: each row's three blocks are one width, within 1 px",
-      "same": true
-    },
-    {
-      "name": "even columns portfolio-grid 1024: each row's two gaps are equal, within 1 px",
-      "same": true
-    },
-    {
-      "name": "even columns portfolio-grid 1024: each column's blocks share one left edge, within 1 px",
-      "same": true
-    },
-    {
-      "name": "even columns portfolio-grid 1440: rows of three to compare",
-      "same": true
-    },
-    {
-      "name": "even columns portfolio-grid 1440: each row's three blocks are one width, within 1 px",
-      "same": true
-    },
-    {
-      "name": "even columns portfolio-grid 1440: each row's two gaps are equal, within 1 px",
-      "same": true
-    },
-    {
-      "name": "even columns portfolio-grid 1440: each column's blocks share one left edge, within 1 px",
-      "same": true
-    },
-    {
-      "name": "even columns portfolio-grid 1920: rows of three to compare",
-      "same": true
-    },
-    {
-      "name": "even columns portfolio-grid 1920: each row's three blocks are one width, within 1 px",
-      "same": true
-    },
-    {
-      "name": "even columns portfolio-grid 1920: each row's two gaps are equal, within 1 px",
-      "same": true
-    },
-    {
-      "name": "even columns portfolio-grid 1920: each column's blocks share one left edge, within 1 px",
-      "same": true
-    },
-    {
-      "name": "even columns services-columns 375: three buttons, each label on one line and inside its button",
-      "same": true
-    },
-    {
-      "name": "even columns services-columns 320: three buttons, each label on one line and inside its button",
-      "same": true
-    },
-    {
       "name": "Export: the Pages menu ends with Export…, and Enter on it opens a modal dialog named Export, Whole site chosen and focused",
       "same": true
     },
@@ -3395,6 +3291,142 @@
     },
     {
       "name": "draft clearance: Discard returns the canvas to the header and clears the draft",
+      "same": true
+    },
+    {
+      "name": "scout toolbar: a top-left Text keeps the Layers button clear",
+      "same": true
+    },
+    {
+      "name": "scout toolbar: a pointer press on Layers opens the panel",
+      "same": true
+    },
+    {
+      "name": "scout toolbar: Layers and Add Block can both be reached with section controls shown",
+      "same": true
+    },
+    {
+      "name": "scout toolbar: a pointer press on the visible Add Block opens its menu",
+      "same": true
+    },
+    {
+      "name": "scout page map: short titles keep all their words and width-limited titles end in an ellipsis",
+      "same": true
+    },
+    {
+      "name": "scout page map: a hover title is its section's first block, not the heading run into the body",
+      "same": true
+    },
+    {
+      "name": "scout page map: the rail stays off the canvas and menu at 375",
+      "same": true
+    },
+    {
+      "name": "scout page map: the rail returns as the canvas widens",
+      "same": true
+    },
+    {
+      "name": "scout page map: the rail has room beside the phone on a wide window",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: the sample page's section 2 first block: the bar stays off the selected block's ring",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: the sample page's section 2 first block: the bar stays off Layers and Add Block",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: the sample page's section 2 first block: the size chip is inside the stage",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 1's first block: the bar stays off the selected block's ring",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 1's first block: the bar stays off Layers and Add Block",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 1's first block: the size chip is inside the stage",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 1's last block: the bar stays off the selected block's ring",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 1's last block: the bar stays off Layers and Add Block",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 1's last block: the size chip is inside the stage",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 2's first block: the bar stays off the selected block's ring",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 2's first block: the bar stays off Layers and Add Block",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 2's first block: the size chip is inside the stage",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 2's last block: the bar stays off the selected block's ring",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 2's last block: the bar stays off Layers and Add Block",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 2's last block: the size chip is inside the stage",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 3's first block: the bar stays off the selected block's ring",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 3's first block: the bar stays off Layers and Add Block",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 3's first block: the size chip is inside the stage",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 3's last block: the bar stays off the selected block's ring",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 3's last block: the bar stays off Layers and Add Block",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 3's last block: the size chip is inside the stage",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 2 first block with Add Block shown: the bar stays off the selected block's ring",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 2 first block with Add Block shown: the bar stays off Layers and Add Block",
+      "same": true
+    },
+    {
+      "name": "scout toolbar 390: section 2 first block with Add Block shown: the size chip is inside the stage",
+      "same": true
+    },
+    {
+      "name": "scout sections list 390: the list and its search field are inside the window",
       "same": true
     },
     {

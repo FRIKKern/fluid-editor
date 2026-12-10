@@ -605,7 +605,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF preview rotate: ${name}: ${JSON.stringify({ shown, turned, upright, left })}`); results.push({ name: `preview rotate: ${name}`, same: !!ok }); }
 }
 // The Desktop view's width chip (desk-width.js; ours): picking 1024 draws the frame 1024 wide inside, a selected block's
-// toolbar stands over the block (4 px in, as toolbarPosition puts it) within 2 px, and a real ArrowRight moves the block one
+// toolbar stands over the block (4 px in, as toolbarPosition puts it) within 2 px when it clears Layers, and a real ArrowRight moves the block one
 // column; Fit fills the stage again; the Mobile view hides the chip. A stage narrower than 1024 fails the case.
 { goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
   const read = () => evalJs(S, `(() => { const box = document.querySelector('.desk-width'), f = document.getElementById('site-frame'), st = document.querySelector('.stage');
@@ -616,7 +616,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
       bar: bq && !tb.hidden ? Math.round((tq.left - fr.left - bq.left - 4) * 10) / 10 : null,
       area: fe.model.sections[0]?.blocks[0]?.layout.desktop.area.join('/') }); })()`);
   evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); sessionStorage.removeItem('fluid-editor:desk-width:v1'); fe.setBp('desktop');
-    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 'dw', type: 'text', html: '<p>width</p>', layout: { desktop: { area: [3, 2, 7, 8], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] }); await sleep(250); return 1; })()`);
+    fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [{ id: 'dw', type: 'text', html: '<p>width</p>', layout: { desktop: { area: [3, 4, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' }, mobile: { area: [3, 2, 7, 10], z: 1, justify: 'flex-start', align: 'flex-start' } } }] }] }); await sleep(250); return 1; })()`);
   const fit = read();
   browser(S, 'click', '.desk-width .pw-chip'); await pause(200);
   browser(S, 'click', '.desk-width .pw-list [data-w="1024"]'); await pause(600);
@@ -634,7 +634,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
     ["on Desktop the chip reads 'Fit' over a frame as wide as the stage", fit.shown && fit.chip === 'Fit' && fit.stage >= 1024 && Math.abs(fit.frame - fit.stage) <= 1],
     ['picking 1024 draws the frame 1024 wide inside', small.chip === '1024 px' && small.inner === 1024],
     ["the selected block's toolbar stands over the block within 2 px", small.bar != null && Math.abs(small.bar) <= 2],
-    ['a real ArrowRight moves the block one column', small.area === '3/2/7/8' && moved.area === '3/3/7/9'],
+    ['a real ArrowRight moves the block one column', small.area === '3/4/7/10' && moved.area === '3/5/7/11'],
     ['Fit fills the stage again', back.chip === 'Fit' && Math.abs(back.frame - back.stage) <= 1],
     ['the Mobile view hides the chip', !phone.shown],
   ];

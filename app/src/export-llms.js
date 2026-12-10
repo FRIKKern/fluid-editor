@@ -24,11 +24,12 @@ export const markdownCopies = (models, names) =>
 export function llmsTxt(models, names, base = '') {
   const home = models[names.indexOf('index.html')] || models[0] || {};
   const site = oneLine(home.header?.title || home.title || 'Site');
-  const about = oneLine(pageDescription(home));
+  const description = (m) => oneLine(pageDescription(m, { ellipsis: true }));
+  const about = description(home);
   const rows = models.flatMap((m, i) => {
     const name = names[i];
     if (!hasCopy(m, name) || m.noindex || m.hideFromSearch || /(^|\/)404\.html$/.test(name)) return [];
-    const path = encodeFilePath(mdName(name)), href = base ? `${base}/${path}` : path, d = oneLine(pageDescription(m));
+    const path = encodeFilePath(mdName(name)), href = base ? `${base}/${path}` : path, d = description(m);
     return [`- [${inlineText(oneLine(m.title) || 'Page')}](${destination(href)})${d ? `: ${inlineText(d)}` : ''}`];
   });
   return `# ${inlineText(site)}\n${about ? `\n> ${inlineText(about)}\n` : ''}\n## Pages\n\n${rows.join('\n')}${rows.length ? '\n' : ''}`;
