@@ -1,5 +1,28 @@
-/* Page Settings (page-settings.js, ours): a shaded dialog in the middle, and its row at the foot of the Pages menu. */
-.pl-settings { border-top: 1px solid #e6e6e6; margin-top: 6px; padding-top: 10px; }
+/* Page Settings (page-settings.js, ours): a shaded dialog in the middle. */
+/* The Pages menu's groups and steps (page-list.js, ours): New Page under the pages, then 'This page' and 'Site', each a
+   heading over its rows with one rule above; Start from and the name step each open with Back and the step's title.
+   A long list scrolls inside the window. editor-shell.css draws the list and its rows; these come after it. */
+.page-list { max-height: calc(100vh - 64px); overflow-y: auto; overscroll-behavior: contain; }
+.pl-settings { border: 0; margin: 0; padding-top: 8px; }
+.pl-new { margin-top: 6px; border-top: 1px solid #ececec; padding-top: 10px; }
+.pl-group { margin-top: 6px; border-top: 1px solid #ececec; padding-top: 4px; }
+.pl-group-list { margin: 0; padding: 0; list-style: none; }
+.pl-group-head, .page-list .pl-own-head { padding: 8px 16px 4px; font: 500 11px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #6f6f6f; }
+.pl-hint { font-size: 12px; color: #6f6f6f; white-space: nowrap; }
+.pl-step-head { display: flex; align-items: center; gap: 8px; padding: 2px 12px 6px; border-bottom: 1px solid #ececec; margin-bottom: 4px; }
+.pl-step-title { font: 500 13px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; }
+.pl-back { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border: 1px solid #d4d4d4; border-radius: 3px; background: #fff; font: 400 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; cursor: pointer; }
+.pl-back::before { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: rotate(45deg); }
+.pl-back:hover { background: #f2f2f2; }
+.pl-back:focus-visible, .pl-create:focus-visible, .pl-name:focus-visible { outline: 2px solid rgb(2, 122, 255); outline-offset: 1px; }
+.pl-name-row .pl-step-head { padding: 0 0 6px; margin: 0 -12px 8px; padding-inline: 12px; }
+.pl-name-form { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.pl-name-label { font: 500 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #3e3e3e; }
+.pl-name-line { display: flex; gap: 8px; }
+.pl-name-line .pl-name { flex: 1; min-width: 0; }
+.pl-name[aria-invalid="true"] { border-color: #c4302b; }
+.pl-create { flex: none; padding: 6px 14px; border: 1px solid #0e0e0e; border-radius: 3px; background: #0e0e0e; font: 500 13px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #fff; cursor: pointer; }
+.pl-create:hover { background: #3e3e3e; }
 .ps-shade { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, .3); }
 .ps-dialog { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1001; display: flex; flex-direction: column; gap: 10px; width: 480px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 20px; background: #fff; box-shadow: 0 4px 24px rgba(0, 0, 0, .2); font: 400 12px/1.4 Poppins, sans-serif; color: #0e0e0e; }
 .ps-head { margin: 0 0 4px; font: 500 16px/1.3 Poppins, sans-serif; }

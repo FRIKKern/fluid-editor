@@ -229,7 +229,7 @@ try {
   if (starterModel('blank', id)?.sections?.length !== 0) errors.push('starterModel blank: has sections, or no model');
   if (starterModel('nope', id) !== null) errors.push('starterModel: an unknown kind is not null');
   const list = starterListHtml();
-  for (const name of ['Blank', 'About', 'Contact', 'Services', 'FAQ']) if (!list.includes(`>${name}</li>`)) errors.push(`New Page starters: no ${name} row`);
+  for (const name of ['Blank', 'About', 'Contact', 'Services', 'FAQ']) if (!list.includes(`aria-label="${name}"`) || !list.includes(`>${name}</span>`)) errors.push(`New Page starters: no ${name} row`);
 }
 // Own starters (Keep as Starter in the Pages menu): a kept page is named as typed, a second of that name gets ' 2', a
 // pick copies its sections with new section and block ids and the same blocks, and New Page lists it after FAQ.
@@ -247,7 +247,7 @@ try {
   if (starterModel('own:Menu page', id, own)?.sections?.[0]?.blocks?.length !== 2) errors.push('starterModel: own:Menu page does not give the kept page');
   if (starterModel('own:Nope', id, own) !== null) errors.push('starterModel: an unknown own starter is not null');
   const rows = starterListHtml(own);
-  if (!rows.includes('data-starter="own:Menu page"') || rows.indexOf('own:Menu page') < rows.indexOf('>FAQ</li>')) errors.push('New Page starters: no own:Menu page row after FAQ');
+  if (!rows.includes('data-starter="own:Menu page"') || rows.indexOf('>FAQ</span>') < 0 || rows.indexOf('own:Menu page') < rows.indexOf('>FAQ</span>')) errors.push('New Page starters: no own:Menu page row after FAQ');
   const full = { getItem: () => null, setItem() { throw new Error('QuotaExceededError'); } };
   if (writeOwn(one, full) !== false) errors.push('writeOwn: a full storage does not say it could not keep the starter');
 }
