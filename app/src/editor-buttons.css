@@ -1,0 +1,11 @@
+:where(.editor-shell, .fe-note-box) .btn {
+  font: inherit; color: inherit;
+  height: 34px; padding: 0 12px; border-radius: 6px;
+  border: 1px solid var(--line, #e2e2e2); background: #fff; cursor: pointer;
+}
+:where(.editor-shell, .fe-note-box) .btn:hover:not(:disabled) { background: #f6f6f6; }
+:where(.editor-shell, .fe-note-box) .btn:disabled { opacity: 0.45; cursor: default; }
+:where(.editor-shell, .fe-note-box) .btn-primary { border-color: #0e0e0e; background: #0e0e0e; color: #fff; }
+:where(.editor-shell, .fe-note-box) .btn-primary:hover:not(:disabled) { border-color: #333; background: #333; }
+:where(.editor-shell, .fe-note-box) .btn:focus-visible { outline: 2px solid #027aff; outline-offset: 2px; }
+:where(.editor-shell, .fe-note-box) .btn-compact { height: 26px; padding-inline: 8px; }

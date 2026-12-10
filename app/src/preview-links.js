@@ -39,8 +39,7 @@ export function bindPreviewLinks({ host, current, open, openTab = (href) => wind
     note.className = 'preview-link-note';
     note.setAttribute('role', 'alertdialog');
     note.setAttribute('aria-label', `Open ${title}`);
-    note.style.cssText = 'position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;display:flex;gap:12px;align-items:center;padding:10px 14px;background:#fff;color:#111;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.22);font:14px/1.3 system-ui,sans-serif';
-    note.innerHTML = `<span></span><button type="button" data-open>Open</button><button type="button" data-stay>Stay</button>`;
+    note.innerHTML = `<span></span><button type="button" class="btn btn-primary" data-open>Open</button><button type="button" class="btn" data-stay>Stay</button>`;
     note.firstChild.textContent = `Open ${title} in the editor?`;
     note.querySelector('[data-open]').addEventListener('click', () => { close(); open(name); });
     note.querySelector('[data-stay]').addEventListener('click', close);
