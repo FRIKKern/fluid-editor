@@ -12177,7 +12177,27 @@ function boot() {
   { const q = takeFind(page); if (q) requestAnimationFrame(() => requestAnimationFrame(() => findBar.open(q))); } // opened from Find's All pages (find-pages.js)
   { const at = new URLSearchParams(location.search).get('section'); if (at && S(at)) requestAnimationFrame(() => requestAnimationFrame(() => sectionEl(at)?.scrollIntoView({ block: 'start', behavior: 'instant' }))); } // ?section=id, from a published page's Edit button (page-edit-link.js)
   { const r = takeShow(page); if (r) requestAnimationFrame(() => requestAnimationFrame(() => showProblem(r))); } // Show from Export's check on another page (export-check.js)
-  offerDraft(keyFor(page), savedJson, (m) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); select(null); model = m; ruleForget(); renderAll(); pushStep(undoStack, before, 'Restored unsaved changes'); redoStack.length = 0; keepSteps(); note('Restored unsaved changes'); updateUi(); }, window, savedBaseline);
+  offerDraft(keyFor(page), savedJson, (draft) => {
+    if (editing) finishTextEdit();
+    const previous = model, before = JSON.stringify(model), previousSelection = sel;
+    select(null);
+    try {
+      model = draft;
+      ruleForget();
+      renderAll();
+    } catch (error) {
+      model = previous;
+      ruleForget();
+      renderAll();
+      select(previousSelection);
+      throw error;
+    }
+    pushStep(undoStack, before, 'Restored unsaved changes');
+    redoStack.length = 0;
+    keepSteps();
+    note('Restored unsaved changes');
+    updateUi();
+  }, window, savedBaseline);
   // Expose state for automated checks (cmux / Playwright).
   // Replay mode (?replay) always hides the inspector so the canvas width matches the oracle frame.
   if (new URLSearchParams(location.search).has('replay')) document.body.classList.add('is-replay');
