@@ -1,12 +1,15 @@
 // startChrome must never leave a Chrome running when it throws: that Chrome can hold the oracle login. A stand-in for Chrome, so this takes about two seconds.
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startChrome, chromeUp, profileDir } from './lib/chrome.mjs';
+import { startChrome, stopOwnedChrome, chromeUp, profileDir } from './lib/chrome.mjs';
 
 // A free port for each run: `npm run check` runs in every lane, and two runs on one port see each other's stand-in as up.
-const port = await new Promise((r) => { const q = createServer().listen(0, '127.0.0.1', () => { const { port: n } = q.address(); q.close(() => r(n)); }); });
+const freePort = () => new Promise((r) => { const q = createServer().listen(0, '127.0.0.1', () => { const { port: n } = q.address(); q.close(() => r(n)); }); });
+const port = await freePort();
+const realChrome = process.env.CHROME_TEARDOWN_REAL;
 const dir = mkdtempSync(join(tmpdir(), 'start-chrome-')), pidFile = `${profileDir(port)}/chrome.pid`;
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const fake = (name, body) => { const f = join(dir, name); writeFileSync(f, body, { mode: 0o755 }); return f; };
@@ -50,7 +53,34 @@ const pid = await startChrome(port, { waitMs: 60000 });
 is('a slow start returns its pid', alive(pid) && await chromeUp(port));
 is('and has it on file', readFileSync(pidFile, 'utf8') === String(pid));
 is('and starts Chrome with no code-sign clone', JSON.parse(readFileSync(join(dir, 'argv'), 'utf8')).includes('--disable-features=MacAppCodeSignClone'));
-process.kill(pid);
+await stopOwnedChrome(port, pid);
+is('normal shutdown removes the profile', !existsSync(profileDir(port)));
+
+const command = `
+  const state = JSON.parse(require('node:fs').readFileSync(${JSON.stringify(profileDir(port) + '/chrome-owner.json')}));
+  process.stdout.write(String(state.pid) + '\\n');
+  throw new Error('intentional child failure');
+`;
+const runFailure = (chrome) => {
+  const result = spawnSync(process.execPath, [new URL('headless.mjs', import.meta.url).pathname,
+    '--', process.execPath, '-e', command], {
+    encoding: 'utf8', timeout: 30_000, env: { ...process.env, CHROME: chrome, CDP_PORT: String(port) },
+  });
+  is('browser was ready and the command failed on purpose', result.status === 1 && /intentional child failure/.test(result.stderr));
+  const group = Number(result.stdout.trim());
+  const rows = execFileSync('ps', ['-ww', '-axo', 'pgid=,stat=,command='], { encoding: 'utf8' });
+  const flag = ' --user-data-dir=' + profileDir(port);
+  const survives = rows.split('\n').some((row) => {
+    const [, pgid, stat, argv] = row.match(/^\s*(\d+)\s+(\S+)\s+(.*)$/) ?? [];
+    return stat && !stat.startsWith('Z') && (Number(pgid) === group || argv.endsWith(flag) || argv.includes(flag + ' '));
+  });
+  is('failed command leaves no browser group or profile', group > 1 && !survives && !existsSync(profileDir(port)));
+  if (group > 1 && survives) {
+    try { process.kill(-group, 'SIGKILL'); } catch (error) { if (error.code !== 'ESRCH') throw error; }
+  }
+};
+runFailure(process.env.CHROME);
+if (realChrome) runFailure(realChrome);
 
 rmSync(dir, { recursive: true, force: true });
 rmSync(profileDir(port), { recursive: true, force: true });

@@ -85,7 +85,7 @@ function liveBases(S) {
 
 const S = process.env.ORACLE_SURFACE;
 if (!LIVE) say('skip', 'live', 'login, probe pages and bases on the site: run again with --live');
-else if (!site || !process.env.FLUID_ORACLE_SITE || !/^cdp:\d+$/.test(S || '')) say('missing', 'live', 'needs a valid FLUID_ORACLE_SITE and ORACLE_SURFACE=cdp:<port> (eval "$(CDP_PORT=<port> node scripts/oracle-headless.mjs)")');
+else if (!site || !process.env.FLUID_ORACLE_SITE || !/^cdp:\d+$/.test(S || '')) say('missing', 'live', 'needs a valid FLUID_ORACLE_SITE and ORACLE_SURFACE=cdp:<port> (CDP_PORT=<port> node scripts/oracle-headless.mjs -- "$SHELL")');
 else {
   const login = await liveLogin(S, site);
   say(login[0], 'login', login[1]);

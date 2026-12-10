@@ -15,7 +15,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { diffStates } from './lib/trace.mjs';
 import { modelFor } from './lib/trace-model.mjs';
-import { startChrome } from './lib/chrome.mjs';
+import { startChrome, stopOwnedChrome } from './lib/chrome.mjs';
 import { throttleCpu } from './lib/cpu-throttle.mjs';
 import { BASE } from './lib/base.mjs';
 import { DEMO } from '../app/src/demo-data.js';
@@ -35,7 +35,7 @@ if (!traces.length) { console.error(`feel-scorecard: no trace in ${dir}, nothing
 const url = opts.url || `${BASE}/index.html?replay`;
 if (!(await fetch(url).then((r) => r.ok, () => false))) refuse(`our dev server does not answer at ${url}; start it with npm run dev`);
 const port = Number(process.env.CDP_PORT || 9333);
-await startChrome(port);
+const pid = await startChrome(port);
 
 // One DevTools session for the whole run: the viewport and the CPU throttle hold only while their session is open.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -254,6 +254,7 @@ await ev('fe.finishEdit()');
 const held = await throttle.check();
 await throttle.close();
 ws.close();
+await stopOwnedChrome(port, pid);
 
 // The scorecard.
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
