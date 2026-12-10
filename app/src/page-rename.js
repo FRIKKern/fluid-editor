@@ -1,50 +1,27 @@
-// The page name in the top bar renames the page (ours: the oracle names a page in its Pages panel, not read).
-// A press, Enter or Space on it opens a text box in its place. Enter or a press away keeps the new name as the
-// page's title (one undo step, through rename); Escape keeps the old name; an empty name is refused and the old one
-// stays. The title names the exported file and the published page. Returns show(): the name again after an Undo.
+// The page name in the top bar (ours): the Pages menu's button, its words the page's title. Renaming is the menu's
+// Rename Page step (page-list.js), so the bar never grows a second name or moves the canvas. The title names the
+// exported file and the published page. Returns show(): the name again after a rename or an Undo; a name too long for
+// its room ends in an ellipsis and shows whole in a tooltip.
 // The imports form a cycle with page-list.js that reads nothing at load: both call each other only inside functions.
 // The browser tab names the page, and '* ' marks changes Save has not kept, so tabs on different page files are told apart.
 import { keyFor } from './model-key.js';
 import { sitePages, madePages, freeName, keepMade } from './page-list.js';
 
 export const tabTitle = (title, dirty) => `${dirty ? '* ' : ''}${title} - Editor`;
-export function bindPageRename(el, { title, rename }) {
-  let box = null;
+export function bindPageName(el, { title }) {
+  const words = el.querySelector('.page-name-text') || el;
   const syncTooltip = () => {
-    if (el.scrollWidth > el.clientWidth) el.title = el.textContent;
+    if (words.scrollWidth > words.clientWidth) el.title = words.textContent;
     else el.removeAttribute('title');
   };
   const show = () => {
-    if (box) return;
     const name = title();
-    if (el.textContent === name) return;
-    el.textContent = name;
-    el.setAttribute('aria-label', `Rename page: ${name}`);
+    if (words.textContent === name) return;
+    words.textContent = name;
+    el.setAttribute('aria-label', `${name}, Pages`);
     syncTooltip();
   };
-  new window.ResizeObserver(syncTooltip).observe(el);
-  const close = (keep, refocus) => {
-    if (!box) return;
-    const b = box, name = b.value.trim();
-    box = null; b.remove(); el.hidden = false;
-    if (keep && name && name !== title()) rename(name);
-    show();
-    if (refocus) el.focus();
-  };
-  const open = () => {
-    if (box) return;
-    box = document.createElement('input');
-    box.className = 'page-name-box'; box.value = title(); box.setAttribute('aria-label', 'Page name'); box.spellcheck = false;
-    // The box's keys are its own: Cmd+Z undoes typing, not the page, and Escape closes only the box.
-    box.addEventListener('keydown', (e) => {
-      e.stopPropagation();
-      if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); close(e.key === 'Enter', true); }
-    });
-    box.addEventListener('blur', () => close(true, false));
-    el.hidden = true; el.after(box); box.focus(); box.select();
-  };
-  el.addEventListener('click', open);
-  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); open(); } });
+  new window.ResizeObserver(syncTooltip).observe(words);
   return show;
 }
 
@@ -67,6 +44,7 @@ export function renamePage(from, to, store = globalThis.localStorage) {
       let v = read(store, keyFor(from) + s);
       if (v == null) continue;
       if (!s) { try { v = JSON.stringify({ ...JSON.parse(v), title: page.title }); } catch {} }
+      if (s === ':draft') { try { const d = JSON.parse(v); if (d?.model) v = JSON.stringify({ ...d, model: { ...d.model, title: page.title } }); } catch {} }
       store.setItem(keyFor(page.name) + s, v); moved.push(s);
     }
     if (!keepMade(made.map((p) => (p === old ? { ...old, ...page } : p)), store)) throw new Error('not kept');

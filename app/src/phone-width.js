@@ -66,6 +66,9 @@ export function bindPhoneWidth({ stage, redraw }) {
   const frame = stage.querySelector('#site-frame');
   // Over the canvas, under the section chrome and the toolbar; it moves with the canvas's scroll.
   const placeFold = () => {
+    // No room right of the phone (a narrow window, view-fit.js): the chip comes inside, top left, as the Desktop width chip.
+    const fq = frame?.getBoundingClientRect(), sq = stage.getBoundingClientRect();
+    box.classList.toggle('is-inside', !!fq && !box.hidden && fq.right - sq.left + 22 + box.offsetWidth + 8 > sq.width);
     sw.setAttribute('aria-checked', String(foldOn));
     barsSw.setAttribute('aria-checked', String(barsOn));
     if (document.body.classList.contains('is-preview')) drawPreviewBars(barsHost, { stage, frame, width, turned: stage.classList.contains('is-sideways'), on: shown && barsOn });

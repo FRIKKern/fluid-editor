@@ -91,10 +91,13 @@ export function sectionChromeLayout(sec, frame, stage, headerBottom, phone = fal
     const top = Math.max(sec.top + drift[0], headerBottom);
     const cardTop = Math.max(top, 0) + 22;
     const midX = sec.left + sec.width / 2 - 111.1 / 2;
+    // No room beside the phone (a window too narrow for Desktop View shows Mobile View, view-fit.js): Layers and the card,
+    // 178 wide as on desktop, come inside the canvas at Desktop View's places rather than off the stage.
+    const inside = ox < 68 || ox + frame.width + 22 + 178 > stage.width;
     return {
       outline: { left: ox + sec.left, top: oy + sec.top, width: sec.width, height: sec.height },
-      layers: { left: ox - 68, top: oy + Math.max(top, 0) + 22 },
-      card: { left: ox + frame.width + 22, top: oy + cardTop },
+      layers: { left: inside ? ox + sec.left + 22 : ox - 68, top: oy + Math.max(top, 0) + 22 },
+      card: { left: inside ? ox + sec.right - 22 - 178 : ox + frame.width + 22, top: oy + cardTop },
       'add-top': { left: ox + midX, top: oy + top - 18 },
       'add-bottom': { left: ox + midX, top: oy + sec.bottom + drift[1] - 18 },
       // The row handle on phones (CAP-S4PHONE.json): 340 from the left of the 428 canvas.
