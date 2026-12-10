@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1107,
-  "total": 1107,
+  "pass": 1121,
+  "total": 1121,
   "results": [
     {
       "name": "text",
@@ -4067,6 +4067,62 @@
     },
     {
       "name": "no bypass: Preview Export: the editor's own localStorage and cookie keep their values, and nothing was written to it",
+      "same": true
+    },
+    {
+      "name": "site styles 390: a sheet with its own header and Done covers the canvas from the top bar down",
+      "same": true
+    },
+    {
+      "name": "site styles 390: the canvas, its frame and the top bar keep their boxes under the sheet",
+      "same": true
+    },
+    {
+      "name": "site styles 390: no word breaks across lines, in the sheet or the canvas",
+      "same": true
+    },
+    {
+      "name": "site styles 390: opening it puts the focus on Done",
+      "same": true
+    },
+    {
+      "name": "site styles 390: Shift+Tab from Done goes round to the sheet's last control, Tab comes back to Done",
+      "same": true
+    },
+    {
+      "name": "site styles 390: 26 presses of Tab never take the focus out of the sheet",
+      "same": true
+    },
+    {
+      "name": "site styles 390: a pack popover opens under the sheet's header, Done uncovered, and inside the window",
+      "same": true
+    },
+    {
+      "name": "site styles 390: Escape closes an open pack popover first and the sheet stays open",
+      "same": true
+    },
+    {
+      "name": "site styles 390: the next Escape closes the sheet and gives the focus back to Site Styles",
+      "same": true
+    },
+    {
+      "name": "site styles 390: Enter on Site Styles opens the sheet on Done, Enter on Done closes it and the focus is back on Site Styles",
+      "same": true
+    },
+    {
+      "name": "site styles 1024: the measured side panel, 320 px on the right, no sheet; the canvas shows Mobile View with the note, Desktop View greyed",
+      "same": true
+    },
+    {
+      "name": "site styles 1024: Close gives the canvas back in Desktop View",
+      "same": true
+    },
+    {
+      "name": "site styles 1440: the measured side panel, 320 px on the right, no sheet; the canvas stays in Desktop View",
+      "same": true
+    },
+    {
+      "name": "site styles 1440: Close gives the canvas back in Desktop View",
       "same": true
     },
     {
