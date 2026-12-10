@@ -1,7 +1,7 @@
 {
  "check": "Edit menu and image editor",
- "pass": 91,
- "total": 91,
+ "pass": 154,
+ "total": 154,
  "results": [
   {
    "what": "Filter Facet: mean error under 4 levels",
@@ -76,6 +76,18 @@
    "ok": true
   },
   {
+   "what": "Auto on grey 60 to 120 raises both",
+   "ok": true
+  },
+  {
+   "what": "Auto on grey 0 to 255 gives 0 and 0",
+   "ok": true
+  },
+  {
+   "what": "histogram: bins 0, 76 and 255 hold one each",
+   "ok": true
+  },
+  {
    "what": "Ratio 1:1: the frame's rule",
    "ok": true
   },
@@ -93,6 +105,30 @@
   },
   {
    "what": "Ratio 2:3: the frame's rule",
+   "ok": true
+  },
+  {
+   "what": "Custom 1200 x 600 on 2000 x 1000: the box",
+   "ok": true
+  },
+  {
+   "what": "and the size line reads 1200 x 600",
+   "ok": true
+  },
+  {
+   "what": "H 5000 is clamped to 1000",
+   "ok": true
+  },
+  {
+   "what": "Shift on a corner keeps 2:1",
+   "ok": true
+  },
+  {
+   "what": "Alt on an edge grows from the middle",
+   "ok": true
+  },
+  {
+   "what": "Alt stops both sides at the edge",
    "ok": true
   },
   {
@@ -128,11 +164,15 @@
    "ok": true
   },
   {
+   "what": "markup: its tab (ours) sits left of Adjust",
+   "ok": true
+  },
+  {
    "what": "Adjust: the picture",
    "ok": true
   },
   {
-   "what": "Adjust: seven rows",
+   "what": "Adjust: seven rows, then Warmth, Tint, Vignette and Grain",
    "ok": true
   },
   {
@@ -144,11 +184,19 @@
    "ok": true
   },
   {
-   "what": "Reset box",
+   "what": "With nothing to undo the buttons read Undo and Redo",
+   "ok": true
+  },
+  {
+   "what": "Reset box, under Grain",
    "ok": true
   },
   {
    "what": "Picture drawn",
+   "ok": true
+  },
+  {
+   "what": "histogram: on Adjust, its mean rises with Brightness +50",
    "ok": true
   },
   {
@@ -172,6 +220,18 @@
    "ok": true
   },
   {
+   "what": "Compare held shows the picture unedited",
+   "ok": true
+  },
+  {
+   "what": "Let go, the edit is back",
+   "ok": true
+  },
+  {
+   "what": "Compare left no undo step",
+   "ok": true
+  },
+  {
    "what": "Saturation -100 goes to the brightest channel",
    "ok": true
   },
@@ -188,7 +248,23 @@
    "ok": true
   },
   {
+   "what": "Arrows step a value box, one undo step each",
+   "ok": true
+  },
+  {
+   "what": "Double-click a slider puts only it back to 0, one undo step",
+   "ok": true
+  },
+  {
+   "what": "Undo and Redo name their step",
+   "ok": true
+  },
+  {
    "what": "Crop: the picture",
+   "ok": true
+  },
+  {
+   "what": "histogram: absent on Crop",
    "ok": true
   },
   {
@@ -256,7 +332,51 @@
    "ok": true
   },
   {
+   "what": "The crop frame takes the Tab focus",
+   "ok": true
+  },
+  {
+   "what": "Shift+ArrowRight moves the frame a tenth",
+   "ok": true
+  },
+  {
+   "what": "Alt+ArrowDown grows it downward",
+   "ok": true
+  },
+  {
+   "what": "Cmd+Z twice puts the frame back",
+   "ok": true
+  },
+  {
+   "what": "Shift on a Custom corner keeps its shape",
+   "ok": true
+  },
+  {
    "what": "Reset brings it all back",
+   "ok": true
+  },
+  {
+   "what": "Custom shows W and H boxes",
+   "ok": true
+  },
+  {
+   "what": "W 448 halves the frame from its centre",
+   "ok": true
+  },
+  {
+   "what": "One Undo restores the full frame",
+   "ok": true
+  },
+  {
+   "what": "W 448 and H 600 frame the middle quarter",
+   "ok": true
+  },
+  {
+   "what": "H 5000 is clamped to the picture",
+   "ok": true
+  },
+  {
+   "what": "Other ratios keep the read-only size line",
    "ok": true
   },
   {
@@ -281,6 +401,10 @@
   },
   {
    "what": "Straighten leaves no corner empty",
+   "ok": true
+  },
+  {
+   "what": "Double-click Straighten puts it back to 0, one undo step",
    "ok": true
   },
   {
@@ -328,7 +452,35 @@
    "ok": true
   },
   {
+   "what": "Double-click Strength puts it back to 100 %, one undo step",
+   "ok": true
+  },
+  {
    "what": "A low tile comes into reach",
+   "ok": true
+  },
+  {
+   "what": "Tab into the Filter list lands on Original, its only stop",
+   "ok": true
+  },
+  {
+   "what": "ArrowDown twice picks Facet and redraws",
+   "ok": true
+  },
+  {
+   "what": "One Tab leaves the list",
+   "ok": true
+  },
+  {
+   "what": "One Undo gives Original",
+   "ok": true
+  },
+  {
+   "what": "In Crop, ArrowDown from 1:1 picks 3:2 and the size follows",
+   "ok": true
+  },
+  {
+   "what": "Flip and rotate stay their own stops",
    "ok": true
   },
   {
@@ -365,6 +517,106 @@
   },
   {
    "what": "No other image changed",
+   "ok": true
+  },
+  {
+   "what": "Crop names the saved size at 1:1",
+   "ok": true
+  },
+  {
+   "what": "Save gives a picture of that size",
+   "ok": true
+  },
+  {
+   "what": "Apply last edits: Brightness, Filter, one undo step",
+   "ok": true
+  },
+  {
+   "what": "and Cancel after its Undo leaves at once",
+   "ok": true
+  },
+  {
+   "what": "Auto sets Contrast, one undo step named Auto",
+   "ok": true
+  },
+  {
+   "what": "and Cancel without a change leaves at once",
+   "ok": true
+  },
+  {
+   "what": "Zoom: + three times is past fit",
+   "ok": true
+  },
+  {
+   "what": "Zoom: 100% draws 2000 / devicePixelRatio css px",
+   "ok": true
+  },
+  {
+   "what": "Zoom: a drag left moves the picture left",
+   "ok": true
+  },
+  {
+   "what": "Zoom: no undo step",
+   "ok": true
+  },
+  {
+   "what": "Zoom: Crop is at fit, and Adjust after it too",
+   "ok": true
+  },
+  {
+   "what": "and Cancel after a zoom leaves at once",
+   "ok": true
+  },
+  {
+   "what": "fit to block: the frame is 3:2, the full width",
+   "ok": true
+  },
+  {
+   "what": "fit to block: Undo puts Original back",
+   "ok": true
+  },
+  {
+   "what": "fit to block: off with no block behind it",
+   "ok": true
+  },
+  {
+   "what": "and Cancel leaves at once",
+   "ok": true
+  },
+  {
+   "what": "save size: fitSize(4000, 3000, 1600) is 1600 x 1200",
+   "ok": true
+  },
+  {
+   "what": "save size: fitSize(800, 600, 1600) stays 800 x 600",
+   "ok": true
+  },
+  {
+   "what": "save size: the line under it reads the file size",
+   "ok": true
+  },
+  {
+   "what": "save size: Medium saves 4000 x 3000 as a 1600 x 1200 JPEG",
+   "ok": true
+  },
+  {
+   "what": "save size: the next picture opens on Medium",
+   "ok": true
+  },
+  {
+   "what": "markup: a red Box drag is one mark, one undo step",
+   "ok": true
+  },
+  {
+   "what": "markup: editor Undo leaves no mark",
+   "ok": true
+  },
+  {
+   "what": "markup: Save draws the Box, red at its top edge",
+   "ok": true
+  },
+  {
+   "what": "short window: Adjust scrolls to Grain and Reset",
    "ok": true
   }
  ]
