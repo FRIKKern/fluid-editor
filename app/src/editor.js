@@ -45,7 +45,7 @@ import { typeMark, markUndo, typePlain } from './text-inlinemark.js';
 import { smartType, smartUndo, smartPunctOn, setSmartPunct } from './text-smartpunct.js';
 import { LINK_ENDINGS } from './link-endings.js';
 import { cleanPaste, insertPaste, linkPaste, notePlainPaste, plainPaste } from './paste.js'; import { bindTextPaste } from './text-paste.js';
-import { toolbarItems, toolbarHtml, toolbarPosition, groupToolbarHtml } from './toolbar.js'; import { sizeOfArea } from './toolbar-size.js';
+import { toolbarItems, toolbarHtml, toolbarPosition, besidePhone, groupToolbarHtml } from './toolbar.js'; import { sizeOfArea } from './toolbar-size.js';
 import { distributeAreas, matchAreas } from './group-distribute.js';
 import { centerAreas } from './section-center.js';
 import { markGridAria, cellLabel, gridName } from './grid-aria.js';
@@ -72,7 +72,8 @@ import { stepSections, placeWords, viewSection } from './step-where.js';
 import { sectionMix, applyLayout, fitLayout, layoutsPanelHtml, layoutHeld, layoutsPickTop, sectionLook, layoutTheme, layoutShown, restep, words as blockWords } from './section-layouts.js';
 import { artSeg, artShuffled, clampArt } from './section-art-rows.js';
 import { copyHref, linkKind, linkValue, mailHref, phoneDigits, phoneHref } from './link-kinds.js';
-import { SITE_PAGES, activeOption, anchorClash, moveActive, sectionAnchors, syncSuggest } from './link-suggest.js';
+import { activeOption, anchorClash, moveActive, pageLinkGroups, sectionAnchors, syncSuggest } from './link-suggest.js';
+import { pageRoutes } from './page-list.js';
 import { onLinkMenuKey } from './link-menu-keys.js';
 import { lockStart } from './position-shape.js';
 import { eventFormHref } from './calendar-link.js';
@@ -208,13 +209,13 @@ import { newField, changeFieldKind, writeFieldText, writeFieldSet, fieldBoxText,
 import { setFields, pastedFields } from './form-field-sets.js';
 import { fieldsFromText, previewHtml as pastePreviewHtml } from './form-paste-fields.js';
 import { bindPreviewDevice } from './preview-device.js';
-import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
+import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindViewFit } from './view-fit.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js'; import './key-hints.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, draftBaseline, draftForSave, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict, revisionOf } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
-import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js';
+import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js'; import { bindSsSheet } from './ss-sheet.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js'; import { styleSearch, bindStyleSearch } from './ss-search.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageRename, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile, chartCsvInput } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref, pageStatus, sitePages } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels, writeSiteZip, siteExportNames } from './export-site.js'; import { writeOneFile } from './export-onefile.js'; import { bindExportDialog } from './export-dialog.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageName, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile, chartCsvInput } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, pageHref, pageStatus, sitePages } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels, writeSiteZip, siteExportNames } from './export-site.js'; import { writeOneFile } from './export-onefile.js'; import { bindExportDialog, bindExportResult } from './export-dialog.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { openHeaderFixed, keepSiteHeaderFixed, withSiteHeaderFixed } from './header-fixed.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
@@ -994,7 +995,11 @@ function placeToolbar() {
     const sb = toolbar.querySelector('[data-tb="primary"]');
     if (sb && b.buttonStyle) { const n = b.buttonStyle[0].toUpperCase() + b.buttonStyle.slice(1); sb.setAttribute('aria-label', n); sb.querySelector('.tb-text').textContent = n; }
   }
-  const p = toolbarPosition(frame.getBoundingClientRect(), stage.getBoundingClientRect(), el.getBoundingClientRect(), bp === 'mobile');
+  // A phone's bar stands beside the phone when it fits there, its size chip too; in a narrow window it goes above the block.
+  toolbar.hidden = false;
+  const fr = frame.getBoundingClientRect(), st = stage.getBoundingClientRect(), tq = toolbar.getBoundingClientRect();
+  const barWidth = Math.max(tq.right, toolbar.querySelector('.tb-size')?.getBoundingClientRect().right ?? 0) - tq.left;
+  const p = toolbarPosition(fr, st, el.getBoundingClientRect(), bp === 'mobile' && besidePhone(fr, st, barWidth));
   toolbar.style.left = `${p.left}px`;
   toolbar.style.top = `${p.top}px`;
   toolbar.hidden = false;
@@ -2974,7 +2979,7 @@ function renderBlockPanel() {
 // T12's older dialogs (dialogs.js, CAP-DIALOGS.json): no way out inside them. A press on the section beside one closes
 // it and lets the block go; Escape and a press on its own block leave it open. It sits by the block's right edge, at a
 // height read against the window: 235 to 241 whatever the block's top, so ours holds it to the frame (inferred).
-const dialogPages = () => [...new Set([...(model.header?.nav || []).map((n) => n.label), ...SITE_PAGES])].sort((x, y) => x.localeCompare(y));
+const dialogPages = () => pageRoutes().sort((a, b) => a.title.localeCompare(b.title));
 // Edit gives the first control that takes input the focus, with its ring (CAP-T12PALETTES.json: Chart Type on Chart, read
 // once; CAP-T12DIALOGFOCUS4.json: SoundCloud's live field, Bandsintown and Flickr, rows out under 0005 that still take it, read twice). A row that redraws the dialog keeps the focus on its own control.
 const DIALOG_FIRST = '.dl-row select:not([disabled]), .dl-row input[type="text"]:not([disabled]), .dl-row textarea:not([disabled])';
@@ -2982,7 +2987,7 @@ function renderDialog(b) {
   const d = dialogOf(b), key = JSON.stringify([b, dlgTab]), opening = dialogEl.hidden;
   if (dialogEl.dataset.key !== key) {
     const top = dialogEl.scrollTop, left = dialogEl.querySelector('.dl-grid')?.scrollLeft ?? 0, had = dialogEl.contains(document.activeElement) ? document.activeElement.dataset.dl : null;
-    dialogEl.innerHTML = dialogHtml(b, dlgTab, dialogPages());
+    dialogEl.innerHTML = dialogHtml(b, dlgTab, b.label === 'Page Link' ? dialogPages() : []);
     if (dialogEl.dataset.bid === b.id) { dialogEl.scrollTop = top; const g = dialogEl.querySelector('.dl-grid'); if (g) g.scrollLeft = left; }
     dialogEl.dataset.key = key;
     dialogEl.dataset.bid = b.id;
@@ -6511,6 +6516,7 @@ const linkPop = $('link-popover');
 // A run of typing in an Email or Phone field on a button is one undo step, up to CC, BCC or the
 // close (parity/findings/LINKMENU.json).
 let linkStep = null;
+let linkEmptyTimer;
 function flushLinkStep() {
   if (linkStep === null) return;
   const was = linkStep;
@@ -6521,6 +6527,7 @@ function flushLinkStep() {
 const formMessage = messageBox({ panel: blockPanel, bar: $('msg-bar'), stage, linkPop, openLink: (btn, target) => openLinkPopover(B(sel.sid, sel.bid), (st) => { const r = btn.getBoundingClientRect(); return { left: r.left + r.width / 2 - 164 - st.left, top: r.bottom + 6 - st.top }; }, target) });
 function closeLinkPopover() {
   if (linkPop.hidden) return;
+  clearTimeout(linkEmptyTimer);
   linkPop.hidden = true;
   markLinkBar();
   { const b = sel && B(sel.sid, sel.bid); showHeldLink(blockPanel, b?.type === 'scrolling' && b.id === linkPop.dataset.bid ? b.href : null, siteLinkGroups()); }
@@ -6554,13 +6561,7 @@ function closeLinkPopover() {
 // Read only on an opening on no link yet; opened by Edit on a link it has, the row shows the link as before.
 function scrollLinkHeld(b) { return !linkPop.hidden && !linkTarget && !!linkPop.dataset.fresh && linkPop.dataset.bid === b.id; }
 function siteLinkGroups() {
-  // The oracle lists each page as name and path, e.g. Services/services. Our header stores no
-  // path for most pages, so the path comes from the name when none is stored.
-  const path = (n) => (n.href && n.href !== '#' ? n.href : `/${n.label.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`);
-  const nav = (model.header?.nav || []).map((n) => ({ label: n.label, href: path(n) }));
-  // Pages that exist but are not in the navigation; the oracle lists them last, Home among them.
-  const hidden = SITE_PAGES.map((label) => ({ label, href: path({ label }) })).filter((p) => !nav.some((n) => n.href === p.href));
-  return [{ name: 'This page', pages: sectionAnchors(model.sections) }, { name: 'Main Navigation', pages: nav }, { name: 'Hidden Navigation', pages: hidden }];
+  return [{ name: 'This page', pages: sectionAnchors(model.sections) }, ...pageLinkGroups(pageRoutes(), model.header?.nav || [])];
 }
 function onLinkAction(act, el) {
   const b = B(sel.sid, sel.bid);
@@ -6686,17 +6687,27 @@ function openLinkPopover(b, place, target = null, fromBar = false) {
   const href = target ? target.href : b.href;
   drawLinkPop(linkKind(href), href, target ? target.newTab : !!b.newTab);
 }
-// The list follows the field: the pages whose name or path holds what is typed. One read, for
-// /about; that a name matches too is inferred from the field's "search".
+// The list follows the field: the pages whose name or path holds what is typed (CAP-E7NAMES.json).
 function showLinkList(on) {
-  if (!linkPop.querySelector('.lk-input')) return;
+  const input = linkPop.querySelector('.lk-input');
+  if (!input) return;
   linkListOn = on;
-  const v = linkPop.querySelector('.lk-input').value.trim().toLowerCase();
+  const query = input.value.trim(), v = query.toLowerCase();
   for (const pg of linkPop.querySelectorAll('.lk-page')) pg.hidden = !!v && !pg.getAttribute('aria-label').toLowerCase().includes(v);
   for (const set of linkPop.querySelectorAll('.lk-set')) set.hidden = !set.querySelector('.lk-page:not([hidden])');
   const list = linkPop.querySelector('.lk-pages');
   list.hidden = !on || !linkPop.querySelector('.lk-set:not([hidden])');
-  syncSuggest(linkPop.querySelector('.lk-input'), list);
+  const empty = linkPop.querySelector('.lk-empty');
+  const message = on && query && list.hidden ? `No page matches “${query}”` : '';
+  clearTimeout(linkEmptyTimer);
+  const updateStatus = () => {
+    if (linkPop.hidden || !linkPop.contains(empty) || empty.textContent === message) return;
+    empty.textContent = message;
+    placeLinkPop();
+  };
+  if (message) linkEmptyTimer = setTimeout(updateStatus, 300);
+  else updateStatus();
+  syncSuggest(input, list);
 }
 // A page from the list, by a press or by Enter on the one the arrow keys reached.
 function pickPage(href) {
@@ -7999,7 +8010,8 @@ function renderPanel() {
 // Add Block (U5, T13): each type lands at the top left of the section with the size
 // the oracle gives it (parity/findings/T13.json). On phones it is full content width, and its
 // place in the stack goes by size (CAP-NEWORDER*.json).
-const pageTitle = () => model?.title || 'Page', showPageName = bindPageRename(document.querySelector('.page-name'), { title: pageTitle, rename: (t) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.title = t; commit(before, 'Renamed the page'); } }); // page-rename.js
+const pageTitle = () => model?.title || 'Page', showPageName = bindPageName(document.querySelector('.page-name'), { title: pageTitle }); // page-rename.js
+const renameTitle = (t) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.title = t; commit(before, 'Renamed the page'); }; // the Pages menu's Rename Page, a site page
 const STANDIN_TYPES = ['Quote', 'Newsletter', 'Chart', 'SoundCloud', 'Flickr', 'Instagram']; // their content follows the width (STANDINS.json)
 // The stand-ins with a phone height of their own: PHONE_HEIGHTS in render.js.
 const PHONE_ROW = 24; // a phone row's least height, as render.js draws the grid
@@ -9006,7 +9018,7 @@ function placeChrome(reopenFrame = 0) {
     const cw = el.querySelector(':scope > .content-wrapper')?.getBoundingClientRect() || q;
     const low = fr.top + cw.top + 1, high = fr.top + cw.bottom + 1 - 476;
     if (phone ? q.bottom < 0 : high < PANEL_BAND_CLOSES_AT) { closeSectionPanel(); return; }
-    sectionPanel.style.left = `${phone ? fr.right - st.left + 195 : st.width - 342}px`;
+    sectionPanel.style.left = `${phone && fr.right - st.left + 195 + 320 <= st.width ? fr.right - st.left + 195 : st.width - 342}px`; // no room beside a phone in a narrow window: Desktop View's place
     const held = panelPlace?.sid === editSid ? panelPlace.top : null;
     // Opening at edit + 49 on the desktop, it starts inside that band: seen on all 9 opens of the scroll walks, not predicted;
     // the openings lower down stay as read (SECTIONBAR.json), above the band.
@@ -9651,6 +9663,7 @@ function renderSsPanel() {
   if (ssView === 'FormColors') { const list = themeRows(); opts = { ...opts, themeRows: list, formTheme: ssFormTheme || list.find((t) => t.used)?.name || 'Light 1', colorRow: dot?.form ? dot.row : null }; }
   const top = siteStyles.scrollTop, keep = ssFocusKeep(siteStyles);
   siteStyles.innerHTML = siteStylesHtml(model.siteStyles, ssView, rows, opts);
+  ssSheet.decorate(); // under 768 px: the sheet's header, Done in it (ss-sheet.js)
   frameSeeAs(frame, ssView === 'EditPalette' && pal.tab === 'Contrast' ? pal.see : null); // See as draws the page too, only while the tab shows
   siteStyles.scrollTop = top;
   ssRoving(siteStyles); ssFocusBack(siteStyles, keep); // the row or choice that held the focus keeps it (ss-list-keys.js)
@@ -9698,8 +9711,11 @@ function setSiteStyles(on) {
   siteStyles.hidden = !on;
   document.body.classList.toggle('styles-open', on);
   $('site-styles-toggle').setAttribute('aria-pressed', String(on));
+  ssSheet.set(on); // under 768 px a sheet over the canvas, the focus kept in it (ss-sheet.js)
   requestAnimationFrame(() => { placeChrome(); placeToolbar?.(); });
 }
+// Under 768 px: Done, Escape or a press on the scrim closes the sheet; Tab goes round it (ss-sheet.js).
+const ssSheet = bindSsSheet({ panel: siteStyles, toggle: $('site-styles-toggle'), scrim: $('ss-scrim'), under: [$('top-bar'), document.querySelector('.work')], pops: [$('ss-popover'), $('ss-dot-pop'), $('ss-font-list')], topBar: $('top-bar'), close: () => setSiteStyles(false) });
 $('site-styles-toggle').addEventListener('click', () => setSiteStyles(siteStyles.hidden));
 siteStyles.addEventListener('click', (e) => {
   if (e.target.closest('[data-ss="close"]')) { setSiteStyles(false); return; }
@@ -9975,6 +9991,7 @@ function openFontList(btn) {
   fontList.innerHTML = fontListHtml(fontPickerStyles(model.siteStyles, fontPop.key), fontPop.key);
   fontList.style.top = `${fontListTop(btn.getBoundingClientRect().bottom, innerHeight)}px`;
   fontList.hidden = false;
+  ssSheet.fit(fontList);
   prepareFontRows(fontList.querySelector('.ss-fl-scroll'));
 }
 // Upload (ours): a font file becomes a custom font the rows can pick, one undo step; Remove takes it out, one undo step, and the
@@ -10061,6 +10078,7 @@ function renderDotPop() {
   dotPop.style.height = `${dotPopHeight(dot.custom, changed)}px`;
   dotPop.style.top = `${dotPopTop(dot.center, dot.custom, innerHeight, changed)}px`;
   dotPop.hidden = false;
+  ssSheet.fit(dotPop);
 }
 function openDotPop(i, rowEl, form = null) {
   const r = rowEl.getBoundingClientRect();
@@ -10407,6 +10425,7 @@ function openStylePopover(kind) {
   const p = stylePopoverPosition(kind, card.getBoundingClientRect().top, frame.getBoundingClientRect().right, innerHeight);
   stylePop.style.left = `${p.left}px`; stylePop.style.top = `${p.top}px`; stylePop.style.height = `${p.height}px`;
   stylePop.hidden = false;
+  ssSheet.fit(stylePop); // under 768 px, below the sheet's header (ss-sheet.js)
 }
 function applyStylePick(t) {
   stylePreview.end();
@@ -11523,7 +11542,7 @@ async function savePage(write, signal) {
     if (!published) { updateUi(); return false; }
     note(kept === 'ok' ? 'Saved to this browser' : 'Page saved. Draft recovery could not be updated.');
   } else if (kept !== 'changed') {
-    note(kept === 'full' ? "This browser's storage is full: Download Page File in the developer menu keeps this page" : 'Save failed: storage is blocked');
+    note(kept === 'full' ? "This browser's storage is full: Download page file in Export keeps this page" : 'Save failed: storage is blocked');
   }
   updateUi();
   return kept === 'ok';
@@ -11566,24 +11585,37 @@ autoSave = bindAutoSave({ toggle: $('autosave'), saveButton: $('save'), save: ()
 // Exit (Y3, parity/findings/EXIT.json): with unsaved changes the oracle asks "Exit Without
 // Saving?" with Save and Exit and no Cancel; Escape closes the question and keeps editing.
 // Exit discards the changes. Ours then opens the published page with the saved model.
-// A pick in the Pages menu (page-list.js) leaves for that page instead, after the same question when Save has changes to keep.
-let leaveTo = null, openedBy = 'exit';
+// A page pick in the Pages menu leaves for that page. A page file uses the same question and Save, then swaps the model.
+let leaveTo = null, openedBy = 'exit', openAfterChoice = null;
 const leave = () => { location.href = leaveTo ?? (page ? `page.html?page=${page}&saved` : 'page.html?saved'); };
 function showExitDialog(on) {
+  const opening = !!openAfterChoice;
   $('exit-dialog').hidden = $('exit-overlay').hidden = !on;
-  if (on) return $('exit-save').focus(); // The question holds the keys; closing it gives them back to its opener (exit-back.js)
+  if (on) {
+    $('exit-dialog').toggleAttribute('data-opening-file', opening);
+    $('exit-title').textContent = opening ? 'Open page file?' : 'Exit Without Saving?';
+    $('exit-body').textContent = opening ? 'Save your changes first, or open the file and use Undo to get back to your edits.' : 'Any unsaved changes will be discarded when you exit.';
+    $('exit-cancel').hidden = !opening;
+    $('exit-save').textContent = opening ? 'Save and open' : 'Save';
+    $('exit-discard').textContent = opening ? 'Open without saving' : 'Exit';
+    $('exit-save').focus();
+    return;
+  }
+  openAfterChoice = null;
+  if (opening) { $('pages-toggle').focus(); return; }
   const back = { exit: $('exit'), 'pages-toggle': $('pages-toggle'), 'preview-host': stage }, to = back[exitBack({ via: openedBy, has: (n) => !!back[n]?.getClientRects().length })];
   to.focus(); if (document.activeElement !== to) $('exit').focus();
 }
 $('exit').addEventListener('click', () => {
-  leaveTo = null; openedBy = 'exit';
+  openAfterChoice = null; leaveTo = null; openedBy = 'exit';
   if (editing) finishTextEdit();
   if (JSON.stringify(model) === savedJson) return leave();
   showExitDialog(true);
 });
 $('exit-overlay').addEventListener('click', () => showExitDialog(false));
+$('exit-cancel').addEventListener('click', () => showExitDialog(false));
 function goPage(href, via = 'pages') {
-  leaveTo = href; openedBy = via;
+  openAfterChoice = null; leaveTo = href; openedBy = via;
   if (editing) finishTextEdit();
   if (JSON.stringify(model) === savedJson) return leave();
   showExitDialog(true);
@@ -11592,9 +11624,14 @@ function goPage(href, via = 'pages') {
 const previewLinks = bindPreviewLinks({ host: stage, current: () => page, open: (name) => goPage(pageHref(name), 'preview') });
 // Code Injection (code-injection.js): the three boxes, coloured as an HTML Code block is; Save is one undo step.
 const openCode = () => openCodeInjection({ back: $('pages-toggle'), read: () => model.codeInjection, paint: paintCode, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.codeInjection = next; commit(before, 'Changed code injection'); } });
-bindPageList($('pages-toggle'), $('page-list'), { current: page, go: goPage, exporter: () => exportDialog.open({ from: $('pages-toggle') }), code: openCode, headerFixed: () => model.header && openHeaderFixed({ back: $('pages-toggle'), read: () => model.header.fixed, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.header = { ...model.header, fixed: next }; commit(before, 'Changed header position'); } }), announce: () => openAnnouncementBar({ back: $('pages-toggle'), read: () => model.announcement || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.announcement = next; commit(before, 'Changed announcement bar'); } }), cookies: () => openCookieBanner({ back: $('pages-toggle'), read: () => model.cookieBanner || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.cookieBanner = next; commit(before, 'Changed cookie banner'); } }), promo: () => openPromoPopup({ back: $('pages-toggle'), read: () => model.promoPopup || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.promoPopup = { ...next, page: page || '' }; commit(before, 'Changed promotional pop-up'); } }), info: () => openInfoBar({ back: $('pages-toggle'), read: () => model.infoBar, seed: infoSeed(model), save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.infoBar = next; commit(before, 'Changed mobile information bar'); } }), blank: () => ({ version: 1, header: demoModel().header, sections: [blankSection(`section-${Date.now().toString(36)}`)] }), copy: () => structuredClone(model), starters: { list: starterListHtml, model: (kind) => starterModel(kind, newId), keep: (name, m) => keepOwnStarter(name, m), remove: (kind) => removeOwnStarter(kind) }, settings: () => openPageSettings({ back: $('pages-toggle'), read: () => ({ title: pageTitle(), seoTitle: model.seoTitle || '', site: model.header?.title || '', description: model.description || '', auto: pageDescription({ ...model, description: '' }), address: `${location.host}/${page || ''}`, pictures: pagePictures(model), social: model.socialImage || '', hideFromSearch: !!model.hideFromSearch, lang: pageLang(model), listen: !!model.listen, readingTime: !!model.readingTime, timeZone: siteZone(model.siteStyles), stats: readingStats(model) }),
+bindPageList($('pages-toggle'), $('page-list'), { current: page, go: goPage, title: { read: pageTitle, rename: renameTitle }, openFile: (options) => pageFile.pick(options), exporter: () => exportDialog.open({ from: $('pages-toggle') }), code: openCode, headerFixed: () => model.header && openHeaderFixed({ back: $('pages-toggle'), read: () => model.header.fixed, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.header = { ...model.header, fixed: next }; commit(before, 'Changed header position'); } }), announce: () => openAnnouncementBar({ back: $('pages-toggle'), read: () => model.announcement || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.announcement = next; commit(before, 'Changed announcement bar'); } }), cookies: () => openCookieBanner({ back: $('pages-toggle'), read: () => model.cookieBanner || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.cookieBanner = next; commit(before, 'Changed cookie banner'); } }), promo: () => openPromoPopup({ back: $('pages-toggle'), read: () => model.promoPopup || {}, save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.promoPopup = { ...next, page: page || '' }; commit(before, 'Changed promotional pop-up'); } }), info: () => openInfoBar({ back: $('pages-toggle'), read: () => model.infoBar, seed: infoSeed(model), save: (next) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.infoBar = next; commit(before, 'Changed mobile information bar'); } }), blank: () => ({ version: 1, header: demoModel().header, sections: [blankSection(`section-${Date.now().toString(36)}`)] }), copy: () => structuredClone(model), starters: { list: starterListHtml, model: (kind) => starterModel(kind, newId), keep: (name, m) => keepOwnStarter(name, m), remove: (kind) => removeOwnStarter(kind) }, settings: () => openPageSettings({ back: $('pages-toggle'), read: () => ({ title: pageTitle(), seoTitle: model.seoTitle || '', site: model.header?.title || '', description: model.description || '', auto: pageDescription({ ...model, description: '' }), address: `${location.host}/${page || ''}`, pictures: pagePictures(model), social: model.socialImage || '', hideFromSearch: !!model.hideFromSearch, lang: pageLang(model), listen: !!model.listen, readingTime: !!model.readingTime, timeZone: siteZone(model.siteStyles), stats: readingStats(model) }),
   save: ({ title, seoTitle, description, socialImage, hideFromSearch, lang, listen, readingTime, timeZone }) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); model.title = title; if (seoTitle) model.seoTitle = seoTitle; else delete model.seoTitle; if (description) model.description = description; else delete model.description; if (socialImage) model.socialImage = socialImage; else delete model.socialImage; if (hideFromSearch) model.hideFromSearch = true; else delete model.hideFromSearch; if (lang && lang !== 'en') model.lang = lang; else delete model.lang; if (listen) model.listen = true; else delete model.listen; if (readingTime) model.readingTime = true; else delete model.readingTime; if (timeZone !== siteZone(model.siteStyles)) { const st = { ...(model.siteStyles || {}) }; if (timeZone) st.timeZone = timeZone; else delete st.timeZone; model.siteStyles = st; } commit(before, 'Changed page settings'); renderAll(); showPageName(); } }) }); // page-list.js, page-settings.js
-$('exit-save').addEventListener('click', async () => { showExitDialog(false); const kept = $('save').disabled || (await saveAsked()); if (kept && JSON.stringify(model) === savedJson) leave(); }); // Open theirs stays
+$('exit-save').addEventListener('click', async () => {
+  const next = openAfterChoice || leave;
+  showExitDialog(false);
+  const kept = $('save').disabled || (await saveAsked());
+  if (kept && JSON.stringify(model) === savedJson) next(); // Open theirs stays
+});
 // A right press on Save lists the last saves by time; a pick puts that page on the canvas as one undo step, Save then on (save-versions.js).
 // A row pointed at draws its page in the canvas for a moment, the model and the selection put back before anything else runs.
 savesMenu({ button: $('save'), key: keyFor(page), off: () => !!editing || !!gesture || document.body.classList.contains('is-preview'), current: () => model, canvas: stage, told: note,
@@ -11608,13 +11645,16 @@ savesMenu({ button: $('save'), key: keyFor(page), off: () => !!editing || !!gest
     keepDraft(keyFor(page), JSON.stringify(model), savedJson, window, savedBaseline); keepSteps(); // draft-keep.js, undo-keep.js
     note(label); updateUi();
   } });
-$('exit-discard').addEventListener('click', async () => { model = JSON.parse(savedJson); await clearDraft(keyFor(page), savedJson, window, savedBaseline); leave(); });
+$('exit-discard').addEventListener('click', async () => {
+  if (openAfterChoice) { const next = openAfterChoice; showExitDialog(false); next(); return; }
+  model = JSON.parse(savedJson); await clearDraft(keyFor(page), savedJson, window, savedBaseline); leave();
+});
 // The question is modal: no key reaches the editor or its panels behind it. Escape closes only the question,
-// Tab and Shift+Tab go round Save and Exit, Enter and Space press the focused one; Delete, arrows and Cmd+Z do nothing.
+// Tab and Shift+Tab go round the available buttons. Enter and Space press the focused one.
 window.addEventListener('keydown', (e) => {
   if ($('exit-dialog').hidden) return;
   e.stopPropagation();
-  const all = [$('exit-save'), $('exit-discard')], at = all.indexOf(document.activeElement);
+  const all = [$('exit-cancel'), $('exit-save'), $('exit-discard')].filter((b) => !b.hidden), at = all.indexOf(document.activeElement);
   if (e.key === 'Escape') { e.preventDefault(); showExitDialog(false); return; }
   if (e.key === 'Tab') { if (at < 0 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); } return; }
   if ((e.key === 'Enter' || e.key === ' ') && at >= 0) return;
@@ -11686,18 +11726,44 @@ function frameBarKeys() {
 }
 // The open page goes, as one undo step, for its start (Reset demo: an imported page goes back to its import) or an opened
 // page file (page-file.js).
-function replacePage(next, label) {
+function replacePage(next, label, keepLayout = false) {
   if (editing) finishTextEdit(); // else its close writes the typed text into the demo block with the same id
   closeFloating(); closeSectionPanel();
-  const before = JSON.stringify(model);
+  const previous = model, selection = sel, before = JSON.stringify(previous);
   model = next;
   ruleForget();
-  sel = null; renderAll(); commit(before, label);
+  sel = null;
+  try { renderAll(); }
+  catch (error) {
+    model = previous; sel = selection;
+    ruleForget(); renderAll();
+    throw error;
+  }
+  commit(before, label, false, keepLayout ? JSON.stringify(next) : before);
 }
 $('reset').addEventListener('click', () => replacePage(startModel(), page ? 'Reset to the imported page' : 'Reset to the demo page'));
-const watchPageDrop = bindPageFile({ read: () => { if (editing) finishTextEdit(); return model; }, replace: (next) => replacePage(next, 'Opened a page file'), told: (t) => { note(t); updateUi(); } });
+const readForExport = () => { if (editing) finishTextEdit(); return model; };
+const exportResult = bindExportResult();
+const pageFile = bindPageFile({
+  read: readForExport,
+  told: (t) => { note(t); updateUi(); },
+  report: exportResult,
+  replace: (next, opened, failed) => {
+    if (!$('exit-dialog').hidden) return;
+    const apply = () => {
+      try { replacePage(next, 'Opened a page file', true); }
+      catch { failed(); return; }
+      document.querySelector('.page-name').focus({ preventScroll: true });
+      opened();
+    };
+    if (!isDirty()) { apply(); return; }
+    if (editing) finishTextEdit();
+    openAfterChoice = apply;
+    showExitDialog(true);
+  },
+});
 // Before a byte is written: broken site links, missing anchors and lost pictures, with Export anyway, Cancel and Show (export-check.js).
-const exportCheck = (only, back) => checkBeforeExport({ models: siteModels(page, model), current: page, open: model, only, back, read: (src) => fetch(src).then((r) => r.blob()),
+const exportCheck = (only, back, wholeSite = false) => checkBeforeExport({ models: siteModels(page, model), current: page, open: model, only, wholeSite, back, read: (src) => fetch(src).then((r) => r.blob()),
   show: (r) => { if ((r.name ?? null) === (page ?? null)) showProblem(r); else { handShow(r); goPage(pageHref(r.name)); } } });
 // Show: the block selected with its panel open, or the section's own panel for its background.
 function showProblem(r) {
@@ -11751,23 +11817,24 @@ $('export-zip').addEventListener('click', async () => {
   note(`Exported ${saveFile(zipFiles(files), fileName(model.title, 'zip'), 'application/zip')} with ${pics} picture${pics === 1 ? '' : 's'}${shrinkNote({ phones: files.length - 1 - pics })}${fontsNote(fonts)}${leftOutNote(left)}`);
   updateUi();
 });
-bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); }, check: exportCheck }); // export-site.js
+bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); }, check: (only, back) => exportCheck(only, back, true) }); // export-site.js
 // The Export dialog (export-dialog.js): the Pages menu's Export… row and Find an action open it; it writes as the
 // developer menu's buttons do, then shows what it saved at the bottom of the window.
-const readForExport = () => { if (editing) finishTextEdit(); return model; };
 const exportDialog = bindExportDialog({
+  result: exportResult,
   names: (folders) => siteExportNames(readForExport(), page, folders),
   told: (t) => { note(t); updateUi(); },
   fallback: () => $('pages-toggle'),
   write: {
     site: async (opts, back) => {
       const open = readForExport();
-      if (!(await exportCheck(sitePages().map(({ name }) => name ?? null), back))) return null;
+      if (!(await exportCheck(sitePages().map(({ name }) => name ?? null), back, true))) return null;
       return writeSiteZip(open, page, opts);
     },
     onefile: () => writeOneFile(readForExport(), page),
     html: (back) => writePageHtml(back),
     md: () => writePageMarkdown(),
+    pagefile: () => ({ name: pageFile.download() }),
   },
 });
 bindPrintSite({ read: () => { if (editing) finishTextEdit(); return model; }, current: page, told: (t) => { note(t); updateUi(); } }); // print-site.js
@@ -11775,7 +11842,9 @@ bindExportPreview({ read: () => { if (editing) finishTextEdit(); return model; }
 
 // keep: a press on Desktop or Mobile, or Alt+Shift+M: the selected block, or the section in the middle, keeps its place in the
 // canvas; a selected block hidden in the other view lets go with a note (view-switch.js; ours).
-function setBp(next, keep = false) {
+// auto: the window made the change (view-fit.js), so the view to reopen stays the person's.
+function setBp(next, keep = false, auto = false) {
+  if (!auto && !viewFit.allow(next)) return; // Desktop View in a stage under 768 px draws the phone layout (view-fit.js)
   if (next === bp) return;
   if (keep && sel && !gesture && [sel.bid, ...(sel.more || [])].some((id) => B(sel.sid, id)?.layout?.[next]?.hidden)) { if (editing) finishTextEdit(); note(`Hidden on ${next}`); select(null); }
   // A rule S hold falls as the view changes, before the phone shows (CAP-R2HOLDVIEWUNDO-A/B.json B: held 1/2/7/15, on the phone
@@ -11790,7 +11859,7 @@ function setBp(next, keep = false) {
   if (editing) finishTextEdit();
   if (gesture) cancelGesture();
   const place = keep ? readPlace(doc, sel && blockEl(sel.bid)) : null;
-  bp = next; keepView(page, bp); // a reload opens this view again (model-key.js)
+  bp = next; if (!auto) keepView(page, bp); // a reload opens this view again (model-key.js)
   setLiveView(bp);
   // A Text in columns draws one column on the phone (text-columns.js columnsCss), so its section draws again too.
   for (const s of model.sections) if (s.blocks.some((b) => b.designMobile || (b.type === 'text' && textCols(b.design)))) renderSectionDom(s.id);
@@ -11867,13 +11936,15 @@ $('preview').addEventListener('click', (e) => { previewLess = e.shiftKey; setPre
 // is kept for its next opening and Preview stays (ours, not read on the oracle).
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('is-preview')) setPreview(false); });
 $('bp-desktop').addEventListener('click', () => setBp('desktop', true));
-$('bp-mobile').addEventListener('click', () => setBp('mobile', true));
+$('bp-mobile').addEventListener('click', () => { if (bp === 'mobile' && viewFit.auto) keepView(page, 'mobile'); viewFit.chose('mobile'); setBp('mobile', true); });
 choiceArrows($('top-bar')); // Device: one Tab stop, moved by the arrows (stroke-keys.js)
 // A picked phone width redraws the canvas; its body's ResizeObserver moves the chrome, this catches the rest (phone-width.js).
 const phoneWidth = bindPhoneWidth({ stage, redraw: () => { previewDevice.draw(); requestAnimationFrame(() => { placeChrome(); placePhoneLines(); drawSelection(); placeToolbar(); placeBlockPanel(); }); } });
 // A picked desktop width draws the frame narrower, centred on grey; the chrome follows as for a phone width (desk-width.js).
 const deskWidth = bindDeskWidth({ stage, redraw: () => requestAnimationFrame(() => { placeChrome(); grid.redraw(); drawSelection(); placeToolbar(); placeBlockPanel(); }) });
 deskWidth.show(bp === 'desktop');
+// A stage under 768 px shows Mobile View, with a note, until it is wide enough for Desktop View again (view-fit.js).
+const viewFit = bindViewFit({ stage, button: $('bp-desktop'), view: () => bp, show: (next) => setBp(next, true, true) });
 stage.querySelector('.phone-width .pw-chip').after(phoneNums.button); // the Phone order switch beside the chip (phone-numbers.js)
 // Preview's Rotate beside the chip turns the phone sideways (preview-device.js); the chrome follows as for a picked width.
 const previewDevice = bindPreviewDevice({ stage, phoneWidth, redraw: () => requestAnimationFrame(() => { placeChrome(); placePhoneLines(); drawSelection(); placeToolbar(); placeBlockPanel(); }) });
@@ -12016,7 +12087,7 @@ function boot() {
   bindPictureDrop(doc, pictureEd);
   bindTextDrop(doc, { ...pictureEd, addTexts: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const kinds = fills.map((f) => f.kind || 'Text'); const ids = addInDropOrder(sid, kinds, fills); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); if (bp === 'desktop') { const m = measure(feEl(sid)); for (const id of ids) { const a = B(sid, id).layout.desktop.area; a[2] = Math.max(a[2], a[0] + contentRows(B(sid, id), m)); } growRows(S(sid)); renderSectionDom(sid); } const word = kinds.every((k) => k === kinds[0]) ? kinds[0].toLowerCase() : 'block'; commit(before, ids.length > 1 ? `Added ${ids.length} ${word}s` : `Added a ${word}`); if (ids.length === 1 && kinds[0] === 'Chart') openEdit(B(sid, ids[0])); } }); // a .txt, .md, .csv or .tsv file dropped from the computer (text-drop.js, csv-drop.js)
   bindLinkDrop(doc, { off: pictureEd.off, sectionOf: pictureEd.sectionOf, hover: (sid) => pictureEd.hover(sid), add: (sid, fill, name) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, `Dropped a link as ${name === 'Image' ? 'an Image' : `a ${name}`}`); } }); // a link or picture from another tab (link-drop.js)
-  watchPageDrop(doc); // a page file dropped on the canvas opens it (page-file.js)
+  pageFile.watch(doc); // a page file dropped on the canvas opens it (page-file.js)
   bindVideoPlayer(doc, () => doc.body.classList.contains('is-preview'));
   startRates(doc, startRate, false); // a Video block plays at its Starting speed (video-start-speed.js)
   bindAudioPlayers(doc, () => !doc.body.classList.contains('is-preview')); // an Audio block plays in Preview only (audio-block.js)
@@ -12076,7 +12147,7 @@ function boot() {
   doc.addEventListener('click', (e) => {
     if (e.target.closest('a, area')) { e.preventDefault(); if (document.body.classList.contains('is-preview')) previewLinks.press(e.target.closest('a, area')); } else if (e.target.closest('[data-empty-add]')) openAddSection(null, true, e.target.closest('[data-empty-add]')); // appended: no section to place it by
   });
-  renderAll(); setBp(viewToReopen(page)); // a reload reopens the view the page was left in, as a press on it (model-key.js)
+  renderAll(); setBp(viewToReopen(page)); viewFit.sync(); // a reload reopens the view the page was left in, as a press on it (model-key.js), or Mobile View in a narrow window (view-fit.js)
   reopenPlace(); // and the canvas's place, the picked block and its panel (reload-place.js)
   // A reload that opens the page as the model its kept steps lead to gives them back, Undo's and Redo's, names and all (undo-keep.js).
   const keptSteps = keptUndo(keyFor(page), JSON.stringify(model));
