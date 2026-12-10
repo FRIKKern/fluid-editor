@@ -1,13 +1,12 @@
 // Even columns in Add a Section's three-up templates (section-showcase.js; the 2026-12-10 scout found Services: Three
 // columns drawn 7, 8 and 7 columns wide, its buttons 122 and 178 px apart, and "Learn more" on two lines at 375). Each
-// template is added as Add a Section adds it (templateSection) and read in the canvas. At 1024, 1440 and 1920, in Services:
-// Three columns and Portfolio: Six projects, every row of three blocks of one type has three equal widths and two equal
-// gaps, within 1 px, and each column's blocks share one left edge. At 375 and 320 each button's label sits on one line and
-// fits it.
+// template is added as Add a Section adds it (templateSection) and read in the canvas. On desktop, each three-up row has
+// equal widths and gaps, within 1 px, and each column's blocks share a left edge. Services buttons fit their labels on
+// one line at every width, including narrow desktops, and align with the content edges on phones.
 import { BASE } from '../../lib/base.mjs';
 
-const KEYS = ['services-columns', 'portfolio-grid'];
-const DESKTOP = [1024, 1440, 1920], PHONE = [375, 320];
+const ROW_COUNTS = { 'services-columns': 3, 'portfolio-grid': 4, 'images-three': 1, 'testimonials-three': 1 };
+const DESKTOP = [768, 800, 834, 900, 1024, 1440, 1920], PHONE = [390, 375, 320];
 
 // The template's blocks as the canvas draws them: type, desktop row and frame box; a button's label lines and fit.
 const READ = (key) => `(async () => {
@@ -43,29 +42,37 @@ const spread = (xs) => xs.reduce((m, x) => Math.max(m, x), -Infinity) - xs.reduc
 export default async ({ S, evalJs, goto, waitFor, viewport, pause, cleanStart, add }) => {
   cleanStart(S, BASE);
   const json = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
-  for (const key of KEYS) {
+  const readAt = async (key, w) => {
+    viewport(S, w, 900);
+    goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(600);
+    return json(evalJs(S, READ(key)));
+  };
+  const checkButtonLabels = (r, w) => {
+    const btns = r.blocks.filter((b) => b.tag === 'button');
+    add(`even columns services-columns ${w}: three buttons, each label on one line and inside its button`, r.w === w && btns.length === 3 && btns.every((b) => b.lines === 1 && b.fits),
+      JSON.stringify({ w: r.w, frame: r.frame, btns }));
+  };
+  for (const [key, count] of Object.entries(ROW_COUNTS)) {
     for (const w of DESKTOP) {
-      viewport(S, w, 900);
-      goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(600);
-      const r = json(evalJs(S, READ(key)));
+      const r = await readAt(key, w);
       const rows = threes(r.blocks.filter((b) => b.box));
       const detail = (bad) => JSON.stringify({ w: r.w, frame: r.frame, rows: bad.map(([k, bs]) => [k, bs.map((b) => b.box)]) });
-      add(`even columns ${key} ${w}: rows of three to compare`, rows.length >= 3 && r.blocks.every((b) => b.box), JSON.stringify({ rows: rows.map(([k]) => k), missing: r.blocks.filter((b) => !b.box).length }));
+      add(`even columns ${key} ${w}: rows of three to compare`, r.w === w && rows.length === count && r.blocks.every((b) => b.box), JSON.stringify({ w: r.w, rows: rows.map(([k]) => k), missing: r.blocks.filter((b) => !b.box).length }));
       const uneven = rows.filter(([, bs]) => spread(bs.map((b) => b.box[1] - b.box[0])) > 1);
       add(`even columns ${key} ${w}: each row's three blocks are one width, within 1 px`, rows.length && !uneven.length, detail(uneven));
       const gappy = rows.filter(([, bs]) => spread([bs[1].box[0] - bs[0].box[1], bs[2].box[0] - bs[1].box[1]]) > 1);
       add(`even columns ${key} ${w}: each row's two gaps are equal, within 1 px`, rows.length && !gappy.length, detail(gappy));
       const lefts = [0, 1, 2].map((i) => rows.map(([, bs]) => bs[i].box[0]));
       add(`even columns ${key} ${w}: each column's blocks share one left edge, within 1 px`, rows.length && lefts.every((xs) => spread(xs) <= 1), JSON.stringify(lefts));
+      if (key === 'services-columns') checkButtonLabels(r, w);
     }
   }
   for (const w of PHONE) {
-    viewport(S, w, 900);
-    goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(600);
-    const r = json(evalJs(S, READ('services-columns')));
-    const btns = r.blocks.filter((b) => b.tag === 'button');
-    add(`even columns services-columns ${w}: three buttons, each label on one line and inside its button`, btns.length === 3 && btns.every((b) => b.lines === 1 && b.fits),
-      JSON.stringify({ w: r.w, frame: r.frame, btns }));
+    const r = await readAt('services-columns', w);
+    checkButtonLabels(r, w);
+    const boxes = r.blocks.map((b) => b.box);
+    add(`even columns services-columns ${w}: buttons align with both phone content edges, within 1 px`,
+      boxes.length === 9 && boxes.every(Boolean) && [0, 1].every((edge) => spread(boxes.map((box) => box[edge])) <= 1), JSON.stringify(boxes));
   }
   viewport(S, 1600, 1000);
 };
