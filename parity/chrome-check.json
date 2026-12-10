@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1142,
-  "total": 1142,
+  "pass": 1146,
+  "total": 1146,
   "results": [
     {
       "name": "text",
@@ -3115,6 +3115,22 @@
     },
     {
       "name": "key hints: Cmd then D before 0.7 s: no labels showed and the block was duplicated",
+      "same": true
+    },
+    {
+      "name": "view toggle: Mobile View pressed, then a block, ArrowDown moves the block one row and stays in Mobile View",
+      "same": true
+    },
+    {
+      "name": "view toggle: Desktop View pressed, then a block, ArrowRight moves the block one column and stays in Desktop View",
+      "same": true
+    },
+    {
+      "name": "view toggle: on a fresh page, a block pressed, ArrowDown moves the block one row in Desktop View",
+      "same": true
+    },
+    {
+      "name": "view toggle: with the focus on Desktop View, ArrowRight still switches to Mobile View and moves the focus there",
       "same": true
     },
     {
