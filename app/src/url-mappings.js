@@ -2,8 +2,9 @@
 // Export Site dialog under Site address (export-sitemap.js), one mapping a line, '/old-about -> /about 301' (or 302), kept
 // in this browser. A good list makes the zip also hold _redirects (one 'from to code' line each, read by common static
 // hosts) and, for hosts that read none, a small page per old path (old-about.html) that moves on by meta refresh, names
-// the new address as canonical, links to it and is marked noindex, so withSitemap leaves it out of sitemap.xml.
-import { encodeFilePath, exportPathKey, isExportPath, isSiteAssetPath } from './export-paths.js';
+// the new address as canonical, links to it and is marked noindex, so withSitemap leaves it out of sitemap.xml. Where
+// the target is in the ZIP, the fallback links to that file so it also opens from disk.
+import { archiveUp, encodeFilePath, exportPathKey, isExportPath, isSiteAssetPath } from './export-paths.js';
 
 const MAPPINGS_KEY = 'fluid-editor:url-mappings:v1';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -94,16 +95,38 @@ export function redirectPage(to) {
 }
 
 // The exported files with the mappings: _redirects, then one page per old path. No mappings, the files as given.
-export function withRedirects(files, list) {
+export function withRedirects(files, list, routes = new Map()) {
   if (!list?.length) return files;
   const taken = new Set(files.map((f) => exportPathKey(f.name)));
+  const paths = new Map(), aliases = new Map();
+  const addPath = (path, name) => {
+    paths.set(exportPathKey(path), name);
+    aliases.set(exportPathKey(served(path)), name);
+  };
+  for (const { name } of files) {
+    if (!name.endsWith('.html') || !isExportPath(name)) continue;
+    addPath('/' + name, name);
+    addPath('/' + encodeFilePath(name), name);
+  }
   const pages = list.flatMap(({ from, to }) => {
     const name = fileFor(from);
     if (!name || taken.has(exportPathKey(name))) return [];
     taken.add(exportPathKey(name));
-    return [{ name, text: redirectPage(to) }];
+    addPath(from, name);
+    addPath('/' + encodeFilePath(name), name);
+    return [{ name, to }];
   });
-  return [...files, { name: '_redirects', text: redirectsFile(list) }, ...pages];
+  const fallback = pages.map(({ name, to }) => {
+    if (!LOCAL_PATH.test(to)) return { name, text: redirectPage(to) };
+    const cut = to.search(/[?#]/), path = cut < 0 ? to : to.slice(0, cut);
+    const suffix = cut < 0 ? '' : to.slice(cut);
+    const route = path.slice(1).replace(/\/$/, '').toLowerCase();
+    const target = path === '/' ? paths.get('/index.html')
+      : routes.get(route) ?? paths.get(exportPathKey(path)) ?? aliases.get(exportPathKey(served(path)));
+    const href = target ? `${archiveUp(name)}${encodeFilePath(target)}${suffix}` : to;
+    return { name, text: redirectPage(href) };
+  });
+  return [...files, { name: '_redirects', text: redirectsFile(list) }, ...fallback];
 }
 
 export const keptMappings = () => { try { return localStorage.getItem(MAPPINGS_KEY) || ''; } catch { return ''; } };

@@ -33,7 +33,10 @@ export { pageNames };
 
 const DEMO_SLUG = 'how-fluid-engine-works';
 const siteSlugs = () => sitePages().map(({ name }) => name ?? DEMO_SLUG);
-const archiveNames = (models, slugs) => pageNames(models, { home: slugs.indexOf('home') });
+function archiveNames(models, slugs) {
+  const home = slugs.indexOf('home');
+  return pageNames(models, { home: home < 0 ? models.findIndex(({ file }) => file !== '404.html') : home });
+}
 
 export function siteArchiveNames(models, folders) {
   const names = archiveNames(models, siteSlugs());
@@ -41,13 +44,15 @@ export function siteArchiveNames(models, folders) {
 }
 
 // Share CSS, scripts and the search index, then resolve site routes and file links in the chosen layout.
-export function siteBundle(models, siteCss, slugs = [], { folders = false } = {}) {
+export function siteBundle(models, siteCss, slugs = [], { folders = false, address = '', mappings } = {}) {
   const names = archiveNames(models, slugs);
   const routes = new Map(slugs.map((slug, i) => [slug, names[i]]));
   const pager = { pages: models.map((m, i) => ({ slug: slugs[i], title: m.title, description: pageDescription(m) })) };
   const pages = models.map((m, i) => ({ name: names[i], text: exportHtml(m, siteCss, slugs[i] || '', pager, { rewritePageLinks: false }) }));
   const { files, saved } = shareAssets(pages, siteCss);
-  return { files: layoutFiles(withSearchIndex(files, models, names), { folders, routes }), saved };
+  const laidOut = layoutFiles(withSearchIndex(files, models, names), { folders, routes, address });
+  const exportedRoutes = new Map(slugs.map((slug, i) => [slug, laidOut[i]?.name]));
+  return { files: withRedirects(laidOut, mappings, exportedRoutes), saved };
 }
 export const siteFiles = (models, siteCss, slugs = []) => siteBundle(models, siteCss, slugs).files;
 
@@ -139,13 +144,13 @@ export async function siteExportModels(open, current, { routes = false } = {}) {
   }
   return { css, models, shrunk };
 }
-export async function siteExport(open, current, { folders = false } = {}) {
+export async function siteExport(open, current, options = {}) {
   const { css, models, shrunk } = await siteExportModels(open, current);
-  const { files, saved } = siteBundle(models, css, siteSlugs(), { folders });
+  const { files, saved } = siteBundle(models, css, siteSlugs(), options);
   // Each page's fonts go inside it as Export HTML puts them (export-fonts.js); the note counts every font met.
   const sum = { fonts: [], left: [], full: false, kept: 0, all: 0, saved: 0 };
   const shared = files.find((x) => x.name === 'site.css')?.text || ''; // the pages' CSS, read for the font weights they use
-  for (const f of files.filter((x) => x.name.endsWith('.html'))) {
+  for (const f of files.slice(0, models.length)) {
     const got = await embedFonts(f.text, fetch, shared);
     f.text = got.html;
     sum.fonts.push(...got.fonts.filter((n) => !sum.fonts.includes(n)));
@@ -177,15 +182,15 @@ export function bindExportSite({ read, current, told, check }) {
     const asked = await askSiteAddress({ back: button, pages: names });
     if (asked === null) return;
     const { address, mappings } = asked;
-    const { files: html, saved, shrunk, sum, models } = await siteExport(open, current, { folders: inFolders });
-    const pages = withMarkdownCopies(withRedirects(html, mappings), models, address);
+    const { files: html, saved, shrunk, sum, models } = await siteExport(open, current, { folders: inFolders, address, mappings });
+    const pages = withMarkdownCopies(html, models, address);
     const ids = sitePages().map(({ name }) => name);
-    const home = models[ids.indexOf('home')];
+    const home = models[names.indexOf('index.html')];
     const siteTitle = home?.header?.title || home?.title || 'Site';
     const files = address ? withFeed(withSitemap(pages, address, ids, globalThis.localStorage, models), models, address, siteTitle, ids) : pages;
     const zip = zipFiles(files);
     const name = saveFile(zip, fileName(siteTitle, 'zip'), 'application/zip');
-    const text = `${zipNote(name, html.filter((f) => f.name.endsWith('.html')).length, zip.length, saved, files.filter((f) => f.name.endsWith('.md')).length)}${shrinkNote(shrunk)}${fontsNote(sum)}`;
+    const text = `${zipNote(name, models.length, zip.length, saved, files.filter((f) => f.name.endsWith('.md')).length)}${shrinkNote(shrunk)}${fontsNote(sum)}`;
     document.getElementById('page-file-note').textContent = text;
     told(text);
   });
