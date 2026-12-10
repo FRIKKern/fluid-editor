@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1181,
-  "total": 1181,
+  "pass": 1211,
+  "total": 1211,
   "results": [
     {
       "name": "text",
@@ -3118,6 +3118,66 @@
       "same": true
     },
     {
+      "name": "addsec narrow 375: the search hits take the dialog's width",
+      "same": true
+    },
+    {
+      "name": "addsec narrow 375: every hit's name is whole in its tile, in Small, Medium and Large",
+      "same": true
+    },
+    {
+      "name": "addsec narrow 375: No sections match shows on one line, with Clear whole",
+      "same": true
+    },
+    {
+      "name": "addsec narrow 375: ArrowDown from the search box reaches the first hit, Enter adds it",
+      "same": true
+    },
+    {
+      "name": "addsec narrow 375: Escape clears the words, a second Escape closes it and gives the focus back to Add Section",
+      "same": true
+    },
+    {
+      "name": "addsec narrow 390: the search hits take the dialog's width",
+      "same": true
+    },
+    {
+      "name": "addsec narrow 390: every hit's name is whole in its tile, in Small, Medium and Large",
+      "same": true
+    },
+    {
+      "name": "addsec narrow 390: No sections match shows on one line, with Clear whole",
+      "same": true
+    },
+    {
+      "name": "addsec narrow 390: ArrowDown from the search box reaches the first hit, Enter adds it",
+      "same": true
+    },
+    {
+      "name": "addsec narrow 390: Escape clears the words, a second Escape closes it and gives the focus back to Add Section",
+      "same": true
+    },
+    {
+      "name": "addsec narrow 1440: the list and the hits keep their places",
+      "same": true
+    },
+    {
+      "name": "addsec narrow 1440: every hit's name is whole in its tile, in Small, Medium and Large",
+      "same": true
+    },
+    {
+      "name": "addsec narrow 1440: No sections match shows on one line, with Clear whole",
+      "same": true
+    },
+    {
+      "name": "addsec narrow 1440: ArrowDown from the search box reaches the first hit, Enter adds it",
+      "same": true
+    },
+    {
+      "name": "addsec narrow 1440: Escape clears the words, a second Escape closes it and gives the focus back to Add Section",
+      "same": true
+    },
+    {
       "name": "even columns services-columns 768: rows of three to compare",
       "same": true
     },
@@ -4231,6 +4291,66 @@
     },
     {
       "name": "scout sections list 390: the list and its search field are inside the window",
+      "same": true
+    },
+    {
+      "name": "scout 3 1440: double-click focuses Content without an outline",
+      "same": true
+    },
+    {
+      "name": "scout 3 1440: the linked page card uses the link picker page icon",
+      "same": true
+    },
+    {
+      "name": "scout 3 1440: Right Arrow selects Design with visible keyboard focus",
+      "same": true
+    },
+    {
+      "name": "scout 3 1440: the uploaded picture labels the stored WebP size",
+      "same": true
+    },
+    {
+      "name": "scout 3 1440: the Changes link has an 8px gap below Compare and clears Search",
+      "same": true
+    },
+    {
+      "name": "scout 3 1440: choosing Services shows its first template in view",
+      "same": true
+    },
+    {
+      "name": "scout 3 1440: Escape from the section picker returns focus to Add Section",
+      "same": true
+    },
+    {
+      "name": "scout 3 390: double-click focuses Content without an outline",
+      "same": true
+    },
+    {
+      "name": "scout 3 390: the linked page card uses the link picker page icon",
+      "same": true
+    },
+    {
+      "name": "scout 3 390: Right Arrow selects Design with visible keyboard focus",
+      "same": true
+    },
+    {
+      "name": "scout 3 390: the uploaded picture labels the stored WebP size",
+      "same": true
+    },
+    {
+      "name": "scout 3 390: the Changes link has an 8px gap below Compare and clears Search",
+      "same": true
+    },
+    {
+      "name": "scout 3 390: choosing Services shows its first template in view",
+      "same": true
+    },
+    {
+      "name": "scout 3 390: Enter on a narrow category focuses its first visible preview",
+      "same": true
+    },
+    {
+      "name": "scout 3 390: Escape from the section picker returns focus to Add Section",
       "same": true
     },
     {

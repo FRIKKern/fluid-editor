@@ -1073,7 +1073,16 @@ function openEdit(b, first = false) {
   // It opens with the focus on the panel, a dialog labelled 'Block Editor Form' (CAP-T12TABEND.json 'opened', a Scrolling and a Text
   // block, R1 and R2 alike). Not read: Edit pressed by a key, another block kind, a ring on the panel (ours draws none).
   kidSizeOpen = null; designOpen = b.id; designTab = editTab(b, tabOfType, standinPanelOf); updateUi();
-  if (!blockPanel.hidden) (first ? firstControl(blockPanel) : blockPanel).focus({ preventScroll: true });
+  if (blockPanel.hidden) return;
+  const target = first ? firstControl(blockPanel) : blockPanel;
+  // The click was inside the canvas iframe. The shell can still be in keyboard focus mode.
+  if (first && target.matches('[data-btab]')) {
+    target.dataset.pointerFocus = '';
+    const clear = () => { delete target.dataset.pointerFocus; };
+    target.addEventListener('blur', clear, { once: true });
+    target.addEventListener('keydown', clear, { once: true });
+  }
+  target.focus({ preventScroll: true });
 }
 toolbar.addEventListener('mousedown', (e) => e.preventDefault());
 // The size chip is a span with role button (toolbar-size.js): Enter or Space presses it, as on a button.
@@ -6466,10 +6475,11 @@ blockPanel.addEventListener('load', async (e) => {
   const img = e.target, line = img.closest?.('.bp-pic')?.querySelector('[data-pic-size]');
   if (!line || !img.matches('.bp-pic-img')) return;
   const src = img.getAttribute('src') || '';
-  line.textContent = ` · ${picSize(img.naturalWidth, img.naturalHeight, dataUrlBytes(src))}`;
+  const type = /^data:([^;,]+)/i.exec(src)?.[1]?.toLowerCase();
+  line.textContent = ` · ${picSize(img.naturalWidth, img.naturalHeight, dataUrlBytes(src), type)}`;
   if (src.startsWith('data:')) return;
-  const bytes = await fetch(src).then((r) => (r.ok ? r.blob() : null)).then((b) => b?.size || 0).catch(() => 0);
-  if (bytes && line.isConnected && img.getAttribute('src') === src) line.textContent = ` · ${picSize(img.naturalWidth, img.naturalHeight, bytes)}`;
+  const file = await fetch(src).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
+  if (file?.size && line.isConnected && img.getAttribute('src') === src) line.textContent = ` · ${picSize(img.naturalWidth, img.naturalHeight, file.size, file.type)}`;
 }, true);
 // Image Replace and Remove: one undo step each. Download changes nothing.
 blockPanel.addEventListener('click', (e) => {
@@ -10814,7 +10824,15 @@ addSectionPanel.addEventListener('click', (e) => {
   e.preventDefault();
   if (a.dataset.as === 'close') { closeAddSection(); return; }
   if (a.dataset.asView) { addSectionSize = a.dataset.asView; renderAddSection(a); return; }
-  if (a.dataset.asCat) { addSectionCat = a.dataset.asCat; search.reset(); renderAddSection(a); return; }
+  if (a.dataset.asCat) {
+    addSectionCat = a.dataset.asCat;
+    search.reset();
+    renderAddSection(a);
+    if (e.detail === 0 && matchMedia('(width < 768px)').matches) {
+      addSectionPanel.querySelector('.as-templates button:not(:disabled)')?.focus();
+    }
+    return;
+  }
   // No sections match's Clear: the search box empty again, the focus in it.
   if (a.dataset.asClear != null) { search.reset(); renderAddSection(); addSectionPanel.querySelector('[data-as-search]')?.focus({ preventScroll: true }); return; }
   if (a.dataset.asUnsave) {
