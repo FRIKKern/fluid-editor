@@ -820,32 +820,7 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF header fit: ${name}: ${JSON.stringify({ demoWide, demoFloor, eightNarrow, eightWide, eightFloor })}`); results.push({ name: `header fit: ${name}`, same: !!ok }); }
 }
-// The page name renames the page (page-rename.js, ours): a press opens a box, Enter keeps 'Studio' as the title, Cmd+Z gives
-// the old name back, and Escape mid-rename keeps it. An empty name is refused.
-{ viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, `${BASE}/index.html`); waitFor(S, '(() => !!window.fe)()', 20); await pause(800);
-  const read = () => evalJs(S, `(() => { const n = document.querySelector('.page-name'); return JSON.stringify({ name: n.textContent.trim(), shown: !n.hidden, title: fe.model.title, box: !!document.querySelector('.page-name-box') }); })()`);
-  const type = (text) => evalJs(S, `(() => { const b = document.querySelector('.page-name-box'); if (!b) return '0'; b.value = ${JSON.stringify(text)}; b.dispatchEvent(new Event('input', { bubbles: true })); return '1'; })()`);
-  const old = read();
-  browser(S, 'click', '.page-name'); await pause(200);
-  const opened = read();
-  type('Studio'); browser(S, 'press', 'Enter'); await pause(300);
-  const renamed = read();
-  browser(S, 'press', 'Meta+z'); await pause(400);
-  const undone = read();
-  browser(S, 'click', '.page-name'); await pause(200); type('Draft'); browser(S, 'press', 'Escape'); await pause(300);
-  const escaped = read();
-  browser(S, 'click', '.page-name'); await pause(200); type('   '); browser(S, 'press', 'Enter'); await pause(300);
-  const empty = read();
-  evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
-  const steps = [
-    ['a press opens the box', opened.box && !opened.shown],
-    ['Enter keeps Studio as the name and the title', renamed.name === 'Studio' && renamed.title === 'Studio' && !renamed.box && renamed.shown],
-    ['Cmd+Z gives the old name back', undone.name === old.name && undone.title === old.title && old.name === 'How Fluid Engine works'],
-    ['Escape mid-rename keeps the name', escaped.name === old.name && escaped.title === old.title && !escaped.box],
-    ['an empty name is refused', empty.name === old.name && empty.title === old.title && !empty.box],
-  ];
-  for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF page rename: ${name}: ${JSON.stringify({ old, opened, renamed, undone, escaped, empty })}`); results.push({ name: `page rename: ${name}`, same: !!ok }); }
-}
+// The page name opens the Pages menu and Rename Page renames the page: scripts/cases/chrome-check/title-rename.mjs.
 // Page Settings (page-settings.js, ours): the Pages menu's last row opens a dialog named Page Settings; its Description's
 // placeholder is the description the page uses today; typing counts against 160 and shows in the search preview; Save keeps
 // the text as the model's description, and the saved page.html carries it as its meta description; one undo takes it away.
@@ -1173,15 +1148,15 @@ for (const [name, ok, detail] of await (await import('./y3-save-conflict.mjs')).
     fe.select(s.id, b0.id); await sleep(200); const f = document.getElementById('site-frame'), b = f.contentDocument.querySelector('.fe-block[data-block-id="' + b0.id + '"]'); if (!b.hasAttribute('tabindex')) b.tabIndex = -1; f.focus(); b.focus(); await sleep(100); return 1; })()`);
   browser(S, 'press', 'ArrowDown'); await pause(300); const moved = tab();
   browser(S, 'click', '#save'); await pause(300); const saved = tab();
-  browser(S, 'click', '.page-name'); await pause(200);
-  evalJs(S, `(() => { const b = document.querySelector('.page-name-box'); if (!b) return '0'; b.value = 'Home'; b.dispatchEvent(new Event('input', { bubbles: true })); return '1'; })()`);
+  browser(S, 'click', '.page-name'); await pause(200); browser(S, 'click', '#page-list [data-rename-page]'); await pause(200);
+  browser(S, 'fill', '#page-list .pl-name', 'Studio');
   browser(S, 'press', 'Enter'); await pause(300); const renamed = tab();
   evalJs(S, `(() => { localStorage.clear(); return '1'; })()`);
   const steps = [
     ['a fresh load names the page', fresh === 'How Fluid Engine works - Editor'],
     ['a moved block marks the tab', moved === '* How Fluid Engine works - Editor'],
     ['Save takes the mark away', saved === 'How Fluid Engine works - Editor'],
-    ['a rename shows at once, marked', renamed === '* Home - Editor'],
+    ['a rename shows at once, marked', renamed === '* Studio - Editor'],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF tab title: ${name}: ${JSON.stringify({ fresh, moved, saved, renamed })}`); results.push({ name: `tab title: ${name}`, same: !!ok }); }
 }
