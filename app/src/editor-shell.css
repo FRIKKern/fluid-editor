@@ -1182,6 +1182,16 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
   .as-grid.is-large { grid-template-columns: minmax(0, 1fr); }
   .as-nav :focus-visible, .as-templates :focus-visible { outline: 2px solid #1a73e8; outline-offset: -2px; }
 }
+/* Add a Section's tiles under 768 px (ours; ADDSECTION.json was read in a 1600 wide window only). Small's three across are
+   about 100 px wide at 375 to 390, too short for a long name at the tile's shape: the shape is a floor, not a cap. A tile grows
+   to hold its whole name under at least a sliver of its map, and a row's tiles keep one height (scripts/cases/chrome-check/addsec-narrow.mjs). */
+@media (width < 768px) {
+  .as-grid { align-items: stretch; }
+  .as-tpl { min-height: auto; overflow: visible; }
+  .as-tpl .as-saved-map { min-height: 24px; }
+  .as-grid.is-small .as-tpl { padding: 10px; gap: 4px; }
+  .as-tpl strong { overflow-wrap: anywhere; }
+}
 body.is-preview .as-overlay { display: none !important; }
 
 /* Site Styles (parity/findings/SITESTYLES.json): the editor in a box 16px in from the window
