@@ -17,9 +17,9 @@ export const keepPick = (v, store = globalThis.localStorage) => { if (Object.has
 // The size to write: crop is the crop's own w by h in picture pixels, original the size Original saves at.
 export const outSize = (pick, crop, original) => (LONG[pick] ? fitSize(crop[0], crop[1], LONG[pick]) : original.slice(0, 2));
 
-// more: the Format choice (image-format.js) drawn beside Save size; under them the file's weight and a note.
-export const sizeListHtml = (pick, more = '') => `<div class="ie-outs"><label class="ie-out">Save size <select data-ie-out aria-label="Save size">${SAVE_SIZES.map(([n, l]) => `<option value="${n}"${n === pick ? ' selected' : ''}>${l ? `${n} (${l} px)` : n}</option>`).join('')}</select></label>${more}</div>`
-  + '<div class="ie-weigh"><output class="ie-weight" aria-live="polite"></output><output class="ie-fmt-note" aria-live="polite"></output></div>';
+// more: the Format choice (image-format.js) drawn beside Save size; after them, on their line, the file's weight and a note.
+export const sizeListHtml = (pick, more = '') => `<div class="ie-outs"><label class="ie-out">Save size <select data-ie-out aria-label="Save size">${SAVE_SIZES.map(([n, l]) => `<option value="${n}"${n === pick ? ' selected' : ''}>${l ? `${n} (${l} px)` : n}</option>`).join('')}</select></label>${more}`
+  + '<div class="ie-weigh"><output class="ie-weight" aria-live="polite"></output><output class="ie-fmt-note" aria-live="polite"></output></div></div>';
 
 // The picture as a data URL, and what formatFor chose (Format, image-format.js). Automatic, or a WebP this browser cannot
 // write, saves as before: Original as a WebP at 0.85; a size as a JPEG, or a PNG when any pixel is not fully opaque.
