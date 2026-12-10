@@ -286,7 +286,7 @@ await (await import('./j14-add-type.mjs')).run({ S, add: (name, ok, detail) => {
     const text = got ? await (await fetch(got.href)).text() : '';
     return JSON.stringify({ name: got?.name, text, model: JSON.stringify(fe.model) }); })()`);
   const edited = JSON.parse(down.text || '{}'); if (edited.sections) edited.sections[0].blocks[0].html = '<p>after</p>';
-  const opened = evalJs(S, `(async () => { ${give(JSON.stringify(edited), 'edited.json')} document.activeElement?.blur?.();
+  const opened = evalJs(S, `(async () => { ${give(JSON.stringify(edited), 'edited.json')} if (!document.getElementById('exit-dialog').hidden) document.getElementById('exit-discard').click(); document.activeElement?.blur?.();
     return JSON.stringify({ shown: ${shown}, depth: fe.undoDepth, unsaved: !document.getElementById('save').disabled }); })()`);
   browser(S, 'press', 'Meta+z'); await pause(300);
   const undone = evalJs(S, `(() => JSON.stringify({ shown: ${shown}, html: fe.model.sections[0]?.blocks[0]?.html, depth: fe.undoDepth }))()`);
@@ -311,7 +311,7 @@ await (await import('./j14-add-type.mjs')).run({ S, add: (name, ok, detail) => {
   const read = `document.querySelector('.page-name')?.textContent.trim()`;
   const dropped = evalJs(S, `(async () => { fe.setBp('desktop'); fe.load(${JSON.stringify({ version: 1, title: 'Before Drop', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks: [] }] })}); await new Promise((r) => setTimeout(r, 250));
     const blocks = fe.model.sections.map((s) => s.blocks.length).join(), next = JSON.parse(JSON.stringify(fe.model)); next.title = 'Dropped Page';
-    ${drop('JSON.stringify(next)')} document.activeElement?.blur?.();
+    ${drop('JSON.stringify(next)')} if (!document.getElementById('exit-dialog').hidden) document.getElementById('exit-discard').click(); document.activeElement?.blur?.();
     return JSON.stringify({ layer, taken, title: ${read}, depth: fe.undoDepth, blocks: fe.model.sections.map((s) => s.blocks.length).join() === blocks, unsaved: !document.getElementById('save').disabled }); })()`);
   browser(S, 'press', 'Meta+z'); await pause(300);
   const undone = evalJs(S, `(() => JSON.stringify({ title: ${read}, model: fe.model.title, depth: fe.undoDepth }))()`);
@@ -342,7 +342,8 @@ await (await import('./j14-add-type.mjs')).run({ S, add: (name, ok, detail) => {
   ] }] };
   const give = (body, name) => `const input = document.getElementById('page-file-input'), dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(body)}], '${name}', { type: 'application/json' })); input.files = dt.files; input.dispatchEvent(new Event('change'));`;
   const got = evalJs(S, `(async () => { const was = JSON.stringify(fe.model); fe.setBp('desktop'); delete window.__feOwned; for (const k of ${JSON.stringify(KINDS)}) localStorage.removeItem('fe-owned-' + k);
-    ${give(JSON.stringify(file), 'shared-page.json')} await new Promise((r) => setTimeout(r, 2000));
+    ${give(JSON.stringify(file), 'shared-page.json')} await new Promise((r) => setTimeout(r, 400));
+    if (!document.getElementById('exit-dialog').hidden) document.getElementById('exit-discard').click(); await new Promise((r) => setTimeout(r, 1600));
     const d = document.getElementById('site-frame').contentDocument, q = (id, s) => d.querySelector('.fe-block[data-block-id="' + id + '"] ' + s);
     const yt = q('xy', 'iframe'), box = yt?.getBoundingClientRect();
     const out = { title: fe.model.title, owned: window.__feOwned || [], kept: ${JSON.stringify(KINDS)}.filter((k) => localStorage.getItem('fe-owned-' + k)),

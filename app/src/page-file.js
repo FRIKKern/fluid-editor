@@ -1,7 +1,5 @@
-// Download Page File and Open Page File (the developer menu, #dev-pop). Download writes the open page's model, the same JSON
-// the editor keeps in this browser (editor.js persist), to <page-title>.json. Open reads such a file back: a model whose
-// sections each hold a blocks list replaces the page as one undo step and stays unsaved until Save; anything else is refused
-// with a note under the buttons and changes nothing. A .json file dropped on the window or the canvas opens the same way.
+// Download the current editor model as JSON and reopen it through the picker or by dropping it onto the canvas.
+// The same writer and loader serve Pages, Export, Find an action and the developer menu.
 
 import { stylesMarkup } from './styles-file.js';
 
@@ -24,14 +22,14 @@ const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // selectors inside style elements (data-section-id, id="block-…", .fe-block-…), where a '"' or '<' would end them.
 const ID = /^[\w-]+$/;
 const idOk = (v) => (typeof v === 'string' || typeof v === 'number') && ID.test(String(v));
-const blockIdsOk = (b) => isObject(b) && idOk(b.id) && (!Array.isArray(b.children) || b.children.every(blockIdsOk));
-const sectionIdsOk = (s) => isObject(s) && idOk(s.id) && (!Array.isArray(s.blocks) || s.blocks.every(blockIdsOk));
-// A page model: at least one section, each with an id, its rows and a blocks list, each block with an id and both layouts;
-// every section, footer section, block and child id plain (ID), and site styles with no markup (stylesMarkup).
-export const isPageModel = (m) => isObject(m) && Array.isArray(m.sections) && m.sections.length > 0
+const blockIdsOk = (b) => isObject(b) && idOk(b.id) && (b.children == null || (Array.isArray(b.children) && b.children.every(blockIdsOk)));
+const sectionIdsOk = (s) => isObject(s) && idOk(s.id) && Array.isArray(s.blocks) && s.blocks.every(blockIdsOk);
+// A page has sections with rows and blocks, and each block has both layouts. A versioned page can also be empty.
+// Section, footer, block and child ids must be plain, and site styles must have no markup.
+export const isPageModel = (m) => isObject(m) && Array.isArray(m.sections) && (m.sections.length > 0 || m.version === 1)
   && m.sections.every((s) => isObject(s) && typeof s.id === 'string' && isObject(s.rows) && Array.isArray(s.blocks)
     && s.blocks.every((b) => isObject(b) && typeof b.id === 'string' && Array.isArray(b.layout?.desktop?.area) && Array.isArray(b.layout?.mobile?.area)))
-  && m.sections.every(sectionIdsOk) && (!Array.isArray(m.footer) || m.footer.every(sectionIdsOk))
+  && m.sections.every(sectionIdsOk) && (m.footer == null || (Array.isArray(m.footer) && m.footer.every(sectionIdsOk)))
   && !stylesMarkup(m.siteStyles);
 
 // A drag or drop whose first file is a page file: application/json, or a .json name once dropped (a drag shows the
@@ -43,27 +41,53 @@ export function isPageDrop(e) {
   return !!it && it.type === 'application/json';
 }
 
-// read(): the open model, any open edit closed first. replace(next): next becomes the page as one undo step.
-// told(text): the editor's own note of what happened. Returns watch(doc): the canvas frame's document takes a dropped
-// page file as the window does.
-export function bindPageFile({ read, replace, told }) {
+// replace(next, opened, failed) asks about unsaved edits and calls opened only after the swap. told is the editor's note;
+// report also shows the result in the author-facing shell.
+export function bindPageFile({ read, replace, told, report }) {
   const input = document.getElementById('page-file-input');
   const out = document.getElementById('page-file-note');
-  const say = (text) => { out.textContent = text; told(text); };
-  document.getElementById('page-download').addEventListener('click', () => {
-    const m = read();
-    say(`Downloaded ${saveFile(JSON.stringify(m), fileName(m.title, 'json'), 'application/json')}`);
-  });
-  // Open Page File and a dropped page file: a page model replaces the page, anything else is refused.
-  const open = async (file) => {
-    let next = null;
-    try { next = JSON.parse(await file.text()); } catch { next = null; }
-    if (!isPageModel(next)) { say(`${file.name} is not a page file; nothing changed`); return; }
-    replace(next);
-    say(`Opened ${file.name}`);
+  const say = (text, show) => { out.textContent = text; told(text); show?.(text); };
+  const download = () => {
+    const model = read();
+    return saveFile(JSON.stringify(model), fileName(model.title, 'json'), 'application/json');
   };
-  document.getElementById('page-open').addEventListener('click', () => { input.value = ''; input.click(); });
-  input.addEventListener('change', () => { const file = input.files?.[0]; if (file) open(file); });
+  document.getElementById('page-download').addEventListener('click', () => say(`Downloaded ${download()}`));
+
+  let request = 0, back, picked;
+  const pick = (options = {}) => {
+    request++;
+    ({ back, picked } = options);
+    input.value = '';
+    input.click();
+  };
+  const open = async (file) => {
+    const id = ++request;
+    let next, isPage = false;
+    try {
+      next = JSON.parse(await file.text());
+      isPage = isPageModel(next);
+    } catch {}
+    if (id !== request) return;
+    const failed = () => say(`${file.name} is not a page file. Nothing changed.`, report.failed);
+    if (!isPage) { failed(); return; }
+    replace(next, () => say(`Opened ${file.name}`, report.saved), failed);
+  };
+  document.getElementById('page-open').addEventListener('click', () => {
+    const from = document.activeElement;
+    pick({ back: () => from?.focus({ preventScroll: true }) });
+  });
+  input.addEventListener('cancel', () => {
+    const restore = back;
+    back = picked = undefined;
+    restore?.();
+  });
+  input.addEventListener('change', () => {
+    const file = input.files?.[0], close = picked;
+    back = picked = undefined;
+    if (!file) return;
+    close?.();
+    open(file);
+  });
   // The full-window layer while a page file is dragged over the window or the canvas; gone a moment after the last dragover.
   const layer = document.createElement('div');
   layer.className = 'page-drop-layer'; layer.hidden = true; layer.textContent = 'Drop to open this page file';
@@ -86,5 +110,5 @@ export function bindPageFile({ read, replace, told }) {
     });
   };
   watch(document);
-  return watch;
+  return { download, pick, watch };
 }
