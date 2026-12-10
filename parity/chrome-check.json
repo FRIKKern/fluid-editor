@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 961,
-  "total": 961,
+  "pass": 1077,
+  "total": 1077,
   "results": [
     {
       "name": "text",
@@ -1379,6 +1379,26 @@
     },
     {
       "name": "header fit: narrowed to 816 it is collapsed with every link back in the nav",
+      "same": true
+    },
+    {
+      "name": "page rename: a press opens the box",
+      "same": true
+    },
+    {
+      "name": "page rename: Enter keeps Studio as the name and the title",
+      "same": true
+    },
+    {
+      "name": "page rename: Cmd+Z gives the old name back",
+      "same": true
+    },
+    {
+      "name": "page rename: Escape mid-rename keeps the name",
+      "same": true
+    },
+    {
+      "name": "page rename: an empty name is refused",
       "same": true
     },
     {
@@ -3118,6 +3138,506 @@
       "same": true
     },
     {
+      "name": "even columns services-columns 768: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 768: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 768: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 768: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 768: three buttons, each label on one line and inside its button",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 800: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 800: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 800: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 800: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 800: three buttons, each label on one line and inside its button",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 834: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 834: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 834: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 834: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 834: three buttons, each label on one line and inside its button",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 900: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 900: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 900: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 900: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 900: three buttons, each label on one line and inside its button",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1024: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1024: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1024: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1024: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1024: three buttons, each label on one line and inside its button",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1440: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1440: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1440: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1440: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1440: three buttons, each label on one line and inside its button",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1920: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1920: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1920: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1920: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 1920: three buttons, each label on one line and inside its button",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 768: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 768: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 768: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 768: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 800: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 800: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 800: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 800: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 834: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 834: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 834: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 834: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 900: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 900: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 900: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 900: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1024: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1024: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1024: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1024: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1440: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1440: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1440: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1440: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1920: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1920: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1920: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns portfolio-grid 1920: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 768: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 768: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 768: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 768: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 800: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 800: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 800: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 800: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 834: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 834: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 834: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 834: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 900: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 900: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 900: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 900: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 1024: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 1024: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 1024: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 1024: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 1440: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 1440: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 1440: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 1440: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 1920: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 1920: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 1920: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns images-three 1920: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 768: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 768: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 768: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 768: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 800: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 800: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 800: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 800: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 834: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 834: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 834: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 834: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 900: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 900: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 900: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 900: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 1024: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 1024: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 1024: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 1024: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 1440: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 1440: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 1440: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 1440: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 1920: rows of three to compare",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 1920: each row's three blocks are one width, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 1920: each row's two gaps are equal, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns testimonials-three 1920: each column's blocks share one left edge, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 390: three buttons, each label on one line and inside its button",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 390: buttons align with both phone content edges, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 375: three buttons, each label on one line and inside its button",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 375: buttons align with both phone content edges, within 1 px",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 320: three buttons, each label on one line and inside its button",
+      "same": true
+    },
+    {
+      "name": "even columns services-columns 320: buttons align with both phone content edges, within 1 px",
+      "same": true
+    },
+    {
       "name": "Export: the Pages menu ends with Export…, and Enter on it opens a modal dialog named Export, Whole site chosen and focused",
       "same": true
     },
@@ -3547,62 +4067,6 @@
     },
     {
       "name": "text undo layout, several neighbors: Undo of the committed edit restores the original layout",
-      "same": true
-    },
-    {
-      "name": "title rename 375: the name opens the Pages menu, and Rename Page its step, with nothing in the bar or the canvas moving",
-      "same": true
-    },
-    {
-      "name": "title rename 375: one page name shown, and Page · Published inside the bar",
-      "same": true
-    },
-    {
-      "name": "title rename 375: an empty name and another page's name are each refused with a plain note, the step kept and nothing moved",
-      "same": true
-    },
-    {
-      "name": "title rename 375: Enter renames the page, closes the menu and gives the focus back to the name",
-      "same": true
-    },
-    {
-      "name": "title rename 375: Escape leaves the name, closes the menu and gives the focus back to the name",
-      "same": true
-    },
-    {
-      "name": "title rename 1440: the name opens the Pages menu, and Rename Page its step, with nothing in the bar or the canvas moving",
-      "same": true
-    },
-    {
-      "name": "title rename 1440: one page name shown, and Page · Published inside the bar",
-      "same": true
-    },
-    {
-      "name": "title rename 1440: an empty name and another page's name are each refused with a plain note, the step kept and nothing moved",
-      "same": true
-    },
-    {
-      "name": "title rename 1440: Enter renames the page, closes the menu and gives the focus back to the name",
-      "same": true
-    },
-    {
-      "name": "title rename 1440: Escape leaves the name, closes the menu and gives the focus back to the name",
-      "same": true
-    },
-    {
-      "name": "title rename 1440: Cmd+Z gives the old name back",
-      "same": true
-    },
-    {
-      "name": "title rename, keys: Enter on the name opens Pages, ArrowDown reaches Rename Page, Enter opens its box with the name in it, selected",
-      "same": true
-    },
-    {
-      "name": "title rename, keys: Escape in the box gives the focus back to the name",
-      "same": true
-    },
-    {
-      "name": "title rename, a made page: a site page's name is refused; a free one moves it, Update links offered for the old address and taking the demo's link along",
       "same": true
     },
     {
