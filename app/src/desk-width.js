@@ -5,9 +5,11 @@
 // canvas at that width, centred on grey, as a window resize would; the page, the undo list and the Mobile view are untouched,
 // and Preview keeps it. The width is kept for the session. Keys as the phone chip's.
 // A width wider than the stage is not scaled down: the chrome's places are read 1:1 off the frame, so it is greyed in the
-// list, and a kept pick the window no longer fits draws at Fit until it does again.
+// list with its reason under it, 'Needs a window at least 1360 px wide' (view-fit.js), read with it as its description, and
+// a kept pick the window no longer fits draws at Fit until it does again.
 import { widthOptions } from './phone-width.js';
 import { TABLET_WIDTHS, deskWidthName, tabletSideways } from './tablet-width.js';
+import { needsWindow } from './view-fit.js';
 
 export const DESK_WIDTHS = [1024, 1280, 1440, 1920];
 const ALL = [...TABLET_WIDTHS, ...DESK_WIDTHS];
@@ -50,6 +52,14 @@ export function bindDeskWidth({ stage, redraw }) {
   box.append(chip, rotate, note, list);
   stage.append(box);
   const options = [...list.querySelectorAll('[role="option"]')];
+  for (const o of options) { // the name stays the width; a greyed one's reason is its description
+    o.setAttribute('aria-label', o.textContent);
+    const why = document.createElement('span');
+    why.className = 'pw-why';
+    why.id = `bp-why-${o.dataset.w}`; // bp-: an id Markdown's raw HTML may not take (markdown.js PAGE_ID)
+    why.hidden = true;
+    o.append(why);
+  }
   const room = () => stage.clientWidth;
   const tablet = () => TABLET_WIDTHS.includes(width);
   const wanted = () => (turned && tablet() ? tabletSideways(width) : width);
@@ -71,7 +81,11 @@ export function bindDeskWidth({ stage, redraw }) {
     for (const o of options) {
       const ow = Number(o.dataset.w);
       o.setAttribute('aria-selected', String(ow === width));
-      o.setAttribute('aria-disabled', String(ow > room()));
+      const off = ow > room(), why = o.querySelector('.pw-why');
+      o.setAttribute('aria-disabled', String(off));
+      why.hidden = !off;
+      why.textContent = off ? needsWindow(ow, stage) : '';
+      if (off) o.setAttribute('aria-describedby', why.id); else o.removeAttribute('aria-describedby');
     }
   };
   const close = (focusChip) => {
