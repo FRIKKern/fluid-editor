@@ -22,11 +22,13 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 // A section's own name first (section-name.js); else its first words: a stack's blocks count too; entities read as text;
 // a no-break space stays (Save Section's name).
-export function sectionName(s, words, { full = false } = {}) {
+// first: the whole text of the first block that has any (the page map's hover title), not the words run across blocks.
+export function sectionName(s, words, { first = false } = {}) {
   if (s.name) return s.name;
-  const html = s.blocks.flatMap((b) => [b, ...(b.children || [])]).map(words).join(' ');
-  const text = new DOMParser().parseFromString(html, 'text/html').body.textContent.replace(/[ \t\n\r\f]+/g, ' ').trim();
-  return (full ? text : text.split(' ').slice(0, 5).join(' ')) || 'Blank section';
+  const read = (blocks) => new DOMParser().parseFromString(blocks.flatMap((b) => [b, ...(b.children || [])]).map(words).join(' '), 'text/html').body.textContent.replace(/[ \t\n\r\f]+/g, ' ').trim();
+  if (first) return s.blocks.map((b) => read([b])).find(Boolean) || 'Blank section';
+  const text = read(s.blocks);
+  return text ? text.split(' ').slice(0, 5).join(' ') : 'Blank section';
 }
 export const blockCount = (s) => s.blocks.length;
 const EYE = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M1.5 10S4.5 4.5 10 4.5 18.5 10 18.5 10 15.5 15.5 10 15.5 1.5 10 1.5 10Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
@@ -84,6 +86,8 @@ export function bindSectionOutline(button, list, { sections, words, move, show, 
     if (refocus) button.focus();
   };
   const open = () => {
+    // Where the list hangs under the button, for the narrow window's fixed list (editor-shell.css).
+    list.style.setProperty('--so-top', `${Math.round(list.parentElement.getBoundingClientRect().top + 44)}px`);
     list.hidden = false; button.setAttribute('aria-expanded', 'true');
     draw(sections()[0]?.id ?? null);
   };

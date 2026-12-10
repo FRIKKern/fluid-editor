@@ -1433,7 +1433,9 @@ export function pageDescription(model, { ellipsis = false } = {}) {
     for (const s of (model.sections || []).filter((x) => !x.hidden)) for (const b of [...(s.blocks || [])].sort(descOrder)) {
       const p = !text && b.type === 'text' && shownAt(b) && /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(fillTokens(b.html || '', tokenCtx(model))); // text-tokens.js
       if (!p) continue;
-      text = decodeHtmlEntities(p[1].replace(/<br\b[^>]*>/gi, ' ').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+      // Each authored line break ends a phrase: '; ' joins the lines, unless a line already ends in punctuation.
+      const lines = p[1].split(/<br\b[^>]*>/i).map((x) => decodeHtmlEntities(x.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim()).filter(Boolean);
+      text = lines.reduce((all, x) => (!all ? x : `${all}${/[.!?:;,]$/.test(all) ? '' : ';'} ${x}`), '');
     }
     text = guardEmailText(text);
   }

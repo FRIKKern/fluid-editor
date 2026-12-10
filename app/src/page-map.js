@@ -29,8 +29,10 @@ export function bindPageMap(stage, frame, { sections, selectedSid, name, section
   const list = strip.querySelector('.pm-bands'), box = strip.querySelector('.pm-view');
   const ink = document.createElement('canvas').getContext('2d');
   ink.font = '13px system-ui';
-  const shortTitle = (text) => {
-    if (ink.measureText(text).width <= TITLE_WIDTH) return text;
+  const shortTitle = (whole) => {
+    // Measured on every scroll frame: only the first 200 characters, more than the width ever holds, are read.
+    const text = whole.length > 200 ? whole.slice(0, 200).replace(/[\uD800-\uDBFF]$/, '') : whole;
+    if (text === whole && ink.measureText(text).width <= TITLE_WIDTH) return text;
     let end = 0;
     for (const word of text.matchAll(/\S+/g)) {
       const next = word.index + word[0].length;

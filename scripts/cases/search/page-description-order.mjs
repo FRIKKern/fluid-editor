@@ -43,8 +43,12 @@ export default ({ query }) => {
   const clipped = `${'word '.repeat(32).trimEnd()}…`;
   query(index.includes(`\n> ${clipped}\n`) && index.includes(`[Story](story.md): ${clipped}\n`),
     'llms.txt marks both authored and automatic descriptions cut at a word');
-  query(index.includes('[Contact](contact.md): ada \\[at\\] x \\[dot\\] io (555) 555-5555\n') && !index.includes('<em>'),
-    'llms.txt separates a line break in authored text, with the email guarded and the short description intact');
+  query(index.includes('[Contact](contact.md): ada \\[at\\] x \\[dot\\] io; (555) 555-5555\n') && !index.includes('<em>'),
+    `llms.txt ends a line of authored text with '; ', with the email guarded and the short description intact, got ${JSON.stringify(index)}`);
+  const hours = pageDescription({ title: 'Hours', sections: [{ id: 's1', blocks: [text('h', 'Opening hours<br>Mon–Fri 9–17<br/>Saturday 10–14.')] }] });
+  query(hours === 'Opening hours; Mon–Fri 9–17; Saturday 10–14.', `each line break ends a phrase with '; ', got ${JSON.stringify(hours)}`);
+  const said = pageDescription({ title: 'Said', sections: [{ id: 's1', blocks: [text('p', 'Visit us:<br>Main St 1.<br> <br>Call first!<br>Bring tea,<br>please')] }] });
+  query(said === 'Visit us: Main St 1. Call first! Bring tea, please', `a line already ending in punctuation, and an empty line, add no '; ', got ${JSON.stringify(said)}`);
   const emojiIndex = llmsTxt([{ title: 'Emoji', description: '😀'.repeat(161) }], ['index.html']);
   query(emojiIndex.includes(`\n> ${'😀'.repeat(159)}…\n`) && !lone.test(emojiIndex),
     'llms.txt fits the ellipsis within the budget and keeps the last emoji whole');

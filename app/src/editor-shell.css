@@ -205,6 +205,8 @@ body.show-inspector:not(.is-replay) .panel { display: block; }
 /* The size chip (ours, toolbar-size.js): past the bar's right edge, so the bar keeps the oracle's width. */
 .tb-size { position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); height: 28px; padding: 0 10px; display: inline-flex; align-items: center; white-space: nowrap; border-radius: 14px; background: #fff; color: #0e0e0e; font: 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; box-shadow: 0 0 0 1px #fff, 0 6px 24px 1px rgba(0, 0, 0, .12), 0 0 1px 1px rgba(0, 0, 0, .08); }
 .tb-size:hover { background: #f2f2f2; }
+/* A stage too narrow for the bar and the chip side by side: the chip under the bar's right end (avoidSectionButtons). */
+.block-toolbar.is-chip-under .tb-size { left: auto; right: 0; top: calc(100% + 6px); transform: none; }
 
 /* Section chrome (U9, U10), measured on the oracle (parity/findings/SECTIONBAR.json, app/src/section-chrome.js). */
 .section-chrome { position: absolute; inset: 0; pointer-events: none; z-index: 8; overflow: hidden; }
@@ -1522,6 +1524,8 @@ body.is-preview #preview .tb-close { display: block; }
 .so-menu { position: relative; display: flex; }
 .section-outline { position: absolute; right: 0; top: 44px; z-index: 70; min-width: 240px; max-height: 60vh; overflow-y: auto; margin: 0; padding: 6px 0; list-style: none; background: #fff; border-radius: 3px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18); }
 .section-outline[hidden] { display: none; }
+/* Under 480 px the list spans the window, 8 px in from each side, at the top it opens with (--so-top, section-outline.js). */
+@media (max-width: 479.98px) { .section-outline { position: fixed; left: 8px; right: 8px; top: var(--so-top, 104px); min-width: 0; } }
 .so-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 16px; font: 400 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; cursor: grab; outline: none; user-select: none; touch-action: none; }
 .so-row:hover, .so-row:focus { background: #f2f2f2; }
 .so-row.is-slot { background: #e8f0fe; cursor: grabbing; }
