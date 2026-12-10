@@ -84,13 +84,15 @@ for (const [q, want] of [['&', 'value="&amp;"'], ['&amp;', 'value="&amp;amp;"'],
     if (!html.includes(want)) errors.push(`${box} search "${q}": wants ${want}; ours ${html.match(/value="[^"]*"?/)?.[0]}`);
   }
 }
-// Recent (ours): no history draws no Recent head; a history draws it first, newest first, without repeats or unknown types,
-// and Search hides it.
+// Recent (ours): no history draws no Recent head; a history draws it right after Essentials, so Essentials stays the first
+// head and keeps its place, newest first, without repeats or unknown types, and Search hides it.
 const heads = (h) => [...h.matchAll(/class="am-head">([^<]+)</g)].map((m) => m[1]);
-const recentTiles = (h) => [...(h.split('class="am-head">Essentials')[0].matchAll(/data-add="([^"]+)"/g))].map((m) => m[1]);
+const recentTiles = (h) => [...((h.split('class="am-head">Recent')[1] || '').split('class="am-head">')[0].matchAll(/data-add="([^"]+)"/g))].map((m) => m[1]);
+const withRecent = addBlockMenuHtml(types, '', ['Text', 'Button', 'Text', 'Nope']);
 for (const [what, ok] of [
   ['no history, no Recent head', !heads(addBlockMenuHtml(types, '', [])).includes('Recent')],
-  ['Text then Button: Recent first, its tiles Text, Button', heads(addBlockMenuHtml(types, '', ['Text', 'Button', 'Text', 'Nope']))[0] === 'Recent' && recentTiles(addBlockMenuHtml(types, '', ['Text', 'Button', 'Text', 'Nope'])).join() === 'Text,Button'],
+  ['Text then Button: Essentials first, Recent second, its tiles Text, Button', heads(withRecent).slice(0, 2).join() === 'Essentials,Recent' && recentTiles(withRecent).join() === 'Text,Button'],
+  ['a history leaves the menu the same up to the end of Essentials', withRecent.split('class="am-head">Recent')[0] === addBlockMenuHtml(types, '', []).split('class="am-head">Sell')[0]],
   ['searching hides Recent', !addBlockMenuHtml(types, 'but', ['Button']).includes('Recent')],
 ]) { total++; if (!ok) errors.push(`Add Block Recent: ${what}`); }
 // Through a typo (ours): a near type shows under Showing results for, nearest first; a word under four letters is never

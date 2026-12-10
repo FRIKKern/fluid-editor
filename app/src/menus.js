@@ -67,7 +67,8 @@ const GROUPS = [
 const OWN_WORDS = { 'Upright Line': ['upright line', 'vertical line', 'vertical divider', 'vertical rule'] };
 // The tiles' names, in the menu's order, of the types given ([name, ...] rows).
 export const addTileNames = (types) => GROUPS.flatMap(([, list]) => list).filter((n) => types.some(([t]) => t === n));
-// recent: the block types added last (recent-blocks.js), drawn first as a Recent group of the same tiles; Search hides it.
+// recent: the block types added last (recent-blocks.js), drawn as a Recent group of the same tiles right after Essentials,
+// so Essentials keeps its place from the first add on and a remembered press still lands on its tile; Search hides it.
 // only: the Phone only or Desktop only switch under Search (phone-only.js), its markup as given.
 // favs: the starred block types (block-favs.js), drawn as a Favourites group above Recent; every tile holds its star.
 export function addBlockMenuHtml(types, query = '', recent = [], only = '', favs = []) {
@@ -79,8 +80,8 @@ export function addBlockMenuHtml(types, query = '', recent = [], only = '', favs
   const hit = [...names.filter((n) => (SEARCH_WORDS[n] || []).some((w) => w.includes(q))), ...own];
   const grid = (list) => `<div class="am-grid">${list.map(tile).join('')}</div>`;
   const rec = [...new Set(recent)].filter((n) => names.includes(n)).slice(0, 4);
-  const top = favGroupHtml(favs, names, grid) + (rec.length ? `<div class="am-head">Recent</div>${grid(rec)}` : '');
-  const body = !q ? top + GROUPS.map(([head, list]) => `<div class="am-head">${head}</div>${grid(list.filter((n) => names.includes(n)))}`).join('')
+  const recHtml = rec.length ? `<div class="am-head">Recent</div>${grid(rec)}` : '';
+  const body = !q ? favGroupHtml(favs, names, grid) + GROUPS.map(([head, list], i) => `<div class="am-head">${head}</div>${grid(list.filter((n) => names.includes(n)))}${i ? '' : recHtml}`).join('')
     : hit.length ? grid(hit) : nearHtml(q, names, SEARCH_WORDS, grid) || '<p class="am-none">No Results</p>';
   const clear = q ? `<button type="button" class="am-clear" data-am="clear" aria-label="Clear search">${svg('<path d="M6 6l12 12M18 6L6 18"/>', 18)}</button>` : '';
   return `<label class="am-search">${svg('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', 18)}<input type="search" data-am="search" aria-label="Search" placeholder="Search" value="${query.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}">${clear}</label>${only}<div class="am-body${q ? ' is-search' : ''}">${body}</div>`;
