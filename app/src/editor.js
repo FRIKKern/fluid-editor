@@ -968,6 +968,7 @@ function placeGroupToolbar() {
   // Its first button stops at the same y as one block's, on desktop and a phone (CAP-GROUPBARTOP.json, CAP-PHONEBAR.json).
   toolbar.style.top = `${Math.max(p.top - 7, frame.getBoundingClientRect().top - stage.getBoundingClientRect().top + 22)}px`;
   toolbar.hidden = false;
+  avoidSectionButtons();
 }
 function placeToolbar() {
   if (marquee) { toolbar.hidden = true; return; }
@@ -997,6 +998,27 @@ function placeToolbar() {
   toolbar.style.left = `${p.left}px`;
   toolbar.style.top = `${p.top}px`;
   toolbar.hidden = false;
+  avoidSectionButtons();
+}
+// Keep the measured anchors unless the bar covers Layers or Add Block. The section buttons keep their own places.
+function avoidSectionButtons() {
+  if (toolbar.hidden) return;
+  const left = toolbar.offsetLeft, top = toolbar.offsetTop, height = toolbar.offsetHeight;
+  const size = toolbar.querySelector('.tb-size');
+  const width = size ? size.offsetLeft + size.offsetWidth : toolbar.offsetWidth;
+  const buttons = chrome.hidden ? [] : [...chrome.querySelectorAll('[data-sc-part="layers"], [data-sc-part="add-block"]')];
+  const row = buttons.filter((o) => o.offsetWidth && o.offsetTop < top + height && o.offsetTop + o.offsetHeight > top);
+  if (!row.some((o) => o.offsetLeft < left + width && o.offsetLeft + o.offsetWidth > left)) {
+    toolbar.style.translate = '';
+    return;
+  }
+  const gap = 8, right = Math.max(...row.map((o) => o.offsetLeft + o.offsetWidth)) + gap;
+  if (right + width <= stage.clientWidth) { toolbar.style.translate = `${right - left}px`; return; }
+  const block = toolbar.classList.contains('is-group') ? doc.querySelector('.fe-indicator.is-group') : blockEl(sel.bid);
+  const bottom = Math.max(...row.map((o) => o.offsetTop + o.offsetHeight));
+  const below = frame.getBoundingClientRect().top - stage.getBoundingClientRect().top + (block?.getBoundingClientRect().bottom ?? 0);
+  const y = Math.max(bottom, below) + gap;
+  toolbar.style.translate = `0 ${(y + height <= stage.clientHeight ? y : bottom + gap) - top}px`;
 }
 // The Edit panel of block b, opened by the toolbar's Edit or a double-click (dblclick-edit.js); first: the focus on its
 // first control, not the panel. A button's Edit panel opens on Content (parity/findings/BUTTONEDIT.json).
@@ -8947,6 +8969,7 @@ function placeChrome(reopenFrame = 0) {
     for (const [prop, v] of Object.entries(box)) node.style[prop] = `${v}px`;
   }
   chrome.hidden = false;
+  avoidSectionButtons();
   if (editSid) {
     // 342px from the window's right edge; on phones 195px right of the canvas (SECTIONBAR.json).
     const st = stage.getBoundingClientRect(), fr = frame.getBoundingClientRect(), q = el.getBoundingClientRect();
@@ -9371,7 +9394,7 @@ bindSectionRename($('section-outline'), { rename: (sid, name) => {
   if (name) s.name = name; else delete s.name;
   commit(before, `Renamed section ${sid}`);
 } });
-pageMap = bindPageMap(stage, frame, { sections: () => model.sections, selectedSid: () => sel?.sid ?? null, name: (s) => sectionName(s, blockWords), sectionEl: (sid) => doc && sectionEl(sid) });
+pageMap = bindPageMap(stage, frame, { sections: () => model.sections, selectedSid: () => sel?.sid ?? null, name: (s) => sectionName(s, blockWords, { full: true }), sectionEl: (sid) => doc && sectionEl(sid) });
 sectionMulti = bindSectionMulti({
   model: () => model,
   can: (sid) => model.sections.some((s) => s.id === sid) && !isFooterSection(model, sid),

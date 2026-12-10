@@ -1423,25 +1423,26 @@ export function renderFooter(model, pager = null) {
 // first paragraph's plain text cut at a word under 160 characters. '' when the page has neither. The first paragraph is
 // the one the page shows first: hidden sections are skipped, and blocks are read by desktop row, then column, as
 // pageMarkdown reads them (export-markdown.js). An address in it is written "ada [at] x [dot] io" (email-guard.js), as
-// the guarded page reads. The cut counts whole characters, so an emoji is never halved.
+// the guarded page reads. The cut counts whole characters, so an emoji is never halved. llms.txt reserves one for an ellipsis.
 const descAt = (b) => b.layout?.desktop?.area || [0, 0];
 const descOrder = (x, y) => descAt(x)[0] - descAt(y)[0] || descAt(x)[1] - descAt(y)[1];
-export function pageDescription(model) {
+export function pageDescription(model, { ellipsis = false } = {}) {
   const own = String(model.description || '').replace(/\s+/g, ' ').trim();
   let text = own;
   if (!text) {
     for (const s of (model.sections || []).filter((x) => !x.hidden)) for (const b of [...(s.blocks || [])].sort(descOrder)) {
       const p = !text && b.type === 'text' && shownAt(b) && /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(fillTokens(b.html || '', tokenCtx(model))); // text-tokens.js
       if (!p) continue;
-      text = decodeHtmlEntities(p[1].replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+      text = decodeHtmlEntities(p[1].replace(/<br\b[^>]*>/gi, ' ').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
     }
     text = guardEmailText(text);
   }
   const chars = [...text];
   if (chars.length <= 160) return text;
-  const cut = chars.slice(0, 160).join(''), sp = cut.lastIndexOf(' ');
-  const whole = chars[160] === ' ' ? cut : sp > 0 ? cut.slice(0, sp) : chars.slice(0, 159).join('');
-  return whole.replace(/[\s,;:]+$/, '');
+  const limit = ellipsis ? 159 : 160;
+  const cut = chars.slice(0, limit).join(''), sp = cut.lastIndexOf(' ');
+  const whole = chars[limit] === ' ' ? cut : sp > 0 ? cut.slice(0, sp) : chars.slice(0, 159).join('');
+  return whole.replace(/[\s,;:]+$/, '') + (ellipsis ? '…' : '');
 }
 // The head tags that carry it, with the title as og:title; an empty page gets no description tags. Beside them the tab
 // icon and link-preview picture (page-icon.js); `base`, page.html's own address, makes a site-path picture absolute.
