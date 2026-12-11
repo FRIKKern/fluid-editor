@@ -215,7 +215,7 @@ import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDr
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js'; import { bindSsSheet } from './ss-sheet.js';
 import { stashPictures, fillPictures, failOf } from './picture-store.js';
 import { bindSsListKeys, ssRoving, ssFocusKeep, ssFocusBack } from './ss-list-keys.js'; import { styleSearch, bindStyleSearch } from './ss-search.js';
-import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageName, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile, chartCsvInput } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, exportPages, pageHref, pageStatus, publishPages, unpublishedPages } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels, writeSiteZip, siteExportNames } from './export-site.js'; import { writeOneFile } from './export-onefile.js'; import { bindExportDialog, bindExportResult } from './export-dialog.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
+import { bindPageFile, fileName, saveFile } from './page-file.js'; import { pageMarkdown, markdownNote } from './export-markdown.js'; import { stylesFile, stylesFileInput, openStylesFile } from './styles-file.js'; import { bindPageName, tabTitle } from './page-rename.js'; import { bindChartGridKeys, bindChartGridMove, bindChartGridPaste, bindChartGridRemove, bindChartGridStats } from './chart-grid.js'; import { bindChartCsvFile, chartCsvInput } from './chart-csv-file.js'; import { bindChartTranspose } from './chart-transpose.js'; import { bindPageList, exportPages, isMade, pageHref, pageStatus, publishPages, unpublishedPages } from './page-list.js'; import { bindPreviewLinks } from './preview-links.js'; import { exitBack } from './exit-back.js'; import { popBack } from './ss-pop-back.js'; import { bindPackKeys, focusPackTile, packRedraw } from './ss-pack-keys.js'; import { openPageSettings } from './page-settings.js'; import { readingStats } from './page-stats.js'; import { openCookieBanner } from './cookie-banner.js'; import { openPromoPopup, keepSitePromo, withSitePromo } from './promo-popup.js'; import { pageLang } from './page-seo.js'; import { pagePictures } from './page-icon.js'; import { bindExportSite, zipFiles, siteModels, writeSiteZip, siteExportNames } from './export-site.js'; import { writeOneFile } from './export-onefile.js'; import { bindExportDialog, bindExportResult } from './export-dialog.js'; import { checkBeforeExport, handShow, takeShow } from './export-check.js'; import { bindPrintSite } from './print-site.js'; import { exportFiles } from './export-pictures.js'; import { embedMedia, leftOutNote } from './export-media.js'; import { shrinkPictures, canvasRedraw, shrinkNote } from './export-shrink.js'; import { embedFonts, fontsNote } from './export-fonts.js'; import { bindSectionOutline, sectionName } from './section-outline.js'; import { bindSectionThumbs } from './section-thumbs.js'; import { bindSectionRename, sectionNameTag } from './section-name.js'; import { bindLayersRename } from './layers-rename.js'; import { bindCodeFile } from './code-file.js'; import { bindCodeChanges } from './code-changes.js'; import { drawPhoneEmpty, showAllOnMobile, bindPhoneEmpty } from './phone-empty.js'; import { keep as keepPicked, give as givePicked } from './preview-return.js';
 import { openAnnouncementBar, keepSiteAnnouncement, withSiteAnnouncement } from './announcement-bar.js';
 import { openHeaderFixed, keepSiteHeaderFixed, withSiteHeaderFixed } from './header-fixed.js';
 import { openInfoBar, keepSiteInfo, withSiteInfo, infoSeed } from './info-bar.js';
@@ -11841,13 +11841,14 @@ async function writePageHtml(back, start) {
   const { name, text } = exportHtmlFile(out, css, page);
   const fonts = await embedFonts(text, fetch);
   const saved = saveFile(fonts.html, name, 'text/html');
-  return { name: saved, text: `Exported ${saved}${shrinkNote(shrunk)}${fontsNote(fonts)}${leftOutNote(left)}` };
+  const more = left.length ? `${left.length} video${left.length === 1 ? '' : 's'} could not go in the file: upload ${left.length === 1 ? 'it' : 'them'} again.` : '';
+  return { name: saved, text: `Exported ${saved}${shrinkNote(shrunk)}${fontsNote(fonts)}${leftOutNote(left)}`, more };
 }
 // Export Markdown: the page's words and pictures as <page title>.md; what it cannot hold is named (export-markdown.js).
 function writePageMarkdown() {
   if (editing) finishTextEdit();
   const left = [], name = saveFile(pageMarkdown(model, left), fileName(model.title, 'md'), 'text/markdown');
-  return { name, text: markdownNote(name, left) };
+  return { name, text: markdownNote(name, left), more: left.length ? `Left out: ${left.join(', ')}.` : '' };
 }
 $('export').addEventListener('click', async () => {
   const got = await writePageHtml($('export'));
@@ -11873,19 +11874,36 @@ bindExportSite({ read: () => { if (editing) finishTextEdit(); return model; }, c
 // The Export dialog (export-dialog.js): the Pages menu's Export… row and Find an action open it; it writes as the
 // developer menu's buttons do, then shows what it saved at the bottom of the window. Publish and include hands the made
 // pages not yet published as include: the check and the zip take them, and they are marked Published once it is saved.
+// When the zip takes the open page, made here, with unsaved changes, it is saved first (Save's path, so another tab's
+// save still asks), so the zip, the Published mark and a reload show one version; a save that does not go through stops
+// the export before a byte is written or a page marked.
+const savesFirst = (include) => !!page && isMade(page) && isDirty() && exportPages(include).some((p) => p.name === page);
 const exportDialog = bindExportDialog({
   result: exportResult,
   names: (folders, include) => siteExportNames(readForExport(), page, folders, include),
   made: () => unpublishedPages(),
+  unsaved: (include) => (savesFirst(include) ? pageTitle() : null),
   told: (t) => { note(t); updateUi(); },
   fallback: () => $('pages-toggle'),
   write: {
     site: async (opts, back, start) => {
-      const open = readForExport(), include = opts.include || [];
+      const include = opts.include || [];
+      readForExport();
       if (!(await exportCheck(exportPages(include).map(({ name }) => name ?? null), back, true, include))) return null;
+      let savedFirst = null;
+      if (savesFirst(include)) {
+        // false: the browser would not keep it (storage full or blocked); null: another tab's save was asked about and not settled.
+        const title = pageTitle(), kept = await saveAsked();
+        if (kept === false) return { stopped: `Not exported: your changes to ${title} could not be saved in this browser, so nothing was exported or marked Published. To keep them, export a Page file${include.includes(page) ? '; to export the rest, pick Export without them' : ''}.` };
+        if (!kept || isDirty()) return { stopped: `Not exported: ${title} was not saved, so nothing was exported or marked Published.` };
+        savedFirst = title;
+      }
       start();
-      const got = await writeSiteZip(open, page, opts);
-      if (include.length && !publishPages(include)) for (const k of ['text', 'more']) got[k] += '; this browser would not keep them marked Published';
+      const titles = unpublishedPages().filter((p) => include.includes(p.name)).map((p) => p.title);
+      const got = await writeSiteZip(readForExport(), page, opts);
+      got.savedFirst = savedFirst;
+      got.published = titles;
+      if (include.length && !publishPages(include)) { got.notKept = true; got.text += '; this browser would not keep them marked Published'; }
       return got;
     },
     onefile: (back, start) => { start(); return writeOneFile(readForExport(), page); },

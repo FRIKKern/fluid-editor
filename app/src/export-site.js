@@ -192,11 +192,11 @@ export function bindExportSite({ read, current, told, check }) {
 export const siteExportNames = async (open, current, folders, include = []) =>
   siteArchiveNames([...await siteModels(current, open, undefined, include), missingModel('', { files: true })], folders, include);
 
-// Export Site's zip, saved: { name, pages, titles, leftOut, llms, sitemap, feed, text }. address and mappings as askSiteAddress
-// (or the Export dialog, export-dialog.js) gives them; include: the made pages to take though not yet published. titles:
-// each page's title in the zip, Page Not Found last; leftOut: the titles of the made pages it goes without. text is the
-// editor's note, with sizes, fonts and pictures made smaller, and the pages left out; more: the same without the pages
-// left out (the Export dialog's result names them in its first line).
+// Export Site's zip, saved: { name, pages, titles, leftOut, copies, llms, sitemap, feed, bytes, text }. address and mappings as
+// askSiteAddress (or the Export dialog, export-dialog.js) gives them; include: the made pages to take though not yet published.
+// titles: each page's title in the zip, Page Not Found last; leftOut: the titles of the made pages it goes without; copies:
+// its Markdown copies; bytes: the zip's size. text is the editor's note, with sizes, fonts and pictures made smaller, and
+// the pages left out; the Export dialog says the same in plain words (siteMoreLine).
 export async function writeSiteZip(open, current, { folders = false, address = '', mappings, include = [] } = {}) {
   const names = await siteExportNames(open, current, folders, include);
   const { files: html, saved, shrunk, sum, models } = await siteExport(open, current, { folders, address, mappings, include });
@@ -209,8 +209,9 @@ export async function writeSiteZip(open, current, { folders = false, address = '
   const zip = zipFiles(files);
   const name = saveFile(zip, fileName(siteTitle, 'zip'), 'application/zip');
   const has = (n) => files.some((f) => f.name === n);
-  const left = leftOutLine(leftOut), note = zipNote(name, models.length, zip.length, saved, files.filter((f) => f.name.endsWith('.md')).length);
-  const tail = `${shrinkNote(shrunk)}${fontsNote(sum)}`, text = `${note}${left ? `; ${left}` : ''}${tail}`;
+  const copies = files.filter((f) => f.name.endsWith('.md')).length;
+  const left = leftOutLine(leftOut), note = zipNote(name, models.length, zip.length, saved, copies);
+  const text = `${note}${left ? `; ${left}` : ''}${shrinkNote(shrunk)}${fontsNote(sum)}`;
   const titles = models.map((m) => m.title || 'Untitled');
-  return { name, pages: models.length, titles, leftOut, llms: has('llms.txt'), sitemap: has('sitemap.xml'), feed: has('feed.xml'), text, more: `${note}${tail}` };
+  return { name, pages: models.length, titles, leftOut, copies, llms: has('llms.txt'), sitemap: has('sitemap.xml'), feed: has('feed.xml'), bytes: zip.length, text };
 }

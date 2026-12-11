@@ -1,7 +1,7 @@
 // The Export dialog (export-dialog.js; ours, not read on the oracle), the whole way through, by keyboard and by mouse:
 // the Pages menu's Export… row opens it, its choices, Tab trap, Escape and focus return; Whole site with an address
 // saves a real zip (read back here: its pages, llms.txt and a sitemap whose <loc>s stay on the address) and says so in
-// words at the bottom of the window; Whole site in one file by mouse; Cmd+K's export commands are live and two run
+// plain words at the bottom of the window, never the file names inside; Whole site in one file by mouse; Cmd+K's export commands are live and two run
 // with Enter; a failed export says so in an alert. Downloads are caught at the anchor's click, their bytes read back.
 import { BASE } from '../../lib/base.mjs';
 
@@ -85,8 +85,9 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
   })()`);
   waitDone();
   const zipDone = read();
-  add('Export: Whole site by keyboard closes the dialog and shows "Saved your-site-title.zip · 6 pages, llms.txt, sitemap" in a status line, the focus back on Pages',
-    !zipDone.open && zipDone.state === 'saved' && !zipDone.idle && zipDone.shown && /^Saved your-site-title\.zip · \d+ pages, llms\.txt, sitemap/.test(zipDone.status)
+  add('Export: Whole site by keyboard closes the dialog and shows "Saved your-site-title.zip · 6 pages" and "a page list for search engines" in a status line, no file names, the focus back on Pages',
+    !zipDone.open && zipDone.state === 'saved' && !zipDone.idle && zipDone.shown && /^Saved your-site-title\.zip · \d+ pages(?!,)/.test(zipDone.status)
+      && zipDone.status.includes('a page list for search engines') && !/llms\.txt|sitemap|styles kept/.test(zipDone.status)
       && !zipDone.alert && zipDone.focus === 'pages-toggle' && JSON.stringify(zipDone.saved) === '["your-site-title.zip"]', JSON.stringify(zipDone));
   add('Export: two Enter presses while loading page names save one zip',
     zipDone.saved.length === 1, JSON.stringify(zipDone.saved));

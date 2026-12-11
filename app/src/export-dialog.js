@@ -1,7 +1,7 @@
 // Export (ours, not read on the oracle): one dialog for every export an author makes, opened from the Pages menu's
 // Export… row (page-list.js) or from Find an action (Cmd+K, action-find.js). Its markup is in index.html (#export-dialog),
 // so Find an action finds its choices while it is closed, as it finds the View menu's (#2045's usable()).
-//   What to export: a radio group. Whole site (a .zip of every page with Markdown copies and llms.txt),
+//   What to export: a radio group. Whole site (a .zip of every page, with a Markdown copy of each and llms.txt),
 //   Whole site in one file (export-onefile.js), This page as HTML, This page as Markdown and Page file. ArrowDown/ArrowRight and
 //   ArrowUp/ArrowLeft move the choice round (it follows the focus), Home and End go to the ends; only the chosen one is in
 //   the Tab order.
@@ -12,14 +12,20 @@
 //   unpublishedPages), those pages by name and two radios: Publish and include (the default: they go in the zip, links
 //   to them working, and are marked Published once it is saved) or Export without them (the zip leaves them out, and
 //   the result says so). With none, the dialog is as it was.
+//   Above those, only when the zip takes the open page, made here, and it has unsaved changes (unsaved(include)): a line
+//   saying Export saves them first. Export then saves the page (the Save button's path) before it writes the zip, so the
+//   zip, the Published mark and what a reload shows are one version. A save that does not go through stops the export:
+//   nothing is written or marked Published, and the result says so with a way on.
+//   The words are an author's: what each export is for and what it holds, not the file names inside it.
 //   One primary button whose words say what it saves (Export site, Export one file, Export HTML, Export Markdown), and Cancel.
 // The dialog is modal (aria-modal, labelled by its heading): Tab and Shift+Tab go round inside it, Escape or a press on the
 // shade cancels, and the focus goes back to what opened it (the Pages button when the Pages menu did). A choice picked from
 // Find an action opens the dialog on it with the focus on the primary button, so Enter saves.
 // After Export the dialog closes and the result shows in words at the bottom of the window (#export-result): a status
 // while it works ('Exporting the site…', only once the export check has let it go ahead, export-check.js), then
-// 'Saved how-fluid-engine-works.zip · 6 pages, llms.txt, sitemap' (and '· left out Garden Club, made in this browser and
-// not published' when the zip goes without one) with what the zip holds and the editor's longer note under it, or
+// 'Saved how-fluid-engine-works.zip · 6 pages' (and '· left out Garden Club, made in this browser and not published' when
+// the zip goes without one) with what the zip holds in plain words under it (siteMoreLine; the editor's longer note with
+// sizes, fonts and pictures goes to its notes), 'Not exported: …' when the export was cancelled or a save first failed, or
 // 'Export failed: …. Nothing was saved.' as an alert. Each starts with a mark and a word
 // (Saved, Export failed, Not exported), never with colour alone. Saved clears after 10 s; other results stay until Dismiss or the next export.
 // The writing itself is the developer menu's (export-site.js writeSiteZip, export-onefile.js writeOneFile, editor.js
@@ -30,24 +36,25 @@ import { keptFolders, keepFolders } from './export-folders.js';
 
 // [kind, the choice's name, what it saves, the primary button's words, the status while it works]
 export const EXPORT_KINDS = [
-  ['site', 'Whole site', 'A .zip of every page, with Markdown copies and llms.txt', 'Export site', 'Exporting the site…'],
-  ['onefile', 'Whole site in one file', 'One .html file whose links switch between the pages', 'Export one file', 'Exporting the site as one file…'],
+  ['site', 'Whole site', 'Every page in a .zip, ready to put on your web host', 'Export site', 'Exporting the site…'],
+  ['onefile', 'Whole site in one file', 'One .html file that holds every page, to open or send', 'Export one file', 'Exporting the site as one file…'],
   ['html', 'This page as HTML', 'One .html file of the page you are editing', 'Export HTML', 'Exporting this page…'],
   ['md', 'This page as Markdown', 'Its words and pictures as a .md file', 'Export Markdown', 'Exporting this page as Markdown…'],
   ['pagefile', 'Page file (.json)', 'An editable copy you can open again later', 'Download page file', 'Preparing the page file…'],
 ];
 const KIND = Object.fromEntries(EXPORT_KINDS.map(([k, ...rest]) => [k, rest]));
 
+// 'A', 'A and B', 'A, B and C'.
+const andList = (t) => (t.length > 1 ? `${t.slice(0, -1).join(', ')} and ${t.at(-1)}` : t[0] || '');
 // 'left out Garden Club and Our Team, made in this browser and not published': the made pages a zip goes without.
-export const leftOutLine = (titles) => titles.length
-  ? `left out ${titles.length > 1 ? `${titles.slice(0, -1).join(', ')} and ${titles.at(-1)}` : titles[0]}, made in this browser and not published` : '';
-// What was saved, in one line: 'Saved how-fluid-engine-works.zip · 6 pages, llms.txt, sitemap', and the made pages the
-// zip went without: '· left out Garden Club, made in this browser and not published' (export-site.js leftOutLine).
-// got: { name, pages, leftOut, llms, sitemap, feed } as the writers give it; kind as EXPORT_KINDS names it.
+export const leftOutLine = (titles) => titles.length ? `left out ${andList(titles)}, made in this browser and not published` : '';
+// What was saved, in one line: 'Saved how-fluid-engine-works.zip · 6 pages', and the made pages the zip went without:
+// '· left out Garden Club, made in this browser and not published' (export-site.js leftOutLine). What else the zip holds
+// is said in words under it (siteMoreLine), never as file names.
+// got: { name, pages, leftOut } as the writers give it; kind as EXPORT_KINDS names it.
 export function savedLine(kind, got) {
   const n = (k) => `${k} page${k === 1 ? '' : 's'}`;
-  const parts = kind === 'site' ? [n(got.pages), got.llms && 'llms.txt', got.sitemap && 'sitemap', got.feed && 'feed']
-    : kind === 'onefile' ? [`${n(got.pages)} in one file`] : [];
+  const parts = kind === 'site' ? [n(got.pages)] : kind === 'onefile' ? [`${n(got.pages)} in one file`] : [];
   const more = parts.filter(Boolean).join(', ');
   const left = kind === 'site' ? leftOutLine(got.leftOut || []) : '';
   return `Saved ${got.name}${more ? ` · ${more}` : ''}${left ? ` · ${left}` : ''}`;
@@ -55,8 +62,27 @@ export function savedLine(kind, got) {
 // What a site zip holds, by page title: 'Holds How Fluid Engine works, About, … and Page Not Found.' ('' with no titles).
 export function holdsLine(got) {
   const t = got?.titles || [];
-  return t.length ? `Holds ${t.length > 1 ? `${t.slice(0, -1).join(', ')} and ${t.at(-1)}` : t[0]}.` : '';
+  return t.length ? `Holds ${andList(t)}.` : '';
 }
+// A size as an author reads it: '24 KB', '1.3 MB'.
+export const sizeWords = (bytes) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024)).toLocaleString('en-US')} KB`
+  : `${(bytes / 1024 / 1024).toLocaleString('en-US', { maximumFractionDigits: 1 })} MB`);
+// Under a site zip's Saved line, in plain words: the pages it holds, the extras it carries, its size, then what the
+// export did to the pages made here. got: writeSiteZip's { titles, copies, sitemap, feed, bytes } and the editor's
+// { savedFirst, published, notKept }: the title saved first, the titles marked Published, true when the browser would
+// not keep that mark.
+// 'Holds How Fluid Engine works, About and Page Not Found. Also inside: a text copy of each page, a page list for search
+//  engines and a feed for readers. 1.3 MB in all. Your changes to Our Bakery were saved first. Our Bakery is marked Published.'
+export function siteMoreLine(got) {
+  const extras = [got.copies && 'a text copy of each page', got.sitemap && 'a page list for search engines', got.feed && 'a feed for readers'].filter(Boolean);
+  const pub = got.published || [];
+  return [holdsLine(got), extras.length && `Also inside: ${andList(extras)}.`, got.bytes && `${sizeWords(got.bytes)} in all.`,
+    got.savedFirst && `Your changes to ${got.savedFirst} were saved first.`,
+    pub.length && (got.notKept ? `This browser would not keep ${andList(pub)} marked Published, so ${pub.length > 1 ? 'they stay' : 'it stays'} Not Published.`
+      : `${andList(pub)} ${pub.length > 1 ? 'are' : 'is'} marked Published.`)].filter(Boolean).join(' ');
+}
+// The line in the dialog when Export saves the open page first: 'Our Bakery has changes you have not saved. Export site saves them first.'
+export const unsavedLine = (title) => `${title} has changes you have not saved. Export site saves them first.`;
 
 // A failure in plain words: 'Export failed: <why>. Nothing was saved.' The why is the error's own message, its first line,
 // without a trailing stop; none at all reads 'something went wrong'.
@@ -110,9 +136,11 @@ export function bindExportResult(root = document.getElementById('export-result')
 // pagefile(back, start) }, each giving what it saved ({ name, pages, … , text }) or null when the export check was cancelled.
 // Each calls start() once the check has let it go ahead (after the author's Export anyway when the check asked), and the
 // working status shows only then. names(folders, include): the site's page files, which the mappings are checked against.
-// made(): the made pages not yet published, [{ name, title }]. told(text): the editor's own note. fallback: where the focus
-// goes back when what opened the dialog is gone (the Pages button).
-export function bindExportDialog({ write, names, made = () => [], told, fallback, host = document.getElementById('export-dialog'), result = bindExportResult() }) {
+// made(): the made pages not yet published, [{ name, title }]. unsaved(include): the open page's title when a zip taking
+// include takes it, it is made here and it has unsaved changes (write.site saves it first), else null. A write may give
+// { stopped } instead: the Not exported line to show. told(text): the editor's own note. fallback: where the focus goes
+// back when what opened the dialog is gone (the Pages button).
+export function bindExportDialog({ write, names, made = () => [], unsaved = () => null, told, fallback, host = document.getElementById('export-dialog'), result = bindExportResult() }) {
   const box = host.querySelector('[role="dialog"]');
   const picks = [...host.querySelectorAll('[data-export-kind]')];
   const go = host.querySelector('#export-go'), siteBox = host.querySelector('#export-site-options');
@@ -121,9 +149,17 @@ export function bindExportDialog({ write, names, made = () => [], told, fallback
   const maps = host.querySelector('#export-mappings'), mapsWhy = host.querySelector('#export-mappings-why'), mapsTip = mapsWhy.textContent;
   const madeBox = host.querySelector('#export-made'), madeList = host.querySelector('#export-made-list');
   const madeInclude = host.querySelector('#export-made-include'), madeLeave = host.querySelector('#export-made-leave');
+  const unsavedNote = host.querySelector('#export-unsaved');
   let kind = 'site', back = null, pages = [], working = false, unpublished = [];
   // The made pages the zip takes: all of them with Publish and include, none with Export without them.
   const included = () => (unpublished.length && madeInclude.checked ? unpublished.map((p) => p.name) : []);
+  // The line saying Export saves the open page first, shown only while the zip would take it.
+  const showUnsaved = () => {
+    let title = null;
+    try { title = unsaved(included()); } catch { title = null; }
+    unsavedNote.hidden = !title;
+    unsavedNote.textContent = title ? unsavedLine(title) : '';
+  };
 
   const choose = (k, focus) => {
     kind = k;
@@ -163,6 +199,7 @@ export function bindExportDialog({ write, names, made = () => [], told, fallback
     madeBox.hidden = !unpublished.length;
     madeList.textContent = unpublished.map((p) => p.title).join(', ');
     madeInclude.checked = true; madeLeave.checked = false;
+    showUnsaved();
     host.hidden = false;
     choose(pick || kind, !pick);
     if (pick) go.focus();
@@ -206,8 +243,8 @@ export function bindExportDialog({ write, names, made = () => [], told, fallback
       const start = () => result.busy(KIND[doing][3]);
       const got = doing === 'site' ? await write.site(opts, opener, start) : await write[doing](opener, start);
       if (!got) { result.stopped('Not exported: the export was cancelled. Nothing was saved.'); return; }
-      const holds = doing === 'site' ? holdsLine(got) : '', more = got.more ?? got.text;
-      result.saved(savedLine(doing, got), holds ? `${holds} ${more ?? ''}`.trim() : more);
+      if (got.stopped) { result.stopped(got.stopped); return; }
+      result.saved(savedLine(doing, got), doing === 'site' ? siteMoreLine(got) : got.more || '');
       if (got.text) told?.(got.text);
     } catch (err) {
       const line = failedLine(err);
@@ -224,7 +261,7 @@ export function bindExportDialog({ write, names, made = () => [], told, fallback
     if (e.target.closest('#export-go')) run();
   });
   folders.addEventListener('change', () => loadNames());
-  madeBox.addEventListener('change', () => loadNames());
+  madeBox.addEventListener('change', () => { showUnsaved(); loadNames(); });
   maps.addEventListener('input', () => checkMaps());
   address.addEventListener('input', () => { if (address.hasAttribute('aria-invalid')) { address.removeAttribute('aria-invalid'); addressWhy.textContent = addressTip; } });
   host.addEventListener('keydown', (e) => {
