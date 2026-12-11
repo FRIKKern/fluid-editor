@@ -766,6 +766,9 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 
 /* The floating text toolbar (app/src/text-bar.js). */
 .text-bar { position: absolute; z-index: 11; }
+/* The text bar is as wide as its tools wherever it stands, so a bar near the stage's right edge is not squeezed (its style
+   label wrapped) but measured whole and slid left to fit (text-bar-fit.js place, ours). */
+#text-bar { width: max-content; }
 .text-bar[hidden] { display: none; }
 .tx-row { display: flex; align-items: center; height: 44px; padding: 0 6px; background: #fff; border-radius: 6px; box-shadow: rgba(0, 0, 0, 0.08) 0 0 1px 0; }
 .tx-btn { width: 40px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 3px; background: transparent; color: #0e0e0e; cursor: pointer; }
