@@ -185,6 +185,10 @@ for (const [label, dir, dc, dr] of [['e 2 cols', 'e', 2, 0], ['s 2 rows', 's', 0
   add(`Video resize ${label}`, got.join() === want.join(), `${got.join()} want ${want.join()}`);
 }
 
-console.log(`Image modes: ${pass} of ${total} checks match`);
+// The rows this check runs. A row added or dropped changes the total, and the check fails until CASES says so; then
+// npm run check (check-cases-total) fails until parity/image-check.json is stored again. Nine rows came in on 12-01 with
+// the stored file left at 48, and nothing said so for ten days.
+const CASES = 57;
+console.log(`Image modes: ${pass} of ${total} checks match${total === CASES ? '' : ` (expected ${CASES} cases)`}`);
 writeFileSync(new URL('../parity/image-check.json', import.meta.url), JSON.stringify({ check: 'image Fit, Fill and Shape', tolerance: 1, pass, total, results }, null, 2) + '\n');
-if (!total || pass !== total) process.exitCode = 1;
+if (!total || pass !== total || total !== CASES) process.exitCode = 1;
