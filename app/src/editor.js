@@ -27,6 +27,7 @@ import { runPropsKey, sayProps } from './props-keys.js';
 import { copyDesign, pasteDesign, takesDesign, designNote, isDesignPasteKey } from './design-clip.js';
 import { removeSelection } from './block-cut.js'; import { blockTrash, placeBack } from './block-trash.js';
 import { undoToast } from './undo-toast.js';
+import { failLine } from './fail-line.js';
 import { revertBlock, revertable } from './block-revert.js';
 import { isPlaceKey, PLACE_STEP } from './paste-place.js';
 import { isLockKey, anyLocked, toggleLocked, lockHeldKey, blocksStack, dragIds, sayLocked, phoneMoveHeld, LOCK_ICON, LOCK_NOTE } from './block-lock.js';
@@ -280,6 +281,8 @@ let saveConflict = null; // Save asks first when another tab saved this page sin
 // The 'Removed …' note with its Undo at the canvas's foot after a section or blocks go (undo-toast.js).
 const removedNote = undoToast({ host: stage, top: () => [undoStack.length, undoStack.at(-1)], undo: () => { undo(); updateUi(); } });
 window.addEventListener('keydown', removedNote.key, true);
+// The failure line in the same spot (fail-line.js): Save or a file that failed says so on screen, not only in the inspector.
+const failNote = failLine({ host: stage });
 const notes = [];
 let doc = null;
 let win = null;
@@ -335,6 +338,13 @@ const drawRows = (sid) => { feEl(sid).style.gridTemplateRows = `repeat(${S(sid).
 function note(text) {
   notes.unshift(text);
   notes.length = Math.min(notes.length, 6);
+  failNote.noted(); // the author's next action went through: the failure line goes (fail-line.js)
+}
+// A failure the author caused or must act on: the inspector's note, and the same in plain words on screen (fail-line.js).
+function fail(text) {
+  note(text);
+  removedNote.hide();
+  failNote.show(text);
 }
 
 // force: a drop that moves nothing is still an undo step on the oracle (GROUPRESIZE.json, TEXTUNDO.json).
@@ -4091,9 +4101,9 @@ blockPanel.addEventListener('change', async (e) => {
   }
   const file = t.files[0];
   if (!file) return;
-  if (file.size > 20 * 1024 * 1024) { t.value = ''; note('That picture is over 20 MB'); updateUi(); return; }
+  if (file.size > 20 * 1024 * 1024) { t.value = ''; fail('That picture is over 20 MB'); updateUi(); return; }
   const pic = await readPicture(file).catch(() => null);
-  if (!pic) { t.value = ''; note('That file is not a picture'); updateUi(); return; }
+  if (!pic) { t.value = ''; fail('That file is not a picture'); updateUi(); return; }
   setButton((b) => { b.compareSrc = pic.src; }, 'After picture added');
   renderBlockPanel();
 }, true);
@@ -5944,9 +5954,9 @@ blockPanel.addEventListener('change', async (e) => {
   if (s) { setEmbedThumb((b) => { if (s.checked) b.embedThumb = true; else { delete b.embedThumb; delete b.embedThumbSrc; } }, 'Embed thumbnail'); return; }
   const tf = e.target.closest('input[data-embed-thumb-file]');
   if (!tf || !tf.files[0]) return;
-  if (tf.files[0].size > 20 * 1024 * 1024) { tf.value = ''; note('That picture is over 20 MB'); updateUi(); return; }
+  if (tf.files[0].size > 20 * 1024 * 1024) { tf.value = ''; fail('That picture is over 20 MB'); updateUi(); return; }
   const pic = await readPicture(tf.files[0]).catch(() => null);
-  if (!pic) { tf.value = ''; note('That file is not a picture'); updateUi(); return; }
+  if (!pic) { tf.value = ''; fail('That file is not a picture'); updateUi(); return; }
   setEmbedThumb((b) => { b.embedThumbSrc = pic.src; }, 'Embed thumbnail picture');
 });
 blockPanel.addEventListener('click', (e) => {
@@ -6465,7 +6475,7 @@ blockPanel.addEventListener('click', (e) => {
     if (!host || host.firstChild) return;
     openFrameView(host, B(sel.sid, sel.bid)?.video?.src, {
       onUse: (frame) => setVideo((v) => { v.thumbSrc = frame.src; }, 'Video thumbnail'),
-      onFail: () => { note('Could not read a frame'); updateUi(); },
+      onFail: () => { fail('Could not read a frame'); updateUi(); },
     });
   }
   else setVideo((v) => { for (const k of ['src', 'name', 'length', 'size', 'natural', 'aspect', 'autoPlay', 'loop', 'muted', 'controls', 'start', 'end', 'startRate', 'endScreen', 'endLabel', 'endHref']) delete v[k]; }, 'Video removed');
@@ -6483,9 +6493,9 @@ blockPanel.addEventListener('change', async (e) => {
   if (tf) {
     e.stopImmediatePropagation();
     if (!tf.files[0]) return;
-    if (tf.files[0].size > 20 * 1024 * 1024) { tf.value = ''; note('That picture is over 20 MB'); updateUi(); return; }
+    if (tf.files[0].size > 20 * 1024 * 1024) { tf.value = ''; fail('That picture is over 20 MB'); updateUi(); return; }
     const pic = await readPicture(tf.files[0]).catch(() => null);
-    if (!pic) { tf.value = ''; note('That file is not a picture'); updateUi(); return; }
+    if (!pic) { tf.value = ''; fail('That file is not a picture'); updateUi(); return; }
     setVideo((v) => { v.thumbSrc = pic.src; }, 'Video thumbnail');
     return;
   }
@@ -6494,12 +6504,12 @@ blockPanel.addEventListener('change', async (e) => {
   e.stopImmediatePropagation();
   const file = f.files[0];
   if (!file) return;
-  if (!file.type.startsWith('video/')) { note('That file is not a video'); updateUi(); return; }
+  if (!file.type.startsWith('video/')) { fail('That file is not a video'); updateUi(); return; }
   const src = URL.createObjectURL(file);
   const probe = document.createElement('video');
   probe.src = src;
   const meta = await new Promise((res) => { probe.onloadedmetadata = () => res(true); probe.onerror = () => res(false); });
-  if (!meta) { URL.revokeObjectURL(src); note('That video cannot be played here'); updateUi(); return; }
+  if (!meta) { URL.revokeObjectURL(src); fail('That video cannot be played here'); updateUi(); return; }
   // A recorded clip can say its length is Infinity until the end is sought; a second at most.
   if (!Number.isFinite(probe.duration)) await new Promise((res) => { probe.ondurationchange = () => Number.isFinite(probe.duration) && res(); setTimeout(res, 1000); probe.currentTime = 1e9; });
   setVideo((v) => { v.src = src; v.name = file.name; v.length = clipLength(probe.duration); v.size = file.size; v.natural = probe.videoWidth / probe.videoHeight || undefined; if (!v.natural) delete v.natural; delete v.start; delete v.end; }, 'Video added');
@@ -6538,7 +6548,7 @@ blockPanel.addEventListener('click', (e) => {
     renderShapePop();
     return;
   }
-  if (a.dataset.imageAct === 'download') { const b = B(sel.sid, sel.bid); downloadPicture(b?.src, b?.filename).then((name) => { note(name ? `Downloaded ${name}` : 'That picture could not be read'); updateUi(); }); return; }
+  if (a.dataset.imageAct === 'download') { const b = B(sel.sid, sel.bid); downloadPicture(b?.src, b?.filename).then((name) => { (name ? note : fail)(name ? `Downloaded ${name}` : 'That picture could not be read'); updateUi(); }); return; }
   setButton((b) => { delete b.src; delete b.aspect; delete b.tint; b.empty = true; }, 'Image removed');
   renderBlockPanel();
 });
@@ -6548,9 +6558,9 @@ blockPanel.addEventListener('change', async (e) => {
   e.stopImmediatePropagation();
   const file = f.files[0];
   if (!file) return;
-  if (file.size > 20 * 1024 * 1024) { f.value = ''; note('That picture is over 20 MB'); updateUi(); return; }
+  if (file.size > 20 * 1024 * 1024) { f.value = ''; fail('That picture is over 20 MB'); updateUi(); return; }
   const pic = await readPicture(file).catch(() => null);
-  if (!pic) { f.value = ''; note('That file is not a picture'); updateUi(); return; }
+  if (!pic) { f.value = ''; fail('That file is not a picture'); updateUi(); return; }
   setButton((b) => { b.src = pic.src; b.aspect = pic.aspect; b.filename = file.name; keepTint(b, 'tint', pic.tint); delete b.empty; }, 'Image replaced');
   renderBlockPanel();
 }, true);
@@ -8454,7 +8464,7 @@ function alignGroup(kind) {
 function distributeGroup(axis) {
   const L = [sel.bid, ...(sel.more || [])].map((id) => lay(B(sel.sid, id)));
   const r = distributeAreas(L.map((l) => l.area), axis);
-  if (!r.areas) { note(`Distribute ${axis === 'v' ? 'Vertically' : 'Horizontally'}: ${r.why}`); updateUi(); return; }
+  if (!r.areas) { fail(`Distribute ${axis === 'v' ? 'Vertically' : 'Horizontally'}: ${r.why}`); updateUi(); return; }
   L.forEach((l, k) => { l.area = r.areas[k]; });
   growRows(S(sel.sid));
 }
@@ -8927,9 +8937,9 @@ sectionPanel.addEventListener('change', async (e) => {
   const input = e.target.closest('input[data-art-image]');
   if (!input?.files[0] || !S(secSid())?.bgArt) return;
   const s = S(secSid()), before = JSON.stringify(model);
-  if (input.files[0].size > 20 * 1024 * 1024) { note('That picture is over 20 MB'); updateUi(); return; }
+  if (input.files[0].size > 20 * 1024 * 1024) { fail('That picture is over 20 MB'); updateUi(); return; }
   const pic = await readPicture(input.files[0]).catch(() => null);
-  if (!pic) { note('That file is not a picture'); updateUi(); return; }
+  if (!pic) { fail('That file is not a picture'); updateUi(); return; }
   s.bgArt = { ...s.bgArt, set: { ...s.bgArt.set, custom: pic.src } };
   commit(before, 'Art image set');
   renderPanel(); if (editSid) renderSectionPanel();
@@ -8965,7 +8975,7 @@ for (const host of [panel, sectionPanel]) {
   wireBgGradient(host, bgCtx); // Background > Gradient's bar, Angle and type (section-bg-gradient.js)
   wireBgPattern(host, bgCtx); // Background > Pattern's kind, Size and Opacity (section-bg-pattern.js)
   wireBgKenBurns(host, bgCtx); // Background > Image > Slow Zoom (section-bg-kenburns.js)
-  wireBgSlides(host, { ...bgCtx, read: (f) => readPicture(f), refuse: (t) => { note(t); updateUi(); } }); // Background > Slideshow (section-bg-slides.js)
+  wireBgSlides(host, { ...bgCtx, read: (f) => readPicture(f), refuse: (t) => { fail(t); updateUi(); } }); // Background > Slideshow (section-bg-slides.js)
   host.addEventListener('click', (e) => {
     const a = e.target.closest('[data-sbg]');
     if (!a || !secSid()) return;
@@ -8988,9 +8998,9 @@ for (const host of [panel, sectionPanel]) {
     const fb = e.target.closest('input[data-sbg-fallback]');
     if (fv && fv.files[0] && secSid()) { await setSectionBgVideo(fv.files[0], 'Section background video set'); return; }
     if (fb && fb.files[0] && secSid()) {
-      if (fb.files[0].size > 20 * 1024 * 1024) { note('That picture is over 20 MB'); updateUi(); return; }
+      if (fb.files[0].size > 20 * 1024 * 1024) { fail('That picture is over 20 MB'); updateUi(); return; }
       const pic = await readPicture(fb.files[0]).catch(() => null);
-      if (!pic) { note('That file is not a picture'); updateUi(); return; }
+      if (!pic) { fail('That file is not a picture'); updateUi(); return; }
       const before = JSON.stringify(model), s = S(secSid());
       s.bgFallback = pic.src; renderSectionDom(s.id); commit(before, 'Section mobile fallback image set');
       return;
@@ -9002,9 +9012,9 @@ for (const host of [panel, sectionPanel]) {
 }
 // Add an Image, Add a Video and a file dropped on the Background tab (section-bg-drop.js): one undo step each.
 async function setSectionBgImage(file, step) {
-  if (file.size > 20 * 1024 * 1024) { note('That picture is over 20 MB'); updateUi(); return; }
+  if (file.size > 20 * 1024 * 1024) { fail('That picture is over 20 MB'); updateUi(); return; }
   const pic = await readPicture(file).catch(() => null);
-  if (!pic) { note('That file is not a picture'); updateUi(); return; }
+  if (!pic) { fail('That file is not a picture'); updateUi(); return; }
   const s = S(secSid());
   if (!s) return;
   const before = JSON.stringify(model);
@@ -9013,14 +9023,14 @@ async function setSectionBgImage(file, step) {
 async function setSectionBgVideo(file, step) {
   const src = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(file); });
   const secs = src && await new Promise((ok) => { const v = document.createElement('video'); v.onloadedmetadata = () => ok(v.duration); v.onerror = () => ok(null); v.src = src; });
-  if (!secs) { note('That file is not a video'); updateUi(); return; }
-  if (secs > 60) { note('That video is over 1 minute'); updateUi(); return; }
+  if (!secs) { fail('That file is not a video'); updateUi(); return; }
+  if (secs > 60) { fail('That video is over 1 minute'); updateUi(); return; }
   const s = S(secSid());
   if (!s) return;
   const before = JSON.stringify(model);
   s.bgVideo = src; renderSectionDom(s.id); commit(before, step);
 }
-bindSectionBgDrop(sectionPanel, { image: (f) => setSectionBgImage(f, 'Background image dropped'), video: (f) => setSectionBgVideo(f, 'Background video dropped'), refuse: (t) => { note(t); updateUi(); } });
+bindSectionBgDrop(sectionPanel, { image: (f) => setSectionBgImage(f, 'Background image dropped'), video: (f) => setSectionBgVideo(f, 'Background video dropped'), refuse: (t) => { fail(t); updateUi(); } });
 function chromeSid() { return editSid || sel?.sid || (chromeKeys.alone() && chromeKeys.sid()) || hoverSid; }
 // Which of the section's panels is open: Layers, Add Block, Edit Section's or View Layouts'.
 function chromeOpen(sid) {
@@ -9974,7 +9984,7 @@ siteStyles.addEventListener('click', (e) => {
   // A padlock keeps its colour through Shuffle (palette-locks.js); a lock is panel state, so it adds no undo step.
   const lock = e.target.closest('[data-pal-lock]');
   if (lock) { pal.locks = toggleLock(pal.locks, lock.dataset.palLock); renderSsPanel(); return; }
-  if (e.target.closest('[data-pal-shuffle]')) { const p = lockedShuffle(palette(), Math.random, e.shiftKey ? [...pal.locks, 'accent'] : pal.locks); if (p) setPalette(p, 'Shuffle palette'); else note('No readable palette fits the locked colours'); return; }
+  if (e.target.closest('[data-pal-shuffle]')) { const p = lockedShuffle(palette(), Math.random, e.shiftKey ? [...pal.locks, 'accent'] : pal.locks); if (p) setPalette(p, 'Shuffle palette'); else fail('No readable palette fits the locked colours'); return; }
   const fromImg = e.target.closest('[data-pal-img]');
   if (fromImg) { setPalette(pal.image.rows[Number(fromImg.dataset.palImg)], fromImg.getAttribute('aria-label')); return; }
   // The eyedropper sets the swatch selected at the press, one undo step, as a typed hex does; a cancelled pick changes nothing.
@@ -10455,9 +10465,9 @@ function setSsValue(path, raw) {
 // From Image: the picture is read on a canvas, at most 276 by 157 as the drop area shows it, and its pixels give the rows.
 async function paletteImage(file) {
   if (!file) return;
-  if (file.size > 20 * 1024 * 1024) { note('That picture is over 20 MB'); updateUi(); return; }
+  if (file.size > 20 * 1024 * 1024) { fail('That picture is over 20 MB'); updateUi(); return; }
   const bmp = file.type.startsWith('image/') ? await createImageBitmap(file).catch(() => null) : null;
-  if (!bmp) { note('That file is not a picture'); updateUi(); return; }
+  if (!bmp) { fail('That file is not a picture'); updateUi(); return; }
   const k = Math.min(1, 276 / bmp.width, 157 / bmp.height), c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
   const g = c.getContext('2d');
@@ -10873,7 +10883,7 @@ function keepSaved(name, section, how) {
   const list = savedSections(), old = sameName(list, name), entry = { id: newId(), name, section };
   if (old && how === 'replace') {
     entry.name = old.name;
-    if (!writeSaved(replaceSaved(list, old.id, entry))) { note('This browser has no room to save the section'); return; }
+    if (!writeSaved(replaceSaved(list, old.id, entry))) { fail('This browser has no room to save the section'); return; }
     replaced = { id: entry.id, old };
     note(`Updated saved section: ${old.name}`);
     removedNote.hide();
@@ -10881,7 +10891,7 @@ function keepSaved(name, section, how) {
     return;
   }
   if (old && how === 'keep') entry.name = nextName(list, name);
-  note(writeSaved([...list, entry]) ? `Saved section: ${entry.name}` : 'This browser has no room to save the section');
+  if (writeSaved([...list, entry])) note(`Saved section: ${entry.name}`); else fail('This browser has no room to save the section');
 }
 // Save Blocks as Section (group-save.js): the menu's block, or the group it was pressed in, kept as a saved section
 // under the name typed in Save Section's box. The page does not change: no undo step.
@@ -11052,11 +11062,11 @@ function downloadSaved() {
 addSectionPanel.addEventListener('change', async (e) => {
   const input = e.target.closest?.('[data-as-file-input]'), file = input?.files?.[0];
   if (!file) return;
-  if (file.size > SAVED_FILE_MAX) { note('This file is larger than 5 MB'); return; }
+  if (file.size > SAVED_FILE_MAX) { fail('This file is larger than 5 MB'); return; }
   const r = mergeSaved(savedSections(), await file.text());
-  if (r.refused) note('This file holds no saved sections');
+  if (r.refused) fail('This file holds no saved sections');
   else if (!r.added) note('These saved sections are already here');
-  else note(writeSaved(r.list) ? `Added ${r.added} saved section${r.added === 1 ? '' : 's'}` : 'This browser has no room to save the sections');
+  else if (writeSaved(r.list)) note(`Added ${r.added} saved section${r.added === 1 ? '' : 's'}`); else fail('This browser has no room to save the sections');
   if (!addSectionPanel.hidden) renderAddSection(addSectionPanel.querySelector('[data-as-file="open"]'));
 });
 choiceArrows(addSectionPanel); // View size: one Tab stop, moved by the arrows (stroke-keys.js)
@@ -11422,7 +11432,7 @@ function rowsAct(sid, act, row, n) {
   if (act === 'sm-row-in') { areas = insertRows(s.blocks, row, n, bp); by = n; label = n > 1 ? `Inserted ${n} rows at row ${row}` : `Inserted a row at row ${row}`; }
   else if (act === 'sm-row-out') {
     const out = removeRow(s.blocks, row, bp);
-    if (out.blocker) { note(`${tileName(out.blocker)} sits in row ${row}`); updateUi(); return; }
+    if (out.blocker) { fail(`${tileName(out.blocker)} sits in row ${row}`); updateUi(); return; }
     areas = out.areas; by = -1; label = `Removed row ${row}`;
   } else {
     const out = removeEmptyRows(s.blocks, s.rows[bp], bp);
@@ -11549,7 +11559,7 @@ const arrangeMenu = $('arrange-menu');
 // Copy as Markdown or HTML (block-copy-as.js): the chosen blocks to the clipboard; the page is unchanged, so no undo step.
 bindCopyAs(arrangeMenu, () => ({ blocks: sel ? menuIds().map((id) => B(sel.sid, id)) : [], model }), (words) => { arrangeMenu.hidden = true; contextMenu.hidden = true; subClosed(); note(words); updateUi(); });
 // The section menu's Copy to Page and Move to Page (section-menu.js); bound before Arrange's click, which a page row skips.
-const toPage = bindSectionPages({ menu: contextMenu, sub: arrangeMenu, stage, current: page, section: S, newId, say: (t) => { note(t); updateUi(); },
+const toPage = bindSectionPages({ menu: contextMenu, sub: arrangeMenu, stage, current: page, section: S, newId, say: (t) => { (/^Could not /.test(t) ? fail : note)(t); updateUi(); },
   start: async (name) => (name ? pageStart(name) : demoModel()),
   removeHere: (sid) => {
     const k = model.sections.findIndex((x) => x.id === sid);
@@ -11744,7 +11754,7 @@ async function savePage(write, signal) {
     if (!published) { updateUi(); return false; }
     note(kept === 'ok' ? 'Saved to this browser' : 'Page saved. Draft recovery could not be updated.');
   } else if (kept !== 'changed') {
-    note(kept === 'full' ? "This browser's storage is full: Download page file in Export keeps this page" : 'Save failed: storage is blocked');
+    fail(kept === 'full' ? "This browser's storage is full: Download page file in Export keeps this page" : 'Save failed: storage is blocked');
   }
   updateUi();
   return kept === 'ok';
@@ -11777,7 +11787,7 @@ saveConflict = bindSaveConflict({ win: window, key: keyFor(page), save: savePage
     const readModel = () => JSON.stringify(model);
     return draftForSave(keyFor(page), savedJson, readModel(), readModel);
   },
-  status: () => updateUi(), back: $('save'), unavailable: () => { note('Save failed: this browser could not lock page storage'); updateUi(); } });
+  status: () => updateUi(), back: $('save'), unavailable: () => { fail('Save failed: this browser could not lock page storage'); updateUi(); } });
 // Save by hand: Cancel and Open theirs keep nothing, so Autosave's mark is left as it was.
 const saveAsked = async () => { const kept = await saveConflict.save(); if (kept !== null) autoSave.saved(kept); return kept; };
 $('save').addEventListener('click', saveAsked);
@@ -12297,6 +12307,7 @@ function boot() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const back = takeSectionEscape(), was = editSid, opener = panelBack(); closeFloating(); closeSectionPanel(); if (was && !editSid) back?.(chrome)?.focus({ preventScroll: true }); if (opener) chrome.querySelector(`[data-sc="${opener}"]`)?.focus({ preventScroll: true }); if (designOpen) { designOpen = null; updateUi(); } } });
   frame.contentDocument.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !vAlignOpen && pinPop.hidden) { closeFloating(); closeSectionPanel(); } }); // An open toolbar menu is onKey's, and the block stays selected
   doc = frame.contentDocument;
+  failNote.watch(doc); // a press or key in the canvas is the author's next action too (fail-line.js)
   watchRaw(doc); // author HTML written into the canvas by any other path is put in place cleaned too (raw-held.js)
   doc.head.insertAdjacentHTML('beforeend', `<style data-fe-list-markers>${listMarkerCss()}</style>`); // a marker picked while writing shows at once
   win = frame.contentWindow; grid.watch(win);
@@ -12336,7 +12347,7 @@ function boot() {
     renderAll(); placeChrome();
     commit(before, label);
   } });
-  const pictureEd = { off: () => document.body.classList.contains('is-preview'), sectionOf: (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null), hover: (sid, bid = null) => { const to = bid ? null : sid; if (to !== hoverSid) { hoverSid = to; placeChrome(); } setHover(bid); }, isImage: (sid, bid) => B(sid, bid)?.type === 'image', read: (f) => readPicture(f).catch(() => null), refuse: (t) => { note(t); updateUi(); }, add: (sid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, 'Image'); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, 'Added an image'); },
+  const pictureEd = { off: () => document.body.classList.contains('is-preview'), sectionOf: (sid) => (S(sid) && sectionEl(sid) ? measure(feEl(sid)) : null), hover: (sid, bid = null) => { const to = bid ? null : sid; if (to !== hoverSid) { hoverSid = to; placeChrome(); } setHover(bid); }, isImage: (sid, bid) => B(sid, bid)?.type === 'image', read: (f) => readPicture(f).catch(() => null), refuse: (t) => { fail(t); updateUi(); }, add: (sid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, 'Image'); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, 'Added an image'); },
     // A drop of several pictures: each its own Image, the ids kept apart (they share a millisecond), selected as a group.
     addMany: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const ids = addInDropOrder(sid, fills.map(() => 'Image'), fills); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); commit(before, `Added ${ids.length} images`); },
     // A picture dropped on an Image block: Replace's change, the block selected (picture-drop.js).

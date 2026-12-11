@@ -1,0 +1,8 @@
+/* The failure line at the canvas's foot (fail-line.js; ours): where the Removed note sits and drawn like it, with a red
+   edge, and wrapping inside the stage at 390. #0e0e0e on #fff is 19.3:1; the Dismiss has a 24 px target or more. */
+.fail-line { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 61; box-sizing: border-box; width: max-content; max-width: min(560px, calc(100% - 32px)); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 12px; background: #fff; border: 1px solid #d6d6d6; border-left: 4px solid #c4112f; border-radius: 3px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15); font: 13px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; text-align: left; }
+.fail-line[hidden] { display: none; }
+.fail-line-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.fail-line-btn { flex: none; height: 32px; padding: 0 14px; border: 1px solid #767676; border-radius: 3px; background: #fff; color: #0e0e0e; font: 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
+.fail-line-btn:hover { background: #f2f2f2; }
+.fail-line-btn:focus-visible { outline: 2px solid #0066d6; outline-offset: 2px; }
