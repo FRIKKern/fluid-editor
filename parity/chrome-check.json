@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1543,
-  "total": 1543,
+  "pass": 1578,
+  "total": 1578,
   "results": [
     {
       "name": "text",
@@ -3231,6 +3231,146 @@
     },
     {
       "name": "view toggle: with the focus on Desktop View, ArrowRight still switches to Mobile View and moves the focus there",
+      "same": true
+    },
+    {
+      "name": "contact scout 8: slice 1, the importer reads a button that holds its label twice (\"SendSend\") once: Send; Sign Up stays Sign Up",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 1, the Contact form's button reads Send, once",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 4, a field focused by Tab has a 2px ring in the text colour outside its edge, 3:1 or more on its section",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 4, the field keeps the accent edge under the ring, the ring is not clipped and nothing covers the field",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 4, a checkbox focused by Tab has a 2px ring in the text colour outside its accent circle",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 4, a checkbox focused by a press shows the accent circle alone, as the oracle",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 2, Send with the fields empty: the first field held back has the focus, inside the window with its line under it",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 2, nothing covers the focused field",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 2, Send with the fields empty, pressed while the page still glides to Send: the first field held back has the focus, inside the window with its line under it",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 2, nothing covers the focused field, pressed while the page still glides to Send",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 2, asked for less motion the first field held back is in the window at once, no glide",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 1440: slice 3, at 1440 the header stays a row over the first section: no menu button, no panel, its links shown",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 1, the Contact form's button reads Send, once",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 4, a field focused by Tab has a 2px ring in the text colour outside its edge, 3:1 or more on its section",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 4, the field keeps the accent edge under the ring, the ring is not clipped and nothing covers the field",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 4, a checkbox focused by Tab has a 2px ring in the text colour outside its accent circle",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 4, a checkbox focused by a press shows the accent circle alone, as the oracle",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 2, Send with the fields empty: the first field held back has the focus, inside the window with its line under it",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 2, nothing covers the focused field",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 2, Send with the fields empty, pressed while the page still glides to Send: the first field held back has the focus, inside the window with its line under it",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 2, nothing covers the focused field, pressed while the page still glides to Send",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 2, asked for less motion the first field held back is in the window at once, no glide",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 3, Enter on Open Menu opens a panel over the whole window, in the first section's background, opaque",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 3, nothing of the page shows over or through the open menu",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 3, every row of the open menu is at least 44 tall, none meets another, each reachable by a press",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 3, the open menu's links read at 4.5:1 or more on its background",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 3, the open menu takes the focus on its first link, and Tab and Shift+Tab go round inside it",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390: slice 3, Escape closes the menu, gives the focus back to Open Menu and lets the page go",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390 dark: slice 3, Enter on Open Menu opens a panel over the whole window, in the first section's background, opaque",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390 dark: slice 3, nothing of the page shows over or through the open menu",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390 dark: slice 3, every row of the open menu is at least 44 tall, none meets another, each reachable by a press",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390 dark: slice 3, the open menu's links read at 4.5:1 or more on its background",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390 dark: slice 3, the open menu takes the focus on its first link, and Tab and Shift+Tab go round inside it",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390 dark: slice 3, Escape closes the menu, gives the focus back to Open Menu and lets the page go",
+      "same": true
+    },
+    {
+      "name": "contact scout 8 390 dark: slice 4, on a dark section a field focused by Tab has its 2px ring at 3:1 or more, the accent edge kept",
       "same": true
     },
     {
