@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1502,
-  "total": 1502,
+  "pass": 1539,
+  "total": 1539,
   "results": [
     {
       "name": "text",
@@ -2550,11 +2550,11 @@
       "same": true
     },
     {
-      "name": "block tab: Tab again goes round to b",
+      "name": "block tab: Tab on the last (c) leaves the section: no block has the focus, c stays selected",
       "same": true
     },
     {
-      "name": "block tab: Shift+Tab: c",
+      "name": "block tab: Shift+Tab on the first (b) leaves the section: no block has the focus, b stays selected",
       "same": true
     },
     {
@@ -3319,6 +3319,62 @@
     },
     {
       "name": "empty image + 390: one Undo brings the empty state and its + back",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 1440: Save with the storage full says so on screen, role=alert, 4.5:1, inside the window",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 1440: the storage-full line leaves the focus on Save",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 1440: the storage-full line reads at 4.5:1 under prefers-color-scheme: dark too",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 1440: Dismiss is reached by Tab with a ring, Enter hides the line and gives the focus back",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 1440: a non-picture file for an Image says so on screen, role=alert, 4.5:1, inside the window",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 1440: the not-a-picture line leaves the focus where it was",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 1440: a picture taken after it hides the line",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 390: Save with the storage full says so on screen, role=alert, 4.5:1, inside the window",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 390: the storage-full line leaves the focus on Save",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 390: the storage-full line reads at 4.5:1 under prefers-color-scheme: dark too",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 390: Dismiss is reached by Tab with a ring, Enter hides the line and gives the focus back",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 390: a non-picture file for an Image says so on screen, role=alert, 4.5:1, inside the window",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 390: the not-a-picture line leaves the focus where it was",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 390: a picture taken after it hides the line",
       "same": true
     },
     {
@@ -4310,6 +4366,54 @@
       "same": true
     },
     {
+      "name": "keys scout 6 1440: slice 3, Tab from the top of the page enters the canvas on a block, not on the site header's links; in Preview the header's links are Tab stops again",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 1440: slice 4, Shift+Tab on the page's first selected block leaves the canvas for the top bar",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 1440: slice 4, Tab on a section's last selected block selects and focuses the next section's first block",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 1440: slice 2, Escape in the Block Editor opened by keys closes it with the focus back on its block, not on <body>",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 1440: slice 8, Tab from a focused Form block goes past its fields, not into them",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 1440: slice 8, Enter in a canvas form's field raises no 'invalid' (no browser bubble); in Preview its fields take Tab again",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 390: slice 3, Tab from the top of the page enters the canvas on a block, not on the site header's links; in Preview the header's links are Tab stops again",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 390: slice 4, Shift+Tab on the page's first selected block leaves the canvas for the top bar",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 390: slice 4, Tab on a section's last selected block selects and focuses the next section's first block",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 390: slice 2, Escape in the Block Editor opened by keys closes it with the focus back on its block, not on <body>",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 390: slice 8, Tab from a focused Form block goes past its fields, not into them",
+      "same": true
+    },
+    {
+      "name": "keys scout 6 390: slice 8, Enter in a canvas form's field raises no 'invalid' (no browser bubble); in Preview its fields take Tab again",
+      "same": true
+    },
+    {
       "name": "link picker pages (1440): New Page opens Garden Club",
       "same": true
     },
@@ -4754,6 +4858,10 @@
       "same": true
     },
     {
+      "name": "phone empty 1440: the desktop panel's three buttons read 4.5:1 or more, words on fill (WCAG 1.4.3)",
+      "same": true
+    },
+    {
       "name": "phone empty 1440: Mobile View picked, the blank section still offers Switch to Desktop, the desktop panel gone",
       "same": true
     },
@@ -4763,6 +4871,10 @@
     },
     {
       "name": "phone empty 390: its one button is Pick a Layout, no Switch to Desktop, a press at its centre reaches it",
+      "same": true
+    },
+    {
+      "name": "phone empty 390: Pick a Layout reads 4.5:1 or more, words on fill (WCAG 1.4.3)",
       "same": true
     },
     {
@@ -4787,6 +4899,10 @@
     },
     {
       "name": "phone empty 375: its one button is Pick a Layout, no Switch to Desktop, a press at its centre reaches it",
+      "same": true
+    },
+    {
+      "name": "phone empty 375: Pick a Layout reads 4.5:1 or more, words on fill (WCAG 1.4.3)",
       "same": true
     },
     {
@@ -5095,6 +5211,38 @@
     },
     {
       "name": "scout 3 390: Escape from the section picker returns focus to Add Section",
+      "same": true
+    },
+    {
+      "name": "scout 6 names: the demo's Sections list names each section by its first block's words, not run on into the next",
+      "same": true
+    },
+    {
+      "name": "scout 6 names: the Video Storage words read 4.5:1 or more on their ground",
+      "same": true
+    },
+    {
+      "name": "scout 6 names 1440: the Pages button is 24 px tall or more, and a press 1 px inside its top and bottom edges reaches it, its words on the bar's 12.1 px line",
+      "same": true
+    },
+    {
+      "name": "scout 6 names 1440: Page Settings with the Title emptied, Save says 'A page needs a name' under it and keeps the dialog open with the focus in the Title, the page keeping its name",
+      "same": true
+    },
+    {
+      "name": "scout 6 names 1440: typing a Title takes the note away",
+      "same": true
+    },
+    {
+      "name": "scout 6 names 390: the Pages button is 24 px tall or more, and a press 1 px inside its top and bottom edges reaches it",
+      "same": true
+    },
+    {
+      "name": "scout 6 names 390: Page Settings with the Title emptied, Enter says 'A page needs a name' under it and keeps the dialog open with the focus in the Title, the page keeping its name",
+      "same": true
+    },
+    {
+      "name": "scout 6 names 390: typing a Title takes the note away",
       "same": true
     },
     {
