@@ -21,7 +21,7 @@ const READ = (sel) => `(() => {
     keyed: !!a?.matches?.(':focus-visible'), seen: !!q && q.width > 0 && x >= 0 && x <= innerWidth && y >= 0 && y <= innerHeight, top: !!hit && (hit === a || a.contains(hit)),
     base: ss.querySelector('.ss-base-in')?.value ?? null, stored: fe.model.siteStyles?.base ?? null, lh: ss.querySelector('input[type="text"][data-ss-set="type.h.lh"]')?.value ?? null,
     dark: ss.querySelector('[data-ss-dark-preview]')?.getAttribute('aria-pressed') ?? null, follow: ss.querySelector('[data-ss-select="darkMode.follow"]')?.textContent.trim() ?? null,
-    canvas: (() => { const d = document.getElementById('site-frame').contentDocument, s = d.querySelector('.page-section'); return s ? d.defaultView.getComputedStyle(s).backgroundColor : null; })(), words: ss.querySelector('.ss-find-q')?.value ?? null,
+    canvas: (() => { const d = document.getElementById('site-frame').contentDocument; return { dark: d.documentElement.hasAttribute('data-fe-dark'), theme: d.querySelector('[data-section-theme]')?.getAttribute('data-section-theme') ?? null }; })(), words: ss.querySelector('.ss-find-q')?.value ?? null,
     hits: [...ss.querySelectorAll('.ss-find-hit')].map((h) => h.textContent), none: !!ss.querySelector('.ss-find-hits .ss-rf-none'), cards: !!ss.querySelector('.ss-more[data-ss-view="Fonts"]'),
     rows: [...ss.querySelectorAll('.ss-sel-row > span:first-child')].map((s) => s.textContent),
     baseRing: (() => { const b = ss.querySelector('.ss-base'); if (!b) return null; const cs = getComputedStyle(b, '::before'), r = b.querySelector('.ss-base-in').getBoundingClientRect(), m = b.querySelector('.ss-dec').getBoundingClientRect(), q = b.getBoundingClientRect();
@@ -102,7 +102,8 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     await press('Enter'); await pause(300);
     const light = read('[data-ss-dark-preview]');
     add(`${N}: Dark Mode on, Dark preview by Enter on and then off: the canvas turns dark and back, the focus stays on it`,
-      follow.follow !== 'Off' && before.title === 'Colors' && on(dark) && dark.dark === 'true' && dark.canvas !== before.canvas && on(light) && light.dark === 'false' && light.canvas === before.canvas,
+      follow.follow !== 'Off' && before.title === 'Colors' && !before.canvas.dark && on(dark) && dark.dark === 'true' && dark.canvas.dark && dark.canvas.theme !== before.canvas.theme
+        && on(light) && light.dark === 'false' && !light.canvas.dark && light.canvas.theme === before.canvas.theme,
       JSON.stringify({ follow, before, dark, light }));
 
     // Miscellaneous > Back to Top: its own rows, Back focused; Escape back to Miscellaneous with Back to Top's row focused.
