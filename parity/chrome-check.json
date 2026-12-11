@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1502,
-  "total": 1502,
+  "pass": 1516,
+  "total": 1516,
   "results": [
     {
       "name": "text",
@@ -3319,6 +3319,62 @@
     },
     {
       "name": "empty image + 390: one Undo brings the empty state and its + back",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 1440: Save with the storage full says so on screen, role=alert, 4.5:1, inside the window",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 1440: the storage-full line leaves the focus on Save",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 1440: the storage-full line reads at 4.5:1 under prefers-color-scheme: dark too",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 1440: Dismiss is reached by Tab with a ring, Enter hides the line and gives the focus back",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 1440: a non-picture file for an Image says so on screen, role=alert, 4.5:1, inside the window",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 1440: the not-a-picture line leaves the focus where it was",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 1440: a picture taken after it hides the line",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 390: Save with the storage full says so on screen, role=alert, 4.5:1, inside the window",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 390: the storage-full line leaves the focus on Save",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 390: the storage-full line reads at 4.5:1 under prefers-color-scheme: dark too",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 390: Dismiss is reached by Tab with a ring, Enter hides the line and gives the focus back",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 390: a non-picture file for an Image says so on screen, role=alert, 4.5:1, inside the window",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 390: the not-a-picture line leaves the focus where it was",
+      "same": true
+    },
+    {
+      "name": "errors scout 6 390: a picture taken after it hides the line",
       "same": true
     },
     {
