@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1257,
-  "total": 1257,
+  "pass": 1264,
+  "total": 1264,
   "results": [
     {
       "name": "text",
@@ -4667,6 +4667,34 @@
     },
     {
       "name": "text bar 1440: a real press on Link opens the link editor",
+      "same": true
+    },
+    {
+      "name": "text hint, 1440 wide: light section themes, under the base colours, 14 starter themes and 8 palettes, read 4.5:1 or more against the section (WCAG 1.4.3)",
+      "same": true
+    },
+    {
+      "name": "text hint, 1440 wide: bright section themes, under the base colours, 14 starter themes and 8 palettes, read 4.5:1 or more against the section (WCAG 1.4.3)",
+      "same": true
+    },
+    {
+      "name": "text hint, 1440 wide: dark section themes, under the base colours, 14 starter themes and 8 palettes, read 4.5:1 or more against the section (WCAG 1.4.3)",
+      "same": true
+    },
+    {
+      "name": "text hint, 390 wide: light section themes, under the base colours, 14 starter themes and 8 palettes, read 4.5:1 or more against the section (WCAG 1.4.3)",
+      "same": true
+    },
+    {
+      "name": "text hint, 390 wide: bright section themes, under the base colours, 14 starter themes and 8 palettes, read 4.5:1 or more against the section (WCAG 1.4.3)",
+      "same": true
+    },
+    {
+      "name": "text hint, 390 wide: dark section themes, under the base colours, 14 starter themes and 8 palettes, read 4.5:1 or more against the section (WCAG 1.4.3)",
+      "same": true
+    },
+    {
+      "name": "text hint: a section turned dark in place repaints its hint at 4.5:1 or more",
       "same": true
     },
     {
