@@ -273,6 +273,20 @@ if (String(hslToRgb('-90,100%,50%')) !== '128,0,255' || String(hslToRgb('270,100
   if (colon.length !== 1 || colon[0].line !== 1 || !colon[0].text.includes('needs a colon')) throw new Error(`cssProblems misses a colon: ${JSON.stringify(colon)}`);
   const semi = cssProblems('a {\n  color: red\n  margin: 0;\n}');
   if (JSON.stringify(semi) !== JSON.stringify([{ line: 3, text: 'a declaration before this one needs a semicolon' }])) throw new Error(`cssProblems misses a semicolon: ${JSON.stringify(semi)}`);
+  // Scout 9's slice 7: a rule the browser drops is named, asked of supports (CSS.supports in a browser; a stand-in here that
+  // knows color and margin). Custom and vendor names, var() and @font-face's descriptors are not asked; an empty value is named.
+  const known = { color: ['red', '#c00', 'inherit'], margin: ['0', 'inherit'] }, supports = (p, v) => !!known[p]?.includes(v);
+  const dropped = [
+    ['h1 { colr: #c00; }', [{ line: 1, text: 'colr is not a CSS property' }]],
+    ['h1 {\n  color: notacolor;\n}', [{ line: 2, text: 'notacolor is not a value color takes' }]],
+    ['h1 { color: red !important; margin: 0 }', []],
+    ['h1 { color: var(--x); --y: 1; -webkit-foo: 2 }', []],
+    ['@font-face { font-family: X; src: url(a.woff) }', []],
+    ['@media (max-width: 1px) {\n  h1 { colr: red }\n}', [{ line: 2, text: 'colr is not a CSS property' }]],
+    ['a { color: }', [{ line: 1, text: 'color needs a value' }]],
+  ];
+  for (const [css, list] of dropped) if (JSON.stringify(cssProblems(css, supports)) !== JSON.stringify(list)) throw new Error(`cssProblems(${JSON.stringify(css)}, supports) gives ${JSON.stringify(cssProblems(css, supports))}`);
+  if (cssProblems('h1 { colr: #c00; }').length) throw new Error('cssProblems asks for property names with no CSS.supports to ask');
 }
 
 // A Product's Checkout Link (product-buy.js): the quantity joins the address's own query, a non-https address is refused,

@@ -974,6 +974,10 @@ add('List keys: ArrowRight on the picked Padding stores the next, one Tab stop',
   add('custom css: a box over 100 KB writes nothing', !siteStylesHead({ css: big }).includes('data-fe-custom-css'), String(big.length));
 }
 
+// Scout 9's typed values (lib/typed-values.mjs): Page Width out of range and not a number say what became of them, Site Margin
+// takes a comma decimal, and Custom CSS names an unknown property and a dropped value with the line, at 1440 and 390.
+for (const r of await (await import('./lib/typed-values.mjs')).siteStylesRows({ S, evalJs, goto, viewport, pause, browser, cleanStart: (await import('./lib/cmux.mjs')).cleanStart, BASE })) add(r.name, r.ok, r.detail);
+
 // hover on touch (ours, button-touch.js): a type's Hover effect plays on :hover away from finger pointers and under (hover: none)
 // on :active, so a phone shows it while the Button is pressed; None writes nothing; Nudge keeps its less-motion rule.
 {
