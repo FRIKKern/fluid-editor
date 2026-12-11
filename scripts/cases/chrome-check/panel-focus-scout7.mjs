@@ -8,6 +8,7 @@
 // - 11: Hide on mobile from the block menu, by keys (Shift+F10, H, H, Enter) and by pointer (a right press, then a press on
 //   the row), says "Hidden on mobile", as Cmd+Alt+H does, and the focus goes to a block, not the canvas body.
 import { BASE } from '../../lib/base.mjs';
+import { cdp } from '../../lib/cmux.mjs';
 
 export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browser, cleanStart, add, capture = () => {} }) => {
   const read = (js) => evalJs(S, js);
@@ -109,6 +110,12 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
       return { words: el?.textContent || null, ratio: el ? ratio(getComputedStyle(el).color, bgOf(el)) : null, add: add?.getAttribute('aria-label') || null, preview: !!p.querySelector('.bp-vid video') }; })()`);
     add(`${N}: the Block Editor says the same words, 4.5:1, with Add a Video in place of the black preview`,
       inPanel.words === LOST && inPanel.ratio >= 4.5 && inPanel.add === 'Add a Video' && !inPanel.preview, JSON.stringify(inPanel));
+    // Under prefers-color-scheme: dark the words keep their colours (the shell is light only, the canvas grey is the video's).
+    const DARK = `(() => { ${RATIO} const a = document.querySelector('#site-frame').contentDocument.querySelector('[data-block-id="pflost"] .fe-video-lost'), p = document.querySelector('#block-panel .bp-vid-lost');
+      return { block: a ? ratio(getComputedStyle(a).color, bgOf(a)) : null, panel: p ? ratio(getComputedStyle(p).color, bgOf(p)) : null }; })()`;
+    const dark = JSON.parse(cdp(S, { op: 'media', features: [{ name: 'prefers-color-scheme', value: 'dark' }], js: DARK }));
+    add(`${N}: under prefers-color-scheme: dark the words read at 4.5:1 on the block and in the Block Editor`,
+      dark.block >= 4.5 && dark.panel >= 4.5 && dark.block === onBlock.ratio && dark.panel === inPanel.ratio, JSON.stringify({ dark, light: [onBlock.ratio, inPanel.ratio] }));
     const line = read(`(() => { const el = document.querySelector('.fail-line'); return el && !el.hidden && el.getClientRects().length ? { role: el.getAttribute('role'), words: el.querySelector('.fail-line-text').textContent } : null; })()`);
     add(`${N}: the failure line says it once, role=alert`, line?.role === 'alert' && line.words === LOST, JSON.stringify(line));
     shot('video-not-kept');
