@@ -2633,8 +2633,9 @@ if (part('blank-hint')) { viewport(S, 1600, 1000); cleanStart(S, BASE); goto(S, 
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF blank hint: ${name}: ${JSON.stringify(v)}`); results.push({ name: `blank hint: ${name}`, same: !!ok }); }
 }
-// Tab and Shift+Tab on the focused selected block select the section's next or previous block by top row, then left column,
-// going round; in Mobile by the phone rows (block-tab.js; ours, not read on the oracle). Real key presses.
+// Tab and Shift+Tab on the focused selected block select the section's next or previous block by top row, then left column;
+// in Mobile by the phone rows. At the section's ends they leave it instead of going round (scout 6 slice 4): with no other
+// section the focus leaves the blocks (block-tab.js; ours, not read on the oracle). Real key presses.
 if (on) { const read = () => evalJs(S, `(() => { const d = document.getElementById('site-frame').contentDocument; return JSON.stringify({ sel: fe.sel?.bid ?? null, focus: d.activeElement?.dataset?.blockId ?? null }); })()`);
   const focusOn = (id) => evalJs(S, `(async () => { const f = document.getElementById('site-frame'); fe.select('s', '${id}'); await new Promise((r) => setTimeout(r, 200)); f.focus(); f.contentDocument.querySelector('.fe-block[data-block-id="${id}"]').focus(); await new Promise((r) => setTimeout(r, 100)); return 1; })()`);
   evalJs(S, `(async () => { const sleep = (x) => new Promise((res) => setTimeout(res, x)); fe.setBp('desktop');
@@ -2642,7 +2643,8 @@ if (on) { const read = () => evalJs(S, `(() => { const d = document.getElementBy
     fe.load({ version: 1, title: 't', sections: [{ id: 's', theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 16, mobile: 16 }, blocks: [shape('a', [5, 2, 8, 6], [9, 2, 12, 10]), shape('b', [2, 10, 4, 14], [1, 2, 4, 10]), shape('c', [5, 10, 7, 14], [5, 2, 8, 10])] }] }); await sleep(300); return 1; })()`);
   focusOn('b');
   const seen = [];
-  for (const key of ['Tab', 'Tab', 'Tab', 'Shift+Tab']) { browser(S, 'press', key); await pause(150); seen.push(read()); }
+  for (const key of ['Tab', 'Tab', 'Tab']) { browser(S, 'press', key); await pause(150); seen.push(read()); }
+  focusOn('b'); browser(S, 'press', 'Shift+Tab'); await pause(150); seen.push(read());
   const phone = evalJs(S, `(async () => { fe.select(null); fe.setBp('mobile'); await new Promise((r) => setTimeout(r, 400));
     return JSON.stringify(fe.model.sections[0].blocks.filter((b) => !b.layout.mobile.hidden).map((b) => ({ id: b.id, a: b.layout.mobile.area })).sort((p, q) => p.a[0] - q.a[0] || p.a[1] - q.a[1]).map((x) => x.id)); })()`);
   focusOn(phone[0]);
@@ -2652,8 +2654,8 @@ if (on) { const read = () => evalJs(S, `(() => { const d = document.getElementBy
   const steps = [
     ['Tab from b selects and focuses a (row 5, line 2)', at(seen[0], 'a')],
     ['Tab again: c', at(seen[1], 'c')],
-    ['Tab again goes round to b', at(seen[2], 'b')],
-    ['Shift+Tab: c', at(seen[3], 'c')],
+    ['Tab on the last (c) leaves the section: no block has the focus, c stays selected', seen[2].sel === 'c' && seen[2].focus === null],
+    ['Shift+Tab on the first (b) leaves the section: no block has the focus, b stays selected', seen[3].sel === 'b' && seen[3].focus === null],
     ['Mobile: Tab from the first in phone order selects the second', phone.length >= 2 && at(onPhone, phone[1])],
   ];
   for (const [name, ok] of steps) { total++; if (ok) pass++; else console.log(`DIFF block tab: ${name}: ${JSON.stringify({ seen, phone, onPhone })}`); results.push({ name: `block tab: ${name}`, same: !!ok }); }

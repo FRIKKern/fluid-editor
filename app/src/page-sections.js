@@ -9,13 +9,15 @@ import { words } from './section-layouts.js';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
-// The section's own name (section-name.js), else its first five words, a stack's blocks counted too; 'Blank section' when
-// it holds no words.
+// The section's own name (section-name.js), else the first five words of its first block that has any, never run on into
+// the next block, as the Sections list names it (section-outline.js sectionName): 'How Fluid Engine works', not
+// '... works Each'. A stack counts as one block; 'Blank section' when the section holds no words.
 export function firstWords(s) {
   if (s?.name) return s.name;
-  const text = (s?.blocks || []).flatMap((b) => [b, ...(b?.children || [])]).map((b) => { try { return words(b); } catch { return ''; } })
+  const read = (b) => [b, ...(b?.children || [])].map((c) => { try { return words(c); } catch { return ''; } })
     .join(' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
     .replace(/\s+/g, ' ').trim();
+  const text = (s?.blocks || []).map(read).find(Boolean);
   return text ? text.split(' ').slice(0, 5).join(' ') : 'Blank section';
 }
 

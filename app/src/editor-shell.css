@@ -953,7 +953,7 @@ body.is-preview #section-chrome, body.is-preview #block-toolbar, body.is-preview
 .bp-vscrub.is-bare { display: block; right: 11px; width: 22px; }
 .bp-vscrub.is-bare.is-edge { right: 0; width: 11px; }
 .bp-vfield input { box-sizing: border-box; width: 100%; height: 100%; padding: 0 11px; border: 0; outline: 0; background: transparent; font: inherit; }
-.bp-video-store { display: flex; justify-content: space-between; box-sizing: border-box; width: 276px; height: 78px; margin-top: 11px; padding: 20px 57px 20px 22px; background: #f2f2f2; border-radius: 3px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #6f6f6f; }
+.bp-video-store { display: flex; justify-content: space-between; box-sizing: border-box; width: 276px; height: 78px; margin-top: 11px; padding: 20px 57px 20px 22px; background: #f2f2f2; border-radius: 3px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #6b6b6b; } /* 4.76:1 on its #f2f2f2 (WCAG 1.4.3) */
 .bp-help { margin: 12px 0 0; font-size: 12px; line-height: 16px; color: #6f6f6f; }
 .sp-body > .bp-thead:first-child { border-top: 0; margin-top: 0; }
 .bp-video-head { margin-top: 26px; font-weight: 500; color: #0e0e0e; }
@@ -1624,7 +1624,7 @@ body.is-preview #preview .tb-close { display: block; }
 .bar-center { text-align: center; position: absolute; left: 50%; top: 0; transform: translateX(-50%); padding-top: 12.1px; white-space: nowrap; pointer-events: none; }
 /* The page name is the Pages menu's button (page-list.js, ours): the name keeps the oracle's middle and its chevron hangs
    right of it, inside the same button. Renaming is a step in the menu, so the bar never changes size for it. */
-.page-name { position: relative; font: 500 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; color: rgb(49, 49, 49); display: block; margin: 0 auto; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
+.page-name { position: relative; font: 500 12px/16px "Helvetica Neue", Helvetica, Arial, sans-serif; color: rgb(49, 49, 49); display: block; margin: -4px auto; padding: 0; border: solid transparent; border-width: 4px 0; background: none; cursor: pointer; pointer-events: auto; } /* 24 px tall (WCAG 2.5.8): 4 px clear border above and below, taken back by the margins; the ring and chevron sit on the padding box, so nothing moves */
 .page-name-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page-name:focus-visible { outline: none; }
 .page-name:focus-visible::after { content: ""; position: absolute; inset: -3px -27px -3px -3px; border: 2px solid #0e0e0e; border-radius: 3px; pointer-events: none; }

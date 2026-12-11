@@ -11,6 +11,7 @@ const editor = readFileSync(new URL('../../../app/src/editor.js', import.meta.ur
 const editorSave = new Function('context', `
   const { window, key, draftBaseline, draftForSave, stashPictures, failOf, dropOldestVersion,
     keepSiteFooter, keepVersion, note, updateUi } = context;
+  const fail = note; // the editor's fail() is its note() and the on-screen line (fail-line.js); here, the note alone
   const keepSiteAnnouncement = context.keepSiteSetting('announcement');
   const keepSiteHeaderFixed = context.keepSiteSetting('header');
   const keepSitePromo = context.keepSiteSetting('promo');
