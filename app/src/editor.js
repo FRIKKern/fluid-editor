@@ -12407,9 +12407,7 @@ function boot() {
   });
   renderAll(); setBp(viewToReopen(page)); viewFit.sync(); // a reload reopens the view the page was left in, as a press on it (model-key.js), or Mobile View in a narrow window (view-fit.js)
   reopenPlace(); // and the canvas's place, the picked block and its panel (reload-place.js)
-  // A page just made opens on its name (page-list.js), not on <body>, with its ring drawn: focus() after a reload does not
-  // match :focus-visible, so is-made-focus draws it until the focus moves on (editor-shell.css; scout 6 slice 9).
-  if (takeMadeFocus(page)) { const name = $('pages-toggle'); name.focus({ preventScroll: true }); name.classList.add('is-made-focus'); name.addEventListener('blur', () => name.classList.remove('is-made-focus'), { once: true }); }
+  if (takeMadeFocus(page)) $('pages-toggle').focus({ preventScroll: true }); // a page just made opens on its name (page-list.js), not on <body>
   // A reload that opens the page as the model its kept steps lead to gives them back, Undo's and Redo's, names and all (undo-keep.js).
   const keptSteps = keptUndo(keyFor(page), JSON.stringify(model));
   for (const [entry, name, mark] of keptSteps.undo) { pushStep(undoStack, entry, name); setMark(entry, mark); }

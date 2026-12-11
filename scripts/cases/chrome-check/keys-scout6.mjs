@@ -1,4 +1,4 @@
-// Scout 6 (2026-12-11, main 9862696f) found five keyboard faults on the canvas. Each row below failed on main before the
+// Scout 6 (2026-12-11, main 9862696f) found keyboard faults on the canvas. Each row below failed on main before the
 // fix; ours, not read on the oracle. Real key presses at 1440 by 900 and at 390 by 844, where the editor opens in
 // Mobile View (view-fit.js).
 //   slice 2  Escape in the Block Editor, opened by keys (Enter on a Button block, Alt+F10, Edit, Enter), closes it with the
@@ -10,9 +10,9 @@
 //   slice 8  a Form block's fields take no Tab and canvas forms are noValidate: Tab from the focused Form goes past its
 //            fields, Enter in a field raises no 'invalid' (the browser's "Please fill out this field."). In Preview the
 //            fields take Tab again; the published page keeps its own lines (form-errors.js), which never run in the editor.
-//   slice 9  a page made from New Page opens with the focus on its name and the ring drawn there, also where
-//            :focus-visible does not match after the reload, as scout 6 measured after a reopen with a change left unsaved
-//            (editor.js, .page-name.is-made-focus).
+// Slice 9 (no ring on a made page's name) has no row: with the page focused, as these checks drive it (cdp-run.mjs brings
+// the page to the front), main already draws the ring, by keys, by pointer and on scout 6's own path; new-page-focus.mjs
+// keeps it. Scout 6's harness does not bring the page to the front, the likely reason it read :focus-visible as false.
 import { BASE } from '../../lib/base.mjs';
 
 const J = JSON.stringify;
@@ -106,26 +106,6 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     add(`${N}: slice 8, Enter in a canvas form's field raises no 'invalid' (no browser bubble); in Preview its fields take Tab again`,
       !!enter && enter.invalid === 0 && enter.noValidate && enter.field === 'INPUT' && kept.preview && kept.marked === 0 && kept.n > 0 && kept.tabbable === kept.n, J({ enter, kept }));
 
-    // Slice 9, as scout 6 walked it: a block removed and left unsaved, the editor opened again (the browser's leave-page
-    // question accepted), then New Page by keys: the Pages button, Enter, ArrowDown to New Page, Enter, Blank, a name, Enter.
-    const name = `Ring ${w}`, slug = `ring-${w}`;
-    cleanStart(S, BASE); await open(w, h);
-    { const o = evalJs(S, ORDER); evalJs(S, focusBlock(o[0].sid, o[0].ids[0].id, false)); }
-    await key('Enter', 300); await key('Delete', 600);
-    goto(S, `${BASE}/index.html`); try { waitFor(S, '(() => !!window.fe)()', 20); } catch {} await pause(1000);
-    evalJs(S, `(() => { document.getElementById('pages-toggle').focus(); return 1; })()`); await key('Enter', 300);
-    for (let i = 0; i < 14 && evalJs(S, `(() => String(document.activeElement?.hasAttribute?.('data-new')))()`) !== true; i++) await key('ArrowDown', 80);
-    await key('Enter', 300);
-    for (let i = 0; i < 8 && evalJs(S, `(() => document.activeElement?.dataset?.starter || '')()`) !== 'blank'; i++) await key('ArrowDown', 80);
-    await key('Enter', 300);
-    act('fill', '#page-list .pl-name', name); await pause(150);
-    await key('Enter', 1500);
-    try { waitFor(S, `(() => !!window.fe && location.search === '?page=${slug}')()`, 20); } catch {}
-    await pause(3000);
-    const made = evalJs(S, `(() => { const t = document.getElementById('pages-toggle'), a = t && getComputedStyle(t, '::after');
-      return JSON.stringify({ search: location.search, focused: document.activeElement === t, focusVisible: !!t?.matches(':focus-visible'), ring: !!a && a.content !== 'none' && a.borderTopStyle === 'solid' && parseFloat(a.borderTopWidth) >= 2 }); })()`);
-    add(`${N}: slice 9, a page made from New Page by keys, after a reopen with a change left unsaved, opens with the focus on its name and the ring drawn`,
-      made.search === `?page=${slug}` && made.focused && made.ring, J(made));
     evalJs(S, `(() => { localStorage.clear(); sessionStorage.clear(); return 1; })()`);
   }
   viewport(S, 1600, 1000);
