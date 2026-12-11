@@ -252,7 +252,11 @@ add('Text and no items: the text rides the path', lone.first === 'Hello wave' &&
 const gap = qs(`const next = JSON.parse(JSON.stringify(fe.model)); const b = next.sections[0].blocks[0]; b.items = ['', '〰️']; fe.load(next); await sleep(900); const d = document.getElementById('site-frame').contentDocument, el = d.getElementById('block-' + b.id), svg = el && el.querySelector('.marquee-svg'), t = svg && svg.querySelector('text'); return JSON.stringify({ h: svg ? parseFloat(svg.style.height) : null, w: t ? Math.round(t.getBBox().width) : 0, words: t ? [...t.querySelectorAll('tspan')].slice(0, 2).map((x) => x.textContent) : [] });`);
 add('An emptied first item: the line keeps its height, the rest drawn', gap.h === O4.default.svgHeight && gap.w > 1000 && gap.words[1] === '〰️', JSON.stringify(gap));
 // Attach link (CAP-T12SCROLLLIST.json scroll9-a, scroll10-a): the link editor opens beside the panel, its field at the
-// oracle's distance left of the panel and level with the button; a page pick links the whole block, target _self; the Link
+// oracle's distance left of the panel and level with the button, unless the editor with its whole page list would then run
+// past the window's foot: then it moves up only as far as it must, its whole list ending 8 px inside the window (fitLinkPop in
+// link-suggest.js, ours since train 2, #2091; the oracle's read gives the place, not the edge). Here the list doesn't fit by
+// 49 px, so the field sits 49 px above the button's top; the row asked for level until train 6, and read red on main from
+// 83a2765e on. A page pick links the whole block, target _self; the Link
 // row shows the page, its path, Edit, Copy and Remove Link. Real presses on a fresh block. Escape, once and twice, leaves the
 // editor open with its field focused on /about (CAP-T12LINKESC.json R3, alike with scroll10-a); Undo then closes it and
 // keeps the link (CAP-T12LINKUNDO.json A).
@@ -266,7 +270,11 @@ const attach = box('#block-panel [data-link="open"]'), panel = box('#block-panel
 await press('#block-panel [data-link="open"]'); await pause(300);
 const field = box('#link-popover .lk-row');
 add('Attach link: the link editor opens', !!field && linkOf().editor, `${field}`);
-add(`Attach link: its field ${-dx9} left of the panel, ${dy9} below the button`, !!field && !!panel && !!attach && near(field[0] - panel[0], dx9) && near(field[1] - attach[1], dy9) && near(field[2], A9.field.box[2]) && near(field[3], A9.field.box[3]), `field ${field}, panel ${panel}, button ${attach}`);
+// The editor's top and its reach with the whole list shown and uncut, measured as placeLinkPop does, and the window's foot.
+const reach = qs(`const p = document.getElementById('link-popover'), list = p.querySelector('.lk-pages'), st = document.getElementById('stage').getBoundingClientRect(); const shut = list ? [list, ...list.querySelectorAll('.lk-set, .lk-page')].filter((e) => e.hidden) : [], cut = list ? list.style.maxHeight : ''; if (list) list.style.maxHeight = ''; for (const e of shut) e.hidden = false; const reach = Math.max(p.offsetHeight, list ? list.offsetTop + list.offsetHeight : 0); for (const e of shut) e.hidden = true; if (list) list.style.maxHeight = cut; return JSON.stringify({ top: p.getBoundingClientRect().top, reach, foot: Math.min(st.bottom, innerHeight) - 8 });`);
+const up = field && attach ? attach[1] + dy9 - field[1] : null, end = reach && reach.top + reach.reach;
+const placed = up != null && !!reach && (near(up, 0) ? end <= reach.foot + 1 : up > 0 && near(end, reach.foot));
+add(`Attach link: its field ${-dx9} left of the panel, ${dy9} below the button or up as far as its whole list must`, !!field && !!panel && !!attach && near(field[0] - panel[0], dx9) && placed && near(field[2], A9.field.box[2]) && near(field[3], A9.field.box[3]), `field ${field}, panel ${panel}, button ${attach}, up ${up}, list ends ${end} at foot ${reach && reach.foot}`);
 await press('#link-popover .lk-page[aria-label="About/about"]'); await pause(300);
 const ESC = JSON.parse(readFileSync(new URL('../parity/findings/CAP-T12LINKESC.json', import.meta.url))).runs.R3.reads;
 const escaped = () => qs(`const p = document.getElementById('link-popover'), i = p && p.querySelector('.lk-input'); return JSON.stringify({ open: !!p && !p.hidden && !!i && i.getBoundingClientRect().width > 0, focus: !!i && document.activeElement === i, value: i ? i.value : null });`);
