@@ -7,7 +7,8 @@ import { NAV_SPY_SCRIPT } from './nav-spy.js';
 //   visitor who asks for less motion gets it at once, and closing is at once too;
 // - while it is open the page under it does not scroll: the same lock as the lightbox and form popup (lightbox.js),
 //   the root's feScroll and feUnlock;
-// - a press anywhere outside the header closes it, goes no further, and gives the focus back to the button.
+// - a press anywhere outside the header, or on the panel away from its links and buttons, closes it, goes no further,
+//   and gives the focus back to the button.
 // MENU_SCRIPT's set() calls header.feMenuMoved(open) after each change, so the lock is let go before a menu link's
 // #anchor scrolls. It names nothing outside itself: page.html passes an addEventListener that a redraw aborts.
 // nav-spy.js, appended, marks the header link to the section in view.
@@ -59,9 +60,10 @@ export function bindHeaderMenu(d, add) {
       lock(); slide();
     } else { stopSlide?.(); r.feUnlock?.(); }
   };
-  // Capture on the window, so the press closes the menu before anything on the page takes it.
+  // Capture on the window, so the press closes the menu before anything on the page takes it. The open panel covers the
+  // window (site.css), so a press on it away from its links and buttons counts as outside too.
   add('click', (e) => {
-    if (!header.classList.contains('is-menu-open') || header.contains(e.target)) return;
+    if (!header.classList.contains('is-menu-open') || (header.contains(e.target) && e.target.closest?.('a, button, input, select, textarea, label'))) return;
     e.preventDefault(); e.stopPropagation();
     b.click(); // MENU_SCRIPT's own toggle: Close Menu becomes Open Menu, and the button takes the focus
   }, true);
