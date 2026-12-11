@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1543,
-  "total": 1543,
+  "pass": 1555,
+  "total": 1555,
   "results": [
     {
       "name": "text",
@@ -4643,6 +4643,54 @@
     },
     {
       "name": "links say so (390): Export names the link that leads nowhere, with the page it may mean and a Show to fix it",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 1440: slice 1, Restore by Tab and Enter leaves the focus on Save (shown, unsaved changes), else on the Pages button, not on <body>",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 1440: slice 1, Discard by Tab and Enter leaves the focus on the Pages button (Save is not on), not on <body>, and drops the draft",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 1440: slice 4, Page Settings refuses a Title another page has (\"About\") with \"There is already a page called About\", the dialog open, the focus in Title, the name unchanged; emptied it says \"A page needs a name\"; a free Title then saves",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 1440: slice 12, after a right press on a block, ArrowDown moves the focus to the menu's first item and moves no block; five more stay in the menu",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 1440: slice 12, ArrowLeft and ArrowRight with the block menu open and the focus outside it move no block, and the menu stays open",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 1440: slice 12, after a right press, ArrowUp moves the focus to the menu's last item; Escape after the arrows gives the focus back to the block",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 390: slice 1, Restore by Tab and Enter leaves the focus on Save (shown, unsaved changes), else on the Pages button, not on <body>",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 390: slice 1, Discard by Tab and Enter leaves the focus on the Pages button (Save is not on), not on <body>, and drops the draft",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 390: slice 4, Page Settings refuses a Title another page has (\"About\") with \"There is already a page called About\", the dialog open, the focus in Title, the name unchanged; emptied it says \"A page needs a name\"; a free Title then saves",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 390: slice 12, after a right press on a block, ArrowDown moves the focus to the menu's first item and moves no block; five more stay in the menu",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 390: slice 12, ArrowLeft and ArrowRight with the block menu open and the focus outside it move no block, and the menu stays open",
+      "same": true
+    },
+    {
+      "name": "menus scout 7 390: slice 12, after a right press, ArrowUp moves the focus to the menu's last item; Escape after the arrows gives the focus back to the block",
       "same": true
     },
     {
