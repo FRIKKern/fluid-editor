@@ -1351,6 +1351,9 @@ body.is-preview .site-styles, body.is-preview .ss-scrim { display: none !importa
 .ss-base::after { content: ""; position: absolute; left: -5px; right: -5px; top: 43px; height: 1px; background: #e7e7e7; z-index: 1; }
 .ss-base-in { position: absolute; left: 176px; top: 11px; width: 20px; height: 22px; padding: 0; border: 0; font: 14px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; background: none; outline: 0; }
 .ss-base-px { position: absolute; left: 196px; top: 11px; line-height: 22px; color: #313131; }
+/* Base Size's box by keys (scout 8): its outline is off and "px" sits right after it, so the ring goes round the value and its
+   unit, short of − (218 px) and under no press. */
+.ss-base:has(> .ss-base-in:focus-visible)::before { content: ""; position: absolute; left: 172px; top: 9px; width: 42px; height: 26px; box-sizing: border-box; border: 2px solid #3e7bfa; border-radius: 4px; pointer-events: none; }
 .ss-step { position: absolute; top: 0; width: 32px; height: 44px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; color: #0e0e0e; cursor: pointer; }
 .ss-dec { left: 218px; } .ss-inc { left: 250px; }
 .ss-reset { display: block; width: 276px; height: 36px; padding: 0; border: 0; background: none; color: #0e0e0e; font: 500 12px/22px "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; }

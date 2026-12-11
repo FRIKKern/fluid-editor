@@ -9,7 +9,8 @@
 // - Miscellaneous > Back to Top opens Back to Top's rows (site-styles.js); before, a "BacktoTop" view listed Miscellaneous.
 // - Search styles finds Fonts > Base Size, and its hit focuses the box (ss-search.js); before, "size" found only Buttons' Size.
 // Every focus row also asks that the focused control shows its keyboard focus (:focus-visible), is inside the window and is
-// not covered by anything (the element at its centre is the control).
+// not covered by anything (the element at its centre is the control). Base Size's box, whose outline is off, also has its
+// ring drawn (editor-shell.css), between the box and −.
 import { BASE } from '../../lib/base.mjs';
 
 const READ = (sel) => `(() => {
@@ -21,7 +22,9 @@ const READ = (sel) => `(() => {
     base: ss.querySelector('.ss-base-in')?.value ?? null, stored: fe.model.siteStyles?.base ?? null, lh: ss.querySelector('input[type="text"][data-ss-set="type.h.lh"]')?.value ?? null,
     dark: ss.querySelector('[data-ss-dark-preview]')?.getAttribute('aria-pressed') ?? null, words: ss.querySelector('.ss-find-q')?.value ?? null,
     hits: [...ss.querySelectorAll('.ss-find-hit')].map((h) => h.textContent), none: !!ss.querySelector('.ss-find-hits .ss-rf-none'), cards: !!ss.querySelector('.ss-more[data-ss-view="Fonts"]'),
-    rows: [...ss.querySelectorAll('.ss-sel-row > span:first-child')].map((s) => s.textContent) });
+    rows: [...ss.querySelectorAll('.ss-sel-row > span:first-child')].map((s) => s.textContent),
+    baseRing: (() => { const b = ss.querySelector('.ss-base'); if (!b) return null; const cs = getComputedStyle(b, '::before'), r = b.querySelector('.ss-base-in').getBoundingClientRect(), m = b.querySelector('.ss-dec').getBoundingClientRect(), q = b.getBoundingClientRect();
+      return cs.content !== 'none' && cs.borderTopStyle === 'solid' && parseFloat(cs.borderTopWidth) >= 2 && q.left + parseFloat(cs.left) + parseFloat(cs.width) <= m.left && q.left + parseFloat(cs.left) + 2 <= r.left; })() });
 })()`;
 // The focused control is the one asked for, shows its focus, and is in view with nothing over it.
 const on = (r) => r.is && r.keyed && r.seen && r.top;
@@ -51,7 +54,7 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, browser, clea
     await into('Fonts');
     focus('.ss-base-in', true); await press('1', '8', 'Enter');
     const typed = read('.ss-base-in');
-    add(`${N}: Base Size typed and Enter stores it, the focus stays on its box`, on(typed) && typed.base === '18' && typed.stored === 18, JSON.stringify(typed));
+    add(`${N}: Base Size typed and Enter stores it, the focus stays on its box, its ring drawn short of −`, on(typed) && typed.base === '18' && typed.stored === 18 && typed.baseRing, JSON.stringify(typed));
     shot('base-enter');
     focus('.ss-base-in', true); await press('1', '9', 'Tab');
     const tabbed = read('[data-ss-base="-1"]');
