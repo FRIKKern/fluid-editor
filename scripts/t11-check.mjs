@@ -10,6 +10,7 @@ import { drawFrom } from '../app/src/line-draw.js';
 import { COUNT_UP_SCRIPT } from '../app/src/count-up.js';
 import { pdfTarget, PDF_VIEW_SCRIPT } from '../app/src/pdf-view.js';
 import { LIGHTBOX_SCRIPT } from '../app/src/lightbox.js';
+import { socialRows, headingLinkRows } from './lib/scout9-visitors.mjs';
 
 const S = process.env.FLUID_SURFACE || 'surface:59';
 const F = JSON.parse(readFileSync(new URL('../parity/findings/T11.json', import.meta.url)));
@@ -116,7 +117,8 @@ const row0 = q(`const R = panel.querySelector('.bp-soc-row'); const name = R.que
 const C = F.social.content;
 add('Social: a row is 56 high', row0.h === C.row.height, row0.h);
 add('Social: row name and state where they are', nearAll(row0.name, C.row.label.slice(0, 2), 1.5) && nearAll(row0.state, C.row.state, 1.5), `${row0.name} ${row0.state}`);
-add('Social: row arrow', nearAll(row0.go, C.row.chevron, 1.5) && row0.aria === 'Navigate to /squarespace', `${row0.go} ${row0.aria}`);
+// The arrow's name is ours since scout 9: the oracle's 'Navigate to /squarespace' was the same on every row.
+add('Social: row arrow, named by its service', nearAll(row0.go, C.row.chevron, 1.5) && row0.aria === 'Edit Instagram link, /squarespace', `${row0.go} ${row0.aria}`);
 add('Social: Add Social Link box', nearAll(row0.add, C.add, 1.5), row0.add);
 add('Social: rows read /squarespace, visible', row0.text === '/squarespace' && row0.s === 'visible');
 
@@ -298,7 +300,8 @@ add('One undo step per press', pad?.controls === false && pad.terrain === true &
 evalJs(S, `(() => { localStorage.clear(); return 'true'; })()`);
 ({ id } = await fresh('Social Links'));
 r = soc();
-add('Labels: a row nobody touched', r.labels.join() === F.social.labels.untouched.join(), r.labels);
+// The oracle's labels for untouched rows are class names (instagram-unauth); ours read the service's name (scout 9).
+add('Labels: a row nobody touched reads its service', r.labels.join() === 'Instagram,Facebook,Twitter' && r.labels.map((l) => `${l.toLowerCase()}-unauth`).join() === F.social.labels.untouched.join(), r.labels);
 const hosts = () => q(`return JSON.stringify(fe.model.socialLinks ? fe.model.socialLinks.map((l) => l.url.split('/')[2].split('.')[0]) : null);`);
 const canvasHosts = () => q(`return JSON.stringify([...block('${id}').querySelectorAll('nav a')].map((a) => a.getAttribute('href').split('/')[2].split('.')[0]));`);
 const gripAt = (n) => q(`const g = panel.querySelectorAll('.bp-soc-grip')[${n}], r = g.getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2, g.hasAttribute('data-unbuilt')]);`);
@@ -311,14 +314,14 @@ mouse(S, 'move', grip[0], grip[1]); await pause(40); mouse(S, 'down', grip[0], g
 for (let i = 1; i <= 6; i++) { mouse(S, 'move', grip[0], grip[1] + i * 20, { buttons: 1 }); await pause(30); }
 mouse(S, 'up', grip[0], grip[1] + 120); await pause(400);
 add('Grip: first below third', hosts().join() === 'facebook,twitter,instagram' && canvasHosts().join() === 'facebook,twitter,instagram', `${hosts()} ${canvasHosts()}`);
-add('Grip: the labels go with their rows', soc().labels.join() === 'facebook-unauth,twitter-unauth,instagram-unauth', soc().labels);
+add('Grip: the labels go with their rows', soc().labels.join() === 'Facebook,Twitter,Instagram', soc().labels);
 q(`fe.undo(); await sleep(280); return 'true';`);
 add('Grip: one undo step', canvasHosts().join() === 'instagram,facebook,twitter', canvasHosts());
 await click(`panel.querySelector('[data-social="open:0"]')`);
 await click(`panel.querySelector('[data-soc-show="0"]')`, 260);
 await click(`panel.querySelector('[data-soc-show="0"]')`, 260);
 r = soc();
-add('Labels: a toggle rewrites the row, seen once', r.labels[0] === F.social.labels.afterToggle && r.labels[1] === F.social.labels.untouched[1], r.labels);
+add('Labels: a toggle rewrites the row, seen once', r.labels[0] === F.social.labels.afterToggle && r.labels[1] === 'Facebook', r.labels);
 
 // A Line's toolbar and Align Vertically, read on a new Line (parity/findings/CAP-U4LINE.json).
 const LN = JSON.parse(readFileSync(new URL('../parity/findings/CAP-U4LINE.json', import.meta.url)));
@@ -892,6 +895,9 @@ add('Thickness: one undo step', thick().v === '1px', thick().v);
   const prof = renderSection(back, { sections: [] });
   add('share mode: Profiles draws the list again', prof.includes('aria-label="Social links"') && !prof.includes('data-share='), prof.slice(0, 200));
 }
+// Scout 9: Social Links' names and the headings' '#' as a visitor meets them, at 1440 and 390 (scripts/lib/scout9-visitors.mjs).
+await socialRows({ S, add });
+await headingLinkRows({ S, add });
 writeFileSync(new URL('../parity/t11-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nT11: ${pass}/${total}`);
 process.exit(pass === total && total > 0 ? 0 : 1);
