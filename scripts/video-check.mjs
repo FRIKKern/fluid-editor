@@ -987,7 +987,7 @@ add('Time left: an unknown length reads 1:23', timeShown(83, NaN, true, vpTime) 
 // The rows this check runs. A row added or dropped changes the total, and the check fails until CASES says so; then
 // npm run check (check-cases-total) fails until parity/video-check.json is stored again. 101 rows came in from 11-30 to
 // 12-04 with the stored file left at 231, and nothing said so.
-const CASES = 329;
+const CASES = 330;
 writeFileSync(new URL('../parity/video-check.json', import.meta.url), JSON.stringify({ pass, total, results }, null, 2) + '\n');
 console.log(`\nVideo: ${pass}/${total}${total === CASES ? '' : ` (expected ${CASES} cases)`}`);
 console.log(JSON.stringify(heights));
