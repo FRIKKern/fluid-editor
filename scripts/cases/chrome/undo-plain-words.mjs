@@ -2,6 +2,7 @@
 // step-where.js): no block or section id, no Site Styles key, a section by its name, first words or place, one 'in …' at most.
 import { stepWords } from '../../../app/src/step-words.js';
 import { stepSections, placeWords } from '../../../app/src/step-where.js';
+import { demoModel } from '../../../app/src/demo.js';
 
 const lay = { desktop: { area: [1, 1, 3, 3] } };
 const page = { sections: [
@@ -74,4 +75,17 @@ export default ({ errors }) => {
     if (/\b(?:sec|blk)-\w+|\b[a-z]+[A-Z]?\w*\.[a-z]\w*\b/.test(got)) errors.push(`undo words ${JSON.stringify(label)} show an id or key: ${got}`);
     if ((got.match(/ in /g) || []).length > 1) errors.push(`undo words ${JSON.stringify(label)} say 'in' twice: ${got}`);
   }
+  // A section by its first block's words, as the Sections list names it (section-outline.js), never run on into the next
+  // block: the demo's first section is 'How Fluid Engine works' in Undo too, not 'How Fluid Engine works Each'.
+  const demo = demoModel(), other = demo.sections[1].id;
+  for (const [i, want] of [[0, 'How Fluid Engine works'], [3, 'Text pushes rows down'], [5, 'Move and resize'], [6, 'A separate phone layout']]) {
+    const s = demo.sections[i], got = `${stepWords(`Section ${s.id} color changed`, demo)}${placeWords([s.id], demo, other)}`;
+    if (got !== `Changed the section's color in ${want}`) errors.push(`undo words, the demo's section ${i + 1}: want "in ${want}", got ${JSON.stringify(got)}`);
+  }
+  const two = { sections: [
+    { id: 'sec-a', blocks: [{ id: 'blk-h', type: 'text', html: '<h2>Our team</h2>', layout: lay }, { id: 'blk-b', type: 'text', html: '<p>Each of us</p>', layout: lay }] },
+    { id: 'sec-b', blocks: [{ id: 'blk-c', type: 'text', html: '<p>Contact</p>', layout: lay }] },
+  ] };
+  const got = `${stepWords('Moved blk-b to 1/1/3/3', two)}${placeWords(stepSections('Moved blk-b to 1/1/3/3', two), two, 'sec-b')}`;
+  if (got !== 'Moved the Text "Each of us" in Our team') errors.push(`undo words, a heading over a paragraph: want "in Our team", got ${JSON.stringify(got)}`);
 };

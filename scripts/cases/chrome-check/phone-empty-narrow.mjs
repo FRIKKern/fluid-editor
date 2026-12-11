@@ -6,8 +6,9 @@
 // A real press on Pick a Layout opens Add a Section inside the window (a sheet over it at this width); a layout picked takes the section's place, with blocks
 // and no note. By the keyboard, Tab from the section's block above reaches Pick a Layout with a visible ring, and Enter opens
 // Add a Section. At 1440 the blank section shows the desktop panel's three buttons and no note, and Mobile View picked there
-// still offers Switch to Desktop.
+// still offers Switch to Desktop. Each shown button's words read 4.5:1 or more on its fill (WCAG 1.4.3; scout 6, slice 1).
 import { BASE } from '../../lib/base.mjs';
+import { placeholderRatio } from '../../lib/placeholder-contrast.mjs';
 
 const PAGE = `(async () => { const sec = (id, blocks) => ({ id, theme: '', height: 'small', valign: 'top', gap: 11, rowGap: 11, rows: { desktop: 12, mobile: 12 }, blocks });
   const shape = (id) => ({ id, type: 'shape', label: id, fill: '#ccc', layout: { desktop: { area: [1, 2, 7, 8], z: 1, justify: 'center', align: 'center' }, mobile: { area: [1, 2, 7, 10], z: 1, justify: 'center', align: 'center' } } });
@@ -25,6 +26,12 @@ const READ = `(async () => { const f = document.getElementById('site-frame'), W 
   return JSON.stringify({ bp: fe.bp, sec: !!sec, note: sec ? sec.querySelector('.fe-phone-empty-text')?.textContent || null : null, notes: sec ? [...sec.querySelectorAll('.fe-phone-empty')].filter(seen).length : 0,
     panel: sec ? [...sec.querySelectorAll('.blank-hint')].filter(seen).length : 0, buttons, addSection: p.hidden ? null : box(p), stage: box(document.getElementById('stage')), win: [0, 0, innerWidth, innerHeight],
     ids: fe.model.sections.map((s) => s.id), counts: fe.model.sections.map((s) => s.blocks.length) }); })()`;
+// The shown buttons' words against their own fill (WCAG 1.4.3; scout 6 on main 9862696f, slice 1: rgb(2, 122, 255) was 4.01:1).
+const COLOURS = `(() => { const sec = document.getElementById('site-frame').contentDocument.querySelector('section[data-section-id="e"]');
+  return JSON.stringify(sec ? [...sec.querySelectorAll('.fe-phone-empty button, .blank-hint button')].filter((b) => b.getClientRects().length && getComputedStyle(b).display !== 'none')
+    .map((b) => ({ label: b.textContent, color: getComputedStyle(b).color, bg: getComputedStyle(b).backgroundColor })) : []); })()`;
+const readable = (list) => list.length > 0 && list.every((b) => placeholderRatio(b.color, b.bg) >= 4.5);
+const ratios = (list) => JSON.stringify(list.map((b) => ({ ...b, ratio: placeholderRatio(b.color, b.bg) })));
 const inside = (a, b) => !!a && !!b && a[0] >= b[0] - 0.5 && a[2] <= b[2] + 0.5 && a[1] >= b[1] - 0.5 && a[3] <= b[3] + 0.5;
 const WORDS = 'Blocks are added in Desktop view, which needs a wider window';
 
@@ -43,6 +50,8 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
   const desk = evalJs(S, READ);
   add('phone empty 1440: Desktop View, the blank section shows the desktop panel with its three buttons and no note',
     desk.bp === 'desktop' && desk.panel === 1 && desk.notes === 0 && JSON.stringify(desk.buttons.map((b) => b.label)) === '["Add Block","Add an Image","Pick a Layout"]' && desk.buttons.every((b) => b.hit), JSON.stringify(desk));
+  const deskColours = evalJs(S, COLOURS);
+  add('phone empty 1440: the desktop panel\'s three buttons read 4.5:1 or more, words on fill (WCAG 1.4.3)', deskColours.length === 3 && readable(deskColours), ratios(deskColours));
   browser(S, 'click', '#bp-mobile'); await pause(500);
   const picked = evalJs(S, READ);
   add('phone empty 1440: Mobile View picked, the blank section still offers Switch to Desktop, the desktop panel gone',
@@ -56,6 +65,8 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
       r.bp === 'mobile' && r.notes === 1 && r.panel === 0 && r.note === WORDS, JSON.stringify(r));
     add(`phone empty ${w}: its one button is Pick a Layout, no Switch to Desktop, a press at its centre reaches it`,
       JSON.stringify(r.buttons.map((b) => b.act)) === '["layout"]' && r.buttons[0].label === 'Pick a Layout' && r.buttons.every((b) => b.hit), JSON.stringify(r.buttons));
+    const noteColours = evalJs(S, COLOURS);
+    add(`phone empty ${w}: Pick a Layout reads 4.5:1 or more, words on fill (WCAG 1.4.3)`, noteColours.length === 1 && readable(noteColours), ratios(noteColours));
     // A real press on Pick a Layout: Add a Section inside the stage; the first layout picked takes the section's place.
     await press(r.buttons[0]?.box || [0, 0, 0, 0]);
     const open = evalJs(S, READ);

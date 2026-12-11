@@ -29,6 +29,8 @@
 .ps-label { display: flex; flex-direction: column; gap: 4px; color: #6b6b6b; }
 .ps-title, .ps-desc { box-sizing: border-box; padding: 6px 8px; border: 1px solid #d0d0d0; border-radius: 0; font: inherit; color: #0e0e0e; resize: vertical; }
 .ps-title:focus, .ps-desc:focus { outline: none; border-color: #0e0e0e; }
+.ps-title[aria-invalid="true"] { border-color: #c4302b; } /* an emptied Title: its note under it (page-settings.js) */
+.ps-title-note { margin-top: -6px; }
 .ps-count, .ps-seo-count { align-self: flex-end; margin-top: -6px; color: #6b6b6b; font-size: 11px; }
 .ps-why { align-self: flex-start; margin: -4px 0 0; } /* Export Site's address note (export-sitemap.js) */
 .ps-preview { padding: 12px; border: 1px solid #e6e6e6; font-family: Arial, sans-serif; overflow-wrap: anywhere; }
