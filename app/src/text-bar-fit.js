@@ -8,6 +8,10 @@
 // on More while it is open, closes it and gives More the focus. A press outside the bar, the canvas too, closes it, and so
 // does the end of writing. The disabled Squarespace AI button (docs/decisions/0005) is left off a phone's bar.
 // The bar, its menus and Special Characters stay inside the stage, and so does the link editor opened from the bar.
+// A bar that fits its stage but would cross its right edge (a heading at the right of the page: from the block's left
+// edge the bar ran about 300 px past a 1440 window, scout 4, 2026-12-10, #2073) slides left until it ends GAP inside the
+// stage, never past its left edge. It stays above the block, so the slide never covers the words being written. Its
+// tools and their order are left as they are; a bar on the left of the page is not moved.
 
 // The tools kept on the first row, in this order of need, while they fit; the row shows them in the bar's own order.
 export const FIRST = ['style-menu', 'bold', 'italic', 'link', 'color-menu'];
@@ -126,12 +130,13 @@ export function bindTextBarFit(bar) {
     bar.style.setProperty('--tx-w', `${Math.ceil(rowWidth(usable, kept))}px`);
   };
 
-  // Inside the stage, GAP from its edges: the bar, then each menu of it, by its button.
+  // Inside the stage, GAP from its edges: the bar (a bar that fits too: slid left), then a tight bar's menus, by their buttons.
   const place = () => {
-    if (!tight() || bar.hidden) return;
+    if (bar.hidden) return;
     const W = bar.offsetParent?.clientWidth || win.innerWidth, w = bar.offsetWidth;
     const left = parseFloat(bar.style.left) || 0;
     if (left + w > W - GAP) { const to = `${Math.max(GAP, W - GAP - w)}px`; if (bar.style.left !== to) bar.style.left = to; }
+    if (!tight()) return;
     const bl = bar.offsetLeft;
     for (const [cls, act] of Object.entries(POPS)) {
       const p = bar.querySelector(`:scope > .${cls}`), b = bar.querySelector(`:scope > .tx-row button[data-fmt="${act}"]`);
