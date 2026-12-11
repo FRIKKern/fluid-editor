@@ -40,10 +40,10 @@ export default async ({ S, evalJs, goto, waitFor, viewport, browser, cleanStart,
     waitFor(S, "window.fe && location.search === ''", 12);
     if (phone) read("fe.setBp('mobile'); return 1");
 
-    // A fresh button with no link (or the one given), its link editor open on the URL field.
-    const open = (link) => {
+    // A fresh button with no link, its link editor open on the URL field.
+    const open = () => {
       for (let i = 0; i < 3 && read(`return !document.querySelector('${pop}').hidden`); i++) browser(S, 'press', 'Escape');
-      read(`fe.load(${JSON.stringify(fixture(link))}); fe.select('s', 'b'); return 1`);
+      read(`fe.load(${JSON.stringify(fixture())}); fe.select('s', 'b'); return 1`);
       const action = `#block-toolbar [data-tb="${phone ? 'edit' : 'link'}"]`;
       waitFor(S, `document.querySelector('${action}') && !document.querySelector('#block-toolbar').hidden`, 12);
       click(action);
@@ -56,12 +56,11 @@ export default async ({ S, evalJs, goto, waitFor, viewport, browser, cleanStart,
     browser(S, 'fill', input, 'hello@bakery.no');
     waitFor(S, `document.querySelector('${pop} [role="status"]').textContent !== ''`, 4);
     const mailSays = state();
-    if (phone) await capture?.(width, 'email');
+    await capture?.(width, 'email');
     browser(S, 'press', 'Enter');
     const mail = href();
     row('an email address becomes a mailto: link, and the line says so',
       mail === 'mailto:hello@bakery.no' && mailSays.status === 'No page matches “hello@bakery.no”. Enter makes an email link to hello@bakery.no', { mail, mailSays });
-    if (!phone) await capture?.(width, 'email');
 
     open();
     browser(S, 'fill', input, 'bakery');
@@ -101,8 +100,9 @@ export default async ({ S, evalJs, goto, waitFor, viewport, browser, cleanStart,
     row('the arrow keys walk the list with a ring on the row, focus in the field, and Enter takes it',
       down1.active && down2.active && down1.active !== down2.active && down2.ring.includes(ring) && down2.focus && keyed === down2.active, { down1, down2, keyed });
 
-    open('bakery');
-    browser(S, 'press', 'Escape'); browser(S, 'press', 'Escape');
+    // A button saved with the word as its address, as typed and closed without Enter (LINKMENU.json typedNoEnter).
+    for (let i = 0; i < 3 && read(`return !document.querySelector('${pop}').hidden`); i++) browser(S, 'press', 'Escape');
+    read(`fe.load(${JSON.stringify(fixture('bakery'))}); fe.select(null); return 1`);
     read(`window.__linksDownload = null;
       window.__linksAnchorClick = HTMLAnchorElement.prototype.click;
       HTMLAnchorElement.prototype.click = function () {
