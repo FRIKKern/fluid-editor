@@ -201,6 +201,7 @@ import { addBlockMenuKeys } from './add-block-keys.js';
 import { favBlocks, bindFavStars } from './block-favs.js';
 import { ffTileKeys } from './ff-tile-keys.js';
 import { drawBlankHint, bindBlankHint, pickPicture } from './blank-hint.js';
+import { bindEmptyImageAdd } from './image-empty-add.js';
 import { layoutsPanelKeys } from './layouts-keys.js';
 import { hasOverrides, resetOverrides, pushOverrides, markPhoneLabels, markAnimLabels, phoneButtonHtml, PHONE_MENU_HTML, openPhoneMenu } from './phone-overrides.js';
 import { NUMBER_BOUNDS } from './form-number.js';
@@ -12159,6 +12160,7 @@ function boot() {
     // A picture dropped on an Image block: Replace's change, the block selected (picture-drop.js).
     replace: (sid, bid, fill) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); fill(B(sid, bid)); setHover(null); select({ sid, bid }); renderSectionDom(sid); commit(before, 'Image replaced'); renderBlockPanel(); } };
   bindPictureDrop(doc, pictureEd);
+  bindEmptyImageAdd(doc, pictureEd); // the + on a new Image opens Add an Image's file picker (image-empty-add.js)
   bindTextDrop(doc, { ...pictureEd, addTexts: (sid, fills) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); const kinds = fills.map((f) => f.kind || 'Text'); const ids = addInDropOrder(sid, kinds, fills); landedPast = false; sel = { sid, bid: ids[0], ...(ids.length > 1 ? { more: ids.slice(1) } : {}) }; renderSectionDom(sid); if (bp === 'desktop') { const m = measure(feEl(sid)); for (const id of ids) { const a = B(sid, id).layout.desktop.area; a[2] = Math.max(a[2], a[0] + contentRows(B(sid, id), m)); } growRows(S(sid)); renderSectionDom(sid); } const word = kinds.every((k) => k === kinds[0]) ? kinds[0].toLowerCase() : 'block'; commit(before, ids.length > 1 ? `Added ${ids.length} ${word}s` : `Added a ${word}`); if (ids.length === 1 && kinds[0] === 'Chart') openEdit(B(sid, ids[0])); } }); // a .txt, .md, .csv or .tsv file dropped from the computer (text-drop.js, csv-drop.js)
   bindLinkDrop(doc, { off: pictureEd.off, sectionOf: pictureEd.sectionOf, hover: (sid) => pictureEd.hover(sid), add: (sid, fill, name) => { if (editing) finishTextEdit(); const before = JSON.stringify(model); addBlock(sid, name); landedPast = false; fill(B(sid, sel.bid), S(sid), bp); renderSectionDom(sid); commit(before, `Dropped a link as ${name === 'Image' ? 'an Image' : `a ${name}`}`); } }); // a link or picture from another tab (link-drop.js)
   pageFile.watch(doc); // a page file dropped on the canvas opens it (page-file.js)
