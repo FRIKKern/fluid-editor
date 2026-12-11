@@ -1,7 +1,7 @@
 {
  "check": "what the plain stand-in tiles draw",
- "pass": 49,
- "total": 49,
+ "pass": 56,
+ "total": 56,
  "results": [
   {
    "what": "Product at 6 columns: as added",
@@ -184,6 +184,22 @@
    "ok": true
   },
   {
+   "what": "Summary skeleton (A summary 1 cards): count, left, top, width",
+   "ok": true
+  },
+  {
+   "what": "Summary skeleton (A summary 2 cards): count, left, top, width",
+   "ok": true
+  },
+  {
+   "what": "Summary skeleton (B summary 1 cards): count, left, top, width",
+   "ok": true
+  },
+  {
+   "what": "Summary skeleton (B summary 2 cards): count, left, top, width",
+   "ok": true
+  },
+  {
    "what": "Menu: the first section 276.8 high in two columns, 395.2 Centered",
    "ok": true
   },
@@ -197,6 +213,18 @@
   },
   {
    "what": "Product stacked with a Text: H Hug 150 tall, then W Hug 300 wide",
+   "ok": true
+  },
+  {
+   "what": "Add Block: Essentials first, then Recent, Text then Button; Search hides it",
+   "ok": true
+  },
+  {
+   "what": "Double-click on an empty spot: Add Block there, Text at row 4 column 6, undone",
+   "ok": true
+  },
+  {
+   "what": "Add Block: Button tile dragged to row 5 line 9 lands there, undone",
    "ok": true
   }
  ]
