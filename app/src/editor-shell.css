@@ -31,6 +31,10 @@ body:has(.stage.is-mobile) .draft-slot { padding: 8px; }
 body:has(.stage.is-mobile) .draft-bar {
   position: static; transform: none; max-width: 100%; margin-inline: auto;
 }
+/* An open dialog (Add a Section, z-index 60) sits over the offer, as it sits over the rest of the editor: at 390 the bar,
+   in the page's flow above the canvas, lay over the dialog's search and the top of its list (scout 8). The slot keeps its
+   70 the rest of the time, over Site Styles (50). */
+body:has(#add-section-panel:not([hidden])) .draft-slot { z-index: auto; }
 
 .preview-link-note {
   position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60;
@@ -1243,7 +1247,7 @@ body.is-preview .as-overlay { display: none !important; }
   body.styles-open { padding: 16px 320px 6px 16px; box-sizing: border-box; background: #fff; }
   body.styles-open .bar { border-radius: 8px 8px 0 0; }
 }
-.site-styles { position: fixed; top: 0; right: 0; bottom: 0; width: 320px; box-sizing: border-box; padding: 0 22px 24px; background: #fff; overflow-y: auto; z-index: 50; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; }
+.site-styles { position: fixed; top: 0; right: 0; bottom: 0; width: 320px; box-sizing: border-box; padding: 0 22px 24px; background: #fff; overflow-x: hidden; overflow-y: auto; z-index: 50; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0e0e0e; }
 .site-styles[hidden] { display: none; }
 .ss-close { position: absolute; right: 22px; top: 26px; width: 36px; height: 36px; border: 0; border-radius: 3px; background: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .ss-title { margin: 88px 0 22px; font-size: 22px; line-height: 28px; font-weight: 600; }
@@ -1418,7 +1422,9 @@ body.is-preview .site-styles, body.is-preview .ss-scrim { display: none !importa
 .ss-seg button { flex: 0 0 126px; height: 32px; padding: 0; border: 0; border-radius: 4px; background: none; color: #6f6f6f; font: 500 13px/32px inherit; cursor: pointer; }
 .ss-seg button.is-on { background: #fff; color: #0e0e0e; }
 .ss-form-pop .ss-shapes { margin-top: 0; }
-.ss-toggle { position: relative; width: 28px; height: 16px; padding: 0; border: 0; border-radius: 8px; background: #bdbdbd; cursor: pointer; }
+/* Off, a switch is #767676: 4.54:1 on the panel's white and 4.0:1 on #f2f2f2, where #bdbdbd read 1.88:1 (WCAG 1.4.11; ours,
+   the oracle's off colour was not read). On stays #3aa17e. */
+.ss-toggle { position: relative; width: 28px; height: 16px; padding: 0; border: 0; border-radius: 8px; background: #767676; cursor: pointer; }
 .ss-toggle i { position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
 .ss-toggle.is-on { background: #3aa17e; }
 .ss-toggle.is-on i { left: 14px; }

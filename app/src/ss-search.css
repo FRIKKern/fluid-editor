@@ -5,6 +5,9 @@
 .ss-find-hits { width: 276px; }
 .ss-find-hit { display: block; width: 100%; padding: 8px; border: 0; border-radius: 3px; background: none; text-align: left; font: inherit; cursor: pointer; }
 .ss-find-hit:hover, .ss-find-hit:focus-visible { background: #f2f2f2; outline: none; }
+/* A hit reached by Tab or the arrows has a ring in the text colour, 17:1 on the #f2f2f2 fill, inside its box (the fill alone
+   read 1.12:1 on white, WCAG 2.4.7 and 1.4.11). */
+.ss-find-hit:focus-visible { outline: 2px solid #0e0e0e; outline-offset: -2px; }
 .ss-find-l { display: block; font-size: 14px; line-height: 20px; color: #0e0e0e; }
 .ss-find-p { display: block; font-size: 12px; line-height: 16px; color: #6f6f6f; }
 .ss-find-v { color: #6f6f6f; }
