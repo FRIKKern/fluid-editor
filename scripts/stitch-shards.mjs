@@ -9,7 +9,8 @@
 //   With --compare it writes nothing and exits 1 unless the stitched file is byte for byte the one HEAD stores: run it on a
 //   hosted run of a branch that changes no rows, and it proves the stitch gives what a full run stores.
 // Each shard's result lists the parts it ran (parts), all the check's parts in order (all) and how many rows each part it ran
-// added (rows); its results are those parts' rows one after the other. Refused, writing nothing: a shard missing, recorded
+// added (rows); its results are those parts' rows one after the other. A shard may also give head (the stored file's fields
+// before pass, as chrome-check's tolerance) and indent; then pass and total are the shards' own, added up. Refused, writing nothing: a shard missing, recorded
 // twice or not one of 1-of-N to N-of-N, a shard that exited other than 0 or has no result, a result with no row count for a
 // part it ran or whose counts don't add up to its rows, shards that list other parts, a part run in no shard or in two.
 // Test: scripts/check-stitch-shards.mjs
@@ -71,8 +72,11 @@ for (const p of owner.keys()) if (all && !all.includes(p)) bad.push(`part ${p} i
 if (bad.length) { for (const b of bad) console.log(`stitch-shards: ${name}: ${b}`); stop('nothing written'); }
 
 const results = all.flatMap((p) => owner.get(p)[0].rows);
-const pass = results.filter((x) => x.ok).length, total = results.length;
-const text = `${JSON.stringify({ check, pass, total, results }, null, 1)}\n`;
+// A check whose stored file has fields of its own (chrome-check: { check, tolerance }, indented by 2, where an entry in results
+// may hold several rows) gives them in head and indent, and pass and total are the shards' own added up.
+const first = by.get(`1-of-${n}`).result, sum = (k) => [...by.values()].reduce((a, r) => a + r.result[k], 0);
+const pass = first.head ? sum('pass') : results.filter((x) => x.ok).length, total = first.head ? sum('total') : results.length;
+const text = `${JSON.stringify({ ...(first.head ?? { check }), pass, total, results }, null, first.indent ?? 1)}\n`;
 const file = `parity/${name}.json`;
 if (compare) {
   let head = null;

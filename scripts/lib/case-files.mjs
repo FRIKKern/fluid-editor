@@ -12,15 +12,17 @@
 //   anim-check ({ add, knownMiss })  add(what, ok, detail) and knownMiss(what, why, detail), among its Follow rows
 // They run in file-name order (a plain code-unit sort, the same on every machine), before the cases still written
 // inline (mid-check's among its R2 cases). A .mjs file without a default function stops the check: a case file is never skipped.
+// pick(name), when given, is asked for each file in that order, and a file it answers false for is loaded but not run: a
+// shard of chrome-check (--shard k-of-N) runs only its share of the files, each file one of its parts.
 import { existsSync, readdirSync } from 'node:fs';
 
-export async function runCaseFiles(check, helpers) {
+export async function runCaseFiles(check, helpers, pick = () => true) {
   const dir = new URL(`../cases/${check}/`, import.meta.url);
   const names = existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('.mjs')).sort() : [];
   for (const name of names) {
     const mod = await import(new URL(name, dir).href);
     if (typeof mod.default !== 'function') throw new Error(`scripts/cases/${check}/${name}: its default export is not a function`);
-    await mod.default(helpers);
+    if (pick(name)) await mod.default(helpers);
   }
   return names.length;
 }

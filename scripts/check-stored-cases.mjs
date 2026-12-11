@@ -83,12 +83,14 @@ const changeVerb = (entry) => (entry.status === 'D'
 const reasonHint = (entry) => (entry.status === 'D' ? '<why it was deleted>' : '<which rows changed and why>');
 
 // How to store check c's result from a hosted run of branch (the PR's own, from GITHUB_HEAD_REF): dispatch, wait, download
-// the run's "result <c> (<os>)" artifact and commit its file, as #2046 did. A local npm run check never writes the file:
+// the run's "result <c> (<os>)" artifact and commit its file, as #2046 did. A sharded check (chrome-check, scrolling-check)
+// has no such artifact: its shards job stitches the shards into one file, uploaded as "stitched <c>" (scripts/stitch-shards.mjs). A local npm run check never writes the file:
 // it is the hosted Linux run that main compares with. Written as commands to paste, so nobody has to remember them.
 export function storeSteps(c, branch = '<branch>') {
   const q = (s) => `'${s.replace(/'/g, `'\\''`)}'`;
   const art = CHECKS.filter(([n, , , , shards]) => n === c && !shards).map(([n, args, , os]) => `result ${[n, args].filter(Boolean).join(' ')} (${os})`);
-  const name = art.find((a) => a.endsWith(`(${L})`)) ?? art[0] ?? `result ${c} (<os>)`;
+  const sharded = CHECKS.some(([n, , , , shards]) => n === c && shards);
+  const name = sharded ? `stitched ${c}` : art.find((a) => a.endsWith(`(${L})`)) ?? art[0] ?? `result ${c} (<os>)`;
   return [
     `gh workflow run browser-checks --ref ${q(branch)} -f checks=${c}`,
     `run=$(gh run list --workflow browser-checks --branch ${q(branch)} --event workflow_dispatch --limit 1 --json databaseId -q '.[0].databaseId')   # once the run shows up`,
@@ -161,7 +163,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     proof('the unchanged-store message gives the PR branch\'s dispatch, download and commit steps',
       steps.includes("gh workflow run browser-checks --ref 'fix/x' -f checks=chrome-check")
       && steps.includes("--branch 'fix/x' --event workflow_dispatch")
-      && steps.includes(`-n 'result chrome-check (${L})'`) && steps.includes('parity/chrome-check.json') && steps.includes('Stored chrome-check:'));
+      && steps.includes("-n 'stitched chrome-check'") && steps.includes('cp "$d/chrome-check.json" parity/chrome-check.json') && steps.includes('Stored chrome-check:'));
+    proof('the store steps name a Linux check\'s result artifact', storeSteps('tiles-check', 'b').includes(`'result tiles-check (${L})'`));
     proof('the store steps name a macOS-only check\'s macOS artifact', storeSteps('mid-check', 'b').includes(`'result mid-check (macos-15)'`));
     proof('the store steps quote a branch with a quote in it', storeSteps('chrome-check', "a'b").includes(`--ref 'a'\\''b'`));
     proof('a main-only stored file added, changed or deleted needs no reason', storedProblems(new Map(), [ch('A', 'parity/coverage-check.json'), ch('M', 'parity/coverage-check.json'), ch('D', 'parity/coverage-check.json')], '', yes).length === 0);

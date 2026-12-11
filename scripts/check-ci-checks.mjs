@@ -21,11 +21,12 @@ const read = (p) => FILES[p] ?? (CHECKS.some(([c]) => p === `scripts/${c}.mjs`) 
 const jobs = (changed) => prPlan(changed, read).include.map((j) => [j.check, j.args].filter(Boolean).join(' '));
 const why = (changed, check) => prPlan(changed, read).picked.find((p) => p.check === check)?.why ?? '';
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const base = ['chrome-check', 't11-check'];
+const base = [1, 2, 3, 4].map((k) => `chrome-check --shard ${k}-of-4`).concat('t11-check');
+const sums = (changed) => prPlan(changed, read).sums.map((x) => `${x.check}|${x.n}|${x.os}`);
 
 // main
 const all = mainPlan();
-add('main, all: one job a check, 6 for scrolling-check', all.include.length === CHECKS.length + 5 && same(all.sums, [{ check: 'scrolling-check', n: 6 }]), all.sums);
+add('main, all: one job a check, 6 for scrolling-check, 4 for chrome-check', all.include.length === CHECKS.length + 5 + 3 && same(all.sums, [{ check: 'scrolling-check', n: 6 }, { check: 'chrome-check', n: 4 }]), all.sums);
 add('main, all: scrolling-check shard 3 has its --shard', all.include.some((j) => j.check === 'scrolling-check' && j.args === '--shard 3-of-6' && j.shard === '3-of-6'), all.include[2]);
 const two = mainPlan(['text-check', 'mid-check']);
 add('main, text-check,mid-check: its 3 jobs, no shards', same(two.include.map((j) => `${j.check}|${j.args}|${j.os}|${j.joblimit}`), ['mid-check||macos-15|45', 'text-check|--full|macos-15|65', 'text-check||ubuntu-24.04|25']) && !two.sums.length, two);
@@ -59,12 +60,13 @@ try { mainPlan(['nope-check']); } catch (e) { threw = e.message; }
 add('main, a name not in the list: throws and names it', /nope-check/.test(threw), threw);
 
 // pull request
-add('PR with no changed path: chrome-check and t11-check', same(jobs([]), base), jobs([]));
+add('PR with no changed path: chrome-check\'s 4 shards and t11-check', same(jobs([]), base), jobs([]));
+add('  chrome-check\'s shards added up under its own job name, at 20 min a shard', same(sums([]), [`chrome-check|4|${L}`]) && prPlan([], read).include.filter((j) => j.check === 'chrome-check').every((j) => j.minutes === 20 && /^[1-4]-of-4$/.test(j.shard)), prPlan([], read));
 add('PR editing app code and docs only: the same two', same(jobs(['app/src/editor.js', 'README.md', 'parity/tiles-check.json']), base), jobs(['app/src/editor.js']));
 const t11 = prPlan([], read).include.find((j) => j.check === 't11-check');
 add('t11-check keeps its PR limit: 12 min, job 17', t11.minutes === 12 && t11.joblimit === 17 && t11.os === 'ubuntu-24.04', t11);
 add('PR editing tiles-check.mjs: + tiles-check', same(jobs(['scripts/tiles-check.mjs']), [...base, 'tiles-check']), jobs(['scripts/tiles-check.mjs']));
-const tiles = prPlan(['scripts/tiles-check.mjs'], read).include[2];
+const tiles = prPlan(['scripts/tiles-check.mjs'], read).include[5];
 add('  with main\'s limit (20, job 25) on Linux', tiles.minutes === 20 && tiles.joblimit === 25 && tiles.os === 'ubuntu-24.04' && tiles.shard === '', tiles);
 add('PR editing chrome-check.mjs: no second chrome-check', same(jobs(['scripts/chrome-check.mjs']), base), jobs(['scripts/chrome-check.mjs']));
 add('PR editing row-check.mjs and its helper: one row-check --full', same(jobs(['scripts/lib/row-replay.mjs', 'scripts/row-check.mjs']), [...base, 'row-check --full']), jobs(['scripts/lib/row-replay.mjs', 'scripts/row-check.mjs']));
@@ -81,7 +83,9 @@ add('PR editing text-check.mjs: its Linux sample', same(jobs(['scripts/text-chec
 add('PR editing coverage-check.mjs: main only', same(jobs(['scripts/coverage-check.mjs']), base) && /main only/.test(why(['scripts/coverage-check.mjs'], 'coverage-check')), why(['scripts/coverage-check.mjs'], 'coverage-check'));
 add('PR editing scrolling-jumps.mjs: the shards of jumps and jumps2', same(jobs(['scripts/scrolling-jumps.mjs']), [...base, 'scrolling-check --shard 4-of-6', 'scrolling-check --shard 5-of-6']), jobs(['scripts/scrolling-jumps.mjs']));
 add('PR editing scrolling-drag.mjs: shard 5 only', same(jobs(['scripts/scrolling-drag.mjs']), [...base, 'scrolling-check --shard 5-of-6']), jobs(['scripts/scrolling-drag.mjs']));
+add('  and no add-up for scrolling-check, whose other shards did not run', same(sums(['scripts/scrolling-drag.mjs']), [`chrome-check|4|${L}`]), sums(['scripts/scrolling-drag.mjs']));
 add('PR editing scrolling-check.mjs: all 6 shards', same(jobs(['scripts/scrolling-check.mjs']), [...base, ...[1, 2, 3, 4, 5, 6].map((k) => `scrolling-check --shard ${k}-of-6`)]), jobs(['scripts/scrolling-check.mjs']));
+add('  and they are added up too', same(sums(['scripts/scrolling-check.mjs']), [`chrome-check|4|${L}`, `scrolling-check|6|${L}`]), sums(['scripts/scrolling-check.mjs']));
 add('PR editing replay.mjs: + gate-c (its npm script runs replay.mjs)', same(jobs(['scripts/replay.mjs']), [...base, 'gate-c']), jobs(['scripts/replay.mjs']));
 add('PR editing lib/gate-c.mjs (replay.mjs and check-gate-c, one a browser check): + gate-c', same(jobs(['scripts/lib/gate-c.mjs']), [...base, 'gate-c']), jobs(['scripts/lib/gate-c.mjs']));
 add('PR editing a trace: + gate-c', same(jobs(['traces/T0009-resize-corner-shift.json']), [...base, 'gate-c']), jobs(['traces/T0009-resize-corner-shift.json']));
@@ -93,4 +97,4 @@ const big = ['scripts/tiles-check.mjs', 'scripts/scrolling-check.mjs', 'scripts/
 add('PR whose shards would pass the cap: scrolling-check left out whole, later ones still run', same(jobs(big), [...base, 'tiles-check', 'menu-check']) && /^left out/.test(why(big, 'scrolling-check')), jobs(big));
 
 console.log(`ci-checks cases: ${pass} of ${total}`);
-process.exit(pass === total && total === 47 ? 0 : 1);
+process.exit(pass === total && total === 50 ? 0 : 1);

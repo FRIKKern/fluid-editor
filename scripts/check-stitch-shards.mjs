@@ -70,8 +70,17 @@ try {
   add('no records at all: refused', r.code === 1 && r.file === null, r.out);
   r = run(good(), '--out', 'elsewhere.json');
   add('--out: the same file there, the stored one left alone', r.code === 0 && r.file === null && readFileSync(join(dir, 'elsewhere.json'), 'utf8') === want, r.out);
+  // chrome-check's shape: its own fields (head) before pass, indented by 2, and an entry in results that holds 3 rows, so
+  // pass and total are the shards' own added up, not counted from results.
+  const head = { check: 'x', tolerance: 1 };
+  const own = (k, parts, extra) => { const r = rec(k, 2, parts); Object.assign(r.result, { ...head, head, indent: 2, ...extra }); return r; };
+  const grouped = [own(1, ['a', 'c', 'e'], { pass: 7, total: 7 }), own(2, ['b', 'd'], { pass: 2, total: 2 })];
+  grouped[0].result.results[0] = { name: 'a 0', checks: [1, 2, 3] };
+  const wantOwn = `${JSON.stringify({ ...head, pass: 9, total: 9, results: [{ name: 'a 0', checks: [1, 2, 3] }, ...of(ALL).slice(1)] }, null, 2)}\n`;
+  r = run(grouped, '--out', 'own.json');
+  add('a check with fields of its own: them first, indent 2, pass and total the shards\' sums', r.code === 0 && readFileSync(join(dir, 'own.json'), 'utf8') === wantOwn, r.out + readFileSync(join(dir, 'own.json'), 'utf8'));
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
 console.log(`stitch-shards cases: ${pass} of ${total}`);
-process.exit(pass === total && total === 16 ? 0 : 1);
+process.exit(pass === total && total === 17 ? 0 : 1);
