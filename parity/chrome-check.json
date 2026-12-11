@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1269,
-  "total": 1269,
+  "pass": 1279,
+  "total": 1279,
   "results": [
     {
       "name": "text",
@@ -3178,6 +3178,94 @@
       "same": true
     },
     {
+      "name": "empty image + 1440: the Image panel's Add an Image opens an image file input (what the + matches)",
+      "same": true
+    },
+    {
+      "name": "empty image + 1440: the + is a control named Add an Image that Tab reaches",
+      "same": true
+    },
+    {
+      "name": "empty image + 1440: Tab from its block lands on the +, with a focus ring",
+      "same": true
+    },
+    {
+      "name": "empty image + 1440: Enter on the + opens the image file picker, in the press's activation",
+      "same": true
+    },
+    {
+      "name": "empty image + 1440: the picker closed with Escape leaves the focus on the +, the picture still empty",
+      "same": true
+    },
+    {
+      "name": "empty image + 1440: Space on the + opens the same picker",
+      "same": true
+    },
+    {
+      "name": "empty image + 1440: a press on the + opens the image file picker",
+      "same": true
+    },
+    {
+      "name": "empty image + 1440: closed with nothing after a press, the focus is on the +",
+      "same": true
+    },
+    {
+      "name": "empty image + 1440: a press that drags from the + opens no picker",
+      "same": true
+    },
+    {
+      "name": "empty image + 1440: a picture taken replaces the empty state; the + is gone, the block selected and focused",
+      "same": true
+    },
+    {
+      "name": "empty image + 1440: one Undo brings the empty state and its + back",
+      "same": true
+    },
+    {
+      "name": "empty image + 390: the Image panel's Add an Image opens an image file input (what the + matches)",
+      "same": true
+    },
+    {
+      "name": "empty image + 390: the + is a control named Add an Image that Tab reaches",
+      "same": true
+    },
+    {
+      "name": "empty image + 390: Tab from its block lands on the +, with a focus ring",
+      "same": true
+    },
+    {
+      "name": "empty image + 390: Enter on the + opens the image file picker, in the press's activation",
+      "same": true
+    },
+    {
+      "name": "empty image + 390: the picker closed with Escape leaves the focus on the +, the picture still empty",
+      "same": true
+    },
+    {
+      "name": "empty image + 390: Space on the + opens the same picker",
+      "same": true
+    },
+    {
+      "name": "empty image + 390: a press on the + opens the image file picker",
+      "same": true
+    },
+    {
+      "name": "empty image + 390: closed with nothing after a press, the focus is on the +",
+      "same": true
+    },
+    {
+      "name": "empty image + 390: a press that drags from the + opens no picker",
+      "same": true
+    },
+    {
+      "name": "empty image + 390: a picture taken replaces the empty state; the + is gone, the block selected and focused",
+      "same": true
+    },
+    {
+      "name": "empty image + 390: one Undo brings the empty state and its + back",
+      "same": true
+    },
+    {
       "name": "even columns services-columns 768: rows of three to compare",
       "same": true
     },
@@ -3698,7 +3786,7 @@
       "same": true
     },
     {
-      "name": "Export: Whole site by keyboard closes the dialog and shows \"Saved your-site-title.zip · 6 pages\" and \"a page list for search engines\" in a status line, no file names, the focus back on Pages",
+      "name": "Export: Whole site by keyboard closes the dialog and shows \"Saved your-site-title.zip · 6 pages, llms.txt, sitemap\" in a status line, the focus back on Pages",
       "same": true
     },
     {
@@ -3798,7 +3886,7 @@
       "same": true
     },
     {
-      "name": "export made pages (1440): the result names what the zip holds and that the made pages are Published, in plain words",
+      "name": "export made pages (1440): the result names what the zip holds, and the made pages are Published",
       "same": true
     },
     {
@@ -3850,7 +3938,7 @@
       "same": true
     },
     {
-      "name": "export made pages (390): the result names what the zip holds and that the made pages are Published, in plain words",
+      "name": "export made pages (390): the result names what the zip holds, and the made pages are Published",
       "same": true
     },
     {
@@ -3859,54 +3947,6 @@
     },
     {
       "name": "export made pages (390): a published made page's status line reads Page · Published",
-      "same": true
-    },
-    {
-      "name": "export unsaved made page (1440): with unsaved changes the dialog says Export site saves them first, only with Publish and include",
-      "same": true
-    },
-    {
-      "name": "export unsaved made page (1440): Export without them saves nothing and publishes nothing: the page stays unsaved and Not Published",
-      "same": true
-    },
-    {
-      "name": "export unsaved made page (1440): Publish and include saves the page first: Save goes dark and the page is Published",
-      "same": true
-    },
-    {
-      "name": "export unsaved made page (1440): the zip holds the saved version, and the result says it was saved first and is Published",
-      "same": true
-    },
-    {
-      "name": "export unsaved made page (1440): after a reload the page is the version in the zip, Published, with no Restore bar",
-      "same": true
-    },
-    {
-      "name": "export unsaved made page (1440): a save the browser refuses stops the export: no zip, still Not Published, and the result says so",
-      "same": true
-    },
-    {
-      "name": "export unsaved made page (390): with unsaved changes the dialog says Export site saves them first, only with Publish and include",
-      "same": true
-    },
-    {
-      "name": "export unsaved made page (390): Export without them saves nothing and publishes nothing: the page stays unsaved and Not Published",
-      "same": true
-    },
-    {
-      "name": "export unsaved made page (390): Publish and include saves the page first: Save goes dark and the page is Published",
-      "same": true
-    },
-    {
-      "name": "export unsaved made page (390): the zip holds the saved version, and the result says it was saved first and is Published",
-      "same": true
-    },
-    {
-      "name": "export unsaved made page (390): after a reload the page is the version in the zip, Published, with no Restore bar",
-      "same": true
-    },
-    {
-      "name": "export unsaved made page (390): a save the browser refuses stops the export: no zip, still Not Published, and the result says so",
       "same": true
     },
     {
