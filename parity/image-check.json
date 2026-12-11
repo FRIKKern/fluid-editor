@@ -1,8 +1,8 @@
 {
   "check": "image Fit, Fill and Shape",
   "tolerance": 1,
-  "pass": 48,
-  "total": 48,
+  "pass": 57,
+  "total": 57,
   "results": [
     {
       "what": "Fit rule on the oracle",
@@ -101,6 +101,14 @@
       "ok": true
     },
     {
+      "what": "Download saves the picture",
+      "ok": true
+    },
+    {
+      "what": "Picture line: pixels and size",
+      "ok": true
+    },
+    {
       "what": "Fit keeps the whole picture",
       "ok": true
     },
@@ -133,6 +141,30 @@
       "ok": true
     },
     {
+      "what": "altFromName: IMG_2041.JPG",
+      "ok": true
+    },
+    {
+      "what": "altFromName: sunset-over-oslo_2",
+      "ok": true
+    },
+    {
+      "what": "No alt: the note shows",
+      "ok": true
+    },
+    {
+      "what": "No alt: words from the name",
+      "ok": true
+    },
+    {
+      "what": "No alt: one undo empties it",
+      "ok": true
+    },
+    {
+      "what": "No alt: typing hides the note",
+      "ok": true
+    },
+    {
       "what": "Image opens on Content",
       "ok": true
     },
@@ -146,6 +178,10 @@
     },
     {
       "what": "Empty image: svg +, 1px input",
+      "ok": true
+    },
+    {
+      "what": "Empty image has no Download",
       "ok": true
     },
     {
