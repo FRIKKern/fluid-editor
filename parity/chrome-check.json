@@ -1,8 +1,8 @@
 {
   "check": "block toolbar and selection rings",
   "tolerance": 1,
-  "pass": 1424,
-  "total": 1424,
+  "pass": 1442,
+  "total": 1442,
   "results": [
     {
       "name": "text",
@@ -4051,6 +4051,78 @@
     },
     {
       "name": "export unsaved made page (390): a save the browser refuses stops the export: no zip, still Not Published, and the result says so",
+      "same": true
+    },
+    {
+      "name": "focus scout 5 1440: a section added by Enter gives the focus to its first block, ring drawn",
+      "same": true
+    },
+    {
+      "name": "focus scout 5 1440: a section added by a press gives the focus to its first block, ring drawn",
+      "same": true
+    },
+    {
+      "name": "focus scout 5 1440: a blank section added by Enter gives the focus to its first button, ring drawn",
+      "same": true
+    },
+    {
+      "name": "focus scout 5 1440: the Pages menu row with the keyboard focus has a ring, the hovered row none",
+      "same": true
+    },
+    {
+      "name": "focus scout 5 1440: the Start from row with the keyboard focus has a ring",
+      "same": true
+    },
+    {
+      "name": "focus scout 5 1440: the Sections list row with the keyboard focus has a ring",
+      "same": true
+    },
+    {
+      "name": "focus scout 5 1440: the link editor's address field with the focus rings its row",
+      "same": true
+    },
+    {
+      "name": "focus scout 5 1440: Escape in an open list of Site Styles closes only the list",
+      "same": true
+    },
+    {
+      "name": "focus scout 5 1440: Escape in Site Styles closes it, the focus back on its button with a ring",
+      "same": true
+    },
+    {
+      "name": "focus scout 5 390: a section added by Enter gives the focus to its first block, ring drawn",
+      "same": true
+    },
+    {
+      "name": "focus scout 5 390: a section added by a press gives the focus to its first block, ring drawn",
+      "same": true
+    },
+    {
+      "name": "focus scout 5 390: a blank section added by Enter gives the focus to its first button, ring drawn",
+      "same": true
+    },
+    {
+      "name": "focus scout 5 390: the Pages menu row with the keyboard focus has a ring, the hovered row none",
+      "same": true
+    },
+    {
+      "name": "focus scout 5 390: the Start from row with the keyboard focus has a ring",
+      "same": true
+    },
+    {
+      "name": "focus scout 5 390: the Sections list row with the keyboard focus has a ring",
+      "same": true
+    },
+    {
+      "name": "focus scout 5 390: the link editor's address field with the focus rings its row",
+      "same": true
+    },
+    {
+      "name": "focus scout 5 390: Escape in an open list of Site Styles closes only the list",
+      "same": true
+    },
+    {
+      "name": "focus scout 5 390: Escape in Site Styles closes it, the focus back on its button with a ring",
       "same": true
     },
     {
