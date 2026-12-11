@@ -151,7 +151,9 @@ export function bindPageCheck(menu, frame, ed) {
     const left = list.querySelectorAll('.page-check-row');
     (left[Math.min(at, left.length - 1)] || panel.querySelector('.page-check-close')).focus();
   };
-  list.addEventListener('click', (e) => { if (e.target.closest('[data-fix-all]')) { fixHeadings(rows, 0); return; } const f = e.target.closest('[data-fix]'); if (f) { fixHeadings([rows[Number(f.dataset.fix)]], Number(f.dataset.fix)); return; } if (e.target.closest('[data-fill-alt]')) { close(); ed.fillAlt(); return; } const b = e.target.closest('[data-row]'); const r = b && rows[Number(b.dataset.row)]; if (r?.bid) ed.fix(r); else if (r) frame?.contentDocument?.querySelector(`section[data-section-id="${r.sid}"]`)?.scrollIntoView({ block: 'start' }); });
+  // Under 768 px wide the Block Editor opens under this panel, so a row that opens one closes the panel, the focus left on
+  // the field it opened (Cmd+Alt+K opens the list again).
+  list.addEventListener('click', (e) => { if (e.target.closest('[data-fix-all]')) { fixHeadings(rows, 0); return; } const f = e.target.closest('[data-fix]'); if (f) { fixHeadings([rows[Number(f.dataset.fix)]], Number(f.dataset.fix)); return; } if (e.target.closest('[data-fill-alt]')) { close(); ed.fillAlt(); return; } const b = e.target.closest('[data-row]'); const r = b && rows[Number(b.dataset.row)]; if (r?.bid) { ed.fix(r); if (r.tab && innerWidth < 768) panel.hidden = true; } else if (r) frame?.contentDocument?.querySelector(`section[data-section-id="${r.sid}"]`)?.scrollIntoView({ block: 'start' }); });
   panel.addEventListener('keydown', (e) => {
     e.stopPropagation(); // the panel's keys are its own
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }

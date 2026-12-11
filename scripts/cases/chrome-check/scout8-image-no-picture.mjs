@@ -2,7 +2,7 @@
 // Image blocks with no picture, each a blank box on the published page, and Check Page listed none of them). At 1440 and
 // 390, a page of the About: Picture beside words template: Check Page opened by its keys (Meta+Alt+K) lists "Image with no
 // picture" for "Image in About us", the focus on that row; Enter on it selects the Image and opens its Content with Add an
-// Image focused, in view and not under anything. An Image with a picture and alt text gets no such row.
+// Image focused, in view and not under anything (at 390 Check Page closes, as it would lie over the Block Editor). An Image with a picture and alt text gets no such row.
 import { BASE } from '../../lib/base.mjs';
 
 const READ = `(() => { const p = document.getElementById('page-check'), a = document.activeElement;
@@ -35,8 +35,8 @@ export default async ({ S, evalJs, waitFor, viewport, pause, browser, cleanStart
       opened.open && mine.length === 1 && mine[0][1] === 'Image in About us' && opened.focus === 'Image with no picture', { ids, opened });
     browser(S, 'press', 'Enter'); await pause(600);
     const fixed = evalJs(S, READ);
-    row('Enter on the row selects the Image and focuses Add an Image, in view and on top',
-      fixed.sel === ids[0] && fixed.focus === 'replace' && fixed.top && fixed.seen, { ids, fixed });
+    row(`Enter on the row selects the Image and focuses Add an Image, in view and on top${w < 768 ? ', Check Page closed' : ''}`,
+      fixed.sel === ids[0] && fixed.focus === 'replace' && fixed.top && fixed.seen && (w >= 768 || !fixed.open), { ids, fixed });
     evalJs(S, `(() => { fe.select(null); localStorage.clear(); sessionStorage.clear(); return 1; })()`);
   }
 };
