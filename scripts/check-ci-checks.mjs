@@ -1,6 +1,6 @@
 // Cases for scripts/ci-checks.mjs, which picks the browser-checks jobs on main and the pr-browser-checks jobs on a PR.
 // The PR cases read made-up check files (FILES below), not the repo's, so a check that adds an import changes no case.
-import { CHECKS, EXTRA, mainPlan, prPlan } from './ci-checks.mjs';
+import { CHECKS, EXTRA, M, macOn, mainPlan, prPlan } from './ci-checks.mjs';
 
 let pass = 0, total = 0;
 const add = (what, ok, detail) => { total++; if (ok) pass++; console.log(`${what.padEnd(70)} ${ok ? 'ok' : `FAIL ${JSON.stringify(detail)}`}`); };
@@ -29,6 +29,14 @@ add('main, all: one job a check, 6 for scrolling-check', all.include.length === 
 add('main, all: scrolling-check shard 3 has its --shard', all.include.some((j) => j.check === 'scrolling-check' && j.args === '--shard 3-of-6' && j.shard === '3-of-6'), all.include[2]);
 const two = mainPlan(['text-check', 'mid-check']);
 add('main, text-check,mid-check: its 3 jobs, no shards', same(two.include.map((j) => `${j.check}|${j.args}|${j.os}|${j.joblimit}`), ['mid-check||macos-15|45', 'text-check|--full|macos-15|65', 'text-check||ubuntu-24.04|25']) && !two.sums.length, two);
+const macs = CHECKS.filter(([, , , os]) => os === M).map(([c, a]) => [c, a].filter(Boolean).join(' '));
+const branch = mainPlan([], false);
+add('a branch, all: no macOS job, each one held and named', !branch.include.some((j) => j.os === M) && branch.include.length === all.include.length - macs.length && same(branch.held, macs), branch.held);
+add('a branch, mid-check named: its macOS job runs', same(mainPlan(['mid-check'], false).include.map((j) => `${j.check}|${j.os}`), ['mid-check|macos-15']), mainPlan(['mid-check'], false));
+add('a branch, text-check named: both its jobs, nothing held', same(mainPlan(['text-check'], false).include.map((j) => j.os), ['macos-15', 'ubuntu-24.04']) && !mainPlan(['text-check'], false).held.length, mainPlan(['text-check'], false));
+add('main runs every macOS job, nothing held', all.include.filter((j) => j.os === M).length === macs.length && !all.held.length, all.held);
+const refs = { 'refs/heads/main': true, 'refs/heads/train/fluid-3': true, 'refs/heads/fix/topbar-fit': false, 'refs/heads/trainee': false, 'refs/heads/main-old': false, 'refs/pull/12/merge': false, '': false };
+add('macOS on main and train/* only', Object.entries(refs).every(([r, ok]) => macOn(r) === ok), Object.keys(refs).filter((r) => macOn(r) !== refs[r]));
 let threw = '';
 try { mainPlan(['nope-check']); } catch (e) { threw = e.message; }
 add('main, a name not in the list: throws and names it', /nope-check/.test(threw), threw);
@@ -68,4 +76,4 @@ const big = ['scripts/tiles-check.mjs', 'scripts/scrolling-check.mjs', 'scripts/
 add('PR whose shards would pass the cap: scrolling-check left out whole, later ones still run', same(jobs(big), [...base, 'tiles-check', 'menu-check']) && /^left out/.test(why(big, 'scrolling-check')), jobs(big));
 
 console.log(`ci-checks cases: ${pass} of ${total}`);
-process.exit(pass === total && total === 32 ? 0 : 1);
+process.exit(pass === total && total === 37 ? 0 : 1);

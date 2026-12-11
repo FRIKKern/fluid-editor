@@ -1,6 +1,6 @@
 // The browser checks the hosted runners run, and which jobs a run gets: browser-checks.yml on main (all of them, or a
 // hand-picked few) and pr-browser-checks.yml on a pull request (chrome-check, t11-check and each check the PR edits).
-// Usage: node scripts/ci-checks.mjs main            (ONLY: a comma list of checks, blank for all)
+// Usage: node scripts/ci-checks.mjs main            (ONLY: a comma list of checks, blank for all; REF: the run's git ref)
 //        node scripts/ci-checks.mjs pr <file>       (<file>: the PR's changed paths, one a line, as git diff --name-only)
 // Each writes matrix= (and for main sums= and sharded=) to $GITHUB_OUTPUT. Test: scripts/check-ci-checks.mjs
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -40,17 +40,26 @@ export const CHECKS = [
 
 const job = (check, args, minutes, os, shard = '') => ({ check, args: [args, shard && `--shard ${shard}`].filter(Boolean).join(' '), shard, minutes, joblimit: minutes + 5, os });
 
-// browser-checks: every check, or the ones named in only. Throws on a name not in CHECKS.
-export function mainPlan(only = []) {
+// The account's 5 macOS runners are shared by all its repos, and main's macOS jobs alone take about 150 min a run. So
+// browser-checks runs its macOS jobs only on main and on a train (a train/* branch: PRs batched to merge together). A run by hand on any other branch
+// runs Linux jobs, plus the macOS job of each check named in its list (a check named is asked for; mid-check, code-check
+// --full and standin-check have no other job, and storing text-check's result needs its --full job). pr-browser-checks
+// runs Linux only.
+export const macOn = (ref = '') => ref === 'refs/heads/main' || ref.startsWith('refs/heads/train/');
+
+// browser-checks: every check, or the ones named in only. mac false (see macOn) leaves out the macOS jobs of checks not
+// named in only, and lists them in held. Throws on a name not in CHECKS.
+export function mainPlan(only = [], mac = true) {
   const unknown = only.filter((n) => !CHECKS.some(([c]) => c === n));
   if (unknown.length) throw new Error(`not in the list: ${unknown.join(', ')}`);
-  const include = [], sums = [];
+  const include = [], sums = [], held = [];
   for (const [check, args, minutes, os, shards] of CHECKS.filter(([c]) => !only.length || only.includes(c))) {
+    if (os === M && !mac && !only.includes(check)) { held.push([check, args].filter(Boolean).join(' ')); continue; }
     if (!shards) { include.push(job(check, args, minutes, os)); continue; }
     for (let k = 1; k <= shards; k++) include.push(job(check, args, minutes, os, `${k}-of-${shards}`));
     sums.push({ check, n: shards });
   }
-  return { include, sums };
+  return { include, sums, held };
 }
 
 // pr-browser-checks. Every PR runs ALWAYS (picked 2026-12-01 for what broke main after a merge; t11-check takes about
@@ -142,10 +151,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = (s) => process.env.GITHUB_OUTPUT && appendFileSync(process.env.GITHUB_OUTPUT, s);
   if (mode === 'main') {
     let plan;
-    try { plan = mainPlan((process.env.ONLY ?? '').split(',').map((s) => s.trim()).filter(Boolean)); } catch (e) { console.error(e.message); process.exit(1); }
-    const { include, sums } = plan;
+    const ref = process.env.REF || 'refs/heads/main';
+    try { plan = mainPlan((process.env.ONLY ?? '').split(',').map((s) => s.trim()).filter(Boolean), macOn(ref)); } catch (e) { console.error(e.message); process.exit(1); }
+    const { include, sums, held } = plan;
     out(`matrix=${JSON.stringify({ include })}\nsums=${JSON.stringify({ include: sums })}\nsharded=${sums.length ? 'yes' : 'no'}\n`);
     console.log(include.map((c) => `${c.check} (${c.os})`).join(', '));
+    if (held.length) {
+      const line = `No macOS jobs on ${ref.replace(/^refs\/heads\//, '')} (only main and train/* run them): ${held.join(', ')}. Name a check to run its macOS job here: -f checks=<name>.`;
+      console.log(line);
+      if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Browser checks\n\n${line}\n`);
+    }
   } else if (mode === 'pr' && list) {
     const changed = readFileSync(list, 'utf8').split('\n').map((s) => s.trim()).filter(Boolean);
     const root = fileURLToPath(new URL('..', import.meta.url));

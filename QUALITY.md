@@ -67,7 +67,7 @@ The rest of `npm run check`, each a `node scripts/check-*.mjs` in plain Node:
 - `check-claims-test`: cases for check-claims, a squash merge included.
 - `check-gate-c`: `parity/gate-c.json` claims what its rows say, has one row for each trace in `traces/` and none for another, and was written by `scripts/replay.mjs` for the traces there are now (its `inputs.tracesSha`); stale or hand-edited fails. The replay itself runs on main as browser-checks' `gate-c` job, red when it finds other than the stored file.
 - `check-ci-count`: cases for `scripts/ci-count.mjs`, which turns each browser-checks job red or green.
-- `check-ci-checks`: cases for `scripts/ci-checks.mjs`, which lists the browser checks browser-checks runs and picks the ones a PR runs (pr-browser-checks): chrome-check, t11-check and each check the PR edits.
+- `check-ci-checks`: cases for `scripts/ci-checks.mjs`, which lists the browser checks browser-checks runs and picks the ones a PR runs (pr-browser-checks): chrome-check, t11-check and each check the PR edits; and which macOS jobs a run by hand gets (all on main and `train/*`, else only the checks it names).
 - `check-ci-shards`: cases for `scripts/ci-shards.mjs`, which adds up a sharded check's jobs.
 - `check-stitch-shards`: cases for `scripts/stitch-shards.mjs`, which puts a sharded check's hosted rows back in its parts order as `parity/<name>.json` (browser-checks uploads it as "stitched <name>"), so a PR that adds rows commits its stored file and CASES from a hosted run.
 - `check-cpu-throttle`: a Chrome session that closes or goes quiet fails the throttle, never hangs it.

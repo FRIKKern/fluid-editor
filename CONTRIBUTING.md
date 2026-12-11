@@ -83,6 +83,14 @@ export default ({ errors }) => {
 
 The `browser-checks` workflow runs the headless checks on main after every push, one job per check. A run that has started is never cancelled; pushes while it runs leave one run waiting, for main's newest commit, so main gets a full result every 3 to 5 h. A red job means main is red: its summary gives the check's count in CI next to the count stored in `parity/`, and its log is attached. It never runs on, or blocks, a PR. A PR runs chrome-check and t11-check on Linux, and each check whose own script (or a module only it imports) the PR edits, up to 6 more jobs (`pr-browser-checks`, about 10 min a push for most): a red one holds the PR, so a row you add runs before it merges. The plan job's summary says which ran and which stay on main (macOS-only checks, coverage-check, any over the 6). To run some by hand: `gh workflow run browser-checks -f checks=text-check,mid-check`.
 
+macOS runners are scarce: the account has 5, shared by all its repos, and main's macOS jobs take about 150 min a run. So macOS jobs run only:
+
+- on main, after every push, as above;
+- on a train branch (`train/*`), for PRs batched to merge together: a run by hand there runs the macOS jobs too;
+- on any other branch, for a check you name: `-f checks=mid-check` runs mid-check on macOS. A run by hand that names no check runs every check on Linux only, and its plan summary names the macOS jobs it left out (marks-check, code-check `--full`, mid-check, text-check `--full`, standin-check). All of them still run on main.
+
+A PR never runs macOS jobs (`pr-browser-checks` is Linux only), and a new push to the PR cancels its run still going. A run by hand on a branch other than main is cancelled by a newer one with the same list of checks on that branch. On main nothing is cancelled. The required checks (`check`, `chrome-check (ubuntu-24.04)`, `t11-check (ubuntu-24.04)`) are unchanged.
+
 A PR that adds or changes a check's rows (its script, a module only it imports, or a case in `scripts/cases/<dir>/`, such as `scripts/cases/chrome-check/*.mjs`) also stores that check's new result, or CI's `check` fails with "parity/chrome-check.json is unchanged". A local `npm run check` passes without it: the stored file comes from a hosted run, which main compares with. Run `gh workflow run browser-checks --ref <branch> -f checks=chrome-check`, download that run's "result chrome-check (ubuntu-24.04)" artifact, and commit its `chrome-check.json` to `parity/` with a line "Stored chrome-check: <which rows changed and why>" (as in #2046). The failing message prints these commands with your branch filled in.
 
 ## Decisions
