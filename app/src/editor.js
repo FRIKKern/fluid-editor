@@ -24,7 +24,7 @@ import { showSizeBadge, clearSizeBadge, flashSizeBadge, keyPlaceRegion } from '.
 import { markClipboard, readClip, writeClip } from './block-clip.js';
 import { clipHistory, earlierMenuHtml, hasEarlier } from './clip-history.js';
 import { runPropsKey, sayProps, PROPS_NOTES } from './props-keys.js';
-import { keepClip, clipLost, drawLostVideo, lostWords } from './video-lost.js';
+import { keepClip, clipLost, probeClip, isBlobClip, drawLostVideo, lostWords } from './video-lost.js';
 import { copyDesign, pasteDesign, takesDesign, designNote, isDesignPasteKey } from './design-clip.js';
 import { removeSelection } from './block-cut.js'; import { blockTrash, placeBack } from './block-trash.js';
 import { undoToast } from './undo-toast.js';
@@ -748,11 +748,18 @@ function decorate(sid) {
   hiddenShow.redraw([sid]); // Show Hidden Blocks (hidden-show.js): this view's hidden blocks as boxes
 }
 
-// A video whose clip this tab never had (a blob: address from before a reload) says so on the block, and once on screen
-// per clip in the failure line (video-lost.js, fail-line.js; scout 7 slice 3).
+// A video whose clip the tab cannot read (a blob: address from before a reload) says so on the block and in the Block
+// Editor, and once on screen per clip in the failure line (video-lost.js, fail-line.js; scout 7 slice 3). An address not
+// read yet is read once; when it leads nowhere, the sections holding it are marked and an open Block Editor drawn again.
 const lostSaid = new Set();
+const blobVideos = (blocks) => blocks.flatMap((o) => [o, ...(o.children || [])]).filter((b) => b.type === 'video' && !b.html && isBlobClip(b.video?.src));
+function clipFound(src) {
+  for (const s of [...model.sections, ...(model.footer || [])]) if (sectionEl(s.id) && blobVideos(s.blocks).some((b) => b.video.src === src)) drawLostVideos(s.id);
+  if (sel && !blockPanel.hidden && B(sel.sid, sel.bid)?.video?.src === src) renderBlockPanel();
+}
 function drawLostVideos(sid) {
-  const lost = S(sid).blocks.flatMap((o) => [o, ...(o.children || [])]).filter((b) => b.type === 'video' && !b.html && clipLost(b.video?.src));
+  const vids = blobVideos(S(sid)?.blocks || []), lost = vids.filter((b) => clipLost(b.video.src));
+  for (const b of vids) if (!clipLost(b.video.src)) { const src = b.video.src; probeClip(src).then((gone) => { if (gone) clipFound(src); }); }
   for (const b of lost) drawLostVideo(blockEl(b.id));
   const fresh = lost.filter((b) => !lostSaid.has(b.video.src));
   if (!fresh.length) return;

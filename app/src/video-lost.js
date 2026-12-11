@@ -2,11 +2,23 @@
 // storage holds a few MB, so the clip itself is not saved. After a reload the address leads nowhere, and the block was a
 // black box with no words (scout 7 slice 3; ours, not read on the oracle). Now the block and the Block Editor say so, in
 // plain words, with Add a Video. Keeping the clips is a later step; this only says it.
-// A clip counts as lost when its address is a blob: one this tab did not make: the tab's own uploads are listed here as
-// they are made, so nothing has to load or fail first.
-const made = new Set();
+// A clip counts as lost when the tab cannot read its blob: address. The tab's own uploads are known at once (keepClip); any
+// other blob: address is read once (probeClip), and only its headers: a clip the page made itself some other way still plays.
+const made = new Set(), dead = new Set(), asked = new Map();
 export const keepClip = (src) => { made.add(src); return src; };
-export const clipLost = (src) => typeof src === 'string' && src.startsWith('blob:') && !made.has(src);
+export const clipLost = (src) => dead.has(src);
+export const isBlobClip = (src) => typeof src === 'string' && src.startsWith('blob:');
+// Resolves true when the address leads nowhere; false for a clip this tab holds, or an address that is not blob:.
+export function probeClip(src) {
+  if (!isBlobClip(src) || made.has(src)) return Promise.resolve(false);
+  if (!asked.has(src)) {
+    asked.set(src, (async () => {
+      const stop = new AbortController();
+      try { await fetch(src, { signal: stop.signal }); stop.abort(); made.add(src); return false; } catch { dead.add(src); return true; }
+    })());
+  }
+  return asked.get(src);
+}
 export const LOST_WORDS = 'This video was not kept after the page was reloaded. Add it again.';
 export const lostWords = (n) => (n > 1 ? `${n} videos were not kept after the page was reloaded. Add them again.` : LOST_WORDS);
 

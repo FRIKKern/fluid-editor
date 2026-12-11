@@ -98,7 +98,8 @@ export default async ({ S, evalJs, goto, waitFor, viewport, pause, mouse, browse
     open();
     const dead = `blob:${BASE}/00000000-0000-4000-8000-00000000dead`;
     await lone({ id: 'pflost', type: 'video', video: { src: dead, name: 'synthetic clip.webm', length: '0:02', size: 120000 } });
-    try { waitFor(S, `() => !!document.querySelector('#site-frame').contentDocument.querySelector('[data-block-id="pflost"] .fe-video-lost')`, 5); } catch {}
+    // The address is read once (video-lost.js probeClip); the block and the open Block Editor are drawn again when it fails.
+    try { waitFor(S, `() => !!document.querySelector('#site-frame').contentDocument.querySelector('[data-block-id="pflost"] .fe-video-lost') && !!document.querySelector('#block-panel .bp-vid-lost')`, 5); } catch {}
     const onBlock = read(`(() => { ${RATIO} const el = document.querySelector('#site-frame').contentDocument.querySelector('[data-block-id="pflost"] .fe-video-lost');
       if (!el) return { shown: false, player: !!document.querySelector('#site-frame').contentDocument.querySelector('[data-block-id="pflost"] video') };
       const r = el.getBoundingClientRect(), box = el.closest('.fe-block').getBoundingClientRect();
