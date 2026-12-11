@@ -208,7 +208,7 @@ import { newField, changeFieldKind, writeFieldText, writeFieldSet, fieldBoxText,
 import { setFields, pastedFields } from './form-field-sets.js';
 import { fieldsFromText, previewHtml as pastePreviewHtml } from './form-paste-fields.js';
 import { bindPreviewDevice } from './preview-device.js';
-import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindViewFit } from './view-fit.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
+import { bindPhoneWidth } from './phone-width.js'; import { bindDeskWidth } from './desk-width.js'; import { bindViewFit, DESK_MIN } from './view-fit.js'; import { bindPhoneOrder } from './phone-numbers.js'; import { bindPhonePeek } from './phone-peek.js'; import { bindOptionPaste } from './option-paste.js'; import { bindLayersPoint } from './layers-point.js';
 import './code-keys.js'; import './code-pairs.js'; import './key-hints.js';
 import { keyFor, keepView, viewToReopen } from './model-key.js'; import { keepDraft, clearDraft, draftBaseline, draftForSave, offerDraft } from './draft-keep.js'; import { keepVersion, dropOldestVersion, savesMenu, clockOf } from './save-versions.js'; import { keepUndo, keptUndo, keptBelow } from './undo-keep.js'; import { bindSaveConflict, revisionOf } from './save-conflict.js'; import { bindMarks, markRows, setMark } from './history-marks.js'; import { keepSiteFooter, withSiteFooter } from './site-footer.js';
 import { askConfirm, closeConfirm, watchConfirmEscape } from './ss-confirm.js'; import { bindSsSheet } from './ss-sheet.js';
@@ -667,11 +667,16 @@ function renderSectionDom(sid) {
 }
 
 // A section with nothing to show on a phone gets a note in the Mobile view (phone-empty.js); not the site footer's.
-const drawPhoneNote = (sid) => { const s = model.sections.find((x) => x.id === sid); drawPhoneEmpty(sectionEl(sid), s, bp === 'mobile' && !!s); };
-// Show all puts every block of the section back on mobile as one undo step; Switch to Desktop opens the section's Add Block.
-function phoneEmptyAct(sid, act) {
-  if (!S(sid)) return;
+// In a stage too narrow for Desktop View (view-fit.js) its note offers Pick a Layout in place of Switch to Desktop.
+const drawPhoneNote = (sid) => { const s = model.sections.find((x) => x.id === sid); drawPhoneEmpty(sectionEl(sid), s, bp === 'mobile' && !!s, { desk: stage.clientWidth >= DESK_MIN, editable: !!s && sectionEditable(model, sid) }); };
+// A section with no blocks on the desktop canvas says what to do in it (blank-hint.js); in the Mobile view the note above says it.
+const drawBlank = (sid) => drawBlankHint(sectionEl(sid), S(sid), bp === 'desktop' && !isFooterSection(model, sid) && sectionEditable(model, sid));
+// Show all puts every block of the section back on mobile as one undo step; Switch to Desktop opens the section's Add Block;
+// Pick a Layout opens Add a Section for the section's place, as the desktop panel's does.
+function phoneEmptyAct(sid, act, btn) {
+  if (!S(sid) || document.body.classList.contains('is-preview')) return;
   if (editing) finishTextEdit();
+  if (act === 'layout') { openAddSection(sid, false, btn, true); return; }
   if (act === 'show-all') {
     const before = JSON.stringify(model);
     if (!showAllOnMobile(S(sid))) return;
@@ -706,7 +711,7 @@ function decorate(sid) {
   }
   drawLabels(sid);
   drawPhoneNote(sid);
-  drawBlankHint(sectionEl(sid), S(sid), bp === 'desktop' && !isFooterSection(model, sid) && sectionEditable(model, sid)); // a section with no blocks says what to do in it (blank-hint.js)
+  drawBlank(sid);
   grid.redraw([sid]); // Show Grid (grid-toggle.js): a redrawn section gets its resting grid back
   hiddenShow.redraw([sid]); // Show Hidden Blocks (hidden-show.js): this view's hidden blocks as boxes
 }
@@ -11847,7 +11852,7 @@ function setBp(next, keep = false, auto = false) {
   phonePeek?.draw(); // Desktop only (phone-peek.js)
   // Phones use overlay scrollbars, so the preview must not lose width to one.
   doc.documentElement.style.scrollbarWidth = bp === 'mobile' ? 'none' : '';
-  for (const sec of model.sections) { drawLabels(sec.id); drawPhoneNote(sec.id); }
+  for (const sec of model.sections) { drawLabels(sec.id); drawPhoneNote(sec.id); drawBlank(sec.id); }
   // The panel shows this view's own values (FORMFIELDS.json, phone; CAP-L6GOTO.json).
   if (sel && designOpen === sel.bid) { const top = blockPanel.scrollTop; renderBlockPanel(); blockPanel.scrollTop = top; }
   requestAnimationFrame(() => {
@@ -11917,7 +11922,7 @@ const phoneWidth = bindPhoneWidth({ stage, redraw: () => { previewDevice.draw();
 const deskWidth = bindDeskWidth({ stage, redraw: () => requestAnimationFrame(() => { placeChrome(); grid.redraw(); drawSelection(); placeToolbar(); placeBlockPanel(); }) });
 deskWidth.show(bp === 'desktop');
 // A stage under 768 px shows Mobile View, with a note, until it is wide enough for Desktop View again (view-fit.js).
-const viewFit = bindViewFit({ stage, button: $('bp-desktop'), view: () => bp, show: (next) => setBp(next, true, true) });
+const viewFit = bindViewFit({ stage, button: $('bp-desktop'), view: () => bp, show: (next) => setBp(next, true, true), changed: () => { for (const s of model.sections) drawPhoneNote(s.id); } });
 stage.querySelector('.phone-width .pw-chip').after(phoneNums.button); // the Phone order switch beside the chip (phone-numbers.js)
 // Preview's Rotate beside the chip turns the phone sideways (preview-device.js); the chrome follows as for a picked width.
 const previewDevice = bindPreviewDevice({ stage, phoneWidth, redraw: () => requestAnimationFrame(() => { placeChrome(); placePhoneLines(); drawSelection(); placeToolbar(); placeBlockPanel(); }) });
